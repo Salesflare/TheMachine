@@ -90,9 +90,9 @@ Set it per Fleet, on the Sharing pane. See [Sharing rules](sharing-rules.md). **
 
 ## Company sign-in
 
-Let teammates join with their company account. In a hosted Work Fleet, an owner or admin signed in with Google Workspace or Microsoft 365 can turn on **Company sign-in** on the Account page.
+Let teammates join with their company account. In a hosted Work Fleet, an owner or admin signed in with Google Workspace or Microsoft 365 can turn on **Company sign-in** under **Manage** in the Fleet tab, or on the Account page.
 
-Teammates who sign in with that company domain see **Ask to join**, and an owner or admin must **Approve** each one. Personal Gmail and Outlook.com accounts never count.
+Teammates who sign in with that company domain see **Ask to join** at the top of their Fleet tab, and an owner or admin must **Approve** each one. **Not now** hides it for a while. Personal Gmail and Outlook.com accounts never count.
 
 Removing someone from the Fleet signs them out everywhere.
 
@@ -102,11 +102,19 @@ To join a Fleet, start one, or pair a Machine on your own computer, see [Plans a
 
 **Manage** in the Fleet tab lists each Fleet you run: its people, their roles and the invites. On a hosted Machine you invite, change roles, remove people and answer join requests right there. A change that affects the price opens your account to confirm it first. On a self-hosted Machine it shows who is in it, with a link to that Fleet's settings on your account, where you manage its people and invites.
 
-**Fleet settings**, under each Fleet's name in its pane and in Manage, opens that Fleet's settings on your account: shared connections, security, company sign-in, which Machine answers, and these two:
+On a hosted Machine, Manage also has each Fleet's settings, with a switch for each:
 
-- **Removed lately**: each person removed, or who left. "Removed, confirmed" means their Machine deleted the work data and they're signed out everywhere. Until then it says **Pending** and why.
+- **Careful security**: see [Security levels](security-levels.md). Turning it on asks first.
+- **Ask me before starting a member's Machine**, for the owner: on, a new member's Machine waits for your OK, even in a free Fleet. Off, in a free Fleet it starts at once and you're told. A Machine that costs money always waits for you to confirm its amount.
+- **Company sign-in**: see above.
+
+Below them:
+
+- **Removed lately**: each person removed, or who left. "Confirmed" means their Machine deleted the work data and they're signed out everywhere. Until then it says **Pending** and why.
 - **Activity**: who did what and when: invites, joins, removals, roles, hosted Machines, billing, shared connections and approvals. Also every time our support team read a member's Machine report or its logs. Never message content. **Download CSV** exports it. Kept 12 months.
 
-**Ask me before starting a member's Machine**, for the owner: on, a new member's Machine waits for your OK, even in a free Fleet. Off, in a free Fleet it starts at once and you're told. A Machine that costs money always waits for you to confirm its amount.
+With a hosted Machine and a self-hosted one, **Your Machine in it**, in each Fleet's pane, picks which one answers for you there. One that adds a self-hosted Machine's Network cost opens your account to confirm it first.
+
+**Fleet settings**, under each Fleet's name in its pane and in Manage, opens that Fleet's settings on your account: shared connections, and on a self-hosted Machine also the settings above.
 
 After **Stop sharing**, a shared connection shows "Removed, confirmed" once every Machine lost access to it.

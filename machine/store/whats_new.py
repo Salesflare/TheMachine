@@ -39,6 +39,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'fleet-settings-in-app', 'date': '2026-12-18', 'weight': 2, 'who': 'team', 'title': 'Fleet settings in the Fleet tab',
+     'text': 'Owners and admins switch security, company sign-in and more under Manage, and see who left and the Fleet’s activity.',
+     'action': {'label': 'Open Fleet', 'run': 'go-fleet'}, 'art': 'profile'},
     {'id': 'connected-ai-todo-work', 'date': '2026-12-17', 'weight': 2, 'title': 'More ways to work on to-dos with your AI',
      'text': 'Ask a connected AI to add a private note, hand a to-do to Codex or Claude Code, or check how a run went.',
      'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'aiwork'},

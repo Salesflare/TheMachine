@@ -11,6 +11,8 @@ const {chromium}=await import('./browser.mjs');
 // a price ({confirm}) shows Review and confirm, a form to /_machine/account-hop (to=fleet_confirm) with the change's
 // fields. Invite people in an empty People box opens the view. Under each Fleet's name, hosted and self-hosted, the quiet
 // link row of its pane, with Fleet settings: a hop (to=fleet_settings) with that Fleet's id, or that step in a new tab.
+// Hosted, also each Fleet's settings as switches (security, Ask me first, company sign-in), who was removed lately, its
+// activity with Download CSV; in the Fleet's own pane which Machine answers for you; above the panes the company's offer.
 const dashboard=await dashboardPage();
 const FL='fl_'+'a'.repeat(16),ACCOUNT='https://app.example.test/account';
 const fleet={on:true,kinds:{},kind_rules:{},no_details:[],scoped:[],scopes:{},intro_offers:[],waiting:[],asked:[],log:[],notices:[],free:[],briefs:{},
@@ -19,7 +21,12 @@ const manage={mail:true,fleets:[{id:FL,name:'Acme',kind:'work',role:'owner',free
  members:[{id:'fm_1',name:'Sam Doe',email:'sam@acme.example',role:'owner',you:true,machine:'',seat:null,roles:[],remove:false,resize:null},
   {id:'fm_2',name:'Pat Lee',email:'pat@acme.example',role:'member',you:false,machine:'',seat:null,roles:['owner','admin'],remove:true,resize:null}],
  invites:[{id:'fi_1',status:'open',name:'',email:'kim@acme.example',joined:'',plan:'own',until:'2026-11-13T09:00:00Z',at:'2026-11-13T09:00:00Z',link:'https://app.example.test/join/x',mail:'sent'}],
- joins:[{id:'jr_1',name:'Lou Park',email:'lou@acme.example',via:'domain'}]}]};
+ joins:[{id:'jr_1',name:'Lou Park',email:'lou@acme.example',via:'domain'}],
+ settings:{ask:true,security:'standard',company:{on:false,domain:'acme.example'}},
+ removed:[{name:'Jo Ray',at:'2026-12-01T09:00:00Z',left:false,state:'pending',why:'waiting for their Machine'}],
+ log:Array.from({length:7},(_,n)=>({at:'2026-12-0'+(n+1)+'T09:00:00Z',who:'Sam Doe',what:'invited someone'}))}],
+ use:{[FL]:{chosen:'',options:[{id:'',name:'sam.themachine.computer',hosted:true},{id:'dev_1',name:'Desk',hosted:false}]}},
+ offer:{waiting:false,name:'Globex',domain:'acme.example',owner:'Lee Ho'}};
 let hosted=false;const posts=[];
 // the post a click sends, once it reaches the stand-in control plane (no fixed wait: a busy runner takes longer)
 const posted=async(page,what)=>{await settled(()=>posts.at(-1)?.do,what,'the page posts '+what);return posts.at(-1)};
@@ -30,7 +37,8 @@ const server=createServer(async(req,res)=>{res.setHeader('Content-Type','applica
  if(req.url==='/_machine/fleet'){
   if(!hosted){res.statusCode=503;res.end('{"error":"Offline"}');return}
   if(req.method==='POST'){let body='';for await(const c of req)body+=c;const d=JSON.parse(body);posts.push({...d,origin:req.headers.origin});
-   res.end(JSON.stringify(d.do==='remove'?{confirm:{title:'Remove Pat Lee?',what:'remove',form:{member:'fm_2'}},...manage}:{ok:true,...manage}));return}
+   const ask={remove:{member:'fm_2'},use:{kind:FL,device:'dev_1'}}[d.do];
+   res.end(JSON.stringify(ask?{confirm:{title:'?',what:d.do,form:ask},...manage}:{ok:true,...manage}));return}
   res.end(JSON.stringify(manage));return}
  res.statusCode=404;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -79,6 +87,29 @@ try{
  assert.equal(await settings.getAttribute('action'),'/_machine/account-hop');
  assert.deepEqual(await settings.locator('input[type=hidden]').evaluateAll(xs=>Object.fromEntries(xs.map(x=>[x.name,x.value]))),{to:'fleet_settings',fleet:FL});
  assert.equal((await settings.innerText()).trim(),'Fleet settings');
+ // The Fleet's settings: a switch changes it at once; Careful asks first
+ const box=page.locator('#manage-'+FL+' .manage-settings');
+ assert.deepEqual(await box.locator('strong').allInnerTexts(),['Careful security','Ask me before starting a member’s Machine','Company sign-in']);
+ page.once('dialog',d=>d.accept());await box.locator('[data-manage-set="security"]').click();
+ assert.deepEqual(await posted(page,'security'),{do:'security',fleet:FL,security:'careful',origin:url});
+ await box.locator('[data-manage-set="ask"]').click();
+ assert.deepEqual(await posted(page,'ask'),{do:'ask',fleet:FL,on:false,origin:url});
+ await box.locator('[data-manage-set="company"]').click();
+ assert.deepEqual(await posted(page,'company'),{do:'company',fleet:FL,on:true,origin:url});
+ assert.match(await page.locator('#manage-'+FL).innerText(),/Jo Ray[\s\S]*Pending: waiting for their Machine/);
+ const log=page.locator('#manage-'+FL+' .manage-log');
+ assert.equal(await log.locator(':scope > ul > li').count(),5);  // the rest behind Show 2 older
+ assert.equal(await log.locator('a[download]').getAttribute('href'),'/_machine/fleet?log='+FL);
+ // In the Fleet's own pane: which Machine answers; self-hosted adds the Network, so its price is confirmed on the account
+ await page.locator('[data-fleet-pane="fleet-'+FL+'"]').click();
+ await page.locator('[data-manage-use]').selectOption('dev_1');
+ assert.deepEqual(await posted(page,'use'),{do:'use',fleet:FL,device:'dev_1',origin:url});
+ const use=page.locator('#use-'+FL+' .manage-confirm form');await use.waitFor();
+ assert.deepEqual(await use.locator('input[type=hidden]').evaluateAll(xs=>Object.fromEntries(xs.map(x=>[x.name,x.value]))),{to:'fleet_confirm',what:'use',kind:FL,device:'dev_1'});
+ // The company's Work Fleet, offered above the panes
+ assert.match(await page.locator('.manage-offer').innerText(),/Globex/);
+ await page.locator('[data-manage-offer="offer-ask"]').click();
+ assert.deepEqual(await posted(page,'offer-ask'),{do:'offer-ask',fleet:'',origin:url});
  assert.deepEqual(errors,[]);
 }finally{await browser.close();server.close()}
 console.log('ok');

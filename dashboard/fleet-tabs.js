@@ -173,7 +173,7 @@ function fleetDraw(view){const f=fleetData;if(!f.on){view._fleetHTML=null;setHTM
  const noticeCard=n=>html`<article id="fleet-${n.id}"><p>${n.text}</p>${n.detail?html`<p class="muted">${n.detail}</p>`:''}${n.outcome?html`<p class="muted">→ ${n.outcome}</p>`:''}${n.reason?html`<p class="note">${n.reason}</p>`:''}${n.buttons.length?html`<div class="actions">${n.buttons.map(b=>html`<button${b.choice==='confirm'?html` class="primary"`:''} data-fleet-notice="${n.id}" data-choice-n="${b.choice}" data-key="${n.key}">${b.label}</button>`)}</div>`:''}<p><small class="mono">${fmtDHM(n.at,{day:'numeric',month:'short'})}</small></p></article>`;
  const offerOf=new Map((f.intro_offers||[]).map(o=>[o.ask_id,o]));
  for(const work of works){const asked=f.asked.filter(a=>inFleet(a,work)&&a.kind!=='handoff');  // handoffs have their own box
-  let h=html`<div id="fleet-${work.id}">${head(work,(work.people||[]).length)}${fleetAcct(work,'Start another Fleet')}${people(work)}${fleetShared(f,work)}`;
+  let h=html`<div id="fleet-${work.id}">${head(work,(work.people||[]).length)}${fleetAcct(work,'Start another Fleet')}${people(work)}${manageMore(work)}${fleetShared(f,work)}`;
   if(work.members.length){
    h=html`${h}${box('Who knows someone?','Their Machines say how well they know someone there and when they last talked. Names only if they allow it.',
     html`${html`<form class="fleet-ask fleet-ask-form" data-fleet="${work.id}"><input name="about" maxlength="120" placeholder="Company, domain, email or name" aria-label="Who knows someone at"><button class="primary">Ask ${several?work.name:'the Fleet'}</button></form>`}${asked.length?html`<div class="list">${[...new Set(asked.map(a=>a.question))].map(q=>html`<article><p class="muted">${q}</p>${asked.filter(a=>a.question===q).map(a=>html`<p><strong>${a.name}</strong> · ${a.status==='answered'?a.answer:a.status==='waiting'?'Waiting for them to allow it':a.status==='asked'?(a.delivered===false?'Not delivered yet':'Asked'):a.status}</p>${offerOf.has(a.id)?fleetIntro(offerOf.get(a.id)):''}`)}</article>`)}</div>`:''}${fleetIntroOffers(f,work,inFleet,new Set(asked.map(a=>a.id)))}`)}`;
@@ -182,7 +182,7 @@ function fleetDraw(view){const f=fleetData;if(!f.on){view._fleetHTML=null;setHTM
   h=html`${h}${fleetBriefAsks(f,work,inFleet)}`;
   panes.push({id:'fleet-'+work.id,label:work.name,html:html`${h}${html`</div>`}`,at:work.joined_at});
   if((f.shared?.graph||[]).some(s=>s.fleet===work.id))panes.push({id:'shared-'+work.id,label:several?`What's shared · ${work.name}`:'What\'s shared',html:html`<div class="shared-view" data-shared-fleet="${work.id}"><p class="muted">Loading…</p></div>`,at:work.joined_at})}
- if(family)panes.push({id:'family',label:family.name||'Family',html:html`${head(family,(family.people||[]).length)}${fleetAcct(family,'Start another Fleet')}${familySection(f,family)}`,at:family.joined_at});
+ if(family)panes.push({id:'family',label:family.name||'Family',html:html`${head(family,(family.people||[]).length)}${fleetAcct(family,'Start another Fleet')}${manageMore(family)}${familySection(f,family)}`,at:family.joined_at});
  // Every Fleet together, Work and Family, by when you joined or made it (the directory's order when it doesn't say); then Friends, Network, Sharing.
  const listed=p=>f.fleets.findIndex(x=>p.id.replace(/^shared-/,'fleet-')===(x.kind==='family'?'family':'fleet-'+x.id))+(/^shared-/.test(p.id)?.5:0);
  panes.sort((a,b)=>a.at&&b.at&&a.at!==b.at?(a.at<b.at?-1:1):listed(a)-listed(b));
@@ -203,7 +203,7 @@ function fleetDraw(view){const f=fleetData;if(!f.on){view._fleetHTML=null;setHTM
  const current=panes.some(p=>p.id===fleetPane)?fleetPane:panes[0].id;
  let body=f.off?pageNotice('The Network is off for now. Nothing is asked or answered.',f.pair_again?t('Pair again'):null,{'network-pair':''}):'';
  {const todo=fleetCardsOf(f).length;if(todo)body=html`${body}${pageNotice(t(['{} Fleet item waits for you under To-dos.','{} Fleet items wait for you under To-dos.'],todo),'Show',{'tab-go':'inbox'},'fleet-todo')}`}
- body=html`${body}${html`<div class="fleet-tabs" role="tablist" aria-label="Fleet">${panes.map(p=>html`<button type="button" role="tab" data-fleet-pane="${p.id}" aria-selected="${p.id===current}"><span class="ell">${p.label}</span>${p.badge?html` <span class="badge">${p.badge}</span>`:''}</button>`)}</div>`}`;
+ body=html`${body}${manageMore()}${html`<div class="fleet-tabs" role="tablist" aria-label="Fleet">${panes.map(p=>html`<button type="button" role="tab" data-fleet-pane="${p.id}" aria-selected="${p.id===current}"><span class="ell">${p.label}</span>${p.badge?html` <span class="badge">${p.badge}</span>`:''}</button>`)}</div>`}`;
  // A slot for suggested connections (people already on the Network you may know), filled by its own feature.
  body=html`${body}${html`<div id="fleet-discover" class="fleet-discover"></div>`}`;
  body=html`${body}${html`${panes.map(p=>html`<div class="fleet-pane" role="tabpanel" data-pane="${p.id}"${p.id===current?'':html` hidden`}>${p.html}</div>`)}`}`;

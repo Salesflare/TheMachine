@@ -1,0 +1,7 @@
+/*@lazy*/
+.manage-settings .settings-list>div{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border)}.manage-settings .settings-list>div:first-child{border-top:0;padding-top:0}.manage-settings .settings-list>div:last-child{padding-bottom:0}
+.manage-settings .grow{flex:1 1 auto;min-width:0}.manage-settings .settings-list a.btn-link{padding:0}
+.manage-csv{margin:10px 0 0;font-size:var(--fs-sm)}
+.manage-use select{width:auto;max-width:100%}.manage-use .manage-confirm{margin-top:12px}
+.manage-offer .actions{margin:0}
+.manage-settings .settings-list{max-width:none}.manage-settings .lookup-switch{flex:none;width:42px;height:24px;min-height:0;padding:0;border:0;background:var(--sunken);box-shadow:inset 0 0 0 1px var(--border)}.manage-settings .lookup-switch[aria-checked=true]{background:var(--mint);box-shadow:none}
