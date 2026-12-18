@@ -194,7 +194,11 @@ class OwnerChanges(Base):
     def test_list_pause_resume_and_undo(self):
         _, tokens = self.signed_in('draft')
         rid = self.routine()
+        with self.db() as db:
+            db.execute("UPDATE routines SET waiting='get_data' WHERE id=?", (rid,))
         error, out = self.tool(tokens['access_token'], 'list_routines')
+        self.assertIn('Get data', out['routines'][0]['waiting'])
+        self.assertIsNone(out['routines'][0]['next_due'])
         self.assertEqual([(r['id'], r['state']) for r in out['routines']], [(rid, 'on')])
         error, out = self.tool(tokens['access_token'], 'pause_routine', id=rid)
         self.assertFalse(error, out)
