@@ -84,7 +84,8 @@ class Loop(unittest.TestCase):
         with mock.patch('ai_access.feature_flags.on', return_value=True):
             found = owner_tools.ask(app, 'siri', "what's on my to-do list", app.turn)
         self.assertEqual(found, {'answer': '1. Book the venue'})  # read without the marks
-        self.assertEqual([c[1] for c in app.calls], ['list_todos', 'list_events', 'get_todo'])  # never a send
+        # Calls in one round start together, so they reach the app in any order; never a send
+        self.assertEqual(sorted(c[1] for c in app.calls), ['get_todo', 'list_events', 'list_todos'])
         starts = [c[3] for c in app.calls]
         self.assertLess(max(starts) - min(starts), .15)
         self.assertEqual({c[0]['area'] for c in app.calls}, {'both'})
@@ -92,6 +93,9 @@ class Loop(unittest.TestCase):
         self.assertIn('1. list_todos: {"todos":[{"id":"aaaaaaaaaaaaaaaa","title":"Book the venue"}]}', second)
         self.assertIn('3. get_todo: {"error":"No such to-do here"}', second)
         self.assertIn('4. send_draft: {"error":"No tool send_draft here"}', second)
+        # ...and their results come back in the order they were asked for
+        order = [second.index(f'{n}. {tool}:') for n, tool in enumerate(('list_todos', 'list_events', 'get_todo', 'send_draft'), 1)]
+        self.assertEqual(order, sorted(order))
         self.assertIn('a few short spoken sentences', app.prompts[0])
 
     def test_what_it_reads_is_cut_to_fit(self):
