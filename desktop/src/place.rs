@@ -29,7 +29,8 @@ pub const PEEK: f64 = 40.0;
 pub const BOX_WIDTH: f64 = 340.0;
 pub const BUBBLE_WIDTH: f64 = 300.0;
 pub const GAP: f64 = 6.0;
-/// The box always has room for a shadow around it, so its window is this much larger on every side.
+/// The box has room for a shadow around it, so its window is this much larger on every side; none where the system draws
+/// its shadow (windows.rs, `margin`).
 pub const SHADOW: f64 = 14.0;
 
 impl Corner {
@@ -79,20 +80,21 @@ pub fn tail(robot: Rect, bubble: Rect) -> f64 {
 }
 
 /// The window of the box, or of a bubble, for a robot: above it, its right edge over the robot's, below it when there is no room above, beside it
-/// when there is none there either, and always within the area. height is the page's own, without the shadow.
-pub fn box_at(robot: Rect, area: Rect, width: f64, height: f64) -> Rect {
-    let (w, h) = (width + 2.0 * SHADOW, height.min(area.h) + 2.0 * SHADOW);
-    let over = SHADOW - 8.0; // the box keeps 8 from the edges, its shadow not
-    let x = (robot.x + robot.w - width - SHADOW).max(area.x - over).min(area.x + area.w - w + over);
-    let above = robot.y - GAP - height - SHADOW;
-    let mut y = if above >= area.y - over { above } else { robot.y + robot.h + GAP - SHADOW };
+/// when there is none there either, and always within the area. height is the page's own, without the shadow; shadow is
+/// the room for it on every side.
+pub fn box_at(robot: Rect, area: Rect, width: f64, height: f64, shadow: f64) -> Rect {
+    let (w, h) = (width + 2.0 * shadow, height.min(area.h) + 2.0 * shadow);
+    let over = shadow - 8.0; // the box keeps 8 from the edges, its shadow not
+    let x = (robot.x + robot.w - width - shadow).max(area.x - over).min(area.x + area.w - w + over);
+    let above = robot.y - GAP - height - shadow;
+    let mut y = if above >= area.y - over { above } else { robot.y + robot.h + GAP - shadow };
     let inside = |y: f64| y.min(area.y + area.h - h + over).max(area.y - over);
     let mut x = x;
     if y >= robot.y && inside(y) < y {
-        let (left, right) = (robot.x - GAP - width - SHADOW, robot.x + robot.w + GAP - SHADOW);
+        let (left, right) = (robot.x - GAP - width - shadow, robot.x + robot.w + GAP - shadow);
         let fits = |x: f64| x >= area.x - over && x + w <= area.x + area.w + over;
         if let Some(beside) = [left, right].into_iter().find(|x| fits(*x)) {
-            (x, y) = (beside, robot.y + robot.h - height - SHADOW);
+            (x, y) = (beside, robot.y + robot.h - height - shadow);
         }
     }
     Rect { x, y: inside(y), w, h }
@@ -112,7 +114,7 @@ mod tests {
         for (text, w, h) in [(1.5, 1280.0, 672.0), (2.25, 1280.0, 672.0), (2.25, 1920.0, 1032.0)] {
             let by = larger(text, w, h);
             let area = Rect { x: 0.0, y: 0.0, w: w / by, h: h / by };
-            let at = box_at(Corner::default().robot(area), area, BOX_WIDTH, 700.0_f64.min(area.h - 16.0));
+            let at = box_at(Corner::default().robot(area), area, BOX_WIDTH, 700.0_f64.min(area.h - 16.0), SHADOW);
             assert!(at.x >= -SHADOW && at.x + at.w <= area.w + SHADOW && at.y >= -SHADOW && at.y + at.h <= area.h + SHADOW, "{at:?} in {area:?}");
         }
     }
@@ -125,7 +127,7 @@ mod tests {
             let area = Rect { h, ..AREA };
             let robot = Corner { right: 16.0, bottom }.robot(area);
             let tall = tall(robot, area);
-            let r = box_at(robot, area, BOX_WIDTH, tall);
+            let r = box_at(robot, area, BOX_WIDTH, tall, SHADOW);
             assert!(tall >= 360.0 && r.y >= area.y - SHADOW && r.y + r.h <= area.y + area.h + SHADOW, "{bottom} {h}: {tall} {r:?}");
         }
     }
@@ -165,7 +167,7 @@ mod tests {
             for bottom in [0.0, 200.0, 602.0] {
                 for height in [150.0, 320.0, 480.0] {
                     let robot = Corner { right, bottom }.robot(AREA);
-                    let b = box_at(robot, AREA, BOX_WIDTH, height);
+                    let b = box_at(robot, AREA, BOX_WIDTH, height, SHADOW);
                     let seen = Rect { x: b.x + SHADOW, y: b.y + SHADOW, w: b.w - 2.0 * SHADOW, h: b.h - 2.0 * SHADOW };
                     assert!(seen.x >= AREA.x && seen.x + seen.w <= AREA.x + AREA.w, "{right} {bottom} {height} {seen:?}");
                     assert!(seen.y >= AREA.y && seen.y + seen.h <= AREA.y + AREA.h, "{right} {bottom} {height} {seen:?}");
@@ -181,7 +183,7 @@ mod tests {
                 for bottom in [0.0, 12.0, 250.0, 560.0] {
                     for height in [150.0, 420.0, 570.0, 620.0] {
                         let robot = Corner { right, bottom }.robot(area);
-                        let b = box_at(robot, area, BOX_WIDTH, height);
+                        let b = box_at(robot, area, BOX_WIDTH, height, SHADOW);
                         let (x, y) = (b.x + SHADOW, b.y + SHADOW);
                         let over = x < robot.x + robot.w && x + BOX_WIDTH > robot.x && y < robot.y + robot.h && y + height > robot.y;
                         assert!(!over, "{area:?} {right} {bottom} {height} {b:?}");
@@ -193,10 +195,25 @@ mod tests {
     }
 
     #[test]
+    fn the_box_is_where_it_was_when_the_system_draws_its_shadow() {
+        for area in [AREA, Rect { x: 0.0, y: 31.0, w: 1024.0, h: 648.0 }] {
+            for right in [0.0, 16.0, 500.0, 900.0] {
+                for bottom in [0.0, 12.0, 250.0, 560.0] {
+                    for height in [150.0, 420.0, 620.0] {
+                        let robot = Corner { right, bottom }.robot(area);
+                        let (with, without) = (box_at(robot, area, BOX_WIDTH, height, SHADOW), box_at(robot, area, BOX_WIDTH, height, 0.0));
+                        assert_eq!((with.x + SHADOW, with.y + SHADOW, with.w - 2.0 * SHADOW, with.h - 2.0 * SHADOW), (without.x, without.y, without.w, without.h));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn a_bubbles_tail_is_at_the_robot() {
         for right in [0.0, 16.0, 600.0, 1192.0] {
             let robot = Corner { right, bottom: 12.0 }.robot(AREA);
-            let b = box_at(robot, AREA, BUBBLE_WIDTH, 90.0);
+            let b = box_at(robot, AREA, BUBBLE_WIDTH, 90.0, SHADOW);
             let at = b.x + SHADOW + tail(robot, b);
             assert!((at - (robot.x + robot.w / 2.0)).abs() < 21.0, "{right} {at} {robot:?}");
         }
@@ -206,14 +223,14 @@ mod tests {
     fn a_hidden_one_looks_over_the_bottom_edge() {
         let r = peek(Corner { right: 300.0, bottom: 400.0 }.robot(AREA), AREA);
         assert_eq!((r.x, r.y + r.h, r.w, r.h), (AREA.x + AREA.w - 388.0, AREA.y + AREA.h, 88.0, PEEK));
-        assert!(box_at(r, AREA, BOX_WIDTH, 300.0).y + SHADOW + 300.0 <= r.y);
+        assert!(box_at(r, AREA, BOX_WIDTH, 300.0, SHADOW).y + SHADOW + 300.0 <= r.y);
     }
 
     #[test]
     fn the_box_is_above_the_robot_then_below() {
         let low = Corner::default().robot(AREA);
-        assert!(box_at(low, AREA, BOX_WIDTH, 300.0).y + SHADOW + 300.0 <= low.y);
+        assert!(box_at(low, AREA, BOX_WIDTH, 300.0, SHADOW).y + SHADOW + 300.0 <= low.y);
         let high = Corner { right: 16.0, bottom: 602.0 }.robot(AREA);
-        assert!(box_at(high, AREA, BOX_WIDTH, 300.0).y + SHADOW >= high.y + high.h);
+        assert!(box_at(high, AREA, BOX_WIDTH, 300.0, SHADOW).y + SHADOW >= high.y + high.h);
     }
 }

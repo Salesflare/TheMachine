@@ -8,9 +8,10 @@ use objc2::runtime::{AnyClass, AnyObject, NSObjectProtocol, ProtocolObject, Sel}
 use objc2::{class, define_class, msg_send, sel, AnyThread, ClassType, MainThreadMarker};
 use objc2_app_kit::{
     NSApplication, NSApplicationActivationOptions, NSApplicationActivationPolicy, NSApplicationDidChangeScreenParametersNotification,
-    NSEvent, NSPanel, NSResponder, NSRunningApplication, NSScreen, NSTrackingArea, NSTrackingAreaOptions, NSView, NSWindow,
-    NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowDidBecomeKeyNotification, NSWindowDidChangeOcclusionStateNotification,
-    NSWindowDidResignKeyNotification, NSWindowStyleMask, NSWorkspace, NSWorkspaceDidActivateApplicationNotification,
+    NSAutoresizingMaskOptions, NSEvent, NSPanel, NSResponder, NSRunningApplication, NSScreen, NSTrackingArea, NSTrackingAreaOptions, NSView,
+    NSVisualEffectBlendingMode, NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView, NSWindow, NSWindowAnimationBehavior,
+    NSWindowCollectionBehavior, NSWindowDidBecomeKeyNotification, NSWindowDidChangeOcclusionStateNotification, NSWindowDidResignKeyNotification,
+    NSWindowOrderingMode, NSWindowStyleMask, NSWorkspace, NSWorkspaceDidActivateApplicationNotification,
 };
 use objc2_foundation::{NSArray, NSBundle, NSDictionary, NSNotification, NSNotificationCenter, NSNotificationName, NSNumber, NSPoint, NSRect, NSSize, NSString, NSURL};
 use std::cell::RefCell;
@@ -235,6 +236,30 @@ pub fn prepare(window: &WebviewWindow) {
             }
         }
     });
+}
+
+/// The box over the system's blur of what is behind it (windows.rs, `glass`): a blur view under its page, as large as the
+/// box within the room for its shadow, with its round corners (style.css). With Reduce transparency macOS makes it solid.
+pub fn see_through(window: &WebviewWindow, inset: f64) {
+    let (Some(ns), Some(mtm)) = (native(window), MainThreadMarker::new()) else { return };
+    let Some(content) = ns.contentView() else { return };
+    let size = content.bounds().size;
+    let frame = NSRect::new(NSPoint::new(inset, inset), NSSize::new(size.width - 2.0 * inset, size.height - 2.0 * inset));
+    let blur = NSVisualEffectView::initWithFrame(mtm.alloc(), frame);
+    blur.setMaterial(NSVisualEffectMaterial::Popover);
+    blur.setBlendingMode(NSVisualEffectBlendingMode::BehindWindow);
+    blur.setState(NSVisualEffectState::Active); // also while another program is in front, as it mostly is
+    blur.setAutoresizingMask(NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewHeightSizable);
+    blur.setWantsLayer(true);
+    // SAFETY: a view's own layer, there with wantsLayer; CALayer has both properties.
+    unsafe {
+        let layer: Option<Retained<AnyObject>> = msg_send![&blur, layer];
+        if let Some(layer) = layer {
+            let () = msg_send![&layer, setCornerRadius: 14.0_f64];
+            let () = msg_send![&layer, setMasksToBounds: true];
+        }
+    }
+    content.addSubview_positioned_relativeTo(&blur, NSWindowOrderingMode::Below, None);
 }
 
 /// A link to a new window, before WebKit asks for one: wry asks card.rs' `on_navigation` about it as if it took the place of

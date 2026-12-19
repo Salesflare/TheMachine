@@ -36,6 +36,11 @@ button,input,textarea{font:inherit;color:inherit}
  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.75' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='200' height='200' filter='url(%23n)' opacity='.2'/></svg>"),radial-gradient(75% 90% at 0 0,var(--wash-1),#0000 70%),radial-gradient(70% 80% at 100% 100%,var(--wash-2),#0000 70%)}
 .crowded #added,.crowded #ready,.crowded #answer{display:none}
 .box main.drop{outline:2px dashed var(--accent);outline-offset:-5px}
+/* Over the system's blur (src/windows.rs, glass): a little of what is behind shows through. On Windows the system draws its
+   shadow, edge and round corners, so the window has no room around it. Solid with reduced transparency, and on Linux. */
+[data-glass] .box main{background:color-mix(in srgb,var(--surface) 88%,transparent)}
+[data-glass=win] .box main{margin:0;border-color:transparent;border-radius:0;box-shadow:inset 0 1px 0 var(--edge)}
+@media (prefers-reduced-transparency:reduce){[data-glass] .box main{background:var(--surface)}}
 header .icon{margin-top:-4px}
 header{display:flex;align-items:flex-start;gap:2px;margin-bottom:10px}
 header div{flex:1;min-width:0}

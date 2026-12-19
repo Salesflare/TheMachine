@@ -8,6 +8,7 @@ import json
 import os
 import pathlib
 import subprocess
+import sys
 import time
 import winreg
 from ctypes import wintypes as w
@@ -17,7 +18,20 @@ import windows_tools
 from on_windows import App, ID, PORT, click, finish, fresh, need, page, png, resolution, sandbox, step, until, user, work_area
 from standin import SNOOZE, Machine, TODOS
 
-WIDE = {'robot': 88, 'box': 368, 'card': 336, 'bubble': 328, 'settings': 420}
+
+
+def see_through():
+    """The box on Windows 11 22H2 and later with Transparency effects on is see-through (src/windows.rs, glass)."""
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize') as key:
+            on = winreg.QueryValueEx(key, 'EnableTransparency')[0] != 0
+    except OSError:
+        on = False
+    return on and sys.getwindowsversion().build >= 22621
+
+
+# A see-through box has the system's shadow: no room around it
+WIDE = {'robot': 88, 'box': 340 if see_through() else 368, 'card': 336, 'bubble': 328, 'settings': 420}
 PLACE, LAYERS = r'Software\Microsoft\Accessibility', r'Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers'
 program = str(pathlib.Path(sandbox).resolve())
 machine = Machine(PORT)
@@ -69,8 +83,9 @@ def window(label):
         hwnd = r and r.hwnd
     else:
         dpr, hwnd = (its(label) or {}).get('dpr', 1), None
-        for handle, r in app.all(True):
-            own = user.GetDpiForWindow(handle) / 96
+        for handle, _ in app.all(True):
+            own, r = user.GetDpiForWindow(handle) / 96, w.RECT()
+            user.GetClientRect(w.HWND(handle), ctypes.byref(r))  # inside an unseen frame, where the system draws a shadow
             if any(abs((r.right - r.left) / f - WIDE[label]) < 1 for f in (own, own * size / 100, dpr, dpr * zoom / 100, zoom / 100, zoom * size / 10000)):
                 hwnd = handle
                 break
