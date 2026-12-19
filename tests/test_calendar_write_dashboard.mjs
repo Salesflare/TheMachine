@@ -200,10 +200,10 @@ try{
   // view; ‹ › the range and Today), nothing overlapping, no big round +
   const top=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),mid=x=>x.top+x.height/2;const t=r('#page-head .page-title'),m=r('.cal-mode'),g=r('.cal-range'),d=r('.cal-today'),p=r('.cal-step');
    return {title:Math.abs(mid(t)-mid(m)),nav:Math.max(Math.abs(mid(g)-mid(d)),Math.abs(mid(g)-mid(p))),order:[p.left<g.left,g.right<=d.left],head:document.querySelector('#page-head').offsetHeight,
-    newBg:getComputedStyle(document.querySelector('[data-cal-new]')).backgroundColor,edge:getComputedStyle(document.querySelector('#page-head')).boxShadow}});
+    newBg:getComputedStyle(document.querySelector('[data-cal-new]')).backgroundColor,edge:getComputedStyle(document.querySelector('#page-head'),'::before').boxShadow}});
   if(width<600){assert.ok(top.title<4&&top.nav<4,'two rows '+JSON.stringify(top));assert.deepEqual(top.order,[true,true],'‹ › then the range, Today at the end');assert.ok(top.head<=110,'a compact header: '+top.head)}
   else assert.equal(top.newBg,'rgba(0, 0, 0, 0)','New event is a quiet button, not a filled one');
-  assert.notEqual(top.edge,'none','the sticky header has an edge');
+  assert.notEqual(top.edge,'none','the sticky header\'s glass bar has an edge');
   // Meetings with guests and read-only shared calendars: no editor, their details in the app
   for(const t of ['Quarterly planning','Away']){const row=page.locator('#calendar-view .cal-item',{hasText:t}).first();assert.equal(await row.getAttribute('data-cal-edit'),null,t);assert.ok(await row.getAttribute('data-cal-view'),t);assert.equal(await row.getAttribute('target'),null,t)}
   if(shots){await page.waitForTimeout(300);await page.screenshot({path:`${shots}/calwrite-calendar-${width}-${scheme}.png`});
