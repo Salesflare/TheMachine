@@ -46,6 +46,51 @@
     <string name="add_not_heard">알아듣지 못했어요.</string>
     <string name="add_no_voice">이 시계에는 음성 입력이 없어요.</string>
     <string name="tile_add_desc">할 일을 말하면 Machine이 추가해요</string>
+    <string name="ask_prompt">할 일에 대해 물어보세요</string>
+    <string name="ask_next_title">다음 할 일</string>
+    <string name="ask_urgent_title">오늘 마감 또는 기한 지남</string>
+    <string name="ask_urgent_none">급한 일이 없어요</string>
+    <string name="ask_meeting_title">다음 회의</string>
+    <string name="ask_meeting_none">24시간 안에 회의가 없어요</string>
+    <string name="ask_meeting_now">진행 중, %1$s까지</string>
+    <string name="ask_meeting_in">%1$d분 후</string>
+    <string name="ask_meeting_at">%1$s 시작</string>
+    <string name="ask_meeting_tomorrow">내일 %1$s 시작</string>
+    <string name="ask_meeting_untitled">제목 없는 회의</string>
+    <string-array name="ask_list_phrases">
+        <item>내 할 일 목록 알려줘</item>
+        <item>할 일 목록</item>
+        <item>내 할 일</item>
+        <item>할 일 알려줘</item>
+        <item>할 일 읽어줘</item>
+        <item>해야 할 일이 뭐야</item>
+        <item>내 할 일이 뭐야</item>
+    </string-array>
+    <string-array name="ask_next_phrases">
+        <item>다음은 뭐야</item>
+        <item>다음 할 일은</item>
+        <item>다음 할 일</item>
+        <item>다음에 뭐 해야 해</item>
+    </string-array>
+    <string-array name="ask_urgent_phrases">
+        <item>급한 거 있어</item>
+        <item>급한 일 있어</item>
+        <item>오늘 마감인 거 있어</item>
+        <item>기한 지난 거 있어</item>
+    </string-array>
+    <string-array name="ask_meeting_phrases">
+        <item>다음 회의는</item>
+        <item>다음 회의 언제야</item>
+        <item>다음 회의</item>
+        <item>다음 미팅은</item>
+        <item>다음 미팅 언제야</item>
+    </string-array>
+    <string-array name="ask_add_phrases">
+        <item>%s 할 일에 추가해줘</item>
+        <item>%s 목록에 추가해줘</item>
+        <item>%s 할 일에 추가</item>
+        <item>%s 목록에 추가</item>
+    </string-array>
     <string name="todo_due">마감 %1$s</string>
     <string name="action_mark_done">완료로 표시</string>
     <string name="action_snooze">미루기</string>

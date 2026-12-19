@@ -1588,13 +1588,19 @@ fun AddScreen(
     onDone: () -> Unit,
     onTryAgain: () -> Unit,
     onKeyboard: () -> Unit = {},
+    onTodoClick: (WatchTodo) -> Unit = {},
+    onTalk: () -> Unit = {},
 ) {
     if (state is AddUiState.Listening) {
         ListeningScreen(state, onKeyboard)
         return
     }
+    if (state is AddUiState.Answered) {
+        AnswerScreen(state.answer, onTodoClick, onTalk, onDone)
+        return
+    }
     val heading = when (state) {
-        is AddUiState.Listening -> stringResource(R.string.add_listening)
+        is AddUiState.Listening, is AddUiState.Answered -> stringResource(R.string.add_listening)
         is AddUiState.Adding, AddUiState.Idle -> stringResource(R.string.add_adding)
         is AddUiState.Added, is AddUiState.Undoing -> stringResource(R.string.add_added)
         AddUiState.Undone -> stringResource(R.string.add_undone)
@@ -1701,6 +1707,134 @@ fun AddScreen(
     }
 }
 
+/**
+ * An instant answer ([QuickAsk]), from the to-dos and meetings already on the watch: a heading, the to-dos it is about
+ * (each opens its detail) or the meeting and when, then Talk for anything more, and Done.
+ */
+@Composable
+private fun AnswerScreen(answer: QuickAsk.Answer, onTodoClick: (WatchTodo) -> Unit, onTalk: () -> Unit, onDone: () -> Unit) {
+    val todos: List<WatchTodo>
+    val heading: String
+    var line: String? = null
+    var detail: String? = null
+    when (answer) {
+        is QuickAsk.Answer.Todos -> {
+            heading = "${stringResource(R.string.todos_label)} · ${answer.count}"
+            todos = answer.todos
+            if (answer.count == 0) line = stringResource(R.string.todos_empty)
+        }
+        is QuickAsk.Answer.Next -> {
+            heading = stringResource(R.string.ask_next_title)
+            todos = listOfNotNull(answer.todo)
+            if (answer.todo == null) line = stringResource(R.string.todos_empty)
+        }
+        is QuickAsk.Answer.Urgent -> {
+            heading = stringResource(R.string.ask_urgent_title)
+            todos = answer.todos
+            if (answer.todos.isEmpty()) line = stringResource(R.string.ask_urgent_none)
+        }
+        is QuickAsk.Answer.Meeting -> {
+            heading = stringResource(R.string.ask_meeting_title)
+            todos = emptyList()
+            if (answer.start == null) {
+                line = stringResource(R.string.ask_meeting_none)
+            } else {
+                line = answer.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ask_meeting_untitled)
+                detail = meetingWhen(answer)
+            }
+        }
+    }
+    WearListScreen {
+        item {
+            ListHeader {
+                Text(
+                    text = heading,
+                    color = WearColors.Primary,
+                    style = MaterialTheme.typography.titleSmall,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+        if (line != null) {
+            item {
+                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = line,
+                        color = WearColors.OnSurface,
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (detail != null) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = detail,
+                            color = WearColors.Primary,
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+        items(todos, key = { it.id }) { todo ->
+            Card(onClick = { onTodoClick(todo) }, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = todo.title,
+                    color = WearColors.OnSurface,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                dueText(todo.due.orEmpty())?.let { due ->
+                    Spacer(Modifier.height(2.dp))
+                    Text(text = due, color = WearColors.Primary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                }
+            }
+        }
+        item {
+            FilledTonalButton(
+                onClick = onTalk,
+                modifier = Modifier.fillMaxWidth(),
+                icon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_wave),
+                        contentDescription = null,
+                        tint = WearColors.Primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+                label = { Text(text = stringResource(R.string.talk_button)) },
+            )
+        }
+        item {
+            OutlinedButton(
+                onClick = onDone,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(text = stringResource(R.string.done_button)) },
+            )
+        }
+    }
+}
+
+/** When the next meeting is, in the watch's own time and language: now until its end, in minutes, at a time, tomorrow. */
+@Composable
+private fun meetingWhen(answer: QuickAsk.Answer.Meeting): String {
+    val start = answer.start ?: return ""
+    val zone = java.time.ZoneId.systemDefault()
+    val now = java.time.ZonedDateTime.now(zone)
+    val begins = start.atZoneSameInstant(zone)
+    val clock = java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT)
+    val minutes = java.time.Duration.between(now, begins).toMinutes()
+    return when {
+        minutes <= 0 -> stringResource(R.string.ask_meeting_now, (answer.end ?: start.plusHours(1)).atZoneSameInstant(zone).format(clock))
+        minutes < 60 -> stringResource(R.string.ask_meeting_in, minutes.toInt().coerceAtLeast(1))
+        begins.toLocalDate() == now.toLocalDate() -> stringResource(R.string.ask_meeting_at, begins.format(clock))
+        else -> stringResource(R.string.ask_meeting_tomorrow, begins.format(clock))
+    }
+}
+
 /** Listening for a to-do: a mic in a ring that grows with the voice, the words so far, and Keyboard. */
 @Composable
 private fun ListeningScreen(state: AddUiState.Listening, onKeyboard: () -> Unit) {
@@ -1736,7 +1870,7 @@ private fun ListeningScreen(state: AddUiState.Listening, onKeyboard: () -> Unit)
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = state.partial.ifEmpty { stringResource(R.string.add_prompt) },
+                    text = state.partial.ifEmpty { stringResource(if (state.asking) R.string.ask_prompt else R.string.add_prompt) },
                     color = if (state.partial.isEmpty()) WearColors.OnSurfaceDim else WearColors.OnSurface,
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,

@@ -275,6 +275,23 @@ class WearBridgeLogicTest {
     }
 
     @Test
+    fun theNextMeetingsGoToTheWatchAndAnOlderMachineSaysNothing() {
+        val (logic, machine, pair) = build()
+        val watch = pair.second
+        val meetings = (1..5).map { mapOf("title" to "Meeting $it", "at" to "2026-12-07T1$it:00:00+00:00", "end" to "2026-12-07T1$it:30:00+00:00") } +
+            listOf(mapOf("title" to "No time"))
+        machine.answers["wear_todos"] = WearBridgeLogic.Answer(200, mapOf("count" to 0, "todos" to emptyList<Any>(), "meetings" to meetings, "updated_at" to "t1"))
+        assertTrue(logic.refreshTodos(force = true))
+        val sent = watch.snapshots.last().meetings!!
+        assertEquals(listOf("Meeting 1", "Meeting 2", "Meeting 3"), sent.map { it.title })
+        assertEquals("2026-12-07T11:30:00+00:00", sent[0].end)
+
+        machine.answers["wear_todos"] = WearBridgeLogic.Answer(200, mapOf("count" to 0, "todos" to emptyList<Any>(), "updated_at" to "t2"))
+        assertTrue(logic.refreshTodos(force = true))
+        assertNull(watch.snapshots.last().meetings) // not "no meetings": the watch leaves the ask to Talk
+    }
+
+    @Test
     fun theWholeForYouListGoesToTheWatchInOrderAndFitsOneDataItem() {
         val (logic, machine, pair) = build()
         val watch = pair.second
