@@ -846,7 +846,7 @@ class AiApp:
                     meta = {}
                 source = None if e['kind'] == 'owner.card' else CHANNEL_KINDS.get(e['kind'], 'messages')  # the owner's own words go out as they are
                 title = ai_experience.CODE if rules.coded(e['title'], e['body'], meta) else e['title']
-                link = connection['messages'] and e['account_id'] in ids and e['kind'] in READABLE and visible(e)
+                link = connection.get('messages') and e['account_id'] in ids and e['kind'] in READABLE and visible(e)
                 sources.append({**({'id': e['id']} if link else {}), 'kind': e['kind'], 'at': e['occurred_at'], 'title': rules.text(title, source, 200),
                                 'from': rules.text(meta.get('sender_display') or meta.get('from'), source, 200)})
         item = self.ai_todo(r, full=True, state=state, marks=marks, status_note=status_note, show_revision=revision, connection=connection)
