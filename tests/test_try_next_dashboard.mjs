@@ -37,7 +37,7 @@ const open=async({width=1440,height=900,scheme='light'}={})=>{const mobile=width
  await context.addInitScript(()=>{try{sessionStorage.setItem('device-session',String(Date.now()-120000))}catch{}});
  const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
  await page.goto(base);await page.locator('#suggestions .card, #suggestions article').first().waitFor({timeout:15000}).catch(()=>{});
- if(tryNext)await page.locator('#try-next .try-row').waitFor();else await page.waitForTimeout(800);return {context,page}};
+ if(tryNext)await page.locator('#try-next .try-row').waitFor();else await page.locator('#setup-card').waitFor();return {context,page}};
 const row=page=>page.evaluate(()=>{const el=document.querySelector('#try-next');
  return {hidden:el.hidden,id:el.querySelector('.try-row')?.dataset.try||'',label:el.querySelector('.setup-label')?.innerText.replace(/\s+/g,' ').trim()||'',
   go:el.querySelector('[data-try-go]')?.innerText.trim()||'',no:el.querySelector('[data-try-no]')?.innerText.trim()||'',later:el.querySelector('[data-try-later]')?.getAttribute('aria-label')||''}});

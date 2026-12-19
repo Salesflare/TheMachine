@@ -48,9 +48,10 @@ function headBlocks(){
  const next=stop?.getBoundingClientRect().top;
  return {title:!!document.querySelector('#page-head .page-title')?.getClientRects().length,edge,width:box.width,over:document.documentElement.scrollWidth-document.documentElement.clientWidth,first:next,line:document.querySelector('#head-line')?.getBoundingClientRect().toJSON(),
   // a line led by an icon (the setup card's rows) starts where the icon's strokes do, not its box: shapes' rects leave the stroke's half out.
-  // Folded to one line, its icon stands in the arrows' gutter and its words on the edge, like the sections' heads
+  // Folded to one line, its icon stands in the arrows' gutter and its words on the edge, like the sections' heads; Try
+  // next's row (try-next.js) always stands so, under that folded line
   blocks:out.map(([name,e,last])=>{const b=e.getBoundingClientRect(),w=words(e),top=Math.min(...w.map(x=>x.y)),
-   icons=[...e.querySelectorAll('.setup-row svg.setup-ic')].filter(on).filter(i=>{const q=i.getBoundingClientRect();return q.top<top+20&&q.bottom>top}).map(i=>({t:'(icon)',
+   icons=[...e.querySelectorAll('.setup-row:not(.try-row) svg.setup-ic')].filter(on).filter(i=>{const q=i.getBoundingClientRect();return q.top<top+20&&q.bottom>top}).map(i=>({t:'(icon)',
     x:Math.min(...[...i.children].map(c=>c.getBoundingClientRect().left))-parseFloat(getComputedStyle(i).strokeWidth)/2*i.getBoundingClientRect().width/24-box.left})),
    lead=[...w.filter(x=>x.y<top+6),...icons].sort((a,c)=>a.x-c.x)[0];
    return {name,top:b.top,bottom:(last||e).getBoundingClientRect().bottom,left:b.left-box.left,right:b.right-box.left,lead:lead?+lead.x.toFixed(1):null,says:lead?.t,wide:Math.max(0,...w.map(x=>x.r-box.left)),sizes:[...new Set(w.map(x=>x.size))].sort((a,c)=>a-c)}})}}
@@ -140,7 +141,7 @@ try{
  const context=await browser.newContext(),page=await context.newPage();await page.setContent(dashboard.replace(/<script[\s\S]*?<\/script>/g,''));
  assert.deepEqual(await page.evaluate(()=>{const out=[];for(const e of document.querySelectorAll('main>*')){if(e.id==='inbox'){for(const c of e.children){if(c.id==='suggestions')break;out.push(c.id)}break}
    if(e.tagName==='DIALOG')continue;if(e.id==='banners')out.push(...[...e.children].map(c=>c.id));else out.push(e.id||e.tagName)}return out}),
-  ['toast','limit-banner','fixed-notice','needs-you','page-head','notice','stale-note','offline-bar','setup-card','suggestion-summary','suggestion-stats','first-look'],'the page\'s places above the list: a new one needs a state in tests/head-states.mjs');
+  ['toast','limit-banner','fixed-notice','needs-you','page-head','notice','stale-note','offline-bar','setup-card','try-next','suggestion-summary','suggestion-stats','first-look'],'the page\'s places above the list: a new one needs a state in tests/head-states.mjs');
  await context.close();
  if(!ONLY)for(const s of Object.values(STATES))for(const n of[...s.has,...s.phone||[]])assert.ok(seen.has(n),n+' never showed');
  console.log(`head states: ${Object.keys(STATES).length} measured on a computer and a phone`);

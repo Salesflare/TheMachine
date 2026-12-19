@@ -12,7 +12,7 @@ export const card=(n,more={})=>({id:id('a',n),title:'Reply to Sam about the spri
 const done=n=>card(400+n,{status:'completed',closed_at:iso(30+n),decided_at:iso(30+n)});
 const THREADS=[['Jamie Morgan','Landed! Taking the train home','Just letting you know they landed','whatsapp'],['Priya Okonedo','Re: Trial seats for Vantage Rail','Only copied in, Priya already added the seats','email'],
  ['Tomasz Nowak','Office is closed Friday for the move','Office news for everyone, nothing to do','slack']].map(([from,subject,why,source],i)=>({event:i+1,ids:String(i+1),n:1,from,subject,why,kind:source,source:source==='email'?source:'chat',at:iso(12+i*4)}));
-export const base=()=>({suggestions:[card(1),card(2,{title:'Send Noor the signed contract'}),card(3,{title:'Answer Ria about the proposal'}),done(1),done(2),
+export const base=()=>({try_next:null,suggestions:[card(1),card(2,{title:'Send Noor the signed contract'}),card(3,{title:'Answer Ria about the proposal'}),done(1),done(2),
   {...card(5),title:'Check the quote from Teodor',status:'prepared',next_actions:[],outcome:JSON.stringify({state:'waiting',who:'Teodor'})},{...card(6),title:'Book the venue',status:'snoozed',snoozed_until:new Date(NOW+3*864e5).toISOString()}],
  promises:[{id:1,who:'Noor',what:'the floor plan',direction:'theirs',state:'open',status:'open',made_at:iso(3000),check_at:new Date(NOW+864e5).toISOString(),due:null}],
  connectors:[{id:'mail',service:'gmail',email:'alex@example.org',display_name:'alex@example.org',status:'ok',state:'ok'},{id:'chat',service:'whatsapp',display_name:'WhatsApp',status:'ok',state:'ok'}],
@@ -73,6 +73,9 @@ export const STATES={
  offline:{run:quiet('netSet(true);netOut=true;netPaint()'),off:'netOut=false;netSet(false);netPaint()'+ANSWER,has:['head','offline-bar']},
  'turn on push':{run:"phonePush='prompt';Object.assign(nudgeBox,{hidden:false});setHTML(nudgeBox,nudgeHTML())",off:'nudgeBox.hidden=true',has:['head','device-nudge']},
  'setup guide':{is:{setup_card:SETUP},has:['head','setup-card']},
+ // Try next's one row under it (try-next.js, a lazy part)
+ 'something to try':{is:{try_next:{id:'chatgpt',title:'Use your Machine in ChatGPT? 12 visits to ChatGPT this week.',icon:'ai',run:'go-settings-apps'}},has:['head','try-next']},
+ 'something to try, under the setup guide':{is:{setup_card:{...SETUP,since:iso(5*1440)},try_next:{id:'claude',title:'Use your Machine in Claude? It connects in a minute.',icon:'ai',run:'go-settings-apps'}},has:['head','setup-card','try-next']},
  'setup guide, one line':{is:{setup_card:{...SETUP,since:iso(5*1440)}},has:['head','setup-card']},
  'connect your mail':{is:{setup_card:SETUP,connectors:[],suggestions:[],mail_check:null,check:null,done_tally:null},has:['head','setup-card'],phone:['setup-card']},
  'first look, with to-dos':{is:{review_live:DIG},has:['head','first-look']},

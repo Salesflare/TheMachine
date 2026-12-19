@@ -36,7 +36,7 @@ import statistics
 import i18n
 import meeting_titles
 import timeutil
-from machine import services
+from machine import kinds, services
 from machine.delivery import desk
 from machine.owner_error import OwnerError
 from machine.sources.mail_senders import mails_from
@@ -61,7 +61,7 @@ SCHEMA = ('CREATE TABLE IF NOT EXISTS try_log(id TEXT NOT NULL,day TEXT NOT NULL
           'shown_at TEXT,answer TEXT,answered_at TEXT,used_at TEXT,view TEXT,PRIMARY KEY(id,day));'
           'CREATE TABLE IF NOT EXISTS try_state(name TEXT PRIMARY KEY,value TEXT NOT NULL,at TEXT NOT NULL)')
 
-CHATS = ('whatsapp.message', 'signal.message', 'telegram.message')
+CHATS = kinds.of(flag='messenger')  # chats that read like a messenger app: what the phone app handles best
 ROWS_READ = 2000  # the most recent browser visits or notifications read for a count: enough to see a habit
 # The phone's companion app of a Wear OS watch: a notification from one says a watch is paired (Pixel Watch, Galaxy
 # Wearable, Wear OS, TicWatch, Fossil)

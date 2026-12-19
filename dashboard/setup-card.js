@@ -105,6 +105,8 @@ function setupShape(el){if(!state?.suggestions||shownCached||setupOpen||pushOK&&
  const key=el.hidden?'':el.dataset.html+el.className+skeletonBand();if(key===setupShaped)return;setupShaped=key;
  try{localStorage.setItem('skeleton-setup',el.hidden?'':(el.classList.contains('quiet')?'q':'c')+':'+el.offsetHeight+':'+skeletonBand())}catch{}}
 function setupRender(){const s=state?.setup_card,el=setupBox(),may=setupFirstMay();
+ // Try next's row under it (try-next.js), a part of its own asked for on a day with a suggestion; first, as this returns early
+ if(state?.try_next||lazyIn('trynext'))lazyRun('trynext',()=>self.tryRender());
  // the outline's place until the first answer, and this browser's notifications are known (a row of their own)
  if(el.classList.contains('sk-setup')){if(!state?.suggestions||pushOK&&!devicePush.checked&&performance.now()<8000)return;el.classList.remove('sk-setup');el.style.removeProperty('height')}
  // the first step waits for its part (render waits for it at the first drawing, so nothing moves)
@@ -120,7 +122,7 @@ function setupRender(){const s=state?.setup_card,el=setupBox(),may=setupFirstMay
  const closed=new Set(off?[]:s.dismissed||[]),rows=off||s.closed?[]:setupRows(true).filter(r=>!r.done&&!closed.has(r.id)).slice(0,SETUP_MAX),quiet=!off&&setupQuiet(s);
  const show=rows.length>0,h=show?String(setupHTML(rows,quiet)):'';
  if(el.dataset.html!==h){setHTML(el,show?raw(h):html``);el.dataset.html=h}el.hidden=!show;el.classList.toggle('quiet',quiet&&!setupOpen);
- setupSet(!off&&(s.closed||!show)&&(s.closed||setupHidden()>0));setupShape(el);if(state?.try_next||lazyIn('trynext'))lazyRun('trynext',()=>self.tryRender())}
+ setupSet(!off&&(s.closed||!show)&&(s.closed||setupHidden()>0));setupShape(el)}
 // Settings, General, Setup to-do (setupSettings, settings-general.js): whether it shows, kept for when Settings loads
 let setupOn=false;
 const setupSet=on=>{setupOn=on;self.setupSettings?.(on)};
