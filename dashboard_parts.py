@@ -98,6 +98,7 @@ LAZY = {
     'mailfit': ('events-mail-fit.js',),  # fold quotes and fit wide tables without holding up the email frame
     'photozoom': ('events-photo-zoom.js',),
     'voice': ('todos-chat-voice-rec.js',),
+    'practice': ('todos-practice.js',),
     'ask': ('todos-ask.js',),
     'calendar': ('calendar-view.css', 'calendar-view.js'),
     'clearrun': ('todos-clear.css', 'todos-clear-run.js'),

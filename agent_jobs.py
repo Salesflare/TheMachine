@@ -569,6 +569,20 @@ class Handle:
         self.stop, self.cancelled, self.timed_out = stop, False, False
 
 
+class Procs(dict):
+    """The running jobs' processes by job id. A job canceled after its worker claimed it but before its process was
+    in here is stopped the moment it is, instead of running on until its time limit."""
+    def __init__(self, canceled):
+        super().__init__()
+        self.canceled = canceled
+
+    def __setitem__(self, job_id, proc):
+        super().__setitem__(job_id, proc)
+        if self.canceled(job_id):
+            proc.cancelled = True
+            stop_proc(proc)
+
+
 def stop_proc(proc):
     """Cancel or time out a job: its own way (Handle.stop) or its process group."""
     if hasattr(proc, 'stop'):
@@ -1608,7 +1622,7 @@ class AgentJobs:
         own = settings(config) or {}
         self.limit = threading.BoundedSemaphore(max(1, min(int(own.get('max_parallel') or 2), 8)))
         self.timeout = max(60, min(int(float(own.get('timeout_minutes') or 30) * 60), 6 * 3600))
-        self.procs, self.lock = {}, threading.Lock()
+        self.procs, self.lock = Procs(self.canceled), threading.Lock()
         self._where = {'at': None, 'found': None, 'going': False}  # at: None until first asked
         with self.connect() as db:
             db.executescript(SCHEMA)
@@ -1848,13 +1862,14 @@ class AgentJobs:
         if not row or row['status'] not in ACTIVE:
             raise OwnerError('Nothing to cancel')
         runner = self.runner(row)
+        # Marked canceled before its process is looked up: one that starts in between stops itself (Procs)
+        self.finish(row['id'], 'cancelled', error='Canceled', error_kind='cancelled', only_if=ACTIVE)
         with self.lock:
             proc = self.procs.get(row['id'])
             if proc:
                 proc.cancelled = True
         if proc:
             stop_proc(proc)
-        self.finish(row['id'], 'cancelled', error='Canceled', error_kind='cancelled', only_if=ACTIVE)
         if hasattr(runner, 'cancel'):
             # A job handed to the owner's computer is stopped there too. Read after it is marked canceled: a hand-off
             # still going out has stored its new ticket by then, or sees the cancel itself (agent_remote.py)
@@ -1878,6 +1893,10 @@ class AgentJobs:
         with self.connect() as db:
             db.execute("UPDATE agent_jobs SET outcome='done',updated_at=? WHERE suggestion_id=? AND outcome IS NULL AND status='result'",
                        (now(), str(suggestion_id)))
+
+    def canceled(self, job_id):
+        with self.connect() as db:
+            return bool(db.execute("SELECT 1 FROM agent_jobs WHERE id=? AND status='cancelled'", (str(job_id),)).fetchone())
 
     def get(self, job_id):
         with self.connect() as db:
@@ -2017,11 +2036,11 @@ class AgentJobs:
                     self.progress(job_id, 'Its thread was gone, so it starts again from the brief')
                     session, summary = self.run_turn(runner, row, fresh, None, transcript)
             except Stopped as stop:
-                self.finish(job_id, 'cancelled' if stop.kind == 'cancelled' else 'failed', error=str(stop)[:500], error_kind=stop.kind, turn=row['turns'])
+                self.finish(job_id, 'cancelled' if stop.kind == 'cancelled' else 'failed', error=str(stop)[:500], error_kind=stop.kind, turn=row['turns'], only_if=ACTIVE)
                 return
             except Exception as error:  # noqa: BLE001 - a job never takes the service down
                 LOG.error('agent job error=%s', type(error).__name__)
-                self.finish(job_id, 'failed', error='Something went wrong running it', error_kind='internal', turn=row['turns'])
+                self.finish(job_id, 'failed', error='Something went wrong running it', error_kind='internal', turn=row['turns'], only_if=ACTIVE)
                 return
             if summary is None:
                 return  # a remote job: its result comes back through the connector
@@ -2226,11 +2245,11 @@ class AgentJobs:
                 transcript = self.folder(job_id) / f'turn-{row["turns"]}.jsonl'
                 session, summary = runner.rejoin(self.named(row), live, transcript, self.timeout, lambda line: self.progress(job_id, line, turn=row['turns']), self.procs)
             except Stopped as stop:
-                self.finish(job_id, 'cancelled' if stop.kind == 'cancelled' else 'failed', error=str(stop)[:500], error_kind=stop.kind, turn=row['turns'])
+                self.finish(job_id, 'cancelled' if stop.kind == 'cancelled' else 'failed', error=str(stop)[:500], error_kind=stop.kind, turn=row['turns'], only_if=ACTIVE)
                 return
             except Exception as error:  # noqa: BLE001 - a job never takes the service down
                 LOG.error('agent job rejoin error=%s', type(error).__name__)
-                self.finish(job_id, 'failed', error='Something went wrong following it after a restart', error_kind='internal', turn=row['turns'])
+                self.finish(job_id, 'failed', error='Something went wrong following it after a restart', error_kind='internal', turn=row['turns'], only_if=ACTIVE)
                 return
             self.result(job_id, session, summary, turn=row['turns'])
 
@@ -2240,11 +2259,11 @@ class AgentJobs:
             session, summary = runner.watch(row, short, since, self.timeout, lambda line: self.progress(row['id'], line, turn=row['turns']),
                                             lambda sid: self.session(row['id'], sid, turn=row['turns']), self.procs)
         except Stopped as stop:
-            self.finish(row['id'], 'cancelled' if stop.kind == 'cancelled' else 'failed', error=str(stop)[:500], error_kind=stop.kind, turn=row['turns'])
+            self.finish(row['id'], 'cancelled' if stop.kind == 'cancelled' else 'failed', error=str(stop)[:500], error_kind=stop.kind, turn=row['turns'], only_if=ACTIVE)
             return
         except Exception as error:  # noqa: BLE001
             LOG.error('agent job error=%s', type(error).__name__)
-            self.finish(row['id'], 'failed', error='Something went wrong following it', error_kind='internal', turn=row['turns'])
+            self.finish(row['id'], 'failed', error='Something went wrong following it', error_kind='internal', turn=row['turns'], only_if=ACTIVE)
             return
         self.result(row['id'], session, summary, turn=row['turns'])
 
