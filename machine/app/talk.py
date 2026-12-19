@@ -16,6 +16,7 @@ import enrichment
 import graph
 import knowledge
 import locale_prefs
+import meeting_rehearsal
 import memory_use
 from machine.actions import TALK_ACTIONS
 from machine.app.recall import recall
@@ -163,6 +164,15 @@ class TalkApp:
             # What the owner speaks: the UI language, Voice input's language, the locale's and the browser's languages
             browser = [str(x)[:20] for x in args.get('languages') or [] if isinstance(x, str)][:8] if isinstance(args.get('languages'), list) else []
             spoken = talk_live.spoken(language, voice_prefs['language'], locale_prefs.view().get('locale'), browser)
+            if args.get('practice') is True and not main:
+                # Practicing a meeting (meeting_rehearsal.py): the briefing's role-play, no tools, nothing kept
+                body = self.meeting_practice_body(sid)
+                if not body:
+                    raise OwnerError('This meeting can’t be practiced now.')
+                started = self.talk.start(sid, env, voice, spoken, practice=True)
+                return {**started, 'voice': voice, 'speed': talk_live.SPEED, 'turn': talk_live.TURN, 'noise': talk_live.NOISE,
+                        'transcription': talk_live.transcription(spoken), 'limit': talk_live.LIMIT_SECONDS, 'tools': [],
+                        'instructions': meeting_rehearsal.live_instructions(body, args.get('goal'), language, spoken)}
             started = self.talk.start(None if main else sid, env, voice, spoken, surface=str(args.get('surface') or ''), replace=args.get('replace') is True)
             LOG.info('talk live start via=%s main=%s', started.get('via'), main)
             view = self.talk_view()

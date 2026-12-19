@@ -6,6 +6,7 @@
 const MIC=html`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>`;
 const CHECK=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 const MIC_MAX=120,MIC_HOLD=600;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-practice]');if(b)lazyRun('practice',()=>practiceMeeting(b.dataset.practice))});
 const micBtn=()=>html`<button type="button" class="chat-mic" data-mic aria-label="Talk" title="Talk">${raw(MIC)}</button>`;
 // The one recording at a time; whether this page asked the Machine; the site's demo (it answers {demo:true}); what a tap does now (voice_view's use)
 let mic=null,micPrepped=false,micDemo=false,micUse='';
