@@ -23,6 +23,8 @@ const st=draft.state||task.action_status;
 if(snoozeConfirming(st))return toast(actionNote(st,draft.kind,draft));
 sendPending?.();
 sendTask=id;sendRevision=draft.revision;sendDraft=draft;for(const x of ['send-editor','send-recipients','send-files'])$('#'+x).hidden=true;$('#send-confirm').hidden=$('#send-confirm').disabled=false;$('#send-cancel').textContent='Cancel';$('#send-error').textContent='';
+// Done already from another to-do, or tried there unconfirmed (action_effects.reply_note): the card's line, here too. An email's comes with its recipients (sendBounced).
+if(draft.kind!=='email'&&draft.earlier_reply){$('#send-bounce').hidden=false;setHTML($('#send-bounce'),earlierReply(draft))}
 // A new doc or a doc edit: all of it, before and after (todos-docwrite.js)
 if(draft.kind==='doc_write'){lazyRun('docwrite',()=>openDocWrite(draft));return}
 // A Linear change: exactly what it posts or changes; the tap here makes it (linear_writes.py)

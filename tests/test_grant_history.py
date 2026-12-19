@@ -378,6 +378,7 @@ class Deleted(Base):
 # Functions that write a covered table without changing a permission in it: (file, function) -> why
 NO_GRANT = {
     ('ai_access.py', 'used'): 'the time a connection was last used',
+    ('ai_access.py', 'ensure'): "a connection's shown name only (human_name), never its access",
     ('fleet.py', 'ensure'): 'a one-time migration of 2026-10 (Off became Never): where it still runs, the start\'s look records it as found',
     ('fleet.py', 'fold_rules'): 'a one-time migration (rules per Fleet): where it still runs, the start\'s look records it as found',
     ('follow_ups.py', 'rename_stages'): "a board's renamed stages: on and Send without asking stay as they were",

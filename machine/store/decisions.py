@@ -48,7 +48,7 @@ from machine.store.cards import rename_in, return_waiting, source_line, wait_unt
 from machine.text import encoded, first_sentence, no_you
 import next_actions
 import preparation_state
-from machine.store import action_outcomes, decision_rows, done_tally, outcomes
+from machine.store import action_effects, action_outcomes, decision_rows, done_tally, outcomes
 from machine.store.review import intercom_handled
 import skills
 import task_sync
@@ -1916,6 +1916,7 @@ class DecisionsStore:
                 payload=json.loads(chosen['payload']);payload['finish_result']={'state':state,'body':body,'at':now()}
                 db.execute('UPDATE action_jobs SET status=?,payload=?,updated_at=? WHERE id=?',
                            ({'completed':'done','not_performed':'needs_input','uncertain':'finish_uncertain'}[state],encoded(payload),now(),chosen['id']))
+                if state=='completed':action_effects.executed(db,chosen['id'])  # its effect key (its ref), for a later note
             db.execute("UPDATE action_jobs SET status='done',updated_at=? WHERE suggestion_id=? AND status IN ('local_preparation','paused') AND json_extract(payload,'$.kind')='prepare'",(now(),suggestion_id))
             proposals.keep(db, suggestion_id)  # as it read before this run's result replaces it
             db.execute('UPDATE suggestions SET body=?,next_action=?,outcome=? WHERE id=?', (body[:5000],action_json,encoded(outcome) if outcome else None,suggestion_id))

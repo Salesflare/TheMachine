@@ -39,6 +39,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'already-done-note', 'date': '2026-12-19', 'weight': 1, 'title': 'Done once, not twice',
+     'text': 'A payment, booking or event your Machine already did from another to-do now says Already done before you confirm it again.',
+     'art': 'ticks'},
     {'id': 'private-todo-files', 'date': '2026-12-19', 'weight': 1, 'title': 'Private files on a to-do',
      'text': 'Ask a connected AI to save a screenshot, or choose Add private file in the to-do’s chat. It stays out of outgoing email.',
      'art': 'files'},

@@ -134,7 +134,8 @@ A small fix to a recorded error merges by itself: at most 3 Python files of the 
 
 When a task ends in a click that commits something (submitting a form, paying, booking, ordering, publishing, posting, signing, accepting), do everything before it and offer the click as `{kind:finish,label:Submit expense claim,instructions:<the exact step>,preview:<what goes out>,url:<the page>}`:
 
-- `label` starts with what the click does: Submit, Pay, Book, Confirm, Order, Publish, Post, Sign, Accept, Cancel, Register, Renew…
+- `label` starts with what the click does: Submit, Pay, Book, Order, Sign…
+- `ref`: `{by,id}` when it acts on one thing the other side numbered (an invoice, order, booking, contract): its issuer and that number, as written. Never for a recurring payment.
 - `instructions`: the exact step with every value it needs (where to go, what to fill in or pick, which button), so the confirmed run can redo it from the start when the tab or session has expired.
 - `preview`: what goes out, as the owner should check it: amounts, dates, names, the text, the account it comes from.
 - `url`: the page where it happens, when there is one.
