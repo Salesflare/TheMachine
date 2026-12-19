@@ -680,6 +680,7 @@ DASHBOARD_ACTIONS = frozenset({
     'load_speed',
     'meeting_notes',
     'meeting_notes_write',
+    'meeting_practice',
     'model_reset',
     'model_usage_refresh',
     'notify_active',
