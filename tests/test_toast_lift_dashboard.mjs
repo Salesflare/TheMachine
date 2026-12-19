@@ -47,25 +47,22 @@ try{
    await shown(page);await page.waitForTimeout(250);const t3=await rect(page,'#toast'),over=await page.evaluate(t=>[...document.querySelectorAll('#topcard>.meta,#topcard>h3,#topcard>p,#topcard button,#bar button')].filter(e=>{const r=e.getBoundingClientRect();return r.bottom>t.top&&r.top<t.bottom}).map(e=>e.textContent),t3);
    assert.deepEqual(over,[],`${width}: the toast covers no header line, title or button`);
    if(shots)await page.screenshot({path:`${shots}/toast-card-${width}.png`});await page.evaluate(()=>document.querySelector('#topcard').remove())}
-  // Nothing in the way: back at its usual place, the same gap from the screen's edge as above a bar (below). The page is
-  // short here: on a phone its footer reaches the bottom, and the toast sits above that
+  // Nothing in the way: back at its usual place, the same gap from the screen's edge as above a bar (below)
   await page.evaluate(()=>{document.querySelector('#bar').remove();toast('Saved.')});await shown(page);await page.waitForTimeout(250);
-  const again=await rect(page,'#toast'),GAP=16,floor=await page.evaluate(()=>{const f=document.querySelector('.site-footer').getBoundingClientRect();return f.top<innerHeight&&f.bottom>=innerHeight-2?f.top:innerHeight});
+  const again=await rect(page,'#toast'),GAP=16,floor=await page.evaluate(()=>innerHeight);
   assert.equal(Math.round(floor-again.bottom),GAP,`${width}: back at the bottom (${floor})`);
-  // What sits at the bottom: the page footer scrolled into view, a chat-like bar (a bordered box in a padded sticky bar),
+  // What sits at the bottom: a chat-like bar (a bordered box in a padded sticky bar),
   // a pill floating over the bottom: the toast overlaps none, and sits the same gap above its drawn edge every time
   const gapAbove=async(edge,setup,label)=>{await page.evaluate(setup);await page.evaluate(()=>toast('Marked done.',false,'1234567890abcdef'));await shown(page);
    // placed at once, and placed the same once the page has drawn (the second lift)
    await page.evaluate(()=>toastLift(document.querySelector('#toast')));
    const t=await rect(page,'#toast'),e=await rect(page,edge);assert.equal(Math.round(e.top-t.bottom),GAP,`${width} ${label}: ${GAP}px above it ${JSON.stringify({t,e})}`);
    if(shots)await page.screenshot({path:`${shots}/toast-${label}-${width}.png`})};
-  await gapAbove('.site-footer',()=>{const s=document.createElement('div');s.id='spacer';s.style.height='2000px';document.querySelector('main').append(s);scrollTo(0,document.documentElement.scrollHeight)},'footer');
-  await page.evaluate(()=>{document.querySelector('#spacer').remove();scrollTo(0,0)});
   await gapAbove('#cbox',()=>{const d=document.createElement('div');d.id='cbar';d.style.cssText='position:fixed;left:0;right:0;bottom:0;padding:14px 16px 20px;background:inherit;z-index:1';
    d.innerHTML='<div id="cbox" style="border:1px solid #888;border-radius:22px;padding:12px;display:flex"><textarea style="flex:1;border:0"></textarea><button>Send</button></div>';document.body.append(d)},'chatbar');
   await page.evaluate(()=>document.querySelector('#cbar').remove());
-  await gapAbove('#pill',()=>{document.querySelector('.site-footer').style.display='none';const b=document.createElement('button');b.id='pill';b.textContent='Update ready';b.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:200px;height:36px';document.body.append(b)},'pill');
-  await page.evaluate(()=>{document.querySelector('#pill').remove();document.querySelector('.site-footer').style.display=''});
+  await gapAbove('#pill',()=>{const b=document.createElement('button');b.id='pill';b.textContent='Update ready';b.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:200px;height:36px';document.body.append(b)},'pill');
+  await page.evaluate(()=>{document.querySelector('#pill').remove()});
   // The send confirm: a bottom sheet on a phone
   await page.evaluate(()=>{const d=document.querySelector('#send-dialog');d.showModal()});
   const d=await rect(page,'#send-dialog');

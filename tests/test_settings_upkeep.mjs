@@ -48,7 +48,8 @@ try{
   assert.equal(await v.locator('h2').innerText(),'Version');
   assert.equal(await v.locator('#version-list strong').allInnerTexts().then(x=>x.join()),'The Machine');
   assert.equal(await v.locator('#version-list small').first().innerText(),'Release 20261105 · A newer version is ready.');
-  assert.equal(await v.locator('a.learn').getAttribute('href'),'https://themachine.computer/help/settings#version');
+  assert.equal(await v.getByRole('link',{name:'Learn more'}).getAttribute('href'),'https://themachine.computer/help/settings#version');
+  assert.equal(await v.locator('#source-code').getAttribute('href'),'https://github.com/Salesflare/TheMachine/tree/release-20261105-0900');  // AGPL: the running release's code
   assert.ok(!(await v.innerText()).includes('OpenClaw'));
   await v.locator('#version-update').scrollIntoViewIfNeeded();assert.ok(await fits(page,'#settings-version'),tag);await shot(page,'#settings-version',`version-hosted-behind-${tag}`);
   await v.locator('#version-update').click();await v.locator('button[disabled]',{hasText:'Updating…'}).waitFor();

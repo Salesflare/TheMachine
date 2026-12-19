@@ -2,7 +2,6 @@
 /* Talk fills the window under the header, and the page itself doesn't scroll: the to-do at the top (a long draft
    scrolls in its own box), the transcript scrolls on its own and the bar stays at the bottom (--talk-h: talkFit) */
 .talk-view{--chat-col:min(100%,680px);display:flex;flex-direction:column;height:var(--talk-h,calc(100dvh - 170px));min-height:300px}.talk-view[hidden]{display:none}
-body.m-talk .site-footer{display:none}
 .talk-head{display:flex;align-items:center;gap:12px;width:var(--chat-col);margin:0 auto}.talk-head h2{flex:1;margin:0}.talk-head button{width:auto;margin:0}
 /* The to-do sits above the transcript, in the page's flow: never over it (a sticky card covered the newest lines on a
    phone, and its draft scrolled on its own under To:) */
@@ -79,7 +78,6 @@ body.m-talk .site-footer{display:none}
   .chat-compose{position:relative;flex:none}
 }
 @media(max-width:860px){
-  body.m-chat .site-footer{display:none}
   /* The chat column is fixed over the page here: it is solid, so nothing left in the page shows through it. A usage limit
      stays in view as a bar over the column, which starts under it (--chat-banner-h, shell-banners.js) */
   body.m-chat .chat-main{background:var(--bg)}
