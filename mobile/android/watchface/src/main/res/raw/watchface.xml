@@ -44,8 +44,9 @@
         <!--
           The little Machine, alive. The wear app's RobotMoodComplicationService gives its mood as a number (0 needs
           you, 1 preparing, 2 all done, 3 asleep) and what needs you as text. Each mood greets once when the face comes
-          into view (a wave, a little cheer), then breathes, blinks, glances or sways at 8 frames a second for a few
-          loops and rests on its first frame. Nothing plays in ambient or while the face is hidden.
+          into view (a wave; a cheer), then lives for about 20 seconds at 10 frames a second (breathes, blinks,
+          looks around, turns, tilts its head) and rests on its first frame. Nothing plays in ambient or while the
+          face is hidden.
         -->
         <ComplicationSlot slotId="0" x="133" y="178" width="184" height="184" supportedTypes="RANGED_VALUE SMALL_IMAGE" isCustomizable="TRUE">
             <Variant mode="AMBIENT" target="alpha" value="0" />
@@ -60,9 +61,9 @@
                         <Expression name="preparing">[COMPLICATION.RANGED_VALUE_VALUE] &lt; 1.5</Expression>
                         <Expression name="allDone">[COMPLICATION.RANGED_VALUE_VALUE] &lt; 2.5</Expression>
                     </Expressions>
-                    <Compare expression="needsYou"><Group name="needs_you" x="0" y="0" width="184" height="184"><PartAnimatedImage x="0" y="0" width="184" height="184"><AnimationController play="ON_VISIBLE" loopCount="2" beforePlaying="HIDE" afterPlaying="HIDE" /><AnimatedImage resource="robot_calm_hello" format="WEBP" /></PartAnimatedImage><PartAnimatedImage x="0" y="0" width="184" height="184"><AnimationController play="ON_VISIBLE" delayPlay="4" loopCount="3" beforePlaying="HIDE" afterPlaying="FIRST_FRAME" /><AnimatedImage resource="robot_calm_idle" format="WEBP" /></PartAnimatedImage><PartDraw x="134" y="6" width="42" height="42"><Ellipse x="1.5" y="1.5" width="39" height="39"><Fill color="#ffc7b2f2" /><Stroke color="#fff4f1ea" thickness="2.5" /></Ellipse></PartDraw><PartText x="134" y="6" width="42" height="42"><Text align="CENTER" ellipsis="TRUE"><Font family="machine_sans" size="21" color="#ff1b1530"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Group></Compare>
-                    <Compare expression="preparing"><PartAnimatedImage x="0" y="0" width="184" height="184"><AnimationController play="ON_VISIBLE" loopCount="4" afterPlaying="FIRST_FRAME" /><AnimatedImage resource="robot_busy_idle" format="WEBP" /></PartAnimatedImage></Compare>
-                    <Compare expression="allDone"><Group name="all_done" x="0" y="0" width="184" height="184"><PartAnimatedImage x="0" y="0" width="184" height="184"><AnimationController play="ON_VISIBLE" beforePlaying="HIDE" afterPlaying="HIDE" /><AnimatedImage resource="robot_happy_hello" format="WEBP" /></PartAnimatedImage><PartAnimatedImage x="0" y="0" width="184" height="184"><AnimationController play="ON_VISIBLE" delayPlay="2" loopCount="3" beforePlaying="HIDE" afterPlaying="FIRST_FRAME" /><AnimatedImage resource="robot_happy_idle" format="WEBP" /></PartAnimatedImage></Group></Compare>
+                    <Compare expression="needsYou"><Group name="needs_you" x="0" y="0" width="184" height="184"><PartAnimatedImage x="0" y="0" width="184" height="184"><AnimationController play="ON_VISIBLE" loopCount="1" afterPlaying="FIRST_FRAME" /><AnimatedImage resource="robot_calm_hello" format="WEBP" /></PartAnimatedImage><PartDraw x="134" y="6" width="42" height="42"><Ellipse x="1.5" y="1.5" width="39" height="39"><Fill color="#ffc7b2f2" /><Stroke color="#fff4f1ea" thickness="2.5" /></Ellipse></PartDraw><PartText x="134" y="6" width="42" height="42"><Text align="CENTER" ellipsis="TRUE"><Font family="machine_sans" size="21" color="#ff1b1530"><Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template></Font></Text></PartText></Group></Compare>
+                    <Compare expression="preparing"><PartAnimatedImage x="0" y="0" width="184" height="184"><AnimationController play="ON_VISIBLE" loopCount="3" afterPlaying="FIRST_FRAME" /><AnimatedImage resource="robot_busy_idle" format="WEBP" /></PartAnimatedImage></Compare>
+                    <Compare expression="allDone"><Group name="all_done" x="0" y="0" width="184" height="184"><PartAnimatedImage x="0" y="0" width="184" height="184"><AnimationController play="ON_VISIBLE" loopCount="1" afterPlaying="FIRST_FRAME" /><AnimatedImage resource="robot_happy_hello" format="WEBP" /></PartAnimatedImage></Group></Compare>
                     <Default><PartAnimatedImage x="0" y="0" width="184" height="184"><AnimationController play="ON_VISIBLE" loopCount="2" afterPlaying="FIRST_FRAME" /><AnimatedImage resource="robot_sleepy_idle" format="WEBP" /></PartAnimatedImage></Default>
                 </Condition>
             </Complication>

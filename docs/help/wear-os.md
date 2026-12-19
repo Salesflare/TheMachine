@@ -60,7 +60,7 @@ Your to-do count complication keeps working on any watch face, as before.
 
 On Wear OS 6 the watch app brings its own watch face. It shows up in your watch face list when the app installs, but your face never changes unless you choose it. To use it, press **Use The Machine watch face** at the bottom of the watch app, or touch and hold your watch face and pick **The Machine**. Wear OS asks once whether the app may change your face; if you said no, pick it from the list instead.
 
-The face shows the time and date, the little Machine in the middle with a badge for what needs you, and your battery along the bottom. The Machine waves when you raise your wrist, gets busy while it prepares to-dos, and cheers when all is done, then rests after a few seconds to save battery.
+The face shows the time and date, the little Machine in the middle with a badge for what needs you, and your battery along the bottom. The Machine waves when you raise your wrist, gets busy while it prepares to-dos, and cheers when all is done, then rests after about 15 seconds to save battery.
 
 The two rings on the sides are yours to choose: they start with weather (or steps when there is no weather) and heart rate. Touch and hold the face and press **Customize** to change them.
 
