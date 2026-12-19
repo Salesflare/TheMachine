@@ -23,7 +23,7 @@ import urllib.parse
 import ai_access
 import locale_prefs
 from machine.owner_error import OwnerError
-from machine.web import passkey
+from machine.web import consent_page, passkey
 
 SCRIPT, ASK, APPROVE = '/passkey/consent.js', '/passkey/ask', '/passkey/approve'
 PUBLIC_GET, PUBLIC_POST = (ai_access.AUTHORIZE, SCRIPT), (ASK, APPROVE)
@@ -31,7 +31,7 @@ REQUEST = ('client_id', 'redirect_uri', 'state', 'code_challenge', 'scope', 'res
 CHOICE = ('level', 'area', 'expiry', 'messages')
 HEADERS = {**passkey.HEADERS,
            'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'sha256-"
-                                      + base64.b64encode(hashlib.sha256(ai_access.CONSENT_STYLE.encode()).digest()).decode()
+                                      + base64.b64encode(hashlib.sha256(consent_page.CONSENT_STYLE.encode()).digest()).decode()
                                       + "'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}
 PLAIN = {**HEADERS, 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}
 JS = '''(() => {
@@ -112,7 +112,7 @@ def http(app, method, path, query, headers, body, host):
             if known and ai_access.location_ok(where):
                 return 303, {**HEADERS, 'Location': where}, b''
             return _page(400, ai_access.error_page(req['error'][1], lang))  # anyone may register: a link here leads nowhere by itself
-        return _page(200, ai_access.consent_page(req, issuer, '', app.ai_areas() or ['both'], lang=lang, script=SCRIPT))
+        return _page(200, consent_page.page(req, issuer, '', app.ai_areas() or ['both'], lang=lang, script=SCRIPT))
     if method != 'POST' or path not in PUBLIC_POST:
         return _json(404, {'error': 'Not found'})
     if path == ASK and passkeys.busy():

@@ -1297,6 +1297,7 @@ class ReviewApp:
                                            min(int(args.get('limit') or 8), embeddings.MAX_LIMIT), args.get('exclude_event_ids') or ())
             score = dict(found)
             rows = marked(sorted(self.store.events(selected, event_ids=list(score)), key=lambda r: list(score).index(r['id'])), args.get('_prep_run'), owner=owner_dashboard)
+            rows = coding_chats.reviewable(rows) if args.get('_review_read') else rows  # a review never reads an uploaded note
             rows, known = read_once(self.run_reads, args, rows)  # a to-do's run: what it read whole already is a note
             result = event_page(rows, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), starts=embeddings.starts(found),
                                 owner_ids=self.store.owner_user_ids)
@@ -1336,6 +1337,7 @@ class ReviewApp:
             if kinds is not None and not (isinstance(kinds, list) and all(isinstance(k, str) and re.fullmatch(r'[a-z_]+\.[a-z_]+', k) for k in kinds)):
                 raise ValueError('kinds is a list of event kinds')
             rows = marked(self.store.events(selected, args.get('query', ''), args.get('limit', 40), event_ids=args.get('event_ids'), kinds=kinds), args.get('_prep_run'), owner=owner_dashboard)
+            rows = coding_chats.reviewable(rows) if args.get('_review_read') else rows  # a review never reads an uploaded note
             if args.get('semantic') and args.get('event_ids') is not None:
                 rows.sort(key=lambda r: args['event_ids'].index(r['id']) if r['id'] in args['event_ids'] else 0)
                 rows = fold_previews(rows)  # a phone's preview of a message found in full shows once, as the message

@@ -241,7 +241,7 @@ export default definePluginEntry({
         const args = {...flat, ...(given && typeof given === 'object' ? given : {})};
         delete args.full;  // whole rows and full status are for the local CLI and dashboard, not size-limited tool results
         // Session and run identity are host-owned; never trust model-supplied labels.
-        delete args._review_session; delete args._review_run; delete args._profile_session; delete args._skills_session; delete args._notes_session; delete args._routine_session; delete args._owner_chat; delete args._prep_run; delete args._wait; delete args._held; delete args._session; delete args._run; delete args._released_ids;
+        delete args._review_session; delete args._review_read; delete args._review_run; delete args._profile_session; delete args._skills_session; delete args._notes_session; delete args._routine_session; delete args._owner_chat; delete args._prep_run; delete args._wait; delete args._held; delete args._session; delete args._run; delete args._released_ids;
         if (params.action === 'remember_fact' && privateMain) args._owner_chat = true;  // host-owned: this is the owner's own private chat
         if (params.action==='preparation_history') {
           const run=currentReviewRun(key);
@@ -303,6 +303,8 @@ export default definePluginEntry({
         }
         // A review's graph calls carry its session, so a thread's Team or Only you by hand stays the owner's (shared_graph.py).
         if (params.action === 'graph' && isolatedReview) args._review_session = key;
+        // A review never reads an uploaded coding chat note (coding_chats.reviewable): the owner's recall only.
+        if (['events', 'related'].includes(params.action) && isolatedReview) args._review_read = true;
         // A signal review's status is light and read once (machine/app/review_status.py): the service knows it by this session.
         if (params.action === 'status' && /^agent:main:assistant-review-signals-/.test(key)) args._review_session = key;
         // Which session adds meeting notes: a signal review only reads them (the service checks).

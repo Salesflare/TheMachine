@@ -722,6 +722,7 @@ HOME_OTHER = {
     'Downloads': 'where files are saved: only that smoke run looks in it',
     'Applications': 'where Chrome puts the apps it installs: only that smoke run looks in it',
     '.config/linkedin-inbox/query-ids.json': "LinkedIn's page ids, found again by itself",
+    '.the-machine': "the coding chat uploader's folder on another computer (claude-plugin/uploader): never on a Machine",
 }
 
 

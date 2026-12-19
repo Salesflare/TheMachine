@@ -364,7 +364,7 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
     compact, metadata_clipped = compact_metadata({k: v for k, v in metadata.items() if k not in omit and k != 'coding_turns'})
     if row['kind'] in kinds.CODING_SESSIONS:
         from machine.sources.coding_chats import new_turns, note_body
-        text = note_body(new_turns(metadata), metadata.get('coding_shortened', metadata.get('shortened')))
+        text = note_body(new_turns(metadata), metadata.get('coding_shortened', metadata.get('shortened')), metadata.get('coding_remote', False))
     else:
         caption = message_view.chat_caption(row['kind'], row['body'], metadata)
         text = re.sub(r'\s+', ' ', message_view.intercom_body(row['kind'], metadata, caption)).strip()  # who opened it, when not the customer
@@ -963,10 +963,10 @@ class ReviewStore:
                 rows = self.likely_first(db, rows) + last_look
             room = max(0, limit + len(last_look) - len(rows))
             if coding and room and not quick:
-                rows += [dict(r) for r in db.execute(
+                rows += [dict(r) for r in db.execute(  # never an uploaded one (coding_remote): recall and search only
                     'SELECT * FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND analyzed_version<version '
                     'AND deferrals<? AND deleted=0 AND occurred_at>=? ORDER BY occurred_at DESC,id DESC LIMIT ?',
-                    (encoded(coding), SET_ASIDE_AFTER, since, min(room, 8)))]
+                    (encoded(coding), SET_ASIDE_AFTER, since, min(room, 8))) if not json.loads(r['metadata']).get('coding_remote')]
             if not rows and not (owner_run and project_next.claimed(db, owner_run, now())):
                 return {'events': [], 'analysis_id': None}
             analysis_id = uuid.uuid4().hex
