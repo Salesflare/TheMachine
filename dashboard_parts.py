@@ -131,6 +131,7 @@ LAZY = {
     'faminvite': ('family-invite.js',),  # the invite line on a family to-do and its switch in Settings: seldom drawn
     'game': ('todos-game.css', 'todos-game.js'),  # Catch the Zzz: its scene is drawn and styled only as it opens
     'followups': ('graph-followups-review.css', 'graph-followups-review.js'),
+    'living': ('graph-living.css', 'graph-living.js'),
     'graph': ('graph-pages.css', 'graph-crm.css', 'graph-notes.css', 'graph-lists.js', 'graph-boards.js',
               'graph-followups-settings.js', 'graph-record.js', 'graph-tabs.js', 'graph-crm.js', 'graph-notes.js'),
     'fudialog': ('graph-followups-dialog.js',),

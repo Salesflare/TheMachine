@@ -12,7 +12,10 @@ from email.utils import parseaddr
 from time import monotonic
 
 import event_notes
+import living_pages
+import living_watch
 import note_pages
+from machine.owner_error import OwnerError
 import todo_areas
 import trip_notes
 from timeutil import now
@@ -35,7 +38,22 @@ def _sender(metadata, mine):
 
 
 class NotesApp:
-    ACTIONS = {}
+    ACTIONS = {'living_page': 'living_action'}
+
+    def living_action(self, name, args, owner_dashboard):
+        if not owner_dashboard or self.config.get('living_pages') is not True:
+            raise OwnerError('Living pages are unavailable.')
+        if args.get('op') == 'create':
+            return {'id': living_watch.create(self, args.get('request'))}
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if args.get('op') == 'edit':
+                living_pages.edit(db, args, now())
+                return {'id': args['id']}
+            return living_watch.index(db)
+
+    def living_tick(self, key):
+        living_watch.tick(self, key)
 
     def trip_notes_step(self):
         """Every ten minutes, plain code: new booking mail kept (trip_notes.collect), then the trips and events
@@ -80,6 +98,12 @@ class NotesApp:
         """A trip's or an event's page, opened from its band in Calendar: each line with the message it came from (what
         and when), so it opens from there. Any other kind is not found (ValueError, a 404)."""
         with self.store.connect() as db:
+            if self.config.get('living_pages') is True and (page := living_pages.read(db, node)):
+                ids = {i for b in page['blocks'] for i in b['sources']}
+                ids.update(int(i[6:]) for b in page['blocks'] for i in b.get('refs', []) if i.startswith('event:'))
+                rows = self.store.events([a['id'] for a in self.config['accounts']], event_ids=list(ids), search_db=db)
+                page['sources'] = {r['id']: {k: r[k] for k in ('id', 'title', 'kind', 'occurred_at')} for r in rows}
+                return page
             found = note_pages.page(db, node)
         todos = sorted({str(x['data']['todo']) for x in found['lines'] if isinstance(x.get('data'), dict) and x['data'].get('todo')})
         if todos:  # a ticket's line opens its to-do, while it is there

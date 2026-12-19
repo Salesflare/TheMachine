@@ -1,0 +1,33 @@
+/*@lazy*/
+.lp,.lp-index{overflow-wrap:anywhere;min-width:0}
+.lp-index{margin-bottom:var(--sp-4)}
+.lp-index>a{display:block;padding:8px 0}
+.lp-index .section-head,.lp-head,.lp-check,.lp-step,.lp-scale,.lp footer{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.lp h2,.lp h3,.lp p{margin:0}
+.lp h2{font-size:var(--fs-xl);line-height:1.25}
+.lp .graph-sub{margin-top:4px}
+.lp-block{padding:16px 20px;margin:14px 0;min-width:0;font-size:var(--fs-sm);line-height:1.5}
+.lp-head{margin-bottom:10px}
+.lp-head button.link,.lp-check input:checked+span+button,.lp footer strong{position:relative;top:1px}
+.lp-check input:not(:checked){position:relative;top:-1px}
+.lp-head h3{font-size:var(--fs-md);font-weight:var(--fw-strong)}
+.lp-head button.link,.lp-check button{font-size:var(--fs-xs);min-height:30px;flex:none}
+.lp-scroll{overflow:auto}
+.lp table{width:100%;border-collapse:collapse;text-align:left;line-height:1.4;font-variant-numeric:tabular-nums}
+.lp th,.lp td{padding:9px 8px;vertical-align:top;border-bottom:1px solid var(--border);min-width:80px}
+.lp th{color:var(--muted);font-weight:var(--fw-medium);background:var(--surface-2)}
+.lp-comparison td:first-child{font-weight:var(--fw-strong)}
+.lp-metrics .lp-body>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px}
+.lp-metrics .lp-body>div>div{padding:10px;background:var(--surface-2);border-radius:12px;color:var(--muted);font-size:var(--fs-xs)}
+.lp-metrics strong{display:block;color:var(--text);font-size:var(--fs-xl);font-variant-numeric:tabular-nums}
+.lp-scale span{flex:1;text-align:center}.lp-chart{width:100%;max-height:190px;display:block;color:var(--mint);fill:currentColor}
+.lp-scale,.lp footer{flex-wrap:wrap;font-size:var(--fs-xs);color:var(--muted);gap:4px 12px}
+.lp .lp-scale{column-gap:0}.lp footer{margin-top:12px;justify-content:flex-start}
+.lp footer .note-src{font-size:inherit}
+.lp-check,.lp-step{padding:6px 0}
+.lp-check input{margin:0;width:17px;height:17px;flex:none}
+.lp-check span,.lp-step span{flex:1}
+.lp-step strong{width:24%;color:var(--muted)}
+.lp textarea,.lp textarea:focus,.lp-index textarea,.lp-index textarea:focus{height:auto;min-height:44px;transition:none;width:100%;min-width:0;margin-bottom:6px}
+.lp form>div{display:flex;gap:6px}
+@media(max-width:560px){.lp-block{padding:12px}.lp th,.lp td{padding:7px 5px}.lp-check{gap:8px}.lp form>div{display:block}}

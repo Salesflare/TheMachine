@@ -256,3 +256,5 @@ The Inbox chip *To do* means the conversation still needs an action from the own
 - Any Chinese (zh-TW, zh-HK, zh-Hant too) reads Simplified Chinese until there is a Traditional Chinese catalog.
 - Russian uses *вы*, the usual register for an app; *ты* would read too familiar.
 - *to-do*: Chinese 待办, Japanese ToDo (as written in Japanese apps), Korean 할 일, Russian задача.
+
+- **Living page**: a private page kept up to date from messages and records. **Pinned** means a block keeps the owner’s edits.

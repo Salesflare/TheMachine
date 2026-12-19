@@ -630,6 +630,8 @@ class StatusApp:
                 result['setup_hints'] = [h for h in result['setup_hints'] if h.get('id') != 'source-' + nudge['id'].rpartition('-')[2]]
         except sqlite3.Error as error:
             LOG.warning('setup card error=%s', type(error).__name__); result['setup_card'] = None
+        if self.config.get('living_pages') is True:
+            result['living_pages'] = True
         owner = self.owner_full_name()
         result['first_name'] = notify.first_name(owner)  # as the digest greets them ('' when none is known)
         result['profile'] = self.profile_lines_view()  # What I've learned, Your profile: USER.md's profile lines (status_mark watches the file)

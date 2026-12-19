@@ -7,6 +7,14 @@ order: 4
 ---
 Your Machine names projects from what your messages are about. Messages that look like they belong show as "probably part of it". Renaming a project to another project's name on its page joins the two; **Edit** says that name is taken instead. Or run them by hand, like deals in a CRM.
 
+## Living pages
+
+If this experiment is on, open **Projects** in your own Graph and choose **New page**. Describe what to track, or type “Make me a page tracking the landscape architects” in a to-do chat. The Machine chooses the layout from recent messages, appointments and linked records. Pages stay private.
+
+Open a source below a block to check it. **Edit** a block and choose **Save and pin** to keep your version, including every cell in that block. Checking an item also pins the block. **Add to-do** puts an item on your list. Open the to-do for the usual **Do it** and **Send** steps.
+
+The Machine looks for changes after ten quiet minutes, up to four automatic refresh attempts a day per page. Check **Last refreshed** and each block’s update time. At most once a week, a project with several active conversations may get a page suggestion here.
+
 ## Add a project
 
 **New project** at the top of a board, **+ Add** under a stage, **New project** at the top of the list, **+** in the top bar on a phone, or from a person's or organization's page.

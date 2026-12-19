@@ -391,6 +391,7 @@ LEARNING_ACTIONS = {
     'bring_in_decide',
     'goal_answer',
     'goal_change',
+    'living_page',
     'learnings_later',
     'learnings_never',
     'learnings_share',

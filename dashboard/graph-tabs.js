@@ -77,7 +77,7 @@ async function people(node=graphNode,quiet=false){graphLoadedAt=Date.now();graph
  try{
  if(node&&!quiet)graphLoading(node);
  if(node&&/^promise:\d+$/.test(node)){const body=await promisePage(node.slice(8));draw(body,'node');if(version!==graphRequest)return;graphKept=null;$('#people').classList.add('graph-on-node');pageHead();if(!quiet)scrollTo({top:0});return}
- if(node&&/^note:\d+$/.test(node)){const n=await request('api/graph?node='+encodeURIComponent(node));if(version!==graphRequest)return;draw(notePage(n),'node');if(version!==graphRequest)return;graphKept=null;docTitle();$('#people').classList.add('graph-on-node');if(location.hash!==graphHash(node)&&!$('#people').hidden)history.replaceState(null,'',graphHash(node));if(!quiet)scrollTo({top:0});return}
+ if(node&&/^note:\d+$/.test(node)){const n=await request('api/graph?node='+encodeURIComponent(node));if(version!==graphRequest)return;if(n.kind==='living')await lazyPart('living');draw(notePage(n),'node');if(version!==graphRequest)return;graphKept=null;docTitle();$('#people').classList.add('graph-on-node');if(location.hash!==graphHash(node)&&!$('#people').hidden)history.replaceState(null,'',graphHash(node));if(!quiet)scrollTo({top:0});return}
  if(node){let n,whole=false;const peeked=!quiet&&!!peekFresh(node),page=(quiet?graphRecord(node,undefined,graphTl.page?.id===node?graphTl.page.timeline.source:''):graphPeekTake(node)).finally(()=>{whole=true});  /* a record's head first (part=head, no timeline), the whole page when it comes */if(!quiet&&!peeked&&!node.startsWith('team:'))request('api/graph?node='+encodeURIComponent(node)+'&part=head').then(h=>{if(!whole&&version===graphRequest&&h.head_only&&h.kind!=='me'&&!h.team_only)nodeDraw(h)}).catch(()=>{});try{n=await page}catch(e){errCaught(e);if(version!==graphRequest||quiet&&oldHtml)return;  /* a page that didn't load says so, with Try again; a quiet refresh keeps what is shown */
    draw(html`<div class="empty graph-load-failed" role="alert"><div><strong>Couldn’t load this page.</strong></div><button type="button" data-graph-retry>Try again</button></div>`,'node');$('#people').classList.add('graph-on-node');return}
   nodeDraw(n);return}
@@ -97,12 +97,14 @@ async function people(node=graphNode,quiet=false){graphLoadedAt=Date.now();graph
  const back=graphScroll;  /* back from a person: a quiet refresh that wins the race restores it too */const lc=!team&&g.list_counts||Object.fromEntries(['people','quiet','new','orgs','warmup','projects','projects_done'].map(k=>[k,(g[k]||[]).length]));graphLocal=!team&&g.list_counts?null:g;  /* the team's lists come whole */
  const had=quiet&&new Map([...pagers].filter(([k,p])=>k.startsWith('graph:')&&p.items.length).map(([k,p])=>[k,p.items.length]));
  if(team||graphListsTeam||JSON.stringify(lc)!==JSON.stringify(graphLists)||!g.list_counts){pagerDrop('graph');graphLists=lc}graphListsTeam=team;
+ const living=!team&&state?.living_pages?await sharePost('living_page',{op:'list'}):null;
+ if(living)await lazyPart('living');
  const panes=team?[{id:'people',label:'People',html:html`${start}${graphTabs('people')||html`<div class="empty all-clear"><img class="sticker" src="brand/thinking.webp" alt=""><div><strong>Nothing from the team yet.</strong></div></div>`}`},
   {id:'projects',label:'Projects',html:projectsPane(g)},
   {id:'orgs',label:'Organizations',html:graphTabs('orgs')||graphEmpty('orgs',true)},
   ...(g.held?.length||graphPane==='held'?[{id:'held',label:'Held back',html:heldPane(g.held)}]:[])].filter(p=>p.html)
  :[{id:'people',label:'People',html:waitTop(g,html`${todayLine('people')}${sameList(g.same_person)}${graphTabs('people')||graphEmpty('people',false,g.read)}${hiddenSenders(g.hidden_senders)}`)},
-  {id:'projects',label:'Projects',html:(h=>h&&waitTop(g,html`${todayLine('projects')}${h}`))(projectsPane(g))},
+  {id:'projects',label:'Projects',html:(h=>h&&waitTop(g,html`${living?livingIndex(living):''}${todayLine('projects')}${h}`))(projectsPane(g))},
   {id:'orgs',label:'Organizations',html:waitTop(g,html`${todayLine('orgs')}${orgDoubles(g.org_doubles)}${graphTabs('orgs')||graphEmpty('orgs')}`)}].filter(p=>p.html);
  const current=(panes.find(p=>p.id===graphPane)||panes.find(p=>p.id==='people')||panes[0])?.id;graphCountsSet(g.counts);if(version===graphRequest){graphShown=current||'';graphHashSync();graphSubSync()}
  // A refresh that starts the lists over loads as many rows as were there before it draws, so the page keeps its height
