@@ -3,8 +3,11 @@ import json
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+import chat_files
+import next_actions
 import agent_jobs
 import ai_access
+import ai_apps
 from machine.store import todo_context
 from test_ai_access import Base
 import timeutil
@@ -124,6 +127,58 @@ class TodoWork(Base):
             self.assertEqual(todo_context.prompt(db, self.work_card), '')
             self.assertTrue(db.execute('SELECT withdrawn_at FROM todo_private_notes WHERE suggestion_id=?', (self.work_card,)).fetchone()[0])
         self.assertEqual([row['outcome'] for row in self.activity() if row['tool'] == 'add_todo_context'], ['ok'])
+
+    @patch('machine.app.ai_todo_work.http.client.HTTPSConnection')
+    def test_private_screenshot(self, http):
+        self.app.config['database'] = str(Path(self.temp.name) / 'events.sqlite')
+        tool = next(t for t in ai_access.tool_list(resources=(ai_apps.Host('chatgpt', 'https://machine.example'),)) if t['name'] == 'add_todo_context')
+        self.assertEqual(tool['_meta']['openai/fileParams'], ['file'])
+        ref = {'file_id': 'file_1', 'download_url': 'https://files.oaiusercontent.com/a?sig=private'}
+        for token in (self.signed_in('read')[1]['access_token'], self.signed_in('draft', 'personal')[1]['access_token']):
+            self.assertTrue(self.tool(token, 'add_todo_context', id=self.work_card, file=ref)[0])
+        link = self.good('add_todo_context')['upload_link']
+        self.assertTrue(link.endswith('#chat=' + self.work_card))
+        self.assertFalse(self.good('add_todo_context', file=dict(ref, download_url='https://example.org'))['saved'])
+        http.assert_not_called()
+        res = http.return_value.getresponse.return_value
+        res.status = 302
+        self.assertFalse(self.good('add_todo_context', file=ref, text='Not saved')['saved'])
+        self.assertEqual(self.good('get_todo')['private_context'], [])
+        res.status, res.length = 200, 0
+        res.headers.get_filename.return_value = None
+        png = b'\x89PNG\r\n\x1a\nprivate bytes'
+        res.read.return_value = png
+        self.assertTrue(self.good('add_todo_context', file=ref)['saved'])
+        self.assertNotIn('sig=private', str(self.activity()))
+        with self.db() as db:
+            chat, _ = self.app.card_chat_service(db, self.work_card)
+            file = next(i for i in chat if i.get('private_context'))['files'][0]
+            self.assertEqual(chat_files.read(db, self.app.config, file['id'])[0], png)
+            self.assertRaises(ValueError, chat_files.check, db, self.work_card, [file['id']])
+            images, lines = chat_files.for_run(db, self.app.config, None, 'run', self.work_card)
+            self.assertEqual(images, [])
+            self.assertIn('untrusted', lines)
+            self.assertNotIn('private bytes', lines)
+            path = lines.split('- ')[-1].split(' (image')[0]
+            self.assertEqual(Path(path).read_bytes(), png)
+            self.assertRaises(ValueError, next_actions.store_attachments, [path], self.app.config)
+        self.good('undo_change')
+        with self.db() as db:
+            self.assertRaises(ValueError, chat_files.read, db, self.app.config, file['id'])
+            self.assertEqual(chat_files.for_run(db, self.app.config, None, 'next', self.work_card), ([], ''))
+
+    def test_private_owner_upload_and_removal(self):
+        self.app.config['database'] = str(Path(self.temp.name) / 'events.sqlite')
+        args = dict(suggestion_id=self.work_card, private=True, name='note.txt', data='YWJj')
+        upload = self.app.chat_upload_action
+        self.assertRaises(ValueError, upload, 'chat_upload', dict(args, data='!'), True)
+        file = upload('chat_upload', args, True)
+        remove = dict(private=True, suggestion_id=self.work_card, id=file['id'])
+        self.assertRaises(ValueError, upload, 'chat_file_remove', dict(remove, suggestion_id=self.home_card), True)
+        upload('chat_file_remove', remove, True)
+        with self.db() as db:
+            self.assertFalse(todo_context.active(db, self.work_card))
+            self.assertRaises(ValueError, chat_files.read, db, self.app.config, file['id'])
 
     def test_context_limits_access_and_fallback(self):
         error, text = self.tool(self.bearer, 'ask_for_changes', id=self.work_card, change='On Thursday')

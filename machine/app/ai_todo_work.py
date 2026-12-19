@@ -1,11 +1,15 @@
 """Connected AI access to a to-do's private notes, coding handoff and run receipts."""
 import hashlib
+import http.client
 import json
+import urllib.parse
 import re
 
 import agent_jobs
 import ai_access
+import chat_files
 import journal_scrub
+import timeutil
 import preparation_state
 from machine import todo_states
 from machine.browser import preparing_line
@@ -44,6 +48,32 @@ def notes(db, todo_id, connection, area):
 
 def safe_words(text):
     return '[Private code or sign-in link withheld]' if ai_access.has_code(text) else ai_access.readable(journal_scrub.text(text))
+
+
+def download(ref):
+    """Fetch a client file without cookies, redirects or a general-purpose URL reader."""
+    if not isinstance(ref, dict) or not all(isinstance(v, str) for v in ref.values()) or not ref.get('file_id', '').strip():
+        raise ValueError('Missing file reference')
+    url = urllib.parse.urlsplit(ref.get('download_url', ''))
+    if url.scheme != 'https' or not re.fullmatch(r'(?:[a-z0-9-]+\.)+oaiusercontent\.com', url.netloc):
+        raise ValueError('Unknown file host')
+    conn = http.client.HTTPSConnection(url.netloc, timeout=12)
+    try:
+        conn.request('GET', urllib.parse.urlunsplit(('', '', url.path or '/', url.query, '')))
+        response = conn.getresponse()
+        if response.status != 200:
+            raise ValueError('File unavailable')
+        data = response.read(chat_files.FILE_BYTES + 1)
+        if len(data) > chat_files.FILE_BYTES or response.length:
+            raise ValueError('Incomplete or oversized file')
+        name = ref.get('file_name') or response.headers.get_filename()
+        if not name:
+            mime = ref.get('mime_type') or response.headers.get_content_type()
+            name = 'File' + next((ext for ext, typ in chat_files.TYPES.items() if typ == mime or
+                                  (typ in chat_files.MAGIC and data.startswith(chat_files.MAGIC[typ]))), '')
+        return name, data
+    finally:
+        conn.close()
 
 
 def questions(db, row):
@@ -104,7 +134,23 @@ def answer(app, connection, args):
 
 
 def add_context(app, connection, args):
-    words = args['text'].strip()
+    words = args.get('text', '').strip()
+    file = None
+    if 'file' in args or not words:
+        with app.store.connect() as db:
+            _, _, _, row = checked(app, db, connection, args['id'])
+            if row['status'] not in todo_states.OPEN:
+                raise ValueError('Private context can only be added to an open to-do.')
+            tid = row['id']
+        link = app.ai_issuer() + '/#chat=' + tid
+        try:
+            if 'file' in args:
+                file = download(args['file'])
+        except (ValueError, OSError, http.client.HTTPException):
+            pass
+        if not file:
+            return {'id': tid, 'saved': False, 'upload_link': link,
+                    'note': 'Nothing saved. Open the to-do and choose More actions > Add private file.'}, ''
     if len(words) > todo_context.CHARS:
         raise ValueError(f'Keep the private note to {todo_context.CHARS} characters, including links.')
     with app.store.connect() as db:
@@ -114,6 +160,9 @@ def add_context(app, connection, args):
             raise ValueError('Private context can only be added to an open to-do.')
         tid, cid = row['id'], current['id']
         note_id = todo_context.add(db, tid, cid, words)
+        if file:
+            stored = chat_files.save_bytes(db, app.config, tid, *file, timeutil.now())
+            todo_context.attach(db, tid, note_id, stored)
         write = ai_access.note_write(db, cid, 'add_todo_context', tid, {'note_id': note_id})
         record(db, cid, tid, 'add_todo_context', write=write)
     return {'id': tid, 'link': app.ai_link(tid), 'saved': True,

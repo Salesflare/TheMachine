@@ -92,7 +92,8 @@ class Apps(Base):
             self.assertEqual(meta['ui'], {'resourceUri': uri, 'visibility': ['model', 'app']})
             self.assertEqual(meta['openai/outputTemplate'], uri)  # ChatGPT's name for the same
             self.assertLessEqual(len(meta['openai/toolInvocation/invoking']), 64)
-        self.assertEqual(sorted(n for n, t in tools.items() if '_meta' in t), sorted(ai_apps.APPS['todos']['tools']))
+        self.assertEqual(sorted(n for n, t in tools.items() if '_meta' in t), sorted([*ai_apps.APPS['todos']['tools'], 'add_todo_context']))
+        self.assertEqual(tools['add_todo_context']['_meta'], {'openai/fileParams': ['file']})  # ChatGPT's file hint, no page
         # the result's text is whole, as without the flag: a host that draws nothing reads it
         error, listed = self.tool(bearer, 'list_todos')
         self.assertFalse(error)

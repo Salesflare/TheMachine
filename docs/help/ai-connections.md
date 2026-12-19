@@ -59,6 +59,10 @@ When a to-do needs an answer, ask your AI what’s missing and answer in the sam
 
 Say “add this link and my notes to the planning to-do.” With **Read & edit**, the AI can save up to five private notes per open to-do, each up to 1,500 characters including links. Your note appears in the to-do's chat with the AI's name. The Machine reads it the next time it prepares that to-do. It doesn't open the links, start work or change a draft. **Undo** in **Activity** takes it back.
 
+Ask to save a screenshot or file with the note. If the AI can't pass it along, follow its link and choose **More actions** → **Add private file** in the to-do's chat. Choose one image up to 5 MB or a PDF, text or Office file up to 10 MB. Each upload uses one note.
+
+Tap the picture to preview it or the file name to download it. **Remove file** keeps any note text. The Machine can read the file when it helps with this to-do. Private files stay out of outgoing email.
+
 An AI connection can read the notes it saved while it can still see the to-do. To read notes from other connections, it needs access to both Work and Personal with **Messages** on. Otherwise it sees only how many other notes there are and a link to the to-do.
 
 Say “hand the planning to-do to Codex” or ask for Claude Code. With **Read & edit**, the AI uses the same brief and runner as **Hand off** in the to-do. You can add instructions. If a job asks a question and can continue, you can give the AI your answer. If a job can't start or take an answer, the AI points you to the to-do or to Settings.

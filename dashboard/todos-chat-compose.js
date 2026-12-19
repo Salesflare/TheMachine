@@ -70,7 +70,7 @@ window.visualViewport?.addEventListener('resize',chatKeyboard);window.visualView
 function paintChat(){const log=$('#chat-log'),s=chatOpen();if(!log||!s)return;
  if(!lazyIn('msgmedia')&&chat?.items?.some(i=>i.attachments))lazyRun('msgmedia',paintChat);
  chatKeepPlace(()=>chatPatch(log,chatLog(s)));
- const st=$('#chat-status'),sh=chatStatus(s);if(st&&st.innerHTML!==String(sh))setHTML(st,sh);const menu=$('#chat-menu');if(menu&&!menu.open){const rest=chatParts(s).rest;menu.toggleAttribute('data-empty',!rest);setHTML(menu.querySelector('.chat-menu-list'),html`${rest}${chatDrawerButton()}`);}
+ const st=$('#chat-status'),sh=chatStatus(s);if(st&&st.innerHTML!==String(sh))setHTML(st,sh);const menu=$('#chat-menu');if(menu&&!menu.open){const rest=chatParts(s).rest;menu.toggleAttribute('data-empty',!rest&&closed(s));setHTML(menu.querySelector('.chat-menu-list'),html`${rest}${chatDrawerButton()}`);}
  const picks=$('#chat-picks');if(picks){const ph=chatPicks(s);if(picks.innerHTML!==String(ph))setHTML(picks,ph);picks.hidden=!chatPicksShown()}
  chatSendState();chatFades();chatPreviews();cmPaint('chat');self.keptBoxes?.()}
 // The chat this device kept for the card: shown at once while the live one loads (that one replaces it in place)
@@ -181,6 +181,24 @@ $('#suggestions').addEventListener('click',async e=>{if(!chatId)return;
  const b=e.target.closest('button');const input=$('#chat-input');
  // A suggestion fills the message box. A quick pick answers its question in the Needs you block (askLine), as on the to-do.
  if(b&&b.dataset.chatSay!=null&&input){e.stopPropagation();input.value=b.dataset.chatSay;chatGrow(input);input.focus();return}
+ const remove=e.target.closest('[data-private-remove]');
+ if(remove||e.target.closest('[data-private-add]')){
+  e.stopPropagation();const suggestion_id=chatId;
+  const update=async file=>{
+   try{
+    if(remove)await sharePost('chat_file_remove',{suggestion_id,private:true,id:remove.dataset.privateRemove});
+    else{
+     const name=chatFileName(file),why=chatFileProblem(file,name);
+     if(why){toast(why,true);return}
+     await chatUpload({suggestion_id,private:true},name,await chatDataUrl(file));
+    }
+    if(chatId===suggestion_id){if(chat)chat.cursor=null;await chatPoll()}
+   }catch(err){errCaught(err);toast(err.message,true)}
+  };
+  if(remove)await update();
+  else{const picker=document.createElement('input');picker.type='file';picker.accept=CHAT_ACCEPT;
+   picker.onchange=()=>{if(picker.files.length)update(picker.files[0])};picker.click()}
+  return}
  if(e.target.closest('[data-chat-attach]')){e.stopPropagation();$('#chat-file')?.click();return}
  const rm=e.target.closest('[data-att-remove]');if(rm){e.stopPropagation();const f=chatPending.find(x=>x.key===rm.dataset.attRemove);chatPending=chatPending.filter(x=>x!==f);
   if(f?.id)sharePost('chat_file_remove',{suggestion_id:f.sid,id:f.id}).catch(()=>{});chatFileError('');chatTray();input?.focus();return}

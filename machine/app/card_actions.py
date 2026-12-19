@@ -8,6 +8,7 @@ import uuid
 
 import bounces
 import chat_files
+from machine.store import todo_context
 import chat_groups
 import crm_fixes
 import crm_import
@@ -648,6 +649,10 @@ class CardActionsApp:
             raise ValueError('Unknown suggestion')
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            if args.get('private') is True:
+                if name == 'chat_file_remove':
+                    return todo_context.remove_file(db, sid, args.get('id'))
+                return todo_context.owner_file(db, self.config, sid, args.get('name'), args.get('data'))
             if name == 'chat_file_remove':
                 return chat_files.remove(db, self.config, sid, args.get('id'))
             chat_files.sweep(db, self.config, now())

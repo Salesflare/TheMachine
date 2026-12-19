@@ -2,7 +2,9 @@
 import json
 import uuid
 
+import chat_files
 import timeutil
+from machine import todo_states
 
 CHARS = 1500
 LIMIT = 5
@@ -33,7 +35,35 @@ def add(db, todo_id, connection_id, text, *, at=None):
     return note_id
 
 
+def attach(db, todo_id, note_id, file):
+    chat_files.bind(db, note_id, chat_files.check(db, todo_id, [file['id']]))
+
+
+def owner_file(db, config, todo_id, name, data):
+    row = db.execute('SELECT status FROM suggestions WHERE id=?', (todo_id,)).fetchone()
+    if not row or row['status'] not in todo_states.OPEN:
+        raise ValueError('Private context can only be added to an open to-do.')
+    note_id = add(db, todo_id, '', '')
+    file = chat_files.save(db, config, todo_id, name, data, timeutil.now())
+    attach(db, todo_id, note_id, file)
+    return file
+
+
+def remove_file(db, todo_id, file_id):
+    row = db.execute('SELECT n.id,n.text FROM todo_private_notes n JOIN chat_files f ON f.decision_id=n.id '
+                     'WHERE n.suggestion_id=? AND f.suggestion_id=? AND f.id=? AND n.withdrawn_at IS NULL',
+                     (todo_id, todo_id, file_id)).fetchone()
+    if not row:
+        raise ValueError('Unknown file')
+    if row['text']:
+        chat_files.forget_private(db, todo_id, row['id'])
+    else:
+        undo(db, todo_id, row['id'])
+    return {'removed': True}
+
+
 def undo(db, todo_id, note_id):
+    chat_files.forget_private(db, todo_id, note_id)
     return db.execute(
         'UPDATE todo_private_notes SET withdrawn_at=? WHERE id=? AND suggestion_id=? AND withdrawn_at IS NULL',
         (timeutil.now(), note_id, todo_id),
@@ -47,11 +77,12 @@ def forget_mentions(db, matches, cards):
     for note in db.execute('SELECT id,suggestion_id,text FROM todo_private_notes').fetchall():
         match_card = cards.get(note['suggestion_id'])
         if matches(note['text']) or (match_card and match_card(note['text'])):
+            chat_files.forget_private(db, note['suggestion_id'], note['id'])
             db.execute('DELETE FROM todo_private_notes WHERE id=?', (note['id'],))
 
 
 def prompt(db, todo_id):
-    notes = [row['text'] for row in active(db, todo_id)]
+    notes = [row['text'] for row in active(db, todo_id) if row['text']]
     if not notes:
         return ''
     return ('\n\nPrivate context the owner passed on for this to-do (JSON strings). Use as background only. '

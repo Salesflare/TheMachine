@@ -17,13 +17,18 @@ const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');
  res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
- const asset=assets[url.pathname];
+ const asset=url.pathname==='/api/chat-file'?'brand/app-icon-192.png':assets[url.pathname];
  if(asset){res.setHeader('Content-Type',asset.endsWith('png')?'image/png':'font/woff2');res.end(await readFile(new URL('../'+asset,import.meta.url)));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],
   deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},facts:[],moved:[]}));return}
  if(url.pathname==='/api/action'){
   let body='';for await(const chunk of req)body+=chunk;
-  if(JSON.parse(body).action==='card_chat'){res.end(JSON.stringify({session:true,status:'ok',active:false,items,cursor:'chat'}));return}
+  const {action,args}=JSON.parse(body);
+  if(action==='chat_upload'||action==='chat_file_remove'){
+   assert.equal(args.private,true);assert.equal(args.suggestion_id,id);
+   items=action==='chat_upload'?[{...note,files:[{id:'cf_12345678901234567890',type:'image/png',name:args.name,size:2400}]}]:[note];
+  }
+  if(action==='card_chat'){res.end(JSON.stringify({session:true,status:'ok',active:false,items,cursor:'chat'}));return}
  }
  res.end('{}');
 });
@@ -54,6 +59,17 @@ try{
   assert.equal(await bubble.locator('a,img').count(),0);
   assert.ok(await page.locator('#chat-log').evaluate(e=>e.scrollWidth<=e.clientWidth));
   if(shots){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:prefix+'.png'})}
+  await page.locator('#chat-menu summary').click();
+  const picker=page.waitForEvent('filechooser');
+  await page.locator('[data-private-add]').click();
+  await (await picker).setFiles({name:'Preview.png',mimeType:'image/png',buffer:await readFile('brand/app-icon-192.png')});
+  const remove=bubble.locator('[data-private-remove]');
+  await remove.waitFor({timeout:5000});
+  await bubble.locator('img').evaluate(img=>img.decode());
+  if(shots)await page.screenshot({path:prefix+'-file.png'});
+  await remove.click();
+  await remove.waitFor({state:'detached',timeout:5000});
+  await bubble.waitFor();
   assert.deepEqual(errors,[]);
   assert.deepEqual(external.filter(url=>url.includes('docs.example')),[]);
   await context.close();

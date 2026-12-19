@@ -381,6 +381,17 @@ class ChatFilesSealed(ChatStopFiles):
     """The same, with message protection on: a file and its name are never readable off the disk."""
     protect = True
 
+    def test_private_image_is_sealed_and_only_its_path_reaches_the_run(self):
+        args = {'suggestion_id': self.sid, 'name': 'Preview.png', 'data': b64(PNG), 'private': True}
+        doc = self.app.action('chat_upload', args, owner_dashboard=True)
+        self.assertTrue(message_seal.is_sealed_file(self.root / 'chat-files' / doc['id']))
+        self.say('Check the preview')
+        start = self.run_turn()
+        self.assertFalse(start.get('attachments'))
+        path = self.root / 'open' / self.job()['job_id'] / 'private-context' / 'Preview.png'
+        self.assertIn(str(path), start['message'])
+        self.assertEqual(path.read_bytes(), PNG)
+
     def test_a_file_and_its_name_are_sealed_at_rest(self):
         canary = b'CANARY-7f3a quarterly figures'
         doc = self.upload('Secret plan CANARY-7f3a.txt', canary)

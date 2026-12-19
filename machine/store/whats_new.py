@@ -39,6 +39,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'private-todo-files', 'date': '2026-12-19', 'weight': 1, 'title': 'Private files on a to-do',
+     'text': 'Ask a connected AI to save a screenshot, or choose Add private file in the to-do’s chat. It stays out of outgoing email.',
+     'art': 'files'},
     {'id': 'skills-in-learning', 'date': '2026-12-18', 'weight': 1, 'title': 'Skills moved to Learning',
      'text': 'Skills now sit next to what your Machine learned, under Learning. Everything works as before.',
      'action': {'label': 'Open Skills', 'run': 'go-skills'}, 'art': 'learn'},
