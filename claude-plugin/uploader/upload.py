@@ -257,6 +257,10 @@ def round_(signin, state, now=None):
             # a reader the owner turned off on the Machine, or a session they erased there: never read, never sent
             if (policy.get('on') or {}).get(tool) is not True or session_key(sid) in set((policy.get('erased') or {}).get(tool) or ()):
                 continue
+            cleared = (policy.get('cleared_at') or {}).get(tool) or ''
+            if cleared and cursor.get('start') and cursor['start'] <= cleared:  # cleared there while it waited: not reopened
+                files[key] = {'cursor': reader.skip('erased'), 'at': now}
+                continue
             nxt, record, _, error = reader.read_file(
                 tool, path, st, sid, cursor, cutoff, reader.PASS_BYTES, policy.get('leave_out') or (), (),
                 set((policy.get('jobs') or {}).get(tool) or ()), current=now, resume=entry.get('resume', 0) if not cursor else 0,

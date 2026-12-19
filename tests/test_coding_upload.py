@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import time
 import urllib.parse
 from contextlib import redirect_stdout
 from unittest.mock import patch
@@ -88,10 +89,10 @@ class Upload(Base):
                 'client_id': self.client_id, 'access_token': self.bearer, 'refresh_token': self.tokens['refresh_token'],
                 'expires_at': 2e9, **over}
 
-    def round(self, signin=None):
+    def round(self, signin=None, now=None):
         state = self.up.load(self.up.STATE, {})
         with patch.object(self.up, 'fetch', self.http), patch.object(self.up, 'claude_dirs', lambda state: [self.home / '.claude']):
-            self.up.round_(signin or self.signin(), state)
+            self.up.round_(signin or self.signin(), state, now)
         return self.up.load(self.up.STATE, {})
 
     def notes(self):
@@ -168,6 +169,10 @@ class Upload(Base):
         with self.db() as db:
             db.execute('UPDATE events SET analyzed_version=0 WHERE id=?', (note['id'],))  # a store fix offering everything again
         self.assertEqual(self.store.begin_analysis(['coding-claude'])['events'], [])
+        look = {'account_ids': ['coding-claude'], 'query': 'panel shaded'}
+        self.assertEqual([e['id'] for e in self.app.action('events', look)['events']], [note['id']], 'the owner’s own search finds it')
+        self.assertEqual(self.app.action('events', {**look, '_review_read': True})['events'], [], 'a review’s lookup never does')
+        self.assertEqual(self.app.action('events', {**look, 'event_ids': [note['id']], 'query': '', '_review_read': True})['events'], [])
         cursor = next(iter(state['files'].values()))['cursor']
         self.assertEqual(cursor['wire_pos'], path.stat().st_size)
         self.assertEqual(self.activity()[-1]['tool'], 'upload_coding_chat')
@@ -209,6 +214,17 @@ class Upload(Base):
         self.write(row('Book the plumber for Tuesday.', sid=other), row('Booked.', 'assistant', sid=other), sid=other)
         self.round()
         self.assertEqual([n['source_id'] for n in self.notes()], [other], 'other chats still go')
+
+    def test_chats_cleared_while_one_waits_for_quiet_are_not_sent(self):
+        self.grant()
+        self.write(row('Paint the fence green this weekend.'), row('Noted.', 'assistant'))
+        state = self.round(now=time.time() - 2 * 3600 + 60)  # the owner was still typing then
+        self.assertTrue(next(iter(state['files'].values()))['cursor'].get('inflight'))
+        self.store.clear_coding_chats('coding-claude')
+        self.sent.clear()
+        self.round()
+        self.assertEqual(self.notes(), [])
+        self.assertFalse([b for _, b in self.sent if b'fence green' in b])
 
     def test_a_sign_in_of_the_other_kind_ends_the_earlier_ones(self):
         self.grant()

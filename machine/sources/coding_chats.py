@@ -141,6 +141,13 @@ def private_evidence(db, event_ids):
                       (json.dumps(sorted(SESSION_KINDS)), json.dumps(list(event_ids)))).fetchall()
 
 
+def reviewable(rows):
+    """What a review may read (ReviewApp.events_action with _review_read): never an uploaded note (coding_remote), which
+    stays for the owner's own recall and search."""
+    return [r for r in rows if r['kind'] not in SESSION_KINDS
+            or not (r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')).get('coding_remote')]
+
+
 def private_card(db, card):
     return bool(ACCOUNT_IDS.intersection(json.loads(card['account_ids'] or '[]'))
                 or private_evidence(db, json.loads(card['event_ids'] or '[]')))

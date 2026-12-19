@@ -677,7 +677,7 @@ class BatchReviewApp:
         while wanted:
             asked, wanted = wanted[:20], wanted[20:]
             try:
-                got = self.action('events', {'account_ids': accounts, 'event_ids': asked})
+                got = self.action('events', {'account_ids': accounts, 'event_ids': asked, '_review_read': True})
             except ValueError:
                 continue
             shown = [v for v in got.get('events') or () if v.get('id') in asked]
@@ -689,7 +689,7 @@ class BatchReviewApp:
     def batch_events(self, accounts, ids):
         """The messages a check named (what came after a to-do's evidence), as the events action shows them."""
         try:
-            return self.action('events', {'account_ids': accounts, 'event_ids': list(ids)[:20]}).get('events') or []
+            return self.action('events', {'account_ids': accounts, 'event_ids': list(ids)[:20], '_review_read': True}).get('events') or []
         except ValueError:
             return []
 
@@ -704,7 +704,7 @@ class BatchReviewApp:
             body, offset, whole, start, bad = '', 0, False, room, False
             while room > 0:
                 try:
-                    found = self.action('events', {'account_ids': accounts, 'event_ids': [view['id']], 'body_offset': offset}).get('events') or []
+                    found = self.action('events', {'account_ids': accounts, 'event_ids': [view['id']], 'body_offset': offset, '_review_read': True}).get('events') or []
                 except ValueError:
                     bad = True
                     break
