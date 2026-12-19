@@ -25,14 +25,18 @@ const PARTS=[['Who:','Sam Rivera, head of operations at Globex. Earlier ran pilo
  ['Open promises:','Promised Sam the pilot plan by Tuesday.'],['Open questions:','Who signs the order form on their side.'],
  ['Decide or bring:','The pilot plan; decide on the start date.']];
 const card={id:ID,title:TITLE,body:PARTS.map(([k,v])=>`**${k}** ${v}`).join('\n\n'),status:'pending',scope:'work',created_at:now,event_ids:[41,43],
- source_line:'Source: calendar · Tue, Nov 10 (+1 more)',expires_at:'2026-11-10T09:00:00+00:00',origin:'review',briefing:true};
+ source_line:'Source: calendar · Tue, Nov 10 (+1 more)',expires_at:'2026-11-10T09:00:00+00:00',origin:'review',briefing:true,practice:true};
 const meeting={id:41,account_id:'work',title:'Pilot review with Globex',start:'2026-11-10T09:00:00Z',end:'2026-11-10T10:00:00Z',all_day:false,location:'https://meet.google.com/abc-defg-hij',
  guests:1,with:[{name:'Sam Rivera',email:'sam@globex.example',node_id:'email:sam@globex.example'}],people:['Sam Rivera'],shared:null,url:null};
 const notes={event_id:41,title:meeting.title,start:meeting.start,end:meeting.end,notes:null,transcript:null,zoom:null,google_meet:null,writing:null};
-const errors=[];
-const server=createServer(async(req,res)=>{for await(const _ of req);const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
+const errors=[],practice=[];
+const question='Can we launch in December without the list of managers?';
+const server=createServer(async(req,res)=>{let data='';for await(const chunk of req)data+=chunk;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(brand[url.pathname]){res.setHeader('Content-Type',url.pathname.endsWith('.png')?'image/png':'font/woff2');res.end(await readFile(new URL('../'+brand[url.pathname],import.meta.url)));return}
+ if(url.pathname==='/api/action'&&JSON.parse(data).action==='meeting_practice'){
+  const {args}=JSON.parse(data);practice.push(args);
+  res.end(JSON.stringify(args.finish?{answer:args.pairs[0].answer,missed:'The list still has no deadline.',stronger:'Can we agree on a date for the list before we commit?',quote:'Sam Rivera to send the list of store managers'}:{question}));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[card],promises:[],connectors:[{id:'work',email:'owner@example.com',service:'calendar',status:'ok'}],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},fleet:{on:false,fleets:[]}}));return}
  if(url.pathname==='/api/meeting'){res.end(JSON.stringify({meeting}));return}
  if(url.pathname==='/api/meeting-notes'){res.end(JSON.stringify(notes));return}
@@ -54,7 +58,7 @@ try{
   assert.equal(await todo.locator('h3').innerText(),TITLE);
   // Only for reading, like the Daily digest: its line in place of the To read chip, Done first but plain (nothing leads),
   // no Do it or Ask for changes; counted in To-dos as For you counts it
-  assert.equal(await todo.locator('.status-line.read-line').innerText(),'Background for the meeting. Nothing to do.');
+  assert.equal(await todo.locator('[data-practice]').count(),1);
   assert.equal(await todo.locator('.card-badges .chip',{hasText:/^(To read|Needs you)$/}).count(),0,'the line, not a chip');
   assert.equal(await todo.locator('.actions button[data-choice]').first().innerText(),'Done');
   assert.equal(await todo.locator('.actions button.primary').count(),0,'nothing to do, so no button leads');
@@ -74,6 +78,19 @@ try{
   const box=await todo.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width+1,'the to-do fits the screen');
   assert.ok(await fits(page),'no sideways scroll');
   if(shots){await todo.scrollIntoViewIfNeeded();await page.screenshot({path:`${shots}/todo-${width}x${height}-${scheme}.png`})}
+  await todo.locator('[data-practice]').click();
+  const d=page.locator('#practice[open]');
+  await d.locator('textarea').fill('Get a launch date');
+  await d.locator('[data-next]').click();await d.getByText(question).waitFor();
+  assert.equal(practice.at(-1).goal,'Get a launch date');
+  assert.ok(await d.locator('[data-mic]').isVisible());
+  assert.ok(await d.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  if(shots)await page.screenshot({path:`${shots}/practice-${width}x${height}-${scheme}.png`});
+  await d.locator('textarea').fill('Yes, send it.');
+  await d.locator('[data-finish]').click();await d.getByText(/The list still/).waitFor();
+  assert.deepEqual(practice.at(-1).pairs,[{question,answer:'Yes, send it.'}]);
+  if(shots)await page.screenshot({path:`${shots}/feedback-${width}x${height}-${scheme}.png`});
+  await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});
   // The meeting's details link to its to-do; a tap opens that to-do's chat
   await page.evaluate(()=>openMeeting(41,''));await page.locator('#cal-view[open]').waitFor();
   const link=page.locator('#cal-v-rows [data-cal-todo]');

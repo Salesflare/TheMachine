@@ -145,6 +145,7 @@ language, a new one too, and refuses a word before the kind when the kind comes 
 | `Listed skills` | A line in Settings, Activity: a connected AI listed the owner's available skills. Past tense, never a command or an infinitive. |
 | `Read a skill` | A line in Settings, Activity: a connected AI read the steps of one skill. Past tense, never a command or an infinitive. |
 | `Read a thread` | A line in Settings, Activity: a connected AI read one email thread or chat. Past tense, never a command or an infinitive. |
+| `Practice this meeting` | Rehearse a conversation privately before a meeting. The other side is a simulation, never an actual participant. |
 | `Read the brief` | A line in Settings, Activity: a connected AI read The Machine's short briefing on the owner (who they are, their rules, what changed). Past tense, never a command or an infinitive. A briefing, never a letter (Dutch *briefing*, not *brief*). |
 | `Here is your brief.` | The first sentence of the daily brief a voice assistant reads aloud to the owner. A briefing, never a letter (Dutch *briefing*, not *brief*). Spoken, so plain and short. |
 | `At {}, {}.` | A sentence of the brief a voice assistant reads aloud: a meeting's start time (like 10:00), then its title as written. Spoken, so plain and short. |

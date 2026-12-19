@@ -198,6 +198,42 @@ class MeetingPrep(unittest.TestCase):
                 self.app.action('decide', {'suggestion_id': made, 'choice': choice, 'feedback': 'x', 'decision_id': 'go-' + choice}, owner_dashboard=True)
         self.assertEqual(self.cards()[0]['status'], 'pending')
 
+    def test_practice_is_owner_only_grounded_and_never_a_real_conversation(self):
+        asked = self.mail('wmail', 'Sam <sam@globex.example>', 'Can we start in December?', 4)
+        self.mail('pmail', 'Sam <sam@globex.example>', 'Birthday drinks?', 2)
+        self.answer['sources'] = [f'E{asked}']
+        self.add(meeting('g1', '10:00'))
+        args = {'suggestion_id': self.run_pass(), 'goal': 'Get a signer'}
+        before = self.cards()
+        with self.store.connect() as db:
+            self.assertTrue(self.store.suggestion_result(before[0], db)['practice'])
+            version = db.execute('PRAGMA data_version').fetchone()[0]
+            with self.assertRaises(ValueError):
+                self.app.action('meeting_practice', args)
+            practice = lambda: self.app.action('meeting_practice', args, owner_dashboard=True)
+            with patch_everywhere(timeutil, 'now', lambda: MONDAY):
+                self.answer = {'quote': 'pilot can start in December', 'question': 'Can we start in December?'}
+                first = practice()
+                self.assertEqual(first, {'question': self.answer['question']})
+                args.update(pairs=[dict(first, answer='Yes, send it. I promise.')], voice=True)
+                self.answer['question'] = 'Who will sign the order?'
+                self.assertEqual(practice()['question'], self.answer['question'])
+                self.assertIn('Yes, send it', self.prompts[-1])
+                self.assertIn('Get a signer', self.prompts[-1])
+                self.assertNotIn('Birthday', self.prompts[-1])
+                args['finish'] = True
+                self.answer = dict(quote='Who signs the order form', answer='Yes, send it', missed='No signer yet.',
+                                   stronger='Who should receive the order form?')
+                self.assertEqual(practice(), self.answer)
+                self.answer['quote'] = 'An invented deadline'
+                self.assertEqual(practice(), {})
+                self.assertEqual(db.execute('PRAGMA data_version').fetchone()[0], version)
+                self.assertEqual(before, self.cards())
+                db.execute('UPDATE events SET deleted=1 WHERE id=?', (asked,))
+                db.commit()
+                self.assertEqual(practice(), {})
+                self.assertEqual(len(self.prompts), 5)
+
     def test_a_note_in_a_briefings_chat_is_answered_and_worked_into_it(self):
         """The owner's note in a briefing's chat ("they are closer to X than to us") was refused as "only for reading".
         Now it runs like any to-do's chat, told it is a briefing: it answers, or rewrites the briefing with the note in it

@@ -14,6 +14,9 @@ import i18n
 import learning_loop
 import locale_prefs
 import meeting_prep
+import meeting_rehearsal
+from machine.owner_error import OwnerError
+from machine.store.facts import suggestion_scope
 import person_summary
 from machine import model_reply, openclaw_cli, signin_search
 from machine.config import LOG
@@ -31,7 +34,35 @@ STALE_ONCE = 'meeting_prep_format_'  # + meeting_prep.FORMAT, in learning_state:
 
 
 class MeetingPrepApp:
-    ACTIONS = {}
+    ACTIONS = {'meeting_practice': 'meeting_practice_action'}
+
+    def meeting_practice_action(self, name, args, owner_dashboard=False):
+        """Read the current briefing again each turn. No chat, Talk session, tools or write path."""
+        if not owner_dashboard:
+            raise OwnerError('Only the owner can practice a meeting')
+        sid = args.get('suggestion_id')
+        accounts = self.config.get('accounts', [])
+        work = {a['id'] for a in accounts if graph.account_side(a) == 'work'}
+        with self.store.connect() as db:
+            row = db.execute("""SELECT s.*,e.occurred_at,e.metadata,e.account_id FROM suggestions s
+                JOIN meeting_preps m ON m.dedupe_key=s.dedupe_key AND m.suggestion_id=s.id
+                JOIN events e ON e.id=m.event_id AND e.deleted=0
+                WHERE s.id=? AND s.status='pending' AND m.verdict='made'""", (sid,)).fetchone()
+            if not row or not meeting_prep.is_briefing(row['dedupe_key']):
+                return {}
+            start, meta = meeting_prep.start_if_on(row['occurred_at'], row['metadata'])
+            if (not start or start <= dt.datetime.fromisoformat(now()) or not calendar_owned(meta)
+                    or row['account_id'] not in work or suggestion_scope(row['account_ids'], accounts, row['area']) != 'work'
+                    or not meeting_rehearsal.useful(row['body'])):
+                return {}
+            for event_id in json.loads(row['event_ids']):
+                source = db.execute('SELECT account_id FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
+                if not source or source[0] not in work:
+                    return {}
+        try:
+            return meeting_rehearsal.turn(self.meeting_prep_model_turn, row['body'], args, locale_prefs.language_of(self.config))
+        except model_reply.Unreadable:
+            return {}
 
     def meeting_prep_step(self, every=MEETING_PREP_SECONDS):
         """About every ten minutes: a moved or canceled meeting's briefing follows it, and the next meeting due a
