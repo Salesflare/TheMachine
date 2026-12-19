@@ -81,6 +81,23 @@ class Rule(unittest.TestCase):
         self.assertEqual(machine_cards.needs_owner({**self.row('', result_files=[{'path': 'memory/assistant/r.md'}]), **answered}), '')
         self.assertEqual(machine_cards.needs_owner({**self.row('', proposed_skill={'id': 's1'}), **answered}), '')
 
+    def test_a_draft_for_a_web_page_has_do_it_never_copy_draft(self):
+        # A form's answers drafted in a file beside a link to the form ended as Copy draft, "can't be sent from here",
+        # while the Machine's browser can fill it in and submit it after the owner's Do it (2026-12)
+        form = {'kind': 'open', 'revision': 'o1', 'label': 'Open the form', 'url': 'https://forms.example/apply'}
+        row = {**self.row('Which logo should go on it?', [form]), 'body': 'I drafted the answers.', 'id': 'c1',
+               'result_files': [{'path': 'memory/assistant/answers.md', 'name': 'answers.md'}],
+               'outcome': json.dumps({'state': 'needs_you', 'needs': 'Which logo should go on it?', 'needs_first': False})}
+        self.assertTrue(machine_cards.page_draft(row, [form]))
+        taps = [b['action'].get('value') for block in machine_cards.controls(row)['blocks'] for b in block['buttons']]
+        self.assertEqual(taps[1], 'assistant:c1:accept')  # Do it right after the form's link (Telegram's card)
+        # not one with no page to put it in, a page in the Machine's own browser, a send step, a PDF or a question first
+        self.assertFalse(machine_cards.page_draft(row, []))
+        self.assertFalse(machine_cards.page_draft(row, [{**form, 'url': '', 'browser': True}]))
+        self.assertFalse(machine_cards.page_draft(row, [form, DRAFT]))
+        self.assertFalse(machine_cards.page_draft({**row, 'result_files': [{'path': 'memory/assistant/a.pdf', 'name': 'a.pdf'}]}, [form]))
+        self.assertFalse(machine_cards.page_draft({**row, 'outcome': json.dumps({'state': 'needs_you', 'needs': 'Which logo?'})}, [form]))
+
     def test_only_a_holding_reply_ready_reads_needs_you_with_the_work_still_to_do(self):
         held = 'Holding reply ready. Still to do: send the quote.'
         for outcome in ({'state': 'needs_you', 'needs': 'check the reply and send it'}, {'state': 'done'}, {'state': 'answered'}, None):

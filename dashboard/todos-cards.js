@@ -379,7 +379,10 @@ const skillButton=(s,k=ID)=>{const p=s.proposed_skill;return 'update' in p?html`
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-skill-create]');if(!b)return;e.preventDefault();b.disabled=true;
  try{await skillAct('skill_decide',{id:b.dataset.skillCreate,choice:'approve'});toast(t('Skill created. Your Machine uses it from now on.'));await refresh()}
  catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
-const copyLead=(s,smart)=>!needsAsk(s)&&!s.proposed_skill&&s.status==='prepared'&&!smart.some(a=>a.kind!=='open')&&/\bdraft/i.test(s.body||'')&&(s.result_files||[]).some(f=>!/\.pdf$/i.test(f.name));
+const draftOnly=(s,smart)=>!needsAsk(s)&&!s.proposed_skill&&s.status==='prepared'&&!smart.some(a=>a.kind!=='open')&&/\bdraft/i.test(s.body||'')&&(s.result_files||[]).some(f=>!/\.pdf$/i.test(f.name));
+// One for a web page (a form, a post): its browser can put it there, so Do it leads (the run fills it in and submits after that tap). Same rule as page_draft() in machine/cards.py.
+const pageDraft=(s,smart)=>draftOnly(s,smart)&&!s.handled_hint&&smart.some(a=>/^https?:/i.test(a.url||'')&&!a.browser);
+const copyLead=(s,smart)=>draftOnly(s,smart)&&!pageDraft(s,smart);
 const COPY_WHY='This can’t be sent from here. Copy it to send it yourself.';
 // The button row: the action that fits this to-do (its prepared send, Do it, Answer, Mark done, Check in now), Ask for
 // changes when there is a draft or result to review, Snooze, and Mark done on a ready one without a draft; then a quiet
@@ -411,7 +414,7 @@ function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal)choice
   :html`<button class="${k('primary','button')}" data-reconnect="${s.reconnect.source||''}" data-account="${s.reconnect.account||''}" data-signin-source="${s.reconnect.provider}"${s.reconnect.personal?html` data-personal="1"`:''}>${t('Reconnect')}</button>`,...smartButtons];
  if(skill)smartButtons=[k=>skillButton(s,k),...smartButtons];
  else if(copy)smartButtons=[k=>html`<button class="${k('primary','button')}" data-id="${s.id}" data-result="copy">Copy draft</button>`,...smartButtons];
- const answered=s.status==='prepared'&&outState(s)==='answered';
+ const answered=s.status==='prepared'&&(outState(s)==='answered'||pageDraft(s,smart));
  const ask=askQuestion(s,smart,hint);
  const mine=ownerStep(s)&&!ask;
  // Mark done leads a result without a draft. One that leaves the owner a step on a page (needs_you) has that page's link,
@@ -649,9 +652,9 @@ function heldBy(s,m){const who=m.from||'';
 const ownConversation=(s,url)=>{const key=u=>{try{const x=new URL(u);return x.origin+x.pathname.replace(/\/$/,'')+x.hash}catch{return null}};
  const k=key(url);return k!=null&&(s.original_urls||[]).some(u=>key(u)===k)};
 function suggestionCard(s,section){
-// A result that only answered, explained or planned leaves the task itself to do: Do it leads again.
-const answered=s.status==='prepared'&&outState(s)==='answered';
 const reply=s.conversation_reply,checking=reply?.todo_state==='checking',smart=checking?[]:taskActions(s),tpSent=taskPageSent(s,smart);
+// A result that only answered, explained or planned leaves the task itself to do: Do it leads again. So does a draft for a web page.
+const answered=s.status==='prepared'&&(outState(s)==='answered'||pageDraft(s,smart));
 const buy=smart[0]?.kind==='shop'&&!closed(s);
 // A kind's own box, drawn by its lazy part as <box>Box (cleanupBox and fbBirthdaysBox under 'routinetodos'; goalBox: a goal proposal)
 const box=buy?'buy':s.cleanup||s.facebook_birthdays?'routinetodos':s.digest?'digest':s.subs?'subs':s.secondhand?'secondhand':s.reorder?'reorder':s.goal?'goal':'';

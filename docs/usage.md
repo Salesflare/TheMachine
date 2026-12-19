@@ -278,7 +278,7 @@ The to-do's own text stays its status (where it stands, what is ready). An answe
 
 **Drafts that can't be sent from here**
 
-A draft with no send path is the raised result itself, named for what it is ("Internal answer for Sam · Intercom note"). It shows only the draft, with its sources behind **Open**, **Copy draft** first and one line saying why. The to-do shows the same.
+A draft with no send path is the raised result itself, named for what it is ("Internal answer for Sam · Intercom note"). It shows only the draft, with its sources behind **Open**, **Copy draft** first and one line saying why. The to-do shows the same. A draft for a web page (a form, a post) isn't one of these: **Do it** leads, and the Machine's browser fills it in and submits it after that tap.
 
 **Names and sources**
 
