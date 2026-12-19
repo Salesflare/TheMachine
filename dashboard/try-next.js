@@ -12,7 +12,9 @@ const TRY_ICON={...SETUP_ICON,
 let tryWired=false,trySeen='';
 function tryRender(){const el=$('#try-next');if(!el)return;const s=state?.try_next;
  if(!tryWired){tryWired=true;el.addEventListener('click',tryClick)}
- const show=!!s&&!DEV.framed&&!state.setup_card?.demo&&!settingUp();
+ // while the setup to-do is open it waits, until setup_until (a week after the first look; try_next.py SETUP_DAYS)
+ const wait=!!s&&!$('#setup-card')?.hidden&&Date.now()<Date.parse(s.setup_until||0);
+ const show=!!s&&!wait&&!DEV.framed&&!state.setup_card?.demo&&!settingUp();
  const h=show?String(html`<ul class="setup-rows"><li class="setup-row try-row" data-try="${s.id}"><svg class="setup-ic" viewBox="0 0 24 24" aria-hidden="true">${raw(TRY_ICON[s.icon]||TRY_ICON.hint)}</svg><span class="setup-label"><span>${s.title}${s.text?html`<small class="try-text">${s.text}</small>`:''}</span></span><button type="button" class="setup-go" data-try-go>${t('Try it')}</button><button type="button" class="try-no" data-try-no>${t('Not for me')}</button><button type="button" class="setup-x" data-try-later aria-label="${t('Later')}" title="${t('Later')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></li></ul>`):'';
  if(el.dataset.html!==h){setHTML(el,raw(h));el.dataset.html=h}el.hidden=!show;
  if(show&&trySeen!==s.id){trySeen=s.id;connectPost('try_answer',{id:s.id,answer:'seen'}).catch(()=>{trySeen=''})}

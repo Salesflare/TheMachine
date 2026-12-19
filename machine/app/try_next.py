@@ -12,7 +12,8 @@ What can be suggested:
 Never Included AI, never a source (Connections' Suggested for you and setup_nudge have those), never keep-in-touch.
 
 When: the pick runs on the worker's ten-minute round (WorkersApp), once a day, and only
-- after the first look and SETTLE_DAYS more (setup's own suggestions have those days);
+- from START_DAYS after the first look; on the dashboard only once the setup to-do is closed or done, or SETUP_DAYS
+  after the first look with it still open (view's setup_until, read by try-next.js), so nobody is led out of setup;
 - GAP_DAYS after the last one shown, and not on a day with a What's new notice;
 - not when the owner turned it off (Settings, General, Suggestions to try; try_state OFF).
 It shows that day only, and not while the day is busy (busy(): more new to-dos than the owner's usual day). Try it and
@@ -44,7 +45,8 @@ from machine.store import whats_new
 from meet import video_call
 from shared_connectors import received
 
-SETTLE_DAYS = 14   # after the first look: setup_nudge.DAYS, setup's own window
+START_DAYS = 1    # the first pick: a day after the first look
+SETUP_DAYS = 7    # with the setup to-do still open, it shows from this many days after the first look
 GAP_DAYS = 3       # at most one shown in this many days
 LATER_DAYS = 30    # × (Later), or shown and left alone: not before this many days
 IGNORED_MAX = 2    # shown and left alone this often: never again
@@ -68,9 +70,14 @@ ROWS_READ = 2000  # the most recent browser visits or notifications read for a c
 WATCH_APPS = ('com.google.android.apps.wear.companion', 'com.google.android.wearable.app', 'com.samsung.android.app.watchmanager',
               'com.mobvoi.companion', 'com.fossil.wearables.fossil')
 # A connected AI's name (ai_access.KNOWN), the places people use it, and who mails its receipts
-AIS = {'chatgpt': ('ChatGPT', ('chatgpt.com', 'chat.openai.com'), ('openai.com',)),
-       'claude': ('Claude', ('claude.ai',), ('anthropic.com',)),
-       'le-chat': ('Le Chat', ('chat.mistral.ai',), ('mistral.ai',))}
+# A connected AI: its name, the browser hosts where it is opened, and its maker (name, mail domain: receipts, notices
+# and newsletters in the owner's mail, the signal most Machines have)
+AIS = {'chatgpt': ('ChatGPT', ('chatgpt.com', 'chat.openai.com'), ('OpenAI', ('openai.com',))),
+       'claude': ('Claude', ('claude.ai',), ('Anthropic', ('anthropic.com',))),
+       'le-chat': ('Le Chat', ('chat.mistral.ai',), ('Mistral AI', ('mistral.ai',)))}
+SLACK_MAIL = ('slack.com', 'slackbot.com')  # Slack's notification mails: a busy Slack where its messages don't come in
+WATCH_MAIL = ('fitbit.com',)  # a Pixel Watch's account mail (Fitbit): a Wear OS watch on an owner who only has mail
+MAIL_ENOUGH = 50  # the most mails counted for a signal
 NOTES_FROM = frozenset(services.of(group=services.MEETINGS))  # a source that brings in meeting notes
 # Video calls a notes source can follow: calendar link kind (meet.VIDEO_LINKS) -> (its service, its short name)
 MEETINGS = {services.SERVICES[key]['video']: (key, services.SERVICES[key]['short']) for key in services.of(group=services.MEETINGS)
@@ -131,9 +138,12 @@ def signals(db, config, current):
         'services': {str(a.get('service') or '') for a in config.get('accounts') or [] if isinstance(a, dict) and not received(a)},
         'chats': _count(db, f"SELECT count(*) FROM events WHERE kind IN ({','.join('?' * len(CHATS))}) AND deleted=0 AND occurred_at>=?", (*CHATS, week)),
         'slack': _count(db, "SELECT count(*) FROM events WHERE kind='slack.message' AND deleted=0 AND occurred_at>=?", (week,)),
-        'watch': watch,
+        'watch': watch,  # with watch_mail below
         'visits': {key: sum(n for h, n in hosts.items() if h in places) for key, (_, places, _) in AIS.items()},
-        'receipts': {key: mails_from(db, senders, month, 5) for key, (_, _, senders) in AIS.items()},
+        'receipts': {key: mails_from(db, senders, month, MAIL_ENOUGH) for key, (_, _, (_, senders)) in AIS.items()},
+        'slack_mail': mails_from(db, SLACK_MAIL, week, MAIL_ENOUGH),
+        'watch_mail': mails_from(db, WATCH_MAIL, month, 1),
+        'todos': _count(db, 'SELECT count(*) FROM suggestions WHERE created_at>=?', (week,)),
         'meetings': meetings,
         'notes': _count(db, "SELECT count(*) FROM events WHERE kind='meeting.notes' AND deleted=0 AND occurred_at>=?", (month,)),
         'desktop': desk.seen(db),
@@ -144,14 +154,14 @@ def signals(db, config, current):
 
 
 def _ai(key):
-    """A connected AI: it fits when the owner opened it at least 5 times this week (browser history), or pays for it
-    (a receipt from its maker this month)."""
-    name = AIS[key][0]
+    """A connected AI: it fits when its maker mails the owner (a receipt, a notice or a newsletter this month), or the
+    owner opened it at least 5 times this week (browser history, where a Machine has it)."""
+    name, maker = AIS[key][0], AIS[key][2][0]
     return {'id': key, 'icon': 'ai', 'run': 'go-settings-apps',
             'used': lambda s: name.lower() in s['ais'],
-            'fit': lambda s: s['visits'][key] if s['visits'][key] >= 5 else 1 if s['receipts'][key] else 0,
-            'title': lambda s: (i18n.t('Use your Machine in {0}? {1} visits to {0} this week.', name, s['visits'][key])
-                                if s['visits'][key] >= 5 else i18n.t('Use your Machine in {}? It connects in a minute.', name))}
+            'fit': lambda s: s['receipts'][key] or (s['visits'][key] if s['visits'][key] >= 5 else 0),
+            'title': lambda s: (i18n.t('Use your Machine in {0}? {1} emails from {2} this month.', name, s['receipts'][key], maker)
+                                if s['receipts'][key] else i18n.t('Use your Machine in {0}? {1} visits to {0} this week.', name, s['visits'][key]))}
 
 
 # Each: id; used(s): the owner uses it already; needs(s) (optional): what must be there first; fit(s): the signal's
@@ -160,12 +170,13 @@ def _ai(key):
 CATALOG = [
     {'id': 'phone-app', 'icon': 'phone', 'href': 'https://themachine.computer/app',
      'used': lambda s: bool(s['phones']) or s['surfaces'].get('phone_app', 0) > 0,
-     'fit': lambda s: s['chats'] if s['chats'] >= 20 else 0,
-     'title': lambda s: i18n.t('Get the phone app? {} chat messages came in this week.', s['chats'])},
+     'fit': lambda s: s['chats'] if s['chats'] >= 20 else s['todos'] if s['todos'] >= 10 else 0,
+     'title': lambda s: (i18n.t('Get the phone app? {} chat messages came in this week.', s['chats']) if s['chats'] >= 20
+                         else i18n.t('Your to-dos on your phone? {} new ones this week.', s['todos']))},
     {'id': 'watch-app', 'icon': 'watch', 'href': 'https://themachine.computer/help/wear-os',
      'used': lambda s: s['surfaces'].get('wear', 0) > 0,
      'needs': lambda s: s['phones'].get('fcm', 0) > 0,
-     'fit': lambda s: 1 if s['watch'] else 0,
+     'fit': lambda s: 1 if s['watch'] or s['watch_mail'] else 0,
      'title': lambda s: i18n.t('Add a to-do from your watch? The Machine has a Wear OS app.')},
     _ai('chatgpt'),
     _ai('claude'),
@@ -184,8 +195,9 @@ CATALOG = [
     {'id': 'slack-bot', 'icon': 'chat', 'run': 'go-connections',
      'used': lambda s: s['surfaces'].get('slack', 0) > 0,
      'needs': lambda s: s['slack_bot'] and 'slack' in s['services'],
-     'fit': lambda s: s['slack'] if s['slack'] >= 30 else 0,
-     'title': lambda s: i18n.t('Ask The Machine in Slack? {} Slack messages this week.', s['slack'])},
+     'fit': lambda s: s['slack'] if s['slack'] >= 30 else s['slack_mail'] if s['slack_mail'] >= 10 else 0,
+     'title': lambda s: (i18n.t('Ask The Machine in Slack? {} Slack messages this week.', s['slack']) if s['slack'] >= 30
+                         else i18n.t('Ask The Machine in Slack? {} emails from Slack this week.', s['slack_mail']))},
     # No signal of their own: what What's new entries name in `feature`, so they leave out people who use it
     {'id': 'desktop-app', 'used': lambda s: s['desktop'], 'fit': lambda s: 0},
     {'id': 'routines', 'used': lambda s: s['routines'] > 0, 'fit': lambda s: 0},
@@ -304,7 +316,7 @@ def pick_step(store, config, current=None, team=False, model=None):
         if db.execute('SELECT 1 FROM try_log WHERE day=?', (today.isoformat(),)).fetchone():
             return None
         start = whats_new.onboarded(db)
-        if off(db) or not start or dt.datetime.fromisoformat(start) + dt.timedelta(days=SETTLE_DAYS) > current:
+        if off(db) or not start or dt.datetime.fromisoformat(start) + dt.timedelta(days=START_DAYS) > current:
             return None
         sig = signals(db, config, current)
         adopt_from = (today - dt.timedelta(days=ADOPT_DAYS)).isoformat()
@@ -326,8 +338,10 @@ def pick_step(store, config, current=None, team=False, model=None):
 
 
 def view(store, current=None):
-    """Today's suggestion for To-dos, in the owner's language, or None: {id, title, text?, icon, href or run}. Only
-    reads: it rides on every status, so it never waits for the write lock. The dashboard says when it showed (seen)."""
+    """Today's suggestion for To-dos, in the owner's language, or None: {id, title, text?, icon, href or run,
+    setup_until}: the dashboard keeps it back while the setup to-do is open, until setup_until (SETUP_DAYS after the
+    first look). Only reads: it rides on every status, so it never waits for the write lock. The dashboard says when
+    it showed (seen)."""
     current = current or timeutil.clock()
     today = current.astimezone(timeutil.local_tz()).date().isoformat()
     with store.connect() as db:
@@ -343,6 +357,9 @@ def view(store, current=None):
             out = None
         if not isinstance(out, dict) or out.get('id') != row[0]:
             return None
+        start = whats_new.onboarded(db)
+    if start:
+        out['setup_until'] = (dt.datetime.fromisoformat(start) + dt.timedelta(days=SETUP_DAYS)).isoformat()
     if out.pop('translate', False):
         out['title'], out['text'] = i18n.t(out['title']), i18n.t(out['text'])
     return {k: v for k, v in out.items() if v is not None}

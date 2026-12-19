@@ -74,8 +74,8 @@ export const STATES={
  'turn on push':{run:"phonePush='prompt';Object.assign(nudgeBox,{hidden:false});setHTML(nudgeBox,nudgeHTML())",off:'nudgeBox.hidden=true',has:['head','device-nudge']},
  'setup guide':{is:{setup_card:SETUP},has:['head','setup-card']},
  // Try next's one row under it (try-next.js, a lazy part)
- 'something to try':{is:{try_next:{id:'chatgpt',title:'Use your Machine in ChatGPT? 12 visits to ChatGPT this week.',icon:'ai',run:'go-settings-apps'}},has:['head','try-next']},
- 'something to try, under the setup guide':{is:{setup_card:{...SETUP,since:iso(5*1440)},try_next:{id:'claude',title:'Use your Machine in Claude? It connects in a minute.',icon:'ai',run:'go-settings-apps'}},has:['head','setup-card','try-next']},
+ 'something to try':{is:{try_next:{id:'chatgpt',title:'Use your Machine in ChatGPT? 3 emails from OpenAI this month.',icon:'ai',run:'go-settings-apps'}},has:['head','try-next']},
+ 'something to try, under the setup guide':{is:{setup_card:{...SETUP,since:iso(5*1440)},try_next:{id:'claude',title:'Use your Machine in Claude? 4 emails from Anthropic this month.',icon:'ai',run:'go-settings-apps'}},has:['head','setup-card','try-next']},
  'setup guide, one line':{is:{setup_card:{...SETUP,since:iso(5*1440)}},has:['head','setup-card']},
  'connect your mail':{is:{setup_card:SETUP,connectors:[],suggestions:[],mail_check:null,check:null,done_tally:null},has:['head','setup-card'],phone:['setup-card']},
  'first look, with to-dos':{is:{review_live:DIG},has:['head','first-look']},

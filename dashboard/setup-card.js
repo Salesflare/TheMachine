@@ -104,9 +104,10 @@ let setupShaped=null;
 function setupShape(el){if(!state?.suggestions||shownCached||setupOpen||pushOK&&!devicePush.checked||document.body.classList.contains('chat-open')||$('#inbox').hidden)return;
  const key=el.hidden?'':el.dataset.html+el.className+skeletonBand();if(key===setupShaped)return;setupShaped=key;
  try{localStorage.setItem('skeleton-setup',el.hidden?'':(el.classList.contains('quiet')?'q':'c')+':'+el.offsetHeight+':'+skeletonBand())}catch{}}
-function setupRender(){const s=state?.setup_card,el=setupBox(),may=setupFirstMay();
- // Try next's row under it (try-next.js), a part of its own asked for on a day with a suggestion; first, as this returns early
- if(state?.try_next||lazyIn('trynext'))lazyRun('trynext',()=>self.tryRender());
+// Then Try next's row under it (try-next.js), a part of its own asked for on a day with a suggestion: it waits while
+// this card is open, so it is drawn after the card
+function setupRender(){setupDraw();if(state?.try_next||lazyIn('trynext'))lazyRun('trynext',()=>self.tryRender())}
+function setupDraw(){const s=state?.setup_card,el=setupBox(),may=setupFirstMay();
  // the outline's place until the first answer, and this browser's notifications are known (a row of their own)
  if(el.classList.contains('sk-setup')){if(!state?.suggestions||pushOK&&!devicePush.checked&&performance.now()<8000)return;el.classList.remove('sk-setup');el.style.removeProperty('height')}
  // the first step waits for its part (render waits for it at the first drawing, so nothing moves)

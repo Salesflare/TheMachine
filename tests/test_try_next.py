@@ -111,7 +111,37 @@ class TryNext(unittest.TestCase):
         self.event('browser.visit', 12, host='chatgpt.com')
         self.assertEqual(self.pick(), 'chatgpt')
         self.assertEqual(self.view(), {'id': 'chatgpt', 'title': 'Use your Machine in ChatGPT? 12 visits to ChatGPT this week.',
-                                       'icon': 'ai', 'run': 'go-settings-apps'})
+                                       'icon': 'ai', 'run': 'go-settings-apps',
+                                       'setup_until': (NOW - dt.timedelta(days=40) + dt.timedelta(days=7)).isoformat()})
+
+    # Most Machines have only mail and a calendar: every catalog feature has a reason found there
+    def mail(self, n, sender, days_ago=1):
+        self.event('gmail.message', n, days_ago=days_ago, **{'from': sender})
+
+    def test_chatgpt_from_its_makers_mail(self):
+        self.mail(3, 'OpenAI <noreply@tm.openai.com>')
+        self.assertEqual(self.pick(), 'chatgpt')
+        self.assertEqual(self.view()['title'], 'Use your Machine in ChatGPT? 3 emails from OpenAI this month.')
+
+    def test_a_look_alike_domain_is_no_maker(self):
+        self.mail(3, 'Deals <offers@notopenai.com>')
+        self.assertIsNone(self.pick())
+
+    def test_the_phone_app_from_the_to_dos_mail_brings(self):
+        self.todos(12, NOW - dt.timedelta(days=2))
+        self.assertEqual(self.pick(), 'phone-app')
+        self.assertEqual(self.view()['title'], 'Your to-dos on your phone? 12 new ones this week.')
+
+    def test_the_watch_app_from_a_watch_account_mail(self):
+        self.phone('fcm')
+        self.mail(1, 'Fitbit <no-reply@fitbit.com>', days_ago=12)
+        self.assertEqual(self.pick(), 'watch-app')
+
+    def test_the_slack_bot_from_slacks_notification_mails(self):
+        self.config = {**self.config, 'slack_bot': True, 'accounts': [*self.config['accounts'], {'id': 's', 'service': 'slack'}]}
+        self.mail(12, 'Slack <notification@slack.com>')
+        self.assertEqual(self.pick(), 'slack-bot')
+        self.assertEqual(self.view()['title'], 'Ask The Machine in Slack? 12 emails from Slack this week.')
 
     def test_meetings_without_notes(self):
         for _ in range(4):
@@ -120,10 +150,14 @@ class TryNext(unittest.TestCase):
         self.assertEqual(self.view()['href'], '#connect=google_meet')
         self.assertEqual(self.view()['title'], 'Notes from your Google Meet calls? 4 this week.')
 
-    def test_nothing_in_setups_first_weeks(self):
-        self.onboarded(NOW - dt.timedelta(days=5))
+    def test_from_the_day_after_the_first_look_held_back_while_setup_is_open_for_a_week(self):
+        self.onboarded(NOW - dt.timedelta(hours=5))
         self.event('whatsapp.message', 25)
         self.assertIsNone(self.pick())
+        self.onboarded(NOW - dt.timedelta(days=1))
+        self.assertEqual(self.pick(), 'phone-app')
+        # the dashboard keeps it back while the setup to-do is open, until a week after the first look (try-next.js)
+        self.assertEqual(self.view()['setup_until'], (NOW + dt.timedelta(days=6)).isoformat())
 
     def test_at_most_one_every_three_days(self):
         self.event('whatsapp.message', 25)

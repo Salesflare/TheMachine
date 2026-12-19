@@ -11,6 +11,8 @@
 .try-row .try-no{flex:none;min-height:30px;margin:0;padding:0 2px;border:0;background:none;box-shadow:none;color:var(--muted);font:inherit;font-size:var(--head-meta);text-decoration:underline;text-underline-offset:2px;cursor:pointer;white-space:nowrap}
 .try-row .try-no:hover{color:var(--text)}
 @media(max-width:560px){
+ /* its words to its buttons: the to-do card's gap from its last line to Do it (18px from ink to the button's edge, at 3x) */
+ .setup-row.try-row{row-gap:11px}
  .try-row .setup-label{flex-basis:calc(100% - var(--head-text))}
  .try-row .setup-go{margin-left:var(--head-text)}
  .try-row .setup-x{margin-left:auto}}
