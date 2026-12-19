@@ -50,7 +50,7 @@ def safe_words(text):
 
 def download(ref):
     """Fetch a client file without cookies, redirects or a general-purpose URL reader."""
-    if not all(isinstance(v, str) for v in ref.values()) or not ref.get('file_id', '').strip():
+    if not isinstance(ref, dict) or not all(isinstance(v, str) for v in ref.values()) or not ref.get('file_id', '').strip():
         raise ValueError('Missing file reference')
     url = urllib.parse.urlsplit(ref.get('download_url', ''))
     if url.scheme != 'https' or not re.fullmatch(r'(?:[a-z0-9-]+\.)+oaiusercontent\.com', url.netloc):

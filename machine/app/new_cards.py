@@ -165,7 +165,7 @@ class NewCardsApp:
             views = []
         note = note['feedback'].strip() if note else ''
         with self.store.connect() as db:
-            private = [r['text'] for r in todo_context.active(db, suggestion_id)]
+            private = [r['text'] for r in todo_context.active(db, suggestion_id) if r['text']]
         return {'card': card, 'drafts': drafts, 'links': links, 'files': files, 'messages': agent_messages(views), 'sources': views,
                 'task': card_task(card), 'note': note, 'about': agent_about(card, views), 'history': agent_history(*chat, skip=note),
                 'private': private,
