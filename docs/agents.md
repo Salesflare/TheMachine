@@ -172,7 +172,8 @@ checkpoints. The seven-day window is an import limit, not a retention setting.
      folders on that computer with a copy of this Machine's reader (`coding_chat_reader.py` and `journal_scrub.py`,
      held identical by `tests/test_coding_upload.py`), so the same exclusions and redaction apply before anything
      leaves the computer. Before it reads, it asks the Machine for its policy (`coding_chats.policy`: `leave_out`,
-     this Machine's own job sessions, when chats were cleared) and leaves those out there too; titles and project
+     this Machine's own job sessions, which readers are on, when chats were cleared and which sessions were erased)
+     and leaves those out there too: a reader turned off or an erased session is never read; titles and project
      names are scrubbed as here. It sends a session only once it is quiet or a part is due, as here, and rechecks
      every 5 minutes for 40 minutes after the last hook. What still waits (a limit, a busy session) goes with the
      next hook after its time, and `upload.py status` shows it. While Upload coding chats is off it asks once an hour.
@@ -181,8 +182,12 @@ checkpoints. The seven-day window is an import limit, not a retention setting.
      cursor until that position is acknowledged, reads again from the Machine's position after `out_of_order`, and
      retries later after a limit, `off` or a refusal. An erased session is never sent again.
    - **Recall only.** The uploader says which turns are the owner's, so its notes (`coding_remote`) are never
-     evidence: `coding_chats.owner_quote` refuses them, so they can't close a to-do or record a promise. They help
-     recall, search and briefs, as private notes.
+     reviewed: they are stored as reviewed, `Store.begin_analysis` never claims them, their turns read "Uploaded chat
+     (unverified)" instead of "Owner", and `coding_chats.owner_quote` refuses them, so they can't make a to-do, close
+     one or record a promise. They help recall and search, as private notes.
+   - **Switching kinds.** Signing the same registration in again as the other kind (upload-only or ordinary) ends
+     its earlier sign-ins, so an uploader's credential never gains wider access. The Upload coding chats switch shows
+     only while a coding chat reader is on.
    - **Codex.** `upload.py codex` copies the uploader to `~/.the-machine/uploader` and adds a Stop hook to
      `$CODEX_HOME/hooks.json`. Trust it once with `/hooks` in Codex. The Claude hook keeps that copy current.
    - **Cloud sessions are not covered.** Sessions run only at claude.ai/code or in Codex cloud have no file on the

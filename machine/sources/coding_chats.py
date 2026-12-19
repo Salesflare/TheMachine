@@ -20,6 +20,7 @@ SESSION_KINDS = frozenset(kinds.CODING_SESSIONS)
 DAILY_MAX, FILES_MAX, CURSORS_MAX = 12, 64, 512  # per tool
 WIRE_MAX = 3 * 1024 * 1024
 NOTE_BYTES = 6000
+ERASED_MAX = 2000  # erased sessions per tool the uploader's policy names
 INTERVAL = 300
 FIELDS = {'version', 'tool', 'session_id', 'position', 'base_position', 'start', 'last', 'title', 'project', 'turns', 'shortened', 'complete'}
 
@@ -149,9 +150,11 @@ def new_turns(metadata):
     return [t for t in metadata.get('coding_turns', ()) if t[0] > metadata.get('coding_from', 0)]
 
 
-def note_body(turns, shortened):
+def note_body(turns, shortened, remote=False):
+    """remote: uploaded from another computer, so whose words a turn holds is the uploader's word, not the owner's."""
     body = 'Earlier parts were shortened.\n\n' if shortened else ''
-    return body + '\n\n'.join(('Owner: ' if role == 'owner' else 'AI: ') + value
+    owner = 'Uploaded chat (unverified): ' if remote else 'Owner: '
+    return body + '\n\n'.join((owner if role == 'owner' else 'AI: ') + value
                               for _, _, role, value in turns)
 
 
@@ -166,14 +169,15 @@ def event_of(record, turns, shortened, old, old_title, remote=False):
             break
         history.append(t)
     clipped = shortened or old.get('shortened', False) or len(history) < len(old.get('coding_turns', ()))
-    first = next((t[3] for t in reversed(turns) if t[2] == 'owner'), '')
-    return {'account_id': 'coding-' + record['tool'], 'source_id': record['session_id'], 'kind': kind,
+    first, remote = next((t[3] for t in reversed(turns) if t[2] == 'owner'), ''), remote or old.get('coding_remote', False)
+    # an uploaded note is stored reviewed and never claimed for review (Store.begin_analysis): recall and search only
+    return {'account_id': 'coding-' + record['tool'], 'source_id': record['session_id'], 'kind': kind, **({'reviewed': True} if remote else {}),
             'title': record['title'] or old_title or label(first)[:100] or record['project'] or kinds.KINDS[kind]['name'],
-            'occurred_at': record['last'], 'body': note_body(turns + history, clipped), 'deleted': False,
+            'occurred_at': record['last'], 'body': note_body(turns + history, clipped, remote), 'deleted': False,
             'metadata': {'project_folder': record['project'], 'start_at': record['start'], 'coding_position': record['position'],
                          'coding_from': old.get('coding_position', 0), 'coding_turns': turns + history,
                          'shortened': clipped, 'coding_shortened': shortened,
-                         **({'coding_remote': True} if remote or old.get('coding_remote') else {})}}
+                         **({'coding_remote': True} if remote else {})}}
 
 
 def session_key(sid):
@@ -290,11 +294,16 @@ def job_ids(db, tool, current):
 
 def policy(store, config, current):
     """What the uploader on another computer leaves out before anything leaves it, as local_pass does here: the
-    owner's leave_out folders, this Machine's own job sessions, and when the owner cleared each tool's chats."""
+    owner's leave_out folders, this Machine's own job sessions, which readers are on, when the owner cleared each tool's
+    chats, and the sessions they erased one by one (as session_key hashes, the newest ERASED_MAX)."""
+    states = {tool: checkpoint_state(store.checkpoint('coding-' + tool)) for tool in SERVICES}
     with store.connect() as db:
         jobs = {tool: sorted(job_ids(db, tool, current)) for tool in SERVICES}
-    return {'leave_out': leave_out(config), 'jobs': jobs,
-            'cleared_at': {tool: checkpoint_state(store.checkpoint('coding-' + tool)).get('cleared_at', '') for tool in SERVICES}}
+        gone = {tool: [*states[tool].get('erased', {}), *(session_key(r[0]) for r in db.execute(
+            'SELECT source_id FROM source_deletions WHERE account_id=?', ('coding-' + tool,)))] for tool in SERVICES}
+    return {'leave_out': leave_out(config), 'jobs': jobs, 'on': {tool: enabled(config, tool) for tool in SERVICES},
+            'erased': {tool: list(dict.fromkeys(keys))[-ERASED_MAX:] for tool, keys in gone.items()},
+            'cleared_at': {tool: state.get('cleared_at', '') for tool, state in states.items()}}
 
 
 def upload(app, connection, args):

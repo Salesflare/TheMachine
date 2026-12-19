@@ -3,7 +3,7 @@
 Off until `sign-in` ran here and the owner turned on Upload coding chats for its connection (Settings, Apps). The
 plugin's hook and the Codex hook only wake it. It reads each session file with the same reader and exclusions as
 the Machine's own (coding_chat_reader.py: credentials removed, pasted text, program runs, sidechains and subagents
-left out, and what the Machine says to leave out: the owner's folders, its own jobs, cleared chats), waits until the
+left out, and what the Machine says to leave out: the owner's folders, its own jobs, cleared and erased chats, a reader turned off there), waits until the
 owner has been quiet, and sends one bounded v1 record per session at a time through its own upload-only sign-in
 (OAuth, scope coding_upload: it can't read anything). A session's cursor moves only once the Machine acknowledged that
 position. Nothing is read from Claude's or Codex's own sign-ins. docs/agents.md, Getting there from other computers.
@@ -220,6 +220,11 @@ def fit(record):
     return {**record, 'turns': turns, 'shortened': shortened}
 
 
+def session_key(sid):
+    """As the Machine names a session it erased (coding_chats.session_key), without the session id itself."""
+    return hashlib.sha256(sid.lower().encode()).hexdigest()
+
+
 def round_(signin, state, now=None):
     """One pass over this computer's recent sessions. Returns whether a chat still waits for the owner's quiet."""
     now = now or time.time()
@@ -249,6 +254,9 @@ def round_(signin, state, now=None):
                     if answer:
                         save(STATE, {**state, 'paused_until': now + LATER['refused']})
                     return bool(not answer)
+            # a reader the owner turned off on the Machine, or a session they erased there: never read, never sent
+            if (policy.get('on') or {}).get(tool) is not True or session_key(sid) in set((policy.get('erased') or {}).get(tool) or ()):
+                continue
             nxt, record, _, error = reader.read_file(
                 tool, path, st, sid, cursor, cutoff, reader.PASS_BYTES, policy.get('leave_out') or (), (),
                 set((policy.get('jobs') or {}).get(tool) or ()), current=now, resume=entry.get('resume', 0) if not cursor else 0,
