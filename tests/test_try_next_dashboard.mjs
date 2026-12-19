@@ -13,11 +13,11 @@ const now=new Date().toISOString(),hoursAgo=h=>new Date(Date.now()-h*36e5).toISO
 const AI={id:'chatgpt',title:'Use your Machine in ChatGPT? 3 emails from OpenAI this month.',icon:'ai',run:'go-settings-apps'};
 const NEWS={id:'wn-routine-triggers',title:'Routines that run when something happens',text:'A routine can start when a matching email or message comes in.',icon:'hint',run:'go-routines'};
 const SETUP={closed:false,dismissed:[],phones:1,whatsapp:true,calendar:true,mail_accounts:2,add:'google',more:true,memory:true,desktop:true,since:hoursAgo(24*40)};
-let tryNext=null,setup=SETUP;
+let tryNext=null,setup=SETUP,extra={};
 const posted=[];
 const status=()=>({suggestions:[{id:'cd'.repeat(8),title:'Reply to Robin about the garden plan',body:'Robin asked for the dates.',status:'pending',scope:'personal',created_at:now,event_ids:[1]}],
  promises:[],connectors:[{id:'mail',service:'gmail',email:'owner@example.org',display_name:'Mail',status:'ok'}],suggestion_counts:{pending:1},decisions:[],analyses:[],deliveries:[],
- review_health:{},review_runs:[],review_live:{runs:[]},reviews_on:true,setup_hints:[],setup_card:setup,try_next:tryNext,try_next_on:true});
+ review_health:{},review_runs:[],review_live:{runs:[]},reviews_on:true,setup_hints:[],setup_card:setup,try_next:tryNext,try_next_on:true,...extra});
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
@@ -37,7 +37,7 @@ const open=async({width=1440,height=900,scheme='light',wait=true}={})=>{const mo
  await context.addInitScript(()=>{try{sessionStorage.setItem('device-session',String(Date.now()-120000))}catch{}});
  const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
  await page.goto(base);await page.locator('#suggestions .card, #suggestions article').first().waitFor({timeout:15000}).catch(()=>{});
- if(tryNext&&wait)await page.locator('#try-next .try-row').waitFor();else{await page.locator('#setup-card').waitFor();if(tryNext)await page.waitForFunction(()=>lazyIn('trynext'))}return {context,page}};
+ if(tryNext&&wait)await page.locator('#try-next .try-row').waitFor();else{await page.locator('#setup-card').waitFor({state:'attached'});if(tryNext)await page.waitForFunction(()=>lazyIn('trynext'))}return {context,page}};
 const row=page=>page.evaluate(()=>{const el=document.querySelector('#try-next');
  return {hidden:el.hidden,id:el.querySelector('.try-row')?.dataset.try||'',label:el.querySelector('.setup-label')?.innerText.replace(/\s+/g,' ').trim()||'',
   go:el.querySelector('[data-try-go]')?.innerText.trim()||'',no:el.querySelector('[data-try-no]')?.innerText.trim()||'',later:el.querySelector('[data-try-later]')?.getAttribute('aria-label')||''}});
@@ -50,6 +50,9 @@ try{
   assert.equal((await row(page)).hidden,true,'waits while the setup to-do is open');await context.close()}
  {tryNext={...AI,setup_until:new Date(Date.now()+864e5).toISOString()};setup={...SETUP,closed:true};const {context,page}=await open();
   assert.equal((await row(page)).hidden,false,'shows once the setup to-do is closed');await context.close()}
+ // One offer line at the top of To-dos at a time: the cleanup offer (or Repeat?, a usage reset) goes first
+ {tryNext=AI;setup={...SETUP,closed:true};extra={routine_offer:{key:'newsletters',n:40,name:'Newsletter cleanup',what:'Sorts newsletters.'}};const {context,page}=await open({wait:false});
+  assert.equal((await row(page)).hidden,true,'waits while another offer line shows');extra={};await context.close()}
  // Without a suggestion: nothing
  {tryNext=null;setup=SETUP;const {context,page}=await open();assert.equal((await row(page)).hidden,true);await context.close()}
 

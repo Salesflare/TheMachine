@@ -57,7 +57,7 @@ It comes only from what The Machine already has: links to WhatsApp or mentions o
 
 Once the setup to-do is done or closed (or a week in), The Machine can suggest one feature that fits how you work, at most once every three days, as one quiet row at the top of To-dos.
 
-Examples: the phone app when many to-dos come in, the watch app when your Android phone has a Wear OS watch, ChatGPT or Claude when their makers email you, or notes for your video calls. Bigger features from **What’s new** you never saw can show here too.
+Examples: the phone app when many to-dos come in, the watch app when your Android phone has a Wear OS watch, or ChatGPT or Claude when their makers email you. Never a source to connect: those are under Connections. Bigger features from **What’s new** you never saw can show here too.
 
 **Try it** opens the feature. **Not for me** or **Try it** ends that suggestion for good. The **×** means later: not again for 30 days. A suggestion shows on its day only, never on a busy day, and never by email or notification.
 

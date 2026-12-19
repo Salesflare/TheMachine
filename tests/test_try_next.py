@@ -11,6 +11,7 @@ from unittest import mock
 import assistant as a
 import machine.actions as machine_actions
 import machine.main as machine_main
+import routines
 from machine.app import try_next
 from machine.owner_error import OwnerError
 
@@ -143,12 +144,39 @@ class TryNext(unittest.TestCase):
         self.assertEqual(self.pick(), 'slack-bot')
         self.assertEqual(self.view()['title'], 'Ask The Machine in Slack? 12 emails from Slack this week.')
 
-    def test_meetings_without_notes(self):
-        for _ in range(4):
-            self.event('calendar.event', 1, location='https://meet.google.com/abc-defg-hij')
-        self.assertEqual(self.pick(), 'meeting-notes')
-        self.assertEqual(self.view()['href'], '#connect=google_meet')
-        self.assertEqual(self.view()['title'], 'Notes from your Google Meet calls? 4 this week.')
+    def test_never_a_source_to_connect(self):
+        # Connections' Suggested for you has video calls without their notes source: Try next leaves them to it
+        self.event('calendar.event', 6, location='https://meet.google.com/abc-defg-hij')
+        self.assertIsNone(self.pick())
+        sig = {'phones': {'fcm': 1, 'apns': 1}, 'surfaces': {'phone_app': 9}, 'ais': set(), 'services': {'slack'}, 'chats': 50,
+               'slack': 60, 'watch': 1, 'visits': dict.fromkeys(try_next.AIS, 9), 'receipts': dict.fromkeys(try_next.AIS, 9),
+               'slack_mail': 20, 'watch_mail': 1, 'todos': 30, 'desktop': False, 'routines': 0, 'routine_offer': 0,
+               'chrome': 0, 'slack_bot': True}
+        for f in try_next.CATALOG:
+            go = f.get('href')
+            self.assertFalse(try_next.leads_to_source(go(sig) if callable(go) else go, f.get('run')), f['id'])
+        for entry in REAL_ENTRIES:
+            if entry.get('feature'):
+                self.assertFalse(try_next.leads_to_source(None, entry['action']['run']), entry['id'])
+        connect = [{**WN[0], 'id': 'connect-it', 'action': {'label': 'Connect', 'run': 'add-connection'}}]
+        with mock.patch.object(try_next.whats_new, 'ENTRIES', connect):
+            self.assertIsNone(self.pick())
+
+    def test_the_routines_tip_only_with_no_routine_and_none_waiting(self):
+        with mock.patch.object(try_next.whats_new, 'ENTRIES', WN[:1]):
+            with self.store.connect() as db:
+                db.execute("CREATE TABLE IF NOT EXISTS routine_offers(key TEXT PRIMARY KEY,n INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'open',"
+                           'created_at TEXT NOT NULL,updated_at TEXT NOT NULL,decided_at TEXT)')
+                db.execute("INSERT INTO routine_offers(key,n,created_at,updated_at) VALUES('newsletters',40,?,?)", (NOW.isoformat(), NOW.isoformat()))
+            self.assertIsNone(self.pick())  # Turn on Newsletter cleanup? is waiting
+            self.run_sql("UPDATE routine_offers SET status='declined'")
+            with self.store.connect() as db:
+                routines.ensure(db)
+            self.run_sql("INSERT INTO routines(id,name,instructions,rule,anchor,at,state,created_at,updated_at) "
+                         "VALUES('r1','Weekly report','x','{}','2026-12-01','09:00','suggested',?,?)", NOW.isoformat(), NOW.isoformat())
+            self.assertIsNone(self.pick())  # Routines' Suggested has one
+            self.run_sql('DELETE FROM routines')
+            self.assertEqual(self.pick(), 'wn-old-big')
 
     def test_from_the_day_after_the_first_look_held_back_while_setup_is_open_for_a_week(self):
         self.onboarded(NOW - dt.timedelta(hours=5))

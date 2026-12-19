@@ -3,13 +3,16 @@ try-next.js, docs/help/dashboard.md#try-next). Setup's own suggestions (setup_nu
 takes over after them, for new and long-time owners alike, with features that are new and ones that have been there.
 
 What can be suggested:
-- CATALOG: a feature or a surface (the phone app, the watch app, a connected AI, meeting notes, Siri, The Machine in
-  Slack), each with how this Machine knows it is used, what it needs first and the signal that says it fits. Nothing
+- CATALOG: a feature or an app (the phone app, the watch app, a connected AI, Siri, The Machine in Slack), each with how this Machine knows it is used, what it needs first and the signal that says it fits. Nothing
   without its signal: quality or nothing.
 - What's new's pool (machine/store/whats_new.py): an entry with weight 3 and a button that this person never saw
   (it shipped before they started, expired unseen, or a morning had no room for it), through What's new's own filter
   (applies). An entry with `feature` is left out where that catalog feature is used. Every new entry joins by itself.
-Never Included AI, never a source (Connections' Suggested for you and setup_nudge have those), never keep-in-touch.
+Never Included AI, never keep-in-touch, and never a source to connect: Connections' Suggested for you
+(machine/sources/suggest.py), setup_nudge and a connected AI's suggestion (ai_suggest.py) have those (LEADS_TO_SOURCE).
+Never a routine either while Routines' Suggested or the cleanup offer (routine_offers.py) has one: the routines tip
+only fits an owner with no routine at all and none waiting. On the dashboard it shows only when no other offer line
+(Repeat?, the cleanup offer, a usage reset) is at the top of To-dos.
 
 When: the pick runs on the worker's ten-minute round (WorkersApp), once a day, and only
 - from START_DAYS after the first look; on the dashboard only once the setup to-do is closed or done, or SETUP_DAYS
@@ -35,14 +38,12 @@ import sqlite3
 import statistics
 
 import i18n
-import meeting_titles
 import timeutil
-from machine import kinds, services
+from machine import kinds
 from machine.delivery import desk
 from machine.owner_error import OwnerError
 from machine.sources.mail_senders import mails_from
 from machine.store import whats_new
-from meet import video_call
 from shared_connectors import received
 
 START_DAYS = 1    # the first pick: a day after the first look
@@ -78,10 +79,6 @@ AIS = {'chatgpt': ('ChatGPT', ('chatgpt.com', 'chat.openai.com'), ('OpenAI', ('o
 SLACK_MAIL = ('slack.com', 'slackbot.com')  # Slack's notification mails: a busy Slack where its messages don't come in
 WATCH_MAIL = ('fitbit.com',)  # a Pixel Watch's account mail (Fitbit): a Wear OS watch on an owner who only has mail
 MAIL_ENOUGH = 50  # the most mails counted for a signal
-NOTES_FROM = frozenset(services.of(group=services.MEETINGS))  # a source that brings in meeting notes
-# Video calls a notes source can follow: calendar link kind (meet.VIDEO_LINKS) -> (its service, its short name)
-MEETINGS = {services.SERVICES[key]['video']: (key, services.SERVICES[key]['short']) for key in services.of(group=services.MEETINGS)
-            if services.SERVICES[key]['video']}
 
 
 def _meta(value):
@@ -122,13 +119,6 @@ def signals(db, config, current):
                           (week, ROWS_READ)):
         host = str(_meta(row[0]).get('host') or '')
         hosts[host] = hosts.get(host, 0) + 1
-    meetings = dict.fromkeys(MEETINGS, 0)
-    for row in db.execute("SELECT metadata FROM events WHERE kind='calendar.event' AND deleted=0 AND occurred_at>=? "
-                          'AND occurred_at<=? LIMIT 400', (week, current.isoformat())):
-        link = meeting_titles.join_link(_meta(row[0]))
-        call = video_call(link) if link else None
-        if call and call[0] in meetings:
-            meetings[call[0]] += 1
     watch = sum(1 for row in db.execute("SELECT metadata FROM events WHERE kind='android.notification' AND occurred_at>=? LIMIT ?",
                                         (month, ROWS_READ)) if _meta(row[0]).get('package_name') in WATCH_APPS)
     return {
@@ -144,10 +134,9 @@ def signals(db, config, current):
         'slack_mail': mails_from(db, SLACK_MAIL, week, MAIL_ENOUGH),
         'watch_mail': mails_from(db, WATCH_MAIL, month, 1),
         'todos': _count(db, 'SELECT count(*) FROM suggestions WHERE created_at>=?', (week,)),
-        'meetings': meetings,
-        'notes': _count(db, "SELECT count(*) FROM events WHERE kind='meeting.notes' AND deleted=0 AND occurred_at>=?", (month,)),
         'desktop': desk.seen(db),
-        'routines': _count(db, 'SELECT count(*) FROM routines'),
+        'routines': _count(db, 'SELECT count(*) FROM routines'),  # any state: a Suggested one waiting counts too
+        'routine_offer': _count(db, "SELECT count(*) FROM routine_offers WHERE status='open'"),  # Turn on Newsletter cleanup?
         'chrome': _count(db, 'SELECT count(*) FROM browser_devices WHERE paired_at IS NOT NULL AND ended_at IS NULL'),
         'slack_bot': (config.get('slack_bot') is True),
     }
@@ -166,7 +155,7 @@ def _ai(key):
 
 # Each: id; used(s): the owner uses it already; needs(s) (optional): what must be there first; fit(s): the signal's
 # count, 0 when it doesn't fit (no fit: only What's new entries tied to it); title(s): one line with its reason; and
-# where Try it goes: run (a palette command, dashboard/shell-keys.js) or href (a help page, or #connect=<source>).
+# where Try it goes: run (a palette command, dashboard/shell-keys.js) or href (a help page or a store), never a source to connect.
 CATALOG = [
     {'id': 'phone-app', 'icon': 'phone', 'href': 'https://themachine.computer/app',
      'used': lambda s: bool(s['phones']) or s['surfaces'].get('phone_app', 0) > 0,
@@ -181,12 +170,6 @@ CATALOG = [
     _ai('chatgpt'),
     _ai('claude'),
     _ai('le-chat'),
-    {'id': 'meeting-notes', 'icon': 'calendar',
-     'used': lambda s: s['notes'] > 0 or bool(s['services'] & NOTES_FROM),
-     'fit': lambda s: max(s['meetings'].values()) if max(s['meetings'].values()) >= 3 else 0,
-     'href': lambda s: '#connect=' + MEETINGS[max(s['meetings'], key=s['meetings'].get)][0],
-     'title': lambda s: i18n.t('Notes from your {0} calls? {1} this week.', MEETINGS[max(s['meetings'], key=s['meetings'].get)][1],
-                               max(s['meetings'].values()))},
     {'id': 'siri', 'icon': 'phone', 'href': 'https://themachine.computer/help/mobile-app#siri',
      'used': lambda s: s['surfaces'].get('siri', 0) > 0,
      'needs': lambda s: s['phones'].get('apns', 0) > 0,
@@ -200,10 +183,16 @@ CATALOG = [
                          else i18n.t('Ask The Machine in Slack? {} emails from Slack this week.', s['slack_mail']))},
     # No signal of their own: what What's new entries name in `feature`, so they leave out people who use it
     {'id': 'desktop-app', 'used': lambda s: s['desktop'], 'fit': lambda s: 0},
-    {'id': 'routines', 'used': lambda s: s['routines'] > 0, 'fit': lambda s: 0},
+    {'id': 'routines', 'used': lambda s: s['routines'] > 0 or s['routine_offer'] > 0, 'fit': lambda s: 0},
     {'id': 'chrome-extension', 'used': lambda s: s['chrome'] > 0, 'fit': lambda s: 0},
 ]
 BY_ID = {f['id']: f for f in CATALOG}
+LEADS_TO_SOURCE = ('add-connection',)  # palette commands that start connecting a source
+
+
+def leads_to_source(href, run):
+    """Whether Try it would connect a source: Connections' own suggestions have those, so Try next never does."""
+    return str(href or '').startswith('#connect') or run in LEADS_TO_SOURCE
 
 
 def used(feature, sig):
@@ -270,6 +259,8 @@ def candidates(db, config, current, sig=None, team=False, model=None):
             continue
         if f['fit'](sig):
             go = f.get('href')
+            if leads_to_source(go(sig) if callable(go) else go, f.get('run')):
+                continue
             found.append((f['id'], {'id': f['id'], 'title': f['title'](sig), 'icon': f['icon'],
                                     'href': go(sig) if callable(go) else go, 'run': f.get('run')}))
     seen = whats_new.seen(db)[1]
@@ -277,7 +268,8 @@ def candidates(db, config, current, sig=None, team=False, model=None):
     pool = [e for e in whats_new.applies(whats_new.ENTRIES, team, model, config)
             if e.get('weight') == 3 and e.get('action') and e.get('feature') in BY_ID and e['id'] not in seen
             and 'wn-' + e['id'] not in shut and e['date'] <= current.date().isoformat() and not used(e['feature'], sig)
-            and 'included ai' not in (e['title'] + ' ' + e['text']).lower()]  # never Included AI
+            and 'included ai' not in (e['title'] + ' ' + e['text']).lower()  # never Included AI
+            and not leads_to_source(None, e['action'].get('run'))]
     pool.sort(key=lambda e: e['date'], reverse=True)
     out = list(found)
     out +=[('wn-' + e['id'], {'id': 'wn-' + e['id'], 'title': e['title'], 'text': e['text'], 'icon': 'hint', 'run': e['action']['run'],

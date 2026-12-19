@@ -1,8 +1,7 @@
 // A lazy part (dashboard_parts.LAZY 'trynext'), asked for by setupRender on a day with a suggestion.
 // Try next (state.try_next, machine/app/try_next.py): one feature to try, one quiet row under the setup to-do at the top
 // of To-dos, at most one every few days: its icon, one line with its reason, Try it, Not for me (a text link, never
-// again) and × (Later). Try it does the step itself: a palette command (run), a page of the help or a store (https), or
-// a source's sign-in (#connect=). Drawn by setupRender (setup-card.js). Settings, General, Suggestions to try turns it
+// again) and × (Later). Try it does the step itself: a palette command (run) or a page of the help or a store (https). Drawn by setupRender (setup-card.js). Settings, General, Suggestions to try turns it
 // off (try_setting). Not in a frame or the site's demo. Once drawn it reports seen: status only reads, so the count of
 // shown suggestions comes from the page that showed one.
 const TRY_ICON={...SETUP_ICON,
@@ -14,7 +13,9 @@ function tryRender(){const el=$('#try-next');if(!el)return;const s=state?.try_ne
  if(!tryWired){tryWired=true;el.addEventListener('click',tryClick)}
  // while the setup to-do is open it waits, until setup_until (a week after the first look; try_next.py SETUP_DAYS)
  const wait=!!s&&!$('#setup-card')?.hidden&&Date.now()<Date.parse(s.setup_until||0);
- const show=!!s&&!wait&&!DEV.framed&&!state.setup_card?.demo&&!settingUp();
+ // one offer line at the top of To-dos at a time: Repeat?, the cleanup offer or a usage reset go first
+ const other=state.recurring_offer||state.routine_offer||state.reset_nudge;
+ const show=!!s&&!wait&&!other&&!DEV.framed&&!state.setup_card?.demo&&!settingUp();
  const h=show?String(html`<ul class="setup-rows"><li class="setup-row try-row" data-try="${s.id}"><svg class="setup-ic" viewBox="0 0 24 24" aria-hidden="true">${raw(TRY_ICON[s.icon]||TRY_ICON.hint)}</svg><span class="setup-label"><span>${s.title}${s.text?html`<small class="try-text">${s.text}</small>`:''}</span></span><button type="button" class="setup-go" data-try-go>${t('Try it')}</button><button type="button" class="try-no" data-try-no>${t('Not for me')}</button><button type="button" class="setup-x" data-try-later aria-label="${t('Later')}" title="${t('Later')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></li></ul>`):'';
  if(el.dataset.html!==h){setHTML(el,raw(h));el.dataset.html=h}el.hidden=!show;
  if(show&&trySeen!==s.id){trySeen=s.id;connectPost('try_answer',{id:s.id,answer:'seen'}).catch(()=>{trySeen=''})}
@@ -27,5 +28,4 @@ async function tryClick(e){const b=e.target.closest('button');if(!b)return;
  if(!b.matches('[data-try-go]'))return;const s=state.try_next;if(!s)return;
  if(s.run){const ctx=kbCtx(),act=actsFor(ctx).find(x=>x.id===s.run);if(act)actRun(act,ctx)}
  else if(/^https:\/\//.test(s.href||''))window.open(s.href,'_blank','noopener');
- else if(/^#connect(?:=[a-z_]+|ions=add)$/.test(s.href||''))location.hash=s.href;
  tryAnswer('tried')}
