@@ -16,9 +16,10 @@ import androidx.wear.input.wearableExtender
 object VoiceAddInput {
     const val RESULT_KEY = "todo_text"
 
-    fun remoteInput(context: Context): Intent {
+    /** [asking]: the long-press assistant's ask (an instant answer, else Talk), not a new to-do. */
+    fun remoteInput(context: Context, asking: Boolean = false): Intent {
         val input = RemoteInput.Builder(RESULT_KEY)
-            .setLabel(context.getString(R.string.add_prompt))
+            .setLabel(context.getString(if (asking) R.string.ask_prompt else R.string.add_prompt))
             .wearableExtender {
                 setInputActionType(EditorInfo.IME_ACTION_SEND)
                 setEmojisAllowed(false)
@@ -26,13 +27,13 @@ object VoiceAddInput {
             .build()
         return RemoteInputIntentHelper.createActionRemoteInputIntent().also {
             RemoteInputIntentHelper.putRemoteInputsExtra(it, listOf(input))
-            RemoteInputIntentHelper.putTitleExtra(it, context.getString(R.string.add_todo))
+            if (!asking) RemoteInputIntentHelper.putTitleExtra(it, context.getString(R.string.add_todo))
         }
     }
 
-    fun speechRecognizer(context: Context): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+    fun speechRecognizer(context: Context, asking: Boolean = false): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        .putExtra(RecognizerIntent.EXTRA_PROMPT, context.getString(R.string.add_prompt))
+        .putExtra(RecognizerIntent.EXTRA_PROMPT, context.getString(if (asking) R.string.ask_prompt else R.string.add_prompt))
 
     /** What the owner said or typed, from either input's result; empty when nothing came back. */
     fun said(data: Intent?): String {

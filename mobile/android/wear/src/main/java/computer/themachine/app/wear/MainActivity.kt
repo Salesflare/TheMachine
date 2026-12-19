@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
             context = applicationContext,
             add = { onSaid(it) },
             setState = WatchStore::setAddState,
-            fallback = { if (asking) openOrStartSidebarTalk() else startTextAdd() },
+            fallback = { startTextAdd() },
         )
     }
 
@@ -118,11 +118,7 @@ class MainActivity : ComponentActivity() {
         }
         if (voiceAddAfterPermission) {
             voiceAddAfterPermission = false
-            when {
-                mic && voiceAdd.start(asking) -> Unit
-                asking -> openOrStartSidebarTalk() // Talk asks for the mic itself
-                else -> startTextAdd() // no mic for us: Wear's text input still listens
-            }
+            if (!mic || !voiceAdd.start(asking)) startTextAdd() // no mic for us: Wear's text input still listens
         }
     }
 
@@ -327,18 +323,18 @@ class MainActivity : ComponentActivity() {
 
     /**
      * The watch's assistant (long-press): listens at once in the Add screen's Listening, and what was said goes through
-     * [onSaid]: an instant answer, an add, or else Talk. Without a recognizer or the mic, Talk starts as before.
+     * [onSaid]: an instant answer, an add, or else Talk. Without a recognizer of its own, Wear's text input hears it.
      */
     private fun startAsk() {
         asking = true
         route = Route.Add
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) return openOrStartSidebarTalk()
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) return startTextAdd() // Wear's own input; still an ask
         if (!hasMicPermission()) {
             voiceAddAfterPermission = true
             permissionsLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
             return
         }
-        if (!voiceAdd.start(asking = true)) openOrStartSidebarTalk()
+        if (!voiceAdd.start(asking = true)) startTextAdd()
     }
 
     /**
@@ -407,7 +403,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun startTextAdd() {
         voiceAdd.cancel()
-        for (ask in listOf(VoiceAddInput.remoteInput(this), VoiceAddInput.speechRecognizer(this))) {
+        for (ask in listOf(VoiceAddInput.remoteInput(this, asking), VoiceAddInput.speechRecognizer(this, asking))) {
             try {
                 speechLauncher.launch(ask)
                 return
