@@ -602,6 +602,59 @@ class Runs(unittest.TestCase):
         run = self.app.routines_view()['routines'][0]['runs'][0]
         self.assertEqual((run['state'], run['why']), ('failed', 'The check said it didn’t work.'))
 
+    @patch('machine.app.passkey_notice.notice')
+    def test_missing_command_waits_once_and_recovers_without_an_edit(self, notice):
+        rid = self.make('every day at 9, read the report')
+        command = Path(self.temp.name) / 'report'
+        self.act('routine_edit', id=rid, words='', steps={'get': {'command': str(command)}})
+        for day in range(9, 14):
+            self.now = T(2026, 11, day, 10)
+            self.app.routines_step()
+            if day == 9:
+                notice.assert_not_called()
+        self.assertEqual(len(self.runs()), 2)
+        notice.assert_called_once()
+        self.assertEqual(notice.call_args.kwargs['fragment'], '#routines/' + rid)
+        self.assertNotIn(str(command), str(notice.call_args))
+        card = self.app.routines_view()['routines'][0]
+        self.assertIn('Get data', card['waiting'])
+        self.assertIsNone(card['next_due'])
+        command.symlink_to('/bin/true')
+        self.app.routines_step()
+        self.assertEqual([r['state'] for r in self.runs()], ['failed', 'failed', 'nothing'])
+        self.assertIsNone(self.app.routines_view()['routines'][0]['waiting'])
+        self.assertEqual(self.starts(), [])
+
+    @patch('machine.app.passkey_notice.notice')
+    def test_repeated_exit_status_and_transient_failures_do_not_wait(self, notice):
+        rid = self.make()
+        self.act('routine_edit', id=rid, words='', steps={'get': {'command': self.py("import sys; sys.exit('permission denied')")}})
+        for _ in range(3):
+            self.act('routine_run_now', id=rid)
+            self.app.routines_step()
+        for error in ('runtime_timeout', 'usage_limited', 'secondhand_browser', 'secondhand_busy', 'runtime_error', 'no_result'):
+            with self.store.connect() as db:
+                db.execute('UPDATE routine_runs SET error=?', (error,))
+            self.app.routines_step()
+        notice.assert_not_called()
+        self.assertEqual(len(self.runs()), 3)
+
+    @patch('machine.app.passkey_notice.notice')
+    def test_check_waits_until_edited_and_never_unpauses(self, notice):
+        rid = self.make('every day at 9, read the report')
+        get = {'command': self.py("print('ready')")}
+        self.act('routine_edit', id=rid, words='', steps={'get': get, 'check': {'command': 'missing-check'}})
+        for day in range(9, 12):
+            self.now = T(2026, 11, day, 10)
+            self.app.routines_step()
+        notice.assert_called_once()
+        self.assertEqual(len(self.runs()), 2)
+        self.act('routine_state', id=rid, to='pause')
+        self.act('routine_edit', id=rid, words='', steps={'get': get})
+        self.app.routines_step()
+        self.assertEqual(self.app.routines_view()['routines'][0]['state'], 'paused')
+        self.assertEqual(len(self.runs()), 2)
+
     def test_get_data_that_fails_or_takes_too_long_didnt_work(self):
         rid = self.make('every Monday at 9, sum up my open deals')
         for step, said in (({'command': self.py("import sys; sys.exit('no such report')")}, 'no such report'),

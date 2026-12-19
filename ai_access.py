@@ -347,7 +347,7 @@ TOOLS = {
                                          'due': {'type': 'string', 'description': 'YYYY-MM-DD'}},
         'required': ['id', 'due']}),
     'list_routines': ('read', "The owner's routines (things The Machine does on a schedule): name, what it does, how often, "
-                              "on or paused, and when it runs next. Only for a connection that sees both Work and Personal.", {
+                              "on or paused, next date and optional waiting reason. Setup waits clear automatically when fixed; never resume a pause without asking. Only for a connection that sees both Work and Personal.", {
         'type': 'object', 'properties': {}}),
     'pause_routine': ('draft', 'Pause one of the routines, as Pause in the app does, when the owner asks. The owner can undo it.', {
         'type': 'object', 'properties': {'id': {'type': 'string', 'description': 'A routine id from list_routines'}}, 'required': ['id']}),

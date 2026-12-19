@@ -22,7 +22,7 @@ Choose **Run when…** on a skill and say what starts it, like "a customer repor
 
 **Add** keeps it as a routine that always follows this skill. Routines only read and prepare drafts: a skill that ends in sending or posting stops at a draft for you.
 
-When it ran by itself, a draft comes as a to-do marked **From your routine**. Any other result is on its card on Routines. To stop it, pick **Pause** or **Stop** in the card's ⋯ menu, or turn the skill off.
+When it ran by itself, a draft comes as a to-do marked **From your routine**. Any other result is on its card on Routines. To stop it, pick **Pause** or **Stop** in the card's ⋯ menu, or turn the skill off. After two failed runs, the routine waits for the skill. Turning it back on clears that wait. A routine you paused stays paused.
 
 ## Use a skill in another AI
 

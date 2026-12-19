@@ -135,6 +135,8 @@ language, a new one too, and refuses a word before the kind when the kind comes 
 | `Read the to-dos` | A line in Settings, Activity: a connected AI (ChatGPT, Claude) read the owner's to-dos. What it did, in the past tense like "Searched messages" beside it, never a command or an infinitive. |
 | `Read a to-do` | A line in Settings, Activity: a connected AI read one to-do. Past tense, never a command or an infinitive. |
 | `Read the promises` | A line in Settings, Activity: a connected AI read the owner's promises. Past tense, never a command or an infinitive. |
+| `Waiting for Get data. Check the command and its folder in Advanced: script steps.` | Get data is the name of a script step on a routine. Use its button label. |
+| `Waiting for Check. Check the command in Advanced: script steps.` | The first Check is the name of a script step on a routine. Use its button label. |
 | `Read the routines` | A line in Settings, Activity: a connected AI read the owner's routines. Past tense, never a command or an infinitive. |
 | `Read the calendar` | A line in Settings, Activity: a connected AI read the owner's events from their calendars. Past tense, never a command or an infinitive. |
 | `Read a Graph record` | A line in Settings, Activity: a connected AI read one person's or organization's page in the Graph. Past tense, never a command or an infinitive. |

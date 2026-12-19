@@ -44,8 +44,11 @@ it looked at). Its Run now is a test against history: a dry test run that lists 
 Tables (this module owns them): routines, routine_runs."""
 import datetime as dt
 import json
+import os
+from pathlib import Path
 import re
 import shlex
+import shutil
 import sqlite3
 import uuid
 
@@ -53,6 +56,7 @@ import recurring
 import routine_changes
 import routine_recipe
 import routine_triggers
+import secondhand
 from machine.owner_error import OwnerError
 
 STATES = ('on', 'paused', 'stopped')
@@ -96,7 +100,7 @@ def ensure(db):
     have = {r[1] for r in db.execute('PRAGMA table_info(routines)')}
     # added after the first release (#916; name_check: Edit; why: patterns; recipe: the Machine's; trigger and watch:
     # a routine that runs when something happens, routine_triggers.py; skill: the one it follows, Run when on a skill)
-    for column in ('origin', 'accepted_at', 'old_job', 'name_check', 'steps', 'why', 'recipe', 'trigger', 'watch', 'skill'):
+    for column in ('origin', 'accepted_at', 'old_job', 'name_check', 'steps', 'why', 'recipe', 'trigger', 'watch', 'skill', 'waiting'):
         if column not in have:
             db.execute(f'ALTER TABLE routines ADD COLUMN {column} TEXT')
     have = {r[1] for r in db.execute('PRAGMA table_info(routine_runs)')}
@@ -442,7 +446,7 @@ def change_instructions(db, routine_id, instructions, stamp, steps=False, name=N
     owned = row['name_check'] == OWNER_NAMED or name is not None
     made = not owned and placeholder(row)
     name = name or ((name_of(instructions) or row['name']) if made else row['name'])
-    db.execute('UPDATE routines SET name=?,instructions=?,steps=?,version=version+1,name_check=?,updated_at=?,recipe=? WHERE id=?',
+    db.execute('UPDATE routines SET name=?,instructions=?,steps=?,waiting=NULL,version=version+1,name_check=?,updated_at=?,recipe=? WHERE id=?',
                (name[:NAME_MAX], instructions, json.dumps(steps) if steps else None, OWNER_NAMED if owned else None if made else '1', stamp,
                 row['recipe'] if instructions == row['instructions'] else None, row['id']))  # new words: a new recipe
 
@@ -493,10 +497,55 @@ def set_state(db, routine_id, state, now_local, stamp):
 
 # --- runs --------------------------------------------------------------------------------------------------------------
 
+def waiting_reason(error):
+    return {
+        'skill_off': 'Waiting for the skill. Turn it on in Learning, Skills.',
+        'get_data': 'Waiting for Get data. Check the command and its folder in Advanced: script steps.',
+        'check': 'Waiting for Check. Check the command in Advanced: script steps.',
+        'secondhand_setup': 'Waiting for a search page. Choose Change search and paste the page address.',
+    }.get(error)
+
+
+def _missing(db, row, error):
+    if error == 'skill_off':
+        return row['skill'] and not db.execute("SELECT 1 FROM skills WHERE id=? AND status='on'", (row['skill'],)).fetchone()
+    if error == 'secondhand_setup':
+        return not secondhand.search(db, row['id'])
+    step = steps_of(row).get('get' if error == 'get_data' else 'check')
+    if not step:
+        return False
+    cwd = Path(os.path.expanduser(step.get('cwd') or '~'))
+    command = shlex.split(step['command'])[0]
+    if not cwd.is_dir() or not os.access(cwd, os.X_OK):
+        return True
+    if os.path.dirname(command):
+        return not shutil.which(str(cwd / command))
+    return not shutil.which(command)
+
+
+def refresh_waits(db):
+    """Two consecutive real runs of these instructions. Keep one notice per incident across restarts.
+    Never change the owner's on/off choice, schedule or trigger cursor."""
+    notices = []
+    for row in db.execute("SELECT id,name,skill,steps,version,waiting FROM routines WHERE state='on'").fetchall():
+        runs = db.execute("SELECT error,state FROM routine_runs WHERE routine_id=? AND version=? AND state!='running' "
+                          "AND period NOT LIKE 'test:%' AND period NOT LIKE 'sort:%' ORDER BY started_at DESC,rowid DESC LIMIT 2",
+                          (row['id'], row['version'])).fetchall()
+        error = runs[0]['error'] if len(runs) == 2 and runs[0] == runs[1] and runs[0]['state'] == 'failed' else None
+        waiting = error if waiting_reason(error) and _missing(db, row, error) else None
+        if waiting != row['waiting']:
+            db.execute('UPDATE routines SET waiting=? WHERE id=?', (waiting, row['id']))
+            if waiting:
+                notices.append((row['id'], row['name'], waiting))
+    return notices
+
+
 def running(db):
     """Runs not over yet, oldest first: admitted ones (admitted_at, the Gateway runs their turn) and waiting ones."""
     return db.execute("SELECT r.*,t.name,t.instructions,t.name_check,t.state AS routine_state,t.recipe AS routine_recipe,t.skill AS routine_skill FROM routine_runs r "
-                      "JOIN routines t ON t.id=r.routine_id WHERE r.state='running' ORDER BY r.started_at").fetchall()
+                      "JOIN routines t ON t.id=r.routine_id WHERE r.state='running' "
+                      "AND (t.waiting IS NULL OR r.admitted_at IS NOT NULL OR r.result IS NOT NULL OR r.why IS NOT NULL "
+                      "OR r.period LIKE 'now:%' OR r.period LIKE 'test:%') ORDER BY r.started_at").fetchall()
 
 
 def begin(db, routine_id, period, stamp, now_local=None):
@@ -755,7 +804,7 @@ def view(db, states=LIVE, today=None, *, routine_id=None):
             x.pop('events')
         runs = [x for x in runs if not is_test(x)][:HISTORY]
         out.append({'id': r['id'], 'name': r['name'], 'instructions': r['instructions'], 'rule': json.loads(r['rule']),
-                    'anchor': r['anchor'], 'at': r['at'], 'state': r['state'], 'next_due': r['next_due'] if r['state'] == 'on' else None,
+                    'anchor': r['anchor'], 'at': r['at'], 'state': r['state'], 'waiting': r['waiting'] if r['state'] == 'on' else None, 'next_due': r['next_due'] if r['state'] == 'on' and not r['waiting'] else None,
                     'origin': r['origin'], 'accepted_at': r['accepted_at'], 'old_job': r['old_job'], 'runs': runs, 'test': test,
                     'why': json.loads(r['why']) if r['why'] else None,
                     'steps': steps_of(r), 'recipe': _recipe_lines(r), 'trigger': _trigger_view(r, today), 'skill': r['skill']})
