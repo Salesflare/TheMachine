@@ -148,7 +148,8 @@
     "talk": 16100,
     "voice": 5700,
     "practice": 3150,
-    "whatsnew": 6480
+    "whatsnew": 6480,
+    "trynext": 1950
   },
   "apps": {
     "todos": 40960

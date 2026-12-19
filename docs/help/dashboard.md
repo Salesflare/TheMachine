@@ -3,7 +3,7 @@ title: Find your way around
 area: getting-started
 summary: What each part of the dashboard is for, from To-dos to Connections.
 covers: tab:events, tab:feedback
-code: dashboard.html
+code: dashboard.html, machine/app/try_next.py, dashboard/try-next.js
 order: 4
 ---
 ## The tabs
@@ -52,6 +52,16 @@ In your first two weeks, on a day with at most one new to-do, one suggestion wit
 It comes only from what The Machine already has: links to WhatsApp or mentions of it in mail from people, an address of yours that no connected mailbox brings in, mail from Slack or Teams meetings, and a connect that didn't finish. It says a count at most, never what a message says or who sent it. There is one at a time, at most one new one a day, and never by email or notification. Its × closes it for good.
 
 **Undo** or **Show 1 hidden** brings a row back. To bring back the whole to-do, use **Settings**, **General**, **Setup to-do**. **Settings**, **General**, **This device** has the same controls, and **Settings**, **Apps** always has the phone app, and on a computer the desktop app.
+
+## Try next
+
+Once the setup to-do is done or closed (or a week in), The Machine can suggest one feature that fits how you work, at most once every three days, as one quiet row at the top of To-dos.
+
+Examples: the phone app when many to-dos come in, the watch app when your Android phone has a Wear OS watch, or ChatGPT or Claude when their makers email you. Never a source to connect: those are under Connections. Bigger features from **What’s new** you never saw can show here too.
+
+**Try it** opens the feature. **Not for me** or **Try it** ends that suggestion for good. The **×** means later: not again for 30 days. A suggestion shows on its day only, never on a busy day, and never by email or notification.
+
+It comes only from what your Machine already has, like how many emails came from a service this month or how many video calls are on your calendar. Nothing about it leaves your Machine. Turn it off in **Settings**, **General**, **Suggestions to try**.
 
 ## New versions
 
