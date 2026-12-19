@@ -118,9 +118,13 @@ const m=/^#chat=([a-f0-9]{16})$/.exec(location.hash),id=m&&state.suggestions.som
 // A chat opens on a tap, not at the end of a drag. The tap that stops a fling gets no click from the browser at all,
 // so a tap is never judged by how recently the page scrolled: a phone's glide sends scroll events well after it looks
 // still, and the Chat tap that came then did nothing (tests/test_first_tap_dashboard.mjs).
-let chatDown=null;
-document.addEventListener('pointerdown',e=>{chatDown={x:e.clientX,y:e.clientY}},{passive:true,capture:true});
-const chatRealTap=e=>!(chatDown&&Math.hypot(e.clientX-chatDown.x,e.clientY-chatDown.y)>8);
+// How far the finger moved is measured from where it went down to where it lifted, never to the click: a phone moves
+// a tap that lands just beside a small control onto that control, so the click comes up to 15 px from the finger, and
+// a Chat tap by the edge of its pill did nothing (tests/test_edge_tap_dashboard.mjs).
+let chatDown=null,chatUp=null;
+document.addEventListener('pointerdown',e=>{chatDown={x:e.clientX,y:e.clientY};chatUp=null},{passive:true,capture:true});
+document.addEventListener('pointerup',e=>{chatUp={x:e.clientX,y:e.clientY}},{passive:true,capture:true});
+const chatRealTap=()=>!(chatDown&&chatUp&&Math.hypot(chatUp.x-chatDown.x,chatUp.y-chatDown.y)>8);
 function chatGo(id){const drawer=history.state?.drawer;if(drawer||!chatId)chatPushed=true;history[drawer||chatId?'replaceState':'pushState'](null,'',chatUrl('#chat='+id));openChatLink()}
 // In-page links, also when the page's base is another path; the "You asked" note opens the chat too.
 $('#suggestions').addEventListener('click',e=>{const a=e.target.closest('a[href^="#chat="],a[href^="#card="]'),note=!a&&e.target.closest('[data-chat-open]');
