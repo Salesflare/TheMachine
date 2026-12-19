@@ -182,7 +182,8 @@ checkpoints. The seven-day window is an import limit, not a retention setting.
      cursor until that position is acknowledged, reads again from the Machine's position after `out_of_order`, and
      retries later after a limit, `off` or a refusal. An erased session is never sent again.
    - **Recall only.** The uploader says which turns are the owner's, so its notes (`coding_remote`) are never
-     reviewed: they are stored as reviewed, `Store.begin_analysis` never claims them, their turns read "Uploaded chat
+     reviewed: they are stored as reviewed, `Store.begin_analysis` never claims them, a review's own lookups
+     (`events` and `related` with `_review_read`, `coding_chats.reviewable`) never return them, their turns read "Uploaded chat
      (unverified)" instead of "Owner", and `coding_chats.owner_quote` refuses them, so they can't make a to-do, close
      one or record a promise. They help recall and search, as private notes.
    - **Switching kinds.** Signing the same registration in again as the other kind (upload-only or ordinary) ends
