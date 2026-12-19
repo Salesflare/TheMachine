@@ -9,16 +9,33 @@
    "2026-12-14"
   ],
   "unreleased": [],
-  "summary": "iMessage from your Mac brings Mac messages into your Inbox, with replies sent after approval. Meeting notes, checked adds The Machine’s own notes to meetings with notes or transcripts.",
+  "summary": "A softer look adds a still wash of color behind the app. A holiday look brings snow and a Santa hat to the dashboard.",
   "highlights": [
    {
-    "title": "iMessage from your Mac",
-    "text": "Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK.",
+    "title": "A softer look",
+    "text": "A still wash of color now sits behind the app, with your to-dos on top.",
     "refs": [
-     "o3048"
+     "o3285",
+     "o3296"
     ],
-    "app": "conversations",
-    "help": "imessage"
+    "help": "dashboard"
+   },
+   {
+    "title": "A holiday look",
+    "text": "Until early January, snow falls on the dashboard and the robot wears a Santa hat.",
+    "refs": [
+     "o3299"
+    ],
+    "help": "dashboard"
+   },
+   {
+    "title": "Calmer to-dos",
+    "text": "Each to-do’s line shows what you act on and when it came in.",
+    "refs": [
+     "o3283"
+    ],
+    "app": "todos",
+    "help": "cards"
    },
    {
     "title": "Meeting notes, checked",
@@ -30,15 +47,34 @@
     "help": "calendar"
    },
    {
-    "title": "Goals in What I’ve learned",
-    "text": "Add a goal or confirm one The Machine finds in your messages.",
+    "title": "iMessage from your Mac",
+    "text": "Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK.",
     "refs": [
-     "o3208"
+     "o3048"
     ],
-    "app": "learning"
+    "app": "conversations",
+    "help": "inbox"
    }
   ],
-  "pointers": {}
+  "pointers": {
+   "9": {
+    "help": "dashboard"
+   },
+   "1": {
+    "help": "dashboard"
+   },
+   "8": {
+    "app": "todos"
+   },
+   "96": {
+    "app": "calendar",
+    "help": "calendar"
+   },
+   "64": {
+    "app": "conversations",
+    "help": "inbox"
+   }
+  }
  },
  "2026-12-07": {
   "stamp": "07b4b81f430c02e089c955266885070c7cdc2bc3a1e8ac2bba6e525e3aae4155",

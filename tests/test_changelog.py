@@ -336,6 +336,24 @@ class WeeksTest(unittest.TestCase):
                         ['Connect other AIs.', 'Two.', 'Three.']):
             with self.subTest(summary=summary), self.assertRaises(RuntimeError):
                 changelog.week_answer({**self.answer, 'summary': summary}, self.request(), self.allowed)
+        # two sentences in one string are two sentences, not one too long or broken one
+        two = ['Connect other AIs in Settings. Give one access to your Machine.']
+        self.assertEqual(changelog.week_answer({**self.answer, 'summary': two}, self.request(), self.allowed)['summary'], two[0])
+        with self.assertRaises(RuntimeError):
+            changelog.week_answer({**self.answer, 'summary': ['Connect other AIs. Two.', 'Three.']}, self.request(), self.allowed)
+
+    def test_a_named_week_is_summarized_again_when_its_lines_are_unchanged(self):
+        weekly = {}
+        with mock.patch.object(changelog, 'ask', side_effect=[self.older_answer, self.answer]):
+            changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-13')
+        with mock.patch.object(changelog, 'ask', return_value=self.older_answer) as ask:
+            changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-13')
+            ask.assert_not_called()  # nothing changed
+            changelog.update_weeks(self.cache, weekly, self.allowed, '2026-12-13', redo=['2026-12-07'])
+            ask.assert_called_once()
+        self.assertEqual(json.loads(ask.call_args.args[0])['start'], '2026-12-07')
+        self.assertEqual(weekly['2026-12-07']['highlights'][0]['title'], 'The changelog')
+        self.assertEqual(weekly['2026-11-30']['highlights'][0]['title'], 'The changelog')
 
     def test_highlights_wait_for_an_app_release_and_a_store_launch(self):
         cache = {'2026-12-10': {'last': 'sha1', 'added': [
