@@ -1320,6 +1320,26 @@ class Changes(Apps):
         self.assertFalse(error, out)
         self.assertEqual(self.action(), menu)
 
+    def test_after_undo_the_draft_reads_ready_to_send_as_its_card_shows_it(self):
+        """A send of the old draft canceled before (Undo on a send) or by the rewrite (one held back): once Undo puts that
+        draft back, get_todo says not_sent, as the card offers Review and send."""
+        for status in ('undone', 'blocked'):
+            self.ready()
+            bearer = self.signed_in('draft')[1]['access_token']
+            with self.db() as db:
+                db.execute('DELETE FROM action_jobs')
+                db.execute('DELETE FROM ai_writes')
+                db.execute("INSERT INTO action_jobs(id,suggestion_id,approval_id,revision,payload,status,source,rfc_message_id,created_at,updated_at) "
+                           "VALUES('j',?,'p','r1','{}',?,'dashboard','<j@x>',?,?)", (self.work_card, status, a.now(), a.now()))
+            state = lambda: self.tool(bearer, 'get_todo', id=self.work_card)[1]['draft']['state']  # noqa: E731
+            self.assertEqual(state(), {'undone': 'cancelled', 'blocked': 'failed'}[status])
+            self.assertFalse(self.tool(bearer, 'ask_for_changes', id=self.work_card, change='Shorter')[0])
+            self.assertEqual(state(), 'not_sent')
+            error, out = self.tool(bearer, 'undo_change', id=self.work_card)
+            self.assertFalse(error, out)
+            self.assertEqual(self.action()['revision'], 'r1')
+            self.assertEqual((out['draft']['state'], state()), ('not_sent', 'not_sent'), status)
+
     def test_undo_never_overwrites_a_later_edit(self):
         self.ready()
         bearer = self.signed_in('draft')[1]['access_token']

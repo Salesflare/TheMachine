@@ -108,8 +108,13 @@ def readable(text):
 AUTHORIZE = '/oauth/authorize'
 # Known AIs by where they send the owner back: shown by name on the consent page. Anything else shows as unverified.
 KNOWN = (('claude.ai', 'Claude'), ('claude.com', 'Claude'), ('chatgpt.com', 'ChatGPT'), ('chat.openai.com', 'ChatGPT'),
-         ('openai.com', 'ChatGPT'), ('gbrain.io', 'GBrain'), ('cursor.com', 'Cursor'))
+         ('openai.com', 'ChatGPT'), ('gbrain.io', 'GBrain'), ('cursor.com', 'Cursor'), ('mistral.ai', 'Le Chat'))
 KNOWN_SCHEMES = (('cursor', 'Cursor'), ('vscode', 'VS Code'), ('vscode-insiders', 'VS Code'))
+# The names some AIs give themselves when they register (client_name), as people know them. Still unverified: any
+# client can give any name, so these only read better, they prove nothing (label).
+GIVEN_NAMES = {'mistral-mcp-client': 'Le Chat', 'claude-code': 'Claude Code', 'codex': 'Codex', 'codex-mcp-client': 'Codex'}
+ACRONYMS = {'ai', 'api', 'cli', 'ide', 'llm', 'mcp', 'sdk'}
+SLUG_NAME = re.compile(r'[A-Za-z0-9]+(?:[-_.][A-Za-z0-9]+)*')
 # The official app (docs/ai-connections.md, Two ways in): the account signs the owner in at the shared address and then
 # connects to this Machine as an ordinary client, sending the owner back to OFFICIAL_CALLBACK + kind. The account checked
 # claude and chatgpt by the AI's own redirect; other is any AI it couldn't check, so it shows by its own name, unverified.
@@ -788,12 +793,31 @@ def ensure(db):
                              "OR EXISTS(SELECT 1 FROM ai_codes k WHERE k.connection_id=c.id) "
                              "OR EXISTS(SELECT 1 FROM ai_event_subs s WHERE s.connection_id=c.id))").fetchall():
         _end_sign_ins(db, cid)
+    # A connection made before its AI was known by name ('mistral-mcp-client') reads as that AI now (label, human_name).
+    # Finds nothing once they read right, so it runs at every start without a marker.
+    for r in db.execute("SELECT c.id,c.name,k.redirect_uris FROM ai_connections c JOIN ai_clients k ON k.id=c.client_id "
+                        "WHERE c.kind='oauth'").fetchall():
+        shown = {label({'name': r['name']}, uri)[0] for uri in json.loads(r['redirect_uris'] or '[]')}
+        name = clean_name(shown.pop() if len(shown) == 1 else human_name(r['name']))
+        if name != r['name']:
+            db.execute('UPDATE ai_connections SET name=? WHERE id=?', (name, r['id']))
     fold_duplicates(db)
 
 
 def clean_name(value, fallback='AI'):
     name = ' '.join(re.sub(r'[\x00-\x1f<>]', ' ', str(value or '')).split())[:NAME_MAX]
     return name or fallback
+
+
+def human_name(name):
+    """A name an AI gave itself, as a person reads it: a known one by its product name ('mistral-mcp-client': Le Chat),
+    an id-like one in words ('acme-mcp-client': Acme MCP client), anything else as given."""
+    name = str(name or '')
+    known = GIVEN_NAMES.get(name.lower())
+    if known or not SLUG_NAME.fullmatch(name) or (name[:1].isupper() and not re.search(r'[-_.]', name)):
+        return known or name
+    words = [w.upper() if w.lower() in ACRONYMS else w for w in re.split(r'[-_.]+', name)]
+    return ' '.join([words[0][:1].upper() + words[0][1:], *words[1:]])
 
 
 # ------------------------------------------------------------------ registration and redirects
@@ -944,7 +968,7 @@ def label(found, redirect_uri):
     kind = official(redirect_uri)
     if kind:
         name = OFFICIAL_KINDS[kind]
-        return (name, True, name) if name else (found['name'], False, urllib.parse.urlsplit(OFFICIAL_CALLBACK).hostname)
+        return (name, True, name) if name else (human_name(found['name']), False, urllib.parse.urlsplit(OFFICIAL_CALLBACK).hostname)
     parts = urllib.parse.urlsplit(redirect_uri or '')
     host = (parts.hostname or '').lower()
     for domain, name in KNOWN:
@@ -954,8 +978,8 @@ def label(found, redirect_uri):
         if parts.scheme == scheme:  # exactly: any app can register cursor.anything:// for itself
             return name, True, parts.scheme + '://'
     if parts.scheme == 'http' and _loopback(host):
-        return found['name'], False, 'this device'
-    return found['name'], False, host or parts.scheme + '://'
+        return human_name(found['name']), False, 'this device'
+    return human_name(found['name']), False, host or parts.scheme + '://'
 
 
 def _client_auth(db, form, basic):
