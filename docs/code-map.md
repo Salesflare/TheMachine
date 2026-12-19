@@ -101,6 +101,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   - `connect_dots_app.py` (`ConnectDots`): Connect the dots, every week: the pass across threads (`opportunities.py`,
     `SummariesApp.opportunity_pass`) as it was, its to-dos and dedup in the same tables. At start, config
     `opportunities` becomes this routine once; `SummariesApp.opportunity_step` never runs while it exists.
+    What changed? (`revisit_mail.py`) uses the same runner, judgments and tables for new evidence against older mail.
   - `discoveries_app.py` (`DiscoverTemplate`): Discoveries, once a week: plain code reads the owner's own context
     (`discoveries.py`; never teammates' shared data), and only when there is any does one small model call plan topics
     and queries per area (Work and Personal apart, each with only its own lines and finds); code puts each query

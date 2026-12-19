@@ -25,7 +25,7 @@ KEY = 'dots'
 
 
 class ConnectDots(routine_templates.Template):
-    KEYS = (KEY,)
+    KEYS = (KEY, 'revisit')
     START = 'connect the dots start'
 
     def run(self, run, key):
@@ -33,19 +33,28 @@ class ConnectDots(routine_templates.Template):
         thread of its own once the usage budget allows."""
         if run['id'] in self.app.__dict__.get('_routine_steps', ()):
             return True  # its pass is running
+        if key == 'revisit' and not routine_templates.shown(self.config, key):  # its flag turned off since: no pass, no to-do
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                routines.report(db, run['id'], nothing=True, why=i18n.t('Nothing clear enough to connect'), stamp=self.routines_stamp())
+            return True
+        if key == 'revisit' and (self.history_hold() or any(self.sync_lock(a['id']).locked() for a in self.history_accounts())):
+            return True
         if self.routine_held(run):  # the usage budget, and for a scheduled run the gap after other background turns
             return True  # a next step
         self.background_started()
-        self.routine_spawn(lambda _: self.dots_pass(run), run['id'])
+        self.routine_spawn(lambda _: self.dots_pass(run, key), run['id'])
         return True
 
-    def dots_pass(self, run):
+    def dots_pass(self, run, key=KEY):
         """The weekly pass, then the run's result: the to-dos made, or nothing new."""
         test = routines.is_test(run)
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             run_id = opportunities.begin(db)
-        titles, error = self.opportunity_pass(run_id, dry=test)
+        words = self.routine_words(run) if key == 'revisit' else ''
+        wish = words if words and not routine_templates.is_own(key, words) else ''
+        titles, error = self.opportunity_pass(run_id, dry=test, revisit=key == 'revisit', wish=wish)
         stamp = self.routines_stamp()
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')

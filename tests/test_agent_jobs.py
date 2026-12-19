@@ -1094,6 +1094,21 @@ class AgentJobs(unittest.TestCase):
         with self.assertRaises(ValueError):
             jobs.cancel(job['id'])
 
+    def test_a_cancel_before_the_cli_started_stops_it_and_stays_canceled(self):
+        jobs = self.jobs()
+        with self.store.connect() as db:
+            db.execute('DELETE FROM error_feed')
+        # Canceled after its worker claimed it, before the CLI process was there to stop
+        with patch.object(jobs, 'work_back', lambda job_id: jobs.cancel(job_id)):
+            job_id = jobs.start(self.sid, 'claude', 'sleep then stop')['id']
+            workers = [t for t in threading.enumerate() if t.name == 'agent-job']
+            [t.join(20) for t in workers]
+        self.assertFalse([t for t in workers if t.is_alive()], 'the CLI ran on after the cancel')
+        job = jobs.get(job_id)
+        self.assertEqual((job['status'], job['error_kind']), ('cancelled', 'cancelled'))
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM error_feed').fetchone()[0], 0)
+
     def test_a_failure_shows_and_can_be_tried_again(self):
         jobs = self.jobs()
         job = wait(jobs, jobs.start(self.sid, 'claude', 'this will fail')['id'])
@@ -1105,6 +1120,10 @@ class AgentJobs(unittest.TestCase):
 
     def test_a_cli_failure_gets_its_own_code_owner_text_and_feed_text(self):
         jobs = self.jobs()
+        # No CLI runs: only how finish() words a failure is checked, so no stopped run can report its own in between
+        no_run = patch.object(jobs, 'launch')
+        no_run.start()
+        self.addCleanup(no_run.stop)
         cases = [('claude', 'Invalid API key · Please run /login', 'signed_out', 'run claude in a terminal and type /login', 'signed out'),
                  ('codex', 'unexpected status 401 Unauthorized', 'signed_out', 'run codex login', 'signed out'),
                  ('claude', 'Claude AI usage limit reached|1764990000', 'limit', 'usage limit', 'quota exceeded'),
@@ -1117,7 +1136,6 @@ class AgentJobs(unittest.TestCase):
             with self.subTest(said=said):
                 job_id = jobs.start(self.sid, tool, 'sleep then stop')['id']
                 jobs.cancel(job_id)
-                [t.join(10) for t in threading.enumerate() if t.name == 'agent-job']  # or the stopped run reports its own failure below
                 with self.store.connect() as db:
                     db.execute("UPDATE agent_jobs SET status='running' WHERE id=?", (job_id,))
                     db.execute('DELETE FROM error_feed')

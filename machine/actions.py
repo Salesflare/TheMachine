@@ -265,7 +265,7 @@ CHAT_ACTIONS = {
     'chat_stop',
     'chat_upload',
 }
-OWNER_ACTIONS |= CHAT_ACTIONS
+OWNER_ACTIONS |= CHAT_ACTIONS | {'meeting_practice'}
 # Ask from search (search_ask.py): a question typed into Search answered from the owner's own messages in the area
 # they look at, as a one-shot turn without tools. It reads and answers; it never sends, drafts or makes a to-do.
 SEARCH_ASK_ACTIONS = {
@@ -680,6 +680,7 @@ DASHBOARD_ACTIONS = frozenset({
     'load_speed',
     'meeting_notes',
     'meeting_notes_write',
+    'meeting_practice',
     'model_reset',
     'model_usage_refresh',
     'notify_active',

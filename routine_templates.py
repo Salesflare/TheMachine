@@ -92,6 +92,9 @@ TEMPLATES = {
              'words': 'Read my recent threads side by side and find work that only shows when separate threads are put together, like '
                       'the same problem from several people, a need in one and an offer in another, or dates that clash. Quote '
                       'each thread, never mix Work and Personal, and make a to-do only with clear evidence, at most four a week.'},
+    'revisit': {'name': 'What changed?', 'rule': WEEKLY,
+                'what': 'Every week, a to-do only when new mail changes something you discussed or decided months ago.',
+                'words': 'Compare new mail with older email in the same mailbox. Show what changed, both sources and a draft or comparison. Skip anything dismissed.'},
     'discover': {'name': 'Discoveries', 'rule': WEEKLY,
                  'what': 'Every week, a look outside for what could change what you do: a to-do only when it finds something.',
                  'words': 'Look on the web for developments that could change what I do, from my projects, open to-dos, interests and '
@@ -99,6 +102,14 @@ TEMPLATES = {
                           'to-do for each, with a short why and its sources.'},
 }
 CLEANUP = ('newsletters', 'spam')  # an edited one may still end in the cleanup to-do (mail_cleanup_app.routine_cleanup_lines)
+FLAGS = {'revisit': 'what_changed'}  # a template behind a config key, off unless it is true (docs/configuration.md)
+
+
+def shown(config, key):
+    """Is this template there on this Machine: one behind a flag (FLAGS) only with that config key true. Off, Templates
+    leaves it out, Add refuses it, it is never offered and a routine of it from before makes no to-do."""
+    flag = FLAGS.get(key)
+    return not flag or (config or {}).get(flag) is True
 
 
 class Template:
@@ -199,7 +210,7 @@ def is_own(key, text):
     return _flat(text) in {_flat(t['words']), _flat(words(key)), _flat(t['what']), *map(_flat, t.get('was', ()))}
 
 
-BOUND = ('discover',)  # its own code runs it also once edited: its searches stay inside discoveries.search_query
+BOUND = ('discover', 'revisit')  # edited searches stay inside their template's source and evidence checks
 
 
 def bound(origin):
@@ -216,15 +227,16 @@ def own(origin, text, steps=None):
     return key if key and not steps and is_own(key, text) else None
 
 
-def view(db, spam_needs=None):
-    """The Templates section: [{key, name, what, added}], added when a live routine (on or paused) has its origin. Every
+def view(db, spam_needs=None, config=None):
+    """The Templates section: [{key, name, what, added}], added when a live routine (on or paused) has its origin. One
+    behind a flag the config doesn't turn on (shown) is left out. Every
     template has an action on the page: Add, or for Spam cleanup with no mail account (spam_needs 'mail') a line saying
     so with Connect mail. One the owner adds many times, each with its own setup (many: Second-hand finds, one routine
     per search), is never added: Add opens its setup (setup) every time."""
     live = {r[0] for r in db.execute("SELECT origin FROM routines WHERE origin LIKE 'template:%' AND state IN ('on','paused')")}
     return [{'key': key, 'name': i18n.t(t['name']), 'what': i18n.t(t['what']), 'added': not t.get('many') and 'template:' + key in live,
              **({'needs': spam_needs} if key == 'spam' and spam_needs else {}), **({'setup': True} if t.get('many') else {})}
-            for key, t in TEMPLATES.items()]
+            for key, t in TEMPLATES.items() if shown(config, key)]
 
 
 def ever(db, key):

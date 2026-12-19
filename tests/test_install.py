@@ -71,8 +71,8 @@ class HomeScreenApp(unittest.TestCase):
             self.assertEqual((body[:4], body[8:16]), (b'RIFF', b'WEBPVP8X'), mood)
             self.assertTrue(body[20] & 0x10, mood + ' keeps its transparency')
             size = (int.from_bytes(body[24:27], 'little') + 1, int.from_bytes(body[27:30], 'little') + 1)
-            self.assertEqual(size, (256, 256), mood)
-            self.assertLess(len(body), 30_000, mood)
+            self.assertEqual(size, (512, 512), mood + " at 2x its largest shown size")
+            self.assertLess(len(body), 40_000, mood)
             self.assertNotEqual(body, icon, mood)
             self.assertNotIn(body, seen, f'{mood} is the same picture as {seen.get(body)}')
             seen[body] = mood

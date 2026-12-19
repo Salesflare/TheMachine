@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.TimeSource
@@ -128,6 +129,88 @@ class WearScreenshotTest {
     }
 
     @Test
+    fun listeningAllDayIsFirstOnHomeWithOneTapPause() {
+        var toggled = 0
+        renderRound("wear-listen-on.png") {
+            HomeScreen(
+                todosState = SampleWatchTodos.copy(listen = true),
+                phoneConnected = true,
+                queuedCount = 0,
+                recordingState = RecordingUiState.Idle,
+                nowElapsedMsProvider = { 0L },
+                onTalkClick = {},
+                onTodosClick = {},
+                onRecordClick = {},
+                listenState = ListenState.LISTENING,
+                onListenToggle = { toggled++ },
+            )
+        }
+        rule.onNodeWithText("Listening all day").assertIsDisplayed()
+        rule.onNodeWithText("Tap to pause").performClick()
+        assertTrue(toggled == 1)
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Stop listening"))
+        rule.onNodeWithText("Stop listening").assertIsDisplayed()
+    }
+
+    @Test
+    fun listeningShowsWhatItCostsTheBattery() {
+        renderRound(null) {
+            HomeScreen(
+                todosState = SampleWatchTodos.copy(listen = true),
+                phoneConnected = true,
+                queuedCount = 0,
+                recordingState = RecordingUiState.Idle,
+                nowElapsedMsProvider = { 0L },
+                onTalkClick = {},
+                onTodosClick = {},
+                onRecordClick = {},
+                listenState = ListenState.LISTENING,
+                listenBattery = "Battery 92% → 84% · 2.0% an hour",
+            )
+        }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Stop listening"))
+        rule.onNodeWithText("Battery 92% → 84% · 2.0% an hour").assertIsDisplayed()
+        capture("wear-listen-battery.png")
+    }
+
+    @Test
+    fun listenAllDayIsOfferedOnlyWhenTheMachineSaysSo() {
+        renderRound(null) {
+            HomeScreen(
+                todosState = SampleWatchTodos.copy(listen = true),
+                phoneConnected = true,
+                queuedCount = 0,
+                recordingState = RecordingUiState.Idle,
+                nowElapsedMsProvider = { 0L },
+                onTalkClick = {},
+                onTodosClick = {},
+                onRecordClick = {},
+            )
+        }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Listen all day"))
+        rule.onNodeWithText("Experiment").assertIsDisplayed()
+        capture("wear-listen-offer.png")
+    }
+
+    @Test
+    fun homeWithoutTheExperimentHasNoListenButton() {
+        renderRound(null) {
+            HomeScreen(
+                todosState = SampleWatchTodos,
+                phoneConnected = true,
+                queuedCount = 0,
+                recordingState = RecordingUiState.Idle,
+                nowElapsedMsProvider = { 0L },
+                onTalkClick = {},
+                onTodosClick = {},
+                onRecordClick = {},
+            )
+        }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Record meeting"))
+        rule.onNodeWithText("Listen all day").assertDoesNotExist()
+    }
+
+    @Test
     fun addedSaysTheToDosTitleWithUndo() {
         renderRound("wear-add-added.png") {
             AddScreen(state = AddUiState.Added("wear-add-12345678", "Call the plumber about the leak"), onUndo = {}, onDone = {}, onTryAgain = {})
@@ -163,6 +246,48 @@ class WearScreenshotTest {
             AddScreen(state = AddUiState.Listening(), onUndo = {}, onDone = {}, onTryAgain = {})
         }
         rule.onNodeWithText("What needs doing?").assertIsDisplayed()
+    }
+
+    @Test
+    fun theAssistantAsksAboutToDosWhileListening() {
+        renderRound("wear-ask-listening.png") {
+            AddScreen(state = AddUiState.Listening(asking = true), onUndo = {}, onDone = {}, onTryAgain = {})
+        }
+        rule.onNodeWithText("Ask about your to-dos").assertIsDisplayed()
+    }
+
+    @Test
+    fun anInstantAnswerListsTheUrgentToDosWithTalkForMore() {
+        val urgent = SampleWatchTodos.todos.take(2).map { it.copy(due = java.time.LocalDate.now().toString()) }
+        renderRound("wear-ask-urgent.png") {
+            AddScreen(state = AddUiState.Answered(QuickAsk.Answer.Urgent(urgent)), onUndo = {}, onDone = {}, onTryAgain = {})
+        }
+        rule.onNodeWithText("Due today or overdue").assertIsDisplayed()
+        rule.onNodeWithText(urgent[0].title).assertIsDisplayed()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Done"))
+        rule.onNodeWithText("Talk").assertIsDisplayed()
+    }
+
+    @Test
+    fun anInstantAnswerSaysTheNextMeetingAndWhen() {
+        val start = java.time.OffsetDateTime.now().plusMinutes(20).plusSeconds(30)
+        renderRound("wear-ask-meeting.png") {
+            AddScreen(
+                state = AddUiState.Answered(QuickAsk.Answer.Meeting("Client call", start, start.plusMinutes(30))),
+                onUndo = {}, onDone = {}, onTryAgain = {},
+            )
+        }
+        rule.onNodeWithText("Next meeting").assertIsDisplayed()
+        rule.onNodeWithText("Client call").assertIsDisplayed()
+        rule.onNodeWithText("In 20 min").assertIsDisplayed()
+    }
+
+    @Test
+    fun anInstantAnswerWithNothingUrgentSaysSo() {
+        renderRound("wear-ask-none.png") {
+            AddScreen(state = AddUiState.Answered(QuickAsk.Answer.Urgent(emptyList())), onUndo = {}, onDone = {}, onTryAgain = {})
+        }
+        rule.onNodeWithText("Nothing urgent").assertIsDisplayed()
     }
 
     @Test

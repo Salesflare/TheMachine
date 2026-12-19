@@ -13,6 +13,7 @@ import error_feed
 import machine.main as machine_main
 from machine import update_watch
 from machine.app.workers import WorkersApp
+from pinned import pinned
 
 WHO = ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid']
 GATEWAY = {'id': 'openclaw-gateway', 'service': 'gateway'}
@@ -88,7 +89,8 @@ class UpdateWatch(unittest.TestCase):
 
     def step(self):
         app = types.SimpleNamespace(config=self.config, store=self.store)
-        return WorkersApp.update_watch_step(app)
+        with pinned(NOW):  # the step reads the clock: unpinned, the states made "days ago" from NOW grow older each day
+            return WorkersApp.update_watch_step(app)
 
     def todos(self):
         with self.store.connect() as db:

@@ -40,7 +40,7 @@ def words(app, db, o, tiles, have, level='read'):
         import routine_offers
         if o['kind'] == 'cleanup':
             offer = routine_offers.view(db)
-            why = f"{offer['name']}: {offer['what']} There are {o['n']} for it now."
+            why = f"{offer['name']}: {offer['what']} " + (f"{o['n']} older emails are in." if offer['key'] == 'revisit' else f"There are {o['n']} for it now.")
         else:
             row = db.execute('SELECT name FROM routines WHERE id=?', (o['key'].partition(':')[2],)).fetchone()
             why = f'A routine is ready to turn on, with a preview: “{row[0]}”.'

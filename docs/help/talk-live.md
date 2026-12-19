@@ -37,7 +37,7 @@ Other pages are fine meanwhile: the bar stays at the bottom, and **Talk** brings
 
 ## On your watch
 
-On a paired Wear OS watch, **Talk** on the main screen, the **Talk** tile, or the watch's long-press assistant button starts the full sidebar Talk: it goes through **For you** one by one, handles drafts, lookups, earlier talks, "do it", and "report a bug". Opening any to-do on the watch also offers **Talk** for that to-do alone.
+On a paired Wear OS watch, **Talk** on the main screen, the **Talk** tile, or the watch's long-press assistant button (after its [instant answers](wear-os.md#instant-answers)) starts the full sidebar Talk: it goes through **For you** one by one, handles drafts, lookups, earlier talks, "do it", and "report a bug". Opening any to-do on the watch also offers **Talk** for that to-do alone.
 
 Audio uses the watch mic and watch speaker, or connected Bluetooth earbuds when present. The live session runs on the paired phone app; if the phone is not connected, the watch says **Phone not connected** and does not start.
 
@@ -72,6 +72,8 @@ In **Settings**, **General**, under **Voice input**, pick a **Voice** and tap pl
 ## A record in the chat
 
 Everything said goes into the to-do's chat, under a **Talked live** line, to read back later.
+
+**Practice by voice** on a meeting briefing (an early preview, off by default) is the exception: it rehearses with a simulated other side, keeps nothing and can't look anything up or send ([Calendar](calendar.md)).
 
 ## What you need
 

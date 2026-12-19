@@ -43,6 +43,9 @@ object WatchProtocol {
     const val MAX_CHUNKS = 245
 
     val SESSION_ID = Regex("[A-Za-z0-9_-]{8,64}")
+
+    /** A Listen all day piece's session: sent as a recording, never shown as one on the Record screen. */
+    const val LISTEN_PREFIX = "listen_"
     val TODO_ID = Regex("[A-Za-z0-9_-]{1,64}")
 
     /** Opaque id of the Machine the phone was signed in to (from the phone's to-dos push); never a URL. */
@@ -139,6 +142,13 @@ data class WatchTodo(
     val due: String? = null,
 )
 
+/** A coming calendar meeting, as the Machine gave it (ISO times with their offset), for the watch's own answers. */
+data class WatchMeeting(
+    val title: String,
+    val at: String,
+    val end: String = "",
+)
+
 sealed class DueWords {
     data object Overdue : DueWords()
     data object Today : DueWords()
@@ -146,6 +156,9 @@ sealed class DueWords {
     data class On(val day: String) : DueWords()
     data class Date(val day: java.time.LocalDate) : DueWords()
 }
+
+/** Listen all day on the watch (ListenService): off, listening (the microphone is on), or paused (it is off). */
+enum class ListenState { OFF, LISTENING, PAUSED }
 
 data class WatchTodosState(
     val signedIn: Boolean = true,
@@ -156,6 +169,10 @@ data class WatchTodosState(
     val pairing: String = "",
     /** How many The Machine is preparing right now (RobotFace: busy). */
     val preparing: Int = 0,
+    /** Listen all day, the owner's own experiment: offered only while the Machine says so (wear_listen_all_day). */
+    val listen: Boolean = false,
+    /** The next meetings; null while the Machine hasn't said (an older one), so that ask goes to Talk. */
+    val meetings: List<WatchMeeting>? = null,
 ) {
     /** No to-dos from the phone yet (just installed): "Updating…", never a count of 0 that isn't one. */
     val updating: Boolean get() = signedIn && updatedAt.isEmpty()
@@ -180,7 +197,10 @@ data class QueuedWatchAction(
  */
 sealed class AddUiState {
     data object Idle : AddUiState()
-    data class Listening(val partial: String = "", val level: Float = 0f) : AddUiState()
+    /** [asking]: started as the watch's assistant (long-press), where anything not asked instantly goes to Talk. */
+    data class Listening(val partial: String = "", val level: Float = 0f, val asking: Boolean = false) : AddUiState()
+    /** An instant answer from the watch's own to-dos and meetings ([QuickAsk]), no model. */
+    data class Answered(val answer: QuickAsk.Answer) : AddUiState()
     data class Adding(val id: String, val text: String, val queued: Boolean = false) : AddUiState()
     data class Added(val id: String, val title: String) : AddUiState()
     data class Undoing(val id: String, val title: String) : AddUiState()

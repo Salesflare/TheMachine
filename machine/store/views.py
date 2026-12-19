@@ -77,6 +77,7 @@ from machine.store import action_effects, browsing_refs, proposals, review_last_
 from machine.store.review import intercom_admin_ids, own_message, owner_wrote, REVIEW_SESSION_PREFIX
 from machine.text import _address
 import meeting_prep
+import meeting_rehearsal
 import bring_in
 import kept_lessons
 import missed_work
@@ -769,6 +770,9 @@ class ViewsStore(ConversationStore):
             if extra['area'] and suggestion.get('status') in gap_note.OPEN_STATUSES:
                 hint=area_hint(db,suggestion,self.accounts,extra['area'])  # Change area starts on where its people point
                 if hint:extra['area_hint']=hint
+        if (extra.get('briefing') and extra.get('scope') == 'work' and suggestion['status'] == 'pending'
+                and feature_flags.on(self.config, 'meeting_practice') and meeting_rehearsal.useful(suggestion['body'])):
+            extra['practice'] = True
         handoffs={'handoffs':pre['handoffs']} if pre and 'handoffs' in pre else {}
         wait=handoff_wait(db,suggestion,**handoffs)
         if wait:extra['handoff_wait']=wait

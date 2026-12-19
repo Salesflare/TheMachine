@@ -3,9 +3,9 @@ title: Calendario
 area: calendar
 summary: La semana que tienes por delante, en un solo lugar: reuniones, tareas que vencen, tareas pospuestas y promesas.
 covers: tab:calendar
-code: dashboard.html, meeting_notes.py, meeting_writer.py, calendar_clashes.py, meeting_prep.py, trip_notes.py, event_notes.py, bookings.py
+code: dashboard.html, meeting_notes.py, meeting_writer.py, calendar_clashes.py, meeting_prep.py, meeting_rehearsal.py, trip_notes.py, event_notes.py, bookings.py
 order: 1
-translated: a3896a015dc23327
+translated: 75a3160ccefb6b3e
 ---
 ## Qué muestra
 
@@ -13,143 +13,151 @@ Tus días a partir de hoy, con:
 
 - reuniones de los calendarios que has conectado,
 - tareas que vencen ese día y tareas pospuestas para el día en que vuelven,
-- seguimientos del trabajo que has delegado,
+- seguimientos de trabajos que has delegado,
 - promesas con fecha,
-- [viajes y eventos](calendar.md#trips-and-events) de los correos de reservas y entradas.
+- [viajes y eventos](calendar.md#trips-and-events) de las reservas y entradas que recibes por correo.
 
-Si una reunión aparece en dos calendarios, solo se muestra una vez. Los eventos de un calendario que alguien ha compartido contigo aparecen atenuados y con el nombre de pila de esa persona; nunca generan una tarea. Los eventos de todo el día y los que duran varios días aparecen como eventos de todo el día en cada uno de los días que ocupan. En Agenda, un viaje aparece primero en cada uno de sus días. En Semana y Mes, se muestra como una sola franja que abarca esos días, por ejemplo, «Viaje a Lisboa».
+Si una reunión aparece en dos calendarios, solo se muestra una vez. Los eventos de un calendario que alguien haya compartido contigo aparecen atenuados, con el nombre de pila de esa persona; nunca generan una tarea. Los eventos de todo el día y los que duran varios días aparecen como eventos de todo el día en cada una de las fechas que abarcan. En Agenda, un viaje aparece primero en cada uno de sus días; en Semana y Mes, aparece como una franja que los abarca, por ejemplo, «Viaje a Lisboa».
 
-Un plan acordado entre varias personas cuenta como una sola promesa, marcada como «Con» y el nombre de la otra persona. Si una promesa trata sobre una reunión de ese día con esa misma persona, aparece en la fila de la reunión.
+Un plan acordado entre varias personas es una sola promesa, marcada con «Con» y el nombre de la otra persona. Si una promesa tiene que ver con una reunión de ese día con esa misma persona, aparece en la fila de la reunión.
 
-**Vencida** aparece primero. En una reunión con una tarea pendiente, se muestra su estado: **Preparación lista**, **Preparando** o **Tarea**. Las tareas que parecen estar hechas, porque ya has respondido o porque al ejecutarse se han marcado como hechas, no aparecen como **Vence**.
+**Vencida** aparece primero. Una reunión con una tarea pendiente muestra su estado: **Preparación lista**, **Preparando** o **Tarea**. Una tarea que parece completada, porque ya has respondido o porque su ejecución la ha marcado como hecha, no aparece como **Vence**.
 
 ## Agenda, semana o mes
 
-- **Agenda** muestra cada día. Desplázate hacia abajo para ver los días siguientes, o hacia arriba (o toca **Mostrar días anteriores**) para ver los anteriores. Retrocede hasta una semana antes de que conectaras tu calendario, e indica arriba desde qué día. Cuando se haya cargado tu [historial](history.md), podrás retroceder aproximadamente un año.
-- **Semana** muestra una cuadrícula de lunes a domingo. En el móvil, muestra tres días.
-- **Mes** muestra el mes entero. En un ordenador se muestran hasta tres elementos por día. En el móvil aparecen puntos; tócalos para ver la lista de ese día.
+- **Agenda** muestra cada día. Desplázate hacia abajo para ver los días siguientes o hacia arriba, o pulsa **Mostrar días anteriores**, para ver los anteriores. Retrocede hasta una semana antes de que conectaras el calendario, y muestra una línea en la parte superior que indica desde qué día. Cuando se haya cargado el [historial](history.md), retrocede aproximadamente un año.
+- **Semana** muestra una cuadrícula de lunes a domingo. En el móvil se muestran tres días.
+- **Mes** muestra el mes completo. En un ordenador se muestran hasta tres elementos por día; en el móvil aparecen puntos y, al tocar uno, se muestra la lista de ese día.
 
-**Hoy**, ‹ y ›, en la parte superior, te permiten avanzar o retroceder por las semanas o los meses. La vista que elijas se recuerda en ese dispositivo.
+**Hoy**, ‹ y ›, en la parte superior, te permiten cambiar de semana o de mes. La vista que elijas se recuerda en ese dispositivo.
 
-En la cuadrícula semanal, los eventos que coinciden en horario aparecen uno al lado del otro y se pueden leer. El resto se muestra como **+N**. Tócalo para abrir ese día en la agenda.
+En la cuadrícula semanal, los eventos que coinciden en horario aparecen uno al lado del otro, pero se siguen leyendo bien. El resto se muestran como **+N**. Tócalo para abrir ese día en la agenda.
 
 ## Abrir un elemento
 
-Haz clic en una fila para abrir el chat de la tarea, la promesa, el viaje o el evento, o la reunión. Si no puedes modificar una reunión desde aquí, por ejemplo, porque es de otra persona o tiene invitados, verás sus detalles: cuándo, dónde y quién participa. Las personas que conoce tu Graph, así como las organizaciones y los proyectos asociados a la reunión, enlazan a sus páginas. Si la invitación no incluye el nombre de alguien, se muestra el nombre que tiene esa persona en tu Graph; si no, su dirección.
+Haz clic en una fila para abrir el chat de su tarea, la promesa, el viaje o el evento, o la reunión. Si no puedes cambiar una reunión desde aquí, por ejemplo, porque es de otra persona o tiene invitados, verás sus detalles: cuándo, dónde y quién asiste. Las personas que conoce tu Graph, así como las organizaciones y los proyectos asociados a la reunión, enlazan a sus páginas. Si la invitación no incluye el nombre de alguien, se muestra el nombre que tiene esa persona en tu Graph o, si no lo hay, su dirección.
 
 **Abrir en Google Calendar** (o **Abrir en Outlook**), en el menú **⋮** de la parte superior derecha, abre el evento en ese servicio. Consultarlo no cambia nada.
 
-Si se ha reservado una sala para la reunión, aparece en el campo del lugar, nunca como una persona ni en tu Graph.
+Si se ha reservado una sala para una reunión, aparece en el campo del lugar, nunca como persona ni en tu Graph.
 
-El enlace de la reunión aparece con el nombre del servicio, como Zoom, Google Meet o Teams, o como **Videollamada**. Abre la reunión para unirte.
+El enlace a una reunión aparece con el nombre del servicio, como Zoom, Google Meet o Teams, o como **Videollamada**. Abre la reunión para unirte.
 
-Los archivos adjuntos a una invitación de Google Calendar aparecen en **Archivos**. Cada uno enlaza al lugar donde está guardado. Tu Machine solo conserva el título y el enlace, nunca el archivo.
+Los archivos adjuntos a una invitación de Google Calendar aparecen en **Archivos**. Cada uno enlaza a su ubicación. Tu Machine solo conserva el título y el enlace, nunca el archivo.
 
 ## Viajes y eventos
 
-Cuando recibes por correo una reserva de vuelo, hotel, alojamiento vacacional, tren, autobús, ferry, coche de alquiler, taxi o aparcamiento en el aeropuerto, tu Machine la añade a un viaje. Las reservas de un mismo trayecto se agrupan en un viaje, aunque lleguen a cualquiera de tus buzones: el tren al aeropuerto, los vuelos, el coche, el alojamiento y el trayecto de vuelta. Las reservas se agrupan si sus fechas coinciden o si una empieza cuando termina la otra.
+Cuando recibes por correo una reserva de vuelo, hotel, casa de vacaciones, tren, autobús, ferry, coche de alquiler, taxi o aparcamiento en el aeropuerto, tu Machine la añade a un viaje. Las reservas de un mismo trayecto se agrupan en un viaje, aunque procedan de distintos buzones: el tren al aeropuerto, los vuelos, el coche, la estancia y el viaje de vuelta. Las reservas se agrupan si sus fechas coinciden o si una empieza cuando termina la otra.
 
-El viaje aparece como una sola franja que abarca sus días. Ábrelo para ver cada reserva en orden cronológico, con sus horarios, dirección, código de reserva y asiento.
+El viaje aparece como una franja que abarca todos sus días. Ábrelo para ver cada reserva en orden cronológico, con sus horarios, dirección, código de reserva y asiento.
 
-Las entradas para un concierto, un partido, un festival o una conferencia crean un evento, uno por cada evento, con el lugar, el código de reserva, el asiento y el número de entradas. Si haces otro pedido para el mismo evento, se añade al mismo. Los eventos reservados desde tu buzón de trabajo son de trabajo; los demás son personales. Las entradas para algo que ocurre durante un viaje se añaden al viaje.
+Las entradas para un concierto, un partido, un festival o una conferencia crean un evento, uno por cada evento. Se muestra dónde es, el código de reserva, el asiento y el número de entradas. Si haces otro pedido para el mismo evento, se añade al mismo. Si reservas las entradas desde tu buzón de trabajo, el evento es de trabajo; si no, es personal. Las entradas para algo que tenga lugar durante un viaje se añaden al viaje.
 
-Si todavía falta para el viaje, tu Machine indica qué falta, por ejemplo, **No hay alojamiento reservado para 2 noches** o que no hay nada reservado para ir del aeropuerto al hotel. Esas líneas aparecen atenuadas y marcadas como **Sin reserva**. Si el viaje no incluye ninguna estancia, no se indica nada sobre las noches.
+Si tienes un viaje próximo, tu Machine te indica qué falta, por ejemplo, **No hay alojamiento reservado para 2 noches** o que no hay ninguna reserva para ir del aeropuerto al hotel. Estas líneas aparecen atenuadas y marcadas como **Sin reserva**. Si el viaje no incluye ninguna estancia, no se muestra información sobre las noches.
 
-- Cada línea indica quién envió la reserva, por ejemplo, **De Example Tickets**, y abre ese correo.
+- Cada línea indica de quién procede la reserva, por ejemplo, **De Example Tickets**, y abre ese correo.
 - Si el correo generó una tarea, como pagar las entradas, **Abrir la tarea** la muestra.
-- Si se modifica una reserva, se actualiza su línea. Si se cancela, desaparece. Cuando se cancelan todas las reservas, también desaparece el viaje o el evento.
-- Las reservas de otra persona, como el vuelo de un compañero que te han reenviado, no aparecen en tus viajes.
+- Si cambia una reserva, se actualiza su línea; si se cancela, se elimina. Cuando se cancelan todas las reservas, también se elimina el viaje o el evento.
+- Las reservas de otras personas, como el vuelo de un compañero que te han reenviado, no aparecen en tus viajes.
 
-La mayoría de las confirmaciones incluyen los datos en un formato que tu Machine puede leer sin IA. Si no es así, por ejemplo, porque es un correo reenviado o de un sitio de reservas pequeño, tu [modelo](model.md) lee el correo en segundo plano, de unos pocos en unos pocos, y espera si estás cerca del límite de uso. Una vez cargado el [historial](history.md), tu Machine también lee en segundo plano los correos de reservas del año que conserva.
+La mayoría de las confirmaciones incluyen los detalles en un formato que tu Machine puede leer sin IA. Si no es así, por ejemplo, si se trata de un correo reenviado o de una web de reservas pequeña, tu [modelo](model.md) lee el correo en segundo plano, unos pocos cada vez, y espera si estás cerca del límite de uso. Una vez cargado el [historial](history.md), también se leen en segundo plano los correos de reservas del año que tu Machine conserva.
 
 ## Notas y transcripción de reuniones
 
-Los detalles de una reunión tienen dos partes. **Notas** es el resumen: decisiones y tareas pendientes. **Transcripción** es lo que se dijo, palabra por palabra. Al principio aparece plegada y muestra su duración. Toca **Mostrar** para abrirla.
+Los detalles de una reunión tienen dos partes. **Notas** es el resumen: decisiones y tareas. **Transcripción** es lo que se dijo, palabra por palabra. Al principio aparece plegada junto con su duración; pulsa **Mostrar** para abrirla.
 
-Si no se cargan, se vuelven a intentar cargar automáticamente durante aproximadamente medio minuto. Después, toca **Reintentar**.
+Si no se carga, vuelve a intentarlo automáticamente durante unos treinta segundos. Después, pulsa **Reintentar**.
 
-Cada parte tiene sus propias opciones **Añadir notas** o **Añadir transcripción**, **Subir archivo** para subir un archivo Markdown o de texto, **Editar** y **Quitar** (toca dos veces). Lo que añadas a una parte se queda ahí. En las reuniones que puedes modificar, **Notas**, debajo del formulario, las abre.
+Cada parte tiene su propio botón **Añadir notas** o **Añadir transcripción**, **Subir archivo** para subir un archivo Markdown o de texto, **Editar** y **Quitar** (toca dos veces). Lo que añadas a una parte se queda ahí. En una reunión que puedas modificar, **Notas**, debajo del formulario, las abre.
 
-Si tienes conectado [Zoom](zoom.md), [Google Meet](google-meet.md), [Teams](teams.md), [Granola](granola.md), [Fireflies](fireflies.md) o [Notion](notion.md), sus notas aparecen en Notas y su transcripción, en Transcripción. Se indican como **De Zoom**, **De Google Meet**, **De Teams**, **De Granola**, **De Fireflies** o **Desde Notion**. Nunca sustituyen lo que has añadido: si están las dos, se muestran ambas.
+Si conectas [Zoom](zoom.md), [Google Meet](google-meet.md), [Teams](teams.md), [Granola](granola.md), [Fireflies](fireflies.md) o [Notion](notion.md), sus notas aparecen en Notas y su transcripción en Transcripción, marcadas como **De Zoom**, **De Google Meet**, **De Teams**, **De Granola**, **De Fireflies** o **Desde Notion**. Nunca sustituyen lo que has añadido: si están las dos, se muestran ambas.
 
-También se pueden añadir notas en el propio evento de calendario de la reunión, una vez empezada, o recibirlas por correo de Zoom o Gemini. Cuando termina la reunión, The Machine solo crea tareas a partir de ellas si incluyen pasos siguientes claros. Si las mismas notas llegan por dos vías, se crea una sola tarea y la reunión aparece como origen: «Origen: notas de» la reunión.
+También puedes añadir notas en el propio evento de calendario de la reunión, una vez que haya empezado, o recibirlas por correo de Zoom o Gemini. Cuando termina la reunión, The Machine solo crea tareas a partir de ellas si los próximos pasos están claros. Si recibe las mismas notas por dos vías, crea una sola tarea, con la reunión como origen: «Origen: notas de» la reunión.
 
-Las promesas que haces en una reunión cuentan, también si están en notas que te reenvía un compañero. Primero se comprueban dos tipos de situaciones: que alguien con quien nunca has tratado diga que aceptaste trabajo gratis, un precio más bajo o un pago, y que te pidan enviar algo a una dirección que nunca has usado.
+Las promesas que alguien hace por ti en una reunión también cuentan, incluso si aparecen en notas que te reenvía un compañero. Primero se comprueban dos cosas: que alguien con quien nunca has tratado diga que aceptaste trabajar gratis, bajar el precio o hacer un pago, y que alguien te pida enviar cosas a una dirección que nunca has usado.
 
-Cuando llegan las notas o la transcripción de una reunión, The Machine redacta sus propias notas automáticamente y las marca como **The Machine, con contexto**. Aparecen junto a las tuyas y las de la aplicación, y nunca las sustituyen.
+Cuando llegan las notas o la transcripción de una reunión, The Machine redacta sus propias notas automáticamente, marcadas como **The Machine, con contexto**. Aparecen junto a las tuyas y las de la app, y nunca las sustituyen.
 
-Incluyen un resumen breve, las decisiones y las tareas pendientes con la persona responsable, en el idioma de la reunión, además de una o dos secciones que dependen del tipo de reunión, como las objeciones en una llamada de ventas. Para identificar correctamente los nombres y los cargos, lee la transcripción o, si no hay, las notas de la aplicación, quién recibió la invitación según tu Graph, las reuniones anteriores con esas personas y las promesas pendientes.
+Incluyen un resumen breve, las decisiones y las tareas, con la persona responsable, en el idioma de la reunión. También pueden incluir una o dos secciones propias del tipo de reunión, como las objeciones en una llamada de ventas. Para identificar bien los nombres y los cargos, lee la transcripción o, si no está disponible, las notas de la app, quién recibió la invitación según tu Graph, las reuniones anteriores con esas personas y las promesas pendientes.
 
-Los nombres que la transcripción haya transcrito mal se escriben como aparecen en tu Graph. Si no está segura, lo indica: «Dentrion (probablemente Deltrian)». Solo asigna un nombre a las personas sin identificar cuando está claro quiénes son. Los cargos o las organizaciones que alguien menciona durante la reunión aparecen en **Personas**, y tu Graph los aprende.
+Los nombres que la transcripción haya entendido mal se escriben tal como aparecen en tu Graph. Si no está segura, lo indica: «Dentrion (probablemente Deltrian)». A los interlocutores sin identificar solo les asigna un nombre cuando está claro quiénes son. Los cargos o las organizaciones que se mencionan durante la reunión aparecen en **Personas**, y tu Graph los aprende.
 
-**Contrastado con la presentación** enumera cifras, nombres o datos mencionados en la reunión que contradicen un archivo compartido. Comprueba los archivos enviados por correo a los invitados en torno a la reunión y tus propios documentos relacionados, de [Docs](docs.md), [Notion](notion.md) u [Obsidian](obsidian.md). Indica qué archivos ha comprobado.
+**Contrastado con la presentación** muestra cifras, nombres o datos mencionados en la reunión que contradicen un archivo compartido. Comprueba los archivos enviados por correo a los invitados cerca de la fecha de la reunión y tus propios documentos relacionados, de [Docs](docs.md), [Notion](notion.md) u [Obsidian](obsidian.md). Indica qué archivos ha comprobado.
 
-Se ejecuta una vez por reunión con tu modelo de fondo más económico, dentro de tus límites de uso. Mientras redacta las notas, la reunión muestra **Escribiendo notas…**. Si no lo consigue, puedes tocar **Reintentar**.
+Se ejecuta una vez por reunión, con tu modelo de fondo más económico y dentro de tus límites de uso. Mientras redacta, la reunión muestra **Escribiendo notas…**. Si no ha podido hacerlo, aparece **Reintentar**.
 
-También puedes pedírselo a The Machine. Pídeselo en una tarea, por ejemplo: «Añade esta transcripción a la reunión de hoy sobre el tablero». La transcripción se añade a Transcripción y el resumen, a Notas. Si una reunión incluye estos elementos, muestra **Notas** o **Transcripción** en Calendario.
+También puedes pedirle a The Machine que las añada. Por ejemplo, en una tarea, dile «añade esta transcripción a la reunión de hoy sobre el tablero». La transcripción se añade a Transcripción y el resumen a Notas. Si una reunión las incluye, el Calendario muestra **Notas** o **Transcripción**.
 
-The Machine lee ambos para identificar los seguimientos de la reunión. Son de trabajo o personales, según la reunión, y solo se comparten con tu equipo si la reunión también se comparte con él.
+The Machine lee ambas para encontrar los seguimientos de la reunión. Son de trabajo o personales, igual que la reunión, y solo se comparten con tu equipo si la reunión también se comparte.
 
-La reunión muestra estos detalles desde cualquier lugar donde la encuentres: en una cronología, en una búsqueda de mensajes o como origen de una tarea. **Invitación original**, en el menú **⋮** de la parte superior derecha, muestra la invitación tal y como llegó. En el móvil se abre en una pantalla propia: toca **Atrás** en la esquina superior izquierda o el botón de volver del móvil para regresar a donde estabas.
+La reunión se abre con estos detalles desde cualquier lugar donde la encuentres: en una cronología, en los resultados de búsqueda de mensajes o como origen de una tarea. **Invitación original**, en el menú **⋮** de la parte superior derecha, muestra la invitación tal como llegó. En el móvil se abre en una pantalla aparte: pulsa **Atrás** en la parte superior izquierda o el botón Atrás del móvil para volver a donde estabas.
 
-## Añadir o modificar un evento
+## Añadir o cambiar un evento
 
-Puedes modificar desde aquí tu propio calendario de Google. Outlook y otros calendarios solo se muestran. **Nuevo evento** añade uno (en el móvil está en **+**, en la barra superior): elige el calendario, un título y la hora. Haz clic en un evento de ese calendario sin invitados para modificarlo o para **Eliminar** (toca dos veces).
+Desde aquí puedes cambiar tu propio calendario de Google. Outlook y otros calendarios son solo de consulta. **Nuevo evento** añade uno (en el móvil está en **+**, en la barra superior): elige el calendario, un título y la hora. Haz clic en un evento de ese calendario que no tenga invitados para cambiarlo o **Eliminar** (toca dos veces).
 
-**Dónde** sugiere lugares mientras escribes: primero, los que has usado antes y los de tus organizaciones; después, direcciones de [OpenStreetMap](https://www.openstreetmap.org), un mapa gratuito. Solo se envían para la búsqueda las palabras que escribas. Elige una sugerencia o conserva tu propio texto.
+**Dónde** sugiere lugares mientras escribes: primero, los que has usado antes y tus organizaciones; después, direcciones de [OpenStreetMap](https://www.openstreetmap.org), un mapa gratuito. Solo se envían las palabras que escribes para buscarlas. Elige una sugerencia o deja el texto que has escrito.
 
-**Invitar** añade personas de tu Graph o cualquier dirección de correo. Esta opción solo está disponible en tu propio calendario. Encima del botón se muestra quién recibirá la invitación, y el botón indica cuántas personas son: **Añadir e invitar a 2**. Google envía las invitaciones cuando lo tocas, no antes. Si no hay invitados, nadie recibe una invitación ni una actualización.
+**Invitar** añade personas de tu Graph o cualquier dirección de correo. Solo aparece en tu propio calendario. Las personas invitadas se muestran encima del botón, que indica cuántas son: **Añadir e invitar a 2**. Google envía las invitaciones al pulsar el botón, no antes. Si no hay invitados, nadie recibe una invitación ni una actualización.
 
-Una tarea también puede ofrecerte un cambio, como añadir una recogida. Te muestra exactamente qué va a cambiar; el cambio solo se hace si tocas **Añadir**, **Guardar** o **Eliminar**.
+Una tarea también puede proponerte un cambio, como añadir una recogida. Muestra exactamente qué va a cambiar; solo se aplica si pulsas **Añadir**, **Guardar** o **Eliminar**.
 
-¿Todavía no tienes reuniones? Si no tienes ningún calendario conectado, **Conecta tu calendario** abre Conexiones. Conecta [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) u [otro calendario](other-calendars.md).
+¿Aún no tienes reuniones? Si no has conectado ningún calendario, **Conecta tu calendario** abre Conexiones, donde puedes conectar [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) u [otro calendario](other-calendars.md).
 
 ## Conflictos con tu otro calendario
 
-Cuando una reunión de trabajo coincide con algo de tu calendario personal, o al revés, The Machine crea una tarea sobre el evento más reciente. Puede redactar una nota breve para cambiarlo u ofrecerte rechazarlo. No se envía nada hasta que des tu visto bueno.
+Si una reunión de trabajo coincide con algo de tu calendario personal, o al revés, The Machine crea una tarea sobre el evento más reciente. Puede redactar una nota breve para cambiarlo o proponerte rechazarlo. No se envía nada hasta que lo apruebes.
 
-Si un evento coincide con varios, se crea una sola tarea sobre ese evento. Si hay un nuevo conflicto mientras la tarea sigue pendiente, se añade a ella. Cuando se marca como hecha o se descarta, solo vuelve a aparecer si más adelante se crea o modifica una reunión.
+Si un evento coincide con varios, se crea una sola tarea para ese evento. Si hay un nuevo conflicto mientras la tarea sigue pendiente, se añade a ella. Cuando la tarea se completa o se descarta, solo vuelve a aparecer si más adelante se crea o se cambia una reunión.
 
-Los eventos de todo el día, los que indican que estás disponible y los provisionales no cuentan, y cada conflicto aparece una sola vez. Tampoco cuentan la ubicación de trabajo, el tiempo de concentración ni el estado de fuera de la oficina de Google. Lo mismo ocurre con un bloque que hayas creado tú para agrupar otras reuniones, como un día de oficina: solo pueden entrar en conflicto las reuniones que contiene. Un bloque sin otras personas ni reuniones, como un vuelo, sí puede entrar en conflicto con un evento que incluya a otras personas.
+Los eventos de todo el día, los que aparecen como libre y los provisionales no cuentan, y cada conflicto se muestra una sola vez. Tampoco cuentan la ubicación de trabajo, el tiempo de concentración ni el estado de fuera de la oficina de Google. Tampoco cuenta un bloque tuyo que incluya otras reuniones, como un día de oficina: solo pueden entrar en conflicto las reuniones que haya dentro. Un bloque sin nadie más ni reuniones, como un vuelo, sí puede entrar en conflicto con un evento que tenga a otras personas.
 
-Una tarea de trabajo solo indica que hay un conflicto, así que tu equipo nunca ve el evento personal. Solo tú puedes ver con qué coincide: los dos primeros eventos y cuántos más hay. Si no haces nada con una tarea, se cierra automáticamente cuando el conflicto corresponde a otra tarea o resulta que no había ningún conflicto.
+Una tarea de trabajo solo indica que hay un conflicto, así que tu equipo nunca ve el evento personal. Solo tú puedes ver con qué entra en conflicto: primero los dos primeros y luego cuántos más hay. Una tarea en la que no hayas hecho nada se cierra automáticamente si su conflicto ya está incluido en otra tarea o si resulta que no había conflicto.
 
-## Reuniones preparadas
+## Preparación para tus reuniones
 
-Antes de una reunión con personas ajenas a tu empresa, The Machine crea una tarea: **Preparar** la reunión. Es un informe breve:
+Antes de una reunión con personas ajenas a tu empresa, The Machine crea una tarea: **Preparar** la reunión. Incluye un resumen breve:
 
-- **Quién:** quiénes son, según tu Graph, y datos sobre sus antecedentes cuando se conocen.
-- **Organización:** a qué se dedica su empresa, para quién y a qué precio, cuando sea relevante para la reunión.
-- **Hasta ahora:** qué habéis hablado, pedido y ofrecido, y en qué punto estáis. Después de la reunión, esos mensajes aparecen como fuentes de la tarea.
-- **Acordado anteriormente:**, **Cambios desde entonces:** y **Aún pendiente:** qué surgió en reuniones anteriores con las mismas personas. Cada línea indica la reunión o el mensaje del que procede.
-- **Promesas pendientes:** lo que tú o esas personas aún debéis, según las promesas de tu Machine.
-- **Preguntas abiertas:** lo que aún no tiene respuesta.
-- **Decisiones o cosas que llevar:** qué hay que decidir o llevar, y qué es probable que les interese.
+- **Quién:** quiénes son, según tu Graph, con información sobre su trayectoria si está disponible.
+- **Organización:** a qué se dedica su empresa, para quién y a qué precio, si es relevante para la reunión.
+- **Hasta ahora:** qué habéis hablado, preguntado y ofrecido, y en qué punto estáis. Después de la reunión, esos mensajes son las fuentes de la tarea.
+- **Acordado anteriormente:**, **Cambios desde entonces:** y **Aún pendiente:** qué salió de reuniones anteriores con las mismas personas. Cada línea indica la reunión o el mensaje de donde procede.
+- **Promesas pendientes:** lo que aún os debéis mutuamente, según las promesas de tu Machine.
+- **Preguntas pendientes:** lo que aún no tiene respuesta.
+- **Decidir o llevar:** qué hay que resolver o llevar, y qué es probable que les interese.
 
-El informe llega por la mañana de un día laborable: el mismo día de la reunión si es por la tarde; si no, el día laborable anterior. Es para leerlo: toca **Hecho** cuando lo hayas leído. Si incluye una promesa o pregunta que requiere una acción, tiene su propia tarea.
+La tarea llega por la mañana de un día laborable: el mismo día de la reunión si es por la tarde; si no, el día laborable anterior. Está pensada para leerla: pulsa **Hecho** cuando la hayas leído. Las promesas o preguntas que requieran una acción tienen su propia tarea.
 
-Pregunta sobre la reunión en su chat o añade lo que sabes: The Machine te responde o incorpora tu nota al informe, por ejemplo, en **Decisiones o cosas que llevar**, y aprende de ella. No se envía nada desde el informe.
+Pregunta sobre la reunión en su chat o añade lo que sabes: The Machine te responde o incorpora tu nota al resumen, por ejemplo, en **Decidir o llevar**, y aprende de ella. No se envía nada desde el resumen.
 
-También se tienen en cuenta las reuniones anteriores en las que haya participado alguien ajeno a la empresa, independientemente del nombre de la reunión y de la dirección de correo que haya usado. The Machine lee las notas que tiene tu Machine: las tuyas, las de la aplicación de reuniones o las que te haya enviado por correo. Si no hay, lee la transcripción o las notas del evento del calendario. Las más recientes tienen más peso, y no muestra como pendiente un asunto que ya se resolvió más adelante.
+**Practica esta reunión** es una vista previa inicial. Está desactivada hasta que `meeting_practice` la active en la [guía de configuración](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md).
 
-También cuentan las notas y los mensajes de [Historial](history.md), así que el informe puede incluir reuniones anteriores a tu incorporación.
+Cuando está activada, si un resumen de trabajo incluye historial y algo que resolver, puedes elegir **Practica esta reunión**. Si quieres, añade un objetivo. Escribe o usa el micrófono, comprueba el texto y pulsa **Responder**. La simulación te hace hasta tres preguntas basadas en el resumen y tus respuestas. No sabe qué piensa nadie. Si tienes disponible una voz local, puede leer las preguntas en voz alta después de que uses el micrófono.
 
-Un informe de trabajo no lee notas personales ni nada de la Machine de otra persona. El texto solo se comparte contigo: no se incluye al delegar una tarea ni se puede enviar para revisión. Si no hay notas, esas líneas no aparecen.
+Si has configurado [Hablar en directo](talk-live.md), elige **Practicar por voz** para ensayar en voz alta. La otra parte simulada habla primero y reacciona a lo que dices, durante un máximo de 10 minutos. Sus intervenciones aparecen como **Simulación**. Lo que digas no se guarda en el chat de la tarea.
 
-Usa la información que ya hay en tu Machine. Para una primera reunión con alguien de una empresa, también consulta la página de inicio del sitio web de la empresa.
+Después de responder, elige **Recibir comentarios** para conocer una oportunidad que se te ha escapado y una respuesta mejor, si el resumen permite sugerirla. La práctica usa la configuración de tu modelo y de entrada de voz. No puede aprobar nada, enviar mensajes, hacer promesas ni enseñar a The Machine. Cierra la práctica para descartarla. Usa el chat habitual para los cambios que quieras conservar.
 
-También hace una breve búsqueda en la web por el nombre de la persona y el de la empresa. Usa el proveedor de búsqueda que hayas configurado en OpenClaw o, si no lo has configurado, tu propia cuenta de ChatGPT o Claude, lo que consume un poco del plan correspondiente. Si no hay proveedor y tienes una clave de la API de OpenAI o usas otro modelo, no se busca nada. Para desactivar solo la búsqueda con tu cuenta, cambia `meeting_prep_signin_search` por `false` en `config.json`.
+Se tienen en cuenta las reuniones anteriores en las que haya participado alguien ajeno a tu empresa, independientemente del nombre de la reunión y de la dirección que haya usado. The Machine lee las notas que tiene tu Machine: las tuyas, las de la app de reuniones o las que te haya enviado por correo. Si no hay, lee la transcripción o las notas del evento del calendario. Las notas más recientes tienen más peso, y no se muestra como pendiente un asunto que se haya resuelto después.
 
-En la búsqueda solo se incluyen el nombre público de la persona, el nombre de la empresa y el sitio web, nunca tus mensajes. Los resultados incluyen un enlace y se reutilizan durante 30 días. En ChatGPT, el modelo indica el enlace y no se comprueba la información: ábrelo antes de confiar en lo que dice. El chat de la tarea muestra **Buscó en la web**.
+También se tienen en cuenta las notas y los mensajes del [Historial](history.md), así que el resumen puede incluir reuniones anteriores a tu incorporación.
 
-Así, una primera reunión que hayas aceptado puede tener un informe antes de que hayáis intercambiado una palabra: a qué se dedica la empresa, qué significa para ti y, si se sabe, quién es la persona. Si solo se conoce su nombre de pila, solo conserva lo que encuentra en la búsqueda si apunta a una única persona. Si **Buscar contactos de trabajo** está desactivado (Ajustes, Seguridad), no se consulta ni se busca nada.
+Los resúmenes de trabajo no leen notas personales ni nada de la Machine de otra persona. El texto es solo para ti: no se incluye al delegar una tarea ni se puede enviar para que alguien lo revise. Si no hay notas, no aparecen esas líneas.
 
-Las reuniones recurrentes solo generan un informe cuando hay novedades desde la última vez: un mensaje, notas o una promesa. El informe indica qué hay de nuevo, no lo que decía el anterior. Llega después de que termine la reunión anterior, como máximo para dos reuniones recurrentes al día.
+Usa la información que ya está en tu Machine. Para una primera reunión con alguien de una empresa, también consulta la página de inicio de la web de la empresa.
 
-Una reunión solo con tu equipo tiene un informe únicamente si las notas anteriores de la misma serie, o del mismo título y con alguien en común, dejan algún asunto pendiente para ti: una tarea tuya, una pregunta dirigida a ti, una decisión que aún tienes que tomar o una promesa que hiciste. Las tareas que solo deben hacer tus compañeros no generan un informe. No busca información sobre tus compañeros y, si es posible, llega la mañana de la propia reunión.
+También hace una búsqueda breve en la web sobre el nombre de la persona y su empresa. Usa el proveedor de búsqueda que hayas configurado en OpenClaw o, si no, tu propia cuenta de ChatGPT o Claude, lo que consume una pequeña parte de tu plan. Si tienes una clave de API de OpenAI u otro modelo, pero no has configurado ningún proveedor, no se realiza ninguna búsqueda. Para desactivar solo la búsqueda con tu cuenta, cambia `meeting_prep_signin_search` por `false` en `config.json`.
 
-Si no hay nada útil que decir, no se crea ninguna tarea. Las reuniones personales y las que has rechazado no generan tareas. Si se cambia la hora de una reunión, se conserva su tarea y se actualiza la hora. Una tarea descartada no vuelve a aparecer, y la tarea de una reunión cancelada se cierra automáticamente.
+En la búsqueda solo se envían el nombre público de la persona, el nombre de la empresa y su web, nunca tus mensajes. Los resultados incluyen un enlace y se reutilizan durante 30 días. En ChatGPT, el modelo indica el enlace, pero nadie lo verifica: ábrelo antes de fiarte de la información. El chat de la tarea muestra **Buscó en la web**.
 
-Si una actualización cambia el contenido del informe, los informes de las reuniones pendientes se vuelven a redactar una vez con la nueva información. Conservan el título, las fuentes y el lugar que ocupan en la lista. Los informes que hayas modificado, pospuesto o cerrado no cambian. Tampoco se actualiza el de una reunión que empieza en los próximos minutos.
+Así, una primera reunión que hayas aceptado puede tener un resumen antes de que hayáis intercambiado una palabra: a qué se dedica su empresa, qué significa para ti y, si se sabe, quiénes son. Si solo tienes el nombre de pila, solo conserva los resultados de la búsqueda cuando apuntan a una única persona. Si **Buscar contactos de trabajo** está desactivado en Ajustes, Seguridad, no se busca información ni se hacen búsquedas en la web.
 
-Los detalles de la reunión muestran su tarea en **Tarea**, a un toque de su chat.
+Las reuniones periódicas solo tienen un resumen si ha habido novedades desde la última vez: un mensaje, notas o una promesa. El resumen indica lo nuevo, no lo que decía el anterior. Llega cuando ha terminado la reunión anterior y se genera para un máximo de dos reuniones periódicas al día.
+
+Una reunión solo con tu equipo tiene un resumen únicamente si las notas anteriores de la misma serie (o del mismo título, si participaste en alguna) dejan algo pendiente para ti: un paso que te corresponde, una pregunta dirigida a ti, una decisión que aún tienes que tomar o una promesa que hiciste. Los pasos que solo deben hacer tus compañeros no generan un resumen. No consulta información sobre tus compañeros y, si puede, el resumen llega la misma mañana de la reunión.
+
+Si no hay nada útil que decir, no se crea ninguna tarea. Las reuniones personales y rechazadas no generan ninguna. Si cambia la hora de una reunión, se conserva su tarea y se actualiza la hora. Una tarea descartada no vuelve a aparecer y la tarea de una reunión cancelada se cierra automáticamente.
+
+Si una actualización cambia la información del resumen, se vuelven a redactar una sola vez los resúmenes de las reuniones que aún no han ocurrido. Se conservan el título, las fuentes y el lugar que ocupan en la lista. Los resúmenes que hayas cambiado, pospuesto o cerrado no se modifican. Tampoco se modifica el de una reunión que empieza en los próximos minutos.
+
+Los detalles de la reunión muestran su tarea en **Tarea**. Tócala una vez para abrir su chat.
