@@ -613,9 +613,10 @@ def not_needed(found, keys, todos):
     return set(states) == set(keys) and all(s <= {'rejected'} for s in states.values())
 
 
-def check(p, allowed, number, found, todos, earlier, current, dropped):
+def check(p, allowed, number, found, todos, earlier, current, dropped, one_person=False):
     """The proposal ({'title', 'why', 'work', 'event_ids', 'threads', 'value'}) or None, dropped[reason] += 1. allowed:
-    the group's thread keys; number: {thread key: n} as the turn saw them; earlier: thread key sets joined before."""
+    the group's thread keys; number: {thread key: n} as the turn saw them; earlier: thread key sets joined before.
+    one_person: its threads may be with the same person (What changed?: a choice the owner wrote to them)."""
     def drop(reason):
         dropped[reason] = dropped.get(reason, 0) + 1
     by_n = {n: k for k, n in number.items()}
@@ -638,7 +639,7 @@ def check(p, allowed, number, found, todos, earlier, current, dropped):
             drop('not_quoted')
             return None
     keys = set(quoted)
-    if len(keys) < 2 or len(identities(found, keys)) < 2:
+    if len(keys) < 2 or (len(identities(found, keys)) < 2 and not one_person):
         drop('one_thread')
         return None
     ids = list(dict.fromkeys(i for k in sorted(keys) for i in quoted[k]))

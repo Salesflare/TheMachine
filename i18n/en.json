@@ -2101,7 +2101,7 @@
  "Every question asked or answered, both ways.": "Every question asked or answered, both ways.",
  "Every task app gets your to-dos": "Every task app gets your to-dos",
  "Every week, a look outside for what could change what you do: a to-do only when it finds something.": "Every week, a look outside for what could change what you do: a to-do only when it finds something.",
- "Every week, check older email for opportunities and decisions worth revisiting in light of new mail.": "Every week, check older email for opportunities and decisions worth revisiting in light of new mail.",
+ "Every week, a to-do only when new mail changes an older opportunity or decision.": "Every week, a to-do only when new mail changes an older opportunity or decision.",
  "Every week, up to four to-dos for work that only shows across separate threads.": "Every week, up to four to-dos for work that only shows across separate threads.",
  "Every weekday at 8": "Every weekday at 8",
  "Every {} days": "Every {} days",
@@ -8271,6 +8271,7 @@
  "Turn on Send when I say so for a connected AI. After it shows or reads a ready email to you, ask it to send. You can undo it until sending starts.": "Turn on Send when I say so for a connected AI. After it shows or reads a ready email to you, ask it to send. You can undo it until sending starts.",
  "Turn on Send when I say so for a connected AI. After it shows or reads a ready email to you, ask it to send. You have 30 seconds to undo.": "Turn on Send when I say so for a connected AI. After it shows or reads a ready email to you, ask it to send. You have 30 seconds to undo.",
  "Turn on Spam cleanup?": "Turn on Spam cleanup?",
+ "Turn on What changed?": "Turn on What changed?",
  "Turn on checks": "Turn on checks",
  "Turn on device code sign-in for Codex in ChatGPT security settings, at the bottom. Then try again.": "Turn on device code sign-in for Codex in ChatGPT security settings, at the bottom. Then try again.",
  "Turn on notifications": "Turn on notifications",
@@ -10455,6 +10456,10 @@
  "{} of {} ready": "{} of {} ready",
  "{} of {} to-dos decided": "{} of {} to-dos decided",
  "{} of {} worth it": "{} of {} worth it",
+ "{} older emails are in.": {
+  "one": "{} older email is in.",
+  "other": "{} older emails are in."
+ },
  "{} on": "{} on",
  "{} open": "{} open",
  "{} open in {} with a value": "{} open in {} with a value",

@@ -595,11 +595,14 @@ Tables: `project_stall_runs` (counts only), `project_stall_items` (which to-do w
 
 The separate weekly **What changed?** template (`revisit_mail.py`) waits behind history holds and the first
 import. It uses only local email search (including sealed indexes). Up to four mailboxes per pass, 32 recent
-messages each from the past 14 days. At least two shared terms find possible matches older than 60 days.
-Only the latest message of each thread qualifies. No new pair, no model call. At most eight pairs per
-mailbox go to two judgments. Both must agree on a material change, cite both bodies and supply prepared work.
+messages each from the past 14 days. Two of a new message's 12 longest words found together (as prefixes when the
+index isn't sealed) find matches older than 60 days, best ranked first; the same sender again (a check-in or
+anniversary) goes last, unless the older message is the owner's own choice. Only the latest message of each thread
+qualifies. No new pair, no model call. At most eight pairs per mailbox go to two judgments. Both must agree on a material change, cite both bodies and supply prepared work.
 Only Sent mail can establish the owner's decision. The usual proposal checks, goal ranking, four-result cap
-and to-do controls apply. A dismissed finding excludes the threads even after the ordinary repeat window.
+and to-do controls apply; a finding over the cap is judged again the next week. A dismissed finding excludes the
+threads even after the ordinary repeat window. Once the history walks are done with at least 200 older emails, a
+line above the to-dos offers the template once (`routine_offers.py`). Eval: `evals/historical-revisit`.
 Learning keeps lasting decisions with the owner's stated reasons, alternatives and assumptions as editable
 facts in the existing notes pass. No new memory store or connector quota.
 

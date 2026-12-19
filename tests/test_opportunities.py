@@ -85,12 +85,41 @@ class Opportunities(unittest.TestCase):
             db.commit()
         return made, cards
 
-    def revisit(self, dry=False):
+    def revisit(self, dry=False, current=NOW):
         with self.store.connect() as db:
             run_id = opportunities.begin(db)
-        titles, error = self.app.opportunity_pass(run_id, NOW, dry=dry, revisit=True)
+        titles, error = self.app.opportunity_pass(run_id, current, dry=dry, revisit=True)
         self.assertIsNone(error)
         return titles
+
+    def planted(self, area, thread, past, fresh, change='launch', old_from='past@vendor.example', new_from='new@team.example'):
+        """An older message and a new one on the same matter, and the answer both judges give when they see the pair."""
+        old = self.mail(area, thread, old_from, 'Earlier', past, days=180, history=True, sent=change == 'decision')
+        new = self.mail(area, thread + '-now', new_from, 'News', fresh)
+        title = f'Follow up on {thread} now'
+        return frozenset([old, new]), dict(propose=True, value=3, change=change, title=title, why=past + ' ' + fresh,
+                                           work='Hello, here is the update you asked about.', quotes=[dict(source=f'E{old}', quote=past), dict(source=f'E{new}', quote=fresh)])
+
+    def ready(self):
+        with self.store.connect() as db:
+            db.executemany('INSERT OR IGNORE INTO milestones(name,at) VALUES(?,?)', [('first_import:' + i, NOW.isoformat()) for i in ('w', 'p')])
+
+    def test_revisit_keeps_a_decision_told_to_the_person_who_now_reports_the_change(self):
+        # Not a check-in: the owner's own choice, and the colleague it was told to says its premise broke.
+        pair, answer = self.planted('w', 'freight', 'We chose rail over air because freight volumes stayed low.',
+                                    'Freight volumes have tripled beyond rail capacity.', 'decision', 'Sam Lee <sam@ops.example>', 'Sam Lee <sam@ops.example>')
+        self.verdict = lambda ids, _: answer if frozenset(ids) == pair else None
+        self.ready()
+        self.assertEqual([answer['title']], self.revisit())
+
+    def test_revisit_over_the_weekly_cap_comes_next_week(self):
+        found = dict(self.planted('w', f'feature{n}', f'We cannot buy without {w} reports.', f'The {w} reports shipped today.')
+                     for n, w in enumerate(('regional', 'quarterly', 'carbon', 'payroll', 'inventory')))
+        self.verdict = lambda ids, _: found.get(frozenset(ids))
+        self.ready()
+        first = self.revisit()
+        self.assertEqual(opportunities.CAP, len(first))
+        self.assertEqual(len(found) - opportunities.CAP, len(self.revisit(current=NOW + dt.timedelta(days=7))))
 
     def test_revisit_offline_comparison(self):
         # Replay fixed judgments only when both sources actually reached the judges.

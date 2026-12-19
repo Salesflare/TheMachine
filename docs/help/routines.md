@@ -47,7 +47,7 @@ Under **Templates** at the bottom of Routines, **Add** turns on a ready-made rou
 
 When a lot of newsletters come in and Newsletter cleanup is off (25 or more in a week, from at least 5 senders), a line above your to-dos says how many came and what it would do, with **Turn it on** and **No thanks**.
 
-Spam cleanup is offered the same way when 5 or more mails were moved to spam by hand in a week. **Turn it on** adds it as **Add** does here. **No thanks** means it isn’t offered again, and a template you had before never is.
+Spam cleanup is offered the same way when 5 or more mails were moved to spam by hand in a week, and What changed? once your older mail is in (at least 200 older emails). **Turn it on** adds it as **Add** does here. **No thanks** means it isn’t offered again, and a template you had before never is.
 
 **Newsletter cleanup** makes one to-do per area (work and personal) with the past day’s newsletters, each with **Keep** or **Unsubscribe**. Unsubscribe uses the list’s one-click link, or its unsubscribe email from your address when sending is on. Otherwise The Machine unsubscribes on the list’s page in its own browser. A login, captcha or choices there are yours: the row says why, with **Open unsubscribe page**.
 
@@ -133,9 +133,9 @@ It makes at most four to-dos a week, each quoting the messages it joins, with a 
 
 It reads each thread once, and again only when a new message comes in, so a week costs your AI a few short questions. **Run now** looks right away. **Try it** in **Edit** shows what it would make, without making to-dos.
 
-**What changed?** checks new email against older mail in the same mailbox each week. Choose **Add** to start after setup. A feature you shipped might remove a buyer's objection, a recommendation might fit a new need, or a decision you explained might rest on an assumption that no longer holds.
+**What changed?** checks new email against older mail in the same mailbox each week. It is offered once your older mail is in, or choose **Add**. A feature you shipped might remove a buyer's objection, a recommendation might fit a new need, or a decision you explained might rest on an assumption that no longer holds.
 
-A to-do includes both messages and a draft or comparison. Nothing goes out automatically. **Not needed** rules out that earlier thread, even if another update arrives. It checks a sample, so it can miss a match. **Stop** ends the checks.
+A to-do includes both messages and a draft or comparison. Nothing goes out automatically. Check-ins, anniversaries, newsletters and news with no change make no to-do. **Not needed** rules out that earlier thread, even if another update arrives. It checks a sample, at most four to-dos a week, so it can miss a match. **Stop** ends the checks.
 
 **Discoveries** looks on the web once a week for what could change what you do: a grant or deadline that fits your work, a rule that affects a project, a better tool for a problem on your to-dos. It works from your projects, to-dos left open for days, what it learned about you and your digest interests. Finding nothing is common, and then there’s no to-do.
 

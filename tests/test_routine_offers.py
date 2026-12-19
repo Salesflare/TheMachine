@@ -144,6 +144,26 @@ class Offers(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(ro.view(db)['key'], 'spam')
 
+    def test_older_mail_in_offers_what_changed_once_after_the_history_walk(self):
+        with self.store.connect() as db:
+            db.execute("INSERT INTO history_backfill(account_id,state,kept,updated_at) VALUES('w','{}',900,?)", (stamp(1),))
+        self.assertIsNone(self.look())  # still walking back: setup and history come first
+        with self.store.connect() as db:
+            db.execute('UPDATE history_backfill SET done_at=?', (stamp(1),))
+        offer = self.look()
+        self.assertEqual((offer['key'], offer['n'], offer['name']), ('revisit', 900, 'What changed?'))
+        self.assertEqual(self.sent, [])  # plain code: no model turn
+        self.act('routine_offer', key='revisit', choice='no')
+        self.assertIsNone(self.look())  # No thanks: never again
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM routines').fetchone()[0], 0)
+
+    def test_a_short_history_offers_no_what_changed(self):
+        with self.store.connect() as db:
+            db.execute("INSERT INTO history_backfill(account_id,state,kept,done_at,updated_at) VALUES('w','{}',?,?,?)",
+                       (ro.REVISIT_MIN - 1, stamp(1), stamp(1)))
+        self.assertIsNone(self.look())
+
     def test_the_counts_are_looked_at_a_few_times_a_day(self):
         self.newsletters(6, 5)
         self.cleanup.step()

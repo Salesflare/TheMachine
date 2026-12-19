@@ -1,6 +1,8 @@
 """Offers to turn on a mail cleanup template (docs/help/routines.md#templates): when a lot of newsletters come in, or
 the owner moves a lot of mail to spam by hand, one calm line above the to-dos says how much this week and offers the
-template (routine_templates.py) that would sort it: Newsletter cleanup or Spam cleanup.
+template (routine_templates.py) that would sort it: Newsletter cleanup or Spam cleanup. Once older mail is in (the
+history walk of a mailbox is done, with at least REVISIT_MIN messages kept), it offers What changed?, the opt-in weekly
+look at older mail against new mail (revisit_mail.py), the same way.
 
 Plain code, no model: the counts are what the templates' own code already reads (mail_cleanup.newsletter_count, the
 same test Newsletter cleanup lists by; mail_cleanup.marks_count, the owner's own spam marks Spam cleanup learns from),
@@ -22,8 +24,9 @@ WEEK = dt.timedelta(days=7)
 NEWSLETTERS_MIN = 25  # newsletters in a week: more than three a day
 SENDERS_MIN = 5  # from this many senders, so one chatty list isn't "a lot of newsletters"
 SPAM_MIN = 5  # mails moved to spam by hand in a week
+REVISIT_MIN = 200  # older emails kept by finished history walks: enough past to compare new mail with
 LOOK_EVERY = 6 * 3600  # seconds between looks: the count is for the week, so a few times a day is plenty
-KEYS = ('newsletters', 'spam')  # the order they are offered in
+KEYS = ('newsletters', 'spam', 'revisit')  # the order they are offered in
 STATES = ('open', 'added', 'declined')
 
 
@@ -38,7 +41,10 @@ def had(db, key):
 
 
 def worth(key, counts):
-    """The week's count when it clears the bar, else 0. counts: {'newsletters': (mails, senders), 'spam': mails}."""
+    """The count when it clears the bar, else 0. counts: {'newsletters': (mails, senders), 'spam': mails, 'revisit': older mails}."""
+    if key == 'revisit':
+        n = counts.get(key) or 0
+        return n if n >= REVISIT_MIN else 0
     if key == 'newsletters':
         n, senders = counts.get(key) or (0, 0)
         return n if n >= NEWSLETTERS_MIN and senders >= SENDERS_MIN else 0
@@ -53,7 +59,15 @@ def count(db, accounts, mark_accounts, now, *, visible=None):
     mail_cleanup.ensure(db)
     since = (now - WEEK).isoformat()
     return {'newsletters': mail_cleanup.newsletter_count(db, accounts, since, visible=visible) if accounts else (0, 0),
-            'spam': mail_cleanup.marks_count(db, mark_accounts, WEEK.days, visible=visible) if mark_accounts else 0}
+            'spam': mail_cleanup.marks_count(db, mark_accounts, WEEK.days, visible=visible) if mark_accounts else 0,
+            'revisit': older(db, accounts)}
+
+
+def older(db, accounts):
+    """The older emails finished history walks kept in these mailboxes (machine/store/history.py): 0 while any still runs."""
+    from machine.store import history
+    walks = history.progress(db, accounts).values()
+    return sum(w['kept'] for w in walks) if walks and all(w['done'] for w in walks) else 0
 
 
 def look(db, counts, stamp):
