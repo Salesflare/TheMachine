@@ -51,6 +51,10 @@ The email waits at least 30 seconds. Until sending starts, ask the AI to undo it
 
 **Activity** shows the to-do, the AI and the words it reported. Those words stay in Activity and the full backup. The Machine doesn't independently verify that the words came from you, so only turn this on for an AI you trust to follow your instructions.
 
+## Answer its questions
+
+When a to-do needs an answer, ask your AI what’s missing and answer in the same chat. With **Read & edit**, it can pass your answers back together and The Machine picks up the same to-do. If a question changed, your AI checks again. Answers never approve anything that goes out. A private note won’t restart the work.
+
 ## Add context or hand off work
 
 Say “add this link and my notes to the planning to-do.” With **Read & edit**, the AI can save up to five private notes per open to-do, each up to 1,500 characters including links. Your note appears in the to-do's chat with the AI's name. The Machine reads it the next time it prepares that to-do. It doesn't open the links, start work or change a draft. **Undo** in **Activity** takes it back.

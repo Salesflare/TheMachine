@@ -62,9 +62,11 @@ try {
     const literal = '<img src=x onerror="window.codeRan=1">';
     result.structuredContent.title = 'Check `DEMO_LABEL`';
     result.structuredContent.text = `Reference\n\`\`\`DEMO_REF\`\`\`\n\nLabel\n\`\`\`text\n${literal}`;
+    result.structuredContent.questions = [{question: '<untrusted source="ai">Which room?</untrusted>'}, {question: literal}];
     const fixture = await openApp(browser, page, {host, result});
     await fixture.frame.waitForSelector('.one');
     assert.deepEqual(await texts(fixture.frame, '.one h1'), ['Check DEMO_LABEL']);
+    assert.deepEqual(await texts(fixture.frame, '.one .text strong'), ['Which room?', literal]);
     const [body] = await texts(fixture.frame, '.one .text');
     assert.match(body, /DEMO_REF/);
     assert.ok(body.includes(literal));

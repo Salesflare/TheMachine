@@ -631,7 +631,7 @@ class AiApp:
         rule = name == 'save_learning' and args.get('kind') == 'rule' and not connection.get('owner_ok')
         if name in ai_access.WRITES and (connection.get('messages') or rule):
             return self.ai_wait(connection, name, args)
-        extra = {'add_todo_context': ai_todo_work.add_context, 'handoff_todo': ai_todo_work.handoff}.get(name)
+        extra = {'answer_todo_question': ai_todo_work.answer, 'add_todo_context': ai_todo_work.add_context, 'handoff_todo': ai_todo_work.handoff}.get(name)
         return extra(self, connection, args) if extra else getattr(self, 'ai_tool_' + name)(connection, args)
 
     def ai_tool_list_skills(self, connection, args):
@@ -734,6 +734,8 @@ class AiApp:
                 text = None if 'body' in fields and (r['body'] or '') in (body, clamp(body, 699)) else 'messages'
             by = r['project_by'] if 'project_by' in fields else None
             out[r['id']] = {'title': title, 'text': text, 'project': None if by == 'owner' else source or 'messages'}
+            if {'handled_hint', 'next_action', 'outcome'} <= set(fields) and (asks := ai_todo_work.questions(db, r)):
+                out[r['id']]['questions'] = asks
         return out
 
     def ai_todo(self, r, full=False, state=None, marks=None, delivery=None, status_note=None, show_revision=False, connection=None):
@@ -749,6 +751,8 @@ class AiApp:
         item = {'id': r['id'], 'title': title, 'text': text, 'status': state or todo_state(dict(r)),
                 'area': self.ai_card_area(r['account_ids'], r['area']), 'due': r['due'], 'created_at': r['created_at'],
                 'has_draft': bool(draft), 'link': self.ai_link(r['id'])}
+        if marks.get('questions'):
+            item['questions'] = marks['questions']
         if status_note and item['status'] == 'preparing':
             item['status_note'] = status_note
         if r['project']:  # a review can name it from what came in: marked like the title
@@ -1449,6 +1453,9 @@ class AiApp:
             if send_later.waiting(db, r['id']):
                 raise ValueError('That to-do has a scheduled send. Open it in the app.')
             if args['choice'] == 'accept' and not self.ai_startable(r):  # Do it starts a to-do that waits; never Unsnooze or a second run
+                if ai_todo_work.questions(db, r):
+                    raise ai_access.TodoChanged('The Machine needs the owner for the next step: ask them the questions from get_todo, '
+                                                'then use answer_todo_question.')
                 raise ai_access.TodoChanged('The Machine worked on this to-do already and needs the owner for the next step. Open it in The Machine.'
                                             if r['status'] == todo_states.PREPARED else
                                             'Only a to-do that waits for the owner can be started. Open it in The Machine.')
