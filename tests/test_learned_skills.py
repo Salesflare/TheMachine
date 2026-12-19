@@ -17,6 +17,7 @@ from unittest.mock import patch
 import graph
 import help_chat
 import machine.main as machine_main
+import learned_renames
 import learned_skills as p
 import memory_use
 import retention
@@ -600,6 +601,89 @@ class LearnedSkills(unittest.TestCase):
         sid = self.todo()
         with patch.object(p, 'opened', side_effect=RuntimeError('broken')), self.assertLogs('personal-assistant', 'ERROR'):
             self.block(sid, self.run_calls(sid, 'b1', self.read(row)), skill_failed=[row['slug']])
+
+    # Its name and when to use it: a plain phrase of the method, never "someone", and a line that adds to the name
+
+    STEPS = ['Open Partners, then Applications.', 'Read each pending one and pick Approve or Decline.']
+    OLD = [('Someone coding assistant spend', 'Use for audit coding assistant spend tasks: someone coding assistant spend.'),
+           ('Someone pending partner applications', 'Use when working on app.partnerstack.com: someone pending partner applications.'),
+           ('Someone reauthorization review', 'Use when working on dashboard.stripe.com: someone reauthorization review.')]
+
+    def test_a_name_leaves_out_who_instead_of_saying_someone(self):
+        made = lambda **item: p.as_skill({'steps': self.STEPS, **item})[:2]
+        self.assertEqual(made(workflow='audit coding assistant spend', label='Someone coding assistant spend'),
+                         ('Audit coding assistant spend', 'Use for audit coding assistant spend tasks: whenever one comes up, wherever it is done.'))
+        self.assertEqual(made(site='app.partnerstack.com', label='Someone pending partner applications', use='someone pending partner applications'),
+                         ('Pending partner applications', 'Use when working on app.partnerstack.com: any task there that these steps cover.'))
+        self.assertEqual(made(site='dashboard.stripe.com', label='Someone reauthorization review')[0], 'Reauthorization review')
+        # The owner's name in a possessive goes with it, not as "someone"
+        item = p.scrub({'site': 'app.partnerstack.com', 'label': "Sam's pending partner applications", 'steps': self.STEPS}, [('Sam', 'person')])
+        self.assertEqual(p.as_skill(item)[0], 'Pending partner applications')
+        self.assertEqual(p.plain_name('Review <name>’s Stripe app reauthorization for a company'), 'Review Stripe app reauthorization')
+        # The check's own name and line stay when they are plain and the line adds something
+        self.assertEqual(made(site='app.partnerstack.com', label='Review pending PartnerStack partner applications',
+                              use='deciding on partner applications that wait for review, one at a time'),
+                         ('Review pending PartnerStack partner applications',
+                          'Use when working on app.partnerstack.com: deciding on partner applications that wait for review, one at a time.'))
+        for use in ('review pending partner applications', 'when someone applies'):  # the name again, or someone: a plain line instead
+            self.assertEqual(made(site='app.partnerstack.com', label='Review pending partner applications', use=use)[1],
+                             'Use when working on app.partnerstack.com: any task there that these steps cover.')
+
+    def test_the_check_names_it_and_says_when_to_use_it(self):
+        def named(page):
+            out = json.loads(judge(page))
+            return json.dumps({k: {**v, 'label': 'Download a monthly invoice', 'use': 'getting an invoice or statement as a PDF for the books'} for k, v in out.items()})
+        self.learn(self.first, 'job1', procedure={**PROCEDURE, 'label': "Robin Vale's October invoice"}, reply=named)
+        [row] = self.learned()
+        self.assertEqual((row['name'], row['description']), ('Download a monthly invoice',
+                         'Use when working on portal.supplier.example: getting an invoice or statement as a PDF for the books.'))
+        self.assertIn('never whose it is', p.LEARN)
+        self.assertIn('"use"', p.check_page([{'id': 'd1', 'task': 'x', 'item': p.scrub(p.clean(PROCEDURE))}]))
+
+    def old_ones(self):
+        """Learned skills as the earlier rules named them, and one the owner edited since (theirs)."""
+        ids = [self.app.skills.learn(name, when, '## Steps\n1. ' + '\n2. '.join(self.STEPS)) for name, when in self.OLD]
+        mine = self.app.skills.learn('Someone expense report', 'Use for expense report tasks: someone expense report.', '## Steps\n1. Open Expenses.\n2. Add the receipt.')
+        self.app.skills.save(mine, 'Someone expense report', 'Use for expense report tasks: someone expense report.', '## Steps\n1. Open Expenses.\n2. Add the receipt.\n\nMine.')
+        return ids, mine
+
+    def rename(self, reply):
+        return self.app.fact_ties_run(ask=reply, pass_=learned_renames)
+
+    def test_old_names_are_renamed_once_and_the_owners_stay(self):
+        ids, mine = self.old_ones()
+        pages = []
+
+        def reply(page):
+            pages.append(page)
+            said = {ids[0]: {'label': 'Audit coding assistant spend', 'use': 'checking what each coding assistant costs per seat and month'},
+                    ids[1]: {'label': 'Review pending PartnerStack partner applications', 'use': 'deciding on partner applications that wait for review'}}
+            return json.dumps(said)  # the third left out: named in code
+        self.assertEqual(self.rename(reply), {'renamed': 3})
+        self.assertEqual(len(pages), 1)
+        self.assertNotIn(mine, pages[0])  # the owner's is never read
+        rows = {r['id']: r for r in self.rows()}
+        self.assertEqual([(rows[i]['name'], rows[i]['description']) for i in ids], [
+            ('Audit coding assistant spend', 'Use for audit coding assistant spend tasks: checking what each coding assistant costs per seat and month.'),
+            ('Review pending PartnerStack partner applications', 'Use when working on app.partnerstack.com: deciding on partner applications that wait for review.'),
+            ('Reauthorization review', 'Use when working on dashboard.stripe.com: any task there that these steps cover.')])
+        self.assertEqual((rows[mine]['name'], rows[mine]['origin']), ('Someone expense report', 'mine'))
+        for i in ids:  # steps, slug, version and status as they were; its file says the new name's line
+            r = rows[i]
+            self.assertEqual((r['sha'], r['version'], r['status']), (skills.digest(r['name'], r['description'], r['body']), 1, 'on'))
+            self.assertEqual(skills.from_skill_md(Path(self.md(r)).read_text())[1], r['description'])
+        self.assertEqual(self.rename(reply), {'renamed': 0})  # once
+        with self.store.connect() as db:
+            self.assertFalse(learned_renames.due(db))
+
+    def test_a_reply_that_is_no_answer_is_named_in_code_and_a_missing_turn_tries_again(self):
+        ids, _ = self.old_ones()
+        self.assertEqual(self.rename(lambda page: None), {'error': 'no_answer'})
+        self.assertEqual([r['name'] for r in self.rows() if r['id'] in ids], [n for n, _ in self.OLD])  # nothing changed yet
+        self.assertEqual(self.rename(lambda page: 'not json'), {'renamed': 3})
+        names = [r['name'] for r in self.rows() if r['id'] in ids]
+        self.assertEqual(names, ['Audit coding assistant spend', 'Pending partner applications', 'Reauthorization review'])
+        self.assertFalse(any('someone' in r['description'].lower() for r in self.rows() if r['id'] in ids))
 
 
 if __name__ == '__main__':

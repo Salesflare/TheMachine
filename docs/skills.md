@@ -116,9 +116,14 @@ When a Do it task you started gets done on a website or through a multi-step wor
 Machine keeps how it was done as a skill, so later tasks on the same site or in the same workflow, also unrelated ones,
 follow it. It shows in Learning > Skills with **Learned from a task**.
 
-- **Its shape.** The name says what it covers; when to use it names the site ("Use when working on portal.example.com:
-  ...") or the workflow ("Use for expense report tasks: ..."), so OpenClaw matches it like any skill. The instructions
-  have **Steps**, **Didn't work**, **Workarounds** and **Done when**.
+- **Its shape.** The name is a short plain phrase of what gets done, like "Review pending partner applications", never
+  whose it is: a name in it is left out, not replaced by "someone". When to use it names the site ("Use when working on
+  portal.example.com: ...") or the workflow ("Use for expense report tasks: ...") and then says what kind of task it is
+  for, never the name again, so OpenClaw matches it like any skill. The instructions have **Steps**, **Didn't work**,
+  **Workarounds** and **Done when**.
+- **Older names fixed once.** Learned skills named before these rules get a new name and when to use it from their own
+  steps, once, with one small model turn for up to ten of them. Only the name and that line change. One you edited is
+  yours and stays as it is.
 - **Only the method.** Names, addresses, amounts, dates, message text and ids are taken out. Before it is written, a
   separate model turn that never saw the task reads every line by what it means and drops what came from a page, email
   or file instead of from the task, and anything that would send, pay or approve by itself. It may reword a line, never
