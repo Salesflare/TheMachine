@@ -294,10 +294,8 @@ object PhoneBridge {
                 .create(app, ComponentName(app, TodoCountComplicationService::class.java))
                 .requestUpdateAll()
         }
-        runCatching {
-            ComplicationDataSourceUpdateRequester
-                .create(app, ComponentName(app, RobotComplicationService::class.java))
-                .requestUpdateAll()
+        for (robot in listOf(RobotComplicationService::class.java, RobotMoodComplicationService::class.java)) {
+            runCatching { ComplicationDataSourceUpdateRequester.create(app, ComponentName(app, robot)).requestUpdateAll() }
         }
     }
 

@@ -103,6 +103,9 @@
     <string name="complication_label">To-do\'s</string>
     <string name="tile_robot_desc">Je Machine in één oogopslag</string>
     <string name="robot_all_done">Alles gedaan</string>
+    <string name="watch_face_use">The Machine als wijzerplaat gebruiken</string>
+    <string name="watch_face_set">The Machine is nu je wijzerplaat.</string>
+    <string name="watch_face_pick_hint">Houd je wijzerplaat ingedrukt en kies The Machine.</string>
     <string name="robot_preparing">Bezig met voorbereiden…</string>
     <plurals name="robot_need_you">
         <item quantity="one">%d wacht op jou</item>

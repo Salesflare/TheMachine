@@ -107,6 +107,9 @@
     <string name="complication_label">Задачи</string>
     <string name="tile_robot_desc">Ваша Machine с одного взгляда</string>
     <string name="robot_all_done">Всё сделано</string>
+    <string name="watch_face_use">Использовать циферблат The Machine</string>
+    <string name="watch_face_set">Теперь The Machine — ваш циферблат.</string>
+    <string name="watch_face_pick_hint">Нажмите и удерживайте циферблат, затем выберите The Machine.</string>
     <string name="robot_preparing">Готовит…</string>
     <plurals name="robot_need_you">
         <item quantity="one">%d ждёт вас</item>

@@ -105,6 +105,9 @@
     <string name="complication_label">Attività</string>
     <string name="tile_robot_desc">La tua Machine a colpo d\'occhio</string>
     <string name="robot_all_done">Tutto fatto</string>
+    <string name="watch_face_use">Usa il quadrante The Machine</string>
+    <string name="watch_face_set">The Machine ora è il tuo quadrante.</string>
+    <string name="watch_face_pick_hint">Tieni premuto il quadrante e scegli The Machine.</string>
     <string name="robot_preparing">Preparazione…</string>
     <plurals name="robot_need_you">
         <item quantity="one">%d ha bisogno di te</item>

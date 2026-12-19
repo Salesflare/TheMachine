@@ -1,6 +1,7 @@
 package computer.themachine.app.wear
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -191,6 +192,8 @@ fun HomeScreen(
     onNoticeClick: () -> Unit = {},
     pendingRecordings: Int = 0,
     onAddClick: () -> Unit = {},
+    showWatchFaceOffer: Boolean = false,
+    onUseWatchFace: () -> Unit = {},
 ) {
     WearListScreen {
         item {
@@ -354,6 +357,29 @@ fun HomeScreen(
                         }
                     } else {
                         null
+                    },
+                )
+            }
+        }
+        if (showWatchFaceOffer) {
+            item {
+                // Optional: the Machine face is in the face picker already; this makes it the face in one press.
+                OutlinedButton(
+                    onClick = onUseWatchFace,
+                    modifier = Modifier.fillMaxWidth(),
+                    icon = {
+                        Image(
+                            painter = painterResource(R.drawable.robot_wave),
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = stringResource(R.string.watch_face_use),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
                 )
             }

@@ -14,9 +14,9 @@ import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 
 /**
- * The little Machine on the watch face: the robot (RobotFace) with its mood and count, as a small image or a photo
- * slot. In ambient mode the face shows its own outline version (few lit pixels, gray on black). Updated only when the
- * phone pushes (UPDATE_PERIOD_SECONDS 0 in the manifest); a tap opens Home.
+ * The little Machine on a watch face (our own Machine watch face uses it by default): the mascot in its mood's pose
+ * with the count of what needs the owner, as a small image or a photo slot. Always-on screens get its gray line art.
+ * Updated only when the phone pushes (UPDATE_PERIOD_SECONDS 0 in the manifest); a tap opens Home.
  */
 class RobotComplicationService : SuspendingComplicationDataSourceService() {
     override fun getPreviewData(type: ComplicationType): ComplicationData? =
@@ -30,6 +30,7 @@ class RobotComplicationService : SuspendingComplicationDataSourceService() {
 
     private fun build(type: ComplicationType, state: WatchTodosState): ComplicationData? {
         val mood = RobotFace.mood(state)
+        val count = if (mood == RobotFace.Mood.CALM) state.count else 0
         val desc = PlainComplicationText.Builder(
             when (mood) {
                 RobotFace.Mood.ASLEEP -> getString(if (!state.signedIn) R.string.sign_in_on_phone else R.string.todos_updating)
@@ -47,8 +48,8 @@ class RobotComplicationService : SuspendingComplicationDataSourceService() {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val image = Icon.createWithBitmap(RobotFace.draw(IMAGE_PX, mood, state.count))
-        val ambient = Icon.createWithBitmap(RobotFace.draw(IMAGE_PX, mood, state.count, ambient = true))
+        val image = Icon.createWithBitmap(RobotFace.picture(this, mood, count, IMAGE_PX))
+        val ambient = Icon.createWithBitmap(RobotFace.ambient(this, mood, count, IMAGE_PX))
         return when (type) {
             ComplicationType.SMALL_IMAGE -> SmallImageComplicationData.Builder(
                 smallImage = SmallImage.Builder(image, SmallImageType.PHOTO).setAmbientImage(ambient).build(),
@@ -64,6 +65,6 @@ class RobotComplicationService : SuspendingComplicationDataSourceService() {
     }
 
     companion object {
-        private const val IMAGE_PX = 144
+        private const val IMAGE_PX = 192
     }
 }

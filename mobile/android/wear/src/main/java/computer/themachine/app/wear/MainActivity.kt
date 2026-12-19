@@ -19,7 +19,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.wear.compose.material3.AppScaffold
+import kotlinx.coroutines.launch
 import java.security.MessageDigest
 import java.security.SecureRandom
 
@@ -56,6 +58,12 @@ class MainActivity : ComponentActivity() {
     private var startRecordingAfterPermission = false
     private var pendingTalkAfterPermission: PendingTalkStart? = null
     private var voiceAddAfterPermission = false
+    private var watchFaceOffer by mutableStateOf<MachineWatchFace.Offer>(MachineWatchFace.Offer.Hidden)
+
+    /** Wear OS asks once whether we may switch the face; no (or asked before) leaves the face picker hint. */
+    private val watchFacePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) setMachineWatchFace() else WatchStore.showNotice(getString(R.string.watch_face_pick_hint))
+    }
 
     /** Add a to-do by voice in our own Listening screen; the end of speech adds it (VoiceAddSession). */
     private val voiceAdd by lazy {
@@ -155,6 +163,8 @@ class MainActivity : ComponentActivity() {
                             onNoticeClick = { WatchStore.clearNotice() },
                             pendingRecordings = pendingRecordings.size,
                             onAddClick = { startVoiceAdd() },
+                            showWatchFaceOffer = watchFaceOffer is MachineWatchFace.Offer.Available,
+                            onUseWatchFace = { useMachineWatchFace() },
                         )
 
                         Route.Add -> AddScreen(
@@ -254,6 +264,26 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         micGranted = hasMicPermission()
         PhoneBridge.refreshIfStale(applicationContext) // back from the background: onCreate and onNewIntent ask already
+        lifecycleScope.launch { watchFaceOffer = MachineWatchFace.offer(applicationContext) }
+    }
+
+    private fun useMachineWatchFace() {
+        if (ContextCompat.checkSelfPermission(this, MachineWatchFace.SET_ACTIVE_PERMISSION) == PackageManager.PERMISSION_GRANTED) {
+            setMachineWatchFace()
+        } else {
+            watchFacePermissionLauncher.launch(MachineWatchFace.SET_ACTIVE_PERMISSION)
+        }
+    }
+
+    private fun setMachineWatchFace() {
+        lifecycleScope.launch {
+            if (MachineWatchFace.setActive(applicationContext)) {
+                watchFaceOffer = MachineWatchFace.Offer.Hidden
+                WatchStore.showNotice(getString(R.string.watch_face_set))
+            } else {
+                WatchStore.showNotice(getString(R.string.watch_face_pick_hint))
+            }
+        }
     }
 
     private fun applyIntent(intent: Intent?) {
