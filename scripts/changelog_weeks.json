@@ -1,37 +1,41 @@
 {
  "2026-12-14": {
-  "stamp": "787f60bc12e1b4150e8321aba60684611bec11b323153f0ad06be8198ab4521a",
+  "stamp": "7c1efd7d7ad358657242fb5aa1294875912078ca00af2526ef3a597207e49fa2",
   "days": [
+   "2026-12-18",
    "2026-12-17",
    "2026-12-16",
    "2026-12-15",
    "2026-12-14"
   ],
-  "unreleased": [
-   "2026-12-17"
-  ],
-  "summary": "Meeting notes, checked adds The Machine’s own notes to meetings with corrected names and facts checked against shared files. Goals in What I’ve learned lets you add or confirm goals The Machine finds in messages.",
+  "unreleased": [],
+  "summary": "iMessage from your Mac brings Mac messages into your Inbox, with replies sent after approval. Meeting notes, checked adds The Machine’s own notes to meetings with notes or transcripts.",
   "highlights": [
+   {
+    "title": "iMessage from your Mac",
+    "text": "Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK.",
+    "refs": [
+     "o3048"
+    ],
+    "app": "conversations",
+    "help": "imessage"
+   },
    {
     "title": "Meeting notes, checked",
     "text": "Every meeting with notes or a transcript gets The Machine’s own notes too.",
     "refs": [
      "o3051"
-    ]
+    ],
+    "app": "calendar",
+    "help": "calendar"
    },
    {
     "title": "Goals in What I’ve learned",
     "text": "Add a goal or confirm one The Machine finds in your messages.",
     "refs": [
      "o3208"
-    ]
-   },
-   {
-    "title": "iMessage from your Mac",
-    "text": "Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK.",
-    "refs": [
-     "o3048"
-    ]
+    ],
+    "app": "learning"
    }
   ],
   "pointers": {}

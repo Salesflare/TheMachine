@@ -3,11 +3,22 @@
   {
    "start": "2026-12-14",
    "end": "2026-12-20",
-   "summary": "Meeting notes, checked adds The Machine’s own notes to meetings with corrected names and facts checked against shared files. Goals in What I’ve learned lets you add or confirm goals The Machine finds in messages.",
+   "summary": "iMessage from your Mac brings Mac messages into your Inbox, with replies sent after approval. Meeting notes, checked adds The Machine’s own notes to meetings with notes or transcripts.",
    "highlights": [
+    {
+     "title": "iMessage from your Mac",
+     "text": "Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK.",
+     "app": "conversations",
+     "help": "imessage",
+     "refs": [
+      "o3048"
+     ]
+    },
     {
      "title": "Meeting notes, checked",
      "text": "Every meeting with notes or a transcript gets The Machine’s own notes too.",
+     "app": "calendar",
+     "help": "calendar",
      "refs": [
       "o3051"
      ]
@@ -15,19 +26,49 @@
     {
      "title": "Goals in What I’ve learned",
      "text": "Add a goal or confirm one The Machine finds in your messages.",
+     "app": "learning",
      "refs": [
       "o3208"
-     ]
-    },
-    {
-     "title": "iMessage from your Mac",
-     "text": "Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK.",
-     "refs": [
-      "o3048"
      ]
     }
    ],
    "added": [
+    {
+     "text": "A holiday look appears on the dashboard each year from December 14 through January 4",
+     "day": "2026-12-18",
+     "refs": [
+      "o3299"
+     ]
+    },
+    {
+     "text": "Billing controls are coming to Settings on hosted Machines",
+     "day": "2026-12-18",
+     "refs": [
+      "o3269"
+     ]
+    },
+    {
+     "text": "Data export and sign-in management are coming to Settings on hosted Machines",
+     "day": "2026-12-18",
+     "refs": [
+      "o3268"
+     ]
+    },
+    {
+     "text": "Fleet costs, starting a Fleet, and leaving a Fleet are coming to the Fleet tab on hosted Machines",
+     "day": "2026-12-18",
+     "refs": [
+      "o3267"
+     ],
+     "help": "fleet"
+    },
+    {
+     "text": "Eligible hosted Work Fleets can add The Machine to Slack from Connections; currently enabled for testers",
+     "day": "2026-12-18",
+     "refs": [
+      "o3264"
+     ]
+    },
     {
      "text": "New models from your AI plan show up in the model picker by themselves",
      "day": "2026-12-17",
@@ -192,6 +233,82 @@
     }
    ],
    "improved": [
+    {
+     "text": "The Machine in Slack answers from your real to-dos and calendar, and replies to hello and thanks right away",
+     "day": "2026-12-18",
+     "refs": [
+      "o3272"
+     ],
+     "help": "slack"
+    },
+    {
+     "text": "Skills moved from Settings to Learning",
+     "day": "2026-12-18",
+     "refs": [
+      "o3300"
+     ],
+     "app": "learning=skills",
+     "help": "skills"
+    },
+    {
+     "text": "To-dos show what you act on and when they came in; the area is under Details, work in progress pulses gently, and long text ends in \"…\" instead of fading",
+     "day": "2026-12-18",
+     "refs": [
+      "o3283"
+     ],
+     "help": "cards"
+    },
+    {
+     "text": "The dashboard has a still, colorful wash behind its pages, with clearer card edges and a stronger wash on phones",
+     "day": "2026-12-18",
+     "refs": [
+      "o3285",
+      "o3296"
+     ]
+    },
+    {
+     "text": "Connected AI message search shows exact matches first and filters by account, participant and dates",
+     "day": "2026-12-18",
+     "refs": [
+      "o3229"
+     ],
+     "help": "ai-connections"
+    },
+    {
+     "text": "Hosted Fleet settings now include security controls, recently removed members, and activity",
+     "day": "2026-12-18",
+     "refs": [
+      "o3266"
+     ]
+    },
+    {
+     "text": "Phone pages have consistent space below the top bar",
+     "day": "2026-12-18",
+     "refs": [
+      "o3295"
+     ]
+    },
+    {
+     "text": "Coding chats include conversations stored in additional Claude configuration folders",
+     "day": "2026-12-18",
+     "refs": [
+      "o3310"
+     ]
+    },
+    {
+     "text": "WhatsApp and Signal group mentions show names instead of IDs",
+     "day": "2026-12-18",
+     "refs": [
+      "o3298"
+     ]
+    },
+    {
+     "text": "Linux desktop users can see when updates are ready, and .deb downloads are signed",
+     "day": "2026-12-18",
+     "refs": [
+      "o3273"
+     ]
+    },
     {
      "text": "Project boards show booked calls, offer to merge duplicate projects, and keep tiles inside their lanes",
      "day": "2026-12-17",
@@ -439,6 +556,63 @@
     }
    ],
    "fixed": [
+    {
+     "text": "Old emails you archive or move no longer turn into new to-dos",
+     "day": "2026-12-18",
+     "refs": [
+      "o3275"
+     ]
+    },
+    {
+     "text": "To-dos made from old emails you archived or moved close by themselves",
+     "day": "2026-12-18",
+     "refs": [
+      "o3289"
+     ]
+    },
+    {
+     "text": "A draft is sent from Slack only after Slack showed it to you",
+     "day": "2026-12-18",
+     "refs": [
+      "o3276"
+     ]
+    },
+    {
+     "text": "Connected AI email can be undone until it starts and stops if you take away access",
+     "day": "2026-12-18",
+     "refs": [
+      "o3239"
+     ]
+    },
+    {
+     "text": "The first tap on Chat opens a to-do chat on phones",
+     "day": "2026-12-18",
+     "refs": [
+      "o3303"
+     ]
+    },
+    {
+     "text": "Back buttons stay easy to tap beside long titles on phones",
+     "day": "2026-12-18",
+     "refs": [
+      "o3301",
+      "o3307"
+     ]
+    },
+    {
+     "text": "Links in a to-do's text no longer show as raw markup, and the offline notice lines up with the headings",
+     "day": "2026-12-18",
+     "refs": [
+      "o3274"
+     ]
+    },
+    {
+     "text": "LinkedIn sequences wait and retry after a Gateway or browser restart instead of pausing",
+     "day": "2026-12-18",
+     "refs": [
+      "o3284"
+     ]
+    },
     {
      "text": "To-dos that wait for a date come back on that date, and The Machine does the check it promised",
      "day": "2026-12-17",
@@ -757,6 +931,8 @@
     }
    ],
    "releases": [
+    "release-20261219-0343",
+    "release-20261218-0444",
     "release-20261216-2237",
     "release-20261216-0020",
     "release-20261214-2350"

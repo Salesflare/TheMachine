@@ -4,15 +4,53 @@ What changed in The Machine, by week: new features, improvements and fixes in th
 
 ## Week of December 14, 2026
 
-Meeting notes, checked adds The Machine’s own notes to meetings with corrected names and facts checked against shared files. Goals in What I’ve learned lets you add or confirm goals The Machine finds in messages.
+iMessage from your Mac brings Mac messages into your Inbox, with replies sent after approval. Meeting notes, checked adds The Machine’s own notes to meetings with notes or transcripts.
 
 **Highlights**
 
-- **Meeting notes, checked.** Every meeting with notes or a transcript gets The Machine’s own notes too. ([#3051](https://github.com/Salesflare/TheMachine/pull/3051))
+- **iMessage from your Mac.** Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK. ([#3048](https://github.com/Salesflare/TheMachine/pull/3048), [Help](help/imessage.md))
+- **Meeting notes, checked.** Every meeting with notes or a transcript gets The Machine’s own notes too. ([#3051](https://github.com/Salesflare/TheMachine/pull/3051), [Help](help/calendar.md))
 - **Goals in What I’ve learned.** Add a goal or confirm one The Machine finds in your messages. ([#3208](https://github.com/Salesflare/TheMachine/pull/3208))
-- **iMessage from your Mac.** Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK. ([#3048](https://github.com/Salesflare/TheMachine/pull/3048))
+
+### December 18, 2026
+
+Released in [release-20261219-0343](https://github.com/Salesflare/TheMachine/releases/tag/release-20261219-0343).
+
+**Added**
+
+- A holiday look appears on the dashboard each year from December 14 through January 4 ([#3299](https://github.com/Salesflare/TheMachine/pull/3299))
+- Billing controls are coming to Settings on hosted Machines ([#3269](https://github.com/Salesflare/TheMachine/pull/3269))
+- Data export and sign-in management are coming to Settings on hosted Machines ([#3268](https://github.com/Salesflare/TheMachine/pull/3268))
+- Fleet costs, starting a Fleet, and leaving a Fleet are coming to the Fleet tab on hosted Machines ([#3267](https://github.com/Salesflare/TheMachine/pull/3267), [Help](help/fleet.md))
+- Eligible hosted Work Fleets can add The Machine to Slack from Connections; currently enabled for testers ([#3264](https://github.com/Salesflare/TheMachine/pull/3264))
+
+**Improved**
+
+- The Machine in Slack answers from your real to-dos and calendar, and replies to hello and thanks right away ([#3272](https://github.com/Salesflare/TheMachine/pull/3272), [Help](help/slack.md))
+- Skills moved from Settings to Learning ([#3300](https://github.com/Salesflare/TheMachine/pull/3300), [Help](help/skills.md))
+- To-dos show what you act on and when they came in; the area is under Details, work in progress pulses gently, and long text ends in "…" instead of fading ([#3283](https://github.com/Salesflare/TheMachine/pull/3283), [Help](help/cards.md))
+- The dashboard has a still, colorful wash behind its pages, with clearer card edges and a stronger wash on phones ([#3285](https://github.com/Salesflare/TheMachine/pull/3285), [#3296](https://github.com/Salesflare/TheMachine/pull/3296))
+- Connected AI message search shows exact matches first and filters by account, participant and dates ([#3229](https://github.com/Salesflare/TheMachine/pull/3229), [Help](help/ai-connections.md))
+- Hosted Fleet settings now include security controls, recently removed members, and activity ([#3266](https://github.com/Salesflare/TheMachine/pull/3266))
+- Phone pages have consistent space below the top bar ([#3295](https://github.com/Salesflare/TheMachine/pull/3295))
+- Coding chats include conversations stored in additional Claude configuration folders ([#3310](https://github.com/Salesflare/TheMachine/pull/3310))
+- WhatsApp and Signal group mentions show names instead of IDs ([#3298](https://github.com/Salesflare/TheMachine/pull/3298))
+- Linux desktop users can see when updates are ready, and .deb downloads are signed ([#3273](https://github.com/Salesflare/TheMachine/pull/3273))
+
+**Fixed**
+
+- Old emails you archive or move no longer turn into new to-dos ([#3275](https://github.com/Salesflare/TheMachine/pull/3275))
+- To-dos made from old emails you archived or moved close by themselves ([#3289](https://github.com/Salesflare/TheMachine/pull/3289))
+- A draft is sent from Slack only after Slack showed it to you ([#3276](https://github.com/Salesflare/TheMachine/pull/3276))
+- Connected AI email can be undone until it starts and stops if you take away access ([#3239](https://github.com/Salesflare/TheMachine/pull/3239))
+- The first tap on Chat opens a to-do chat on phones ([#3303](https://github.com/Salesflare/TheMachine/pull/3303))
+- Back buttons stay easy to tap beside long titles on phones ([#3301](https://github.com/Salesflare/TheMachine/pull/3301), [#3307](https://github.com/Salesflare/TheMachine/pull/3307))
+- Links in a to-do's text no longer show as raw markup, and the offline notice lines up with the headings ([#3274](https://github.com/Salesflare/TheMachine/pull/3274))
+- LinkedIn sequences wait and retry after a Gateway or browser restart instead of pausing ([#3284](https://github.com/Salesflare/TheMachine/pull/3284))
 
 ### December 17, 2026
+
+Released in [release-20261218-0444](https://github.com/Salesflare/TheMachine/releases/tag/release-20261218-0444).
 
 **Added**
 
