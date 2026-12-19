@@ -406,6 +406,7 @@ object WatchStore {
                 todos = items,
                 updatedAt = obj.optString("updated_at", ""),
                 pairing = obj.optString("pairing", ""),
+                preparing = obj.optInt("preparing", 0),
             )
         }.getOrDefault(WatchTodosState())
     }
@@ -427,6 +428,7 @@ object WatchStore {
                 .put("todos", arr)
                 .put("updated_at", state.updatedAt)
                 .put("pairing", state.pairing)
+                .put("preparing", state.preparing)
             val tmp = File(context.noBackupFilesDir, "$TODOS_FILE.tmp")
             tmp.writeText(obj.toString(), StandardCharsets.UTF_8)
             tmp.renameTo(File(context.noBackupFilesDir, TODOS_FILE))

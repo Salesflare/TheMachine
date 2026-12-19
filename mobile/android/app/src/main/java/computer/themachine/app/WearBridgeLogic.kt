@@ -71,6 +71,8 @@ class WearBridgeLogic(
         val todos: List<TodoItem>,
         val updatedAt: String,
         val pairing: String = "",
+        /** How many of them The Machine is preparing right now: the robot on the watch looks busy. */
+        val preparing: Int = 0,
     )
 
     @Volatile
@@ -89,6 +91,7 @@ class WearBridgeLogic(
         if (answer.status != 200 || answer.body == null) return false
         val count = (answer.body["count"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0
         val updatedAt = answer.body["updated_at"] as? String ?: ""
+        val preparing = (answer.body["preparing"] as? Number)?.toInt()?.coerceIn(0, count) ?: 0
         val raw = answer.body["todos"] as? List<*> ?: emptyList<Any?>()
         val items = raw.mapNotNull { entry ->
             val m = entry as? Map<*, *> ?: return@mapNotNull null
@@ -101,7 +104,7 @@ class WearBridgeLogic(
             TodoItem(id = id, title = title, summary = summary, due = due)
         }.take(TODOS_MAX).let(::fitTodos)
         lastRefreshMs = now
-        watch.pushTodos(TodoSnapshot(signedIn = true, count = count, todos = items, updatedAt = updatedAt, pairing = machine.pairing()))
+        watch.pushTodos(TodoSnapshot(signedIn = true, count = count, todos = items, updatedAt = updatedAt, pairing = machine.pairing(), preparing = preparing))
         return true
     }
 

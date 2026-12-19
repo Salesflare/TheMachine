@@ -208,7 +208,10 @@ class WearApp:
             items.append(item)
         fleet = getattr(self, 'fleet', None)
         asks = fleet.summary()['waiting'] if fleet else 0
-        return {'count': len(ordered) + asks, 'todos': items, 'updated_at': current}
+        # The robot on the watch looks busy while The Machine prepares some of them (RobotFace on the watch)
+        # (Do it pressed or changes asked, and not stuck waiting on the owner)
+        preparing = sum(1 for r in ordered if r['status'] in todo_states.PREPARING and r.get('preparation_status') != 'blocked')
+        return {'count': len(ordered) + asks, 'todos': items, 'preparing': preparing, 'updated_at': current}
 
     # ------------------------------------------------------------------ Add a to-do by voice
 

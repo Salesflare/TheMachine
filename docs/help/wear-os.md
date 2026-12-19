@@ -5,7 +5,7 @@ summary: Add a to-do by voice, talk to The Machine, handle your to-dos, and reco
 covers: wear-os
 code: machine/app/wear.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
-keywords: wear os, watch, add a to-do, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record
+keywords: wear os, watch, add a to-do, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, robot, watch face
 ---
 The Wear OS companion app ships with [The Machine for Android](mobile-app.md) on Google Play (Wear OS 4 and up). It works through your paired Android phone's existing sign-in, with no separate pairing or login on the watch.
 
@@ -16,7 +16,7 @@ The watch never holds your Machine's address, cookies or credentials. Every requ
 1. Install The Machine on your Android phone from Google Play and sign in.
 2. Open Google Play on your Wear OS watch and install The Machine under Apps on your phone.
 3. Your to-dos arrive from your phone by themselves, without opening the phone app. Until the first ones come, the watch says **Updating…**.
-4. Optional: add the **Add a to-do** tile, the **Talk** tile, the **To-dos** tile, and the **To-dos** watch face complication.
+4. Optional: add the **Add a to-do** tile, the **Talk** tile, the **To-dos** tile, the **To-dos** watch face complication, and **The Machine** tile or complication (the little Machine, below).
 
 ## Add a to-do by voice
 
@@ -47,6 +47,12 @@ Add the **To-dos** complication to your watch face to see how many to-dos wait i
 Tap any to-do to read its title, one-line summary and when it's due ("Due tomorrow", "Due Thu"), then tap **Talk**, **Mark done**, or **Snooze**. There is no direct Send button on the watch; sending happens only through Talk's readback and confirmation, or on your phone or computer.
 
 To save battery, the watch never polls on a timer. The phone pushes fresh to-dos when your Machine sends an update, after an action, and every 15 minutes while a watch is paired, even when the phone app is closed. Opening the watch app, the tile or the complication on to-dos older than that asks your phone for fresh ones.
+
+## The little Machine
+
+Add **The Machine** tile, or its complication to a watch face with a picture slot, to see your Machine's robot on your wrist. Its LED face shows how things are: calm with a count of what needs you, busy while it prepares to-dos you pressed **Do it** on, happy when all is done, asleep until your phone has signed in. Tap it to open the watch app.
+
+On an always-on screen the complication switches to a gray outline on black, so it lights few pixels. The robot is redrawn only when your to-dos change, never animated.
 
 ## Record meeting notes
 
