@@ -65,7 +65,7 @@ L’articolo di ogni Connessione spiega cosa legge e cosa può inviare. Puoi dis
 
 ## Assistenza
 
-L’assistenza funziona sulla tua Machine e non può vedere i tuoi dati. Al team di The Machine viene inviato solo l’argomento di ogni domanda, mai quello che scrivi. Vedi [Chiedi aiuto](help-chat.md#what-the-team-sees).
+L’assistenza funziona sulla tua Machine e non può vedere i tuoi dati. Al team di The Machine viene inviato solo l’argomento di ogni domanda, mai quello che scrivi. Vedi [Chiedi ad Aiuto](help-chat.md#what-the-team-sees).
 
 ## Altro
 
