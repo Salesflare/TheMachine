@@ -72,7 +72,7 @@ The Wear OS watch face uses a fixed-weight instance of Inter (`mobile/android/wa
 
 ## Nunito
 
-The Wear OS watch face shows the time in Nunito by The Nunito Project Authors, as a fixed Black (900) instance of the variable font cut down to the characters it shows (`mobile/android/watchface/src/main/res/font/machine_time.ttf`). It is licensed under the SIL Open Font License 1.1; the full license is in [brand/fonts/Nunito-OFL.txt](brand/fonts/Nunito-OFL.txt).
+The Wear OS watch face shows the time, the ring numbers and the battery level in Nunito by The Nunito Project Authors, as fixed-weight instances of the variable font cut down to the characters they show (`mobile/android/watchface/src/main/res/font/machine_time.ttf`, `machine_ring.ttf` and `machine_round.ttf`). It is licensed under the SIL Open Font License 1.1; the full license is in [brand/fonts/Nunito-OFL.txt](brand/fonts/Nunito-OFL.txt).
 
 ## Simple Icons
 
