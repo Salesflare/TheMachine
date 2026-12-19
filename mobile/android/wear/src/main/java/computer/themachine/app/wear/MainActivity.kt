@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.SystemClock
 import android.speech.SpeechRecognizer
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -330,7 +331,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             if (MachineWatchFace.setActive(applicationContext)) {
                 watchFaceOffer = MachineWatchFace.Offer.Hidden
-                WatchStore.showNotice(getString(R.string.watch_face_set))
+                // a brief toast, never a card on home: the face itself shows it worked
+                Toast.makeText(applicationContext, R.string.watch_face_set, Toast.LENGTH_SHORT).show()
             } else {
                 WatchStore.showNotice(getString(R.string.watch_face_pick_hint))
             }
