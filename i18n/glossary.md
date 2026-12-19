@@ -21,6 +21,10 @@ writes polite *です/ます* and Korean polite *해요체* (요 endings), both 
 Chinese and Japanese use full-width punctuation (，。：？！) in their own text. No em dashes. Placeholders (`{}`, `{0}`,
 `{1}`) stay; reorder with `{0}`, `{1}` when the sentence needs it.
 
+**Try next** (a row at the top of To-dos and its switch in Settings, General) names the one feature The Machine
+suggests now and then: a short name meaning "something to try next", never a word for a test or a trial period. Its
+row's **Not for me** is a polite no to that one suggestion.
+
 In the filename `Pasted image {}`, translate the name and keep the date and time placeholder.
 
 On a Projects board, `Call on {}` is an already booked meeting, not an instruction to make a call. `Keep both`

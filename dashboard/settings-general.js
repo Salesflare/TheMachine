@@ -402,3 +402,13 @@ function setupSettings(on){let sec=$('#settings-setup');
   at.before(sec);sec.addEventListener('click',setupClick)}
  sec.hidden=false}
 queueMicrotask(()=>setupSettings(setupOn));  // after the page's script, when a test page has this part in it
+// Settings, General, Suggestions to try: Try next on or off (try-next.js, try_setting), on every device.
+function trySettings(){let sec=$('#settings-try');const at=$('#settings-browser');if(!at||!state)return;
+ if(!sec){sec=document.createElement('div');sec.id='settings-try';
+  setHTML(sec,html`<div class="section-head"><h2>Suggestions to try</h2></div><div class="list settings-list"><div><span class="grow"><strong>Try next</strong><small>Now and then, one feature that fits how you work, at the top of To-dos.</small></span><button type="button" class="lookup-switch" role="switch" id="try-switch" aria-label="Try next"></button></div></div>`);
+  at.before(sec);
+  sec.addEventListener('click',async e=>{const b=e.target.closest('#try-switch');if(!b)return;const on=b.getAttribute('aria-checked')!=='true';b.disabled=true;
+   try{const r=await setPost('try_setting',{on});state.try_next=r.try_next;state.try_next_on=r.try_next_on;if(lazyIn('trynext'))self.tryRender();notice(on?t('Suggestions to try are on.'):t('Suggestions to try are off.'))}
+   catch(err){errCaught(err);notice(err.message)}finally{b.disabled=false;trySettings()}})}
+ $('#try-switch').setAttribute('aria-checked',String(state.try_next_on!==false))}
+queueMicrotask(trySettings);
