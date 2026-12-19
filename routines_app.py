@@ -35,7 +35,7 @@ import graph
 import i18n
 import locale_prefs
 import model_service
-from machine.app import start_message
+from machine.app import passkey_notice, start_message
 from machine.app.recall import ROUTINE_FACTS, recall
 from machine.app.review import fit_events
 from machine.config import WORKSPACE
@@ -378,7 +378,7 @@ class RoutinesApp:
             if key == 'touch':  # who is in it and who to add, on its card (stay_in_touch_app.py)
                 routine['touch'] = self.template('touch').touch_view()
             if key == 'secondhand':  # its search page and filters, on its card to see and change (secondhand_app.py)
-                routine['search'] = self.template('secondhand').secondhand_view(routine['id'])
+                routine['search'] = self.template('secondhand').secondhand_view(routine['id']) or {'url': '', 'filters': ''}
             routine['from_openclaw'] = str(routine.pop('origin') or '').startswith('openclaw:')
             routine.pop('accepted_at', None)
         if made:
@@ -387,6 +387,8 @@ class RoutinesApp:
 
     def routine_view_words(self, routine):
         """Words on a routine's preview, shared by Routines and the approval page."""
+        if routine.get('waiting'):
+            routine['waiting'] = routines.waiting_reason(routine['waiting'])
         key = routine['template'] = routine_templates.key_of(routine['origin'])
         routine['edited'] = bool(key) and not routine_templates.own(routine['origin'], routine['instructions'], routine['steps'])
         if key and not routine['edited']:
@@ -396,6 +398,8 @@ class RoutinesApp:
                 run['detail'] = run['why'] if run['error'] in ('get_data', 'check') else None
                 run['why'] = self.routine_why(run['error'])
             run.pop('error', None)
+        if routine.get('waiting') and routine['state'] == 'on' and routine['runs'] and routine['runs'][0]['state'] == 'failed':
+            routine['runs'][0]['why'] = routine['waiting']
         return key
 
     # --- the run's own report ----------------------------------------------------------------------------------------
@@ -851,8 +855,11 @@ class RoutinesApp:
         budget allows (a scheduled run also waits for the gap between background turns; Run now only for a limit)."""
         with self.routines_lock():
             now, stamp = self.routines_now(), self.routines_stamp()
-            scheduled = "SELECT id,state,next_due,rule,anchor,at,trigger FROM routines WHERE state='on'"
+            scheduled = "SELECT id,state,next_due,rule,anchor,at,trigger FROM routines WHERE state='on' AND waiting IS NULL"
             with self.store.connect() as db:
+                notices = routines.refresh_waits(db)
+                if db.in_transaction:
+                    db.commit()
                 spam = [] if getattr(self, '_spam_hourly', False) else routine_templates.hourly_spam(db, stamp)
                 due = [r['id'] for r in db.execute(scheduled) if r['id'] in spam or routines.due_period(r, now)]
                 sort = self.routines_sort_candidate(db, now)
@@ -869,6 +876,10 @@ class RoutinesApp:
                 self._spam_hourly = True
                 runs = [dict(r) for r in routines.running(db)]
                 watch = self.routines_watch_due(db)
+            for rid, name, error in notices:
+                self.routine_spawn(lambda key, title=name, why=error, link=rid: passkey_notice.notice(
+                    self, key, title, i18n.t(routines.waiting_reason(why)),
+                    fragment='#learning=skills' if why == 'skill_off' else '#routines/' + link), 'routine:' + rid)
             for rid in watch:  # what came in for trigger routines: each looks in a thread of its own
                 self.routine_spawn(self.routine_watch, 'watch:' + rid)
             for run in [r for r in runs if r['result'] is not None or r['why'] is not None]:
@@ -967,7 +978,7 @@ class RoutinesApp:
         if time.monotonic() < self.__dict__.get('_routines_watch_at', 0):
             return []
         self._routines_watch_at = time.monotonic() + WATCH_EVERY
-        rows = db.execute("SELECT id,trigger,watch FROM routines WHERE state='on' AND trigger IS NOT NULL").fetchall()
+        rows = db.execute("SELECT id,trigger,watch FROM routines WHERE state='on' AND waiting IS NULL AND trigger IS NOT NULL").fetchall()
         newest = routines.newest_event(db) if rows else 0
         mine = [a['id'] for a in self.config.get('accounts', [])]
         return [r['id'] for r in rows if routine_triggers.of(r) and (routine_triggers.watch_of(r)['seen'] < newest
@@ -979,7 +990,7 @@ class RoutinesApp:
         what it can't decide, then one run per conversation (routines.fire). In a thread of its own (routine_spawn)."""
         rid, today = key.partition(':')[2], self.routines_now().date().isoformat()
         with self.store.connect() as db:
-            row = db.execute("SELECT * FROM routines WHERE id=? AND state='on'", (rid,)).fetchone()
+            row = db.execute("SELECT * FROM routines WHERE id=? AND state='on' AND waiting IS NULL", (rid,)).fetchone()
             trigger = routine_triggers.of(row) if row else None
             if not trigger:
                 return

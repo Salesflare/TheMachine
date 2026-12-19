@@ -106,8 +106,8 @@ class MessageReads(unittest.TestCase):
         self.assertFalse(whole['earlier'] or whole['later'])
         self.assertFalse(any('between us' in t or 'on sale' in t for t in self.texts(whole)))
         _, thread, _ = self.app.ai_thread({'area': 'both'}, self.id('m3'))  # connected AIs' read of the same thread
-        self.assertEqual([m['id'] for m in whole['messages']], [r['id'] for r in thread if r['id'] != self.id('m9')] + [self.id('m6')],
-                         'the same rows, less the excluded sender (events.message_check), and a change past its 60 days (NEAR_DAYS)')
+        self.assertEqual([m['id'] for m in whole['messages']], [r['id'] for r in thread],
+                         'both readers exclude the blocked sender and include the reply past 60 days')
 
     def test_around_a_chat_and_a_slack_channel_and_its_thread(self):
         got = self.around('w4', before=1, after=1)

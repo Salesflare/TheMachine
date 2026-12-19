@@ -334,13 +334,18 @@ def within(db, view, ok):
     return people, sorted(set().union(*mine.values())), elses
 
 
-def latest(db, view, events):
+def latest(db, view, events, offset):
     """The newest messages with a record, as its page has them: none for a record kept private, and for an organization
     only those of the people this connection may see (events, from within)."""
     if _private(db) & set(person_summary.identifiers(db, view['id'])):
-        return []
-    found = graph.recent_messages(db, view['id'], 100)
-    return [i for i in found if i in set(events)] if view['kind'] == 'org' else found
+        return {}, None
+    candidates = set(events) if view['kind'] == 'project' else graph.timeline(db, view['id'], only_events='messages')
+    if view['kind'] == 'org':
+        candidates.intersection_update(events)
+    rows = db.execute('SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at<=? '
+                      'AND kind IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC LIMIT 101 OFFSET ?',
+                      (json.dumps(list(candidates)), now(), json.dumps(graph.MESSAGE_KINDS), offset)).fetchall()
+    return {r[0]: offset + i for i, r in enumerate(rows[:100])}, offset + 100 if len(rows) > 100 else None
 
 
 def _members(db, sql, args, ok):

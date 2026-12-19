@@ -13,7 +13,7 @@ Take both from the conversation: what happens ("a customer reports a bug") or a 
 they want to get. Ask one question only when you can't tell what "this" is or what starts it, and then still give the words that start it and where they go. Don't ask for settings.
 
 With The Machine, look once at `list_routines` and `list_skills`. If a routine already does it, say so; if it's paused,
-offer to resume it. A skill that does the job is read with `get_skill` and followed in step 2.
+offer to resume it only with their OK. If `waiting` explains a setup issue, show the fix. It clears automatically. A skill that does the job is read with `get_skill` and followed in step 2.
 
 Before every meeting? The Machine already makes a **Prepare for** to-do for meetings with people from outside their
 company. No routine needed.

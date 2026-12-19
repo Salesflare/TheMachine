@@ -288,6 +288,7 @@ const githubWay=a=>a.kind!=='finish'||!a.via?'':a.via==='gh'?t('Runs with GitHub
 const githubWhy=a=>{const way=githubWay(a);if(!way)return '';const files=a.via!=='browser'&&(a.attachments||[]).length?' '+t('Files go in through your Machine’s browser.'):'';
  return html`<p class="draft-why">${way}${files}${a.via==='browser'?html` <a href="#health" class="draft-connect" data-connect-open="github">${t('Connect GitHub')}</a>`:''}</p>`};
 // A reply from another mailbox than the one the email came in on (next_actions.REPLY_ELSEWHERE, the same words).
+const earlierReply=a=>a?.earlier_reply?html`<a href="#card=${a.earlier_reply.id}" target="_blank" rel="noopener">${a.earlier_reply.warning}</a>`:'';
 const replyElsewhere=a=>a.kind==='email'&&a.reply_elsewhere?t('Goes from {}, not {} where the email came in. It still lands in their thread.',a.from,a.reply_elsewhere):'';
 // Where a Slack or WhatsApp reply lands: in the thread of the message the to-do came from, or quoting it (next_actions.slack_thread, whatsapp_quote).
 const replyWhere=a=>a.kind==='slack'&&a.thread?(a.thread.dm?t('In thread'):t('In thread in #{}',a.thread.channel_name||'')):a.kind==='whatsapp'&&a.quote?t('As a reply'):'';
@@ -306,7 +307,7 @@ const fin=a.kind==='finish',st=a.state||s.action_status,sent=st?.status===(fin?'
 const head=draftHeadLine(a,label,sent,fin,mail);
 const short=s.status==='prepared'&&!closed(s)&&draftFolds(s,a),rows=String(text).split('\n').reduce((n,l)=>n+(l.trim()?Math.ceil(l.length/56):1),0);
 const key=short?s.id:'draft-'+s.id+'-'+a.revision,fold=short||rows>16,open=expandedBodies.has(key);
-return html`<div class="draft${sent?html` sent`:''}${short?html` short`:''}${fold&&!open?html` clamp`:''}" data-clamp="${key}"${sent||fin?'':html` data-rev="${a.revision||''}"`} role="group" aria-label="${fin?(a.message?'Message to post':'What goes out'):(sent?'Sent':'Draft')+' '+(mail?'email':'message')}"><div class="dm">${viaIco(actionVia(a))}<span>${head}</span></div>${mail&&!sent&&INTERCOM_WHY[a.intercom_fallback]?html`<p class="draft-why">${INTERCOM_WHY[a.intercom_fallback]}${a.intercom_fallback==='off'?'':html` <a href="#health" class="draft-connect" data-connect-open="intercom">Connect your own Intercom</a>`}</p>`:''}${!sent&&replyElsewhere(a)?html`<p class="draft-why">${replyElsewhere(a)}</p>`:''}${!sent?githubWhy(a):''}${self.keptMark?.(s,a)||''}<div class="db${mail?html` mail`:''}">${draftBody(a,text)}</div>${(a.attachments||[]).length?html`<div class="attachments">${draftFileLinks(s.id,a.attachments)}</div>`:''}</div>${fold&&!short?html`<button type="button" class="more" data-more="${key}" aria-expanded="${open}">${open?'Show less':'Show more'}</button>`:''}`}
+return html`<div class="draft${sent?html` sent`:''}${short?html` short`:''}${fold&&!open?html` clamp`:''}" data-clamp="${key}"${sent||fin?'':html` data-rev="${a.revision||''}"`} role="group" aria-label="${fin?(a.message?'Message to post':'What goes out'):(sent?'Sent':'Draft')+' '+(mail?'email':'message')}"><div class="dm">${viaIco(actionVia(a))}<span>${head}</span></div>${mail&&!sent&&INTERCOM_WHY[a.intercom_fallback]?html`<p class="draft-why">${INTERCOM_WHY[a.intercom_fallback]}${a.intercom_fallback==='off'?'':html` <a href="#health" class="draft-connect" data-connect-open="intercom">Connect your own Intercom</a>`}</p>`:''}${!sent&&a.earlier_reply?html`<p class="draft-why">${earlierReply(a)}</p>`:''}${!sent&&replyElsewhere(a)?html`<p class="draft-why">${replyElsewhere(a)}</p>`:''}${!sent?githubWhy(a):''}${self.keptMark?.(s,a)||''}<div class="db${mail?html` mail`:''}">${draftBody(a,text)}</div>${(a.attachments||[]).length?html`<div class="attachments">${draftFileLinks(s.id,a.attachments)}</div>`:''}</div>${fold&&!short?html`<button type="button" class="more" data-more="${key}" aria-expanded="${open}">${open?'Show less':'Show more'}</button>`:''}`}
 // The order of the choices in a to-do's … menu (cardActions): a decision's Snooze first, a ready one's Ask for changes.
 const SECONDARY={pending:['snooze','reject','complete','accept','change','handoff'],snoozed:['accept','checkin','snooze','reject'],prepared:['change','complete','snooze','reject','handoff']};
 // Already handled (a later message, or the teammate's own Machine): nothing to hand on.
@@ -379,7 +380,10 @@ const skillButton=(s,k=ID)=>{const p=s.proposed_skill;return 'update' in p?html`
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-skill-create]');if(!b)return;e.preventDefault();b.disabled=true;
  try{await skillAct('skill_decide',{id:b.dataset.skillCreate,choice:'approve'});toast(t('Skill created. Your Machine uses it from now on.'));await refresh()}
  catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
-const copyLead=(s,smart)=>!needsAsk(s)&&!s.proposed_skill&&s.status==='prepared'&&!smart.some(a=>a.kind!=='open')&&/\bdraft/i.test(s.body||'')&&(s.result_files||[]).some(f=>!/\.pdf$/i.test(f.name));
+const draftOnly=(s,smart)=>!needsAsk(s)&&!s.proposed_skill&&s.status==='prepared'&&!smart.some(a=>a.kind!=='open')&&/\bdraft/i.test(s.body||'')&&(s.result_files||[]).some(f=>!/\.pdf$/i.test(f.name));
+// One for a web page (a form, a post): its browser can put it there, so Do it leads (the run fills it in and submits after that tap). Same rule as page_draft() in machine/cards.py.
+const pageDraft=(s,smart)=>draftOnly(s,smart)&&!s.handled_hint&&smart.some(a=>/^https?:/i.test(a.url||'')&&!a.browser);
+const copyLead=(s,smart)=>draftOnly(s,smart)&&!pageDraft(s,smart);
 const COPY_WHY='This can’t be sent from here. Copy it to send it yourself.';
 // The button row: the action that fits this to-do (its prepared send, Do it, Answer, Mark done, Check in now), Ask for
 // changes when there is a draft or result to review, Snooze, and Mark done on a ready one without a draft; then a quiet
@@ -411,7 +415,7 @@ function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal)choice
   :html`<button class="${k('primary','button')}" data-reconnect="${s.reconnect.source||''}" data-account="${s.reconnect.account||''}" data-signin-source="${s.reconnect.provider}"${s.reconnect.personal?html` data-personal="1"`:''}>${t('Reconnect')}</button>`,...smartButtons];
  if(skill)smartButtons=[k=>skillButton(s,k),...smartButtons];
  else if(copy)smartButtons=[k=>html`<button class="${k('primary','button')}" data-id="${s.id}" data-result="copy">Copy draft</button>`,...smartButtons];
- const answered=s.status==='prepared'&&outState(s)==='answered';
+ const answered=s.status==='prepared'&&(outState(s)==='answered'||pageDraft(s,smart));
  const ask=askQuestion(s,smart,hint);
  const mine=ownerStep(s)&&!ask;
  // Mark done leads a result without a draft. One that leaves the owner a step on a page (needs_you) has that page's link,
@@ -649,9 +653,9 @@ function heldBy(s,m){const who=m.from||'';
 const ownConversation=(s,url)=>{const key=u=>{try{const x=new URL(u);return x.origin+x.pathname.replace(/\/$/,'')+x.hash}catch{return null}};
  const k=key(url);return k!=null&&(s.original_urls||[]).some(u=>key(u)===k)};
 function suggestionCard(s,section){
-// A result that only answered, explained or planned leaves the task itself to do: Do it leads again.
-const answered=s.status==='prepared'&&outState(s)==='answered';
 const reply=s.conversation_reply,checking=reply?.todo_state==='checking',smart=checking?[]:taskActions(s),tpSent=taskPageSent(s,smart);
+// A result that only answered, explained or planned leaves the task itself to do: Do it leads again. So does a draft for a web page.
+const answered=s.status==='prepared'&&(outState(s)==='answered'||pageDraft(s,smart));
 const buy=smart[0]?.kind==='shop'&&!closed(s);
 // A kind's own box, drawn by its lazy part as <box>Box (cleanupBox and fbBirthdaysBox under 'routinetodos'; goalBox: a goal proposal)
 const box=buy?'buy':s.cleanup||s.facebook_birthdays?'routinetodos':s.digest?'digest':s.subs?'subs':s.secondhand?'secondhand':s.reorder?'reorder':s.goal?'goal':'';

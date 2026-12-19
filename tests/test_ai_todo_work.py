@@ -24,6 +24,85 @@ class TodoWork(Base):
         self.assertFalse(error, result)
         return result
 
+    def blocked(self):
+        self.store.decide(self.work_card, 'accept', '', 'start', 'dashboard')
+        with self.db() as db:
+            db.execute("UPDATE preparations SET status='running'")
+            job = db.execute('SELECT job_id FROM preparations').fetchone()[0]
+        self.store.preparation_blocked(self.work_card, job, 'Need two details.', questions=[
+            {'question': 'Which day?', 'options': ['Monday', 'Tuesday']}, {'question': 'Which room?', 'suggestion': 'Blue'}])
+        return self.good('get_todo')['questions']
+
+    def test_all_answers_resume_once_without_approval(self):
+        from machine.app.card_actions import owner_turn
+        from machine import action_basis
+        qs = self.blocked()
+        self.assertIn('Tuesday', qs[0]['options'][1])
+        self.assertIn('Blue', qs[1]['suggestion'])
+        self.good('add_todo_context', text='Private only')
+        self.assertEqual(next(t for t in self.tool(self.bearer, 'list_todos')[1]['todos'] if t['id'] == self.work_card)['questions'], qs)
+        answers = [{'question_id': q['question_id'], 'answer': a} for q, a in zip(qs, ('Monday', 'Blue. Send it'))]
+        self.assertTrue(self.good('answer_todo_question', answers=answers[::-1])['answered'])
+        self.assertNotIn('questions', self.good('get_todo'))
+        self.assertTrue(self.good('answer_todo_question', answers=answers)['duplicate'])
+        self.assertTrue(self.tool(self.bearer, 'answer_todo_question', id=self.work_card, answers=[answers[0], dict(answers[1], answer='Red')])[0])
+        with self.db() as db:
+            run = db.execute('SELECT * FROM preparations').fetchone()
+            self.assertEqual(run['status'], 'queued')
+            self.assertIsNone(owner_turn(db, self.work_card, run['job_id']))
+            self.assertEqual(action_basis.from_decision(db, run['decision_id'])['kind'], 'ahead')
+            self.assertFalse(db.execute('SELECT 1 FROM action_jobs').fetchone())
+            chat, _ = self.app.card_chat_service(db, self.work_card)
+            self.assertIn('Monday\nBlue. Send it', [i['text'] for i in chat])
+            self.assertEqual(db.execute('SELECT count(*) FROM decision_asks').fetchone()[0], 1)
+
+    def test_bad_answers_and_stale_run_leave_the_question_open(self):
+        qs = self.blocked()
+        a, b = [{'question_id': q['question_id'], 'answer': 'OK'} for q in qs]
+        for bad in ([], [a], [a, a], [a, dict(b, answer=' ')], [a, dict(b, answer='x'*1501)], [a, dict(b, send=True)]):
+            self.assertTrue(self.tool(self.bearer, 'answer_todo_question', id=self.work_card, answers=bad)[0])
+        for bearer in (self.signed_in()[1]['access_token'], self.signed_in('draft', 'personal')[1]['access_token']):
+            self.assertTrue(self.tool(bearer, 'answer_todo_question', id=self.work_card, answers=[a, b])[0])
+        with self.db() as db:
+            db.execute("UPDATE preparations SET job_id='replacement'")
+        self.assertTrue(self.tool(self.bearer, 'answer_todo_question', id=self.work_card, answers=[a, b])[0])
+        self.assertNotEqual(qs, self.good('get_todo')['questions'])
+
+    def test_failed_save_rolls_back_and_retry_keeps_answer(self):
+        qs = self.blocked()
+        args = {'id': self.work_card, 'answers': [{'question_id': q['question_id'], 'answer': 'Later'} for q in qs]}
+        with patch('machine.app.ai_todo_work.record', side_effect=ValueError('Save failed')):
+            self.assertTrue(self.tool(self.bearer, 'answer_todo_question', **args)[0])
+        self.assertEqual(self.good('get_todo')['questions'], qs)
+        self.good('answer_todo_question', **args)
+        with self.db() as db:
+            decision = db.execute('SELECT decision_id FROM preparations').fetchone()[0]
+            db.execute("UPDATE preparations SET status='blocked',error='unavailable'")
+        self.store.decide(self.work_card, 'retry', '', 'retry', 'dashboard')
+        with self.db() as db:
+            self.assertEqual(tuple(db.execute('SELECT status,decision_id FROM preparations').fetchone()), ('queued', decision))
+
+    def test_prepared_question_and_siri(self):
+        from machine import owner_tools
+        self.store.decide(self.work_card, 'accept', '', 'start', 'dashboard')
+        self.store.prepare(self.work_card, 'Need the date.', outcome={'state': 'needs_you', 'needs': 'Which date?'})
+        question, = self.good('get_todo')['questions']
+        self.assertIn('answer_todo_question', self.tool(self.bearer, 'do_todo', id=self.work_card)[1])
+        names = {t['name'] for t in owner_tools.listed(self.app.config)}
+        args = {'id': self.work_card, 'answers': [{'question_id': question['question_id'], 'answer': 'Friday'}]}
+        self.assertTrue(owner_tools.call(self.app, 'siri', 'answer_todo_question', args, names)['answered'])
+        self.assertNotIn('questions', self.good('get_todo'))
+
+    def test_plain_tools_and_owner_surfaces(self):
+        from machine import owner_tools
+        self.app.config['ai_apps'] = False
+        qs = self.blocked()
+        names = {t['name'] for t in owner_tools.listed(self.app.config)}
+        args = {'id': self.work_card, 'answers': [{'question_id': q['question_id'], 'answer': 'Later'} for q in qs]}
+        for surface in ('siri', 'slack'):
+            self.assertEqual(owner_tools.call(self.app, surface, 'get_todo', {'id': self.work_card}, names)['questions'], qs)
+        self.assertTrue(owner_tools.call(self.app, 'slack', 'answer_todo_question', args, names)['answered'])
+
     def test_context_is_a_private_chat_note_without_work_and_has_undo(self):
         note = 'The review is internal.\nhttps://notes.example/plan'
         with self.db() as db:

@@ -65,7 +65,7 @@ El artículo de cada conexión explica qué lee y qué puede enviar. Puedes desc
 
 ## Ayuda
 
-Ayuda funciona en tu propia Machine y no puede ver tus datos. Solo se envía al equipo de The Machine el tema de cada pregunta, nunca tus palabras. Consulta [Pedir ayuda](help-chat.md#what-the-team-sees).
+Ayuda funciona en tu propia Machine y no puede ver tus datos. Solo se envía al equipo de The Machine el tema de cada pregunta, nunca tus palabras. Consulta [Pide ayuda](help-chat.md#what-the-team-sees).
 
 ## Más información
 

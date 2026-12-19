@@ -419,6 +419,11 @@ class CardChatApp:
             elif r['source'].startswith('ai:'):  # a connected AI's Mark done, Snooze, Not needed or Rename (ai_app.ai_decide); Undo in its Activity
                 who = ai_access.connection_name(db, r['source'][3:])
                 note = clamp(r['feedback'] or '', 300)
+                if r['choice'] == 'other' and r['id'] in answered:
+                    owner.append(asked_item(answered[r['id']], at))
+                    owner.append({'kind': 'you', 'text': r['feedback'], 'at': at, 'via': r['source'],
+                                  'private_context': i18n.t('Answer via {}', who) if who else i18n.t('Answer via a connected AI')})
+                    continue
                 if r['choice'] == 'complete':
                     text = (i18n.t('Marked done from {}: {}', who, note) if who and note else i18n.t('Marked done from {}', who) if who
                             else i18n.t('Marked done from a connected AI: {}', note) if note else i18n.t('Marked done from a connected AI'))

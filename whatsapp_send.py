@@ -4,6 +4,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -17,6 +18,24 @@ from machine.sources.live_arrival import files_seen
 
 AUTH_MAX_AGE = 600
 SEND_TIMEOUT = 105
+
+
+def mention_wire(body, people):
+    """(text, JIDs): each "@Name" in body that is exactly one of people's names ([{'name', 'jid'}],
+    chat_groups.mentionable) as WhatsApp writes a mention, "@" and the JID's number or LID, and the JIDs to tag, each
+    once. Not after a letter, digit or "@" (an email address), nor before a letter or digit (a longer name)."""
+    named = {p['name']: p['jid'] for p in people if p.get('name') and p.get('jid')}
+    if not named:
+        return body, []
+    tagged = []
+
+    def tag(m):
+        jid = named[m[1]]
+        if jid not in tagged:
+            tagged.append(jid)
+        return '@' + jid.partition('@')[0]
+    pattern = '|'.join(re.escape(n) for n in sorted(named, key=len, reverse=True))
+    return re.sub(rf'(?<![\w@])@({pattern})(?!\w)', tag, body), tagged
 
 
 class WhatsAppTransport:
@@ -69,7 +88,19 @@ class WhatsAppTransport:
             if not rows:
                 raise OwnerError('I couldn’t find that WhatsApp chat. Nothing was sent.')
             ids = [r['MsgID'] for r in rows if r.get('MsgID')]
-        action['proof'] = {'whatsapp_before_ids': ids}
+        action['proof'] = {'whatsapp_before_ids': ids, **self.mentions(action)}
+
+    def mentions(self, action):
+        """A group text's "@Name" mentions as WhatsApp tags them: {'whatsapp_text': the text with each as "@<number or
+        LID>", 'whatsapp_mentions': their JIDs}, for a name exactly one member of the group has (chat_groups.mentionable).
+        {} when there are none: a caption, a one-to-one chat, or a name nobody in the group has goes as typed."""
+        if action.get('attachments') or not action['chat_id'].endswith('@g.us') or '@' not in action['body'] or self.store is None:
+            return {}
+        import chat_groups  # noqa: PLC0415
+        with self.store.connect() as db:
+            people = chat_groups.mentionable(db, self.config, action['account_id'], action['chat_id'])
+        text, jids = mention_wire(action['body'], people)
+        return {'whatsapp_text': text, 'whatsapp_mentions': jids} if jids else {}
 
     def synced_ids(self, action):
         if self.store is None:
@@ -135,7 +166,9 @@ class WhatsAppTransport:
                 args = ['send', 'file', '--to', action['chat_id'], '--file', str(path), '--filename', record['name'],
                         '--mime', record['type'], *(['--caption', action['body']] if action['body'] else []), *reply]
             else:
-                args = ['send', 'text', '--to', action['chat_id'], '--message', action['body'], *reply]
+                proof = action.get('proof') or {}  # its mentions as tags (mentions, at preflight)
+                args = ['send', 'text', '--to', action['chat_id'], '--message', proof.get('whatsapp_text') or action['body'], *reply,
+                        *(a for jid in proof.get('whatsapp_mentions') or () for a in ('--mention', jid))]
             # wacli attempts delegation only AFTER trying the lock. A zero wait hands off to sync --follow
             # immediately; without a delegate, the explicit lock refusal proves that nothing was sent.
             if self.mirror_listening(action):
@@ -192,7 +225,7 @@ class WhatsAppTransport:
                 same = (bool(r.get('MediaType')) and (r.get('MediaCaption') or '').strip() == action['body']
                         and (r.get('Filename') or name) == name)
             else:
-                same = (r.get('Text') or '').strip() == action['body']
+                same = (r.get('Text') or '').strip() == (proof.get('whatsapp_text') or action['body'])
             if (r.get('FromMe') is True and same
                     and r.get('MsgID') not in proof.get('whatsapp_before_ids', []) and occurred >= since):
                 found.append(r)

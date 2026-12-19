@@ -664,7 +664,8 @@ class CardActionsApp:
         (source ai:<id>), so nothing reads it as the owner's own tap or words (the learning loop reads only the owner's).
         check, then: run inside the decision's transaction, before and after it (Store.decide)."""
         if ai is not None:
-            if args.get('choice') not in ('accept', 'complete', 'snooze', 'reject'):
+            answer = args.get('choice') == 'other' and check and str(args.get('decision_id')).startswith('ai-answer:')
+            if not answer and args.get('choice') not in ('accept', 'complete', 'snooze', 'reject'):
                 raise OwnerError('A connected AI can only mark a to-do done, snooze it or mark it not needed')
             owner_dashboard = False
         if args.get('choice') == 'reopen' and not owner_dashboard:

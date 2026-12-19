@@ -49,5 +49,3 @@ function ibOpenRow(row,id=+row.dataset.ibEvent,reply='ibReply' in row.dataset){i
  const d=$('#email-dialog'),w=row.dataset.ibWhy;$('.ib-why')?.remove();ibHeader(d,id);openEvent(row.dataset.ibHit||''+id,row.querySelector('.ib-what').textContent);
  if(w){d.append(make('p',{class:'ib-why'},w));d.addEventListener('close',()=>$('.ib-why')?.remove(),{once:true})}}
 document.addEventListener('click',e=>{const row=e.target.closest('#conversations [data-ib-event]');if(row)ibOpenRow(row)});
-// m-ib while the Inbox's list shows: the page's footer drops its line there (a page mark, shell-core.js pageMarks)
-PAGE_MARKS.push(['m-ib','#conversations:not([hidden]) #ib-list']);pageMarks();

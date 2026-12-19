@@ -22,10 +22,10 @@ for(const f of['notes','tr'])for(const[k,,n,o=n]of f==='tr'?CAL_APPS:[...CAL_APP
  `<div id="${i}" class="cal-v-src" hidden><div class="cal-v-nh"><span class="cal-v-from">${esc(n?t('From {}',n):t('The Machine, with context'))}</span><a id="${i}-open" class="cal-v-mail" hidden>${n?esc(t('Open in {} ↗',o)):''}</a></div><div id="${i}-body" class="cal-v-nb"></div><button type="button" id="${i}-more" class="cal-v-more" hidden>${esc(t('Show all'))}</button></div>`)}
 addEventListener('hashchange',()=>{if(lazyIn('calendar')&&calReturn&&!/^#chat=/.test(location.hash)&&!chatId){calReturn=false;showTab('calendar')}});
 // A title over the main area on a computer: the tagline on To-dos, else the tab's name
-// The footer's Help: the help article for what's on screen (themachine.computer/help, the articles in docs/help/)
+// Help's link under its chat (help-panel.js): the help article for what's on screen (themachine.computer/help, the articles in docs/help/)
 const HELP='https://themachine.computer/help/',HELP_FOR={account:'plans-and-billing',inbox:'cards',conversations:'inbox',calendar:'calendar',routines:'routines',events:'dashboard',people:'graph',fleet:'fleet',feedback:'dashboard',health:'connections',general:'settings',notify:'notifications',security:'security-levels',writing:'writing',skills:'skills',apps:'ai-connections',model:'model'};
 const GRAPH_HELP={people:'people',orgs:'organizations',projects:'projects'};  // the Graph's Help link: the page of the list it shows
-function helpLink(tab){const a=$('#help-link'),slug=(tab==='people'&&GRAPH_HELP[graphShown])||HELP_FOR[tab==='settings'?settingsNow:tab==='feedback'&&learnPane==='skills'?'skills':tab]||'';if(a&&a.href!==HELP+slug)a.href=HELP+slug}
+function helpLink(tab=[...document.querySelectorAll('main>section')].find(x=>!x.hidden)?.id||'inbox'){const a=$('#help-link'),slug=(tab==='people'&&GRAPH_HELP[graphShown])||HELP_FOR[tab==='settings'?settingsNow:tab==='feedback'&&learnPane==='skills'?'skills':tab]||'';if(a&&a.href!==HELP+slug){a.href=HELP+slug;a.textContent=t(slug?'Help for this page':'All help pages')}}
 const PAGE_TITLES={conversations:'Inbox',calendar:'Calendar',routines:'Routines',events:'Messages',people:'Graph',fleet:'Fleet',feedback:'Learning',health:'Connections',settings:'Settings'};
 // The Graph's title is the pane on screen, with Graph as a quiet crumb and the same count as its row in the sidebar
 // A page's section, as its breadcrumb says: an organization opened from a project is under Organizations

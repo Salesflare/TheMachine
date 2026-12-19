@@ -137,7 +137,22 @@ class MessageReplyApp:
     ACTIONS = {'cancel_send': 'cancel_send_action',
                'message_reply': 'message_reply_action', 'message_reply_send': 'message_reply_send_action', 'message_info': 'message_info_action',
                'message_person': 'message_person_action', 'message_reply_status': 'message_reply_status_action',
-               'message_react': 'message_react_action'}
+               'message_react': 'message_react_action', 'message_mentions': 'message_mentions_action'}
+
+    def mention_names(self, account_id, chat_id):
+        """The names of a WhatsApp group's members an "@" in the box can tag (chat_groups.mentionable); their numbers
+        stay here, for the send (whatsapp_send.mention_wire)."""
+        with self.store.connect() as db:
+            return [p['name'] for p in chat_groups.mentionable(db, self.config, account_id, chat_id)]
+
+    def message_mentions_action(self, name, args, owner_dashboard=False):
+        """{'names'} for a to-do's WhatsApp draft to a group, as the reply window has them (mention_names)."""
+        if not owner_dashboard:
+            raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
+        account = next((a for a in self.config.get('accounts', []) if a.get('id') == args.get('account_id') and a.get('service') == 'whatsapp'), None)
+        if not account or not isinstance(args.get('chat_id'), str):
+            return {'names': []}
+        return {'names': self.mention_names(account['id'], args['chat_id'])}
 
     def message_react_action(self, name, args, owner_dashboard=False):
         from machine import reaction_send
@@ -294,6 +309,8 @@ class MessageReplyApp:
             pic = found['kind'] != 'email' and self.message_group_pic(event_id)
             if pic:  # the group's own picture, from its source (chat_groups.py); never a member's
                 out['pic'] = pic
+            if found['kind'] == 'whatsapp' and (names := self.mention_names(found['account_id'], found['chat_id'])):
+                out['mention'] = names  # "@" in the box lists them (events-mention-picker.js)
         else:
             out.update(self.message_reply_person(event_id))
             if found['kind'] != 'email':  # who it's with, as its Inbox row names them (inbox.who_with); an email's is its To

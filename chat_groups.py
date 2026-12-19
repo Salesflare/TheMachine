@@ -190,6 +190,32 @@ def members(db, account_id, chat_id, owner=None):
     return out
 
 
+def mentionable(db, config, account_id, chat_id):
+    """A WhatsApp group's members an @-mention can tag, for the composer's list and the send's tags (whatsapp_send):
+    [{'name', 'jid'}], each by the name the owner sees (their Graph person's, else the group's), sorted by name. A name
+    two members share is left out (a tag reaches one person), and so is a name with no letter in it (a bare number).
+    [] for a one-to-one chat or a group with no kept list."""
+    if not GROUP_ID['whatsapp'].fullmatch(str(chat_id or '')):
+        return []
+    listed = members(db, account_id, chat_id, owner=owner_check(config, db))
+    nodes = sorted({m['node'] for m in listed if m.get('node')})
+    shown = {}
+    if nodes:
+        import graph  # noqa: PLC0415 (graph imports what imports this module)
+        shown = {i: graph.handle_shown(n) for i, n in db.execute(
+            "SELECT id,name FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))", (json.dumps(nodes),))}
+    found = []
+    for m in listed:
+        space, _, digits = m['identifier'].partition(':')
+        name = ' '.join(str(shown.get(m.get('node')) or m.get('name') or '').split())[:80]
+        if space == 'wa' and digits.isdigit() and re.search(r'[^\W\d_]', name):
+            found.append({'name': name, 'jid': digits + ('@s.whatsapp.net' if m.get('handle') else '@lid')})
+    count = {}
+    for f in found:
+        count[f['name']] = count.get(f['name'], 0) + 1
+    return sorted((f for f in found if count[f['name']] == 1), key=lambda f: f['name'].casefold())
+
+
 def owner_check(config, db):
     """identifier -> whether it is the owner's own (graph.Owner: their numbers, their Slack user), for members()."""
     import graph  # noqa: PLC0415 (graph imports what imports this module)

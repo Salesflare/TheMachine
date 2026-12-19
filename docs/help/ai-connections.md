@@ -43,11 +43,17 @@ In **Settings**, **Apps**, open **Change** for the connected AI and turn on **Se
 
 Ask the AI to show or read the whole email, including From, To, subject, message, signature and any quoted reply. Then say “send it” in the same chat. The AI must have read that exact version in the last 30 minutes. If anything changes or can't be shown in full, review it again or use **Send** in The Machine.
 
+If your Machine already replied to that exact email from the same account to the same recipients, the AI can show when and link to the earlier to-do if it can read it. You can still send a follow-up.
+
 The email waits at least 30 seconds. Until sending starts, ask the AI to undo it or use **Undo** in Activity or the to-do's chat. If you take away the AI's access to send the email, it goes back to a draft as long as sending hasn't started. Each connection can queue up to five sends an hour.
 
 **Results and questions** in Notifications controls where you're told about each send. A Telegram notification links to the to-do, where you can undo it. You can turn on sending with notifications off. The AI can check whether delivery was confirmed.
 
 **Activity** shows the to-do, the AI and the words it reported. Those words stay in Activity and the full backup. The Machine doesn't independently verify that the words came from you, so only turn this on for an AI you trust to follow your instructions.
+
+## Answer its questions
+
+When a to-do needs an answer, ask your AI what’s missing and answer in the same chat. With **Read & edit**, it can pass your answers back together and The Machine picks up the same to-do. If a question changed, your AI checks again. Answers never approve anything that goes out. A private note won’t restart the work.
 
 ## Add context or hand off work
 
@@ -176,6 +182,10 @@ Teammates' Team Graph records never go to an outside AI.
 For a doc, or a PDF or Office file attached to an email, it gets the parts that answer its question, with the page, heading, cells or slide they come from. It also finds earlier AI results, marked as such.
 
 Your Obsidian notes it can read with Messages off too. Messages is off until you turn it on, on the page where you connect it or later in **Settings**, **Apps**. Messages lets the AI read. Sending an approved draft needs the separate **Send when I say so** switch.
+
+Open a long conversation by asking about a particular message. The AI gets that message with nearby replies and can read earlier or later messages and the rest of a long email or meeting note. It can also follow a source from a to-do or a person's or company's page. Each read checks your current access settings.
+
+If a search covers only part of the conversation, ask about a smaller date range or a specific account.
 
 Ask the AI to look in a specific app or account, between dates, or for messages from or to someone. Put words in quotes when they must appear together. Exact matches come before weaker ones, and the AI can also find messages by what they mean.
 

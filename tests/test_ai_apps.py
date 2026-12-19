@@ -338,6 +338,23 @@ class DoIt(Apps):
             self.assertNotIn(db.execute('SELECT status FROM preparations WHERE suggestion_id=?', (self.work_card,)).fetchone()[0],
                              ('queued', 'starting', 'running'))
 
+    def test_a_prepared_one_that_only_answered_starts_as_the_cards_do_it(self):
+        """Prepared ahead, a run that only answered reads Needs you with Do it leading: do_todo starts it. One whose run
+        needs something only the owner has says so, not that it never waited."""
+        self.flag()
+        _, tokens = self.signed_in('draft')
+        bearer = tokens['access_token']
+        with self.db() as db:
+            for card, state in ((self.work_card, 'answered'), (self.home_card, 'needs_you')):
+                db.execute("UPDATE suggestions SET status='prepared',outcome=? WHERE id=?", (json.dumps({'state': state}), card))
+        error, out = self.tool(bearer, 'do_todo', id=self.work_card)
+        self.assertFalse(error, out)
+        self.assertEqual(self.status(self.work_card), 'accepted')
+        error, text = self.tool(bearer, 'do_todo', id=self.home_card)
+        self.assertTrue(error)
+        self.assertIn('needs the owner for the next step', text)
+        self.assertEqual(self.status(self.home_card), 'prepared')
+
     def test_read_access_and_outside_its_area_are_refused(self):
         self.flag()
         _, tokens = self.signed_in('read')

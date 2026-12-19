@@ -26,7 +26,7 @@ It starts with their photo, name, title, organization and place, and one line on
 
 Someone's addresses and chats are joined by themselves when it's clear they're one person, like a work email with their own address in CC. Or when someone you chat with books a call from the link you sent them there, and their company or surname matches.
 
-If a page says **Couldn’t load this page.**, tap **Try again**. If it keeps saying so, use **Something's wrong?** at the bottom of the page.
+If a page says **Couldn’t load this page.**, tap **Try again**. If it keeps saying so, open **Help**, then **Report a bug**.
 
 ## Summary
 

@@ -412,14 +412,19 @@ def snapshot(app, connection, args, limit, query, channel, kinds, days, quotes, 
             only = narrowed if only is None else only & narrowed
         if only is not None:
             people_hits &= only
+        offset = args.get('offset', 0)
+        end = min(offset + limit, events.RUN_SIGNAL_BUDGET)
+        if offset >= end:
+            raise ValueError('Narrow the search by account, participant, channel or dates.')
         order, reasons, starts, note = (ranked(app, db, accounts, kinds, days, only, visible, query, quotes,
-                                              people, people_hits, limit + 1, settings, vector)
+                                              people, people_hits, end + 1, settings, vector)
                                         if accounts else ([], {}, {}, ''))
         if try_meaning and accounts and (only is None or only):
             exact = sum(reasons[i] in ('phrase', 'words', 'person') for i in order)
-            if exact < limit:
+            if exact < end:
                 # Release the read snapshot during the call. The second pass gets fresh access and privacy rules.
                 return 1.5 if people and exact else 8, None
+        order = order[offset:events.RUN_SIGNAL_BUDGET]
         rows = app.store.events(accounts, event_ids=order[:limit], kinds=kinds, visible=lambda _: visible, search_db=db) if order else []
         rows = {r['id']: r for r in rows}
         rows = [rows[i] for i in order[:limit] if i in rows]
@@ -428,6 +433,12 @@ def snapshot(app, connection, args, limit, query, channel, kinds, days, quotes, 
                   **({'match': reasons[r['id']]} if query else {})} for r in rows]
         files, carriers = email_files(db, accounts, query, kinds, days, only, visible, hidden, quotes)
         covered = coverage(db, sources, phone, labels, channel)
+        if days:
+            covered['window'] = {k: args[k] for k in ('after', 'before') if args.get(k)}
+        if offset + len(order) >= events.RUN_SIGNAL_BUDGET:
+            covered['candidate_limit'] = f'First {events.RUN_SIGNAL_BUDGET} results only. Narrow by dates or account for more.'
+        if note and order:
+            covered['weak_limit'] = WEAK
     return None, (accounts, order, note, rows, found, files, carriers, covered, person, filters)
 
 
@@ -461,7 +472,9 @@ def search(app, connection, args, limit, untrusted):
         raise ai_access.Refused(ai_access.refusal('messages'), i18n.t(ai_access.REFUSED['messages']))
     if current['area'] not in ('both', connection['area']):
         raise ValueError('Access changed before this reply could be sent. Search again with the current area.')
-    more = {'more': 'Narrow the search by account, participant, channel or dates to see more.'} if len(order) > limit and not note else {}
+    more = {}
+    if len(order) > limit and args.get('offset', 0) + limit < events.RUN_SIGNAL_BUDGET:
+        more = {'more': 'Repeat the same search with next_offset as offset.', 'next_offset': args.get('offset', 0) + limit}
     if not note and not found and not files and (person or filters):
         note = 'No readable messages match the participant filters.'
     return {**({'search_note': note} if note else {}), 'messages': found, **({'files': files} if files else {}),

@@ -34,9 +34,8 @@ async function load(page,width,height,isMobile,how){
  if(how==='reload')await page.reload();else await page.goto('http://127.0.0.1:'+server.address().port);
  await page.locator('#suggestions .skeleton').waitFor();await frames(page);
  const top=s=>page.evaluate(s=>{const e=document.querySelector(s);return e&&!e.hidden?Math.round(e.getBoundingClientRect().top):null},s);
- const loading={inbox:await top('#inbox'),line:await top('#suggestions .skeleton .sk-head'),footer:await top('.site-footer'),nav:await top('#app-side nav')};
+ const loading={inbox:await top('#inbox'),line:await top('#suggestions .skeleton .sk-head'),nav:await top('#app-side nav')};
  assert.equal(await page.locator('#page-head').isVisible(),false,width+': the head waits unseen for its first drawing');
- assert.ok(loading.footer>=height,width+': the footer is out of sight while loading: '+JSON.stringify(loading));
  // the to-dos in, then the rest drawn after the first paint (the Updated line comes with it) and laid out
  release();await page.locator('#suggestions article.card').first().waitFor();await page.waitForFunction(()=>/Updated/.test(document.querySelector('#updated')?.textContent||''));await frames(page);
  const drawn={inbox:await top('#inbox'),list:await top('#suggestions'),nav:await top('#app-side nav')};

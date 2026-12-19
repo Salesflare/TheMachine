@@ -1,4 +1,5 @@
 """Connected AI access to a to-do's private notes, coding handoff and run receipts."""
+import hashlib
 import http.client
 import json
 import urllib.parse
@@ -15,6 +16,7 @@ from machine.browser import preparing_line
 from machine.chat import CHAT_SENT, chat_text
 from machine.owner_error import OwnerError
 from machine.store import todo_context
+from machine.store.decisions import question_details
 
 
 def checked(app, db, connection, todo_id):
@@ -72,6 +74,63 @@ def download(ref):
         return name, data
     finally:
         conn.close()
+
+
+def questions(db, row):
+    """Bind every pick to the whole set and the run, even when the next run asks the same thing."""
+    if row['status'] not in todo_states.OPEN_NOT_SNOOZED:
+        return []
+    prep = db.execute('SELECT job_id,status,reason,error,questions FROM preparations WHERE suggestion_id=?', (row['id'],)).fetchone()
+    if not prep and row['status'] != todo_states.PREPARED:
+        return []
+    asks = question_details(db, row, prep)
+    if not asks:
+        return []
+    key = json.dumps([row['id'], prep and prep['job_id'], asks])
+    version = hashlib.sha256(key.encode()).hexdigest()[:16]
+    def marked(words):
+        return ai_access.untrusted(safe_words(words), 'ai')
+    return [{'question_id': f'{version}-{i}', 'question': marked(q['question']),
+             **({'options': list(map(marked, q['options']))} if q.get('options') else {}),
+             **({'suggestion': marked(q['suggestion'])} if q.get('suggestion') else {})}
+            for i, q in enumerate(asks, 1)]
+
+
+def answer(app, connection, args):
+    """One dashboard answer for the whole set. A replay rechecks access but needs no open question."""
+    tid, cid = args['id'], connection['id']
+    answers = {}
+    for pair in args['answers']:
+        key, words = pair.get('question_id'), pair.get('answer')
+        if (set(pair) != {'question_id', 'answer'} or not isinstance(key, str) or key in answers
+                or not isinstance(words, str) or not words.strip() or len(words.strip()) > 1500):
+            raise ValueError('Give each question_id once with an answer of 1 to 1500 characters.')
+        answers[key] = words.strip()
+    if not answers:
+        raise ValueError('Give the answers to the questions from get_todo.')
+    key = json.dumps([cid, tid, answers], sort_keys=True)
+    decision = 'ai-answer:' + hashlib.sha256(key.encode()).hexdigest()
+    data = {'suggestion_id': tid, 'choice': 'other', 'decision_id': decision,
+            'feedback': '\n'.join(' '.join(answers[k].splitlines()) for k in sorted(answers))}
+
+    def check(db):
+        _, _, _, row = checked(app, db, connection, tid)
+        if db.execute('SELECT 1 FROM decisions WHERE id=?', (decision,)).fetchone():
+            return
+        if {q['question_id'] for q in questions(db, row)} != answers.keys():
+            raise ai_access.TodoChanged('Give one answer for every current question. Read get_todo again.')
+        from machine.app.action_runs import active_work
+        from machine.store import send_later
+        if send_later.waiting(db, tid) or any(w['suggestion_id'] == tid for rows in active_work(db).values() for w in rows):
+            raise ai_access.TodoChanged('This to-do has work or a send in progress. Read get_todo again.')
+
+    def then(db, result):
+        if not result.get('duplicate'):
+            record(db, cid, tid, 'answer_todo_question')
+
+    result = app.decide_action('decide', data, ai=cid, check=check, then=then)
+    return {'id': tid, 'link': app.ai_link(tid), 'answered': True, 'duplicate': bool(result.get('duplicate')),
+            'note': 'Answers saved for preparation only. Nothing was approved.'}, '', None, ai_access.LOGGED
 
 
 def add_context(app, connection, args):

@@ -17,10 +17,10 @@ def tell(app, push=push_send, telegram=fleet_telegram):
     return notice(app, TAG, i18n.t('Passkey added'), i18n.t('For connecting AIs to your Machine. Not you? Run: assistant passkey reset'), push, telegram)
 
 
-def notice(app, tag, title, body, push=push_send, telegram=fleet_telegram):
-    """One thing about the address for AIs the owner should know, told both ways (also machine/app/cert_watch.py's)."""
+def notice(app, tag, title, body, push=push_send, telegram=fleet_telegram, *, fragment=''):
+    """One owner notice, through their usual result channels, optionally opening a dashboard section."""
     config, went = app.config, []
-    url = dashboard_link(config)
+    url = dashboard_link(config, fragment)
     try:
         subscriptions, phones = push_reach(app.store, config)
         if (subscriptions or phones) and push(app.store, config, subscriptions, {

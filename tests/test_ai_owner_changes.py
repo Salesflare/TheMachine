@@ -108,6 +108,24 @@ class OwnerChanges(Base):
         self.assertEqual(self.undo(), {'undone': True})
         self.assertEqual((self.promise_row(pid)['status'], self.promise_row(pid)['note']), ('open', None))
 
+    def test_undo_change_takes_back_its_own_close_or_date_on_a_promise(self):
+        self.app.config.pop('ai_apps', None)  # on by default; undo_change is behind it
+        _, tokens = self.signed_in('draft')
+        _, other = self.signed_in('draft')
+        pid = self.promise()
+        self.assertFalse(self.tool(tokens['access_token'], 'close_promise', id=pid, outcome='dropped', note='They canceled')[0])
+        error, text = self.tool(other['access_token'], 'undo_change', promise=pid)  # another AI's change is not its own
+        self.assertTrue(error)
+        self.assertIn('no change to that promise', text)
+        error, out = self.tool(tokens['access_token'], 'undo_change', promise=pid)
+        self.assertFalse(error, out)
+        self.assertEqual((out['promise'], out['undone'], out['status']), (pid, True, 'open'))
+        self.assertEqual((self.promise_row(pid)['status'], self.promise_row(pid)['note']), ('open', None))
+        self.assertTrue(self.tool(tokens['access_token'], 'undo_change', promise=pid)[0])  # once only
+        self.assertFalse(self.tool(tokens['access_token'], 'move_promise_due', id=pid, due=LATEST)[0])
+        self.assertFalse(self.tool(tokens['access_token'], 'undo_change', promise=pid)[0])
+        self.assertEqual(self.promise_row(pid)['due'], LATER)
+
     def test_an_ais_not_needed_is_never_the_owners_own(self):
         _, tokens = self.signed_in('draft')
         pid = self.promise()
@@ -194,7 +212,11 @@ class OwnerChanges(Base):
     def test_list_pause_resume_and_undo(self):
         _, tokens = self.signed_in('draft')
         rid = self.routine()
+        with self.db() as db:
+            db.execute("UPDATE routines SET waiting='get_data' WHERE id=?", (rid,))
         error, out = self.tool(tokens['access_token'], 'list_routines')
+        self.assertIn('Get data', out['routines'][0]['waiting'])
+        self.assertIsNone(out['routines'][0]['next_due'])
         self.assertEqual([(r['id'], r['state']) for r in out['routines']], [(rid, 'on')])
         error, out = self.tool(tokens['access_token'], 'pause_routine', id=rid)
         self.assertFalse(error, out)

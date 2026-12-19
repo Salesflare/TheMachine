@@ -10,7 +10,7 @@
   --radius:var(--r-lg);--shadow:var(--shadow-sm);--card-shadow:0 1px 2px #0004,0 12px 30px -18px #000c}
 html{background:var(--bg)}
 body{font:var(--fs-md)/var(--lh-body) var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-feature-settings:"cv11","ss01"}
-main,.site-footer{max-width:calc(var(--measure) + 48px)}
+main{max-width:calc(var(--measure) + 48px)}
 h1,h2,h3{color:var(--text);letter-spacing:0}
 h1,h2{font-family:var(--serif);font-weight:var(--fw-heading)}
 h3{font-family:var(--sans);font-weight:var(--fw-strong)}
@@ -221,7 +221,6 @@ dialog h2,.snooze-heading h2{font:var(--fw-heading) var(--fs-xl)/var(--lh-tight)
 .toast,[data-theme="light"] .toast{border-radius:var(--r-md);box-shadow:var(--shadow-pop);font-size:var(--fs-sm)}
 .alpha{font:var(--fw-strong) 10.5px/1.6 var(--sans);letter-spacing:.04em;background:color-mix(in srgb,var(--amber) 16%,transparent)}
 #notice,[data-theme="light"] #notice:not(.error){border-radius:var(--r-lg);background:var(--c-accent-tint);border-color:transparent;color:var(--text)}
-.site-footer{color:var(--faint);font-size:var(--fs-xs)}
 
 /* Wide screens: buttons at their own width, left to right, More at the end. */
 @media(min-width:561px){
