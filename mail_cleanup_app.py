@@ -148,7 +148,7 @@ class CleanupTemplate(routine_templates.Template):
         if not accounts:
             return
         with self.store.connect() as db:
-            counts = routine_offers.count(db, accounts, accounts, timeutil.clock())
+            counts = routine_offers.count(db, accounts, accounts, timeutil.clock(), revisit=routine_offers.offered(self.config))
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             routine_offers.look(db, counts, self.routines_stamp())

@@ -591,6 +591,24 @@ follow what someone promised, and reviews make to-dos for messages that need an 
 
 Tables: `project_stall_runs` (counts only), `project_stall_items` (which to-do went to which project).
 
+### What changed?
+
+The separate weekly **What changed?** template (`revisit_mail.py`) waits behind history holds and the first
+import. It uses only local email search (including sealed indexes). Up to four mailboxes per pass, 32 recent
+messages each from the past 14 days. Two of a new message's 12 longest words found together (as prefixes when the
+index isn't sealed) find matches older than 60 days, best ranked first; the same sender again (a check-in or
+anniversary) goes last, unless the older message is the owner's own choice. Only the latest message of each thread
+qualifies. No new pair, no model call. At most eight pairs per mailbox go to two judgments. Both must agree on a material change, cite both bodies and supply prepared work.
+Only Sent mail can establish the owner's decision. The usual proposal checks, goal ranking, four-result cap
+and to-do controls apply; a finding over the cap is judged again the next week. A dismissed finding excludes the
+threads even after the ordinary repeat window. Off by default: config `what_changed` shows the template, and
+`what_changed_offer` too lets a line above the to-dos offer it once, after the history walks are done with at least
+200 older emails (`routine_offers.py`; [Configuration](configuration.md)). With the flag off, a routine of it from
+before makes no to-do. A to-do's why starts with what changed against what ("Acme now says ...; their March
+email said ..."; a month after "in" would read as a missed date to the timing check), with no feature name. Eval: `evals/historical-revisit`.
+Learning keeps lasting decisions with the owner's stated reasons, alternatives and assumptions as editable
+facts in the existing notes pass. No new memory store or connector quota.
+
 ### Work across threads
 
 `opportunities.py` looks for work nobody asked for that only shows when separate threads are put together. For
