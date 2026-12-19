@@ -275,6 +275,21 @@ class WearBridgeLogicTest {
     }
 
     @Test
+    fun listenAllDayReachesTheWatchOnlyWhenTheMachineSaysSo() {
+        val (logic, machine, pair) = build()
+        val watch = pair.second
+        machine.answers["wear_todos"] = WearBridgeLogic.Answer(200, mapOf("count" to 0, "todos" to emptyList<Any>(), "updated_at" to "t1"))
+        assertTrue(logic.refreshTodos(force = true))
+        assertFalse(watch.snapshots.last().listen)
+        machine.answers["wear_todos"] = WearBridgeLogic.Answer(200, mapOf("count" to 0, "todos" to emptyList<Any>(), "updated_at" to "t2", "listen" to "true"))
+        assertTrue(logic.refreshTodos(force = true))
+        assertFalse(watch.snapshots.last().listen) // only true itself
+        machine.answers["wear_todos"] = WearBridgeLogic.Answer(200, mapOf("count" to 0, "todos" to emptyList<Any>(), "updated_at" to "t3", "listen" to true))
+        assertTrue(logic.refreshTodos(force = true))
+        assertTrue(watch.snapshots.last().listen)
+    }
+
+    @Test
     fun theWholeForYouListGoesToTheWatchInOrderAndFitsOneDataItem() {
         val (logic, machine, pair) = build()
         val watch = pair.second

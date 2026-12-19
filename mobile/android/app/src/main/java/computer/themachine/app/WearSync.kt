@@ -162,6 +162,7 @@ object WearSync {
                 dataMap.putString("todos_json", arr.toString())
                 dataMap.putString("updated_at", snapshot.updatedAt)
                 dataMap.putString("pairing", snapshot.pairing)
+                dataMap.putBoolean("listen", snapshot.listen)
                 dataMap.putLong("seq", System.currentTimeMillis())
             }.asPutDataRequest().setUrgent()
             runCatching {

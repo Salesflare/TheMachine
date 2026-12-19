@@ -1,11 +1,11 @@
 ---
 title: Wear OS watch app
 area: getting-started
-summary: Add a to-do by voice, talk to The Machine, handle your to-dos, and record meeting notes from a Wear OS watch.
+summary: Add a to-do by voice, talk to The Machine, handle your to-dos, record meeting notes, and listen all day (an experiment) from a Wear OS watch.
 covers: wear-os
 code: machine/app/wear.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
-keywords: wear os, watch, add a to-do, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record
+keywords: wear os, watch, add a to-do, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day
 ---
 The Wear OS companion app ships with [The Machine for Android](mobile-app.md) on Google Play (Wear OS 4 and up). It works through your paired Android phone's existing sign-in, with no separate pairing or login on the watch.
 
@@ -59,6 +59,16 @@ Audio streams to your phone in 30-second clips, your Machine transcribes it the 
 When the notes are ready, your phone and watch say **Notes ready**, and a to-do **Notes from your 14:02 recording** (or **Notes from** the meeting's name) opens them. A next step nobody else took on is yours.
 
 Audio is deleted from both the watch and the phone as soon as your Machine confirms it received each clip. Nothing goes to third parties outside your Machine's own configured AI provider.
+
+## Listen all day
+
+An experiment, off unless you turn it on yourself with `"wear_listen_all_day": true` in your Machine's `config.json`. It isn't offered anywhere else. Then the watch's main screen shows **Listen all day**.
+
+While it listens, **Listening all day** is first on the main screen, with a red dot, and the watch face shows its ongoing icon. One tap pauses it and turns the mic off. **Stop listening** ends it.
+
+The watch keeps only voice. Each piece of talk, ending after a minute of quiet or at 10 minutes, goes to your Machine like a meeting recording. A piece during a calendar meeting joins that meeting's notes, and the rest get notes and to-dos of their own. Short sounds and quiet never leave the watch, and each piece's audio is deleted from the watch and the phone once your Machine has it.
+
+It keeps the mic on all day, which costs battery. Tell the people around you when it is on.
 
 ## When your phone is away
 

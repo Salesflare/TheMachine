@@ -46,6 +46,14 @@
     <string name="add_not_heard">알아듣지 못했어요.</string>
     <string name="add_no_voice">이 시계에는 음성 입력이 없어요.</string>
     <string name="tile_add_desc">할 일을 말하면 Machine이 추가해요</string>
+    <string name="listen_button">하루 종일 듣기</string>
+    <string name="listen_experiment">실험 기능</string>
+    <string name="listen_on">하루 종일 듣는 중</string>
+    <string name="listen_paused">듣기 일시정지됨</string>
+    <string name="listen_tap_pause">탭하여 일시정지</string>
+    <string name="listen_tap_resume">탭하여 재개</string>
+    <string name="listen_stop">듣기 중지</string>
+    <string name="listen_note">음성만 Machine으로 전송됩니다</string>
     <string name="todo_due">마감 %1$s</string>
     <string name="action_mark_done">완료로 표시</string>
     <string name="action_snooze">미루기</string>

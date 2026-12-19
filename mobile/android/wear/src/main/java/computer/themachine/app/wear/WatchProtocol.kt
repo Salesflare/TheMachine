@@ -43,6 +43,9 @@ object WatchProtocol {
     const val MAX_CHUNKS = 245
 
     val SESSION_ID = Regex("[A-Za-z0-9_-]{8,64}")
+
+    /** A Listen all day piece's session: sent as a recording, never shown as one on the Record screen. */
+    const val LISTEN_PREFIX = "listen_"
     val TODO_ID = Regex("[A-Za-z0-9_-]{1,64}")
 
     /** Opaque id of the Machine the phone was signed in to (from the phone's to-dos push); never a URL. */
@@ -147,6 +150,9 @@ sealed class DueWords {
     data class Date(val day: java.time.LocalDate) : DueWords()
 }
 
+/** Listen all day on the watch (ListenService): off, listening (the microphone is on), or paused (it is off). */
+enum class ListenState { OFF, LISTENING, PAUSED }
+
 data class WatchTodosState(
     val signedIn: Boolean = true,
     val count: Int = 0,
@@ -154,6 +160,8 @@ data class WatchTodosState(
     val updatedAt: String = "",
     /** The Machine the phone is signed in to ([WatchProtocol.PAIRING]); "" until the phone first says. */
     val pairing: String = "",
+    /** Listen all day, the owner's own experiment: offered only while the Machine says so (wear_listen_all_day). */
+    val listen: Boolean = false,
 ) {
     /** No to-dos from the phone yet (just installed): "Updating…", never a count of 0 that isn't one. */
     val updating: Boolean get() = signedIn && updatedAt.isEmpty()

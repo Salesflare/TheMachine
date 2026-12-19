@@ -81,9 +81,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Listen all day waits for the microphone permission the owner is asked for. */
+    private var listenAfterPermission = false
+
     private val permissionsLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val mic = grants[Manifest.permission.RECORD_AUDIO] == true || hasMicPermission()
         micGranted = mic
+        if (mic && listenAfterPermission) ListenService.send(applicationContext, ListenService.ACTION_START)
+        listenAfterPermission = false
         if (mic && startRecordingAfterPermission) {
             startRecordingAfterPermission = false
             MeetingRecorderService.start(applicationContext)
@@ -129,6 +134,7 @@ class MainActivity : ComponentActivity() {
                 val queuedCount by WatchStore.queuedCount.collectAsState()
                 val notice by WatchStore.notice.collectAsState()
                 val pendingRecordings by WatchStore.pendingRecordings.collectAsState()
+                val listenState by WatchStore.listenState.collectAsState()
                 val addState by WatchStore.addState.collectAsState()
 
                 BackHandler(enabled = route !is Route.Home) {
@@ -155,6 +161,22 @@ class MainActivity : ComponentActivity() {
                             onNoticeClick = { WatchStore.clearNotice() },
                             pendingRecordings = pendingRecordings.size,
                             onAddClick = { startVoiceAdd() },
+                            listenState = listenState,
+                            onListenToggle = {
+                                ListenService.send(
+                                    applicationContext,
+                                    if (listenState == ListenState.PAUSED) ListenService.ACTION_RESUME else ListenService.ACTION_PAUSE,
+                                )
+                            },
+                            onListenStart = {
+                                if (hasMicPermission()) {
+                                    ListenService.send(applicationContext, ListenService.ACTION_START)
+                                } else {
+                                    listenAfterPermission = true
+                                    permissionsLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
+                                }
+                            },
+                            onListenStop = { ListenService.send(applicationContext, ListenService.ACTION_STOP) },
                         )
 
                         Route.Add -> AddScreen(

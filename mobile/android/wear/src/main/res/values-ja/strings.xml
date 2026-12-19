@@ -46,6 +46,14 @@
     <string name="add_not_heard">聞き取れませんでした。</string>
     <string name="add_no_voice">この時計には音声入力がありません。</string>
     <string name="tile_add_desc">ToDoを話すとMachineが追加します</string>
+    <string name="listen_button">一日中聞く</string>
+    <string name="listen_experiment">試験機能</string>
+    <string name="listen_on">一日中聞いています</string>
+    <string name="listen_paused">聞き取りを一時停止中</string>
+    <string name="listen_tap_pause">タップで一時停止</string>
+    <string name="listen_tap_resume">タップで再開</string>
+    <string name="listen_stop">聞き取りを終了</string>
+    <string name="listen_note">声だけが Machine に送られます</string>
     <string name="todo_due">期限 %1$s</string>
     <string name="action_mark_done">完了にする</string>
     <string name="action_snooze">スヌーズ</string>

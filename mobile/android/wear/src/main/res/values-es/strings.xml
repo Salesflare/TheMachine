@@ -46,6 +46,14 @@
     <string name="add_not_heard">No te he entendido.</string>
     <string name="add_no_voice">Este reloj no tiene entrada de voz.</string>
     <string name="tile_add_desc">Di una tarea y tu Machine la añade</string>
+    <string name="listen_button">Escuchar todo el día</string>
+    <string name="listen_experiment">Experimento</string>
+    <string name="listen_on">Escuchando todo el día</string>
+    <string name="listen_paused">Escucha en pausa</string>
+    <string name="listen_tap_pause">Toca para pausar</string>
+    <string name="listen_tap_resume">Toca para reanudar</string>
+    <string name="listen_stop">Dejar de escuchar</string>
+    <string name="listen_note">Solo la voz va a tu Machine</string>
     <string name="todo_due">Vence %1$s</string>
     <string name="action_mark_done">Marcar como hecha</string>
     <string name="action_snooze">Posponer</string>

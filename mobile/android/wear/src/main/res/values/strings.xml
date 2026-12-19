@@ -46,6 +46,14 @@
     <string name="add_not_heard">Didn\'t catch that.</string>
     <string name="add_no_voice">This watch has no voice input.</string>
     <string name="tile_add_desc">Say a to-do and your Machine adds it</string>
+    <string name="listen_button">Listen all day</string>
+    <string name="listen_experiment">Experiment</string>
+    <string name="listen_on">Listening all day</string>
+    <string name="listen_paused">Listening paused</string>
+    <string name="listen_tap_pause">Tap to pause</string>
+    <string name="listen_tap_resume">Tap to resume</string>
+    <string name="listen_stop">Stop listening</string>
+    <string name="listen_note">Only voice goes to your Machine</string>
     <string name="todo_due">Due %1$s</string>
     <string name="action_mark_done">Mark done</string>
     <string name="action_snooze">Snooze</string>

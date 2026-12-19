@@ -76,6 +76,12 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- Listen all day (owner-only experiment): voice only, each piece of talk sent as a recording, ongoing indicator -->
+        <service
+            android:name=".ListenService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
         <!-- Full Talk live: mic only while Live & unmuted, streams PCM16 via ChannelClient to phone, OngoingActivity -->
         <service
             android:name=".WearTalkService"

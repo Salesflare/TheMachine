@@ -52,6 +52,9 @@ object WatchStore {
     private val _liveTalkState = MutableStateFlow<LiveTalkUiState>(LiveTalkUiState.Idle)
     val liveTalkState: StateFlow<LiveTalkUiState> = _liveTalkState.asStateFlow()
 
+    private val _listenState = MutableStateFlow(ListenState.OFF)
+    val listenState: StateFlow<ListenState> = _listenState.asStateFlow()
+
     private val _recordingState = MutableStateFlow<RecordingUiState>(RecordingUiState.Idle)
     val recordingState: StateFlow<RecordingUiState> = _recordingState.asStateFlow()
 
@@ -97,6 +100,12 @@ object WatchStore {
         saveTodosFile(ctx(), state)
         queue().bindUnpaired(state.pairing)
         publishTodos()
+        // The experiment turned off on the Machine (or signed out): the microphone goes off at once
+        if (!state.listen && _listenState.value != ListenState.OFF) ListenService.send(ctx(), ListenService.ACTION_STOP)
+    }
+
+    fun setListenState(state: ListenState) {
+        _listenState.value = state
     }
 
     /** The Machine the phone was last signed in to, as the phone named it ("" until it first did). */
@@ -332,7 +341,7 @@ object WatchStore {
     fun refreshPendingRecordings(context: Context) {
         val active = (recordingTracker.state as? RecordingUiState.Recording)?.sessionId
         _pendingRecordings.value = pendingAudioSessions(context)
-            .filter { it != active }
+            .filter { it != active && !it.startsWith(WatchProtocol.LISTEN_PREFIX) }
             .map { sid -> PendingRecording(sid, readPendingMeetingFinish(context, sid)?.startedAt.orEmpty()) }
     }
 
@@ -363,10 +372,13 @@ object WatchStore {
     @Synchronized
     fun onMeetingDone(context: Context, sessionId: String, ok: Boolean, matched: Boolean, title: String, writingNotes: Boolean, empty: Boolean, error: String, dropped: Boolean = false) {
         init(context)
-        if (WatchProtocol.SESSION_ID.matches(sessionId) && (ok || dropped)) {
+        // A Listen all day piece goes from the watch once the phone has an answer for it: notes, or a refusal
+        val listen = sessionId.startsWith(WatchProtocol.LISTEN_PREFIX)
+        if (WatchProtocol.SESSION_ID.matches(sessionId) && (ok || dropped || listen)) {
             sessionDir(context, sessionId).deleteRecursively()
         }
         refreshPendingRecordings(context)
+        if (listen) return // no Record screen for it
         if (dropped) {
             if ((recordingTracker.state as? RecordingUiState.Finalizing)?.sessionId == sessionId) recordingTracker.reset()
             showNotice(context.getString(R.string.notice_recording_other_machine))
@@ -406,6 +418,7 @@ object WatchStore {
                 todos = items,
                 updatedAt = obj.optString("updated_at", ""),
                 pairing = obj.optString("pairing", ""),
+                listen = obj.optBoolean("listen", false),
             )
         }.getOrDefault(WatchTodosState())
     }
@@ -427,6 +440,7 @@ object WatchStore {
                 .put("todos", arr)
                 .put("updated_at", state.updatedAt)
                 .put("pairing", state.pairing)
+                .put("listen", state.listen)
             val tmp = File(context.noBackupFilesDir, "$TODOS_FILE.tmp")
             tmp.writeText(obj.toString(), StandardCharsets.UTF_8)
             tmp.renameTo(File(context.noBackupFilesDir, TODOS_FILE))
