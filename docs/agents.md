@@ -161,19 +161,28 @@ checkpoints. The seven-day window is an import limit, not a retention setting.
 1. **The Connected AIs route, built.** The Claude plugin carries the uploader (`claude-plugin/uploader/upload.py`,
    Python 3 standard library only) and its hook (`claude-plugin/hooks/hooks.json`: Stop and SessionEnd, async).
    - **Sign-in.** `upload.py sign-in` signs in as a connected AI of its own ("Coding chat upload on <computer>"):
-     OAuth 2.1 with registration, PKCE and a loopback return, at the shared address by default. Its sign-in stays in
+     OAuth 2.1 with registration, PKCE and a loopback return, at the shared address by default, with the scope
+     `coding_upload`. The consent page then only says what it adds and asks how long; the connection is upload-only
+     (`upload_only`): it can't read anything, whatever its access says. Its sign-in stays in
      `~/.the-machine/coding-upload.json` (owner-only file). Nothing is taken from Claude's or Codex's sign-ins. The
      owner then turns on **Upload coding chats** for that connection ([Connected AIs](ai-connections.md#connections)).
      Until `sign-in` ran, the hook exits at once (`uploader/hook.sh`), so the plugin runs nothing for anyone else.
+     One run uses one sign-in: a refreshed one replaces it at once, for every record after it.
    - **Reading.** The hook only wakes `upload.py run` in the background. It reads Claude Code's and Codex's session
      folders on that computer with a copy of this Machine's reader (`coding_chat_reader.py` and `journal_scrub.py`,
      held identical by `tests/test_coding_upload.py`), so the same exclusions and redaction apply before anything
-     leaves the computer. It sends a session only once it is quiet or a part is due, as here, and rechecks every 5
-     minutes for 40 minutes after the last hook.
+     leaves the computer. Before it reads, it asks the Machine for its policy (`coding_chats.policy`: `leave_out`,
+     this Machine's own job sessions, when chats were cleared) and leaves those out there too; titles and project
+     names are scrubbed as here. It sends a session only once it is quiet or a part is due, as here, and rechecks
+     every 5 minutes for 40 minutes after the last hook. What still waits (a limit, a busy session) goes with the
+     next hook after its time, and `upload.py status` shows it. While Upload coding chats is off it asks once an hour.
    - **Sending.** One record per session at a time through `upload_coding_chat`, each within 56 KB (the oldest turns
      go first, marked shortened). The Machine answers the outcome and the position it holds. The uploader keeps its
      cursor until that position is acknowledged, reads again from the Machine's position after `out_of_order`, and
      retries later after a limit, `off` or a refusal. An erased session is never sent again.
+   - **Recall only.** The uploader says which turns are the owner's, so its notes (`coding_remote`) are never
+     evidence: `coding_chats.owner_quote` refuses them, so they can't close a to-do or record a promise. They help
+     recall, search and briefs, as private notes.
    - **Codex.** `upload.py codex` copies the uploader to `~/.the-machine/uploader` and adds a Stop hook to
      `$CODEX_HOME/hooks.json`. Trust it once with `/hooks` in Codex. The Claude hook keeps that copy current.
    - **Cloud sessions are not covered.** Sessions run only at claude.ai/code or in Codex cloud have no file on the
