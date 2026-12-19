@@ -166,6 +166,48 @@ class WearScreenshotTest {
     }
 
     @Test
+    fun theAssistantAsksAboutToDosWhileListening() {
+        renderRound("wear-ask-listening.png") {
+            AddScreen(state = AddUiState.Listening(asking = true), onUndo = {}, onDone = {}, onTryAgain = {})
+        }
+        rule.onNodeWithText("Ask about your to-dos").assertIsDisplayed()
+    }
+
+    @Test
+    fun anInstantAnswerListsTheUrgentToDosWithTalkForMore() {
+        val urgent = SampleWatchTodos.todos.take(2).map { it.copy(due = java.time.LocalDate.now().toString()) }
+        renderRound("wear-ask-urgent.png") {
+            AddScreen(state = AddUiState.Answered(QuickAsk.Answer.Urgent(urgent)), onUndo = {}, onDone = {}, onTryAgain = {})
+        }
+        rule.onNodeWithText("Due today or overdue").assertIsDisplayed()
+        rule.onNodeWithText(urgent[0].title).assertIsDisplayed()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Done"))
+        rule.onNodeWithText("Talk").assertIsDisplayed()
+    }
+
+    @Test
+    fun anInstantAnswerSaysTheNextMeetingAndWhen() {
+        val start = java.time.OffsetDateTime.now().plusMinutes(20).plusSeconds(30)
+        renderRound("wear-ask-meeting.png") {
+            AddScreen(
+                state = AddUiState.Answered(QuickAsk.Answer.Meeting("Client call", start, start.plusMinutes(30))),
+                onUndo = {}, onDone = {}, onTryAgain = {},
+            )
+        }
+        rule.onNodeWithText("Next meeting").assertIsDisplayed()
+        rule.onNodeWithText("Client call").assertIsDisplayed()
+        rule.onNodeWithText("In 20 min").assertIsDisplayed()
+    }
+
+    @Test
+    fun anInstantAnswerWithNothingUrgentSaysSo() {
+        renderRound("wear-ask-none.png") {
+            AddScreen(state = AddUiState.Answered(QuickAsk.Answer.Urgent(emptyList())), onUndo = {}, onDone = {}, onTryAgain = {})
+        }
+        rule.onNodeWithText("Nothing urgent").assertIsDisplayed()
+    }
+
+    @Test
     fun notHeardOffersTryAgainAndKeyboard() {
         renderRound("wear-add-not-heard.png") {
             AddScreen(state = AddUiState.Failed("Didn't catch that."), onUndo = {}, onDone = {}, onTryAgain = {})

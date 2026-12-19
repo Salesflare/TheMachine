@@ -34,6 +34,7 @@ class WearDataListenerService : WearableListenerService() {
                     todosJson = map.getString("todos_json", "[]"),
                     updatedAt = map.getString("updated_at", ""),
                     pairing = map.getString("pairing", ""),
+                    meetingsJson = map.getString("meetings_json"),
                 )
                 changed = true
             }
