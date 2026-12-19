@@ -680,7 +680,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
     elif value.get('kind') == 'finish':
         # Everything up to the final click is done; the owner confirms that click. Its run
         # repeats the step from these instructions, since a tab or session may have expired.
-        only_fields(value, {'kind','label','instructions','preview','url','message','to_name','attachments','via','via_login'}, 'final step')
+        only_fields(value, {'kind','label','instructions','preview','url','message','to_name','attachments','via','via_login','ref'}, 'final step')
         if not value.get('label'):
             raise OwnerError('A final step needs a label, the exact instructions and a preview of what goes out')
         if value['label'].split()[0] not in FINISH_VERBS:
@@ -700,6 +700,11 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             raise ValueError('to_name is who the message goes to, on one line')
         if 'to_name' in value and 'message' not in value:
             raise ValueError('to_name goes with message')
+        # The one numbered thing it acts on, as the other side numbered it (machine/store/action_effects.py): a later
+        # step with the same ref is recognized as done already.
+        if 'ref' in value and (not isinstance(value['ref'],dict) or set(value['ref'])!={'by','id'} or not all(
+                isinstance(v,str) and 1<=len(v.strip())<=100 and '\n' not in v for v in value['ref'].values())):
+            raise ValueError('ref has by (who issued it) and id (their number), each on one line')
         result=dict(value)
         if 'message' in result:result['message']=result['message'].strip()
         # Files the step uploads (a receipt with a reply, a document a form asks for): only files this

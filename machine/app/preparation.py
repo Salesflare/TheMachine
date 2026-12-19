@@ -46,7 +46,7 @@ from machine.prompts import bias
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
-from machine.store import ahead_rank
+from machine.store import action_effects, ahead_rank
 from machine.store.decisions import HANDED_BACK, owner_area_open, pause_idle_steps
 from machine.store.cards import pressing_cutoff
 from machine.store.machine_cards import parked_redo
@@ -731,6 +731,9 @@ class PreparationApp:
                 job['next_step']=step['instructions']
                 if step['kind']=='finish':
                     job['finish']=step
+                    if not step.get('finish_result'):  # the same step (its ref) went unconfirmed on another to-do: checked first, like its own
+                        with self.store.connect() as db:
+                            if action_effects.unsure(db,job['suggestion_id'],step):job['finish']={**step,'finish_result':{'state':'uncertain'}}
                     if step.get('attachments'):
                         try:job['finish']={**step,'staged':stage_finish_files(step,job['job_id'],self.config)}
                         except (ValueError,OSError) as error:job['finish']={**step,'files_error':str(error) if isinstance(error,ValueError) else 'a file is missing'}
