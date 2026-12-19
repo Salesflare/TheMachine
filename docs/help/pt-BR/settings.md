@@ -15,7 +15,7 @@ Abra **Configurações** pela engrenagem na parte superior. As abas:
 - **Atividade**: tudo o que The Machine fez por você, começando pelo mais recente. Veja [Atividade](activity.md).
 - **Notificações**: o que chega até você e onde, além do seu horário de trabalho. Veja [Notificações](notifications.md) e [Horário de trabalho](work-hours.md).
 - **Escrita**: assinaturas e seu jeito de escrever. Veja [Escrita](writing.md).
-- **Apps**: os apps de The Machine para seu celular e computador, depois Claude, ChatGPT e outras IAs que você conectou, e o que cada uma pode fazer. No computador, a lista mostra o app para Windows, Mac e Linux, com **Baixar** para Windows e Linux e a **Mac App Store** para Mac, e indica o app para **Este computador**. Veja [O app para celular](mobile-app.md), [O app para computador](desktop-app.md) e [Conectar outras IAs](ai-connections.md).
+- **Apps**: os apps de The Machine para seu celular e computador, depois Claude, ChatGPT e outras IAs que você conectou, e o que cada uma pode fazer. No computador, a lista mostra o app para Windows, Mac e Linux, com **Baixar** para Windows e Linux e a **Mac App Store** para Mac, e indica o app para **Este computador**. Veja [O app para celular](mobile-app.md), [O app para computador](desktop-app.md) e [Conecte outras IAs](ai-connections.md).
 - **Modelo**: a IA que lê e escreve rascunhos para você, e os limites dela. Veja [Modelo](model.md). Também **Codex e Claude Code**: veja [Passar uma tarefa para Claude Code ou Codex](hand-to-agent.md). E **Busca por significado**, abaixo.
 
 Uma aba sem conteúdo fica oculta.
