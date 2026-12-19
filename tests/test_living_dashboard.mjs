@@ -74,8 +74,8 @@ try{
   await page.locator('[data-lp-create] textarea').fill('Vergelijk de offertes van de tuinarchitecten');
   await ready(page);if(shots)await page.screenshot({path:`${shots}/new-${tag}.png`});
   await page.locator('[data-lp-create] button.primary').click();
-  assert.equal(posts.findLast(p=>p.args.op==='create').args.request,'Vergelijk de offertes van de tuinarchitecten');
   await page.waitForURL(/#pages\/1$/);
+  assert.equal(posts.findLast(p=>p.args.op==='create').args.request,'Vergelijk de offertes van de tuinarchitecten');
   for(const x of examples){
    if(x!==examples[0])await page.goto(base+'#pages/'+x.id.slice(5));
    await page.locator('#page-head .page-title').filter({hasText:x.name}).waitFor();

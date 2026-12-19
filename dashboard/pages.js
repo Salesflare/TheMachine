@@ -1,8 +1,8 @@
 // Pages (living_pages, its own sidebar item): private note pages of typed blocks the Machine keeps up to date. Only
 // native controls and text from a validated block reach the document. Drawn with the Graph's part in (shell-page-head.js
 // pagesView): its times (sinceTime) and sources (noteSource).
-let pagesShown=null,pagesList=null,pagesAsk=0,pagesWant=false;
-async function pagesDraw(){const v=$('#pages-view'),id=/^#pages\/(\d+)$/.exec(location.hash)?.[1],ask=++pagesAsk;
+const lpView=$('#pages');let pagesShown=null,pagesList=null,pagesAsk=0,pagesWant=false;
+async function pagesDraw(){const v=lpView,id=/^#pages\/(\d+)$/.exec(location.hash)?.[1],ask=++pagesAsk;
  try{const got=id?await request('api/graph?node=note:'+id):await sharePost('living_page',{op:'list'});if(ask!==pagesAsk)return;
   if(id){pagesShown=got;setHTML(v,pageBlocks(got))}else{pagesShown=null;pagesList=got;setHTML(v,pagesIndex(got));if(pagesWant){pagesWant=false;pagesNew()}}}
  catch(e){if(ask!==pagesAsk)return;errCaught(e);pagesShown=null;setHTML(v,html`<div class="empty graph-load-failed" role="alert"><div><strong>${t('Couldn’t load this page.')}</strong></div></div>`)}
@@ -68,7 +68,6 @@ function pagesNew(open=true,project=''){const f=$('[data-lp-create]'),empty=$('.
  if(open){if(project)f.elements.request.value=t('Track decisions and next steps for {}',project);f.elements.request.focus()}}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-lp-new],[data-lp-close]');if(!el||$('#pages').hidden)return;
  pagesNew('lpNew' in el.dataset,el.dataset.lpNew)});
-const lpView=$('#pages-view');
 lpView.addEventListener('click',async e=>{const src=e.target.closest('[data-note-src]');
  if(src){e.preventDefault();const d=src.dataset;msgOpen({id:Number(d.noteSrc),kind:d.kind,title:d.title});return}
  const el=e.target.closest('button,input');if(!el)return;

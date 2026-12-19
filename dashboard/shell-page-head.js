@@ -9,9 +9,9 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#routin
  e.preventDefault();history.replaceState(null,'',location.pathname+location.search+a.getAttribute('href'));openRoutineLink()});
 // Pages (the living_pages experiment, pages.js): the list, or the page in the address (#pages/<number>), drawn once its
 // part and the Graph's (times and sources) are in. Pages tapped in the sidebar goes back to the list.
-function pagesView(tapped){if(tapped&&/^#pages\/\d+$/.test(location.hash))history.replaceState(null,'',location.pathname+location.search+'#pages');
- Promise.all([lazyPart('graph'),lazyPart('pages')]).then(()=>self.pagesDraw(),e=>toast(e.message,true))}
-addEventListener('hashchange',()=>{if(/^#pages(\/\d+)?$/.test(location.hash)&&!$('#pages').hidden)pagesView()});
+function pagesView(tapped){if(tapped)history.replaceState(null,'','#pages');
+ lazyRun('pages',()=>pagesDraw())}
+addEventListener('hashchange',()=>{if(!$('#pages').hidden&&/^#pages\b/.test(location.hash))pagesView()});
 // The Inbox tapped loads anew; opened by Back or a link it is as it was left (inbox-fresh.js ibFreshStart).
 // A tab tapped whose views are a part not in yet (Learning, Connections) asks for it now: the page's own fetching of the
 // parts goes one at a time after a few quiet seconds each, and Connections waited its turn, its cards missing meanwhile.
@@ -60,7 +60,7 @@ function pageHead(){const h=$('#page-head'),tab=[...document.querySelectorAll('m
  const busy=sideCounts.foryou>0,known=!!state.suggestions&&!(shownCached&&!busy);  // For you's own head says how many
  const g=tab==='inbox'&&state.greeting,hi=g?.name?self.holidayHi?.(g.name)||t('Hi {}',g.name):'',line=g?helloLine(g):'';
  const clear=tab==='inbox'&&!!$('#inbox:not(.mail-first) #suggestions>.all-clear');  // nothing open: the big robot below has the line, the page its name
- const head=tab==='inbox'?html`<img class="page-avatar" src="brand/avatar.png" data-blink="brand/avatar-blink.png" alt="" width="40" height="40"><div class="ph-say"><h2 class="page-title">${hi||(clear?t('To-dos'):$('#tagline').textContent)}</h2>${line?html`<p class="page-hello"><a href="#card=${g.line.card}">${line}</a></p>`:''}</div><div class="head-line" id="head-line"><div class="head-check" id="head-check"></div><p id="head-said" role="status"></p></div><div class="head-panel" id="head-panel" hidden></div>`:tab==='people'?(()=>{try{return graphHead()}catch{return html`<h2 class="page-title">Graph</h2>`}})():tab==='calendar'&&lazyIn('calendar')?calHead():tab==='pages'&&self.pagesHead?self.pagesHead():tab==='events'?html`<div><h2 class="page-title">${t('Messages')}</h2><p class="page-sub">${t('Everything I read, found by meaning or by words.')}</p></div>`:html`<h2 class="page-title">${PAGE_TITLES[tab]||''}</h2>`;
+ const head=tab==='inbox'?html`<img class="page-avatar" src="brand/avatar.png" data-blink="brand/avatar-blink.png" alt="" width="40" height="40"><div class="ph-say"><h2 class="page-title">${hi||(clear?t('To-dos'):$('#tagline').textContent)}</h2>${line?html`<p class="page-hello"><a href="#card=${g.line.card}">${line}</a></p>`:''}</div><div class="head-line" id="head-line"><div class="head-check" id="head-check"></div><p id="head-said" role="status"></p></div><div class="head-panel" id="head-panel" hidden></div>`:tab==='people'?(()=>{try{return graphHead()}catch{return html`<h2 class="page-title">Graph</h2>`}})():tab==='calendar'&&lazyIn('calendar')?calHead():tab==='pages'&&lazyIn('pages')?pagesHead():tab==='events'?html`<div><h2 class="page-title">${t('Messages')}</h2><p class="page-sub">${t('Everything I read, found by meaning or by words.')}</p></div>`:html`<h2 class="page-title">${PAGE_TITLES[tab]||''}</h2>`;
  h.classList.toggle('greet',tab==='inbox');h.classList.toggle('hello',!!(hi||line));h.classList.toggle('busy',tab==='inbox'&&busy);h.classList.toggle('clear',clear);
  // Compared as drawn: a mascot mid-blink or a counter going up is the same head, and a rebuild would cut it short
  if(h.drawn!==head.s){setHTML(h,head);h.drawn=head.s}h.hidden=false;if(tab==='inbox'){checkSlot();self.tallySync?.()}

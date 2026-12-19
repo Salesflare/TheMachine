@@ -27,7 +27,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-new-card]')){e.
 const NEW_WHAT=[['card','New to-do'],['person','New person'],['org','New organization'],['project','New project']];
 function newWhatList(){const list=[...NEW_WHAT],event=['event','New event'];
  if(window.machinePhone?.recordMeeting)list.splice(1,0,['record',t('Record meeting')]);
- if($('#calendar')?.hidden===false)list.unshift(event);else list.push(event);if($('#pages')?.hidden===false)list.unshift(['page','New page']);return list}
+ if($('#calendar')?.hidden===false)list.unshift(event);else list.push(event);if(!$('#pages').hidden)list.unshift(['page','New page']);return list}
 function newMenu(open){const b=$('#new-card-top');let m=$('#new-menu');if(!open){if(m&&!m.hidden){m.hidden=true;b?.setAttribute('aria-expanded','false')}return}
  if(!m){m=document.createElement('div');m.id='new-menu';m.className='fact-menu-list new-menu';m.setAttribute('role','menu');m.setAttribute('aria-label','New');document.body.append(m)}
  setHTML(m,html`${newWhatList().map(([k,t])=>html`<button type="button" role="menuitem" data-new-what="${k}">${t}</button>`)}`);
