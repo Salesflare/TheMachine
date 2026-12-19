@@ -46,6 +46,65 @@
     <string name="add_not_heard">Je n’ai pas compris.</string>
     <string name="add_no_voice">Cette montre n’a pas de saisie vocale.</string>
     <string name="tile_add_desc">Dites une tâche et votre Machine l’ajoute</string>
+    <string name="listen_button">Écouter toute la journée</string>
+    <string name="listen_experiment">Expérience</string>
+    <string name="listen_on">Écoute toute la journée</string>
+    <string name="listen_paused">Écoute en pause</string>
+    <string name="listen_tap_pause">Touchez pour mettre en pause</string>
+    <string name="listen_tap_resume">Touchez pour reprendre</string>
+    <string name="listen_stop">Arrêter l\'écoute</string>
+    <string name="listen_note">Seule la voix va à votre Machine</string>
+    <string name="listen_battery">Batterie %1$d%% → %2$d%%</string>
+    <string name="listen_battery_rate">%1$s%% par heure</string>
+    <string name="ask_prompt">Posez une question sur vos tâches</string>
+    <string name="ask_next_title">Ensuite</string>
+    <string name="ask_urgent_title">Échéance aujourd’hui ou en retard</string>
+    <string name="ask_urgent_none">Rien d’urgent</string>
+    <string name="ask_meeting_title">Prochaine réunion</string>
+    <string name="ask_meeting_none">Aucune réunion dans les prochaines 24 heures</string>
+    <string name="ask_meeting_now">Maintenant, jusqu’à %1$s</string>
+    <string name="ask_meeting_in">Dans %1$d min</string>
+    <string name="ask_meeting_at">À %1$s</string>
+    <string name="ask_meeting_tomorrow">Demain à %1$s</string>
+    <string name="ask_meeting_untitled">Réunion sans titre</string>
+    <string-array name="ask_list_phrases">
+        <item>Qu’est-ce qu’il y a sur ma liste</item>
+        <item>Qu’y a-t-il sur ma liste</item>
+        <item>Quelles sont mes tâches</item>
+        <item>Qu’est-ce que j’ai à faire</item>
+        <item>Lis mes tâches</item>
+        <item>Montre mes tâches</item>
+        <item>Mes tâches</item>
+        <item>Liste de tâches</item>
+    </string-array>
+    <string-array name="ask_next_phrases">
+        <item>Et ensuite</item>
+        <item>Qu’est-ce qui vient ensuite</item>
+        <item>Quelle est la suite</item>
+        <item>Que dois-je faire ensuite</item>
+        <item>Tâche suivante</item>
+    </string-array>
+    <string-array name="ask_urgent_phrases">
+        <item>Quelque chose d’urgent</item>
+        <item>Il y a quelque chose d’urgent</item>
+        <item>Qu’est-ce qui est urgent</item>
+        <item>Qu’est-ce qui est pour aujourd’hui</item>
+        <item>Qu’est-ce qui est en retard</item>
+    </string-array>
+    <string-array name="ask_meeting_phrases">
+        <item>Quelle est ma prochaine réunion</item>
+        <item>C’est quand ma prochaine réunion</item>
+        <item>Quand est ma prochaine réunion</item>
+        <item>Prochaine réunion</item>
+        <item>Quand est mon prochain appel</item>
+    </string-array>
+    <string-array name="ask_add_phrases">
+        <item>Ajoute %s à ma liste</item>
+        <item>Ajoute %s à mes tâches</item>
+        <item>Mets %s sur ma liste</item>
+        <item>Rappelle-moi de %s</item>
+        <item>Nouvelle tâche %s</item>
+    </string-array>
     <string name="todo_due">Échéance %1$s</string>
     <string name="action_mark_done">Marquer comme fait</string>
     <string name="action_snooze">Mettre en attente</string>

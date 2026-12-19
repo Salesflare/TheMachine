@@ -1,11 +1,11 @@
 ---
 title: Wear OS watch app
 area: getting-started
-summary: Add a to-do by voice, talk to The Machine, handle your to-dos, and record meeting notes from a Wear OS watch.
+summary: Add to-dos by voice, get instant answers, talk to The Machine, record meeting notes, and listen all day (an experiment) from a Wear OS watch.
 covers: wear-os
 code: machine/app/wear.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
-keywords: wear os, watch, add a to-do, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record
+keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day
 ---
 The Wear OS companion app ships with [The Machine for Android](mobile-app.md) on Google Play (Wear OS 4 and up). It works through your paired Android phone's existing sign-in, with no separate pairing or login on the watch.
 
@@ -24,9 +24,21 @@ The watch never holds your Machine's address, cookies or credentials. Every requ
 
 Without your phone nearby, the watch keeps it and it goes to your Machine when your phone is back.
 
+## Instant answers
+
+Set The Machine as your watch's long-press digital assistant app, long-press, and ask. A few common asks get an answer in about a second, from the to-dos and meetings already on your watch, without an AI call:
+
+- "What's on my list?": how many to-dos wait in **For you**, and the first three.
+- "What's next?": the top to-do in **For you**.
+- "Anything urgent?": to-dos due today or overdue.
+- "What's my next meeting?": the next meeting in the coming 24 hours, and when.
+- "Add … to my list" or "Remind me to …": adds a to-do, as **Add a to-do** does.
+
+The watch matches these in its own language. Tap a to-do in the answer to open it, or **Talk** to go on. Anything else you ask starts **Talk** right away, so ask it again there. The same asks said into **Add a to-do** get their answer instead of becoming a to-do.
+
 ## Talk live on your wrist
 
-Tap **Talk** on the main screen or the **Talk** tile, or set The Machine as your watch's long-press digital assistant app, to start the full sidebar Talk. It goes through **For you** one by one, reads and changes drafts, snoozes, marks done, adds to-dos, looks up people, projects, meetings and promises, remembers earlier talks, and supports "do it" and "report a bug". See [Talk live](talk-live.md#on-your-watch).
+Tap **Talk** on the main screen or the **Talk** tile, or ask the long-press assistant something else, to start the full sidebar Talk. It goes through **For you** one by one, reads and changes drafts, snoozes, marks done, adds to-dos, looks up people, projects, meetings and promises, remembers earlier talks, and supports "do it" and "report a bug". See [Talk live](talk-live.md#on-your-watch).
 
 When another app opens The Machine, Talk waits for your tap on **Talk**.
 
@@ -59,6 +71,16 @@ Audio streams to your phone in 30-second clips, your Machine transcribes it the 
 When the notes are ready, your phone and watch say **Notes ready**, and a to-do **Notes from your 14:02 recording** (or **Notes from** the meeting's name) opens them. A next step nobody else took on is yours.
 
 Audio is deleted from both the watch and the phone as soon as your Machine confirms it received each clip. Nothing goes to third parties outside your Machine's own configured AI provider.
+
+## Listen all day
+
+An experiment, off unless you turn it on yourself with `"wear_listen_all_day": true` in your Machine's `config.json`. It isn't offered anywhere else. Then the watch's main screen shows **Listen all day**.
+
+While it listens, **Listening all day** is first on the main screen, with a red dot, and the watch face shows its ongoing icon. One tap pauses it and turns the mic off. **Stop listening** ends it.
+
+The watch keeps only voice. Each piece of talk, ending after a minute of quiet or at 10 minutes, goes to your Machine like a meeting recording. A piece during a calendar meeting joins that meeting's notes, and the rest get notes and to-dos of their own. Short sounds and quiet never leave the watch, and each piece's audio is deleted from the watch and the phone once your Machine has it.
+
+It keeps the mic on all day, which costs battery. Under **Stop listening** the watch shows the battery level when listening started, now, and the drain per hour once 15 minutes have passed; after you stop, it keeps that last reading. Tell the people around you when it is on.
 
 ## When your phone is away
 

@@ -22,18 +22,23 @@ class VoiceAddSession(
     private var recognizer: SpeechRecognizer? = null
     private var partial = ""
     private var level = 0f
+    private var asking = false
 
     val listening: Boolean get() = recognizer != null
 
-    /** Starts listening; false when the watch has no speech recognizer (the caller falls back). */
-    fun start(): Boolean {
+    /**
+     * Starts listening; false when the watch has no speech recognizer (the caller falls back). [asking]: as the watch's
+     * assistant, where what is said is an ask first (the Listening screen says so).
+     */
+    fun start(asking: Boolean = false): Boolean {
         cancel()
+        this.asking = asking
         val r = create(context) ?: return false
         recognizer = r
         partial = ""
         level = 0f
         r.setRecognitionListener(this)
-        setState(AddUiState.Listening())
+        setState(AddUiState.Listening(asking = asking))
         r.startListening(
             VoiceAddInput.speechRecognizer(context)
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
@@ -55,7 +60,7 @@ class VoiceAddSession(
         val words = first(partialResults)
         if (words.isEmpty()) return
         partial = words
-        setState(AddUiState.Listening(partial, level))
+        setState(AddUiState.Listening(partial, level, asking))
     }
 
     override fun onRmsChanged(rmsdB: Float) {
@@ -63,7 +68,7 @@ class VoiceAddSession(
         val next = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f) // the recognizer's dB runs about -2 (quiet) to 10 (loud)
         if (kotlin.math.abs(next - level) < 0.05f) return
         level = next
-        setState(AddUiState.Listening(partial, level))
+        setState(AddUiState.Listening(partial, level, asking))
     }
 
     override fun onResults(results: Bundle?) {

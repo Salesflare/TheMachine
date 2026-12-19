@@ -41,7 +41,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Long-press side button / digital assistant option on Wear OS: opens sidebar Talk -->
+            <!-- Long-press side button / digital assistant option on Wear OS: instant answers, else sidebar Talk -->
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -73,6 +73,12 @@
         <!-- Meeting recorder: explicit press only, visible ongoing indicator, max 2 hours, streams chunks via ChannelClient -->
         <service
             android:name=".MeetingRecorderService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <!-- Listen all day (owner-only experiment): voice only, each piece of talk sent as a recording, ongoing indicator -->
+        <service
+            android:name=".ListenService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
 

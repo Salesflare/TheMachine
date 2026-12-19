@@ -221,6 +221,19 @@ class WearBackendTest(unittest.TestCase):
             dec = db.execute("SELECT actor,surface FROM decisions WHERE id='wear-12345678'").fetchone()
         self.assertEqual((dec['actor'], dec['surface']), (decision_rows.OWNER, 'wear'))
 
+    def test_wear_todos_carries_the_next_meetings_for_the_watchs_own_answers(self):
+        self.store.commit_page('cal', {}, [
+            a.calendar_event(CAL, raw_event('past', 'Standup', '2026-12-07T09:00:00+00:00', '2026-12-07T09:15:00+00:00'), 'UTC'),
+            a.calendar_event(CAL, raw_event('now', 'Planning', '2026-12-07T14:00:00+00:00', '2026-12-07T15:00:00+00:00'), 'UTC'),
+            a.calendar_event(CAL, raw_event('next', 'Client   call', '2026-12-07T16:00:00+00:00', '2026-12-07T16:30:00+00:00'), 'UTC'),
+            a.calendar_event(CAL, raw_event('off', 'Canceled sync', '2026-12-07T17:00:00+00:00', '2026-12-07T17:30:00+00:00', status='cancelled'), 'UTC'),
+            a.calendar_event(CAL, raw_event('far', 'Next week', '2026-12-14T10:00:00+00:00', '2026-12-14T11:00:00+00:00'), 'UTC'),
+        ])
+        out = self.act('wear_todos', {})
+        self.assertEqual([m['title'] for m in out['meetings']], ['Planning', 'Client call'])
+        self.assertEqual(out['meetings'][1]['at'], '2026-12-07T16:00:00+00:00')
+        self.assertEqual(out['meetings'][1]['end'], '2026-12-07T16:30:00+00:00')
+
     def test_watch_shows_code_values_without_delimiters(self):
         with self.store.connect() as db:
             db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) "
@@ -461,6 +474,31 @@ class WearBackendTest(unittest.TestCase):
         self.assertIn('The owner recorded this meeting and was in it', nameless)
         self.assertIn('"Me" as its who', nameless)
         self.assertEqual(meeting_writer.summary('## Summary\nWe met.\n\n## Decisions\n- None'), 'We met.')
+
+    def test_listen_all_day_is_the_owners_own_experiment_off_by_default(self):
+        """Only config.json turns it on; then the watch hears of it, and its pieces go the meeting recordings' way."""
+        self.app.wear_transcriber = lambda f, s, l: {'text': 'Lunch talk about the Q1 launch.', 'language': 'en'}
+        self.assertNotIn('listen', self.act('wear_todos', {}))
+        piece = {'session_id': 'listen_0123456789abcdef', 'seq': 0, 'data': wav_b64(2.0)}
+        with self.assertRaisesRegex(ValueError, 'off on this Machine'):
+            self.act('wear_meeting_chunk', piece)
+        with self.assertRaisesRegex(ValueError, 'off on this Machine'):
+            self.act('wear_meeting_finish', {'session_id': piece['session_id']})
+        self.app.config['wear_listen_all_day'] = 'yes'  # only true itself turns it on
+        self.assertNotIn('listen', self.act('wear_todos', {}))
+        self.app.config['wear_listen_all_day'] = True
+        self.assertIs(self.act('wear_todos', {})['listen'], True)
+        self.assertTrue(self.act('wear_meeting_chunk', piece)['ok'])
+        self.app.notes_model = lambda config, prompt: NOTES
+        done = self.act('wear_meeting_finish', {'session_id': piece['session_id'], 'started_at': '2026-12-07T12:00:00+00:00',
+                                                'ended_at': '2026-12-07T12:05:00+00:00'})
+        self.assertTrue(done['ok'] and done['writing_notes'])
+        thread = getattr(self.app, '_wear_notes_thread', None)
+        if thread:
+            thread.join(10)
+        with self.store.connect() as db:
+            tr = db.execute(f"SELECT body FROM events WHERE source_id='wear:{piece['session_id']}:transcript'").fetchone()
+        self.assertIn('Lunch talk about the Q1 launch.', tr['body'])
 
     def test_meeting_chunk_validation_and_http_upload_headers(self):
         with self.assertRaises(ValueError):

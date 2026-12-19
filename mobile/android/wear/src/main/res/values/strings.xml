@@ -46,6 +46,69 @@
     <string name="add_not_heard">Didn\'t catch that.</string>
     <string name="add_no_voice">This watch has no voice input.</string>
     <string name="tile_add_desc">Say a to-do and your Machine adds it</string>
+    <string name="listen_button">Listen all day</string>
+    <string name="listen_experiment">Experiment</string>
+    <string name="listen_on">Listening all day</string>
+    <string name="listen_paused">Listening paused</string>
+    <string name="listen_tap_pause">Tap to pause</string>
+    <string name="listen_tap_resume">Tap to resume</string>
+    <string name="listen_stop">Stop listening</string>
+    <string name="listen_note">Only voice goes to your Machine</string>
+    <string name="listen_battery">Battery %1$d%% → %2$d%%</string>
+    <string name="listen_battery_rate">%1$s%% an hour</string>
+    <string name="ask_prompt">Ask about your to-dos</string>
+    <string name="ask_next_title">Next up</string>
+    <string name="ask_urgent_title">Due today or overdue</string>
+    <string name="ask_urgent_none">Nothing urgent</string>
+    <string name="ask_meeting_title">Next meeting</string>
+    <string name="ask_meeting_none">No meetings in the next 24 hours</string>
+    <string name="ask_meeting_now">Now, until %1$s</string>
+    <string name="ask_meeting_in">In %1$d min</string>
+    <string name="ask_meeting_at">At %1$s</string>
+    <string name="ask_meeting_tomorrow">Tomorrow at %1$s</string>
+    <string name="ask_meeting_untitled">Untitled meeting</string>
+    <!-- Instant answers: what the owner may say, matched as the whole of it (case and punctuation aside), no model -->
+    <string-array name="ask_list_phrases">
+        <item>What\'s on my list</item>
+        <item>What\'s on my to-do list</item>
+        <item>What are my to-dos</item>
+        <item>What do I have to do</item>
+        <item>Read my to-dos</item>
+        <item>Show my to-dos</item>
+        <item>My to-dos</item>
+        <item>To-do list</item>
+    </string-array>
+    <string-array name="ask_next_phrases">
+        <item>What\'s next</item>
+        <item>What\'s next on my list</item>
+        <item>What should I do next</item>
+        <item>What do I do next</item>
+        <item>Next to-do</item>
+    </string-array>
+    <string-array name="ask_urgent_phrases">
+        <item>Anything urgent</item>
+        <item>Is there anything urgent</item>
+        <item>What\'s urgent</item>
+        <item>Anything due today</item>
+        <item>What\'s due today</item>
+        <item>What\'s overdue</item>
+    </string-array>
+    <string-array name="ask_meeting_phrases">
+        <item>What\'s my next meeting</item>
+        <item>When is my next meeting</item>
+        <item>When\'s my next meeting</item>
+        <item>Next meeting</item>
+        <item>What\'s my next call</item>
+        <item>When is my next call</item>
+    </string-array>
+    <string-array name="ask_add_phrases">
+        <item>Add %s to my list</item>
+        <item>Add %s to my to-do list</item>
+        <item>Add %s to my to-dos</item>
+        <item>Put %s on my list</item>
+        <item>Remind me to %s</item>
+        <item>New to-do %s</item>
+    </string-array>
     <string name="todo_due">Due %1$s</string>
     <string name="action_mark_done">Mark done</string>
     <string name="action_snooze">Snooze</string>

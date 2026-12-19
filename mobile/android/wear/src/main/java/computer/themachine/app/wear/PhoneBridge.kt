@@ -245,7 +245,7 @@ object PhoneBridge {
             try {
                 for (item in buffer) {
                     val map = DataMapItem.fromDataItem(item).dataMap
-                    applyTodosDataMap(app, map.getBoolean("signed_in", true), map.getInt("count", 0), map.getString("todos_json", "[]"), map.getString("updated_at", ""), map.getString("pairing", ""))
+                    applyTodosDataMap(app, map.getBoolean("signed_in", true), map.getInt("count", 0), map.getString("todos_json", "[]"), map.getString("updated_at", ""), map.getString("pairing", ""), map.getBoolean("listen", false), map.getString("meetings_json"))
                 }
             } finally {
                 buffer.release()
@@ -253,7 +253,7 @@ object PhoneBridge {
         }
     }
 
-    internal fun applyTodosDataMap(context: Context, signedIn: Boolean, count: Int, todosJson: String?, updatedAt: String?, pairing: String?) {
+    internal fun applyTodosDataMap(context: Context, signedIn: Boolean, count: Int, todosJson: String?, updatedAt: String?, pairing: String?, listen: Boolean = false, meetingsJson: String? = null) {
         val items = runCatching {
             val arr = JSONArray(todosJson ?: "[]")
             (0 until arr.length()).mapNotNull { i ->
@@ -278,6 +278,8 @@ object PhoneBridge {
                 updatedAt = updatedAt.orEmpty(),
                 // signed out: keep the last Machine, so what was made for it never goes to the next one
                 pairing = pairing?.takeIf { WatchProtocol.PAIRING.matches(it) } ?: WatchStore.currentPairing(),
+                listen = listen && signedIn,
+                meetings = meetingsJson?.let(WatchStore::parseMeetings),
             ),
         )
     }
