@@ -29,15 +29,17 @@ const card={id:ID,title:TITLE,body:PARTS.map(([k,v])=>`**${k}** ${v}`).join('\n\
 const meeting={id:41,account_id:'work',title:'Pilot review with Globex',start:'2026-11-10T09:00:00Z',end:'2026-11-10T10:00:00Z',all_day:false,location:'https://meet.google.com/abc-defg-hij',
  guests:1,with:[{name:'Sam Rivera',email:'sam@globex.example',node_id:'email:sam@globex.example'}],people:['Sam Rivera'],shared:null,url:null};
 const notes={event_id:41,title:meeting.title,start:meeting.start,end:meeting.end,notes:null,transcript:null,zoom:null,google_meet:null,writing:null};
-const errors=[],practice=[];
+const errors=[],practice=[],talks=[];
 const question='Can we launch in December without the list of managers?';
 const server=createServer(async(req,res)=>{let data='';for await(const chunk of req)data+=chunk;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(brand[url.pathname]){res.setHeader('Content-Type',url.pathname.endsWith('.png')?'image/png':'font/woff2');res.end(await readFile(new URL('../'+brand[url.pathname],import.meta.url)));return}
  if(url.pathname==='/api/action'&&JSON.parse(data).action==='meeting_practice'){
   const {args}=JSON.parse(data);practice.push(args);
-  res.end(JSON.stringify(args.finish?{answer:args.pairs[0].answer,missed:'The list still has no deadline.',stronger:'Can we agree on a date for the list before we commit?',quote:'Sam Rivera to send the list of store managers'}:{question}));return}
- if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[card],promises:[],connectors:[{id:'work',email:'owner@example.com',service:'calendar',status:'ok'}],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},fleet:{on:false,fleets:[]}}));return}
+  res.end(JSON.stringify(args.finish?{answer:args.pairs.at(-1).answer,missed:'The list still has no deadline.',stronger:'Can we agree on a date for the list before we commit?',quote:'Sam Rivera to send the list of store managers'}:{question}));return}
+ if(url.pathname==='/api/action'&&/^talk_/.test(JSON.parse(data).action)){const {action,args}=JSON.parse(data);talks.push([action,args]);
+  res.end(JSON.stringify(action==='talk_start'?{id:'t1',tools:[],instructions:'Fictional practice only',limit:600}:action==='talk_offer'?{sdp:'v=0 answer'}:{ok:true}));return}
+ if(url.pathname==='/api/status'){res.end(JSON.stringify({talk_ready:true,suggestions:[card],promises:[],connectors:[{id:'work',email:'owner@example.com',service:'calendar',status:'ok'}],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},fleet:{on:false,fleets:[]}}));return}
  if(url.pathname==='/api/meeting'){res.end(JSON.stringify({meeting}));return}
  if(url.pathname==='/api/meeting-notes'){res.end(JSON.stringify(notes));return}
  if(url.pathname==='/api/calendar'){res.end(JSON.stringify({meetings:[meeting],calendars:[]}));return}
@@ -53,6 +55,10 @@ try{
   const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-US',timezoneId:'Europe/Brussels',colorScheme:scheme});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   await context.clock.install({time:NOW});
+  // Talk live without a microphone or OpenAI: a silent stream, and a connection whose data channel the test speaks through
+  await context.addInitScript(()=>{navigator.mediaDevices.getUserMedia=async()=>new AudioContext().createMediaStreamDestination().stream;
+   window.RTCPeerConnection=class{addTrack(){}createDataChannel(){const dc={sent:[],send:m=>dc.sent.push(JSON.parse(m)),close(){}};return window.practiceDc=dc}
+    async createOffer(){return{sdp:'v=0 offer'}}async setLocalDescription(){}async setRemoteDescription(){setTimeout(()=>window.practiceDc.onopen())}close(){}}});
   const page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
   await page.goto(base);const todo=page.locator('#task-'+ID);await todo.locator('.body').waitFor();
   assert.equal(await todo.locator('h3').innerText(),TITLE);
@@ -90,6 +96,25 @@ try{
   await d.locator('[data-finish]').click();await d.getByText(/The list still/).waitFor();
   assert.deepEqual(practice.at(-1).pairs,[{question,answer:'Yes, send it.'}]);
   if(shots)await page.screenshot({path:`${shots}/feedback-${width}x${height}-${scheme}.png`});
+  await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});
+  // By voice: Talk live plays the other side; its lines stay in this dialog, labeled, and only feedback goes back
+  talks.length=0;await todo.locator('[data-practice]').click();
+  await d.locator('textarea').fill('Get a launch date');
+  if(shots)await page.screenshot({path:`${shots}/start-${width}x${height}-${scheme}.png`});
+  await d.locator('[data-live]').click();await d.getByText('Listening…').waitFor();
+  assert.deepEqual(talks[0],['talk_start',{suggestion_id:ID,practice:true,goal:'Get a launch date',languages:['en-US']}]);
+  assert.deepEqual((await page.evaluate(()=>practiceDc.sent)).map(m=>m.type),['session.update','response.create']);
+  assert.deepEqual(await page.evaluate(()=>practiceDc.sent[0].session.tools),[]);
+  const say=(type,transcript)=>page.evaluate(m=>practiceDc.onmessage({data:JSON.stringify(m)}),{type,transcript});
+  await say('response.output_audio_transcript.done',question);
+  await say('conversation.item.input_audio_transcription.completed','We start with two stores.');
+  await d.getByText('You: We start with two stores.').waitFor();
+  assert.equal(await d.getByText('Simulation: '+question).count(),1);
+  assert.ok(await d.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  if(shots)await page.screenshot({path:`${shots}/live-${width}x${height}-${scheme}.png`});
+  await d.locator('[data-next]').click();await d.getByText(/The list still/).waitFor();
+  assert.deepEqual(practice.at(-1),{suggestion_id:ID,goal:'Get a launch date',pairs:[{question,answer:'We start with two stores.'}],finish:true});
+  assert.deepEqual(talks.map(([a])=>a),['talk_start','talk_offer','talk_end'],'never talk_line: nothing is kept');
   await d.locator('[data-exit]').click();await page.locator('#practice').waitFor({state:'detached'});
   // The meeting's details link to its to-do; a tap opens that to-do's chat
   await page.evaluate(()=>openMeeting(41,''));await page.locator('#cal-view[open]').waitFor();

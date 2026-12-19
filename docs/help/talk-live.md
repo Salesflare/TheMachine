@@ -73,6 +73,8 @@ In **Settings**, **General**, under **Voice input**, pick a **Voice** and tap pl
 
 Everything said goes into the to-do's chat, under a **Talked live** line, to read back later.
 
+**Practice by voice** on a meeting briefing is the exception: it rehearses with a simulated other side, keeps nothing and can't look anything up or send ([Calendar](calendar.md)).
+
 ## What you need
 
 Talk live uses OpenAI's voice, so your Machine needs one of these:

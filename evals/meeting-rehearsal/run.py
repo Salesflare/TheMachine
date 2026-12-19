@@ -18,13 +18,18 @@ cases = [
     (False, 'So far', 'The invite was accepted last week.', 'Who', 'The local user group.'),
     (False, 'Agreed earlier', 'The migration is finished.', 'Changed since', 'The final report is available.'),
     (False, 'Organization', 'They build storefronts.', 'Open questions', 'What markets do they cover?'),
+    # Harder: history with a one-word open point, or an open point with no history at all
+    (True, 'Last contact', 'They pushed back on the price in the last call.', 'Still open', 'Agree the discount ceiling.'),
+    (True, 'Changed since', 'Their new CFO joined and froze new tools.', 'Decide or bring', 'A one-page ROI summary.'),
+    (False, 'So far', 'Intro call went well.', 'Still open', 'TBD'),
+    (False, 'Who', 'The new CFO, no earlier contact.', 'Open questions', 'What budget cycle do they run?'),
 ]
 scores = [0, 0, 0]
 for wanted, a, x, b, y in cases:
     body = f'**{a}:** {x}\n\n**{b}:** {y}'
     for index, offer in enumerate([False, True, useful(body)]):
         scores[index] += offer == wanted
-print('Correct offers or abstentions out of 10 (main, all, practice):', scores)
+print(f'Correct offers or abstentions out of {len(cases)} (main, all, practice):', scores)
 assert scores[2] > max(scores[:2])
 
 args = {'pairs': [{'question': 'How big is the pilot?', 'answer': 'Two stores, then we expand.'}], 'finish': True}
@@ -35,3 +40,11 @@ checks = [good, dict(good, quote='The budget has doubled.'), dict(good, answer='
 shown = [bool(turn(lambda _: json.dumps(reply), brief, args, 'en')) for reply in checks]
 print('Feedback shown (supported, invented evidence, invented answer, incomplete, empty):', shown)
 assert shown == [True, False, False, False, False]
+
+# A spoken run (Talk live): its last eight exchanges get the same evidence check as typed practice
+spoken = {'finish': True, 'pairs': [{'question': f'Point {n}?', 'answer': f'Answer {n}'} for n in range(5)]
+          + [{'question': 'Who approves the rollout?', 'answer': 'I think the regional lead, we expand after two stores.'}]}
+checks = [dict(good, answer='we expand after two stores'), dict(good, answer='we expand to ten stores'), dict(good, quote='The CFO approves.')]
+shown = [bool(turn(lambda _: json.dumps(reply), brief, spoken, 'en')) for reply in checks]
+print('Spoken-run feedback shown (supported, invented answer, invented evidence):', shown)
+assert shown == [True, False, False]
