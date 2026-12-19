@@ -454,7 +454,7 @@ def answers(text):
     return data if isinstance(data, dict) else {}
 
 
-def judged(area, found, groups, todos, promises, current, ask, language, dropped):
+def judged(area, found, groups, todos, promises, current, ask, language, dropped, validate=None):
     """[(group keys, answer, number)] for the groups both samples propose, with the lower value of the two."""
     first, number = judge_prompt(area, found, groups, todos, promises, current, language)
     one = answers(ask(first))
@@ -468,6 +468,10 @@ def judged(area, found, groups, todos, promises, current, ask, language, dropped
             continue
         if not isinstance(b, dict) or b.get('propose') is not True:
             dropped['one_sample'] = dropped.get('one_sample', 0) + 1
+            continue
+        if validate and (a.get('change') != b.get('change') or not all(
+                validate(v, *(found[k]['events'][0] for k in keys)) for v in (a, b))):
+            dropped['change'] = dropped.get('change', 0) + 1
             continue
         values = [v.get('value') for v in (a, b)]
         if not all(isinstance(v, int) and not isinstance(v, bool) for v in values) or min(values) < 2:
@@ -609,9 +613,10 @@ def not_needed(found, keys, todos):
     return set(states) == set(keys) and all(s <= {'rejected'} for s in states.values())
 
 
-def check(p, allowed, number, found, todos, earlier, current, dropped):
+def check(p, allowed, number, found, todos, earlier, current, dropped, one_person=False):
     """The proposal ({'title', 'why', 'work', 'event_ids', 'threads', 'value'}) or None, dropped[reason] += 1. allowed:
-    the group's thread keys; number: {thread key: n} as the turn saw them; earlier: thread key sets joined before."""
+    the group's thread keys; number: {thread key: n} as the turn saw them; earlier: thread key sets joined before.
+    one_person: its threads may be with the same person (What changed?: a choice the owner wrote to them)."""
     def drop(reason):
         dropped[reason] = dropped.get(reason, 0) + 1
     by_n = {n: k for k, n in number.items()}
@@ -634,7 +639,7 @@ def check(p, allowed, number, found, todos, earlier, current, dropped):
             drop('not_quoted')
             return None
     keys = set(quoted)
-    if len(keys) < 2 or len(identities(found, keys)) < 2:
+    if len(keys) < 2 or (len(identities(found, keys)) < 2 and not one_person):
         drop('one_thread')
         return None
     ids = list(dict.fromkeys(i for k in sorted(keys) for i in quoted[k]))
@@ -742,11 +747,16 @@ def run_pass(connect, accounts, current, ask, language='English', dropped=None, 
         made += out
     with connect() as db:
         db.execute('BEGIN IMMEDIATE')
-        at = current.isoformat(timespec='seconds')
-        db.executemany('INSERT OR IGNORE INTO opportunity_asked(key,at) VALUES(?,?)', [] if dry else [(k, at) for k in new_asked])
-        db.execute('DELETE FROM opportunity_asked WHERE at<?', ((current - dt.timedelta(days=REPEAT_DAYS)).isoformat(timespec='seconds'),))
+        mark_asked(db, [] if dry else new_asked, current)
         db.commit()
     return keep(made), sum(len(ts) for ts in found.values())
+
+
+def mark_asked(db, keys, current):
+    """Both routine templates use the same repeat window for judged groups."""
+    at = current.isoformat(timespec='seconds')
+    db.executemany('INSERT OR IGNORE INTO opportunity_asked(key,at) VALUES(?,?)', [(k, at) for k in keys])
+    db.execute('DELETE FROM opportunity_asked WHERE at<?', ((current - dt.timedelta(days=REPEAT_DAYS)).isoformat(timespec='seconds'),))
 
 
 def earlier(db, current=None):
