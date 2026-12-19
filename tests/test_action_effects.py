@@ -114,6 +114,11 @@ class Receipt(Case):
             self.assertNotIn(note['warning'], public)
             self.assertIn(note['warning'], private)
             self.assertEqual(shown, again)
+            self.assertTrue(again)
+            room = bot.jobs.TEXT_MAX - len(public) - 3  # the public text has the link: this fits whole, but not with the note
+            full, kept = bot.result_text(app, self.sid, 'job', {'body': 'Ready' + 'x' * room}, private=True)
+            self.assertNotIn(note['warning'], full)
+            self.assertEqual(kept, shown)
         def read():
             return app.ai_tool_get_todo({'area': 'work', 'id': 'reader'}, {'id': self.sid})[0]['draft']
         self.assertEqual(read()['earlier_reply'], {'warning': note['warning'], 'link': app.ai_link(prior)})
