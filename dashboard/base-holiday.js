@@ -23,17 +23,20 @@ setTimeout(()=>{const root=document.documentElement,
   else{const g=x.createRadialGradient(m,m,0,m,m,r);g.addColorStop(.25,'rgb(140,156,178)');g.addColorStop(1,'rgba(140,156,178,0)');x.fillStyle=g;x.fillRect(0,0,m*2,m*2)}
   return c};
  // does this element draw something a flake should pass behind? (a fill, an edge, a shadow, its own text; not while unseen)
- let seen=new WeakMap();
- const paints=el=>{let v=seen.get(el);if(v!==undefined)return v;const c=getComputedStyle(el);
-  v=c.visibility!=='hidden'&&c.opacity!=='0'&&(el.matches(SOLID)||c.backgroundImage!=='none'||!/^rgba\(.*, 0\)$|^transparent$/.test(c.backgroundColor)||c.boxShadow!=='none'||c.backdropFilter!=='none'&&c.backdropFilter!==undefined
-   ||[[c.borderTopWidth,c.borderTopStyle],[c.borderRightWidth,c.borderRightStyle],[c.borderBottomWidth,c.borderBottomStyle],[c.borderLeftWidth,c.borderLeftStyle]].some(([w,k])=>parseFloat(w)>0&&k!=='none')||[...el.childNodes].some(n=>n.nodeType===3&&n.data.trim()));
-  seen.set(el,v);return v};
+ const paints=(el,c)=>c.visibility!=='hidden'&&(el.matches(SOLID)||c.backgroundImage!=='none'||!/^rgba\(.*, 0\)$|^transparent$/.test(c.backgroundColor)||c.boxShadow!=='none'||c.backdropFilter!=='none'&&c.backdropFilter!==undefined
+   ||[c.borderTopWidth,c.borderRightWidth,c.borderBottomWidth,c.borderLeftWidth].some(parseFloat)||[...el.childNodes].some(n=>n.nodeType===3&&n.data.trim()));
  // where the page draws something: the boxes of the elements that paint, gathered again after the page changes, is
- // resized or stops scrolling (asking the page what is at each point costs far more on a phone)
+ // resized or stops scrolling (asking the page what is at each point costs far more on a phone). Only what shows:
+ // a closed <details> still lays out its rows (a folded Promises list filled the screen below it on a phone), and a
+ // list that scrolls or clips shows its rows only inside its own box.
  let boxes=null;
- const gather=()=>{boxes=[];seen=new WeakMap();const walk=el=>{for(const c of el.children){if(c===snow)continue;const r=c.getBoundingClientRect();
-   if(!r.width&&!r.height&&!c.getClientRects().length&&getComputedStyle(c).display!=='contents')continue;
-   if(r.bottom<0||r.top>H||r.right<0||r.left>W)continue;if(paints(c))boxes.push(r);walk(c)}};walk(document.body)};
+ const gather=()=>{boxes=[];const all={left:0,top:0,right:W,bottom:H},walk=(el,clip)=>{for(const c of el.children){if(c===snow)continue;const s=getComputedStyle(c);
+   if(s.display==='contents'){walk(c,clip);continue}
+   if(c.checkVisibility?.({opacityProperty:true})===false)continue;
+   const b=c.getBoundingClientRect(),k=s.position==='fixed'?all:clip,shut=s.overflow!=='visible',
+    r={left:Math.max(b.left,k.left),top:Math.max(b.top,k.top),right:Math.min(b.right,k.right),bottom:Math.min(b.bottom,k.bottom)};
+   if(r.left>=r.right||r.top>=r.bottom){if(shut||b.bottom<0||b.top>H||b.right<0||b.left>W)continue}else if(paints(c,s))boxes.push(r);walk(c,shut?r:k)}};
+  walk(document.body,all)};
  const behind=(x,y)=>boxes.some(r=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom);
  const clear=f=>{const m=f.r+3;return!(behind(f.x,f.y)||behind(f.x-m,f.y-m)||behind(f.x+m,f.y-m)||behind(f.x-m,f.y+m)||behind(f.x+m,f.y+m))};
  new MutationObserver(rs=>{if(rs.some(r=>r.target!==snow))stale=true}).observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});
