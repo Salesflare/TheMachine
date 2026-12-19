@@ -43,7 +43,7 @@ With No limit, the daily cap on messages the small model checks and your usage b
 
 ## Templates
 
-Under **Templates** at the bottom of Routines, **Add** turns on a ready-made routine. It runs once right away, then every morning at 7:30 (Spam cleanup every hour, Second-hand finds every 3 hours, Connect the dots and Discoveries once a week, Subscriptions and trials once a month). Its card shows its words like any routine, and **Edit** changes them or its name.
+Under **Templates** at the bottom of Routines, **Add** turns on a ready-made routine. It runs once right away, then every morning at 7:30 (Spam cleanup every hour, Second-hand finds every 3 hours, Connect the dots, What changed? and Discoveries once a week, Subscriptions and trials once a month). Its card shows its words like any routine, and **Edit** changes them or its name.
 
 When a lot of newsletters come in and Newsletter cleanup is off (25 or more in a week, from at least 5 senders), a line above your to-dos says how many came and what it would do, with **Turn it on** and **No thanks**.
 
@@ -132,6 +132,12 @@ It needs at least three orders of the same item at a steady pace, so a one-off o
 It makes at most four to-dos a week, each quoting the messages it joins, with a draft or plan ready. Work and Personal are never mixed. A weak link, a date already over or something a to-do already covers makes no to-do, and threads it joined once aren't joined again. A week with nothing clear says **Nothing new**.
 
 It reads each thread once, and again only when a new message comes in, so a week costs your AI a few short questions. **Run now** looks right away. **Try it** in **Edit** shows what it would make, without making to-dos.
+
+**What changed?** checks new email against older mail in the same mailbox each week. It isn't on for everyone yet: it shows under Templates only on Machines where it was turned on. A feature you shipped might remove a buyer's objection, a recommendation might fit a new need, or a decision you explained might rest on an assumption that no longer holds.
+
+A to-do says plainly what changed and against what, like "Acme now says the export is live; their March email said it was missing", with both messages and a draft or comparison.
+
+Nothing goes out automatically. Check-ins, anniversaries, newsletters and news with no change make no to-do. **Not needed** rules out that earlier thread, even if another update arrives. It checks a sample, at most four to-dos a week, so it can miss a match. **Stop** ends the checks.
 
 **Discoveries** looks on the web once a week for what could change what you do: a grant or deadline that fits your work, a rule that affects a project, a better tool for a problem on your to-dos. It works from your projects, to-dos left open for days, what it learned about you and your digest interests. Finding nothing is common, and then there’s no to-do.
 

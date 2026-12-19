@@ -170,7 +170,7 @@ def routine_candidates(db, accounts, current, visible):
     """A mail cleanup whose counts hold, then routines whose preview is ready."""
     cleanup = routine_offers.view(db)
     if cleanup and visible is not None:
-        counts = routine_offers.count(db, accounts, accounts, current, visible=visible)
+        counts = routine_offers.count(db, accounts, accounts, current, visible=visible, revisit=True)  # open only where offered
         n = routine_offers.worth(cleanup['key'], counts)
         cleanup = {**cleanup, 'n': n} if n else None
     out = [offer('routine:' + cleanup['key'], 'cleanup', cleanup['n'], routine=cleanup['key'])] if cleanup else []
