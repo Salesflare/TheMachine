@@ -30,7 +30,8 @@ const meetings=[
  {id:206,account_id:'kid',title:'Overnight visit',start:iso(at(1,23)),end:iso(at(2,1)),all_day:false,location:'',guests:0,people:[],url:null,edit:{start:local(at(1,23)),end:local(at(2,1)),all_day:false}},
  {id:204,account_id:'partner',title:'Away',start:iso(at(1,8)),end:iso(at(1,9)),all_day:false,location:'',guests:0,people:[],shared:'Robin',url:'https://calendar.google.com/calendar/event?eid=away'}];
 const sid='abcdef0123456789',revision='a1b2c3d4e5f6';
-const change={kind:'calendar',op:'create',revision,label:'Add to calendar',account_id:'kid',calendar_name:'Kid’s calendar',title:'Doctor check-up',when:'Thu 30 Oct 2026, 09:30 to 10:00',location:'Health center',start:'2026-10-30T09:30:00+01:00',end:'2026-10-30T10:00:00+01:00'};
+const change={kind:'calendar',op:'create',revision,label:'Add to calendar',account_id:'kid',calendar_name:'Kid’s calendar',title:'Doctor check-up',when:'Thu 30 Oct 2026, 09:30 to 10:00',location:'Health center',start:'2026-10-30T09:30:00+01:00',end:'2026-10-30T10:00:00+01:00',
+ earlier_reply:{id:'fedcba9876543210',warning:'Already done Oct 19, 2026, 11:06 AM'}};  // the same event added from another to-do (action_effects.reply_note)
 const card={id:sid,title:'Book the check-up',body:'The doctor confirmed Thursday 9:30.',status:'prepared',scope:'personal',created_at:now,event_ids:[],next_action:change,next_actions:[change],
  outcome:JSON.stringify({state:'needs_you',needs:'Add it to the calendar'})};
 const placesFound=[{value:'Café Labath, Oude Houtlei 1, Gent',label:'Café Labath',detail:'Oude Houtlei 1, Gent',source:'calendar'},
@@ -72,11 +73,13 @@ try{
   assert.deepEqual(await task.locator('.draft.cal-change .cal-rows > div').evaluateAll(r=>r.map(x=>x.querySelector('dt').textContent+': '+x.querySelector('dd').textContent)),['What: Doctor check-up','When: Thu 30 Oct 2026, 09:30 to 10:00','Where: Health center']);
   assert.equal(await task.locator('.cal-rows').evaluate(e=>getComputedStyle(e).fontFamily),await task.locator('.body,p').first().evaluate(e=>getComputedStyle(e).fontFamily));
   assert.equal(await task.locator('[data-result="read"]').count(),0);
+  assert.equal(await task.locator('.draft.cal-change .draft-why a[href="#card=fedcba9876543210"]').textContent(),'Already done Oct 19, 2026, 11:06 AM');
   if(shots)await task.screenshot({path:`${shots}/calwrite-card-${width}-${scheme}.png`});
   await task.locator(`[data-smart="${revision}"]`).click();await page.locator('#send-dialog').waitFor({state:'visible'});
   assert.equal(await page.locator('#send-title').textContent(),'Add to Kid’s calendar?');assert.equal(await page.locator('#send-confirm').textContent(),'Add');
   const head=await page.locator('#send-head').textContent();assert.ok(head.includes('Doctor check-up')&&head.includes('09:30 to 10:00')&&head.includes('Health center'),head);
   assert.equal(await page.locator('#send-fine').textContent(),'Nobody is invited or gets an update.');
+  assert.equal(await page.locator('#send-bounce a[href="#card=fedcba9876543210"]').textContent(),'Already done Oct 19, 2026, 11:06 AM');
   assert.ok(await page.locator('#send-edit').isHidden());assert.equal(calls.filter(c=>c.action==='confirm_action').length,0);
   if(shots)await page.locator('#send-dialog').screenshot({path:`${shots}/calwrite-review-${width}-${scheme}.png`});
   await page.locator('#send-confirm').click();await wait(page,()=>calls.some(c=>c.action==='confirm_action'));
