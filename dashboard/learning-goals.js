@@ -2,11 +2,23 @@ let goalEdit=null;
 const GOAL_WEIGHT={high:'Very important',medium:'Somewhat important',low:'Not very important'};
 function goalsSection(){const g=state.goals;if(!g)return '';const items=g.items||[],ask=g.ask,active=items.filter(i=>i.status==='active').length;
  const area=a=>t(a==='work'?'Work':'Personal');
+ const handoff=i=>{const c=i.care,sources=(g.sources||[]).filter(a=>a.area===i.area);if(!sources.length&&!c)return '';
+  return html`<label>${t('Take care of this')}<select name="mode">${!c?html`<option value="">${t('Keep as a goal')}</option>`:''}<option value="finite"${c?.mode==='finite'?html` selected`:''}>${t('Until the goal is met')}</option><option value="ongoing"${c?.mode==='ongoing'?html` selected`:''}>${t('Ongoing responsibility')}</option></select></label>
+   <div class="goal-limits"${c?'':html` hidden`}><label>${t('Watch for updates in')}<select name="source"${c?html` disabled`:''}>${sources.map(a=>html`<option value="${a.id}"${a.id===c?.source?html` selected`:''}>${a.label}</option>`)}</select></label>
+   <textarea name="limits" maxlength="300" aria-label="${t('Limits')}" placeholder="${t('Limits, budget or timing')}">${c?.limits||''}</textarea><small>${t('I can research and prepare drafts. You approve each send or booking.')}</small></div>`};
+ const progress=i=>{const c=i.care;if(!c)return '';
+  const paused=c.state==='paused',gone=c.state==='unavailable',ready=c.state==='ready';
+  return html`<div class="goal-progress"><strong>${t(gone?'Source unavailable':paused?'Paused':ready?'Ready to verify':c.mode==='ongoing'?'Ongoing responsibility':'Working toward this goal')}</strong>
+   ${c.plan?html`<span>${c.plan}</span>`:''}
+   ${(c.rows||[]).map(r=>html`<details><summary>${r.text}</summary><small>${r.quote}</small></details>`)}
+   ${(c.tasks||[]).map(a=>html`<a href="#card=${a.id}">${a.title}</a>`)}
+   ${!paused&&!ready&&c.next?html`<small>${t('Next check: {}',new Date(c.next).toLocaleString())}</small>`:''}
+   <span class="learn-acts">${gone?'':html`<button class="quiet" data-goal-op="${paused?'resume':'pause'}" data-id="${i.id}">${t(paused?'Resume':'Pause')}</button>`}<button class="quiet" data-goal-op="stop" data-id="${i.id}">${t('Stop')}</button></span></div>`};
  const form=i=>html`<div class="fact-row"><form class="fact-edit" data-goal-form="${i?i.id:'new'}"><textarea name="text" maxlength="180" aria-label="${t('Goal')}" placeholder="${t('What are you working toward?')}">${i?i.text:''}</textarea>${
-  i?html`<input name="success" maxlength="240" value="${i.success||''}" aria-label="${t('What would success look like?')}" placeholder="${t('What would success look like?')}">`:''}<select name="area" aria-label="${t('Work or Personal')}">${['work','personal'].map(a=>html`<option value="${a}"${(i?i.area:'work')===a?html` selected`:''}>${area(a)}</option>`)}</select><span class="learn-acts">${
+  i?html`<input name="success" maxlength="240" value="${i.success||''}" aria-label="${t('What would success look like?')}" placeholder="${t('What would success look like?')}">${handoff(i)}`:''}<select name="area"${i?.care?html` disabled`:''} aria-label="${t('Work or Personal')}">${['work','personal'].map(a=>html`<option value="${a}"${(i?i.area:'work')===a?html` selected`:''}>${area(a)}</option>`)}</select><span class="learn-acts">${
   i?html`<button type="button" class="quiet learn-remove" data-goal-op="remove" data-id="${i.id}">${t('Remove')}</button>`:''}<button type="button" class="quiet" data-goal-cancel>${t('Cancel')}</button><button type="submit" class="primary">${t(i?'Save':'Add')}</button></span></form></div>`;
  const meta=i=>[area(i.area),i.status==='done'?t('Done {}',learnDay(new Date(i.done_at))):i.importance&&t(GOAL_WEIGHT[i.importance]),i.success&&t('Success: {}',i.success)].filter(Boolean).join(' · ');
- const row=i=>goalEdit===i.id?form(i):html`<div class="fact-row${i.status==='done'?html` goal-done`:''}" id="goal-${i.id}"><span class="grow">${i.text}<small>${meta(i)}</small></span><span class="learn-acts">${
+ const row=i=>goalEdit===i.id?form(i):html`<div class="fact-row${i.status==='done'?html` goal-done`:''}" id="goal-${i.id}"><span class="grow">${i.text}<small>${meta(i)}</small>${progress(i)}</span><span class="learn-acts">${
   i.status==='done'?html`<button type="button" class="quiet" data-goal-op="reopen" data-id="${i.id}">${t('Reopen')}</button>`:html`<button type="button" class="quiet" data-goal-edit="${i.id}" aria-label="${t('Edit: {}',i.text)}">${t('Edit')}</button><button type="button" class="quiet" data-goal-op="done" data-id="${i.id}" aria-label="${t('Done: {}',i.text)}">${t('Done')}</button>`}</span></div>`;
  const pick=(value,label)=>html`<button type="button" class="${value==='yes'?'primary':'quiet'}" data-goal-answer="${value}" data-id="${ask.id}" data-step="${ask.step}">${t(label)}</button>`;
  const question=!ask?'':ask.step==='success'?html`<div class="fact-row goal-ask"><form class="fact-edit" data-goal-success="${ask.id}"><span class="grow"><strong>${t('What would success look like?')}</strong><span class="goal-text">${ask.text}</span></span><input name="text" maxlength="240" aria-label="${t('What would success look like?')}"><span class="learn-acts"><button type="button" class="quiet" data-goal-answer="" data-id="${ask.id}" data-step="success">${t('Skip')}</button><button type="submit" class="primary">${t('Save')}</button></span></form></div>`:
@@ -21,7 +33,11 @@ $('#facts').addEventListener('click',async e=>{const ed=e.target.closest('[data-
  const a=e.target.closest('[data-goal-answer]');if(a){await goalPost('goal_answer',{id:Number(a.dataset.id),step:a.dataset.step,value:a.dataset.goalAnswer},a);return}
  const o=e.target.closest('[data-goal-op]');if(!o)return;const id=Number(o.dataset.id),op=o.dataset.goalOp;if(await goalPost('goal_change',{op,id},o)){if(op==='remove')goalEdit=null,goalDraw();
   if(op==='done'){toast(t('Marked done.'));const tt=$('#toast'),u=make('button',{type:'button'},t('Undo'));u.onclick=()=>{tt.classList.remove('show');goalPost('goal_change',{op:'reopen',id},u)};tt.append(' ',u);toastFor(10000)}}});
+$('#facts').addEventListener('change',e=>{const f=e.target.closest('[data-goal-form]');if(!f||e.target.name!=='mode')return;
+ const active=!!f.mode.value;f.querySelector('.goal-limits').hidden=!active;f.success.required=active;f.area.disabled=active;
+ f.querySelector('[type=submit]').textContent=t(active?'Take care of this':'Save')});
 $('#facts').addEventListener('submit',async e=>{const f=e.target.closest('[data-goal-form],[data-goal-success]');if(!f)return;e.preventDefault();const save=f.querySelector('[type=submit]');
  if(f.dataset.goalSuccess){await goalPost('goal_answer',{id:Number(f.dataset.goalSuccess),step:'success',value:f.text.value.trim()},save);return}
  const text=f.text.value.trim();if(!text){f.text.focus();return}const id=f.dataset.goalForm,args={op:id==='new'?'add':'edit',text,area:f.area.value};if(id!=='new')Object.assign(args,{id:Number(id),success:f.success.value.trim()});
+ if(f.mode?.value)Object.assign(args,{op:'delegate',mode:f.mode.value,source:f.source.value,limits:f.limits.value.trim()});
  if(await goalPost('goal_change',args,save)){goalEdit=null;goalDraw();toast(t(id==='new'?'Added.':'Saved.'))}});

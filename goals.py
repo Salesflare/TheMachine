@@ -55,7 +55,7 @@ from machine.text import quoted_in
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS goals(id INTEGER PRIMARY KEY,text TEXT NOT NULL,area TEXT NOT NULL,status TEXT NOT NULL,step TEXT,
   importance TEXT,success TEXT,suppress TEXT,source TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,
-  answered_at TEXT,confirmed_at TEXT,done_at TEXT,nudged_at TEXT);
+  answered_at TEXT,confirmed_at TEXT,done_at TEXT,nudged_at TEXT,care TEXT);
 CREATE TABLE IF NOT EXISTS goal_evidence(id INTEGER PRIMARY KEY,goal_id INTEGER NOT NULL,event_id INTEGER,fact_id INTEGER,
   quote TEXT NOT NULL,day TEXT);
 CREATE INDEX IF NOT EXISTS goal_evidence_goal ON goal_evidence(goal_id);
@@ -109,6 +109,20 @@ def made(db):
 def ensure(db):
     if not made(db):
         db.executescript(SCHEMA)
+    if not has_care(db):
+        db.execute("ALTER TABLE goals ADD COLUMN care TEXT")
+
+
+def has_care(db):
+    return any(r[1] == "care" for r in db.execute("PRAGMA table_info(goals)"))
+
+
+def save_care(db, gid, care):
+    db.execute('UPDATE goals SET care=? WHERE id=?', (json.dumps(care) if care else None, gid))
+
+
+def delegated(db, gid, text, success):
+    db.execute('UPDATE goals SET text=?,success=?,step=NULL,updated_at=? WHERE id=?', (text, success, now(), gid))
 
 
 def _iso(current):
@@ -477,7 +491,7 @@ def answer(db, goal_id, step, value, current=None, text=None):
 def _scrub(db, row, status, at):
     """A No or a removal: the goal's words, success and quotes go; only the key of its words stays, so it is never
     proposed again."""
-    db.execute("UPDATE goals SET status=?,step=NULL,text='',success=NULL,importance=NULL,suppress=?,updated_at=? WHERE id=?",
+    db.execute("UPDATE goals SET status=?,step=NULL,care=NULL,text='',success=NULL,importance=NULL,suppress=?,updated_at=? WHERE id=?",
                (status, key(row['text']), at, row['id']))
     db.execute('DELETE FROM goal_evidence WHERE goal_id=?', (row['id'],))
 
@@ -497,6 +511,8 @@ def change(db, op, args, current=None):
         return cur.lastrowid
     row = _row(db, args.get('id'))
     if op == 'edit':
+        if row['care']:
+            raise OwnerError('Edit the responsibility or stop it first.')
         text = ' '.join(str(args.get('text') or '').split())[:TEXT_MAX * 2]
         if not text:
             raise OwnerError('Write the goal first')
@@ -504,7 +520,7 @@ def change(db, op, args, current=None):
         area = args.get('area') if args.get('area') in AREAS else row['area']
         db.execute('UPDATE goals SET text=?,success=?,area=?,updated_at=? WHERE id=?', (text, success, area, at, row['id']))
     elif op == 'done':
-        db.execute("UPDATE goals SET status='done',step=NULL,done_at=?,updated_at=? WHERE id=?", (at, at, row['id']))
+        db.execute("UPDATE goals SET status='done',step=NULL,care=NULL,done_at=?,updated_at=? WHERE id=?", (at, at, row['id']))
     elif op == 'reopen':
         db.execute("UPDATE goals SET status='active',done_at=NULL,updated_at=? WHERE id=?", (at, row['id']))
     elif op == 'remove':
