@@ -281,7 +281,8 @@ def _read_ai(db, config):
         for setting, value in (('signin', r['kind']), ('level', r['level']), ('area', area),
                                ('messages', bool(r['messages']) if 'messages' in r else None),
                                ('events', (r['events'] or OFF) if 'events' in r else None),
-                               ('send_when_asked', bool(r['send_when_asked']) if 'send_when_asked' in r else None)):
+                               ('send_when_asked', bool(r['send_when_asked']) if 'send_when_asked' in r else None),
+                               ('coding_upload', bool(r['coding_upload']) if 'coding_upload' in r else None)):
             if value is not None:
                 out.append(_item('ai', 'ai_connection', ref, setting, value, area, until=until if setting == 'level' else None))
     return out

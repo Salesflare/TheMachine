@@ -158,7 +158,8 @@ CREATE INDEX IF NOT EXISTS ai_draft_reads_at ON ai_draft_reads(at);
 COLUMNS = (('ai_connections', 'messages', 'INTEGER NOT NULL DEFAULT 0'), ('ai_writes', 'waiting', 'INTEGER NOT NULL DEFAULT 0'),
            ('ai_activity', 'todo_id', 'TEXT'), ('ai_activity', 'args', 'TEXT'), ('ai_connections', 'events', "TEXT NOT NULL DEFAULT ''"),
            ('ai_codes', 'chosen', 'TEXT'), ('ai_tokens', 'ends_by', 'TEXT'), ('ai_activity', 'card', 'INTEGER NOT NULL DEFAULT 0'),
-           ('ai_connections', 'send_when_asked', 'INTEGER NOT NULL DEFAULT 0'))
+           ('ai_connections', 'send_when_asked', 'INTEGER NOT NULL DEFAULT 0'),
+           ('ai_connections', 'coding_upload', 'INTEGER NOT NULL DEFAULT 0'))
 # ai_writes.waiting: 0 applied (Undo in Activity), 1 waits for the owner's OK (Apply or Dismiss), -1 dismissed
 # ai_activity.todo_id: the to-do a call read or added (TODO_TOOLS), so its line in Activity links to it
 # ai_codes.chosen: a code of approve_chosen (connection_id '' until its token exchange grants it): the choice, its
@@ -489,7 +490,13 @@ TOOLS = {
                                          'personal_line': {'type': 'string', 'description': 'One line of plain text about this person, at most 300 '
                                                            'characters and without links, for {personal_line} in the texts. Shorter when it goes in an invite note'}},
         'required': ['sequence', 'linkedin_url']}),
+    'upload_coding_chat': ('read', "For The Machine's coding chat uploader only, never on its own: one versioned record of the "
+                                   "owner's own Claude Code or Codex session, as the uploader read it on their computer. "
+                                   'The answer says what happened and which position this Machine has acknowledged.', {
+        'type': 'object', 'properties': {'record': {'type': 'object', 'description': 'One v1 coding chat record'}},
+        'required': ['record']}),
 }
+UPLOAD_TOOLS = ('upload_coding_chat',)  # only with the connection's Upload coding chats on (coding_upload): listed and answered
 LEARNING_TOOLS = ('get_learnings', 'get_brief', 'save_learning')  # unless the config's ai_learnings is false (ai_learnings.on): then unknown
 # Each tool's title, as the AI's app shows it (MCP tool title and annotations.title)
 TITLES = {'get_started': 'Get started', 'list_connections': 'List connections', 'connect_source': 'Connect a source', 'decline_suggestion': 'Decline a suggestion', 'propose_routine': 'Propose a routine', 'propose_setting': 'Propose a setting', 'list_todos': 'List to-dos', 'get_todo': 'Get a to-do', 'list_promises': 'List promises', 'list_events': 'List calendar events',
@@ -505,7 +512,8 @@ TITLES = {'get_started': 'Get started', 'list_connections': 'List connections', 
           'close_promise': 'Close a promise', 'move_promise_due': 'Move a promise’s date', 'list_routines': 'List routines',
           'pause_routine': 'Pause a routine', 'resume_routine': 'Resume a routine',
           'search_notes': 'Search notes', 'get_note': 'Read a note', 'start_linkedin_welcome': 'Start the LinkedIn welcome',
-          'list_linkedin_sequences': 'List LinkedIn sequences', 'add_to_linkedin_sequence': 'Add someone to a LinkedIn sequence'}
+          'list_linkedin_sequences': 'List LinkedIn sequences', 'add_to_linkedin_sequence': 'Add someone to a LinkedIn sequence',
+          'upload_coding_chat': 'Upload a coding chat'}
 ADDS = ('create_todo', 'create_draft')  # each adds a to-do; the same again soon after is a retry (added_before)
 # Graph and Learning changes: each has Undo in Activity (ai_writes), and they share the daily limit
 WRITES = ('save_fact', 'update_record', 'add_record', 'add_summary_line', 'save_learning')
@@ -1154,7 +1162,7 @@ def _connect(db, req, level, area, expiry, messages, at):
     row = db.execute("SELECT id FROM ai_connections WHERE client_id=? AND kind='oauth'", (req['client_id'],)).fetchone()
     if row:
         cid = row['id']
-        db.execute('UPDATE ai_connections SET level=?,area=?,expires_at=?,off_at=NULL,messages=?,send_when_asked=0 WHERE id=?',
+        db.execute('UPDATE ai_connections SET level=?,area=?,expires_at=?,off_at=NULL,messages=?,send_when_asked=0,coding_upload=0 WHERE id=?',
                    (level, area, until, int(bool(messages)), cid))
         db.execute('DELETE FROM ai_draft_reads WHERE connection_id=?', (cid,))
         _cancel_sends(db, cid)
@@ -1238,7 +1246,8 @@ def _covers(wide, narrow):
     return (wide['level'] != 'off' and (wide['expires_at'] or '') > stamp()
             and LEVEL_RANK.get(wide['level'], 0) >= LEVEL_RANK.get(narrow['level'], 3)
             and wide['area'] in ('both', narrow['area']) and int(wide['messages'] or 0) >= int(narrow['messages'] or 0)
-            and bool(dict(wide).get('send_when_asked')) >= bool(dict(narrow).get('send_when_asked')))
+            and bool(dict(wide).get('send_when_asked')) >= bool(dict(narrow).get('send_when_asked'))
+            and bool(dict(wide).get('coding_upload')) >= bool(dict(narrow).get('coding_upload')))
 
 
 def _drop_unused_clients(db):
@@ -1279,7 +1288,7 @@ REFUSED = {'off': 'Refused: this connection is off', 'expired': 'Refused: this c
            'level': 'Refused: this connection can only read', 'rate': 'Refused: too many calls in a minute',
            'creates': 'Refused: too many new to-dos today', 'writes': 'Refused: too many Graph changes today',
            'dones': 'Refused: too many to-dos marked done today', 'todo_changes': 'Refused: too many changes like this today', 'card': 'Refused: too many presses in the card today', 'welcomes': 'Refused: too many people added to LinkedIn today',
-           'messages': 'Refused: Messages is off for this connection'}
+           'messages': 'Refused: Messages is off for this connection', 'upload': 'Refused: Upload coding chats is off for this connection'}
 
 
 # ------------------------------------------------------------------ tokens
@@ -1450,7 +1459,7 @@ def connections(db):
     return [{'id': r['id'], 'name': r['name'], 'kind': r['kind'], 'level': r['level'], 'area': r['area'], 'expires_at': r['expires_at'],
              'expired': r['expires_at'] <= at, 'created_at': r['created_at'], 'used_at': r['used_at'], 'messages': bool(r['messages']),
              'official': r['kind'] == 'oauth' and any(official(u) for u in json.loads(r['redirect_uris'] or '[]')),
-             'send_when_asked': bool(r['send_when_asked']),
+             'send_when_asked': bool(r['send_when_asked']), 'coding_upload': bool(r['coding_upload']),
              'calls': db.execute("SELECT count(*) FROM ai_activity WHERE connection_id=? AND tool NOT IN ('connect','settings')", (r['id'],)).fetchone()[0],
              'refused': db.execute("SELECT count(*) FROM ai_activity WHERE connection_id=? AND outcome='refused'", (r['id'],)).fetchone()[0],
              'events': ai_events.enabled(r), 'watching': ai_events.watching(db, r['id'])}
@@ -1472,7 +1481,7 @@ TOOL_WORDS = {'get_started': 'Checked how setup is going', 'list_connections': '
               'close_promise': 'Closed a promise', 'move_promise_due': 'Moved a promise’s date', 'list_routines': 'Read the routines',
               'pause_routine': 'Paused a routine', 'resume_routine': 'Resumed a routine',
               'start_linkedin_welcome': 'Started the LinkedIn welcome', 'list_linkedin_sequences': 'Read the LinkedIn sequences',
-              'add_to_linkedin_sequence': 'Added someone to a LinkedIn sequence',
+              'add_to_linkedin_sequence': 'Added someone to a LinkedIn sequence', 'upload_coding_chat': 'Uploaded a coding chat',
               'settings': 'Access changed', 'sign-in': 'Sign-in',
               'subscribe': 'Asked to watch', 'unsubscribe': 'Stopped watching', 'event': 'Sent an event'}
 OUTCOMES = {'ok': 'done', 'again': 'done', 'refused': 'refused', 'error': 'failed', 'tried': 'failed'}  # tried: start_try
@@ -1551,8 +1560,9 @@ def connection_name(db, connection_id):
     return row[0] if row and row[0] else None
 
 
-def change(db, connection_id, level=None, area=None, expiry=None, messages=None, at=None, events=None, send_when_asked=None):
-    """The owner changes one: its access, its area, a new expiry from today, Messages, or the events it may watch
+def change(db, connection_id, level=None, area=None, expiry=None, messages=None, at=None, events=None, send_when_asked=None,
+           coding_upload=None):
+    """The owner changes one: its access, its area, a new expiry from today, Messages, Upload coding chats, or the events it may watch
     (ai_events.NAMES; one turned off ends its subscriptions). The next call uses it. at: when its line says it was (the
     sandbox's made-up past)."""
     row = _connection(db, connection_id)
@@ -1589,6 +1599,11 @@ def change(db, connection_id, level=None, area=None, expiry=None, messages=None,
             raise ValueError('Send when I say so is on or off')
         db.execute('UPDATE ai_connections SET send_when_asked=? WHERE id=?', (int(send_when_asked), row['id']))
         said.append(i18n.t('Send when I say so: on' if send_when_asked else 'Send when I say so: off'))
+    if coding_upload is not None:
+        if not isinstance(coding_upload, bool):
+            raise ValueError('Upload coding chats is on or off')
+        db.execute('UPDATE ai_connections SET coding_upload=? WHERE id=?', (int(coding_upload), row['id']))
+        said.append(i18n.t('Upload coding chats: on' if coding_upload else 'Upload coding chats: off'))
     if events is not None:
         if not isinstance(events, list) or not all(e in ai_events.NAMES for e in events):
             raise ValueError('Unknown event')
@@ -1948,16 +1963,17 @@ def record_draft_read(db, connection, todo, pin):
                'DO UPDATE SET revision=excluded.revision,at=excluded.at', (connection['id'], todo, pin, stamp()))
 
 
-def tool_list(learnings=False, flags=frozenset(), resources=(), model_send=False):
+def tool_list(learnings=False, flags=frozenset(), resources=(), model_send=False, upload=False):
     """learnings: the ai_learnings flag is on, so LEARNING_TOOLS are listed too. flags: the FLAGGED tools turned on.
-    resources: the resource providers this connection has (handle): a tool one of them draws gets its _meta."""
+    resources: the resource providers this connection has (handle): a tool one of them draws gets its _meta.
+    upload: the connection's Upload coding chats is on, so UPLOAD_TOOLS are listed."""
     out = []
     for name, (level, description, schema) in TOOLS.items():
-        if (name in LEARNING_TOOLS and not learnings) or (name in FLAGGED and name not in flags):
+        if (name in LEARNING_TOOLS and not learnings) or (name in FLAGGED and name not in flags) or (name in UPLOAD_TOOLS and not upload):
             continue
         if name in APP_ONLY and not model_send and not app_tool(resources, name):
             continue
-        read = level == 'read' and name not in ASKS
+        read = level == 'read' and name not in (*ASKS, *UPLOAD_TOOLS)
         needs = ' Needs Messages turned on.' if name in MESSAGE_TOOLS else '' if level == 'read' else ' Needs Read & edit access.'
         # Only CHANGES overwrite what is there or close a to-do without it being done (the directories count that as
         # destructive, Undo or not); the others add something new or move a to-do as Mark done and Snooze do
@@ -2064,6 +2080,8 @@ def refusal(why, again=None):
         return f'The card made {CARD_PER_DAY} changes like this in the last day, the most it can. Open it in The Machine.'
     if why == 'messages':
         return 'This connection cannot read messages: Messages is off. ' + where
+    if why == 'upload':
+        return 'Upload coding chats is off for this connection. ' + where
     if why == 'welcomes':
         return f'This connection added {PEOPLE_PER_DAY} people to LinkedIn welcomes or sequences in the last day, the most it can.' + (
             f' Adding works again from {again}.' if again else ' Try again tomorrow.')
@@ -2213,7 +2231,8 @@ def _handle(db_open, message, connection, why, answer, limiter, brief, events, f
         return _ok(ident, {})
     if method == 'tools/list':
         return _ok(ident, {'tools': tool_list(learnings=bool(brief), flags=flags, resources=resources,
-                                             model_send=not why and model_send_enabled(connection))})
+                                             model_send=not why and model_send_enabled(connection),
+                                             upload=not why and bool(connection.get('coding_upload')))})
     if method in ('prompts/list', 'prompts/get'):
         blocked = _admit(db_open, ident, connection['id'], method, why, limiter, prompt=True)
         return blocked or _prompts(db_open, ident, connection, method, params, answer)
@@ -2230,6 +2249,8 @@ def _handle(db_open, message, connection, why, answer, limiter, brief, events, f
     refused = why or ('level' if level == 'draft' and connection['level'] != 'draft' else None)
     if not refused and name in MESSAGE_TOOLS and not connection.get('messages'):
         refused = 'messages'
+    elif not refused and name in UPLOAD_TOOLS and not connection.get('coding_upload'):
+        refused = 'upload'
     given, press = params.get('arguments'), None
     send_press = name == 'send_draft' and isinstance(given, dict) and 'press' in given
     quiet = name == 'get_todo' and 'undo_change' in flags and isinstance(given, dict) and 'refresh' in given

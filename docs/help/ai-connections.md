@@ -219,6 +219,8 @@ If a search is waiting for results by meaning, or the AI asked for several thing
 
 When you sign in to the same AI again, the new approval replaces the earlier one. Where that AI was already signed in, it stays connected with the new access, unless the earlier one was off, expired or allowed less: then that sign-in ends. An AI you use stays signed in until the end date; one unused for 90 days asks you to sign in again.
 
+If your Machine reads your coding chats, **Change** also shows **Upload coding chats**. Turn it on only for the uploader from the Claude plugin, on another computer you use. It lets that connection add your Claude Code and Codex chats as notes only you see, and nothing else. It's off for every connection.
+
 An AI that can't sign in by itself can use a key. Under **Add a key**, name it, pick the access and how long (1 year unless you pick less), and press **Make key**. Copy the key right away: it shows only once. The AI sends it as `Authorization: Bearer <key>`.
 
 ## Keep it safe

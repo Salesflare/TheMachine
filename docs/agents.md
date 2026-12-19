@@ -158,19 +158,27 @@ checkpoints. The seven-day window is an import limit, not a retention setting.
 
 ## Getting there from other computers
 
-1. **The existing Connected AIs route, recommended.** The Claude plugin already installs The Machine's MCP endpoint;
-   Codex can connect to it over streamable HTTP with OAuth. Reuse that sign-in, with a new upload-only grant off by
-   default. Install or update the plugin/helper, sign in, enable the grant on that connection, and enable the hook
-   on each computer. No credentials are taken from the tools' caches.
-   - [Claude hooks](https://code.claude.com/docs/en/hooks#hook-input-and-output) offer command hooks with a local
-     transcript path and MCP tool hooks with templated input. An MCP hook alone cannot read and process that path.
-     Use a command hook to wake the reader, then an authenticated local sender. The transcript can lag the hook,
-     so wait for quiet and keep the unsent cursor for retry.
-   - [Codex hooks](https://developers.openai.com/codex/hooks) offer local command hooks with a transcript path
-     and require trust for a new hook. Configure and trust the uploader once. As with Claude, the hook wakes a
-     reader/sender; it does not give a shell script access to the host's MCP OAuth token. A helper needs a supported
-     MCP client sign-in or a separate uploader authorization under the same Machine account. Neither path gets
-     transcripts for sessions run only in claude.ai/code or Codex cloud. Cloud MCP hooks do not supply local files.
+1. **The Connected AIs route, built.** The Claude plugin carries the uploader (`claude-plugin/uploader/upload.py`,
+   Python 3 standard library only) and its hook (`claude-plugin/hooks/hooks.json`: Stop and SessionEnd, async).
+   - **Sign-in.** `upload.py sign-in` signs in as a connected AI of its own ("Coding chat upload on <computer>"):
+     OAuth 2.1 with registration, PKCE and a loopback return, at the shared address by default. Its sign-in stays in
+     `~/.the-machine/coding-upload.json` (owner-only file). Nothing is taken from Claude's or Codex's sign-ins. The
+     owner then turns on **Upload coding chats** for that connection ([Connected AIs](ai-connections.md#connections)).
+     Until `sign-in` ran, the hook exits at once (`uploader/hook.sh`), so the plugin runs nothing for anyone else.
+   - **Reading.** The hook only wakes `upload.py run` in the background. It reads Claude Code's and Codex's session
+     folders on that computer with a copy of this Machine's reader (`coding_chat_reader.py` and `journal_scrub.py`,
+     held identical by `tests/test_coding_upload.py`), so the same exclusions and redaction apply before anything
+     leaves the computer. It sends a session only once it is quiet or a part is due, as here, and rechecks every 5
+     minutes for 40 minutes after the last hook.
+   - **Sending.** One record per session at a time through `upload_coding_chat`, each within 56 KB (the oldest turns
+     go first, marked shortened). The Machine answers the outcome and the position it holds. The uploader keeps its
+     cursor until that position is acknowledged, reads again from the Machine's position after `out_of_order`, and
+     retries later after a limit, `off` or a refusal. An erased session is never sent again.
+   - **Codex.** `upload.py codex` copies the uploader to `~/.the-machine/uploader` and adds a Stop hook to
+     `$CODEX_HOME/hooks.json`. Trust it once with `/hooks` in Codex. The Claude hook keeps that copy current.
+   - **Cloud sessions are not covered.** Sessions run only at claude.ai/code or in Codex cloud have no file on the
+     owner's computer. A cloud container has no uploader sign-in, and a key placed there would be readable by the
+     model in that session. Remote Control sessions run on the owner's computer and are covered.
 2. **The paired computer.** Pair a Machine on the computer with the hosted owner's account, verify the key pairing,
    and enable an upload-only grant on both. Reuse the paired device identity, pinned keys and signed, sealed
    envelopes in `agent_jobs.py` and `network_crypto.py`, with the hosted Machine as recipient. Add a dedicated
@@ -183,4 +191,5 @@ checkpoints. The seven-day window is an import limit, not a retention setting.
 
 All three carry the same bounded v1 JSON records, with the tool and session ID, byte range, metadata, and role-marked
 turns. Send each session's ranges in order and keep the local cursor until the receiver acknowledges that position.
-The intake validates every record independently of transport. Add permissions and delivery separately.
+The intake validates every record independently of transport. Uploaded notes are the same private coding chat
+notes as local ones (`coding-claude`, `coding-codex`), Only you, and need the reader on here (`coding_chats`).
