@@ -793,14 +793,12 @@ def ensure(db):
                              "OR EXISTS(SELECT 1 FROM ai_codes k WHERE k.connection_id=c.id) "
                              "OR EXISTS(SELECT 1 FROM ai_event_subs s WHERE s.connection_id=c.id))").fetchall():
         _end_sign_ins(db, cid)
-    # A connection made before its AI was known by name ('mistral-mcp-client') reads as that AI now (label, human_name).
-    # Finds nothing once they read right, so it runs at every start without a marker.
-    for r in db.execute("SELECT c.id,c.name,k.redirect_uris FROM ai_connections c JOIN ai_clients k ON k.id=c.client_id "
-                        "WHERE c.kind='oauth'").fetchall():
+    # A connection made before its AI was known by name ('mistral-mcp-client') reads as that AI now (label, human_name);
+    # finds nothing once they read right, so it runs at every start without a marker.
+    for r in db.execute("SELECT c.id,c.name,k.redirect_uris FROM ai_connections c JOIN ai_clients k ON k.id=c.client_id WHERE c.kind='oauth'").fetchall():
         shown = {label({'name': r['name']}, uri)[0] for uri in json.loads(r['redirect_uris'] or '[]')}
         name = clean_name(shown.pop() if len(shown) == 1 else human_name(r['name']))
-        if name != r['name']:
-            db.execute('UPDATE ai_connections SET name=? WHERE id=?', (name, r['id']))
+        db.execute('UPDATE ai_connections SET name=? WHERE id=? AND name!=?', (name, r['id'], name))
     fold_duplicates(db)
 
 
