@@ -7,6 +7,9 @@ of the forms listed for that language (any of the forms after the first are infl
 capitalized term (Ready, Settings) is the name of a status or a screen and only counts capitalized; a lowercase one
 counts in any case. File names (.skill, SKILL.md) don't count, nor does a name spelled like a term (Signal, the app).
 
+**Take care of this** delegates an outcome. **Ongoing responsibility** means looking after it until the owner stops it.
+Keep the invitation short and distinguish it from a goal or a scheduled routine.
+
 **Ready** (a to-do's status, its section, its notifications) means prepared and waiting for the owner, never done:
 Dutch *Klaargezet* and *Voor jou klaargezet*, never *Klaar* alone; Spanish and Brazilian Portuguese *Para revisar*, never
 *Lista* or *Pronta* alone (they read as finished). *Klaar om ...*, *Lista para ...*, *Pronta para ...* are fine.
