@@ -67,8 +67,15 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
   and soft gold (Projects), large, soft and off-center, fixed and never moving. Its strength is one token per theme
   and screen, a phone's a little under a computer's (`--wash-k` in `dashboard/base-look.css`), next to its colors,
   the cards' shadow and the top bar's translucency. Cards stay opaque on it with a soft shadow, in dark too, where
-  their surface and edge lines are a touch lighter so they stand clear of it.
-- **Blur and focus.** Only the phone's top bar is translucent and blurs what scrolls under it. With reduced
+  their surface and edge lines are a touch lighter so they stand clear of it. The desktop app's box
+  (`desktop/ui/style.css`) has the same wash, colors and strength in two corners, sage at the top and lavender at the
+  bottom, with its grain and a thin light line along the top. It is slightly see-through: its surface at 88% over the
+  system's blur of what is behind it, on macOS (a blur view with the box's round corners, inside the room for its
+  shadow) and on Windows 11 22H2 and later (the system's acrylic, with its own shadow and 8 px round corners, so that
+  window has no room around it). It is solid on Windows 10, on Linux, which has no blur to ask for, and with Reduce
+  transparency or Transparency effects off. A state at work there has a small olive dot that pulses gently, still with
+  reduced motion.
+- **Blur and focus.** Besides the desktop box (above), only the phone's top bar is translucent and blurs what scrolls under it. With reduced
   transparency the top bar turns solid and the blur goes; the wash stays, as it is a still background. The picked to-do has a thin olive line and a soft glow; keyboard focus adds a
   solid mint ring. `?look=current`, `glass-soft`, `glass` or `glass-earth` show earlier tries for now
   (`dashboard/base-looks.css`, kept on the device); `?look=default` goes back.

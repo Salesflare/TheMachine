@@ -10,7 +10,7 @@ import stat
 import journal_scrub
 
 VERSION = 1
-READER_VERSION = 2
+READER_VERSION = 3
 FILE_BYTES = 2 * 1024 * 1024
 TAIL_BYTES = 32 * 1024 * 1024
 LINE_BYTES = 256 * 1024
@@ -253,9 +253,9 @@ def provenance(tool, info, sid, leave_out, private_roots, job_ids):
     if tool == 'claude':
         if info.get('isSidechain') is True or info.get('agentId'):
             return 'subagent'
-        if info.get('entrypoint') not in CLAUDE_INTERACTIVE:
-            return 'program' if info.get('entrypoint') else 'uncertain'
-        if info.get('isSidechain') is not False or info.get('userType') != 'external':
+        # Rows from older versions have no entry point, and Remote Control turns in a terminal session come
+        # through the SDK one. read_file stores a session only once one row came from an interactive entry point.
+        if info.get('isSidechain') is not False or (info.get('entrypoint') and info.get('userType') != 'external'):
             return 'uncertain'
     else:
         source = info.get('source')
@@ -360,6 +360,10 @@ def _row(tool, row, state, sid, pos, leave_out, private_roots, job_ids):
         raise ValueError(FORMAT)
     if why := provenance(tool, row, sid, leave_out, private_roots, job_ids):
         return why, None
+    if row.get('entrypoint') in CLAUDE_INTERACTIVE:
+        state['interactive'] = True
+    elif row.get('entrypoint'):
+        state['program'] = True
     if not state.get('start'):
         state.update(start=at.isoformat(), project=project_name(row['cwd']))
     if synthetic:
@@ -451,7 +455,7 @@ def read_file(tool, path, st, sid, cursor, cutoff, budget, leave_out=(), private
     if (pos and (cursor.get('inode') != st.st_ino or st.st_size < pos)) or st.st_size < resume:
         return skip('rewritten'), None, 0, 'rewritten'
     fields = ('start', 'title_line', 'project_line', 'recognized', 'owner_at', 'pending_since', 'last',
-              'response', 'event_digest', 'final')
+              'response', 'event_digest', 'final', 'interactive', 'program')
     state = {k: cursor[k] for k in fields if k in cursor}
     refs = [ref for ref in cursor.get('turn_lines', ()) if stamp(ref[1]).timestamp() >= cutoff]
     bodies, labels, used, shortened = {}, {}, 0, cursor.get('shortened', False)
@@ -583,6 +587,11 @@ def read_file(tool, path, st, sid, cursor, cutoff, budget, leave_out=(), private
             quiet = not owner_at or owner_at.timestamp() <= current - QUIET
             part = since and since.timestamp() <= current - PART
             complete = not pending and not dropping and ((at_end and quiet) or bool(part))
+            if tool == 'claude' and state.get('start') and not state.get('interactive'):
+                if at_end and st.st_mtime <= current - QUIET:
+                    why = 'program' if state.get('program') else 'uncertain'
+                    return skip(why), None, used, why
+                complete = False
             turns = []
             if complete and state.get('start') and refs:
                 # Reopen only the selected lines. The forward scan reserved room for carried lines;

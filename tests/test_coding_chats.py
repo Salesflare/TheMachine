@@ -247,6 +247,30 @@ class CodingChats(unittest.TestCase):
         for value in ('legacy terminal', 'from typed', 'from queued', 'from sdk'):
             self.assertIn(value, row['body'])
 
+    def test_claude_resumed_session_with_older_rows_and_remote_control_turns(self):
+        older = claude('Older rows carry no entry point.', 'assistant')
+        for key in ('entrypoint', 'userType'):
+            older.pop(key)
+        remote = dict(entrypoint='sdk-cli', origin={'kind': 'human'}, promptSource='sdk')
+        self.write('claude', [older, claude('Owner from the phone.', **remote),
+                              claude('Never copy a scripted prompt.', entrypoint='sdk-cli', promptSource='sdk')], mtime=NOW)
+        self.assertEqual(self.run_pass('claude'), {'active': 1, 'advanced': 1})
+        self.assertEqual(self.rows('claude'), [])
+        self.write('claude', [claude('Owner from the terminal.', origin={'kind': 'human'}, promptSource='queued')],
+                   append=True, mtime=NOW)
+        self.assertEqual(self.run_pass('claude', NOW + dt.timedelta(hours=1)), {'stored': 1})
+        row, = self.rows('claude')
+        for value in ('Older rows', 'from the phone', 'from the terminal'):
+            self.assertIn(value, row['body'])
+        self.assertNotIn('scripted', row['body'])
+
+    def test_claude_program_verdict_waits_for_a_quiet_file(self):
+        self.write('claude', [claude('A scripted run.', entrypoint='sdk-cli')], mtime=NOW)
+        self.assertEqual(self.run_pass('claude'), {'active': 1, 'advanced': 1})
+        self.assertEqual(self.run_pass('claude', NOW + dt.timedelta(hours=1)), {'program': 1})
+        self.assertEqual(self.run_pass('claude', NOW + dt.timedelta(hours=2)), {})
+        self.assertEqual(self.rows('claude'), [])
+
     def test_codex_desktop_responses_are_structural_and_only_final_ai_text_survives(self):
         self.write('codex', [meta(originator='Codex Desktop', source='vscode', thread_source='user'),
                              response('<environment_context>Injected A</environment_context>'),
