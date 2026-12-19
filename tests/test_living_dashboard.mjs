@@ -86,7 +86,10 @@ try{
    if(x.key==='metrics'){// each label sits under its point
     const off=await page.evaluate(()=>{const c=[...document.querySelectorAll('.lp-chart circle')].map(e=>e.getBoundingClientRect()),s=[...document.querySelector('.lp-chart+.lp-scale').children].map(e=>e.getBoundingClientRect());
      return Math.max(...c.map((r,i)=>Math.abs(r.left+r.width/2-(s[i].left+s[i].width/2))))});
-    assert.ok(off<=1,`a label is ${off}px off its point`)}
+    assert.ok(off<=1,`a label is ${off}px off its point`);
+    // the value, with the title's unit, stands apart from its label, so "Apr 32" can't read as a date
+    assert.deepEqual(await page.locator('.lp-line .lp-scale span').first().evaluate(e=>[e.querySelector('b').textContent,e.lastChild.textContent]),['12%','Jan']);
+    assert.equal(await page.locator('.lp-bar .lp-scale b').first().textContent(),'24')}
    await page.evaluate(()=>scrollTo(0,0));await ready(page);if(shots)await page.screenshot({path:`${shots}/${x.key}-${tag}.png`,fullPage:true});
    if(x.key==='comparison'){
     // a block's title and the list's names start on one line; Add to-do's text ends on Edit's edge

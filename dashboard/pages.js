@@ -34,7 +34,9 @@ function lpChart(b){
  ${b.type==='bar'?vs.map((v,i)=>html`<rect x="${x(i)-step*.31}" y="${y(Math.max(0,v))}" width="${step*.62}" height="${Math.abs(y(v)-y(0))}" rx="3"/>`):
  html`<polyline points="${vs.map((v,i)=>[x(i),y(v)].join(',')).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.5"/>
  ${vs.map((v,i)=>html`<circle cx="${x(i)}" cy="${y(v)}" r="4"/>`)}`}</svg>
- <div class="lp-scale">${b.rows.map(([k,v])=>html`<span>${k} <b>${v}</b></span>`)}</div>`}
+ <div class="lp-scale">${b.rows.map(([k,v])=>html`<span><b>${lpValue(b,v)}</b>${k}</span>`)}</div>`}
+// A value with the unit its title names last, "Share of answers (%)": 32%, "Spend (EUR)": 32 EUR
+function lpValue(b,v){const u=/\(([^()]{1,8})\)\s*$/.exec(b.title)?.[1].trim();return !u?v:u==='%'?v+'%':v+' '+u}
 function lpBody(n,b){
  const link=(i,label)=>lpLink(n,b.refs?.[i],label);
  if(b.columns?.length)return html`<div class="lp-scroll"><table><thead><tr>${b.columns.map(c=>html`<th>${c}</th>`)}</tr></thead>
