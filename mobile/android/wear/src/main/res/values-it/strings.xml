@@ -54,6 +54,8 @@
     <string name="listen_tap_resume">Tocca per riprendere</string>
     <string name="listen_stop">Interrompi l\'ascolto</string>
     <string name="listen_note">Solo la voce va alla tua Machine</string>
+    <string name="listen_battery">Batteria %1$d%% → %2$d%%</string>
+    <string name="listen_battery_rate">%1$s%% all\'ora</string>
     <string name="todo_due">Scadenza %1$s</string>
     <string name="action_mark_done">Segna come fatta</string>
     <string name="action_snooze">Posticipa</string>

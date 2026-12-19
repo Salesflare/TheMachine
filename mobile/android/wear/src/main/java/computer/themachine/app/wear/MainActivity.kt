@@ -14,13 +14,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.wear.compose.material3.AppScaffold
 import java.security.MessageDigest
+import kotlinx.coroutines.delay
 import java.security.SecureRandom
 
 /**
@@ -136,6 +139,14 @@ class MainActivity : ComponentActivity() {
                 val pendingRecordings by WatchStore.pendingRecordings.collectAsState()
                 val listenState by WatchStore.listenState.collectAsState()
                 val addState by WatchStore.addState.collectAsState()
+                // Listen all day's battery readout: read again each minute while Home shows the experiment
+                var listenBattery by remember { mutableStateOf<String?>(null) }
+                LaunchedEffect(todosState.listen, listenState) {
+                    while (todosState.listen || listenState != ListenState.OFF) {
+                        listenBattery = ListenBattery.reading(applicationContext)?.let { ListenBattery.text(applicationContext, it) }
+                        delay(60_000L)
+                    }
+                }
 
                 BackHandler(enabled = route !is Route.Home) {
                     if (route == Route.Add) leaveAdd()
@@ -177,6 +188,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                             onListenStop = { ListenService.send(applicationContext, ListenService.ACTION_STOP) },
+                            listenBattery = listenBattery,
                         )
 
                         Route.Add -> AddScreen(

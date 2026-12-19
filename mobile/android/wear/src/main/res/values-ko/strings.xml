@@ -54,6 +54,8 @@
     <string name="listen_tap_resume">탭하여 재개</string>
     <string name="listen_stop">듣기 중지</string>
     <string name="listen_note">음성만 Machine으로 전송됩니다</string>
+    <string name="listen_battery">배터리 %1$d%% → %2$d%%</string>
+    <string name="listen_battery_rate">시간당 %1$s%%</string>
     <string name="todo_due">마감 %1$s</string>
     <string name="action_mark_done">완료로 표시</string>
     <string name="action_snooze">미루기</string>

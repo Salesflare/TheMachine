@@ -61,6 +61,7 @@ class ListenService : Service() {
             return
         }
         if (!running.compareAndSet(false, true)) return setPaused(false)
+        ListenBattery.started(this)
         paused.set(false)
         WatchStore.setListenState(ListenState.LISTENING)
         startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
@@ -118,6 +119,7 @@ class ListenService : Service() {
             record?.let(::release)
             handle(gate.flush())
             running.set(false)
+            ListenBattery.stopped(this)
             WatchStore.setListenState(ListenState.OFF)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()

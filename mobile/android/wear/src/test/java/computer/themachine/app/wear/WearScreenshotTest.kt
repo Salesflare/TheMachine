@@ -153,6 +153,27 @@ class WearScreenshotTest {
     }
 
     @Test
+    fun listeningShowsWhatItCostsTheBattery() {
+        renderRound(null) {
+            HomeScreen(
+                todosState = SampleWatchTodos.copy(listen = true),
+                phoneConnected = true,
+                queuedCount = 0,
+                recordingState = RecordingUiState.Idle,
+                nowElapsedMsProvider = { 0L },
+                onTalkClick = {},
+                onTodosClick = {},
+                onRecordClick = {},
+                listenState = ListenState.LISTENING,
+                listenBattery = "Battery 92% → 84% · 2.0% an hour",
+            )
+        }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Stop listening"))
+        rule.onNodeWithText("Battery 92% → 84% · 2.0% an hour").assertIsDisplayed()
+        capture("wear-listen-battery.png")
+    }
+
+    @Test
     fun listenAllDayIsOfferedOnlyWhenTheMachineSaysSo() {
         renderRound(null) {
             HomeScreen(

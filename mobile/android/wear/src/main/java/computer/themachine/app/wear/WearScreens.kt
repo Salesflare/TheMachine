@@ -195,6 +195,7 @@ fun HomeScreen(
     onListenToggle: () -> Unit = {},
     onListenStart: () -> Unit = {},
     onListenStop: () -> Unit = {},
+    listenBattery: String? = null,
 ) {
     WearListScreen {
         item {
@@ -380,8 +381,9 @@ fun HomeScreen(
                         )
                     },
                     label = { Text(text = stringResource(if (on) R.string.listen_stop else R.string.listen_button), maxLines = 1) },
-                    secondaryLabel = if (on) null else {
-                        { Text(text = stringResource(R.string.listen_experiment), color = WearColors.OnSurfaceDim, maxLines = 1) }
+                    // What listening costs: battery then and now, and per hour (ListenBattery), also after it stopped
+                    secondaryLabel = {
+                        Text(text = listenBattery ?: stringResource(R.string.listen_experiment), color = WearColors.OnSurfaceDim, maxLines = 2)
                     },
                 )
             }
