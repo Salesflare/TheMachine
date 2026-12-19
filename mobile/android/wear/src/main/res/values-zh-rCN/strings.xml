@@ -46,6 +46,16 @@
     <string name="add_not_heard">没听清。</string>
     <string name="add_no_voice">这块手表没有语音输入。</string>
     <string name="tile_add_desc">说出待办，Machine 会添加</string>
+    <string name="listen_button">全天聆听</string>
+    <string name="listen_experiment">实验功能</string>
+    <string name="listen_on">正在全天聆听</string>
+    <string name="listen_paused">聆听已暂停</string>
+    <string name="listen_tap_pause">点按暂停</string>
+    <string name="listen_tap_resume">点按继续</string>
+    <string name="listen_stop">停止聆听</string>
+    <string name="listen_note">只有语音会发送到你的 Machine</string>
+    <string name="listen_battery">电池 %1$d%% → %2$d%%</string>
+    <string name="listen_battery_rate">每小时 %1$s%%</string>
     <string name="ask_prompt">问问你的待办</string>
     <string name="ask_next_title">下一项</string>
     <string name="ask_urgent_title">今天截止或已逾期</string>

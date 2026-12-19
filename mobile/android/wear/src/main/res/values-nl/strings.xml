@@ -46,6 +46,16 @@
     <string name="add_not_heard">Niet verstaan.</string>
     <string name="add_no_voice">Dit horloge heeft geen spraakinvoer.</string>
     <string name="tile_add_desc">Zeg een to-do en je Machine voegt hem toe</string>
+    <string name="listen_button">Hele dag luisteren</string>
+    <string name="listen_experiment">Proef</string>
+    <string name="listen_on">Luistert de hele dag</string>
+    <string name="listen_paused">Luisteren gepauzeerd</string>
+    <string name="listen_tap_pause">Tik om te pauzeren</string>
+    <string name="listen_tap_resume">Tik om te hervatten</string>
+    <string name="listen_stop">Stoppen met luisteren</string>
+    <string name="listen_note">Alleen stem gaat naar je Machine</string>
+    <string name="listen_battery">Batterij %1$d%% → %2$d%%</string>
+    <string name="listen_battery_rate">%1$s%% per uur</string>
     <string name="ask_prompt">Vraag naar je to-do\'s</string>
     <string name="ask_next_title">Hierna</string>
     <string name="ask_urgent_title">Vandaag of te laat</string>

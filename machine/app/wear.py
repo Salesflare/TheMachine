@@ -10,6 +10,10 @@
 - wear_meeting_chunk: accepts one 16 kHz mono 16-bit WAV audio chunk from a watch meeting recording, transcribes it
   with the engine Voice input picks (VoiceApp.voice_transcribe: OpenAI, else this Machine's own), discards the audio immediately, keeps only the text segment in bounded
   memory, and returns the text so the phone and watch can delete the audio as soon as the Machine confirms receipt.
+- Listen all day (an owner-only experiment, wear_listen_all_day in config.json; wear_todos says listen only then): the
+  watch keeps only voice and sends each piece of talk as its own recording (session listen_...) through the same two
+  actions, so a piece during a calendar meeting joins that meeting and the rest become notes and to-dos of their own.
+  With the experiment off, those pieces are refused.
 - wear_meeting_finish: joins the session's transcript segments, matches the recording to the calendar meeting happening
   at that time when exactly one meeting overlaps it (meeting_notes.match, overlap_only: time is its only evidence),
   else keeps it as its own notes; saves the verbatim transcript through meeting_notes and
@@ -71,6 +75,8 @@ SESSION_TTL = 4 * 3600
 SEGMENT_CHARS = 8000
 ADD_ID = re.compile(r'wear-[A-Za-z0-9-]{4,59}')  # the phone's own check (WearBridgeLogic.DECISION_ID)
 UNDO_ADD_MINUTES = 10
+LISTEN_KEY = 'wear_listen_all_day'
+LISTEN_PREFIX = 'listen_'  # a Listen all day piece's session (ListenService on the watch)
 MEETINGS_LIMIT = 3  # the next one, plus the ones after it for when it has ended before the next push
 
 
@@ -232,7 +238,19 @@ class WearApp:
         asks = fleet.summary()['waiting'] if fleet else 0
         with self.store.connect() as db:
             meetings = _next_meetings(db, dt.datetime.fromisoformat(current))
-        return {'count': len(ordered) + asks, 'todos': items, 'meetings': meetings, 'updated_at': current}
+        answer = {'count': len(ordered) + asks, 'todos': items, 'meetings': meetings, 'updated_at': current}
+        if self._wear_listening():
+            answer['listen'] = True  # the watch offers Listen all day only then
+        return answer
+
+    def _wear_listening(self):
+        """Listen all day, an owner-only experiment: only the owner's own config.json turns it on; never offered."""
+        return self.config.get(LISTEN_KEY) is True
+
+    def _wear_check_listen(self, session_id):
+        """A Listen all day piece (LISTEN_PREFIX) counts only while the experiment is on."""
+        if session_id.startswith(LISTEN_PREFIX) and not self._wear_listening():
+            raise OwnerError('Listen all day is off on this Machine.')
 
     # ------------------------------------------------------------------ Add a to-do by voice
 
@@ -287,6 +305,7 @@ class WearApp:
         session_id = str(args.get('session_id') or '')
         if not SESSION_ID.fullmatch(session_id):
             raise ValueError('Invalid session_id')
+        self._wear_check_listen(session_id)
         try:
             seq = int(args.get('seq'))
         except (TypeError, ValueError):
@@ -334,6 +353,7 @@ class WearApp:
         session_id = str(args.get('session_id') or '')
         if not SESSION_ID.fullmatch(session_id):
             raise ValueError('Invalid session_id')
+        self._wear_check_listen(session_id)
         stamp = now()
         lock, sessions = self._wear_sessions()
         with lock:

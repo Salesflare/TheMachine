@@ -46,6 +46,16 @@
     <string name="add_not_heard">Не расслышал.</string>
     <string name="add_no_voice">На этих часах нет голосового ввода.</string>
     <string name="tile_add_desc">Скажите задачу, и Machine её добавит</string>
+    <string name="listen_button">Слушать весь день</string>
+    <string name="listen_experiment">Эксперимент</string>
+    <string name="listen_on">Слушает весь день</string>
+    <string name="listen_paused">Прослушивание на паузе</string>
+    <string name="listen_tap_pause">Нажмите для паузы</string>
+    <string name="listen_tap_resume">Нажмите, чтобы продолжить</string>
+    <string name="listen_stop">Перестать слушать</string>
+    <string name="listen_note">В Machine уходит только голос</string>
+    <string name="listen_battery">Батарея %1$d%% → %2$d%%</string>
+    <string name="listen_battery_rate">%1$s%% в час</string>
     <string name="ask_prompt">Спросите о своих задачах</string>
     <string name="ask_next_title">Дальше</string>
     <string name="ask_urgent_title">Срок сегодня или просрочено</string>

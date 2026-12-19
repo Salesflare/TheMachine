@@ -74,6 +74,8 @@ class WearBridgeLogic(
         val todos: List<TodoItem>,
         val updatedAt: String,
         val pairing: String = "",
+        /** Listen all day, the owner's own experiment (wear_listen_all_day on the Machine): the watch offers it only then. */
+        val listen: Boolean = false,
         /** null when the Machine didn't say (an older one): the watch then leaves that ask to Talk. */
         val meetings: List<MeetingItem>? = null,
     )
@@ -112,7 +114,7 @@ class WearBridgeLogic(
             MeetingItem(title = PushText.clip(m["title"] as? String ?: "", 80), at = at, end = (m["end"] as? String)?.take(40).orEmpty())
         }?.take(MEETINGS_MAX)
         lastRefreshMs = now
-        watch.pushTodos(TodoSnapshot(signedIn = true, count = count, todos = items, updatedAt = updatedAt, pairing = machine.pairing(), meetings = meetings))
+        watch.pushTodos(TodoSnapshot(signedIn = true, count = count, todos = items, updatedAt = updatedAt, pairing = machine.pairing(), listen = answer.body["listen"] == true, meetings = meetings))
         return true
     }
 
@@ -332,6 +334,7 @@ class WearBridgeLogic(
         }
         if (answer.status == 400 || answer.status == 403) {
             val msg = errorMessage(answer)
+            if (sessionId.startsWith(LISTEN_PREFIX)) audio.clearSession(sessionId) // refused (the experiment is off): gone
             if (nodeId != null) {
                 watch.send(nodeId, PATH_MEETING_DONE, mapOf("session_id" to sessionId, "ok" to false, "error" to msg))
             }
@@ -380,6 +383,9 @@ class WearBridgeLogic(
         const val PATH_MEETING_FINISH = "/machine/wear/meeting/finish"
         const val PATH_MEETING_DONE = "/machine/wear/meeting/done"
         const val PATH_MEETING_DISCARD = "/machine/wear/meeting/discard"
+
+        /** A Listen all day piece from the watch (its ListenService); the Machine refuses it while the experiment is off. */
+        const val LISTEN_PREFIX = "listen_"
 
         const val MIN_REFRESH_MS = 15 * 60_000L
         /** The whole For you list in practice (the Machine's wear.TODOS_LIMIT); the watch says how many more there are. */
