@@ -91,6 +91,12 @@ class HistoryNotes(unittest.TestCase):
         with self.store.connect() as db:
             return [dict(r) for r in db.execute('SELECT id,text,kind,fact_kind,source,side,scope,quote,decision_id FROM facts WHERE removed_at IS NULL ORDER BY id')]
 
+    def test_decision_keeps_the_alternative_and_condition_in_one_editable_fact(self):
+        choice = 'We chose rail over air because freight stays under budget while volumes are low.'
+        self.mail(120, choice)
+        self.learn(self.model([dict(kind='fact', text=choice, quote=choice)]))
+        self.assertEqual([(choice, choice.rstrip('.'))], [(f['text'], f['quote']) for f in self.facts()])
+
     def test_due_only_after_history_and_live_sync_and_once(self):
         self.mail(20, 'I only send contracts as PDF, never as Word files.')
         with self.store.connect() as db:

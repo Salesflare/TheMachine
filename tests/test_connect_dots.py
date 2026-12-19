@@ -123,6 +123,17 @@ class ConnectDots(unittest.TestCase):
             run_id = opportunities.begin(db)
         return self.app.opportunity_run(run_id)
 
+    def test_revisit_waits_for_setup_and_only_runs_its_own_search(self):
+        with mock.patch.object(machine_main.App, 'history_hold', return_value='first_look') as hold:
+            self.app.action('routine_template', {'key': 'revisit'}, owner_dashboard=True)
+            self.app.routines_step()
+            self.assertTrue(hold.called)
+            self.assertFalse(self.prompts)
+            hold.return_value = None
+            self.app.routines_step()
+        self.assertEqual('nothing', self.last_run()['state'])
+        self.assertFalse(self.prompts)  # no matching history, no Connect the dots ledger turns
+
     def test_add_runs_the_pass_once_and_its_to_do_is_the_result(self):
         a, b = self.boxes()
         self.verdict = lambda events, sample: self.proposal(a, b) if {a, b} <= events else None

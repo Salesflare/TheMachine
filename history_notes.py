@@ -143,6 +143,9 @@ the standing ways of working in them, so it can help the way they like:
 - responsibility: what they own or handle ("runs payroll every month");
 - priority: a goal they are pursuing, with its target when they give one ("more members rather than more sales this year", "80 members by June");
 - fact: a continuing fact about their world (a contract term, who their accountant is);
+- fact also includes a consequential choice still in force. Keep the choice, why, alternative rejected and assumption
+  it rests on together in one sentence and quote, only as stated ("We chose rail over air because freight stays under
+  budget while volumes are low"). Never infer a choice from a proposal, a vote or someone else's decision;
 - rule: how a kind of task should be done (only when they state it as a standing way of working).
 The test: would the assistant need this to answer a message next month? Only what the owner states in their own words; a request from someone else is not the owner's way of working. Skip one-offs
 ("this time", "for this order", "send it tomorrow", "call me after lunch"), passing events, tasks, promises and dates that are over;
@@ -172,6 +175,7 @@ At most {per} items.
 
 REVIEW = '''Below are notes an assistant keeps about how its owner ("you") works, from the owner's own messages, numbered N1,
 N2, ..., each with its area, who it holds for and the owner's words it is from. Notes marked "on Learning" are kept already.
+Keep a decision with its stated reason, rejected alternative and assumptions intact. A changed assumption alone is not a new decision.
 Today is {today}. Rewrite the list as a set of unique rules, so that nothing is said twice: notes say one thing when they say it
 in other words, when they are the same refusal or limit seen from two sides (also with no word in common: "we only sell our own
 brand" and "we don't make products under other labels"), or when they are parts of one rule: a goal and its target ("grow

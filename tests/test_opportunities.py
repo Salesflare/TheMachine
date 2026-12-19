@@ -59,13 +59,15 @@ class Opportunities(unittest.TestCase):
             out[f'G{g}'] = self.verdict(events, sample % 2) or {'propose': False}
         return json.dumps(out)
 
-    def mail(self, account, thread, sender, subject, body, bulk=False, days=3):
+    def mail(self, account, thread, sender, subject, body, bulk=False, days=3, history=False, sent=False):
         self.n += 1
         meta = {'from': sender, 'to': ACCOUNTS[0 if account == 'w' else 1]['email'], 'thread_id': thread, 'labels': ['INBOX']}
+        if sent:
+            meta.update(labels=['SENT'], to=sender, **{'from': meta['to']})
         if bulk:
             meta['list_unsubscribe'] = '<mailto:u@list.example>'
         self.store.commit_page(account, {}, [{'account_id': account, 'source_id': f's{self.n}', 'kind': 'gmail.message', 'deleted': False,
-                                              'occurred_at': (NOW - dt.timedelta(days=days)).isoformat(), 'title': subject, 'body': body, 'metadata': meta}])
+                                              'occurred_at': (NOW - dt.timedelta(days=days)).isoformat(), 'title': subject, 'body': body, 'metadata': meta}], history=history)
         with self.store.connect() as db:
             return db.execute('SELECT id FROM events WHERE source_id=?', (f's{self.n}',)).fetchone()[0]
 
@@ -82,6 +84,69 @@ class Opportunities(unittest.TestCase):
             db.execute('DELETE FROM opportunity_runs')
             db.commit()
         return made, cards
+
+    def revisit(self, dry=False):
+        with self.store.connect() as db:
+            run_id = opportunities.begin(db)
+        titles, error = self.app.opportunity_pass(run_id, NOW, dry=dry, revisit=True)
+        self.assertIsNone(error)
+        return titles
+
+    def test_revisit_offline_comparison(self):
+        # Replay fixed judgments only when both sources actually reached the judges.
+        cases = [
+            ('w', 'launch', 'We cannot buy without regional audit exports.', 'Regional audit exports shipped this morning.',
+             'Offer the regional audit exports trial', 'Would you like to try the regional audit exports you needed?'),
+            ('p', 'need', 'For slate roofing I recommend Cedar Repairs.', 'We need slate roofing repairs before winter.',
+             'Ask Cedar Repairs for an estimate', 'Could you quote our slate roofing repairs before winter?'),
+            ('w', 'decision', 'We chose rail over air because freight volumes stayed low.', 'Freight volumes have tripled beyond rail capacity.',
+             'Reconsider the rail freight contract', 'Rail no longer covers volume. Compare air overflow with extra rail capacity.'),
+        ]
+        expected = {}
+        for area, change, past, fresh, title, work in cases:
+            old = self.mail(area, change, 'past@vendor.example', 'Earlier', past, days=180, history=True, sent=change == 'decision')
+            new = self.mail(area, change + '-now', 'new@team.example', 'News', fresh)
+            expected[frozenset([old, new])] = dict(propose=True, value=3, change=change, title=title, why=past + ' ' + fresh, work=work,
+                quotes=[dict(source=f'E{old}', quote=past), dict(source=f'E{new}', quote=fresh)])
+        for n, (area, past, fresh) in enumerate([
+                ('w', 'Please send the copper samples.', 'Copper samples were delivered.'),
+                ('w', 'We need orbital charts.', 'Orbital charts might launch next year.'),
+                ('p', 'My favorite hiking trail.', 'Remember that hiking trail last year?'),
+                ('w', 'Try bay window installers.', 'Need bay window installers.'),
+                ('p', 'Talk to our garden designer.', 'We need a garden designer.'),
+                ('w', 'A storage upgrade blocks buying.', 'The storage upgrade shipped.')]):
+            self.mail(area, f'prior{n}', 'contact@old.example', 'Past', past, history=True, days=200)
+            self.mail('w' if n == 4 else area, f'after{n}', 'other@new.example', 'Recent', fresh, history=n == 3, bulk=n == 5)
+        repeated = 'We still need a dedicated billing portal.'
+        self.mail('w', 'billing-before', 'contact@old.example', 'Billing', repeated, history=True, days=150)
+        self.mail('w', 'billing-again', 'other@new.example', 'Update', repeated)
+        self.verdict = lambda ids, _: expected.get(frozenset(ids))
+        self.assertEqual([], self.run_once()[1])
+        self.prompts.clear()
+        with self.store.connect() as db:
+            db.execute("DELETE FROM milestones WHERE name LIKE 'first_import:%'")
+            db.executemany("INSERT OR IGNORE INTO milestones(name,at) VALUES(?,?)", [('first_page:' + i, NOW.isoformat()) for i in ('w', 'p')])
+        self.assertEqual([], self.revisit())  # still importing
+        self.assertFalse(self.prompts)
+        with self.store.connect() as db:
+            db.executemany('INSERT INTO milestones(name,at) VALUES(?,?)', [('first_import:' + i, NOW.isoformat()) for i in ('w', 'p')])
+        titles = sorted(c[4] for c in cases)
+        self.assertEqual(titles, sorted(self.revisit(dry=True)))
+        self.assertEqual(titles, sorted(self.revisit()))
+        self.assertEqual(8, len(self.prompts))
+        self.assertFalse(any('garden designer' in s or 'bay window' in s or 'storage upgrade' in s or repeated in s for s in self.prompts))
+        self.prompts.clear()
+        self.assertEqual([], self.revisit())
+        self.assertFalse(self.prompts)
+        with self.store.connect() as db:
+            rows = db.execute("SELECT title,body,event_ids FROM suggestions").fetchall()
+            self.assertEqual({p['title']: p['work'] for p in expected.values()}, {r['title']: r['body'].split('\n\n')[-1] for r in rows})
+            self.assertEqual(set(expected), {frozenset(json.loads(r['event_ids'])) for r in rows})
+            db.execute("UPDATE suggestions SET status='rejected'")
+            db.execute("UPDATE opportunity_items SET created_at='2020-01-01'")
+        self.mail('w', 'release-2', 'new@team.example', 'Launch', 'Regional audit exports are now available.')
+        self.assertEqual([], self.revisit())
+        self.assertFalse(self.prompts)
 
     def boxes(self, second='Ben Cole <ben@birch.example>', days=3):
         a = self.mail('w', 'a', 'Ana Ruiz <ana@quarry.example>', 'Carton price', 'From 1 January our mailer boxes cost 12% more.', days=days)

@@ -20,16 +20,17 @@ It counts about the last 13 months. Older history is there to search and read.
 
 ## What it never does
 
-It never makes a to-do or a promise, never counts as new, never starts a check and never adds to a project. Personal history stays personal, like personal mail.
+History alone never makes a to-do or a promise, never counts as new, never starts a check and never adds to a project. Personal history stays personal, like personal mail.
 
 Mail older than a month that turns up only now counts as history too, for example old messages you archive or move to another folder. To-dos made from such mail before this, that you haven't touched, close once as Not needed, with Undo for a day.
 
-Apart from Search by meaning, your AI model reads it in four places only:
+Apart from Search by meaning, your AI model reads it in these places:
 
 - what a search finds, like for a question you ask or a to-do being worked on
 - mail with booking details, for [trips and events](calendar.md#trips-and-events)
 - a [meeting briefing](calendar.md#ready-for-your-meetings): notes of earlier meetings and a few older messages with the people you meet
-- the mail you wrote yourself, to learn how you work (see Notes from your own messages, below)
+- the messages you wrote yourself, to learn how you work, including lasting decisions, the reasons, alternatives and assumptions you gave
+- if you add **What changed?** in [Routines](routines.md), older email that matches new mail in the same mailbox
 
 ## When it runs
 

@@ -92,6 +92,9 @@ TEMPLATES = {
              'words': 'Read my recent threads side by side and find work that only shows when separate threads are put together, like '
                       'the same problem from several people, a need in one and an offer in another, or dates that clash. Quote '
                       'each thread, never mix Work and Personal, and make a to-do only with clear evidence, at most four a week.'},
+    'revisit': {'name': 'What changed?', 'rule': WEEKLY,
+                'what': 'Every week, check older email for opportunities and decisions worth revisiting in light of new mail.',
+                'words': 'Compare new mail with older email in the same mailbox. Show what changed, both sources and a draft or comparison. Skip anything dismissed.'},
     'discover': {'name': 'Discoveries', 'rule': WEEKLY,
                  'what': 'Every week, a look outside for what could change what you do: a to-do only when it finds something.',
                  'words': 'Look on the web for developments that could change what I do, from my projects, open to-dos, interests and '
@@ -199,7 +202,7 @@ def is_own(key, text):
     return _flat(text) in {_flat(t['words']), _flat(words(key)), _flat(t['what']), *map(_flat, t.get('was', ()))}
 
 
-BOUND = ('discover',)  # its own code runs it also once edited: its searches stay inside discoveries.search_query
+BOUND = ('discover', 'revisit')  # edited searches stay inside their template's source and evidence checks
 
 
 def bound(origin):
