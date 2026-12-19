@@ -128,7 +128,7 @@ def _confirm(app, tid, revision, approval, source, **kwargs):
 def todo(app, connection, tid):
     with app.store.connect() as db:
         row = app.ai_todo_row(db, tid, *app.ai_accounts(connection))
-        item = app.ai_todo(row, full=True, state=app.ai_states(db, [row])[tid], marks=app.ai_marks(db, [row])[tid])
+        item = app.ai_todo(row, full=True, connection=connection, state=app.ai_states(db, [row])[tid], marks=app.ai_marks(db, [row])[tid])
     return item, i18n.t('“{}”', row['title'][:80])
 
 

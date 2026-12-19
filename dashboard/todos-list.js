@@ -34,6 +34,8 @@ function openResultLink(){const match=/^#result=([a-f0-9]{16})$/.exec(location.h
  if(u.hash!==location.hash)location.hash=u.hash;else dispatchEvent(new HashChangeEvent('hashchange'))})}
 // A draft moved off an address that bounced to the person's working one (bounces.moved): "Bounced, now to <address>".
 const movedLine=(a,to)=>{const x=(to||a?.to||[]).map(v=>String(v).toLowerCase()).find(v=>a?.moved?.[v]);return x?t('Bounced, now to {}',x):''};
+// A recipient whose address bounced: the sheet says so above the email; Send stays, the owner decides.
+const sendBounced=(to,draft)=>{const el=$('#send-bounce'),hit=(to||[]).map(a=>draft?.bounced?.[String(a).toLowerCase()]).find(Boolean),moved=!hit&&movedLine(draft,to);el.hidden=!hit&&!moved&&!draft?.earlier_reply;const note=hit?t(to.length>1?'An address here bounced on {}':'This address bounced on {}',bounceDay(hit)):moved||'';setHTML(el,html`${note}${note&&draft?.earlier_reply?html`<br>`:''}${earlierReply(draft)}`)};
 // A follow-up held because its address bounced (follow_ups.BOUNCED_HELD) reads in the owner's language like the other holds
 const heldLine=e=>{const m=/^Not sent: (\S+@\S+) bounced\.$/.exec(e||'');return m?t('Not sent: {} bounced.',m[1]):t(e)};
 // The send dialog is the lazy 'compose' part (todos-send.js): these open it once it's in, at once when it already is.

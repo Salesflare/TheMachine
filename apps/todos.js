@@ -78,7 +78,7 @@ function oneHTML(){const x=S.one,id=x.id,bs=btnsOf(id),d=x.draft?.kind&&x.draft,
  ${metaLine(x)}<h1>${title}</h1>${body&&codeText(body)!==title?html`<p class="text">${codeBlocks(body).map(p=>typeof p==='string'?inlineCode(p,bold,x=>x):p.code)}</p>`:''}
  ${questions(x)}
  ${d?html`<section class="draft${send||S.todos[id]?.whole||sending(id)?' whole':''}" aria-label="${t('Draft')}"><dl>${d.to?.length?html`<dt>${t('To')}</dt><dd>${d.to.map(unwrap).join(', ')}</dd>`:''}
-  ${unwrap(d.subject)?html`<dt>${t('Subject')}</dt><dd>${unwrap(d.subject)}</dd>`:''}</dl><p>${unwrap(d.text)}</p>${send?(send.also||[]).map(a=>html`<small>${a}</small>`):''}</section>`:''}
+  ${unwrap(d.subject)?html`<dt>${t('Subject')}</dt><dd>${unwrap(d.subject)}</dd>`:''}</dl>${d.earlier_reply?html`<small>${d.earlier_reply.link?html`<button type="button" class="btn quiet" data-act="link" data-url="${d.earlier_reply.link}">${d.earlier_reply.warning}</button>`:d.earlier_reply.warning}</small>`:''}<p>${unwrap(d.text)}</p>${send?(send.also||[]).map(a=>html`<small>${a}</small>`):''}</section>`:''}
  <div class="acts">${send?html`<button type="button" class="btn lead" data-act="send" data-id="${id}"${S.busy[id]?raw(' disabled'):''}>${send.label}</button>`:''}${lead.map((b,i)=>btn(b,id,i?'':' lead'))}${fallback?btn(fallback,id,' lead'):''}
   ${rest.length?html`<button type="button" class="btn quiet" data-act="more" data-id="${id}" aria-expanded="${S.more[id]?'true':'false'}">${t(S.more[id]?'Less':'More')}</button>`:''}
   ${lineOf(id)}<button type="button" class="btn quiet open" data-act="open-app" data-id="${id}">${t('Open in The Machine')}</button></div>

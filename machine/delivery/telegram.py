@@ -87,7 +87,10 @@ def telegram(config, row, action, message_id=None):
     field='step_stopped' if row.get('step_stopped') else 'body'
     body[field]=telegram_code(body[field], strip_result_links if root and field=='body' else None)
     if root:
-        if shown:body['body']+='\n\n'+shown['text']
+        if shown:
+            if note := shown['action'].get('earlier_reply'):
+                body['body'] += f"\n\n[{note['warning']}]({notify.todo_link(root, note['id'])})"
+            body['body'] += '\n\n' + shown['text']
         if row['status']=='prepared':body['body']+='\n\n['+i18n.t('Read result')+']('+notify.todo_link(root,row['id'])+')'
         elif row.get('original_urls'):body['body']+='\n\n['+i18n.t('Open original')+']('+row['original_urls'][0]+')'
     args = {'action':action,'channel':'telegram','accountId':telegram_account(config),'target':config.get('telegram_owner'),

@@ -17,7 +17,7 @@ from machine.bot import jobs
 from machine.cards import blocker_questions
 from machine.dashboard_link import dashboard_link
 from machine.owner_error import OwnerError
-from machine.store import decision_rows
+from machine.store import action_effects, decision_rows
 import next_actions
 import talk_live
 import timeutil
@@ -332,7 +332,9 @@ def follow(app, entry):
     if not own:
         return silent(app, entry)  # they went on with it elsewhere, which is not for here
     if run['status'] == 'done':
-        text, shown = result_text(app, sid, run['job_id'], card)
+        body = entry['body']
+        private = body.get('alone') or (body.get('place') or {}).get('type') == 'dm'
+        text, shown = result_text(app, sid, run['job_id'], card, private=private)
         return say(app, entry, text, shown=shown)
     if run['status'] == 'blocked':
         stopped = run['error'] == 'stopped'
@@ -357,7 +359,7 @@ def open_link(app, sid):
     return f"\n\n[{i18n.t('Open the to-do')}]({link})" if link else ''
 
 
-def result_text(app, sid, job_id, card):
+def result_text(app, sid, job_id, card, *, private=False):
     """What the run came back with: its words, and the drafts waiting for the owner's tap, each in full as it is now
     (next_actions.preview: who it goes to, Cc, subject, text and attachments). With the text, the drafts it shows whole,
     [[revision, digest]]: kept as shown in Slack once the reply went out (App.bot_send), so the owner's yes written
@@ -368,16 +370,28 @@ def result_text(app, sid, job_id, card):
     for item in results.get(job_id) or ():
         said += [str(item.get('text') or '').strip()] if item.get('kind') == 'reply' else []
         drafts += item.get('drafts') or []
-    text = '\n\n'.join(filter(None, said)) or str(card['body'] or '').strip() or str(card['title'] or '')
+    start = '\n\n'.join(filter(None, said)) or str(card['body'] or '').strip() or str(card['title'] or '')
     ready = app.talk_drafts(sid)
-    for action in ready:
-        text += f"\n\n*{i18n.t('Draft')}*\n" + quoted(next_actions.preview(action))
-    for draft in drafts if not ready else [d for d in drafts if d.get('kind') not in talk_live.SEND_KINDS]:
-        to = ', '.join(str(t) for t in draft.get('to') or ())
-        head = i18n.t('Draft to {}', to) if to else i18n.t('Draft')
-        text += f'\n\n*{head}*\n' + quoted(draft.get('body'))
+    notes = {}
+    for action in ready if private else ():
+        if action['kind'] == 'email':
+            with app.store.connect() as db:
+                note = action_effects.reply_note(db, sid, action).get('earlier_reply')
+            if note:
+                url = dashboard_link(app.config, '#card=' + note['id'])
+                notes[action['revision']] = '\n\n' + (f"[{note['warning']}]({url})" if url else note['warning'])
     tail = open_link(app, sid)
-    whole = len(text) + len(tail) <= jobs.TEXT_MAX
+    for noted in (notes, {}):  # the note only where the drafts still fit whole, so a yes in Slack can still send them
+        text = start
+        for action in ready:
+            text += noted.get(action['revision'], '') + f"\n\n*{i18n.t('Draft')}*\n" + quoted(next_actions.preview(action))
+        for draft in drafts if not ready else [d for d in drafts if d.get('kind') not in talk_live.SEND_KINDS]:
+            to = ', '.join(str(t) for t in draft.get('to') or ())
+            head = i18n.t('Draft to {}', to) if to else i18n.t('Draft')
+            text += f'\n\n*{head}*\n' + quoted(draft.get('body'))
+        whole = len(text) + len(tail) <= jobs.TEXT_MAX
+        if whole or not notes:
+            break
     return fitted(text, tail), [[a['revision'], talk_live.digest(a)] for a in ready] if whole else []
 
 

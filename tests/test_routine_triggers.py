@@ -449,6 +449,27 @@ class Runs(unittest.TestCase):
         self.app.action('routine_accept', {'id': rid, 'skill_on': True}, owner_dashboard=True)
         self.assertEqual((turned, [r['state'] for r in self.app.routines_view()['routines']]), ([(sid, True)], ['on']))
 
+    @patch('machine.app.passkey_notice.notice')
+    def test_missing_skill_stops_trigger_judgments_and_returns_on_its_own(self, notice):
+        sid = self.skill()
+        rid = self.app.action('routine_try', {'skill': sid, 'words': 'a customer reports a bug'}, owner_dashboard=True)['made']
+        self.app.action('routine_accept', {'id': rid}, owner_dashboard=True)
+        with self.store.connect() as db:
+            db.execute("UPDATE skills SET status='off' WHERE id=?", (sid,))
+        for n in range(2):
+            self.mail(f'Bug: report {n}')
+            self.step()
+        self.mail('Bug: import')
+        self.step()
+        notice.assert_called_once()
+        self.assertEqual(notice.call_args.kwargs['fragment'], '#learning=skills')
+        self.assertEqual(len(self.asked), 2)
+        with self.store.connect() as db:
+            db.execute("UPDATE skills SET status='on' WHERE id=?", (sid,))
+        self.step()
+        self.assertEqual(len(self.asked), 3)
+        self.assertEqual(len([s for s in self.sent if s['action'] == 'start']), 1)
+
     def test_a_routine_never_runs_without_its_skill_and_says_so(self):
         sid = self.skill()
         rid = self.app.action('routine_try', {'skill': sid, 'words': 'every Monday at 9, only my open ones'}, owner_dashboard=True)['made']

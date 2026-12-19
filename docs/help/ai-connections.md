@@ -43,6 +43,8 @@ In **Settings**, **Apps**, open **Change** for the connected AI and turn on **Se
 
 Ask the AI to show or read the whole email, including From, To, subject, message, signature and any quoted reply. Then say “send it” in the same chat. The AI must have read that exact version in the last 30 minutes. If anything changes or can't be shown in full, review it again or use **Send** in The Machine.
 
+If your Machine already replied to that exact email from the same account to the same recipients, the AI can show when and link to the earlier to-do if it can read it. You can still send a follow-up.
+
 The email waits at least 30 seconds. Until sending starts, ask the AI to undo it or use **Undo** in Activity or the to-do's chat. If you take away the AI's access to send the email, it goes back to a draft as long as sending hasn't started. Each connection can queue up to five sends an hour.
 
 **Results and questions** in Notifications controls where you're told about each send. A Telegram notification links to the to-do, where you can undo it. You can turn on sending with notifications off. The AI can check whether delivery was confirmed.

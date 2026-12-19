@@ -265,6 +265,22 @@ class Run(unittest.TestCase):
             row = dict(db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone())
             return row, self.store.suggestion_result(row, db)
 
+    @patch('machine.app.passkey_notice.notice')
+    def test_restore_missing_search_in_place(self, notice):
+        self.add()
+        rid = self.rid()
+        with self.store.connect() as db:
+            db.execute('DELETE FROM secondhand_searches WHERE routine_id=?', (rid,))
+        self.again()
+        self.again()
+        self.app.routines_step()
+        notice.assert_called_once()
+        with self.assertRaises(ValueError):
+            self.act('secondhand_search', owner=False, id=rid, url=SEARCH)
+        self.act('secondhand_search', id=rid, url=SEARCH)
+        self.app.routines_step()
+        self.assertIsNone(self.app.routines_view()['routines'][0]['waiting'])
+
     def test_actions_are_the_owners(self):
         for name in ('secondhand_search', 'secondhand_open'):
             self.assertIn(name, DASHBOARD_ACTIONS)

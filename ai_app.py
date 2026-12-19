@@ -65,7 +65,7 @@ from machine.sources import gateway
 from machine.web import passkey, passkey_consent
 from machine import owner_name
 from machine.store import events as event_store
-from machine.store import browsing_refs, graph_promises, message_view, row_sides, send_later
+from machine.store import action_effects, browsing_refs, graph_promises, message_view, row_sides, send_later
 from machine.store.cards import rename_in
 from machine.store.decisions import undo_allowed
 from machine.store.facts import fact_until, save_learned, terms
@@ -738,7 +738,7 @@ class AiApp:
                 out[r['id']]['questions'] = asks
         return out
 
-    def ai_todo(self, r, full=False, state=None, marks=None, delivery=None, status_note=None, show_revision=False):
+    def ai_todo(self, r, full=False, state=None, marks=None, delivery=None, status_note=None, show_revision=False, connection=None):
         """One to-do for a connected AI. state: its status as the dashboard shows it (ai_states); left out, todo_state
         without its run's status. marks: its ai_marks, looked up when left out."""
         draft = self.ai_draft(r['next_action'], show_revision=show_revision)
@@ -762,6 +762,14 @@ class AiApp:
         if full and delivery is None:
             with self.store.connect() as db:
                 delivery = ai_drafts.for_todos(db, [r], self.store.accounts).get(r['id'])
+                if connection and draft and r['status'] == 'prepared' and (delivery or {}).get('state') == 'not_sent':
+                    action = self.ai_draft_action(r['next_action'])
+                    ids, want = self.ai_accounts(connection)
+                    if action.get('account_id') in ids:
+                        note = action_effects.reply_note(db, r['id'], action, visible=lambda sid: self.ai_todo_row(db, sid, ids, want))
+                        if note:
+                            earlier = note['earlier_reply']
+                            draft['earlier_reply'] = {'warning': earlier['warning'], 'link': self.ai_link(earlier['id'])}
         if delivery is not None:
             item['draft'] = {**(draft if full and draft else {}), **delivery}
         return item
@@ -811,7 +819,7 @@ class AiApp:
             status_note = notes.get(r['id'])
             if args.get('_refresh'):
                 return self.ai_todo(r, full=True, state=state, marks=self.ai_marks(db, [r])[r['id']], status_note=status_note,
-                                    show_revision=revision), ''
+                                    show_revision=revision, connection=connection), ''
             # never the owner's browsing (browsing_refs), not even as a kind and a time
             events = browsing_refs.kept(db, [int(e) for e in json.loads(r['event_ids'] or '[]') if str(e).isdigit()][:20])
             rows = db.execute(f"SELECT id,kind,account_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND id IN ({','.join('?' * len(events)) or 'NULL'})",
@@ -838,7 +846,7 @@ class AiApp:
                 title = ai_experience.CODE if rules.coded(e['title'], e['body'], meta) else e['title']
                 sources.append({'kind': e['kind'], 'at': e['occurred_at'], 'title': rules.text(title, source, 200),
                                 'from': rules.text(meta.get('sender_display') or meta.get('from'), source, 200)})
-        item = self.ai_todo(r, full=True, state=state, marks=marks, status_note=status_note, show_revision=revision)
+        item = self.ai_todo(r, full=True, state=state, marks=marks, status_note=status_note, show_revision=revision, connection=connection)
         item['sources'] = sources
         item.update(work)
         if history is not None:
@@ -1253,7 +1261,7 @@ class AiApp:
         ids, want = self.ai_accounts(connection, None)
         with self.store.connect() as db:
             now = self.ai_todo_row(db, r['id'], ids, want)
-            item = self.ai_todo(now, full=True, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
+            item = self.ai_todo(now, full=True, connection=connection, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
         item['note'] = 'The Machine is preparing it. Nothing is sent: the owner checks it in The Machine first.'
         return item, i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
 
@@ -1333,7 +1341,7 @@ class AiApp:
         ids, want = self.ai_accounts(connection, None)
         with self.store.connect() as db:
             now = self.ai_todo_row(db, tid, ids, want)
-            item = self.ai_todo(now, full=True, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
+            item = self.ai_todo(now, full=True, connection=connection, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
         if ai_access.model_send_enabled(connection) and item.get('draft'):
             item['draft'].update(self.ai_draft(now['next_action'], show_revision=True) or {})
         item['note'] = 'The Machine rewrote the draft. Nothing is sent: the owner reads and approves the new draft.'
@@ -1384,7 +1392,7 @@ class AiApp:
                 raise ai_access.TodoChanged(str(error)) from None
             with self.store.connect() as db:
                 now = self.ai_todo_row(db, tid, ids, want)
-                item = self.ai_todo(now, full=True, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
+                item = self.ai_todo(now, full=True, connection=connection, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
             item.update(undone=True, unsent=True)
             return item, i18n.t('“{}”', now['title'][:80])
         if not last:
@@ -1395,7 +1403,7 @@ class AiApp:
             raise (ai_access.TodoChanged if error.field == 'todo_changed' else ValueError)(str(error)) from None
         with self.store.connect() as db:
             now = self.ai_todo_row(db, tid, ids, want)
-            item = self.ai_todo(now, full=True, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
+            item = self.ai_todo(now, full=True, connection=connection, state=self.ai_states(db, [now])[now['id']], marks=self.ai_marks(db, [now])[now['id']])
         item['undone'] = True
         return item, i18n.t('“{}”', now['title'][:80])
 
@@ -1620,7 +1628,8 @@ class AiApp:
         with self.store.connect() as db:
             rows = routines.view(db)
         out = [{'id': r['id'], 'name': r['name'], 'does': clamp(r['instructions'], 500), 'rule': r['rule'], 'at': r['at'],
-                'state': r['state'], 'next_due': r['next_due'], **({'when': r['trigger']['when']} if r['trigger'] else {})} for r in rows]
+                'state': r['state'], 'next_due': r['next_due'], **({'waiting': routines.waiting_reason(r['waiting'])} if r['waiting'] else {}),
+                **({'when': r['trigger']['when']} if r['trigger'] else {})} for r in rows]
         return {'routines': out, **ai_access.setup_extra(self.config, ai_suggest.found, self, connection)}, i18n.t('{} routines', len(out))
 
     def ai_routine_state(self, connection, tool, args, state):

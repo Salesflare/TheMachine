@@ -89,6 +89,7 @@ LAZY = {
     'cpop': ('events-person-pop.js',),
     'rx': ('events-reactions.css', 'events-reactions.js'),  # reactions on messages; not in 'msgview', which is at its budget
     'reactpick': ('events-react-picker.css', 'events-react-picker.js'),
+    'mention': ('events-mention-picker.css', 'events-mention-picker.js'),  # "@" in a WhatsApp group's box: its members
     'msgcall': ('events-message-call.css', 'events-message-call.js'),  # a WhatsApp call in its chat's thread; the same
     'msgticks': ('events-message-ticks.js',),  # delivery marks and their updates in an open chat
     'receiptart': ('events-receipt-art.css', 'events-receipt-art.js'),
@@ -211,6 +212,7 @@ LAZY_WITH = {
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia'),
     'reactpick': ('rx',),  # lazyPart('rx') waits for both before drawing a message
+    'mention': ('compose',),  # only the send dialog's editSend and sendOpen run it
     'convpeople': ('msgview', 'compose'),
     'emailframe': ('msgview', 'mailtext', 'replychat', 'threadend', 'replywin'),  # emailOpen waits for its renderers; the menu comes from replychat
     'fleet': ('settings', 'connections'),  # fleetView waits for Settings', connectAdd for Connections'
