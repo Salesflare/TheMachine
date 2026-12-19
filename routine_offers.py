@@ -2,7 +2,8 @@
 the owner moves a lot of mail to spam by hand, one calm line above the to-dos says how much this week and offers the
 template (routine_templates.py) that would sort it: Newsletter cleanup or Spam cleanup. Once older mail is in (the
 history walk of a mailbox is done, with at least REVISIT_MIN messages kept), it offers What changed?, the opt-in weekly
-look at older mail against new mail (revisit_mail.py), the same way.
+look at older mail against new mail (revisit_mail.py), the same way, but only where config turns both its template and
+its offer on (offered; off by default).
 
 Plain code, no model: the counts are what the templates' own code already reads (mail_cleanup.newsletter_count, the
 same test Newsletter cleanup lists by; mail_cleanup.marks_count, the owner's own spam marks Spam cleanup learns from),
@@ -52,15 +53,22 @@ def worth(key, counts):
     return n if n >= SPAM_MIN else 0
 
 
-def count(db, accounts, mark_accounts, now, *, visible=None):
+def offered(config):
+    """What changed? is offered only with its template on (routine_templates.shown) and config `what_changed_offer` true:
+    both off by default, so its line can later be turned on for everyone without new logic."""
+    return routine_templates.shown(config, 'revisit') and (config or {}).get('what_changed_offer') is True
+
+
+def count(db, accounts, mark_accounts, now, *, visible=None, revisit=False):
     """This week's counts: newsletters as (mails, senders) in the owner's mail accounts, and the owner's own spam marks in
-    the accounts Spam cleanup reads (mark_accounts)."""
+    the accounts Spam cleanup reads (mark_accounts). revisit (offered): the older mail What changed? needs, else 0, so
+    look drops an open offer."""
     import mail_cleanup  # its tables and tests; imported here so the dashboard's status never needs it
     mail_cleanup.ensure(db)
     since = (now - WEEK).isoformat()
     return {'newsletters': mail_cleanup.newsletter_count(db, accounts, since, visible=visible) if accounts else (0, 0),
             'spam': mail_cleanup.marks_count(db, mark_accounts, WEEK.days, visible=visible) if mark_accounts else 0,
-            'revisit': older(db, accounts)}
+            'revisit': older(db, accounts) if revisit else 0}
 
 
 def older(db, accounts):

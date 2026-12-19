@@ -573,8 +573,11 @@ class Cleanup(unittest.TestCase):
         # in Gmail, with the mail's link; nothing is written to the mailbox and no permission is asked for
         templates = self.app.routines_view()['templates']
         self.assertEqual([x['key'] for x in templates], ['newsletters', 'spam', 'digest', 'birthdays', 'subscriptions', 'touch',
-                                                         'secondhand', 'reorder', 'dots', 'revisit', 'discover'])
+                                                         'secondhand', 'reorder', 'dots', 'discover'])  # What changed? only with its flag
         self.assertEqual([x.get('needs') for x in templates], [None] * len(templates))
+        self.app.config['what_changed'] = True
+        self.assertIn('revisit', [x['key'] for x in self.app.routines_view()['templates']])
+        self.app.config.pop('what_changed')
         self.add('spam')
         self.mail('Growth Team <seo@ranks.example>', 'Page one on Google in 30 days', hours_ago=-0.01)
         with self.store.connect() as db:

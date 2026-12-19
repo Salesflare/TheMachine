@@ -601,8 +601,11 @@ anniversary) goes last, unless the older message is the owner's own choice. Only
 qualifies. No new pair, no model call. At most eight pairs per mailbox go to two judgments. Both must agree on a material change, cite both bodies and supply prepared work.
 Only Sent mail can establish the owner's decision. The usual proposal checks, goal ranking, four-result cap
 and to-do controls apply; a finding over the cap is judged again the next week. A dismissed finding excludes the
-threads even after the ordinary repeat window. Once the history walks are done with at least 200 older emails, a
-line above the to-dos offers the template once (`routine_offers.py`). Eval: `evals/historical-revisit`.
+threads even after the ordinary repeat window. Off by default: config `what_changed` shows the template, and
+`what_changed_offer` too lets a line above the to-dos offer it once, after the history walks are done with at least
+200 older emails (`routine_offers.py`; [Configuration](configuration.md)). With the flag off, a routine of it from
+before makes no to-do. A to-do's why starts with what changed against what ("Acme now says ...; their March
+email said ..."; a month after "in" would read as a missed date to the timing check), with no feature name. Eval: `evals/historical-revisit`.
 Learning keeps lasting decisions with the owner's stated reasons, alternatives and assumptions as editable
 facts in the existing notes pass. No new memory store or connector quota.
 

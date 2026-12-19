@@ -51,7 +51,7 @@ try{
   assert.match(await line.innerText(),/Turn on Spam cleanup\?\s*7 mails moved to spam by hand this week\./);
   if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/offer-spam-${width}-${scheme}.png`});
   // What changed?, once older mail is in
-  offer={key:'revisit',n:2140,name:'What changed?',what:'Every week, a to-do only when new mail changes an older opportunity or decision.'};
+  offer={key:'revisit',n:2140,name:'What changed?',what:'Every week, a to-do only when new mail changes something you discussed or decided months ago.'};
   await page.evaluate(()=>refresh());await line.waitFor();
   assert.match(await line.innerText(),/Turn on What changed\?\s*2,140 older emails are in\. Every week/);
   if(process.env.SHOTS){await page.mouse.move(1,height-1);await page.screenshot({path:`${process.env.SHOTS}/offer-revisit-${width}-${scheme}.png`});

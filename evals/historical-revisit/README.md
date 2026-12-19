@@ -24,6 +24,7 @@ a to-do matches when it cites both messages of a planted matter.
 | main | | 0 (no such pass) | 0 | 0 | | 0 |
 | first version | 2 | 2 of 6 each | 2 of 6 each | 0 | 0 | 5,000 / 2,700 |
 | this version | 4 | 4 of 6 each (the weekly cap) | 19 of 24 (79%) | 0 of 48 traps | 0 | 6,300 / 3,600 |
+| plain "X now says Y; their March email said Z" why | 2 | 4 of 6 each | 9 of 12 | 0 of 24 traps | 0 | 6,600 / 3,700 |
 
 The first version missed the electrician and after-school matters in search (whole words only, so "electrician" never
 found "electricians"; the longest words of a message, matched in index order, filled the sample with old mail), lost

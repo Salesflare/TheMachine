@@ -13,7 +13,7 @@ const templates=()=>[{key:'newsletters',name:'Newsletter cleanup',what:'Every mo
  {key:'spam',name:'Spam cleanup',what:'Every hour, a to-do with any new spam that got through. Mark each one as spam or not.',added:false,...(needs?{needs}:{})},
  {key:'digest',name:'Daily digest',what:'Every morning, the few newsletter pieces worth your time, picked for what you care about.',added:false},
  {key:'birthdays',name:'Birthdays',what:'Every morning, a to-do with a short greeting for each close contact who has a birthday.',added:false},
- ...(revisit?[{key:'revisit',name:'What changed?',what:'Every week, a to-do only when new mail changes an older opportunity or decision.',added:false}]:[])];
+ ...(revisit?[{key:'revisit',name:'What changed?',what:'Every week, a to-do only when new mail changes something you discussed or decided months ago.',added:false}]:[])];
 const state=()=>({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:true,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'auto',hour12:true,auto_hour12:true,date_locale:'en-US',languages:{en:'English'},saveable:true}});
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');

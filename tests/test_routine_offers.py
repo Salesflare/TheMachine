@@ -144,7 +144,19 @@ class Offers(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(ro.view(db)['key'], 'spam')
 
+    def test_what_changed_is_offered_only_with_both_its_flags(self):
+        with self.store.connect() as db:
+            db.execute("INSERT INTO history_backfill(account_id,state,kept,done_at,updated_at) VALUES('w','{}',900,?,?)", (stamp(1), stamp(1)))
+        self.assertIsNone(self.look())  # the default: off for everyone
+        self.app.config['what_changed'] = True
+        self.assertIsNone(self.look())  # the template on, its offer still off
+        self.app.config['what_changed_offer'] = True
+        self.assertEqual(self.look()['key'], 'revisit')
+        self.app.config['what_changed'] = False
+        self.assertIsNone(self.look())  # off again: the open line goes
+
     def test_older_mail_in_offers_what_changed_once_after_the_history_walk(self):
+        self.app.config.update(what_changed=True, what_changed_offer=True)
         with self.store.connect() as db:
             db.execute("INSERT INTO history_backfill(account_id,state,kept,updated_at) VALUES('w','{}',900,?)", (stamp(1),))
         self.assertIsNone(self.look())  # still walking back: setup and history come first
@@ -159,6 +171,7 @@ class Offers(unittest.TestCase):
             self.assertEqual(db.execute('SELECT count(*) FROM routines').fetchone()[0], 0)
 
     def test_a_short_history_offers_no_what_changed(self):
+        self.app.config.update(what_changed=True, what_changed_offer=True)
         with self.store.connect() as db:
             db.execute("INSERT INTO history_backfill(account_id,state,kept,done_at,updated_at) VALUES('w','{}',?,?,?)",
                        (ro.REVISIT_MIN - 1, stamp(1), stamp(1)))

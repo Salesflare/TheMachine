@@ -23,8 +23,13 @@ significant choice the owner made in SENT mail (decision). Every proposal must a
 "need" or "decision", next to "value"; a proposal without it is discarded.
 No speculation, future releases, repeated news, check-ins, anniversaries, unresolved ownership, other people's
 needs, mixed personal/work matters or generic outreach. Reject if uncertain. Quote both bodies including the
-reason and the change. Explain the old constraint and why it changed. Give the actual draft or comparison,
-never an instruction to draft one. For a decision compare the alternative on the changed assumption.
+reason and the change. Give the actual draft or comparison, never an instruction to draft one. For a decision
+compare the alternative on the changed assumption.
+The owner reads the to-do cold, with no name for this check. Its "why" starts with what changed against what, in
+plain words: who now says what, then what the older message said or decided, named by its month ("their March
+email", "your March email": the month name only, never the day, never "in March"). Shape: "Acme now says the bulk
+export is live; their March email said it was missing, so they held off buying." The title names the action and
+the change, never a feature or routine name.
 """
 
 

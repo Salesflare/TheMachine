@@ -33,6 +33,11 @@ class ConnectDots(routine_templates.Template):
         thread of its own once the usage budget allows."""
         if run['id'] in self.app.__dict__.get('_routine_steps', ()):
             return True  # its pass is running
+        if key == 'revisit' and not routine_templates.shown(self.config, key):  # its flag turned off since: no pass, no to-do
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                routines.report(db, run['id'], nothing=True, why=i18n.t('Nothing clear enough to connect'), stamp=self.routines_stamp())
+            return True
         if key == 'revisit' and (self.history_hold() or any(self.sync_lock(a['id']).locked() for a in self.history_accounts())):
             return True
         if self.routine_held(run):  # the usage budget, and for a scheduled run the gap after other background turns
