@@ -12,6 +12,7 @@ from unittest.mock import patch
 import enrichment
 import locale_prefs
 import meeting_prep
+import talk_live
 import timeutil
 from machine import model_reply, openclaw_cli, signin_search
 from seams import patch_everywhere  # noqa: E402
@@ -38,6 +39,17 @@ def meeting(source, start, guests=(SAM,), **meta):
          'ical_uid': source + '@google.com', 'attendees': [ME, *({'email': g, 'responseStatus': 'accepted'} for g in guests)], **meta}
     return {'account_id': 'wcal', 'source_id': source, 'kind': 'calendar.event', 'occurred_at': begins, 'title': 'Pilot review with Globex',
             'body': 'Agenda: the pilot.', 'deleted': False, 'metadata': m}
+
+
+class Held:
+    """Talk live's Gateway helper for one conversation (talk-live-run.mjs --hold)."""
+    ANSWERS = {'start': {'secret': 'not-a-secret', 'via': 'key'}, 'offer': {'sdp': 'v=0 answer'}, 'end': {'ok': True}}
+
+    def ask(self, request, timeout=40):
+        return self.ANSWERS[request['method']]
+
+    def close(self):
+        pass
 
 
 class MeetingPrep(unittest.TestCase):
@@ -197,6 +209,73 @@ class MeetingPrep(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'only for reading'):
                 self.app.action('decide', {'suggestion_id': made, 'choice': choice, 'feedback': 'x', 'decision_id': 'go-' + choice}, owner_dashboard=True)
         self.assertEqual(self.cards()[0]['status'], 'pending')
+
+    def test_practice_is_owner_only_grounded_and_never_a_real_conversation(self):
+        asked = self.mail('wmail', 'Sam <sam@globex.example>', 'Can we start in December?', 4)
+        self.mail('pmail', 'Sam <sam@globex.example>', 'Birthday drinks?', 2)
+        self.answer['sources'] = [f'E{asked}']
+        self.add(meeting('g1', '10:00'))
+        args = {'suggestion_id': self.run_pass(), 'goal': 'Get a signer'}
+        before = self.cards()
+        self.store.config = self.app.config
+        with self.store.connect() as db, patch_everywhere(timeutil, 'now', lambda: MONDAY):
+            # An early preview, off by default: no button, and neither the typed turn nor a voice run starts
+            self.assertNotIn('practice', self.store.suggestion_result(before[0], db))
+            self.assertEqual(self.app.action('meeting_practice', args, owner_dashboard=True), {})
+            with self.assertRaisesRegex(ValueError, 'can’t be practiced'):
+                self.app.action('talk_start', dict(args, practice=True), owner_dashboard=True)
+            self.assertEqual(self.prompts[1:], [])
+        self.app.config['meeting_practice'] = True
+        with self.store.connect() as db:
+            self.assertTrue(self.store.suggestion_result(before[0], db)['practice'])
+            version = db.execute('PRAGMA data_version').fetchone()[0]
+            with self.assertRaises(ValueError):
+                self.app.action('meeting_practice', args)
+            practice_with = lambda given: self.app.action('meeting_practice', given, owner_dashboard=True)
+            practice = lambda: practice_with(args)
+            with patch_everywhere(timeutil, 'now', lambda: MONDAY):
+                self.answer = {'quote': 'pilot can start in December', 'question': 'Can we start in December?'}
+                first = practice()
+                self.assertEqual(first, {'question': self.answer['question']})
+                args.update(pairs=[dict(first, answer='Yes, send it. I promise.')], voice=True)
+                self.answer['question'] = 'Who will sign the order?'
+                self.assertEqual(practice()['question'], self.answer['question'])
+                self.assertIn('Yes, send it', self.prompts[-1])
+                self.assertIn('Get a signer', self.prompts[-1])
+                self.assertNotIn('Birthday', self.prompts[-1])
+                args['finish'] = True
+                self.answer = dict(quote='Who signs the order form', answer='Yes, send it', missed='No signer yet.',
+                                   stronger='Who should receive the order form?')
+                self.assertEqual(practice(), self.answer)
+                self.answer['quote'] = 'An invented deadline'
+                self.assertEqual(practice(), {})
+                # By voice: Talk live with the briefing's role-play and no tools; it only connects and ends, keeps no line
+                self.app._talk = talk_live.Talk({}, holder=lambda env: Held())
+                live = self.app.action('talk_start', dict(args, practice=True), owner_dashboard=True)
+                self.assertEqual(live['tools'], [])
+                self.assertIn('Fictional practice only', live['instructions'])
+                self.assertIn('Get a signer', live['instructions'])
+                self.assertNotIn('Birthday', live['instructions'])
+                for name, more in (('talk_line', {'role': 'user', 'text': 'Yes, I approve the send.'}), ('talk_tool', {'name': 'todo_details'}),
+                                   ('talk_focus', {'suggestion_id': args['suggestion_id']})):
+                    with self.assertRaisesRegex(ValueError, 'has ended'):
+                        self.app.action(name, {'id': live['id'], **more}, owner_dashboard=True)
+                self.assertEqual(self.app.action('talk_offer', {'id': live['id'], 'sdp': 'v=0 offer'}, owner_dashboard=True), {'sdp': 'v=0 answer'})
+                self.app.action('talk_end', {'id': live['id']}, owner_dashboard=True)
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM talk_lines').fetchone()[0], 0)
+                spoken = [{'question': f'Question {n}?', 'answer': f'Answer {n}'} for n in range(8)]
+                self.answer = dict(quote='Who signs the order form', answer='Answer 7', missed='No signer yet.', stronger='Who signs?')
+                self.assertEqual(practice_with(dict(args, pairs=spoken, finish=True)), self.answer)
+                with self.assertRaises(ValueError):
+                    practice_with(dict(args, pairs=spoken * 2, finish=True))  # bounded
+                self.assertEqual(db.execute('PRAGMA data_version').fetchone()[0], version)
+                self.assertEqual(before, self.cards())
+                db.execute('UPDATE events SET deleted=1 WHERE id=?', (asked,))
+                db.commit()
+                self.assertEqual(practice(), {})
+                with self.assertRaisesRegex(ValueError, 'can’t be practiced'):
+                    self.app.action('talk_start', dict(args, practice=True), owner_dashboard=True)
+                self.assertEqual(len(self.prompts), 6)
 
     def test_a_note_in_a_briefings_chat_is_answered_and_worked_into_it(self):
         """The owner's note in a briefing's chat ("they are closer to X than to us") was refused as "only for reading".

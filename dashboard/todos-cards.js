@@ -680,6 +680,7 @@ const statusLine=(()=>{const line=(text,cls='')=>html`<p class="note status-line
  if(reply)return line(reply.text);
  if(s.status==='snoozed')return '';
  // To read says so in words, in place of its chip
+ if(s.practice&&toRead(s)&&new Date(s.expires_at)>new Date())return html`<p class="note status-line read-line"><button class="link" data-practice="${s.id}">${t('Practice this meeting')}</button></p>`;
  if(readHint(s))return line(readHint(s),' read-line');
  let o=null;if(s.status==='prepared'&&s.outcome)try{o=JSON.parse(s.outcome)}catch{}
  if(o?.state==='already_done')return line('Looks done already. Mark it done if that’s right.',' outcome done');
