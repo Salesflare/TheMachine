@@ -444,6 +444,10 @@ class WorkersApp:
                 self.store.whats_new_pick(team=self.whats_new_team(), model=self.whats_new_model(), config=self.config)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('whats new pick error=%s', type(error).__name__)
+            try:  # Try next: today's one feature to try, after What's new's pick (machine/app/try_next.py)
+                self.try_next_pick()
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('try next pick error=%s', type(error).__name__)
             try:  # files added to a chat message and never sent, and those of cards that are gone (chat_files.py)
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')

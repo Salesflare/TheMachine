@@ -19,6 +19,7 @@ The Machine is an open source personal assistant that follows your mail, chats a
 
 - **The connection** (`.mcp.json`): your Machine's MCP server, at `https://mcp.themachine.computer/mcp`.
 - **The skills** (`skills/`): plain instructions, no scripts. They load when a request fits them.
+- **The coding chat uploader** (`uploader/`, `hooks/`): off until you sign it in. See below.
 
 ## Connect it
 
@@ -30,9 +31,19 @@ You need a Machine: run it on your own computer, or use a hosted one. [How conne
 
 ## What it sends and what it can't do
 
-- Claude calls your Machine's server with what a request needs (a name to look up, a to-do's text). Your Machine answers with what you allowed this connection to see. The plugin runs nothing on your computer and sends nothing anywhere else.
+- Claude calls your Machine's server with what a request needs (a name to look up, a to-do's text). Your Machine answers with what you allowed this connection to see. Unless you sign in the uploader, the plugin runs nothing on your computer and sends nothing anywhere else.
 - It can't send a message, pay or book. A draft or a to-do it adds waits for you in The Machine.
 - Every change shows in The Machine under Activity, most with Undo. You can narrow or end the connection there at any time.
+
+## Coding chats from this computer (optional)
+
+If your Machine reads your coding chats, the uploader adds this computer's Claude Code and Codex chats to it, as notes only you see, for recall. It reads them as your Machine does: secrets and pasted text left out, side tasks, scripted runs and the folders your Machine leaves out skipped. Needs Python 3.
+
+1. `python3 <plugin folder>/uploader/upload.py sign-in` (on Windows `py`). Approve it in the browser: it can only add coding chats, not read anything.
+2. In The Machine, **Settings**, **Apps**, **Change** on "Coding chat upload", turn on **Upload coding chats**.
+3. For Codex too: `python3 <plugin folder>/uploader/upload.py codex`, then `/hooks` in Codex to trust it.
+
+`upload.py status` shows what it holds; `upload.py sign-out` stops it. [How it works](https://github.com/Salesflare/TheMachine/blob/main/docs/agents.md#getting-there-from-other-computers)
 
 [Privacy](https://themachine.computer/privacy) · [Help](https://themachine.computer/help/get-support) · [Source](https://github.com/Salesflare/TheMachine)
 

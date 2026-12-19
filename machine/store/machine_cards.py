@@ -105,6 +105,14 @@ def parked_redo(db, suggestion_id):
         return None
 
 
+def machine_signal(db, account_id, kind, source_id, stamp, title, signal, metadata, digest=None, at=None):
+    """An already reviewed source for one or more Machine to-dos, written once."""
+    return db.execute('INSERT OR IGNORE INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,'
+                        'version,analyzed_version,ingested_at,side,side_by) VALUES(?,?,?,?,?,?,?,0,?,1,1,?,?,?)',
+                        (account_id, source_id, kind, at or stamp, title, signal, json.dumps(metadata),
+                         hashlib.sha256((digest or source_id).encode()).hexdigest(), stamp, *row_sides.event(db, account_id)))
+
+
 class MachineCardsStore:
     def machine_card(self, account_id, kind, source_id, title, body, signal, metadata, digest=None, at=None, quiet=False, area=None):
         """A to-do of The Machine's own (an update's note, a problem in the computer's logs) with its signal, once per
@@ -113,10 +121,7 @@ class MachineCardsStore:
         stamp = now()
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            cursor = db.execute('INSERT OR IGNORE INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,'
-                                'version,analyzed_version,ingested_at,side,side_by) VALUES(?,?,?,?,?,?,?,0,?,1,1,?,?,?)',
-                                (account_id, source_id, kind, at or stamp, title, signal, json.dumps(metadata),
-                                 hashlib.sha256((digest or source_id).encode()).hexdigest(), stamp, *row_sides.event(db, account_id)))
+            cursor = machine_signal(db, account_id, kind, source_id, stamp, title, signal, metadata, digest, at)
             if not cursor.rowcount:
                 return False
             card = self.suggest(source_id, title[:90], body[:699], [cursor.lastrowid], when='now', owner_step=True, _db=db,

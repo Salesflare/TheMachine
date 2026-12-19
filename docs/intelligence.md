@@ -684,7 +684,7 @@ Set `goals` to `false` to hide Goals and stop its background run. Its eval:
   actively trying to achieve it, how important it is, what success would look like. No declines it for good. The owner
   also adds, edits, completes and removes goals there (`goal_answer`, `goal_change`, their dashboard only). A No or a
   removal clears the goal's words, success and quotes; only a hash of its words stays, so it is never proposed again.
-- Used once confirmed, in code only: a goal's words never go in a prompt, so they can't reach a to-do, a draft, a
+- Ordinary goals are used once confirmed, in code only: a goal's words never go in a prompt, so they can't reach a to-do, a draft, a
   Fleet line or anything shared. Connect the dots puts a proposal that shares words with a goal of its own area ahead
   of others of the same value (`opportunities.aimed`).
   On the owner's own dashboard, an open to-do whose title and first 400 characters share two words with a confirmed
@@ -694,6 +694,18 @@ Set `goals` to `false` to hide Goals and stop its background run. Its eval:
   and never in the status the CLI and agents read, so a review, a draft, a handoff or a Fleet line never sees it.
   One weekly-recap line, at most: a very important goal confirmed 3 weeks ago or more, with to-dos on it before and
   none in the last 3 weeks; no goal more than once in two weeks, the same goal at most every six.
+
+- **Take care of this** is a separate owner action in Edit. Only this explicit handoff puts the brief into a
+  background prompt. The sealed `goals.care` holds the plan, source and boundary, comparison, to-do links and next
+  check. Pause, edit, stop or a changed snapshot invalidates a pending answer. Done and removal clear the plan.
+  Existing to-dos keep their independent decisions and history. A finite plan can wait for owner verification;
+  ongoing ones keep checking. No connected AI can grant this permission.
+- `responsibilities.py` shares the goals worker and background budget. One goal per pass, at most six turns per
+  goal per rolling day, at least 30 minutes apart. A changed snapshot or a check due in 6 to 720 hours can wake it.
+  It checks up to 120 recent events in the selected account (mail, chat or Intercom), related
+  threads, projects, promises, draft results and action outcomes. It passes up to 20 messages to the planner.
+  Sparse or unusually busy threads can be missed. Up to three steps per check use ordinary to-dos and draft limits.
+  The planner has no send or booking tool. Preparation follows the to-do's existing area and approval rules.
 
 Tables: `goals` (the goals and their answers), `goal_evidence` (the two quotes of the owner's words each was found in,
 sealed, with the message or fact they came from, so deleting it takes the quote along), `goal_runs` (counts and a hash

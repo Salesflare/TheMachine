@@ -7,6 +7,9 @@ of the forms listed for that language (any of the forms after the first are infl
 capitalized term (Ready, Settings) is the name of a status or a screen and only counts capitalized; a lowercase one
 counts in any case. File names (.skill, SKILL.md) don't count, nor does a name spelled like a term (Signal, the app).
 
+**Take care of this** delegates an outcome. **Ongoing responsibility** means looking after it until the owner stops it.
+Keep the invitation short and distinguish it from a goal or a scheduled routine.
+
 **Ready** (a to-do's status, its section, its notifications) means prepared and waiting for the owner, never done:
 Dutch *Klaargezet* and *Voor jou klaargezet*, never *Klaar* alone; Spanish and Brazilian Portuguese *Para revisar*, never
 *Lista* or *Pronta* alone (they read as finished). *Klaar om ...*, *Lista para ...*, *Pronta para ...* are fine.
@@ -20,6 +23,10 @@ Spanish *tú*, Italian *tu*, Brazilian Portuguese *você*, Russian *вы* (lower
 writes polite *です/ます* and Korean polite *해요체* (요 endings), both without a word for "you" (the subject is left out).
 Chinese and Japanese use full-width punctuation (，。：？！) in their own text. No em dashes. Placeholders (`{}`, `{0}`,
 `{1}`) stay; reorder with `{0}`, `{1}` when the sentence needs it.
+
+**Try next** (a row at the top of To-dos and its switch in Settings, General) names the one feature The Machine
+suggests now and then: a short name meaning "something to try next", never a word for a test or a trial period. Its
+row's **Not for me** is a polite no to that one suggestion.
 
 In the filename `Pasted image {}`, translate the name and keep the date and time placeholder.
 

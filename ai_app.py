@@ -62,7 +62,7 @@ from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 from machine.sources import gateway
-from machine.web import passkey, passkey_consent
+from machine.web import consent_page, passkey, passkey_consent
 from machine import owner_name
 from machine.store import events as event_store
 from machine.store import action_effects, browsing_refs, graph_promises, message_view, row_sides, send_later
@@ -70,7 +70,7 @@ from machine.store.cards import rename_in
 from machine.store.decisions import undo_allowed
 from machine.store.facts import fact_until, save_learned, terms
 from machine import services
-from machine.sources.coding_chats import ACCOUNT_IDS as CODING_ACCOUNTS, private_card
+from machine.sources.coding_chats import ACCOUNT_IDS as CODING_ACCOUNTS, SERVICES as CODING_TOOLS, enabled as coding_on, private_card, upload as coding_upload
 from machine.app.review import first_eta_minutes
 from sources import CALENDAR_SERVICES, MAIL_SERVICES
 import timeutil
@@ -128,7 +128,8 @@ class AiApp:
         with self.store.connect() as db:
             if name == 'ai_change':
                 ai_access.change(db, cid, level=args.get('level'), area=args.get('area'), expiry=args.get('expiry'),
-                                 messages=args.get('messages'), events=args.get('events'), send_when_asked=args.get('send_when_asked'))
+                                 messages=args.get('messages'), events=args.get('events'), send_when_asked=args.get('send_when_asked'),
+                                 coding_upload=args.get('coding_upload'))
             elif name == 'ai_off':
                 ai_access.turn_off(db, cid)
             elif name == 'ai_remove':
@@ -143,7 +144,8 @@ class AiApp:
         from machine.delivery.push import ai_send_channels
         return {'connections': ai_access.connections(db), 'areas': self.ai_areas(),
                 'send_notice': '' if any(ai_send_channels(self.config, db).values()) else i18n.t('Turn on notifications to hear about each send.'),
-                'hosted': bool(self.config.get('manage_url')), 'reach': self.ai_reach()}
+                'hosted': bool(self.config.get('manage_url')), 'reach': self.ai_reach(),
+                'coding': any(coding_on(self.config, tool) for tool in CODING_TOOLS)}  # a reader on: Upload coding chats can show
 
     # ------------------------------------------------------------------ the address for AIs, and pairing for it
 
@@ -570,7 +572,7 @@ class AiApp:
             where = ai_access.approve_chosen(db, req, choice, issuer)
         if where:
             return 303, where
-        return 200, ai_access.consent_page(req, issuer, csrf, self.ai_areas() or ['both'], lang=i18n_lang())
+        return 200, consent_page.page(req, issuer, csrf, self.ai_areas() or ['both'], lang=i18n_lang())
 
     def ai_consent_post(self, form):
         """The owner's Connect or Cancel: where the browser goes back to."""
@@ -630,7 +632,8 @@ class AiApp:
         rule = name == 'save_learning' and args.get('kind') == 'rule' and not connection.get('owner_ok')
         if name in ai_access.WRITES and (connection.get('messages') or rule):
             return self.ai_wait(connection, name, args)
-        extra = {'answer_todo_question': ai_todo_work.answer, 'add_todo_context': ai_todo_work.add_context, 'handoff_todo': ai_todo_work.handoff}.get(name)
+        extra = {'answer_todo_question': ai_todo_work.answer, 'add_todo_context': ai_todo_work.add_context, 'handoff_todo': ai_todo_work.handoff,
+                 'upload_coding_chat': coding_upload}.get(name)
         return extra(self, connection, args) if extra else getattr(self, 'ai_tool_' + name)(connection, args)
 
     def ai_tool_list_skills(self, connection, args):

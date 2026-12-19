@@ -987,7 +987,7 @@ class Calls(Base):
         _, tokens = self.signed_in()
         status, _, reply = self.call(tokens['access_token'], 'tools/list')
         tools = {t['name']: t for t in reply['result']['tools']}
-        self.assertEqual(set(tools), set(ai_access.TOOLS) - set(ai_access.FLAGGED))  # a flagged one once it is on
+        self.assertEqual(set(tools), set(ai_access.TOOLS) - set(ai_access.FLAGGED) - set(ai_access.UPLOAD_TOOLS))  # a flagged one once it is on; upload with its switch
         self.assertTrue(tools['list_todos']['annotations']['readOnlyHint'])
         self.assertFalse(tools['create_draft']['annotations']['readOnlyHint'])
         self.assertNotIn('send', ' '.join(tools))
