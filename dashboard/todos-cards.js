@@ -192,7 +192,7 @@ const gapLine=(s,hint)=>{const g=s.gap;let w={};try{w=JSON.parse(s.awaiting||'{}
 // its own side, so a Fleet never sees the personal one (calendar_clashes.py).
 const ownHM=v=>fmtHM(v,{timeZone:state?.hours?.timezone||undefined});
 // Why it sits ahead: the goal of its own area it moves forward (goals.helps), on the owner's own dashboard only
-const helpsLine=s=>s.helps&&!closed(s)?html`<p class="note gap-line">${t('Helps: {}',s.helps)}</p>`:'';
+const helpsLine=s=>closed(s)?'':s.care_goal?html`<p class="note gap-line care-of"><button type="button" class="link" data-goal-show="${s.care_goal.id}">${t('Part of: {}',s.care_goal.text)}</button></p>`:s.helps?html`<p class="note gap-line">${t('Helps: {}',s.helps)}</p>`:'';
 const clashLine=s=>s.clash&&!closed(s)?[s.clash,...s.clash.more||[]].map((c,i,l)=>i<3?html`<p class="note gap-line">${i<2?t('Clashes with {} ({})',c.title,ownHM(c.start)+'–'+ownHM(c.end)):t('+{} more',l.length-2)}</p>`:''):'';
 // Its message is from a domain that only looks like one the owner deals with (lookalike.py): it says so plainly.
 // Domains stay whole on a phone: their hyphens don't break (U+2011).
@@ -449,6 +449,8 @@ function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal)choice
   const sheet=hand.length>1?html`<button type="button" class="ghost" data-mm-open="handoff" aria-haspopup="true">${t('Hand off…')}</button>`:html`${hand.map(h=>Array.isArray(h)?h[1]:h)}`;
  const sub=hand.length>1?html`<div class="mm-sub" role="group" aria-label="${t('Hand off')}" hidden><p class="mm-head"><button type="button" class="mm-back" data-mm-back aria-label="${t('Back')}">‹</button><span>${t('Hand off')}</span></p>${hand.map(h=>Array.isArray(h)?h[0]:h)}</div>`:'';
  const repeat=closed(s)||s.repeats?'':html`<button type="button" class="ghost" data-repeat="${s.id}">${t('Repeat…')}</button>`;
+ // Take care of this: hand the whole outcome over as a goal (learning-goals.js goalOpen); not on one its plan made
+ const care=closed(s)||s.care_goal||!state.goals?.sources?.length?'':html`<button type="button" class="ghost" data-take-care="${s.id}">${t('Take care of this')}</button>`;
  // In sight: Ask for changes on a decision, a draft or a result (each right after the lead), Snooze, and Mark
  // done on a ready one without a draft (with one, at the row's end: tail)
  const draft=smart.some(a=>DRAFT_KINDS.includes(a.kind)),ready=s.status==='prepared'&&!answered&&!ask&&!mine&&!withTeammate(s);
@@ -457,7 +459,7 @@ function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal)choice
  const plain=others.filter(x=>!handing(x)&&x[0]!=='reject'&&x[0]!=='takeback');
  // Mark done not in sight (also one behind another lead): twice, at the row's end and atop the …, one of them shown (the CSS and actionsSize)
  const isDone=f=>/choice="complete"/.test(f?.(ID)),tail=!isDone(leads[0])&&all.find(x=>x[0]==='complete'&&(isPrimary(x[0])||!shown(x))),both=tail&&!ask&&!withTeammate(s);
- const items=html`${[tail&&btn(tail,both?html` data-row-fold-menu="d"`:'',mmClass),...leads.slice(1).filter(f=>!isDone(f)).map(mmPlain),...plain.filter(x=>!shown(x)&&x[0]!=='change'&&x[0]!=='complete').map(x=>btn(x)),sheet,repeat,unmerge,...others.filter(x=>x[0]==='reject').map(b=>html`<hr class="mm-sep">${btn(b)}`)].filter(Boolean)}`;
+ const items=html`${[tail&&btn(tail,both?html` data-row-fold-menu="d"`:'',mmClass),...leads.slice(1).filter(f=>!isDone(f)).map(mmPlain),...plain.filter(x=>!shown(x)&&x[0]!=='change'&&x[0]!=='complete').map(x=>btn(x)),sheet,repeat,care,unmerge,...others.filter(x=>x[0]==='reject').map(b=>html`<hr class="mm-sep">${btn(b)}`)].filter(Boolean)}`;
  // Snooze folds into the … when its line runs out of room (a long label, a narrow phone), so the … never sits alone on a line: actionsSize below
  // on a phone: the lead on its own row, the rest on one (a long Use … lead too)
  const two=(leads[0]?1:0)+plain.filter(shown).length>2||useAsk(s);
