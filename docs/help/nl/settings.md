@@ -15,7 +15,7 @@ Open **Instellingen** via het tandwiel bovenaan. De tabbladen:
 - **Activiteit**: alles wat The Machine voor je heeft gedaan, van nieuw naar oud. Zie [Activiteit](activity.md).
 - **Meldingen**: waar je meldingen ontvangt en wanneer, en je werkuren. Zie [Meldingen](notifications.md) en [Werkuren](work-hours.md).
 - **Schrijven**: handtekeningen en je schrijfstijl. Zie [Schrijven](writing.md).
-- **Apps**: de apps van The Machine voor je telefoon en computer, daarna Claude, ChatGPT en andere AI's die je hebt gekoppeld, en wat die mogen doen. Op een computer staat hier de desktopapp voor Windows, Mac en Linux, met **Downloaden** voor Windows en Linux en de **Mac App Store** voor Mac. Ook zie je welke app voor **Deze computer** is. Zie [De mobiele app](mobile-app.md), [De desktopapp](desktop-app.md) en [Andere AI’s koppelen](ai-connections.md).
+- **Apps**: de apps van The Machine voor je telefoon en computer, daarna Claude, ChatGPT en andere AI's die je hebt gekoppeld, en wat die mogen doen. Op een computer staat hier de desktopapp voor Windows, Mac en Linux, met **Downloaden** voor Windows en Linux en de **Mac App Store** voor Mac. Ook zie je welke app voor **Deze computer** is. Zie [De mobiele app](mobile-app.md), [De desktopapp](desktop-app.md) en [Andere AI's koppelen](ai-connections.md).
 - **Model**: de AI die je mail leest en concepten voor je schrijft, en de beperkingen ervan. Zie [Model](model.md). Ook **Codex en Claude Code**: zie [Overdragen aan Claude Code of Codex](hand-to-agent.md). En **Zoeken op betekenis**, hieronder.
 
 Een tabblad zonder inhoud wordt verborgen.
