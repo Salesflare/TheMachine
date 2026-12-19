@@ -174,8 +174,7 @@ body:not(.one-todo) #page-head.greet~#offline-bar{margin-left:var(--head-text)}
   /* the thread scrolls across the whole main area, so its thin bar sits at the window's right edge */
   html.m-chat{scrollbar-gutter:auto}body.m-chat main{max-width:none;padding:0}
   /* The chat's header spans the whole main area, like Claude: back and title on the left, ⋯ on the right, a hairline under it; the thread and the box stay in the column */
-  body.m-chat .chat-head{align-self:stretch;width:auto;margin:0;padding:10px 16px 10px 12px;gap:6px;border-bottom:1px solid var(--c-line);background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-  body.m-chat .chat-head::after{display:none}
+  body.m-chat .chat-head{align-self:stretch;width:auto;margin:0;padding:10px 16px 10px 12px;gap:6px;border-bottom:1px solid var(--c-line)}
   body.m-chat .chat-title{text-overflow:ellipsis}
   body.m-chat .chat-title.fade{-webkit-mask-image:none;mask-image:none}
   body.m-chat .chat-log{padding-top:12px}
@@ -199,6 +198,8 @@ body:not(.one-todo) #page-head.greet~#offline-bar{margin-left:var(--head-text)}
   :root[data-side="collapsed"] .side-sub a{justify-content:center;padding:0}
   :root[data-side="collapsed"] .side-sub .badge{display:none}
 }
+/* A tablet's chat: the header spans the window too, as on a computer */
+@media(min-width:861px) and (max-width:1023px){body.m-chat .chat-head{align-self:stretch;width:auto;margin:0 calc(-1*max(24px,env(safe-area-inset-right))) 0 calc(-1*max(24px,env(safe-area-inset-left)));padding:10px 16px 10px 12px;gap:6px;border-bottom:1px solid var(--c-line)}}
 /* Folded on a short window: the icons sit a little closer, so every row fits without scrolling */
 @media(min-width:1024px) and (max-height:680px){:root[data-side="collapsed"] :is(.app-side nav button,.app-side .head-side>.settings-link,.side-sub a){min-height:30px}}
 /* A phone and a tablet: a slim top bar with the menu button, the page's title in the column, and the sidebar as a drawer */
