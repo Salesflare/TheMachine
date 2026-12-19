@@ -51,8 +51,8 @@ try{
  {tryNext={...AI,setup_until:new Date(Date.now()+864e5).toISOString()};setup={...SETUP,closed:true};const {context,page}=await open();
   assert.equal((await row(page)).hidden,false,'shows once the setup to-do is closed');await context.close()}
  // One offer line at the top of To-dos at a time: the cleanup offer (or Repeat?, a usage reset) goes first
- {tryNext=AI;setup={...SETUP,closed:true};extra={routine_offer:{key:'newsletters',n:40,name:'Newsletter cleanup',what:'Sorts newsletters.'}};const {context,page}=await open({wait:false});
-  assert.equal((await row(page)).hidden,true,'waits while another offer line shows');extra={};await context.close()}
+ for(const key of ['newsletters','revisit']){tryNext=AI;setup={...SETUP,closed:true};extra={routine_offer:{key,n:40}};const {context,page}=await open({wait:false});
+  assert.equal((await row(page)).hidden,true,'waits while the '+key+' offer line shows');extra={};await context.close()}
  // Without a suggestion: nothing
  {tryNext=null;setup=SETUP;const {context,page}=await open();assert.equal((await row(page)).hidden,true);await context.close()}
 

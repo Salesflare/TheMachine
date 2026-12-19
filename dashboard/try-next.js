@@ -13,7 +13,7 @@ function tryRender(){const el=$('#try-next');if(!el)return;const s=state?.try_ne
  if(!tryWired){tryWired=true;el.addEventListener('click',tryClick)}
  // while the setup to-do is open it waits, until setup_until (a week after the first look; try_next.py SETUP_DAYS)
  const wait=!!s&&!$('#setup-card')?.hidden&&Date.now()<Date.parse(s.setup_until||0);
- // one offer line at the top of To-dos at a time: Repeat?, the cleanup offer or a usage reset go first
+ // one offer line at the top of To-dos at a time: Repeat?, a routine offer (a cleanup, What changed?) or a usage reset go first
  const other=state.recurring_offer||state.routine_offer||state.reset_nudge;
  const show=!!s&&!wait&&!other&&!DEV.framed&&!state.setup_card?.demo&&!settingUp();
  const h=show?String(html`<ul class="setup-rows"><li class="setup-row try-row" data-try="${s.id}"><svg class="setup-ic" viewBox="0 0 24 24" aria-hidden="true">${raw(TRY_ICON[s.icon]||TRY_ICON.hint)}</svg><span class="setup-label"><span>${s.title}${s.text?html`<small class="try-text">${s.text}</small>`:''}</span></span><button type="button" class="setup-go" data-try-go>${t('Try it')}</button><button type="button" class="try-no" data-try-no>${t('Not for me')}</button><button type="button" class="setup-x" data-try-later aria-label="${t('Later')}" title="${t('Later')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></li></ul>`):'';
