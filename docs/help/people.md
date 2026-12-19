@@ -225,4 +225,4 @@ Someone your Machine updated today has a small dot in the People list, and **Upd
 
 ## A to-do about someone
 
-**New to-do** in the **⋯** menu of a person, organization or project starts a to-do about them.
+**New to-do** in the **⋯** menu of a person, organization or project starts a to-do about them. On a project, **Take care of this** hands the whole project over as a goal your Machine works toward (see [Goals](dashboard.md)).

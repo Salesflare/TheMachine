@@ -42,6 +42,11 @@ def allowed(care, config):
 
 def change(db, args, config):
     goals.ensure(db)
+    if args.get('op') == 'delegate' and not args.get('id'):  # a new goal handed over at once: its area is its source's
+        account = sources(config).get(args.get('source'))
+        if not account or not str(args.get('success') or '').strip():
+            raise OwnerError('Describe the goal and what success looks like.')
+        args = dict(args, area=side(account), id=goals.change(db, 'add', dict(text=args.get('text'), area=side(account))))
     row = goals._row(db, args.get('id'))
     if row['status'] != 'active':
         raise OwnerError('Choose an active goal.')
@@ -75,6 +80,21 @@ def change(db, args, config):
         care['revision'] = uuid.uuid4().hex
     goals.save_care(db, row['id'], care)
     return row['id']
+
+
+def mark(db, cards):
+    """card['care_goal'] = {'id', 'text'}: the delegated goal whose plan made this to-do, so the to-do links back to its
+    progress. The owner's dashboard copies only, like goals.helps."""
+    if not cards or not goals.has_care(db):
+        return
+    made = {}
+    for goal in db.execute("SELECT id,text,care FROM goals WHERE status='active' AND care IS NOT NULL"):
+        for sid in json.loads(goal['care']).get('tasks', {}).values():
+            made[sid] = dict(id=goal['id'], text=goal['text'])
+    for card in cards:
+        if card.get('id') in made:
+            card['care_goal'] = made[card['id']]
+            card.pop('helps', None)
 
 
 def tasks(db, care):

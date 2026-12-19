@@ -74,6 +74,31 @@ class Responsibilities(unittest.TestCase):
             self.assertEqual(tuple(job), (step['title'], 1))
             self.assertFalse(db.execute('SELECT 1 FROM action_jobs').fetchone())
 
+    def test_new_goal_handed_over_and_its_todos_link_back(self):
+        """Take care of this from a to-do or project: one press makes the goal in its source's area and starts the plan;
+        a to-do the plan made says Part of: that goal instead of Helps:."""
+        with self.assertRaises(OwnerError):
+            self.app.goal_action('goal_change', dict(self.args, op='delegate', id=None, success=''), True)
+        items = self.app.goal_action('goal_change', dict(self.args, op='delegate', id=None, text='Get three garden quotes',
+                                                         area='work'), True)['goals']['items']
+        new = next(i for i in items if i['text'] == 'Get three garden quotes')
+        self.assertEqual((new['area'], new['care']['state'], new['care']['mode']), ('personal', 'active', 'finite'))
+        with self.store.connect() as db:
+            job = care.pending(db, self.app.config)
+            care.claim(db, job)
+        care.apply(self.app, job, dict(steps=[dict(kind='research', key='find', event=0, title='Find nearby studios',
+                                                   body='Research three nearby landscape architects.')]))
+        self.assertEqual(job['goal']['id'], new['id'])
+        sid = next(i for i in self.app.goals_view()['items'] if i['id'] == new['id'])['care']['tasks'][0]['id']
+        cards = [dict(id=sid, status='pending'), dict(id='other', status='pending')]
+        self.app.goals_helps(cards)
+        self.assertEqual(cards[0]['care_goal']['text'], job['goal']['text'])
+        self.assertNotIn('care_goal', cards[1])
+        self.app.goal_action('goal_change', dict(op='stop', id=new['id']), True)
+        fresh = [dict(id=sid, status='pending')]
+        self.app.goals_helps(fresh)
+        self.assertNotIn('care_goal', fresh[0])
+
     def test_ongoing_rechecks_and_removal(self):
         self.change('delegate', mode='ongoing')
         self.mail('studio', 'Survey included for $3200')

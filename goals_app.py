@@ -66,6 +66,7 @@ class GoalsApp:
         try:
             with self.store.connect() as db:
                 goals.helps(db, cards)
+                responsibilities.mark(db, cards)
         except (sqlite3.Error, ValueError, TypeError) as error:
             LOG.warning('goals helps error=%s', type(error).__name__)
 

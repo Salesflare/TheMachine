@@ -5,21 +5,29 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Feedback, What I've learned: one block per kind with a heading and count, channels show 2 lines with More,
-// long blocks fold after 5 with Show all, Edit rewrites a fact in place (on a phone Remove sits in its editor), and Remove still works. All mocked; LEARNED_SHOTS=dir saves screenshots.
+// Take care of this: started from a goal's editor and from a to-do's ⋯ (a new goal's editor with the to-do's words, one
+// button), progress with Pause and Stop under the goal, and Part of: on a to-do its plan made, back to that progress.
+// All mocked; GOAL_SHOTS=dir saves screenshots.
 const dashboard=await dashboardPage();
-const goal={id:1,text:'Find three landscape architects',area:'personal',status:'active',success:'Compare three proposals and propose visits'};
-const goals={items:[goal],sources:[{id:'home',label:'Home',area:'personal'}]};
+const now=new Date().toISOString();
+const fresh=()=>({id:1,text:'Find three landscape architects',area:'personal',status:'active',success:'Compare three proposals and propose visits'});
+let goals;
+const care=args=>({mode:args.mode,source:args.source,limits:args.limits,state:'active',plan:'Check access before suggesting visit times.',next:'2027-01-08T10:00:00Z',
+ rows:['Birch: $3,200 including a survey','Elm: $3,500 including a survey','Ash: $3,100 excluding a survey'].map((text,i)=>({text,quote:['Survey included at $3,200','Our $3,500 covers the survey','Survey extra'][i]})),tasks:[{id:'abcabcabcabcabc1',title:'Ask Ash for a survey price'}]});
+const todo={id:'f1e2d3c4b5a69788',title:'Get garden design quotes',body:'Three offers before spring.',status:'pending',scope:'personal',created_at:now,event_ids:[2]};
+const made={id:'abcabcabcabcabc1',title:'Ask Ash for a survey price',body:'Draft only.',status:'pending',scope:'personal',created_at:now,event_ids:[3],care_goal:{id:1,text:'Find three landscape architects'}};
 const shots=process.env.GOAL_SHOTS;
+let posted=[];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  const asset={'/brand/avatar.png':'brand/app-icon-192.png','/brand/serif.woff2':'brand/fonts/source-serif-4-latin.woff2','/brand/sans.woff2':'brand/fonts/inter-latin.woff2'}[url.pathname];
  if(asset){res.setHeader('Content-Type',asset.endsWith('png')?'image/png':'font/woff2');res.end(await readFile(new URL('../'+asset,import.meta.url)));return}
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
- if(url.pathname==='/api/status'){res.end(JSON.stringify({goals,suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],review_runs:[],facts:[]}));return}
- if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {args}=JSON.parse(body);
-  if(args.op==='delegate')goal.care={mode:args.mode,source:args.source,limits:args.limits,state:'active',plan:'Check access before suggesting visit times.',next:'2027-01-08T10:00:00Z',
-   rows:['Birch: $3,200 including a survey','Elm: $3,500 including a survey','Ash: $3,100 excluding a survey'].map((text,i)=>({text,quote:['Survey included at $3,200','Our $3,500 covers the survey','Survey extra'][i]})),tasks:[{id:'abc',title:'Ask Ash for a survey price'}]};
+ if(url.pathname==='/api/status'){res.end(JSON.stringify({goals,suggestions:[todo,made],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],review_runs:[],review_live:{runs:[]},facts:[],fleet:{on:false,fleets:[]}}));return}
+ if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {args}=JSON.parse(body);posted.push(args);
+  const goal=goals.items.find(g=>g.id===args.id);
+  if(args.op==='delegate'&&!args.id)goals.items.push({id:2,text:args.text,area:'personal',status:'active',success:args.success,care:care(args)});
+  else if(args.op==='delegate')goal.care=care(args);
   else if(args.op==='pause')goal.care.state='paused';
   else if(args.op==='stop')delete goal.care;
   res.end(JSON.stringify({goals}));return}
@@ -30,30 +38,58 @@ let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height] of [[1440,900],[1440,700],[1280,650],[390,844]])for(const scheme of ['light','dark']){
+  goals={items:[fresh()],sources:[{id:'home',label:'Home',area:'personal'},{id:'job',label:'Work mail',area:'work'}]};posted=[];
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,deviceScaleFactor:shots?3:1}),page=await context.newPage();
-  page.setDefaultTimeout(6000);
-  await page.goto('http://127.0.0.1:'+server.address().port+'/#learning=learned');
-  await navClick(page.locator('[data-tab="feedback"]').first());
+  page.setDefaultTimeout(6000);page.setDefaultNavigationTimeout(30000);
   const box=page.locator('[data-group="goals"]');
-  const shot=async name=>{await box.scrollIntoViewIfNeeded();await page.evaluate(()=>document.fonts.ready);
-   assert.ok(await box.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
-   if(shots)await page.screenshot({path:shots+'/'+name+'-'+width+'-'+height+'-'+scheme+'.png'})};
-  await box.locator('[data-goal-edit="1"]').waitFor();
-  await shot('before');
-  if(!process.env.BASELINE_GOAL){
-   await box.locator('[data-goal-edit="1"]').click();
-   await box.locator('[name=mode]').selectOption('finite');
-   await box.locator('[name=limits]').fill('Weekday visits only.');
-   await shot('edit');
-   await box.locator('[type=submit]').click();
-   await box.locator('[data-goal-op=pause]').waitFor();
-   assert.equal(await box.locator('a[href="#card=abc"]').count(),1);
-   await shot('after');
-   await box.locator('[data-goal-op=pause]').click();
-   await box.locator('[data-goal-op=resume]').waitFor();
-   await box.locator('[data-goal-op=stop]').click();
-   await box.locator('[data-goal-op=stop]').waitFor({state:'detached'});
-  }
+  const shot=async(name,el=box)=>{await el.scrollIntoViewIfNeeded();await page.evaluate(()=>document.fonts.ready);
+   assert.ok(await el.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   if(shots)await page.screenshot({path:shots+'/'+name+'-'+width+'-'+height+'-'+scheme+'.png',timeout:30000})};
+  // from a to-do: its ⋯ has Take care of this; the one its plan made says Part of: instead
+  await page.goto('http://127.0.0.1:'+server.address().port+'/#todos');
+  const card=page.locator('#task-'+todo.id);
+  await card.waitFor();
+  assert.equal(await page.locator(`#task-${made.id} [data-take-care]`).count(),0);
+  assert.equal(await page.locator(`#task-${made.id} [data-goal-show="1"]`).textContent(),'Part of: Find three landscape architects');
+  await shot('todo-part-of',page.locator('#task-'+made.id));
+  await card.locator('.more-actions>summary').click();
+  await shot('todo-menu',card);
+  await card.locator('[data-take-care]').click();
+  const form=box.locator('[data-goal-form="new"]');
+  await form.waitFor();
+  assert.equal(await form.locator('[name=text]').inputValue(),todo.title);
+  assert.equal(await form.locator('[name=mode]').inputValue(),'finite');
+  assert.equal(await form.locator('[name=source]').inputValue(),'home');
+  assert.equal(await form.locator('[name=area]').inputValue(),'personal');
+  assert.ok(await form.locator('[name=success]').evaluate(e=>!e.hidden&&e===document.activeElement));
+  assert.equal(await form.locator('[type=submit]').textContent(),'Take care of this');
+  await form.locator('[name=success]').fill('Three comparable offers and a visit planned');
+  await shot('todo-seeded');
+  await form.locator('[type=submit]').click();
+  await box.locator('#goal-2 [data-goal-op=pause]').waitFor();
+  assert.deepEqual([posted.at(-1).op,posted.at(-1).id,posted.at(-1).source,posted.at(-1).mode],['delegate',null,'home','finite']);
+  await shot('todo-started');
+  // Part of: opens that goal's progress
+  await page.goto('http://127.0.0.1:'+server.address().port+'/#todos');
+  await page.locator(`#task-${made.id} [data-goal-show="1"]`).click();
+  await box.locator('#goal-1').waitFor();
+  // from a goal's own editor
+  await box.locator('[data-goal-edit="1"]').click();
+  await box.locator('[name=mode]').selectOption('finite');
+  await box.locator('[name=limits]').fill('Weekday visits only.');
+  await shot('edit');
+  await box.locator('[type=submit]').click();
+  await box.locator('#goal-1 [data-goal-op=pause]').waitFor();
+  assert.equal(await box.locator('#goal-1 a[href="#card=abcabcabcabcabc1"]').count(),1);
+  await shot('after');
+  await box.locator('#goal-1 [data-goal-op=pause]').click();
+  await box.locator('#goal-1 [data-goal-op=resume]').waitFor();
+  await box.locator('#goal-1 [data-goal-op=stop]').click();
+  await box.locator('#goal-1 [data-goal-op=stop]').waitFor({state:'detached'});
+  // a plain Add a goal still just adds
+  await box.locator('[data-goal-edit="new"]').click();
+  assert.ok(await box.locator('[data-goal-form="new"] [name=success]').evaluate(e=>e.hidden));
+  assert.equal(await box.locator('[data-goal-form="new"] [type=submit]').textContent(),'Add');
   await context.close();
  }
 }finally{await browser?.close();server.close()}
