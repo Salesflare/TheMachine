@@ -1,4 +1,161 @@
 {
+ "2026-12-18": {
+  "added": [
+   {
+    "text": "A holiday look appears on the dashboard each year from December 14 through January 4",
+    "refs": [
+     "o3299"
+    ]
+   },
+   {
+    "text": "Billing controls are coming to Settings on hosted Machines",
+    "refs": [
+     "o3269"
+    ]
+   },
+   {
+    "text": "Data export and sign-in management are coming to Settings on hosted Machines",
+    "refs": [
+     "o3268"
+    ]
+   },
+   {
+    "text": "Fleet costs, starting a Fleet, and leaving a Fleet are coming to the Fleet tab on hosted Machines",
+    "refs": [
+     "o3267"
+    ],
+    "help": "fleet"
+   },
+   {
+    "text": "Eligible hosted Work Fleets can add The Machine to Slack from Connections; currently enabled for testers",
+    "refs": [
+     "o3264"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "The Machine in Slack answers from your real to-dos and calendar, and replies to hello and thanks right away",
+    "refs": [
+     "o3272"
+    ],
+    "help": "slack"
+   },
+   {
+    "text": "Skills moved from Settings to Learning",
+    "refs": [
+     "o3300"
+    ],
+    "app": "learning=skills",
+    "help": "skills"
+   },
+   {
+    "text": "To-dos show what you act on and when they came in; the area is under Details, work in progress pulses gently, and long text ends in \"…\" instead of fading",
+    "refs": [
+     "o3283"
+    ],
+    "help": "cards"
+   },
+   {
+    "text": "The dashboard has a still, colorful wash behind its pages, with clearer card edges and a stronger wash on phones",
+    "refs": [
+     "o3285",
+     "o3296"
+    ]
+   },
+   {
+    "text": "Connected AI message search shows exact matches first and filters by account, participant and dates",
+    "refs": [
+     "o3229"
+    ],
+    "help": "ai-connections"
+   },
+   {
+    "text": "Hosted Fleet settings now include security controls, recently removed members, and activity",
+    "refs": [
+     "o3266"
+    ]
+   },
+   {
+    "text": "Phone pages have consistent space below the top bar",
+    "refs": [
+     "o3295"
+    ]
+   },
+   {
+    "text": "Coding chats include conversations stored in additional Claude configuration folders",
+    "refs": [
+     "o3310"
+    ]
+   },
+   {
+    "text": "WhatsApp and Signal group mentions show names instead of IDs",
+    "refs": [
+     "o3298"
+    ]
+   },
+   {
+    "text": "Linux desktop users can see when updates are ready, and .deb downloads are signed",
+    "refs": [
+     "o3273"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "Old emails you archive or move no longer turn into new to-dos",
+    "refs": [
+     "o3275"
+    ]
+   },
+   {
+    "text": "To-dos made from old emails you archived or moved close by themselves",
+    "refs": [
+     "o3289"
+    ]
+   },
+   {
+    "text": "A draft is sent from Slack only after Slack showed it to you",
+    "refs": [
+     "o3276"
+    ]
+   },
+   {
+    "text": "Connected AI email can be undone until it starts and stops if you take away access",
+    "refs": [
+     "o3239"
+    ]
+   },
+   {
+    "text": "The first tap on Chat opens a to-do chat on phones",
+    "refs": [
+     "o3303"
+    ]
+   },
+   {
+    "text": "Back buttons stay easy to tap beside long titles on phones",
+    "refs": [
+     "o3301",
+     "o3307"
+    ]
+   },
+   {
+    "text": "Links in a to-do's text no longer show as raw markup, and the offline notice lines up with the headings",
+    "refs": [
+     "o3274"
+    ]
+   },
+   {
+    "text": "LinkedIn sequences wait and retry after a Gateway or browser restart instead of pausing",
+    "refs": [
+     "o3284"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "a1cc001264c80e6d48e9aa16b0e3b523ad05e180",
+  "release": "release-20261219-0343"
+ },
  "2026-12-17": {
   "added": [
    {
@@ -104,7 +261,7 @@
   ],
   "cloud": true,
   "last": "d9f201c69a0daac494c1e34f0e0615d07384255a",
-  "release": null
+  "release": "release-20261218-0444"
  },
  "2026-12-16": {
   "added": [
