@@ -4,12 +4,12 @@ area: connections
 summary: Let Claude, ChatGPT, Cursor, Codex or GBrain read your to-dos and Graph, and with Read & edit add, snooze or mark to-dos done and make changes you can undo.
 covers: ai-connections, settings:apps
 code: ai_access.py, ai_app.py, pairing.py, ai_reach.py, machine/app/obsidian.py
-keywords: MCP, Claude, ChatGPT, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
+keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
 ---
 ## What another AI can do
 
-Claude, ChatGPT, Cursor, Codex, GBrain and other AIs can connect to your Machine. They can read your to-dos, promises, team briefs, active skills and the people and companies in your Graph.
+Claude, ChatGPT, Le Chat, Cursor, Codex, GBrain and other AIs can connect to your Machine. They can read your to-dos, promises, team briefs, active skills and the people and companies in your Graph.
 
 Ask the AI to list your [skills](skills.md) or use one by name. Apps with MCP prompt support can also show them as slash commands. Every message the preparation read, including related messages, must fit the connection's Work or Personal access.
 
