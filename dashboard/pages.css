@@ -30,7 +30,6 @@
 .lp-scale,.lp-page footer{flex-wrap:wrap;font-size:var(--fs-xs);color:var(--muted);gap:4px 12px}
 .lp-page .lp-scale{column-gap:0}.lp-page footer{margin-top:12px;justify-content:flex-start}
 .lp-page footer .note-src{font-size:inherit}
-.lp-body button.link{min-height:0;margin:0;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px;text-align:left;cursor:pointer}
 .lp-check,.lp-step{padding:6px 0}
 .lp-check input{margin:0;width:17px;height:17px;flex:none}
 .lp-check span,.lp-step span{flex:1}
