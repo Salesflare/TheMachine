@@ -34,7 +34,7 @@ import i18n
 from machine import action_basis, owner_tools
 from machine.actions import SIRI_ACTIONS
 from machine.kinds import SENDS
-from machine.store import decision_rows, proposals
+from machine.store import action_effects, decision_rows, proposals
 from machine.owner_error import OwnerError
 import talk_live
 
@@ -211,9 +211,14 @@ class SiriApp:
         parts += [i18n.t('Cc: {}.', ', '.join(cc[:5]))] if cc else []
         parts += [i18n.t('Bcc: {}.', ', '.join(bcc[:5]))] if bcc else []
         parts += [i18n.t('Subject: {}.', draft['subject'])] if draft.get('subject') else []
+        with self.store.connect() as db:
+            note = action_effects.reply_note(db, sid, action)
+        if note:
+            parts.insert(0, note['earlier_reply']['warning'] + '.')
+            note['earlier_reply']['link'] = self.ai_link(note['earlier_reply']['id'])
         parts += [text]
         parts += [i18n.t('Attachments: {}', ', '.join(files)) + '.'] if files else []
-        return {'status': 'ready', 'id': sid, 'confirm': confirm, 'to': everyone[:20], 'cc': cc[:20], 'bcc': bcc[:20], 'how': by,
+        return {**note, 'status': 'ready', 'id': sid, 'confirm': confirm, 'to': everyone[:20], 'cc': cc[:20], 'bcc': bcc[:20], 'how': by,
                 'subject': draft.get('subject') or '', 'text': text, 'attachments': files[:20], 'question': question,
                 'say': ' '.join(parts + [question])}
 

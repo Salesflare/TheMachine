@@ -40,6 +40,7 @@ from machine.cards import (
     NUDGE,
     back_to_chase,
     blocker_questions,
+    action_busy,
     card_draft,
     card_recipients,
     group_sender,
@@ -72,7 +73,7 @@ from machine.store.decisions import checking_in, delivery_rows, delivery_state, 
 from machine.store.events import SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
 from machine.store import message_view, sent_echo
-from machine.store import browsing_refs, proposals, review_last_look, send_later
+from machine.store import action_effects, browsing_refs, proposals, review_last_look, send_later
 from machine.store.review import intercom_admin_ids, own_message, owner_wrote, REVIEW_SESSION_PREFIX
 from machine.text import _address
 import meeting_prep
@@ -733,6 +734,8 @@ class ViewsStore(ConversationStore):
                               if not pre or suggestion['id'] in pre['jobs'] else ())}
             extra['next_actions']=[{**hiding_shown({'due':None,'due_at':None,**suggestion},bounces.mark_draft(db,item)),
                                     **({'state':states[item['revision']]} if item['revision'] in states else {}),
+                                    **(action_effects.reply_note(db, suggestion['id'], item) if suggestion.get('status') == 'prepared'
+                                       and not action_busy(states.get(item['revision'], {})) else {}),
                                     **({'profile_link':link} if (link := linkedin_profile.draft_link(item)) else {})}
                                    for item in next_actions.visible_actions(action)]
             if action['kind']!='menu' and action['revision'] in states:extra['action_status']=states[action['revision']]

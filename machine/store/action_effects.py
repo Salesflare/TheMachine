@@ -17,8 +17,8 @@ earlier_id)`: one row per outbox job (`action_jobs`) the provider confirmed, wri
   (`provider_id`), the email's Message-ID, and a link when it gave one (`url`, sealed).
 - `earlier_id`: the job of an earlier action with the same key from another draft, when there was one.
 
-The duplicate warning starts report-only: a repeat is recorded here (`earlier_id`) and logged, and nothing is shown
-yet. It never holds, asks about or cancels a send the owner approved (I10): it runs after the provider confirmed it.
+Repeats are logged after provider confirmation. Only email replies to the exact message and recipients get a
+pre-approval note. It never holds, asks about or cancels a send the owner approved (I10).
 earlier() is the one lookup, for a draft not sent yet too. The key proves nothing about exactly-once: an unclear
 provider result is still reconciled before any retry (action_runs: uncertain), as before.
 
@@ -27,16 +27,19 @@ Deletion: every row carries suggestion_id (Work Fleet removal deletes by it). A 
 key stays, a hash of ids. Nothing is pruned by time. Off with "outcomes": false in config.json: nothing new is written."""
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import re
 
+import i18n
 import journal_scrub
+import locale_prefs
 from machine import kinds
 from machine.config import LOG
 from machine.store import action_outcomes
 import next_actions
-from timeutil import now
+from timeutil import local_tz, now
 
 CHANGES = ('calendar', 'linear', 'doc_write')  # approved changes whose whole content is the effect
 WHERE = ('account_id', 'to', 'to_email', 'chat_id', 'conversation_id', 'profile', 'user_id', 'comment_id')  # where a message lands
@@ -101,28 +104,55 @@ def key(action, anchor=None):
     return hashlib.sha256(next_actions.canonical(said).encode()).hexdigest()[:32], anchor_kind, anchor_id
 
 
-def _earlier(db, effect, but):
+def _earlier(db, effect, but, reply=None):
     """The latest carried-out action with this key other than job `but`: {job_id, suggestion_id, at, kind}, or None."""
-    row = db.execute('SELECT job_id,suggestion_id,at,kind FROM action_effects WHERE effect_key=? AND job_id IS NOT ? ORDER BY at DESC,rowid DESC LIMIT 1',
-                     (effect, but)).fetchone()
-    return {k: row[k] for k in row.keys()} if row else None
+    rows = db.execute('SELECT job_id,suggestion_id,at,kind FROM action_effects WHERE effect_key=? AND job_id IS NOT ? ORDER BY at DESC,rowid DESC',
+                      (effect, but))
+    for row in rows:
+        if reply is not None:  # Legacy keys cover To but not Cc/Bcc. Compare copies on the approved job, too.
+            job = db.execute('SELECT payload FROM action_jobs WHERE id=?', (row['job_id'],)).fetchone()
+            if not job:
+                continue
+            sent = json.loads(job[0])
+            if any(_where('to', sent.get(k)) != _where('to', reply.get(k)) for k in ('cc', 'bcc')):
+                continue
+        return dict(row)
+    return None
 
 
-def earlier(db, suggestion_id, action):
+def earlier(db, suggestion_id, action, *, exact_reply=False):
     """The action already carried out for the same effect as this draft, from another draft: {job_id, suggestion_id,
     at, kind}, or None. For telling the owner only: it never holds, asks about or cancels a send."""
     if not _has(db):
         return None
-    effect = key(action, newest(db, suggestion_id))[0]
+    effect = key(action, None if exact_reply else newest(db, suggestion_id))[0]
     if not effect:
         return None
     own = db.execute('SELECT id FROM action_jobs WHERE suggestion_id=? AND revision=?', (suggestion_id, (action or {}).get('revision'))).fetchone()
-    return _earlier(db, effect, own[0] if own else None)
+    return _earlier(db, effect, own[0] if own else None, action if exact_reply else None)
+
+
+def reply_note(db, sid, action, *, visible=None):
+    """Presentation only. Never put this on the saved action or in its approval digest."""
+    if not action or action.get('kind') != 'email' or action.get('to_options') or not action_outcomes.on(db):
+        return {}
+    if not action.get('account_id') or not action.get('to') or not next_actions.MESSAGE_ID.fullmatch(str(action.get('in_reply_to') or '')):
+        return {}
+    try:
+        prior = earlier(db, sid, action, exact_reply=True)
+        if not prior or not (other := prior['suggestion_id']) or (visible and not visible(other)):
+            return {}
+        when = dt.datetime.fromisoformat(prior['at']).astimezone(local_tz())
+        stamp = locale_prefs.day_text(when, weekday=False, year=True) + ', ' + locale_prefs.clock_text(when)
+        return {'earlier_reply': {'warning': i18n.t('Already replied {}', stamp), 'id': other}}
+    except Exception as error:  # an unavailable receipt or to-do must not stop review
+        LOG.debug('Earlier reply unavailable: %s', type(error).__name__)
+        return {}
 
 
 def executed(db, job_id, result=None):
     """The receipt and effect key of a job the provider just confirmed, once per job. Returns the earlier action with the
-    same effect (report-only: recorded and logged, never shown). It never raises: what went out stays sent whatever
+    same effect (recorded and logged). It never raises: what went out stays sent whatever
     happens here."""
     if not action_outcomes.on(db):
         return None
