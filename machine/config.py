@@ -60,7 +60,7 @@ BRAND_ASSETS = {
     '/brand/avatar-blink.png': ROOT / 'brand/avatar-blink.png',  # the same robot, eyes closed: replace it with avatar.png
     '/brand/favicon-32.png': ROOT / 'brand/app-icon-192.png',
     '/brand/favicon-512.png': ROOT / 'brand/app-icon-maskable-512.png',
-    # The robot's moods (stickers, 256 px): nothing to do, can't reach the assistant, nothing found.
+    # The robot's moods (stickers, 512 px for sharp 2x screens): nothing to do, can't reach the assistant, nothing found.
     '/brand/sleepy.webp': ROOT / 'brand/sleepy.webp',
     '/brand/sad.webp': ROOT / 'brand/sad.webp',
     '/brand/thinking.webp': ROOT / 'brand/thinking.webp',
