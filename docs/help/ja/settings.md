@@ -15,7 +15,7 @@ translated: 849b22af0209212d
 - **アクティビティ**：The Machineが行ったことを、新しい順にすべて表示します。[アクティビティ](activity.md)をご覧ください。
 - **通知**：通知の受け取り先と勤務時間を設定できます。[通知](notifications.md)と[勤務時間](work-hours.md)をご覧ください。
 - **文章**：署名や文章の書き方を設定できます。[文章](writing.md)をご覧ください。
-- **アプリ**：スマートフォンやコンピューター向けのThe Machineのアプリ、その後に、接続したClaude、ChatGPTなどのAIと、それぞれに許可する操作が表示されます。コンピューターでは、Windows、Mac、Linux向けのデスクトップアプリが表示されます。WindowsとLinuxには**ダウンロード**、Macには**Mac App Store**が表示され、**このコンピューター**用のアプリには印が付きます。[モバイルアプリ](mobile-app.md)、[デスクトップアプリ](desktop-app.md)、[他のAIを接続する](ai-connections.md)をご覧ください。
+- **アプリ**：スマートフォンやコンピューター向けのThe Machineのアプリ、その後に、接続したClaude、ChatGPTなどのAIと、それぞれに許可する操作が表示されます。コンピューターでは、Windows、Mac、Linux向けのデスクトップアプリが表示されます。WindowsとLinuxには**ダウンロード**、Macには**Mac App Store**が表示され、**このコンピューター**用のアプリには印が付きます。[モバイルアプリ](mobile-app.md)、[デスクトップアプリ](desktop-app.md)、[ほかのAIを接続する](ai-connections.md)をご覧ください。
 - **モデル**：メールの読み取りや下書きに使うAIと、その制限を設定できます。[モデル](model.md)をご覧ください。**CodexとClaude Code**もここにあります。[Claude CodeまたはCodexに引き継ぐ](hand-to-agent.md)をご覧ください。**意味で検索**もここにあります。
 
 表示するものがないタブは非表示になります。
