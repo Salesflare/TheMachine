@@ -38,11 +38,23 @@ def _sender(metadata, mine):
 
 
 class NotesApp:
-    ACTIONS = {'living_page': 'living_action'}
+    ACTIONS = {'living_page': 'living_action', 'page_request': 'page_request_action'}
+
+    def page_request_action(self, name, args, owner_dashboard):
+        """assistant page-new: the to-do chat's agent read a request for a page in the owner's message, in any language.
+        The page is private and only reads, so it is built at once, in the background (one model call or two)."""
+        if self.config.get('living_pages') is not True:
+            raise OwnerError('Pages are off on this Machine.')
+        try:
+            request = living_pages.words(args.get('request'), 500)
+        except ValueError:
+            raise ValueError('Give --request: what the page should keep track of, in the owner\'s words.') from None
+        self.routine_spawn(lambda key: living_watch.create(self, request), 'page:' + request)
+        return {'said': 'The page is being built and shows under Pages in a minute.'}
 
     def living_action(self, name, args, owner_dashboard):
         if not owner_dashboard or self.config.get('living_pages') is not True:
-            raise OwnerError('Living pages are unavailable.')
+            raise OwnerError('Pages are off on this Machine.')
         if args.get('op') == 'create':
             return {'id': living_watch.create(self, args.get('request'))}
         with self.store.connect() as db:

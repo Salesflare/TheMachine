@@ -166,6 +166,15 @@ def area_prompt(config, account_ids, sources=(), owner_started=False, unplaced=F
     return out
 
 
+def pages_prompt(config):
+    """With the Pages experiment on (living_pages): a page the owner asks for in the chat, in any words or language."""
+    if (config or {}).get('living_pages') is not True:
+        return ''
+    return ('\n- When their message asks for a page that keeps track of something (a comparison, a project overview, a dashboard), '
+            'run assistant page-new --request "<what it should track, in their words>" and say it shows under Pages in a minute. '
+            'It is private and only reads, so it needs no Confirm.')
+
+
 def fast_browser_prompt(config):
     """The run's line on fast browser steps (the bridge's assistant_browser_step), unless fast_browser is set to false or
     the main model's sign-in has no step model there (a Claude sign-in: the bridge then offers no tool)."""
@@ -191,7 +200,7 @@ def chat_prompt(job, config=None):
     j, sid = job['job_id'], job['suggestion_id']
     return f'''The owner wrote to you in the chat of suggestion {sid}. Their message is the latest Change note (latest_feedback, source dashboard), and it is their authorization as before. When latest_feedback has asked, it is their answer to those questions of yours. {i18n.prompt_rule()} {owner_time_line()} This is a preparation task: answer it, or do what it asks, under the preparation rules and the instructions earlier in this session (if they are no longer in context, read tools/personal-assistant/PREPARATION.md). A question about the thread, the people or the context is answered from the evidence (events, preparation_history, memory), and the card's current draft and next_actions stay as they are unless the message asks to change them. Whether a message of this card went out is answered from status's sends, The Machine's own outbox: when it says sent, say so plainly with when and to whom; a mailbox search that doesn't show the copy never makes it unconfirmed, in the reply or the body. When you change a draft, the body says concretely what changed. Use send_now only when this message approves sending a draft they already saw on the card, unchanged; a draft you write or change now is saved without it, for them to read and Send. When this message asks for a step that reaches nobody (an edit to a doc, a cleanup, a change in an app), their message is the OK: do_now:true beside next_actions runs it now, never as a Confirm; only what goes further than they asked (other people, sharing or permissions, publishing) waits for their Confirm. When this message says something you made still looks wrong or bad, it asks you to fix it now: look at it as it is (assistant doc-draft for a doc), compare it with what it should match (the page it goes on, the other entries there), change what differs, and say what you changed; a critique or an offer alone leaves it as it was. Preparation job ID: {j}.
 - Browser lease owner: assistant-{j[:8]} (python3 {browser_lease_script(config)} claim --owner assistant-{j[:8]} --minutes 30 --wait 10).
-- Attachments folder: {WORKSPACE}/data/assistant-attachments/{j}/{calendar_prompt(config)}{doc_write_prompt(config)}{linear_prompt(config)}{github_route.prompt(config or {})}{calendars_prompt(config)}{meeting_notes_prompt(config)}{slack_prompt(config)}{fast_browser_prompt(config)}
+- Attachments folder: {WORKSPACE}/data/assistant-attachments/{j}/{calendar_prompt(config)}{doc_write_prompt(config)}{linear_prompt(config)}{github_route.prompt(config or {})}{calendars_prompt(config)}{meeting_notes_prompt(config)}{slack_prompt(config)}{fast_browser_prompt(config)}{pages_prompt(config)}
 - Save with assistant_signals prepare args suggestion_id={sid}, job_id={j}, reply=<your answer to their message, short; the chat shows it, and stays above the draft: it doesn't say that a draft it leaves wasn't sent or waits for their OK, which the draft shows and which stops being true when they tap Send>, body=<the card's status after this: where the task stands and what is ready, about the task, never a reply to them; leave it out when only answered and the status didn't change>, next_actions=[...] (the current ones again when you only answered), outcome and note_kind as the earlier instructions say (outcome answered when you only answered and no draft is waiting); or record a blocker with assistant_signals preparation_blocked args suggestion_id={sid}, job_id={j}, reason, details, and questions when only the owner can unblock it. When they say they talk to this person on another channel (WhatsApp, Telegram), switch the draft to it as PREPARATION.md says; a limit of The Machine is never a question for them. When they say the person doesn't know about it yet, the message first says what it is about.
 - {corrections.PROMPT}''' + shop_todos.PROMPT
 

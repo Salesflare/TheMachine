@@ -7,11 +7,16 @@ function openRoutineLink(){const m=/^#routines\/([a-f0-9]{32})$/.exec(location.h
  history.replaceState(null,'',location.pathname+location.search+'#routines');rtWant=m[1];if($('#routines').hidden)showTab('routines');else routinesView();return true}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#routines/"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.defaultPrevented)return;
  e.preventDefault();history.replaceState(null,'',location.pathname+location.search+a.getAttribute('href'));openRoutineLink()});
+// Pages (the living_pages experiment, pages.js): the list, or the page in the address (#pages/<number>), drawn once its
+// part and the Graph's (times and sources) are in. Pages tapped in the sidebar goes back to the list.
+function pagesView(tapped){if(tapped&&/^#pages\/\d+$/.test(location.hash))history.replaceState(null,'',location.pathname+location.search+'#pages');
+ Promise.all([lazyPart('graph'),lazyPart('pages')]).then(()=>self.pagesDraw(),e=>toast(e.message,true))}
+addEventListener('hashchange',()=>{if(/^#pages(\/\d+)?$/.test(location.hash)&&!$('#pages').hidden)pagesView()});
 // The Inbox tapped loads anew; opened by Back or a link it is as it was left (inbox-fresh.js ibFreshStart).
 // A tab tapped whose views are a part not in yet (Learning, Connections) asks for it now: the page's own fetching of the
 // parts goes one at a time after a few quiet seconds each, and Connections waited its turn, its cards missing meanwhile.
 // The part draws itself once in (learning-missed.js, connections-cards.js).
-$('nav').addEventListener('click',e=>{const t=e.target.closest('button')?.dataset.tab;if(t==='routines')routinesView();if(t==='conversations')lazyRun('inbox',()=>inboxView(e.isTrusted));if(t==='feedback')lazyRun('learning',()=>{});if(t==='health')lazyRun('connections',()=>{});
+$('nav').addEventListener('click',e=>{const t=e.target.closest('button')?.dataset.tab;if(t==='routines')routinesView();if(t==='pages')pagesView(e.isTrusted);if(t==='conversations')lazyRun('inbox',()=>inboxView(e.isTrusted));if(t==='feedback')lazyRun('learning',()=>{});if(t==='health')lazyRun('connections',()=>{});
  if(t==='calendar')lazyRun('calendar',()=>{if(!calRouting&&(e.isTrusted||!/^#calendar\?/.test(location.hash))){calSetAll(calDay(0));calFrom=calDay(0);calTo=calDay(7);calMoreFailed={};calUp=false;calPush(true);scrollTo({top:0})}calendarView(true)});
  else if(t&&/^#calendar\?/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)});
 DESK.addEventListener?.('change',()=>{if(!$('#calendar').hidden&&lazyIn('calendar')){calPush(true);calShowNow()}});
@@ -23,10 +28,10 @@ for(const f of['notes','tr'])for(const[k,,n,o=n]of f==='tr'?CAL_APPS:[...CAL_APP
 addEventListener('hashchange',()=>{if(lazyIn('calendar')&&calReturn&&!/^#chat=/.test(location.hash)&&!chatId){calReturn=false;showTab('calendar')}});
 // A title over the main area on a computer: the tagline on To-dos, else the tab's name
 // Help's link under its chat (help-panel.js): the help article for what's on screen (themachine.computer/help, the articles in docs/help/)
-const HELP='https://themachine.computer/help/',HELP_FOR={account:'plans-and-billing',inbox:'cards',conversations:'inbox',calendar:'calendar',routines:'routines',events:'dashboard',people:'graph',fleet:'fleet',feedback:'dashboard',health:'connections',general:'settings',notify:'notifications',security:'security-levels',writing:'writing',skills:'skills',apps:'ai-connections',model:'model'};
+const HELP='https://themachine.computer/help/',HELP_FOR={account:'plans-and-billing',inbox:'cards',conversations:'inbox',calendar:'calendar',routines:'routines',pages:'pages',events:'dashboard',people:'graph',fleet:'fleet',feedback:'dashboard',health:'connections',general:'settings',notify:'notifications',security:'security-levels',writing:'writing',skills:'skills',apps:'ai-connections',model:'model'};
 const GRAPH_HELP={people:'people',orgs:'organizations',projects:'projects'};  // the Graph's Help link: the page of the list it shows
 function helpLink(tab=[...document.querySelectorAll('main>section')].find(x=>!x.hidden)?.id||'inbox'){const a=$('#help-link'),slug=(tab==='people'&&GRAPH_HELP[graphShown])||HELP_FOR[tab==='settings'?settingsNow:tab==='feedback'&&learnPane==='skills'?'skills':tab]||'';if(a&&a.href!==HELP+slug){a.href=HELP+slug;a.textContent=t(slug?'Help for this page':'All help pages')}}
-const PAGE_TITLES={conversations:'Inbox',calendar:'Calendar',routines:'Routines',events:'Messages',people:'Graph',fleet:'Fleet',feedback:'Learning',health:'Connections',settings:'Settings'};
+const PAGE_TITLES={conversations:'Inbox',calendar:'Calendar',routines:'Routines',pages:'Pages',events:'Messages',people:'Graph',fleet:'Fleet',feedback:'Learning',health:'Connections',settings:'Settings'};
 // The Graph's title is the pane on screen, with Graph as a quiet crumb and the same count as its row in the sidebar
 // A page's section, as its breadcrumb says: an organization opened from a project is under Organizations
 const graphNodePane=id=>id==='me'?'people':/^(team:)?org:/.test(id)?'orgs':/^(team:)?project:/.test(id)?'projects':/^note:/.test(id)?'':'people';  /* team:…: a record only teammates have */
@@ -55,7 +60,7 @@ function pageHead(){const h=$('#page-head'),tab=[...document.querySelectorAll('m
  const busy=sideCounts.foryou>0,known=!!state.suggestions&&!(shownCached&&!busy);  // For you's own head says how many
  const g=tab==='inbox'&&state.greeting,hi=g?.name?self.holidayHi?.(g.name)||t('Hi {}',g.name):'',line=g?helloLine(g):'';
  const clear=tab==='inbox'&&!!$('#inbox:not(.mail-first) #suggestions>.all-clear');  // nothing open: the big robot below has the line, the page its name
- const head=tab==='inbox'?html`<img class="page-avatar" src="brand/avatar.png" data-blink="brand/avatar-blink.png" alt="" width="40" height="40"><div class="ph-say"><h2 class="page-title">${hi||(clear?t('To-dos'):$('#tagline').textContent)}</h2>${line?html`<p class="page-hello"><a href="#card=${g.line.card}">${line}</a></p>`:''}</div><div class="head-line" id="head-line"><div class="head-check" id="head-check"></div><p id="head-said" role="status"></p></div><div class="head-panel" id="head-panel" hidden></div>`:tab==='people'?(()=>{try{return graphHead()}catch{return html`<h2 class="page-title">Graph</h2>`}})():tab==='calendar'&&lazyIn('calendar')?calHead():tab==='events'?html`<div><h2 class="page-title">${t('Messages')}</h2><p class="page-sub">${t('Everything I read, found by meaning or by words.')}</p></div>`:html`<h2 class="page-title">${PAGE_TITLES[tab]||''}</h2>`;
+ const head=tab==='inbox'?html`<img class="page-avatar" src="brand/avatar.png" data-blink="brand/avatar-blink.png" alt="" width="40" height="40"><div class="ph-say"><h2 class="page-title">${hi||(clear?t('To-dos'):$('#tagline').textContent)}</h2>${line?html`<p class="page-hello"><a href="#card=${g.line.card}">${line}</a></p>`:''}</div><div class="head-line" id="head-line"><div class="head-check" id="head-check"></div><p id="head-said" role="status"></p></div><div class="head-panel" id="head-panel" hidden></div>`:tab==='people'?(()=>{try{return graphHead()}catch{return html`<h2 class="page-title">Graph</h2>`}})():tab==='calendar'&&lazyIn('calendar')?calHead():tab==='pages'&&self.pagesHead?self.pagesHead():tab==='events'?html`<div><h2 class="page-title">${t('Messages')}</h2><p class="page-sub">${t('Everything I read, found by meaning or by words.')}</p></div>`:html`<h2 class="page-title">${PAGE_TITLES[tab]||''}</h2>`;
  h.classList.toggle('greet',tab==='inbox');h.classList.toggle('hello',!!(hi||line));h.classList.toggle('busy',tab==='inbox'&&busy);h.classList.toggle('clear',clear);
  // Compared as drawn: a mascot mid-blink or a counter going up is the same head, and a rebuild would cut it short
  if(h.drawn!==head.s){setHTML(h,head);h.drawn=head.s}h.hidden=false;if(tab==='inbox'){checkSlot();self.tallySync?.()}

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import living_watch
 import machine.main as main
+from machine.app import preparation
 import timeutil
 from machine import actions
 from pinned import pinned
@@ -22,7 +23,7 @@ class Living(unittest.TestCase):
         app.store.accounts = app.config['accounts']
         app.background_pause = lambda **kw: False
         app.routine_trigger_model = self.answer
-        self.calls = []
+        self.calls, self.asked = [], []
         self.mail(1)
 
     def mail(self, i, text='Landscape quote', days=0):
@@ -31,6 +32,9 @@ class Living(unittest.TestCase):
             metadata={'thread_id': str(i)})])
 
     def answer(self, prompt):
+        if prompt.startswith(living_watch.TERMS):  # the search terms, read once when a page is made
+            self.asked.append(prompt)
+            return json.dumps(dict(terms=['landscape']))
         self.calls.append(prompt)
         self.assertIn('tracking the landscape architects', prompt)
         event = json.loads(prompt.split(living_watch.pages.PROMPT)[1])['messages'][0]
@@ -40,6 +44,33 @@ class Living(unittest.TestCase):
 
     def create(self):
         return self.app.living_action('living_page', dict(op='create', request='Make me a page tracking the landscape architects'), True)['id']
+
+    def test_a_request_in_any_language(self):
+        # the small model reads what to look for, whatever the language; the page still gets the request as written
+        dutch = 'Maak een pagina die de tuinarchitecten bijhoudt'
+        self.app.routine_trigger_model = lambda prompt: self.answer(
+            prompt if prompt.startswith(living_watch.TERMS) else prompt.replace(dutch, 'tracking the landscape architects'))
+        node = self.app.living_action('living_page', dict(op='create', request=dutch), True)['id']
+        self.assertIn(dutch, self.asked[0])
+        page = self.app.note_page(node)
+        self.assertEqual(page['sources'][1]['title'], 'Landscape quote')
+        # no usable answer: the request's longest words
+        self.assertEqual(living_watch.search_terms(type('A', (), {'routine_trigger_ask': lambda *a: 'no'})(), dict(request='Maak een pagina tuinarchitecten')),
+                         ['tuinarchitecten', 'pagina', 'maak'])
+
+    def test_the_chat_agent_asks_for_a_page(self):
+        # assistant page-new: not an owner action (the CLI may call it), refused with Pages off, and only in the owner's chat prompt then
+        self.assertNotIn('page_request', actions.OWNER_ACTIONS)
+        self.app.routine_spawn = lambda target, key: target(key)
+        said = self.app.action('page_request', dict(request='Make me a page tracking the landscape architects'))
+        self.assertIn('Pages', said['said'])
+        with self.app.store.connect() as db:
+            self.assertEqual([x['name'] for x in living_watch.index(db)['items']], ['Garden'])
+        self.assertIn('assistant page-new', preparation.pages_prompt(self.app.config))
+        del self.app.config['living_pages']
+        self.assertEqual(preparation.pages_prompt(self.app.config), '')
+        with self.assertRaises(ValueError):
+            self.app.action('page_request', dict(request='Make me a page tracking the landscape architects'))
 
     def test_owner_only_and_off(self):
         self.assertIn('living_page', actions.DASHBOARD_ACTIONS)
@@ -91,6 +122,8 @@ class Living(unittest.TestCase):
             db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) "
                        "VALUES('task','k','Review','','[1]',?,'pending',?)", (json.dumps(['work']), timeutil.now()))
         def model(prompt):
+            if prompt.startswith(living_watch.TERMS):
+                return self.answer(prompt)
             result = json.loads(self.answer(prompt))
             result['blocks'][1]['refs'] = ['todo:task']
             return json.dumps(result)

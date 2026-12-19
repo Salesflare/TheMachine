@@ -158,9 +158,6 @@ let chatSaving=null;
 async function chatSubmit(){while(chatSaving)await chatSaving.catch(()=>{});const run=chatSubmitNow();chatSaving=run;try{await run}finally{if(chatSaving===run)chatSaving=null}}
 async function chatSubmitNow(){const b=$('[data-chat-send]'),input=$('#chat-input');if(!b||b.disabled)return;const s=chatOpen(),text=input?.value.trim(),sending=chatPending.filter(f=>f.state==='ok'&&f.sid===s?.id);
  if(!s||!text&&!sending.length||chatPending.some(f=>f.state==='up')){input?.focus();return}b.disabled=true;
- if(state?.living_pages&&!sending.length&&/^(?:(?:can|could|would) you |please )?(?:make|create|build|start) (?:me )?(?:a |an |the )?(?:new )?(?:living )?page\b/i.test(text)){
-  try{toast(t('Building your page…'));const r=await sharePost('living_page',{op:'create',request:text});input.value='';chatDraftKeep(s.id,'');location.hash=graphHash(r.id)}
-  catch(err){errCaught(err);toast(err.message,true)}finally{b.disabled=false;chatSendState()}return}
  // "repeat this every month", "stop repeating": set at once (todos-repeat.js), not a turn of the chat
  if(!sending.length){const rp=await repeatFromChat(s,text);if(rp){b.disabled=false;if(rp===true){input.value='';chatGrow(input);chatDraftKeep(s.id,'')}chatSendState();return}}
  const decide=args=>decidePost(s.id,args);
