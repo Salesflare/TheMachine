@@ -6,6 +6,7 @@ use crate::place::{self, box_at, peek, tail, Corner, Rect, BOX_WIDTH, BUBBLE_WID
 use crate::later;
 use crate::Shared;
 use std::sync::atomic::Ordering;
+use std::sync::OnceLock;
 #[cfg(any(not(target_os = "macos"), feature = "store"))]
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -25,14 +26,60 @@ pub fn browser() -> String {
     }
 }
 
+/// The box is a little see-through, over the system's blur of what is behind it (docs/design.md): on macOS without Reduce
+/// transparency, and on Windows 11 22H2 and later with Transparency effects on. Solid elsewhere, and on Linux, which has no
+/// blur to ask for. Decided once, as on Windows its window then has no room for a shadow of its own: the system draws it.
+pub fn glass() -> bool {
+    static GLASS: OnceLock<bool> = OnceLock::new();
+    *GLASS.get_or_init(|| {
+        #[cfg(target_os = "macos")]
+        let on = !objc2_app_kit::NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceTransparency();
+        #[cfg(windows)]
+        let on = windows_registry::LOCAL_MACHINE
+            .open("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion")
+            .and_then(|key| key.get_string("CurrentBuildNumber"))
+            .is_ok_and(|build| build.parse::<u32>().is_ok_and(|build| build >= 22621))
+            && windows_registry::CURRENT_USER
+                .open("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize")
+                .and_then(|key| key.get_u32("EnableTransparency"))
+                .is_ok_and(|on| on != 0);
+        #[cfg(target_os = "linux")]
+        let on = false;
+        on
+    })
+}
+
+/// The room around the box for its shadow: none on Windows with `glass`.
+pub fn margin() -> f64 {
+    if cfg!(windows) && glass() { 0.0 } else { SHADOW }
+}
+
+/// Windows 11 draws the box's shadow and round corners, and blurs what is behind it (`glass`).
+#[cfg(windows)]
+fn see_through(window: &WebviewWindow) {
+    use windows_sys::Win32::Graphics::Dwm::{
+        DwmExtendFrameIntoClientArea, DwmSetWindowAttribute, DWMSBT_TRANSIENTWINDOW, DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
+    };
+    use windows_sys::Win32::UI::Controls::MARGINS;
+    let Ok(hwnd) = window.hwnd() else { return };
+    let all = MARGINS { cxLeftWidth: -1, cxRightWidth: -1, cyTopHeight: -1, cyBottomHeight: -1 };
+    // SAFETY: the program's own window, on its own thread, and values that live through each call.
+    unsafe {
+        DwmExtendFrameIntoClientArea(hwnd.0, &all);
+        DwmSetWindowAttribute(hwnd.0, DWMWA_WINDOW_CORNER_PREFERENCE as u32, (&DWMWCP_ROUND as *const i32).cast(), 4);
+        DwmSetWindowAttribute(hwnd.0, DWMWA_SYSTEMBACKDROP_TYPE as u32, (&DWMSBT_TRANSIENTWINDOW as *const i32).cast(), 4);
+    }
+}
+
 fn build(app: &AppHandle, label: &str, title: &str, (w, h): (f64, f64)) -> tauri::Result<WebviewWindow> {
     let keys = label == "box"; // only the box takes the keys
+    let glass = label == "box" && glass();
     let window = WebviewWindowBuilder::new(app, label, WebviewUrl::App(format!("{label}.html").into()))
         .title(title)
         .inner_size(w, h)
         .decorations(false)
         .transparent(true)
-        .shadow(false)
+        .shadow(glass && cfg!(windows))
         .resizable(false)
         .maximizable(false)
         .minimizable(false)
@@ -48,6 +95,13 @@ fn build(app: &AppHandle, label: &str, title: &str, (w, h): (f64, f64)) -> tauri
         .on_navigation(|url| url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost")); // only its own pages
     #[cfg(feature = "sandbox")]
     let window = window.on_page_load(|w, page| trace!("page {}: {}", w.label(), if page.event() == tauri::webview::PageLoadEvent::Finished { "loaded" } else { "loads" }));
+    // The page's style for it (style.css, data-glass): "win" without the room for a shadow
+    let window = if glass {
+        let kind = if cfg!(windows) { "win" } else { "mac" };
+        window.initialization_script(format!("document.addEventListener('readystatechange', () => document.documentElement.dataset.glass = '{kind}', {{once: true}})"))
+    } else {
+        window
+    };
     // WebKitGTK asks the first page there is, for all of them
     #[cfg(target_os = "linux")]
     let window = {
@@ -68,10 +122,18 @@ fn build(app: &AppHandle, label: &str, title: &str, (w, h): (f64, f64)) -> tauri
     {
         no_menu(&window);
         crate::windows_app::lives(&window);
+        if glass {
+            see_through(&window);
+        }
         place(app); // its page is as wide as it will be, also while it only measures itself
     }
     #[cfg(target_os = "macos")]
-    crate::mac::prepare(&window);
+    {
+        crate::mac::prepare(&window);
+        if glass {
+            crate::mac::see_through(&window, SHADOW);
+        }
+    }
     Ok(window)
 }
 
@@ -137,7 +199,7 @@ pub fn start(app: &AppHandle) -> tauri::Result<()> {
 
 fn build_box(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let height = *app.state::<Shared>().height.lock().unwrap();
-    build(app, "box", "The Machine", (BOX_WIDTH + 2.0 * SHADOW, height + 2.0 * SHADOW))
+    build(app, "box", "The Machine", (BOX_WIDTH + 2.0 * margin(), height + 2.0 * margin()))
 }
 
 fn build_bubble(app: &AppHandle) -> tauri::Result<WebviewWindow> {
@@ -209,7 +271,7 @@ pub fn close_bubble(app: &AppHandle) {
 pub fn bubble_tail(app: &AppHandle) -> (f64, bool) {
     let Some((_, screen)) = screen(app) else { return (BUBBLE_WIDTH - 44.0, false) };
     let robot = corner(app, &screen).robot(screen.area);
-    let at = box_at(robot, screen.area, BUBBLE_WIDTH, *app.state::<Shared>().tall.lock().unwrap());
+    let at = box_at(robot, screen.area, BUBBLE_WIDTH, *app.state::<Shared>().tall.lock().unwrap(), SHADOW);
     (tail(robot, at), at.y > robot.y)
 }
 
@@ -508,8 +570,8 @@ pub fn place(app: &AppHandle) {
     if hidden {
         robot = peek(robot, screen.area);
     }
-    let around = box_at(robot, screen.area, BOX_WIDTH, *shared.height.lock().unwrap());
-    let bubble = box_at(robot, screen.area, BUBBLE_WIDTH, *shared.tall.lock().unwrap());
+    let around = box_at(robot, screen.area, BOX_WIDTH, *shared.height.lock().unwrap(), margin());
+    let bubble = box_at(robot, screen.area, BUBBLE_WIDTH, *shared.tall.lock().unwrap(), SHADOW);
     for (label, at) in [("robot", Some(robot)), ("box", Some(around)), ("card", crate::card::at(app, around)), ("bubble", Some(bubble))] {
         let Some(at) = at else { continue };
         let Some(window) = app.get_webview_window(label) else { continue };
@@ -528,7 +590,12 @@ pub fn place(app: &AppHandle) {
         }
         #[cfg(windows)]
         draw_at(&window, screen.scale);
-        let _ = window.set_position(PhysicalPosition::new((at.x * screen.scale).round(), (at.y * screen.scale).round()));
+        // A window whose shadow the system draws (`glass`) has an unseen frame around its page: the page goes at the place
+        #[cfg(windows)]
+        let (fx, fy) = window.inner_position().ok().zip(window.outer_position().ok()).map_or((0, 0), |(i, o)| (i.x - o.x, i.y - o.y));
+        #[cfg(not(windows))]
+        let (fx, fy) = (0_i32, 0_i32);
+        let _ = window.set_position(PhysicalPosition::new((at.x * screen.scale).round() - f64::from(fx), (at.y * screen.scale).round() - f64::from(fy)));
         // By its monitor's scale, not the window's: on the way to another monitor those differ
         let _ = window.set_size(PhysicalSize::new((at.w * screen.scale).round(), (at.h * screen.scale).round()));
     }

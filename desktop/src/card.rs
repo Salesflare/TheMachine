@@ -2,7 +2,7 @@
 //! that lies over the place the box's page keeps for it. It is the dashboard, so what is approved there is read there first.
 //! The page gets none of the app's commands (no capability names this window), keeps nothing on the disk, and stays on that
 //! page of its Machine: its other links open the app or the browser. It tells its state in its title, "<state>: <to-do>".
-use crate::place::{Rect, BOX_WIDTH, SHADOW};
+use crate::place::{Rect, BOX_WIDTH};
 use crate::machine::Machine;
 use crate::{dash, files, later, windows, Shared};
 use std::sync::atomic::Ordering;
@@ -290,10 +290,10 @@ pub fn put(app: &AppHandle, top: f64, height: f64) {
 
 /// Where it is, over the box's window.
 pub fn at(app: &AppHandle, around: Rect) -> Option<Rect> {
-    let shared = app.state::<Shared>();
+    let (shared, margin) = (app.state::<Shared>(), windows::margin());
     let card = shared.card.lock().unwrap();
     let (top, height) = card.todo.as_ref().and(card.place)?;
-    Some(Rect { x: around.x + SHADOW + 2.0, y: around.y + top, w: BOX_WIDTH - 4.0, h: height })
+    Some(Rect { x: around.x + margin + 2.0, y: around.y + top, w: BOX_WIDTH - 4.0, h: height })
 }
 
 fn show(app: &AppHandle) {

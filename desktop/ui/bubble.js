@@ -120,8 +120,8 @@
   function went(line, undo) {
     busy = false;
     $('said').className = 'went';
-    const turning = Object.assign(document.createElement('i'), {className: 'turning'});
-    $('said').replaceChildren(...(line === t.preparing ? [turning] : []), Object.assign(document.createElement('span'), {textContent: line}), ...(undo ? [Object.assign(button(t.undo, undo), {className: 'link'})] : []));
+    const dot = Object.assign(document.createElement('i'), {className: 'busy-dot'});
+    $('said').replaceChildren(...(line === t.preparing ? [dot] : []), Object.assign(document.createElement('span'), {textContent: line}), ...(undo ? [Object.assign(button(t.undo, undo), {className: 'link'})] : []));
     $('buttons').hidden = $('close').hidden = $('choices').hidden = true;
     fit();
     stay(undo ? UNDO : AFTER);

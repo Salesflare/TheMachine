@@ -138,7 +138,7 @@
     if (x.working) seenWorking.add(x.id);
     const sub = x.since ? [named || !x.id ? '' : t.justAdded, x.state] : seenWorking.has(x.id) ? [x.state] : [];
     const title = el('span', {textContent: x.title}), says = sub.filter(Boolean).join(' · ');
-    name.append(title, ...(says ? [el('span', {className: 'sub'}, ...(x.working ? [el('span', {className: 'turning'})] : []), says)] : []));
+    name.append(title, ...(says ? [el('span', {className: 'sub'}, ...(x.working ? [el('span', {className: 'busy-dot'})] : []), says)] : []));
     name.onpointerenter = name.onfocus = () => { name.title = title.scrollWidth > title.clientWidth ? x.title : ''; }; // only what is cut off
     li.append(name);
     let buttons = x.id && quick.get(x.id)?.buttons || [];
