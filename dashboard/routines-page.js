@@ -31,7 +31,6 @@ const rtSkill=r=>rtSkillOff(r)?html`<p class="rt-used">${t('This skill is off.')
 const rtMore=r=>r.trigger&&r.test?.next?lazyIn('rtmore')?rtTryOn(r):(lazyRun('rtmore',routinesRender),''):'';
 const rtFix=r=>r.search?'':r.skill?
  html`<a class="link" href="#learning=skills">${t('Skills')}</a>`:
-
  html`<button type="button" class="link" data-rt-do="steps">${t('Advanced: script steps')}</button>`;
 function rtCard(r){const [last,...older]=r.runs,paused=r.state==='paused',what=r.instructions!==r.name&&r.instructions;
  return html`<article class="rt${paused?html` paused`:''}" data-rt="${r.id}"><h3>${r.name}</h3><p class="rt-when">${rtWhen(r)}</p>${r.trigger?lazyIn('rtmore')?rtCap(r):(lazyRun('rtmore',routinesRender),''):''}${what?html`<p class="rt-what rt-short">${what}</p>`:''}${rtSkill(r)}${r.interests?lazyIn('digest')?digestInterests(r):(lazyRun('digest',routinesRender),''):''}${r.touch?rtTouch(r.touch):''}${r.search?rtSearch(r):''}${rtStepLine(r)}${rtBody(r,html`${r.trigger&&r.test?rtRun(r.test,1):''}${last?rtRun(last):r.trigger&&r.test?'':html`<p class="rt-why">${t('No result yet.')}</p>`}${older.length?html`<details class="rt-earlier"><summary>${t('Earlier')}</summary>${older.map(x=>rtRun(x))}</details>`:''}`,last?1+rtRows(last.result||last.why):1,paused&&rtRows(last?.result||last?.why)>1)}
