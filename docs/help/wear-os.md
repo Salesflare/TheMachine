@@ -1,7 +1,7 @@
 ---
 title: Wear OS watch app
 area: getting-started
-summary: Add a to-do by voice, get instant answers, talk to The Machine, handle your to-dos, record meeting notes, and listen all day (an experiment) from a Wear OS watch.
+summary: Add to-dos by voice, get instant answers, talk to The Machine, record meeting notes, and listen all day (an experiment) from a Wear OS watch.
 covers: wear-os
 code: machine/app/wear.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
