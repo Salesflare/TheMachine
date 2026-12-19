@@ -1158,18 +1158,18 @@ def _connect(db, req, level, area, expiry, messages, at):
     of the same official app folded into it. Returns its id."""
     until, only = stamp(at + dt.timedelta(days=EXPIRY_DAYS[expiry])), UPLOAD_SCOPE in (req.get('scope') or '').split()
     messages, (name, _, _) = messages and not only, label({'name': req['name']}, req['redirect_uri'])
-    row = db.execute("SELECT id FROM ai_connections WHERE client_id=? AND kind='oauth'", (req['client_id'],)).fetchone()
+    row = db.execute("SELECT id,upload_only FROM ai_connections WHERE client_id=? AND kind='oauth'", (req['client_id'],)).fetchone()
+    cid = row['id'] if row else 'aic_' + secrets.token_hex(8)
     if row:
-        cid = row['id']
+        if row['upload_only'] != int(only):  # upload-only <-> ordinary: no earlier sign-in carries over into the other kind
+            _end_sign_ins(db, cid)
         db.execute('UPDATE ai_connections SET level=?,area=?,expires_at=?,off_at=NULL,messages=?,send_when_asked=0,coding_upload=0,upload_only=? WHERE id=?',
                    (level, area, until, int(bool(messages)), int(only), cid))
         db.execute('DELETE FROM ai_draft_reads WHERE connection_id=?', (cid,))
         _cancel_sends(db, cid)
         _drop_codes(db, cid)
     else:
-        cid = 'aic_' + secrets.token_hex(8)
-        db.execute("INSERT INTO ai_connections(id,name,kind,client_id,level,area,expires_at,created_at,messages,upload_only) VALUES(?,?,'oauth',?,?,?,?,?,?,?)",
-                   (cid, clean_name(name), req['client_id'], level, area, until, stamp(at), int(bool(messages)), int(only)))
+        db.execute("INSERT INTO ai_connections(id,name,kind,client_id,level,area,expires_at,created_at,messages,upload_only) VALUES(?,?,'oauth',?,?,?,?,?,?,?)", (cid, clean_name(name), req['client_id'], level, area, until, stamp(at), int(bool(messages)), int(only)))
     grant_history.note(db, 'ai', 'owner', 'ai_access.approve')  # a record only (grant_history.py), before a fold's own
     db.execute('UPDATE ai_clients SET used_at=? WHERE id=?', (stamp(at), req['client_id']))
     app = app_key(db, req['client_id'])
@@ -1246,7 +1246,7 @@ def _covers(wide, narrow):
             and LEVEL_RANK.get(wide['level'], 0) >= LEVEL_RANK.get(narrow['level'], 3)
             and wide['area'] in ('both', narrow['area']) and int(wide['messages'] or 0) >= int(narrow['messages'] or 0)
             and bool(dict(wide).get('send_when_asked')) >= bool(dict(narrow).get('send_when_asked'))
-            and bool(dict(wide).get('coding_upload')) >= bool(dict(narrow).get('coding_upload')))
+            and bool(dict(wide).get('coding_upload')) >= bool(dict(narrow).get('coding_upload')) and bool(dict(wide).get('upload_only')) == bool(dict(narrow).get('upload_only')))
 
 
 def _drop_unused_clients(db):

@@ -162,6 +162,12 @@ class Upload(Base):
         self.assertFalse(coding_chats.owner_quote(note['metadata'], 'I will send the report on Friday'),
                          'its roles are the uploader’s word: never evidence of a promise or finished work')
         self.assertTrue(coding_chats.owner_quote({**note['metadata'], 'coding_remote': False}, 'I will send the report on Friday'))
+        self.assertIn('Uploaded chat (unverified): Keep the panel shaded', note['body'])
+        self.assertNotIn('Owner:', note['body'], 'whose words they are is the uploader’s word')
+        self.assertEqual(self.store.begin_analysis(['coding-claude'])['events'], [], 'never in automatic review: recall and search only')
+        with self.db() as db:
+            db.execute('UPDATE events SET analyzed_version=0 WHERE id=?', (note['id'],))  # a store fix offering everything again
+        self.assertEqual(self.store.begin_analysis(['coding-claude'])['events'], [])
         cursor = next(iter(state['files'].values()))['cursor']
         self.assertEqual(cursor['wire_pos'], path.stat().st_size)
         self.assertEqual(self.activity()[-1]['tool'], 'upload_coding_chat')
@@ -181,6 +187,37 @@ class Upload(Base):
         self.assertEqual(self.notes(), [])
         self.assertFalse([b for _, b in self.sent if b'vault code' in b or b'failing test' in b])
         self.assertTrue(self.sent, 'it asked for the policy')
+
+    def test_a_reader_turned_off_or_an_erased_chat_is_never_read_or_sent(self):
+        self.grant()
+        self.write(row('Order the blue tiles for the hall.'), row('Ordered.', 'assistant'))
+        self.app.config['coding_chats'] = {'codex': True}  # Claude Code chats off on the Machine
+        self.round()
+        self.assertEqual(self.notes(), [])
+        self.assertFalse([b for _, b in self.sent if b'blue tiles' in b])
+        self.assertTrue(self.sent, 'it asked for the policy')
+        self.app.config['coding_chats'] = {}
+        self.assertFalse(self.app.ai_view_now()['coding'], 'no reader on: no Upload coding chats switch')
+        self.app.config['coding_chats'] = {'claude': True}
+        self.assertTrue(self.app.ai_view_now()['coding'])
+        with self.store.connect() as db:
+            self.store.exclude_sources(db, 'coding-claude', [SID])  # the owner erased this chat on the Machine
+        self.round()
+        self.assertEqual(self.notes(), [])
+        self.assertFalse([b for _, b in self.sent if b'blue tiles' in b])
+        other = '77777779-1111-4222-8333-444444444444'
+        self.write(row('Book the plumber for Tuesday.', sid=other), row('Booked.', 'assistant', sid=other), sid=other)
+        self.round()
+        self.assertEqual([n['source_id'] for n in self.notes()], [other], 'other chats still go')
+
+    def test_a_sign_in_of_the_other_kind_ends_the_earlier_ones(self):
+        self.grant()
+        verifier, challenge = pkce()
+        self.app.ai_consent_post({'client_id': self.client_id, 'redirect_uri': CLAUDE, 'state': 'st', 'code_challenge': challenge,
+                                  'level': 'read', 'area': 'both', 'expiry': '30d', 'choice': 'connect'})  # the same client, ordinary access
+        self.assertEqual(self.call(self.bearer, 'tools/list')[0], 401, 'the uploader’s sign-in never gains wider access')
+        status, _ = self.token({'grant_type': 'refresh_token', 'refresh_token': self.tokens['refresh_token'], 'client_id': self.client_id})
+        self.assertNotEqual(status, 200)
 
     def test_one_sign_in_for_the_whole_run_after_it_expired(self):
         self.grant()
