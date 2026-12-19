@@ -22,7 +22,7 @@ const XR_KINDS=[
  ['setup','#setup-card:not([hidden],[class*=sf-],.sk-setup)','<circle cx="12" cy="12" r="8" stroke-dasharray="3 3.3"/>',()=>{const shut=new Set(state.setup_card?.dismissed||[]);
   return t(['{} step left','{} steps left'],setupRows(true).filter(r=>!r.done&&!shut.has(r.id)).slice(0,SETUP_MAX).length)}],
  ['milestone','#suggestions>#milestone','<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',()=>t('{} done',(+state.done_milestone?.count||0).toLocaleString(DL))],
- ['offer','#suggestions>.repeat-offer','<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/>',()=>state.recurring_offer?t('Repeat'):state.routine_offer?.key==='spam'?t('Spam cleanup'):state.routine_offer?.key==='revisit'?t('What changed?'):t('Newsletter cleanup')],
+ ['offer','#suggestions>.repeat-offer','<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/>',()=>state.recurring_offer?t('Repeat'):state.routine_offer?.name||t('Newsletter cleanup')],
  ['reset','[data-reset-nudge-x]','<path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19.5 4v4h-4"/>',()=>state.reset_nudge?.setup?t('Turn on resets'):t('Use a reset'),()=>state.reset_nudge?.reached],
  ['just','#section-just-done','<path d="M5 12.5l4.5 4.5L19 7.5"/>',e=>{const n=+e.querySelector('.count')?.textContent;return t('Just done')+(n>1?' · '+n:'')}],
  ['digest','#suggestions>.ad-entry','<path d="M6 4h12v16H6zM9 9h6M9 13h6"/>',()=>t('Digest')],

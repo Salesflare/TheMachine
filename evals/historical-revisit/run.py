@@ -19,6 +19,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent))
+import timeutil  # noqa: E402
+from machine.store import first_look  # noqa: E402
 NOW = dt.datetime(2026, 11, 9, 18, tzinfo=dt.timezone.utc)
 FILLER = [  # everyday mail around the cases, so matching works as in a real mailbox
     ('w', 'Team standup notes', 'Standup: onboarding emails tested, dashboard bug fixed, demo for the bank on Thursday.'),
@@ -98,7 +100,8 @@ class Machine:
         for m in self.case['messages']:
             self.add(m, NOW)
         with self.store.connect() as db:
-            db.executemany('INSERT OR IGNORE INTO milestones(name,at) VALUES(?,?)', [('first_import:' + a['id'], NOW.isoformat()) for a in self.accounts])
+            for a in self.accounts:  # each mailbox's first import is in, as the sync marks it
+                first_look.note_first_import(db, a['id'], {'mode': 'incremental'})
             db.commit()
 
     def run(self, current, turn):
@@ -139,7 +142,6 @@ def main():
     base, key = os.environ['OPENAI_BASE_URL'].rstrip('/'), os.environ['OPENAI_API_KEY']
     import machine.main as main_module
     import opportunities
-    import timeutil
     case = json.loads((HERE / 'cases.json').read_text())
     spent, results = [0, 0], []
     for n in range(a.runs):
@@ -160,9 +162,8 @@ def main():
             first, error = m.run(NOW, turn)
             graded = grade(case, m.ids, first)
             first_calls = len(calls)
-            with m.store.connect() as db:
-                db.execute("UPDATE suggestions SET status='rejected'")
-                db.commit()
+            for n_made, row in enumerate(first):  # Not needed on every to-do it made
+                m.store.decide(row['id'], 'reject', '', f'eval-{n}-{n_made}', 'dashboard')
             later = NOW + dt.timedelta(days=7)
             for d in case['after_dismissal']:
                 m.add(d, later)
