@@ -37,8 +37,10 @@ button,input,textarea{font:inherit;color:inherit}
 .crowded #added,.crowded #ready,.crowded #answer{display:none}
 .box main.drop{outline:2px dashed var(--accent);outline-offset:-5px}
 /* Over the system's blur (src/windows.rs, glass): a little of what is behind shows through. On Windows the system draws its
-   shadow, edge and round corners, so the window has no room around it. Solid with reduced transparency, and on Linux. */
-[data-glass] .box main{background:color-mix(in srgb,var(--surface) 88%,transparent)}
+   shadow, edge and round corners, so the window has no room around it. Solid with reduced transparency, and on Linux.
+   In dark a bright window behind lifts the surface, so the quieter texts are a touch lighter: still 3:1 and up. */
+[data-glass] .box main{background:color-mix(in srgb,var(--surface) 76%,transparent)}
+@media (prefers-color-scheme:dark){[data-glass] .box{--text-2:#d4d1c9;--text-3:#bcb9b1}}
 [data-glass=win] .box main{margin:0;border-color:transparent;border-radius:0;box-shadow:inset 0 1px 0 var(--edge)}
 @media (prefers-reduced-transparency:reduce){[data-glass] .box main{background:var(--surface)}}
 header .icon{margin-top:-4px}

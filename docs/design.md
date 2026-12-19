@@ -69,8 +69,9 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
   the cards' shadow and the top bar's translucency. Cards stay opaque on it with a soft shadow, in dark too, where
   their surface and edge lines are a touch lighter so they stand clear of it. The desktop app's box
   (`desktop/ui/style.css`) has the same wash, colors and strength in two corners, sage at the top and lavender at the
-  bottom, with its grain and a thin light line along the top. It is slightly see-through: its surface at 88% over the
-  system's blur of what is behind it, on macOS (a blur view with the box's round corners, inside the room for its
+  bottom, with its grain and a thin light line along the top. It is slightly see-through: its surface at 76% over the
+  system's blur of what is behind it (in dark its secondary and quiet text a touch lighter, so a bright window behind
+  keeps them at 3:1 and up), on macOS (a blur view with the box's round corners, inside the room for its
   shadow) and on Windows 11 22H2 and later (the system's acrylic, with its own shadow and 8 px round corners, so that
   window has no room around it). It is solid on Windows 10, on Linux, which has no blur to ask for, and with Reduce
   transparency or Transparency effects off. A state at work there has a small olive dot that pulses gently, still with
