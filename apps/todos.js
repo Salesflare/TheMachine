@@ -46,10 +46,11 @@ const metaLine=(x,waiting)=>{const bits=[x.area==='work'?t('Work'):x.area==='per
 
 // A row: its title opens the to-do here (get_todo); its main action as on the single card, then Mark done and Snooze.
 // When those don't fit on one line (a phone, longer words), the main action and More, as on the single card.
+const questions=x=>(x.questions||[]).map(q=>html`<p class="text"><strong>${unwrap(q.question)}</strong></p>`);
 function rowHTML(x){const id=x.id,all=btnsOf(id),lead=all.find(b=>b.kind==='do'||b.kind==='review');
  const bs=[lead,...all.filter(b=>b.kind==='done'||b.kind==='snooze')].filter(Boolean),tight=S.tight[id]&&lead&&bs.length>1;
  const shown=tight?[lead]:bs,rest=tight?bs.slice(1):[];
- return html`<li class="row" data-row="${id}"><button type="button" class="title" data-act="get" data-id="${id}" aria-label="${shownTitle(x)}"><span>${shownTitle(x)}</span><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>${metaLine(x,x.section==='waiting')}
+ return html`<li class="row" data-row="${id}"><button type="button" class="title" data-act="get" data-id="${id}" aria-label="${shownTitle(x)}"><span>${shownTitle(x)}</span><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>${metaLine(x,x.section==='waiting')}${questions(x)}
  ${bs.length?html`<div class="acts">${shown.map(b=>btn(b,id,b===lead?' lead':''))}${rest.length?html`<button type="button" class="btn quiet" data-act="more" data-id="${id}" aria-expanded="${S.more[id]?'true':'false'}">${t(S.more[id]?'Less':'More')}</button>`:''}</div>`:''}
  ${tight&&S.more[id]?html`<div class="more">${rest.map(b=>btn(b,id))}</div>`:''}${S.more[id]==='snooze'?snoozeChips(id):''}${lineOf(id)}</li>`}
 
@@ -75,8 +76,9 @@ function oneHTML(){const x=S.one,id=x.id,bs=btnsOf(id),d=x.draft?.kind&&x.draft,
  const rest=bs.filter(b=>!lead.includes(b)&&b!==fallback&&b.kind!=='link').sort((a,b)=>(b.kind==='change')-(a.kind==='change'));  // Ask for changes first in More
  return html`<article class="one">${S.fromList?html`<button type="button" class="btn quiet back" data-act="back">‹ ${t('To-dos')}</button>`:''}
  ${metaLine(x)}<h1>${title}</h1>${body&&codeText(body)!==title?html`<p class="text">${codeBlocks(body).map(p=>typeof p==='string'?inlineCode(p,bold,x=>x):p.code)}</p>`:''}
+ ${questions(x)}
  ${d?html`<section class="draft${send||S.todos[id]?.whole||sending(id)?' whole':''}" aria-label="${t('Draft')}"><dl>${d.to?.length?html`<dt>${t('To')}</dt><dd>${d.to.map(unwrap).join(', ')}</dd>`:''}
-  ${unwrap(d.subject)?html`<dt>${t('Subject')}</dt><dd>${unwrap(d.subject)}</dd>`:''}</dl><p>${unwrap(d.text)}</p>${send?(send.also||[]).map(a=>html`<small>${a}</small>`):''}</section>`:''}
+  ${unwrap(d.subject)?html`<dt>${t('Subject')}</dt><dd>${unwrap(d.subject)}</dd>`:''}</dl>${d.earlier_reply?html`<small>${d.earlier_reply.link?html`<button type="button" class="btn quiet" data-act="link" data-url="${d.earlier_reply.link}">${d.earlier_reply.warning}</button>`:d.earlier_reply.warning}</small>`:''}<p>${unwrap(d.text)}</p>${send?(send.also||[]).map(a=>html`<small>${a}</small>`):''}</section>`:''}
  <div class="acts">${send?html`<button type="button" class="btn lead" data-act="send" data-id="${id}"${S.busy[id]?raw(' disabled'):''}>${send.label}</button>`:''}${lead.map((b,i)=>btn(b,id,i?'':' lead'))}${fallback?btn(fallback,id,' lead'):''}
   ${rest.length?html`<button type="button" class="btn quiet" data-act="more" data-id="${id}" aria-expanded="${S.more[id]?'true':'false'}">${t(S.more[id]?'Less':'More')}</button>`:''}
   ${lineOf(id)}<button type="button" class="btn quiet open" data-act="open-app" data-id="${id}">${t('Open in The Machine')}</button></div>

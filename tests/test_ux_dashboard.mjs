@@ -258,7 +258,7 @@ suggestions[2].next_actions=[{kind:'email_demo',label:'Send',revision:'abcdef123
 await smartCard.getByRole('button',{name:'Review and send',exact:true}).click();await page.getByText('Demo only. Nothing will be sent.',{exact:true}).waitFor();assert.equal(await page.locator('#send-confirm').isVisible(),false);
 const demoPosts=posts.length;await page.locator('#send-cancel').click();assert.equal(posts.length,demoPosts);
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
-await tap(page.locator('#task-'+ids[2]),'Mark done');await page.locator('#toast [data-undo]').click();await page.locator('#task-'+ids[2]).getByRole('button',{name:'Read result',exact:true}).waitFor();assert.equal(posts.at(-1).choice,'undo');
+await tap(page.locator('#task-'+ids[2]),'Mark done');{const undone=page.waitForRequest(r=>r.method()==='POST'&&(r.postData()||'').includes('"undo"'));await page.locator('#toast [data-undo]').click();await page.locator('#task-'+ids[2]).getByRole('button',{name:'Read result',exact:true}).waitFor();await (await undone).response()}assert.equal(posts.at(-1).choice,'undo');
 await navClick(page.locator('nav [data-tab="health"]'));assert.equal(await page.locator('#connectors .state-dot.t-amber').count(),2);assert.equal(await page.locator('#connectors article[data-conn="work"] .connection-status').innerText(),'Connected · Gmail is slow at times');assert.equal(await page.getByText('32 failed syncs',{exact:false}).isVisible(),false);  // 32 failures, the last just now: no blip
 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));assert.deepEqual(errors,[]);
 
@@ -305,8 +305,6 @@ await page.waitForTimeout(400);await toggle.screenshot({path:'/tmp/261013-toggle
 assert.equal(await page.evaluate(()=>getComputedStyle(document.body).color),'rgb(29, 29, 27)');
 await page.reload();await page.locator('#settings:not([hidden])').waitFor();await navClick(page.locator('nav [data-tab="inbox"]'));await page.locator('#task-'+ids[0]).waitFor();assert.deepEqual(await theme(),['light','light']);  // a reload stays in Settings (#settings/general)
 await page.setViewportSize({width:1100,height:900});await page.screenshot({path:'/tmp/261013-light-desktop.png'});
-{await page.setViewportSize({width:1100,height:2600});const f=await page.locator('.site-footer').evaluate(el=>[el.getBoundingClientRect().bottom,innerHeight,el.textContent]);
-assert.ok(Math.abs(f[0]-f[1])<2,'footer sits at the bottom of a short page: '+f);assert.match(f[2],/© 20\d\d The Machine\. /);await page.screenshot({path:'/tmp/261013-footer-tall.png'});}
 await page.setViewportSize({width:320,height:700});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'/tmp/261013-light-mobile.png',fullPage:true});
 await page.setViewportSize({width:1100,height:900});
 await page.evaluate(id=>openEmail(id),ids[0]);const f=page.frameLocator('#email-dialog iframe.email-frame');await f.locator('#box').waitFor();

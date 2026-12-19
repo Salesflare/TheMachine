@@ -4,14 +4,11 @@ area: troubleshooting
 summary: Report a bug from your dashboard, write to us, or let our team look at your Machine for a day.
 covers: support-bundle, support-access
 code: support.py, cli.py, dashboard.html, fleet.py
-site: Report a problem
 order: 9
 ---
 ## Write to us
 
 Email support@themachine.computer. A person answers.
-
-On a hosted Machine, the dashboard's footer has "Something's wrong?", which opens your account's **Report a problem** form.
 
 ## Report a bug
 

@@ -46,6 +46,10 @@ When you type in the conversation, your message goes without a quote. A to-do dr
 
 In the Inbox, press **Send** to start the reply. WhatsApp can send while your Machine is reading new messages, and the reply shows its time once WhatsApp confirms it.
 
+To tag someone in a group, type **@** and pick them from the list of the group's members, or keep typing to narrow it. Use the arrow keys and Enter or Tab, or tap a name. The name is highlighted in your message, and Backspace removes all of it. When you send, they get a real tag, like one from your phone. A draft The Machine writes tags members the same way.
+
+The list shows group members WhatsApp lists on your Machine. If two members have the same name, neither shows. A tag in a file's caption goes as plain text.
+
 If a to-do came in by email but you talk to that person on WhatsApp, say so in the to-do's chat. The Machine finds your existing chat with them and switches the draft to WhatsApp, for you to review and send. It never starts a new chat.
 
 WhatsApp doesn't offer an official way to do this. Reading and an occasional reply you approved is very unlikely to cause trouble; mass or automated sending can get an account blocked.

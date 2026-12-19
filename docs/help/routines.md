@@ -189,6 +189,10 @@ No script needed: say what a routine should do in your own words, and your Machi
 
 For power users, a routine can also run your own commands on your Machine: in the ⋯ menu, pick **Advanced: script steps**. **Edit** shows them only once a routine has some. **Get data** runs a command first, in its folder (your home folder if empty) for at most its seconds. What it prints goes to the run to work with. With no words, what it prints is the result.
 
+After two runs fail the same way, your Machine checks whether a skill is off, a command or folder is missing or inaccessible, or a search page is missing. If so, it tells you once and waits. Open the routine to fix it. Automatic runs return when the setup works again. A routine you paused stays paused.
+
+Temporary outages, usage limits, browser timeouts and **Nothing new** don’t put a routine on hold. **Try it** doesn’t count toward the two failures.
+
 **Check** gets the result as input after the run. If it exits with an error, the run shows **Didn’t work** with what the check said. A Get data command that fails shows the same way.
 
 A command is one line, run without a shell: no pipes or variables. Script steps are yours, set on your dashboard only. A test run and **Try it** run Get data too and say so; they still send and keep nothing. A routine never sends, so a script step should only read.

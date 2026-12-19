@@ -595,22 +595,26 @@ def rewait_handoffs(db, ids=None):
 
 
 def waiting_questions(db, row):
+    return [q['question'] for q in question_details(db, row)]
+
+
+def question_details(db, row, prep=None):
     """The questions a to-do waits on the owner's answer to, as its Needs you line asks them: those its stopped run
     named (ask_blocked), else what its result asks (result_ask, with nothing to send). [] when it asks nothing. Same rule
     as ask_question() in machine/cards.py, from the stored rows."""
     if row['status'] in todo_states.CLOSED_OR_SNOOZED or row['handled_hint']:
         return []
-    prep = db.execute('SELECT status,reason,error,questions FROM preparations WHERE suggestion_id=?', (row['id'],)).fetchone()
+    prep = prep or db.execute('SELECT status,reason,error,questions FROM preparations WHERE suggestion_id=?', (row['id'],)).fetchone()
     view = {'preparation_status': prep['status'], 'preparation_reason': prep['reason'], 'preparation_error': prep['error'],
             'preparation_questions': prep['questions']} if prep else {}
     if ask_blocked(view):
-        return [q['question'] for q in blocker_questions(view['preparation_questions'])]
+        return blocker_questions(view['preparation_questions'])
     if row['status'] != 'prepared' or view.get('preparation_status') == 'blocked':
         return []
     if any(a.get('kind') != 'open' for a in next_actions.visible_actions(row['next_action'])) and not needs_first(row):
         return []
     asked = result_ask({**dict(row), **view}, db)
-    return [asked] if asked else []
+    return [{'question': asked}] if asked else []
 
 
 def bind_feedback_prompt(db, suggestion_id, request_id, message_id):
@@ -1102,7 +1106,7 @@ class DecisionsStore:
                 db.execute('UPDATE suggestions SET undo_until=NULL WHERE id=?',(suggestion_id,))
                 todo_moves.transition(db, suggestion_id, todo_states.ACCEPTED, 'retry')
             # The owner's own Try again runs, but brings no new automatic retries: those wait for something new
-            self.queue_preparation(db,suggestion_id,job['decision_id'] if job['decision_id'].startswith(action_basis.SNOOZE_RECHECK) else decision_id,
+            self.queue_preparation(db,suggestion_id,job['decision_id'] if job['decision_id'].startswith((action_basis.SNOOZE_RECHECK, 'ai-answer:')) else decision_id,
                                    resume_action=True,keep_retries=source in action_basis.TAPS)
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL',(suggestion_id,))
             return {'status':'accepted' if ahead else row['status'],'retrying':True}

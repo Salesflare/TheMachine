@@ -15,7 +15,7 @@ let scope=A1;const page=()=>raw.replace('__CSRF__',CSRF).replaceAll('__UI_VERSIO
 const E='1'.repeat(16),S='2'.repeat(16),F='3'.repeat(16),U='4'.repeat(16),T='5'.repeat(16),R='6'.repeat(16);
 const rev=n=>n.repeat(12),card=(id,title,x)=>({id,title,body:'Text.',status:'prepared',scope:'work',created_at:now,preparation_status:'done',event_ids:[1],...x});
 const fresh=()=>[
- card(E,'Reply to Sam',{next_actions:[{kind:'email',revision:rev('a'),label:'Send',to:['sam@client.example'],to_name:'Sam',from:'me@acme.example',from_options:['me@acme.example','hello@acme.example'],subject:'Plan',body:'Hi Sam,\n\nHere is the plan.\n\nAlex'}]}),
+ card(E,'Reply to Sam',{next_actions:[{kind:'email',revision:rev('a'),earlier_reply:{id:S,warning:'Already replied Oct 19, 11:06 AM'},label:'Send',to:['sam@client.example'],to_name:'Sam',from:'me@acme.example',from_options:['me@acme.example','hello@acme.example'],subject:'Plan',body:'Hi Sam,\n\nHere is the plan.\n\nAlex'}]}),
  card(S,'Answer in Slack',{next_actions:[{kind:'slack',revision:rev('b'),label:'Send',to_name:'Robin',channel:'D1',body:'On it.'}]}),
  card(F,'Post the answer',{next_actions:[{kind:'finish',revision:rev('c'),label:'Post',message:'Thanks, done.',preview:'Post',to_name:'Support',url:'https://x.example/'}]}),
  card(U,'Follow up',{next_action:{kind:'email',revision:rev('d'),label:'Send',to:['lee@client.example'],to_name:'Lee',from:'me@acme.example',subject:'Pilot',body:'Hi Lee, any news?'},follow_up:{project:'Pilot',project_id:'project:1',board:'Testers',group:'board:1',n:1,max:3,channel:'email',auto:false,state:'open'}}),
@@ -93,7 +93,10 @@ try{
   cards.push(card('8'.repeat(16),'Keys',{created_at:new Date(Date.now()+5000).toISOString(),next_actions:[{kind:'email',revision:rev('8'),to:['robin@venue.example'],from:'me@acme.example',subject:'Keys',body:'x'}]}));
   await p.goto(base);await ready(p);await stored(p,0);assert.equal(await p.locator('.kept-row').count(),0);
   // 5. A prepared email: ×, with its subject and From; its to-do says so
-  await smart(p,E);await p.fill('#send-subject','The plan');await typeIn(p,'#send-rich-body',' PS see you.');await from(p,'hello@acme.example');await p.locator('#send-dialog .snooze-heading button').click();await shut(p);await stored(p,1);
+  const earlier='a[href="#card='+S+'"]';
+  assert.match(await p.locator('#task-'+E+' .draft '+earlier).innerText(),/Already replied/);
+  await smart(p,E);assert.ok(await p.locator('#send-bounce '+earlier).isVisible());assert.ok(await p.locator('#send-confirm').isEnabled());
+  await p.fill('#send-subject','The plan');await typeIn(p,'#send-rich-body',' PS see you.');await from(p,'hello@acme.example');await p.locator('#send-dialog .snooze-heading button').click();await shut(p);await stored(p,1);
   await p.locator(`#task-${E} .kept-mark`,{hasText:'Edited, not sent.'}).waitFor();await p.locator(`#task-${E}`).scrollIntoViewIfNeeded();await p.locator(`#task-${E} .kept-mark`).scrollIntoViewIfNeeded();await shot(p,'6-mark-on-draft');
   await p.goto(base);await p.locator(`#task-${E} [data-kept-go]`).click();await p.waitForFunction(()=>/PS see you/.test(document.querySelector('#send-rich-body').innerText));
   assert.equal(await p.locator('#send-subject').inputValue(),'The plan');assert.match(await p.locator('#send-head').innerText(),/hello@acme\.example/);
@@ -104,7 +107,7 @@ try{
   await smart(p,R);await p.locator('#send-recipients input').nth(1).check();await p.locator('#send-recipients input').nth(0).uncheck();await stored(p,1);
   await p.keyboard.press('Escape');await shut(p);await p.goto(base);await smart(p,R);await p.waitForFunction(()=>document.querySelectorAll('#send-recipients input')[1].checked);assert.deepEqual(await p.evaluate(()=>sendRecipients()),['max@team.example']);await p.locator('#send-cancel').click();await shut(p);await stored(p,0);
   // 6. Every channel: Slack, a final step's message (its editor opens, so Confirm never posts the old words), Ask for changes
-  await smart(p,S);await typeIn(p,'#send-body',' Tomorrow.');
+  await smart(p,S);assert.ok(await p.locator('#send-bounce').isHidden());await typeIn(p,'#send-body',' Tomorrow.');
   if(phone)await p.evaluate(()=>window.machineBack());else await p.keyboard.press('Escape');await shut(p);await p.goto(base);await smart(p,S);await p.waitForFunction(()=>document.querySelector('#send-body').value==='On it. Tomorrow.');await p.keyboard.press('Escape');await shut(p);
   await smart(p,F);await p.locator('#send-edit').click();await typeIn(p,'#send-body',' Bye.');await p.keyboard.press('Escape');await shut(p);await p.goto(base);await smart(p,F);await p.waitForFunction(()=>document.querySelector('#send-body').value==='Thanks, done. Bye.');assert.ok(await p.locator('#send-body').isVisible());await p.keyboard.press('Escape');await shut(p);
   await smart(p,E);await p.locator('#send-ask-open').click();await p.fill('#send-ask-text','Shorter please');await p.keyboard.press('Escape');await shut(p);await stored(p,3);assert.equal(await p.locator(`#task-${E} .kept-mark`).count(),0,'an unsent instruction is no edit of the draft');

@@ -54,7 +54,7 @@ async function open(address,{width=340,height=620,dark=false}={}){
  page.on('pageerror',e=>errors.push(e.message));
  await context.addInitScript(()=>{window.__badge=0;navigator.setAppBadge=navigator.clearAppBadge=async()=>{__badge++};window.__keys=[];addEventListener('keydown',e=>setTimeout(()=>__keys.push(e.key+' '+e.defaultPrevented)),true)});
  await page.goto(address);return page}
-const shown=page=>page.evaluate(()=>[...document.querySelectorAll('.topbar,.app-side,.site-footer,#update-float,main>*,#inbox>*')].filter(x=>x.id!=='toast'&&x.checkVisibility()&&x.offsetHeight).map(x=>x.id||x.className));
+const shown=page=>page.evaluate(()=>[...document.querySelectorAll('.topbar,.app-side,#update-float,main>*,#inbox>*')].filter(x=>x.id!=='toast'&&x.checkVisibility()&&x.offsetHeight).map(x=>x.id||x.className));
 const newWindow=async(page,go)=>{const [w]=await Promise.all([page.context().waitForEvent('page',{timeout:10000}),go()]);await w.waitForURL(/./);const u=w.url();await w.close();return u};
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
