@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.ParcelFileDescriptor
-import android.util.Log
 import androidx.wear.watchfacepush.WatchFacePushManager
 import androidx.wear.watchfacepush.WatchFacePushManagerFactory
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +22,6 @@ object MachineWatchFace {
     const val FACE_PACKAGE = "computer.themachine.app.watchfacepush.machine"
     const val SET_ACTIVE_PERMISSION = "com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE"
     private const val ASSET = "default_watchface.apk"
-    private const val TAG = "MachineWatchFace"
 
     sealed class Offer {
         data object Hidden : Offer()
@@ -40,10 +38,7 @@ object MachineWatchFace {
         if (!supported()) return Offer.Hidden
         return runCatching {
             if (manager(context).isWatchFaceActive(FACE_PACKAGE)) Offer.Hidden else Offer.Available
-        }.getOrElse {
-            Log.w(TAG, "active check failed", it)
-            Offer.Hidden
-        }
+        }.getOrDefault(Offer.Hidden)
     }
 
     /** Our slot, adding the bundled face first when Wear OS has not installed it yet. */
@@ -60,10 +55,7 @@ object MachineWatchFace {
         val slot = ensureSlot(context) ?: return false
         manager(context).setWatchFaceAsActive(slot)
         true
-    }.getOrElse {
-        Log.w(TAG, "set active failed", it)
-        false
-    }
+    }.getOrDefault(false)
 
     /** After an app update: bring the installed face to the bundled version (Wear OS does not do this itself). */
     suspend fun updateInstalled(context: Context) {
@@ -72,7 +64,7 @@ object MachineWatchFace {
             val m = manager(context)
             val ours = m.listWatchFaces().installedWatchFaceDetails.firstOrNull { it.packageName == FACE_PACKAGE } ?: return
             withBundledApk(context) { pfd -> m.updateWatchFace(ours.slotId, pfd, token(context)) }
-        }.onFailure { Log.w(TAG, "update failed", it) }
+        } // a failed update keeps the face that is there; the next app update tries again
     }
 
     private fun token(context: Context): String = context.getString(R.string.default_wf_token)
