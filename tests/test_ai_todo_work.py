@@ -84,6 +84,7 @@ class TodoWork(Base):
         self.store.decide(self.work_card, 'accept', '', 'start', 'dashboard')
         self.store.prepare(self.work_card, 'Need the date.', outcome={'state': 'needs_you', 'needs': 'Which date?'})
         question, = self.good('get_todo')['questions']
+        self.assertIn('answer_todo_question', self.tool(self.bearer, 'do_todo', id=self.work_card)[1])
         names = {t['name'] for t in owner_tools.listed(self.app.config)}
         args = {'id': self.work_card, 'answers': [{'question_id': question['question_id'], 'answer': 'Friday'}]}
         self.assertTrue(owner_tools.call(self.app, 'siri', 'answer_todo_question', args, names)['answered'])

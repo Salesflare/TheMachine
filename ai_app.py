@@ -734,7 +734,7 @@ class AiApp:
                 text = None if 'body' in fields and (r['body'] or '') in (body, clamp(body, 699)) else 'messages'
             by = r['project_by'] if 'project_by' in fields else None
             out[r['id']] = {'title': title, 'text': text, 'project': None if by == 'owner' else source or 'messages'}
-            if 'handled_hint' in fields and (asks := ai_todo_work.questions(db, r)):
+            if {'handled_hint', 'next_action', 'outcome'} <= set(fields) and (asks := ai_todo_work.questions(db, r)):
                 out[r['id']]['questions'] = asks
         return out
 
@@ -1445,6 +1445,9 @@ class AiApp:
             if send_later.waiting(db, r['id']):
                 raise ValueError('That to-do has a scheduled send. Open it in the app.')
             if args['choice'] == 'accept' and not self.ai_startable(r):  # Do it starts a to-do that waits; never Unsnooze or a second run
+                if ai_todo_work.questions(db, r):
+                    raise ai_access.TodoChanged('The Machine needs the owner for the next step: ask them the questions from get_todo, '
+                                                'then use answer_todo_question.')
                 raise ai_access.TodoChanged('The Machine worked on this to-do already and needs the owner for the next step. Open it in The Machine.'
                                             if r['status'] == todo_states.PREPARED else
                                             'Only a to-do that waits for the owner can be started. Open it in The Machine.')
