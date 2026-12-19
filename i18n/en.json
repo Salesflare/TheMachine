@@ -2536,6 +2536,7 @@
  "GitHub is read through your logged-in gh CLI (gh auth login), GET requests only.": "GitHub is read through your logged-in gh CLI (gh auth login), GET requests only.",
  "GitHub isn’t connected, so this runs in your Machine’s browser.": "GitHub isn’t connected, so this runs in your Machine’s browser.",
  "GitHub’s gh tool is not on this Machine": "GitHub’s gh tool is not on this Machine",
+ "Give --request: what the page should keep track of, in the owner's words.": "Give --request: what the page should keep track of, in the owner's words.",
  "Give a domain, like globex.com": "Give a domain, like globex.com",
  "Give a file in the attachments folder (data/assistant-attachments/<job id>/)": "Give a file in the attachments folder (data/assistant-attachments/<job id>/)",
  "Give a note id from note-find or the to-do’s notes": "Give a note id from note-find or the to-do’s notes",

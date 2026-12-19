@@ -48,7 +48,7 @@ function lpBody(n,b){
   ${b.refs?.[i]?.startsWith('todo:')?'':html`<button class="ghost" data-lp-todo="${i}">${t('Add to-do')}</button>`}</div>`;
   return html`<p>${link(i,a)}</p>`})}
 function pageBlocks(n){
- return html`<section class="lp">${n.blocks.map((b,i)=>html`<article data-lp-block="${i}" class="lp-block lp-${b.type}">
+ return html`<section class="lp-page">${n.blocks.map((b,i)=>html`<article data-lp-block="${i}" class="lp-block lp-${b.type}">
  <div class="lp-head"><h3>${b.title}</h3><button class="link" data-lp-edit>${t('Edit')}</button></div>
  <div class="lp-body">${lpBody(n,b)}</div>
  <footer>${b.pinned?html`<strong>${t('Pinned')}</strong>`:''}<span>${htmlT('Updated {}',sinceTime(b.updated))}</span>

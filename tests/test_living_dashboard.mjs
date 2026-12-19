@@ -42,7 +42,9 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  res.statusCode=url.pathname.startsWith('/brand/')||url.pathname.startsWith('/assets/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/',errors=[];let browser;
-const ready=async page=>{await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(150)};
+// Fonts, pictures and transitions done: what a screenshot shows has settled
+const still=page=>page.waitForFunction(()=>[...document.images].every(i=>i.complete)&&document.getAnimations().every(a=>a.playState!=='running'));
+const ready=async page=>{await page.evaluate(()=>document.fonts.ready);await still(page)};
 // Where text ink starts and ends: a range around the element's text, not its box (padding, hover tint)
 const ink=(page,sel)=>page.evaluate(sel=>{const g=document.createRange();g.selectNodeContents(document.querySelector(sel));const b=g.getBoundingClientRect();return [Math.round(b.left),Math.round(b.right)]},sel);
 const edge=(page,sel)=>page.evaluate(sel=>Math.round(document.querySelector(sel).getBoundingClientRect().right),sel);
@@ -54,7 +56,7 @@ try{
   page.on('pageerror',e=>errors.push(width+': '+e.message));
   page.setDefaultTimeout(8000);
   // off: no Pages in the sidebar
-  enabled=false;pages=[];posts=[];await page.goto(base+'#pages');await page.locator('#suggestions').waitFor();await page.waitForTimeout(300);
+  enabled=false;pages=[];posts=[];await page.goto(base+'#pages');await page.locator('#suggestions').waitFor();await page.waitForFunction(()=>typeof state==='object'&&state!==null);
   assert.equal(await page.locator('#tab-pages').isHidden(),true);
   assert.equal(await page.locator('#pages').isHidden(),true);
   assert.equal(posts.length,0);
@@ -65,8 +67,8 @@ try{
   assert.equal(await page.locator('#tab-pages').getAttribute('aria-current'),'page');
   assert.equal(await page.locator('#page-head .page-title').textContent(),'Pages');
   await ready(page);if(shots)await page.screenshot({path:`${shots}/empty-${tag}.png`});
-  if(mobile){await page.locator('#drawer-open').click();await page.locator('#tab-pages').waitFor({state:'visible'});await page.waitForTimeout(400);
-   if(shots)await page.screenshot({path:`${shots}/menu-${tag}.png`});await page.keyboard.press('Escape');await page.waitForTimeout(300)}
+  if(mobile){await page.locator('#drawer-open').click();await page.locator('#tab-pages').waitFor({state:'visible'});await still(page);
+   if(shots)await page.screenshot({path:`${shots}/menu-${tag}.png`});await page.keyboard.press('Escape');await page.locator('#tab-pages').waitFor({state:'hidden'});await still(page)}
   // New page: the request in the owner's words, then the page it made
   await page.locator('.lp-empty [data-lp-new]').click();
   await page.locator('[data-lp-create] textarea').fill('Vergelijk de offertes van de tuinarchitecten');
@@ -79,9 +81,13 @@ try{
    await page.locator('#page-head .page-title').filter({hasText:x.name}).waitFor();
    await page.locator('.lp-block').first().waitFor();
    for(const b of x.blocks)assert.ok(await page.locator('.lp-'+b.type+' .note-src').count()>=1,b.type);
-   if(x.key==='metrics')assert.equal(await page.locator('.lp svg circle,.lp svg rect').count(),7);
+   if(x.key==='metrics')assert.equal(await page.locator('.lp-page svg circle,.lp-page svg rect').count(),7);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-   await ready(page);if(shots)await page.screenshot({path:`${shots}/${x.key}-${tag}.png`,fullPage:true});
+   if(x.key==='metrics'){// each label sits under its point
+    const off=await page.evaluate(()=>{const c=[...document.querySelectorAll('.lp-chart circle')].map(e=>e.getBoundingClientRect()),s=[...document.querySelector('.lp-chart+.lp-scale').children].map(e=>e.getBoundingClientRect());
+     return Math.max(...c.map((r,i)=>Math.abs(r.left+r.width/2-(s[i].left+s[i].width/2))))});
+    assert.ok(off<=1,`a label is ${off}px off its point`)}
+   await page.evaluate(()=>scrollTo(0,0));await ready(page);if(shots)await page.screenshot({path:`${shots}/${x.key}-${tag}.png`,fullPage:true});
    if(x.key==='comparison'){
     // a block's title and the list's names start on one line; Add to-do's text ends on Edit's edge
     lines.title=(await ink(page,'.lp-block h3'))[0];lines.edge=await edge(page,'.lp-block [data-lp-edit]');
