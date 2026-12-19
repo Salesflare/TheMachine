@@ -42,7 +42,11 @@ try{
  const tapAfterScroll=async loc=>{await loc.evaluate(el=>scrollTo(0,Math.max(0,el.getBoundingClientRect().top+scrollY-600)));await frame();
   await cdp.send('Input.synthesizeScrollGesture',{x:195,y:600,yDistance:-200,gestureSourceType:'touch',speed:2000});
   await page.evaluate(()=>{scrollBy(0,1);refresh()});await frame();
-  const b=await loc.boundingBox();assert.ok(b&&b.y>60&&b.y+b.height<844,'the control is on screen: '+JSON.stringify(b));
+  // on a busy runner the refresh's redraw can still be under way here (the control not laid out for a frame): wait for
+  // it frame by frame, then tap at once
+  const box=()=>loc.evaluateAll(([el])=>{if(!el)return null;const r=el.getBoundingClientRect();return r.width&&r.height?{x:r.x,y:r.y,width:r.width,height:r.height}:null});
+  let b=await box();for(const until=Date.now()+3000;!(b&&b.y>60&&b.y+b.height<844)&&Date.now()<until;b=await box())await frame();
+  assert.ok(b&&b.y>60&&b.y+b.height<844,'the control is on screen: '+JSON.stringify(b));
   await page.touchscreen.tap(b.x+b.width/2,b.y+b.height/2)};
  const back=async()=>{if(await page.evaluate(()=>document.body.classList.contains('chat-open'))){await page.evaluate(()=>history.back());await page.waitForFunction(()=>!document.body.classList.contains('chat-open'));await page.locator('#task-'+cards[7].id).waitFor()}};
  const chatOpen=id=>page.waitForFunction(id=>location.hash==='#chat='+id&&document.body.classList.contains('chat-open'),id,{timeout:3000}).then(()=>true,()=>false);
