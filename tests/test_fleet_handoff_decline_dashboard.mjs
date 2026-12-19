@@ -40,9 +40,10 @@ try{
  assert.deepEqual(await seen(c,'.actions>button'),['Do it myself','Snooze']);
  assert.equal(await c.locator('.actions>[data-choice="snooze"]').count(),1);
  assert.deepEqual((await c.locator('.more-menu>button').allTextContents()).filter(x=>x!=='Snooze'),['Mark done','Hand off to someone else','Repeat…','Not needed']);
- await page.setViewportSize({width:1440,height:900});await page.waitForTimeout(200);
+ const doneInRow=()=>!!document.querySelector('#task-c1 .actions>[data-choice="complete"]')?.getClientRects().length;
+ await page.setViewportSize({width:1440,height:900});await page.waitForFunction(doneInRow);
  assert.deepEqual(await seen(c,'.actions>button'),['Do it myself','Snooze','Mark done']);
- await page.setViewportSize({width:390,height:900});await page.waitForTimeout(200);
+ await page.setViewportSize({width:390,height:900});await page.waitForFunction(()=>!document.querySelector('#task-c1 .actions>[data-choice="complete"]')?.getClientRects().length);
  await c.locator('[data-handoff-mine]').click();await page.waitForTimeout(200);
  assert.deepEqual(calls.at(-1),{action:'fleet_handoff_mine',args:{suggestion_id:'c1'}});
  await page.waitForFunction(()=>!document.querySelector('#task-c1 [data-handoff-mine]'));
