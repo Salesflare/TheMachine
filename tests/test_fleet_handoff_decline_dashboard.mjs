@@ -5,8 +5,8 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Declining a teammate's handoff asks "Why? (optional)" with quick picks, and the note goes with the decline; Cancel
-// keeps Accept and Decline. On the sender's side, the declined card says who declined and why, with Do it myself, Hand
-// to someone else and Mark done. No network beyond this fake server.
+// keeps Accept and Decline. On the sender's side, the declined card says who declined and why, with Do it myself, Snooze,
+// Mark done and Hand off to someone else. No network beyond this fake server.
 const dashboard=await dashboardPage();
 const FL='fl_'+'a'.repeat(16),Q='q_'+'1'.repeat(16);
 const view={on:true,kinds:{handoff:'handoffs'},ask_meetings:false,fleets:[{id:FL,kind:'work',label:'Work Fleet',name:'Acme',asks:['handoff'],people:[],
@@ -34,7 +34,15 @@ try{
  // The sender: who declined and why, shown as text, with what to do now.
  const c=page.locator('#task-c1');await c.waitFor();
  assert.match(await c.innerText(),/Kim declined: Not mine: <b>ask ops<\/b>/);
- assert.deepEqual(await c.locator('.actions>button').allInnerTexts(),['Do it myself','Hand off to someone else','Mark done']);
+ const seen=async(l,sel)=>(await l.locator(sel).evaluateAll(xs=>xs.filter(x=>x.getClientRects().length).map(x=>x.innerText.trim())));
+ // Do it myself leads, then the to-do's usual row: Snooze in sight (it was missing), Mark done at the row's end where the
+ // whole row fits one line and atop the … on a phone, Hand off to someone else and Not needed in the …
+ assert.deepEqual(await seen(c,'.actions>button'),['Do it myself','Snooze']);
+ assert.equal(await c.locator('.actions>[data-choice="snooze"]').count(),1);
+ assert.deepEqual((await c.locator('.more-menu>button').allTextContents()).filter(x=>x!=='Snooze'),['Mark done','Hand off to someone else','Repeat…','Not needed']);
+ await page.setViewportSize({width:1440,height:900});await page.waitForTimeout(200);
+ assert.deepEqual(await seen(c,'.actions>button'),['Do it myself','Snooze','Mark done']);
+ await page.setViewportSize({width:390,height:900});await page.waitForTimeout(200);
  await c.locator('[data-handoff-mine]').click();await page.waitForTimeout(200);
  assert.deepEqual(calls.at(-1),{action:'fleet_handoff_mine',args:{suggestion_id:'c1'}});
  await page.waitForFunction(()=>!document.querySelector('#task-c1 [data-handoff-mine]'));
