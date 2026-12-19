@@ -18,7 +18,7 @@ import meeting_rehearsal
 from machine.owner_error import OwnerError
 from machine.store.facts import suggestion_scope
 import person_summary
-from machine import model_reply, openclaw_cli, signin_search
+from machine import feature_flags, model_reply, openclaw_cli, signin_search
 from machine.config import LOG
 from machine.prompts import bias
 from machine.sources.calendar import calendar_owned
@@ -49,7 +49,10 @@ class MeetingPrepApp:
             return {}
 
     def meeting_practice_body(self, sid):
-        """The briefing to practice from, read again each time: an upcoming Work meeting's, from Work sources only; or None."""
+        """The briefing to practice from, read again each time: an upcoming Work meeting's, from Work sources only; or None.
+        An early preview: only with `meeting_practice` on in config."""
+        if not feature_flags.on(self.config, 'meeting_practice'):
+            return None
         accounts = self.config.get('accounts', [])
         work = {a['id'] for a in accounts if graph.account_side(a) == 'work'}
         with self.store.connect() as db:

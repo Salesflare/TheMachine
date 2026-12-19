@@ -217,6 +217,15 @@ class MeetingPrep(unittest.TestCase):
         self.add(meeting('g1', '10:00'))
         args = {'suggestion_id': self.run_pass(), 'goal': 'Get a signer'}
         before = self.cards()
+        self.store.config = self.app.config
+        with self.store.connect() as db, patch_everywhere(timeutil, 'now', lambda: MONDAY):
+            # An early preview, off by default: no button, and neither the typed turn nor a voice run starts
+            self.assertNotIn('practice', self.store.suggestion_result(before[0], db))
+            self.assertEqual(self.app.action('meeting_practice', args, owner_dashboard=True), {})
+            with self.assertRaisesRegex(ValueError, 'can’t be practiced'):
+                self.app.action('talk_start', dict(args, practice=True), owner_dashboard=True)
+            self.assertEqual(self.prompts[1:], [])
+        self.app.config['meeting_practice'] = True
         with self.store.connect() as db:
             self.assertTrue(self.store.suggestion_result(before[0], db)['practice'])
             version = db.execute('PRAGMA data_version').fetchone()[0]

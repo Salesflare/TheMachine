@@ -129,7 +129,9 @@ It comes on the morning of a work day: the meeting's own day when it's in the af
 
 Ask about the meeting in its chat, or add what you know: The Machine answers, or works your note into the briefing, like **Decide or bring**, and learns from it. Nothing is sent from a briefing.
 
-When a Work briefing has history and something to settle, choose **Practice this meeting**. Add a goal if you like. Type or use the mic, check the words, then tap **Answer**. A simulation asks up to three questions based on the briefing and your answers. It doesn't know what anyone thinks. With a local voice available, it can read questions aloud after you use the mic.
+**Practice this meeting** is an early preview, off until `meeting_practice` in the [configuration guide](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) turns it on.
+
+With it on, when a Work briefing has history and something to settle, choose **Practice this meeting**. Add a goal if you like. Type or use the mic, check the words, then tap **Answer**. A simulation asks up to three questions based on the briefing and your answers. It doesn't know what anyone thinks. With a local voice available, it can read questions aloud after you use the mic.
 
 When [Talk live](talk-live.md) is set up, choose **Practice by voice** to rehearse out loud instead. The simulated side speaks first and reacts to what you say, for up to 10 minutes. Its lines show as **Simulation**. Nothing said is kept in the to-do's chat.
 

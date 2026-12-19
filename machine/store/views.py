@@ -770,7 +770,8 @@ class ViewsStore(ConversationStore):
             if extra['area'] and suggestion.get('status') in gap_note.OPEN_STATUSES:
                 hint=area_hint(db,suggestion,self.accounts,extra['area'])  # Change area starts on where its people point
                 if hint:extra['area_hint']=hint
-        if extra.get('briefing') and extra.get('scope') == 'work' and suggestion['status'] == 'pending' and meeting_rehearsal.useful(suggestion['body']):
+        if (extra.get('briefing') and extra.get('scope') == 'work' and suggestion['status'] == 'pending'
+                and feature_flags.on(self.config, 'meeting_practice') and meeting_rehearsal.useful(suggestion['body'])):
             extra['practice'] = True
         handoffs={'handoffs':pre['handoffs']} if pre and 'handoffs' in pre else {}
         wait=handoff_wait(db,suggestion,**handoffs)
