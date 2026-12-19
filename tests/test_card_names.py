@@ -340,5 +340,50 @@ class StatusCarriesThem(unittest.TestCase):
         self.assertEqual(status.checkpoint_state({}), {})
 
 
+class ConnectedAiNames(unittest.TestCase):
+    """Settings, Connected AIs: each card's name, for every AI the registry knows by its return address or app scheme
+    and for names AIs give themselves when they register (client_name): never an id like mistral-mcp-client."""
+    GIVEN = ('mistral-mcp-client', 'claude-code', 'codex', 'acme-mcp-client', 'my_agent.v2', 'agent', 'Desk agent', 'MyAgent', '')
+    WHERE = ('https://chat.mistral.ai/oauth/callback', 'https://claude.ai/api/mcp/auth_callback', 'https://chatgpt.com/connector_platform_oauth_redirect',
+             'cursor://anysphere.cursor-mcp/oauth/callback', 'http://127.0.0.1:33418/callback', 'https://agents.example/cb')
+
+    def test_every_card_reads_as_a_name(self):
+        import ai_access
+        uris = [f'https://app.{domain}/cb' for domain, _ in ai_access.KNOWN] + [f'{scheme}://cb' for scheme, _ in ai_access.KNOWN_SCHEMES]
+        for given in self.GIVEN:
+            for uri in (*self.WHERE, *uris, ai_access.OFFICIAL_CALLBACK + 'other'):
+                with self.subTest(given=given, uri=uri):
+                    name = ai_access.clean_name(ai_access.label({'name': ai_access.clean_name(given, 'MCP client')}, uri)[0])
+                    self.assertTrue(name.strip())
+                    self.assertFalse(re.fullmatch(r'[a-z0-9]+(?:[-_.][a-z0-9]+)*', name), f'{name!r} reads as an id')
+
+    def test_known_ais_by_their_product_names(self):
+        import ai_access
+        label = lambda given, uri='https://agents.example/cb': ai_access.label({'name': given}, uri)[:2]  # noqa: E731
+        self.assertEqual(label('mistral-mcp-client', 'https://chat.mistral.ai/oauth/callback'), ('Le Chat', True))
+        self.assertEqual(label('anything', 'https://chat.mistral.ai.evil.example/cb'), ('Anything', False))
+        self.assertEqual(label('mistral-mcp-client'), ('Le Chat', False))  # the name it gives: readable, still unverified
+        self.assertEqual(label('claude-code', 'http://127.0.0.1:4000/cb'), ('Claude Code', False))
+        self.assertEqual(label('acme-mcp-client'), ('Acme MCP client', False))
+        self.assertEqual(label('Desk agent'), ('Desk agent', False))
+        self.assertEqual(label('MyAgent'), ('MyAgent', False))
+
+    def test_a_connection_made_before_reads_as_its_ai(self):
+        import tempfile
+        import ai_access
+        temp = tempfile.TemporaryDirectory(); self.addCleanup(temp.cleanup)
+        store = machine_main.Store(Path(temp.name) / 'events.sqlite')
+        with store.connect() as db:
+            ai_access.ensure(db)
+            for cid, name, uri in (('aic_1', 'mistral-mcp-client', 'https://chat.mistral.ai/oauth/callback'),
+                                   ('aic_2', 'acme-mcp-client', 'https://agents.example/cb'), ('aic_3', 'Claude', 'https://claude.ai/api/mcp/auth_callback')):
+                db.execute("INSERT INTO ai_clients(id,name,redirect_uris,auth_method,created_at) VALUES(?,?,?,'none','2026-12-01T00:00:00+00:00')",
+                           ('k' + cid, name, f'["{uri}"]'))
+                db.execute("INSERT INTO ai_connections(id,name,kind,client_id,level,area,expires_at,created_at) "
+                           "VALUES(?,?,'oauth',?,'read','both','2027-12-01T00:00:00+00:00','2026-12-01T00:00:00+00:00')", (cid, name, 'k' + cid))
+            ai_access.ensure(db)
+            self.assertEqual([c['name'] for c in sorted(ai_access.connections(db), key=lambda c: c['id'])], ['Le Chat', 'Acme MCP client', 'Claude'])
+
+
 if __name__ == '__main__':
     unittest.main()

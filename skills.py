@@ -157,6 +157,15 @@ def digest(name, description, body):
     return hashlib.sha256(json.dumps([name, description, body], ensure_ascii=False).encode()).hexdigest()
 
 
+def rename_learned(db, row, name, description, at):
+    """A learned skill's name and line on when to use it, newly worded (learned_renames.py), each kept first. Only while
+    it is still learned and unchanged since `row` was read: one the owner edited is theirs. Its steps, slug, version and
+    status stay. Whether it changed."""
+    change_log.change(db, 'skills', (row['id'],), {'name': name, 'description': description}, at, 'learning')
+    return bool(db.execute("UPDATE skills SET name=?,description=?,sha=? WHERE id=? AND origin='learned' AND sha=?",
+                           (name, description, digest(name, description, row['body']), row['id'], row['sha'])).rowcount)
+
+
 def header(text):
     """A SKILL.md's top-level header fields as text: `key: value`, quoted values, and `>` or `|` blocks. Nested fields
     (metadata, tools) come back as the key with an empty value, so their presence shows; they are never used."""

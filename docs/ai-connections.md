@@ -103,6 +103,10 @@ On the consent page (`ai_access.label`), a redirect to the account's callback (`
 - `claude` shows as Claude and `chatgpt` as ChatGPT, verified, going back to that AI.
 - `other` shows the name the AI gave, unverified ("can't check who this is"), going back to the account's host.
 
+A name the AI gave reads as words, never as an id (`ai_access.human_name`): known ones by their product name
+(`mistral-mcp-client` is Le Chat, `claude-code` is Claude Code), others spelled out (`acme-mcp-client` is "Acme MCP
+client"). Connections made earlier take the same name at the next start.
+
 In Settings each such connection is tagged **Official app** (`connections()`, `official`).
 
 ### When it shows
@@ -308,6 +312,8 @@ confirmed send clears the draft from a to-do, `draft` has only its delivery and 
 `list_todos`, `draft` has delivery fields only; `create_draft` returns those fields at the top level. The outbox
 and dashboard share the same delivery facts. `sent: true` has `sent_at`. Otherwise `sent: false` has `state`:
 `waiting_to_send`, `sending`, `not_confirmed`, `failed`, `cancelled`, `scheduled` with `send_at`, or `not_sent`.
+A draft that Undo of `ask_for_changes` put back reads `not_sent`, as its card offers Review and send, even when a send
+of it was canceled before.
 For a card press, `undo_until` is the deadline. For a chat approval, `undo_available` stays true until the worker
 claims it; the older `undo_until` field, when present, only shows the earliest send time. The to-do may be open after
 a confirmed send or done without sending. A new revision does not inherit
@@ -830,7 +836,7 @@ one more client of it.
 - `GET /oauth/authorize`: the owner's own page, behind the dashboard's sign-in (Tailscale on a self-hosted Machine, the
   account's two-factor sign-in on a hosted one), or at a self-hosted Machine's address for AIs with [a passkey](#a-passkey). It needs `code_challenge` with `S256` and an exact `redirect_uri`;
   `resource`, when given, must be this Machine's `/mcp`. It shows the AI (known ones by where they send back: claude.ai,
-  chatgpt.com, gbrain.io, and exactly the `cursor`, `vscode` and `vscode-insiders` schemes; any other as "unverified"
+  chatgpt.com, gbrain.io, mistral.ai as Le Chat, and exactly the `cursor`, `vscode` and `vscode-insiders` schemes; any other as "unverified"
   with its address), and the owner picks the access, the
   area (with accounts in one area only there is nothing to pick: it says "Work and Personal", which is what it gets), Messages and the expiry, then **Connect** or **Cancel**. On the dashboard, posting it needs its own origin and
   its CSRF token.

@@ -1,9 +1,10 @@
 """Learned skills (docs/skills.md#learned-from-your-tasks): a skill with a stricter shape, written from a Do it task that
 went well, so later tasks on the same site or in the same workflow, also unrelated ones, do it the way that worked.
 
-A procedure is a normal skill (skills.py) of origin 'learned'. Its description names the site or workflow ("Use when
-working on portal.example.com: ...", "Use for expense report tasks: ..."), so OpenClaw and a preparation's skill list
-match it to later tasks by meaning; its instructions follow one template: Steps, Didn't work, Workarounds, Done when.
+A procedure is a normal skill (skills.py) of origin 'learned'. Its name is a plain verb phrase of the method, never
+whose it is (name_of); its description names the site or workflow ("Use when working on portal.example.com: ...",
+"Use for expense report tasks: ...") and then what kind of task it is for, never the name again (use_of), so OpenClaw
+and a preparation's skill list match it to later tasks by meaning; its instructions follow one template: Steps, Didn't work, Workarounds, Done when.
 The origin is the only thing that marks it: it lets learning update or retire it by itself, and keeps learning off the
 owner's own skills. This module decides, and skills.Skills.learn and retire write. Its one table, learned_drafts, holds what waits for the
 check, scrubbed and sealed (message_seal.py), a few days at most, so a restart loses none (keep, claim, take).
@@ -50,7 +51,7 @@ import timeutil
 SUCCESS = ('done', 'your_step', 'needs_you', 'waiting')  # outcomes of a run that got its task done (or ready for the owner)
 OPENING = ('read', 'file_fetch', 'skills_read', 'exec', 'bash', 'shell', 'shell_command', 'exec_command', 'local_shell')  # calls that open a file
 STEPS_MAX, LIST_MAX = 12, 5
-LINE_MAX, LABEL_MIN, LABEL_MAX = 240, 5, 60
+LINE_MAX, LABEL_MIN, LABEL_MAX, USE_MAX = 240, 5, 60, 200
 RETIRE = 3          # to-dos in a row on which its steps no longer worked that turn a learned skill off
 TRIES = 3           # check turns a draft may go without an answer before it goes, one cut off by a restart included
 WAITING, KEEP_DAYS = 20, 7  # drafts that wait for the check, and how long at most
@@ -73,6 +74,11 @@ PERSON = re.compile(r'^\s*"?([^"<@]+?)"?\s*<[^>]+>\s*$')
 SITE_SAYS = re.compile(r'^Use when working on ([a-z0-9.-]+): ')
 FLOW_SAYS = re.compile(r'^Use for (.+?) tasks: ')
 DATA = lambda text: '<<<' + str(text or '').replace('<<<', '‹‹‹').replace('>>>', '›››') + '>>>'
+# What stands in for a person or organization (the scrub's someone and a company, a <name> placeholder), with its
+# possessive: a name leaves it out instead of saying it, and a line on when to use one that has it is not used
+STAND_IN = re.compile(r"(?i)(?:<[^<>]{1,30}>|\b(?:someone|somebody|a company)\b)(?:['’]s\b)?")
+DANGLING = re.compile(r'(?i)(?:\s+(?:for|of|to|from|with|by|at|on|in|and|or|the|a|an|via))+$')
+FILLER = {'a', 'an', 'the', 'for', 'of', 'to', 'on', 'in', 'and', 'task', 'tasks', 'use', 'when', 'working'}
 
 
 # ---------------------------------------------------------------- a site or a workflow
@@ -183,6 +189,8 @@ def scrub(item, names=()):
     """Every line of a procedure scrubbed (scrub_text); lines left empty go."""
     site = item.get('site') or ''
     out = {**item, 'label': scrub_text(item['label'], site, names)[:LABEL_MAX]}
+    if item.get('use'):
+        out['use'] = scrub_text(item['use'], site, names)[:USE_MAX]
     for part in PARTS:
         out[part] = [x for x in (scrub_text(x, site, names) for x in item.get(part) or []) if len(x) >= 3]
     out['check'] = scrub_text(item.get('check'), site, names) if item.get('check') else ''
@@ -228,8 +236,16 @@ agent do next time, never by its words:
 When unsure, drop it. {compare}Keep a line's meaning, and write details as placeholders: <name>, <email>, <address>, <amount>,
 <date>, <order number>, <message>. Never add a line, and never merge two.
 
+Name each draft and say when to use it, from its kept lines:
+- label: a short plain verb phrase for the method, what gets done, like "Review pending partner applications", "Audit
+  coding assistant spend" or "Review an app reauthorization". Never whose it is: no names, possessives, placeholders or
+  "someone"; leave them out rather than stand in for them. A product or site name is fine.
+- use: one sentence that follows "Use when working on <site>:" or "Use for <workflow> tasks:", saying what kind of task
+  it is for, like "deciding on partner applications that wait for review, one at a time". It adds what the label
+  doesn't say; never the label again. No names, addresses, amounts or ids.
+
 Answer with JSON only, one entry per draft:
-{{"<draft id>": {{"label": "<what it covers, a few words>", "steps": [{{"n": <its number>, "text": "<the line>"}}],
+{{"<draft id>": {{"label": "<a short verb phrase>", "use": "<when to use it, one sentence>", "steps": [{{"n": <its number>, "text": "<the line>"}}],
 "failed": [...], "workarounds": [...], "check": {{"n": 1, "text": "<the line>"}} or null,{covered}
 "dropped": [{{"part": "steps", "n": <its number>, "why": "from_content"}}]}}}}
 
@@ -316,7 +332,8 @@ def judged(item, answer, names=()):
     if not isinstance(answer, dict):
         return None
     out = {k: item[k] for k in ('site', 'workflow') if item.get(k)}
-    out['label'] = _line(answer.get('label'), LABEL_MAX) or item['label']
+    out['label'] = plain_name(_line(answer.get('label'), LABEL_MAX)) or item['label']
+    out['use'] = _line(answer.get('use'), USE_MAX)
     for part in PARTS:
         out[part] = _kept(answer.get(part), item.get(part) or [])
     check = _kept([answer.get('check')], [item['check']]) if item.get('check') else []
@@ -411,16 +428,50 @@ def prune(connect, when):
 
 
 # ---------------------------------------------------------------- as a skill
+def plain_name(text):
+    """A name as a plain phrase of the method: what stands in for a person or organization goes, with its possessive
+    and a word it leaves hanging ("Review someone's pending applications" is "Review pending applications"). '' when
+    too little is left."""
+    out = ' '.join(STAND_IN.sub(' ', str(text or '')).split())
+    out = DANGLING.sub('', out).strip(" -:,.;'’")
+    out = re.sub(r'(?i)^(?:(?:for|of|to|from|with|by|and|or)\s+)+', '', out)
+    out = out[:1].upper() + out[1:]
+    return out if len(out) >= LABEL_MIN and len(out.split()) >= 2 else ''
+
+
+def _words(text):
+    return set(re.findall(r'[a-z0-9]+', str(text or '').lower())) - FILLER
+
+
+def name_of(item):
+    """A procedure's skill name: its label as a plain phrase (plain_name), else its workflow, else its site. A label
+    that stood in for someone gives way to its workflow, the kind of task in the run's own words."""
+    label = str(item.get('label') or '')
+    if plain_name(label) and not (item.get('workflow') and STAND_IN.search(label)):
+        return plain_name(label)[:LABEL_MAX]
+    return (item['workflow'][:1].upper() + item['workflow'][1:]) if item.get('workflow') else f"Work on {item['site']}"
+
+
+def use_of(item, name):
+    """When to use a procedure's skill: its site or workflow, then the check's sentence on what kind of task it is
+    for. A sentence that stands in for someone or only says the name again is not used; a plain one takes its place."""
+    use = _line(item.get('use'), USE_MAX).rstrip(' .')
+    if len(use) < 10 or STAND_IN.search(use) or _words(use) <= _words(name) | _words(item.get('workflow')) | _words(item.get('site')):
+        use = 'any task there that these steps cover' if item.get('site') else 'whenever one comes up, wherever it is done'
+    where = f"Use when working on {item['site']}: " if item.get('site') else f"Use for {item['workflow']} tasks: "
+    return where + use + '.'
+
+
 def as_skill(item):
     """(name, description, instructions) of a procedure, in the template, checked like any skill (skills.validate)."""
-    where = f"Use when working on {item['site']}: " if item.get('site') else f"Use for {item['workflow']} tasks: "
+    name = name_of(item)
     body = ['## Steps'] + [f'{n}. {x}' for n, x in enumerate(item['steps'], 1)]
     for part, title in (('failed', "Didn't work"), ('workarounds', 'Workarounds')):
         if item.get(part):
             body += ['', '## ' + title] + ['- ' + x for x in item[part]]
     if item.get('check'):
         body += ['', '## Done when', item['check']]
-    return skills.validate(item['label'], where + item['label'][:1].lower() + item['label'][1:] + '.', skills.clean_body('\n'.join(body)))
+    return skills.validate(name, use_of(item, name), skills.clean_body('\n'.join(body)))
 
 
 def _stems(text):
@@ -503,7 +554,8 @@ def worked(row):
 
 LEARN = ('\n\nWhen this run gets the task done on a website or through a multi-step workflow, and it took real work (several '
          'steps, a workaround, or a learned skill that was out of date), also give procedure={site:<the host> or '
-         'workflow:<a short name for this kind of task>, label:<what it covers, a few words>, steps:[<short steps>], '
+         'workflow:<a short name for this kind of task>, label:<a short verb phrase for the method, like "Review pending '
+         'partner applications", never whose it is>, steps:[<short steps>], '
          'failed:[<what you tried that didn\'t work>], workarounds:[<how you got past a quirk>], check:<how to tell it is '
          'done>} in the same prepare call. It becomes a skill for later tasks there. Only the generic method: placeholders '
          'like <name>, <amount>, <date> or <order number>, never names, addresses, amounts, dates, message text or ids. '

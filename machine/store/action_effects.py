@@ -12,13 +12,23 @@ earlier_id)`: one row per outbox job (`action_jobs`) the provider confirmed, wri
     subject without Re: or Fwd:; else the newest message the to-do was made from. `anchor_kind` and `anchor_id` say which
     ('in_reply_to', 'reply_to', 'subject' with no id, 'event' with its id), so the key can be made again from the job.
   - a change (CHANGES: a calendar change, a Linear change, a doc write): the whole change as approved.
-  - anything else (a merge of The Machine's own fix, a final step, a demo): no key.
+  - a final step (Pay, Book, Submit, Sign…) that names its `ref`: what it does (its label's verb) and the one numbered
+    thing it acts on, as the other side numbered it: who issued it and their number (an invoice, order, booking,
+    contract). Never its amount, payee or words alone. Written once its run saved it completed, which needs a
+    verified receipt or new state (decisions.prepare).
+  - anything else (a merge of The Machine's own fix, a final step without a ref, a demo): no key.
 - the receipt: what the provider gave back, kept as it was when the job went: its id for the message or change
   (`provider_id`), the email's Message-ID, and a link when it gave one (`url`, sealed).
 - `earlier_id`: the job of an earlier action with the same key from another draft, when there was one.
 
-Repeats are logged after provider confirmation. Only email replies to the exact message and recipients get a
-pre-approval note. It never holds, asks about or cancels a send the owner approved (I10).
+Repeats are logged after provider confirmation. A pre-approval note (reply_note()) shows only with such a record of another
+action with the same key: an email reply to the exact message and recipients ("Already replied"); a change that adds
+a new copy each time (ADDS: a calendar event, a Linear issue or comment, a new doc) or a final step with its ref
+("Already done"). A final step with the same ref whose outcome another to-do couldn't confirm (finish_uncertain) says
+"Tried …, outcome unknown", and its Confirm run checks the source first (preparation.py, as for its own unknown
+attempt). Changes that set a state (an update, a delete, a status or assignee) are checked against the provider when
+they run and get no note. No note for occurrences of one recurring to-do: a repeat is their point. A note never
+holds, asks about or cancels a send the owner approved (I10).
 earlier() is the one lookup, for a draft not sent yet too. The key proves nothing about exactly-once: an unclear
 provider result is still reconciled before any retry (action_runs: uncertain), as before.
 
@@ -46,6 +56,7 @@ WHERE = ('account_id', 'to', 'to_email', 'chat_id', 'conversation_id', 'profile'
 ANSWERS = ('in_reply_to', 'reply_to')  # what a message answers, when it names it
 ADDRESSES = ('to', 'to_email')  # compared without case
 NAMES = ('label', 'revision', 'proof', 'finish_result')  # a change's name and marks, not the change
+ADDS = {'calendar': ('create',), 'linear': ('create', 'comment'), 'doc_write': ('create',)}  # changes that add a copy each time
 REPLY_PREFIX = re.compile(r'^(?:\s*(?:re|fwd?|aw|wg|tr|sv|vs)\s*:\s*)+', re.I)
 
 
@@ -77,6 +88,17 @@ def newest(db, suggestion_id):
     return max(ids) if ids else None
 
 
+def finish_ref(action):
+    """[issuer, number] of a final step's ref, compared without case, spacing or punctuation in the number; None
+    without both."""
+    ref = action.get('ref')
+    if not isinstance(ref, dict):
+        return None
+    by = ' '.join(str(ref.get('by') or '').split()).lower()
+    number = re.sub(r'[\W_]', '', str(ref.get('id') or '')).lower()
+    return [by, number] if by and number else None
+
+
 def key(action, anchor=None):
     """(effect key, anchor kind, anchor id) of an action as approved; anchor: the newest message its to-do was made from.
     (None, None, None) when it has no effect to recognize."""
@@ -99,6 +121,8 @@ def key(action, anchor=None):
         anchor_kind, anchor_id = ref[0], None if ref[0] == 'subject' else ref[1]
     elif kind in CHANGES:
         said, anchor_kind, anchor_id = {'kind': kind, 'change': {k: v for k, v in action.items() if k not in NAMES}}, None, None
+    elif kind == 'finish' and (ref := finish_ref(action)):
+        said, anchor_kind, anchor_id = {'kind': kind, 'does': str(action.get('label') or '').split()[:1], 'ref': ref}, None, None
     else:
         return None, None, None
     return hashlib.sha256(next_actions.canonical(said).encode()).hexdigest()[:32], anchor_kind, anchor_id
@@ -132,19 +156,55 @@ def earlier(db, suggestion_id, action, *, exact_reply=False):
     return _earlier(db, effect, own[0] if own else None, action if exact_reply else None)
 
 
+def unsure(db, suggestion_id, action):
+    """Another to-do's same final step (the same ref) whose run couldn't confirm its outcome (finish_uncertain):
+    {suggestion_id, at}, or None."""
+    effect = key(action)[0] if (action or {}).get('kind') == 'finish' else None
+    if not effect:
+        return None
+    for row in db.execute("SELECT suggestion_id,updated_at,payload FROM action_jobs WHERE status='finish_uncertain' AND suggestion_id IS NOT ? "
+                          "ORDER BY updated_at DESC", (suggestion_id,)):
+        payload = json.loads(row['payload'])
+        if key(payload)[0] == effect:
+            return {'suggestion_id': row['suggestion_id'], 'at': (payload.get('finish_result') or {}).get('at') or row['updated_at']}
+    return None
+
+
+def _adds(action):
+    kind = action.get('kind')
+    return action.get('op') in ADDS.get(kind, ()) or kind == 'finish' and bool(finish_ref(action))
+
+
+def _one_series(db, sid, other):
+    """Both occurrences of one recurring to-do (recurring.py): doing it again is the point."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='recurring_cards'").fetchone():
+        return False
+    return bool(db.execute('SELECT 1 FROM recurring_cards a JOIN recurring_cards b ON a.series_id=b.series_id '
+                           'WHERE a.suggestion_id=? AND b.suggestion_id=?', (sid, other)).fetchone())
+
+
 def reply_note(db, sid, action, *, visible=None):
-    """Presentation only. Never put this on the saved action or in its approval digest."""
-    if not action or action.get('kind') != 'email' or action.get('to_options') or not action_outcomes.on(db):
+    """The pre-approval note (module docstring), under earlier_reply for every kind: {} without one. Presentation only.
+    Never put this on the saved action or in its approval digest."""
+    if not action or not action_outcomes.on(db):
         return {}
-    if not action.get('account_id') or not action.get('to') or not next_actions.MESSAGE_ID.fullmatch(str(action.get('in_reply_to') or '')):
+    mail = action.get('kind') == 'email'
+    if mail and (action.get('to_options') or not action.get('account_id') or not action.get('to')
+                 or not next_actions.MESSAGE_ID.fullmatch(str(action.get('in_reply_to') or ''))):
+        return {}
+    if not mail and not _adds(action):
         return {}
     try:
-        prior = earlier(db, sid, action, exact_reply=True)
-        if not prior or not (other := prior['suggestion_id']) or (visible and not visible(other)):
+        prior, tried = earlier(db, sid, action, exact_reply=mail), False
+        if not prior and not mail:
+            prior, tried = unsure(db, sid, action), True
+        if not prior or not (other := prior['suggestion_id']) or (visible and not visible(other)) or _one_series(db, sid, other):
             return {}
         when = dt.datetime.fromisoformat(prior['at']).astimezone(local_tz())
         stamp = locale_prefs.day_text(when, weekday=False, year=True) + ', ' + locale_prefs.clock_text(when)
-        return {'earlier_reply': {'warning': i18n.t('Already replied {}', stamp), 'id': other}}
+        warning = (i18n.t('Already replied {}', stamp) if mail else i18n.t('Tried {}, outcome unknown', stamp) if tried
+                   else i18n.t('Already done {}', stamp))
+        return {'earlier_reply': {'warning': warning, 'id': other}}
     except Exception as error:  # an unavailable receipt or to-do must not stop review
         LOG.debug('Earlier reply unavailable: %s', type(error).__name__)
         return {}

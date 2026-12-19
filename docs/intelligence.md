@@ -2492,10 +2492,18 @@ elsewhere after Mark done (below).
   receipt (the provider's id, the email's Message-ID, a link when one came back) and an effect key. The key is a hash
   of where the action landed and what it answered, never its words: for a message, the account, the recipients or
   chat and the email it replies to (else the subject without Re:, else the newest message of its to-do); for a
-  calendar, Linear or doc change, the whole change. A merge or final step has none.
+  calendar, Linear or doc change, the whole change; for a final step (Pay, Book, Submit, Sign) that names its `ref`,
+  its verb and the one numbered thing it acts on (who issued it and their number: an invoice, order, booking or
+  contract), kept once its run saved it completed with a verified receipt or new state. A merge, or a final step
+  without a ref, has none.
 - **The same effect twice**: when a send from another to-do has the same key as an earlier one, the row names the
-  earlier job. Only email replies get a note before approval: the same account, exact In-Reply-To and matching To,
-  Cc and Bcc (the copies are checked against the approved job). Subject, thread and words alone never count.
+  earlier job. A note before approval: an email reply with the same account, exact In-Reply-To and matching To,
+  Cc and Bcc (the copies are checked against the approved job) says **Already replied**; a calendar event, Linear
+  issue or comment or new doc with the same whole change, or a final step with the same ref, says **Already done**.
+  A final step with the same ref whose run elsewhere couldn't confirm its outcome says **Tried …, outcome unknown**,
+  and its Confirm run checks the source first, as for its own unknown attempt. Updates, deletes, status and
+  assignee changes are checked against the provider when they run and get no note, nor do occurrences of one
+  recurring to-do. Subject, thread, amount, payee and words alone never count.
   The note links to the earlier to-do where visible. It never holds, asks about or cancels a
   send you approved, and it proves nothing about exactly-once: an unclear provider result is still checked before any
   retry, as before.

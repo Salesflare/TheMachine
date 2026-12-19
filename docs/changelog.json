@@ -3,15 +3,32 @@
   {
    "start": "2026-12-14",
    "end": "2026-12-20",
-   "summary": "iMessage from your Mac brings Mac messages into your Inbox, with replies sent after approval. Meeting notes, checked adds The Machine’s own notes to meetings with notes or transcripts.",
+   "summary": "A softer look adds a still wash of color behind the app. A holiday look brings snow and a Santa hat to the dashboard.",
    "highlights": [
     {
-     "title": "iMessage from your Mac",
-     "text": "Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK.",
-     "app": "conversations",
-     "help": "imessage",
+     "title": "A softer look",
+     "text": "A still wash of color now sits behind the app, with your to-dos on top.",
+     "help": "dashboard",
      "refs": [
-      "o3048"
+      "o3285",
+      "o3296"
+     ]
+    },
+    {
+     "title": "A holiday look",
+     "text": "Until early January, snow falls on the dashboard and the robot wears a Santa hat.",
+     "help": "dashboard",
+     "refs": [
+      "o3299"
+     ]
+    },
+    {
+     "title": "Calmer to-dos",
+     "text": "Each to-do’s line shows what you act on and when it came in.",
+     "app": "todos",
+     "help": "cards",
+     "refs": [
+      "o3283"
      ]
     },
     {
@@ -24,11 +41,12 @@
      ]
     },
     {
-     "title": "Goals in What I’ve learned",
-     "text": "Add a goal or confirm one The Machine finds in your messages.",
-     "app": "learning",
+     "title": "iMessage from your Mac",
+     "text": "Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK.",
+     "app": "conversations",
+     "help": "inbox",
      "refs": [
-      "o3208"
+      "o3048"
      ]
     }
    ],
@@ -38,7 +56,8 @@
      "day": "2026-12-18",
      "refs": [
       "o3299"
-     ]
+     ],
+     "help": "dashboard"
     },
     {
      "text": "Billing controls are coming to Settings on hosted Machines",
@@ -152,7 +171,9 @@
      "day": "2026-12-15",
      "refs": [
       "o3048"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "An AI can approve access to a self-hosted Machine with a passkey, from any browser",
@@ -201,7 +222,9 @@
      "day": "2026-12-14",
      "refs": [
       "o3051"
-     ]
+     ],
+     "app": "calendar",
+     "help": "calendar"
     },
     {
      "text": "Fireflies meeting notes and transcripts appear alongside other notes in Calendar",
@@ -256,6 +279,7 @@
      "refs": [
       "o3283"
      ],
+     "app": "todos",
      "help": "cards"
     },
     {
@@ -264,7 +288,8 @@
      "refs": [
       "o3285",
       "o3296"
-     ]
+     ],
+     "help": "dashboard"
     },
     {
      "text": "Connected AI message search shows exact matches first and filters by account, participant and dates",

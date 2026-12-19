@@ -45,6 +45,13 @@ def for_todos(db, rows, accounts):
     return {sid: states.get(sid, NOT_SENT) for sid in drafts if sid not in cleared or states.get(sid, {}).get('sent')}
 
 
+def put_back_since(db, todo_id, at):
+    """Whether Undo put a connected AI's rewrite (ask_for_changes) of this to-do's draft back since `at`: the draft it
+    restores was revised away meanwhile, so a send canceled before that (by the rewrite, or earlier) no longer describes it."""
+    return bool(db.execute("SELECT 1 FROM ai_writes WHERE node_id=? AND tool='ask_for_changes' AND undone_at IS NOT NULL "
+                           "AND substr(undone_at,1,19)>=substr(?,1,19)", (todo_id, at)).fetchone())
+
+
 def undo_until(job, at):
     """The initial voice/card hold, not a queued worker retry or a follow-up's spacing."""
     if can_undo_send(job, at) and (retry := job['retry_at']) and retry > at:
@@ -117,6 +124,8 @@ def outcomes(db, drafts, accounts):
         else:
             if schedule and schedule['state'] == 'canceled' and (not job or schedule['updated_at'] > job['updated_at']):
                 phase = 'cancelled'
+            elif phase == 'cancelled' and job and put_back_since(db, sid, job['updated_at']):
+                phase = 'not_sent'  # the draft as it was came back after that cancel: ready again, as its card shows it
             result[sid] = {'sent': False, 'state': phase}
     return result
 
