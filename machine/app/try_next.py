@@ -34,13 +34,14 @@ import sqlite3
 import statistics
 
 import i18n
+import meeting_titles
 import timeutil
 from machine import services
 from machine.delivery import desk
 from machine.owner_error import OwnerError
 from machine.sources.mail_senders import mails_from
 from machine.store import whats_new
-from meet import VIDEO_LINKS
+from meet import video_call
 from shared_connectors import received
 
 SETTLE_DAYS = 14   # after the first look: setup_nudge.DAYS, setup's own window
@@ -61,6 +62,7 @@ SCHEMA = ('CREATE TABLE IF NOT EXISTS try_log(id TEXT NOT NULL,day TEXT NOT NULL
           'CREATE TABLE IF NOT EXISTS try_state(name TEXT PRIMARY KEY,value TEXT NOT NULL,at TEXT NOT NULL)')
 
 CHATS = ('whatsapp.message', 'signal.message', 'telegram.message')
+ROWS_READ = 2000  # the most recent browser visits or notifications read for a count: enough to see a habit
 # The phone's companion app of a Wear OS watch: a notification from one says a watch is paired (Pixel Watch, Galaxy
 # Wearable, Wear OS, TicWatch, Fossil)
 WATCH_APPS = ('com.google.android.apps.wear.companion', 'com.google.android.wearable.app', 'com.samsung.android.app.watchmanager',
@@ -73,6 +75,16 @@ NOTES_FROM = frozenset(services.of(group=services.MEETINGS))  # a source that br
 # Video calls a notes source can follow: calendar link kind (meet.VIDEO_LINKS) -> (its service, its short name)
 MEETINGS = {services.SERVICES[key]['video']: (key, services.SERVICES[key]['short']) for key in services.of(group=services.MEETINGS)
             if services.SERVICES[key]['video']}
+
+
+def _meta(value):
+    if isinstance(value, dict):
+        return value
+    try:
+        out = json.loads(value or '{}')
+    except (TypeError, ValueError):
+        return {}
+    return out if isinstance(out, dict) else {}
 
 
 def _count(db, sql, args=()):
@@ -97,17 +109,21 @@ def signals(db, config, current):
         ais = {str(r[0]).lower() for r in db.execute('SELECT name FROM ai_connections WHERE off_at IS NULL')}
     except sqlite3.OperationalError:
         ais = set()
+    # Metadata is read row by row and decided here: on a sealed Machine SQL sees none of its hidden keys
     hosts = {}
-    for host, n in db.execute("SELECT json_extract(metadata,'$.host'),count(*) FROM events WHERE kind='browser.visit' AND deleted=0 "
-                              "AND occurred_at>=? GROUP BY 1", (week,)):
-        hosts[str(host or '')] = n
+    for row in db.execute("SELECT metadata FROM events WHERE kind='browser.visit' AND deleted=0 AND occurred_at>=? LIMIT ?",
+                          (week, ROWS_READ)):
+        host = str(_meta(row[0]).get('host') or '')
+        hosts[host] = hosts.get(host, 0) + 1
     meetings = dict.fromkeys(MEETINGS, 0)
-    for (text,) in db.execute("SELECT lower(metadata) FROM events WHERE kind='calendar.event' AND deleted=0 AND occurred_at>=? "
-                              'AND occurred_at<=? LIMIT 400', (week, current.isoformat())):
-        kind = next((k for k, marks in VIDEO_LINKS.items() if k in meetings and any(m in (text or '') for m in marks)), None)
-        if kind:
-            meetings[kind] += 1
-    marks = ','.join('?' * len(WATCH_APPS))
+    for row in db.execute("SELECT metadata FROM events WHERE kind='calendar.event' AND deleted=0 AND occurred_at>=? "
+                          'AND occurred_at<=? LIMIT 400', (week, current.isoformat())):
+        link = meeting_titles.join_link(_meta(row[0]))
+        call = video_call(link) if link else None
+        if call and call[0] in meetings:
+            meetings[call[0]] += 1
+    watch = sum(1 for row in db.execute("SELECT metadata FROM events WHERE kind='android.notification' AND occurred_at>=? LIMIT ?",
+                                        (month, ROWS_READ)) if _meta(row[0]).get('package_name') in WATCH_APPS)
     return {
         'phones': phones,
         'surfaces': surfaces,
@@ -115,8 +131,7 @@ def signals(db, config, current):
         'services': {str(a.get('service') or '') for a in config.get('accounts') or [] if isinstance(a, dict) and not received(a)},
         'chats': _count(db, f"SELECT count(*) FROM events WHERE kind IN ({','.join('?' * len(CHATS))}) AND deleted=0 AND occurred_at>=?", (*CHATS, week)),
         'slack': _count(db, "SELECT count(*) FROM events WHERE kind='slack.message' AND deleted=0 AND occurred_at>=?", (week,)),
-        'watch': _count(db, f"SELECT count(*) FROM events WHERE kind='android.notification' AND occurred_at>=? "
-                            f"AND json_extract(metadata,'$.package_name') IN ({marks})", (month, *WATCH_APPS)),
+        'watch': watch,
         'visits': {key: sum(n for h, n in hosts.items() if h in places) for key, (_, places, _) in AIS.items()},
         'receipts': {key: mails_from(db, senders, month, 5) for key, (_, _, senders) in AIS.items()},
         'meetings': meetings,
