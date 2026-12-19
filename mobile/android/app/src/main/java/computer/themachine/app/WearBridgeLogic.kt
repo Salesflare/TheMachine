@@ -65,12 +65,19 @@ class WearBridgeLogic(
 
     data class TodoItem(val id: String, val title: String, val summary: String, val due: String? = null)
 
+    /** A coming calendar meeting, for the watch's own "What's my next meeting?" (ISO times, as the Machine gave them). */
+    data class MeetingItem(val title: String, val at: String, val end: String)
+
     data class TodoSnapshot(
         val signedIn: Boolean,
         val count: Int,
         val todos: List<TodoItem>,
         val updatedAt: String,
         val pairing: String = "",
+        /** Listen all day, the owner's own experiment (wear_listen_all_day on the Machine): the watch offers it only then. */
+        val listen: Boolean = false,
+        /** null when the Machine didn't say (an older one): the watch then leaves that ask to Talk. */
+        val meetings: List<MeetingItem>? = null,
     )
 
     @Volatile
@@ -100,8 +107,14 @@ class WearBridgeLogic(
             val due = (m["due"] as? String)?.take(10)?.takeIf { it.isNotEmpty() }
             TodoItem(id = id, title = title, summary = summary, due = due)
         }.take(TODOS_MAX).let(::fitTodos)
+        val meetings = (answer.body["meetings"] as? List<*>)?.mapNotNull { entry ->
+            val m = entry as? Map<*, *> ?: return@mapNotNull null
+            val at = (m["at"] as? String)?.take(40).orEmpty()
+            if (at.isEmpty()) return@mapNotNull null
+            MeetingItem(title = PushText.clip(m["title"] as? String ?: "", 80), at = at, end = (m["end"] as? String)?.take(40).orEmpty())
+        }?.take(MEETINGS_MAX)
         lastRefreshMs = now
-        watch.pushTodos(TodoSnapshot(signedIn = true, count = count, todos = items, updatedAt = updatedAt, pairing = machine.pairing()))
+        watch.pushTodos(TodoSnapshot(signedIn = true, count = count, todos = items, updatedAt = updatedAt, pairing = machine.pairing(), listen = answer.body["listen"] == true, meetings = meetings))
         return true
     }
 
@@ -321,6 +334,7 @@ class WearBridgeLogic(
         }
         if (answer.status == 400 || answer.status == 403) {
             val msg = errorMessage(answer)
+            if (sessionId.startsWith(LISTEN_PREFIX)) audio.clearSession(sessionId) // refused (the experiment is off): gone
             if (nodeId != null) {
                 watch.send(nodeId, PATH_MEETING_DONE, mapOf("session_id" to sessionId, "ok" to false, "error" to msg))
             }
@@ -370,9 +384,15 @@ class WearBridgeLogic(
         const val PATH_MEETING_DONE = "/machine/wear/meeting/done"
         const val PATH_MEETING_DISCARD = "/machine/wear/meeting/discard"
 
+        /** A Listen all day piece from the watch (its ListenService); the Machine refuses it while the experiment is off. */
+        const val LISTEN_PREFIX = "listen_"
+
         const val MIN_REFRESH_MS = 15 * 60_000L
         /** The whole For you list in practice (the Machine's wear.TODOS_LIMIT); the watch says how many more there are. */
         const val TODOS_MAX = 100
+
+        /** The Machine's wear.MEETINGS_LIMIT: the next meeting and the ones after it. */
+        const val MEETINGS_MAX = 3
 
         /** What the to-dos may take of their one Data Layer item (at most 100 KB), with room for its other fields. */
         const val TODOS_BYTES = 80_000

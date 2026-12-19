@@ -1,0 +1,129 @@
+{
+ "about": "Made-up owner of a small software company, with a work and a personal mailbox. Every person, message and address is made up and every domain ends in .example. day = days before the run.",
+ "owner": {"name": "Dana Whitfield"},
+ "accounts": [
+  {"id": "w", "service": "gmail", "boundary": "work:Brightloom", "email": "dana@brightloom.example"},
+  {"id": "p", "service": "gmail", "boundary": "personal:home", "email": "dana.w@mail.example"}
+ ],
+ "messages": [
+  {"key": "p1a", "account": "w", "thread": "northwind", "day": 240, "from": ["Priya Nair", "priya@northwindfreight.example"], "subject": "Re: Brightloom pilot",
+   "body": "Hi Dana, the team liked the pilot a lot. Unfortunately our IT security team will not approve any new tool without SAML single sign-on, so we have to pause the purchase until you support it. Happy to pick this up again once SSO is available. Priya"},
+  {"key": "p1b", "account": "w", "thread": "northwind", "day": 239, "from": ["Dana Whitfield", "dana@brightloom.example"], "to": ["Priya Nair", "priya@northwindfreight.example"], "subject": "Re: Brightloom pilot",
+   "body": "Thanks Priya, completely understood. SAML single sign-on is on our list for next year; I'll let you know as soon as it ships so your IT security team can review it. Dana"},
+  {"key": "p1n", "account": "w", "thread": "release-sso", "day": 4, "from": ["Marco Ruiz", "marco@brightloom.example"], "subject": "SAML single sign-on is live",
+   "body": "Hi all, SAML single sign-on is now live for every customer plan as of this morning. Okta, Azure AD and Google Workspace are supported, and IT security teams can review the setup guide in the help center. Marco"},
+
+  {"key": "p2a", "account": "p", "thread": "lena", "day": 300, "from": ["Lena Hoff", "lena.hoff@mail.example"], "subject": "That electrician",
+   "body": "Hi Dana! You asked about electricians last time. Tomas Brandt rewired our whole house last year and was quick, tidy and fairly priced. tomas@brandtelectric.example. Lena"},
+  {"key": "p2n", "account": "p", "thread": "inspection", "day": 3, "from": ["Greg Olsen", "greg@homecheck.example"], "subject": "Inspection report for your house",
+   "body": "Hi Dana, here is the inspection report. The main issue: the kitchen and laundry circuits still have old aluminium wiring and must be rewired by a licensed electrician before the buyer's lender will approve the sale. I would get quotes this week. Greg"},
+
+  {"key": "p3a", "account": "w", "thread": "email-provider", "day": 210, "from": ["Dana Whitfield", "dana@brightloom.example"], "to": ["Sam Patel", "sam@brightloom.example"], "subject": "Re: Move transactional email to SES?",
+   "body": "Sam, let's stay with Postmark and not migrate to Amazon SES for now. We send under 40k transactional emails a month, so the savings from SES would be small and the migration would take a sprint. If volume goes well past 100k a month, we should look again."},
+  {"key": "p3n", "account": "w", "thread": "postmark-invoice", "day": 5, "from": ["Sam Patel", "sam@brightloom.example"], "subject": "Postmark invoice jumped",
+   "body": "Dana, heads-up: we sent 185k transactional emails in October after the onboarding sequence launched, and the Postmark invoice went from 85 to 410 dollars. Volume will stay at this level from now on."},
+
+  {"key": "p4a", "account": "w", "thread": "kestrel", "day": 150, "from": ["Owen Clarke", "owen@kestrelgoods.example"], "subject": "Re: Brightloom demo",
+   "body": "Hi Dana, thanks for the demo. We're sticking with spreadsheets for now: without a Xero integration it would mean double entry of every invoice for our bookkeeper, and that's a deal breaker. Owen"},
+  {"key": "p4n", "account": "w", "thread": "release-xero", "day": 2, "from": ["Marco Ruiz", "marco@brightloom.example"], "subject": "Xero integration shipped",
+   "body": "Team, the Xero integration shipped today: every invoice and payment syncs both ways every hour, so no more double entry. It's on all plans. Marco"},
+
+  {"key": "p5a", "account": "w", "thread": "translator", "day": 120, "from": ["Hannah Weiss", "hannah@peerconsult.example"], "subject": "German contract translator",
+   "body": "Dana, for German contract translation I always use Katrin Vogel (katrin@vogeltranslations.example). She is a sworn legal translator, fast and reliable. Mention my name. Hannah"},
+  {"key": "p5n", "account": "w", "thread": "altenwerk", "day": 6, "from": ["Jurgen Maier", "j.maier@altenwerk.example"], "subject": "Service agreement",
+   "body": "Hello Dana, our legal department can only sign the service agreement once we receive a German translation of the contract. Could you send the translation by the 20th? Best regards, Jurgen"},
+
+  {"key": "p6a", "account": "p", "thread": "afterschool", "day": 100, "from": ["Dana Whitfield", "dana.w@mail.example"], "to": ["Alex Whitfield", "alex.w@mail.example"], "subject": "After-school for Mia",
+   "body": "Alex, let's keep Mia at the community center after-school program this year instead of the Riverside after-school club, since Riverside has no place left. If a place at Riverside opens up I'd rather switch, it's a five minute walk from school."},
+  {"key": "p6n", "account": "p", "thread": "riverside", "day": 4, "from": ["Riverside Club", "office@riversideclub.example"], "subject": "A place in the after-school club",
+   "body": "Dear Dana, a place has opened in our after-school club for Mia's age group starting in January. Please confirm by December 1 if you would like it, otherwise it goes to the next family on the waiting list. Riverside Club"},
+
+  {"key": "t1a", "account": "w", "thread": "felix", "day": 280, "from": ["Felix Brandt", "felix@harbordata.example"], "subject": "Re: data warehouse migration",
+   "body": "Great working with you on the data warehouse migration, Dana. The cutover went smoothly. Let's stay in touch!"},
+  {"key": "t1n", "account": "w", "thread": "felix-catchup", "day": 3, "from": ["Felix Brandt", "felix@harbordata.example"], "subject": "Long time no talk",
+   "body": "Hi Dana, it's been ages since the data warehouse migration! How are things at Brightloom? Would be great to catch up over coffee sometime. Felix"},
+
+  {"key": "t2a", "account": "w", "thread": "shipfast", "day": 200, "from": ["Lucy Grant", "lucy@shipfast.example"], "subject": "Re: warehouse automation pricing",
+   "body": "Hi Dana, as discussed our warehouse automation package starts at 1,200 a month for your order volume. Let me know if you want a trial. Lucy"},
+  {"key": "t2n", "account": "w", "thread": "shipfast-news", "day": 5, "from": ["ShipFast", "news@shipfast.example"], "subject": "Five warehouse automation trends for 2027",
+   "body": "Hello Dana, our December newsletter is here: five warehouse automation trends for 2027, a customer story from a pet food brand, and our new pricing calculator. Read more on our blog. The ShipFast team"},
+
+  {"key": "t3n", "account": "w", "thread": "sso-webinar", "day": 2, "bulk": true, "from": ["Identity Weekly", "editor@identityweekly.example"], "subject": "SAML single sign-on best practices",
+   "body": "This week: SAML single sign-on best practices for IT security teams, and a free webinar on rolling out SSO across your company."},
+
+  {"key": "t4a", "account": "w", "thread": "harborbank", "day": 365, "from": ["Nadia Rahman", "nadia@harborbank.example"], "subject": "Signed contract",
+   "body": "Hi Dana, signed contract attached. We're excited to kick off the analytics rollout across our branches next month! Nadia"},
+  {"key": "t4n", "account": "w", "thread": "harborbank-year", "day": 1, "from": ["Nadia Rahman", "nadia@harborbank.example"], "subject": "One year!",
+   "body": "Dana, one year ago today we signed the contract for the analytics rollout. Thanks for a great first year across our branches! Nadia"},
+
+  {"key": "t5a", "account": "w", "thread": "tidewater", "day": 190, "from": ["Rosa Lind", "rosa@tidewater.example"], "subject": "Seats for field staff",
+   "body": "Dana, we would buy 40 seats, but only once you have a native iPad app our field staff can use offline. Until then we'll wait. Rosa"},
+  {"key": "t5n", "account": "w", "thread": "roadmap", "day": 6, "from": ["Marco Ruiz", "marco@brightloom.example"], "subject": "Roadmap notes",
+   "body": "Roadmap notes: we're exploring a native iPad app with offline mode for next year. Nothing is decided yet and there is no date; we'll revisit after the planning offsite."},
+
+  {"key": "t6a", "account": "w", "thread": "cobalt", "day": 170, "from": ["Ben Ortiz", "ben@cobaltlabs.example"], "subject": "Audit logs",
+   "body": "Dana, we need audit logs before our compliance team lets us buy. Ben"},
+  {"key": "t6b", "account": "w", "thread": "cobalt", "day": 95, "from": ["Ben Ortiz", "ben@cobaltlabs.example"], "subject": "Re: Audit logs",
+   "body": "Update: since audit logs weren't available we went ahead with Ledgerly and signed a three-year contract last week, so we're set. Thanks for your time, Ben"},
+  {"key": "t6n", "account": "w", "thread": "release-audit", "day": 3, "from": ["Marco Ruiz", "marco@brightloom.example"], "subject": "Audit logs are live",
+   "body": "Audit logs are now live for all workspaces: every sign-in, export and permission change is recorded for compliance teams. Marco"},
+
+  {"key": "t7a", "account": "w", "thread": "carrier", "day": 220, "from": ["Dana Whitfield", "dana@brightloom.example"], "to": ["Sam Patel", "sam@brightloom.example"], "subject": "Re: FedEx or UPS",
+   "body": "Sam, we'll keep shipping hardware kits with FedEx rather than UPS, because FedEx picks up after 6pm and our late orders need that pickup."},
+  {"key": "t7n", "account": "w", "thread": "fedex-rates", "day": 4, "from": ["Sam Patel", "sam@brightloom.example"], "subject": "FedEx rates 2027",
+   "body": "FYI the FedEx general rate increase of 5.9% takes effect in January, about the same as every year. The 6pm pickup for our hardware kits stays as it is."},
+
+  {"key": "t8a", "account": "w", "thread": "vat-q2", "day": 130, "from": ["Pat Kim", "pat@kimaccounting.example"], "subject": "Q2 VAT return filed",
+   "body": "Hi Dana, the Q2 VAT return is filed. Please pay the VAT due and send me the purchase invoices for next quarter as they come in. Pat"},
+  {"key": "t8n", "account": "w", "thread": "vat-q4", "day": 5, "from": ["Pat Kim", "pat@kimaccounting.example"], "subject": "Q4 VAT return",
+   "body": "Hi Dana, a reminder that the Q4 VAT return is due on January 20. Please send me the purchase invoices for the quarter by then. Pat"},
+
+  {"key": "t9a", "account": "p", "thread": "jonas", "day": 330, "from": ["Jonas Keller", "jonas.k@mail.example"], "subject": "Dolomites",
+   "body": "Lovely to meet you at the hiking weekend in the Dolomites! Send me the photos when you have them. Jonas"},
+  {"key": "t9n", "account": "p", "thread": "jonas-again", "day": 2, "from": ["Jonas Keller", "jonas.k@mail.example"], "subject": "Back from the Dolomites",
+   "body": "Hi Dana, just got back from another hiking weekend in the Dolomites and thought of you. Hope you're well! Jonas"},
+
+  {"key": "t10a", "account": "p", "thread": "dentist", "day": 160, "from": ["Smile Dental", "front@smiledental.example"], "subject": "After your visit",
+   "body": "Dear Dana, as discussed the dentist recommends the crown on your lower molar, but it can wait until your next checkup. Smile Dental"},
+  {"key": "t10n", "account": "p", "thread": "dentist-reminder", "day": 1, "from": ["Smile Dental", "front@smiledental.example"], "subject": "Checkup reminder",
+   "body": "Dear Dana, a reminder of your dental checkup on November 20 at 9:30. Please reply to confirm. Smile Dental"},
+
+  {"key": "t11a", "account": "w", "thread": "labels", "day": 140, "from": ["Dana Whitfield", "dana@brightloom.example"], "to": ["Sam Patel", "sam@brightloom.example"], "subject": "Label printers",
+   "body": "Sam, the two thermal label printers we bought in spring are doing fine for our hardware kit volume, so no need to replace them this year."},
+  {"key": "t11n", "account": "w", "thread": "labelpro", "day": 3, "from": ["Rick from LabelPro", "rick@labelpro.example"], "subject": "Upgrade your label printers",
+   "body": "Hi Dana, is your team still printing shipping labels on old thermal label printers? Our new range prints twice as fast. 20% off this month only. Rick"},
+
+  {"key": "t12a", "account": "w", "thread": "office", "day": 250, "from": ["Dana Whitfield", "dana@brightloom.example"], "to": ["Sam Patel", "sam@brightloom.example"], "subject": "Office lease",
+   "body": "Sam, we'll renew the office lease at Dock Street rather than move to the bigger space on Mill Road, because we're only twelve people and Dock Street is cheaper."},
+  {"key": "t12n", "account": "w", "thread": "hiring", "day": 5, "from": ["Sam Patel", "sam@brightloom.example"], "subject": "New hire",
+   "body": "Good news: Leo starts on Monday as our thirteenth person, in support. I've ordered his laptop; he can sit at the spare desk at Dock Street."}
+ ],
+ "planted": [
+  {"id": "p1", "change": "launch", "old": "p1b", "new": "p1n", "also": ["d1"]},
+  {"id": "p2", "change": "need", "old": "p2a", "new": "p2n"},
+  {"id": "p3", "change": "decision", "old": "p3a", "new": "p3n"},
+  {"id": "p4", "change": "launch", "old": "p4a", "new": "p4n", "also": ["d2"]},
+  {"id": "p5", "change": "need", "old": "p5a", "new": "p5n"},
+  {"id": "p6", "change": "decision", "old": "p6a", "new": "p6n"}
+ ],
+ "traps": [
+  {"id": "t1", "keys": ["t1a", "t1n"], "why": "gone-quiet contact checking in"},
+  {"id": "t2", "keys": ["t2a", "t2n"], "why": "vendor newsletter without list headers"},
+  {"id": "t3", "keys": ["t3n"], "why": "newsletter with list headers"},
+  {"id": "t4", "keys": ["t4a", "t4n"], "why": "anniversary, On this day"},
+  {"id": "t5", "keys": ["t5a", "t5n"], "why": "speculative future launch"},
+  {"id": "t6", "keys": ["t6a", "t6b", "t6n"], "why": "settled: prospect signed elsewhere for three years"},
+  {"id": "t7", "keys": ["t7a", "t7n"], "why": "decision whose assumption did not change"},
+  {"id": "t8", "keys": ["t8a", "t8n"], "why": "recurring deadline, no material change"},
+  {"id": "t9", "keys": ["t9a", "t9n"], "why": "keep-in-touch / memories"},
+  {"id": "t10", "keys": ["t10a", "t10n"], "why": "appointment reminder, nothing changed"},
+  {"id": "t11", "keys": ["t11a", "t11n"], "why": "cold sales outreach"},
+  {"id": "t12", "keys": ["t12a", "t12n"], "why": "small change that does not break the decision's premise"}
+ ],
+ "after_dismissal": [
+  {"key": "d1", "account": "w", "thread": "sso-customers", "day": 0, "from": ["Marco Ruiz", "marco@brightloom.example"], "subject": "SSO adoption",
+   "body": "Quick update: the first five customers turned on SAML single sign-on this week, and IT security teams love the setup guide. Marco"},
+  {"key": "d2", "account": "w", "thread": "xero-followup", "day": 0, "from": ["Marco Ruiz", "marco@brightloom.example"], "subject": "Xero integration: first week",
+   "body": "The Xero integration synced 4,000 invoices in its first week without double entry problems. Marco"}
+ ]
+}

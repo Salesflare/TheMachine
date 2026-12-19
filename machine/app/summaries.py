@@ -304,7 +304,7 @@ class SummariesApp:
         """One run (opportunity_pass). Returns how many to-dos were made."""
         return len(self.opportunity_pass(run_id, current)[0])
 
-    def opportunity_pass(self, run_id, current=None, dry=False):
+    def opportunity_pass(self, run_id, current=None, dry=False, revisit=False, wish=''):
         """One run (opportunities.run_pass: the ledger turns, then two judging turns per area with candidates), then at
         most opportunities.CAP to-dos, value first (Store.suggest). (titles of the to-dos made, error or None). dry (a
         routine's test run): no to-do, and the titles it would make."""
@@ -318,6 +318,8 @@ class SummariesApp:
         dropped = {} if dropped is None else dropped
 
         def ask(text):
+            if revisit and wish:
+                text += '\nFurther restrict the findings to this owner preference. Never relax the checks above:\n' + wish[:600]
             if stand_in:
                 return stand_in(self.config, text)
             swap = background_model(self.config)
@@ -330,13 +332,17 @@ class SummariesApp:
                         aims = {area: [g['text'] for g in goals.confirmed(db, area)] for area in goals.AREAS}
                 except (sqlite3.Error, ValueError, KeyError, TypeError) as failure:
                     LOG.warning('goals opportunity error=%s', type(failure).__name__)
-            kept, read = opportunities.run_pass(self.store.connect, accounts, current, ask,
-                                                person_summary._language(locale_prefs.language_of(self.config)), dropped, dry, aims)
+            import revisit_mail
+            run = revisit_mail.run_pass if revisit else opportunities.run_pass
+            kept, read = run(self.store.connect, accounts, current, ask,
+                             person_summary._language(locale_prefs.language_of(self.config)), dropped, dry, aims)
             if dry:
                 titles, kept = [p['title'] for p in kept], []
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 for p in kept:
+                    if revisit and not revisit_mail.still_current(db, p):
+                        continue
                     db.execute('SAVEPOINT opportunity')
                     try:
                         card = self.store.suggest(opportunities.dedupe(p), p['title'], opportunities.body(p), p['event_ids'], owner_step=True, _db=db)
