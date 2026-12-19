@@ -263,6 +263,24 @@ def intake(store, config, raw, current, *, scan=None, previous=None):
     return ('stored' if events else 'no_owner' if no_owner else 'advanced') if accepted else 'retry'
 
 
+def received(store, tool, sid):
+    """The position this Machine holds of a session: where the next record of it starts (its base_position)."""
+    account = 'coding-' + tool
+    entry = checkpoint_state(store.checkpoint(account))['sessions'].get(sid, {})
+    with store.connect() as db:
+        old = db.execute('SELECT metadata FROM events WHERE account_id=? AND source_id=?', (account, sid)).fetchone()
+    return max(entry.get('position', 0), json.loads(old['metadata']).get('coding_position', 0) if old else 0)
+
+
+def upload(app, connection, args):
+    """upload_coding_chat (ai_access.UPLOAD_TOOLS): a record from the owner's uploader on another computer, through a
+    connection whose Upload coding chats the owner turned on. The same intake as the local reader; the answer is its
+    outcome and the position this Machine holds, which the uploader keeps its cursor at until acknowledged."""
+    record = args['record']
+    outcome = intake(app.store, app.config, json.dumps(record, ensure_ascii=False).encode('utf-8'), timeutil.clock())
+    return {'outcome': outcome, 'position': received(app.store, record['tool'], record['session_id'].lower())}, ''
+
+
 def _local_scan(store, account, previous, state):
     accepted = []
     store.commit_page(account, state, [], record_sync=False,
