@@ -37,6 +37,7 @@ EXCLUDED = {
     'undo_change': "Only The Machine's card in an AI app calls it, with the owner's press.",
     'start_linkedin_welcome': 'It adds people to messages that go out by themselves: the owner looks at the list first, in an AI app or the dashboard.',
     'add_to_linkedin_sequence': 'It adds people to messages that go out by themselves: the owner looks at the list first, in an AI app or the dashboard.',
+    **dict.fromkeys(ai_access.UPLOAD_TOOLS, "Only the coding chat uploader's own upload-only sign-in calls it, from the owner's other computer."),
     **dict.fromkeys(ai_access.WRITES, "A Graph change from words that read messages waits for the owner's OK in a connection's Activity, "
                                       'which these surfaces have none of yet.'),
 }
