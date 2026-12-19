@@ -77,7 +77,7 @@ try{
     if(!baseline&&width===1440&&height===900&&theme==='light'){
      const pair=lane.locator('.tile-fu:has([data-same])');
      await pair.getByRole('button',{name:'Merge',exact:true}).click();
-     await Promise.all([page.waitForResponse(r=>r.request().method()==='POST'&&(r.request().postData()||'').includes('graph_same')),page.locator('[data-unmerge]').click()]);
+     await Promise.all([page.waitForResponse(r=>r.request().method()==='POST'&&(r.request().postData()||'').includes('"undo"')),page.locator('[data-unmerge]').click()]);
      assert.deepEqual(calls.filter(c=>c[0].startsWith('graph_same')).map(c=>c[1]),[
       {a:'project:1',b:'project:2',same:true},{undo:'project:1'}
      ]);
