@@ -46,6 +46,52 @@
     <string name="add_not_heard">聞き取れませんでした。</string>
     <string name="add_no_voice">この時計には音声入力がありません。</string>
     <string name="tile_add_desc">ToDoを話すとMachineが追加します</string>
+    <string name="ask_prompt">ToDoについて聞いてください</string>
+    <string name="ask_next_title">次はこれ</string>
+    <string name="ask_urgent_title">今日まで・期限切れ</string>
+    <string name="ask_urgent_none">急ぎのものはありません</string>
+    <string name="ask_meeting_title">次の会議</string>
+    <string name="ask_meeting_none">24時間以内に会議はありません</string>
+    <string name="ask_meeting_now">開催中、%1$sまで</string>
+    <string name="ask_meeting_in">%1$d分後</string>
+    <string name="ask_meeting_at">%1$sから</string>
+    <string name="ask_meeting_tomorrow">明日%1$sから</string>
+    <string name="ask_meeting_untitled">無題の会議</string>
+    <string-array name="ask_list_phrases">
+        <item>ToDoリストは</item>
+        <item>ToDoを教えて</item>
+        <item>ToDoを読んで</item>
+        <item>やることは何</item>
+        <item>やることを教えて</item>
+        <item>私のToDo</item>
+        <item>ToDoリスト</item>
+    </string-array>
+    <string-array name="ask_next_phrases">
+        <item>次は何</item>
+        <item>次は何をすればいい</item>
+        <item>次のToDo</item>
+        <item>次にやることは</item>
+    </string-array>
+    <string-array name="ask_urgent_phrases">
+        <item>急ぎのものはある</item>
+        <item>急ぎのことはある</item>
+        <item>今日までのものは</item>
+        <item>期限切れのものは</item>
+    </string-array>
+    <string-array name="ask_meeting_phrases">
+        <item>次の会議は</item>
+        <item>次の会議はいつ</item>
+        <item>次の会議</item>
+        <item>次のミーティングは</item>
+        <item>次の打ち合わせは</item>
+    </string-array>
+    <string-array name="ask_add_phrases">
+        <item>%sをリストに追加して</item>
+        <item>%sをToDoに追加して</item>
+        <item>%sをリストに追加</item>
+        <item>%sをToDoに追加</item>
+        <item>%sとリマインドして</item>
+    </string-array>
     <string name="todo_due">期限 %1$s</string>
     <string name="action_mark_done">完了にする</string>
     <string name="action_snooze">スヌーズ</string>

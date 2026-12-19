@@ -46,6 +46,55 @@
     <string name="add_not_heard">Nicht verstanden.</string>
     <string name="add_no_voice">Diese Uhr hat keine Spracheingabe.</string>
     <string name="tile_add_desc">Sag eine Aufgabe und deine Machine fügt sie hinzu</string>
+    <string name="ask_prompt">Frag nach deinen Aufgaben</string>
+    <string name="ask_next_title">Als Nächstes</string>
+    <string name="ask_urgent_title">Heute fällig oder überfällig</string>
+    <string name="ask_urgent_none">Nichts Dringendes</string>
+    <string name="ask_meeting_title">Nächstes Meeting</string>
+    <string name="ask_meeting_none">Keine Meetings in den nächsten 24 Stunden</string>
+    <string name="ask_meeting_now">Jetzt, bis %1$s</string>
+    <string name="ask_meeting_in">In %1$d Min.</string>
+    <string name="ask_meeting_at">Um %1$s</string>
+    <string name="ask_meeting_tomorrow">Morgen um %1$s</string>
+    <string name="ask_meeting_untitled">Meeting ohne Titel</string>
+    <string-array name="ask_list_phrases">
+        <item>Was steht auf meiner Liste</item>
+        <item>Was steht auf meiner Aufgabenliste</item>
+        <item>Was sind meine Aufgaben</item>
+        <item>Was muss ich tun</item>
+        <item>Lies meine Aufgaben vor</item>
+        <item>Zeig meine Aufgaben</item>
+        <item>Meine Aufgaben</item>
+        <item>Aufgabenliste</item>
+    </string-array>
+    <string-array name="ask_next_phrases">
+        <item>Was kommt als Nächstes</item>
+        <item>Was steht als Nächstes an</item>
+        <item>Was soll ich als Nächstes tun</item>
+        <item>Nächste Aufgabe</item>
+    </string-array>
+    <string-array name="ask_urgent_phrases">
+        <item>Gibt es etwas Dringendes</item>
+        <item>Etwas Dringendes</item>
+        <item>Was ist dringend</item>
+        <item>Was ist heute fällig</item>
+        <item>Was ist überfällig</item>
+    </string-array>
+    <string-array name="ask_meeting_phrases">
+        <item>Was ist mein nächstes Meeting</item>
+        <item>Wann ist mein nächstes Meeting</item>
+        <item>Nächstes Meeting</item>
+        <item>Wann ist mein nächster Termin</item>
+        <item>Was ist mein nächster Termin</item>
+        <item>Nächster Termin</item>
+    </string-array>
+    <string-array name="ask_add_phrases">
+        <item>Setz %s auf meine Liste</item>
+        <item>Füge %s zu meiner Liste hinzu</item>
+        <item>Füge %s zu meinen Aufgaben hinzu</item>
+        <item>Erinnere mich an %s</item>
+        <item>Neue Aufgabe %s</item>
+    </string-array>
     <string name="todo_due">Fällig %1$s</string>
     <string name="action_mark_done">Als erledigt markieren</string>
     <string name="action_snooze">Zurückstellen</string>

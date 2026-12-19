@@ -2,8 +2,9 @@
 
 - Talk on the watch is the dashboard's own Talk live, run by the phone app (wear-talk-bridge.js): nothing here.
 - wear_todos: returns the "For you" count and its whole list (title, one-line summary, due) using the same rules as
-  the dashboard and phone notifications. Never exposes Send or Do it actions; the watch only marks done or snoozes via
-  the existing decide action (surface 'wear').
+  the dashboard and phone notifications, plus the next meetings (_next_meetings), so the watch answers "What's next?"
+  or "What's my next meeting?" by itself, without a model. Never exposes Send or Do it actions; the watch only marks
+  done or snoozes via the existing decide action (surface 'wear').
 - wear_add / wear_undo_add: Add a to-do by voice on the watch: the spoken words become a to-do as New to-do makes it,
   once per watch id however often the phone asks again; its Undo takes it back while it is still new.
 - wear_meeting_chunk: accepts one 16 kHz mono 16-bit WAV audio chunk from a watch meeting recording, transcribes it
@@ -38,6 +39,7 @@ import i18n
 import locale_prefs
 import meeting_mail
 import meeting_notes
+import meeting_prep
 import meeting_writer
 import notify
 import priority
@@ -49,6 +51,7 @@ from machine.cards import NOT_FOR_OWNER_SQL
 from machine.text import code_text
 from machine.delivery import desk
 from machine.delivery.push import app_next_step
+from machine.sources.calendar import calendar_owned
 from machine.owner_error import OwnerError
 from machine import owner_name, todo_states
 from models import has_model
@@ -68,6 +71,7 @@ SESSION_TTL = 4 * 3600
 SEGMENT_CHARS = 8000
 ADD_ID = re.compile(r'wear-[A-Za-z0-9-]{4,59}')  # the phone's own check (WearBridgeLogic.DECISION_ID)
 UNDO_ADD_MINUTES = 10
+MEETINGS_LIMIT = 3  # the next one, plus the ones after it for when it has ended before the next push
 
 
 def _wear_add_card(add_id):
@@ -142,6 +146,24 @@ def _due_soon(row, local_now):
     return str(row['due'])[:10] <= tomorrow
 
 
+def _next_meetings(db, current):
+    """The owner's next calendar meetings for the watch's "What's my next meeting?", answered on the watch without a
+    model: going on now or starting within a day, by start, at most MEETINGS_LIMIT, as [{'title', 'at', 'end'}] (ISO
+    times). The owner's: their own calendar, or a shared one they organize or are invited to (calendar_owned);
+    canceled, declined and all-day ones aren't one (meeting_prep.start_if_on). Titles as the watch shows to-do titles."""
+    found = []
+    for row in meeting_notes.candidates(db, current):
+        start, meta = meeting_prep.start_if_on(row['occurred_at'], row['metadata'])
+        if not start or not calendar_owned(meta):
+            continue
+        end = meeting_notes.stamp(meta.get('end_at')) or start + dt.timedelta(hours=1)
+        if end > current and start <= current + dt.timedelta(days=1):
+            found.append((start, end, row))
+    found.sort(key=lambda f: (f[0], f[2]['id']))
+    return [{'title': notify.clip(' '.join(str(row['title'] or '').split()), TITLE_CHARS), 'at': start.isoformat(), 'end': end.isoformat()}
+            for start, end, row in found[:MEETINGS_LIMIT]]
+
+
 class WearApp:
     ACTIONS = dict.fromkeys(WEAR_ACTIONS, 'wear_action')
 
@@ -208,7 +230,9 @@ class WearApp:
             items.append(item)
         fleet = getattr(self, 'fleet', None)
         asks = fleet.summary()['waiting'] if fleet else 0
-        return {'count': len(ordered) + asks, 'todos': items, 'updated_at': current}
+        with self.store.connect() as db:
+            meetings = _next_meetings(db, dt.datetime.fromisoformat(current))
+        return {'count': len(ordered) + asks, 'todos': items, 'meetings': meetings, 'updated_at': current}
 
     # ------------------------------------------------------------------ Add a to-do by voice
 

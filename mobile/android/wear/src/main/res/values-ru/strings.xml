@@ -46,6 +46,53 @@
     <string name="add_not_heard">Не расслышал.</string>
     <string name="add_no_voice">На этих часах нет голосового ввода.</string>
     <string name="tile_add_desc">Скажите задачу, и Machine её добавит</string>
+    <string name="ask_prompt">Спросите о своих задачах</string>
+    <string name="ask_next_title">Дальше</string>
+    <string name="ask_urgent_title">Срок сегодня или просрочено</string>
+    <string name="ask_urgent_none">Ничего срочного</string>
+    <string name="ask_meeting_title">Следующая встреча</string>
+    <string name="ask_meeting_none">Нет встреч в ближайшие 24 часа</string>
+    <string name="ask_meeting_now">Сейчас, до %1$s</string>
+    <string name="ask_meeting_in">Через %1$d мин</string>
+    <string name="ask_meeting_at">В %1$s</string>
+    <string name="ask_meeting_tomorrow">Завтра в %1$s</string>
+    <string name="ask_meeting_untitled">Встреча без названия</string>
+    <string-array name="ask_list_phrases">
+        <item>Что в моём списке</item>
+        <item>Что в моём списке задач</item>
+        <item>Какие у меня задачи</item>
+        <item>Что мне нужно сделать</item>
+        <item>Прочитай мои задачи</item>
+        <item>Покажи мои задачи</item>
+        <item>Мои задачи</item>
+        <item>Список задач</item>
+    </string-array>
+    <string-array name="ask_next_phrases">
+        <item>Что дальше</item>
+        <item>Что следующее</item>
+        <item>Что мне делать дальше</item>
+        <item>Следующая задача</item>
+    </string-array>
+    <string-array name="ask_urgent_phrases">
+        <item>Есть что-нибудь срочное</item>
+        <item>Что-нибудь срочное</item>
+        <item>Что срочно</item>
+        <item>Что на сегодня</item>
+        <item>Что просрочено</item>
+    </string-array>
+    <string-array name="ask_meeting_phrases">
+        <item>Какая у меня следующая встреча</item>
+        <item>Когда моя следующая встреча</item>
+        <item>Следующая встреча</item>
+        <item>Когда следующий звонок</item>
+    </string-array>
+    <string-array name="ask_add_phrases">
+        <item>Добавь %s в мой список</item>
+        <item>Добавь %s в задачи</item>
+        <item>Добавь в список %s</item>
+        <item>Напомни мне %s</item>
+        <item>Новая задача %s</item>
+    </string-array>
     <string name="todo_due">Срок %1$s</string>
     <string name="action_mark_done">Отметить готовым</string>
     <string name="action_snooze">Отложить</string>

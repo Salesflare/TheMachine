@@ -139,6 +139,13 @@ data class WatchTodo(
     val due: String? = null,
 )
 
+/** A coming calendar meeting, as the Machine gave it (ISO times with their offset), for the watch's own answers. */
+data class WatchMeeting(
+    val title: String,
+    val at: String,
+    val end: String = "",
+)
+
 sealed class DueWords {
     data object Overdue : DueWords()
     data object Today : DueWords()
@@ -154,6 +161,8 @@ data class WatchTodosState(
     val updatedAt: String = "",
     /** The Machine the phone is signed in to ([WatchProtocol.PAIRING]); "" until the phone first says. */
     val pairing: String = "",
+    /** The next meetings; null while the Machine hasn't said (an older one), so that ask goes to Talk. */
+    val meetings: List<WatchMeeting>? = null,
 ) {
     /** No to-dos from the phone yet (just installed): "Updating…", never a count of 0 that isn't one. */
     val updating: Boolean get() = signedIn && updatedAt.isEmpty()
@@ -178,7 +187,10 @@ data class QueuedWatchAction(
  */
 sealed class AddUiState {
     data object Idle : AddUiState()
-    data class Listening(val partial: String = "", val level: Float = 0f) : AddUiState()
+    /** [asking]: started as the watch's assistant (long-press), where anything not asked instantly goes to Talk. */
+    data class Listening(val partial: String = "", val level: Float = 0f, val asking: Boolean = false) : AddUiState()
+    /** An instant answer from the watch's own to-dos and meetings ([QuickAsk]), no model. */
+    data class Answered(val answer: QuickAsk.Answer) : AddUiState()
     data class Adding(val id: String, val text: String, val queued: Boolean = false) : AddUiState()
     data class Added(val id: String, val title: String) : AddUiState()
     data class Undoing(val id: String, val title: String) : AddUiState()

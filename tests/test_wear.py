@@ -221,6 +221,19 @@ class WearBackendTest(unittest.TestCase):
             dec = db.execute("SELECT actor,surface FROM decisions WHERE id='wear-12345678'").fetchone()
         self.assertEqual((dec['actor'], dec['surface']), (decision_rows.OWNER, 'wear'))
 
+    def test_wear_todos_carries_the_next_meetings_for_the_watchs_own_answers(self):
+        self.store.commit_page('cal', {}, [
+            a.calendar_event(CAL, raw_event('past', 'Standup', '2026-12-07T09:00:00+00:00', '2026-12-07T09:15:00+00:00'), 'UTC'),
+            a.calendar_event(CAL, raw_event('now', 'Planning', '2026-12-07T14:00:00+00:00', '2026-12-07T15:00:00+00:00'), 'UTC'),
+            a.calendar_event(CAL, raw_event('next', 'Client   call', '2026-12-07T16:00:00+00:00', '2026-12-07T16:30:00+00:00'), 'UTC'),
+            a.calendar_event(CAL, raw_event('off', 'Canceled sync', '2026-12-07T17:00:00+00:00', '2026-12-07T17:30:00+00:00', status='cancelled'), 'UTC'),
+            a.calendar_event(CAL, raw_event('far', 'Next week', '2026-12-14T10:00:00+00:00', '2026-12-14T11:00:00+00:00'), 'UTC'),
+        ])
+        out = self.act('wear_todos', {})
+        self.assertEqual([m['title'] for m in out['meetings']], ['Planning', 'Client call'])
+        self.assertEqual(out['meetings'][1]['at'], '2026-12-07T16:00:00+00:00')
+        self.assertEqual(out['meetings'][1]['end'], '2026-12-07T16:30:00+00:00')
+
     def test_watch_shows_code_values_without_delimiters(self):
         with self.store.connect() as db:
             db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) "

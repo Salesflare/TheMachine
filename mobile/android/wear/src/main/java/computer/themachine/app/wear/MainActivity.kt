@@ -28,6 +28,9 @@ import java.security.SecureRandom
  * - Add a to-do by voice, the first and biggest button on Home (and its own tile): our own Listening screen, then the
  *   words go to the Machine through the phone (queued on the watch while the phone is away), and Added shows the
  *   to-do's title with Undo.
+ * - Instant answers (QuickAsk): the long-press assistant listens first, and a few fixed asks ("What's next?") are
+ *   answered from the to-dos and meetings already on the watch, without a model; anything else starts Talk. Said into
+ *   Add a to-do, those asks are answered too instead of becoming a to-do.
  * - Full Talk live (sidebar Talk from Tile, main screen, or long-press side button; per-to-do Talk from detail screen).
  *   The activity is exported (launcher, assistant), so a launch only starts Talk at once when it is our own: the Talk
  *   tile (it carries this app's private launch key) or the system's long-press assistant. Any other app's launch opens
@@ -57,21 +60,27 @@ class MainActivity : ComponentActivity() {
     private var pendingTalkAfterPermission: PendingTalkStart? = null
     private var voiceAddAfterPermission = false
 
-    /** Add a to-do by voice in our own Listening screen; the end of speech adds it (VoiceAddSession). */
+    /**
+     * Add a to-do by voice in our own Listening screen; the end of speech adds it (VoiceAddSession), unless it was one
+     * of the instant asks ([onSaid]).
+     */
     private val voiceAdd by lazy {
         VoiceAddSession(
             context = applicationContext,
-            add = { PhoneBridge.addTodo(applicationContext, it) },
+            add = { onSaid(it) },
             setState = WatchStore::setAddState,
-            fallback = { startTextAdd() },
+            fallback = { if (asking) openOrStartSidebarTalk() else startTextAdd() },
         )
     }
+
+    /** Listening as the watch's assistant (long-press): what isn't an instant ask goes to Talk, not to a new to-do. */
+    private var asking = false
 
     /** Wear's text input for Add a to-do: what the owner said or typed becomes the to-do; nothing goes back home. */
     private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val said = VoiceAddInput.said(result.data)
         when {
-            said.isNotEmpty() && PhoneBridge.addTodo(applicationContext, said) -> route = Route.Add
+            said.isNotEmpty() && onSaid(said) -> if (route != Route.Talk) route = Route.Add
             result.resultCode == Activity.RESULT_OK -> {
                 WatchStore.setAddState(AddUiState.Failed(getString(R.string.add_not_heard)))
                 route = Route.Add
@@ -109,7 +118,11 @@ class MainActivity : ComponentActivity() {
         }
         if (voiceAddAfterPermission) {
             voiceAddAfterPermission = false
-            if (!mic || !voiceAdd.start()) startTextAdd() // no mic for us: Wear's text input still listens
+            when {
+                mic && voiceAdd.start(asking) -> Unit
+                asking -> openOrStartSidebarTalk() // Talk asks for the mic itself
+                else -> startTextAdd() // no mic for us: Wear's text input still listens
+            }
         }
     }
 
@@ -164,8 +177,16 @@ class MainActivity : ComponentActivity() {
                                 WatchStore.setAddState(AddUiState.Idle)
                                 route = Route.Home
                             },
-                            onTryAgain = { startVoiceAdd() },
+                            onTryAgain = { if (asking) startAsk() else startVoiceAdd() },
                             onKeyboard = { startTextAdd() },
+                            onTodoClick = { todo ->
+                                WatchStore.setAddState(AddUiState.Idle)
+                                route = Route.TodoDetail(todo.id)
+                            },
+                            onTalk = {
+                                WatchStore.setAddState(AddUiState.Idle)
+                                openOrStartSidebarTalk()
+                            },
                         )
 
                         Route.Talk -> LiveTalkScreen(
@@ -268,6 +289,8 @@ class MainActivity : ComponentActivity() {
             ROUTE_TALK -> {
                 if (LiveTalkLogic.isActive(WatchStore.liveTalkState.value)) {
                     route = Route.Talk
+                } else if (!openExisting && trustedStart(intent) && assistLaunch(intent)) {
+                    startAsk() // the long-press: an instant answer when it is one of those asks, else Talk
                 } else if (!openExisting && trustedStart(intent)) {
                     openOrStartSidebarTalk()
                 } else { // the Talk screen with its Talk button: started by the owner's tap
@@ -291,6 +314,7 @@ class MainActivity : ComponentActivity() {
      * for the mic; without a recognizer or the mic, Wear's text input takes over.
      */
     private fun startVoiceAdd() {
+        asking = false
         route = Route.Add
         if (!SpeechRecognizer.isRecognitionAvailable(this)) return startTextAdd()
         if (!hasMicPermission()) {
@@ -301,6 +325,70 @@ class MainActivity : ComponentActivity() {
         if (!voiceAdd.start()) startTextAdd()
     }
 
+    /**
+     * The watch's assistant (long-press): listens at once in the Add screen's Listening, and what was said goes through
+     * [onSaid]: an instant answer, an add, or else Talk. Without a recognizer or the mic, Talk starts as before.
+     */
+    private fun startAsk() {
+        asking = true
+        route = Route.Add
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) return openOrStartSidebarTalk()
+        if (!hasMicPermission()) {
+            voiceAddAfterPermission = true
+            permissionsLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
+            return
+        }
+        if (!voiceAdd.start(asking = true)) openOrStartSidebarTalk()
+    }
+
+    /**
+     * What the owner said or typed, from Add a to-do or the assistant: one of the instant asks is answered from the
+     * watch's own to-dos and meetings at once (no model, no phone); "Add … to my list" adds that; anything else is a
+     * new to-do from Add a to-do, and Talk from the assistant. An ask the watch can't answer yet (no to-dos from the
+     * phone, signed out, or no meetings from an older Machine) goes to Talk too, or from Add says why. True when handled.
+     */
+    private fun onSaid(said: String): Boolean {
+        val locale = resources.configuration.locales[0]
+        val phrases = QuickAsk.Phrases(
+            asks = mapOf(
+                QuickAsk.Ask.LIST to resources.getStringArray(R.array.ask_list_phrases).toList(),
+                QuickAsk.Ask.NEXT to resources.getStringArray(R.array.ask_next_phrases).toList(),
+                QuickAsk.Ask.URGENT to resources.getStringArray(R.array.ask_urgent_phrases).toList(),
+                QuickAsk.Ask.MEETING to resources.getStringArray(R.array.ask_meeting_phrases).toList(),
+            ),
+            add = resources.getStringArray(R.array.ask_add_phrases).toList(),
+        )
+        return when (val heard = QuickAsk.heard(said, phrases, locale)) {
+            is QuickAsk.Heard.Asked -> {
+                val answer = QuickAsk.answer(heard.ask, WatchStore.todos.value, java.time.Instant.now(), java.time.LocalDate.now())
+                when {
+                    answer != null -> WatchStore.setAddState(AddUiState.Answered(answer))
+                    asking -> {
+                        WatchStore.setAddState(AddUiState.Idle)
+                        openOrStartSidebarTalk()
+                    }
+                    else -> WatchStore.setAddState(
+                        AddUiState.Failed(getString(if (WatchStore.todos.value.signedIn) R.string.todos_updating else R.string.sign_in_on_phone)),
+                    )
+                }
+                if (answer == null) PhoneBridge.refreshIfStale(applicationContext)
+                true
+            }
+            is QuickAsk.Heard.Add -> PhoneBridge.addTodo(applicationContext, heard.text)
+            QuickAsk.Heard.Other -> if (asking) {
+                WatchStore.setAddState(AddUiState.Idle)
+                openOrStartSidebarTalk()
+                true
+            } else {
+                PhoneBridge.addTodo(applicationContext, said)
+            }
+        }
+    }
+
+    /** The system's assistant launch (long-press), not our own Talk tile or the Talk button. */
+    private fun assistLaunch(intent: Intent): Boolean =
+        intent.getStringExtra(EXTRA_ROUTE) == null && (intent.action == Intent.ACTION_ASSIST || intent.action == Intent.ACTION_VOICE_COMMAND)
+
     override fun onStop() {
         super.onStop()
         if (voiceAdd.listening) leaveAdd() // the watch went dark or another app came up: stop listening
@@ -308,6 +396,7 @@ class MainActivity : ComponentActivity() {
 
     private fun leaveAdd() {
         voiceAdd.cancel()
+        asking = false
         if (WatchStore.addState.value is AddUiState.Listening) WatchStore.setAddState(AddUiState.Idle)
         route = Route.Home
     }

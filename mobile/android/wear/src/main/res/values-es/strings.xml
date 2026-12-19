@@ -46,6 +46,54 @@
     <string name="add_not_heard">No te he entendido.</string>
     <string name="add_no_voice">Este reloj no tiene entrada de voz.</string>
     <string name="tile_add_desc">Di una tarea y tu Machine la añade</string>
+    <string name="ask_prompt">Pregunta por tus tareas</string>
+    <string name="ask_next_title">Lo siguiente</string>
+    <string name="ask_urgent_title">Vencen hoy o están vencidas</string>
+    <string name="ask_urgent_none">Nada urgente</string>
+    <string name="ask_meeting_title">Próxima reunión</string>
+    <string name="ask_meeting_none">No hay reuniones en las próximas 24 horas</string>
+    <string name="ask_meeting_now">Ahora, hasta las %1$s</string>
+    <string name="ask_meeting_in">En %1$d min</string>
+    <string name="ask_meeting_at">A las %1$s</string>
+    <string name="ask_meeting_tomorrow">Mañana a las %1$s</string>
+    <string name="ask_meeting_untitled">Reunión sin título</string>
+    <string-array name="ask_list_phrases">
+        <item>Qué hay en mi lista</item>
+        <item>Qué hay en mi lista de tareas</item>
+        <item>Cuáles son mis tareas</item>
+        <item>Qué tengo que hacer</item>
+        <item>Lee mis tareas</item>
+        <item>Muestra mis tareas</item>
+        <item>Mis tareas</item>
+        <item>Lista de tareas</item>
+    </string-array>
+    <string-array name="ask_next_phrases">
+        <item>Qué sigue</item>
+        <item>Qué es lo siguiente</item>
+        <item>Qué hago ahora</item>
+        <item>Qué debo hacer ahora</item>
+        <item>Siguiente tarea</item>
+    </string-array>
+    <string-array name="ask_urgent_phrases">
+        <item>Hay algo urgente</item>
+        <item>Algo urgente</item>
+        <item>Qué es urgente</item>
+        <item>Qué vence hoy</item>
+        <item>Qué está vencido</item>
+    </string-array>
+    <string-array name="ask_meeting_phrases">
+        <item>Cuál es mi próxima reunión</item>
+        <item>Cuándo es mi próxima reunión</item>
+        <item>Próxima reunión</item>
+        <item>Cuándo es mi próxima llamada</item>
+    </string-array>
+    <string-array name="ask_add_phrases">
+        <item>Añade %s a mi lista</item>
+        <item>Agrega %s a mi lista</item>
+        <item>Añade %s a mis tareas</item>
+        <item>Recuérdame %s</item>
+        <item>Nueva tarea %s</item>
+    </string-array>
     <string name="todo_due">Vence %1$s</string>
     <string name="action_mark_done">Marcar como hecha</string>
     <string name="action_snooze">Posponer</string>
