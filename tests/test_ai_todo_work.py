@@ -51,7 +51,7 @@ class TodoWork(Base):
     @patch('machine.app.ai_todo_work.http.client.HTTPSConnection')
     def test_private_screenshot(self, http):
         self.app.config['database'] = str(Path(self.temp.name) / 'events.sqlite')
-        tool = next(t for t in ai_access.tool_list() if t['name'] == 'add_todo_context')
+        tool = next(t for t in ai_access.tool_list(resources=(object(),)) if t['name'] == 'add_todo_context')
         self.assertEqual(tool['_meta']['openai/fileParams'], ['file'])
         ref = {'file_id': 'file_1', 'download_url': 'https://files.oaiusercontent.com/a?sig=private'}
         for token in (self.signed_in('read')[1]['access_token'], self.signed_in('draft', 'personal')[1]['access_token']):
