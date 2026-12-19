@@ -154,6 +154,8 @@ data class WatchTodosState(
     val updatedAt: String = "",
     /** The Machine the phone is signed in to ([WatchProtocol.PAIRING]); "" until the phone first says. */
     val pairing: String = "",
+    /** How many The Machine is preparing right now (RobotFace: busy). */
+    val preparing: Int = 0,
 ) {
     /** No to-dos from the phone yet (just installed): "Updating…", never a count of 0 that isn't one. */
     val updating: Boolean get() = signedIn && updatedAt.isEmpty()

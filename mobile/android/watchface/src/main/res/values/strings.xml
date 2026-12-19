@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The watch face's name in the picker: the product's name, the same in every language -->
+    <string name="app_name" translatable="false">The Machine</string>
+</resources>
