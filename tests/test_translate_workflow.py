@@ -58,6 +58,21 @@ class TranslateWorkflowTest(unittest.TestCase):
         self.assertIn('conflicts with main', pr)
         self.assertLess(pr.index('git fetch --quiet --no-tags origin main'), pr.index('git push'))
 
+    @unittest.skipUnless(shutil.which('bash'), 'needs bash')
+    def test_a_push_refused_by_the_merge_queue_leaves_the_work_to_the_next_run(self):
+        # The last run's pull request entered the merge queue just after the wait step looked: the push is refused,
+        # and the run ends green with a notice instead of red. Any other refused push still fails.
+        pr = run_block(steps()['Open or update the pull request'])
+        block = pr[pr.index('seen=$('):pr.index('title=')]
+        stubs = 'git() { [ "$1" != push ]; }\ngh() { echo "$QUEUED"; }\n'
+        for queued, code, notice in (('3326', 0, True), ('', 1, False)):
+            with self.subTest(queued=queued):
+                out = subprocess.run(['bash', '-e', '-c', stubs + block + 'echo PR\n'], capture_output=True, text=True,
+                                     env={**os.environ, 'QUEUED': queued, 'GITHUB_REPOSITORY': 'o/r', 'GH_TOKEN': 'x'})
+                self.assertEqual(out.returncode, code, out.stderr)
+                self.assertEqual('::notice::#3326 is in the merge queue' in out.stdout, notice)
+                self.assertNotIn('PR', out.stdout)
+
     @unittest.skipUnless(shutil.which('bash') and shutil.which('git'), 'needs bash and git')
     def test_step_scripts_parse(self):
         for name, step in steps().items():

@@ -152,7 +152,17 @@ jobs:
           fi
           # built on main as it is now: replace the branch, but only the one seen here (none when it doesn't exist)
           seen=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" refs/heads/translate/daily | cut -f1)
-          git push --quiet --force-with-lease="translate/daily:$seen" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/translate/daily
+          if ! git push --quiet --force-with-lease="translate/daily:$seen" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/translate/daily; then
+            # The last run's pull request can enter the merge queue just after the wait above looked (GitHub drops its
+            # auto-merge setting a moment before it shows as queued), and a queued branch refuses every push. Not a
+            # failure: what this run adds is still missing on main once that one merges, so the next run translates it.
+            queued=$(gh api graphql -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" -f query='query($owner: String!, $name: String!) {
+              repository(owner: $owner, name: $name) { pullRequests(headRefName: "translate/daily", states: OPEN, first: 5) {
+                nodes { number isInMergeQueue } } } }' \
+              --jq '.data.repository.pullRequests.nodes[] | select(.isInMergeQueue) | .number')
+            if [ -n "$queued" ]; then echo "::notice::#$queued is in the merge queue, which refuses pushes to translate/daily: the next run builds on main after it merges."; exit 0; fi
+            exit 1
+          fi
           title="Languages: the day's translations"
           body="Catalog keys and help articles that English has and another language did not, translated by the Daily translation workflow (scripts/translate.py, with i18n/glossary.md), and the changelog's new days and weekly summaries (scripts/changelog.py): $summary. The language checks passed in the run. It merges itself when the required checks pass."
           pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head translate/daily --state open --json number --jq '.[0].number // empty')
