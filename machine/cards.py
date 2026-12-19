@@ -811,8 +811,21 @@ def answered_only(row):
         return False
 
 
+def page_draft(row, actions):
+    """A prepared draft for a web page (a form to fill in, a post): a draft file with only links beside it, one of them a
+    page. The Machine's browser can put it there, so Do it leads (its run fills the page in and submits after that tap),
+    never Copy draft. Same rule as pageDraft() in the dashboard."""
+    if row.get('status') != 'prepared' or row.get('handled_hint') or row.get('proposed_skill') or result_ask(row):
+        return False
+    if any(a.get('kind') != 'open' for a in actions) or not any(re.match(r'(?i)https?:', str(a.get('url') or '')) and not a.get('browser') for a in actions):
+        return False
+    files = [f.get('name') or f.get('path') or '' for f in row['result_files'] or []] if 'result_files' in row else RESULT_FILE.findall(str(row.get('body') or ''))
+    return bool(re.search(r'(?i)\bdraft', str(row.get('body') or ''))) and any(not str(f).lower().endswith('.pdf') for f in files)
+
+
 def controls(row, root=''):
     t = i18n.t  # button labels in the owner's language; the choices stay as they are
+    actions=next_actions.visible_actions({'kind':'menu','actions':row['next_actions']}) if row.get('next_actions') is not None else next_actions.visible_actions(row.get('next_action'))
     if row['status'] in todo_states.CLOSED:
         choices = [('Undo','undo')] if row.get('undo_until') and row['undo_until']>now() else []
     elif row['status'] == 'snoozed':
@@ -820,7 +833,7 @@ def controls(row, root=''):
     elif row['status'] in todo_states.TAKEN_ON:
         choices = [('Mark done','complete'),('Snooze','snooze'),('Ask for changes','other'),('Not needed','reject')]
         if row.get('preparation_status')=='blocked':choices.insert(0,(retry_label(row.get('preparation_reason')),'retry'))
-        elif answered_only(row):choices=[('Do it','accept'),('Snooze','snooze'),('Ask for changes','other'),('Mark done','complete'),('Not needed','reject')]
+        elif answered_only(row) or page_draft(row, actions):choices=[('Do it','accept'),('Snooze','snooze'),('Ask for changes','other'),('Mark done','complete'),('Not needed','reject')]
     else:
         choices = [('Do it','accept'),('Mark done','complete'),('Snooze','snooze'),('Ask for changes','other'),('Not needed','reject')]
         if row.get('preparation_status') == 'blocked':  # its prepared-ahead run got stuck (settle_ahead): Try again leads
@@ -839,7 +852,6 @@ def controls(row, root=''):
             ('Plan it' if choice == 'accept' else label, choice) for label, choice in choices if choice != 'complete'
             and (row.get('origin') != 'machine' or choice == 'snooze' or (choice == 'reject' and (row.get('machine_log') or row.get('reconnect')))
                  or (choice == 'retry' and redo))]
-    actions=next_actions.visible_actions({'kind':'menu','actions':row['next_actions']}) if row.get('next_actions') is not None else next_actions.visible_actions(row.get('next_action'))
     if ask_question(row,actions):choices=[('Answer','other'),*([(retry_label(row.get('preparation_reason')),'retry')] if row.get('preparation_status')=='blocked' and not retry_pointless(row) else []),('Mark done','complete'),('Snooze','snooze'),('Not needed','reject')]
     if todo_kinds.close_only(row) and row['status'] not in todo_states.CLOSED:
         # A kind whose picks and their confirm are on the to-do (todo_kinds.py: a cleanup, the digest, Subscriptions); nothing to Do

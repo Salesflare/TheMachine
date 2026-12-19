@@ -42,7 +42,7 @@ CATALOG = ROOT / 'i18n'
 # area: the ids of its static elements. Its script is every part named after it (dashboard/<area>-*.js, as
 # docs/code-map.md names them), so moving code between parts of one area, or within one, never breaks a report.
 AREAS = {
-    'shell': ['topbar', 'app-side', 'browser-pane', 'limit-banner', 'needs-you', 'page-head', 'copyright', 'help-link'],
+    'shell': ['topbar', 'app-side', 'browser-pane', 'limit-banner', 'needs-you', 'page-head'],
     'todos': ['inbox', 'snooze-dialog', 'send-dialog', 'result-dialog'],
     'settings': ['settings'],
     'graph': ['people', 'project-dialog', 'record-dialog', 'crm-dialog', 'board-dialog'],

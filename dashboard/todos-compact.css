@@ -2,7 +2,7 @@
 /* One to-do on its own (todos-compact.js): the page around it is left out, and the to-do fills the window, from 300px */
 .one-todo{--bg:var(--c-surface)!important;--c-bg:var(--c-surface)!important;scrollbar-gutter:auto}
 .one-todo body{min-height:0;background:var(--c-surface)}
-.one-todo body>:is(.topbar,.app-side,.update-float,.site-footer),.one-todo main>:not(#inbox,#toast,#offline-bar,dialog),.one-todo #inbox>:not(#suggestions){display:none}
+.one-todo body>:is(.topbar,.app-side,.update-float),.one-todo main>:not(#inbox,#toast,#offline-bar,dialog),.one-todo #inbox>:not(#suggestions){display:none}
 .one-todo main{max-width:none;margin:0;padding:0 16px}
 .one-todo article.card{margin:0;padding:16px 0 0;border:0;border-radius:0;background:none;box-shadow:none;outline:none}
 .one-todo .card>.card-foot{row-gap:10px}

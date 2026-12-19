@@ -115,7 +115,7 @@ try{
   for(let i=0;i<25;i++){
    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await page.waitForTimeout(200);
    gap=await page.evaluate(()=>{const cards=[...document.querySelectorAll('#inbox .card')].filter(c=>c.checkVisibility()),dock=document.querySelector('#talk-dock').getBoundingClientRect();
-    return [cards.at(-1),document.querySelector('.site-footer')].filter(Boolean).map(x=>dock.top-x.getBoundingClientRect().bottom)});
+    return [cards.at(-1)].filter(Boolean).map(x=>dock.top-x.getBoundingClientRect().bottom)});
    if(gap.every(g=>g>=12))break;
   }
   for(const g of gap)assert.ok(g>=12,`the page ends ${g}px above the floating bar, under it`);

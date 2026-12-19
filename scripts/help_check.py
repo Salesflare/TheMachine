@@ -344,7 +344,7 @@ def check(folder=HELP):
         problems += [f'{where}: {p}' for p in check_copy(name, fields, body, found)]
         problems += [f'{where}: lists "{s}" under site: but does not use it' for s in fields['site'] if s not in body]
     html = dashboard_parts.assemble(ROOT)
-    for links in ('HELP_FOR', 'GRAPH_HELP'):  # the footer's Help link per tab, and per list of the Graph
+    for links in ('HELP_FOR', 'GRAPH_HELP'):  # Help's link per tab, and per list of the Graph
         listed = re.findall(r"(\w+):'([a-z0-9-]+)'", (re.search(links + r'=\{(.*?)\}', html) or [None, ''])[1])
         if not listed:
             problems.append(f'dashboard.html: {links} lists no help article: this check reads {links}={{tab:\'article\'}}')

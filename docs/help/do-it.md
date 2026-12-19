@@ -58,6 +58,7 @@ It can send an email, a Slack direct message, or a WhatsApp, Telegram, LinkedIn 
 ## When it can't
 
 - "This can’t be sent from here." means you copy the draft with **Copy draft** and send it yourself.
+- A draft for a web page, like a form or a post, has **Do it** instead: your Machine fills in the page in its browser and submits it after your tap.
 - **Needs you** with nothing on it that can go, open or be read yet leads with **Answer**: say what it needs and it carries on. A step only you can do yourself, like a payment in your bank, leads with **Mark done**.
 - **Needs your help** means it has a question: **Answer** it. **Stuck** means it stopped without one; the to-do says why.
 - Asked more than one thing? Each question has its own choices or a short field, sometimes filled in with last time's answer. **Answer** sends them all together.
