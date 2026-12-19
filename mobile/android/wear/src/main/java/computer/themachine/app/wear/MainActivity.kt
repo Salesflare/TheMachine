@@ -14,13 +14,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.wear.compose.material3.AppScaffold
 import java.security.MessageDigest
+import kotlinx.coroutines.delay
 import java.security.SecureRandom
 
 /**
@@ -90,9 +93,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Listen all day waits for the microphone permission the owner is asked for. */
+    private var listenAfterPermission = false
+
     private val permissionsLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val mic = grants[Manifest.permission.RECORD_AUDIO] == true || hasMicPermission()
         micGranted = mic
+        if (mic && listenAfterPermission) ListenService.send(applicationContext, ListenService.ACTION_START)
+        listenAfterPermission = false
         if (mic && startRecordingAfterPermission) {
             startRecordingAfterPermission = false
             MeetingRecorderService.start(applicationContext)
@@ -138,7 +146,16 @@ class MainActivity : ComponentActivity() {
                 val queuedCount by WatchStore.queuedCount.collectAsState()
                 val notice by WatchStore.notice.collectAsState()
                 val pendingRecordings by WatchStore.pendingRecordings.collectAsState()
+                val listenState by WatchStore.listenState.collectAsState()
                 val addState by WatchStore.addState.collectAsState()
+                // Listen all day's battery readout: read again each minute while Home shows the experiment
+                var listenBattery by remember { mutableStateOf<String?>(null) }
+                LaunchedEffect(todosState.listen, listenState) {
+                    while (todosState.listen || listenState != ListenState.OFF) {
+                        listenBattery = ListenBattery.reading(applicationContext)?.let { ListenBattery.text(applicationContext, it) }
+                        delay(60_000L)
+                    }
+                }
 
                 BackHandler(enabled = route !is Route.Home) {
                     if (route == Route.Add) leaveAdd()
@@ -164,6 +181,23 @@ class MainActivity : ComponentActivity() {
                             onNoticeClick = { WatchStore.clearNotice() },
                             pendingRecordings = pendingRecordings.size,
                             onAddClick = { startVoiceAdd() },
+                            listenState = listenState,
+                            onListenToggle = {
+                                ListenService.send(
+                                    applicationContext,
+                                    if (listenState == ListenState.PAUSED) ListenService.ACTION_RESUME else ListenService.ACTION_PAUSE,
+                                )
+                            },
+                            onListenStart = {
+                                if (hasMicPermission()) {
+                                    ListenService.send(applicationContext, ListenService.ACTION_START)
+                                } else {
+                                    listenAfterPermission = true
+                                    permissionsLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
+                                }
+                            },
+                            onListenStop = { ListenService.send(applicationContext, ListenService.ACTION_STOP) },
+                            listenBattery = listenBattery,
                         )
 
                         Route.Add -> AddScreen(
