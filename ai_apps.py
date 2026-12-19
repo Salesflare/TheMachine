@@ -296,6 +296,8 @@ class Host:
         alias openai/outputTemplate with its status lines). A tool only the card calls: visibility app, kept from the model."""
         if tool in self.app_tools:
             return {'ui': {'visibility': ['app']}, 'openai/widgetAccessible': True, 'openai/visibility': 'private'}
+        if tool == 'add_todo_context':  # ChatGPT passes a chat file as {download_url, file_id, ...} (ai_todo_work.download)
+            return {'openai/fileParams': ['file']}
         name = drawn_by(tool)
         if not name:
             return None

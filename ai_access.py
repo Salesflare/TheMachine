@@ -1932,8 +1932,6 @@ def tool_list(learnings=False, flags=frozenset(), resources=(), model_send=False
                     'annotations': {'title': TITLES[name], 'readOnlyHint': read, 'destructiveHint': name in CHANGES, 'idempotentHint': read or name in IDEMPOTENT,
                                     'openWorldHint': name in OUTSIDE}})
         meta = tool_meta(resources, name)
-        if name == 'add_todo_context' and resources:  # an Apps SDK hint: only with the apps (ai_apps) on
-            meta = {**(meta or {}), 'openai/fileParams': ['file']}
         if name == 'send_draft':
             if model_send:
                 if meta:
