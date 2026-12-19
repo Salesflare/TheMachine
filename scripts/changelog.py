@@ -8,6 +8,7 @@ and writes it for a person who uses the app. A pull request's own "Changelog:" l
 
     AZ_TRANSLATE_KEY=... python3 scripts/changelog.py update   # finish days, summarize changed weeks, then render
     python3 scripts/changelog.py update --dry-run              # print the weekly requests using the cached days
+    AZ_TRANSLATE_KEY=... python3 scripts/changelog.py update --week 2026-12-14   # also summarize that week again
     python3 scripts/changelog.py render                        # write all public files from the caches
     python3 scripts/changelog.py render --check                # fail if any public file is stale
 
@@ -105,10 +106,12 @@ these by entry id and line numbers; the title and text are supplied by the catal
 entry has shortened copy, use that title when naming it in the summary. Use a matched line when provided;
 otherwise cite a line that directly supports the feature. Use a line on its own when
 there's no matching entry, for example a newly available app in a store, a new website page, or a new connection.
-- A new thing people can use beats an extension of something they have. A new place to use it (phone, watch, Mac,
-browser, Siri) or a new connection beats a setting or detail. Prefer features most people can use to ones for
-self-hosters. Don't pick two from the same area unless both are weight 3. Don't lead with the previous week's
-leading area unless it's clearly the biggest feature.
+- Within a weight, what most people will notice comes first: a change everyone sees without setting anything up (a
+new look, a change on every to-do, a page that moved, a game) beats a feature that needs a particular device, source
+or setting. Then a new thing people can use beats an extension of something they have, and a new place to use it
+(phone, watch, Mac, browser, Siri) or a new connection beats a setting or detail. Prefer features most people can
+use to ones for self-hosters. Don't pick two from the same area unless both are weight 3. Don't lead with the previous week's leading area unless
+it's clearly the biggest feature.
 - Never highlight installing, pairing, sign-in, trials, plans, prices or how the AI allowance is included. Skip
 off-by-default or unreleased features, including a store submission still in review. Name any audience restriction.
 Skip plain fixes unless that's all the week has. Only lines marked as eligible can support highlights.
@@ -536,6 +539,9 @@ def week_answer(answer, request, allowed):
         raise RuntimeError('expected at least one weight-3 What’s new entry')
 
     sentences = answer.get('summary')
+    if isinstance(sentences, list) and all(isinstance(s, str) for s in sentences):
+        # two sentences in one string are still two sentences
+        sentences = [part for s in sentences for part in SENTENCE_BREAK.split(s.strip()) if part]
     if not isinstance(sentences, list) or not 1 <= len(sentences) <= 2:
         raise RuntimeError('expected one or two summary sentences')
     summary = ' '.join(sentence(s, 20) for s in sentences)
@@ -544,14 +550,17 @@ def week_answer(answer, request, allowed):
     return {'summary': summary, 'highlights': highlights, 'pointers': choices}
 
 
-def update_weeks(cache, weekly, allowed, until, dry_run=False):
+def update_weeks(cache, weekly, allowed, until, dry_run=False, redo=()):
+    """Summarize the weeks whose lines, releases or (the running week's) days changed, and the weeks in redo (their
+    Mondays), for a week whose What's new entries changed after it was summarized."""
     running = week_start((dt.date.fromisoformat(until) + dt.timedelta(days=1)).isoformat())
     refs = None
     for week in reversed(weeks_from_days(cache, allowed, until)):
         start, days, stamp = week['start'], week['days'], line_stamp(week)
         old = weekly.get(start, {})
         pending = week['unreleased']
-        if old.get('stamp') == stamp and old.get('unreleased', []) == pending and (start != running or old['days'] == days):
+        if (old.get('stamp') == stamp and old.get('unreleased', []) == pending and start not in redo
+                and (start != running or old['days'] == days)):
             continue
         if refs is None:
             refs = entry_refs(dry_run=dry_run)
@@ -734,18 +743,20 @@ def main():
     parser.add_argument('--dry-run', action='store_true', help='update: print the weekly requests from cached days without writing files or calling services')
     parser.add_argument('--until', help='update: the last day to make (default: yesterday, Europe/Brussels)')
     parser.add_argument('--cloud-checkout', help="update: a checkout of the hosted service's repository, for its early direct commits")
+    parser.add_argument('--week', action='append', default=[], type=week_start,
+                        help="update: summarize this week again (any day in it), e.g. after its What's new entries changed")
     args = parser.parse_args()
-    if (args.dry_run and args.what != 'update') or (args.check and args.what != 'render'):
-        parser.error('use --dry-run with update and --check with render')
+    if (args.dry_run and args.what != 'update') or (args.check and args.what != 'render') or (args.week and args.what != 'update'):
+        parser.error('use --dry-run and --week with update and --check with render')
     cache, weekly, allowed = load(), load(WEEK_CACHE), places()
     if args.what == 'update':
         until = args.until or yesterday()
         if args.dry_run:
-            update_weeks(cache, weekly, allowed, until, dry_run=True)
+            update_weeks(cache, weekly, allowed, until, dry_run=True, redo=args.week)
             return
         update(cache, until, os.environ.get('CHANGELOG_CLOUD_TOKEN') or None, args.cloud_checkout)
         save(CACHE, cache)
-        update_weeks(cache, weekly, allowed, until)
+        update_weeks(cache, weekly, allowed, until, redo=args.week)
         save(WEEK_CACHE, weekly)
     render(cache, weekly, allowed, check=args.check)
 

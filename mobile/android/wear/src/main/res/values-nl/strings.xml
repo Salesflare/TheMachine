@@ -56,6 +56,56 @@
     <string name="listen_note">Alleen stem gaat naar je Machine</string>
     <string name="listen_battery">Batterij %1$d%% → %2$d%%</string>
     <string name="listen_battery_rate">%1$s%% per uur</string>
+    <string name="ask_prompt">Vraag naar je to-do\'s</string>
+    <string name="ask_next_title">Hierna</string>
+    <string name="ask_urgent_title">Vandaag of te laat</string>
+    <string name="ask_urgent_none">Niets dringends</string>
+    <string name="ask_meeting_title">Volgende meeting</string>
+    <string name="ask_meeting_none">Geen meetings in de komende 24 uur</string>
+    <string name="ask_meeting_now">Nu, tot %1$s</string>
+    <string name="ask_meeting_in">Over %1$d min</string>
+    <string name="ask_meeting_at">Om %1$s</string>
+    <string name="ask_meeting_tomorrow">Morgen om %1$s</string>
+    <string name="ask_meeting_untitled">Meeting zonder titel</string>
+    <string-array name="ask_list_phrases">
+        <item>Wat staat er op mijn lijst</item>
+        <item>Wat staat er op mijn to-do-lijst</item>
+        <item>Wat zijn mijn to-do\'s</item>
+        <item>Wat moet ik doen</item>
+        <item>Lees mijn to-do\'s voor</item>
+        <item>Toon mijn to-do\'s</item>
+        <item>Mijn to-do\'s</item>
+        <item>To-do-lijst</item>
+    </string-array>
+    <string-array name="ask_next_phrases">
+        <item>Wat is het volgende</item>
+        <item>Wat nu</item>
+        <item>Wat moet ik nu doen</item>
+        <item>Wat komt er hierna</item>
+        <item>Volgende to-do</item>
+    </string-array>
+    <string-array name="ask_urgent_phrases">
+        <item>Iets dringends</item>
+        <item>Is er iets dringends</item>
+        <item>Wat is dringend</item>
+        <item>Wat moet vandaag</item>
+        <item>Wat is te laat</item>
+    </string-array>
+    <string-array name="ask_meeting_phrases">
+        <item>Wat is mijn volgende meeting</item>
+        <item>Wanneer is mijn volgende meeting</item>
+        <item>Volgende meeting</item>
+        <item>Wanneer is mijn volgende afspraak</item>
+        <item>Wat is mijn volgende afspraak</item>
+        <item>Volgende afspraak</item>
+    </string-array>
+    <string-array name="ask_add_phrases">
+        <item>Zet %s op mijn lijst</item>
+        <item>Voeg %s toe aan mijn lijst</item>
+        <item>Voeg %s toe aan mijn to-do\'s</item>
+        <item>Herinner me eraan om %s</item>
+        <item>Nieuwe to-do %s</item>
+    </string-array>
     <string name="todo_due">Deadline %1$s</string>
     <string name="action_mark_done">Als gedaan markeren</string>
     <string name="action_snooze">Snoozen</string>

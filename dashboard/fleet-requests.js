@@ -4,8 +4,11 @@ const handingOff=new Map(),fleetNoting=new Map();
 // Decline (or Accept with a note) on a teammate's request: an optional short reason, with quick picks; only they see it.
 const DECLINE_PICKS=['Not mine','Already done','No time this week'];
 function fleetNoteEditor(w,c){const id=w.id,no=c==='decline';return html`<div class="change-editor dismiss-editor fleet-note-editor"><p class="dismiss-q" id="fleet-note-q-${id}">${no?'Why?':t('Note to {}',w.name)} <small>Optional</small></p>${no?html`<div class="reason-chips" role="group" aria-labelledby="fleet-note-q-${id}">${DECLINE_PICKS.map(r=>html`<button type="button" class="reason" aria-pressed="false" data-fleet-pick="${r}">${r}</button>`)}</div>`:''}<textarea id="fleet-note-${id}" rows="1" maxlength="160" aria-label="Note (optional)" placeholder="Add a note (optional)"></textarea><p class="muted">Only ${w.name} sees it.</p><div class="actions"><button class="primary" data-fleet-note-send="${id}" data-choice-f="${c}">${no?'Decline':'Accept'}</button><button type="button" class="ghost" data-fleet-note-cancel="${id}">Cancel</button></div></div>`}
-// A handoff a teammate declined (or let expire): the card is back, with what to do now.
-const handoffBackActions=s=>html`<div class="actions"><button class="primary" data-handoff-mine="${s.id}">Do it myself</button>${canHandoff(s)?html`<button class="ghost" data-fleet-handoff="${s.id}">Hand off to someone else</button>`:''}<button class="ghost" data-id="${s.id}" data-choice="complete">Mark done</button></div>`;
+// A handoff a teammate declined (or let expire): the card is back, with what to do now. Do it myself leads; the rest is the
+// to-do's usual row (cardActions): Snooze in sight, Mark done at its end or atop the …, Hand off to someone else and Not
+// needed in the …. Its own Do it, Ask for changes and the old handoff step wait until it is the owner's own again.
+const handoffBackActions=(s,choices,unmerge,hint,smart)=>cardActions(s,choices.filter(([c])=>['complete','snooze','reject'].includes(c)),
+ [k=>html`<button class="${k('primary','button')}" data-handoff-mine="${s.id}">Do it myself</button>`],unmerge,hint,smart.filter(a=>a.kind!=='handoff'));
 // With a teammate who hasn't answered: under Later it is with them; back on top (a deadline came) it says it is still
 // with them, as plain text: Check in now, the to-do's one way to check in, drafts the nudge.
 function handoffLine(h,s){const names=[String(h.name||t('your teammate')).split(' ')[0],...(h.also||[])],first=names.length>1?t('{} and {}',names.slice(0,-1).join(', '),names.at(-1)):names[0];if(h.line)return h.line;

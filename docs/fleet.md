@@ -151,8 +151,8 @@ waiting for you), accepted and done ones after, with **Open** to go to the to-do
 
 - **Accept** (or they mark it done): yours is marked done, still saying to whom. Undo brings it back.
 - **Decline** asks "Why? (optional)" with quick picks (Not mine, Already done, No time this week). Your to-do is back in
-  Ready, saying "<teammate> declined: <their reason>", with **Do it myself**, **Hand off to someone else** and **Mark
-  done**.
+  Ready, saying "<teammate> declined: <their reason>", with **Do it myself**, **Snooze** and **Mark done**, and
+  **Hand off to someone else** under **…**.
 - **Accept with a note** (under More) adds a short note. Only the sender sees it, sealed like the answer.
 - A to-do handed to you can't be handed straight back to whoever gave it; to others it can.
 

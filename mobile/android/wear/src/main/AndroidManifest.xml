@@ -41,7 +41,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Long-press side button / digital assistant option on Wear OS: opens sidebar Talk -->
+            <!-- Long-press side button / digital assistant option on Wear OS: instant answers, else sidebar Talk -->
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
                 <category android:name="android.intent.category.DEFAULT" />

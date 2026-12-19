@@ -419,9 +419,20 @@ object WatchStore {
                 updatedAt = obj.optString("updated_at", ""),
                 pairing = obj.optString("pairing", ""),
                 listen = obj.optBoolean("listen", false),
+                meetings = obj.optJSONArray("meetings")?.let { parseMeetings(it.toString()) },
             )
         }.getOrDefault(WatchTodosState())
     }
+
+    /** The next meetings the phone pushed (meetings_json), skipping any without a start. */
+    fun parseMeetings(json: String): List<WatchMeeting> = runCatching {
+        val arr = JSONArray(json)
+        (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            val at = o.optString("at", "")
+            if (at.isEmpty()) null else WatchMeeting(title = o.optString("title", ""), at = at, end = o.optString("end", ""))
+        }
+    }.getOrDefault(emptyList())
 
     private fun saveTodosFile(context: Context, state: WatchTodosState) {
         runCatching {
@@ -441,6 +452,11 @@ object WatchStore {
                 .put("updated_at", state.updatedAt)
                 .put("pairing", state.pairing)
                 .put("listen", state.listen)
+            state.meetings?.let { meetings ->
+                obj.put("meetings", JSONArray().also { list ->
+                    for (m in meetings) list.put(JSONObject().put("title", m.title).put("at", m.at).put("end", m.end))
+                })
+            }
             val tmp = File(context.noBackupFilesDir, "$TODOS_FILE.tmp")
             tmp.writeText(obj.toString(), StandardCharsets.UTF_8)
             tmp.renameTo(File(context.noBackupFilesDir, TODOS_FILE))

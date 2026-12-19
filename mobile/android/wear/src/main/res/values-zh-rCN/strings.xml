@@ -56,6 +56,51 @@
     <string name="listen_note">只有语音会发送到你的 Machine</string>
     <string name="listen_battery">电池 %1$d%% → %2$d%%</string>
     <string name="listen_battery_rate">每小时 %1$s%%</string>
+    <string name="ask_prompt">问问你的待办</string>
+    <string name="ask_next_title">下一项</string>
+    <string name="ask_urgent_title">今天截止或已逾期</string>
+    <string name="ask_urgent_none">没有紧急的事</string>
+    <string name="ask_meeting_title">下一个会议</string>
+    <string name="ask_meeting_none">未来 24 小时没有会议</string>
+    <string name="ask_meeting_now">进行中，到 %1$s</string>
+    <string name="ask_meeting_in">%1$d 分钟后</string>
+    <string name="ask_meeting_at">%1$s 开始</string>
+    <string name="ask_meeting_tomorrow">明天 %1$s 开始</string>
+    <string name="ask_meeting_untitled">无标题会议</string>
+    <string-array name="ask_list_phrases">
+        <item>我的待办有什么</item>
+        <item>我的清单上有什么</item>
+        <item>我有哪些待办</item>
+        <item>我要做什么</item>
+        <item>读一下我的待办</item>
+        <item>我的待办</item>
+        <item>待办清单</item>
+    </string-array>
+    <string-array name="ask_next_phrases">
+        <item>下一个是什么</item>
+        <item>接下来做什么</item>
+        <item>下一项待办</item>
+        <item>接下来是什么</item>
+    </string-array>
+    <string-array name="ask_urgent_phrases">
+        <item>有急事吗</item>
+        <item>有什么紧急的</item>
+        <item>今天截止的有什么</item>
+        <item>有逾期的吗</item>
+    </string-array>
+    <string-array name="ask_meeting_phrases">
+        <item>我的下一个会议是什么</item>
+        <item>下一个会议是什么时候</item>
+        <item>下一个会议</item>
+        <item>下个会是几点</item>
+    </string-array>
+    <string-array name="ask_add_phrases">
+        <item>把%s加到我的清单</item>
+        <item>把%s加到待办</item>
+        <item>把%s加入待办</item>
+        <item>提醒我%s</item>
+        <item>新待办%s</item>
+    </string-array>
     <string name="todo_due">截止 %1$s</string>
     <string name="action_mark_done">标记为已完成</string>
     <string name="action_snooze">稍后处理</string>

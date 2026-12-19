@@ -1,11 +1,11 @@
 ---
 title: Wear OS watch app
 area: getting-started
-summary: Add a to-do by voice, talk to The Machine, handle your to-dos, record meeting notes, and listen all day (an experiment) from a Wear OS watch.
+summary: Add a to-do by voice, get instant answers, talk to The Machine, handle your to-dos, record meeting notes, and listen all day (an experiment) from a Wear OS watch.
 covers: wear-os
 code: machine/app/wear.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
-keywords: wear os, watch, add a to-do, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day
+keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day
 ---
 The Wear OS companion app ships with [The Machine for Android](mobile-app.md) on Google Play (Wear OS 4 and up). It works through your paired Android phone's existing sign-in, with no separate pairing or login on the watch.
 
@@ -24,9 +24,21 @@ The watch never holds your Machine's address, cookies or credentials. Every requ
 
 Without your phone nearby, the watch keeps it and it goes to your Machine when your phone is back.
 
+## Instant answers
+
+Set The Machine as your watch's long-press digital assistant app, long-press, and ask. A few common asks get an answer in about a second, from the to-dos and meetings already on your watch, without an AI call:
+
+- "What's on my list?": how many to-dos wait in **For you**, and the first three.
+- "What's next?": the top to-do in **For you**.
+- "Anything urgent?": to-dos due today or overdue.
+- "What's my next meeting?": the next meeting in the coming 24 hours, and when.
+- "Add … to my list" or "Remind me to …": adds a to-do, as **Add a to-do** does.
+
+The watch matches these in its own language. Tap a to-do in the answer to open it, or **Talk** to go on. Anything else you ask starts **Talk** right away, so ask it again there. The same asks said into **Add a to-do** get their answer instead of becoming a to-do.
+
 ## Talk live on your wrist
 
-Tap **Talk** on the main screen or the **Talk** tile, or set The Machine as your watch's long-press digital assistant app, to start the full sidebar Talk. It goes through **For you** one by one, reads and changes drafts, snoozes, marks done, adds to-dos, looks up people, projects, meetings and promises, remembers earlier talks, and supports "do it" and "report a bug". See [Talk live](talk-live.md#on-your-watch).
+Tap **Talk** on the main screen or the **Talk** tile, or ask the long-press assistant something else, to start the full sidebar Talk. It goes through **For you** one by one, reads and changes drafts, snoozes, marks done, adds to-dos, looks up people, projects, meetings and promises, remembers earlier talks, and supports "do it" and "report a bug". See [Talk live](talk-live.md#on-your-watch).
 
 When another app opens The Machine, Talk waits for your tap on **Talk**.
 

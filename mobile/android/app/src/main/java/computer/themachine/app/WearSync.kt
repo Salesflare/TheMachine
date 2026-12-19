@@ -163,6 +163,11 @@ object WearSync {
                 dataMap.putString("updated_at", snapshot.updatedAt)
                 dataMap.putString("pairing", snapshot.pairing)
                 dataMap.putBoolean("listen", snapshot.listen)
+                snapshot.meetings?.let { meetings ->
+                    val list = JSONArray()
+                    for (m in meetings) list.put(JSONObject().put("title", m.title).put("at", m.at).put("end", m.end))
+                    dataMap.putString("meetings_json", list.toString())
+                }
                 dataMap.putLong("seq", System.currentTimeMillis())
             }.asPutDataRequest().setUrgent()
             runCatching {
