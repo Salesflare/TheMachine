@@ -158,8 +158,8 @@ CREATE INDEX IF NOT EXISTS ai_draft_reads_at ON ai_draft_reads(at);
 COLUMNS = (('ai_connections', 'messages', 'INTEGER NOT NULL DEFAULT 0'), ('ai_writes', 'waiting', 'INTEGER NOT NULL DEFAULT 0'),
            ('ai_activity', 'todo_id', 'TEXT'), ('ai_activity', 'args', 'TEXT'), ('ai_connections', 'events', "TEXT NOT NULL DEFAULT ''"),
            ('ai_codes', 'chosen', 'TEXT'), ('ai_tokens', 'ends_by', 'TEXT'), ('ai_activity', 'card', 'INTEGER NOT NULL DEFAULT 0'),
-           ('ai_connections', 'send_when_asked', 'INTEGER NOT NULL DEFAULT 0'),
-           ('ai_connections', 'coding_upload', 'INTEGER NOT NULL DEFAULT 0'))
+           ('ai_connections', 'send_when_asked', 'INTEGER NOT NULL DEFAULT 0'), ('ai_connections', 'coding_upload', 'INTEGER NOT NULL DEFAULT 0'),
+           ('ai_connections', 'upload_only', 'INTEGER NOT NULL DEFAULT 0'))
 # ai_writes.waiting: 0 applied (Undo in Activity), 1 waits for the owner's OK (Apply or Dismiss), -1 dismissed
 # ai_activity.todo_id: the to-do a call read or added (TODO_TOOLS), so its line in Activity links to it
 # ai_codes.chosen: a code of approve_chosen (connection_id '' until its token exchange grants it): the choice, its
@@ -490,13 +490,12 @@ TOOLS = {
                                          'personal_line': {'type': 'string', 'description': 'One line of plain text about this person, at most 300 '
                                                            'characters and without links, for {personal_line} in the texts. Shorter when it goes in an invite note'}},
         'required': ['sequence', 'linkedin_url']}),
-    'upload_coding_chat': ('read', "For The Machine's coding chat uploader only, never on its own: one versioned record of the "
-                                   "owner's own Claude Code or Codex session, as the uploader read it on their computer. "
-                                   'The answer says what happened and which position this Machine has acknowledged.', {
-        'type': 'object', 'properties': {'record': {'type': 'object', 'description': 'One v1 coding chat record'}},
-        'required': ['record']}),
+    'upload_coding_chat': ('read', "For The Machine's coding chat uploader only, never on its own: one versioned record of the owner's own Claude Code or Codex session, as the uploader read it on their computer. "
+                                   'The answer says what happened, which position this Machine has acknowledged, and what to leave out (policy). Without a record: only the policy.',
+                           {'type': 'object', 'properties': {'record': {'type': 'object', 'description': 'One v1 coding chat record'}}}),
 }
-UPLOAD_TOOLS = ('upload_coding_chat',)  # only with the connection's Upload coding chats on (coding_upload): listed and answered
+# The uploader's own sign-in (scope coding_upload, upload_only): nothing but these, and only with Upload coding chats on
+UPLOAD_TOOLS, UPLOAD_SCOPE = ('upload_coding_chat',), 'coding_upload'
 LEARNING_TOOLS = ('get_learnings', 'get_brief', 'save_learning')  # unless the config's ai_learnings is false (ai_learnings.on): then unknown
 # Each tool's title, as the AI's app shows it (MCP tool title and annotations.title)
 TITLES = {'get_started': 'Get started', 'list_connections': 'List connections', 'connect_source': 'Connect a source', 'decline_suggestion': 'Decline a suggestion', 'propose_routine': 'Propose a routine', 'propose_setting': 'Propose a setting', 'list_todos': 'List to-dos', 'get_todo': 'Get a to-do', 'list_promises': 'List promises', 'list_events': 'List calendar events',
@@ -1033,7 +1032,7 @@ def authorize_request(db, params, resource):
         req['error'] = ('invalid_request', 'PKCE with S256 is required')
     elif get('resource') and get('resource').rstrip('/') not in resource:
         req['error'] = ('invalid_target', 'resource must be this Machine')
-    elif req['scope'] and not set(req['scope'].split()) <= {'read', 'draft'}:
+    elif req['scope'] and not set(req['scope'].split()) <= {'read', 'draft'} and req['scope'] != UPLOAD_SCOPE:
         req['error'] = ('invalid_scope', 'scopes: read, draft')
     return req
 
@@ -1157,20 +1156,20 @@ def _chosen_grant(db, code, verifier, at):
 def _connect(db, req, level, area, expiry, messages, at):
     """The owner's grant for this client: its connection, made or updated (one per registration), and any earlier one
     of the same official app folded into it. Returns its id."""
-    until = stamp(at + dt.timedelta(days=EXPIRY_DAYS[expiry]))
-    name, _, _ = label({'name': req['name']}, req['redirect_uri'])
+    until, only = stamp(at + dt.timedelta(days=EXPIRY_DAYS[expiry])), UPLOAD_SCOPE in (req.get('scope') or '').split()
+    messages, (name, _, _) = messages and not only, label({'name': req['name']}, req['redirect_uri'])
     row = db.execute("SELECT id FROM ai_connections WHERE client_id=? AND kind='oauth'", (req['client_id'],)).fetchone()
     if row:
         cid = row['id']
-        db.execute('UPDATE ai_connections SET level=?,area=?,expires_at=?,off_at=NULL,messages=?,send_when_asked=0,coding_upload=0 WHERE id=?',
-                   (level, area, until, int(bool(messages)), cid))
+        db.execute('UPDATE ai_connections SET level=?,area=?,expires_at=?,off_at=NULL,messages=?,send_when_asked=0,coding_upload=0,upload_only=? WHERE id=?',
+                   (level, area, until, int(bool(messages)), int(only), cid))
         db.execute('DELETE FROM ai_draft_reads WHERE connection_id=?', (cid,))
         _cancel_sends(db, cid)
         _drop_codes(db, cid)
     else:
         cid = 'aic_' + secrets.token_hex(8)
-        db.execute("INSERT INTO ai_connections(id,name,kind,client_id,level,area,expires_at,created_at,messages) VALUES(?,?,'oauth',?,?,?,?,?,?)",
-                   (cid, clean_name(name), req['client_id'], level, area, until, stamp(at), int(bool(messages))))
+        db.execute("INSERT INTO ai_connections(id,name,kind,client_id,level,area,expires_at,created_at,messages,upload_only) VALUES(?,?,'oauth',?,?,?,?,?,?,?)",
+                   (cid, clean_name(name), req['client_id'], level, area, until, stamp(at), int(bool(messages)), int(only)))
     grant_history.note(db, 'ai', 'owner', 'ai_access.approve')  # a record only (grant_history.py), before a fold's own
     db.execute('UPDATE ai_clients SET used_at=? WHERE id=?', (stamp(at), req['client_id']))
     app = app_key(db, req['client_id'])
@@ -1288,7 +1287,7 @@ REFUSED = {'off': 'Refused: this connection is off', 'expired': 'Refused: this c
            'level': 'Refused: this connection can only read', 'rate': 'Refused: too many calls in a minute',
            'creates': 'Refused: too many new to-dos today', 'writes': 'Refused: too many Graph changes today',
            'dones': 'Refused: too many to-dos marked done today', 'todo_changes': 'Refused: too many changes like this today', 'card': 'Refused: too many presses in the card today', 'welcomes': 'Refused: too many people added to LinkedIn today',
-           'messages': 'Refused: Messages is off for this connection', 'upload': 'Refused: Upload coding chats is off for this connection'}
+           'messages': 'Refused: Messages is off for this connection', 'upload': 'Refused: Upload coding chats is off for this connection', 'upload_only': 'Refused: this connection only uploads coding chats'}
 
 
 # ------------------------------------------------------------------ tokens
@@ -1318,7 +1317,7 @@ def _issue(db, connection, client_id, code_hash=None, ends_by=None):
     db.execute('INSERT INTO ai_tokens(hash,kind,connection_id,client_id,code_hash,expires_at,created_at,ends_by) VALUES(?,?,?,?,?,?,?,?)',
                (digest(refresh), 'refresh', connection['id'], client_id, code_hash, _refresh_until(at, last), stamp(at), ends_by))
     return {'access_token': access, 'token_type': 'Bearer', 'expires_in': max(1, int((access_until - at).total_seconds())),
-            'refresh_token': refresh, 'scope': SCOPES.get(connection['level'], 'read')}
+            'refresh_token': refresh, 'scope': UPLOAD_SCOPE if connection['upload_only'] else SCOPES.get(connection['level'], 'read')}
 
 
 def _usable(connection, at):
@@ -1459,7 +1458,7 @@ def connections(db):
     return [{'id': r['id'], 'name': r['name'], 'kind': r['kind'], 'level': r['level'], 'area': r['area'], 'expires_at': r['expires_at'],
              'expired': r['expires_at'] <= at, 'created_at': r['created_at'], 'used_at': r['used_at'], 'messages': bool(r['messages']),
              'official': r['kind'] == 'oauth' and any(official(u) for u in json.loads(r['redirect_uris'] or '[]')),
-             'send_when_asked': bool(r['send_when_asked']), 'coding_upload': bool(r['coding_upload']),
+             'send_when_asked': bool(r['send_when_asked']), 'coding_upload': bool(r['coding_upload']), 'upload_only': bool(r['upload_only']),
              'calls': db.execute("SELECT count(*) FROM ai_activity WHERE connection_id=? AND tool NOT IN ('connect','settings')", (r['id'],)).fetchone()[0],
              'refused': db.execute("SELECT count(*) FROM ai_activity WHERE connection_id=? AND outcome='refused'", (r['id'],)).fetchone()[0],
              'events': ai_events.enabled(r), 'watching': ai_events.watching(db, r['id'])}
@@ -1563,8 +1562,7 @@ def connection_name(db, connection_id):
 def change(db, connection_id, level=None, area=None, expiry=None, messages=None, at=None, events=None, send_when_asked=None,
            coding_upload=None):
     """The owner changes one: its access, its area, a new expiry from today, Messages, Upload coding chats, or the events it may watch
-    (ai_events.NAMES; one turned off ends its subscriptions). The next call uses it. at: when its line says it was (the
-    sandbox's made-up past)."""
+    (ai_events.NAMES; one turned off ends its subscriptions). The next call uses it. at: when its line says it was (the sandbox's made-up past)."""
     row = _connection(db, connection_id)
     said = []
     if level is not None:
@@ -2080,8 +2078,8 @@ def refusal(why, again=None):
         return f'The card made {CARD_PER_DAY} changes like this in the last day, the most it can. Open it in The Machine.'
     if why == 'messages':
         return 'This connection cannot read messages: Messages is off. ' + where
-    if why == 'upload':
-        return 'Upload coding chats is off for this connection. ' + where
+    if why in ('upload', 'upload_only'):
+        return ('Upload coding chats is off for this connection. ' if why == 'upload' else 'This connection only uploads coding chats. ') + where
     if why == 'welcomes':
         return f'This connection added {PEOPLE_PER_DAY} people to LinkedIn welcomes or sequences in the last day, the most it can.' + (
             f' Adding works again from {again}.' if again else ' Try again tomorrow.')
@@ -2099,6 +2097,8 @@ def handle(db_open, message, connection, why, answer, limiter, brief=None, event
     url): what the Machine still lacks and where to connect it, asked only for the instructions (missing_line).
     Both eras on one endpoint: a request naming MCP 2.0 in its _meta (era) gets server/discover, and every other method
     answers exactly as after initialize, its result marked complete and signed with the server's name."""
+    if connection and connection.get('upload_only'):  # the uploader's sign-in: no brief, events, resources or setup
+        brief, events, flags, resources, setup = None, None, frozenset(), (), None
     version = era(message)
     if version is None:
         return _handle(db_open, message, connection, why, answer, limiter, brief, events, flags, resources, setup)
@@ -2230,10 +2230,10 @@ def _handle(db_open, message, connection, why, answer, limiter, brief, events, f
     if method == 'ping':
         return _ok(ident, {})
     if method == 'tools/list':
-        return _ok(ident, {'tools': tool_list(learnings=bool(brief), flags=flags, resources=resources,
-                                             model_send=not why and model_send_enabled(connection),
-                                             upload=not why and bool(connection.get('coding_upload')))})
-    if method in ('prompts/list', 'prompts/get'):
+        upload, only = not why and bool(connection.get('coding_upload') and connection.get('upload_only')), connection.get('upload_only')
+        return _ok(ident, {'tools': [t for t in tool_list(learnings=bool(brief), flags=flags, resources=resources, upload=upload,
+                                                          model_send=not why and model_send_enabled(connection)) if not only or t['name'] in UPLOAD_TOOLS]})
+    if method in ('prompts/list', 'prompts/get') and not connection.get('upload_only'):
         blocked = _admit(db_open, ident, connection['id'], method, why, limiter, prompt=True)
         return blocked or _prompts(db_open, ident, connection, method, params, answer)
     if events and method in EVENT_METHODS:
@@ -2249,8 +2249,8 @@ def _handle(db_open, message, connection, why, answer, limiter, brief, events, f
     refused = why or ('level' if level == 'draft' and connection['level'] != 'draft' else None)
     if not refused and name in MESSAGE_TOOLS and not connection.get('messages'):
         refused = 'messages'
-    elif not refused and name in UPLOAD_TOOLS and not connection.get('coding_upload'):
-        refused = 'upload'
+    elif not refused and ((name in UPLOAD_TOOLS) != bool(connection.get('upload_only')) or name in UPLOAD_TOOLS and not connection.get('coding_upload')):
+        refused = 'upload_only' if name not in UPLOAD_TOOLS else 'upload'  # only the uploader's own sign-in, with its switch on
     given, press = params.get('arguments'), None
     send_press = name == 'send_draft' and isinstance(given, dict) and 'press' in given
     quiet = name == 'get_todo' and 'undo_change' in flags and isinstance(given, dict) and 'refresh' in given
@@ -2478,12 +2478,13 @@ def consent_page(req, issuer, csrf, areas, lang=None, script=''):
     hidden += f'<input type="hidden" name="csrf" value="{html.escape(csrf)}">' if not script else ''
     said = (f'<p class="warn" id="said" hidden data-working="{t("Follow your browser’s steps…")}" data-failed="{t("Not connected. Try again.")}"'
             f' data-expired="{t("This page expired. Connect again from your AI.")}"></p><script src="{html.escape(script)}"></script>') if script else ''
-    area = ''
-    if len(areas) > 1:
+    only = UPLOAD_SCOPE == req.get('scope')  # the coding chat uploader's own sign-in: nothing to pick but how long
+    area = '<input type="hidden" name="area" value="both">' if only else ''
+    if not only and len(areas) > 1:
         area = (f'<fieldset><legend>{t("What it can see")}</legend>'
                 + ''.join(f'<label class="pick"><input type="radio" name="area" value="{k}"{" checked" if k == picked else ""}><span>{t(AREA_WORDS[k])}</span></label>'
                           for k in AREAS) + '</fieldset>')
-    else:  # accounts in one area only: it sees both, also what comes later (ai_app.ai_area_given), so that is said and sent
+    elif not only:  # accounts in one area only: it sees both, also what comes later (ai_app.ai_area_given), so that is said and sent
         area = (f'<fieldset><legend>{t("What it can see")}</legend><input type="hidden" name="area" value="both">'
                 f'<p class="only">{t(AREA_WORDS["both"])}</p></fieldset>')
     who = (t('{} wants to connect to your Machine', name) if verified else t('An AI that calls itself “{}” wants to connect to your Machine', name))
@@ -2492,7 +2493,7 @@ def consent_page(req, issuer, csrf, areas, lang=None, script=''):
     return f"""<!doctype html><html lang="{html.escape(lang or 'en')}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="same-origin"><title>{t('Connect an AI')}</title><style>{CONSENT_STYLE}</style><main><h1>{who}</h1><p class="where">{t('After you choose, you go back to {}.', where)}</p>{note}
 <form method="post" action="{html.escape(AUTHORIZE)}">{hidden}
-<fieldset><legend>{t('What it can do')}</legend>
+<fieldset><legend>{t('What it can do')}</legend>{f'<input type="hidden" name="level" value="read"><p class="only">{t("Only add your Claude Code and Codex chats from that computer, as notes only you see. It can’t read anything.")}</p></fieldset>' if only else f'''
 <label class="pick"><input type="radio" name="level" value="read"{' checked' if level == 'read' else ''}><span><b>{t('Read')}</b><small>{t('To-dos, promises, team briefs, skills and people')}</small></span></label>
 <label class="pick"><input type="radio" name="level" value="draft"{' checked' if level == 'draft' else ''}><span><b>{t('Read & edit')}</b><small>{t('Also changes to-dos, promises, routines and the Graph')}</small></span></label>
 <label class="pick"><input type="checkbox" name="messages" value="on"><span><b>{t('Messages')}</b><small>{t('Email, chats, meeting notes and documents, read and search')}</small></span></label>
@@ -2500,7 +2501,7 @@ def consent_page(req, issuer, csrf, areas, lang=None, script=''):
 <li>{t('Read: your to-dos, promises, team briefs, active skills and the people in your Graph.')}</li>
 <li>{t('Read & edit: also add to-dos and drafts that wait for you, change to-dos and promises as their buttons do, move to-dos between Work and Personal, pause or resume routines, and make Graph changes you can undo')}</li>
 <li>{t('Read & edit can also add private to-do notes and hand off a to-do to Codex or Claude Code when you ask.')}</li>
-<li>{t('Messages: also read and search your email, chats, meeting notes and documents. Its Graph changes then wait for your OK.')}</li></ul></details></fieldset>
+<li>{t('Messages: also read and search your email, chats, meeting notes and documents. Its Graph changes then wait for your OK.')}</li></ul></details></fieldset>'''}
 {area}<fieldset><legend>{t('For how long')}</legend><select name="expiry">{expiries}</select></fieldset>
 <p class="where">{t('Nothing is sent unless you press Send.')} {t('You can change this, see everything it does, or turn it off in Settings, Apps, Connected AIs.')}</p>
 <div class="row"><button class="go" name="choice" value="connect">{t('Connect')}</button><button name="choice" value="cancel">{t('Cancel')}</button></div>

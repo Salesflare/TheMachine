@@ -37,9 +37,9 @@ You need a Machine: run it on your own computer, or use a hosted one. [How conne
 
 ## Coding chats from this computer (optional)
 
-If your Machine reads your coding chats, the uploader adds this computer's Claude Code and Codex chats to it, as notes only you see. It reads them as your Machine does: secrets and pasted text left out, side tasks and scripted runs skipped. Needs Python 3.
+If your Machine reads your coding chats, the uploader adds this computer's Claude Code and Codex chats to it, as notes only you see, for recall. It reads them as your Machine does: secrets and pasted text left out, side tasks, scripted runs and the folders your Machine leaves out skipped. Needs Python 3.
 
-1. `python3 <plugin folder>/uploader/upload.py sign-in` (on Windows `py`). Approve it in the browser.
+1. `python3 <plugin folder>/uploader/upload.py sign-in` (on Windows `py`). Approve it in the browser: it can only add coding chats, not read anything.
 2. In The Machine, **Settings**, **Apps**, **Change** on "Coding chat upload", turn on **Upload coding chats**.
 3. For Codex too: `python3 <plugin folder>/uploader/upload.py codex`, then `/hooks` in Codex to trust it.
 

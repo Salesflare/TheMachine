@@ -3,9 +3,10 @@
 Off until `sign-in` ran here and the owner turned on Upload coding chats for its connection (Settings, Apps). The
 plugin's hook and the Codex hook only wake it. It reads each session file with the same reader and exclusions as
 the Machine's own (coding_chat_reader.py: credentials removed, pasted text, program runs, sidechains and subagents
-left out), waits until the owner has been quiet, and sends one bounded v1 record per session at a time through its
-own sign-in (OAuth, as any connected AI). A session's cursor moves only once the Machine acknowledged that position.
-Nothing is read from Claude's or Codex's own sign-ins. docs/agents.md, Getting there from other computers.
+left out, and what the Machine says to leave out: the owner's folders, its own jobs, cleared chats), waits until the
+owner has been quiet, and sends one bounded v1 record per session at a time through its own upload-only sign-in
+(OAuth, scope coding_upload: it can't read anything). A session's cursor moves only once the Machine acknowledged that
+position. Nothing is read from Claude's or Codex's own sign-ins. docs/agents.md, Getting there from other computers.
 
     python3 upload.py sign-in [address]   sign in (opens the browser), once per computer
     python3 upload.py codex               add the Codex hook; trust it once with /hooks in Codex
@@ -126,7 +127,7 @@ def sign_in(address=ADDRESS):
     verifier, state = secrets.token_urlsafe(48), secrets.token_urlsafe(16)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b'=').decode()
     link = server['authorization_endpoint'] + '?' + urllib.parse.urlencode({
-        'response_type': 'code', 'client_id': client['client_id'], 'redirect_uri': back, 'state': state, 'scope': 'read',
+        'response_type': 'code', 'client_id': client['client_id'], 'redirect_uri': back, 'state': state, 'scope': 'coding_upload',
         'code_challenge': challenge, 'code_challenge_method': 'S256', 'resource': resource})
     print('Sign in to your Machine in the browser. If it does not open, open this link:\n' + link)
     webbrowser.open(link)
@@ -142,7 +143,7 @@ def sign_in(address=ADDRESS):
     if status != 200 or not tokens or 'access_token' not in tokens:
         raise SystemExit('Not signed in: the Machine did not hand out a sign-in.')
     keep(address, resource, server['token_endpoint'], client['client_id'], tokens)
-    print(f'Signed in as "{name}". In The Machine: Settings, Apps, Change on that connection, turn on Upload coding chats.')
+    print(f'Signed in as "{name}". In The Machine: Settings, Apps, Change on it, turn on Upload coding chats.')
 
 
 def keep(address, resource, token_endpoint, client_id, tokens):
@@ -164,13 +165,17 @@ def refresh(signin):
 
 
 def send(signin, record):
-    """The Machine's answer to one record: {'outcome', 'position'}, {'outcome': 'refused'|'format'} or None (unreachable)."""
+    """The Machine's answer to one record (None: only its policy): {'outcome', 'position', 'policy'}, {'outcome':
+    'refused'|'format'} or None (unreachable or signed out). signin is the one sign-in of this run: a refresh updates
+    it in place, so the rest of the run never uses a refresh token the Machine already replaced."""
     for attempt in (0, 1):
         if signin.get('expires_at', 0) <= time.time():
-            signin = refresh(signin)
-            if not signin:
+            fresh = refresh(signin)
+            if not fresh:
                 return None
-        message = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': 'upload_coding_chat', 'arguments': {'record': record}}}
+            signin.update(fresh)
+        message = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call',
+                   'params': {'name': 'upload_coding_chat', 'arguments': {'record': record} if record else {}}}
         try:
             status, reply, _ = fetch(signin['address'], message, {'Authorization': 'Bearer ' + signin['access_token']})
         except OSError:
@@ -204,7 +209,9 @@ def claude_dirs(state):
 
 
 def fit(record):
-    """A record within one request: each turn at most what a note keeps of it, then the newest turns that fit."""
+    """A record within one request: its labels scrubbed as the Machine does (coding_chats.label), each turn at most what
+    a note keeps of it, then the newest turns that fit."""
+    record = {**record, **{k: ' '.join(reader.scrub(record[k]).split())[:160] for k in ('title', 'project')}}
     turns = sorted([*t[:3], t[3][:reader.TURN_MAX]] for t in record['turns'])
     shortened = record['shortened'] or any(len(t[3]) > reader.TURN_MAX for t in record['turns'])
     while turns and len(json.dumps({**record, 'turns': turns}, ensure_ascii=False).encode()) > BODY_MAX:
@@ -216,10 +223,12 @@ def fit(record):
 def round_(signin, state, now=None):
     """One pass over this computer's recent sessions. Returns whether a chat still waits for the owner's quiet."""
     now = now or time.time()
+    if state.get('paused_until', 0) > now:  # Upload coding chats was off: ask again in an hour, not at every turn
+        return False
     cutoff = now - reader.WINDOW
     files, waiting = state.setdefault('files', {}), False
     codex_home = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex').expanduser()
-    seen = 0
+    seen, policy = 0, None
     for tool in reader.TOOLS:
         for _, path, st, sid in reader.discover(tool, claude_dirs(state), codex_home, cutoff):
             key = reader.file_key(path)
@@ -233,11 +242,20 @@ def round_(signin, state, now=None):
             seen += 1
             if seen > FILES_MAX:
                 return True
-            nxt, record, _, error = reader.read_file(tool, path, st, sid, cursor, cutoff, reader.PASS_BYTES, current=now,
-                                                     resume=entry.get('resume', 0) if not cursor else 0)
+            if policy is None:  # what the Machine leaves out, before anything is read: never sent without it
+                answer = send(signin, None)
+                policy = (answer or {}).get('policy')
+                if not isinstance(policy, dict):
+                    if answer:
+                        save(STATE, {**state, 'paused_until': now + LATER['refused']})
+                    return bool(not answer)
+            nxt, record, _, error = reader.read_file(
+                tool, path, st, sid, cursor, cutoff, reader.PASS_BYTES, policy.get('leave_out') or (), (),
+                set((policy.get('jobs') or {}).get(tool) or ()), current=now, resume=entry.get('resume', 0) if not cursor else 0,
+                cleared_at=(policy.get('cleared_at') or {}).get(tool) or '')
             if record is None:
                 waiting = waiting or bool(nxt.get('inflight'))
-                files[key] = {**entry, 'cursor': nxt, 'at': now}
+                files[key] = {**{k: v for k, v in entry.items() if k not in ('retry_at', 'why')}, 'cursor': nxt, 'at': now}
                 continue
             answer = send(signin, fit(record))
             if answer is None:
@@ -252,10 +270,11 @@ def round_(signin, state, now=None):
                 files[key] = {'cursor': reader.skip(outcome), 'at': now}
             else:
                 later = LATER.get(outcome, 3600) if outcome != 'daily_limit' else 86400 - now % 86400
-                files[key] = {**entry, 'retry_at': now + later, 'at': now}
+                files[key] = {**entry, 'retry_at': now + later, 'why': outcome, 'at': now}  # the next hook after it at the latest
                 waiting = True
             save(STATE, state)
     state['files'] = {k: v for k, v in files.items() if v.get('at', now) >= cutoff}
+    state.pop('paused_until', None)
     save(STATE, state)
     return waiting
 
@@ -332,8 +351,13 @@ def status():
     if not signin:
         return print('Not signed in. Run: upload.py sign-in')
     files = state.get('files', {}).values()
+    waiting = sorted((f['retry_at'], f.get('why', '')) for f in files if f.get('retry_at'))
     print(('Signed out by The Machine: sign in again.' if signin.get('signed_out') else 'Signed in to ' + signin['address'])
-          + f'. Chats followed: {sum(1 for f in files if "cursor" in f)}, waiting: {sum(1 for f in files if f.get("retry_at"))}.')
+          + f'. Chats sent or followed: {sum(1 for f in files if "cursor" in f)}. Waiting to send: {len(waiting)}.'
+          + (' Upload coding chats was off: on again, it goes on within the hour.' if state.get('paused_until', 0) > time.time() else ''))
+    if waiting:  # they go with the first Claude Code or Codex turn after this time
+        print(f"Next try after {time.strftime('%Y-%m-%d %H:%M', time.localtime(waiting[0][0]))}"
+              f" ({', '.join(sorted({why for _, why in waiting if why}))}), with your next turn in Claude Code or Codex.")
 
 
 def main(args):

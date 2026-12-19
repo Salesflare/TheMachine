@@ -70,7 +70,7 @@ from machine.store.cards import rename_in
 from machine.store.decisions import undo_allowed
 from machine.store.facts import fact_until, save_learned, terms
 from machine import services
-from machine.sources.coding_chats import ACCOUNT_IDS as CODING_ACCOUNTS, private_card, upload as coding_upload, enabled as coding_on
+from machine.sources.coding_chats import ACCOUNT_IDS as CODING_ACCOUNTS, private_card, upload as coding_upload
 from machine.app.review import first_eta_minutes
 from sources import CALENDAR_SERVICES, MAIL_SERVICES
 import timeutil
@@ -144,8 +144,7 @@ class AiApp:
         from machine.delivery.push import ai_send_channels
         return {'connections': ai_access.connections(db), 'areas': self.ai_areas(),
                 'send_notice': '' if any(ai_send_channels(self.config, db).values()) else i18n.t('Turn on notifications to hear about each send.'),
-                'hosted': bool(self.config.get('manage_url')), 'reach': self.ai_reach(),
-                'coding': any(coding_on(self.config, tool) for tool in ('claude', 'codex'))}
+                'hosted': bool(self.config.get('manage_url')), 'reach': self.ai_reach()}
 
     # ------------------------------------------------------------------ the address for AIs, and pairing for it
 
