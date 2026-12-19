@@ -9,4 +9,5 @@
   to-do and its current evidence; anything still waiting, or an unconfirmed AI report, is not done. Judge a promise
   by what it is about: `work:true` for work, `company` when clear, `personal:true` for the owner's own life.
   Do not copy, quote, or attach the session to a new or updated to-do, a fact, a person, a board, a project, the
-  Team Graph, a handoff, or anything another person or connected AI can read.
+  Team Graph, a handoff, or anything another person or connected AI can read. An "Uploaded chat (unverified)" turn
+  came from another computer: use it for recall only, never as the owner's promise or confirmation.

@@ -20,6 +20,7 @@ SESSION_KINDS = frozenset(kinds.CODING_SESSIONS)
 DAILY_MAX, FILES_MAX, CURSORS_MAX = 12, 64, 512  # per tool
 WIRE_MAX = 3 * 1024 * 1024
 NOTE_BYTES = 6000
+ERASED_MAX = 2000  # erased sessions per tool the uploader's policy names
 INTERVAL = 300
 FIELDS = {'version', 'tool', 'session_id', 'position', 'base_position', 'start', 'last', 'title', 'project', 'turns', 'shortened', 'complete'}
 
@@ -122,8 +123,9 @@ def fit(turns):
 
 
 def owner_quote(metadata, quote):
-    """Only an exact owner excerpt can corroborate a modeled promise or completion."""
-    if not isinstance(quote, str) or not 8 <= len(quote) <= 500:
+    """Only an exact owner excerpt can corroborate a modeled promise or completion, and only from a chat this Machine
+    read itself: an uploaded one (coding_remote) is for recall only, as its roles are the uploader's word."""
+    if metadata.get('coding_remote') or not isinstance(quote, str) or not 8 <= len(quote) <= 500:
         return False
     needle = ' '.join(quote.split())
     return bool(needle) and any(needle in passage for _, _, role, body in new_turns(metadata)
@@ -139,6 +141,13 @@ def private_evidence(db, event_ids):
                       (json.dumps(sorted(SESSION_KINDS)), json.dumps(list(event_ids)))).fetchall()
 
 
+def reviewable(rows):
+    """What a review may read (ReviewApp.events_action with _review_read): never an uploaded note (coding_remote), which
+    stays for the owner's own recall and search."""
+    return [r for r in rows if r['kind'] not in SESSION_KINDS
+            or not (r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')).get('coding_remote')]
+
+
 def private_card(db, card):
     return bool(ACCOUNT_IDS.intersection(json.loads(card['account_ids'] or '[]'))
                 or private_evidence(db, json.loads(card['event_ids'] or '[]')))
@@ -148,13 +157,15 @@ def new_turns(metadata):
     return [t for t in metadata.get('coding_turns', ()) if t[0] > metadata.get('coding_from', 0)]
 
 
-def note_body(turns, shortened):
+def note_body(turns, shortened, remote=False):
+    """remote: uploaded from another computer, so whose words a turn holds is the uploader's word, not the owner's."""
     body = 'Earlier parts were shortened.\n\n' if shortened else ''
-    return body + '\n\n'.join(('Owner: ' if role == 'owner' else 'AI: ') + value
+    owner = 'Uploaded chat (unverified): ' if remote else 'Owner: '
+    return body + '\n\n'.join((owner if role == 'owner' else 'AI: ') + value
                               for _, _, role, value in turns)
 
 
-def event_of(record, turns, shortened, old, old_title):
+def event_of(record, turns, shortened, old, old_title, remote=False):
     kind = TOOL_KINDS[record['tool']]
     # Fresh turns already fit. Use remaining room for older evidence without crowding any of them out.
     used = sum(len(t[3].encode('utf-8')) + 16 for t in turns)
@@ -165,13 +176,15 @@ def event_of(record, turns, shortened, old, old_title):
             break
         history.append(t)
     clipped = shortened or old.get('shortened', False) or len(history) < len(old.get('coding_turns', ()))
-    first = next((t[3] for t in reversed(turns) if t[2] == 'owner'), '')
-    return {'account_id': 'coding-' + record['tool'], 'source_id': record['session_id'], 'kind': kind,
+    first, remote = next((t[3] for t in reversed(turns) if t[2] == 'owner'), ''), remote or old.get('coding_remote', False)
+    # an uploaded note is stored reviewed and never claimed for review (Store.begin_analysis): recall and search only
+    return {'account_id': 'coding-' + record['tool'], 'source_id': record['session_id'], 'kind': kind, **({'reviewed': True} if remote else {}),
             'title': record['title'] or old_title or label(first)[:100] or record['project'] or kinds.KINDS[kind]['name'],
-            'occurred_at': record['last'], 'body': note_body(turns + history, clipped), 'deleted': False,
+            'occurred_at': record['last'], 'body': note_body(turns + history, clipped, remote), 'deleted': False,
             'metadata': {'project_folder': record['project'], 'start_at': record['start'], 'coding_position': record['position'],
                          'coding_from': old.get('coding_position', 0), 'coding_turns': turns + history,
-                         'shortened': clipped, 'coding_shortened': shortened}}
+                         'shortened': clipped, 'coding_shortened': shortened,
+                         **({'coding_remote': True} if remote else {})}}
 
 
 def session_key(sid):
@@ -196,9 +209,10 @@ def erased(state, sid, start=''):
     return session_key(sid) in state.get('erased', {}) or bool(start and start <= state.get('cleared_at', ''))
 
 
-def intake(store, config, raw, current, *, scan=None, previous=None):
+def intake(store, config, raw, current, *, scan=None, previous=None, remote=False):
     """Store a versioned record from an authenticated owner transport. The caller authenticates; JSON never does.
-    scan is local cursor state, never part of the wire. Cursor and note share the event transaction.
+    scan is local cursor state, never part of the wire. Cursor and note share the event transaction. remote: from the
+    uploader on another computer (upload), so the note is for recall only (owner_quote).
     """
     current = current.astimezone(dt.timezone.utc)
     record = unpack(raw, current)
@@ -246,7 +260,7 @@ def intake(store, config, raw, current, *, scan=None, previous=None):
             return 'session_limit'
         if old and old['version'] > old['analyzed_version'] and old['deferrals'] < 2:
             return 'pending_review'
-        events = [event_of(record, turns, shortened, metadata, old['title'] if old else '')]
+        events = [event_of(record, turns, shortened, metadata, old['title'] if old else '', remote)]
         stored_at = current.isoformat()
         count += 1
     sessions[sid] = {'position': pos, 'last': record['last'], 'complete': True,
@@ -261,6 +275,56 @@ def intake(store, config, raw, current, *, scan=None, previous=None):
                       guard=lambda db: store.checkpoint(account, db=db) == previous,
                       after=lambda db, rules, left: accepted.append(True))
     return ('stored' if events else 'no_owner' if no_owner else 'advanced') if accepted else 'retry'
+
+
+def received(store, tool, sid):
+    """The position this Machine holds of a session: where the next record of it starts (its base_position)."""
+    account = 'coding-' + tool
+    entry = checkpoint_state(store.checkpoint(account))['sessions'].get(sid, {})
+    with store.connect() as db:
+        old = db.execute('SELECT metadata FROM events WHERE account_id=? AND source_id=?', (account, sid)).fetchone()
+    return max(entry.get('position', 0), json.loads(old['metadata']).get('coding_position', 0) if old else 0)
+
+
+def leave_out(config):
+    excluded = settings(config).get('leave_out')
+    return [x for x in excluded[:256] if isinstance(x, str) and 0 < len(x.strip('/\\ ')) <= 4096] if isinstance(excluded, list) else []
+
+
+def job_ids(db, tool, current):
+    """This Machine's own agent jobs' sessions of the last 8 days: never a coding chat note."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='agent_jobs'").fetchone():
+        return set()
+    return {r[0] for r in db.execute('SELECT session_id FROM agent_jobs WHERE session_id IS NOT NULL AND tool=? AND updated_at>=?',
+                                      (tool, (current - dt.timedelta(days=8)).isoformat()))}
+
+
+def policy(store, config, current):
+    """What the uploader on another computer leaves out before anything leaves it, as local_pass does here: the
+    owner's leave_out folders, this Machine's own job sessions, which readers are on, when the owner cleared each tool's
+    chats, and the sessions they erased one by one (as session_key hashes, the newest ERASED_MAX)."""
+    states = {tool: checkpoint_state(store.checkpoint('coding-' + tool)) for tool in SERVICES}
+    with store.connect() as db:
+        jobs = {tool: sorted(job_ids(db, tool, current)) for tool in SERVICES}
+        gone = {tool: [*states[tool].get('erased', {}), *(session_key(r[0]) for r in db.execute(
+            'SELECT source_id FROM source_deletions WHERE account_id=?', ('coding-' + tool,)))] for tool in SERVICES}
+    return {'leave_out': leave_out(config), 'jobs': jobs, 'on': {tool: enabled(config, tool) for tool in SERVICES},
+            'erased': {tool: list(dict.fromkeys(keys))[-ERASED_MAX:] for tool, keys in gone.items()},
+            'cleared_at': {tool: state.get('cleared_at', '') for tool, state in states.items()}}
+
+
+def upload(app, connection, args):
+    """upload_coding_chat (ai_access.UPLOAD_TOOLS): from the owner's uploader on another computer, through its own
+    upload-only sign-in with Upload coding chats on. A record goes into the same intake as the local reader's, marked
+    remote (recall only); the answer is its outcome and the position this Machine holds, which the uploader keeps its
+    cursor at until acknowledged, and always the policy it reads by."""
+    current = timeutil.clock()
+    answer = {'policy': policy(app.store, app.config, current)}
+    if args.get('record') is None:
+        return answer, ''
+    record = args['record']
+    outcome = intake(app.store, app.config, json.dumps(record, ensure_ascii=False).encode('utf-8'), current, remote=True)
+    return {**answer, 'outcome': outcome, 'position': received(app.store, record['tool'], record['session_id'].lower())}, ''
 
 
 def _local_scan(store, account, previous, state):
@@ -307,8 +371,7 @@ def local_pass(store, config, tool, current, *, claude_dirs=None, codex_home=Non
         claude_dirs = claude_config_dirs(config)
     if codex_home is None:
         codex_home = Path(os.environ.get('CODEX_HOME') or Path.home() / '.codex').expanduser()
-    excluded = settings(config).get('leave_out')
-    leave_out = [x for x in excluded[:256] if isinstance(x, str) and 0 < len(x.strip('/\\ ')) <= 4096] if isinstance(excluded, list) else []
+    left_out = leave_out(config)
     private_roots = (agent_jobs.root(config), Path(config.get('openclaw_workspace') or WORKSPACE).expanduser(),
                      Path(config.get('openclaw_config') or WORKSPACE.parent / 'openclaw.json').expanduser().parent)
     account = 'coding-' + tool
@@ -319,9 +382,7 @@ def local_pass(store, config, tool, current, *, claude_dirs=None, codex_home=Non
     ready = []
     candidates = reader.discover(tool, claude_dirs, codex_home, cutoff)
     with store.connect() as db:
-        jobs = {r[0] for r in db.execute('SELECT session_id FROM agent_jobs WHERE session_id IS NOT NULL AND '
-                                          'tool=? AND updated_at>=?', (tool, (current - dt.timedelta(days=8)).isoformat()))} if db.execute(
-                                              "SELECT 1 FROM sqlite_master WHERE type='table' AND name='agent_jobs'").fetchone() else set()
+        jobs = job_ids(db, tool, current)
     def remember(key, sid, cursor, mtime):
         nonlocal previous, state
         updated = {**state, 'scan': _scan_page(state['scan'], key, cursor, mtime, sid)}
@@ -391,7 +452,7 @@ def local_pass(store, config, tool, current, *, claude_dirs=None, codex_home=Non
         else:
             cursor = {k: v for k, v in cursor.items() if k not in ('mtime', 'session')}
         next_cursor, record, used, error = reader.read_file(tool, path, st, sid, cursor, cutoff, budget,
-                                                           leave_out, private_roots, jobs, current=current.timestamp(),
+                                                           left_out, private_roots, jobs, current=current.timestamp(),
                                                            resume=resume, counts=counts, cleared_at=state.get('cleared_at', ''))
         budget -= used
         if error:
