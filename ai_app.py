@@ -62,7 +62,7 @@ from machine.text import body_after_title, clamp
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 from machine.sources import gateway
-from machine.web import passkey, passkey_consent
+from machine.web import consent_page, passkey, passkey_consent
 from machine import owner_name
 from machine.store import events as event_store
 from machine.store import action_effects, browsing_refs, graph_promises, message_view, row_sides, send_later
@@ -572,7 +572,7 @@ class AiApp:
             where = ai_access.approve_chosen(db, req, choice, issuer)
         if where:
             return 303, where
-        return 200, ai_access.consent_page(req, issuer, csrf, self.ai_areas() or ['both'], lang=i18n_lang())
+        return 200, consent_page.page(req, issuer, csrf, self.ai_areas() or ['both'], lang=i18n_lang())
 
     def ai_consent_post(self, form):
         """The owner's Connect or Cancel: where the browser goes back to."""
