@@ -18,7 +18,6 @@ from __future__ import annotations
 import json
 import re
 
-import change_log
 import learned_skills
 import learning_loop
 import skills
@@ -134,8 +133,6 @@ def conclude(db, state, replies):
             continue
         if (name, description) == (row['name'], row['description']):
             continue
-        change_log.change(db, 'skills', (row['id'],), {'name': name, 'description': description}, stamp, 'learning')  # kept first
-        renamed += db.execute("UPDATE skills SET name=?,description=?,sha=? WHERE id=? AND origin='learned' AND sha=?",
-                              (name, description, skills.digest(name, description, row['body']), row['id'], row['sha'])).rowcount
+        renamed += skills.rename_learned(db, row, name, description, stamp)
     learning_loop.state_set(db, DONE, json.dumps({'at': learning_loop.now(), 'renamed': renamed, 'asked': state['asked']}))
     return {'renamed': renamed}
