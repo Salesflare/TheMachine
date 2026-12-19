@@ -1026,7 +1026,7 @@ class Arguments(Base):
 
     def test_what_is_wrong_comes_back_in_one_message(self):
         self.assertEqual(self.wrong('list_todos', state='snoozed'), 'list_todos takes status, area, limit and offset, not state')
-        self.assertEqual(self.wrong('get_todo', todo_id=self.work_card), 'get_todo takes id, history and runs, not todo_id; id is missing')
+        self.assertEqual(self.wrong('get_todo', todo_id=self.work_card), 'get_todo takes id, source_offset, history and runs, not todo_id; id is missing')
         self.assertEqual(self.wrong('list_todos', status='all', area='home', limit='all'),
                          'status is open, snoozed or done; area is work or personal; limit is a whole number from 1 to 50')
         self.assertEqual(self.wrong('create_draft', to='Sam', subject=['x']), 'to is a list of email addresses; subject is text; body is missing')

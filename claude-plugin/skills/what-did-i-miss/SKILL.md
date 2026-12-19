@@ -21,7 +21,7 @@ With The Machine, all of these, in one go where you can:
    for `personal`, because one busy mailbox hides the rest. Its to-dos can miss something, and don't hold what changed.
 3. `list_promises`: only what came due in that time.
 
-Read a thread to its end (`read_thread`) before you call something open, and look for a later message in another thread
+Page search results when there are more. Read a thread to its end (`read_thread`, paging later messages) before you call something open, and look for a later message in another thread
 or chat that settles it. Somebody else answered, it was called off, or they answered themselves: settled.
 
 If the messages you got don't reach back to the start of that time, say how far you got.

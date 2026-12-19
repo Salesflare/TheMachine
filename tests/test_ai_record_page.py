@@ -77,6 +77,27 @@ class RecordPage(Base):
         self.assertEqual([m['id'] for m in out['latest']], [self.ids['offer'], self.ids['invoice']])  # one a thread, the newest first, none held back
         self.assertIn('<untrusted source="email">We want sixty shelves.</untrusted>', json.dumps([m['text'] for m in out['latest']]).replace('\\"', '"'))
 
+    def test_record_and_todo_pages_open_only_permitted_messages(self):
+        self.store.commit_page('w', {}, [self.mail(f'part{i}', 'Buyer', 'buyer', i + 10, 'Order', 'x' * 700) for i in range(22)])
+        with self.db() as db:
+            db.execute("INSERT INTO graph_events(node_id,event_id,at,probable,direct) SELECT ?,id,occurred_at,0,1 FROM events WHERE source_id LIKE 'part%'", (ANN,))
+            ids = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id LIKE 'part%' ORDER BY id")]
+            db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (json.dumps(ids + [self.ids['hush']]), self.todo))
+        key = self.key()
+        for node in (ANN, ORG):
+            page = self.ask(key, 'get_graph_record', id=node)
+            more = self.ask(key, 'get_graph_record', id=node, message_offset=page['next_message_offset'])
+            self.assertFalse({m['id'] for m in page['latest']} & {m['id'] for m in more['latest']})
+            hit = more['latest'][0]
+            rest, = self.ask(key, 'read_thread', id=hit['id'], body_offset=hit['body_next_offset'])['messages']
+            self.assertIn('x' * 460, rest['text'])
+        page = self.ask(key, 'get_todo', id=self.todo)
+        tail = self.ask(key, 'get_todo', id=self.todo, source_offset=page['next_source_offset'])
+        self.assertEqual([m.get('id') for m in tail['sources']], ids[20:] + [None])
+        self.assertNotIn('Between us', json.dumps(tail))
+        off = self.ask(self.key(messages=False), 'get_todo', id=self.todo, source_offset=20)
+        self.assertFalse(any('id' in m for m in off['sources']))
+
     def test_the_activity_line_names_the_threads_it_read(self):
         key = self.key()
         self.ask(key, 'get_graph_record', id=ORG)

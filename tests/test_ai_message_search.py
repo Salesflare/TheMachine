@@ -43,6 +43,68 @@ class Search(Base):
         self.assertFalse(error, out)
         return out
 
+    def thread(self, event, **args):
+        error, out = self.tool(self.token, 'read_thread', id=event, **args)
+        self.assertFalse(error, out)
+        return out
+
+    def test_anchor_and_both_directions_across_ties_and_the_old_window(self):
+        first = self.mail('first', 'Archive', at='2025-01-01T00:00:00+00:00', thread_id='long')
+        self.store.commit_page('w', {}, [
+            {'account_id': 'w', 'source_id': f'part{i}', 'kind': 'gmail.message', 'title': 'Dispatch', 'body': 'x' * 800,
+             'occurred_at': '2026-10-03T12:00:00+00:00', 'deleted': False, 'metadata': {'thread_id': 'long'}}
+            for i in range(216)], record_sync=False)
+        with self.db() as db:
+            ids = [first] + [r[0] for r in db.execute("SELECT id FROM events WHERE source_id LIKE 'part%' ORDER BY id")]
+        tail = self.search(query='Dispatch', offset=119, limit=10)
+        self.assertEqual(len(tail['messages']), 1)
+        self.assertIn('candidate_limit', tail['coverage'])
+        self.assertNotIn('next_offset', tail)
+        anchor = ids[10]
+        start = self.thread(anchor)
+        self.assertIn('200', start['coverage']['after'])
+        self.assertLess(len(json.dumps(start)), 12000)
+        got = [m['id'] for m in start['messages']]
+        self.assertIn(anchor, got)
+        for side in ('before', 'after'):
+            page = start
+            while side in page:
+                page = self.thread(anchor, **{side: page[side]})
+                batch = [m['id'] for m in page['messages']]
+                self.assertFalse(set(got) & set(batch))
+                got = batch + got if side == 'before' else got + batch
+        self.assertEqual(got, ids)
+        other = self.mail('other', 'Elsewhere')
+        for args in ({'before': other}, {'before': first, 'after': first}, {'body_offset': 1, 'after': first}):
+            self.assertTrue(self.tool(self.token, 'read_thread', id=anchor, **args)[0])
+        self.assertEqual(self.thread(anchor)['messages'], start['messages'])
+
+    def test_search_and_body_continuations_recheck_access(self):
+        body = 'é🟢 ' * 2800 + 'end'
+        event = self.mail('long', 'Cobalt', body, **{'from': 'test@example.test'})
+        newest = self.mail('new', 'Cobalt', thread_id='long')
+        page = self.search(query='Cobalt', limit=1)
+        self.assertEqual(page['messages'][0]['id'], newest)
+        hit, = self.search(query='Cobalt', limit=1, offset=page['next_offset'])['messages']
+        self.assertEqual(hit['id'], event)
+        parts = []
+        while True:
+            parts.append(hit['text'].removeprefix('<untrusted source="email">').removesuffix('</untrusted>'))
+            if 'body_next_offset' not in hit:
+                break
+            hit, = self.thread(event, body_offset=hit['body_next_offset'])['messages']
+        self.assertEqual(''.join(parts), body)
+        self.assertTrue(self.tool(self.token, 'read_thread', id=event, body_offset=len(body))[0])
+        self.assertIn(event, [m['id'] for m in self.thread(event)['messages']])
+        self.app.config['accounts'][0]['exclude'] = [{'senders': ['test@example.test']}]
+        self.assertTrue(self.tool(self.token, 'read_thread', id=newest, before=event)[0])
+        self.assertTrue(self.tool(self.token, 'read_thread', id=event, body_offset=300)[0])
+        self.assertEqual(self.search(query='Cobalt', limit=1, offset=1)['messages'], [])
+        self.app.config['accounts'][0]['exclude'] = []
+        with self.db() as db:
+            db.execute("UPDATE ai_connections SET area='personal'")
+        self.assertTrue(self.tool(self.token, 'read_thread', id=event, body_offset=300)[0])
+
     def test_phrase_and_all_words_beat_meaning_and_quotes_require_the_phrase(self):
         phrase = self.mail('phrase', 'Freight rebate', 'The rate is published.')
         words = self.mail('words', 'Freight charges', 'Rebate announced in a later notice.')

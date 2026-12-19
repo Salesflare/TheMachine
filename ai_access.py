@@ -167,6 +167,7 @@ COLUMNS = (('ai_connections', 'messages', 'INTEGER NOT NULL DEFAULT 0'), ('ai_wr
 # The tools: name -> (level it needs, description, input schema). The App answers them (ai_app.AiApp.ai_tool).
 _AREA = {'type': 'string', 'enum': ['work', 'personal'], 'description': 'Only Work or only Personal; left out: whatever this connection may see.'}
 _NODE = {'type': 'string', 'description': 'A person or organization id from search_graph'}
+_DIRECTIONS = {k: {'type': 'integer', 'description': f'The returned {k} cursor. Keep the original id.'} for k in ('before', 'after')}
 _OFFSET = {'type': 'integer', 'minimum': 0, 'description': 'How many to skip, for the next ones'}
 CHANNELS = ('email', 'slack', 'whatsapp', 'telegram', 'signal', 'linkedin', 'intercom', 'x', 'meeting')  # search_messages' channel (ai_app.CHANNEL_KINDS)
 # Tools a connected AI gets only while their config flag is on (flags_on): until then tools/list,
@@ -220,9 +221,11 @@ TOOLS = {
             'status': {'type': 'string', 'enum': ['open', 'snoozed', 'done'],
                        'description': 'open (default), snoozed, or done: the ones that look done and those done in the last 30 days, newest first'},
             'area': _AREA, 'limit': {'type': 'integer', 'minimum': 1, 'maximum': 50}, 'offset': _OFFSET}}),
-    'get_todo': ('read', 'One to-do: its text, outstanding questions with question_ids, ready draft (show any earlier_reply warning before approval), private context, coding agent status and sources. With history: why it was '
+    'get_todo': ('read', 'One to-do: its text, outstanding questions with question_ids, ready draft (show any earlier_reply warning before approval), private context, coding agent status and sources '
+                         '(next_source_offset to source_offset; open message IDs with read_thread). With history: why it was '
                          'made and its earlier versions. With runs: recent preparations, tool outcomes, steps and sends, newest first.', {
         'type': 'object', 'properties': {'id': {'type': 'string'},
+                                         'source_offset': _OFFSET,
                                          'history': {'type': 'boolean', 'description': 'Also its kept history (off unless true)'},
                                          'runs': {'type': 'boolean', 'description': 'Also what ran and how it went (off unless true)'}},
         'required': ['id']}),
@@ -244,8 +247,8 @@ TOOLS = {
     'get_graph_record': ('read', 'One person, organization or project from the Graph: its open to-dos and promises, those settled lately, the '
                                  "owner's facts, notes, fields and tags on it, an organization's or project's people with what each does, the "
                                  'projects with their stage, for a person a short summary with what it rests on and, with Messages on, the '
-                                 'latest messages.', {
-        'type': 'object', 'properties': {'id': {'type': 'string', 'description': 'An id from search_graph'}}, 'required': ['id']}),
+                                 'latest messages. Open each with read_thread. Pass next_message_offset as message_offset for more.', {
+        'type': 'object', 'properties': {'id': {'type': 'string', 'description': 'An id from search_graph'}, 'message_offset': _OFFSET}, 'required': ['id']}),
     'get_team_brief': ('read', "The latest team brief of each of the owner's Work Fleets.", {'type': 'object', 'properties': {}}),
     'list_skills': ('read', "The active skills the owner keeps in The Machine, in this connection's area: name, when to use "
                             "it and where it came from. Use get_skill for the steps.", {
@@ -396,7 +399,7 @@ TOOLS = {
         'required': ['id', 'text']}),
     'search_messages': ('read', "Search messages and meeting notes: exact phrases first, then all words, people and similar meaning. "
                                 "Use the channel filter to restrict to an app; naming it in query does not filter. "
-                                "Tell the owner when the search found only weaker matches and note relevant coverage limits. Read-only.", {
+                                "Use next_offset as offset with the same filters. Open hits with read_thread. Report weak matches and coverage limits.", {
         'type': 'object', 'properties': {'query': {'type': 'string', 'description': 'Words or a question. Use quotation marks for a required exact phrase. Leave out for newest messages.'},
                                          'person': {**_NODE, 'description': 'Only messages on this Graph timeline (ID, name or address)'},
                                          'account': {'type': 'string', 'description': 'Account name, address or ID from list_connections'},
@@ -406,14 +409,15 @@ TOOLS = {
                                          'after': {'type': 'string', 'description': 'First day to include (YYYY-MM-DD, owner time zone)'},
                                          'before': {'type': 'string', 'description': 'Day to stop before (YYYY-MM-DD, owner time zone)'},
                                          'channel': {'type': 'string', 'enum': list(CHANNELS), 'description': 'Limit to one channel, such as email, Slack or meeting notes'}, 'area': _AREA,
-                                         'limit': {'type': 'integer', 'minimum': 1, 'maximum': 20}}}),
-    'read_thread': ('read', "Read a whole thread or chat around one message, oldest first, or a meeting's notes. Read-only.", {
-        'type': 'object', 'properties': {'id': {'type': 'integer', 'description': 'A message id from search_messages'}},
+                                         'limit': {'type': 'integer', 'minimum': 1, 'maximum': 20}, 'offset': _OFFSET}}),
+    'read_thread': ('read', "Read around a message, oldest first, or read meeting notes. Page with before or after. For more text use that message id and body_next_offset as body_offset.", {
+        'type': 'object', 'properties': {'id': {'type': 'integer', 'description': 'A message id from search_messages'}, **_DIRECTIONS,
+                                         'body_offset': {'type': 'integer', 'minimum': 0, 'description': 'Only this message, from this character (0 for the start)'}},
         'required': ['id']}),
     'why_not': ('read', "Why no to-do came of a message, or of each message in its thread: the review's kept reason, or that a "
                         'to-do did come of it. Read-only.', {
         'type': 'object', 'properties': {'id': {'type': 'integer', 'description': 'A message id from search_messages or read_thread'},
-                                         'thread': {'type': 'boolean', 'description': 'Every message of its thread, not only this one'}},
+                                         'thread': {'type': 'boolean', 'description': 'A page of its thread. Continue with before or after.'}, **_DIRECTIONS},
         'required': ['id']}),
     'get_learnings': ('read', "What the owner taught The Machine: their rules for kinds of tasks, general facts about them and "
                               "how they work, and how they write on each channel (their voice). Read it before you draft anything "

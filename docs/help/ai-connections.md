@@ -179,6 +179,10 @@ For a doc, or a PDF or Office file attached to an email, it gets the parts that 
 
 Your Obsidian notes it can read with Messages off too. Messages is off until you turn it on, on the page where you connect it or later in **Settings**, **Apps**. Messages lets the AI read. Sending an approved draft needs the separate **Send when I say so** switch.
 
+Open a long conversation by asking about a particular message. The AI gets that message with nearby replies and can read earlier or later messages and the rest of a long email or meeting note. It can also follow a source from a to-do or a person's or company's page. Each read checks your current access settings.
+
+If a search covers only part of the conversation, ask about a smaller date range or a specific account.
+
 Ask the AI to look in a specific app or account, between dates, or for messages from or to someone. Put words in quotes when they must appear together. Exact matches come before weaker ones, and the AI can also find messages by what they mean.
 
 If more than one connection uses the same email address, search includes all of them in the channels you asked for. Name the account ID to search just one. Chat senders match by their account identity when the app provides it.
