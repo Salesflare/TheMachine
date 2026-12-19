@@ -17,7 +17,7 @@ import fleet
 import graph
 import i18n
 from machine import bot
-from machine.app import ai_signin, inbox
+from machine.app import ai_signin, inbox, try_next
 from machine.app.first_look import FIRST_LOOK_FEW
 from machine.app.setup_card import phone_app_nudge, setup_card
 from machine.browser import browser_link
@@ -649,6 +649,10 @@ class StatusApp:
             result['whats_new'] = self.store.whats_new(config=self.config)
         except (sqlite3.Error, ValueError, TypeError) as error:
             LOG.warning('whats new error=%s', type(error).__name__); result['whats_new'] = None
+        try:  # Try next: one feature to try, at most one every few days (machine/app/try_next.py)
+            result['try_next'], result['try_next_on'] = try_next.view(self.store), self.try_next_on()
+        except (sqlite3.Error, ValueError, TypeError) as error:
+            LOG.warning('try next error=%s', type(error).__name__); result['try_next'], result['try_next_on'] = None, True
         try:  # a milestone on done to-dos, celebrated once on To-dos (machine/store/done_milestones.py)
             result['done_milestone'] = self.store.done_milestone((result.get('done_counts') or {}).get('all'))
         except (sqlite3.Error, ValueError, TypeError) as error:

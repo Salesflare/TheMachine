@@ -147,7 +147,8 @@
     "subs": 3000,
     "talk": 16100,
     "voice": 5700,
-    "whatsnew": 6480
+    "whatsnew": 6480,
+    "trynext": 1850
   },
   "apps": {
     "todos": 40960

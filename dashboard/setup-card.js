@@ -120,7 +120,7 @@ function setupRender(){const s=state?.setup_card,el=setupBox(),may=setupFirstMay
  const closed=new Set(off?[]:s.dismissed||[]),rows=off||s.closed?[]:setupRows(true).filter(r=>!r.done&&!closed.has(r.id)).slice(0,SETUP_MAX),quiet=!off&&setupQuiet(s);
  const show=rows.length>0,h=show?String(setupHTML(rows,quiet)):'';
  if(el.dataset.html!==h){setHTML(el,show?raw(h):html``);el.dataset.html=h}el.hidden=!show;el.classList.toggle('quiet',quiet&&!setupOpen);
- setupSet(!off&&(s.closed||!show)&&(s.closed||setupHidden()>0));setupShape(el)}
+ setupSet(!off&&(s.closed||!show)&&(s.closed||setupHidden()>0));setupShape(el);if(state?.try_next||lazyIn('trynext'))lazyRun('trynext',()=>self.tryRender())}
 // Settings, General, Setup to-do (setupSettings, settings-general.js): whether it shows, kept for when Settings loads
 let setupOn=false;
 const setupSet=on=>{setupOn=on;self.setupSettings?.(on)};

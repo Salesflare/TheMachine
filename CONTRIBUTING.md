@@ -137,6 +137,10 @@ What every pull request needs:
   candidates for its person (weight, then the newest; only ones dated after they got started and at most 21 days old),
   and the dashboard shows that pick once that day ([Code map](docs/code-map.md)). What isn't picked waits for a later
   morning or expires. `scripts/release.py cut` refuses a release whose new candidates aren't valid.
+- Weight 3 entries with a button also feed Try next (`machine/app/try_next.py`): someone who never saw one can get it
+  later as their one suggestion, once it names its feature from Try next's `CATALOG` in `feature` (add a
+  used-check row there if it has none), so people who already use it never get it. A feature or surface with a clear local signal of fit (a count the Machine
+  already has, never a message's text) can get its own catalog row.
 
 ### Changelog
 
