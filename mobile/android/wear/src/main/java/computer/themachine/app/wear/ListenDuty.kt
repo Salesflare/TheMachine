@@ -3,13 +3,14 @@ package computer.themachine.app.wear
 /**
  * Listen all day's microphone while it is quiet (pure Kotlin, tested without a microphone). Most of a day is quiet, and
  * an open microphone costs battery all the while, even when nothing is kept: the microphone, the audio path and the
- * gate's sums. So while it's quiet the microphone samples: [SAMPLE_MS] on, then [REST_MS] off (stopped, not just
- * unread). A loud frame in a sample, the gate's cheap check for possible voice, keeps it on: through the whole piece the
- * gate holds open, then [STAY_MS] more, before sampling again.
+ * gate's sums, and above all a watch that can't sleep. So while it's quiet the microphone samples: [SAMPLE_MS] on, then
+ * [REST_MS] off (stopped, not just unread) with the watch asleep, woken by an alarm (Android fires none sooner than 5
+ * seconds). Possible voice in a sample (the gate's cheap check: loud, not music) keeps it on: through the whole piece
+ * the gate holds open, then [STAY_MS] more, before sampling again.
  *
  * What that loses: talk that starts while the microphone rests is heard from the next sample on, so up to [REST_MS]
- * (about a second on average) of its start. The first [WARMUP_MS] of each sample are left out: a microphone just
- * started can give silence first, which would look like a very quiet room to the gate.
+ * (about two and a half seconds on average) of its start. The first [WARMUP_MS] of each sample are left out: a
+ * microphone just started can give silence first, which would look like a very quiet room to the gate.
  *
  * Away (paused off the wrist, at bedtime or in theater mode, ListenAway) is the service's own; this only cycles.
  */
@@ -47,7 +48,7 @@ class ListenDuty {
     companion object {
         const val SAMPLE_MS = 500 // one read
         const val WARMUP_MS = 100 // of each sample, after the microphone starts
-        const val REST_MS = 2_000L
+        const val REST_MS = 5_000L // Android's shortest alarm: the watch sleeps in between
         const val STAY_MS = 5_000
 
         /** The share of a quiet hour the microphone is on. */
