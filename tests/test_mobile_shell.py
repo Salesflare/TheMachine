@@ -1056,6 +1056,28 @@ class WearOsCompanionTest(unittest.TestCase):
         # the complication's tap opens Home, where the owner picks what to do
         self.assertIn('MainActivity.ROUTE_HOME', (self.WEAR_SRC / 'TodoCountComplicationService.kt').read_text())
 
+    def test_listen_all_day_idles_the_microphone_and_the_watch(self):
+        # Listen all day's idle cost: while quiet the mic is stopped between samples (ListenDuty), off the wrist or at
+        # bedtime it is released and the service waits for the watch's own signal; nothing polls or holds the watch awake
+        service = (self.WEAR_SRC / 'ListenService.kt').read_text()
+        self.assertIn('duty.next(', service)
+        self.assertIn('record.stop()', service)
+        self.assertIn('Sensor.TYPE_LOW_LATENCY_OFFBODY_DETECT', service)
+        self.assertNotIn('Thread.sleep', service)  # a paused or away loop waits on a signal, not a timer
+        # between samples the watch sleeps: an alarm wakes it, and its wake lock is only ever timed, around one sample
+        self.assertNotRegex(service, r'\.acquire\(\)')
+        self.assertEqual(service.count('sampleWake?.acquire(SAMPLE_WAKE_MS)'), 2)
+        self.assertNotRegex(service, r'acquire\(rest')
+        self.assertIn('setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP', service)
+        self.assertNotIn('SCHEDULE_EXACT_ALARM', (self.WEAR / 'src/main/AndroidManifest.xml').read_text())
+        self.assertNotRegex(service, r'scheduleAtFixedRate|scheduleWithFixedDelay|Timer\(')
+        # the notification changes only with the state, the battery readout is read by Home, not polled by the service
+        self.assertEqual(service.count('notify(NOTIFICATION_ID'), 1)
+        self.assertNotIn('ListenBattery.reading', service)
+        # Pause still turns the mic off at once, and Stop still ends listening
+        self.assertIn('if (paused.get() || away != null)', service)
+        self.assertIn('ListenResume.Choice.OFF', service)
+
     def test_every_phone_language_has_every_wear_string_translated(self):
         import xml.etree.ElementTree as ET
         app_res = MOBILE / 'android/app/src/main/res'

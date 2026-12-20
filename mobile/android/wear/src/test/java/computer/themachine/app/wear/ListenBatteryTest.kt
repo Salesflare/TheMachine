@@ -23,4 +23,14 @@ class ListenBatteryTest {
         assertNull(r.perHour)
         assertNull(ListenBattery.of(60, 5 * hour, 60, hour, ended = false)) // a clock that went back: no reading
     }
+
+    @Test
+    fun timeOnTheChargerNeverCounts() {
+        // Full on the charger for hours: no drain, so counting it would make the rate look better than it is
+        val r = ListenBattery.of(100, 0L, 100, 3 * hour, ended = false, charging = true)!!
+        assertEquals(3 * hour, r.startMs)
+        assertNull(r.perHour)
+        // Off the charger an hour later: the rate is of that hour only
+        assertEquals(3.0, ListenBattery.of(100, 3 * hour, 97, 4 * hour, ended = false)!!.perHour!!, 0.001)
+    }
 }

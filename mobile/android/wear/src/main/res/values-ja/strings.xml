@@ -54,6 +54,8 @@
     <string name="listen_tap_resume">タップで再開</string>
     <string name="listen_stop">聞き取りを終了</string>
     <string name="listen_note">声だけが Machine に送られます</string>
+    <string name="listen_off_wrist">手首から外れています: マイクオフ</string>
+    <string name="listen_bedtime">おやすみ時間: マイクオフ</string>
     <string name="listen_battery">バッテリー %1$d%% → %2$d%%</string>
     <string name="listen_battery_rate">1 時間あたり %1$s%%</string>
     <string name="listen_stopped">聞き取りが止まりました</string>

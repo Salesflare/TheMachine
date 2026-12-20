@@ -228,7 +228,7 @@ fun HomeScreen(
             }
         }
         if (listenState != ListenState.OFF) {
-            item { ListeningBanner(paused = listenState == ListenState.PAUSED, onClick = onListenToggle) }
+            item { ListeningBanner(state = listenState, onClick = onListenToggle) }
         }
         if (recordingState is RecordingUiState.Recording) {
             item {
@@ -420,26 +420,36 @@ fun HomeScreen(
 
 /**
  * Listen all day is on: always first on Home while it is, a red dot while the microphone is on; one tap pauses it (the
- * microphone goes off at once), another tap goes on.
+ * microphone goes off at once), another tap goes on. Off the wrist or at bedtime it says so, without the red dot: the
+ * microphone is off until the watch is back on the wrist (a tap still pauses it for good).
  */
 @Composable
-private fun ListeningBanner(paused: Boolean, onClick: () -> Unit) {
+private fun ListeningBanner(state: ListenState, onClick: () -> Unit) {
+    val paused = state == ListenState.PAUSED
+    val idle = paused || state == ListenState.OFF_WRIST || state == ListenState.BEDTIME
     Button(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         colors = ButtonDefaults.filledTonalButtonColors(),
         icon = {
             Icon(
-                painter = painterResource(if (paused) R.drawable.ic_pause else R.drawable.ic_record),
+                painter = painterResource(if (idle) R.drawable.ic_pause else R.drawable.ic_record),
                 contentDescription = null,
-                tint = if (paused) WearColors.OnSurfaceDim else WearColors.RecordRed,
+                tint = if (idle) WearColors.OnSurfaceDim else WearColors.RecordRed,
                 modifier = Modifier.size(20.dp),
             )
         },
         label = { Text(text = stringResource(if (paused) R.string.listen_paused else R.string.listen_on), maxLines = 1) },
         secondaryLabel = {
             Text(
-                text = stringResource(if (paused) R.string.listen_tap_resume else R.string.listen_tap_pause),
+                text = stringResource(
+                    when (state) {
+                        ListenState.PAUSED -> R.string.listen_tap_resume
+                        ListenState.OFF_WRIST -> R.string.listen_off_wrist
+                        ListenState.BEDTIME -> R.string.listen_bedtime
+                        else -> R.string.listen_tap_pause
+                    },
+                ),
                 color = WearColors.OnSurfaceDim,
                 maxLines = 1,
             )

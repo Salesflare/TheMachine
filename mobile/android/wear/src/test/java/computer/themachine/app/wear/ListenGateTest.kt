@@ -75,6 +75,21 @@ class ListenGateTest {
     }
 
     @Test
+    fun musicThatHoldsItsVoicingForSecondsIsNeverKept() {
+        // A TV's soundtrack or music: a moving pitch like a voice's, but held for seconds with only short breaks. On a
+        // real wrist such pieces went to the Machine and transcribed to nothing.
+        val gate = ListenGate()
+        val music = (0 until 180 * 1000 / ListenGate.FRAME_MS).map { t ->
+            frame(voiceDb = if (t * ListenGate.FRAME_MS % 4000 < 3800) -30.0 else null, t = t)
+        }
+        val events = run(gate, seconds(5) + music) + gate.flush()
+        assertFalse(events.any { it is ListenGate.Event.End && it.keep })
+        // and speech right after the music is kept again
+        val talk = run(gate, seconds(90, voiceDb = -30.0)) + gate.flush()
+        assertTrue(talk.any { it is ListenGate.Event.End && it.keep })
+    }
+
+    @Test
     fun aVoicedHitNowAndThenKeepsNothing() {
         // One voiced frame a second (a clink, a squeak): each brought its pre-roll and hang along, so a piece never
         // ended and held nonstop audio. Now a frame counts only among other voiced ones.
