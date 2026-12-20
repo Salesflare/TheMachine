@@ -86,7 +86,7 @@ While recording, the watch shows a live timer, **Pause** and **Stop** buttons, a
 
 Audio streams to your phone in 30-second clips, your Machine transcribes it the way [voice input](voice-input.md) does, matches it to the calendar meeting it overlaps (only when exactly one does), and writes meeting notes and follow-up to-dos. Without a single overlapping meeting, the notes are saved as your own.
 
-When the notes are ready, your phone and watch say **Notes ready**, and a to-do **Notes from your 14:02 recording** (or **Notes from** the meeting's name) opens them. A next step nobody else took on is yours.
+When the notes are ready, your phone and watch say **Notes ready**, and a to-do **Notes from your 14:02 recording** (or **Notes from** the meeting's name) has their whole summary, and **Read notes** opens them. A next step nobody else took on is yours.
 
 Audio is deleted from both the watch and the phone as soon as your Machine confirms it received each clip. Nothing goes to third parties outside your Machine's own configured AI provider.
 
@@ -96,13 +96,17 @@ An experiment, off unless you turn it on yourself with `"wear_listen_all_day": t
 
 While it listens, **Listening all day** is first on the main screen, with a red dot, and the watch face shows its ongoing icon. One tap pauses it and turns the mic off. **Stop listening** ends it.
 
-The watch keeps only voice: sound with the pitch of someone talking. Each piece of talk, ending after a minute of quiet or at 10 minutes, goes to your Machine like a meeting recording. A piece during a calendar meeting joins that meeting's notes, and the rest get notes and to-dos of their own.
+The watch keeps only voice: sound with the pitch of someone talking, a pitch that moves as a voice's does. Each piece of talk, ending after a minute of quiet or at 10 minutes, goes to your Machine. A piece during a calendar meeting joins that meeting's notes.
 
-Quiet, noise like rustling, steps or traffic, and short sounds never leave the watch. Each piece's audio is deleted from the watch and the phone once your Machine has it.
+The rest is kept quietly as conversations: pieces a few minutes apart or less join one conversation, with one transcript and one set of notes. They feed search, your Graph and memory like your other sources, but don't make a "Notes from your recording" to-do. Only a real follow-up becomes a to-do, such as something you promised or someone asked of you, with the conversation as its source.
+
+Quiet, noise like rustling, steps or traffic, a steady hum like a fan or a fridge, and short sounds never leave the watch. Neither does a piece with only a little voice in it. Each piece's audio is deleted from the watch and the phone once your Machine has it.
 
 After an app update, a restart of the watch, or the watch stopping it to save memory, Android doesn't let an app turn the mic back on by itself. The watch then shows **Listening stopped after an update** (or after a restart) on the watch face and in notifications. One tap starts listening again. If you paused or stopped it, it stays that way and nothing is shown.
 
-It keeps the mic on all day, which costs battery. Under **Stop listening** the watch shows the battery level when listening started, now, and the drain per hour once 15 minutes have passed; after you stop, it keeps that last reading. Tell the people around you when it is on.
+It keeps the mic on all day, which costs battery. To spend less, the watch compresses the audio to about a tenth of its size (with an up-to-date phone app) and sends it in batches every few minutes rather than every 30 seconds, at once while it charges. So notes come a few minutes later.
+
+Under **Stop listening** the watch shows the battery level when listening started, now, and the drain per hour once 15 minutes have passed; after you stop, it keeps that last reading. Tell the people around you when it is on.
 
 ## When your phone is away
 

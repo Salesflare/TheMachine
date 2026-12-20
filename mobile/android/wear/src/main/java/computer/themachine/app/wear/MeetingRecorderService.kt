@@ -30,7 +30,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Foreground microphone service for watch meeting notes:
  * - Starts ONLY on explicit user press ([ACTION_START]) after seeing the consent line on RecordScreen.
  * - Shows a visible ongoing notification and Wear OS OngoingActivity with a live stopwatch and Stop action.
- * - Captures 16 kHz mono 16-bit PCM into 30-second WAV chunks stored privately under noBackupFilesDir.
+ * - Captures 16 kHz mono 16-bit PCM into 30-second chunks (AAC for a phone that decodes it, else WAV) stored privately
+ *   under noBackupFilesDir.
  * - Enforces a hard 2-hour cap ([WatchProtocol.MAX_RECORDING_MS]) on the time recorded.
  * - Pause stops the microphone and the timer; Resume goes on in the same recording, clips in order.
  * - Streams each completed chunk to the phone via ChannelClient; each chunk is deleted on the watch as soon as the
@@ -208,11 +209,12 @@ class MeetingRecorderService : Service() {
         cleanupForeground()
     }
 
+    /** Encoded (AAC for a phone that decodes it, else WAV) and saved off the microphone's thread, then sent. */
     private fun flushChunk(sessionId: String, seq: Int, pcm: ByteArray) {
         val app = applicationContext
-        val wav = WatchProtocol.wrapWav(pcm)
-        WatchStore.saveAudioChunk(app, sessionId, seq, wav)
         uploader.execute {
+            val chunk = WatchAudio.chunk(pcm, aac = PhoneBridge.phoneDecodesAac(app))
+            WatchStore.saveAudioChunk(app, sessionId, seq, chunk.bytes, chunk.ext)
             if (!PhoneBridge.streamAudioChunk(app, sessionId, seq)) {
                 WatchStore.setPhoneConnected(false)
             }

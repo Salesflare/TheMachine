@@ -1578,6 +1578,7 @@
  "Continued in Chrome on the computer": "컴퓨터의 Chrome에서 계속했어요",
  "Control+B": "Control+B",
  "Conversation": "대화",
+ "Conversation ({})": "대화 ({})",
  "Conversation info": "대화 정보",
  "Conversation not found.": "대화를 찾을 수 없어요.",
  "Conversation snoozed until {}": "대화를 {}까지 미뤘어요",

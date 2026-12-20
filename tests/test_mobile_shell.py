@@ -939,7 +939,14 @@ class WearOsCompanionTest(unittest.TestCase):
         # Zero watch polling in Tiles; audio deleted immediately on Machine confirmation
         self.assertIn('.setFreshnessIntervalMillis(0L)', (self.WEAR_SRC / 'TalkTileService.kt').read_text())
         self.assertIn('.setFreshnessIntervalMillis(0L)', (self.WEAR_SRC / 'TodosTileService.kt').read_text())
-        self.assertIn('File(sessionDir(context, sessionId), "$seq.wav").delete()', (self.WEAR_SRC / 'WatchStore.kt').read_text())
+        # Every chunk format the watch stores (WAV, and AAC for a phone that decodes it) is deleted on the Machine's ack
+        store = (self.WEAR_SRC / 'WatchStore.kt').read_text()
+        acked = store[store.index('fun onMeetingChunkAcked('):]
+        acked = acked[:acked.index('\n    }\n')]
+        self.assertIn('for (ext in WatchProtocol.CHUNK_EXTS) File(sessionDir(context, sessionId), "$seq.$ext").delete()', acked)
+        self.assertIn('val CHUNK_EXTS = listOf(EXT_WAV, EXT_AAC)', (self.WEAR_SRC / 'WatchProtocol.kt').read_text())
+        self.assertIn('require(ext in WatchProtocol.CHUNK_EXTS)', store)   # nothing is saved in a format the ack doesn't delete
+        self.assertIn('val target = File(dir, "$seq.$ext")', store)
         self.assertIn('audio.deleteChunk(sessionId, seq)', (self.APP_SRC / 'WearBridgeLogic.kt').read_text())
 
         # Explicit consent line and offline line present in Wear English strings

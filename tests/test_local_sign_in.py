@@ -108,20 +108,36 @@ class Local(Dashboard):
         self.assertEqual(self.ask('GET', '/api/session', Cookie=session)[0], 403)
 
     def test_signing_out_ends_an_open_view_of_the_browser(self):
-        session, until = self.signed_in(), threading.Event()
+        session, left, screen = self.signed_in(), threading.Event(), self.local().screen
 
         def bridge(rfile, connection, target, headers):
             connection.sendall(b'HTTP/1.1 101 Switching Protocols\r\n\r\n')
             rfile.read(1)  # ends when the connection does
-            until.set()
+
+        @contextlib.contextmanager
+        def watched(headers, connection):  # set once the view has let go of its screen, not when the bridge ends
+            try:
+                with screen(headers, connection):
+                    yield
+            finally:
+                left.set()
         self.app.config['browser_vnc'] = '127.0.0.1:1'
-        with mock.patch.object(browser_viewer, 'bridge', bridge), socket.create_connection(('127.0.0.1', self.port), timeout=10) as view:
+        with mock.patch.object(browser_viewer, 'bridge', bridge), mock.patch.object(self.local(), 'screen', watched), \
+                socket.create_connection(('127.0.0.1', self.port), timeout=10) as view:
             view.sendall((f'GET /browser/websockify HTTP/1.1\r\nHost: {self.here}\r\nCookie: {session}\r\nOrigin: http://{self.here}\r\n'
                           'Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: eA==\r\n\r\n').encode())
             self.assertIn(b' 101 ', view.recv(100))
-            self.assertFalse(until.is_set())
+            self.assertFalse(left.is_set())
+            self.assertEqual(len(self.local().screens), 1)
             self.assertEqual(self.ask('POST', '/local/sign-out', {}, Authorization='Bearer ' + TOKEN)[0], 200)
-            self.assertTrue(until.wait(5))
+            self.assertTrue(left.wait(5))
+            self.assertEqual(view.recv(100), b'')  # ended from this side too
+        self.assertEqual(self.local().screens, set())
+        # A view that opens after signing out is refused
+        with mock.patch.object(browser_viewer, 'bridge', bridge), socket.create_connection(('127.0.0.1', self.port), timeout=10) as view:
+            view.sendall((f'GET /browser/websockify HTTP/1.1\r\nHost: {self.here}\r\nCookie: {session}\r\nOrigin: http://{self.here}\r\n'
+                          'Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: eA==\r\n\r\n').encode())
+            self.assertNotIn(b' 101 ', view.recv(100))
         self.assertEqual(self.local().screens, set())
 
     def test_a_session_counts_only_straight_from_a_browser_here(self):

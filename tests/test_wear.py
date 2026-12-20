@@ -513,6 +513,87 @@ class WearBackendTest(unittest.TestCase):
             tr = db.execute(f"SELECT body FROM events WHERE source_id='wear:{piece['session_id']}:transcript'").fetchone()
         self.assertIn('Lunch talk about the Q1 launch.', tr['body'])
 
+    def listen_piece(self, session_id, text, start, end):
+        done = self.act('wear_meeting_finish', {'session_id': session_id, 'started_at': start, 'ended_at': end,
+                                                'segments': [{'seq': 0, 'text': text, 'seconds': 30.0}]})
+        thread = getattr(self.app, '_wear_notes_thread', None)
+        thread and thread.join(10)
+        return done
+
+    def test_a_listen_piece_is_kept_quietly_with_no_to_do_of_its_own(self):
+        """Listen all day hears in passing; it isn't a recording the owner chose: its transcript and notes are kept as
+        signals for the review, Graph and search, but no "Notes from your recording" to-do points to them."""
+        self.app.config['wear_listen_all_day'] = True
+        self.app.notes_model = lambda config, prompt: NOTES
+        done = self.listen_piece('listen_aaaaaaaaaaaaaaaa', 'Chat about a warm place for a trip.', '2026-12-07T12:00:00+00:00', '2026-12-07T12:10:00+00:00')
+        self.assertTrue(done['ok'] and done['writing_notes'])
+        self.assertEqual(done['title'], 'Conversation (Dec 07, 12:00)')
+        with self.store.connect() as db:
+            rows = db.execute("SELECT kind,version,analyzed_version FROM events WHERE source_id LIKE 'wear:listen_aaaaaaaaaaaaaaaa:%'").fetchall()
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM suggestions').fetchone()[0], 0)
+        self.assertEqual(sorted(r['kind'] for r in rows), [meeting_notes.NOTES, meeting_notes.TRANSCRIPT])
+        self.assertTrue(all(r['analyzed_version'] < r['version'] for r in rows))  # the review still reads them
+
+    def test_back_to_back_listen_pieces_are_one_conversation(self):
+        """The watch cuts a piece at its 10 minutes: one that starts within a few minutes of the last one's end joins
+        its conversation (one transcript, one note, the time running on); a later one starts its own."""
+        self.app.config['wear_listen_all_day'] = True
+        prompts = []
+        self.app.notes_model = lambda config, prompt: (prompts.append(prompt), NOTES)[1]
+        first = 'listen_1111111111111111'
+        self.listen_piece(first, 'First part of the talk.', '2026-12-07T15:01:00+00:00', '2026-12-07T15:11:00+00:00')
+        joined = self.listen_piece('listen_2222222222222222', 'Second part of the talk.', '2026-12-07T15:12:00+00:00', '2026-12-07T15:22:00+00:00')
+        self.assertEqual(joined['title'], 'Conversation (Dec 07, 15:01)')
+        # The phone asking again after a lost answer adds nothing twice
+        self.listen_piece('listen_2222222222222222', 'Second part of the talk.', '2026-12-07T15:12:00+00:00', '2026-12-07T15:22:00+00:00')
+        self.listen_piece('listen_3333333333333333', 'Another talk later.', '2026-12-07T15:40:00+00:00', '2026-12-07T15:45:00+00:00')
+        with self.store.connect() as db:
+            rows = {r['source_id']: r for r in db.execute("SELECT source_id,body,metadata FROM events WHERE source_id LIKE 'wear:listen%'")}
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM suggestions').fetchone()[0], 0)
+        self.assertEqual(sorted(rows), [f'wear:{first}:notes', f'wear:{first}:transcript',
+                                        'wear:listen_3333333333333333:notes', 'wear:listen_3333333333333333:transcript'])
+        talk = rows[f'wear:{first}:transcript']
+        self.assertEqual(talk['body'], '[00:00] First part of the talk.\n\n[11:00] Second part of the talk.')
+        meta = json.loads(talk['metadata'])
+        self.assertEqual((meta['start_at'], meta['end_at'], meta['duration_seconds']), ('2026-12-07T15:01:00+00:00', '2026-12-07T15:22:00+00:00', 60))
+        self.assertIn('Second part of the talk.', prompts[1])  # its note is written again from the whole conversation
+        self.assertIn('First part of the talk.', prompts[1])
+
+    def test_a_promise_in_a_listen_conversation_becomes_one_normal_to_do_with_it_as_evidence(self):
+        """Only a real follow-up becomes a to-do, the way any signal's does: the review reads the conversation (still
+        unreviewed) and makes it, with the conversation as its evidence; no summary to-do comes next to it."""
+        self.app.config['wear_listen_all_day'] = True
+        self.app.notes_model = lambda config, prompt: '## Summary\n\nTalked about the deck.\n\n## Action items\n\n- **Me**: send Sam the deck tomorrow'
+        self.listen_piece('listen_4444444444444444', 'I will send you the deck tomorrow, Sam.', '2026-12-07T13:00:00+00:00', '2026-12-07T13:05:00+00:00')
+        with self.store.connect() as db:
+            notes = db.execute("SELECT id,version,analyzed_version FROM events WHERE source_id='wear:listen_4444444444444444:notes'").fetchone()
+        self.assertLess(notes['analyzed_version'], notes['version'])
+        made = self.store.suggest('promise:deck', 'Send Sam the deck', 'Promised in a conversation.', [notes['id']], match=True)  # the review's
+        with self.store.connect() as db:
+            cards = db.execute('SELECT id,title,event_ids,owner_step FROM suggestions').fetchall()
+        self.assertEqual([(c['id'], c['title'], json.loads(c['event_ids'])) for c in cards], [(made['id'], 'Send Sam the deck', [notes['id']])])
+
+    def test_a_listen_conversation_gives_the_owner_only_steps_they_clearly_took(self):
+        """Heard in passing, not a recording the owner chose: a step nobody took on stays Unassigned in its notes (so the
+        review makes no weak to-do of it); only one the owner clearly took or was clearly asked is theirs. A recording
+        they chose keeps "a step nobody took is theirs"."""
+        self.app.config['wear_listen_all_day'] = True
+        self.app.config['owner_name'] = 'Alex Kim'
+        prompts = []
+        self.app.notes_model = lambda config, prompt: (prompts.append(prompt), NOTES)[1]
+        talk = 'Someone should fix the gate one day. Alex, can you send me the photos tonight? Sure, I will.'
+        for session in ('listen_5555555555555555', 'sess_chosen01'):
+            self.act('wear_meeting_finish', {'session_id': session, 'started_at': '2026-12-07T19:00:00+00:00', 'ended_at': '2026-12-07T19:05:00+00:00',
+                                             'segments': [{'seq': 0, 'text': talk, 'seconds': 30.0}]})
+            self.app._wear_notes_thread.join(10)
+        heard, chosen = prompts
+        self.assertIn(talk, heard)
+        self.assertIn('only when they clearly took it on or were clearly asked to do it', heard)
+        self.assertIn('One nobody took on is "Unassigned"', heard)
+        self.assertNotIn('never "Unassigned"', heard)
+        self.assertIn('Alex Kim recorded this meeting and was in it', chosen)
+        self.assertIn('"Alex Kim" as its who, never "Unassigned"', chosen)
+
     def test_meeting_chunk_validation_and_http_upload_headers(self):
         with self.assertRaises(ValueError):
             self.act('wear_meeting_chunk', {'session_id': 'bad', 'seq': 0, 'data': wav_b64(1.0)})

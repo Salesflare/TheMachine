@@ -1601,6 +1601,7 @@
  "Continued in Chrome on the computer": "Se continuó en Chrome en el ordenador",
  "Control+B": "Control+B",
  "Conversation": "Conversación",
+ "Conversation ({})": "Conversación ({})",
  "Conversation info": "Información de la conversación",
  "Conversation not found.": "No se encontró la conversación.",
  "Conversation snoozed until {}": "Conversación pospuesta hasta {}",

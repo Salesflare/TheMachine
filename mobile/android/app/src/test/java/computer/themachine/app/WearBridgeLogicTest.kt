@@ -380,6 +380,52 @@ class WearBridgeLogicTest {
         assertFalse(machine.actions.first { it.first == "wear_meeting_finish" }.second.containsKey("via")) // the watch's, as before
     }
 
+    /** A 7-byte ADTS header for a frame of [length] bytes (16 kHz mono AAC-LC), as the watch writes it. */
+    private fun adts(length: Int, payload: Byte = 0x21): ByteArray {
+        val out = ByteArray(length) { payload }
+        out[0] = 0xFF.toByte(); out[1] = 0xF1.toByte(); out[2] = 0x60; out[3] = (0x40 or (length shr 11)).toByte()
+        out[4] = ((length shr 3) and 0xFF).toByte(); out[5] = (((length and 7) shl 5) or 0x1F).toByte(); out[6] = 0xFC.toByte()
+        return out
+    }
+
+    @Test
+    fun aWatchsAacChunkIsDecodedToWavBeforeItGoesToTheMachine() {
+        // A newer watch sends AAC (a tenth of the bytes over its radio); the Machine still gets the WAV it reads
+        val decoded = mutableListOf<ByteArray>()
+        val wav = "RIFF".toByteArray() + ByteArray(60)
+        val m = FakeMachine()
+        val audio = FakeAudio()
+        val watch = FakeWatch()
+        val logic = WearBridgeLogic(m, audio, watch, { 10_000_000L }, decodeAac = { decoded += it; wav })
+        val aac = adts(90) + adts(120)
+        m.answers["wear_meeting_chunk"] = WearBridgeLogic.Answer(0, null) // offline: it stays, as WAV
+        assertFalse(logic.handleMeetingChunk("watch-1", machineA, session, 0, aac))
+        assertEquals(1, decoded.size)
+        assertTrue(audio.readChunk(session, 0)!!.contentEquals(wav))
+
+        // An old watch's WAV goes as it is, never through the decoder
+        val old = "RIFF".toByteArray() + ByteArray(40) { 3 }
+        logic.handleMeetingChunk("watch-1", machineA, session, 1, old)
+        assertEquals(1, decoded.size)
+        assertTrue(audio.readChunk(session, 1)!!.contentEquals(old))
+
+        // AAC the phone can't decode is refused like any unreadable chunk: the watch keeps its copy
+        val refusing = WearBridgeLogic(m, FakeAudio(), watch, { 10_000_000L }, decodeAac = { null })
+        assertFalse(refusing.handleMeetingChunk("watch-1", machineA, session, 2, aac))
+        assertEquals(false, watch.sent.last().third["ok"])
+    }
+
+    @Test
+    fun adtsFramesSplitTheStreamAndRefuseABrokenOne() {
+        val aac = adts(90) + adts(120) + adts(7)
+        assertTrue(WearBridgeLogic.isAdts(aac))
+        assertFalse(WearBridgeLogic.isAdts("RIFF....WAVE".toByteArray()))
+        assertEquals(listOf(0 until 90, 90 until 210, 210 until 217), WearBridgeLogic.adtsFrames(aac))
+        assertNull(WearBridgeLogic.adtsFrames(aac.copyOf(200))) // cut off in a frame
+        assertNull(WearBridgeLogic.adtsFrames(aac + byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8)))
+        assertNull(WearBridgeLogic.adtsFrames(ByteArray(0)))
+    }
+
     @Test
     fun parseChunkPathValidatesSessionAndSeqBounds() {
         val pre = "/machine/wear/meeting/chunk/$machineA"

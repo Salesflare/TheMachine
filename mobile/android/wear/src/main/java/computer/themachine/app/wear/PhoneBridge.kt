@@ -26,22 +26,37 @@ object PhoneBridge {
     private const val STREAM_TIMEOUT_SEC = 30L
     private val WORKER = Executors.newSingleThreadExecutor()
 
-    /** Find the paired phone node advertising [WatchProtocol.CAPABILITY_PHONE], or null if not connected. */
+    /**
+     * Find the paired phone node advertising [WatchProtocol.CAPABILITY_PHONE], or null if not connected. Notes on the
+     * way whether that phone decodes AAC chunks ([WatchProtocol.CAPABILITY_PHONE_AAC]), kept for while it is away.
+     */
     fun phoneNodeId(context: Context): String? {
         val app = context.applicationContext
         val byCapability = runCatching {
-            val info = Tasks.await(
-                Wearable.getCapabilityClient(app)
-                    .getCapability(WatchProtocol.CAPABILITY_PHONE, CapabilityClient.FILTER_REACHABLE),
+            val all = Tasks.await(
+                Wearable.getCapabilityClient(app).getAllCapabilities(CapabilityClient.FILTER_REACHABLE),
                 TIMEOUT_SEC,
                 TimeUnit.SECONDS,
             )
-            info.nodes.firstOrNull { it.isNearby }?.id ?: info.nodes.firstOrNull()?.id
+            val nodes = all[WatchProtocol.CAPABILITY_PHONE]?.nodes.orEmpty()
+            val node = nodes.firstOrNull { it.isNearby }?.id ?: nodes.firstOrNull()?.id
+            if (node != null) {
+                val aac = all[WatchProtocol.CAPABILITY_PHONE_AAC]?.nodes.orEmpty().any { it.id == node }
+                if (aac != phoneDecodesAac(app)) prefs(app).edit().putBoolean(PREF_AAC, aac).apply()
+            }
+            node
         }.getOrNull()
         val connected = byCapability != null
         WatchStore.setPhoneConnected(connected)
         return byCapability
     }
+
+    private const val PREF_AAC = "phone_aac"
+
+    private fun prefs(app: Context) = app.getSharedPreferences("phone_bridge", Context.MODE_PRIVATE)
+
+    /** Whether the phone last seen decodes AAC chunks; until it says, chunks go as WAV, as every phone reads. */
+    fun phoneDecodesAac(context: Context): Boolean = prefs(context.applicationContext).getBoolean(PREF_AAC, false)
 
     /** One-shot refresh check when the user opens the watch app (never polled in a loop). */
     fun checkConnectionAndSync(context: Context) {
@@ -98,10 +113,14 @@ object PhoneBridge {
         return true
     }
 
-    /** Stream one completed 30-second WAV chunk to the phone over ChannelClient. */
+    /** Stream one completed 30-second chunk to the phone over ChannelClient. */
     fun streamAudioChunk(context: Context, sessionId: String, seq: Int): Boolean {
         val app = context.applicationContext
         val node = phoneNodeId(app) ?: return false
+        return streamAudioChunk(app, node, sessionId, seq)
+    }
+
+    private fun streamAudioChunk(app: Context, node: String, sessionId: String, seq: Int): Boolean {
         val pairing = WatchStore.recordingPairing(app, sessionId).ifEmpty { return false } // waits until the phone names its Machine
         val bytes = WatchStore.readAudioChunk(app, sessionId, seq) ?: return true
         val client = Wearable.getChannelClient(app)
@@ -223,18 +242,37 @@ object PhoneBridge {
         checkConnectionAndSync(context)
     }
 
-    private fun flushPendingRecordings(app: Context, node: String) {
-        for (sid in WatchStore.pendingAudioSessions(app)) {
+    /** What Listen all day's batches already sent this run (session/seq, session/finish), so the next batch skips them. */
+    private val sent = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * Listen all day's batch (ListenBatch): everything waiting on the watch goes in one go, one phone lookup for all of
+     * it, then the radio rests. What an earlier batch sent isn't sent again: the phone has it and answers in time.
+     */
+    fun sendWaiting(context: Context) {
+        val app = context.applicationContext
+        val node = phoneNodeId(app) ?: return
+        flushPendingRecordings(app, node, skipSent = true)
+    }
+
+    private fun flushPendingRecordings(app: Context, node: String, skipSent: Boolean = false) {
+        val sessions = WatchStore.pendingAudioSessions(app)
+        sent.removeAll { key -> key.substringBefore('/') !in sessions }
+        for (sid in sessions) {
             val chunks = WatchStore.pendingAudioChunks(app, sid)
             var allStreamed = true
             for (seq in chunks) {
-                if (!streamAudioChunk(app, sid, seq)) {
+                if (skipSent && "$sid/$seq" in sent) continue
+                if (!streamAudioChunk(app, node, sid, seq)) {
                     allStreamed = false
                     break
                 }
+                sent += "$sid/$seq"
             }
             if (!allStreamed) continue
-            WatchStore.readPendingMeetingFinish(app, sid)?.let { sendFinish(app, node, it) }
+            if (skipSent && "$sid/finish" in sent) continue
+            val finish = WatchStore.readPendingMeetingFinish(app, sid) ?: continue
+            if (sendFinish(app, node, finish)) sent += "$sid/finish"
         }
     }
 

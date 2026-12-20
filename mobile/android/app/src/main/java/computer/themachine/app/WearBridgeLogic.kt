@@ -24,6 +24,8 @@ class WearBridgeLogic(
     private val audio: AudioStore,
     private val watch: WatchReply,
     private val clock: () -> Long = { System.currentTimeMillis() },
+    /** A watch's AAC chunk (ADTS frames) as WAV for the Machine, or null when it doesn't decode (WearAac.toWav). */
+    private val decodeAac: (ByteArray) -> ByteArray? = { null },
 ) {
     interface MachineClient {
         fun signedIn(): Boolean
@@ -198,8 +200,13 @@ class WearBridgeLogic(
         }
     }
 
-    /** Handle one streamed WAV audio chunk received over ChannelClient. Returns false only when it should be retried. */
-    fun handleMeetingChunk(nodeId: String?, pairing: String, sessionId: String, seq: Int, wavBytes: ByteArray): Boolean {
+    /**
+     * Handle one streamed audio chunk received over ChannelClient: WAV, or AAC in ADTS frames from a newer watch (a tenth
+     * of the bytes over the watch's radio), which the phone decodes to WAV here so the Machine gets what it always did.
+     * Returns false only when it should be retried.
+     */
+    fun handleMeetingChunk(nodeId: String?, pairing: String, sessionId: String, seq: Int, received: ByteArray): Boolean {
+        val wavBytes = if (isAdts(received)) decodeAac(received) ?: ByteArray(0) else received
         if (!SESSION_ID.matches(sessionId) || seq !in 0 until MAX_CHUNKS || wavBytes.isEmpty() || wavBytes.size > MAX_CHUNK_BYTES) {
             if (nodeId != null) {
                 watch.send(nodeId, PATH_MEETING_ACK, mapOf("session_id" to sessionId, "seq" to seq, "ok" to false, "error" to "Invalid audio chunk."))
@@ -438,6 +445,24 @@ class WearBridgeLogic(
             val seq = parts[2].toIntOrNull() ?: return null
             if (!PAIRING.matches(pairing) || !SESSION_ID.matches(sessionId) || seq !in 0 until MAX_CHUNKS) return null
             return Triple(pairing, sessionId, seq)
+        }
+
+        /** An ADTS AAC stream (a sync word at the start), as a newer watch sends its chunks; WAV starts with RIFF. */
+        fun isAdts(bytes: ByteArray): Boolean =
+            bytes.size >= 7 && bytes[0] == 0xFF.toByte() && (bytes[1].toInt() and 0xF6) == 0xF0
+
+        /** Each ADTS frame's place (its 7-byte header included: no CRC, as the watch writes them) in [bytes], or null otherwise. */
+        fun adtsFrames(bytes: ByteArray): List<IntRange>? {
+            val frames = mutableListOf<IntRange>()
+            var at = 0
+            while (at < bytes.size) {
+                if (bytes.size - at < 7 || bytes[at] != 0xFF.toByte() || (bytes[at + 1].toInt() and 0xF7) != 0xF1) return null
+                val length = ((bytes[at + 3].toInt() and 0x03) shl 11) or ((bytes[at + 4].toInt() and 0xFF) shl 3) or ((bytes[at + 5].toInt() and 0xE0) shr 5)
+                if (length < 7 || at + length > bytes.size) return null
+                frames += at until at + length
+                at += length
+            }
+            return frames.ifEmpty { null }
         }
 
         private const val B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
