@@ -250,7 +250,9 @@ let calGridShown='';
 function calFill(p){if(!p)return;if(!DESK.matches){p.style.maxHeight='';return}const top=p.getBoundingClientRect().top+scrollY;
  if(!p.clientHeight&&!top)return;const h=Math.max(320,Math.round(innerHeight-top-16));p.style.maxHeight=h+'px';
  const over=document.documentElement.scrollHeight-innerHeight;if(over>0)p.style.maxHeight=Math.max(320,p.clientHeight-over)+'px'}
-let calSized=0;addEventListener('resize',()=>{if($('#calendar').hidden)return;cancelAnimationFrame(calSized);calSized=requestAnimationFrame(()=>{if(calMode!=='month'&&!calList())calRender();calFill($('#calendar-view .cal-tg-scroll'))})});
+// The header's bar spans the page area, up to the window's scrollbar (--sb, base-look.css)
+const calSb=()=>document.documentElement.style.setProperty('--sb',Math.max(0,innerWidth-document.body.getBoundingClientRect().right)+'px');calSb();
+let calSized=0;addEventListener('resize',()=>{calSb();if($('#calendar').hidden)return;cancelAnimationFrame(calSized);calSized=requestAnimationFrame(()=>{if(calMode!=='month'&&!calList())calRender();calFill($('#calendar-view .cal-tg-scroll'))})});
 function calFirstHour(box,shown=8){const tops=[...box.querySelectorAll('.cal-blk')].map(b=>parseFloat(b.style.top)/CAL_HOUR).filter(t=>t>=0);
  let h=Math.max(0,Math.min(8,...tops)-.5);const now=box.querySelector('.cal-now');
  if(now){const n=parseFloat(now.style.top)/CAL_HOUR;if(n>h+shown-.5)h=Math.max(0,n-Math.min(2,shown/3))}

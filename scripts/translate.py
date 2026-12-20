@@ -122,6 +122,18 @@ def term_in(term, english, names):
     return re.search(r'(?<![\w.-])' + re.escape(term) + r'(?:s|es|d|ed|ing)?(?![\w-]|\.md)', english, flags) is not None
 
 
+def form_in(forms, text):
+    """Does text use one of a glossary term's forms? A form of several words is a separable verb as often as not (Dutch
+    "draag over", German "gib ab"): it counts with a few words between them in one clause too ("Draag een gesprek over")."""
+    text = text.lower()
+    for form in forms:
+        words = form.lower().split()
+        if form.lower() in text or len(words) > 1 and re.search(
+                r'\s+(?:[^\s,.;:!?]+\s+){0,4}'.join(map(re.escape, words)), text):
+            return True
+    return False
+
+
 @functools.lru_cache(maxsize=None)
 def wrong_gender():
     """{code: pattern} of forms that are always wrong for The Machine: the `wrong` table of tests/test_i18n.py's gender
@@ -319,7 +331,7 @@ def string_problems(key, text, lang, words):
     out += [f'keep the name "{n}"' for n in words['names'] if re.search(r'(?<![\w-])' + re.escape(n) + r'(?![\w-])', key) and n not in text]
     if key not in words['exceptions']:
         out += [f'"{term}" must read one of: {", ".join(forms[lang])}' + TERM_PROBLEM for term, forms in words['checked'].items()
-                if lang in forms and term_in(term, key, words['names']) and not any(f.lower() in text.lower() for f in forms[lang])]
+                if lang in forms and term_in(term, key, words['names']) and not form_in(forms[lang], text)]
     pattern = wrong_gender().get(lang)
     if pattern and re.search(pattern, text):
         out.append(f'The Machine is never masculine here: {words["gender"].get(lang, "")}')

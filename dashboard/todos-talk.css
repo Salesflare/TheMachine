@@ -23,7 +23,7 @@
 .talk-record-open{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .talk-record small{color:var(--muted);overflow-wrap:anywhere}
 .talk-again{display:flex;align-items:center;justify-content:center;gap:14px;min-height:52px}.talk-again[hidden]{display:none}.talk-again .talk-mark{margin:0}
-.talk-foot{flex:none;z-index:5;width:var(--chat-col);margin:0 auto;padding:8px 0 calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg)}.talk-foot .talk{margin:0}
+.talk-foot{flex:none;z-index:5;width:var(--chat-col);margin:0 auto;padding:8px 0 calc(12px + env(safe-area-inset-bottom,0px))}.talk-foot .talk{margin:0}  /* on the wash: the transcript scrolls in its own box above it, nothing passes under it */
 /* Talk (the main conversation) outside a to-do's chat: the same bar, floating at the bottom of the page */
 #talk-dock{position:fixed;z-index:60;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100vw - 32px));margin:0;transform:translateX(-50%)}
 #talk-dock .talk-bar{box-shadow:0 6px 24px rgba(0,0,0,.14)}
