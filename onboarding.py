@@ -727,7 +727,7 @@ def discover(config):
 
 def load(path):
     try:
-        return google_api.upgrade(json.loads(Path(path).read_text()))  # an address kept as mailbox before (google_api.upgrade)
+        return google_api.upgrade(json.loads(Path(path).read_text()))  # every account in today's form (google_api.upgrade)
     except OSError as error:
         raise SetupError(f'Cannot read {path}: {error.strerror}', 'run ./install.sh first') from None
     except ValueError as error:

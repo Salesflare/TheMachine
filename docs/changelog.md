@@ -4,15 +4,56 @@ What changed in The Machine, by week: new features, improvements and fixes in th
 
 ## Week of December 14, 2026
 
-A softer look adds a still wash of color behind the app. A holiday look brings snow and a Santa hat to the dashboard.
+A softer look adds a still color wash behind the app. A holiday look brings snow to the dashboard through January 4.
 
 **Highlights**
 
-- **A softer look.** A still wash of color now sits behind the app, with your to-dos on top. ([#3285](https://github.com/Salesflare/TheMachine/pull/3285), [#3296](https://github.com/Salesflare/TheMachine/pull/3296), [Help](help/dashboard.md))
-- **A holiday look.** Until early January, snow falls on the dashboard and the robot wears a Santa hat. ([#3299](https://github.com/Salesflare/TheMachine/pull/3299), [Help](help/dashboard.md))
-- **Calmer to-dos.** Each to-do’s line shows what you act on and when it came in. ([#3283](https://github.com/Salesflare/TheMachine/pull/3283), [Help](help/cards.md))
-- **Meeting notes, checked.** Every meeting with notes or a transcript gets The Machine’s own notes too. ([#3051](https://github.com/Salesflare/TheMachine/pull/3051), [Help](help/calendar.md))
-- **iMessage from your Mac.** Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK. ([#3048](https://github.com/Salesflare/TheMachine/pull/3048), [Help](help/inbox.md))
+- **A softer look.** A still wash of color now sits behind the app, with your to-dos on top. ([#3285](https://github.com/Salesflare/TheMachine/pull/3285), [#3296](https://github.com/Salesflare/TheMachine/pull/3296))
+- **A holiday look.** Until early January, snow falls on the dashboard and the robot wears a Santa hat. ([#3299](https://github.com/Salesflare/TheMachine/pull/3299))
+- **Fewer needless to-dos.** Chats you’ve answered, support chats your team handles, and pitches nobody asked for stay off your list. ([#3010](https://github.com/Salesflare/TheMachine/pull/3010))
+- **Meeting notes, checked.** Every meeting with notes or a transcript gets The Machine’s own notes too. ([#3051](https://github.com/Salesflare/TheMachine/pull/3051))
+- **iMessage from your Mac.** Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK. ([#3048](https://github.com/Salesflare/TheMachine/pull/3048), [Help](help/imessage.md))
+
+### December 19, 2026
+
+**Added**
+
+- WhatsApp group replies let you mention members, and sending the message tags them ([#3304](https://github.com/Salesflare/TheMachine/pull/3304))
+- Delegate an outcome from a goal with “Take care of this” ([#3339](https://github.com/Salesflare/TheMachine/pull/3339))
+- Practice a difficult meeting conversation from its briefing when history and an open issue are available ([#3340](https://github.com/Salesflare/TheMachine/pull/3340))
+- Routines can revisit opportunities and decisions when new email changes the picture ([#3342](https://github.com/Salesflare/TheMachine/pull/3342))
+- Connected AIs can answer to-do questions and continue work on that same to-do ([#3316](https://github.com/Salesflare/TheMachine/pull/3316))
+- The watch answers common list and meeting questions instantly and can add to-dos by voice ([#3336](https://github.com/Salesflare/TheMachine/pull/3336))
+- Save a screenshot or file as private background for a to-do ([#3321](https://github.com/Salesflare/TheMachine/pull/3321), [Help](help/ai-connections.md))
+- Try next: one feature that fits how you work, at most every three days, at the top of To-dos; off in Settings, General ([#3350](https://github.com/Salesflare/TheMachine/pull/3350))
+- Coding chat uploads from other computers are not yet available ([#3334](https://github.com/Salesflare/TheMachine/pull/3334))
+- An owner-only, off-by-default experiment lets the watch listen all day ([#3343](https://github.com/Salesflare/TheMachine/pull/3343))
+
+**Improved**
+
+- Improved: a payment, booking, form or calendar, Linear or doc change already done from another to-do shows Already done before you confirm it again ([#3337](https://github.com/Salesflare/TheMachine/pull/3337), [Help](help/do-it.md))
+- Improved: see when you already replied to the same email before sending another reply ([#3317](https://github.com/Salesflare/TheMachine/pull/3317), [Help](help/card-chat.md))
+- Catch the Zzz has a night sky, glowing Z's and a result card, and fills a phone's screen ([#3306](https://github.com/Salesflare/TheMachine/pull/3306))
+- Robot mood illustrations have cleaner, sharper edges ([#3353](https://github.com/Salesflare/TheMachine/pull/3353))
+- The desktop box is more see-through over the system blur ([#3335](https://github.com/Salesflare/TheMachine/pull/3335), [#3293](https://github.com/Salesflare/TheMachine/pull/3293))
+- Learned skills have clearer names and more useful descriptions of when to use them ([#3338](https://github.com/Salesflare/TheMachine/pull/3338))
+- Connected AIs can decline suggestions, undo promise changes, and run prepared to-dos ([#3313](https://github.com/Salesflare/TheMachine/pull/3313))
+- Connected AIs keep the requested message in view and can page through long conversations ([#3318](https://github.com/Salesflare/TheMachine/pull/3318))
+- Routines notify you once about repeated setup failures and pause until setup returns ([#3322](https://github.com/Salesflare/TheMachine/pull/3322))
+- To-do chats show ended runs and their steps even when the Gateway is unavailable ([#3314](https://github.com/Salesflare/TheMachine/pull/3314))
+- Page-specific help opens in the Help panel, and the dashboard footer is gone ([#3308](https://github.com/Salesflare/TheMachine/pull/3308))
+
+**Fixed**
+
+- Canceled jobs stop running and stay canceled, even when canceled just after they start ([#3356](https://github.com/Salesflare/TheMachine/pull/3356))
+- Holiday snow now falls below folded and scrollable lists ([#3359](https://github.com/Salesflare/TheMachine/pull/3359))
+- Tapping Chat near the edge of a to-do button now opens the chat on phones ([#3346](https://github.com/Salesflare/TheMachine/pull/3346))
+- Handed-back to-dos have Snooze and the usual action menu again ([#3345](https://github.com/Salesflare/TheMachine/pull/3345))
+- Long Claude Code sessions, also ones used through Remote Control, are read as coding chats again ([#3332](https://github.com/Salesflare/TheMachine/pull/3332))
+- Connected AIs show recognizable product names instead of confusing connection labels ([#3333](https://github.com/Salesflare/TheMachine/pull/3333))
+- To-dos that look done no longer offer the option to add private files ([#3330](https://github.com/Salesflare/TheMachine/pull/3330))
+- Prepared web forms can be completed directly, with fewer unnecessary questions ([#3311](https://github.com/Salesflare/TheMachine/pull/3311))
+- People lists no longer show a chat service as someone's name ([#3309](https://github.com/Salesflare/TheMachine/pull/3309))
 
 ### December 18, 2026
 
@@ -20,7 +61,7 @@ Released in [release-20261219-0343](https://github.com/Salesflare/TheMachine/rel
 
 **Added**
 
-- A holiday look appears on the dashboard each year from December 14 through January 4 ([#3299](https://github.com/Salesflare/TheMachine/pull/3299), [Help](help/dashboard.md))
+- A holiday look appears on the dashboard each year from December 14 through January 4 ([#3299](https://github.com/Salesflare/TheMachine/pull/3299))
 - Billing controls are coming to Settings on hosted Machines ([#3269](https://github.com/Salesflare/TheMachine/pull/3269))
 - Data export and sign-in management are coming to Settings on hosted Machines ([#3268](https://github.com/Salesflare/TheMachine/pull/3268))
 - Fleet costs, starting a Fleet, and leaving a Fleet are coming to the Fleet tab on hosted Machines ([#3267](https://github.com/Salesflare/TheMachine/pull/3267), [Help](help/fleet.md))
@@ -31,7 +72,7 @@ Released in [release-20261219-0343](https://github.com/Salesflare/TheMachine/rel
 - The Machine in Slack answers from your real to-dos and calendar, and replies to hello and thanks right away ([#3272](https://github.com/Salesflare/TheMachine/pull/3272), [Help](help/slack.md))
 - Skills moved from Settings to Learning ([#3300](https://github.com/Salesflare/TheMachine/pull/3300), [Help](help/skills.md))
 - To-dos show what you act on and when they came in; the area is under Details, work in progress pulses gently, and long text ends in "…" instead of fading ([#3283](https://github.com/Salesflare/TheMachine/pull/3283), [Help](help/cards.md))
-- The dashboard has a still, colorful wash behind its pages, with clearer card edges and a stronger wash on phones ([#3285](https://github.com/Salesflare/TheMachine/pull/3285), [#3296](https://github.com/Salesflare/TheMachine/pull/3296), [Help](help/dashboard.md))
+- The dashboard has a still, colorful wash behind its pages, with clearer card edges and a stronger wash on phones ([#3285](https://github.com/Salesflare/TheMachine/pull/3285), [#3296](https://github.com/Salesflare/TheMachine/pull/3296))
 - Connected AI message search shows exact matches first and filters by account, participant and dates ([#3229](https://github.com/Salesflare/TheMachine/pull/3229), [Help](help/ai-connections.md))
 - Hosted Fleet settings now include security controls, recently removed members, and activity ([#3266](https://github.com/Salesflare/TheMachine/pull/3266))
 - Phone pages have consistent space below the top bar ([#3295](https://github.com/Salesflare/TheMachine/pull/3295))
@@ -122,7 +163,7 @@ Released in [release-20261216-0020](https://github.com/Salesflare/TheMachine/rel
 - In ChatGPT, a to-do card can send a ready email draft when you press Send, with Undo ([#3133](https://github.com/Salesflare/TheMachine/pull/3133))
 - In Claude and ChatGPT, a to-do card can rewrite a ready email draft without sending it ([#3139](https://github.com/Salesflare/TheMachine/pull/3139))
 - Replies in Intercom can carry files, such as a PDF a customer asked for ([#3121](https://github.com/Salesflare/TheMachine/pull/3121))
-- IMessage on a Mac can appear in your Inbox and to-dos, with replies after approval ([#3048](https://github.com/Salesflare/TheMachine/pull/3048), [Help](help/inbox.md))
+- IMessage on a Mac can appear in your Inbox and to-dos, with replies after approval ([#3048](https://github.com/Salesflare/TheMachine/pull/3048))
 - An AI can approve access to a self-hosted Machine with a passkey, from any browser ([#3150](https://github.com/Salesflare/TheMachine/pull/3150))
 - Go through adds Not needed, and keyboard controls work throughout ([#3142](https://github.com/Salesflare/TheMachine/pull/3142))
 - The installer can use the Claude Code you're already signed in to set up your Machine ([#3097](https://github.com/Salesflare/TheMachine/pull/3097))
@@ -167,7 +208,7 @@ Released in [release-20261214-2350](https://github.com/Salesflare/TheMachine/rel
 
 **Added**
 
-- The Machine adds meeting notes with corrected names and facts checked against shared files ([#3051](https://github.com/Salesflare/TheMachine/pull/3051), [Help](help/calendar.md))
+- The Machine adds meeting notes with corrected names and facts checked against shared files ([#3051](https://github.com/Salesflare/TheMachine/pull/3051))
 - Fireflies meeting notes and transcripts appear alongside other notes in Calendar ([#3052](https://github.com/Salesflare/TheMachine/pull/3052))
 - Some to-dos offer a second draft or suggested edits when they fit ([#2972](https://github.com/Salesflare/TheMachine/pull/2972))
 - Some to-dos explain a choice and link to an earlier message or learned rule ([#2970](https://github.com/Salesflare/TheMachine/pull/2970))

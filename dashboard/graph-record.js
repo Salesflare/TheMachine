@@ -21,7 +21,7 @@ const orgActions=n=>html`<span class="org-actions"><button class="ghost" data-pr
 const orgCheck=changed=>ORG_FIELDS.flatMap(([k,,max])=>{const t=changed[k];if(!t)return[];
  if(k==='founded')return /^(1[5-9]\d\d|20\d\d)$/.test(t)?[]:[[k,'A year, like 2014']];return t.length>max?[[k,`Up to ${max} characters (now ${t.length})`]]:[]});
 const orgOpen=(f,open)=>{const a=f.closest('.graph-detail');f.hidden=!open;if(a){const cs=getComputedStyle(a);a.style.setProperty('--org-pt',cs.paddingTop);a.style.setProperty('--org-px',cs.paddingLeft);a.classList.toggle('org-editing',open)}if(!open){f.reset();f.matches('.person-form')?personErrors(f,[]):orgErrors(f,[])}orgStuck()};
-// The editing header, once stuck under the top bar: square corners and a solid backing, so nothing shows under it.
+// The editing header, once stuck under the top bar: square corners and a hairline under it.
 const orgStuck=()=>{const h=document.querySelector('#people-view .graph-detail.org-editing>.name-row');if(h)h.classList.toggle('stuck',h.getBoundingClientRect().top<=parseFloat(getComputedStyle(h).top)+1)};
 addEventListener('scroll',orgStuck,{passive:true});
 // A field's error goes as soon as the owner edits it, not only on the next Save

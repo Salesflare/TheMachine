@@ -923,7 +923,9 @@ def write(source, store, state, catalog, private, sides, visible):
     accounts, digest = config.get('accounts', []), config.get('digest_at', '08:30')
     since = max(state['writes_since'], source.account.get('writes_since') or '')
     with store.connect() as db:
-        db.execute('BEGIN IMMEDIATE')
+        # its reads run outside the write lock (they can take long on a busy disk, and a press would wait behind
+        # them): each reserve or unlink below is one statement and commits on its own; this account's syncs run one at a time
+        db.isolation_level = None
         for sid in task_sync.to_copy(db, aid, accounts):
             task_sync.reserve(db, SERVICE, aid, sid, at=at)
         attempts = state.get('create_attempts', {})

@@ -32,6 +32,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  *   notes path (30-second WAV chunks over the phone, each deleted on the watch once the Machine has it), and the
  *   Machine writes notes and to-dos from it as from a meeting. Quiet and pieces with too little voice never leave.
  * - Pause turns the microphone off, and the piece going on goes as it is; Stop does the same and ends it.
+ * - The owner's choice is kept (ListenResume): after an app update, a restart of the watch or the system ending the
+ *   service, listening comes back where Android allows it, else one tap on "Listening stopped" brings it back. Never
+ *   after Pause or Stop.
  * - No wake lock of its own: the open microphone keeps the capture going, and the gate is a few sums per 20 ms.
  */
 class ListenService : Service() {
@@ -48,12 +51,18 @@ class ListenService : Service() {
             ACTION_START -> start()
             ACTION_PAUSE -> setPaused(true)
             ACTION_RESUME -> setPaused(false)
-            ACTION_STOP -> running.set(false)
+            ACTION_STOP -> {
+                ListenResume.setChoice(this, ListenResume.Choice.OFF)
+                ListenResume.clear(this)
+                running.set(false)
+            }
+            // The system ended the service and restarts it (sticky): listening again only when the owner left it on
+            null -> if (ListenResume.choice(this) == ListenResume.Choice.ON) start(restarted = true) else stopSelf()
         }
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
-    private fun start() {
+    private fun start(restarted: Boolean = false) {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ||
             !WatchStore.todos.value.listen
         ) {
@@ -61,15 +70,25 @@ class ListenService : Service() {
             return
         }
         if (!running.compareAndSet(false, true)) return setPaused(false)
-        ListenBattery.started(this)
         paused.set(false)
+        try {
+            startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        } catch (_: RuntimeException) { // Android 14 and later refuse the microphone from the background: one tap brings it back
+            running.set(false)
+            stopSelf()
+            ListenResume.offer(this, ListenResume.Why.STOPPED)
+            return
+        }
+        ListenResume.setChoice(this, ListenResume.Choice.ON)
+        ListenResume.clear(this)
+        if (!restarted) ListenBattery.started(this)
         WatchStore.setListenState(ListenState.LISTENING)
-        startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         thread = Thread({ loop() }, "MachineListen").apply { start() }
     }
 
     private fun setPaused(value: Boolean) {
         if (!running.get()) return
+        ListenResume.setChoice(this, if (value) ListenResume.Choice.PAUSED else ListenResume.Choice.ON)
         paused.set(value)
         WatchStore.setListenState(if (value) ListenState.PAUSED else ListenState.LISTENING)
         getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, notification())
@@ -123,6 +142,7 @@ class ListenService : Service() {
             WatchStore.setListenState(ListenState.OFF)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
+            ListenResume.offer(this, ListenResume.Why.STOPPED) // the mic went away, not the owner's Stop: offered back
         }
     }
 

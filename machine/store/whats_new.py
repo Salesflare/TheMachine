@@ -26,6 +26,8 @@ top with a new id and the day it merges, then add its strings to the catalogs (s
 - service (optional): a source that must be connected for the morning's pick.
 - action (optional): {'label': the button, 'run': a command id of the dashboard's palette (dashboard/shell-keys.js
   ACTIONS, like 'go-routines'), or 'search' for Search}. tests/test_whats_new.py checks it exists.
+- feature (optional): the id of a feature in Try next's catalog (machine/app/try_next.py CATALOG) this entry is about,
+  so Try next leaves it out for someone who already uses that feature. Only entries with one join Try next.
 - art: the name of its picture in WN_ART (dashboard/shell-whats-new.js): a small drawing of the feature in the
   dashboard's own look, without words (CONTRIBUTING.md says how to draw one). Every new candidate has one; the cut
   refuses one without. (The dashboard still draws a plain stand-in for an entry that has none.)"""
@@ -39,6 +41,15 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'what-changed-every-channel', 'date': '2026-12-20', 'weight': 2, 'flag': 'what_changed', 'title': 'What changed? reads your chats too',
+     'text': 'A new WhatsApp or Slack message that changes an older email, or the other way around, now gets a to-do. Work and Personal stay apart.',
+     'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'chats'},
+    {'id': 'care-every-channel', 'date': '2026-12-20', 'weight': 1, 'flag': 'goals', 'title': 'Take care of this sees every channel',
+     'text': 'A goal you hand over now follows all your mail and chats on its side, Work or Personal. No source to pick.',
+     'art': 'goals'},
+    {'id': 'try-next', 'date': '2026-12-19', 'weight': 2, 'title': 'Something to try, now and then',
+     'text': 'Every few days at most, one feature that fits how you work shows at the top of To-dos. Turn it off in Settings, General.',
+     'action': {'label': 'Open Settings', 'run': 'go-settings-general'}, 'art': 'todosections'},
     {'id': 'already-done-note', 'date': '2026-12-19', 'weight': 1, 'title': 'Done once, not twice',
      'text': 'A payment, booking or event your Machine already did from another to-do now says Already done before you confirm it again.',
      'art': 'ticks'},
@@ -188,7 +199,7 @@ ENTRIES = [
     {'id': 'email-file-parts', 'date': '2026-12-13', 'weight': 2, 'title': 'What your email files say',
      'text': 'Ask and your to-dos now get the part of a PDF, Word, Excel or PowerPoint file in your email that answers, with the file and its email.',
      'art': 'files'},
-    {'id': 'routine-triggers', 'date': '2026-12-13', 'weight': 3, 'title': 'Routines that run when something happens',
+    {'id': 'routine-triggers', 'feature': 'routines', 'date': '2026-12-13', 'weight': 3, 'title': 'Routines that run when something happens',
      'text': 'Start one with whenever, like: whenever a customer reports a bug, check GitHub and prepare a follow-up. Test against history shows what would have started it.',
      'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'watch'},
     {'id': 'inbox-snooze-replies', 'date': '2026-12-13', 'weight': 2, 'title': 'Snoozed conversations return on a reply',
@@ -305,7 +316,7 @@ ENTRIES = [
      'text': 'After Send, the conversation stays open and your message shows at the bottom right away. If it doesn’t go '
              'out, tap Retry.',
      'art': 'chats'},
-    {'id': 'browse-in-your-chrome', 'date': '2026-12-09', 'weight': 3, 'title': 'Your Machine browses in your Chrome',
+    {'id': 'browse-in-your-chrome', 'feature': 'chrome-extension', 'date': '2026-12-09', 'weight': 3, 'title': 'Your Machine browses in your Chrome',
      'text': 'With The Machine for Chrome, your Machine can do a task on a site where you are signed in, in its own tabs. '
              'Stop ends it at once.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'connect'},
@@ -489,7 +500,7 @@ ENTRIES = [
     {'id': 'history-all', 'date': '2026-11-29', 'weight': 2, 'title': 'History as far back as you like',
      'text': 'Pick how far back each connection’s history goes, up to all of it. It comes in slowly, after new messages.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'mail'},
-    {'id': 'desktop-app', 'date': '2026-11-27', 'weight': 3, 'title': 'The Machine on your desktop',
+    {'id': 'desktop-app', 'date': '2026-11-27', 'weight': 3, 'feature': 'desktop-app', 'title': 'The Machine on your desktop',
      'text': 'Get the app for Windows, Mac or Linux: your dashboard in its own window, and a small robot in a corner to '
              'add a to-do or ask.',
      'action': {'label': 'Open Apps', 'run': 'go-settings-apps'}, 'art': 'desktop'},
@@ -558,7 +569,7 @@ MARK = 'whats_new'  # milestones: at = when a notice was last closed, detail = {
 
 PICK = 'whats_new_pick'  # milestones: at = when the morning's pick was made, detail = {"day": local day, "ids": [ids]}
 
-KEYS = {'id', 'date', 'weight', 'title', 'text', 'who', 'model', 'flag', 'service', 'action', 'art'}
+KEYS = {'id', 'date', 'weight', 'title', 'text', 'who', 'model', 'flag', 'service', 'action', 'art', 'feature'}
 
 
 def model_id(model):
@@ -590,6 +601,8 @@ def problems(entry):
         found.append("model: a model's id without its provider, like 'gpt-6.2-sol'")
     if 'flag' in entry and not re.fullmatch(r'[a-z][a-z0-9_]*', str(entry['flag'])):
         found.append("flag: a config key, like 'linkedin_sequences'")
+    if 'feature' in entry and not re.fullmatch(r'[a-z][a-z0-9-]*', str(entry['feature'])):
+        found.append("feature: a Try next catalog id, like 'watch-app'")
     if 'service' in entry and not re.fullmatch(r'[a-z][a-z0-9_]*', str(entry['service'])):
         found.append("service: a source name, like 'linkedin'")
     action = entry.get('action')
@@ -653,15 +666,22 @@ def candidates(db, current, entries=None, team=False, model=None, config=None):
     if not start or dt.datetime.fromisoformat(start) + dt.timedelta(hours=SETTLE_HOURS) > current:
         return []
     known = seen(db)[1]
-    services = {a.get('service') for a in (config or {}).get('accounts') or () if isinstance(a, dict) and not a.get('shared')}
     today = local_day(current)
     first, oldest = local_day(start).isoformat(), (today - dt.timedelta(days=KEEP_DAYS)).isoformat()
-    pool = [e for e in (ENTRIES if entries is None else entries)
-            if first < e['date'] <= today.isoformat() and e['date'] >= oldest and e['id'] not in known
-            and (team or e.get('who') != 'team') and (e.get('who') != 'hosted' or _hosted(config)) and e.get('model') in (None, model_id(model))
+    pool = [e for e in applies(ENTRIES if entries is None else entries, team, model, config)
+            if first < e['date'] <= today.isoformat() and e['date'] >= oldest and e['id'] not in known]
+    return sorted(pool, key=lambda e: (e.get('weight') or 1, e['date']), reverse=True)
+
+
+def applies(entries, team=False, model=None, config=None):
+    """The entries this Machine can use at all: for the team only in a Work Fleet, for hosted only on a Machine we host,
+    for one model only where it is the main one, for own AI only without Included AI, with their source connected and
+    their flag on. Also Try next's filter for the pool (machine/app/try_next.py)."""
+    services = {a.get('service') for a in (config or {}).get('accounts') or () if isinstance(a, dict) and not a.get('shared')}
+    return [e for e in entries
+            if (team or e.get('who') != 'team') and (e.get('who') != 'hosted' or _hosted(config)) and e.get('model') in (None, model_id(model))
             and _for_ai(e, model) and e.get('service') in {None, *services}
             and (not e.get('flag') or feature_flags.on(config, e['flag']))]
-    return sorted(pool, key=lambda e: (e.get('weight') or 1, e['date']), reverse=True)
 
 
 def pick_step(db, current=None, entries=None, team=False, model=None, config=None):

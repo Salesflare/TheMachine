@@ -134,7 +134,7 @@ When a to-do is linked to an email conversation in the [Inbox](inbox.md), markin
 
 **Ask for changes** says what to change: how to do it, or, once a draft is ready, what to change in it. Leave it half-typed and it's there when you come back; **Cancel** drops it.
 
-After **Save changes**, the to-do stays where it is and keeps its current draft in sight, faded and open as you left it. The box closes, and what you asked shows under **Making your change…**. **Send** comes back with the new draft, which takes the old one's place. If the change fails, the old draft stays with a short reason.
+After **Save changes**, the to-do stays where it is and keeps its current draft in sight, faded and open as you left it. The box closes, and what you asked shows under **Making your change…** (**Working on it…** for a message from its chat, which can be a question too). **Send** comes back with the new draft, which takes the old one's place. If the change fails, the old draft stays with a short reason.
 
 A prepared draft can offer **Other approach** underneath. Open it to read the second draft, or keep the first. See [Do it](do-it.md) for how to use the second draft or request an edit.
 
@@ -148,6 +148,7 @@ Under **…**:
 
 - **Hand off…**: give it to a teammate, [Claude Code or Codex](hand-to-agent.md), or [ask someone to review](ask-to-review.md).
 - **Repeat…**: it [comes back on a rhythm](recurring.md).
+- **Take care of this**: hand over the whole outcome, not just this step. Say what success looks like and your limits; your Machine plans, prepares to-dos and follows up until it is met or you stop it. You still approve each send. See [Goals](dashboard.md).
 - **Not needed**: it goes away. Optionally pick why: **Not relevant**, **Wrong facts** or **Already handled**. Your Machine learns from it.
 
 Tap the title, or **Name** under **Details**, to rename it, or ask in its chat, like "Rename it to …". Your title stays.

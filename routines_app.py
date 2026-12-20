@@ -978,6 +978,8 @@ class RoutinesApp:
         if time.monotonic() < self.__dict__.get('_routines_watch_at', 0):
             return []
         self._routines_watch_at = time.monotonic() + WATCH_EVERY
+        if self.config.get('living_pages') is True:
+            self.routine_spawn(self.living_tick, 'watch:living')
         rows = db.execute("SELECT id,trigger,watch FROM routines WHERE state='on' AND waiting IS NULL AND trigger IS NOT NULL").fetchall()
         newest = routines.newest_event(db) if rows else 0
         mine = [a['id'] for a in self.config.get('accounts', [])]

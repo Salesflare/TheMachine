@@ -698,14 +698,6 @@ class Discovery:
         ref = self.friends_ref()
         return {m.get('username') for m in self.teammates(ref) if m.get('username')} if ref else set()
 
-    def mark_friends_connected(self, db, friends=None):
-        """Someone found who is a friend already (their request accepted, added from the Fleet tab) is connected: no
-        Network suggestion for them. Idempotent: every view and round runs it, so a card left from before goes too."""
-        friends = sorted(self.network_friends() if friends is None else friends)
-        if friends:
-            db.execute(f"UPDATE network_people SET status='connected' WHERE status IN ('new','requested','later') "
-                       f"AND username IN ({','.join('?' * len(friends))})", friends)
-
     def _connected_already(self, email, relation):
         with self.connect() as db:
             db.execute("UPDATE network_people SET status='connected',relation=?,decided_at=? WHERE email=?", (relation, now(), email))
@@ -713,15 +705,21 @@ class Discovery:
         return {'status': 'connected', 'relation': relation}
 
     def network_view(self):
+        """Read only: a view never waits on another step's write lock (a long history import holds it for minutes).
+        Someone found who is a friend already (their request accepted, added from the Fleet tab) shows as connected
+        here; the next discovery round stores it."""
         found = self.network_settings()
+        friends, mates = self.network_friends(), self.fleet_mates()
         with self.connect() as db:
             ensure(db)
-            self.mark_friends_connected(db)
-            mates = self.fleet_mates()
-            people = [{**{k: r[k] for k in ('email', 'username', 'name', 'hint', 'role', 'relation', 'status', 'found_at')},
-                       'reasons': json.loads(r['reasons'] or '[]')}
-                      for r in db.execute("SELECT * FROM network_people WHERE status<>'never' ORDER BY found_at DESC LIMIT 200")
-                      if r['status'] not in ('new', 'later') or not self.in_my_fleet(mates, r['username'], r['email'])]
+            rows = db.execute("SELECT * FROM network_people WHERE status<>'never' ORDER BY found_at DESC LIMIT 200").fetchall()
+        people = []
+        for r in rows:
+            status = 'connected' if r['status'] in ('new', 'requested', 'later') and r['username'] in friends else r['status']
+            if status in ('new', 'later') and self.in_my_fleet(mates, r['username'], r['email']):
+                continue
+            people.append({**{k: r[k] for k in ('email', 'username', 'name', 'hint', 'role', 'relation', 'found_at')}, 'status': status,
+                           'reasons': json.loads(r['reasons'] or '[]')})
         findable, off, account = set(found.get('findable') or []), set(found.get('address_off') or []), found.get('account_email')
         addresses = [{'email': account, 'account': True, 'on': True, 'findable': account in findable}] if account else []
         wanted, shared = set(self._findable_wanted()), self.shared_addresses()

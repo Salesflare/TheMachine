@@ -45,10 +45,8 @@ body.m-chat #fixed-notice,body.m-chat #banners:not(:has(>#limit-banner:not([hidd
 .chat-side a.fade,.chat-title.fade{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
 .chat-side a:hover{background:var(--c-hover);color:var(--text)}.chat-side a[aria-current]{background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text);font-weight:500}
 .chat-main{display:flex;flex-direction:column;min-height:calc(100dvh - 40px);font-size:var(--chat-body);line-height:1.6}
-.chat-head{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:4px;box-sizing:border-box;min-height:44px;padding:6px 0;background:var(--bg)}
+.chat-head{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:4px;box-sizing:border-box;min-height:44px;padding:6px 0;background:var(--chrome);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 @media(min-width:861px){.chat-head{align-self:center;width:min(100%,calc(var(--chat-col) + 21px));margin:0 -9px 0 -12px}}
-/* A soft edge under the header, so what scrolls under it fades instead of looking cut */
-.chat-head::after{content:'';position:absolute;left:0;right:0;top:100%;z-index:1;height:14px;background:linear-gradient(var(--bg) 30%,color-mix(in srgb,var(--bg) 0%,transparent));pointer-events:none}
 /* Back and ⋯ share one 32px box, centered with the title. The title's box is trimmed to its capitals (cap height to baseline),
    so what is centered is the ink of its capitals, whatever the browser rounds the font's ascent and descent to; the padding
    gives the letters above and below the capitals their room. Its x-height on the chevron, or its line box, left the chevron
@@ -166,11 +164,13 @@ body.m-chat #fixed-notice,body.m-chat #banners:not(:has(>#limit-banner:not([hidd
 .chat-links{align-self:flex-start;display:flex;gap:14px;font-size:.88rem}
 .chat-note{align-self:center;text-align:center;margin:12px 0;font-size:var(--chat-meta);color:var(--chat-quiet)}
 .typing{display:inline-flex;gap:4px;padding:4px 0}.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:typing 1.2s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
-/* As high as the line above the message box it stands in for: the conversation doesn't move when it comes */
-.chat-live .steps{padding-bottom:3px}
+/* The step, why it waits and for how long, quiet beside the dots, on their center line */
+/* (as high with it as without, so nothing moves when it comes or changes; a long one wraps, the dots on its first line) */
+.chat-live-wait{display:flex;align-items:flex-start;gap:10px;min-width:0;min-height:calc(var(--chat-meta) * 1.5)}.chat-live-wait>.typing{flex:none;margin-top:calc((var(--chat-meta) * 1.5 - 14px) / 2)}
+.chat-live-note{min-width:0;overflow-wrap:anywhere;font-size:var(--chat-meta);color:var(--chat-quiet);line-height:1.5;font-variant-numeric:tabular-nums}.chat-live-note .elapsed{color:inherit}
 @keyframes typing{0%,60%,100%{opacity:.3}30%{opacity:1}}
 /* The bottom: a status line, at most two suggestions and a roomy message box, in the same column as the thread */
-.chat-compose{position:sticky;bottom:0;z-index:5;align-self:center;width:min(100%,var(--chat-col));padding:14px 0 calc(max(12px,env(safe-area-inset-bottom)) + 8px);background:var(--bg)}
+.chat-compose{position:sticky;bottom:0;z-index:5;align-self:center;width:min(100%,var(--chat-col));padding:14px 0 calc(max(12px,env(safe-area-inset-bottom)) + 8px)}
 /* No fade above the box: a message passing under it must never look cut off */.chat-compose::before{content:none}
 .chat-status{display:flex;flex-wrap:wrap;gap:0 6px;align-items:baseline;justify-content:center;text-align:center;font-size:var(--chat-meta);color:var(--chat-quiet);line-height:1.5}.chat-status:empty{display:none}
 /* The model and thinking level of a chat (chat_model.py): one quiet line under the message box, each part opens the app's own menu (cmMenu) */

@@ -112,6 +112,53 @@ class Opportunities(unittest.TestCase):
         self.ready()
         self.assertEqual([answer['title']], self.revisit())
 
+    def chat(self, account, chat, sender, body, days, history=False):
+        self.n += 1
+        meta = {'chat_id': chat, 'chat_name': sender, 'from': sender, 'sender_display': sender, 'from_me': False,
+                'message_id': f'm{self.n}', 'display_text': False}
+        self.store.commit_page(account, {}, [{'account_id': account, 'source_id': f's{self.n}', 'kind': 'whatsapp.message', 'deleted': False,
+                                              'occurred_at': (NOW - dt.timedelta(days=days)).isoformat(), 'title': sender, 'body': body, 'metadata': meta}], history=history)
+        with self.store.connect() as db:
+            return db.execute('SELECT id FROM events WHERE source_id=?', (f's{self.n}',)).fetchone()[0]
+
+    def test_revisit_reads_every_channel_but_never_across_work_and_personal(self):
+        # A WhatsApp recommendation meets an email need on the same side, also in a mailbox from before connections
+        # named their service; the same words in a Work chat are never put next to it.
+        accounts = [dict(ACCOUNTS[0]), {k: v for k, v in ACCOUNTS[1].items() if k != 'service'},
+                    {'id': 'wa', 'service': 'whatsapp', 'boundary': 'personal:home'}, {'id': 'wb', 'service': 'whatsapp', 'boundary': 'work:Larkspur'}]
+        self.store.accounts = self.app.config['accounts'] = accounts
+        past = 'If you ever need a piano tuner, Joost Smit tuned ours and was very precise.'
+        fresh = 'The piano at home is out of tune, please have it tuned by a piano tuner before the exam.'
+        old = self.chat('wa', 'anke@s.whatsapp.net', 'Anke Vos', past, days=150, history=True)
+        work = self.chat('wb', 'kai@s.whatsapp.net', 'Kai Berg', 'Our office piano tuner was very precise, ask me for his number.', days=160, history=True)
+        new = self.mail('p', 'piano', 'Riverside School <office@school.example>', 'Piano exam', fresh)
+        answer = dict(propose=True, value=3, change='need', title='Ask Joost Smit to tune the piano before the exam', why=past + ' ' + fresh,
+                      work='Hi Joost, could you tune our piano before the exam?', quotes=[dict(source=f'E{old}', quote=past), dict(source=f'E{new}', quote=fresh)])
+        self.verdict = lambda ids, _: answer if frozenset(ids) == {old, new} else None
+        self.ready()
+        with self.store.connect() as db:
+            db.executemany('INSERT OR IGNORE INTO milestones(name,at) VALUES(?,?)', [('first_import:' + i, NOW.isoformat()) for i in ('wa', 'wb')])
+        self.assertEqual([answer['title']], self.revisit())
+        self.assertIn({old, new}, self.judged)
+        self.assertFalse(any(work in ids for ids in self.judged))
+        prompt = next(p for p in self.prompts if f'E{old} |' in p)
+        self.assertIn('| WhatsApp message | with Anke Vos', prompt)
+        self.assertIn('| email | with Riverside School <office@school.example>', prompt)
+        self.assertNotIn('s.whatsapp.net', prompt)
+
+    def test_revisit_never_judges_a_programs_mail_or_the_owners_own_template(self):
+        # A no-reply notice and the owner sending the same pitch again share every word, yet nobody said anything new.
+        notice, _ = self.planted('w', 'invoice', 'Your invoice for the regional audit plan is ready.',
+                                 'Your invoice for the regional audit plan is ready to download now.',
+                                 old_from='Billing <no-reply@vendor.example>', new_from='Billing <no-reply@vendor.example>')
+        old = self.mail('w', 'pitch-1', 'Ann Diaz <ann@prospect.example>', 'Intro', 'I look forward to talking about the regional audit plan.',
+                        days=180, history=True, sent=True)
+        new = self.mail('w', 'pitch-2', 'Bo Chen <bo@lead.example>', 'Intro', 'I look forward to talking about the regional audit plan soon.', sent=True)
+        self.verdict = lambda ids, _: None
+        self.ready()
+        self.assertEqual([], self.revisit())
+        self.assertFalse(any(notice & set(ids) or {old, new} <= set(ids) for ids in self.judged))
+
     def test_revisit_over_the_weekly_cap_comes_next_week(self):
         found = dict(self.planted('w', f'feature{n}', f'We cannot buy without {w} reports.', f'The {w} reports shipped today.')
                      for n, w in enumerate(('regional', 'quarterly', 'carbon', 'payroll', 'inventory')))

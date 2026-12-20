@@ -50,7 +50,7 @@ actionAdd(
  {id:'go-feedback',group:'Go to',alias:true,keys:'g b',run:kbNav('nav [data-tab="feedback"]')},
  {id:'go-connections',group:'Go to',label:'Connections',keywords:'sources health accounts',keys:'g n',run:kbNav('nav [data-tab="health"]')},
  {id:'go-settings',group:'Go to',label:'Settings',keywords:'preferences',keys:'g ,',run:()=>showSettings()},
- {id:'go-settings-tabs',group:'Go to',each:()=>SETTINGS_TABS.filter(([t])=>{const b=document.querySelector(`[data-settings-tab="${t}"]`);return b&&!b.hidden}).map(([t,l])=>({id:'go-settings-'+t,label:window.t('Settings: {}',window.t(l)),keywords:'settings '+t+(t==='apps'?' ai chatgpt claude phone':''),run:()=>showSettings(t)}))},
+ {id:'go-settings-tabs',group:'Go to',each:()=>SETTINGS_TABS.filter(([t])=>{const b=document.querySelector(`[data-settings-tab="${t}"]`);return b&&!b.hidden}).map(([t,l])=>({id:'go-settings-'+t,label:window.t('Settings: {}',window.t(l)),keywords:'settings '+t+(t==='apps'?' ai chatgpt claude le chat mistral phone':''),run:()=>showSettings(t)}))},
  // Projects as a board or a list, once there is a board; a new board from its editor (the page shows it only to the owner)
  {id:'go-projects-view',group:'Go to',each:()=>graphBoards.length?[['board','Board'],['list','List']].map(([v,t])=>({id:'go-projects-'+v,label:window.t(v==='board'?'Projects: board view':'Projects: list view'),keywords:'projects board list kanban stages',run:()=>{const go=()=>lazyRun('graph',()=>projectsViewSet(v));if(!$('#people').hidden&&graphShown==='projects'&&!graphNode)go();else{sideStore.set('projects-view',v);kbNav('.side-sub a[data-graph-sub="projects"]')()}}})):[]},
  {id:'board-new',group:'Actions',label:'New board',keywords:'projects board stages kanban',when:()=>!$('#people').hidden&&graphShown==='projects'&&!!document.querySelector('#people-view [data-board-new]'),run:()=>lazyRun('graph',()=>edOpen())},
@@ -63,6 +63,7 @@ actionAdd(
  {id:'project-lost',group:'Actions',label:'Mark this project lost',keywords:'project lost close deal',when:()=>!$('#people').hidden&&/^project:/.test(graphNode||''),run:()=>lazyRun('graph',()=>pjOpen({node:graphNode,mode:'lost'}))},
  {id:'board-edit',group:'Actions',label:'Edit this board',keywords:'board stages rename',when:()=>!$('#people').hidden&&graphShown==='projects'&&!!document.querySelector('#people-view [data-board-edit]'),run:()=>document.querySelector('#people-view [data-board-edit]').click()},
  {id:'go-boards',group:'Go to',each:()=>(graphMineBoards||graphBoards).filter(b=>!b.team).map(b=>({id:'go-board-'+b.id,label:t('Board: {}',b.name),keywords:'projects board kanban '+b.name,run:()=>{boardShown=b.name;sideStore.set('board-shown',b.name);sideStore.set('projects-view','board');if(!$('#people').hidden&&graphShown==='projects'&&!graphNode)lazyRun('graph',()=>{projectsViewSet('board');boardRedraw()});else kbNav('.side-sub a[data-graph-sub="projects"]')()}}))},
+ {id:'go-connections-chat',group:'Go to',label:'Connections: Chat',keywords:'slack whatsapp telegram chats',run:()=>showTab('health','chat')},
  {id:'go-connections-reviews',group:'Go to',label:'Connections: Checks',keywords:'signal reviews runs delivery',run:()=>showTab('health','reviews')});
 // Actions
 actionAdd(

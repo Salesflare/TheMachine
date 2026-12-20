@@ -109,7 +109,7 @@ A draft with something left to fill in, a file it mentions but doesn't have, or 
 
 ## Connect one
 
-Open **Settings**, **Apps**. Below **The Machine apps** come **Add in ChatGPT** and **Add in Claude**. Under **Or add it by address** are the official app's one address for every Machine, `https://mcp.themachine.computer/mcp`, and **Your address**, `https://<your name>.mcp.themachine.computer/mcp`, each with **Copy**.
+Open **Settings**, **Apps**. Below **The Machine apps**, under **Use The Machine in your AI**, come **Add in ChatGPT**, **Add in Claude** and **Add in Le Chat**. Under **Or add it by address** are the official app's one address for every Machine, `https://mcp.themachine.computer/mcp`, and **Your address**, `https://<your name>.mcp.themachine.computer/mcp`, each with **Copy**.
 
 On a Machine on your own computer, press **Set up** under **Get your address** first. A page on your account opens: check that it shows the same code, confirm and pick a name. Your Machine pairs by itself, no restart. Both ways need this. In a terminal, `assistant pair` does the same.
 
@@ -117,7 +117,11 @@ When the account supports version 2 of the pairing protocol, it sends your Machi
 
 Your Machine then sets up its secure address by itself. That takes a few minutes.
 
-For Claude, press **Add in Claude** or open [The Machine in Claude's directory](https://claude.ai/directory/the-machine), then press Connect. On Team and Enterprise, an owner adds it in Organization settings.
+For Claude, press **Add in Claude** or open [The Machine in Claude's directory](https://claude.ai/plugins/id/d0e3a0f6-d52e-4a55-b394-2059244d4c44%40anthropic-plugin-directory), press Add, then connect The Machine under Connectors. On Team and Enterprise, an owner adds it in Organization settings.
+
+For Le Chat, press **Add in Le Chat**. It copies the official app's address and opens Le Chat's Connectors. Press New connector, then Add custom connector, paste the address under Server, name it The Machine and press Add connector. Le Chat then asks you to sign in.
+
+Add in Claude brings The Machine's skills along. They tell Claude when to use your Machine: the brief first, your rules and voice before it drafts anything.
 
 Just started your Machine? Ask the AI how it's getting on. It says what is connected, how many messages the first look read so far, and about when your first to-dos are there. An empty list then doesn't mean nothing needs you yet.
 
@@ -127,9 +131,7 @@ Ask the AI what's on your calendar and who you're meeting, or say "read me my br
 
 Ask the AI what sources are connected or for a link to add one. It can also suggest a routine or a setting change. You review and confirm any change in The Machine.
 
-The Machine's skill tells Claude when to use your Machine: the brief first, your rules and voice before it drafts anything. Press **Download** next to **Claude skill**, then in Claude open Customize, Skills and upload it.
-
-To use an address in Claude instead, open Customize, Connectors, press + Add, then Add custom connector. Name it The Machine, paste the address, press Continue, then Add.
+To use an address in Claude instead, open Customize, Connectors, press + Add, then Add custom connector. Name it The Machine, paste the address, press Continue, then Add. A custom connector comes without the skills: press **Download the skill** under **Or add it by address**, then in Claude open Customize, Skills and upload it.
 
 On a computer, open **Claude Code, Codex, VS Code**. For Claude Code or Codex, copy the command, run it in a terminal and sign in in your browser. For VS Code, press **Add in VS Code**, then Install there.
 
@@ -218,6 +220,10 @@ If a search is waiting for results by meaning, or the AI asked for several thing
 **Activity** keeps the details of each call for 90 days. A bare line per call stays for good, also after **Remove**: when, which connection, what kind of call, the outcome and the access it had. It holds nothing the AI read or wrote.
 
 When you sign in to the same AI again, the new approval replaces the earlier one. Where that AI was already signed in, it stays connected with the new access, unless the earlier one was off, expired or allowed less: then that sign-in ends. An AI you use stays signed in until the end date; one unused for 90 days asks you to sign in again.
+
+The coding chat uploader from the Claude plugin signs in on its own page, which asks only how long. It can't read anything. Then press **Change** on it and turn on **Upload coding chats**: your Claude Code and Codex chats from that computer come in as notes only you see. They help you look back, but never make or close a to-do or count as a promise.
+
+If Claude Code or Codex chats are off on The Machine, or you erased a chat there, that computer doesn't send them.
 
 An AI that can't sign in by itself can use a key. Under **Add a key**, name it, pick the access and how long (1 year unless you pick less), and press **Make key**. Copy the key right away: it shows only once. The AI sends it as `Authorization: Bearer <key>`.
 

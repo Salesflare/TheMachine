@@ -17,7 +17,7 @@ import fleet
 import graph
 import i18n
 from machine import bot
-from machine.app import ai_signin, inbox
+from machine.app import ai_signin, inbox, try_next
 from machine.app.first_look import FIRST_LOOK_FEW
 from machine.app.setup_card import phone_app_nudge, setup_card
 from machine.browser import browser_link
@@ -630,6 +630,8 @@ class StatusApp:
                 result['setup_hints'] = [h for h in result['setup_hints'] if h.get('id') != 'source-' + nudge['id'].rpartition('-')[2]]
         except sqlite3.Error as error:
             LOG.warning('setup card error=%s', type(error).__name__); result['setup_card'] = None
+        if self.config.get('living_pages') is True:
+            result['living_pages'] = True
         owner = self.owner_full_name()
         result['first_name'] = notify.first_name(owner)  # as the digest greets them ('' when none is known)
         result['profile'] = self.profile_lines_view()  # What I've learned, Your profile: USER.md's profile lines (status_mark watches the file)
@@ -649,6 +651,10 @@ class StatusApp:
             result['whats_new'] = self.store.whats_new(config=self.config)
         except (sqlite3.Error, ValueError, TypeError) as error:
             LOG.warning('whats new error=%s', type(error).__name__); result['whats_new'] = None
+        try:  # Try next: one feature to try, at most one every few days (machine/app/try_next.py)
+            result['try_next'], result['try_next_on'] = try_next.view(self.store), self.try_next_on()
+        except (sqlite3.Error, ValueError, TypeError) as error:
+            LOG.warning('try next error=%s', type(error).__name__); result['try_next'], result['try_next_on'] = None, True
         try:  # a milestone on done to-dos, celebrated once on To-dos (machine/store/done_milestones.py)
             result['done_milestone'] = self.store.done_milestone((result.get('done_counts') or {}).get('all'))
         except (sqlite3.Error, ValueError, TypeError) as error:

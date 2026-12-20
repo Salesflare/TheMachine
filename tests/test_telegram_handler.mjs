@@ -265,7 +265,7 @@ const handled=await beforeDispatch({content:'I fixed it already',timestamp:17916
  globalThis.fixtureCall=saved;delete globalThis.fixtureRuns;
 }
 // A to-do's reads carry their own run for skill provenance (prep_reads.py), never one the model gives.
-// Other chats' reads carry none.
+// Other chats' reads carry none. A review's events and related never return an uploaded coding chat (_review_read).
 {
  const saved=globalThis.fixtureCall,calls=[];const run='f'.repeat(32),key='agent:main:assistant-review-preparation-'+run;
  globalThis.fixtureRuns={[key]:run};globalThis.fixtureCall=async(action,args)=>{calls.push([action,args]);return {events:[]};};
@@ -273,7 +273,7 @@ const handled=await beforeDispatch({content:'I fixed it already',timestamp:17916
  await toolFactory({agentId:'main',sessionKey:key}).execute('t',{action:'related',args:{account_ids:['work'],event_ids:[5]}});
  await toolFactory({agentId:'main',sessionKey:key}).execute('t',{action:'graph',args:{node_id:'project:1',_prep_run:'spoof'}});
  await toolFactory({agentId:'main',sessionKey:'agent:main:main',messageChannel:'telegram',nativeChannelId:'1000001'}).execute('t',{action:'events',args:{account_ids:['work'],event_ids:[5],_prep_run:'spoof'}});
- assert.deepEqual(calls,[['events',{account_ids:['work'],event_ids:[5],_prep_run:run}],['related',{account_ids:['work'],event_ids:[5],_prep_run:run}],
+ assert.deepEqual(calls,[['events',{account_ids:['work'],event_ids:[5],_prep_run:run,_review_read:true}],['related',{account_ids:['work'],event_ids:[5],_prep_run:run,_review_read:true}],
                          ['graph',{node_id:'project:1',_prep_run:run,_review_session:key,_session:key,_run:run}],
                          ['events',{account_ids:['work'],event_ids:[5]}]]);
  globalThis.fixtureCall=saved;delete globalThis.fixtureRuns;

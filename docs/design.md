@@ -66,7 +66,7 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
 - **The wash.** Behind every page sits a still wash of the palette: sage (as Organizations), dusty lavender (People)
   and soft gold (Projects), large, soft and off-center, fixed and never moving. Its strength is one token per theme
   and screen, a phone's a little under a computer's (`--wash-k` in `dashboard/base-look.css`), next to its colors,
-  the cards' shadow and the top bar's translucency. Cards stay opaque on it with a soft shadow, in dark too, where
+  the cards' shadow and the bars' translucency. Cards stay opaque on it with a soft shadow, in dark too, where
   their surface and edge lines are a touch lighter so they stand clear of it. The desktop app's box
   (`desktop/ui/style.css`) has the same wash, colors and strength in two corners, sage at the top and lavender at the
   bottom, with its grain and a thin light line along the top. It is slightly see-through: its surface at 76% over the
@@ -76,8 +76,10 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
   window has no room around it). It is solid on Windows 10, on Linux, which has no blur to ask for, and with Reduce
   transparency or Transparency effects off. A state at work there has a small olive dot that pulses gently, still with
   reduced motion.
-- **Blur and focus.** Besides the desktop box (above), only the phone's top bar is translucent and blurs what scrolls under it. With reduced
-  transparency the top bar turns solid and the blur goes; the wash stays, as it is a still background. The picked to-do has a thin olive line and a soft glow; keyboard focus adds a
+- **Blur and focus.** Besides the desktop box (above), only the bars are translucent and blur what scrolls under them:
+  the phone's top bar, a chat's header and Calendar's header once it sticks, edge to edge, with one shared tint and
+  blur (`--chrome`, `--blur`). Bars at the bottom (a chat's message box, Talk's bar) sit right on the wash. With reduced
+  transparency the bars turn solid and the blur goes; the wash stays, as it is a still background. The picked to-do has a thin olive line and a soft glow; keyboard focus adds a
   solid mint ring. `?look=current`, `glass-soft`, `glass` or `glass-earth` show earlier tries for now
   (`dashboard/base-looks.css`, kept on the device); `?look=default` goes back.
 - **The holidays.** From December 14 until January 4, 2:00 on the device's own clock (`HOLIDAYS` in

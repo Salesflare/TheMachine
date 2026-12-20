@@ -32,6 +32,10 @@ states = home / 'fake-claude'
 states.mkdir(exist_ok=True)
 def log(**more):
     open(os.environ['AJ_LOG'], 'a').write(json.dumps({'tool': 'claude', 'args': args, 'cwd': os.getcwd(), 'config_dir': os.environ.get('CLAUDE_CONFIG_DIR'), **more}) + '\n')
+def save(f, state):  # whole or not at all, so `claude agents` never reads half a state
+    part = f.with_name(f'{f.name}.{os.getpid()}.part')
+    part.write_text(json.dumps(state))
+    os.replace(part, f)
 if args[:1] == ['agents']:
     print(json.dumps([json.loads(f.read_text()) for f in sorted(states.glob('*.json'))]))
     sys.exit(0)
@@ -40,7 +44,7 @@ if args[:1] == ['stop']:
     f = states / (args[1] + '.json')
     state = json.loads(f.read_text())
     state['state'] = 'stopped'
-    f.write_text(json.dumps(state))
+    save(f, state)
     try:
         os.kill(state['pid'], signal.SIGTERM)
     except ProcessLookupError:
@@ -57,16 +61,23 @@ if '--bg' in args:
     name = args[args.index('--name') + 1] if '--name' in args else 'resumed'
     f = states / (short + '.json')
     def put(**state):
-        f.write_text(json.dumps({'id': short, 'kind': 'background', 'sessionId': session, 'name': name, 'cwd': os.getcwd(), 'pid': os.getpid(), **state}))
+        save(f, {'id': short, 'kind': 'background', 'sessionId': session, 'name': name, 'cwd': os.getcwd(), 'pid': os.getpid(), **state})
+    # Like the real CLI, it says "backgrounded" only once `claude agents` lists the session as working (a fixed sleep
+    # here let a busy test machine list it before the session was there, or still as the last turn left it)
+    listed, tell = os.pipe()
     if os.fork():
-        time.sleep(0.1)
+        os.close(tell)
+        os.read(listed, 1)
         print('backgrounded · ' + short + ' · ' + name)
         sys.exit(0)
+    os.close(listed)
     os.setsid()
     devnull = os.open(os.devnull, os.O_RDWR)
     for fd in (0, 1, 2):
         os.dup2(devnull, fd)
     put(state='working', detail='Writing summary.md')
+    os.write(tell, b'1')
+    os.close(tell)
     if 'sleep' in prompt:
         time.sleep(60)
     if 'fail' in prompt:

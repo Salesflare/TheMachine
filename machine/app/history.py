@@ -68,6 +68,8 @@ ERROR_WAIT_DAYS = 1 / 24  # a connection whose step failed waits an hour, the ot
 FIRST_LOOK_GRACE = dt.timedelta(days=1)  # a Machine from before the first look: history waits this long after its first read
 RATE_LIMIT_REST = 1800  # seconds all history work rests after a 429 or quota answer to it
 LIVE_LIMIT_WINDOW = dt.timedelta(minutes=30)  # a live sync's 429 this recent holds history back too
+HISTORY_WRITE = 4  # history events per write transaction (history_keep): its write lock is held seconds at most, not a page's worth
+HISTORY_YIELD = 0.15  # seconds between those transactions: longer than SQLite's longest busy-wait sleep (100 ms), so a waiting writer gets in
 EMBED_BATCH = 8  # history events per embedding request: small, so a live one never waits long behind it
 EMBED_GAP_SECONDS = 30  # between two history embedding batches
 # Passages of long meetings and conversations (embeddings.passage_pass, a few per pass): the next pass waits at least
@@ -683,10 +685,16 @@ class HistoryApp:
             return 0, None
         # Under its sync lock, like a collector's read: a Disconnect (retire_account) waits for this commit, and a step
         # that read before it keeps nothing after it (its rows would get no side once the account left the running list)
+        # A few events per write transaction, with a pause between them: one page in one transaction held the write lock
+        # for over half a minute on a large, busy database, and a press on a to-do waited past its busy timeout and failed
+        kept = 0
         with self.account_fence(account) as live:
             if not live:
                 return 0, None
-            kept = self.store.commit_page(account['id'], None, events, record_sync=False, history=True)
+            for start in range(0, len(events), HISTORY_WRITE):
+                if start:
+                    time.sleep(HISTORY_YIELD)  # a writer waiting on the lock gets it here
+                kept += self.store.commit_page(account['id'], None, events[start:start + HISTORY_WRITE], record_sync=False, history=True)
         return kept, min(e['occurred_at'] for e in events)
 
     def history_whatsapp(self, account, state):

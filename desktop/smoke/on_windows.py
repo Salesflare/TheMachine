@@ -103,7 +103,9 @@ def says(selector, name='box'):
 
 def here(app, selector, name='app'):
     """Where something in a window is on the screen: its page may be zoomed, under the title bar."""
-    script = f'(e => e && [e.x + e.width / 2, e.y + e.height / 2].map(v => v * devicePixelRatio))(document.querySelector({json.dumps(selector)})?.getBoundingClientRect())'
+    # Not while it is hidden: its box is then 0 by 0 at the page's corner, and the click would go there (app.html's #go is
+    # hidden until its first state comes)
+    script = f'(e => e && e.width && e.height && [e.x + e.width / 2, e.y + e.height / 2].map(v => v * devicePixelRatio))(document.querySelector({json.dumps(selector)})?.getBoundingClientRect())'
     for _ in range(20):  # a page still loading or being replaced right after its window shows says nothing yet
         at = page(name, script)
         if at:

@@ -216,7 +216,9 @@ class RecurringApp:
         accounts = self.config.get('accounts', [])
         with self.recurring_lock():
             with self.store.connect() as db:
-                db.execute('BEGIN IMMEDIATE')
+                # Each read and each series moved on on its own (tick's guarded update): one write transaction across every
+                # series held a press on a to-do past its busy timeout on a large, busy database
+                db.isolation_level = None
                 due = recurring.tick(db, today, stamp)
             for s in due:
                 ids = [a['id'] for a in accounts]

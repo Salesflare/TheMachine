@@ -25,7 +25,7 @@
     "digest": 3000,
     "docwrite": 650,
     "filewrite": 1200,
-    "aiedit": 1400,
+    "aiedit": 1450,
     "acctbill": 1230,
     "aitools": 1000,
     "aioffer": 1100,
@@ -45,12 +45,13 @@
     "fudialog": 3900,
     "faminvite": 1100,
     "game": 5650,
+    "pages": 4600,
     "graph": 101600,
     "help": 8700,
     "kept": 4800,
     "keptbox": 1100,
     "learning": 12350,
-    "goals": 2700,
+    "goals": 3950,
     "leftwork": 1200,
     "crmsync": 1400,
     "liwelcome": 2250,
@@ -132,7 +133,7 @@
     "sendlater": 1500,
     "redo": 1250,
     "sentwhere": 900,
-    "settings": 35300,
+    "settings": 35950,
     "skills": 10800,
     "acctsec": 3200,
     "hostexport": 1760,
@@ -148,7 +149,8 @@
     "talk": 16100,
     "voice": 5700,
     "practice": 3150,
-    "whatsnew": 6480
+    "whatsnew": 6480,
+    "trynext": 2150
   },
   "apps": {
     "todos": 40960

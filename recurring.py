@@ -431,8 +431,13 @@ def tick(db, today, stamp):
             else:
                 # the next date after this one, never one already gone: a late one doesn't bring the dates it missed
                 nxt = next_after(rule, anchor, max(last_due, today - dt.timedelta(days=1)))
-            db.execute('UPDATE recurring_series SET last_id=current_id,last_done=?,current_id=NULL,next_due=?,updated_at=? WHERE id=?',
-                       (stamp, nxt.isoformat(), stamp, s['id']))
+            # only as it was read: the step reads outside a write transaction (recurring_step), so a to-do reopened since
+            # keeps its series where it is
+            moved = db.execute('UPDATE recurring_series SET last_id=current_id,last_done=?,current_id=NULL,next_due=?,updated_at=? '
+                               f'WHERE id=? AND current_id=? AND NOT EXISTS(SELECT 1 FROM suggestions WHERE id=? AND status NOT IN {todo_states.sql(CLOSED)})',
+                               (stamp, nxt.isoformat(), stamp, s['id'], s['current_id'], s['current_id'])).rowcount
+            if not moved:
+                continue
             s = db.execute('SELECT * FROM recurring_series WHERE id=?', (s['id'],)).fetchone()
         if s['next_due'] and s['next_due'] <= today.isoformat():
             due_now.append(dict(s))

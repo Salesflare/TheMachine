@@ -3,7 +3,7 @@ title: Find your way around
 area: getting-started
 summary: What each part of the dashboard is for, from To-dos to Connections.
 covers: tab:events, tab:feedback
-code: dashboard.html
+code: dashboard.html, machine/app/try_next.py, dashboard/try-next.js
 order: 4
 ---
 ## The tabs
@@ -53,6 +53,16 @@ It comes only from what The Machine already has: links to WhatsApp or mentions o
 
 **Undo** or **Show 1 hidden** brings a row back. To bring back the whole to-do, use **Settings**, **General**, **Setup to-do**. **Settings**, **General**, **This device** has the same controls, and **Settings**, **Apps** always has the phone app, and on a computer the desktop app.
 
+## Try next
+
+Once the setup to-do is done or closed (or a week in), The Machine can suggest one feature that fits how you work, at most once every three days, as one quiet row at the top of To-dos.
+
+Examples: the phone app when many to-dos come in, the watch app when your Android phone has a Wear OS watch, or ChatGPT, Claude or Le Chat when their makers email you. Never a source to connect: those are under Connections. Bigger features from **What’s new** you never saw can show here too.
+
+**Try it** opens the place where the feature is offered, like its row in **Settings**, **Apps**, and lights it up for a moment. **Not for me** or **Try it** ends that suggestion for good. The **×** means later: not again for 30 days. A suggestion shows on its day only, never on a busy day, and never by email or notification.
+
+It comes only from what your Machine already has, like how many emails came from a service this month or how many video calls are on your calendar. Nothing about it leaves your Machine. Turn it off in **Settings**, **General**, **Suggestions to try**.
+
 ## New versions
 
 A new version of the dashboard never reloads while you're using it. It loads when you open the app, or when the window has been in the background or idle for a few minutes. It never interrupts unsaved text or an open dialog. **Update ready**, at the top, loads it right away.
@@ -87,6 +97,8 @@ Learning shows what The Machine learned from you and how well its to-dos work. E
 - A note that says something already learned in other words replaces it, so nothing is listed twice. **Undo merge** brings the old wording back. Your own edits are never replaced.
 - **Bring these in**: used OpenClaw before? Lines from its notes (`MEMORY.md`, `USER.md`) worth keeping show on top, each with the file it came from. Tick the ones to keep, then **Keep ticked**: they become facts or rules like any other. A fact about someone in your Graph moves to their page (a birthday also reaches the Birthdays routine); one about you stays in Facts. **Dismiss the rest** and they don't come back. The files are never changed, and nothing shows when they hold nothing worth keeping.
 - **Goals**: what you're working toward, Work or Personal. When it sees one in your own messages, a to-do asks **Is this a goal of yours?** Answer right there: **Yes**, **Edit** or **Not a goal**, then how important it is and what success would look like. What I've learned asks the same, one question a day. **No** and it won't ask again. **Add a goal**, **Edit** or mark one **Done** yourself. Goals help it pick which ideas to bring up in their area and put to-dos that move one forward first, with **Helps:** and the goal under them. They stay on their own side. **No** or removing one also clears its words. When an important goal goes quiet for 3 weeks, the weekly recap says so once.
+- **Take care of this**: hand over a whole outcome, like "find three landscape architects, get comparable proposals and arrange visits". Start it from a to-do's or a project's **⋯**, from **Add a goal**, or edit an active goal. Choose **Until the goal is met** or **Ongoing responsibility**, describe success and add limits. It follows all your mail and chats on the goal's side, Work or Personal, never the other side. The Machine uses that brief to plan research and prepare drafts. You approve each send or booking on its own to-do. Keeping a goal as a goal never starts this work.
+- Each to-do the plan makes says **Part of:** and the goal. Tap it for the progress. Check progress under the goal. Expand a comparison to read its evidence or open a linked to-do. For example, compare three quotes and ask for visit times. **Pause** stops new checks, **Resume** restarts them, and **Stop** removes the plan but keeps your goal. Existing to-dos remain separate. Mark a finite goal **Done** after checking the result.
 - **Import from another AI**: bring in what ChatGPT, Claude or Gemini knows about you. Pick the assistant, **Copy prompt**, send it there, and paste its answer back. **Review** shows each line to keep, edit or untick. Lines you already told it are skipped, and one that disagrees with a fact shows next to it, so you pick which stays. A slow review keeps going if you close the dialog. Passwords, codes, keys and card or account numbers are left out before anything shows, and so is a line that tries to grant a permission. Imported facts are context, never permission. Each says where it came from and when, and stays marked **Context only until you edit it**. Also on the setup to-do, and while the first look reads.
 - **Skills**: how-tos your Machine follows, the ones you wrote, imported or got from others, and the ones it learned from a task. See [Skills](skills.md).
 - **Changes**: what it picked up from your edits, dismissals and chats, each with **Undo**. See [Writing](writing.md#it-keeps-learning).

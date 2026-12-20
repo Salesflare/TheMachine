@@ -4,10 +4,10 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // A to-do chat's run says its status once while it works. A run whose own steps reach the chat (ChatGPT, API keys,
-// Azure: OpenClaw's own runtime) shows them in its "Checked N things", with the dots and "Working on it…" above the
-// message box, and no row of its latest step. A run that gives none (Claude Code; the service then sends `step`,
-// CardChatApp.card_chat) shows that step above the dots and nothing above the message box, without the conversation
-// moving when it comes. A new turn never shows a step of the one before.
+// Azure: OpenClaw's own runtime) shows them in its "Checked N things", with the dots and nothing above the message box
+// (its Stop says it runs), and no row of its latest step. A run that gives none (Claude Code; the service then sends `step`,
+// CardChatApp.card_chat) shows that step beside the dots, changing in place, and nothing above the message box, without
+// the conversation moving when it comes. A new turn never shows a step of the one before.
 // SHOT_DIR=<folder> also saves screenshots (mid-turn and done, light and dark).
 const dashboard=await dashboardPage(process.env.DASHBOARD);
 const now=new Date().toISOString(),t0=Date.now()-60000,ID='d1d1d1d1d1d1d1d1';
@@ -42,40 +42,40 @@ try{
   const shot=async n=>{if(process.env.SHOT_DIR)await page.screenshot({path:`${process.env.SHOT_DIR}/${n}-${tag}-${scheme}.png`})};
   // The chat read its run again, and painted it: the read after the one that brought it has been asked for
   const readAgain=async()=>{const n=reads;for(let i=0;reads<n+3;i++){assert.ok(i<150,'the chat stopped reading its run');await new Promise(r=>setTimeout(r,100))}};
-  const now_=()=>page.evaluate(()=>({row:document.querySelector('#chat-log .chat-live .steps')?.textContent||'',above:document.querySelector('#chat-status').textContent,
+  const now_=()=>page.evaluate(()=>({row:document.querySelector('#chat-log .chat-live .chat-live-say')?.textContent||'',above:document.querySelector('#chat-status').textContent,
    said:document.querySelectorAll('#chat-log [role=status]').length,fold:document.querySelector('#chat-log .chat-steps summary')?.textContent||'',
    you:document.querySelector('#chat-log .chat-msg.you').getBoundingClientRect().top,box:document.querySelector('.chat-box').getBoundingClientRect().top}));
-  const until=async(what,row,above)=>{await page.waitForFunction(([row,above])=>(document.querySelector('#chat-log .chat-live .steps')?.textContent||'')===row&&document.querySelector('#chat-status').textContent===above,[row,above],{timeout:9000}).catch(()=>{});
+  const until=async(what,row,above)=>{await page.waitForFunction(([row,above])=>(document.querySelector('#chat-log .chat-live .chat-live-say')?.textContent||'')===row&&document.querySelector('#chat-status').textContent===above,[row,above],{timeout:9000}).catch(()=>{});
    const s=await now_();assert.deepEqual([s.row,s.above],[row,above],what);return s};
   await page.goto('http://127.0.0.1:'+server.address().port+'/#chat='+ID);
   await page.locator('#chat-log .chat-live .typing').waitFor();
-  // Before the first step, on any run: the dots, and the line above the message box
-  const start=await until('before the first step','','Working on it…');assert.equal(start.said,1);
+  // Before the first step, on any run: the dots, and nothing above the message box
+  const start=await until('before the first step','','');assert.equal(start.said,1);
   // Its own steps reach the chat (ChatGPT, API keys, Azure): no row, also where the step would read as the line does
   step={title:'Working on it',at:now};own=3;
   await page.locator('#chat-log .chat-steps').waitFor({timeout:9000});
-  const gpt=await until('a run that shows its own steps','','Working on it…');
+  const gpt=await until('a run that shows its own steps','','');
   assert.match(gpt.fold,/Checked 3 things/);assert.equal(gpt.box,start.box);assert.equal(await page.locator('#chat-log [data-steps]').count(),0);
   // Opened and between steps too; and while the answer is written
   await page.locator('#chat-log .chat-steps summary').click();own=12;
   await page.locator('#chat-log .chat-steps summary',{hasText:'Checked 12 things'}).waitFor({timeout:9000});
   assert.equal(await page.locator('#chat-log .chat-steps[open] li').count(),2,'the fold stays open');
-  await readAgain();await until('the opened fold, some reads later','','Working on it…');
+  await readAgain();await until('the opened fold, some reads later','','');
   await shot('own-steps');
   live={text:'Tuesday is free'};await page.locator('#chat-log .chat-live .bubble',{hasText:'Tuesday is free'}).waitFor({timeout:9000});
-  await until('writing the answer','','Working on it…');live=null;
-  // A run that shows none of its own (Claude Code): its latest step above the dots, nothing above the message box
+  await until('writing the answer','','');live=null;
+  // A run that shows none of its own (Claude Code): its latest step beside the dots, nothing above the message box
   own=0;step=null;await page.locator('#chat-log .chat-steps').waitFor({state:'detached',timeout:9000});await page.locator('#chat-log .chat-live .typing').waitFor();
-  const before=await until('no step yet','','Working on it…');
+  const before=await until('no step yet','','');
   step={title:'Reading the mail',at:now};
   const row=await until('a step','Reading the mail','');
   assert.ok(Math.abs(row.you-before.you)<1,'the conversation stays where it was: '+(row.you-before.you));assert.equal(row.box,before.box);
   assert.equal(row.said,0,'the step is what a screen reader hears, the dots are not said too');
   assert.equal(await page.locator('#chat-log').getAttribute('aria-live'),'polite');
-  const order=await page.locator('#chat-log .chat-live').evaluate(n=>[...n.children].map(c=>c.className));
-  assert.deepEqual(order,['steps','bubble typing'],order.join());
+  const order=await page.locator('#chat-log .chat-live .chat-live-wait').evaluate(n=>[...n.children].map(c=>c.className));
+  assert.deepEqual(order,['bubble typing','chat-live-note'],order.join());
   // The line fits the chat: no wider than the log, on a phone too
-  const fits=await page.locator('#chat-log .chat-live .steps').evaluate(n=>n.getBoundingClientRect().right<=n.closest('#chat-log').getBoundingClientRect().right+0.5);
+  const fits=await page.locator('#chat-log .chat-live .chat-live-note').evaluate(n=>n.getBoundingClientRect().right<=n.closest('#chat-log').getBoundingClientRect().right+0.5);
   assert.ok(fits,'the step stays inside the chat');
   // A newer step replaces it; one with no name of its own is still said once
   step={title:'Opening a page',at:now};assert.equal((await until('a newer step','Opening a page','')).you,row.you);
@@ -91,9 +91,9 @@ try{
   phase='queued';card.status='instructions';card.preparation_status='queued';step=null;
   await page.evaluate(()=>{chat={...chat,active:true,status:'queued',cursor:null};paintChat();chatPoll()});
   await page.locator('#chat-log .chat-live .typing').waitFor();
-  await until('queued','','Working on it…');
+  await until('queued','','');
   phase='running';card.preparation_status='running';await readAgain();
-  await until('no step from the run before','','Working on it…');
+  await until('no step from the run before','','');
   // A read that failed mid-run keeps what is shown, once
   step={title:'Reading the mail',at:now};await until('a step again','Reading the mail','');
   await page.evaluate(()=>{chat={...chat,stale:true};paintChat()});await until('after a failed read','Reading the mail','');

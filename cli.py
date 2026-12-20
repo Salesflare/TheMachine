@@ -1147,6 +1147,11 @@ def cmd_skills(config, args):
         print(f"{skill['name']}  ({state})\n  {skill['description']}")
 
 
+def cmd_page_new(config, args):
+    out = call(config, 'page_request', {'request': args.request})
+    out_json(out) if args.json else print(out['said'])
+
+
 def cmd_skills_propose(config, args):
     body = sys.stdin.read() if args.file == '-' else Path(args.file).read_text()
     out = call(config, 'skill_propose', {'name': args.name or '', 'description': args.description or '', 'body': body, 'why': args.why or '',
@@ -1583,6 +1588,9 @@ def parser():
     c.add_argument('--link', action='store_true', help='print the link instead; it works once, for 2 minutes')
     c.add_argument('--if-browser', action='store_true', help='do nothing when this computer has no browser to open it in')
     c.add_argument('--sign-out', action='store_true', help='sign every browser on this computer out of it')
+    c = add('page-new', 'With Pages on: a private page the owner asked for in a to-do chat, kept up to date from their messages',
+            cmd_page_new)
+    c.add_argument('--request', required=True, help='what the page should keep track of, in the owner\'s words')
     add('skills', 'Skills your agent follows: yours, proposed and shared ones (edit them on the dashboard: Learning, Skills)', cmd_skills)
     c = add('skills-propose', 'Propose a skill from repeated work; it stays off until the owner approves it on the dashboard. Check '
                               '`assistant skills` first: --update when one of theirs does the same job, --related when one is a separate job next to it, else --new',

@@ -16,6 +16,7 @@ import embeddings
 import enrichment
 import error_feed
 import fact_ties
+import google_api
 import history_untie
 import learned_renames
 import help_chat
@@ -210,7 +211,7 @@ class WorkersApp:
         before = list(self.config.get('accounts') or [])
         self.follow_config()
         try:
-            left = live_changes(self.config, json.loads(self.config_path.read_text()))
+            left = live_changes(self.config, google_api.upgrade(json.loads(self.config_path.read_text())))
         except (OSError, ValueError, AttributeError, TypeError):
             left = None
         live = [a['id'] for a in self.config.get('accounts') or []]
@@ -444,6 +445,10 @@ class WorkersApp:
                 self.store.whats_new_pick(team=self.whats_new_team(), model=self.whats_new_model(), config=self.config)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('whats new pick error=%s', type(error).__name__)
+            try:  # Try next: today's one feature to try, after What's new's pick (machine/app/try_next.py)
+                self.try_next_pick()
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('try next pick error=%s', type(error).__name__)
             try:  # files added to a chat message and never sent, and those of cards that are gone (chat_files.py)
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
@@ -869,7 +874,7 @@ class WorkersApp:
                 if getattr(self, 'config_stamp', None) is None:
                     self.config_stamp = stamp
                     return False  # what the app started with
-                saved = json.loads(path.read_text())
+                saved = google_api.upgrade(json.loads(path.read_text()))  # in the form the running config has (App start)
             except (OSError, ValueError):
                 return False  # a file being written: the next look reads it again
             changed = False

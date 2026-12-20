@@ -56,6 +56,9 @@
     <string name="listen_note">Alleen stem gaat naar je Machine</string>
     <string name="listen_battery">Batterij %1$d%% → %2$d%%</string>
     <string name="listen_battery_rate">%1$s%% per uur</string>
+    <string name="listen_stopped">Luisteren gestopt</string>
+    <string name="listen_stopped_update">Luisteren gestopt na een update</string>
+    <string name="listen_stopped_restart">Luisteren gestopt na een herstart</string>
     <string name="ask_prompt">Vraag naar je to-do\'s</string>
     <string name="ask_next_title">Hierna</string>
     <string name="ask_urgent_title">Vandaag of te laat</string>

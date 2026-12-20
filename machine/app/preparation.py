@@ -1,6 +1,7 @@
 """Preparing a to-do in the service (refactor PR 23a): the step that starts a preparation run, the run step that checks
 it and saves its result, the progress, peek and Gateway hand-offs, the worker and the preparing page, with the
 preparation prompt and its helpers. Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
+import contextlib
 import datetime as dt
 import json
 import os
@@ -166,6 +167,15 @@ def area_prompt(config, account_ids, sources=(), owner_started=False, unplaced=F
     return out
 
 
+def pages_prompt(config):
+    """With the Pages experiment on (living_pages): a page the owner asks for in the chat, in any words or language."""
+    if (config or {}).get('living_pages') is not True:
+        return ''
+    return ('\n- When their message asks for a page that keeps track of something (a comparison, a project overview, a dashboard), '
+            'run assistant page-new --request "<what it should track, in their words>" and say it shows under Pages in a minute. '
+            'It is private and only reads, so it needs no Confirm.')
+
+
 def fast_browser_prompt(config):
     """The run's line on fast browser steps (the bridge's assistant_browser_step), unless fast_browser is set to false or
     the main model's sign-in has no step model there (a Claude sign-in: the bridge then offers no tool)."""
@@ -191,7 +201,7 @@ def chat_prompt(job, config=None):
     j, sid = job['job_id'], job['suggestion_id']
     return f'''The owner wrote to you in the chat of suggestion {sid}. Their message is the latest Change note (latest_feedback, source dashboard), and it is their authorization as before. When latest_feedback has asked, it is their answer to those questions of yours. {i18n.prompt_rule()} {owner_time_line()} This is a preparation task: answer it, or do what it asks, under the preparation rules and the instructions earlier in this session (if they are no longer in context, read tools/personal-assistant/PREPARATION.md). A question about the thread, the people or the context is answered from the evidence (events, preparation_history, memory), and the card's current draft and next_actions stay as they are unless the message asks to change them. Whether a message of this card went out is answered from status's sends, The Machine's own outbox: when it says sent, say so plainly with when and to whom; a mailbox search that doesn't show the copy never makes it unconfirmed, in the reply or the body. When you change a draft, the body says concretely what changed. Use send_now only when this message approves sending a draft they already saw on the card, unchanged; a draft you write or change now is saved without it, for them to read and Send. When this message asks for a step that reaches nobody (an edit to a doc, a cleanup, a change in an app), their message is the OK: do_now:true beside next_actions runs it now, never as a Confirm; only what goes further than they asked (other people, sharing or permissions, publishing) waits for their Confirm. When this message says something you made still looks wrong or bad, it asks you to fix it now: look at it as it is (assistant doc-draft for a doc), compare it with what it should match (the page it goes on, the other entries there), change what differs, and say what you changed; a critique or an offer alone leaves it as it was. Preparation job ID: {j}.
 - Browser lease owner: assistant-{j[:8]} (python3 {browser_lease_script(config)} claim --owner assistant-{j[:8]} --minutes 30 --wait 10).
-- Attachments folder: {WORKSPACE}/data/assistant-attachments/{j}/{calendar_prompt(config)}{doc_write_prompt(config)}{linear_prompt(config)}{github_route.prompt(config or {})}{calendars_prompt(config)}{meeting_notes_prompt(config)}{slack_prompt(config)}{fast_browser_prompt(config)}
+- Attachments folder: {WORKSPACE}/data/assistant-attachments/{j}/{calendar_prompt(config)}{doc_write_prompt(config)}{linear_prompt(config)}{github_route.prompt(config or {})}{calendars_prompt(config)}{meeting_notes_prompt(config)}{slack_prompt(config)}{fast_browser_prompt(config)}{pages_prompt(config)}
 - Save with assistant_signals prepare args suggestion_id={sid}, job_id={j}, reply=<your answer to their message, short; the chat shows it, and stays above the draft: it doesn't say that a draft it leaves wasn't sent or waits for their OK, which the draft shows and which stops being true when they tap Send>, body=<the card's status after this: where the task stands and what is ready, about the task, never a reply to them; leave it out when only answered and the status didn't change>, next_actions=[...] (the current ones again when you only answered), outcome and note_kind as the earlier instructions say (outcome answered when you only answered and no draft is waiting); or record a blocker with assistant_signals preparation_blocked args suggestion_id={sid}, job_id={j}, reason, details, and questions when only the owner can unblock it. When they say they talk to this person on another channel (WhatsApp, Telegram), switch the draft to it as PREPARATION.md says; a limit of The Machine is never a question for them. When they say the person doesn't know about it yet, the message first says what it is about.
 - {corrections.PROMPT}''' + shop_todos.PROMPT
 
@@ -246,6 +256,29 @@ def preparation_blocked(db, job, error, reason, details):
                (reason,details,error,now(),job['job_id']))
     pause_idle_steps(db,job['suggestion_id'])
     db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND status IN ('queued','sent','uncertain')",(job['suggestion_id'],))
+
+
+@contextlib.contextmanager
+def briefly(db):
+    """A short write transaction on a connection in autocommit (preparation_step reads with no write lock held)."""
+    db.execute('BEGIN IMMEDIATE')
+    try:
+        yield db
+    except BaseException:
+        db.execute('ROLLBACK')
+        raise
+    db.execute('COMMIT')
+
+
+def each_again(db, query, params, act):
+    """act(db, row) for each preparation `query` finds (it names preparations p and ends in its WHERE), found with no write
+    lock held, then each in a short write transaction of its own that reads that row again under the lock: a press since
+    may have changed it."""
+    for (job_id,) in [(r['job_id'],) for r in db.execute(query, params).fetchall()]:
+        with briefly(db):
+            row = db.execute(query + ' AND p.job_id=?', (*params, job_id)).fetchone()
+            if row:
+                act(db, row)
 
 
 def provider_wait_ended(db, job):
@@ -544,26 +577,32 @@ class PreparationApp:
         self.store.redraft_intercom_emails()  # an email drafted because Intercom couldn't reply: a reply there, now it can
         # Seed previously accepted cards once; never fabricate new decisions.
         with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            self.store.settle_ahead(db)
+            # Its reads run with no write lock held (they can take long on a busy disk, and a press would wait behind them):
+            # each write is a short transaction of its own (briefly) that reads again what it depends on
+            db.isolation_level = None
+            with briefly(db):
+                self.store.settle_ahead(db)
             # A start that never got an answer (the step failing before it asks the Gateway) stops at the same deadline
             # as one that did, instead of 'Preparing…' for good. So does one waiting for the Gateway to come back: a
             # restart takes a minute or two, and a Gateway down longer than a whole run's time is an outage the to-do
             # and the error reports show, not hours of waiting (2026-12: a Gateway failing for hours on a hosted
             # Machine left three to-dos waiting about 6.5 hours, until one call got another answer).
             cutoff=(dt.datetime.fromisoformat(now())-dt.timedelta(seconds=PREPARATION_DEADLINE_SECONDS)).isoformat()
-            for row in db.execute("SELECT * FROM preparations WHERE status='starting' AND coalesce(started_at,created_at)<?",(cutoff,)).fetchall():
-                preparation_overdue(db,dict(row),self.store.code_version)
+            each_again(db,"SELECT * FROM preparations p WHERE p.status='starting' AND coalesce(p.started_at,p.created_at)<?",(cutoff,),
+                       lambda db,row:preparation_overdue(db,dict(row),self.store.code_version))
             stamp = now()
-            for row in db.execute(f"""SELECT p.* FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
+            each_again(db,f"""SELECT p.* FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
                 WHERE p.status='queued' AND s.status IN {todo_states.sql(todo_states.PREPARING)}
-                  AND json_extract(p.provider_wait,'$.deadline')<=?""", (stamp,)).fetchall():
-                provider_wait_ended(db, row)
+                  AND json_extract(p.provider_wait,'$.deadline')<=?""", (stamp,), provider_wait_ended)
             # A confirmed step no preparation works on any more is paused, also one left from before paused existed.
             pause_idle_steps(db)
-            for row in db.execute(f"SELECT id FROM suggestions WHERE status IN {todo_states.sql(todo_states.PREPARING)} AND NOT EXISTS(SELECT 1 FROM preparations WHERE suggestion_id=suggestions.id)").fetchall():
+            unprepared=f"SELECT id FROM suggestions WHERE status IN {todo_states.sql(todo_states.PREPARING)} AND NOT EXISTS(SELECT 1 FROM preparations WHERE suggestion_id=suggestions.id)"
+            for row in db.execute(unprepared).fetchall():
                 decision=db.execute("SELECT id FROM decisions WHERE suggestion_id=? AND choice IN ('accept','other','reopen') AND id NOT IN (SELECT decision_id FROM decision_annotations) ORDER BY created_at DESC LIMIT 1",(row['id'],)).fetchone()
-                if decision:self.store.queue_preparation(db,row['id'],decision['id'])
+                if decision:
+                    with briefly(db):
+                        if db.execute(unprepared+' AND id=?',(row['id'],)).fetchone():
+                            self.store.queue_preparation(db,row['id'],decision['id'])
             # A new release or bridge: one to-do stuck on a failed run gets its one fresh try for it, as background work
             # (quiet hours and the usage pacing hold it like a review of new signals)
             retry_after_update(db,machine_version(self.config,self.store.code_version),
@@ -573,8 +612,8 @@ class PreparationApp:
             active=[dict(r) for r in db.execute("SELECT p.*,s.status suggestion_status FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.status IN ('starting','running') ORDER BY p.created_at").fetchall()]
             room=max(0,int(self.config.get('preparation_concurrency',3))-len(active))
             owner_waiting=self.owner_preparation_waiting(db)
-            # A replacement waits only for an unfinished old run in its own session or card; checked in
-            # this same transaction so a decision on another thread can't slip a second run in.
+            # A replacement waits only for an unfinished old run in its own session or card; checked again under the
+            # lock when it starts (below) so a decision on another thread can't slip a second run in.
             # A usage limit holds every new run until it resets. Drafts prepared ahead (no owner asked yet) are background
             # work: one usage check each (model_budget), the first look's first one as the first magic, the others one
             # per tick once the first card was shown. They show on the board as Preparing, so they don't wait for
@@ -685,25 +724,36 @@ class PreparationApp:
             self.store.preparation_holds=held
             queued=admitted
             jobs=[]
-            for job in active+queued:
-                if job.get('retry_at') and job['retry_at']>stamp and not job.get('fallback_ready'):continue
-                if job['suggestion_status'] not in todo_states.PREPARING:
-                    db.execute("UPDATE preparations SET status='cancelled' WHERE job_id=?",(job['job_id'],));continue
-                if job['status']=='queued':
-                    if job['provider_wait']:
-                        wait = json.loads(job['provider_wait'])
-                        wait['fallback'] = fallback if job['fallback_ready'] else None
-                        if not wait['fallback']:
-                            wait['step'] = min(wait.get('step',0)+1,len(preparation_state.PROVIDER_BACKOFF)-1)
-                        job['provider_wait'] = json.dumps(wait)
-                    db.execute("UPDATE preparations SET status='starting',updated_at=?,started_at=coalesce(started_at,?),retry_at=NULL,"
-                               "provider_wait=?,attempts=attempts+1 WHERE job_id=?",(now(),now(),job['provider_wait'],job['job_id']))
-                    # Why it starts, kept from its first moment (also for a run that never makes a tool call)
-                    preparation_state.start_run(db, job['job_id'], job['suggestion_id'], job.get('session_job_id') or job['job_id'],
-                                                now(), preparation_state.run_basis(db,job))
-                    if job.get('action_id'):  # its paused confirmed step is worked on again (also after an automatic retry)
-                        db.execute("UPDATE action_jobs SET status='local_preparation',updated_at=? WHERE id=? AND status='paused'",(now(),job['action_id']))
-                jobs.append(job)
+            # The starts in one short transaction, each job read again under the lock: one a press moved on since (a
+            # snooze, a new run in its session) is left as it is now, and never more runs than preparation_concurrency
+            with briefly(db):
+                for job in active+queued:
+                    if job.get('retry_at') and job['retry_at']>stamp and not job.get('fallback_ready'):continue
+                    fresh=db.execute('SELECT p.status,s.status suggestion_status FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.job_id=?',
+                                     (job['job_id'],)).fetchone()
+                    if not fresh or (fresh['status']=='queued')!=(job['status']=='queued') or fresh['status'] not in ('queued','starting','running'):
+                        continue  # it moved on since it was read
+                    if fresh['suggestion_status'] not in todo_states.PREPARING:
+                        db.execute("UPDATE preparations SET status='cancelled' WHERE job_id=?",(job['job_id'],));continue
+                    if job['status']=='queued':
+                        if db.execute("SELECT count(*) FROM preparations WHERE status IN ('starting','running')").fetchone()[0]>=int(self.config.get('preparation_concurrency',3)) \
+                                or db.execute("SELECT 1 FROM preparation_runs r WHERE r.finished_at IS NULL AND r.job_id!=? AND (r.suggestion_id=? OR r.session_job_id=?)",
+                                              (job['job_id'],job['suggestion_id'],job.get('session_job_id') or job['job_id'])).fetchone():
+                            continue
+                        if job['provider_wait']:
+                            wait = json.loads(job['provider_wait'])
+                            wait['fallback'] = fallback if job['fallback_ready'] else None
+                            if not wait['fallback']:
+                                wait['step'] = min(wait.get('step',0)+1,len(preparation_state.PROVIDER_BACKOFF)-1)
+                            job['provider_wait'] = json.dumps(wait)
+                        db.execute("UPDATE preparations SET status='starting',updated_at=?,started_at=coalesce(started_at,?),retry_at=NULL,"
+                                   "provider_wait=?,attempts=attempts+1 WHERE job_id=?",(now(),now(),job['provider_wait'],job['job_id']))
+                        # Why it starts, kept from its first moment (also for a run that never makes a tool call)
+                        preparation_state.start_run(db, job['job_id'], job['suggestion_id'], job.get('session_job_id') or job['job_id'],
+                                                    now(), preparation_state.run_basis(db,job))
+                        if job.get('action_id'):  # its paused confirmed step is worked on again (also after an automatic retry)
+                            db.execute("UPDATE action_jobs SET status='local_preparation',updated_at=? WHERE id=? AND status='paused'",(now(),job['action_id']))
+                    jobs.append(job)
         for job in jobs:
             try:self.preparation_run_step(job,runner)
             except Exception as error:loop_failed(LOG,'preparation',error)

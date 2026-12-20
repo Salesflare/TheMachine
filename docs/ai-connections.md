@@ -16,12 +16,13 @@ Settings, **Apps** shows The Machine's phone apps first (on a computer also the 
 Above it is a fold for coding tools, **Claude Code, Codex, VS Code** (`aiTools` in `dashboard/settings-ai-tools.js`, a part loaded when Settings draws it), with the shared address, or this Machine's own while there is no shared one. Claude Code and Codex have one command each.
 VS Code has its install link (`vscode:mcp/install?<JSON>`), which opens it with the server filled in; The Machine's desktop app doesn't open such links, so it shows VS Code's command there. The fold doesn't show on a phone.
 
-### Claude: the connector directory
+### Claude: the plugin in the directory
 
-The official app is listed in Claude's connector directory:
-`https://claude.ai/directory/the-machine` (`aiApps` in `dashboard/settings-ai.js`). That is the
-one-click way for Claude: **Add in Claude** opens the listing, Connect there starts the official app's sign-in below with
-the shared address, nothing to paste. It shows once the official app is ready (`shared`).
+The official app is listed in Claude's directory twice: the connector alone
+(`https://claude.ai/directory/the-machine`) and the plugin, the connector with the eight skills (`claude-plugin/`,
+`https://claude.ai/plugins/id/d0e3a0f6-d52e-4a55-b394-2059244d4c44%40anthropic-plugin-directory`). **Add in Claude** (`aiApps` in `dashboard/settings-ai.js`) opens the plugin: one Add
+puts the skills and the connector on the account (chat, Cowork and Claude Code alike), and connecting it there starts
+the official app's sign-in below with the shared address, nothing to paste. It shows once the official app is ready (`shared`).
 The shared address stays for a custom connector and other clients.
 
 ### ChatGPT: the plugin listing
@@ -31,6 +32,13 @@ The official app is also published in ChatGPT:
 `dashboard/settings-ai.js`). **Add in ChatGPT** opens it, above Add in Claude, and Install plugin there starts the same
 sign-in with the shared address. Like every official app connection it reaches a hosted Machine or a paired self-hosted
 one. A custom MCP server in ChatGPT stays the way in for the private address, or for a Machine not on the Network.
+
+### Le Chat: a custom connector
+
+Le Chat (Mistral) has no listing of The Machine yet (submitted to its connector marketplace). **Add in Le Chat** copies the
+shared address and opens Le Chat's Connectors (`https://chat.mistral.ai/connections`), where New connector, Add custom
+connector takes it under Server; Le Chat then signs in with OAuth and dynamic client registration like any client, and
+shows by name (`mistral-mcp-client` reads as Le Chat). Once Mistral lists it, the button opens the listing instead.
 
 ### Microsoft 365 Copilot: the agent package
 
@@ -141,6 +149,11 @@ Each AI that connects is one connection, with:
 - **Send when I say so**: off per connection, including existing ones. Only the owner can change it in Settings,
   Apps, through the same dashboard checks as Messages. Sign-in and `propose_setting` cannot grant it. Withdrawing
   access cancels queued sends in the same transaction; expiry is checked by the outbox even before its next send is due.
+- **Upload coding chats** (`coding_upload`): off per connection, shown under **Change** only on the coding chat
+  uploader's own connection: one that signed in with the scope `coding_upload` (`upload_only`), whose consent page
+  asks nothing but how long ([Coding agents](agents.md#getting-there-from-other-computers)). That connection only
+  ever has `upload_coding_chat`: no other tool, prompt, resource, event or brief, and never Messages. Only the owner
+  turns the switch on, as Messages; a new consent for the same registration turns it off. Any other AI never uploads.
 - **Expires**: after 1 day, 7 days, 30 days or 1 year, the default on the consent page, the account's page and Add a
   key (`ai_access.EXPIRY_DEFAULT`). An expired connection is refused (and logged) until the owner extends it or the AI
   signs in again.
@@ -256,6 +269,7 @@ who changed a record outlives the 90 days of Undo.
 | `start_linkedin_welcome` | Read & edit | Available when LinkedIn is connected, unless `linkedin_welcome` is `false` ([Behind a flag](#behind-a-flag)). One person (`name`, `linkedin_url`) into the owner's LinkedIn welcome (`linkedin_welcome.add`), a sequence that sends the owner's approved texts by itself ([LinkedIn](sources.md#linkedin)). Refused unless this is the connection the owner picked on its card and the sequence is on as approved; once per profile, whatever happened before; at most 500 people added a day per connection (`PEOPLE_PER_DAY`; someone already in it doesn't count), shared with `add_to_linkedin_sequence` and apart from new to-dos. No per-person approval: the owner approved the texts once |
 | `list_linkedin_sequences` | Read | Available when LinkedIn is connected, unless `linkedin_sequences` is `false` ([Behind a flag](#behind-a-flag)). The owner's LinkedIn sequences (`linkedin_sequences.py`): each one's name, whether it is on, how many people wait, are done or stopped, whether this connection may add people, and `needs_personal_line` when its texts use `{personal_line}`. Only those in this connection's area, or that the owner lets it add people to. Never who is in them |
 | `add_to_linkedin_sequence` | Read & edit | Available when LinkedIn is connected, unless `linkedin_sequences` is `false`. One person (`sequence` by its name, `linkedin_url`, optional `name`, `company` and `personal_line`) into one of the owner's LinkedIn sequences, which sends the owner's approved steps by itself within its limits and send hours ([LinkedIn](sources.md#linkedin)). Refused unless the sequence lists this connection under Adds people and is on as approved; once per profile in a sequence; shares the 500 a day per connection with `start_linkedin_welcome`, and the refusal says when adding works again. Like that tool, sent without a per-item OK: the owner approved the steps once. `personal_line` goes into this person's texts as given, where the steps say `{personal_line}`; Approve tells the owner so, and People shows each message before it goes. It is outside text, checked here (`linkedin_sequences.clean_line`: one line of plain text, at most 300 characters, no placeholders or links, and an invite note still within LinkedIn's limit). Without one where the steps need it, the person is in the list, stopped, and the answer says so |
+| `upload_coding_chat` | The uploader's own sign-in, with Upload coding chats on | Listed only then. One v1 coding chat `record` from the owner's uploader on another computer, into the same intake as the local reader (`coding_chats.upload`, `intake`): checked field by field, scrubbed again, in order per session, and kept for recall only (`coding_remote`: never reviewed, never an owner quote for a promise or a finished to-do). Answers `outcome` (`stored`, `advanced`, `no_owner`, `replay`, `out_of_order`, `active`, `daily_limit`, `session_limit`, `pending_review`, `erased`, `off`, `retry`), `position`, where this Machine holds that session, and `policy`, what to leave out before reading (`leave_out`, `jobs`, `on`, `cleared_at`, `erased`); without a record, only `policy`. A malformed record is the error `coding_chat_record`. Not read-only |
 
 Most tools are listed even when a connection can't use them. `send_draft` is shown to the model only when **Send when I say so** is on and the connection has Read & edit. A refusal explains what to change and where and is logged. The AI can't raise its own level or turn on sending.
 
@@ -1133,13 +1147,14 @@ ChatGPT package, ClawHub's note on the account and cost, what Claude's directory
 
 Without `--all` it makes the two zips of `the-machine` that desktop.yml's publish puts on each desktop release, from its
 tag (`release.py cut` starts that build when `claude-plugin/` changed too), so the newest is at
-`releases/latest/download/`: `the-machine-skill.zip` (for claude.ai) and `the-machine-clawhub.zip`. Settings, Apps has
-**Claude skill** with **Download** under Add in Claude, which links the first.
+`releases/latest/download/`: `the-machine-skill.zip` (for claude.ai) and `the-machine-clawhub.zip`. Settings, Apps links
+the first as **Download the skill** in the Claude steps under Or add it by address: Add in Claude opens the plugin, which
+has the skills already.
 
 | Where | How | State |
 |---|---|---|
 | Claude Code | `/plugin marketplace add Salesflare/TheMachine`, then `/plugin install the-machine@the-machine`; or Anthropic's plugin directory (a submission) | Marketplace in the repository; directory needs the owner's OK |
-| claude.ai, Claude Desktop | `the-machine-skill.zip` uploaded in Customize, Skills (per person), or for a whole Team or Enterprise by its admin. The directory listing (Add in Claude) carries the MCP only | Per person, from Settings, Apps |
+| claude.ai, Claude Desktop | `the-machine-skill.zip` uploaded in Customize, Skills (per person), or for a whole Team or Enterprise by its admin. Add in Claude opens the plugin, which carries the skills with the connector; the zip is for a custom connector | Per person, from Settings, Apps |
 | OpenClaw | `clawhub publish` of the unpacked `<name>-clawhub.zip`, with the categories and topics in `LISTED` | Needs the owner's OK |
 | Codex | The folder in `~/.codex/skills/`, or its text in `AGENTS.md` | Per person |
 | Cursor | The text as a rule (`.cursor/rules/the-machine.mdc`) with the MCP in `mcp.json` | Per person |

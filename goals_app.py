@@ -14,6 +14,7 @@ import goals
 import locale_prefs
 import person_summary
 import priority
+import responsibilities
 import timeutil
 from machine.owner_error import OwnerError
 from machine.store.machine_cards import close_by_itself
@@ -36,12 +37,14 @@ class GoalsApp:
             db.execute('BEGIN IMMEDIATE')
             if name == 'goal_answer':
                 goal_id = goals.answer(db, args.get('id'), args.get('step'), args.get('value'), text=args.get('text'))['id']
+            elif args.get('op') in ('delegate', 'pause', 'resume', 'stop'):
+                goal_id = responsibilities.change(db, args, self.config)
             else:
                 goal_id = goals.change(db, args.get('op'), args)
             todo = goals.todo_settled(db, goal_id)
             if todo:  # its questions are over: its to-do closes, wherever they were answered
                 close_by_itself(db, todo, 'The goal was answered.', timeutil.stamp())
-            return {'goals': goals.view(db)}
+            return {'goals': responsibilities.view(db, self.config)}
 
     def goals_todos(self):
         """One quiet to-do per proposal without one (goals.make_todos); how many were made."""
@@ -52,7 +55,7 @@ class GoalsApp:
         if not goals.on(self.config):
             return None
         with self.store.connect() as db:
-            return goals.view(db)
+            return responsibilities.view(db, self.config)
 
     def goals_helps(self, cards):
         """Mark the open to-dos that help a confirmed goal of their own area (goals.helps); nothing with goals off. Only
@@ -63,6 +66,7 @@ class GoalsApp:
         try:
             with self.store.connect() as db:
                 goals.helps(db, cards)
+                responsibilities.mark(db, cards)
         except (sqlite3.Error, ValueError, TypeError) as error:
             LOG.warning('goals helps error=%s', type(error).__name__)
 
@@ -93,7 +97,8 @@ class GoalsApp:
         if not (timeutil.is_work_day(local) and timeutil.in_hours(local)):
             return None
         with self.store.connect() as db:
-            if not (goals.due(db) and self.store.first_magic_done(db)):
+            care = responsibilities.pending(db, self.config)
+            if not ((care or goals.due(db)) and self.store.first_magic_done(db)):
                 return None
         if not getattr(self, 'goals_model', None) and not has_model(self.config, wait=False):
             return None
@@ -101,15 +106,22 @@ class GoalsApp:
             return None
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            if not goals.due(db):
-                return None
-            run_id = goals.begin(db)
+            if care:
+                care = responsibilities.pending(db, self.config)
+                if not care:
+                    return None
+                responsibilities.claim(db, care)
+                run_id = 'care'
+            else:
+                if not goals.due(db):
+                    return None
+                run_id = goals.begin(db)
         self.background_started()
-        self._goals_thread = threading.Thread(target=self.goals_run, args=(run_id,), name='goals', daemon=True)
+        self._goals_thread = threading.Thread(target=self.goals_run, args=(run_id,), kwargs={'care': care} if care else {}, name='goals', daemon=True)
         self._goals_thread.start()
         return run_id
 
-    def goals_run(self, run_id, current=None):
+    def goals_run(self, run_id, current=None, care=None):
         """One run: the owner's own messages per area, the labeling and checking turns, then the proposals kept.
         Returns how many were proposed."""
         import help_chat
@@ -124,6 +136,14 @@ class GoalsApp:
                 return stand_in(self.config, text)
             swap = background_model(self.config)
             return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=goals.TIMEOUT)
+        if care:
+            try:
+                answer = goals.answers(ask(responsibilities.prompt(care)))
+                if answer:
+                    responsibilities.apply(self, care, answer)
+            except (help_chat.Unavailable, sqlite3.Error, ValueError, KeyError, TypeError, OSError, AttributeError) as failure:
+                LOG.warning('responsibility check error=%s', type(failure).__name__)
+            return
         try:
             messages = self.store.own_messages(goals.MESSAGES)
             with self.store.connect() as db:

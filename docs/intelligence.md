@@ -593,19 +593,28 @@ Tables: `project_stall_runs` (counts only), `project_stall_items` (which to-do w
 
 ### What changed?
 
-The separate weekly **What changed?** template (`revisit_mail.py`) waits behind history holds and the first
-import. It uses only local email search (including sealed indexes). Up to four mailboxes per pass, 32 recent
-messages each from the past 14 days. Two of a new message's 12 longest words found together (as prefixes when the
-index isn't sealed) find matches older than 60 days, best ranked first; the same sender again (a check-in or
-anniversary) goes last, unless the older message is the owner's own choice. Only the latest message of each thread
-qualifies. No new pair, no model call. At most eight pairs per mailbox go to two judgments. Both must agree on a material change, cite both bodies and supply prepared work.
-Only Sent mail can establish the owner's decision. The usual proposal checks, goal ranking, four-result cap
+The separate weekly **What changed?** template (`what_changed.py`) waits behind history holds and the first
+import. It reads every mail and chat channel (`what_changed.KINDS`: mailboxes, Slack, Teams, WhatsApp, Telegram,
+Signal, iMessage, LinkedIn, X messages, Intercom; also a mailbox from before connections named their service), never
+a CRM's or a teammate's copy, and pairs across them, each side on its own: both messages must have the same side
+(the row's own Work or Personal), so the two never meet. It uses only the local keyword index (including sealed
+indexes). Each connection gives up to 32 recent conversations from the past 14 days. Two of a new message's 12
+longest words found together (as prefixes when the index isn't sealed) find matches older than 60 days on any channel
+of that side, best ranked first; the same sender again (a check-in or anniversary) goes last, unless the older
+message is the owner's own choice. Channel pairs (email and email, email and WhatsApp, ...) take turns, so long mail
+never fills every slot. A mail thread qualifies only through its latest message; a chat by a message with at least
+two search words. Never a program's message (no-reply, receipts, notifications, a bot), a reaction or a notice, nor
+two messages the owner sent both (a template), and Slack members by name, never by id. No
+new pair, no model call. At most sixteen pairs per side go to two judgments in rounds of eight, so a pass takes no
+more turns than four mailboxes did. Each message is shown with its channel ("email", "WhatsApp message"). Both
+judgments must agree on a material change, cite both bodies and supply prepared work.
+Only a message the owner sent (Sent mail, a chat message the source marks as theirs) can establish their decision. The usual proposal checks, goal ranking, four-result cap
 and to-do controls apply; a finding over the cap is judged again the next week. A dismissed finding excludes the
 threads even after the ordinary repeat window. Off by default: config `what_changed` shows the template, and
 `what_changed_offer` too lets a line above the to-dos offer it once, after the history walks are done with at least
 200 older emails (`routine_offers.py`; [Configuration](configuration.md)). With the flag off, a routine of it from
-before makes no to-do. A to-do's why starts with what changed against what ("Acme now says ...; their March
-email said ..."; a month after "in" would read as a missed date to the timing check), with no feature name. Eval: `evals/historical-revisit`.
+before makes no to-do. A to-do's why starts with what changed against what, naming the older message's month and
+channel ("Acme now says ...; their March email said ...", "your March WhatsApp message"; a month after "in" would read as a missed date to the timing check), with no feature name. Eval: `evals/historical-revisit`.
 Learning keeps lasting decisions with the owner's stated reasons, alternatives and assumptions as editable
 facts in the existing notes pass. No new memory store or connector quota.
 
@@ -684,7 +693,7 @@ Set `goals` to `false` to hide Goals and stop its background run. Its eval:
   actively trying to achieve it, how important it is, what success would look like. No declines it for good. The owner
   also adds, edits, completes and removes goals there (`goal_answer`, `goal_change`, their dashboard only). A No or a
   removal clears the goal's words, success and quotes; only a hash of its words stays, so it is never proposed again.
-- Used once confirmed, in code only: a goal's words never go in a prompt, so they can't reach a to-do, a draft, a
+- Ordinary goals are used once confirmed, in code only: a goal's words never go in a prompt, so they can't reach a to-do, a draft, a
   Fleet line or anything shared. Connect the dots puts a proposal that shares words with a goal of its own area ahead
   of others of the same value (`opportunities.aimed`).
   On the owner's own dashboard, an open to-do whose title and first 400 characters share two words with a confirmed
@@ -694,6 +703,20 @@ Set `goals` to `false` to hide Goals and stop its background run. Its eval:
   and never in the status the CLI and agents read, so a review, a draft, a handoff or a Fleet line never sees it.
   One weekly-recap line, at most: a very important goal confirmed 3 weeks ago or more, with to-dos on it before and
   none in the last 3 weeks; no goal more than once in two weeks, the same goal at most every six.
+
+- **Take care of this** is a separate owner action in Edit. Only this explicit handoff puts the brief into a
+  background prompt. The sealed `goals.care` holds the plan, its side (boundary), comparison, to-do links and next
+  check. Pause, edit, stop or a changed snapshot invalidates a pending answer. Done and removal clear the plan.
+  Existing to-dos keep their independent decisions and history. A finite plan can wait for owner verification;
+  ongoing ones keep checking. No connected AI can grant this permission.
+- `responsibilities.py` shares the goals worker and background budget. One goal per pass, at most six turns per
+  goal per rolling day, at least 30 minutes apart. A changed snapshot or a check due in 6 to 720 hours can wake it.
+  It follows every enabled mail, chat and Intercom account on the goal's side (Work or Personal, never both; an
+  account without a service is Gmail), with no source to pick. A responsibility started before kept one source's
+  boundary and now follows its whole side too. It checks the 120 most recent events across those accounts, related
+  threads, projects, promises, draft results and action outcomes. It passes up to 20 messages to the planner.
+  Sparse or unusually busy threads can be missed. Up to three steps per check use ordinary to-dos and draft limits.
+  The planner has no send or booking tool. Preparation follows the to-do's existing area and approval rules.
 
 Tables: `goals` (the goals and their answers), `goal_evidence` (the two quotes of the owner's words each was found in,
 sealed, with the message or fact they came from, so deleting it takes the quote along), `goal_runs` (counts and a hash

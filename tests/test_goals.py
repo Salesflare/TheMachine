@@ -111,7 +111,7 @@ class Goals(unittest.TestCase):
         with machine_main.Store(path).connect() as db:
             db.execute("INSERT INTO milestones(name,at) VALUES('first_card_shown',?)", (NOW.isoformat(),))
         self.app.store = machine_main.Store(path)
-        self.assertEqual(self.app.goals_view(), {'items': [], 'ask': None})
+        self.assertEqual(self.app.goals_view(), {'items': [], 'ask': None, 'sides': ['personal', 'work']})
         with self.app.store.connect() as db:
             self.assertTrue(self.app.store.first_magic_done(db))
             goal = goals.change(db, 'add', {'text': 'Learn Spanish', 'area': 'personal'})
@@ -238,7 +238,7 @@ class Goals(unittest.TestCase):
         self.run_once()
         gid = self.rows()[0]['id']
         self.app.goal_action('goal_answer', {'id': gid, 'step': 'active', 'value': 'no'}, True)
-        self.assertEqual(self.app.goals_view(), {'items': [], 'ask': None})
+        self.assertEqual(self.app.goals_view(), {'items': [], 'ask': None, 'sides': ['personal', 'work']})
         [g] = self.rows()
         self.assertEqual((g['status'], g['text'], g['success']), ('declined', '', None))
         self.assertEqual(g['suppress'], goals.key('Run a first marathon in April'))

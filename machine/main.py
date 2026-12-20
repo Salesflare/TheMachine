@@ -59,6 +59,7 @@ from machine.app.notifications import NotificationsApp
 from machine.app.phone_notifications import PhoneNotificationsApp
 from machine.app.browser_history import BrowserHistoryApp
 from machine.app.imessage import ImessageApp
+from machine.app.try_next import TryNextApp
 from machine.app.obsidian import ObsidianApp
 from machine.app.page_watch import PageWatchApp
 from machine.app.message_reads import MessageReadsApp
@@ -199,6 +200,7 @@ APP_MIXINS += (WearApp,)
 APP_MIXINS += (LinkedInWelcomeApp,)
 APP_MIXINS += (LinkedInSequencesApp,)
 APP_MIXINS += (BotApp,)
+APP_MIXINS += (TryNextApp,)
 
 
 class BirthdaysTemplate(BirthdaysFacebook, Birthdays):
@@ -228,8 +230,8 @@ def heal_timezone(config, config_path=None):
 
 
 def upgrade_accounts(config, config_path=None):
-    """A Gmail or Calendar account kept with the earlier `mailbox` field in today's form (google_api.upgrade), in
-    config.json too, so every reader of the file sees the same addresses."""
+    """Every account in today's form (google_api.upgrade: its service named, an earlier `mailbox` field moved), in
+    config.json too, so every reader of the file sees the same services and addresses."""
     before = json.dumps(config.get('accounts'))
     if json.dumps(google_api.upgrade(config).get('accounts')) != before and config_path:
         import onboarding

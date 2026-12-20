@@ -48,7 +48,7 @@ class Learnings(Taught):
         _, _, listed = self.call(tokens['access_token'], 'tools/list')
         names = {t['name'] for t in listed['result']['tools']}
         self.assertFalse(names & set(ai_access.LEARNING_TOOLS))
-        self.assertEqual(names, set(ai_access.TOOLS) - set(ai_access.LEARNING_TOOLS) - set(ai_access.FLAGGED))
+        self.assertEqual(names, set(ai_access.TOOLS) - set(ai_access.LEARNING_TOOLS) - set(ai_access.FLAGGED) - set(ai_access.UPLOAD_TOOLS))
         for name in ai_access.LEARNING_TOOLS:
             _, _, reply = self.call(tokens['access_token'], params={'name': name, 'arguments': {}})
             self.assertEqual(reply['error']['message'], 'Unknown tool')
@@ -62,7 +62,7 @@ class Learnings(Taught):
         _, tokens = self.signed_in('read')
         _, _, listed = self.call(tokens['access_token'], 'tools/list')
         tools = {t['name']: t for t in listed['result']['tools']}
-        self.assertEqual(set(tools), set(ai_access.TOOLS) - set(ai_access.FLAGGED))  # a flagged one once it is on
+        self.assertEqual(set(tools), set(ai_access.TOOLS) - set(ai_access.FLAGGED) - set(ai_access.UPLOAD_TOOLS))  # a flagged one once it is on; upload only on the uploader's own sign-in
         self.assertFalse(tools['save_learning']['annotations']['readOnlyHint'])
         for name in ('get_learnings', 'get_brief'):
             self.assertTrue(tools[name]['annotations']['readOnlyHint'], name)

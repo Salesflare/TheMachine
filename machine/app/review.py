@@ -193,6 +193,13 @@ def review_step_title(name, arguments, names=None):
     return REVIEW_STEPS.get(action, 'Working')
 
 
+def claim_run(db):
+    """The write lock for a new review run, held until review_step's connection closes: False when another run was
+    claimed since review_step read that none was (its reads ran outside the lock)."""
+    db.execute('BEGIN IMMEDIATE')
+    return not db.execute("SELECT 1 FROM review_runs WHERE status IN ('starting','running','recovering') LIMIT 1").fetchone()
+
+
 def review_steps(db, run, agent_db=None, limit=8):
     """The latest steps of a running review, newest first: what it took to review (how many, from which
     accounts), its own tool calls, and how many cards it made so far."""
@@ -551,7 +558,10 @@ class ReviewApp:
         runner = runner or self.preparation_gateway
         stamp = dt.datetime.fromisoformat(now())
         with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
+            # What decides whether a run goes is read outside a write transaction, each read and note on its own: under the
+            # write lock its reads held a press on a to-do past its busy timeout on a large, busy database. The lock is
+            # taken only to claim the run (claim_run) or count its attempt, and what they depend on is read again under it.
+            db.isolation_level = None
             run = db.execute("SELECT * FROM review_runs WHERE status IN ('starting','running','recovering') ORDER BY started_at LIMIT 1").fetchone()
             if run:
                 run = dict(run)
@@ -645,6 +655,8 @@ class ReviewApp:
                     return None
                 if quick:
                     run = {'run_id': uuid.uuid4().hex, 'status': 'starting', 'started_at': now(), 'attempts': 0}
+                    if not claim_run(db):
+                        return None
                     db.execute('INSERT INTO review_runs(run_id,status,started_at,updated_at,planned,auto,window_hours,budget) VALUES(?,?,?,?,?,1,?,?)',
                                (run['run_id'], 'starting', run['started_at'], run['started_at'], quick, QUICK_LOOK_HOURS, QUICK_LOOK_SIGNALS))
                     self.note_dig_start(db)
@@ -668,11 +680,16 @@ class ReviewApp:
                         return None
                     run = {'run_id': uuid.uuid4().hex, 'status': 'starting', 'started_at': now(), 'attempts': 0}
                     budget = first_look_batch(dig['left']) if nxt else RUN_SIGNAL_BUDGET
+                    if not claim_run(db):
+                        return None
                     db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,planned,budget,promising) VALUES(?,?,?,?,?,?,?)",
                                (run['run_id'], 'starting', run['started_at'], run['started_at'], min(dig['left'] if nxt else waiting, budget), budget if nxt else None, int(nxt)))
                     self.review_asked = 0
             if run['status'] == 'starting':
-                db.execute('UPDATE review_runs SET attempts=attempts+1,updated_at=? WHERE run_id=?', (now(), run['run_id']))
+                if not db.in_transaction:
+                    db.execute('BEGIN IMMEDIATE')
+                if not db.execute("UPDATE review_runs SET attempts=attempts+1,updated_at=? WHERE run_id=? AND status='starting'", (now(), run['run_id'])).rowcount:
+                    return None  # it moved on since it was read
         self.store.first_look_wake = None  # a run owns the work now; later mail uses the normal cadence
         expired = (stamp - dt.datetime.fromisoformat(run['started_at'])).total_seconds() > (
             settings.get('timeout_seconds', 1500) + settings.get('outage_grace_seconds', 600))
@@ -1297,6 +1314,7 @@ class ReviewApp:
                                            min(int(args.get('limit') or 8), embeddings.MAX_LIMIT), args.get('exclude_event_ids') or ())
             score = dict(found)
             rows = marked(sorted(self.store.events(selected, event_ids=list(score)), key=lambda r: list(score).index(r['id'])), args.get('_prep_run'), owner=owner_dashboard)
+            rows = coding_chats.reviewable(rows) if args.get('_review_read') else rows  # a review never reads an uploaded note
             rows, known = read_once(self.run_reads, args, rows)  # a to-do's run: what it read whole already is a note
             result = event_page(rows, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), starts=embeddings.starts(found),
                                 owner_ids=self.store.owner_user_ids)
@@ -1336,6 +1354,7 @@ class ReviewApp:
             if kinds is not None and not (isinstance(kinds, list) and all(isinstance(k, str) and re.fullmatch(r'[a-z_]+\.[a-z_]+', k) for k in kinds)):
                 raise ValueError('kinds is a list of event kinds')
             rows = marked(self.store.events(selected, args.get('query', ''), args.get('limit', 40), event_ids=args.get('event_ids'), kinds=kinds), args.get('_prep_run'), owner=owner_dashboard)
+            rows = coding_chats.reviewable(rows) if args.get('_review_read') else rows  # a review never reads an uploaded note
             if args.get('semantic') and args.get('event_ids') is not None:
                 rows.sort(key=lambda r: args['event_ids'].index(r['id']) if r['id'] in args['event_ids'] else 0)
                 rows = fold_previews(rows)  # a phone's preview of a message found in full shows once, as the message

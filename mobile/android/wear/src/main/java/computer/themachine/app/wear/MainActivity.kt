@@ -201,14 +201,7 @@ class MainActivity : ComponentActivity() {
                                     if (listenState == ListenState.PAUSED) ListenService.ACTION_RESUME else ListenService.ACTION_PAUSE,
                                 )
                             },
-                            onListenStart = {
-                                if (hasMicPermission()) {
-                                    ListenService.send(applicationContext, ListenService.ACTION_START)
-                                } else {
-                                    listenAfterPermission = true
-                                    permissionsLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
-                                }
-                            },
+                            onListenStart = { startListen() },
                             onListenStop = { ListenService.send(applicationContext, ListenService.ACTION_STOP) },
                             listenBattery = listenBattery,
                         )
@@ -370,6 +363,20 @@ class MainActivity : ComponentActivity() {
                 route = if (!id.isNullOrEmpty()) Route.TodoDetail(id) else Route.Todos
             }
             ROUTE_RECORD -> openRecord()
+            ROUTE_LISTEN_RESUME -> { // "Listening stopped. Tap to resume": the app in front may turn the mic on again
+                route = Route.Home
+                ListenResume.clear(this)
+                if (!openExisting && trustedStart(intent) && ListenResume.choice(this) == ListenResume.Choice.ON) startListen()
+            }
+        }
+    }
+
+    private fun startListen() {
+        if (hasMicPermission()) {
+            ListenService.send(applicationContext, ListenService.ACTION_START)
+        } else {
+            listenAfterPermission = true
+            permissionsLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
         }
     }
 
@@ -575,5 +582,6 @@ class MainActivity : ComponentActivity() {
         const val ROUTE_TODOS = "todos"
         const val ROUTE_TODO_DETAIL = "todo_detail"
         const val ROUTE_RECORD = "record"
+        const val ROUTE_LISTEN_RESUME = "listen_resume"
     }
 }

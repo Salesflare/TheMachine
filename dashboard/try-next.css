@@ -1,0 +1,18 @@
+/*@lazy*/
+/* Try next (try-next.js): one quiet row under the setup to-do, in the folded setup row's look: its icon in the head's
+   glyph size so the line starts on the head's text column (as "2 steps left" does), Try it, Not for me as a text link,
+   and the × on the to-dos' × column (its ink centered on Today so far's ×, measured at 3x). On a phone the buttons go
+   under the line, from that same column. */
+.setup-row.try-row:first-child{border-top:0}
+.setup-card.quiet .setup-row.try-row{margin-right:16px}
+.try-row .setup-ic{width:var(--head-glyph);height:var(--head-glyph);margin-right:calc(var(--head-text) - var(--head-glyph) - 10px)}
+.try-row .setup-label>span{display:block}
+.try-text{display:block;color:var(--muted);font-size:var(--head-meta)}
+.try-row .try-no{flex:none;min-height:30px;margin:0;padding:0 2px;border:0;background:none;box-shadow:none;color:var(--muted);font:inherit;font-size:var(--head-meta);text-decoration:underline;text-underline-offset:2px;cursor:pointer;white-space:nowrap}
+.try-row .try-no:hover{color:var(--text)}
+@media(max-width:560px){
+ /* its words to its buttons: the to-do card's gap from its last line to Do it (18px from ink to the button's edge, at 3x) */
+ .setup-row.try-row{row-gap:11px}
+ .try-row .setup-label{flex-basis:calc(100% - var(--head-text))}
+ .try-row .setup-go{margin-left:var(--head-text)}
+ .try-row .setup-x{margin-left:auto}}

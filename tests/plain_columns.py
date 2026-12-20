@@ -26,6 +26,7 @@ activity_accounts.service activity_seen.ref outcomes.certainty agent_jobs.outcom
 agent_key_pins.slot agent_key_pins.fingerprint ai_clients.auth_method ai_codes.challenge ai_codes.chosen ai_connections.level ai_connections.area
 ai_connections.events ai_event_seen.item ai_event_subs.args ai_event_subs.name
 offers.via offers_shown.via offers_shown.conversation
+try_log.answer try_state.name try_state.value
 analyses.items analyses.resumed_from android_feed_health.last_checked android_feed_health.last_recorded android_inbox.payload
 phone_devices.last_seen phone_devices.ended_why
 bot_conversations.conversation bot_jobs.conversation bot_jobs.message bot_jobs.verdict
@@ -102,7 +103,7 @@ WORDS = {
     'a role someone has, learned or set by the owner': 'person_roles.role role_corrections.old_role role_corrections.new_role',
     'a short name for a kind of conversation, grouped in SQL': 'share_threads.grp',
     "the code's own fixed lines (a source's coverage, why an address is the owner's, how a promise was kept), or formatted for reading": '''
-        checkpoints.state promise_log.detail own_addresses.reason own_address_fetched.entries network_pins.fingerprint prompt_parts.text
+        try_log.view checkpoints.state promise_log.detail own_addresses.reason own_address_fetched.entries network_pins.fingerprint prompt_parts.text
         schema_migrations.name schema_migrations.note''',
     'errors: the code\'s own line, or what a service answered': '''
         action_jobs.error action_states.detail activity_blocks.reason android_feed_health.error analyses.last_error calendar_writes.error checkpoints.error deliveries.error

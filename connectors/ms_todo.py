@@ -595,7 +595,9 @@ def write(source, store, state, lists):
     at, since = when.isoformat(), max(state['writes_since'], str(account.get('writes_since') or ''))
     blocked = {side for side in task_sync.PLACES if list_blocked(state, lists, side)}  # shared: they wait
     with store.connect() as db:
-        db.execute('BEGIN IMMEDIATE')
+        # its reads run outside the write lock (they can take long on a busy disk, and a press would wait behind
+        # them): each reserve or unlink below is one statement and commits on its own; this account's syncs run one at a time
+        db.isolation_level = None
         for sid in task_sync.to_copy(db, mine, accounts):
             task_sync.reserve(db, SERVICE, mine, sid, at=at)
         news = [link for link in task_sync.pending(db, SERVICE, mine, accounts) if link['side'] not in blocked][:task_sync.COPY_MAX]
