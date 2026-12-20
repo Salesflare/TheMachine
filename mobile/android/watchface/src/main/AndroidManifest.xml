@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   The Machine watch face, in Watch Face Format: no code of its own, the watch draws it from res/raw/watchface.xml.
-  Large serif time and the date, with the little Machine (the wear app's RobotComplicationService) below it.
+  Rounded time and the date, with the little Machine below it (its mood from the wear app's To-dos complication).
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 

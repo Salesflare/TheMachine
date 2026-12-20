@@ -16,7 +16,7 @@ The watch never holds your Machine's address, cookies or credentials. Every requ
 1. Install The Machine on your Android phone from Google Play and sign in.
 2. Open Google Play on your Wear OS watch and install The Machine under Apps on your phone.
 3. Your to-dos arrive from your phone by themselves, without opening the phone app. Until the first ones come, the watch says **Updating…**.
-4. Optional: add the **Add a to-do** tile, the **Talk** tile, the **To-dos** tile, the **To-dos** watch face complication, and **The Machine** tile or complication (the little Machine, below).
+4. Optional: add the **Add a to-do** tile, the **Talk** tile, the **To-dos** tile, the **To-dos** watch face complication, and **The Machine** tile (the little Machine, below).
 
 ## Add a to-do by voice
 
@@ -62,11 +62,9 @@ To save battery, the watch never polls on a timer. The phone pushes fresh to-dos
 
 ## The little Machine
 
-Add **The Machine** tile, or its complication to a watch face with a picture slot, to see your Machine's robot on your wrist. Its LED face shows how things are: calm with a count of what needs you, busy while it prepares to-dos you pressed **Do it** on, happy when all is done, asleep until your phone has signed in. Tap it to open the watch app.
+Add **The Machine** tile to see your Machine's robot on your wrist. Its LED face shows how things are: calm with a count of what needs you, busy while it prepares to-dos you pressed **Do it** on, happy when all is done, asleep until your phone has signed in. Tap it to open the watch app.
 
-On an always-on screen the complication switches to a gray outline on black, so it lights few pixels. The robot is redrawn only when your to-dos change, never animated.
-
-Your to-do count complication keeps working on any watch face, as before.
+On other watch faces, our complication is **To-dos**: the count of what needs you, which works on any face.
 
 ### The Machine watch face
 
@@ -74,11 +72,11 @@ On Wear OS 6 the watch app brings its own watch face. It shows up in your watch 
 
 The button only shows while the face isn't yours yet.
 
-The face shows the time and date, the little Machine in the middle with a badge for what needs you, and your battery along the bottom. The Machine waves when you raise your wrist, gets busy while it prepares to-dos, and cheers when all is done, then rests after about 15 seconds to save battery.
+The face shows the time and date, the little Machine in the middle with a badge for what needs you, and your battery along the bottom. The Machine is part of the face, not a complication you can swap; tap it to open the watch app. The Machine waves when you raise your wrist, gets busy while it prepares to-dos, and cheers when all is done, then rests after about 15 seconds to save battery.
 
 The two rings on the sides are yours to choose: they start with weather (or steps when there is no weather) and heart rate. Touch and hold the face and press **Customize** to change them. Tap a ring to open its app; the heart rate ring opens your watch's heart rate app.
 
-On an always-on screen the face turns gray and dim: no glow, no color and no movement.
+On an always-on screen the face turns gray and dim: no glow, no color and no movement. The time, battery, rings and your to-do count keep updating.
 
 ## Record meeting notes
 

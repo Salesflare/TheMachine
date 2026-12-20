@@ -40,7 +40,7 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""
-            android:theme="@style/Theme.MachineWear">
+            android:theme="@style/Theme.MachineWear.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -140,7 +140,10 @@
                 android:resource="@drawable/ic_machine_monochrome" />
         </service>
 
-        <!-- Complication: Count of "For you" to-dos on the watch face -->
+        <!--
+          Complication: Count of "For you" to-dos on any watch face. Our one complication: The Machine watch face also
+          reads the little Machine's mood from it, in a slot people can't change (hence the face is trusted here).
+        -->
         <service
             android:name=".TodoCountComplicationService"
             android:exported="true"
@@ -156,6 +159,9 @@
             <meta-data
                 android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
                 android:value="0" />
+            <meta-data
+                android:name="android.support.wearable.complications.SAFE_WATCH_FACES"
+                android:value="computer.themachine.app.watchfacepush.machine" />
         </service>
 
         <!-- Tile 3: the little Machine, its mood and what needs you; tapping opens Home -->
@@ -172,42 +178,6 @@
             <meta-data
                 android:name="androidx.wear.tiles.PREVIEW"
                 android:resource="@drawable/ic_machine_monochrome" />
-        </service>
-
-        <!-- Complication: the little Machine on the watch face, with an outline version for ambient mode -->
-        <service
-            android:name=".RobotComplicationService"
-            android:exported="true"
-            android:icon="@drawable/ic_machine_monochrome"
-            android:label="@string/app_name"
-            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
-            <intent-filter>
-                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
-            </intent-filter>
-            <meta-data
-                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
-                android:value="SMALL_IMAGE,PHOTO_IMAGE" />
-            <meta-data
-                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
-                android:value="0" />
-        </service>
-
-        <!-- Complication: the little Machine's mood for The Machine watch face, which animates the mascot itself -->
-        <service
-            android:name=".RobotMoodComplicationService"
-            android:exported="true"
-            android:icon="@drawable/ic_machine_monochrome"
-            android:label="@string/app_name"
-            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
-            <intent-filter>
-                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
-            </intent-filter>
-            <meta-data
-                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
-                android:value="RANGED_VALUE" />
-            <meta-data
-                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
-                android:value="0" />
         </service>
 
         <!--

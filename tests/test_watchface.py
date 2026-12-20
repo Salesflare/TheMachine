@@ -3,6 +3,7 @@ layer; stacking a greeting over an idle loop once showed two robots' arms at the
 the greeting. Every robot image the face names exists."""
 from pathlib import Path
 import re
+import xml.etree.ElementTree as ET
 import unittest
 
 FACE = Path(__file__).parent.parent / 'mobile' / 'android' / 'watchface' / 'src' / 'main' / 'res'
@@ -23,6 +24,79 @@ class WatchFaceTest(unittest.TestCase):
         self.assertTrue(names)
         for name in names:
             self.assertTrue((FACE / 'drawable-nodpi' / f'{name}.webp').is_file(), name)
+
+    def test_robot_slot_box_holds_everything_it_draws(self):
+        """Watches clip a slot's drawing to its BoundingBox (the emulator does not): a box that started below the
+        head once cut off the head's top and half the to-do badge on a real watch."""
+        root = ET.fromstring(self.xml)
+        slot = next(s for s in root.iter('ComplicationSlot') if s.get('slotId') == '0')
+        box = slot.find('BoundingBox')
+        bx, by, bw = (float(box.get(k)) for k in ('x', 'y', 'width'))
+        checked = []
+
+        def walk(node, ox, oy):
+            for child in node:
+                x, y = ox + float(child.get('x', 0)), oy + float(child.get('y', 0))
+                if child.tag in ('PartAnimatedImage', 'PartImage', 'PartDraw', 'PartText'):
+                    w, h = float(child.get('width')), float(child.get('height'))
+                    if (w, h) != (194, 206):  # full-slot canvases for the cheer rays: the rays are checked below
+                        checked.append(child.tag)
+                        self.assertGreaterEqual(y, by, (child.tag, x, y))
+                        self.assertGreaterEqual(x, bx, (child.tag, x, y))
+                        self.assertLessEqual(x + w, bx + bw, (child.tag, x, y))
+                if child.tag == 'Line':
+                    xs = [ox + float(child.get(k)) for k in ('startX', 'endX')]
+                    ys = [oy + float(child.get(k)) for k in ('startY', 'endY')]
+                    self.assertGreaterEqual(min(ys) - 3, by)
+                    self.assertGreaterEqual(min(xs) - 3, bx)
+                    self.assertLessEqual(max(xs) + 3, bx + bw)
+                if child.tag in ('Group', 'PartDraw'):
+                    walk(child, x, y)
+                elif child.tag not in ('PartAnimatedImage', 'PartImage', 'PartText'):
+                    walk(child, ox, oy)
+
+        walk(slot, 0, 0)
+        self.assertGreaterEqual(len(checked), 5)
+
+    def test_always_on_switches_icons_by_group_and_keeps_the_bolt(self):
+        """A Pixel Watch ignored a mode Variant on a PartImage (the red heart stayed on in always-on): icons switch on
+        a Group around them, like the ring arcs. The always-on battery label keeps its bolt, in gray."""
+        self.assertIsNone(re.search(r'<PartImage[^>]*>\s*<Variant', self.xml))
+        labels = re.findall(r'<PartText[^>]*>(?:(?!</PartText>).)*BATTERY_PERCENT(?:(?!</PartText>).)*</PartText>', self.xml, re.S)
+        self.assertEqual(len(labels), 2)
+        self.assertTrue(any('face_bolt"' in t and 'target="alpha" value="0"' in t for t in labels))
+        self.assertTrue(any('face_bolt_ambient"' in t and 'target="alpha" value="255"' in t for t in labels))
+        self.assertTrue((FACE / 'drawable-nodpi' / 'face_bolt_ambient.webp').is_file())
+        # the to-do count stays in always-on: the Machine's slot stays visible, a gray badge takes the badge's place
+        slot = re.search(r'<ComplicationSlot slotId="0"[^>]*>(.*?)</ComplicationSlot>', self.xml, re.S).group(1)
+        self.assertFalse(slot.lstrip().startswith('<Variant'))
+        badge = re.search(r'<Group name="badge_ambient" x="126" y="16"[^>]*alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" />.*?</Group>', slot, re.S)
+        self.assertIn('[COMPLICATION.TEXT]', badge.group(0))
+
+    def test_robot_animation_frames_cover_the_whole_canvas(self):
+        """The face runtime drew a cropped WebP frame blown up and shifted (the sleepy Machine rested on one): every
+        frame of the face's animations is the full canvas."""
+        for name in set(re.findall(r'<AnimatedImage resource="(robot_[a-z_]+)"', self.xml)):
+            data = (FACE / 'drawable-nodpi' / f'{name}.webp').read_bytes()
+            canvas = (int.from_bytes(data[24:27], 'little') + 1, int.from_bytes(data[27:30], 'little') + 1)
+            i, frames = 12, 0
+            while i + 8 <= len(data):
+                tag, size = data[i:i + 4], int.from_bytes(data[i + 4:i + 8], 'little')
+                if tag == b'ANMF':
+                    d = data[i + 8:i + 20]
+                    rect = (int.from_bytes(d[0:3], 'little'), int.from_bytes(d[3:6], 'little'),
+                            int.from_bytes(d[6:9], 'little') + 1, int.from_bytes(d[9:12], 'little') + 1)
+                    self.assertEqual(rect, (0, 0) + canvas, f'{name} frame {frames}')
+                    frames += 1
+                i += 8 + size + (size & 1)
+            self.assertGreater(frames, 10, name)
+
+    def test_app_launch_shows_the_machine_splash(self):
+        wear = FACE.parent.parent.parent.parent / 'wear' / 'src' / 'main'
+        self.assertIn('android:theme="@style/Theme.MachineWear.Starting"', (wear / 'AndroidManifest.xml').read_text())
+        themes = (wear / 'res' / 'values' / 'themes.xml').read_text()
+        self.assertIn('<item name="postSplashScreenTheme">@style/Theme.MachineWear</item>', themes)
+        self.assertIn('installSplashScreen()', (wear / 'java' / 'computer' / 'themachine' / 'app' / 'wear' / 'MainActivity.kt').read_text())
 
 
 if __name__ == '__main__':

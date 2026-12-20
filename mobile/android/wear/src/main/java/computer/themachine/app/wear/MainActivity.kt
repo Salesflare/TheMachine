@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import androidx.wear.compose.material3.AppScaffold
 import kotlinx.coroutines.launch
@@ -140,6 +141,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen() // the Machine on black until the first frame is drawn, no extra wait
         super.onCreate(savedInstanceState)
         WatchStore.init(applicationContext)
         micGranted = hasMicPermission()

@@ -21,16 +21,23 @@ import androidx.wear.watchface.complications.datasource.SuspendingComplicationDa
  * Updated purely via DataClient pushes from the phone (UPDATE_PERIOD_SECONDS = 0 in manifest).
  */
 class TodoCountComplicationService : SuspendingComplicationDataSourceService() {
-    override fun getPreviewData(type: ComplicationType): ComplicationData? = buildData(type, count = 3, signedIn = true)
+    override fun getPreviewData(type: ComplicationType): ComplicationData? =
+        buildData(type, count = 3, signedIn = true, mood = RobotFace.Mood.CALM)
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
         WatchStore.init(applicationContext)
         PhoneBridge.refreshIfStale(applicationContext) // the watch face asks: fresh ones from the phone when these are stale
         val state = WatchStore.currentTodos(applicationContext)
-        return buildData(request.complicationType, state.count, state.signedIn, state.updating)
+        return buildData(request.complicationType, state.count, state.signedIn, RobotFace.mood(state), state.updating)
     }
 
-    private fun buildData(type: ComplicationType, count: Int, signedIn: Boolean, updating: Boolean = false): ComplicationData? {
+    private fun buildData(
+        type: ComplicationType,
+        count: Int,
+        signedIn: Boolean,
+        mood: RobotFace.Mood,
+        updating: Boolean = false,
+    ): ComplicationData? {
         val countText = WatchProtocol.formatComplicationCount(count, signedIn, updating)
         val label = getString(R.string.complication_label)
         val desc = if (!signedIn) {
@@ -75,7 +82,7 @@ class TodoCountComplicationService : SuspendingComplicationDataSourceService() {
             ComplicationType.RANGED_VALUE -> RangedValueComplicationData.Builder(
                 value = count.coerceIn(0, 10).toFloat(),
                 min = 0f,
-                max = 10f,
+                max = moodMax(mood),
                 contentDescription = PlainComplicationText.Builder(desc).build(),
             )
                 .setText(PlainComplicationText.Builder(countText).build())
@@ -96,5 +103,15 @@ class TodoCountComplicationService : SuspendingComplicationDataSourceService() {
 
             else -> null
         }
+    }
+
+    companion object {
+        /**
+         * The Machine watch face picks the little Machine's animation by a number, and Watch Face Format reads only
+         * the complication's fields: the mood (RobotFace.Mood's order: 0 needs you, 1 preparing, 2 all done, 3 asleep)
+         * rides in the ranged value's max as hundredths above 10. Other faces see a ring of 0-10 to-dos, off by at most
+         * 0.3%.
+         */
+        fun moodMax(mood: RobotFace.Mood): Float = 10f + mood.ordinal / 100f
     }
 }

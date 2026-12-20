@@ -203,10 +203,11 @@ fun HomeScreen(
     WearListScreen {
         item {
             ListHeader {
-                Text(
-                    text = stringResource(R.string.app_name),
-                    color = WearColors.OnSurfaceDim,
-                    style = MaterialTheme.typography.titleSmall,
+                // The little Machine instead of the app's name; screen readers still say "The Machine"
+                Image(
+                    painter = painterResource(R.drawable.robot_wave),
+                    contentDescription = stringResource(R.string.app_name),
+                    modifier = Modifier.size(34.dp),
                 )
             }
         }

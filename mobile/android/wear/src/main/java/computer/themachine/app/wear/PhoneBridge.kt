@@ -299,9 +299,6 @@ object PhoneBridge {
                 .create(app, ComponentName(app, TodoCountComplicationService::class.java))
                 .requestUpdateAll()
         }
-        for (robot in listOf(RobotComplicationService::class.java, RobotMoodComplicationService::class.java)) {
-            runCatching { ComplicationDataSourceUpdateRequester.create(app, ComponentName(app, robot)).requestUpdateAll() }
-        }
     }
 
     private fun sendJson(app: Context, nodeId: String, path: String, json: JSONObject): Boolean = runCatching {

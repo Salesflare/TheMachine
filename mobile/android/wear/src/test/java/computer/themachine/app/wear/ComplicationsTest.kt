@@ -46,21 +46,22 @@ class ComplicationsTest {
     }
 
     @Test
-    fun theMoodComplicationReadsWellOnOtherFacesToo() {
-        assertEquals("RANGED_VALUE", supportedTypes("RobotMoodComplicationService"))
-        val service = Robolectric.buildService(RobotMoodComplicationService::class.java).create().get()
-        val ranged = service.getPreviewData(ComplicationType.RANGED_VALUE) as RangedValueComplicationData
-        assertEquals(RobotFace.Mood.CALM.ordinal.toFloat(), ranged.value)
-        assertNotNull(ranged.monochromaticImage)
-        assertNotNull(ranged.title)
-        assertNotNull(ranged.text)
+    fun toDosIsOurOnlyComplication() {
+        val services = Regex("""android:name="\.(\w+)"[^>]*?BIND_COMPLICATION_PROVIDER""", RegexOption.DOT_MATCHES_ALL)
+            .findAll(manifest).map { it.groupValues[1] }.toList()
+        assertEquals(listOf("TodoCountComplicationService"), services)
     }
 
     @Test
-    fun theRobotComplicationGivesAPicture() {
-        val types = supportedTypes("RobotComplicationService")
-        assertTrue(types, types.contains("SMALL_IMAGE"))
-        val service = Robolectric.buildService(RobotComplicationService::class.java).create().get()
-        assertNotNull((service.getPreviewData(ComplicationType.SMALL_IMAGE) as SmallImageComplicationData).smallImage)
+    fun theMoodRidesInTheRangedMaxForOurFace() {
+        val moods = RobotFace.Mood.values().map(TodoCountComplicationService::moodMax)
+        assertEquals(listOf(10f, 10.01f, 10.02f, 10.03f), moods)
+        // the face's thresholds (watchface.xml) sit between them; other faces' rings stay within 0.3%
+        for ((i, max) in moods.withIndex()) {
+            assertTrue(max < 10.005f + i / 100f && max > 9.995f + i / 100f)
+            assertTrue(Math.abs(3f / max - 0.3f) < 0.001f)
+        }
+        val face = File("../watchface/src/main/res/raw/watchface.xml").readText()
+        for (limit in listOf("10.005", "10.015", "10.025")) assertTrue(limit, face.contains("[COMPLICATION.RANGED_VALUE_MAX] &lt; $limit"))
     }
 }
