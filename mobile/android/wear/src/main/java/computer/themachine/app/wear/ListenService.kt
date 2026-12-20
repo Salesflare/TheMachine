@@ -1,6 +1,7 @@
 package computer.themachine.app.wear
 
 import android.Manifest
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -25,6 +26,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -47,9 +49,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  *   Machine writes notes and to-dos from it as from a meeting. Quiet and pieces with too little voice never leave.
  * - Light on the battery: chunks are AAC for a phone that decodes them (WatchAudio, a tenth of the WAV's bytes), sent
  *   in batches (ListenBatch) rather than every 30 seconds, and the microphone is read half a second at a time.
- * - While it's quiet the microphone samples (ListenDuty): half a second on, then stopped for a few seconds; possible
- *   voice keeps it on until the piece ends. Between samples only a timed wake lock keeps the watch's clock going (no
- *   app timer can wake a sleeping watch every few seconds); the microphone, the audio path and the gate are off.
+ * - While it's quiet the microphone samples (ListenDuty): half a second on, then stopped for 5 seconds; possible
+ *   voice keeps it on until the piece ends. In between the watch sleeps: an alarm (allowed while idle, no exact-alarm
+ *   permission) wakes it for the next sample, and a short timed wake lock holds it awake only until that sample is read.
  * - Off the wrist, at bedtime or in theater mode (ListenAway) the microphone is off and the service waits for the
  *   watch to say otherwise (its off-body sensor, the mode's setting), without a wake lock or a timer; then it listens
  *   again by itself, still in the foreground service the owner started.
@@ -170,6 +172,33 @@ class ListenService : Service() {
         }
     }
 
+    // The next sample's alarm: wakes a sleeping watch, holds it awake (timed) until the loop has read the sample
+    private val sampleWake by lazy {
+        getSystemService(PowerManager::class.java)
+            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "themachine:wear-listen-sample")
+            ?.apply { setReferenceCounted(false) }
+    }
+
+    private val sampleAlarm = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            runCatching { sampleWake?.acquire(SAMPLE_WAKE_MS) }
+            signal()
+        }
+    }
+
+    private val sampleIntent by lazy {
+        PendingIntent.getBroadcast(this, 205, Intent(ACTION_SAMPLE).setPackage(packageName), PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    private fun alarmIn(ms: Long) {
+        val alarms = getSystemService(AlarmManager::class.java) ?: return
+        runCatching { alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + ms, sampleIntent) }
+    }
+
+    private fun cancelAlarm() {
+        runCatching { getSystemService(AlarmManager::class.java)?.cancel(sampleIntent) }
+    }
+
     private val power = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == Intent.ACTION_POWER_DISCONNECTED) ListenBattery.unplugged(context)
@@ -186,6 +215,7 @@ class ListenService : Service() {
         for (key in MODE_KEYS) runCatching { contentResolver.registerContentObserver(Settings.Global.getUriFor(key), false, modes) }
         readModes()
         ContextCompat.registerReceiver(this, power, IntentFilter(Intent.ACTION_POWER_DISCONNECTED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(this, sampleAlarm, IntentFilter(ACTION_SAMPLE), ContextCompat.RECEIVER_NOT_EXPORTED)
         away = ListenAway.why(offWrist, bedtime, theater)
     }
 
@@ -195,6 +225,8 @@ class ListenService : Service() {
         runCatching { getSystemService(SensorManager::class.java)?.unregisterListener(body) }
         runCatching { contentResolver.unregisterContentObserver(modes) }
         runCatching { unregisterReceiver(power) }
+        runCatching { unregisterReceiver(sampleAlarm) }
+        cancelAlarm()
         offWrist = false
         away = null
     }
@@ -217,9 +249,6 @@ class ListenService : Service() {
     private fun loop() {
         val gate = ListenGate()
         val duty = ListenDuty()
-        val rest = getSystemService(PowerManager::class.java)
-            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "themachine:wear-listen-rest")
-            ?.apply { setReferenceCounted(false) }
         var piece: Piece? = null
         var record: AudioRecord? = null
         var warmup = 0 // frames still left out of a sample that just started
@@ -253,6 +282,7 @@ class ListenService : Service() {
                     record = open() ?: break
                     warmup = WARMUP_FRAMES
                 } else if (record.recordingState != AudioRecord.RECORDSTATE_RECORDING) { // after a rest
+                    runCatching { sampleWake?.acquire(SAMPLE_WAKE_MS) } // awake until this sample is read (then the mic's own)
                     if (!runCatching { record.startRecording() }.isSuccess || record.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
                         release(record)
                         record = open() ?: break
@@ -272,7 +302,7 @@ class ListenService : Service() {
                         warmup--
                     } else {
                         handle(gate.feed(buffer.copyOfRange(offset, offset + ListenGate.FRAME_BYTES)))
-                        loud = loud || gate.loud
+                        loud = loud || gate.possibleVoice
                     }
                     offset += ListenGate.FRAME_BYTES
                 }
@@ -280,17 +310,16 @@ class ListenService : Service() {
                 if (restMs > 0 && running.get() && !paused.get() && away == null) { // quiet: the mic stops until the next sample
                     runCatching { record.stop() }
                     gate.gap()
-                    rest?.acquire(restMs + 1_000) // timed: never left held
-                    try {
-                        waitFor(restMs)
-                    } finally {
-                        runCatching { rest?.release() }
-                    }
+                    alarmIn(restMs) // wakes the watch for the next sample; it sleeps until then
+                    runCatching { sampleWake?.release() }
+                    waitFor(restMs) // returns at once on the alarm, or by itself while the watch is awake anyway
+                    cancelAlarm()
                 }
             }
         } catch (_: InterruptedException) {
         } finally {
-            runCatching { rest?.release() }
+            cancelAlarm()
+            runCatching { sampleWake?.release() }
             Handler(Looper.getMainLooper()).post { unwatch() }
             record?.let(::release)
             handle(gate.flush())
@@ -468,6 +497,8 @@ class ListenService : Service() {
         private const val NOTIFICATION_ID = 7402
         private const val READ_FRAMES = ListenDuty.SAMPLE_MS / ListenGate.FRAME_MS // half a second
         private const val WARMUP_FRAMES = ListenDuty.WARMUP_MS / ListenGate.FRAME_MS
+        private const val ACTION_SAMPLE = "computer.themachine.app.wear.ACTION_LISTEN_SAMPLE"
+        private const val SAMPLE_WAKE_MS = 2_000L // a sample takes half a second; the lock lets go by itself after this
         // Wear OS's own settings for bedtime and theater mode (1 while on); a watch without them reads 0
         private const val BEDTIME_MODE = "bedtime_mode"
         private const val THEATER_MODE = "theater_mode_on"

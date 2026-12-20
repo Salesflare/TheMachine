@@ -1064,8 +1064,12 @@ class WearOsCompanionTest(unittest.TestCase):
         self.assertIn('record.stop()', service)
         self.assertIn('Sensor.TYPE_LOW_LATENCY_OFFBODY_DETECT', service)
         self.assertNotIn('Thread.sleep', service)  # a paused or away loop waits on a signal, not a timer
-        self.assertNotRegex(service, r'\.acquire\(\)')  # its wake lock only ever with a timeout, only between samples
-        self.assertRegex(service, r'rest\?\.acquire\(restMs \+ ')
+        # between samples the watch sleeps: an alarm wakes it, and its wake lock is only ever timed, around one sample
+        self.assertNotRegex(service, r'\.acquire\(\)')
+        self.assertEqual(service.count('sampleWake?.acquire(SAMPLE_WAKE_MS)'), 2)
+        self.assertNotRegex(service, r'acquire\(rest')
+        self.assertIn('setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP', service)
+        self.assertNotIn('SCHEDULE_EXACT_ALARM', (self.WEAR / 'src/main/AndroidManifest.xml').read_text())
         self.assertNotRegex(service, r'scheduleAtFixedRate|scheduleWithFixedDelay|Timer\(')
         # the notification changes only with the state, the battery readout is read by Home, not polled by the service
         self.assertEqual(service.count('notify(NOTIFICATION_ID'), 1)

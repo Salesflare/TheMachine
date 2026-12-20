@@ -15,6 +15,11 @@ import kotlin.math.sqrt
  *   the pitch moves ([MIN_PITCH_SPREAD_PERCENT] across the last voiced frames), as a voice's does. A pitch alone kept a fan's hum,
  *   a fridge, a step ringing through the watch's case: a lone voiced frame every second, with the pre-roll and hang
  *   around it, made a piece of nonstop audio, and the watch sent 30 seconds every 30 seconds that transcribed to nothing.
+ * - And not music: speech falls quiet between syllables and words, music and a TV's soundtrack hardly do. A piece whose
+ *   loud seconds dip under half their level in fewer than [MUSIC_LOW_PERCENT] of their frames is dropped, as soon as
+ *   [MUSIC_CHECK_MS] show it (a moving pitch alone kept music on a real wrist, which transcribed to nothing). For
+ *   [MUSIC_HOLD_MS] of heard audio after, no piece starts and nothing wakes the microphone, so it samples through the
+ *   music instead of staying on. A TV's talk dips like talk and is kept.
  * - Pieces: voice starts one; it ends after [QUIET_MS] without voice, or once it holds [MAX_PIECE_MS] of audio. Each piece
  *   goes to the Machine as its own recording; one with less than [MIN_KEEP_MS] of voice, or voice in under
  *   [MIN_VOICE_PERCENT] of its audio, is dropped on the watch.
@@ -35,9 +40,19 @@ class ListenGate {
     /** A piece is going on (ListenDuty keeps the microphone on all the while). */
     var inPiece = false
         private set
-    /** The last frame was loud above the room: possible voice, the cheap check that wakes the microphone (ListenDuty). */
+    /** The last frame was loud above the room. */
     var loud = false
         private set
+    /** Possible voice, the cheap check that wakes the microphone (ListenDuty): loud, and not just after music. */
+    val possibleVoice: Boolean get() = loud && musicHoldMs <= 0
+    private var musicHoldMs = 0 // after music was dropped: heard audio before a new piece may start
+    // Music: each second of the piece's audio, its frames' levels; frames under half the second's mean are low
+    private val second = DoubleArray(1000 / FRAME_MS)
+    private var secondFrames = 0
+    private var secondVoiced = false // any voiced frame: a second of only the room's noise says nothing
+    private var lowFrames = 0 // in the piece's loud seconds
+    private var loudSecondFrames = 0
+    private var pieceMs = 0
     private var hangLeftMs = 0
     private var quietMs = 0
     private var pieceAudioMs = 0
@@ -67,7 +82,8 @@ class ListenGate {
             lags.addLast(lag)
             if (lags.size > PITCH_HISTORY) lags.removeFirst()
         }
-        val voice = lag > 0 && Integer.bitCount(recent) >= MIN_VOICED_RECENT && pitchMoves()
+        if (musicHoldMs > 0) musicHoldMs -= FRAME_MS
+        val voice = lag > 0 && musicHoldMs <= 0 && Integer.bitCount(recent) >= MIN_VOICED_RECENT && pitchMoves()
         if (!voice && !inPiece) { // the usual case, quiet or noise: nothing to say, no list made
             preRoll.addLast(frame)
             while (preRoll.size > PRE_ROLL_MS / FRAME_MS) preRoll.removeFirst()
@@ -93,9 +109,40 @@ class ListenGate {
             while (preRoll.size > PRE_ROLL_MS / FRAME_MS) preRoll.removeFirst()
             if (inPiece) quietMs += FRAME_MS
         }
-        if (inPiece && (quietMs >= QUIET_MS || pieceAudioMs >= MAX_PIECE_MS)) out += end()
+        if (inPiece) {
+            pieceMs += FRAME_MS
+            second[secondFrames++] = db
+            if (lag > 0) secondVoiced = true
+            if (secondFrames == second.size) countSecond()
+        }
+        if (inPiece && (quietMs >= QUIET_MS || pieceAudioMs >= MAX_PIECE_MS)) {
+            out += end()
+        } else if (inPiece && pieceMs >= MUSIC_CHECK_MS && music()) { // dropped as soon as it shows: the mic can rest
+            out += end()
+            musicHoldMs = MUSIC_HOLD_MS
+        }
         return out
     }
+
+    /** A second of the piece: when loud, how many of its frames dip under half its mean level (speech's do, often). */
+    private fun countSecond() {
+        var mean = 0.0
+        for (d in second) mean += Math.pow(10.0, d / 20)
+        mean /= second.size
+        if (secondVoiced && 20 * log10(mean) >= MIN_DB + MUSIC_LOUD_DB) {
+            for (d in second) if (Math.pow(10.0, d / 20) < mean / 2) lowFrames++
+            loudSecondFrames += second.size
+        }
+        secondFrames = 0
+        secondVoiced = false
+    }
+
+    /**
+     * Music or a TV's soundtrack: hardly a dip in its loud seconds. Speech falls quiet between syllables and words
+     * (a fifth to two fifths of its frames under half the second's mean on real recordings, music a tenth to a sixth).
+     */
+    private fun music(): Boolean =
+        loudSecondFrames >= MUSIC_MIN_SECONDS * second.size && lowFrames * 100 < loudSecondFrames * MUSIC_LOW_PERCENT
 
     /** Pause or stop: the piece going on ends here (kept when it has enough voice). */
     fun flush(): List<Event> {
@@ -138,8 +185,13 @@ class ListenGate {
     }
 
     private fun end(): Event {
-        val keep = voiceMs >= MIN_KEEP_MS && voiceMs * 100 >= pieceAudioMs * MIN_VOICE_PERCENT
+        val keep = voiceMs >= MIN_KEEP_MS && voiceMs * 100 >= pieceAudioMs * MIN_VOICE_PERCENT && !music()
         inPiece = false
+        secondFrames = 0
+        secondVoiced = false
+        lowFrames = 0
+        loudSecondFrames = 0
+        pieceMs = 0
         hangLeftMs = 0
         quietMs = 0
         voiceMs = 0
@@ -165,6 +217,13 @@ class ListenGate {
         const val MIN_VOICED_RECENT = 5
         const val PITCH_HISTORY = 25
         const val MIN_PITCH_SPREAD_PERCENT = 10
+        const val MUSIC_LOUD_DB = 5.0 // above MIN_DB: a second this loud, with voicing in it, tells speech from music
+        // Of a loud second's frames under half its mean: talk has a fifth to two fifths, steady music a tenth. Set low:
+        // talk with music 10 dB behind it comes to a sixth, and losing talk is worse than sending music.
+        const val MUSIC_LOW_PERCENT = 14
+        const val MUSIC_MIN_SECONDS = 10 // loud seconds before a piece is judged
+        const val MUSIC_CHECK_MS = 15_000 // of a piece, before it can be dropped as music while it goes on
+        const val MUSIC_HOLD_MS = 10_000 // of heard audio after music (about 2 minutes while sampling) before a new piece
         private const val PITCH_MIN_LAG = 20 // 400 Hz at 8 kHz
         private const val PITCH_MAX_LAG = 114 // 70 Hz at 8 kHz
 
