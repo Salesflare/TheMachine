@@ -73,6 +73,19 @@ class WatchFaceTest(unittest.TestCase):
         badge = re.search(r'<Group name="badge_ambient" x="126" y="16"[^>]*alpha="0"><Variant mode="AMBIENT" target="alpha" value="255" />.*?</Group>', slot, re.S)
         self.assertIn('[COMPLICATION.TEXT]', badge.group(0))
 
+    def test_icons_are_colored_through_a_mask_not_tinted(self):
+        """A Pixel Watch drew a heart-rate provider's heart in its own red, in both modes, though tintColor asked for
+        orange or gray: each icon is a MASK, with a rectangle of the wanted color drawn through it."""
+        self.assertNotIn('tintColor="', self.xml)
+        images = re.findall(r'<PartImage[^>]*>\s*<Image resource="([^"]+)"', self.xml)
+        masked = re.findall(r'<PartImage[^>]*renderMode="MASK"[^>]*>\s*<Image resource="([^"]+)" />\s*</PartImage>'
+                            r'\s*<PartDraw[^>]*>\s*<Rectangle[^>]*>\s*<Fill color="#ff[0-9a-f]{6}" />', self.xml)
+        for icon in ('face_heart', 'face_steps', '[COMPLICATION.MONOCHROMATIC_IMAGE]'):
+            self.assertIn(icon, masked)
+        # a provider's full-color image shows only while awake; always-on gets its gray silhouette
+        self.assertEqual(images.count('[COMPLICATION.SMALL_IMAGE]'), 4)
+        self.assertEqual(masked.count('[COMPLICATION.SMALL_IMAGE]'), 2)
+
     def test_robot_animation_frames_cover_the_whole_canvas(self):
         """The face runtime drew a cropped WebP frame blown up and shifted (the sleepy Machine rested on one): every
         frame of the face's animations is the full canvas."""
@@ -96,6 +109,8 @@ class WatchFaceTest(unittest.TestCase):
         self.assertIn('android:theme="@style/Theme.MachineWear.Starting"', (wear / 'AndroidManifest.xml').read_text())
         themes = (wear / 'res' / 'values' / 'themes.xml').read_text()
         self.assertIn('<item name="postSplashScreenTheme">@style/Theme.MachineWear</item>', themes)
+        # without it Android shows the icon only for launcher starts: a tap on the face got a plain black screen
+        self.assertIn('<item name="android:windowSplashScreenBehavior">icon_preferred</item>', themes)
         self.assertIn('installSplashScreen()', (wear / 'java' / 'computer' / 'themachine' / 'app' / 'wear' / 'MainActivity.kt').read_text())
 
 
