@@ -177,6 +177,7 @@
  "A name is up to 100 characters": "Ein Name hat bis zu 100 Zeichen",
  "A name or a company": "Ein Name oder eine Firma",
  "A name or an address": "Ein Name oder eine Adresse",
+ "A new WhatsApp or Slack message that changes an older email, or the other way around, now gets a to-do. Work and Personal stay apart.": "Eine neue WhatsApp- oder Slack-Nachricht, die eine ältere E-Mail ändert, oder umgekehrt, wird jetzt zu einer Aufgabe. Arbeit und Privates bleiben getrennt.",
  "A new board needs stages: 2 to 7 names in order, like [\"Contacted\", \"Agreed\", \"Live\"]; \"{}\" is always there": "Ein neues Board braucht Phasen: 2 bis 7 Namen in Reihenfolge, wie [\"Contacted\", \"Agreed\", \"Live\"]; \"{}\" ist immer dabei",
  "A new event needs a title": "Ein neuer Termin braucht einen Titel",
  "A new version now installs by itself when you quit the desktop app or leave it alone for a while. Never mid-use.": "Eine neue Version wird jetzt automatisch installiert, wenn du die Desktop-App beendest oder sie eine Weile nicht benutzt. Nie während der Nutzung.",
@@ -1463,6 +1464,7 @@
  "Company sign-in": "Anmeldung mit dem Unternehmenskonto",
  "Company, domain, email or name": "Firma, Domain, E-Mail oder Name",
  "Compare new mail with older email in the same mailbox. Show what changed, both sources and a draft or comparison. Skip anything dismissed.": "Vergleiche neue E-Mails mit älteren E-Mails im selben Postfach. Zeig, was sich geändert hat, beide Quellen und einen Entwurf oder Vergleich. Überspringe alles, was verworfen wurde.",
+ "Compare new messages with older ones in my email and chats, never Work with Personal. Show what changed, both messages and a draft or comparison. Skip anything dismissed.": "Vergleiche neue Nachrichten mit älteren in meinen E-Mails und Chats, niemals Arbeit mit Privatem. Zeig, was sich geändert hat, beide Nachrichten und einen Entwurf oder Vergleich. Überspringe alles, was verworfen wurde.",
  "Compose email": "E-Mail verfassen",
  "Computer": "Computer",
  "Condensed {} on {}.": "{} am {} verdichtet.",
@@ -2118,6 +2120,7 @@
  "Every question asked or answered, both ways.": "Jede gestellte oder beantwortete Frage, in beide Richtungen.",
  "Every task app gets your to-dos": "Jede Aufgaben-App erhält deine Aufgaben",
  "Every week, a look outside for what could change what you do: a to-do only when it finds something.": "Jede Woche ein Blick ins Web auf Dinge, die ändern könnten, was du tust. Eine Aufgabe entsteht nur, wenn etwas gefunden wird.",
+ "Every week, a to-do only when a new message changes something you discussed or decided months ago.": "Erstelle jede Woche nur dann eine Aufgabe, wenn eine neue Nachricht etwas ändert, das du vor Monaten besprochen oder beschlossen hast.",
  "Every week, a to-do only when new mail changes something you discussed or decided months ago.": "Jede Woche nur dann eine Aufgabe, wenn neue E-Mails etwas ändern, das du vor Monaten besprochen oder beschlossen hast.",
  "Every week, up to four to-dos for work that only shows across separate threads.": "Jede Woche bis zu vier Aufgaben für Arbeit, die erst in mehreren getrennten Threads sichtbar wird.",
  "Every weekday at 8": "Jeden Werktag um 8 Uhr",
@@ -8775,6 +8778,7 @@
  "What are you working toward?": "Worauf arbeitest du hin?",
  "What changed": "Was sich geändert hat",
  "What changed?": "Was hat sich geändert?",
+ "What changed? reads your chats too": "„Was hat sich geändert?“ liest jetzt auch deine Chats mit",
  "What do you know about {}?": "Was weißt du über {}?",
  "What do you want to achieve? (optional)": "Was möchtest du erreichen? (optional)",
  "What feeds {}'s Graph. {}'s Work starts on. Other companies' start off. Personal never goes.": "Was den Graph von {} speist. „Arbeit“ für {} ist anfangs an, die anderer Firmen anfangs aus. „Privat“ nie.",
@@ -10544,9 +10548,9 @@
  "{} of {} ready": "{} von {} bereit",
  "{} of {} to-dos decided": "{} von {} Aufgaben entschieden",
  "{} of {} worth it": "{} von {} lohnend",
- "{} older emails are in.": {
-  "one": "{} ältere E-Mail ist vorhanden.",
-  "other": "{} ältere E-Mails sind vorhanden."
+ "{} older messages are in.": {
+  "one": "{} ältere Nachricht ist dabei.",
+  "other": "{} ältere Nachrichten sind dabei."
  },
  "{} on": "{} aktiv",
  "{} open": "{} offen",

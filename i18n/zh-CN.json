@@ -173,6 +173,7 @@
  "A name is up to 100 characters": "名称最多100个字符",
  "A name or a company": "姓名或公司",
  "A name or an address": "姓名或地址",
+ "A new WhatsApp or Slack message that changes an older email, or the other way around, now gets a to-do. Work and Personal stay apart.": "新的WhatsApp或Slack消息如果改变了较早的邮件，反过来也一样，现在都会生成待办。工作和个人内容保持分开。",
  "A new board needs stages: 2 to 7 names in order, like [\"Contacted\", \"Agreed\", \"Live\"]; \"{}\" is always there": "新建看板需要设置阶段：按顺序填写2到7个名称，例如[\"Contacted\", \"Agreed\", \"Live\"]；\"{}\"始终存在",
  "A new event needs a title": "新建事件需要填写标题",
  "A new version now installs by itself when you quit the desktop app or leave it alone for a while. Never mid-use.": "退出桌面应用或闲置一段时间后，新版本会自动安装。绝不会在使用过程中安装。",
@@ -1445,6 +1446,7 @@
  "Company sign-in": "公司账号登录",
  "Company, domain, email or name": "公司、域名、电子邮件或名称",
  "Compare new mail with older email in the same mailbox. Show what changed, both sources and a draft or comparison. Skip anything dismissed.": "将新邮件与同一邮箱中的旧邮件进行比较。显示变化内容、两个来源，以及草稿或比较结果。跳过已忽略的内容。",
+ "Compare new messages with older ones in my email and chats, never Work with Personal. Show what changed, both messages and a draft or comparison. Skip anything dismissed.": "比较我邮件和聊天中的新消息与旧消息，不要混合比较工作和个人内容。显示变化之处，包括两条消息，以及草稿或对比结果。跳过已忽略的内容。",
  "Compose email": "撰写邮件",
  "Computer": "电脑",
  "Condensed {} on {}.": "已于{1}精简{0}。",
@@ -2089,6 +2091,7 @@
  "Every question asked or answered, both ways.": "所有提出或回答的问题，两个方向都包括。",
  "Every task app gets your to-dos": "每个任务应用都会收到你的待办",
  "Every week, a look outside for what could change what you do: a to-do only when it finds something.": "每周看看外界有什么可能改变你的做事方式：只有发现有用内容时才创建待办。",
+ "Every week, a to-do only when a new message changes something you discussed or decided months ago.": "每周只有在新消息改变了几个月前讨论或决定的事情时，才创建待办。",
  "Every week, a to-do only when new mail changes something you discussed or decided months ago.": "只有新邮件改变了几个月前讨论或决定的事项时，才每周创建一个待办。",
  "Every week, up to four to-dos for work that only shows across separate threads.": "每周最多四项待办，聚焦只能从不同对话中发现的工作。",
  "Every weekday at 8": "每个工作日8点",
@@ -8681,6 +8684,7 @@
  "What are you working toward?": "你正在朝着什么目标努力？",
  "What changed": "发生了哪些变化",
  "What changed?": "有什么变化？",
+ "What changed? reads your chats too": "有什么变化？也会读取你的聊天",
  "What do you know about {}?": "你了解{}的哪些信息？",
  "What do you want to achieve? (optional)": "你想达成什么目标？（选填）",
  "What feeds {}'s Graph. {}'s Work starts on. Other companies' start off. Personal never goes.": "哪些内容会进入{}的Graph。{}的工作内容默认开启，其他公司的工作内容默认关闭。个人内容永远不会进入。",
@@ -10364,8 +10368,8 @@
  "{} of {} ready": "已备好{0}/{1}项",
  "{} of {} to-dos decided": "已决定{0}/{1}项待办",
  "{} of {} worth it": "{0}/{1}项值得处理",
- "{} older emails are in.": {
-  "other": "有{}封较早的邮件。"
+ "{} older messages are in.": {
+  "other": "{}条较早的消息已纳入。"
  },
  "{} on": "{}项已开启",
  "{} open": "未处理{}项",

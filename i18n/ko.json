@@ -173,6 +173,7 @@
  "A name is up to 100 characters": "이름은 최대 100자까지 입력할 수 있어요",
  "A name or a company": "이름 또는 회사",
  "A name or an address": "이름 또는 주소",
+ "A new WhatsApp or Slack message that changes an older email, or the other way around, now gets a to-do. Work and Personal stay apart.": "WhatsApp이나 Slack의 새 메시지가 이전 이메일 내용을 바꾸거나, 반대로 이전 이메일이 새 메시지 내용을 바꾸면 이제 할 일이 생겨요. 업무와 개인용은 분리돼요.",
  "A new board needs stages: 2 to 7 names in order, like [\"Contacted\", \"Agreed\", \"Live\"]; \"{}\" is always there": "새 보드에는 단계가 필요해요. [\"Contacted\", \"Agreed\", \"Live\"]처럼 순서대로 이름을 2~7개 입력하세요. \"{}\"는 항상 포함돼요",
  "A new event needs a title": "새 이벤트에는 제목이 필요해요",
  "A new version now installs by itself when you quit the desktop app or leave it alone for a while. Never mid-use.": "새 버전은 데스크톱 앱을 종료하거나 한동안 사용하지 않으면 자동으로 설치돼요. 사용 중에는 설치되지 않아요.",
@@ -1445,6 +1446,7 @@
  "Company sign-in": "회사 계정으로 로그인",
  "Company, domain, email or name": "회사, 도메인, 이메일 또는 이름",
  "Compare new mail with older email in the same mailbox. Show what changed, both sources and a draft or comparison. Skip anything dismissed.": "같은 메일함의 새 메일과 이전 이메일을 비교해요. 무엇이 바뀌었는지, 두 출처와 초안 또는 비교 내용을 보여 줘요. 무시한 항목은 건너뛰어요.",
+ "Compare new messages with older ones in my email and chats, never Work with Personal. Show what changed, both messages and a draft or comparison. Skip anything dismissed.": "내 이메일과 채팅에서 새 메시지와 이전 메시지를 비교하되, 업무와 개인용은 절대 섞지 마세요. 무엇이 바뀌었는지, 두 메시지와 초안이나 비교 내용을 모두 보여 주세요. 무시한 항목은 건너뛰세요.",
  "Compose email": "이메일 쓰기",
  "Computer": "컴퓨터",
  "Condensed {} on {}.": "{}을 {}에 요약했어요.",
@@ -2089,6 +2091,7 @@
  "Every question asked or answered, both ways.": "주고받은 모든 질문과 답변.",
  "Every task app gets your to-dos": "모든 할 일 앱에 내 할 일이 동기화돼요",
  "Every week, a look outside for what could change what you do: a to-do only when it finds something.": "매주 웹에서 하는 일을 바꿀 만한 내용을 찾아봐요. 찾은 경우에만 할 일을 만들어요.",
+ "Every week, a to-do only when a new message changes something you discussed or decided months ago.": "몇 달 전에 논의하거나 결정한 내용이 새 메시지로 바뀐 경우에만 매주 할 일을 만들어요.",
  "Every week, a to-do only when new mail changes something you discussed or decided months ago.": "매주, 몇 달 전에 논의하거나 결정한 내용이 새 메일로 바뀐 경우에만 할 일을 만들어요.",
  "Every week, up to four to-dos for work that only shows across separate threads.": "매주 최대 네 개의 업무 할 일. 서로 다른 스레드를 함께 봐야만 드러나는 내용이에요.",
  "Every weekday at 8": "매주 평일 8시",
@@ -8681,6 +8684,7 @@
  "What are you working toward?": "무엇을 이루려고 하고 있나요?",
  "What changed": "변경된 내용",
  "What changed?": "무엇이 바뀌었나요?",
+ "What changed? reads your chats too": "무엇이 바뀌었나요? 채팅도 읽어요",
  "What do you know about {}?": "{}에 관해 무엇을 알고 있나요?",
  "What do you want to achieve? (optional)": "무엇을 이루고 싶어요? (선택 사항)",
  "What feeds {}'s Graph. {}'s Work starts on. Other companies' start off. Personal never goes.": "{}의 Graph를 구성하는 내용이에요. {}의 업무 데이터는 기본적으로 포함돼요. 다른 회사의 업무 데이터는 기본적으로 포함되지 않아요. 개인 데이터는 절대 전송되지 않아요.",
@@ -10364,8 +10368,8 @@
  "{} of {} ready": "준비됨 {}개 / 전체 {}개",
  "{} of {} to-dos decided": "결정된 할 일 {}개 / 전체 {}개",
  "{} of {} worth it": "도움 된 항목 {}개 / 전체 {}개",
- "{} older emails are in.": {
-  "other": "이전 이메일이 {}개 있어요."
+ "{} older messages are in.": {
+  "other": "이전 메시지 {}개가 포함돼 있어요."
  },
  "{} on": "{}개 켜짐",
  "{} open": "열린 항목 {}개",

@@ -177,6 +177,7 @@
  "A name is up to 100 characters": "Un nombre tiene hasta 100 caracteres",
  "A name or a company": "Un nombre o una empresa",
  "A name or an address": "Un nombre o una dirección",
+ "A new WhatsApp or Slack message that changes an older email, or the other way around, now gets a to-do. Work and Personal stay apart.": "Un mensaje nuevo de WhatsApp o Slack que modifica un correo anterior, o viceversa, ahora crea una tarea. Trabajo y Personal siguen separados.",
  "A new board needs stages: 2 to 7 names in order, like [\"Contacted\", \"Agreed\", \"Live\"]; \"{}\" is always there": "Un tablero nuevo necesita etapas: de 2 a 7 nombres en orden, como [\"Contacted\", \"Agreed\", \"Live\"]; \"{}\" siempre está",
  "A new event needs a title": "Un evento nuevo necesita un título",
  "A new version now installs by itself when you quit the desktop app or leave it alone for a while. Never mid-use.": "La nueva versión ahora se instala automáticamente al cerrar la app de escritorio o dejarla un rato sin usar. Nunca mientras la estás usando.",
@@ -1463,6 +1464,7 @@
  "Company sign-in": "Inicio de sesión de empresa",
  "Company, domain, email or name": "Empresa, dominio, correo o nombre",
  "Compare new mail with older email in the same mailbox. Show what changed, both sources and a draft or comparison. Skip anything dismissed.": "Compara el correo nuevo con correos anteriores del mismo buzón. Muestra qué cambió, las dos fuentes y un borrador o una comparación. Omite todo lo que hayas descartado.",
+ "Compare new messages with older ones in my email and chats, never Work with Personal. Show what changed, both messages and a draft or comparison. Skip anything dismissed.": "Compara los mensajes nuevos con los anteriores de mi correo y mis chats, sin mezclar nunca Trabajo con Personal. Muestra qué cambió: los dos mensajes y un borrador o una comparación. Omite lo que se haya descartado.",
  "Compose email": "Redactar correo",
  "Computer": "Ordenador",
  "Condensed {} on {}.": "Condensé {} el {}.",
@@ -2118,6 +2120,7 @@
  "Every question asked or answered, both ways.": "Cada pregunta hecha o respondida, en ambos sentidos.",
  "Every task app gets your to-dos": "Todas las apps de tareas reciben tus tareas",
  "Every week, a look outside for what could change what you do: a to-do only when it finds something.": "Cada semana, busca en la web qué podría cambiar lo que haces: crea una tarea solo si encuentras algo.",
+ "Every week, a to-do only when a new message changes something you discussed or decided months ago.": "Cada semana, crea una tarea solo si un mensaje nuevo cambia algo que hablaste o decidiste hace meses.",
  "Every week, a to-do only when new mail changes something you discussed or decided months ago.": "Cada semana, crea una tarea solo cuando el correo nuevo cambie algo que hablaste o decidiste hace meses.",
  "Every week, up to four to-dos for work that only shows across separate threads.": "Cada semana, hasta cuatro tareas de trabajo que solo aparecen al juntar hilos distintos.",
  "Every weekday at 8": "Cada día laborable a las 8",
@@ -8775,6 +8778,7 @@
  "What are you working toward?": "¿Qué quieres conseguir?",
  "What changed": "Qué cambió",
  "What changed?": "¿Qué cambió?",
+ "What changed? reads your chats too": "¿Qué cambió? También lee tus chats",
  "What do you know about {}?": "¿Qué sabes de {}?",
  "What do you want to achieve? (optional)": "¿Qué quieres conseguir? (opcional)",
  "What feeds {}'s Graph. {}'s Work starts on. Other companies' start off. Personal never goes.": "Lo que alimenta el Graph de {}. Lo de Trabajo de {} empieza activado. Lo de otras empresas, desactivado. Lo personal nunca se comparte.",
@@ -10544,9 +10548,9 @@
  "{} of {} ready": "{} de {} listas",
  "{} of {} to-dos decided": "{} de {} tareas decididas",
  "{} of {} worth it": "{} de {} valieron la pena",
- "{} older emails are in.": {
-  "one": "Hay {} correo anterior.",
-  "other": "Hay {} correos anteriores."
+ "{} older messages are in.": {
+  "one": "Se incluye {} mensaje anterior.",
+  "other": "Se incluyen {} mensajes anteriores."
  },
  "{} on": "{} activados",
  "{} open": "{} abiertas",
