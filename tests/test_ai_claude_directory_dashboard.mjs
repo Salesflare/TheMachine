@@ -78,6 +78,14 @@ try{
   // Fits: the buttons inside the screen, no sideways scroll
   for(const [button,name] of [[add,'Add in Claude'],[chatgpt,'Add in ChatGPT'],[le,'Add in Le Chat']]){const box=await button.boundingBox(),card=await page.locator('#ai-official').boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width,`${width}: ${name} inside the screen`);
    assert.ok(box.x+box.width<=card.x+card.width-8,`${width}: ${name} inside its card`)}
+  // the three Add buttons are one width and line up, each centered on its row and its text centered in it
+  const lines=await page.evaluate(()=>[...document.querySelectorAll('#ai-official>[data-ai-app]')].map(row=>{const b=row.querySelector('.btn-link').getBoundingClientRect(),r=row.getBoundingClientRect(),t=document.createRange();t.selectNodeContents(row.querySelector('.btn-link'));const x=t.getBoundingClientRect();
+   const g=row.querySelector('.grow').getBoundingClientRect(),words=[...row.querySelectorAll('.grow strong,.grow small')].map(e=>{const k=document.createRange();k.selectNodeContents(e);return k.getBoundingClientRect().right});
+   return {clear:b.left-Math.max(g.right,...words),left:b.left,right:b.right,mid:b.top+b.height/2,row:r.top+(r.height-parseFloat(getComputedStyle(row).paddingTop)-parseFloat(getComputedStyle(row).paddingBottom))/2+parseFloat(getComputedStyle(row).paddingTop),text:x.left+x.width/2-(b.left+b.width/2),textY:x.top+x.height/2-(b.top+b.height/2)}}));
+  assert.equal(lines.length,3);
+  for(const l of lines){assert.ok(Math.abs(l.left-lines[0].left)<0.5&&Math.abs(l.right-lines[0].right)<0.5,`${width}: the Add buttons share their edges ${JSON.stringify(lines.map(x=>[x.left,x.right]))}`);
+   assert.ok(l.clear>=8,`${width}: a button clear of its row's text (${l.clear})`);
+   assert.ok(Math.abs(l.mid-l.row)<1,`${width}: a button centered on its row`);assert.ok(Math.abs(l.text)<1&&Math.abs(l.textY)<1,`${width}: its text centered`)}
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: no sideways scroll`);
   if(shots)await page.locator('#settings-ai').screenshot({path:`${shots}/ai-hosted-${width}-${scheme}.png`});
   await fold.locator('summary').click();
