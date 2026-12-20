@@ -25,6 +25,7 @@ import urllib.parse
 import urllib.request
 
 import mail_grants
+from machine.names import account_service
 
 READ = {
     'gmail.users.getProfile': ('GET', 'https://gmail.googleapis.com/gmail/v1/users/{userId}/profile'),
@@ -196,9 +197,14 @@ def signed_in(accounts, service, login):
 
 
 def upgrade(config):
-    """A Gmail or Calendar account a connect gave `mailbox` (the address Gmail answered with, before it became the
-    account's own) in today's form: email -> signin, mailbox -> email, its id and settings kept. The config."""
+    """Every account in today's form, the one pass each load of config.json takes (onboarding.load, the service's start,
+    a change it follows): an account from before connections named their service gets the one it has always meant
+    (names.account_service: its transport's, else Gmail), so a reader of `service` never skips it; a Gmail or Calendar
+    account a connect gave `mailbox` (the address Gmail answered with, before it became the account's own): email ->
+    signin, mailbox -> email, its id and settings kept. The config."""
     for account in (config.get('accounts') or [] if isinstance(config, dict) else []):
+        if isinstance(account, dict) and not account.get('service'):
+            account['service'] = account_service(account)
         if isinstance(account, dict) and account.get('mailbox') and account.get('email'):
             if not account.get('signin') and not same_mailbox(account['mailbox'], account['email']):
                 account['signin'], account['email'] = account['email'], str(account['mailbox']).strip().lower()

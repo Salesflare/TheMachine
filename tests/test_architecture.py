@@ -9,6 +9,7 @@ split up. Static checks of the source only; nothing is imported or run.
 - modules in machine/ import only from their own layer or the ones below it (each area's LAYER), never `*`;
 - to-do statuses are named from machine/todo_states.py, never spelled out as a list in code or SQL;
 - only timeutil.py reads the real clock (datetime.now, date.today), so tests can pin it;
+- config.json is read through google_api.upgrade, so every account has its service named (RAW_CONFIG_READERS aside);
 - Python files stay under PY_LINE_BUDGET lines and PY_BYTE_BUDGET bytes, apart from today's bigger ones in
   PY_OVER_BUDGET, whose ceilings only come down;
 - i18n_extract's dashboard AREAS all resolve;
@@ -313,6 +314,43 @@ def clock_reads(tree_nodes):
             if owner == 'datetime' or (owner == 'date' and node.attr == 'today'):
                 found.append(node.lineno)
     return sorted(found)
+
+
+# --- config.json's accounts ------------------------------------------------------------------------------------------
+
+# An account from before connections named their service has no `service` key; it has always meant Gmail (or its
+# transport's service, names.account_service). google_api.upgrade names it once, on every load of config.json the
+# service and setup take (onboarding.load, App's start, follow_config), so every reader of `service` sees it. A module
+# reading config.json itself must go through one of those (or read one other key straight off it): a raw read hands
+# its readers an account they silently skip (a Gmail missing from a weekly template, twice). Today's raw readers
+# (install, backup, moving, support: they copy or rewrite the file) stay; the list may only shrink.
+CONFIG_FILE_READ = re.compile(r'config_path|\.config\b|config\.json')
+RAW_CONFIG_READERS = frozenset({'assistant.py', 'backup.py', 'backup_review.py', 'installer.py', 'machine/app/backup_settings.py',
+                                'moving.py', 'retention.py', 'setup_steps.py', 'support.py'})
+
+
+def raw_config_reads(tree_nodes):
+    """Lines that json.loads config.json's text and keep the whole of it (or its accounts) without google_api.upgrade."""
+    parents = {child: node for node in tree_nodes for child in ast.iter_child_nodes(node)}
+    found = []
+    for node in tree_nodes:
+        if not (isinstance(node, ast.Call) and ast.unparse(node.func) == 'json.loads' and len(node.args) == 1):
+            continue
+        text = node.args[0]
+        if not (isinstance(text, ast.Call) and isinstance(text.func, ast.Attribute) and text.func.attr == 'read_text'):
+            continue
+        source = ast.unparse(text.func.value)
+        if not CONFIG_FILE_READ.search(source) or 'example' in source:
+            continue
+        up = parents.get(node)
+        if isinstance(up, ast.Call) and ast.unparse(up.func) in ('google_api.upgrade', 'upgrade'):
+            continue
+        key = (up.slice if isinstance(up, ast.Subscript) else parents[up].args[0] if isinstance(up, ast.Attribute) and up.attr == 'get'
+               and isinstance(parents.get(up), ast.Call) and parents[up].args else None)
+        if isinstance(key, ast.Constant) and key.value != 'accounts':
+            continue  # one other setting read straight off the file
+        found.append(node.lineno)
+    return found
 
 
 # --- tables ----------------------------------------------------------------------------------------------------------
@@ -942,6 +980,25 @@ class Architecture(unittest.TestCase):
         self.assertEqual(found, [], 'name a language from locale_prefs.LANGUAGE_TABLE')
         self.assertRegex("{'nl': 'Dutch'}", SPELLED_LANGUAGE)
         self.assertRegex('{"pt-BR": "Portuguese", "zh-CN": "Chinese"}', SPELLED_LANGUAGE)
+
+    def test_config_json_is_read_through_upgrade(self):
+        for name in python_files(tests=False):
+            if name.startswith(('scripts/', 'sandbox/', 'evals/', 'desktop/')):
+                continue
+            with self.subTest(module=name):
+                found = raw_config_reads(nodes(name))
+                if name in RAW_CONFIG_READERS:
+                    self.assertTrue(found, 'reads config.json through google_api.upgrade now: take it out of RAW_CONFIG_READERS')
+                else:
+                    self.assertEqual(found, [], f'{name}: read config.json with onboarding.load or google_api.upgrade(json.loads(...)), '
+                                                'so an account from before connections named their service reads as Gmail')
+
+    def test_raw_config_reads_are_found(self):
+        source = ("import json\nimport google_api\na = json.loads(config_path.read_text())\n"
+                  "b = json.loads(self.paths.config.read_text())['accounts']\nc = json.loads(path.read_text())\n"
+                  "d = json.loads(Path(config_path).read_text()).get('database')\ne = google_api.upgrade(json.loads(config_path.read_text()))\n"
+                  "f = json.loads((ROOT / 'config.example.json').read_text())\ng = json.loads(args.config.read_text()).get('accounts')\n")
+        self.assertEqual(raw_config_reads(list(ast.walk(ast.parse(source)))), [3, 4, 9])
 
     def test_only_timeutil_reads_the_clock(self):
         for name in python_files(tests=False):
