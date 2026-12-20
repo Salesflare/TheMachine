@@ -177,6 +177,7 @@
  "A name is up to 100 characters": "Een naam is tot 100 tekens",
  "A name or a company": "Een naam of een bedrijf",
  "A name or an address": "Een naam of adres",
+ "A new WhatsApp or Slack message that changes an older email, or the other way around, now gets a to-do. Work and Personal stay apart.": "Een nieuw WhatsApp- of Slack-bericht dat iets verandert in een oudere e-mail, of andersom, krijgt nu een to-do. Werk en Privé blijven gescheiden.",
  "A new board needs stages: 2 to 7 names in order, like [\"Contacted\", \"Agreed\", \"Live\"]; \"{}\" is always there": "Een nieuw bord heeft fases nodig: 2 tot 7 namen op volgorde, zoals [\"Gecontacteerd\", \"Akkoord\", \"Live\"]; \"{}\" staat er altijd",
  "A new event needs a title": "Een nieuwe afspraak heeft een titel nodig",
  "A new version now installs by itself when you quit the desktop app or leave it alone for a while. Never mid-use.": "Een nieuwe versie wordt automatisch geïnstalleerd zodra je de desktopapp afsluit of die een tijdje niet gebruikt. Nooit tijdens gebruik.",
@@ -1463,6 +1464,7 @@
  "Company sign-in": "Inloggen met bedrijfsaccount",
  "Company, domain, email or name": "Bedrijf, domein, e-mail of naam",
  "Compare new mail with older email in the same mailbox. Show what changed, both sources and a draft or comparison. Skip anything dismissed.": "Vergelijk nieuwe mail met oudere e-mail in dezelfde mailbox. Laat zien wat er is veranderd, beide bronnen en een concept of vergelijking. Sla alles over wat is afgewezen.",
+ "Compare new messages with older ones in my email and chats, never Work with Personal. Show what changed, both messages and a draft or comparison. Skip anything dismissed.": "Vergelijk nieuwe berichten met oudere berichten in mijn e-mail en chats. Vergelijk Werk nooit met Privé. Laat zien wat er is veranderd: beide berichten en een concept of vergelijking. Sla alles over wat is afgewezen.",
  "Compose email": "E-mail opstellen",
  "Computer": "Computer",
  "Condensed {} on {}.": "{} samengevat op {}.",
@@ -2118,6 +2120,7 @@
  "Every question asked or answered, both ways.": "Elke gestelde of beantwoorde vraag, in beide richtingen.",
  "Every task app gets your to-dos": "Elke taakapp ontvangt je to-do's",
  "Every week, a look outside for what could change what you do: a to-do only when it finds something.": "Elke week op het web zoeken naar wat je manier van doen kan veranderen: alleen een to-do als er iets wordt gevonden.",
+ "Every week, a to-do only when a new message changes something you discussed or decided months ago.": "Elke week alleen een to-do wanneer een nieuw bericht iets verandert wat je maanden geleden hebt besproken of besloten.",
  "Every week, a to-do only when new mail changes something you discussed or decided months ago.": "Elke week alleen een to-do als nieuwe mail iets verandert dat je maanden geleden hebt besproken of besloten.",
  "Every week, up to four to-dos for work that only shows across separate threads.": "Elke week maximaal vier to-do's voor werk dat alleen zichtbaar wordt als je verschillende threads naast elkaar legt.",
  "Every weekday at 8": "Elke werkdag om 8",
@@ -8775,6 +8778,7 @@
  "What are you working toward?": "Waar werk je naartoe?",
  "What changed": "Wat er veranderde",
  "What changed?": "Wat is er veranderd?",
+ "What changed? reads your chats too": "Wat is er veranderd? leest ook je chats",
  "What do you know about {}?": "Wat weet je over {}?",
  "What do you want to achieve? (optional)": "Wat wil je bereiken? (optioneel)",
  "What feeds {}'s Graph. {}'s Work starts on. Other companies' start off. Personal never goes.": "Wat de Graph van {} voedt. Het Werk van {} staat aan. Dat van andere bedrijven staat uit. Privé gaat nooit.",
@@ -10544,9 +10548,9 @@
  "{} of {} ready": "{} van {} klaar",
  "{} of {} to-dos decided": "{} van {} to-do's beslist",
  "{} of {} worth it": "{} van {} de moeite waard",
- "{} older emails are in.": {
-  "one": "Er staat {} oudere e-mail in.",
-  "other": "Er staan {} oudere e-mails in."
+ "{} older messages are in.": {
+  "one": "Er is {} ouder bericht beschikbaar.",
+  "other": "Er zijn {} oudere berichten beschikbaar."
  },
  "{} on": "{} aan",
  "{} open": "{} open",

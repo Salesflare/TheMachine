@@ -185,6 +185,7 @@
  "A name is up to 100 characters": "Имя не длиннее 100 символов",
  "A name or a company": "Имя или компания",
  "A name or an address": "Имя или адрес",
+ "A new WhatsApp or Slack message that changes an older email, or the other way around, now gets a to-do. Work and Personal stay apart.": "Новое сообщение в WhatsApp или Slack, которое меняет старое письмо, или наоборот, теперь создаёт задачу. Рабочее и личное остаются раздельными.",
  "A new board needs stages: 2 to 7 names in order, like [\"Contacted\", \"Agreed\", \"Live\"]; \"{}\" is always there": "Для новой доски нужны этапы: от 2 до 7 названий по порядку, например [\"Contacted\", \"Agreed\", \"Live\"]. «{}» есть всегда",
  "A new event needs a title": "Нужно указать название нового события",
  "A new version now installs by itself when you quit the desktop app or leave it alone for a while. Never mid-use.": "Новая версия теперь устанавливается автоматически, когда вы закрываете приложение для компьютера или какое-то время им не пользуетесь. Во время работы приложение не обновляется.",
@@ -1499,6 +1500,7 @@
  "Company sign-in": "Вход через аккаунт компании",
  "Company, domain, email or name": "Компания, домен, адрес эл. почты или имя",
  "Compare new mail with older email in the same mailbox. Show what changed, both sources and a draft or comparison. Skip anything dismissed.": "Сравнивайте новые письма с более старыми в том же почтовом ящике. Показывайте, что изменилось, оба источника и черновик или сравнение. Пропускайте всё, что было отклонено.",
+ "Compare new messages with older ones in my email and chats, never Work with Personal. Show what changed, both messages and a draft or comparison. Skip anything dismissed.": "Сравнивай новые сообщения со старыми в моей почте и чатах, никогда не смешивая рабочее с личным. Показывай, что изменилось: оба сообщения и черновик или сравнение. Пропускай всё отклонённое.",
  "Compose email": "Написать письмо",
  "Computer": "Компьютер",
  "Condensed {} on {}.": "Сокращено {} за {}.",
@@ -2176,6 +2178,7 @@
  "Every question asked or answered, both ways.": "Все заданные и полученные вопросы в обоих направлениях.",
  "Every task app gets your to-dos": "Каждое приложение для задач получает ваши задачи",
  "Every week, a look outside for what could change what you do: a to-do only when it finds something.": "Раз в неделю ищет то, что может изменить ваши действия: задачу создаёт, только если что-то находит.",
+ "Every week, a to-do only when a new message changes something you discussed or decided months ago.": "Каждую неделю создавай задачу только тогда, когда новое сообщение меняет то, что вы обсуждали или решили несколько месяцев назад.",
  "Every week, a to-do only when new mail changes something you discussed or decided months ago.": "Раз в неделю создавайте задачу, только если новые письма меняют что-то, что вы обсуждали или решили несколько месяцев назад.",
  "Every week, up to four to-dos for work that only shows across separate threads.": "Каждую неделю находить не больше четырёх рабочих задач, которые видны только при сопоставлении отдельных тредов.",
  "Every weekday at 8": "Каждый будний день в 8",
@@ -8963,6 +8966,7 @@
  "What are you working toward?": "К чему вы стремитесь?",
  "What changed": "Что изменилось",
  "What changed?": "Что изменилось?",
+ "What changed? reads your chats too": "Что изменилось? Теперь анализирует и ваши чаты",
  "What do you know about {}?": "Что вы знаете о {}?",
  "What do you want to achieve? (optional)": "Чего вы хотите добиться? (необязательно)",
  "What feeds {}'s Graph. {}'s Work starts on. Other companies' start off. Personal never goes.": "Что попадает в Graph {}. Рабочие данные {} включены по умолчанию. У других компаний они выключены. Личные данные никогда не передаются.",
@@ -10904,11 +10908,11 @@
  "{} of {} ready": "Готово {} из {}",
  "{} of {} to-dos decided": "Для {} из {} задач принято решение",
  "{} of {} worth it": "Полезно: {} из {}",
- "{} older emails are in.": {
-  "few": "В почтовом ящике есть {} старых письма.",
-  "many": "В почтовом ящике есть {} старых писем.",
-  "one": "В почтовом ящике есть {} старое письмо.",
-  "other": "В почтовом ящике есть {} старого письма."
+ "{} older messages are in.": {
+  "few": "Включено {} старых сообщения.",
+  "many": "Включено {} старых сообщений.",
+  "one": "Включено {} старое сообщение.",
+  "other": "Включено {} старого сообщения."
  },
  "{} on": "{} включено",
  "{} open": "{} открытых",
