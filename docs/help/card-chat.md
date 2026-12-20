@@ -18,11 +18,11 @@ Each email shows only what is new in it. The earlier messages it quotes are fold
 
 ## What it did
 
-While it works, **Working on it…** shows above the message box, with typing dots in the chat. When it uses the browser, a small picture of the page shows too.
+While it works, typing dots show in the chat, and **Stop** takes the place of Send. If the reply takes a while, how long it has been shows beside the dots, and why it waits when the AI is busy. When it uses the browser, a small picture of the page shows too.
 
 What each run does shows as one quiet line that counts along, like "Checked 12 things". Open it to see each kind of step once, with how many times: "Used the browser on example.com · 7". It names the site, never the address, a command or a file.
 
-With Claude Code, the steps don't reach the chat while it works. Its latest step shows above the typing dots instead, like "Reading the mail", and nothing above the message box.
+With Claude Code, the steps don't reach the chat while it works. Its latest step shows beside the typing dots instead, like "Reading the mail".
 
 When it stopped to ask you something, the question shows as a quiet line too, like "Asked: Send it today or Monday?", and your message under it shows only your answer.
 

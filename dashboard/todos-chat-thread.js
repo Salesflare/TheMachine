@@ -131,7 +131,8 @@ function chatParts(s){const card=htmlNodes(suggestionCard(s,'Chat')).querySelect
  const status=card?.querySelector('.status-line:not(.ask-line):not(.done-line)')?.textContent.trim()||card?.querySelector('.card-badges .chip')?.textContent.trim()||'';
  // The to-do's text, or the picks it shows instead (a to-do kind's box: Keep or Cancel per subscription)
  const body=card?.querySelector('.body,.kind-box');body?.classList.remove('clamp');
- const panel=html`${[...(card?.querySelectorAll('.merge-offer,.change-editor:not([class*="answer"]),.fleet-handoff-form')||[])].filter(n=>!n.querySelector('[id^="feedback-"],[data-rt-change]')).map(n=>nodeHTML(n))}${s.preparation_status==='blocked'?(s.preparation_browser?html`<p class="note">${browserLink(s.id,s.preparation_browser)}</p>`:''):['running','starting'].includes(s.preparation_status)?chatPeek(s):''}`;
+ // Never the card's "change on its way" box (todos-redo.js): the message is the bubble above and the dots say it runs
+ const panel=html`${[...(card?.querySelectorAll('.merge-offer,.change-editor:not([class*="answer"]):not(.redo-box),.fleet-handoff-form')||[])].filter(n=>!n.querySelector('[id^="feedback-"],[data-rt-change]')).map(n=>nodeHTML(n))}${s.preparation_status==='blocked'?(s.preparation_browser?html`<p class="note">${browserLink(s.id,s.preparation_browser)}</p>`:''):['running','starting'].includes(s.preparation_status)?chatPeek(s):''}`;
  const outer=n=>n?nodeHTML(n):'';
  return {sends,single:taskActions(s).filter(a=>SENDS.includes(a.kind)).length<2,going,sheet:outer(card?.querySelector('.agent-form')),lead:outer(lead),send:!!lead?.dataset.smart,copy:lead?.dataset.result==='copy',back:later.length?html`${later.map((n,i)=>{n.className='link chat-inline';return html`${i?html`<span aria-hidden="true">·</span>`:''}${outer(n)}`})}`:outer(back),rest:orEmpty(html`${rest.map(outer)}`),options:orEmpty(html`${[lead,...decide].filter(Boolean).slice(0,3).map(n=>{n.classList.remove('ghost','primary');n.classList.add(n===lead?'primary':'ghost');return nodeHTML(n)})}`),
   status,intro:orEmpty(body?.matches('.kind-box')?nodeHTML(body):nodeHTML(...body?.childNodes||[])),ask:outer(card?.querySelector('.ask-line')),agent:outer(card?.querySelector('.agent-job')),
@@ -161,6 +162,7 @@ function chatSteps(steps){const rows=new Map();
   label=typeof s==='string'?(old!==undefined?old&&t(old):s):Array.isArray(s?.line)?t(...s.line):String(s?.text||'');if(!label)continue;
   const n=typeof s==='object'&&s.n>0?s.n:1,row=rows.get(label);row?row.n+=n:rows.set(label,{label,n})}
  return [...rows.values()]}
+const CHAT_LONG_WAIT=3e4;  // a reply still not there after this long says how long it has been
 const chatLong=(t,lines=4)=>String(t||'').split('\n').length>lines||String(t||'').length>lines*70;
 // A source in the chat by its one-color mark (todos-logos.js): Gmail, Outlook, Slack and the rest by name, else mail or chat
 const chatViaIcon=(v,note)=>{const k=String(v||'').toLowerCase().trim();return note?'note':/^(gmail|outlook)\b/.test(k)?k.split(/\W/)[0]:/^(email|mail)/.test(k)?'mail':/calendar/.test(k)?'cal':monoKey(k)&&!['source','gateway'].includes(k)?k:'chat'};
@@ -301,10 +303,17 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
   if(x.st.owner_cancelled)out.push(chatSendEdit(s,x))
  }
  if(s)out.push(outboxChat(s));
- // While the run goes: the dots, or the reply as it streams. Its own steps come in its "Checked N things" above. A run
- // that shows none (Claude Code) has its latest step here, as on its card (chat.step, machine/app/card_chat.py), and
- // then nothing above the message box (chatStatus): its status is said once.
- if(chat.active)out.push(html`<div class="chat-msg machine chat-live">${chat.step?html`<ul class="steps">${stepItems([chat.step])}</ul>`:''}${chat.live?.text?html`<div class="bubble" translate="no">${chatMarkdown(chat.live.text)}</div>`:raw(`<div class="bubble typing" ${chat.step?'aria-hidden="true"':'role="status" aria-label="Working"'}><i></i><i></i><i></i></div>`)}</div>`);
+ // While the run goes: the dots, or the reply as it streams, and nothing else anywhere (no line above the message box,
+ // whose Stop already says it runs): one indicator, as other chat apps do. Its own steps come in its "Checked N things"
+ // above. Beside the dots, changing in place on one line (the conversation never moves for it): a run's latest step
+ // where its own steps don't reach the chat (Claude Code; chat.step, machine/app/card_chat.py, as on its card), else
+ // why it waits (an AI that is busy or away, chat.status_note), and how long since the message once that is a long wait.
+ // The log is a polite live region: what is beside the dots is what a screen reader hears, else the dots say Working.
+ if(chat.active){const you=items.findLast(i=>i.kind==='you'||i.kind==='reply'),wait=you?.kind==='you'&&Date.now()-you.at,
+   since=wait>=CHAT_LONG_WAIT&&wait<36e5?new Date(you.at).toISOString():'',note=chat.step?.title||chat.status_note||'';
+  const dots=raw(`<div class="bubble typing" ${note?'aria-hidden="true"':'role="status" aria-label="Working"'}><i></i><i></i><i></i></div>`);
+  const aside=note||since?html`<span class="chat-live-note">${note?html`<span class="chat-live-say" title="${note}">${note}</span>`:''}${note&&since?html`<span aria-hidden="true"> · </span>`:''}${since?html`<span class="elapsed" data-since="${since}">${elapsed(since)}</span>`:''}</span>`:'';
+  out.push(html`<div class="chat-msg machine chat-live">${chat.live?.text?html`<div class="bubble" translate="no">${chatMarkdown(chat.live.text)}</div>`:html`<div class="chat-live-wait">${dots}${aside}</div>`}</div>`)}
  // The run's side of the chat couldn't be read (the Gateway was slow or away) and nothing of it was loaded before:
  // said once the run is over, never as an aside under the typing dots; the next ask (a few seconds) tries again.
  if(chat.unavailable&&!chat.active)out.push(html`<p class="chat-note">I couldn’t load my replies just now. Trying again…</p>`);
@@ -326,7 +335,8 @@ const SEND=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentC
 const DOTS=html`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>`;
 const chatUntil=v=>{const d=new Date(v),days=(d-Date.now())/864e5;return (chatDayOf(v)==='Today'?t('today'):days<6&&days>-1?localeDate(d,DL,{weekday:'short'}):localeDate(d,DL,{weekday:'short',day:'numeric',month:'short'}))+' '+fmtHM(v)};
 // One small line over the message box: where the card stands, with its one way back (Unsnooze, Reopen) as a text button
-function chatStatus(s,p=chatParts(s)){const text=chat?.active?chat.status_note||(chat.step?'':'Working on it…'):s.send_later?laterLine(s):s.status==='snoozed'?(s.snoozed_until?(s.handoff_wait?checkinLabel(s):'Snoozed until '+chatUntil(s.snoozed_until)):'Snoozed')
+// (nothing while a reply runs: the dots in the chat say so, and why it waits)
+function chatStatus(s,p=chatParts(s)){const text=chat?.active?'':s.send_later?laterLine(s):s.status==='snoozed'?(s.snoozed_until?(s.handoff_wait?checkinLabel(s):'Snoozed until '+chatUntil(s.snoozed_until)):'Snoozed')
   :closed(s)?(s.status==='completed'&&!lapsed(s)?'Done':'Not needed'):looksDone(s)?'Looks done':waitsAfterOwner(s)?p.status:stillWaiting(s)||(s.preparation_status==='working'||waitAhead(s)?cardState(s):s.preparation_status==='blocked'&&s.preparation_error==='stopped'?'':s.preparation_status==='blocked'?p.status||cardState(s):['queued','starting','running'].includes(s.preparation_status)||TODO.PREPARING.includes(s.status)&&s.preparation_status!=='handed'?(s.preparation_hold?.note||'Preparing'):'');
  return text?html`<span>${text}</span>${p.back&&!chat?.active?html`<span aria-hidden="true">·</span>${p.back}`:''}`:''}
 // Adding a private file is for a to-do still open: not on a done one, nor on one that looks done (the same ⋯ as done)
