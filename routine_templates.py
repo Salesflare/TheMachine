@@ -93,8 +93,11 @@ TEMPLATES = {
                       'the same problem from several people, a need in one and an offer in another, or dates that clash. Quote '
                       'each thread, never mix Work and Personal, and make a to-do only with clear evidence, at most four a week.'},
     'revisit': {'name': 'What changed?', 'rule': WEEKLY,
-                'what': 'Every week, a to-do only when new mail changes something you discussed or decided months ago.',
-                'words': 'Compare new mail with older email in the same mailbox. Show what changed, both sources and a draft or comparison. Skip anything dismissed.'},
+                'what': 'Every week, a to-do only when a new message changes something you discussed or decided months ago.',
+                'words': 'Compare new messages with older ones in my email and chats, never Work with Personal. Show what changed, both '
+                         'messages and a draft or comparison. Skip anything dismissed.',
+                'was': ('Compare new mail with older email in the same mailbox. Show what changed, both sources and a draft or comparison. Skip anything dismissed.',
+                        'Every week, a to-do only when new mail changes something you discussed or decided months ago.')},
     'discover': {'name': 'Discoveries', 'rule': WEEKLY,
                  'what': 'Every week, a look outside for what could change what you do: a to-do only when it finds something.',
                  'words': 'Look on the web for developments that could change what I do, from my projects, open to-dos, interests and '

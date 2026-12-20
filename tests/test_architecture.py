@@ -434,7 +434,7 @@ OTHER_WRITERS = {
     'graph_probable': {'machine/graph/kept.py'},  # what a build keeps for the next one, in its publish (graph.py is at its line budget)
     'graph_same': {'graph_publish.py'},
     'graph_unnamed': {'graph_publish.py'},
-    'identity_names': {'assistant.py', 'evals/learning-channels/run.py'},  # the eval's made-up Slack members' names
+    'identity_names': {'assistant.py', 'evals/learning-channels/run.py', 'evals/historical-revisit/run.py'},  # the evals' made-up Slack members' names
     'slack_members': {'evals/learning-channels/run.py'},  # the eval's made-up Slack: who is in the owner's company and who is a guest
     'manual_nodes': {'crm_import.py'},
     'meeting_moves': {'assistant.py'},

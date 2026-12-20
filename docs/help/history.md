@@ -30,7 +30,7 @@ Apart from Search by meaning, your AI model reads it in these places:
 - mail with booking details, for [trips and events](calendar.md#trips-and-events)
 - a [meeting briefing](calendar.md#ready-for-your-meetings): notes of earlier meetings and a few older messages with the people you meet
 - the messages you wrote yourself, to learn how you work, including lasting decisions, the reasons, alternatives and assumptions you gave
-- if you add **What changed?** in [Routines](routines.md), older email that matches new mail in the same mailbox
+- if you add **What changed?** in [Routines](routines.md), older email and chat messages that match new ones on the same side, Work or Personal
 
 ## When it runs
 

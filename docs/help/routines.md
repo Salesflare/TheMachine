@@ -133,9 +133,11 @@ It makes at most four to-dos a week, each quoting the messages it joins, with a 
 
 It reads each thread once, and again only when a new message comes in, so a week costs your AI a few short questions. **Run now** looks right away. **Try it** in **Edit** shows what it would make, without making to-dos.
 
-**What changed?** checks new email against older mail in the same mailbox each week. It isn't on for everyone yet: it shows under Templates only on Machines where it was turned on. A feature you shipped might remove a buyer's objection, a recommendation might fit a new need, or a decision you explained might rest on an assumption that no longer holds.
+**What changed?** checks new messages against older ones each week, in your email and chats (Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn, X, Intercom and more), also across them: a WhatsApp message can change what an email said months ago. Work and Personal are never compared. It isn't on for everyone yet: it shows under Templates only on Machines where it was turned on.
 
-A to-do says plainly what changed and against what, like "Acme now says the export is live; their March email said it was missing", with both messages and a draft or comparison.
+A feature you shipped might remove a buyer's objection, a recommendation might fit a new need, or a decision you explained might rest on an assumption that no longer holds.
+
+A to-do says plainly what changed and against what, like "Acme now says the export is live; their March email said it was missing" or "your March WhatsApp message", with both messages and a draft or comparison.
 
 Nothing goes out automatically. Check-ins, anniversaries, newsletters and news with no change make no to-do. **Not needed** rules out that earlier thread, even if another update arrives. It checks a sample, at most four to-dos a week, so it can miss a match. **Stop** ends the checks.
 

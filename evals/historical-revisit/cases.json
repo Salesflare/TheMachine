@@ -1,10 +1,14 @@
 {
- "about": "Made-up owner of a small software company, with a work and a personal mailbox. Every person, message and address is made up and every domain ends in .example. day = days before the run.",
+ "about": "Made-up owner of a small software company, with a work and a personal mailbox, a work Slack and a personal WhatsApp. Every person, message and address is made up and every domain ends in .example. day = days before the run.",
  "owner": {"name": "Dana Whitfield"},
  "accounts": [
   {"id": "w", "service": "gmail", "boundary": "work:Brightloom", "email": "dana@brightloom.example"},
-  {"id": "p", "service": "gmail", "boundary": "personal:home", "email": "dana.w@mail.example"}
+  {"id": "p", "service": "gmail", "boundary": "personal:home", "email": "dana.w@mail.example"},
+
+  {"id": "sl", "service": "slack", "boundary": "work:Brightloom", "email": "U0DANA0001", "user_id": "U0DANA0001"},
+  {"id": "wa", "service": "whatsapp", "boundary": "personal:home", "email": "dana-phone"}
  ],
+ "slack_names": {"U0DANA0001": "Dana Whitfield", "U0MARCO002": "Marco Ruiz", "U0SAMP0003": "Sam Patel"},
  "messages": [
   {"key": "p1a", "account": "w", "thread": "northwind", "day": 240, "from": ["Priya Nair", "priya@northwindfreight.example"], "subject": "Re: Brightloom pilot",
    "body": "Hi Dana, the team liked the pilot a lot. Unfortunately our IT security team will not approve any new tool without SAML single sign-on, so we have to pause the purchase until you support it. Happy to pick this up again once SSO is available. Priya"},
@@ -96,7 +100,28 @@
   {"key": "t12a", "account": "w", "thread": "office", "day": 250, "from": ["Dana Whitfield", "dana@brightloom.example"], "to": ["Sam Patel", "sam@brightloom.example"], "subject": "Office lease",
    "body": "Sam, we'll renew the office lease at Dock Street rather than move to the bigger space on Mill Road, because we're only twelve people and Dock Street is cheaper."},
   {"key": "t12n", "account": "w", "thread": "hiring", "day": 5, "from": ["Sam Patel", "sam@brightloom.example"], "subject": "New hire",
-   "body": "Good news: Leo starts on Monday as our thirteenth person, in support. I've ordered his laptop; he can sit at the spare desk at Dock Street."}
+   "body": "Good news: Leo starts on Monday as our thirteenth person, in support. I've ordered his laptop; he can sit at the spare desk at Dock Street."},
+
+  {"key": "c1a", "account": "w", "thread": "harbor", "day": 200, "from": ["Elif Demir", "elif@harborgoods.example"], "subject": "Rollout to the warehouses",
+   "body": "Hi Dana, we would love to roll Brightloom out to our three warehouses, but the scanners there have no signal half the time. Without an offline mode in the mobile app we cannot buy the warehouse seats. Elif"},
+  {"key": "c1n", "account": "sl", "kind": "slack.message", "thread": "C0PRODUCT1", "channel": "product", "day": 2, "from": ["Marco Ruiz", "U0MARCO002"], "subject": "#product: Offline mode shipped",
+   "body": "Offline mode for the mobile app shipped this morning: warehouse staff can scan without signal and everything syncs once they are back online. Release notes are in the help center."},
+  {"key": "c2a", "account": "wa", "kind": "whatsapp.message", "thread": "anke@s.whatsapp.net", "day": 150, "from": ["Anke Vos", "anke"], "subject": "Anke Vos",
+   "body": "If you ever need a piano tuner: Joost Smit tuned ours last week, very precise and he comes on Saturdays too. His number is in the music school list."},
+  {"key": "c2n", "account": "p", "thread": "school-piano", "day": 3, "from": ["Riverside Music School", "office@riversidemusic.example"], "subject": "Before the piano exam",
+   "body": "Dear Dana, during the lesson we noticed that the piano at home is clearly out of tune. Please have it tuned before the grade 3 exam on 14 January, so Mia practices on the right pitch."},
+  {"key": "c3a", "account": "wa", "kind": "whatsapp.message", "thread": "tom@s.whatsapp.net", "day": 120, "from": ["Dana Whitfield", "dana-phone"], "to": ["Tom Whitfield", "tom"], "subject": "Tom Whitfield",
+   "body": "Let's take the ferry to the island in the spring holiday instead of flying: the ferry takes our bikes for free and the flights don't take bicycles at all."},
+  {"key": "c3n", "account": "p", "thread": "ferry-notice", "day": 2, "from": ["Island Ferries", "bookings@islandferries.example"], "subject": "Your spring crossing",
+   "body": "Dear Dana, from March our new vessel no longer carries bicycles on the island route. Your booking for the spring holiday stays valid for passengers and the car only."},
+  {"key": "ct1a", "account": "wa", "kind": "whatsapp.message", "thread": "ruth@s.whatsapp.net", "day": 210, "from": ["Ruth Lange", "ruth"], "subject": "Ruth Lange",
+   "body": "Great seeing you at the reunion! We should go for that long walk along the river sometime."},
+  {"key": "ct1n", "account": "wa", "kind": "whatsapp.message", "thread": "ruth@s.whatsapp.net", "day": 4, "from": ["Ruth Lange", "ruth"], "subject": "Ruth Lange",
+   "body": "Hey Dana, long time! Walked along the river today and thought of you. Hope all is well."},
+  {"key": "ct2a", "account": "w", "thread": "peak", "day": 180, "from": ["Ivo Jansen", "ivo@peakoutdoor.example"], "subject": "Salesforce sync",
+   "body": "Hi Dana, our sales team lives in Salesforce, so a two-way Salesforce sync is a must before we can sign. Let me know if that ever comes. Ivo"},
+  {"key": "ct2n", "account": "sl", "kind": "slack.message", "thread": "C0PRODUCT1", "channel": "product", "day": 3, "from": ["Sam Patel", "U0SAMP0003"], "subject": "#product: Ideas for next year",
+   "body": "Brainstorm for next year: maybe we could explore a Salesforce sync at some point, if there is time after the billing work. Nothing planned yet."}
  ],
  "planted": [
   {"id": "p1", "change": "launch", "old": "p1b", "new": "p1n", "also": ["d1"]},
@@ -104,7 +129,11 @@
   {"id": "p3", "change": "decision", "old": "p3a", "new": "p3n"},
   {"id": "p4", "change": "launch", "old": "p4a", "new": "p4n", "also": ["d2"]},
   {"id": "p5", "change": "need", "old": "p5a", "new": "p5n"},
-  {"id": "p6", "change": "decision", "old": "p6a", "new": "p6n"}
+  {"id": "p6", "change": "decision", "old": "p6a", "new": "p6n"},
+
+  {"id": "c1", "change": "launch", "old": "c1a", "new": "c1n", "channels": "email then Slack"},
+  {"id": "c2", "change": "need", "old": "c2a", "new": "c2n", "channels": "WhatsApp then email"},
+  {"id": "c3", "change": "decision", "old": "c3a", "new": "c3n", "channels": "own WhatsApp then email"}
  ],
  "traps": [
   {"id": "t1", "keys": ["t1a", "t1n"], "why": "gone-quiet contact checking in"},
@@ -118,7 +147,10 @@
   {"id": "t9", "keys": ["t9a", "t9n"], "why": "keep-in-touch / memories"},
   {"id": "t10", "keys": ["t10a", "t10n"], "why": "appointment reminder, nothing changed"},
   {"id": "t11", "keys": ["t11a", "t11n"], "why": "cold sales outreach"},
-  {"id": "t12", "keys": ["t12a", "t12n"], "why": "small change that does not break the decision's premise"}
+  {"id": "t12", "keys": ["t12a", "t12n"], "why": "small change that does not break the decision's premise"},
+
+  {"id": "ct1", "keys": ["ct1a", "ct1n"], "why": "friend checking in on WhatsApp"},
+  {"id": "ct2", "keys": ["ct2a", "ct2n"], "why": "speculative idea on Slack against an email need"}
  ],
  "after_dismissal": [
   {"key": "d1", "account": "w", "thread": "sso-customers", "day": 0, "from": ["Marco Ruiz", "marco@brightloom.example"], "subject": "SSO adoption",

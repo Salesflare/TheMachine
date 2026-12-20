@@ -1,4 +1,4 @@
-"""What changed? (revisit_mail.py): does the weekly pass surface the planted matters, and nothing from the traps?
+"""What changed? (what_changed.py): does the weekly pass surface the planted matters, and nothing from the traps?
 A made-up Machine (cases.json), a real model, graded in code against the key. Nothing is sent; a throwaway store.
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/historical-revisit/run.py --model <model> [--runs 2] [--cap 400000]
@@ -80,13 +80,23 @@ class Machine:
 
     def add(self, m, current):
         when = current - dt.timedelta(days=m['day'], hours=1)
-        sender = f"{m['from'][0]} <{m['from'][1]}>"
-        sent = m['from'][1] == self.own(m['account'])
-        to = f"{m['to'][0]} <{m['to'][1]}>" if m.get('to') else f"{self.case['owner']['name']} <{self.own(m['account'])}>"
-        meta = {'from': sender, 'to': to, 'thread_id': m['thread'], 'labels': ['SENT'] if sent else ['INBOX']}
+        kind = m.get('kind', 'gmail.message')
+        if kind == 'gmail.message':
+            sender = f"{m['from'][0]} <{m['from'][1]}>"
+            sent = m['from'][1] == self.own(m['account'])
+            to = f"{m['to'][0]} <{m['to'][1]}>" if m.get('to') else f"{self.case['owner']['name']} <{self.own(m['account'])}>"
+            meta = {'from': sender, 'to': to, 'thread_id': m['thread'], 'labels': ['SENT'] if sent else ['INBOX']}
+        elif kind == 'slack.message':  # from[1]: the member id, named in identity_names as Slack's users.info would
+            sent = m['from'][1] == self.own(m['account'])
+            meta = {'channel_id': m['thread'], 'channel_name': m.get('channel', 'general'), 'user_id': m['from'][1],
+                    'message_ts': f"{when.timestamp():.6f}"}
+        else:  # a WhatsApp chat with one person
+            sent = m['from'][1] == self.own(m['account'])
+            meta = {'chat_id': m['thread'], 'chat_name': (m.get('to') or m['from'])[0], 'from': m['from'][0], 'sender_display': m['from'][0],
+                    'from_me': sent, 'message_id': m['key'], 'display_text': False}
         if m.get('bulk'):
             meta['list_unsubscribe'] = '<mailto:unsubscribe@list.example>'
-        self.store.commit_page(m['account'], {}, [{'account_id': m['account'], 'source_id': m['key'], 'kind': 'gmail.message', 'deleted': False,
+        self.store.commit_page(m['account'], {}, [{'account_id': m['account'], 'source_id': m['key'], 'kind': kind, 'deleted': False,
                                                   'occurred_at': when.isoformat(), 'title': m['subject'], 'body': m['body'], 'metadata': meta}],
                                history=m['day'] > 7)
         with self.store.connect() as db:
@@ -100,7 +110,11 @@ class Machine:
         for m in self.case['messages']:
             self.add(m, NOW)
         with self.store.connect() as db:
-            for a in self.accounts:  # each mailbox's first import is in, as the sync marks it
+            import graph
+            graph.ensure(db)
+            db.executemany('INSERT OR REPLACE INTO identity_names(identifier,name,checked_at) VALUES(?,?,?)',
+                           [('slack:' + i, n, NOW.isoformat()) for i, n in self.case.get('slack_names', {}).items()])
+            for a in self.accounts:  # each connection's first import is in, as the sync marks it
                 first_look.note_first_import(db, a['id'], {'mode': 'incremental'})
             db.commit()
 
@@ -176,6 +190,7 @@ def main():
     bad = [[g for g in r['first'] if g['label'] != 'match'] for r in results]
     summary = {'model': a.model, 'effort': a.effort, 'runs': a.runs, 'planted': len(case['planted']), 'traps': len(case['traps']),
                'found_per_run': [len(f) for f in found], 'false_or_trap_per_run': [len(b) for b in bad],
+               'found_across_channels_per_run': [sum(1 for i in f if 'channels' in next(p for p in case['planted'] if p['id'] == i)) for f in found],
                'came_back_after_dismissal': [sum(1 for g in r['after_dismissal'] if g['of'] in f) for r, f in zip(results, found)],
                'new_in_week_two': [sum(1 for g in r['after_dismissal'] if g['label'] == 'match' and g['of'] not in f) for r, f in zip(results, found)],
                'false_or_trap_week_two': [sum(1 for g in r['after_dismissal'] if g['label'] != 'match') for r in results],

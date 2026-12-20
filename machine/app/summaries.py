@@ -332,8 +332,8 @@ class SummariesApp:
                         aims = {area: [g['text'] for g in goals.confirmed(db, area)] for area in goals.AREAS}
                 except (sqlite3.Error, ValueError, KeyError, TypeError) as failure:
                     LOG.warning('goals opportunity error=%s', type(failure).__name__)
-            import revisit_mail
-            run = revisit_mail.run_pass if revisit else opportunities.run_pass
+            import what_changed
+            run = what_changed.run_pass if revisit else opportunities.run_pass
             kept, read = run(self.store.connect, accounts, current, ask,
                              person_summary._language(locale_prefs.language_of(self.config)), dropped, dry, aims)
             if dry:
@@ -341,7 +341,7 @@ class SummariesApp:
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 for p in kept:
-                    if revisit and not revisit_mail.still_current(db, p):
+                    if revisit and not what_changed.still_current(db, p):
                         continue
                     db.execute('SAVEPOINT opportunity')
                     try:

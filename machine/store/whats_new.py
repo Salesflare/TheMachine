@@ -41,6 +41,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'what-changed-every-channel', 'date': '2026-12-20', 'weight': 2, 'flag': 'what_changed', 'title': 'What changed? reads your chats too',
+     'text': 'A new WhatsApp or Slack message that changes an older email, or the other way around, now gets a to-do. Work and Personal stay apart.',
+     'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'chats'},
     {'id': 'care-every-channel', 'date': '2026-12-20', 'weight': 1, 'flag': 'goals', 'title': 'Take care of this sees every channel',
      'text': 'A goal you hand over now follows all your mail and chats on its side, Work or Personal. No source to pick.',
      'art': 'goals'},
