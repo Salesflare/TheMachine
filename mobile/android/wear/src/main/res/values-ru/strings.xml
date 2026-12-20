@@ -54,6 +54,8 @@
     <string name="listen_tap_resume">Нажмите, чтобы продолжить</string>
     <string name="listen_stop">Перестать слушать</string>
     <string name="listen_note">В Machine уходит только голос</string>
+    <string name="listen_off_wrist">Не на руке: микрофон выключен</string>
+    <string name="listen_bedtime">Время сна: микрофон выключен</string>
     <string name="listen_battery">Батарея %1$d%% → %2$d%%</string>
     <string name="listen_battery_rate">%1$s%% в час</string>
     <string name="listen_stopped">Прослушивание остановлено</string>

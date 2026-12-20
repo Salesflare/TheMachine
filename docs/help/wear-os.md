@@ -86,9 +86,13 @@ Quiet, noise like rustling, steps or traffic, a steady hum like a fan or a fridg
 
 After an app update, a restart of the watch, or the watch stopping it to save memory, Android doesn't let an app turn the mic back on by itself. The watch then shows **Listening stopped after an update** (or after a restart) on the watch face and in notifications. One tap starts listening again. If you paused or stopped it, it stays that way and nothing is shown.
 
-It keeps the mic on all day, which costs battery. To spend less, the watch compresses the audio to about a tenth of its size (with an up-to-date phone app) and sends it in batches every few minutes rather than every 30 seconds, at once while it charges. So notes come a few minutes later.
+An open mic costs battery, so while it's quiet the watch only samples: half a second of listening every 2.5 seconds, with the mic off in between. As soon as it hears something that could be a voice, the mic stays on until that piece of talk ends. So about the first second of a conversation is usually missed, now and then a few seconds. Short remarks were never kept anyway.
 
-Under **Stop listening** the watch shows the battery level when listening started, now, and the drain per hour once 15 minutes have passed; after you stop, it keeps that last reading. Tell the people around you when it is on.
+The mic also turns off by itself when the watch is off your wrist, in bedtime mode or in theater mode. The main screen then shows **Off the wrist: mic off** or **Bedtime: mic off**, and listening goes on by itself once the watch is back on your wrist. Not every watch tells apps when it is taken off.
+
+To spend less on sending, the watch compresses the audio to about a tenth of its size (with an up-to-date phone app) and sends it in batches every few minutes rather than every 30 seconds, at once while it charges. So notes come a few minutes later.
+
+Under **Stop listening** the watch shows the drain per hour once 15 minutes have passed, then the battery level when listening started and now. Time on the charger doesn't count: the reading starts over when the watch comes off it. After you stop, it keeps that last reading. Tell the people around you when it is on.
 
 ## When your phone is away
 

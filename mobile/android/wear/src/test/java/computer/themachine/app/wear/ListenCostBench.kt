@@ -58,7 +58,7 @@ class ListenCostBench {
             val ms = cpuMs { run(audio, minutes) }
             lines += "gate $kind: %.1f ms CPU per minute of audio".format(ms / minutes)
         }
-        java.io.File(file).writeText(lines.joinToString("\n", postfix = "\n"))
+        java.io.File(file).appendText(lines.joinToString("\n", postfix = "\n")) // ListenDutyTest adds its own lines
     }
 
     /** As ListenService reads: [BENCH_READ] bytes at a time, each frame fed to the gate. */
