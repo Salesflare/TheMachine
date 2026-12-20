@@ -491,7 +491,8 @@ class WearApp:
         run = (lambda prompt: stand_in(self.config, prompt)) if stand_in else self.meeting_write_model
         lang = locale_prefs.language_of(self.config)
         with self.store.connect() as db:  # the owner recorded it: a step nobody took is theirs (meeting_writer._recorder)
-            meeting = {'title': title, 'start': started_at, 'attendees': [], 'recorded_by': owner_name.full_name(self.config, db)}
+            meeting = {'title': title, 'start': started_at, 'attendees': [], 'recorded_by': owner_name.full_name(self.config, db),
+                       'heard': session_id.startswith(LISTEN_PREFIX)}  # Listen all day: theirs only when clearly so
         minutes = max(1, round(duration / 60)) if duration else None
         pieces = meeting_writer.chunks(transcript)
         try:

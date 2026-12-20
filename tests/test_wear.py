@@ -560,6 +560,27 @@ class WearBackendTest(unittest.TestCase):
             cards = db.execute('SELECT id,title,event_ids,owner_step FROM suggestions').fetchall()
         self.assertEqual([(c['id'], c['title'], json.loads(c['event_ids'])) for c in cards], [(made['id'], 'Send Sam the deck', [notes['id']])])
 
+    def test_a_listen_conversation_gives_the_owner_only_steps_they_clearly_took(self):
+        """Heard in passing, not a recording the owner chose: a step nobody took on stays Unassigned in its notes (so the
+        review makes no weak to-do of it); only one the owner clearly took or was clearly asked is theirs. A recording
+        they chose keeps "a step nobody took is theirs"."""
+        self.app.config['wear_listen_all_day'] = True
+        self.app.config['owner_name'] = 'Alex Kim'
+        prompts = []
+        self.app.notes_model = lambda config, prompt: (prompts.append(prompt), NOTES)[1]
+        talk = 'Someone should fix the gate one day. Alex, can you send me the photos tonight? Sure, I will.'
+        for session in ('listen_5555555555555555', 'sess_chosen01'):
+            self.act('wear_meeting_finish', {'session_id': session, 'started_at': '2026-12-07T19:00:00+00:00', 'ended_at': '2026-12-07T19:05:00+00:00',
+                                             'segments': [{'seq': 0, 'text': talk, 'seconds': 30.0}]})
+            self.app._wear_notes_thread.join(10)
+        heard, chosen = prompts
+        self.assertIn(talk, heard)
+        self.assertIn('only when they clearly took it on or were clearly asked to do it', heard)
+        self.assertIn('One nobody took on is "Unassigned"', heard)
+        self.assertNotIn('never "Unassigned"', heard)
+        self.assertIn('Alex Kim recorded this meeting and was in it', chosen)
+        self.assertIn('"Alex Kim" as its who, never "Unassigned"', chosen)
+
     def test_meeting_chunk_validation_and_http_upload_headers(self):
         with self.assertRaises(ValueError):
             self.act('wear_meeting_chunk', {'session_id': 'bad', 'seq': 0, 'data': wav_b64(1.0)})
