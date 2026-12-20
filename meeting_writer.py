@@ -47,7 +47,7 @@ TABLE = ('CREATE TABLE IF NOT EXISTS meeting_writes(event_id INTEGER PRIMARY KEY
          'total INTEGER NOT NULL DEFAULT 0,until REAL,error TEXT,started_at TEXT NOT NULL,updated_at TEXT NOT NULL)')
 ACTIVE = ('queued', 'running', 'waiting')
 READY_KEY = 'notes-ready:'  # the to-do that points to a watch recording's notes (machine/app/wear.py), + the notes' event id
-SUMMARY_CHARS = 300
+SUMMARY_CHARS = 4000  # the whole Summary paragraph as the to-do's body (Show more shows it all); only a runaway one is cut, under the card's 5,000
 LANGUAGE_NAMES = locale_prefs.ENGLISH_NAMES
 SETTLE = 900  # seconds a meeting waits after its record arrived, for the rest of it (a transcript after the notes)
 RECENT_DAYS = 3  # a meeting that ended longer ago gets no notes by itself (no backfill of older meetings)
@@ -312,7 +312,7 @@ def clean_notes(text):
 
 def summary(notes):
     """The notes' first paragraph that is no heading (their Summary, in whatever language they are in), as one plain
-    line of at most SUMMARY_CHARS: the body of the to-do that points to them."""
+    line, whole (at most SUMMARY_CHARS): the body of the to-do that points to them."""
     for block in re.split(r'\n\s*\n', str(notes or '')):
         lines = [ln for ln in block.splitlines() if ln.strip() and not ln.lstrip().startswith('#')]
         if lines:

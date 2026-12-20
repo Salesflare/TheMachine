@@ -245,6 +245,15 @@ class MeetingWriter(unittest.TestCase):
 class Written(unittest.TestCase):
     FILES = [{'id': 'D1', 'name': 'Q4 deck.pptx', 'text': 'Churn 6%'}, {'id': 'D2', 'name': 'Pricing', 'text': 'EUR 40 a seat'}]
 
+    def test_the_to_do_that_points_to_the_notes_has_their_whole_summary(self):
+        """A long Summary paragraph is the to-do's body whole (its Show more shows it all), never cut at 300 with "…"."""
+        long = ' '.join(f'Point {n} was talked through at some length.' for n in range(20)) + ' Nothing was decided.'
+        self.assertGreater(len(long), 600)
+        self.assertEqual(meeting_writer.summary(f'## Summary\n\n{long}\n\n## Decisions\n\n- None'), long)
+        runaway = meeting_writer.summary('## Summary\n\n' + 'word ' * 2000)
+        self.assertLessEqual(len(runaway), meeting_writer.SUMMARY_CHARS)
+        self.assertTrue(runaway.endswith('…'))
+
     def test_a_mismatch_shows_only_with_a_file_it_was_given_and_the_files_checked_are_named(self):
         reply = json.dumps({'summary': 'Pricing call.', 'decisions': [], 'actions': [],
                             'checks': [{'text': 'The call put churn at 4%; the deck says 6%.', 'file': 'D1'},

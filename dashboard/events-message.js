@@ -4,7 +4,8 @@
 // What a source is, when nobody sent it: never the raw kind ("calendar"), and never "Signal" for a kind nothing names
 // (source_kind's 'signal'), which reads as the Signal app
 const KIND_LABEL={calendar:'Meeting invite',email:'Email',phone:'Android notification',signal:'Original',note:'Note',message:'Message'};
-const kindLabel=k=>t(KIND_LABEL[k]||k||'Original');
+// a heading starts with a capital, as the to-do's source line does ("meeting notes" reads Meeting notes), never iMessage's i
+const kindLabel=k=>{const l=t(KIND_LABEL[k]||k||'Original');return /^i[A-Z]/.test(l)?l:l.charAt(0).toUpperCase()+l.slice(1)};
 // A message reads by its view (machine/store/message_view.py: email, chat, notification or card), and says each thing
 // once: the dialog's title, the header, Details and the body never repeat each other (sameText). `shown`: the dialog's
 // title, so a subject or a title that is already up there isn't said again.
