@@ -55,7 +55,7 @@ class StatusKept(unittest.TestCase):
         self.assertEqual(self.builds, [None])
 
     def test_failed_goals_read_does_not_cost_the_status(self):
-        self.assertEqual(self.status()['goals'], {'items': [], 'ask': None})
+        self.assertEqual(self.status()['goals'], {'items': [], 'ask': None, 'sides': ['work']})
         self.store.commit_page('work', {}, [mail(1)])  # force a new build
         with patch('goals.view', side_effect=sqlite3.OperationalError), self.assertLogs('personal-assistant', 'WARNING') as log:
             reply = self.status()
