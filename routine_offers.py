@@ -2,7 +2,7 @@
 the owner moves a lot of mail to spam by hand, one calm line above the to-dos says how much this week and offers the
 template (routine_templates.py) that would sort it: Newsletter cleanup or Spam cleanup. Once older mail is in (the
 history walk of a mailbox is done, with at least REVISIT_MIN messages kept), it offers What changed?, the opt-in weekly
-look at older mail against new mail (revisit_mail.py), the same way, but only where config turns both its template and
+look at older messages against new ones (what_changed.py), the same way, but only where config turns both its template and
 its offer on (offered; off by default).
 
 Plain code, no model: the counts are what the templates' own code already reads (mail_cleanup.newsletter_count, the

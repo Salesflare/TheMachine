@@ -390,7 +390,7 @@ would be glad to have caught; 2 when it is useful work. Anything less is no prop
 
 def _block(n, t):
     people = ', '.join(f'{name} <{a}>' if name else a for a, name in sorted(t['people'].items()))[:160]
-    lines = [f'T{n} | with {people}']
+    lines = [f"T{n} | {t['via']} | with {people}" if t.get('via') else f'T{n} | with {people}']  # via: What changed?'s channel
     for e in t['events'][-MAX_MESSAGES:]:
         lines.append(f"  E{e['id']} | {e['at'][:10]} | from {e['from'][:60]} | {e['title'][:100]}\n  <<<{e['body'][:JUDGE_CHARS]}>>>")
     return '\n'.join(lines)

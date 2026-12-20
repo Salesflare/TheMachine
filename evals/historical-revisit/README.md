@@ -1,15 +1,19 @@
 # What changed?
 
-Does the weekly What changed? pass ([revisit_mail.py](../../revisit_mail.py)) bring back older matters that new mail
-changed, and stay quiet on everything else? `cases.json` is one made-up Machine (work and personal mailboxes, every
-domain `.example`) with 20 everyday filler threads, 6 planted matters and 12 traps:
+Does the weekly What changed? pass ([what_changed.py](../../what_changed.py)) bring back older matters that new
+messages changed, on any channel, and stay quiet on everything else? `cases.json` is one made-up Machine (work and
+personal mailboxes, a work Slack and a personal WhatsApp, every domain `.example`) with everyday filler threads, 9
+planted matters and 14 traps:
 
 - planted: two buying blockers since shipped, two recommendations that fit a new need, two of the owner's own choices
-  whose premise broke (one told to the colleague who now reports the change);
+  whose premise broke (one told to the colleague who now reports the change); three more across channels: an email
+  blocker shipped as told in Slack, a WhatsApp recommendation that fits a new email need, and the owner's own WhatsApp
+  choice that a new email breaks;
 - traps: a gone-quiet contact checking in, a vendor newsletter without list headers, one with them, an anniversary,
   a feature only "explored for next year", a prospect who signed elsewhere for three years, a decision whose premise
   held, a recurring tax deadline, a hiking acquaintance's "thought of you", an appointment reminder, cold sales
-  outreach, and a small change that doesn't break a decision.
+  outreach, a small change that doesn't break a decision, a friend's WhatsApp check-in, and Slack speculation about a
+  feature an email asked for.
 
 Each run loads the mail into a fresh store (older mail as history, the past week live), runs the pass as it ships,
 dismisses every to-do it made, adds two more updates on the same matters and runs again a week later. Graded in code:
@@ -25,6 +29,17 @@ a to-do matches when it cites both messages of a planted matter.
 | first version | 2 | 2 of 6 each | 2 of 6 each | 0 | 0 | 5,000 / 2,700 |
 | this version | 4 | 4 of 6 each (the weekly cap) | 19 of 24 (79%) | 0 of 48 traps | 0 | 6,300 / 3,600 |
 | plain "X now says Y; their March email said Z" why | 2 | 4 of 6 each | 9 of 12 | 0 of 24 traps | 0 | 6,600 / 3,700 |
+
+Every channel (2026-12-20, same model; 9 planted matters, 3 of them across channels, and 14 traps):
+
+| | runs | found in week 1 | found by week 2 | of them across channels | traps or false | tokens in / out per pass |
+|---|---|---|---|---|---|---|
+| every channel, best pairs first | 4 | 4, 3, 4, 4 | 21 of 36 (the 6 mail matters: 14 of 24) | 6 of 12 | 0 of 56 traps | 13,100 / 6,000 |
+| this version: channel pairs take turns, no program mail, no owner template | 4 | 4 of 9 each (the weekly cap) | 30 of 36 (83%; the 6 mail matters: 19 of 24) | 11 of 12 | 0 of 56 traps | 13,000 / 6,600 |
+
+Best pairs first let long mail fill every judging slot: a chat message shares fewer words with anything. On a real
+Machine the sample was all receipts, notices and the owner's own repeated template; taking turns by channel pair and
+leaving out what a program sent brought chats to the judges without losing any mail matter.
 
 The first version missed the electrician and after-school matters in search (whole words only, so "electrician" never
 found "electricians"; the longest words of a message, matched in index order, filled the sample with old mail), lost

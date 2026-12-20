@@ -593,19 +593,28 @@ Tables: `project_stall_runs` (counts only), `project_stall_items` (which to-do w
 
 ### What changed?
 
-The separate weekly **What changed?** template (`revisit_mail.py`) waits behind history holds and the first
-import. It uses only local email search (including sealed indexes). Up to four mailboxes per pass, 32 recent
-messages each from the past 14 days. Two of a new message's 12 longest words found together (as prefixes when the
-index isn't sealed) find matches older than 60 days, best ranked first; the same sender again (a check-in or
-anniversary) goes last, unless the older message is the owner's own choice. Only the latest message of each thread
-qualifies. No new pair, no model call. At most eight pairs per mailbox go to two judgments. Both must agree on a material change, cite both bodies and supply prepared work.
-Only Sent mail can establish the owner's decision. The usual proposal checks, goal ranking, four-result cap
+The separate weekly **What changed?** template (`what_changed.py`) waits behind history holds and the first
+import. It reads every mail and chat channel (`what_changed.KINDS`: mailboxes, Slack, Teams, WhatsApp, Telegram,
+Signal, iMessage, LinkedIn, X messages, Intercom; also a mailbox from before connections named their service), never
+a CRM's or a teammate's copy, and pairs across them, each side on its own: both messages must have the same side
+(the row's own Work or Personal), so the two never meet. It uses only the local keyword index (including sealed
+indexes). Each connection gives up to 32 recent conversations from the past 14 days. Two of a new message's 12
+longest words found together (as prefixes when the index isn't sealed) find matches older than 60 days on any channel
+of that side, best ranked first; the same sender again (a check-in or anniversary) goes last, unless the older
+message is the owner's own choice. Channel pairs (email and email, email and WhatsApp, ...) take turns, so long mail
+never fills every slot. A mail thread qualifies only through its latest message; a chat by a message with at least
+two search words. Never a program's message (no-reply, receipts, notifications, a bot), a reaction or a notice, nor
+two messages the owner sent both (a template), and Slack members by name, never by id. No
+new pair, no model call. At most sixteen pairs per side go to two judgments in rounds of eight, so a pass takes no
+more turns than four mailboxes did. Each message is shown with its channel ("email", "WhatsApp message"). Both
+judgments must agree on a material change, cite both bodies and supply prepared work.
+Only a message the owner sent (Sent mail, a chat message the source marks as theirs) can establish their decision. The usual proposal checks, goal ranking, four-result cap
 and to-do controls apply; a finding over the cap is judged again the next week. A dismissed finding excludes the
 threads even after the ordinary repeat window. Off by default: config `what_changed` shows the template, and
 `what_changed_offer` too lets a line above the to-dos offer it once, after the history walks are done with at least
 200 older emails (`routine_offers.py`; [Configuration](configuration.md)). With the flag off, a routine of it from
-before makes no to-do. A to-do's why starts with what changed against what ("Acme now says ...; their March
-email said ..."; a month after "in" would read as a missed date to the timing check), with no feature name. Eval: `evals/historical-revisit`.
+before makes no to-do. A to-do's why starts with what changed against what, naming the older message's month and
+channel ("Acme now says ...; their March email said ...", "your March WhatsApp message"; a month after "in" would read as a missed date to the timing check), with no feature name. Eval: `evals/historical-revisit`.
 Learning keeps lasting decisions with the owner's stated reasons, alternatives and assumptions as editable
 facts in the existing notes pass. No new memory store or connector quota.
 

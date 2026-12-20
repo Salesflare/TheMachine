@@ -177,6 +177,7 @@
  "A name is up to 100 characters": "A name is up to 100 characters",
  "A name or a company": "A name or a company",
  "A name or an address": "A name or an address",
+ "A new WhatsApp or Slack message that changes an older email, or the other way around, now gets a to-do. Work and Personal stay apart.": "A new WhatsApp or Slack message that changes an older email, or the other way around, now gets a to-do. Work and Personal stay apart.",
  "A new board needs stages: 2 to 7 names in order, like [\"Contacted\", \"Agreed\", \"Live\"]; \"{}\" is always there": "A new board needs stages: 2 to 7 names in order, like [\"Contacted\", \"Agreed\", \"Live\"]; \"{}\" is always there",
  "A new event needs a title": "A new event needs a title",
  "A new version now installs by itself when you quit the desktop app or leave it alone for a while. Never mid-use.": "A new version now installs by itself when you quit the desktop app or leave it alone for a while. Never mid-use.",
@@ -1463,6 +1464,7 @@
  "Company sign-in": "Company sign-in",
  "Company, domain, email or name": "Company, domain, email or name",
  "Compare new mail with older email in the same mailbox. Show what changed, both sources and a draft or comparison. Skip anything dismissed.": "Compare new mail with older email in the same mailbox. Show what changed, both sources and a draft or comparison. Skip anything dismissed.",
+ "Compare new messages with older ones in my email and chats, never Work with Personal. Show what changed, both messages and a draft or comparison. Skip anything dismissed.": "Compare new messages with older ones in my email and chats, never Work with Personal. Show what changed, both messages and a draft or comparison. Skip anything dismissed.",
  "Compose email": "Compose email",
  "Computer": "Computer",
  "Condensed {} on {}.": "Condensed {} on {}.",
@@ -2118,6 +2120,7 @@
  "Every question asked or answered, both ways.": "Every question asked or answered, both ways.",
  "Every task app gets your to-dos": "Every task app gets your to-dos",
  "Every week, a look outside for what could change what you do: a to-do only when it finds something.": "Every week, a look outside for what could change what you do: a to-do only when it finds something.",
+ "Every week, a to-do only when a new message changes something you discussed or decided months ago.": "Every week, a to-do only when a new message changes something you discussed or decided months ago.",
  "Every week, a to-do only when new mail changes something you discussed or decided months ago.": "Every week, a to-do only when new mail changes something you discussed or decided months ago.",
  "Every week, up to four to-dos for work that only shows across separate threads.": "Every week, up to four to-dos for work that only shows across separate threads.",
  "Every weekday at 8": "Every weekday at 8",
@@ -8775,6 +8778,7 @@
  "What are you working toward?": "What are you working toward?",
  "What changed": "What changed",
  "What changed?": "What changed?",
+ "What changed? reads your chats too": "What changed? reads your chats too",
  "What do you know about {}?": "What do you know about {}?",
  "What do you want to achieve? (optional)": "What do you want to achieve? (optional)",
  "What feeds {}'s Graph. {}'s Work starts on. Other companies' start off. Personal never goes.": "What feeds {}'s Graph. {}'s Work starts on. Other companies' start off. Personal never goes.",
@@ -10544,9 +10548,9 @@
  "{} of {} ready": "{} of {} ready",
  "{} of {} to-dos decided": "{} of {} to-dos decided",
  "{} of {} worth it": "{} of {} worth it",
- "{} older emails are in.": {
-  "one": "{} older email is in.",
-  "other": "{} older emails are in."
+ "{} older messages are in.": {
+  "one": "{} older message is in.",
+  "other": "{} older messages are in."
  },
  "{} on": "{} on",
  "{} open": "{} open",
