@@ -1578,6 +1578,7 @@
  "Continued in Chrome on the computer": "已在电脑上的Chrome中继续",
  "Control+B": "Control+B",
  "Conversation": "对话",
+ "Conversation ({})": "对话（{}）",
  "Conversation info": "对话信息",
  "Conversation not found.": "未找到对话。",
  "Conversation snoozed until {}": "对话已推迟至{}",

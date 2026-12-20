@@ -1647,6 +1647,7 @@
  "Continued in Chrome on the computer": "Продолжено в Chrome на компьютере",
  "Control+B": "Control+B",
  "Conversation": "Разговор",
+ "Conversation ({})": "Разговор ({})",
  "Conversation info": "Информация о чате",
  "Conversation not found.": "Переписка не найдена.",
  "Conversation snoozed until {}": "Беседа отложена до {}",
