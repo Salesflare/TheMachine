@@ -4,10 +4,11 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Listen all day keeps only voice (ListenGate): quiet and steady room noise never leave the watch. */
+/** Listen all day keeps only voice (ListenGate): quiet, steady and loud noise never leave the watch. */
 class ListenGateTest {
     private val random = Random(7)
 
@@ -40,10 +41,27 @@ class ListenGateTest {
     fun quietAndSteadyNoiseKeepNothing() {
         val gate = ListenGate()
         assertEquals(emptyList<ListenGate.Event>(), run(gate, seconds(120)))
-        // A fan going on: heard as voice only until it is the room's level, and that piece is dropped
-        val fan = run(gate, seconds(120, noiseDb = -40.0))
-        assertTrue(ListenGate.Event.End(keep = true) !in fan)
-        assertTrue(fan.count { it is ListenGate.Event.Audio } * ListenGate.FRAME_MS <= 4_000)
+        // A fan going on is loud, but no voice: nothing at all
+        assertEquals(emptyList<ListenGate.Event>(), run(gate, seconds(120, noiseDb = -40.0)))
+    }
+
+    @Test
+    fun loudNoiseAtTheRhythmOfSpeechKeepsNothing() {
+        // A sleeve, steps, a clatter: loud bursts that come and go like syllables, far above the room. Loudness alone
+        // kept all of it, and the Machine transcribed half a minute of nothing at a time.
+        val gate = ListenGate()
+        val bursts = (0 until 120 * 1000 / ListenGate.FRAME_MS).map { t ->
+            val ms = t * ListenGate.FRAME_MS
+            frame(noiseDb = if (ms % 300 < 200 && ms % 2000 < 1600) -25.0 else -70.0)
+        }
+        assertEquals(emptyList<ListenGate.Event>(), run(gate, seconds(5) + bursts))
+    }
+
+    @Test
+    fun voicedMeansARepeatingPitch() {
+        assertTrue(ListenGate.periodic(frame(voiceDb = -30.0, t = 0), frame(voiceDb = -30.0, t = 1)))
+        assertFalse(ListenGate.periodic(frame(noiseDb = -25.0), frame(noiseDb = -25.0)))
+        assertFalse(ListenGate.periodic(null, frame(voiceDb = -30.0)))
     }
 
     @Test

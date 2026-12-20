@@ -56,6 +56,9 @@
     <string name="listen_note">声だけが Machine に送られます</string>
     <string name="listen_battery">バッテリー %1$d%% → %2$d%%</string>
     <string name="listen_battery_rate">1 時間あたり %1$s%%</string>
+    <string name="listen_stopped">聞き取りが止まりました</string>
+    <string name="listen_stopped_update">アップデート後に聞き取りが止まりました</string>
+    <string name="listen_stopped_restart">再起動後に聞き取りが止まりました</string>
     <string name="ask_prompt">ToDoについて聞いてください</string>
     <string name="ask_next_title">次はこれ</string>
     <string name="ask_urgent_title">今日まで・期限切れ</string>

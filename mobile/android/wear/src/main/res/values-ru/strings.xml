@@ -56,6 +56,9 @@
     <string name="listen_note">В Machine уходит только голос</string>
     <string name="listen_battery">Батарея %1$d%% → %2$d%%</string>
     <string name="listen_battery_rate">%1$s%% в час</string>
+    <string name="listen_stopped">Прослушивание остановлено</string>
+    <string name="listen_stopped_update">Прослушивание остановлено после обновления</string>
+    <string name="listen_stopped_restart">Прослушивание остановлено после перезапуска</string>
     <string name="ask_prompt">Спросите о своих задачах</string>
     <string name="ask_next_title">Дальше</string>
     <string name="ask_urgent_title">Срок сегодня или просрочено</string>
