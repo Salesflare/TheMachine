@@ -12,14 +12,17 @@
   memory, and returns the text so the phone and watch can delete the audio as soon as the Machine confirms receipt.
 - Listen all day (an owner-only experiment, wear_listen_all_day in config.json; wear_todos says listen only then): the
   watch keeps only voice and sends each piece of talk as its own recording (session listen_...) through the same two
-  actions, so a piece during a calendar meeting joins that meeting and the rest become notes and to-dos of their own.
-  With the experiment off, those pieces are refused.
+  actions, so a piece during a calendar meeting joins that meeting. The rest is heard in passing, not a recording the
+  owner chose: a piece that follows the last one within JOIN_GAP joins its conversation (_earlier_piece), one transcript
+  and one note per conversation, kept quietly as a signal for the review, Graph and search; no to-do points to them,
+  and only a real follow-up in them becomes one, through the review. With the experiment off, pieces are refused.
 - wear_meeting_finish: joins the session's transcript segments, matches the recording to the calendar meeting happening
   at that time when exactly one meeting overlaps it (meeting_notes.match, overlap_only: time is its only evidence),
   else keeps it as its own notes; saves the verbatim transcript through meeting_notes and
   Store.save_meeting_notes, and starts structured note generation (meeting_writer) so notes and follow-up to-dos flow
   through the same pipeline other meeting notes use. The owner recorded it, so a step nobody else took on is theirs
-  (meeting_writer._recorder); once the notes are written, wear_notes_ready points to them with a to-do.
+  (meeting_writer._recorder); once the notes are written, wear_notes_ready points to them with a to-do (not for Listen
+  all day's conversations).
 - The desktop app records meetings through the same two actions, under the owner's sign-in: via 'desktop' (kept with
   the transcript, meeting_notes.OWN_RECORDINGS), and event_id, the calendar meeting it offered to record (desk.call),
   which names the meeting where time alone can't. The phone app records the same way, via 'phone', with event_id
@@ -77,6 +80,7 @@ ADD_ID = re.compile(r'wear-[A-Za-z0-9-]{4,59}')  # the phone's own check (WearBr
 UNDO_ADD_MINUTES = 10
 LISTEN_KEY = 'wear_listen_all_day'
 LISTEN_PREFIX = 'listen_'  # a Listen all day piece's session (ListenService on the watch)
+JOIN_GAP = dt.timedelta(minutes=3)  # Listen pieces closer together than this are one conversation (_earlier_piece)
 MEETINGS_LIMIT = 3  # the next one, plus the ones after it for when it has ended before the next push
 
 
@@ -110,9 +114,10 @@ def _format_stamp(total_seconds):
     return f'{hours}:{minutes:02d}:{secs:02d}' if hours else f'{minutes:02d}:{secs:02d}'
 
 
-def _join_transcript(chunks):
-    """Build a clean timestamped transcript from ordered {seq, text, seconds} segments."""
-    lines, elapsed = [], 0.0
+def _join_transcript(chunks, offset=0.0):
+    """Build a clean timestamped transcript from ordered {seq, text, seconds} segments; offset: seconds its first one
+    starts after the conversation it continues began (a Listen piece, _earlier_piece)."""
+    lines, elapsed = [], max(0.0, offset)
     for seq in sorted(chunks):
         seg = chunks[seq]
         text = voice_input.clean(seg.get('text') or '')
@@ -121,6 +126,25 @@ def _join_transcript(chunks):
         elapsed += max(0.0, float(seg.get('seconds') or 0.0))
     joined = '\n\n'.join(lines).strip()
     return joined[:meeting_notes.MAX_CHARS].rstrip()
+
+
+def _earlier_piece(db, account_id, via, started_at):
+    """(row, metadata) of the conversation a Listen piece continues: the latest Listen transcript on this account that
+    ended less than JOIN_GAP before this piece started (the watch cuts pieces at pauses and at its 10 minutes); None when
+    there is none, so the piece starts a conversation of its own."""
+    row = db.execute("SELECT id,source_id,title,body,metadata FROM events WHERE account_id=? AND kind=? AND deleted=0 "
+                     "AND source_id LIKE ? ESCAPE '!' ORDER BY occurred_at DESC,id DESC LIMIT 1",
+                     (account_id, meeting_notes.TRANSCRIPT, f'{via}:listen!_%:transcript')).fetchone()
+    if not row:
+        return None
+    try:
+        meta = json.loads(row['metadata'] or '{}')
+    except ValueError:
+        return None
+    began, ended, start = (meeting_notes.stamp(v) for v in (meta.get('start_at'), meta.get('end_at'), started_at))
+    if not (began and ended and start) or start < began or start - ended > JOIN_GAP:
+        return None
+    return row, meta
 
 
 def _iso_utc(value, fallback):
@@ -408,10 +432,25 @@ class WearApp:
             else:
                 account_id = self._wear_meeting_account(db)
                 local_start = meeting_notes.stamp(started_at).astimezone(local_tz())
-                title = i18n.t('Recorded meeting ({})', local_start.strftime('%b %d, %H:%M'))
+                piece = session_id
+                listen = piece.startswith(LISTEN_PREFIX)
+                title = i18n.t('Conversation ({})' if listen else 'Recorded meeting ({})', local_start.strftime('%b %d, %H:%M'))
+                earlier = _earlier_piece(db, account_id, via, started_at) if listen else None
+                if earlier:  # the same conversation, after a pause or the watch's 10 minutes: one transcript and one note for it
+                    row, meta = earlier
+                    session_id, title = row['source_id'].split(':')[1], row['title']
+                    if piece not in meta.get('pieces', []):  # the phone asking again after a lost answer adds nothing
+                        offset = (meeting_notes.stamp(started_at) - meeting_notes.stamp(meta['start_at'])).total_seconds()
+                        joined = f"{row['body']}\n\n{_join_transcript(merged, offset)}"[:meeting_notes.MAX_CHARS].rstrip()
+                        meta.update(end_at=max(ended_at, meta['end_at']), added_at=stamp, pieces=[*meta.get('pieces', []), piece],
+                                    duration_seconds=round(float(meta.get('duration_seconds') or 0)) + duration)
+                    else:
+                        joined = row['body']
+                    transcript, started_at, ended_at, duration = joined, meta['start_at'], meta['end_at'], meta['duration_seconds']
                 source_id = f'{via}:{session_id}:transcript'
-                meta = {'start_at': started_at, 'end_at': ended_at, 'duration_seconds': duration, 'format': 'markdown',
-                        'field': 'transcript', 'added_by': 'owner', 'added_at': stamp, 'via': via}
+                if not earlier:
+                    meta = {'start_at': started_at, 'end_at': ended_at, 'duration_seconds': duration, 'format': 'markdown',
+                            'field': 'transcript', 'added_by': 'owner', 'added_at': stamp, 'via': via, **({'pieces': [piece]} if listen else {})}
                 digest = hashlib.sha256(transcript.encode()).hexdigest()
                 record = {'account_id': account_id, 'source_id': source_id, 'kind': meeting_notes.TRANSCRIPT,
                           'occurred_at': started_at, 'title': title, 'body': transcript, 'metadata': json.dumps(meta),
@@ -481,6 +520,8 @@ class WearApp:
             saved = self.store.save_meeting_notes(db, ('update', row['id'], record) if row else ('insert', record))
         if getattr(self, 'graph_dirty', None):
             self.graph_dirty.set()
+        if session_id.startswith(LISTEN_PREFIX):  # heard in passing, not a recording the owner chose: kept quietly; only
+            return                                # a real follow-up in it becomes a to-do, through the review
         at = (meeting_notes.stamp(started_at) or meeting_notes.stamp(stamp)).astimezone(local_tz()).strftime('%H:%M')
         self.wear_notes_ready(saved.get('notes_id'), i18n.t('Notes from your {} recording', at))
 

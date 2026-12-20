@@ -78,7 +78,9 @@ An experiment, off unless you turn it on yourself with `"wear_listen_all_day": t
 
 While it listens, **Listening all day** is first on the main screen, with a red dot, and the watch face shows its ongoing icon. One tap pauses it and turns the mic off. **Stop listening** ends it.
 
-The watch keeps only voice: sound with the pitch of someone talking. Each piece of talk, ending after a minute of quiet or at 10 minutes, goes to your Machine like a meeting recording. A piece during a calendar meeting joins that meeting's notes, and the rest get notes and to-dos of their own.
+The watch keeps only voice: sound with the pitch of someone talking. Each piece of talk, ending after a minute of quiet or at 10 minutes, goes to your Machine. A piece during a calendar meeting joins that meeting's notes.
+
+The rest is kept quietly as conversations: pieces a few minutes apart or less join one conversation, with one transcript and one set of notes. They feed search, your Graph and memory like your other sources, but don't make a "Notes from your recording" to-do. Only a real follow-up becomes a to-do, such as something you promised or someone asked of you, with the conversation as its source.
 
 Quiet, noise like rustling, steps or traffic, and short sounds never leave the watch. Each piece's audio is deleted from the watch and the phone once your Machine has it.
 
