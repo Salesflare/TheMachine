@@ -109,4 +109,13 @@ class WatchProtocolTest {
         assertFalse(WatchProtocol.shouldAsk(stale, now, now - 30_000L)) // asked half a minute ago
         assertTrue(WatchProtocol.shouldAsk(stale, now, now - WatchProtocol.ASK_GAP_MS))
     }
+    @Test
+    fun adtsHeaderDescribesOneAacLcFrameAt16kHzMono() {
+        val h = WatchProtocol.adtsHeader(90)
+        assertEquals(listOf(0xFF, 0xF1, 0x60, 0x40, 0x0B, 0x5F, 0xFC), h.map { it.toInt() and 0xFF })
+        // The frame length (13 bits) reads back, also past 255 bytes
+        val big = WatchProtocol.adtsHeader(1500)
+        val length = ((big[3].toInt() and 3) shl 11) or ((big[4].toInt() and 0xFF) shl 3) or ((big[5].toInt() and 0xE0) shr 5)
+        assertEquals(1500, length)
+    }
 }

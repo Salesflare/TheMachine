@@ -96,6 +96,35 @@ object WatchProtocol {
         return out
     }
 
+    /**
+     * A chunk as AAC-LC at [AAC_BIT_RATE] (the watch's own MediaCodec encoder, WatchAudio): about 90 KB for 30 seconds
+     * instead of the WAV's 960 KB, so the radio carries a tenth. Each access unit goes in an ADTS frame, which the
+     * phone's decoder reads as it is. Only to a phone that says it decodes them ([CAPABILITY_PHONE_AAC]); else WAV.
+     */
+    const val AAC_BIT_RATE = 24_000
+    const val CAPABILITY_PHONE_AAC = "machine_phone_aac"
+
+    /** The file endings of a stored chunk: WAV, or AAC in ADTS frames. */
+    const val EXT_WAV = "wav"
+    const val EXT_AAC = "aac"
+    val CHUNK_EXTS = listOf(EXT_WAV, EXT_AAC)
+
+    /** The 7-byte ADTS header of one AAC-LC frame of [frameBytes] (header included), 16 kHz mono, no CRC. */
+    fun adtsHeader(frameBytes: Int): ByteArray {
+        require(frameBytes in 7..0x1FFF) { "Invalid ADTS frame size" }
+        val profile = 1 // AAC-LC, minus one
+        val rateIndex = 8 // 16 kHz
+        return byteArrayOf(
+            0xFF.toByte(),
+            0xF1.toByte(), // MPEG-4, layer 0, no CRC
+            ((profile shl 6) or (rateIndex shl 2) or (CHANNELS shr 2)).toByte(),
+            (((CHANNELS and 3) shl 6) or (frameBytes shr 11)).toByte(),
+            ((frameBytes shr 3) and 0xFF).toByte(),
+            (((frameBytes and 7) shl 5) or 0x1F).toByte(),
+            0xFC.toByte(),
+        )
+    }
+
     fun formatElapsed(elapsedMs: Long): String {
         val totalSec = (elapsedMs.coerceAtLeast(0L) / 1000L).toInt()
         val hours = totalSec / 3600

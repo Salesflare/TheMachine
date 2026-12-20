@@ -2,5 +2,7 @@
 <resources>
     <string-array name="android_wear_capabilities" translatable="false">
         <item>machine_phone</item>
+        <!-- Decodes the watch's AAC chunks (WearAac): a watch sends them only to a phone that says so. -->
+        <item>machine_phone_aac</item>
     </string-array>
 </resources>
