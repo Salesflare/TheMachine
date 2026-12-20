@@ -30,7 +30,7 @@ const shots=process.env.SHOTS;if(shots)await mkdir(shots,{recursive:true});
 const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- for(const scheme of ['light','dark'])for(const [width,height] of [[1280,900],[390,844]]){
+ for(const scheme of ['light','dark'])for(const [width,height] of [[1280,900],[390,844],[360,740]]){
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme}),page=await context.newPage();
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   page.on('pageerror',e=>errors.push(e.message));
@@ -87,7 +87,16 @@ try{
    assert.ok(l.clear>=8,`${width}: a button clear of its row's text (${l.clear})`);
    assert.ok(Math.abs(l.mid-l.row)<1,`${width}: a button centered on its row`);assert.ok(Math.abs(l.text)<1&&Math.abs(l.textY)<1,`${width}: its text centered`)}
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: no sideways scroll`);
-  if(shots)await page.locator('#settings-ai').screenshot({path:`${shots}/ai-hosted-${width}-${scheme}.png`});
+  // on a phone the card sits in the middle: the same margin left and right of the pane it scrolls in (its scrollbar
+  // not counted: a phone's scrollbar takes no room)
+  const side=await page.locator('#ai-official').evaluate(card=>{let s=card.parentElement;while(s!==document.body&&!(s.scrollHeight>s.clientHeight&&/auto|scroll/.test(getComputedStyle(s).overflowY)))s=s.parentElement;
+   const c=card.getBoundingClientRect(),b=s===document.body?{left:0}:s.getBoundingClientRect(),inner=s===document.body?Math.min(document.documentElement.clientWidth,document.body.clientWidth+document.body.getBoundingClientRect().left):s.clientWidth,left=b.left+(s===document.body?0:s.clientLeft);
+   return {left:c.left-left,right:left+inner-c.right,scrollbar:s===document.body?innerWidth-inner:s.offsetWidth-s.clientWidth-2*s.clientLeft,pane:s.id||s.className}});
+  if(shots)console.log(width,scheme,'card margins',JSON.stringify(side));
+  if(phone)assert.ok(side.left>=12&&Math.abs(side.left-side.right)<1,`${width}: the card's margins match ${JSON.stringify(side)}`);
+  if(shots){await page.locator('#settings-ai').screenshot({path:`${shots}/ai-hosted-${width}-${scheme}.png`});
+   // the whole screen too, the rows in the middle: the section's side margins as on the phone
+   await page.locator('#ai-official').evaluate(e=>e.scrollIntoView({block:'center'}));await page.screenshot({path:`${shots}/ai-screen-${width}-${scheme}.png`})}
   await fold.locator('summary').click();
   if(!phone){await coding.locator('summary').click();
    assert.ok(await page.locator('#ai-tools code').evaluateAll(cs=>cs.every(c=>c.getClientRects().length===1&&c.clientHeight<30)),'each command on one line')}
