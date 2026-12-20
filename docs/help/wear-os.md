@@ -78,7 +78,11 @@ An experiment, off unless you turn it on yourself with `"wear_listen_all_day": t
 
 While it listens, **Listening all day** is first on the main screen, with a red dot, and the watch face shows its ongoing icon. One tap pauses it and turns the mic off. **Stop listening** ends it.
 
-The watch keeps only voice. Each piece of talk, ending after a minute of quiet or at 10 minutes, goes to your Machine like a meeting recording. A piece during a calendar meeting joins that meeting's notes, and the rest get notes and to-dos of their own. Short sounds and quiet never leave the watch, and each piece's audio is deleted from the watch and the phone once your Machine has it.
+The watch keeps only voice: sound with the pitch of someone talking. Each piece of talk, ending after a minute of quiet or at 10 minutes, goes to your Machine like a meeting recording. A piece during a calendar meeting joins that meeting's notes, and the rest get notes and to-dos of their own.
+
+Quiet, noise like rustling, steps or traffic, and short sounds never leave the watch. Each piece's audio is deleted from the watch and the phone once your Machine has it.
+
+After an app update, a restart of the watch, or the watch stopping it to save memory, Android doesn't let an app turn the mic back on by itself. The watch then shows **Listening stopped after an update** (or after a restart) on the watch face and in notifications. One tap starts listening again. If you paused or stopped it, it stays that way and nothing is shown.
 
 It keeps the mic on all day, which costs battery. Under **Stop listening** the watch shows the battery level when listening started, now, and the drain per hour once 15 minutes have passed; after you stop, it keeps that last reading. Tell the people around you when it is on.
 

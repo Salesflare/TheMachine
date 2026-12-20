@@ -343,7 +343,8 @@ class WearApp:
             session['updated'] = time.monotonic()
             if heard.get('language') and not session.get('language'):
                 session['language'] = heard['language']
-        LOG.info('wear meeting chunk seq=%d seconds=%.0f chars=%d', seq, seconds, len(text))
+        kind = session_id.split('_', 1)[0] if session_id.startswith((LISTEN_PREFIX, 'wear_', 'phone_')) else 'other'
+        LOG.info('wear meeting chunk kind=%s seq=%d seconds=%.0f chars=%d', kind, seq, seconds, len(text))
         return {'ok': True, 'session_id': session_id, 'seq': seq, 'text': text, 'seconds': round(seconds, 2),
                 'language': heard.get('language')}
 
