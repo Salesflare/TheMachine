@@ -193,6 +193,13 @@ def review_step_title(name, arguments, names=None):
     return REVIEW_STEPS.get(action, 'Working')
 
 
+def claim_run(db):
+    """The write lock for a new review run, held until review_step's connection closes: False when another run was
+    claimed since review_step read that none was (its reads ran outside the lock)."""
+    db.execute('BEGIN IMMEDIATE')
+    return not db.execute("SELECT 1 FROM review_runs WHERE status IN ('starting','running','recovering') LIMIT 1").fetchone()
+
+
 def review_steps(db, run, agent_db=None, limit=8):
     """The latest steps of a running review, newest first: what it took to review (how many, from which
     accounts), its own tool calls, and how many cards it made so far."""
@@ -551,7 +558,10 @@ class ReviewApp:
         runner = runner or self.preparation_gateway
         stamp = dt.datetime.fromisoformat(now())
         with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
+            # What decides whether a run goes is read outside a write transaction, each read and note on its own: under the
+            # write lock its reads held a press on a to-do past its busy timeout on a large, busy database. The lock is
+            # taken only to claim the run (claim_run) or count its attempt, and what they depend on is read again under it.
+            db.isolation_level = None
             run = db.execute("SELECT * FROM review_runs WHERE status IN ('starting','running','recovering') ORDER BY started_at LIMIT 1").fetchone()
             if run:
                 run = dict(run)
@@ -645,6 +655,8 @@ class ReviewApp:
                     return None
                 if quick:
                     run = {'run_id': uuid.uuid4().hex, 'status': 'starting', 'started_at': now(), 'attempts': 0}
+                    if not claim_run(db):
+                        return None
                     db.execute('INSERT INTO review_runs(run_id,status,started_at,updated_at,planned,auto,window_hours,budget) VALUES(?,?,?,?,?,1,?,?)',
                                (run['run_id'], 'starting', run['started_at'], run['started_at'], quick, QUICK_LOOK_HOURS, QUICK_LOOK_SIGNALS))
                     self.note_dig_start(db)
@@ -668,11 +680,16 @@ class ReviewApp:
                         return None
                     run = {'run_id': uuid.uuid4().hex, 'status': 'starting', 'started_at': now(), 'attempts': 0}
                     budget = first_look_batch(dig['left']) if nxt else RUN_SIGNAL_BUDGET
+                    if not claim_run(db):
+                        return None
                     db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,planned,budget,promising) VALUES(?,?,?,?,?,?,?)",
                                (run['run_id'], 'starting', run['started_at'], run['started_at'], min(dig['left'] if nxt else waiting, budget), budget if nxt else None, int(nxt)))
                     self.review_asked = 0
             if run['status'] == 'starting':
-                db.execute('UPDATE review_runs SET attempts=attempts+1,updated_at=? WHERE run_id=?', (now(), run['run_id']))
+                if not db.in_transaction:
+                    db.execute('BEGIN IMMEDIATE')
+                if not db.execute("UPDATE review_runs SET attempts=attempts+1,updated_at=? WHERE run_id=? AND status='starting'", (now(), run['run_id'])).rowcount:
+                    return None  # it moved on since it was read
         self.store.first_look_wake = None  # a run owns the work now; later mail uses the normal cadence
         expired = (stamp - dt.datetime.fromisoformat(run['started_at'])).total_seconds() > (
             settings.get('timeout_seconds', 1500) + settings.get('outage_grace_seconds', 600))

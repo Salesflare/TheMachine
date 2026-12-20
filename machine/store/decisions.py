@@ -2319,30 +2319,38 @@ class DecisionsStore:
         repliable = {a['id'] for a in getattr(self, 'accounts', None) or [] if a.get('service') == 'intercom' and next_actions.intercom_replies_on(a)}
         if not repliable:
             return []
-        started = []
+        # the accounts its messages came in on (its area's are another company's after a placement or move)
+        query = ("SELECT s.id,s.next_action,(SELECT json_group_array(e.account_id) FROM events e JOIN json_each(s.event_ids) j "
+                 "ON j.value=e.id) account_ids FROM suggestions s JOIN preparations p ON p.suggestion_id=s.id "
+                 f"WHERE s.status IN {todo_states.sql(todo_states.PREPARED, todo_states.ACCEPTED)} AND p.status='done' AND s.next_action IS NOT NULL "
+                 "AND NOT EXISTS(SELECT 1 FROM decisions d WHERE d.id='intercom-replies:'||s.id) "
+                 "AND NOT EXISTS(SELECT 1 FROM action_jobs j WHERE j.suggestion_id=s.id AND j.status NOT IN ('cancelled','rejected'))")
+
+        def drafted_again(row):
+            try:
+                choices, accounts = next_actions.actions(row['next_action']), set(json.loads(row['account_ids'] or '[]'))
+            except (ValueError, TypeError):
+                return False
+            return bool(accounts & repliable) and any(a.get('kind') == 'email' and a.get('intercom_fallback') for a in choices)
+
+        # The look runs as a read, every preparation step: under the write lock it held a press on a to-do past its busy
+        # timeout on a large, busy database. Only a to-do drafted again takes the lock, briefly, and is read again under it.
         with self.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            # the accounts its messages came in on (its area's are another company's after a placement or move)
-            rows = db.execute("SELECT s.id,s.next_action,(SELECT json_group_array(e.account_id) FROM events e JOIN json_each(s.event_ids) j "
-                              "ON j.value=e.id) account_ids FROM suggestions s JOIN preparations p ON p.suggestion_id=s.id "
-                              f"WHERE s.status IN {todo_states.sql(todo_states.PREPARED, todo_states.ACCEPTED)} AND p.status='done' AND s.next_action IS NOT NULL "
-                              "AND NOT EXISTS(SELECT 1 FROM decisions d WHERE d.id='intercom-replies:'||s.id) "
-                              "AND NOT EXISTS(SELECT 1 FROM action_jobs j WHERE j.suggestion_id=s.id AND j.status NOT IN ('cancelled','rejected'))").fetchall()
-            for row in rows:
-                try:
-                    choices, accounts = next_actions.actions(row['next_action']), set(json.loads(row['account_ids'] or '[]'))
-                except (ValueError, TypeError):
+            found = [row['id'] for row in db.execute(query).fetchall() if drafted_again(row)]
+        started = []
+        for sid in found:
+            with self.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                row = db.execute(query + ' AND s.id=?', (sid,)).fetchone()
+                if not row or not drafted_again(row):  # changed since the look: left as it is now
                     continue
-                if not accounts & repliable or not any(a.get('kind') == 'email' and a.get('intercom_fallback') for a in choices):
-                    continue
-                decision_id = 'intercom-replies:' + row['id']
-                decision_rows.write(db, decision_id, row['id'], 'prepare_ahead', '', 'intercom_replies', now(), who=decision_rows.BY_RULE)
-                todo_moves.transition(db, row['id'], todo_states.ACCEPTED, 'intercom_reply')
-                db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status='done'", (now(), row['id']))
-                self.queue_preparation(db, row['id'], decision_id)
-                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (row['id'],))
-                started.append(row['id'])
-            db.execute('COMMIT')
+                decision_id = 'intercom-replies:' + sid
+                decision_rows.write(db, decision_id, sid, 'prepare_ahead', '', 'intercom_replies', now(), who=decision_rows.BY_RULE)
+                todo_moves.transition(db, sid, todo_states.ACCEPTED, 'intercom_reply')
+                db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status='done'", (now(), sid))
+                self.queue_preparation(db, sid, decision_id)
+                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (sid,))
+                started.append(sid)
         for sid in started:
             LOG.info('intercom replies on: drafting again suggestion=%s', sid)
         return started
