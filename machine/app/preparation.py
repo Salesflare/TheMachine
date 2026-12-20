@@ -1,6 +1,7 @@
 """Preparing a to-do in the service (refactor PR 23a): the step that starts a preparation run, the run step that checks
 it and saves its result, the progress, peek and Gateway hand-offs, the worker and the preparing page, with the
 preparation prompt and its helpers. Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
+import contextlib
 import datetime as dt
 import json
 import os
@@ -255,6 +256,29 @@ def preparation_blocked(db, job, error, reason, details):
                (reason,details,error,now(),job['job_id']))
     pause_idle_steps(db,job['suggestion_id'])
     db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND status IN ('queued','sent','uncertain')",(job['suggestion_id'],))
+
+
+@contextlib.contextmanager
+def briefly(db):
+    """A short write transaction on a connection in autocommit (preparation_step reads with no write lock held)."""
+    db.execute('BEGIN IMMEDIATE')
+    try:
+        yield db
+    except BaseException:
+        db.execute('ROLLBACK')
+        raise
+    db.execute('COMMIT')
+
+
+def each_again(db, query, params, act):
+    """act(db, row) for each preparation `query` finds (it names preparations p and ends in its WHERE), found with no write
+    lock held, then each in a short write transaction of its own that reads that row again under the lock: a press since
+    may have changed it."""
+    for (job_id,) in [(r['job_id'],) for r in db.execute(query, params).fetchall()]:
+        with briefly(db):
+            row = db.execute(query + ' AND p.job_id=?', (*params, job_id)).fetchone()
+            if row:
+                act(db, row)
 
 
 def provider_wait_ended(db, job):
@@ -553,26 +577,32 @@ class PreparationApp:
         self.store.redraft_intercom_emails()  # an email drafted because Intercom couldn't reply: a reply there, now it can
         # Seed previously accepted cards once; never fabricate new decisions.
         with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            self.store.settle_ahead(db)
+            # Its reads run with no write lock held (they can take long on a busy disk, and a press would wait behind them):
+            # each write is a short transaction of its own (briefly) that reads again what it depends on
+            db.isolation_level = None
+            with briefly(db):
+                self.store.settle_ahead(db)
             # A start that never got an answer (the step failing before it asks the Gateway) stops at the same deadline
             # as one that did, instead of 'Preparing…' for good. So does one waiting for the Gateway to come back: a
             # restart takes a minute or two, and a Gateway down longer than a whole run's time is an outage the to-do
             # and the error reports show, not hours of waiting (2026-12: a Gateway failing for hours on a hosted
             # Machine left three to-dos waiting about 6.5 hours, until one call got another answer).
             cutoff=(dt.datetime.fromisoformat(now())-dt.timedelta(seconds=PREPARATION_DEADLINE_SECONDS)).isoformat()
-            for row in db.execute("SELECT * FROM preparations WHERE status='starting' AND coalesce(started_at,created_at)<?",(cutoff,)).fetchall():
-                preparation_overdue(db,dict(row),self.store.code_version)
+            each_again(db,"SELECT * FROM preparations p WHERE p.status='starting' AND coalesce(p.started_at,p.created_at)<?",(cutoff,),
+                       lambda db,row:preparation_overdue(db,dict(row),self.store.code_version))
             stamp = now()
-            for row in db.execute(f"""SELECT p.* FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
+            each_again(db,f"""SELECT p.* FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
                 WHERE p.status='queued' AND s.status IN {todo_states.sql(todo_states.PREPARING)}
-                  AND json_extract(p.provider_wait,'$.deadline')<=?""", (stamp,)).fetchall():
-                provider_wait_ended(db, row)
+                  AND json_extract(p.provider_wait,'$.deadline')<=?""", (stamp,), provider_wait_ended)
             # A confirmed step no preparation works on any more is paused, also one left from before paused existed.
             pause_idle_steps(db)
-            for row in db.execute(f"SELECT id FROM suggestions WHERE status IN {todo_states.sql(todo_states.PREPARING)} AND NOT EXISTS(SELECT 1 FROM preparations WHERE suggestion_id=suggestions.id)").fetchall():
+            unprepared=f"SELECT id FROM suggestions WHERE status IN {todo_states.sql(todo_states.PREPARING)} AND NOT EXISTS(SELECT 1 FROM preparations WHERE suggestion_id=suggestions.id)"
+            for row in db.execute(unprepared).fetchall():
                 decision=db.execute("SELECT id FROM decisions WHERE suggestion_id=? AND choice IN ('accept','other','reopen') AND id NOT IN (SELECT decision_id FROM decision_annotations) ORDER BY created_at DESC LIMIT 1",(row['id'],)).fetchone()
-                if decision:self.store.queue_preparation(db,row['id'],decision['id'])
+                if decision:
+                    with briefly(db):
+                        if db.execute(unprepared+' AND id=?',(row['id'],)).fetchone():
+                            self.store.queue_preparation(db,row['id'],decision['id'])
             # A new release or bridge: one to-do stuck on a failed run gets its one fresh try for it, as background work
             # (quiet hours and the usage pacing hold it like a review of new signals)
             retry_after_update(db,machine_version(self.config,self.store.code_version),
@@ -582,8 +612,8 @@ class PreparationApp:
             active=[dict(r) for r in db.execute("SELECT p.*,s.status suggestion_status FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.status IN ('starting','running') ORDER BY p.created_at").fetchall()]
             room=max(0,int(self.config.get('preparation_concurrency',3))-len(active))
             owner_waiting=self.owner_preparation_waiting(db)
-            # A replacement waits only for an unfinished old run in its own session or card; checked in
-            # this same transaction so a decision on another thread can't slip a second run in.
+            # A replacement waits only for an unfinished old run in its own session or card; checked again under the
+            # lock when it starts (below) so a decision on another thread can't slip a second run in.
             # A usage limit holds every new run until it resets. Drafts prepared ahead (no owner asked yet) are background
             # work: one usage check each (model_budget), the first look's first one as the first magic, the others one
             # per tick once the first card was shown. They show on the board as Preparing, so they don't wait for
@@ -694,25 +724,36 @@ class PreparationApp:
             self.store.preparation_holds=held
             queued=admitted
             jobs=[]
-            for job in active+queued:
-                if job.get('retry_at') and job['retry_at']>stamp and not job.get('fallback_ready'):continue
-                if job['suggestion_status'] not in todo_states.PREPARING:
-                    db.execute("UPDATE preparations SET status='cancelled' WHERE job_id=?",(job['job_id'],));continue
-                if job['status']=='queued':
-                    if job['provider_wait']:
-                        wait = json.loads(job['provider_wait'])
-                        wait['fallback'] = fallback if job['fallback_ready'] else None
-                        if not wait['fallback']:
-                            wait['step'] = min(wait.get('step',0)+1,len(preparation_state.PROVIDER_BACKOFF)-1)
-                        job['provider_wait'] = json.dumps(wait)
-                    db.execute("UPDATE preparations SET status='starting',updated_at=?,started_at=coalesce(started_at,?),retry_at=NULL,"
-                               "provider_wait=?,attempts=attempts+1 WHERE job_id=?",(now(),now(),job['provider_wait'],job['job_id']))
-                    # Why it starts, kept from its first moment (also for a run that never makes a tool call)
-                    preparation_state.start_run(db, job['job_id'], job['suggestion_id'], job.get('session_job_id') or job['job_id'],
-                                                now(), preparation_state.run_basis(db,job))
-                    if job.get('action_id'):  # its paused confirmed step is worked on again (also after an automatic retry)
-                        db.execute("UPDATE action_jobs SET status='local_preparation',updated_at=? WHERE id=? AND status='paused'",(now(),job['action_id']))
-                jobs.append(job)
+            # The starts in one short transaction, each job read again under the lock: one a press moved on since (a
+            # snooze, a new run in its session) is left as it is now, and never more runs than preparation_concurrency
+            with briefly(db):
+                for job in active+queued:
+                    if job.get('retry_at') and job['retry_at']>stamp and not job.get('fallback_ready'):continue
+                    fresh=db.execute('SELECT p.status,s.status suggestion_status FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.job_id=?',
+                                     (job['job_id'],)).fetchone()
+                    if not fresh or (fresh['status']=='queued')!=(job['status']=='queued') or fresh['status'] not in ('queued','starting','running'):
+                        continue  # it moved on since it was read
+                    if fresh['suggestion_status'] not in todo_states.PREPARING:
+                        db.execute("UPDATE preparations SET status='cancelled' WHERE job_id=?",(job['job_id'],));continue
+                    if job['status']=='queued':
+                        if db.execute("SELECT count(*) FROM preparations WHERE status IN ('starting','running')").fetchone()[0]>=int(self.config.get('preparation_concurrency',3)) \
+                                or db.execute("SELECT 1 FROM preparation_runs r WHERE r.finished_at IS NULL AND r.job_id!=? AND (r.suggestion_id=? OR r.session_job_id=?)",
+                                              (job['job_id'],job['suggestion_id'],job.get('session_job_id') or job['job_id'])).fetchone():
+                            continue
+                        if job['provider_wait']:
+                            wait = json.loads(job['provider_wait'])
+                            wait['fallback'] = fallback if job['fallback_ready'] else None
+                            if not wait['fallback']:
+                                wait['step'] = min(wait.get('step',0)+1,len(preparation_state.PROVIDER_BACKOFF)-1)
+                            job['provider_wait'] = json.dumps(wait)
+                        db.execute("UPDATE preparations SET status='starting',updated_at=?,started_at=coalesce(started_at,?),retry_at=NULL,"
+                                   "provider_wait=?,attempts=attempts+1 WHERE job_id=?",(now(),now(),job['provider_wait'],job['job_id']))
+                        # Why it starts, kept from its first moment (also for a run that never makes a tool call)
+                        preparation_state.start_run(db, job['job_id'], job['suggestion_id'], job.get('session_job_id') or job['job_id'],
+                                                    now(), preparation_state.run_basis(db,job))
+                        if job.get('action_id'):  # its paused confirmed step is worked on again (also after an automatic retry)
+                            db.execute("UPDATE action_jobs SET status='local_preparation',updated_at=? WHERE id=? AND status='paused'",(now(),job['action_id']))
+                    jobs.append(job)
         for job in jobs:
             try:self.preparation_run_step(job,runner)
             except Exception as error:loop_failed(LOG,'preparation',error)

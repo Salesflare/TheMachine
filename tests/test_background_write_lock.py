@@ -1,7 +1,8 @@
 """A press on a to-do never fails behind background work: the review step (machine/app/review.py review_step), the
-recurring step (recurring_app.py recurring_step) and the Intercom redraft (Store.redraft_intercom_emails) read what they
-need outside a write transaction and take the write lock only briefly to write, so a snooze waits a moment, never past
-its busy timeout. Like test_history_write_lock.py: every source is faked, and the slowness of a large, busy database is
+recurring step (recurring_app.py recurring_step), the Intercom redraft (Store.redraft_intercom_emails), the preparation
+step (machine/app/preparation.py preparation_step) and a task app's write pass (connectors/<app>.py write) read what
+they need outside a write transaction and take the write lock only briefly to write, so a snooze waits a moment, never
+past its busy timeout. Like test_history_write_lock.py: every source is faked, and the slowness of a large, busy database is
 simulated on the stepping thread's reads; each step's write transactions are timed with the service's own write timer
 (machine/timing.py StoreConnection)."""
 import contextlib
@@ -14,6 +15,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 from unittest import mock
 
@@ -22,6 +24,8 @@ from seams import patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('assistant_background_lock', Path(__file__).parent.parent / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
+from connectors import google_tasks, todoist  # noqa: E402
+import embeddings  # noqa: E402
 from machine import timing  # noqa: E402
 from machine.app import review as app_review  # noqa: E402
 
@@ -187,6 +191,98 @@ class IntercomRedraft(PressDuringStep, unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT status FROM preparations WHERE suggestion_id=?', (self.emailed,)).fetchone()[0], 'queued')
         self.assertLess(max(holds), BUSY)
+
+
+class PreparationStep(PressDuringStep, unittest.TestCase):
+    def setUp(self):
+        super().setUp()
+        self.app = object.__new__(a.App); self.app.store = self.store
+        self.app.config = {'accounts': []}
+        self.other = self.store.suggest('send-deck', 'Send the deck', 'They asked for the deck', [self.event])['id']
+        for sid in (self.card, self.other):
+            self.store.decide(sid, 'accept', '', f'do-{sid}', 'dashboard')  # both queued to be prepared
+        self.admitted = []  # what it admits; each run's own start (preparation_run_step) is not this step's
+        self.app.preparation_run_step = lambda job, runner: self.admitted.append(job['suggestion_id'])
+
+    def scan(self, sql):  # its looks over every preparation or to-do; a row read again by its id is one row
+        return 'id=?' not in sql
+
+    def statuses(self):
+        with self.store.connect() as db:
+            return {r[0]: r[1] for r in db.execute('SELECT suggestion_id,status FROM preparations')}
+
+    def test_a_snooze_goes_through_while_the_preparation_step_admits(self):
+        # the press lands once the step has read which runs to start: the snoozed one is not started after all
+        error, holds, _ = self.press_during(lambda: self.app.preparation_step(Runner()), 0.4, which=self.scan,
+                                            since="SELECT 1 FROM milestones WHERE name='first_ahead_started'")
+        self.assertIsNone(error)
+        self.assertTrue(self.snoozed())
+        self.assertEqual(self.admitted, [self.other])
+        self.assertEqual(self.statuses()[self.other], 'starting')
+        self.assertNotEqual(self.statuses()[self.card], 'starting')
+        self.assertLess(max(holds), BUSY)
+
+    def test_never_more_runs_than_the_limit(self):
+        self.app.config['preparation_concurrency'] = 1
+        self.app.preparation_step(Runner())
+        self.assertEqual(len(self.admitted), 1)
+        self.assertEqual(list(self.statuses().values()).count('starting'), 1)
+
+
+class Offline(Exception):
+    category = 'network'
+
+
+class TaskAppWrite(PressDuringStep, unittest.TestCase):
+    """A task app's write pass (connectors/<app>.py write) plans with reads only; what it changes is one statement each.
+    The app itself is offline here: the pass ends at its first call, after its reads."""
+
+    def write(self, module):
+        account = {**module.SETUP['account'], 'email': 'owner@example.org'}
+        source = types.SimpleNamespace(config={'accounts': [account]}, account=account, call=mock.Mock(side_effect=Offline),
+                                       helpers=types.SimpleNamespace(now=lambda: NOW, SourceError=Offline))
+        try:
+            return module.write(source, self.store, {'writes_since': ''}, {})
+        except Offline:
+            return 'offline'
+
+    def copies(self):
+        with self.store.connect() as db:
+            return [r[0] for r in db.execute('SELECT suggestion_id FROM task_links')]
+
+    def test_a_snooze_goes_through_while_todoist_plans(self):
+        error, holds, _ = self.press_during(lambda: self.write(todoist), 0.4)
+        self.assertIsNone(error)
+        self.assertTrue(self.snoozed())
+        self.assertEqual(self.copies(), [self.card])  # its copy still reserved
+        self.assertLess(max(holds, default=0), BUSY)
+
+    def test_a_snooze_goes_through_while_google_tasks_plans(self):
+        error, holds, _ = self.press_during(lambda: self.write(google_tasks), 0.4)
+        self.assertIsNone(error)
+        self.assertTrue(self.snoozed())
+        self.assertEqual(self.copies(), [self.card])
+        self.assertLess(max(holds, default=0), BUSY)
+
+
+class PassagePass(unittest.TestCase):
+    """The embedding step's write takes the lock before it writes: waiting for it while another write holds it is not
+    a hold (an implicit transaction kept a read open meanwhile, timed as one, up to the whole busy timeout)."""
+
+    def test_its_wait_for_the_lock_is_not_a_hold(self):
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        store = a.Store(Path(tmp.name) / 'events.sqlite')
+        store.BUSY_TIMEOUT = BUSY
+        got = []
+        with busy_database(0, which=lambda sql: False) as (_, holds), store.connect() as other:
+            other.execute('BEGIN IMMEDIATE')  # another step writing for a while
+            worker = threading.Thread(target=lambda: got.append(embeddings.passage_pass(store.connect, {'model': 'local', 'dims': 256})), name=STEP)
+            worker.start()
+            time.sleep(0.6)
+            other.commit()
+            worker.join(10)
+        self.assertEqual(got, [(0, False)])
+        self.assertLess(max(holds, default=0), 0.3)
 
 
 if __name__ == '__main__':
