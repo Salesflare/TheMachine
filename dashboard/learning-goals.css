@@ -6,6 +6,7 @@
 #facts .goal-done .grow{color:var(--muted)}
 @media (max-width:620px){#facts .goal-ask{flex-wrap:wrap}#facts .goal-ask>.learn-acts{margin-left:0}}
 #facts .goal-progress,#facts .goal-limits:not([hidden]){display:grid;gap:8px;margin-top:10px}
+#facts .goal-limits:not([hidden]),#facts .goal-limits textarea{margin-top:0}
 #facts .goal-progress .learn-acts{margin:0;gap:20px}#facts .goal-progress .learn-acts button{padding-inline:0;border-inline-width:0}
 #facts .goal-progress summary{cursor:pointer}
 #facts [data-goal-form] label{display:grid;gap:4px}
