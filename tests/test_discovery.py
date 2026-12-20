@@ -1,9 +1,11 @@
 """Finding people you know on the Network (discovery.py): on by default at Standard, off at Careful, the owner's choice kept; contacts go out blinded, only matches are
 looked up, a card only with a concrete reason, colleague read from structure, connect is a friend request, Not now,
 Never, findable, and leaving. A fake Network stands in for the control plane; no network, no sends."""
+import contextlib
 import datetime as dt
 import json
 import secrets
+import sqlite3
 import sys
 import unittest
 
@@ -89,6 +91,24 @@ class Discovery(unittest.TestCase):
 
     def people(self):
         return {p['username']: p for p in self.fleet.network_view()['people']}
+
+    def test_the_view_reads_while_another_step_holds_the_write_lock(self):
+        """A long history import holds the write lock for minutes: the Network view (polled by the app) only reads, so
+        it answers, and a friend already shows as connected without a write."""
+        from unittest import mock
+        self.fleet.network_action('find_on')
+        self.befriend('nia', 'Nia North')
+        self.fleet.directory(refresh=True)
+        real = sqlite3.connect
+        with contextlib.closing(real(self.store.path, isolation_level=None)) as holder, \
+                mock.patch.object(sqlite3, 'connect', lambda *a, **k: real(*a, **{**k, 'timeout': 0.2})):
+            holder.execute('BEGIN IMMEDIATE')
+            people = {p['username']: p for p in self.fleet.network_view()['people']}
+            tab = self.fleet.view()  # the whole Fleet tab, which carries the Network view
+            holder.execute('ROLLBACK')
+        self.assertEqual(people['nia']['status'], 'connected')
+        self.assertEqual(people['lou']['status'], 'connected')
+        self.assertEqual(tab['network']['people'], list(people.values()))
 
     def test_incomplete_match_response_does_not_commit_negative_matches(self):
         real = self.relay.call
