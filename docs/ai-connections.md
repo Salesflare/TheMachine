@@ -16,12 +16,13 @@ Settings, **Apps** shows The Machine's phone apps first (on a computer also the 
 Above it is a fold for coding tools, **Claude Code, Codex, VS Code** (`aiTools` in `dashboard/settings-ai-tools.js`, a part loaded when Settings draws it), with the shared address, or this Machine's own while there is no shared one. Claude Code and Codex have one command each.
 VS Code has its install link (`vscode:mcp/install?<JSON>`), which opens it with the server filled in; The Machine's desktop app doesn't open such links, so it shows VS Code's command there. The fold doesn't show on a phone.
 
-### Claude: the connector directory
+### Claude: the plugin in the directory
 
-The official app is listed in Claude's connector directory:
-`https://claude.ai/directory/the-machine` (`aiApps` in `dashboard/settings-ai.js`). That is the
-one-click way for Claude: **Add in Claude** opens the listing, Connect there starts the official app's sign-in below with
-the shared address, nothing to paste. It shows once the official app is ready (`shared`).
+The official app is listed in Claude's directory twice: the connector alone
+(`https://claude.ai/directory/the-machine`) and the plugin, the connector with the eight skills (`claude-plugin/`,
+`https://claude.ai/plugins/id/d0e3a0f6-d52e-4a55-b394-2059244d4c44%40anthropic-plugin-directory`). **Add in Claude** (`aiApps` in `dashboard/settings-ai.js`) opens the plugin: one Add
+puts the skills and the connector on the account (chat, Cowork and Claude Code alike), and connecting it there starts
+the official app's sign-in below with the shared address, nothing to paste. It shows once the official app is ready (`shared`).
 The shared address stays for a custom connector and other clients.
 
 ### ChatGPT: the plugin listing
@@ -31,6 +32,13 @@ The official app is also published in ChatGPT:
 `dashboard/settings-ai.js`). **Add in ChatGPT** opens it, above Add in Claude, and Install plugin there starts the same
 sign-in with the shared address. Like every official app connection it reaches a hosted Machine or a paired self-hosted
 one. A custom MCP server in ChatGPT stays the way in for the private address, or for a Machine not on the Network.
+
+### Le Chat: a custom connector
+
+Le Chat (Mistral) has no listing of The Machine yet (submitted to its connector marketplace). **Add in Le Chat** copies the
+shared address and opens Le Chat's Connectors (`https://chat.mistral.ai/connections`), where New connector, Add custom
+connector takes it under Server; Le Chat then signs in with OAuth and dynamic client registration like any client, and
+shows by name (`mistral-mcp-client` reads as Le Chat). Once Mistral lists it, the button opens the listing instead.
 
 ### Microsoft 365 Copilot: the agent package
 
@@ -1139,13 +1147,14 @@ ChatGPT package, ClawHub's note on the account and cost, what Claude's directory
 
 Without `--all` it makes the two zips of `the-machine` that desktop.yml's publish puts on each desktop release, from its
 tag (`release.py cut` starts that build when `claude-plugin/` changed too), so the newest is at
-`releases/latest/download/`: `the-machine-skill.zip` (for claude.ai) and `the-machine-clawhub.zip`. Settings, Apps has
-**Claude skill** with **Download** under Add in Claude, which links the first.
+`releases/latest/download/`: `the-machine-skill.zip` (for claude.ai) and `the-machine-clawhub.zip`. Settings, Apps links
+the first as **Download the skill** in the Claude steps under Or add it by address: Add in Claude opens the plugin, which
+has the skills already.
 
 | Where | How | State |
 |---|---|---|
 | Claude Code | `/plugin marketplace add Salesflare/TheMachine`, then `/plugin install the-machine@the-machine`; or Anthropic's plugin directory (a submission) | Marketplace in the repository; directory needs the owner's OK |
-| claude.ai, Claude Desktop | `the-machine-skill.zip` uploaded in Customize, Skills (per person), or for a whole Team or Enterprise by its admin. The directory listing (Add in Claude) carries the MCP only | Per person, from Settings, Apps |
+| claude.ai, Claude Desktop | `the-machine-skill.zip` uploaded in Customize, Skills (per person), or for a whole Team or Enterprise by its admin. Add in Claude opens the plugin, which carries the skills with the connector; the zip is for a custom connector | Per person, from Settings, Apps |
 | OpenClaw | `clawhub publish` of the unpacked `<name>-clawhub.zip`, with the categories and topics in `LISTED` | Needs the owner's OK |
 | Codex | The folder in `~/.codex/skills/`, or its text in `AGENTS.md` | Per person |
 | Cursor | The text as a rule (`.cursor/rules/the-machine.mdc`) with the MCP in `mcp.json` | Per person |

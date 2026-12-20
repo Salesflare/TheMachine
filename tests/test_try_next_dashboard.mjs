@@ -10,7 +10,9 @@ const {chromium}=await import('./browser.mjs');
 // Fake data only. SHOTS=<folder> saves screenshots at 1440 and 390, light and dark.
 const dashboard=await dashboardPage();
 const now=new Date().toISOString(),hoursAgo=h=>new Date(Date.now()-h*36e5).toISOString();
-const AI={id:'chatgpt',title:'Use your Machine in ChatGPT? 3 emails from OpenAI this month.',icon:'ai',run:'go-settings-apps'};
+const AI={id:'chatgpt',title:'Use your Machine in ChatGPT? 3 emails from OpenAI this month.',icon:'ai',run:'go-settings-apps',focus:'[data-ai-app~="chatgpt"]'};
+const LECHAT={id:'le-chat',title:'Use your Machine in Le Chat? 4 emails from Mistral AI this month.',icon:'ai',run:'go-settings-apps',focus:'[data-ai-app~="le-chat"]'};
+const DESK={id:'wn-desktop-app',title:'The Machine on your desktop',text:'Get the app.',icon:'hint',run:'go-settings-apps',focus:'[data-app-desk]',computer:true};
 const NEWS={id:'wn-routine-triggers',title:'Routines that run when something happens',text:'A routine can start when a matching email or message comes in.',icon:'hint',run:'go-routines'};
 const SETUP={closed:false,dismissed:[],phones:1,whatsapp:true,calendar:true,mail_accounts:2,add:'google',more:true,memory:true,desktop:true,since:hoursAgo(24*40)};
 let tryNext=null,setup=SETUP,extra={};
@@ -23,7 +25,8 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
  if(url.pathname==='/api/action'){const a=JSON.parse(body||'{}');posted.push(a);
   if(a.action==='try_answer'&&a.args?.answer==='seen'){res.end(JSON.stringify({try_next:tryNext,try_next_on:true}));return}
-  if(a.action==='try_answer'){tryNext=null;res.end(JSON.stringify({try_next:null,try_next_on:true}));return}}
+  if(a.action==='try_answer'){tryNext=null;res.end(JSON.stringify({try_next:null,try_next_on:true}));return}
+  if(a.action==='ai_connections'){res.end(JSON.stringify({connections:[],areas:['work'],reach:{hosted:true,shared:'https://mcp.themachine.computer/mcp',address:'https://pat.mcp.themachine.computer/mcp'}}));return}}
  res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/';
@@ -83,6 +86,20 @@ try{
   await page.evaluate(()=>showSettings('general'));
   await page.locator('#try-switch').waitFor();assert.equal(await page.getAttribute('#try-switch','aria-checked'),'true');
   await context.close()}
+ // Try it on Le Chat: Settings, Apps, its row scrolled into view and lit (Le Chat has a row there now)
+ for(const [width,height] of [[1440,900],[390,844]]){tryNext=LECHAT;setup={...SETUP,closed:true};const {context,page}=await open({width,height,scheme:'dark'});
+  await page.click('#try-next [data-try-go]');
+  await page.waitForFunction(()=>document.querySelector('[data-ai-app~="le-chat"]')?.classList.contains('flash'),null,{timeout:10000});
+  // the smooth scroll has settled: the row stays put between two looks
+  await page.waitForFunction(()=>{const y=document.querySelector('#ai-official [data-ai-app="le-chat"]').getBoundingClientRect().top;const still=window.landY===y;window.landY=y;return still},null,{polling:100,timeout:5000});
+  const box=await page.locator('#ai-official [data-ai-app="le-chat"]').boundingBox();
+  assert.ok(box&&box.y>=0&&box.y+box.height<=height,width+': the Le Chat row in view');
+  assert.equal(await page.locator('#ai-official [data-ai-lechat]').innerText(),'Add in Le Chat');
+  await shot(page,`try-lechat-landed-${width}-dark`);await context.close()}
+ // One only offered on a computer (the desktop app): not on a phone
+ {tryNext=DESK;setup={...SETUP,closed:true};const {context,page}=await open({width:390,height:844,wait:false});
+  assert.equal((await row(page)).hidden,true,'the desktop app is not suggested on a phone');await context.close()}
+ {tryNext=DESK;setup={...SETUP,closed:true};const {context,page}=await open();assert.equal((await row(page)).hidden,false);await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}
 console.log('ok try next dashboard');

@@ -79,6 +79,7 @@ AIS = {'chatgpt': ('ChatGPT', ('chatgpt.com', 'chat.openai.com'), ('OpenAI', ('o
 SLACK_MAIL = ('slack.com', 'slackbot.com')  # Slack's notification mails: a busy Slack where its messages don't come in
 WATCH_MAIL = ('fitbit.com',)  # a Pixel Watch's account mail (Fitbit): a Wear OS watch on an owner who only has mail
 MAIL_ENOUGH = 50  # the most mails counted for a signal
+CHROME_EXTENSION = 'https://chromewebstore.google.com/detail/the-machine-browser-histo/olikfphbjcnnfhkhebflbepmanicjjja'
 
 
 def _meta(value):
@@ -146,7 +147,7 @@ def _ai(key):
     """A connected AI: it fits when its maker mails the owner (a receipt, a notice or a newsletter this month), or the
     owner opened it at least 5 times this week (browser history, where a Machine has it)."""
     name, maker = AIS[key][0], AIS[key][2][0]
-    return {'id': key, 'icon': 'ai', 'run': 'go-settings-apps',
+    return {'id': key, 'icon': 'ai', 'run': 'go-settings-apps', 'focus': f'[data-ai-app~="{key}"]',
             'used': lambda s: name.lower() in s['ais'],
             'fit': lambda s: s['receipts'][key] or (s['visits'][key] if s['visits'][key] >= 5 else 0),
             'title': lambda s: (i18n.t('Use your Machine in {0}? {1} emails from {2} this month.', name, s['receipts'][key], maker)
@@ -155,7 +156,10 @@ def _ai(key):
 
 # Each: id; used(s): the owner uses it already; needs(s) (optional): what must be there first; fit(s): the signal's
 # count, 0 when it doesn't fit (no fit: only What's new entries tied to it); title(s): one line with its reason; and
-# where Try it goes: run (a palette command, dashboard/shell-keys.js) or href (a help page or a store), never a source to connect.
+# where Try it goes: run (a palette command, dashboard/shell-keys.js) or href (a help page or a store), never a source
+# to connect. focus: the row on that page that offers it, scrolled to and lit (try-next.js); computer: only offered on a
+# computer, so a phone never shows it. A feature's own run or href also takes over a What's new entry tied to it, so
+# Try it always lands where the feature is offered (tests/test_try_next.py checks every target).
 CATALOG = [
     {'id': 'phone-app', 'icon': 'phone', 'href': 'https://themachine.computer/app',
      'used': lambda s: bool(s['phones']) or s['surfaces'].get('phone_app', 0) > 0,
@@ -175,16 +179,17 @@ CATALOG = [
      'needs': lambda s: s['phones'].get('apns', 0) > 0,
      'fit': lambda s: s['surfaces'].get('phone_app', 0) if s['surfaces'].get('phone_app', 0) >= 5 else 0,
      'title': lambda s: i18n.t('Ask Siri what’s on your list? It works with the app already.')},
-    {'id': 'slack-bot', 'icon': 'chat', 'run': 'go-connections',
+    {'id': 'slack-bot', 'icon': 'chat', 'run': 'go-connections-chat', 'focus': '.conn-bot',
      'used': lambda s: s['surfaces'].get('slack', 0) > 0,
      'needs': lambda s: s['slack_bot'] and 'slack' in s['services'],
      'fit': lambda s: s['slack'] if s['slack'] >= 30 else s['slack_mail'] if s['slack_mail'] >= 10 else 0,
      'title': lambda s: (i18n.t('Ask The Machine in Slack? {} Slack messages this week.', s['slack']) if s['slack'] >= 30
                          else i18n.t('Ask The Machine in Slack? {} emails from Slack this week.', s['slack_mail']))},
     # No signal of their own: what What's new entries name in `feature`, so they leave out people who use it
-    {'id': 'desktop-app', 'used': lambda s: s['desktop'], 'fit': lambda s: 0},
+    {'id': 'desktop-app', 'run': 'go-settings-apps', 'focus': '[data-app-desk]', 'computer': True,
+     'used': lambda s: s['desktop'], 'fit': lambda s: 0},
     {'id': 'routines', 'used': lambda s: s['routines'] > 0 or s['routine_offer'] > 0, 'fit': lambda s: 0},
-    {'id': 'chrome-extension', 'used': lambda s: s['chrome'] > 0, 'fit': lambda s: 0},
+    {'id': 'chrome-extension', 'href': CHROME_EXTENSION, 'computer': True, 'used': lambda s: s['chrome'] > 0, 'fit': lambda s: 0},
 ]
 BY_ID = {f['id']: f for f in CATALOG}
 LEADS_TO_SOURCE = ('add-connection',)  # palette commands that start connecting a source
@@ -258,11 +263,9 @@ def candidates(db, config, current, sig=None, team=False, model=None):
         if f['id'] in shut or f['used'](sig) or not f.get('needs', lambda s: True)(sig):
             continue
         if f['fit'](sig):
-            go = f.get('href')
-            if leads_to_source(go(sig) if callable(go) else go, f.get('run')):
+            if leads_to_source(f.get('href'), f.get('run')):
                 continue
-            found.append((f['id'], {'id': f['id'], 'title': f['title'](sig), 'icon': f['icon'],
-                                    'href': go(sig) if callable(go) else go, 'run': f.get('run')}))
+            found.append((f['id'], {'id': f['id'], 'title': f['title'](sig), 'icon': f['icon'], **target(f)}))
     seen = whats_new.seen(db)[1]
     # An entry joins once it names its catalog feature: without it, nothing says the owner doesn't use it already
     pool = [e for e in whats_new.applies(whats_new.ENTRIES, team, model, config)
@@ -272,9 +275,20 @@ def candidates(db, config, current, sig=None, team=False, model=None):
             and not leads_to_source(None, e['action'].get('run'))]
     pool.sort(key=lambda e: e['date'], reverse=True)
     out = list(found)
-    out +=[('wn-' + e['id'], {'id': 'wn-' + e['id'], 'title': e['title'], 'text': e['text'], 'icon': 'hint', 'run': e['action']['run'],
-                               'translate': True}) for e in pool]
+    out += [('wn-' + e['id'], {'id': 'wn-' + e['id'], 'title': e['title'], 'text': e['text'], 'icon': 'hint',
+                                **wn_target(e), 'translate': True}) for e in pool]
     return out
+
+
+def target(f):
+    """Where Try it goes for a catalog feature: {href or run, focus?, computer?} (the CATALOG comment)."""
+    return {k: f[k] for k in ('href', 'run', 'focus', 'computer') if f.get(k)}
+
+
+def wn_target(entry):
+    """Where Try it goes for a What's new entry: its feature's own place when that has one, else the entry's button."""
+    f = BY_ID[entry['feature']]
+    return target(f) if f.get('href') or f.get('run') else {'run': entry['action']['run']}
 
 
 def busy(db, current):

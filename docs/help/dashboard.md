@@ -57,9 +57,9 @@ It comes only from what The Machine already has: links to WhatsApp or mentions o
 
 Once the setup to-do is done or closed (or a week in), The Machine can suggest one feature that fits how you work, at most once every three days, as one quiet row at the top of To-dos.
 
-Examples: the phone app when many to-dos come in, the watch app when your Android phone has a Wear OS watch, or ChatGPT or Claude when their makers email you. Never a source to connect: those are under Connections. Bigger features from **What’s new** you never saw can show here too.
+Examples: the phone app when many to-dos come in, the watch app when your Android phone has a Wear OS watch, or ChatGPT, Claude or Le Chat when their makers email you. Never a source to connect: those are under Connections. Bigger features from **What’s new** you never saw can show here too.
 
-**Try it** opens the feature. **Not for me** or **Try it** ends that suggestion for good. The **×** means later: not again for 30 days. A suggestion shows on its day only, never on a busy day, and never by email or notification.
+**Try it** opens the place where the feature is offered, like its row in **Settings**, **Apps**, and lights it up for a moment. **Not for me** or **Try it** ends that suggestion for good. The **×** means later: not again for 30 days. A suggestion shows on its day only, never on a busy day, and never by email or notification.
 
 It comes only from what your Machine already has, like how many emails came from a service this month or how many video calls are on your calendar. Nothing about it leaves your Machine. Turn it off in **Settings**, **General**, **Suggestions to try**.
 
