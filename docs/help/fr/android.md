@@ -41,7 +41,7 @@ Rien sur votre téléphone. Elle se contente de lire les notifications et, si vo
 
 Les notifications sont ensuite transmises à mesure qu’elles arrivent. Si le téléphone est hors ligne, l’application les conserve et les envoie plus tard. La fiche porte le nom du modèle du téléphone et indique **En attente du téléphone** jusqu’à ce que celui-ci envoie ses premières données.
 
-Si une montre Wear OS est associée au même téléphone Android, installez aussi The Machine sur la montre pour la capture vocale, vos tâches et vos notes de réunion. Consultez l’article [Application pour montre Wear OS](wear-os.md).
+Si une montre Wear OS est associée au même téléphone Android, installez aussi The Machine sur la montre pour la capture vocale, vos tâches et vos notes de réunion. Consultez l’article [Application Wear OS](wear-os.md).
 
 ### Ou via l’application OpenClaw
 

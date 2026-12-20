@@ -1578,6 +1578,7 @@
  "Continued in Chrome on the computer": "コンピューターのChromeで続行しました",
  "Control+B": "Control+B",
  "Conversation": "会話",
+ "Conversation ({})": "会話（{}件）",
  "Conversation info": "会話情報",
  "Conversation not found.": "会話が見つかりません。",
  "Conversation snoozed until {}": "会話を{}までスヌーズしました",
