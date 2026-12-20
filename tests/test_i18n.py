@@ -18,7 +18,7 @@ import machine.store.cards as machine_store_cards
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
 import i18n_extract  # noqa: E402
-from translate import term_in  # noqa: E402
+from translate import form_in, term_in  # noqa: E402
 
 LANGS = [code for code in locale_prefs.LANGUAGES if code != 'en']
 HOLE = re.compile(r'\{\d*\}')
@@ -97,6 +97,9 @@ class CatalogTest(unittest.TestCase):
                                       ('signal', 'a signal', True), ('signal', 'Signals you set', True),
                                       ('signal', 'Signal sent you two signals', True), ('signal', 'Read it in Signal', False)):
             self.assertEqual(term_in(term, english, names), counts, english)
+        # a separable verb counts split around its object, within one clause
+        self.assertTrue(form_in(['overdragen', 'draag over'], 'Draag een gesprek over, ontdek wie iemand kent'))
+        self.assertFalse(form_in(['overdragen', 'draag over'], 'Draag het, ontdek wie er iets over weet'))
         en, problems = load('en.json'), []
         for lang in LANGS:
             cat = load(f'{lang}.json')
@@ -108,7 +111,7 @@ class CatalogTest(unittest.TestCase):
                     if re.search(r'(?<![\w-])' + re.escape(name) + r'(?![\w-])', key) and name not in text:
                         problems.append(f'{lang}: keep {name!r} in {key!r} -> {text!r}')
                 for term, by_lang in terms.items():
-                    if term_in(term, key, names) and not any(f.lower() in text.lower() for f in by_lang[lang]):
+                    if term_in(term, key, names) and not form_in(by_lang[lang], text):
                         problems.append(f'{lang}: {term!r} reads {by_lang[lang][0]!r} in {key!r} -> {text!r}')
         self.assertEqual(problems, [], '\n'.join(problems[:40]))
         self.assertTrue(en)
