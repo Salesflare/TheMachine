@@ -1,15 +1,18 @@
 {
  "2026-12-14": {
-  "stamp": "7c1efd7d7ad358657242fb5aa1294875912078ca00af2526ef3a597207e49fa2",
+  "stamp": "831d0dda8f72764bf1a8505865884d0cc368662706862b37c54d0a119e8ccb8b",
   "days": [
+   "2026-12-19",
    "2026-12-18",
    "2026-12-17",
    "2026-12-16",
    "2026-12-15",
    "2026-12-14"
   ],
-  "unreleased": [],
-  "summary": "A softer look adds a still wash of color behind the app. A holiday look brings snow and a Santa hat to the dashboard.",
+  "unreleased": [
+   "2026-12-19"
+  ],
+  "summary": "A softer look adds a still color wash behind the app. A holiday look brings snow to the dashboard through January 4.",
   "highlights": [
    {
     "title": "A softer look",
@@ -17,34 +20,28 @@
     "refs": [
      "o3285",
      "o3296"
-    ],
-    "help": "dashboard"
+    ]
    },
    {
     "title": "A holiday look",
     "text": "Until early January, snow falls on the dashboard and the robot wears a Santa hat.",
     "refs": [
      "o3299"
-    ],
-    "help": "dashboard"
+    ]
    },
    {
-    "title": "Calmer to-dos",
-    "text": "Each to-do’s line shows what you act on and when it came in.",
+    "title": "Fewer needless to-dos",
+    "text": "Chats you’ve answered, support chats your team handles, and pitches nobody asked for stay off your list.",
     "refs": [
-     "o3283"
-    ],
-    "app": "todos",
-    "help": "cards"
+     "o3010"
+    ]
    },
    {
     "title": "Meeting notes, checked",
     "text": "Every meeting with notes or a transcript gets The Machine’s own notes too.",
     "refs": [
      "o3051"
-    ],
-    "app": "calendar",
-    "help": "calendar"
+    ]
    },
    {
     "title": "iMessage from your Mac",
@@ -53,28 +50,10 @@
      "o3048"
     ],
     "app": "conversations",
-    "help": "inbox"
+    "help": "imessage"
    }
   ],
-  "pointers": {
-   "9": {
-    "help": "dashboard"
-   },
-   "1": {
-    "help": "dashboard"
-   },
-   "8": {
-    "app": "todos"
-   },
-   "96": {
-    "app": "calendar",
-    "help": "calendar"
-   },
-   "64": {
-    "app": "conversations",
-    "help": "inbox"
-   }
-  }
+  "pointers": {}
  },
  "2026-12-07": {
   "stamp": "07b4b81f430c02e089c955266885070c7cdc2bc3a1e8ac2bba6e525e3aae4155",
