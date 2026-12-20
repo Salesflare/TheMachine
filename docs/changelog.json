@@ -3,12 +3,11 @@
   {
    "start": "2026-12-14",
    "end": "2026-12-20",
-   "summary": "A softer look adds a still wash of color behind the app. A holiday look brings snow and a Santa hat to the dashboard.",
+   "summary": "A softer look adds a still color wash behind the app. A holiday look brings snow to the dashboard through January 4.",
    "highlights": [
     {
      "title": "A softer look",
      "text": "A still wash of color now sits behind the app, with your to-dos on top.",
-     "help": "dashboard",
      "refs": [
       "o3285",
       "o3296"
@@ -17,25 +16,20 @@
     {
      "title": "A holiday look",
      "text": "Until early January, snow falls on the dashboard and the robot wears a Santa hat.",
-     "help": "dashboard",
      "refs": [
       "o3299"
      ]
     },
     {
-     "title": "Calmer to-dos",
-     "text": "Each to-do’s line shows what you act on and when it came in.",
-     "app": "todos",
-     "help": "cards",
+     "title": "Fewer needless to-dos",
+     "text": "Chats you’ve answered, support chats your team handles, and pitches nobody asked for stay off your list.",
      "refs": [
-      "o3283"
+      "o3010"
      ]
     },
     {
      "title": "Meeting notes, checked",
      "text": "Every meeting with notes or a transcript gets The Machine’s own notes too.",
-     "app": "calendar",
-     "help": "calendar",
      "refs": [
       "o3051"
      ]
@@ -44,7 +38,7 @@
      "title": "iMessage from your Mac",
      "text": "Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK.",
      "app": "conversations",
-     "help": "inbox",
+     "help": "imessage",
      "refs": [
       "o3048"
      ]
@@ -52,12 +46,82 @@
    ],
    "added": [
     {
+     "text": "WhatsApp group replies let you mention members, and sending the message tags them",
+     "day": "2026-12-19",
+     "refs": [
+      "o3304"
+     ]
+    },
+    {
+     "text": "Delegate an outcome from a goal with “Take care of this”",
+     "day": "2026-12-19",
+     "refs": [
+      "o3339"
+     ]
+    },
+    {
+     "text": "Practice a difficult meeting conversation from its briefing when history and an open issue are available",
+     "day": "2026-12-19",
+     "refs": [
+      "o3340"
+     ]
+    },
+    {
+     "text": "Routines can revisit opportunities and decisions when new email changes the picture",
+     "day": "2026-12-19",
+     "refs": [
+      "o3342"
+     ]
+    },
+    {
+     "text": "Connected AIs can answer to-do questions and continue work on that same to-do",
+     "day": "2026-12-19",
+     "refs": [
+      "o3316"
+     ]
+    },
+    {
+     "text": "The watch answers common list and meeting questions instantly and can add to-dos by voice",
+     "day": "2026-12-19",
+     "refs": [
+      "o3336"
+     ]
+    },
+    {
+     "text": "Save a screenshot or file as private background for a to-do",
+     "day": "2026-12-19",
+     "refs": [
+      "o3321"
+     ],
+     "help": "ai-connections"
+    },
+    {
+     "text": "Try next: one feature that fits how you work, at most every three days, at the top of To-dos; off in Settings, General",
+     "day": "2026-12-19",
+     "refs": [
+      "o3350"
+     ]
+    },
+    {
+     "text": "Coding chat uploads from other computers are not yet available",
+     "day": "2026-12-19",
+     "refs": [
+      "o3334"
+     ]
+    },
+    {
+     "text": "An owner-only, off-by-default experiment lets the watch listen all day",
+     "day": "2026-12-19",
+     "refs": [
+      "o3343"
+     ]
+    },
+    {
      "text": "A holiday look appears on the dashboard each year from December 14 through January 4",
      "day": "2026-12-18",
      "refs": [
       "o3299"
-     ],
-     "help": "dashboard"
+     ]
     },
     {
      "text": "Billing controls are coming to Settings on hosted Machines",
@@ -171,9 +235,7 @@
      "day": "2026-12-15",
      "refs": [
       "o3048"
-     ],
-     "app": "conversations",
-     "help": "inbox"
+     ]
     },
     {
      "text": "An AI can approve access to a self-hosted Machine with a passkey, from any browser",
@@ -222,9 +284,7 @@
      "day": "2026-12-14",
      "refs": [
       "o3051"
-     ],
-     "app": "calendar",
-     "help": "calendar"
+     ]
     },
     {
      "text": "Fireflies meeting notes and transcripts appear alongside other notes in Calendar",
@@ -257,6 +317,86 @@
    ],
    "improved": [
     {
+     "text": "Improved: a payment, booking, form or calendar, Linear or doc change already done from another to-do shows Already done before you confirm it again",
+     "day": "2026-12-19",
+     "refs": [
+      "o3337"
+     ],
+     "help": "do-it"
+    },
+    {
+     "text": "Improved: see when you already replied to the same email before sending another reply",
+     "day": "2026-12-19",
+     "refs": [
+      "o3317"
+     ],
+     "help": "card-chat"
+    },
+    {
+     "text": "Catch the Zzz has a night sky, glowing Z's and a result card, and fills a phone's screen",
+     "day": "2026-12-19",
+     "refs": [
+      "o3306"
+     ]
+    },
+    {
+     "text": "Robot mood illustrations have cleaner, sharper edges",
+     "day": "2026-12-19",
+     "refs": [
+      "o3353"
+     ]
+    },
+    {
+     "text": "The desktop box is more see-through over the system blur",
+     "day": "2026-12-19",
+     "refs": [
+      "o3335",
+      "o3293"
+     ]
+    },
+    {
+     "text": "Learned skills have clearer names and more useful descriptions of when to use them",
+     "day": "2026-12-19",
+     "refs": [
+      "o3338"
+     ]
+    },
+    {
+     "text": "Connected AIs can decline suggestions, undo promise changes, and run prepared to-dos",
+     "day": "2026-12-19",
+     "refs": [
+      "o3313"
+     ]
+    },
+    {
+     "text": "Connected AIs keep the requested message in view and can page through long conversations",
+     "day": "2026-12-19",
+     "refs": [
+      "o3318"
+     ]
+    },
+    {
+     "text": "Routines notify you once about repeated setup failures and pause until setup returns",
+     "day": "2026-12-19",
+     "refs": [
+      "o3322"
+     ]
+    },
+    {
+     "text": "To-do chats show ended runs and their steps even when the Gateway is unavailable",
+     "day": "2026-12-19",
+     "refs": [
+      "o3314"
+     ]
+    },
+    {
+     "text": "Page-specific help opens in the Help panel, and the dashboard footer is gone",
+     "day": "2026-12-19",
+     "refs": [
+      "o3308"
+     ]
+    },
+    {
      "text": "The Machine in Slack answers from your real to-dos and calendar, and replies to hello and thanks right away",
      "day": "2026-12-18",
      "refs": [
@@ -279,7 +419,6 @@
      "refs": [
       "o3283"
      ],
-     "app": "todos",
      "help": "cards"
     },
     {
@@ -288,8 +427,7 @@
      "refs": [
       "o3285",
       "o3296"
-     ],
-     "help": "dashboard"
+     ]
     },
     {
      "text": "Connected AI message search shows exact matches first and filters by account, participant and dates",
@@ -581,6 +719,69 @@
     }
    ],
    "fixed": [
+    {
+     "text": "Canceled jobs stop running and stay canceled, even when canceled just after they start",
+     "day": "2026-12-19",
+     "refs": [
+      "o3356"
+     ]
+    },
+    {
+     "text": "Holiday snow now falls below folded and scrollable lists",
+     "day": "2026-12-19",
+     "refs": [
+      "o3359"
+     ]
+    },
+    {
+     "text": "Tapping Chat near the edge of a to-do button now opens the chat on phones",
+     "day": "2026-12-19",
+     "refs": [
+      "o3346"
+     ]
+    },
+    {
+     "text": "Handed-back to-dos have Snooze and the usual action menu again",
+     "day": "2026-12-19",
+     "refs": [
+      "o3345"
+     ]
+    },
+    {
+     "text": "Long Claude Code sessions, also ones used through Remote Control, are read as coding chats again",
+     "day": "2026-12-19",
+     "refs": [
+      "o3332"
+     ]
+    },
+    {
+     "text": "Connected AIs show recognizable product names instead of confusing connection labels",
+     "day": "2026-12-19",
+     "refs": [
+      "o3333"
+     ]
+    },
+    {
+     "text": "To-dos that look done no longer offer the option to add private files",
+     "day": "2026-12-19",
+     "refs": [
+      "o3330"
+     ]
+    },
+    {
+     "text": "Prepared web forms can be completed directly, with fewer unnecessary questions",
+     "day": "2026-12-19",
+     "refs": [
+      "o3311"
+     ]
+    },
+    {
+     "text": "People lists no longer show a chat service as someone's name",
+     "day": "2026-12-19",
+     "refs": [
+      "o3309"
+     ]
+    },
     {
      "text": "Old emails you archive or move no longer turn into new to-dos",
      "day": "2026-12-18",
