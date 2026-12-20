@@ -133,7 +133,7 @@
     "sendlater": 1500,
     "redo": 1250,
     "sentwhere": 900,
-    "settings": 35300,
+    "settings": 35800,
     "skills": 10800,
     "acctsec": 3200,
     "hostexport": 1760,
@@ -150,7 +150,7 @@
     "voice": 5700,
     "practice": 3150,
     "whatsnew": 6480,
-    "trynext": 1950
+    "trynext": 2150
   },
   "apps": {
     "todos": 40960

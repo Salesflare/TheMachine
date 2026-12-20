@@ -26,22 +26,31 @@ function renderAi(){if(!aiView)return;const v=aiView,list=v.connections||[],both
  $('#ai-list').innerHTML=list.length?list.map(aiConnection).join(''):'<div><span class="grow"><small>No AI connected yet.</small></span></div>';
  $('#ai-key-area').hidden=!both;if(!both)$('#ai-key-area').value='both';
  const made=$('#ai-made');made.hidden=!aiMade;made.innerHTML=aiMade?`<span class="grow"><strong>Your new key</strong><small>Copy it now. It won’t show again.</small><code class="ai-url" translate="no">${esc(aiMade)}</code></span><button type="button" class="ghost" data-copy-command="${esc(aiMade)}">Copy</button>`:''}
-// Two ways in (ai_app.ai_reach, docs/ai-connections.md). First the official app's listings, Add in ChatGPT and Add in
-// Claude (ChatGPT's plugins and Claude's connector directory, both on the shared address: the account signs in and routes
-// to a hosted Machine or a paired self-hosted one). They need this Machine on the account with a name and, self-hosted,
-// its certificate (r.shared): until then one muted row names both, with one line, above Get your address (aiAddress) or the
+// Two ways in (ai_app.ai_reach, docs/ai-connections.md). First the official app's listings, Add in ChatGPT, Add in
+// Claude and Add in Le Chat (ChatGPT's plugins, Claude's plugin directory and Le Chat's custom connector, all on the
+// shared address: the account signs in and routes to a hosted Machine or a paired self-hosted one). They need this
+// Machine on the account with a name and, self-hosted, its certificate (r.shared): until then one muted row names all
+// three, with one line, above Get your address (aiAddress) or the
 // address's state. Folded under Or add it by address (aiAddresses): the shared address and this Machine's own one
 // (end to end, docs/ai-connections.md), each with Copy, and the steps to add one by hand. Coding tools have their own fold
 // above it (settings-ai-tools.js). Unpair is in Settings, General, Account (settings-general.js), next to Open account: the official apps just work, so pairing has no section here.
-function aiApps(ready){
- if(!ready)return '<div class="ai-later"><span class="grow"><strong translate="no">ChatGPT · Claude</strong><small>Ready once this Machine has its address.</small></span></div>';
- return `<div><span class="grow"><strong translate="no">ChatGPT</strong><small>One click from ChatGPT’s plugins.</small></span><a class="btn-link primary" href="https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4" target="_blank" rel="noopener" data-ai-chatgpt>Add in ChatGPT</a></div>`
-  +`<div><span class="grow"><strong translate="no">Claude</strong><small>One click from Claude’s directory.</small></span><a class="btn-link primary" href="https://claude.ai/directory/the-machine" target="_blank" rel="noopener" data-ai-claude>Add in Claude</a></div>`
-  +`<div><span class="grow"><strong>Claude skill</strong><small>In Claude, add it under Customize, Skills.</small></span><a class="store-badge" href="https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-skill.zip" data-ai-skill>${DL_ICON}<span>Download</span></a></div>`}
+// Each row has its AI's mark (AI_MARKS, one color, thin) and data-ai-app, where Try next's Try it lands (try_next.py
+// AIS). Claude's listing is The Machine's plugin: the connector and the skills in one Add (the skill's zip stays in the
+// fold, for the address). Le Chat has no listing yet: Add in Le Chat copies the shared address and opens its Connectors.
+const AI_MARKS={chatgpt:'<g fill="none"><rect x="9" y="3" width="6" height="18" rx="3"/><rect x="9" y="3" width="6" height="18" rx="3" transform="rotate(60 12 12)"/><rect x="9" y="3" width="6" height="18" rx="3" transform="rotate(120 12 12)"/></g>',
+ claude:'<path d="M12 12V3.5M12 12v8.5M12 12H3.5M12 12h8.5M12 12 6 6M12 12l6 6M12 12l6-6M12 12l-6 6"/>',
+ 'le-chat':'<path class="fill" d="M3 4h3.6v3.2H3zM17.4 4H21v3.2h-3.6zM3 7.2h7.2v3.2H3zM13.8 7.2H21v3.2h-7.2zM3 10.4h18v3.2H3zM3 13.6h3.6v3.2H3zM10.2 13.6h3.6v3.2h-3.6zM17.4 13.6H21v3.2h-3.6zM3 16.8h3.6V20H3zM17.4 16.8H21V20h-3.6z"/>'};
+const aiMark=k=>`<svg class="ai-mark" viewBox="0 0 24 24" aria-hidden="true">${AI_MARKS[k]}</svg>`;
+const LE_CHAT='https://chat.mistral.ai/connections';
+function aiApps(ready,shared){
+ if(!ready)return '<div class="ai-later" data-ai-app="chatgpt claude le-chat"><span class="grow"><strong translate="no">ChatGPT · Claude · Le Chat</strong><small>Ready once this Machine has its address.</small></span></div>';
+ return `<div data-ai-app="chatgpt">${aiMark('chatgpt')}<span class="grow"><strong translate="no">ChatGPT</strong><small>One click from ChatGPT’s plugins.</small></span><a class="btn-link primary" href="https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4" target="_blank" rel="noopener" data-ai-chatgpt>Add in ChatGPT</a></div>`
+  +`<div data-ai-app="claude">${aiMark('claude')}<span class="grow"><strong translate="no">Claude</strong><small>One click from Claude’s directory, with its skills.</small></span><a class="btn-link primary" href="https://claude.ai/plugins/id/d0e3a0f6-d52e-4a55-b394-2059244d4c44%40anthropic-plugin-directory" target="_blank" rel="noopener" data-ai-claude>Add in Claude</a></div>`
+  +`<div data-ai-app="le-chat">${aiMark('le-chat')}<span class="grow"><strong translate="no">Le Chat</strong><small>Copies the address to paste as a custom connector.</small></span><a class="btn-link primary" href="${LE_CHAT}" target="_blank" rel="noopener" data-ai-lechat="${esc(shared)}">Add in Le Chat</a></div>`}
 // How far its certificate is (ai_reach.py), where the address can't be used yet
 const aiTls=r=>r.tls==='missing'?'<small class="alert">Install the cryptography package to use this address.</small>':r.tls==='failed'?'<small class="alert">This address isn’t ready yet. The Machine tries again within the hour.</small>':'<small>Getting this address ready. It takes a few minutes.</small>';
 function aiOfficial(r){
- if(r.shared)return aiApps(true);
+ if(r.shared)return aiApps(true,r.shared);
  if(!r.address)return aiApps(false)+aiAddress(r);
  return aiApps(false)+`<div><span class="grow"><strong>Official app</strong>${r.other?'<small>Set it up on your hosted Machine.</small>':aiTls(r)}</span></div>`}
 function aiAddresses(r){
@@ -58,8 +67,10 @@ function aiAddress(r){const p=r.pairing;
  if(r.paired&&r.away)return `<div><span class="grow"><strong>Your address</strong><small>Your account didn’t answer. Try again in a minute.</small></span><button type="button" class="ghost" data-ai-retry>Try again</button></div>`;
  if(r.paired)return `<div><span class="grow"><strong>Pick a name for your address</strong><small>Your account has no name yet. Pick one there.</small>${gone}</span><button type="button" class="primary" data-ai-get>Set up</button></div>`;
  return `<div><span class="grow"><strong>Get your address</strong><small>Pair this Machine with your account and pick a name. It takes a minute.</small>${gone}</span><button type="button" class="primary" data-ai-get>Set up</button></div>`}
-$('#ai-official').addEventListener('click',async e=>{
- if(e.target.closest('[data-ai-get]'))aiPairGo();
+$('#ai-official').addEventListener('click',async e=>{const le=e.target.closest('[data-ai-lechat]');
+ // the link opens Le Chat's Connectors by itself; the copy starts while this page still has the click
+ if(le)navigator.clipboard.writeText(le.dataset.aiLechat).then(()=>toast(t('Address copied. In Le Chat, press New connector, then Add custom connector.')),()=>toast(t('Copy the address under Or add it by address.'),true));
+ else if(e.target.closest('[data-ai-get]'))aiPairGo();
  else if(e.target.closest('[data-ai-retry]'))try{const r=await aiPost('ai_pair_state',{fresh:true});aiView.reach=r.reach;renderAi()}catch(err){errCaught(err);notice(err.message,true)}});
 async function aiDo(action,args,done){try{const r=await aiPost(action,args);if(r.connections){aiView=r}else await aiLoad();renderAi();if(done)notice(t(done))}catch(e){renderAi();errCaught(e);notice(e.message,true)}}
 $('#ai-list').addEventListener('change',e=>{const id=e.target.closest('[data-ai]')?.dataset.ai,k=['level','area','expiry'].find(k=>e.target.matches(`[data-ai-${k}]`));

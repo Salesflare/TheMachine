@@ -3,6 +3,7 @@ at most one every few days, not on a busy day, never again after Try it or Not f
 shows nothing, What's new entries that name their feature joining by themselves, and never Included AI. Fake data only."""
 import datetime as dt
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,6 +17,7 @@ from machine.app import try_next
 from machine.owner_error import OwnerError
 
 UTC = dt.timezone.utc
+ROOT = Path(__file__).resolve().parent.parent
 REAL_ENTRIES = list(try_next.whats_new.ENTRIES)
 NOW = dt.datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
 WN = [{'id': 'old-big', 'date': '2026-10-01', 'weight': 3, 'title': 'A big thing', 'text': 'It does a lot.', 'feature': 'routines',
@@ -112,7 +114,7 @@ class TryNext(unittest.TestCase):
         self.event('browser.visit', 12, host='chatgpt.com')
         self.assertEqual(self.pick(), 'chatgpt')
         self.assertEqual(self.view(), {'id': 'chatgpt', 'title': 'Use your Machine in ChatGPT? 12 visits to ChatGPT this week.',
-                                       'icon': 'ai', 'run': 'go-settings-apps',
+                                       'icon': 'ai', 'run': 'go-settings-apps', 'focus': '[data-ai-app~="chatgpt"]',
                                        'setup_until': (NOW - dt.timedelta(days=40) + dt.timedelta(days=7)).isoformat()})
 
     # Most Machines have only mail and a calendar: every catalog feature has a reason found there
@@ -285,6 +287,50 @@ class TryNext(unittest.TestCase):
             if entry.get('feature'):
                 self.assertIn(entry['feature'], try_next.BY_ID, entry['id'])
         self.assertIn('routines', try_next.BY_ID)
+
+    def test_every_target_lands_where_it_is_offered(self):
+        # Try it opens a page, or a help page or a store; with a focus, the row on that page that offers the feature.
+        # Every catalog feature and every What's new entry that can join: its command exists, and its row is drawn by
+        # that page's own code. A Try it that opens a page without the thing on it (Le Chat on an Apps tab with only
+        # ChatGPT and Claude) fails here.
+        dash = ROOT / 'dashboard'
+        keys = (dash / 'shell-keys.js').read_text()
+        tabs = re.findall(r"\['([a-z]+)','[^']+'\]", re.search(r'const SETTINGS_TABS=\[(.*?)\];', (dash / 'settings-shared.js').read_text()).group(1))
+        commands = set(re.findall(r"\{id:'([a-z-]+)'", keys)) | {'go-settings-' + t for t in tabs}
+        # the code that draws what each command opens
+        pages = {'go-settings-apps': ('settings-ai.js', 'settings-apps.js', 'settings-panels.html'),
+                 'go-connections-chat': ('connections-slack-bot.js',)}
+        sites = ('https://themachine.computer/app', try_next.CHROME_EXTENSION)  # the phone's store by device; the extension's store page
+        targets = [(f['id'], try_next.target(f)) for f in try_next.CATALOG if 'title' in f]
+        targets += [(e['id'], try_next.wn_target(e)) for e in REAL_ENTRIES if e.get('weight') == 3 and e.get('feature') and e.get('action')]
+        self.assertIn('le-chat', dict(targets))
+        for fid, go in targets:
+            with self.subTest(fid):
+                self.assertEqual(bool(go.get('run')) + bool(go.get('href')), 1, go)
+                if go.get('href'):
+                    help_page = re.fullmatch(r'https://themachine\.computer/help/([a-z0-9-]+)(?:#([a-z0-9-]+))?', go['href'])
+                    if not help_page:
+                        self.assertIn(go['href'], sites)
+                        continue
+                    text = (ROOT / 'docs/help' / (help_page[1] + '.md')).read_text()
+                    if help_page[2]:
+                        heads = [re.sub(r'[^a-z0-9]+', '-', h.lower()).strip('-') for h in re.findall(r'^#+ (.+)$', text, re.M)]
+                        self.assertIn(help_page[2], heads)
+                    continue
+                self.assertIn(go['run'], commands)
+                if not go.get('focus'):
+                    continue
+                self.assertIn(go['run'], pages, 'which code draws what it opens')
+                code = ''.join((dash / name).read_text() for name in pages[go['run']])
+                sel = re.fullmatch(r'\[([a-z-]+)(?:~="([a-z-]+)")?\]|\.([a-z-]+)', go['focus'])
+                self.assertTrue(sel, go['focus'])
+                attr, word, cls = sel.groups()
+                if cls:
+                    self.assertRegex(code, rf'class="[^"]*\b{cls}\b')
+                elif word:
+                    self.assertRegex(code, rf'{attr}="[^"]*\b{word}\b')
+                else:
+                    self.assertIn(attr + '=', code)
 
     def test_catalog_signals_come_before_whats_new(self):
         self.event('browser.visit', 12, host='claude.ai')

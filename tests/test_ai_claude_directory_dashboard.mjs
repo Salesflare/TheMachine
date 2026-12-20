@@ -10,7 +10,7 @@ const {chromium}=await import('./browser.mjs');
 // and the custom MCP server and connector steps. Not ready yet: both muted without a button, one line, Get your address.
 // No pairing section and no Unpair here (that is Settings, Account): the official apps just work.
 // SHOTS=<folder> saves screenshots.
-const DIRECTORY='https://claude.ai/directory/the-machine',SHARED='https://mcp.themachine.computer/mcp';
+const DIRECTORY='https://claude.ai/plugins/id/d0e3a0f6-d52e-4a55-b394-2059244d4c44%40anthropic-plugin-directory',LE_CHAT='https://chat.mistral.ai/connections',SHARED='https://mcp.themachine.computer/mcp';
 const CHATGPT='https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4';
 const dashboard=await dashboardPage();
 let reach={};
@@ -42,20 +42,27 @@ try{
   assert.equal(await add.getAttribute('href'),DIRECTORY);
   assert.equal(await add.getAttribute('target'),'_blank');
   assert.match(await add.getAttribute('rel'),/noopener/);
-  // Add in ChatGPT (The Machine's published ChatGPT app) and Add in Claude, then Claude's skill (a download), nothing else on top
+  // Add in ChatGPT (The Machine's published ChatGPT app), Add in Claude (its plugin: the connector with the skills) and
+  // Add in Le Chat (copies the shared address, opens Le Chat's Connectors), each with its mark, nothing else on top
   const chatgpt=page.locator('#ai-official a[data-ai-chatgpt]');
   assert.equal(await chatgpt.innerText(),'Add in ChatGPT');
   assert.equal(await chatgpt.getAttribute('href'),CHATGPT);
   assert.equal(await chatgpt.getAttribute('target'),'_blank');
   assert.match(await chatgpt.getAttribute('rel'),/noopener/);
   const rows=await page.locator('#ai-official>div').allInnerTexts();
-  assert.equal(rows.length,3);assert.match(rows[0],/ChatGPT/);assert.match(rows[1],/Claude/);assert.match(rows[2],/Claude skill/);
+  assert.equal(rows.length,3);assert.match(rows[0],/ChatGPT/);assert.match(rows[1],/Claude/);assert.match(rows[2],/Le Chat/);
+  assert.deepEqual(await page.locator('#ai-official>div').evaluateAll(ds=>ds.map(d=>d.dataset.aiApp)),['chatgpt','claude','le-chat']);
+  assert.equal(await page.locator('#ai-official>div>svg.ai-mark').count(),3,'a mark on each row');
+  const le=page.locator('#ai-official a[data-ai-lechat]');
+  assert.equal(await le.innerText(),'Add in Le Chat');assert.equal(await le.getAttribute('href'),LE_CHAT);assert.equal(await le.getAttribute('target'),'_blank');
+  assert.equal(await le.getAttribute('data-ai-lechat'),SHARED,'it copies the shared address');
+  assert.equal(await page.locator('#ai-official [data-ai-skill]').count(),0,'no skill row: Claude\'s listing has the skills');
   // Or add it by address, folded: the shared address and the private one with Copy, and the steps by hand
   const fold=page.locator('#ai-fold');
   assert.equal(await fold.locator('summary').innerText(),'Or add it by address');
   assert.equal(await fold.getAttribute('open'),null);
   const folded=await fold.textContent();
-  for(const want of [SHARED,'https://pat.mcp.themachine.computer/mcp','Add custom MCP server','Add custom connector','Business and Enterprise'])assert.ok(folded.includes(want),want);
+  for(const want of [SHARED,'https://pat.mcp.themachine.computer/mcp','Add custom MCP server','Add custom connector','Business and Enterprise','Le Chat','New connector','Download the skill'])assert.ok(folded.includes(want),want);
   assert.equal(await page.locator('#ai-addresses [data-copy-command]').count(),2);
   assert.equal(await page.locator('#ai-fold strong',{hasText:'Your address'}).count(),1);
   // The coding tools, folded, on a computer only: one command each with the shared address, copied whole; VS Code's install link
@@ -69,7 +76,8 @@ try{
   assert.ok(!/end-to-end|Private address|routes requests/i.test(await page.locator('#settings-ai').textContent()),'no jargon');
   assert.ok(!(await page.locator('#settings-ai').innerText()).includes('—'),'no em dashes');
   // Fits: the buttons inside the screen, no sideways scroll
-  for(const [button,name] of [[add,'Add in Claude'],[chatgpt,'Add in ChatGPT']]){const box=await button.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width,`${width}: ${name} inside the screen`)}
+  for(const [button,name] of [[add,'Add in Claude'],[chatgpt,'Add in ChatGPT'],[le,'Add in Le Chat']]){const box=await button.boundingBox(),card=await page.locator('#ai-official').boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width,`${width}: ${name} inside the screen`);
+   assert.ok(box.x+box.width<=card.x+card.width-8,`${width}: ${name} inside its card`)}
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: no sideways scroll`);
   if(shots)await page.locator('#settings-ai').screenshot({path:`${shots}/ai-hosted-${width}-${scheme}.png`});
   await fold.locator('summary').click();
@@ -82,7 +90,7 @@ try{
   reach={hosted:false,paired:true,name:'pat',address:'https://pat.mcp.themachine.computer/mcp',tls:'ready',shared:SHARED};
   await page.reload();await page.locator('#ai-official [data-ai-chatgpt]').waitFor();
   assert.equal(await page.locator('#ai-official [data-ai-claude]').count(),1);
-  assert.equal(await page.locator('#ai-official>div').count(),3);  // ChatGPT, Claude, Claude skill
+  assert.equal(await page.locator('#ai-official>div').count(),3);  // ChatGPT, Claude, Le Chat
   assert.equal(await page.locator('#settings-ai [data-ai-unpair], #settings-ai [data-acct-unpair]').count(),0);
   assert.ok(!/Unpair|Paired with|end-to-end/i.test(await page.locator('#settings-ai').textContent()),'no pairing in Apps');
   assert.equal(await page.locator('#ai-addresses [data-copy-command]').count(),2);
@@ -119,7 +127,7 @@ try{
   assert.equal(await page.locator('#ai-tools-fold').isVisible(),false);
   const waiting=await page.locator('#ai-official>div').allInnerTexts();
   // one muted row for both, its one line covering both
-  assert.match(waiting[0],/ChatGPT · Claude\nReady once this Machine has its address\./);
+  assert.match(waiting[0],/ChatGPT · Claude · Le Chat\nReady once this Machine has its address\./);
   assert.equal((await page.locator('#ai-official').innerText()).split('Ready once this Machine has its address.').length,2,'one line');
   assert.match(waiting[1],/Get your address/);
   // Set up: one line, the size of the other row buttons
