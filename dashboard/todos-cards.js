@@ -59,6 +59,8 @@ const sourceText=v=>{const [,head,day,more]=sourceParts(v),rt=/^your routine (.+
 const routineSource=s=>{const r=s.routine,day=sourceDay(sourceParts(s.source_line)[2]||'');
  const name=r.live?html`<a class="rt-link" href="#routines/${r.id}" translate="no">${r.name}</a>`:html`<span translate="no">${r.name}</span>`;
  return html`<p class="source"><span class="src">${htmlT('From your routine {}',name)}${day?html` · <span class="src-date">${day}</span>`:''}</span></p>`};
+// Its main source is a meeting's notes (meeting.notes, zoom.summary, google_meet.notes, ...: machine/kinds.py)
+const notesTodo=s=>/\.(notes|summary)$/.test(s.source_mark?.kind||'')&&hasOriginal(s);
 // the date never splits over two lines
 const sourceHtml=v=>{const t=sourceText(v),i=t.lastIndexOf(' · ');return html`<span class="src">${i<0?t:html`${t.slice(0,i+3)}<span class="src-date">${t.slice(i+3)}</span>`}</span>`};
 const syncError=v=>v==='android_feed_unavailable'?'Notification bridge unavailable':v==='android_offline'?'Phone disconnected':v==='android_notifications_unavailable'?'Android notifications unavailable':v==='android_gateway_unavailable'?'Connection to The Machine unavailable':/^network/.test(v)?'Connection problem':v==='timeout'?'Connection timed out':/^slack(:HTTP_429|_ratelimited)$/.test(v)?'Slack rate limit':readableError(v);
@@ -718,7 +720,9 @@ const statusLine=(()=>{const line=(text,cls='')=>html`<p class="note status-line
 const drafts=(s.status==='prepared'||s.send_later)&&!tpSent?smart.filter(a=>DRAFT_KINDS.includes(a.kind)&&draftText(a)):[];
 // One faint line, like the site: the source itself opens the original; Read result and Copy draft (when there is a draft or file) sit at its end.
     const calOnly=smart.length&&smart.every(a=>a.kind==='calendar')&&!s.result_files?.length;
-    const results=(s.status==='prepared'&&!calOnly&&!waitsAfterOwner(s))||s.result_files?.length?html`<span class="foot-links"><button type="button" class="link" data-id="${s.id}" data-result="read">Read result</button>${(messageDrafts(s).length||s.result_files?.length)&&!copyLead(s,smart)&&!s.proposed_skill?html`<button type="button" class="link" data-id="${s.id}" data-result="copy">Copy draft</button>`:''}</span>`:'';
+    const results=(s.status==='prepared'&&!calOnly&&!waitsAfterOwner(s))||s.result_files?.length?html`<span class="foot-links"><button type="button" class="link" data-id="${s.id}" data-result="read">Read result</button>${(messageDrafts(s).length||s.result_files?.length)&&!copyLead(s,smart)&&!s.proposed_skill?html`<button type="button" class="link" data-id="${s.id}" data-result="copy">Copy draft</button>`:''}</span>`
+     // a to-do from meeting notes (a recording's, a meeting app's): Read notes opens them whole, as its source line does
+     :notesTodo(s)?html`<span class="foot-links"><button type="button" class="link" data-id="${s.id}" data-original="read">Read notes</button></span>`:'';
     const readLabel=isEmail(s)?'Read email':'Read message',src=s.source_line?sourceHtml(s.source_line):'';
     // an open to-do shows where it came from on the to-do itself, a closed one under Details
     const srcOut=!closed(s)&&section!=='Chat';
