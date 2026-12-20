@@ -72,9 +72,11 @@ try{
    await page.evaluate(()=>document.fonts.ready);
    if(shots)await tile.screenshot({path:`${shots}/${key}-todo-${width}x${height}.png`});
    await page.goto(url+'/#chat='+id);
-   await page.locator('#chat-status').getByText(note,{exact:true}).waitFor();
+   // said beside the dots, once: nothing above the message box, whose Stop says it runs
+   await page.locator('#chat-log .chat-live .chat-live-note').getByText(note,{exact:true}).waitFor();
    await page.locator('[data-chat-stop]').waitFor();
-   if(shots)await page.locator('.chat-compose').screenshot({path:`${shots}/${key}-chat-${width}x${height}.png`});
+   assert.equal((await page.locator('#chat-status').textContent()).trim(),'');
+   if(shots)await page.locator('.chat-main').screenshot({path:`${shots}/${key}-chat-${width}x${height}.png`});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
   await context.close();
