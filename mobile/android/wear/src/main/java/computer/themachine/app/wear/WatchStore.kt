@@ -13,7 +13,7 @@ import org.json.JSONObject
  * Private watch-side store under noBackupFilesDir:
  * - Caches the latest "For you" to-dos pushed from the phone app via DataClient.
  * - Persists offline actions (Mark done, Snooze, Add a to-do) until the phone acks them, each with the pairing it was made for.
- * - Stages meeting recording WAV chunks until the Machine confirms receipt via phone ack, then deletes each chunk file
+ * - Stages meeting recording chunks (WAV, or AAC for a phone that decodes it) until the Machine confirms receipt via phone ack, then deletes each chunk file
  *   immediately. A recording waiting to send is never deleted by age: it shows on the Record screen with Send now and
  *   Discard, and goes once sent, discarded, or refused as made for another Machine (with a short note).
  * - Never stores Machine credentials, cookies, or URLs.
@@ -262,14 +262,16 @@ object WatchStore {
         return now
     }
 
+    /** A stored chunk: [WatchProtocol.EXT_WAV] or, for a phone that decodes it, [WatchProtocol.EXT_AAC]. */
     @Synchronized
-    fun saveAudioChunk(context: Context, sessionId: String, seq: Int, wavBytes: ByteArray): File {
+    fun saveAudioChunk(context: Context, sessionId: String, seq: Int, bytes: ByteArray, ext: String = WatchProtocol.EXT_WAV): File {
         init(context)
+        require(ext in WatchProtocol.CHUNK_EXTS)
         val dir = sessionDir(context, sessionId)
         dir.mkdirs()
-        val tmp = File(dir, "$seq.wav.tmp")
-        val target = File(dir, "$seq.wav")
-        tmp.writeBytes(wavBytes)
+        val tmp = File(dir, "$seq.$ext.tmp")
+        val target = File(dir, "$seq.$ext")
+        tmp.writeBytes(bytes)
         tmp.renameTo(target)
         recordingTracker.onChunkSaved(sessionId, seq)
         publishRecordingState()
@@ -279,8 +281,9 @@ object WatchStore {
     @Synchronized
     fun readAudioChunk(context: Context, sessionId: String, seq: Int): ByteArray? {
         init(context)
-        val f = File(sessionDir(context, sessionId), "$seq.wav")
-        return if (f.isFile) runCatching { f.readBytes() }.getOrNull() else null
+        val dir = sessionDir(context, sessionId)
+        val f = WatchProtocol.CHUNK_EXTS.map { File(dir, "$seq.$it") }.firstOrNull { it.isFile } ?: return null
+        return runCatching { f.readBytes() }.getOrNull()
     }
 
     @Synchronized
@@ -288,7 +291,7 @@ object WatchStore {
         init(context)
         if (!WatchProtocol.SESSION_ID.matches(sessionId)) return
         // Privacy: delete audio chunk from watch immediately once the Machine confirms receipt.
-        File(sessionDir(context, sessionId), "$seq.wav").delete()
+        for (ext in WatchProtocol.CHUNK_EXTS) File(sessionDir(context, sessionId), "$seq.$ext").delete()
         recordingTracker.onChunkAcked(sessionId, seq)
         publishRecordingState()
     }
@@ -362,9 +365,10 @@ object WatchStore {
         if (!dir.isDirectory) return emptyList()
         return dir.listFiles()
             ?.mapNotNull { f ->
-                if (!f.isFile || !f.name.endsWith(".wav")) null
-                else f.name.removeSuffix(".wav").toIntOrNull()
+                val ext = f.name.substringAfterLast('.', "")
+                if (!f.isFile || ext !in WatchProtocol.CHUNK_EXTS) null else f.name.substringBeforeLast('.').toIntOrNull()
             }
+            ?.distinct()
             ?.sorted()
             ?: emptyList()
     }

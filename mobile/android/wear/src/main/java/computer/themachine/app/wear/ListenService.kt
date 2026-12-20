@@ -13,6 +13,7 @@ import android.content.pm.ServiceInfo
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.os.BatteryManager
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -22,6 +23,8 @@ import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -29,18 +32,23 @@ import java.util.concurrent.atomic.AtomicBoolean
  * - Starts only on the owner's press, and shows it all the while: an ongoing notification and the watch face's
  *   ongoing icon say Listening, with Pause one tap away (and on Home).
  * - Keeps only voice (ListenGate): each piece of talk goes to the Machine as its own recording, through the meeting
- *   notes path (30-second WAV chunks over the phone, each deleted on the watch once the Machine has it), and the
+ *   notes path (30-second chunks over the phone, each deleted on the watch once the Machine has it), and the
  *   Machine writes notes and to-dos from it as from a meeting. Quiet and pieces with too little voice never leave.
+ * - Light on the battery: chunks are AAC for a phone that decodes them (WatchAudio, a tenth of the WAV's bytes), sent
+ *   in batches (ListenBatch) rather than every 30 seconds, and the microphone is read half a second at a time.
  * - Pause turns the microphone off, and the piece going on goes as it is; Stop does the same and ends it.
  * - The owner's choice is kept (ListenResume): after an app update, a restart of the watch or the system ending the
  *   service, listening comes back where Android allows it, else one tap on "Listening stopped" brings it back. Never
  *   after Pause or Stop.
- * - No wake lock of its own: the open microphone keeps the capture going, and the gate is a few sums per 20 ms.
+ * - No wake lock of its own: the open microphone keeps the capture going, and the gate is a few sums per 20 ms (the
+ *   pitch check only on frames loud enough to be voice).
  */
 class ListenService : Service() {
     private val running = AtomicBoolean(false)
     private val paused = AtomicBoolean(false)
-    private val uploader = Executors.newSingleThreadExecutor()
+    private val uploader = Executors.newSingleThreadScheduledExecutor { Thread(it, UPLOADER) } // saves, encodes, sends, in order
+    private var batch: ScheduledFuture<*>? = null // the waiting audio's send (uploader thread only)
+    private var waitingChunks = 0 // uploader thread only
     private var thread: Thread? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -98,7 +106,7 @@ class ListenService : Service() {
         val gate = ListenGate()
         var piece: Piece? = null
         var record: AudioRecord? = null
-        val frame = ByteArray(ListenGate.FRAME_BYTES)
+        val buffer = ByteArray(ListenGate.FRAME_BYTES * READ_FRAMES)
         fun handle(events: List<ListenGate.Event>) {
             for (event in events) {
                 when (event) {
@@ -118,6 +126,7 @@ class ListenService : Service() {
                         release(record)
                         record = null
                         handle(gate.flush())
+                        sendSoon(now = true)
                     }
                     Thread.sleep(500)
                     continue
@@ -125,18 +134,23 @@ class ListenService : Service() {
                 if (record == null) {
                     record = open() ?: break
                 }
-                var read = 0
-                while (read < frame.size && running.get() && !paused.get()) {
-                    val n = record.read(frame, read, frame.size - read)
+                var read = 0 // half a second at a time: two wake-ups a second, not fifty
+                while (read < buffer.size && running.get() && !paused.get()) {
+                    val n = record.read(buffer, read, buffer.size - read)
                     if (n <= 0) break
                     read += n
                 }
-                if (read == frame.size) handle(gate.feed(frame.copyOf()))
+                var offset = 0
+                while (offset + ListenGate.FRAME_BYTES <= read) {
+                    handle(gate.feed(buffer.copyOfRange(offset, offset + ListenGate.FRAME_BYTES)))
+                    offset += ListenGate.FRAME_BYTES
+                }
             }
         } catch (_: InterruptedException) {
         } finally {
             record?.let(::release)
             handle(gate.flush())
+            sendSoon(now = true)
             running.set(false)
             ListenBattery.stopped(this)
             WatchStore.setListenState(ListenState.OFF)
@@ -154,7 +168,7 @@ class ListenService : Service() {
                 WatchProtocol.SAMPLE_RATE_HZ,
                 AudioFormat.CHANNEL_IN_MONO,
                 AudioFormat.ENCODING_PCM_16BIT,
-                maxOf(min, ListenGate.FRAME_BYTES * 25), // half a second: fewer wake-ups to read
+                maxOf(min, ListenGate.FRAME_BYTES * READ_FRAMES * 2), // room for two reads
             )
         } catch (_: SecurityException) {
             return null
@@ -172,7 +186,7 @@ class ListenService : Service() {
         runCatching { record.release() }
     }
 
-    /** One piece of talk: its own recording, sent in 30-second chunks as it goes, finished when the talk ends. */
+    /** One piece of talk: its own recording, saved in 30-second chunks as it goes (sent in batches), finished when it ends. */
     private inner class Piece(val sessionId: String, val startedIso: String) {
         private val pcm = ByteArrayOutputStream(WatchProtocol.CHUNK_PCM_BYTES)
         private var seq = 0
@@ -182,18 +196,24 @@ class ListenService : Service() {
             if (pcm.size() >= WatchProtocol.CHUNK_PCM_BYTES) flush()
         }
 
+        /** The chunk so far: encoded and saved off the microphone's thread, then it waits for the batch. */
         private fun flush() {
             if (pcm.size() == 0 || seq >= WatchProtocol.MAX_CHUNKS) return
             val app = applicationContext
             val n = seq++
-            WatchStore.saveAudioChunk(app, sessionId, n, WatchProtocol.wrapWav(pcm.toByteArray()))
+            val audio = pcm.toByteArray()
             pcm.reset()
-            uploader.execute { if (!PhoneBridge.streamAudioChunk(app, sessionId, n)) WatchStore.setPhoneConnected(false) }
+            uploader.execute {
+                val chunk = WatchAudio.chunk(audio, aac = PhoneBridge.phoneDecodesAac(app))
+                WatchStore.saveAudioChunk(app, sessionId, n, chunk.bytes, chunk.ext)
+                waitingChunks++
+                sendSoon()
+            }
         }
 
         fun end(keep: Boolean) {
             val app = applicationContext
-            if (!keep) {
+            if (!keep) { // its chunks go from the watch, most of them never sent at all
                 pcm.reset()
                 uploader.execute { PhoneBridge.discardRecording(app, sessionId) }
                 return
@@ -201,9 +221,37 @@ class ListenService : Service() {
             flush()
             val ended = Instant.now().toString()
             val chunks = seq
-            uploader.execute { PhoneBridge.sendMeetingFinish(app, sessionId, startedIso, ended, chunks) }
+            uploader.execute {
+                WatchStore.savePendingMeetingFinish(app, sessionId, startedIso, ended, chunks)
+                sendSoon()
+            }
         }
     }
+
+    /** Audio waits: send it in the batch's time, or now (ListenBatch). Runs on the uploader thread, or schedules there. */
+    private fun sendSoon(now: Boolean = false) {
+        if (Thread.currentThread().name != UPLOADER) {
+            runCatching { uploader.execute { sendSoon(now) } }
+            return
+        }
+        if (now || ListenBatch.sendNow(waitingChunks, charging())) {
+            batch?.cancel(false)
+            batch = null
+            send()
+        } else if (batch == null) {
+            batch = uploader.schedule({
+                batch = null
+                send()
+            }, ListenBatch.BATCH_MS, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    private fun send() {
+        waitingChunks = 0
+        PhoneBridge.sendWaiting(applicationContext)
+    }
+
+    private fun charging(): Boolean = getSystemService(BatteryManager::class.java)?.isCharging == true
 
     private fun newPiece(): Piece {
         val sessionId = "${WatchProtocol.LISTEN_PREFIX}${UUID.randomUUID().toString().replace("-", "").take(16)}"
@@ -263,6 +311,8 @@ class ListenService : Service() {
         const val ACTION_STOP = "computer.themachine.app.wear.ACTION_LISTEN_STOP"
         private const val CHANNEL_ID = "wear_listen_all_day"
         private const val NOTIFICATION_ID = 7402
+        private const val READ_FRAMES = 25 // half a second
+        private const val UPLOADER = "MachineListenSend"
 
         fun send(context: Context, action: String) {
             val intent = Intent(context, ListenService::class.java).setAction(action)

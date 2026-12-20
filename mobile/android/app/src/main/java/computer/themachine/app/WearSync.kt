@@ -46,6 +46,7 @@ object WearSync {
             machine = WearMachineClient(app),
             audio = WearAudioStore(app),
             watch = AndroidWatchReply(app),
+            decodeAac = WearAac::toWav,
         )
         logicInstance = created
         return created

@@ -8,11 +8,16 @@ import kotlin.math.sqrt
  * frames of 16 kHz mono 16-bit PCM, so it is tested without a microphone.
  *
  * - Voice: a frame louder than the room's own level (the quietest frame of the last seconds) by [MARGIN_DB], above
- *   [MIN_DB], and voiced: it repeats at a speaking pitch ([periodic]). Loudness alone let every rustle of a sleeve, step
+ *   [MIN_DB], and voiced: it repeats at a speaking pitch ([pitchLag]). Loudness alone let every rustle of a sleeve, step
  *   and clatter through on a real wrist, and a silent piece still costs a transcription. Quiet and noise are never
  *   kept: only voice, with [PRE_ROLL_MS] before it and [HANG_MS] after (which carries the consonants between).
+ * - And speech-like: a voiced frame counts only among others ([MIN_VOICED_RECENT] of the last [RECENT_FRAMES]) and while
+ *   the pitch moves ([MIN_PITCH_SPREAD_PERCENT] across the last voiced frames), as a voice's does. A pitch alone kept a fan's hum,
+ *   a fridge, a step ringing through the watch's case: a lone voiced frame every second, with the pre-roll and hang
+ *   around it, made a piece of nonstop audio, and the watch sent 30 seconds every 30 seconds that transcribed to nothing.
  * - Pieces: voice starts one; it ends after [QUIET_MS] without voice, or once it holds [MAX_PIECE_MS] of audio. Each piece
- *   goes to the Machine as its own recording; one with less than [MIN_KEEP_MS] of voice is dropped on the watch.
+ *   goes to the Machine as its own recording; one with less than [MIN_KEEP_MS] of voice, or voice in under
+ *   [MIN_VOICE_PERCENT] of its audio, is dropped on the watch.
  */
 class ListenGate {
     sealed class Event {
@@ -33,6 +38,8 @@ class ListenGate {
     private var pieceAudioMs = 0
     private var voiceMs = 0
     private var lastFrame: ByteArray? = null
+    private var recent = 0 // the last [RECENT_FRAMES] frames, a bit each: voiced
+    private val lags = ArrayDeque<Int>() // the pitch periods of the last voiced frames
 
     /** One frame ([FRAME_BYTES] of PCM): what it starts, adds or ends. */
     fun feed(frame: ByteArray): List<Event> {
@@ -48,8 +55,19 @@ class ListenGate {
         }
         val floorDb = minOf(blocks.minOrNull() ?: db, blockMin)
         val loud = db >= MIN_DB && db >= floorDb + MARGIN_DB
-        val voice = loud && periodic(lastFrame, frame)
+        val lag = if (loud) pitchLag(lastFrame, frame) else 0
         lastFrame = frame
+        recent = ((recent shl 1) or (if (lag > 0) 1 else 0)) and ((1 shl RECENT_FRAMES) - 1)
+        if (lag > 0) {
+            lags.addLast(lag)
+            if (lags.size > PITCH_HISTORY) lags.removeFirst()
+        }
+        val voice = lag > 0 && Integer.bitCount(recent) >= MIN_VOICED_RECENT && pitchMoves()
+        if (!voice && !inPiece) { // the usual case, quiet or noise: nothing to say, no list made
+            preRoll.addLast(frame)
+            while (preRoll.size > PRE_ROLL_MS / FRAME_MS) preRoll.removeFirst()
+            return emptyList()
+        }
         val out = mutableListOf<Event>()
         if (voice) {
             hangLeftMs = HANG_MS
@@ -78,7 +96,26 @@ class ListenGate {
     fun flush(): List<Event> {
         preRoll.clear()
         lastFrame = null
+        recent = 0
+        lags.clear()
         return if (inPiece) listOf(end()) else emptyList()
+    }
+
+    /**
+     * A voice's pitch moves; a hum's, a tone's or a ringing case's stays put. Periods an octave apart count as one (a
+     * hum's best period jumps between them), so each is folded into one octave before the spread is taken.
+     */
+    private fun pitchMoves(): Boolean {
+        if (lags.size < MIN_VOICED_RECENT) return false
+        var lo = Int.MAX_VALUE
+        var hi = 0
+        for (l in lags) {
+            var folded = l
+            while (folded * 2 <= PITCH_MAX_LAG) folded *= 2
+            lo = minOf(lo, folded)
+            hi = maxOf(hi, folded)
+        }
+        return (hi - lo) * 100 >= lo * MIN_PITCH_SPREAD_PERCENT
     }
 
     private fun audio(frame: ByteArray): Event {
@@ -87,7 +124,7 @@ class ListenGate {
     }
 
     private fun end(): Event {
-        val keep = voiceMs >= MIN_KEEP_MS
+        val keep = voiceMs >= MIN_KEEP_MS && voiceMs * 100 >= pieceAudioMs * MIN_VOICE_PERCENT
         inPiece = false
         hangLeftMs = 0
         quietMs = 0
@@ -108,7 +145,12 @@ class ListenGate {
         const val QUIET_MS = 60_000
         const val MAX_PIECE_MS = 10 * 60_000
         const val MIN_KEEP_MS = 3_000 // voiced sound: about 10 to 15 seconds of talk
+        const val MIN_VOICE_PERCENT = 10 // of the piece's audio: talk is about a third voiced, a few hits in noise far less
         const val MIN_PERIODICITY = 0.5
+        const val RECENT_FRAMES = 15 // 300 ms
+        const val MIN_VOICED_RECENT = 5
+        const val PITCH_HISTORY = 25
+        const val MIN_PITCH_SPREAD_PERCENT = 10
         private const val PITCH_MIN_LAG = 20 // 400 Hz at 8 kHz
         private const val PITCH_MAX_LAG = 114 // 70 Hz at 8 kHz
 
@@ -117,8 +159,11 @@ class ListenGate {
          * normalized autocorrelation peaks at [MIN_PERIODICITY] or more at some lag in that range. Taken on the sample
          * differences (no hum or rumble, no offset) at 8 kHz, and asked only of loud frames, so it costs little.
          */
-        fun periodic(before: ByteArray?, frame: ByteArray): Boolean {
-            if (before == null) return false
+        fun periodic(before: ByteArray?, frame: ByteArray): Boolean = pitchLag(before, frame) > 0
+
+        /** The pitch period (in 8 kHz samples) [periodic] finds, or 0 when the frame isn't voiced. */
+        fun pitchLag(before: ByteArray?, frame: ByteArray): Int {
+            if (before == null) return 0
             val n = (before.size + frame.size) / 4
             val x = DoubleArray(n)
             var prev = sample(before, 0)
@@ -134,14 +179,22 @@ class ListenGate {
             }
             val energy = DoubleArray(n + 1) // running sums of squares, for each lag's two halves
             for (j in 0 until n) energy[j + 1] = energy[j] + x[j] * x[j]
+            val top = minOf(PITCH_MAX_LAG, n / 2)
+            val score = DoubleArray(top + 2)
             var best = 0.0
-            for (lag in PITCH_MIN_LAG..minOf(PITCH_MAX_LAG, n / 2)) {
+            for (lag in PITCH_MIN_LAG..top) {
                 var cross = 0.0
                 for (j in 0 until n - lag) cross += x[j] * x[j + lag]
                 val norm = sqrt(energy[n - lag] * (energy[n] - energy[lag]))
-                if (norm > 0) best = maxOf(best, cross / norm)
+                if (norm > 0) score[lag] = cross / norm
+                best = maxOf(best, score[lag])
             }
-            return best >= MIN_PERIODICITY
+            if (best < MIN_PERIODICITY) return 0
+            // The period itself, not a multiple of it (those score as high): the first lag near the best, at its peak
+            var lag = PITCH_MIN_LAG
+            while (score[lag] < best * 0.9) lag++
+            while (lag < top && score[lag + 1] > score[lag]) lag++
+            return lag
         }
 
         private fun sample(pcm: ByteArray, i: Int): Double =
