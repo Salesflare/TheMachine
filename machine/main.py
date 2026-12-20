@@ -230,8 +230,8 @@ def heal_timezone(config, config_path=None):
 
 
 def upgrade_accounts(config, config_path=None):
-    """A Gmail or Calendar account kept with the earlier `mailbox` field in today's form (google_api.upgrade), in
-    config.json too, so every reader of the file sees the same addresses."""
+    """Every account in today's form (google_api.upgrade: its service named, an earlier `mailbox` field moved), in
+    config.json too, so every reader of the file sees the same services and addresses."""
     before = json.dumps(config.get('accounts'))
     if json.dumps(google_api.upgrade(config).get('accounts')) != before and config_path:
         import onboarding

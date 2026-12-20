@@ -16,6 +16,7 @@ import family
 import fleet
 import fleet_brief_todos
 import fleet_learnings
+import google_api
 import graph
 import handoff_mail
 import i18n
@@ -655,7 +656,7 @@ class FleetApp:
                 return 0
             accounts = list(self.config.get('accounts') or [])
             try:
-                saved = json.loads(self.config_path.read_text()).get('accounts') if getattr(self, 'config_path', None) else []
+                saved = google_api.upgrade(json.loads(self.config_path.read_text())).get('accounts') if getattr(self, 'config_path', None) else []
             except (OSError, ValueError, AttributeError):
                 return 0  # a file being written, or unreadable: nothing is known to be unused
             accounts += [a for a in saved or [] if isinstance(a, dict)]
