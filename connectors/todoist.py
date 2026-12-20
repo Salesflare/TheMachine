@@ -487,7 +487,9 @@ def write(source, store, state, projects):
     at, since = when.isoformat(), max(state['writes_since'], str(account.get('writes_since') or ''))
     places = places_of(projects)
     with store.connect() as db:
-        db.execute('BEGIN IMMEDIATE')
+        # its reads run outside the write lock (they can take long on a busy disk, and a press would wait behind
+        # them): each reserve or unlink below is one statement and commits on its own; this account's syncs run one at a time
+        db.isolation_level = None
         for sid in task_sync.to_copy(db, mine, accounts):
             task_sync.reserve(db, 'todoist', mine, sid, at=at)
         needs = {r[0] for r in db.execute(f'SELECT id FROM suggestions WHERE id IN {task_sync.for_you()}')}  # straight into Needs you

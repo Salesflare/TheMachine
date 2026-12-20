@@ -557,6 +557,9 @@ def passage_pass(connect, settings, budget=PASSAGE_BATCH, look=PASSAGE_LOOK):
     done, failed = embed_isolating(settings, work, [w[5] for w in work]) if work else ([], [])
     blame(settings, done, failed)
     with connect() as db:
+        # The lock first, then the writes, and what still waits read after them: an implicit transaction (an empty
+        # executemany opens one too) holds a read open while its first write waits for the lock, up to the whole timeout
+        db.execute('BEGIN IMMEDIATE')
         db.executemany('INSERT OR REPLACE INTO event_passages(event_id,seq,version,model,dims,start,chars,vector) SELECT ?,?,?,?,?,?,?,? '
                        'WHERE EXISTS(SELECT 1 FROM events e JOIN event_vectors v ON v.event_id=e.id WHERE e.id=? AND e.version=? AND e.deleted=0 AND v.version=e.version)',
                        [(w[0], w[2], w[1], model, len(v), w[3], w[4], pack(v), w[0], w[1]) for w, v in done])
@@ -564,6 +567,7 @@ def passage_pass(connect, settings, budget=PASSAGE_BATCH, look=PASSAGE_LOOK):
         marked = [(w[2], w[0], w[1]) for w, _ in failed] + marked
         db.executemany('UPDATE event_vectors SET passages=? WHERE event_id=? AND version=? AND passages IS NULL', marked)
         trim_changes(db)
+        db.commit()
         return len(done), bool(db.execute('SELECT 1 FROM event_vectors WHERE passages IS NULL LIMIT 1').fetchone())
 
 
