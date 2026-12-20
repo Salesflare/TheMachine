@@ -232,16 +232,6 @@ dialog h2,.snooze-heading h2{font:var(--fw-heading) var(--fs-xl)/var(--lh-tight)
   .card .more-actions>summary{min-height:36px;font-size:var(--fs-sm)}
 }
 #needs-you .head-link,.notice-card .head-link,.fleet-pane button:not(.primary),.fleet-box button:not(.primary){background:var(--surface-2)}
-/* Handoffs on a Work Fleet: one row each, open ones first; accepted and done ones quieter. The time leads two lines of
-   summary. A row whose card is still there is a .tap row (the Graph lists' chevron, hover and focus) that opens it. */
-.fleet-ho-list{list-style:none;margin:var(--sp-2) 0 0;padding:0}
-.fleet-ho{display:flex;flex-direction:column;gap:2px;min-width:0;padding:var(--sp-2) 0;border-top:1px solid var(--lines)}
-.fleet-ho:first-child{border-top:0}
-.fleet-ho.quiet{opacity:.7}
-.fleet-ho-top{display:flex;align-items:center;flex-wrap:wrap;gap:4px var(--sp-2);min-width:0}
-.fleet-ho-sum time{color:var(--faint)}
-.fleet-ho-sum{margin:0;color:var(--muted);font-size:var(--fs-sm);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.fleet-ho.tap{padding-right:32px!important}.fleet-ho.tap::after{right:4px}
 /* Lists inside a box: rows divided by a line, not boxes in a box. */
 .fleet-box .list{border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
 #fleet-view :is(.link,.acct-quiet){color:inherit;text-decoration:underline var(--border-strong);text-underline-offset:2px}#fleet-view :is(.link,.acct-quiet):hover{text-decoration-color:currentColor}
