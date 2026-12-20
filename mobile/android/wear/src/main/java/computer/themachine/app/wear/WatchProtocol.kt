@@ -186,8 +186,11 @@ sealed class DueWords {
     data class Date(val day: java.time.LocalDate) : DueWords()
 }
 
-/** Listen all day on the watch (ListenService): off, listening (the microphone is on), or paused (it is off). */
-enum class ListenState { OFF, LISTENING, PAUSED }
+/**
+ * Listen all day on the watch (ListenService): off, listening (the microphone is on, or samples while it's quiet),
+ * paused by the owner, or waiting by itself while the watch is off the wrist or at bedtime (ListenAway).
+ */
+enum class ListenState { OFF, LISTENING, PAUSED, OFF_WRIST, BEDTIME }
 
 data class WatchTodosState(
     val signedIn: Boolean = true,

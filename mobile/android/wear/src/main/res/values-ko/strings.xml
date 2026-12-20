@@ -54,6 +54,8 @@
     <string name="listen_tap_resume">탭하여 재개</string>
     <string name="listen_stop">듣기 중지</string>
     <string name="listen_note">음성만 Machine으로 전송됩니다</string>
+    <string name="listen_off_wrist">손목에서 벗어남: 마이크 꺼짐</string>
+    <string name="listen_bedtime">취침 시간: 마이크 꺼짐</string>
     <string name="listen_battery">배터리 %1$d%% → %2$d%%</string>
     <string name="listen_battery_rate">시간당 %1$s%%</string>
     <string name="listen_stopped">듣기가 중지됨</string>

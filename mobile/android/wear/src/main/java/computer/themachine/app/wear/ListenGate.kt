@@ -32,7 +32,12 @@ class ListenGate {
     private var blockMin = Double.MAX_VALUE
     private var blockFrames = 0
     private val preRoll = ArrayDeque<ByteArray>()
-    private var inPiece = false
+    /** A piece is going on (ListenDuty keeps the microphone on all the while). */
+    var inPiece = false
+        private set
+    /** The last frame was loud above the room: possible voice, the cheap check that wakes the microphone (ListenDuty). */
+    var loud = false
+        private set
     private var hangLeftMs = 0
     private var quietMs = 0
     private var pieceAudioMs = 0
@@ -54,7 +59,7 @@ class ListenGate {
             blockFrames = 0
         }
         val floorDb = minOf(blocks.minOrNull() ?: db, blockMin)
-        val loud = db >= MIN_DB && db >= floorDb + MARGIN_DB
+        loud = db >= MIN_DB && db >= floorDb + MARGIN_DB
         val lag = if (loud) pitchLag(lastFrame, frame) else 0
         lastFrame = frame
         recent = ((recent shl 1) or (if (lag > 0) 1 else 0)) and ((1 shl RECENT_FRAMES) - 1)
@@ -94,11 +99,20 @@ class ListenGate {
 
     /** Pause or stop: the piece going on ends here (kept when it has enough voice). */
     fun flush(): List<Event> {
+        gap()
+        return if (inPiece) listOf(end()) else emptyList()
+    }
+
+    /**
+     * The microphone rested between two samples (ListenDuty): the frames before it aren't next to the ones after, so
+     * no pre-roll or pitch is carried over. The room's level is: it changes slowly.
+     */
+    fun gap() {
         preRoll.clear()
         lastFrame = null
         recent = 0
         lags.clear()
-        return if (inPiece) listOf(end()) else emptyList()
+        loud = false
     }
 
     /**
