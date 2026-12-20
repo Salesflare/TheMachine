@@ -206,6 +206,10 @@ class StoreCore:
 
     exclusions = {}  # account id -> owner exclude rules, set by App from config
 
+    # How long a connection waits for another's write before it fails (sqlite3 timeout): every writer, a press on a
+    # to-do too. Background work keeps its write transactions far shorter (history: HISTORY_WRITE events at a time)
+    BUSY_TIMEOUT = 20
+
     owner_user_ids = set()  # The owner's own chat user IDs (Slack), set by App (own_slack_ids)
 
     accounts = []  # configured accounts with their boundaries, set by App (Work/Personal labels)
@@ -1081,7 +1085,7 @@ class StoreCore:
         kept = None if timing is None else timing.setdefault('kept', {}).setdefault((str(self.path), id(self.sealer), self.protected), [])
         db = kept.pop() if kept else None
         if db is None:
-            db = sqlite3.connect(self.path, timeout=20, factory=StoreConnection)
+            db = sqlite3.connect(self.path, timeout=self.BUSY_TIMEOUT, factory=StoreConnection)
             db.row_factory = sqlite3.Row
             db.protected = self.protected
             if self.sealer:
