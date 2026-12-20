@@ -696,13 +696,15 @@ Set `goals` to `false` to hide Goals and stop its background run. Its eval:
   none in the last 3 weeks; no goal more than once in two weeks, the same goal at most every six.
 
 - **Take care of this** is a separate owner action in Edit. Only this explicit handoff puts the brief into a
-  background prompt. The sealed `goals.care` holds the plan, source and boundary, comparison, to-do links and next
+  background prompt. The sealed `goals.care` holds the plan, its side (boundary), comparison, to-do links and next
   check. Pause, edit, stop or a changed snapshot invalidates a pending answer. Done and removal clear the plan.
   Existing to-dos keep their independent decisions and history. A finite plan can wait for owner verification;
   ongoing ones keep checking. No connected AI can grant this permission.
 - `responsibilities.py` shares the goals worker and background budget. One goal per pass, at most six turns per
   goal per rolling day, at least 30 minutes apart. A changed snapshot or a check due in 6 to 720 hours can wake it.
-  It checks up to 120 recent events in the selected account (mail, chat or Intercom), related
+  It follows every enabled mail, chat and Intercom account on the goal's side (Work or Personal, never both; an
+  account without a service is Gmail), with no source to pick. A responsibility started before kept one source's
+  boundary and now follows its whole side too. It checks the 120 most recent events across those accounts, related
   threads, projects, promises, draft results and action outcomes. It passes up to 20 messages to the planner.
   Sparse or unusually busy threads can be missed. Up to three steps per check use ordinary to-dos and draft limits.
   The planner has no send or booking tool. Preparation follows the to-do's existing area and approval rules.

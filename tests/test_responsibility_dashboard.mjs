@@ -7,12 +7,13 @@ const {chromium}=await import('./browser.mjs');
 
 // Take care of this: started from a goal's editor and from a to-do's ⋯ (a new goal's editor with the to-do's words, one
 // button), progress with Pause and Stop under the goal, and Part of: on a to-do its plan made, back to that progress.
+// No source to pick: it follows every channel on the goal's side, and a to-do offers it only when its side has one.
 // All mocked; GOAL_SHOTS=dir saves screenshots.
 const dashboard=await dashboardPage();
 const now=new Date().toISOString();
 const fresh=()=>({id:1,text:'Find three landscape architects',area:'personal',status:'active',success:'Compare three proposals and propose visits'});
 let goals;
-const care=args=>({mode:args.mode,source:args.source,limits:args.limits,state:'active',plan:'Check access before suggesting visit times.',next:'2027-01-08T10:00:00Z',
+const care=args=>({mode:args.mode,limits:args.limits,state:'active',plan:'Check access before suggesting visit times.',next:'2027-01-08T10:00:00Z',
  rows:['Birch: $3,200 including a survey','Elm: $3,500 including a survey','Ash: $3,100 excluding a survey'].map((text,i)=>({text,quote:['Survey included at $3,200','Our $3,500 covers the survey','Survey extra'][i]})),tasks:[{id:'abcabcabcabcabc1',title:'Ask Ash for a survey price'}]});
 const todo={id:'f1e2d3c4b5a69788',title:'Get garden design quotes',body:'Three offers before spring.',status:'pending',scope:'personal',created_at:now,event_ids:[2]};
 const made={id:'abcabcabcabcabc1',title:'Ask Ash for a survey price',body:'Draft only.',status:'pending',scope:'personal',created_at:now,event_ids:[3],care_goal:{id:1,text:'Find three landscape architects'}};
@@ -38,7 +39,7 @@ let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,height] of [[1440,900],[1440,700],[1280,650],[390,844]])for(const scheme of ['light','dark']){
-  goals={items:[fresh()],sources:[{id:'home',label:'Home',area:'personal'},{id:'job',label:'Work mail',area:'work'}]};posted=[];
+  goals={items:[fresh()],sides:['work']};posted=[];
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,deviceScaleFactor:shots?3:1}),page=await context.newPage();
   page.setDefaultTimeout(6000);page.setDefaultNavigationTimeout(30000);
   const box=page.locator('[data-group="goals"]');
@@ -48,6 +49,10 @@ try{
   // from a to-do: its ⋯ has Take care of this; the one its plan made says Part of: instead
   await page.goto('http://127.0.0.1:'+server.address().port+'/#todos');
   const card=page.locator('#task-'+todo.id);
+  await card.waitFor();
+  assert.equal(await card.locator('[data-take-care]').count(),0);  // only Work has mail or chat: not on a Personal to-do
+  goals.sides=['personal','work'];
+  await page.reload();
   await card.waitFor();
   assert.equal(await page.locator(`#task-${made.id} [data-take-care]`).count(),0);
   assert.equal(await page.locator(`#task-${made.id} [data-goal-show="1"]`).textContent(),'Part of: Find three landscape architects');
@@ -59,15 +64,16 @@ try{
   await form.waitFor();
   assert.equal(await form.locator('[name=text]').inputValue(),todo.title);
   assert.equal(await form.locator('[name=mode]').inputValue(),'finite');
-  assert.equal(await form.locator('[name=source]').inputValue(),'home');
+  assert.equal(await page.locator('[name=source]').count(),0);
   assert.equal(await form.locator('[name=area]').inputValue(),'personal');
+  assert.ok(await form.locator('[name=area]').isDisabled());
   assert.ok(await form.locator('[name=success]').evaluate(e=>!e.hidden&&e===document.activeElement));
   assert.equal(await form.locator('[type=submit]').textContent(),'Take care of this');
   await form.locator('[name=success]').fill('Three comparable offers and a visit planned');
   await shot('todo-seeded');
   await form.locator('[type=submit]').click();
   await box.locator('#goal-2 [data-goal-op=pause]').waitFor();
-  assert.deepEqual([posted.at(-1).op,posted.at(-1).id,posted.at(-1).source,posted.at(-1).mode],['delegate',null,'home','finite']);
+  assert.deepEqual([posted.at(-1).op,posted.at(-1).id,posted.at(-1).area,posted.at(-1).mode,'source' in posted.at(-1)],['delegate',null,'personal','finite',false]);
   await shot('todo-started');
   // Part of: opens that goal's progress
   await page.goto('http://127.0.0.1:'+server.address().port+'/#todos');

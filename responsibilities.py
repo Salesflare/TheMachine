@@ -25,48 +25,50 @@ SOURCES = services.of(group=services.MAIL) + services.of(group=services.CHAT) + 
 
 
 def sources(config):
+    """Every enabled mail and chat account in Work or Personal. One without a service is Gmail, as everywhere."""
     accounts = config.get('accounts', [])
     readable = browser_history.readable(accounts)
     return {a['id']: a for a in accounts if a['id'] in readable and todo_areas.area_of_account(a)
-            and a.get('enabled', True) and a.get('service') in SOURCES}
+            and a.get('enabled', True) and a.get('service', 'gmail') in SOURCES}
 
 
 def side(account):
     return todo_areas.area_of_account(account).split(':')[0]
 
 
-def allowed(care, config):
-    account = sources(config).get(care['source'])
-    return account and todo_areas.area_of_account(account) == care['boundary']
+def watched(care, config):
+    """The accounts a responsibility follows: every mail and chat account on its side, never the other side. Its side is
+    its boundary's ('personal', 'work'; one from before this kept its one source's boundary, 'work:Acme')."""
+    area = care['boundary'].partition(':')[0]
+    return sorted(k for k, a in sources(config).items() if side(a) == area)
 
 
 def change(db, args, config):
     goals.ensure(db)
-    if args.get('op') == 'delegate' and not args.get('id'):  # a new goal handed over at once: its area is its source's
-        account = sources(config).get(args.get('source'))
-        if not account or not str(args.get('success') or '').strip():
+    area = args.get('area')
+    if args.get('op') == 'delegate' and (area not in ('work', 'personal') or not watched(dict(boundary=area), config)):
+        raise OwnerError('Connect mail or chat on this side first.')
+    if args.get('op') == 'delegate' and not args.get('id'):  # a new goal handed over at once, in the to-do's area
+        if not str(args.get('success') or '').strip():
             raise OwnerError('Describe the goal and what success looks like.')
-        args = dict(args, area=side(account), id=goals.change(db, 'add', dict(text=args.get('text'), area=side(account))))
+        args = dict(args, id=goals.change(db, 'add', dict(text=args.get('text'), area=area)))
     row = goals._row(db, args.get('id'))
     if row['status'] != 'active':
         raise OwnerError('Choose an active goal.')
     care = json.loads(row['care'] or '{}')
     op = args['op']
     if op == 'delegate':
-        account = sources(config).get(args.get('source'))
-        if not account or side(account) != row['area'] or args.get('area') != row['area']:
-            raise OwnerError('Choose a source in the same area as the goal.')
+        if area != row['area']:
+            raise OwnerError('Connect mail or chat on this side first.')
         success = str(args.get('success') or '').strip()
         limits = str(args.get('limits') or '').strip()
         text = str(args.get('text') or '').strip()
         if not success or len(success) > 240 or not text or len(text) > 180 or len(limits) > 300 or args.get('mode') not in ('finite', 'ongoing'):
             raise OwnerError('Describe the goal and what success looks like.')
-        if care and account['id'] != care['source']:
-            raise OwnerError('Stop first to change sources.')
         if message_seal.is_protected(db):
             message_seal.ensure_triggers(db)
         goals.delegated(db, row['id'], text, success)
-        care = dict(mode=args['mode'], source=account['id'], boundary=todo_areas.area_of_account(account), limits=limits,
+        care = dict(mode=args['mode'], boundary=area, limits=limits,
                     state='paused' if care.get('state') == 'paused' else 'active', runs=care.get('runs', []),
                     tasks=care.get('tasks', {}), key=care.get('key') or uuid.uuid4().hex[:16])
     elif not care:
@@ -97,22 +99,24 @@ def mark(db, cards):
             card.pop('helps', None)
 
 
-def tasks(db, care):
+def tasks(db, care, accounts):
+    """The plan's to-dos still within its side: their accounts, messages and any send all on watched accounts."""
     out = []
+    area, watching = care['boundary'].partition(':')[0], json.dumps(accounts)
     for key, sid in care['tasks'].items():
         row = db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone()
-        if not row or care['source'] not in json.loads(row['account_ids']) or row['area'] and row['area'] != care['boundary']:
+        if not row or not set(json.loads(row['account_ids'])) & set(accounts) or row['area'] and row['area'].partition(':')[0] != area:
             continue
         ids = json.loads(row['event_ids'])
-        if db.execute('SELECT count(*) FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 AND account_id=?',
-                      (row['event_ids'], care['source'])).fetchone()[0] != len(ids):
+        if db.execute('SELECT count(*) FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 '
+                      'AND account_id IN (SELECT value FROM json_each(?))', (row['event_ids'], watching)).fetchone()[0] != len(ids):
             continue
         results = [r[0] for r in db.execute('SELECT kind FROM outcomes WHERE suggestion_id=? ORDER BY at DESC LIMIT 6', (sid,))]
         sent = db.execute("SELECT payload,updated_at FROM action_jobs WHERE suggestion_id=? AND status='sent' ORDER BY updated_at DESC LIMIT 1", (sid,)).fetchone()
         action = json.loads(row['next_action'] or '{}') or {}
         if sent:
             action = json.loads(sent['payload'])
-            if action.get('account_id') != care['source']:
+            if action.get('account_id') not in accounts:
                 continue
         out.append(dict(id=sid, sent_at=sent['updated_at'] if sent else None, key=key, title=row['title'], status=row['status'], events=ids, result=row['body'][:1000],
                         checking=result_checks.pending(row, timeutil.stamp()), outcomes=results, waiting=json.loads(row['outcome'] or '{}'),
@@ -120,35 +124,36 @@ def tasks(db, care):
     return out
 
 
-def evidence(db, source, eid):
-    return db.execute('SELECT id,version,title,body,metadata,occurred_at FROM events WHERE account_id=? AND id=? AND deleted=0',
-                      (source, eid)).fetchone()
+def evidence(db, accounts, eid):
+    return db.execute('SELECT id,version,title,body,metadata,occurred_at FROM events WHERE id=? AND deleted=0 '
+                      'AND account_id IN (SELECT value FROM json_each(?))', (eid, json.dumps(accounts))).fetchone()
 
 
-def live(db, care):
+def live(db, care, accounts):
     for item in care.get('rows', []):
-        event = evidence(db, care['source'], item['event'])
+        event = evidence(db, accounts, item['event'])
         if event and event['version'] == item['version'] and item['quote'] in event['body']:
             yield item
 
 
 def view(db, config):
     result = goals.view(db)
+    result['sides'] = sorted({side(a) for a in sources(config).values()})  # where Take care of this can start
     if not result['items']:
         return result
-    result['sources'] = [dict(id=k, label=a.get('email') or a.get('label') or k, area=side(a)) for k, a in sources(config).items()]
     if goals.has_care(db):
         for item in result['items']:
             care = json.loads(goals._row(db, item['id'])['care'] or '{}')
             if not care:
                 continue
-            public = {k: care[k] for k in ('mode', 'limits', 'source', 'state')}
+            public = {k: care[k] for k in ('mode', 'limits', 'state')}
             item['care'] = public
-            if not allowed(care, config):
+            accounts = watched(care, config)
+            if not accounts:
                 public.update(state='unavailable')
                 continue
-            rows = list(live(db, care))
-            work = tasks(db, care)
+            rows = list(live(db, care, accounts))
+            work = tasks(db, care, accounts)
             public.update(rows=rows, tasks=[dict(id=t['id'], title=t['title']) for t in work], next=care.get('next'))
             if len(rows) == len(care.get('rows', [])) and len(work) == len(care['tasks']):
                 public['plan'] = care.get('plan')
@@ -157,11 +162,12 @@ def view(db, config):
     return result
 
 
-def snapshot(db, goal, care):
-    """Bounded look at new messages and previously cited threads. No vectors or search service."""
-    work = tasks(db, care)
-    rows = list(live(db, care))
-    source = care['source']
+def snapshot(db, goal, care, accounts):
+    """Bounded look at new messages and previously cited threads across the side's accounts (the newest WINDOW of them
+    all, not per account). No vectors or search service."""
+    work = tasks(db, care, accounts)
+    rows = list(live(db, care, accounts))
+    watching = json.dumps(accounts)
     tracked = {i['event'] for i in rows} | {i for t in work for i in t['events']}
     threads, projects, messages = set(), set(), {}
     contacts = set()
@@ -187,22 +193,24 @@ def snapshot(db, goal, care):
                                      sent=bool(meta.get('from_me') or 'SENT' in (meta.get('labels') or [])))
 
     for eid in sorted(tracked, reverse=True)[:30]:
-        event = evidence(db, source, eid)
+        event = evidence(db, accounts, eid)
         if event:
             include(event, True)
     projects.update(r[0] for r in db.execute('SELECT DISTINCT project_id FROM event_projects WHERE event_id IN (SELECT value FROM json_each(?))',
                                             (json.dumps(list(messages)),)))
-    for event in db.execute("SELECT id,version,title,body,metadata,occurred_at FROM events WHERE account_id=? AND deleted=0 "
-                            "AND kind IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC LIMIT ?", (source, json.dumps(MESSAGES), WINDOW)):
+    newest = [e for account in accounts for e in db.execute(  # per account on its time index, then the newest of them all
+        "SELECT id,version,title,body,metadata,occurred_at FROM events WHERE account_id=? AND deleted=0 "
+        "AND kind IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC LIMIT ?", (account, json.dumps(MESSAGES), WINDOW))]
+    for event in sorted(newest, key=lambda e: (e['occurred_at'], e['id']), reverse=True)[:WINDOW]:
         include(event)
     for pid in sorted(projects)[:4]:
         for event in db.execute('SELECT e.* FROM event_projects p JOIN events e ON e.id=p.event_id WHERE p.project_id=? '
-                                'AND e.account_id=? AND e.deleted=0 ORDER BY e.id DESC LIMIT 5', (pid, source)):
+                                'AND e.account_id IN (SELECT value FROM json_each(?)) AND e.deleted=0 ORDER BY e.id DESC LIMIT 5', (pid, watching)):
             include(event, True)
     recent = sorted(messages.values(), key=lambda x: x['id'], reverse=True)[:20]
     ids = json.dumps([m['id'] for m in recent])
-    promises = [dict(r) for r in db.execute('SELECT direction,what,due,status,event_id FROM promises WHERE account_id=? '
-                                           'AND event_id IN (SELECT value FROM json_each(?)) ORDER BY id DESC LIMIT 10', (source, ids))]
+    promises = [dict(r) for r in db.execute('SELECT direction,what,due,status,event_id FROM promises WHERE account_id IN (SELECT value FROM json_each(?)) '
+                                           'AND event_id IN (SELECT value FROM json_each(?)) ORDER BY id DESC LIMIT 10', (watching, ids))]
     valid = len(rows) == len(care.get('rows', [])) and len(work) == len(care['tasks'])
     return dict(tasks=work, messages=recent, promises=promises, rows=rows, valid=valid)
 
@@ -217,12 +225,13 @@ def pending(db, config):
     now = timeutil.clock()
     for goal in db.execute("SELECT * FROM goals WHERE status='active' AND care IS NOT NULL ORDER BY updated_at,id"):
         care = json.loads(goal['care'])
-        if care['state'] == 'paused' or not allowed(care, config):
+        accounts = watched(care, config)
+        if care['state'] == 'paused' or not accounts:
             continue
         runs = [at for at in care['runs'] if at > (now - dt.timedelta(days=1)).isoformat()]
         if len(runs) >= CAP or runs and runs[-1] > (now - dt.timedelta(minutes=30)).isoformat():
             continue
-        data = snapshot(db, goal, care)
+        data = snapshot(db, goal, care, accounts)
         if care.get('seen') == fingerprint(data) and (care['state'] == 'ready' or care.get('next', '') > now.isoformat()):
             continue
         return dict(goal=dict(goal), care=care, data=data, runs=runs)
@@ -249,11 +258,12 @@ availability and gaps in rows, then propose feasible visits. Return empty arrays
 """ + untrusted(json.dumps(dict(previous=care.get('plan') if job['data']['valid'] else None, **job['data'])), 'history')
 
 
-def seed(db, care):
-    """A private source marker only. The owner's brief stays on the goal."""
-    key = 'care:' + care['key']
-    machine_signal(db, care['source'], 'goal.proposal', key, timeutil.stamp(), '', '', {})
-    return db.execute('SELECT id FROM events WHERE account_id=? AND source_id=? AND deleted=0', (care['source'], key)).fetchone()[0]
+def seed(db, care, accounts):
+    """A private source marker only, on one watched account (the one source of a responsibility from before, while it is
+    still watched). The owner's brief stays on the goal."""
+    key, home = 'care:' + care['key'], care.get('source') if care.get('source') in accounts else accounts[0]
+    machine_signal(db, home, 'goal.proposal', key, timeutil.stamp(), '', '', {})
+    return db.execute('SELECT id FROM events WHERE account_id=? AND source_id=? AND deleted=0', (home, key)).fetchone()[0]
 
 
 def apply(app, job, answer):
@@ -264,7 +274,8 @@ def apply(app, job, answer):
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         row = db.execute("SELECT * FROM goals WHERE id=? AND status='active'", (goal['id'],)).fetchone()
-        if not row or row['care'] != goal['care'] or not allowed(care, app.config) or snapshot(db, row, care) != data:
+        accounts = watched(care, app.config)
+        if not row or row['care'] != goal['care'] or not accounts or snapshot(db, row, care, accounts) != data:
             return
         rows = []
         for item in answer.get('rows', [])[:12]:
@@ -303,7 +314,7 @@ def apply(app, job, answer):
                 body = ('Research only. ' if kind == 'research' else 'Draft only. ') + body
                 if care['limits']:
                     body += '\n' + care['limits']
-            card = app.store.suggest('care:' + care['key'] + ':' + key, title, body, [eid or seed(db, care)],
+            card = app.store.suggest('care:' + care['key'] + ':' + key, title, body, [eid or seed(db, care, accounts)],
                                      work=goal['area'] == 'work', ahead=not decision, owner_step=decision, _db=db)
             care['tasks'][key] = card['id']
             made += 1
@@ -316,7 +327,7 @@ def apply(app, job, answer):
         hours = min(720, max(6, int(answer.get('hours', 24))))
         care['next'] = (timeutil.clock() + dt.timedelta(hours=hours)).isoformat()
         care['tasks'] = dict(list(care['tasks'].items())[-24:])
-        care['seen'] = fingerprint(snapshot(db, goal, care))
+        care['seen'] = fingerprint(snapshot(db, goal, care, accounts))
         goals.save_care(db, goal['id'], care)
 
 

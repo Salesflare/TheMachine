@@ -18,7 +18,7 @@ class Responsibilities(unittest.TestCase):
         self.app, self.store = fixture.app, fixture.store
         self.app.ahead_per_day = lambda: (24, 'cap')
         self.args = dict(text='Find three landscape architects', area='personal', success='Compare proposals and propose visits',
-                         mode='finite', limits='Weekdays only', source='p')
+                         mode='finite', limits='Weekdays only')
         self.gid = self.change('add')['id']
 
     def change(self, op, **kwargs):
@@ -42,8 +42,8 @@ class Responsibilities(unittest.TestCase):
 
     def test_permissions_and_inflight(self):
         self.assertIsNone(self.claim())
-        with self.assertRaises(OwnerError):
-            self.change('delegate', source='w')
+        with self.assertRaises(OwnerError):  # a Personal goal never hands over to the Work side
+            self.change('delegate', area='work')
         with self.assertRaises(OwnerError):
             self.app.goal_action('goal_change', dict(self.args, op='delegate', id=self.gid), False)
         self.change('delegate')
@@ -75,12 +75,12 @@ class Responsibilities(unittest.TestCase):
             self.assertFalse(db.execute('SELECT 1 FROM action_jobs').fetchone())
 
     def test_new_goal_handed_over_and_its_todos_link_back(self):
-        """Take care of this from a to-do or project: one press makes the goal in its source's area and starts the plan;
+        """Take care of this from a to-do or project: one press makes the goal in the to-do's area and starts the plan;
         a to-do the plan made says Part of: that goal instead of Helps:."""
         with self.assertRaises(OwnerError):
             self.app.goal_action('goal_change', dict(self.args, op='delegate', id=None, success=''), True)
-        items = self.app.goal_action('goal_change', dict(self.args, op='delegate', id=None, text='Get three garden quotes',
-                                                         area='work'), True)['goals']['items']
+        items = self.app.goal_action('goal_change', dict(self.args, op='delegate', id=None, text='Get three garden quotes'),
+                                     True)['goals']['items']
         new = next(i for i in items if i['text'] == 'Get three garden quotes')
         self.assertEqual((new['area'], new['care']['state'], new['care']['mode']), ('personal', 'active', 'finite'))
         with self.store.connect() as db:
@@ -169,3 +169,28 @@ class Responsibilities(unittest.TestCase):
         self.assertEqual(len(self.app.goals_view()['items'][0]['care']['rows']), 2)
         self.change('done')
         self.assertNotIn('care', self.change('reopen'))
+
+    def test_follows_every_channel_of_its_side_only(self):
+        """No source to pick: a responsibility reads every mail and chat account on its side, also a legacy mailbox
+        without a service (Gmail) and a chat app, never the other side; one from before with one source widens too."""
+        accounts = test_goals.ACCOUNTS + [{'id': 'old', 'boundary': 'personal:home'},
+                                          {'id': 'chat', 'service': 'signal', 'boundary': 'personal:signal'},
+                                          {'id': 'cal', 'service': 'calendar', 'boundary': 'personal:home'}]
+        self.app.config['accounts'] = self.store.accounts = accounts
+        self.assertEqual(self.app.goals_view()['sides'], ['personal', 'work'])
+        self.assertEqual(care.watched(dict(boundary='personal'), self.app.config), ['chat', 'old', 'p'])
+        self.assertEqual(care.watched(dict(boundary='work:Larkspur'), self.app.config), ['w'])
+        self.assertNotIn('source', self.change('delegate')['care'])
+        for account in ('p', 'old', 'chat', 'w'):
+            self.mail('quote-' + account, 'Three landscape architects proposals, via ' + account, account)
+        job = self.claim()
+        self.assertEqual(sorted(m['sender'][6:-12] for m in job['data']['messages']), ['chat', 'old', 'p'])
+        with self.store.connect() as db:  # a responsibility from before, with its one source
+            legacy = dict(json.loads(db.execute('SELECT care FROM goals').fetchone()[0]), source='p', boundary='personal')
+            db.execute('UPDATE goals SET care=?', (json.dumps(legacy),))
+        self.tick(7)
+        self.assertEqual(len(self.claim()['data']['messages']), 3)
+        self.app.config['accounts'] = [a for a in accounts if a['id'] in ('w', 'cal')]
+        self.assertEqual(self.app.goals_view()['items'][0]['care']['state'], 'unavailable')
+        with self.assertRaises(OwnerError):  # nothing on this side to follow
+            self.app.goal_action('goal_change', dict(self.args, op='delegate', id=None), True)

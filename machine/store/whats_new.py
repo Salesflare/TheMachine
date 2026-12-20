@@ -41,6 +41,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'care-every-channel', 'date': '2026-12-20', 'weight': 1, 'flag': 'goals', 'title': 'Take care of this sees every channel',
+     'text': 'A goal you hand over now follows all your mail and chats on its side, Work or Personal. No source to pick.',
+     'art': 'goals'},
     {'id': 'try-next', 'date': '2026-12-19', 'weight': 2, 'title': 'Something to try, now and then',
      'text': 'Every few days at most, one feature that fits how you work shows at the top of To-dos. Turn it off in Settings, General.',
      'action': {'label': 'Open Settings', 'run': 'go-settings-general'}, 'art': 'todosections'},

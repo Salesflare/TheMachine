@@ -3,10 +3,10 @@ const GOAL_WEIGHT={high:'Very important',medium:'Somewhat important',low:'Not ve
 function goalsSection(){const g=state.goals;if(!g)return '';const items=g.items||[],ask=g.ask,active=items.filter(i=>i.status==='active').length;
  const area=a=>t(a==='work'?'Work':'Personal');
  // Take care of this: on a goal's editor, or on a new one (Add a goal, or a to-do's or project's Take care of this: goalSeed)
- const handoff=i=>{const c=i?.care,seed=!i&&goalSeed,sources=(g.sources||[]).filter(a=>!i||a.area===i.area);if(!sources.length&&!c)return '';const on=c||seed;
+ // It follows every mail and chat account on the goal's side (Work or Personal), never the other: g.sides has one
+ const handoff=i=>{const c=i?.care,seed=!i&&goalSeed,sides=g.sides||[];if(!c&&!(i?sides.includes(i.area):seed?sides.includes(seed.area):sides.length))return '';const on=c||seed;
   return html`<label>${t('Take care of this')}<select name="mode">${!c?html`<option value="">${t('Keep as a goal')}</option>`:''}<option value="finite"${c?.mode==='finite'||seed?html` selected`:''}>${t('Until the goal is met')}</option><option value="ongoing"${c?.mode==='ongoing'?html` selected`:''}>${t('Ongoing responsibility')}</option></select></label>
-   <div class="goal-limits"${on?'':html` hidden`}><label>${t('Watch for updates in')}<select name="source"${c?html` disabled`:''}>${sources.map(a=>html`<option value="${a.id}" data-area="${a.area}"${a.id===c?.source||seed&&a.area===seed.area?html` selected`:''}>${a.label}</option>`)}</select></label>
-   <textarea name="limits" maxlength="300" aria-label="${t('Limits')}" placeholder="${t('Limits, budget or timing')}">${c?.limits||''}</textarea><small>${t('I can research and prepare drafts. You approve each send or booking.')}</small></div>`};
+   <div class="goal-limits"${on?'':html` hidden`}><textarea name="limits" maxlength="300" aria-label="${t('Limits')}" placeholder="${t('Limits, budget or timing')}">${c?.limits||''}</textarea><small>${t('I can research and prepare drafts. You approve each send or booking.')}</small></div>`};
  const progress=i=>{const c=i.care;if(!c)return '';
   const paused=c.state==='paused',gone=c.state==='unavailable',ready=c.state==='ready';
   return html`<div class="goal-progress"><strong>${t(gone?'Source unavailable':paused?'Paused':ready?'Ready to verify':c.mode==='ongoing'?'Ongoing responsibility':'Working toward this goal')}</strong>
@@ -33,17 +33,17 @@ $('#facts').addEventListener('click',async e=>{const ed=e.target.closest('[data-
  const a=e.target.closest('[data-goal-answer]');if(a){await goalPost('goal_answer',{id:Number(a.dataset.id),step:a.dataset.step,value:a.dataset.goalAnswer},a);return}
  const o=e.target.closest('[data-goal-op]');if(!o)return;const id=Number(o.dataset.id),op=o.dataset.goalOp;if(await goalPost('goal_change',{op,id},o)){if(op==='remove')goalEdit=null,goalDraw();
   if(op==='done'){toast(t('Marked done.'));const tt=$('#toast'),u=make('button',{type:'button'},t('Undo'));u.onclick=()=>{tt.classList.remove('show');goalPost('goal_change',{op:'reopen',id},u)};tt.append(' ',u);toastFor(10000)}}});
-$('#facts').addEventListener('change',e=>{const f=e.target.closest('[data-goal-form]');if(!f||!['mode','source'].includes(e.target.name))return;
- const active=!!f.mode.value,src=f.source?.selectedOptions[0];f.querySelector('.goal-limits').hidden=!active;f.success.required=active;f.area.disabled=active;
- if(f.dataset.goalForm==='new'){f.success.hidden=!active;if(active&&src)f.area.value=src.dataset.area}
+$('#facts').addEventListener('change',e=>{const f=e.target.closest('[data-goal-form]');if(!f||e.target.name!=='mode')return;
+ const active=!!f.mode.value,fresh=f.dataset.goalForm==='new';f.querySelector('.goal-limits').hidden=!active;f.success.required=active;f.area.disabled=active&&(!fresh||!!goalSeed);
+ if(fresh)f.success.hidden=!active;
  f.querySelector('[type=submit]').textContent=t(active?'Take care of this':f.dataset.goalForm==='new'?'Add':'Save')});
 $('#facts').addEventListener('submit',async e=>{const f=e.target.closest('[data-goal-form],[data-goal-success]');if(!f)return;e.preventDefault();const save=f.querySelector('[type=submit]');
  if(f.dataset.goalSuccess){await goalPost('goal_answer',{id:Number(f.dataset.goalSuccess),step:'success',value:f.text.value.trim()},save);return}
  const text=f.text.value.trim();if(!text){f.text.focus();return}const id=f.dataset.goalForm,args={op:id==='new'?'add':'edit',text,area:f.area.value};if(id!=='new'||f.mode?.value)Object.assign(args,{id:id==='new'?null:Number(id),success:f.success.value.trim()});
- if(f.mode?.value)Object.assign(args,{op:'delegate',mode:f.mode.value,source:f.source.value,limits:f.limits.value.trim()});
+ if(f.mode?.value)Object.assign(args,{op:'delegate',mode:f.mode.value,limits:f.limits.value.trim()});
  if(await goalPost('goal_change',args,save)){goalEdit=null;goalSeed=null;goalDraw();toast(t(id==='new'&&!args.mode?'Added.':'Saved.'))}});
 // Take care of this from a to-do or a project (data-take-care): a new goal's editor with its words, handed over on
 // its one button; Part of: on a to-do its plan made (data-goal-show) opens that goal's progress
 function goalOpen(id,seed){if(chatId){history.pushState(null,'',location.pathname+location.search);openChatLink()}showTab('feedback','learned');if(seed){goalSeed=seed;goalEdit='new'}goalDraw();
  requestAnimationFrame(()=>{const row=seed?$('#facts [data-goal-form="new"]'):document.getElementById('goal-'+id);if(!row)return;row.scrollIntoView({block:'center'});
-  if(seed){row.querySelector('[name=source]')?.dispatchEvent(new Event('change',{bubbles:true}));row.querySelector('[name=success]')?.focus()}else{row.classList.remove('flash');void row.offsetWidth;row.classList.add('flash')}})}
+  if(seed){row.querySelector('[name=mode]')?.dispatchEvent(new Event('change',{bubbles:true}));row.querySelector('[name=success]')?.focus()}else{row.classList.remove('flash');void row.offsetWidth;row.classList.add('flash')}})}
