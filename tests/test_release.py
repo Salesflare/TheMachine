@@ -720,7 +720,8 @@ class Skill(unittest.TestCase):
             self.assertEqual([Path(p).read_bytes() for p in made.values()], again)  # the same bytes each time
         workflow = HERE.joinpath('.github/workflows/desktop.yml').read_text(encoding='utf-8')
         self.assertIn('python3 src/scripts/skill_package.py out', workflow)
-        settings = HERE.joinpath('dashboard/settings-ai.js').read_text(encoding='utf-8')
+        # Settings, Apps links the zip under Or add it by address (the directory's plugin brings the skills itself)
+        settings = HERE.joinpath('dashboard/settings-panels.html').read_text(encoding='utf-8')
         self.assertIn('releases/latest/download/' + skill_package.RELEASED['claude'], settings)
 
     def test_each_release_carries_the_browser_extension_zip(self):

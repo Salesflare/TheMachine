@@ -90,10 +90,12 @@ try{
  for(const [width,height] of [[1440,900],[390,844]]){tryNext=LECHAT;setup={...SETUP,closed:true};const {context,page}=await open({width,height,scheme:'dark'});
   await page.click('#try-next [data-try-go]');
   await page.waitForFunction(()=>document.querySelector('[data-ai-app~="le-chat"]')?.classList.contains('flash'),null,{timeout:10000});
+  // the smooth scroll has settled: the row stays put between two looks
+  await page.waitForFunction(()=>{const y=document.querySelector('#ai-official [data-ai-app="le-chat"]').getBoundingClientRect().top;const still=window.landY===y;window.landY=y;return still},null,{polling:100,timeout:5000});
   const box=await page.locator('#ai-official [data-ai-app="le-chat"]').boundingBox();
   assert.ok(box&&box.y>=0&&box.y+box.height<=height,width+': the Le Chat row in view');
   assert.equal(await page.locator('#ai-official [data-ai-lechat]').innerText(),'Add in Le Chat');
-  await page.waitForTimeout(400);await shot(page,`try-lechat-landed-${width}-dark`);await context.close()}
+  await shot(page,`try-lechat-landed-${width}-dark`);await context.close()}
  // One only offered on a computer (the desktop app): not on a phone
  {tryNext=DESK;setup={...SETUP,closed:true};const {context,page}=await open({width:390,height:844,wait:false});
   assert.equal((await row(page)).hidden,true,'the desktop app is not suggested on a phone');await context.close()}

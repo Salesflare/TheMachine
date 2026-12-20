@@ -293,13 +293,12 @@ class TryNext(unittest.TestCase):
         # Every catalog feature and every What's new entry that can join: its command exists, and its row is drawn by
         # that page's own code. A Try it that opens a page without the thing on it (Le Chat on an Apps tab with only
         # ChatGPT and Claude) fails here.
-        dash = ROOT / 'dashboard'
-        keys = (dash / 'shell-keys.js').read_text()
-        tabs = re.findall(r"\['([a-z]+)','[^']+'\]", re.search(r'const SETTINGS_TABS=\[(.*?)\];', (dash / 'settings-shared.js').read_text()).group(1))
+        keys = (ROOT / 'dashboard/shell-keys.js').read_text()
+        tabs = re.findall(r"\['([a-z]+)','[^']+'\]", re.search(r'const SETTINGS_TABS=\[(.*?)\];', (ROOT / 'dashboard/settings-shared.js').read_text()).group(1))
         commands = set(re.findall(r"\{id:'([a-z-]+)'", keys)) | {'go-settings-' + t for t in tabs}
         # the code that draws what each command opens
-        pages = {'go-settings-apps': ('settings-ai.js', 'settings-apps.js', 'settings-panels.html'),
-                 'go-connections-chat': ('connections-slack-bot.js',)}
+        pages = {'go-settings-apps': ('dashboard/settings-ai.js', 'dashboard/settings-apps.js', 'dashboard/settings-panels.html'),
+                 'go-connections-chat': ('dashboard/connections-slack-bot.js',)}
         sites = ('https://themachine.computer/app', try_next.CHROME_EXTENSION)  # the phone's store by device; the extension's store page
         targets = [(f['id'], try_next.target(f)) for f in try_next.CATALOG if 'title' in f]
         targets += [(e['id'], try_next.wn_target(e)) for e in REAL_ENTRIES if e.get('weight') == 3 and e.get('feature') and e.get('action')]
@@ -321,7 +320,7 @@ class TryNext(unittest.TestCase):
                 if not go.get('focus'):
                     continue
                 self.assertIn(go['run'], pages, 'which code draws what it opens')
-                code = ''.join((dash / name).read_text() for name in pages[go['run']])
+                code = ''.join((ROOT / name).read_text() for name in pages[go['run']])
                 sel = re.fullmatch(r'\[([a-z-]+)(?:~="([a-z-]+)")?\]|\.([a-z-]+)', go['focus'])
                 self.assertTrue(sel, go['focus'])
                 attr, word, cls = sel.groups()

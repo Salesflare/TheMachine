@@ -12,7 +12,7 @@
 .ai-url{display:block;margin-top:6px;overflow-wrap:anywhere;font-size:var(--fs-sm)}
 #ai-official .ai-later strong{color:var(--muted)}
 /* Each AI's mark, one color and thin, as the source icons */
-.ai-mark{flex:none;width:20px;height:20px;color:var(--muted);fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.ai-mark .fill{fill:currentColor;stroke:none}#ai-official>div>.grow{flex:1 1 auto;min-width:0}
+.ai-mark{flex:none;width:20px;height:20px;color:var(--muted);fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.ai-mark .fill{fill:currentColor;stroke:none}.ai-mark+.grow{flex:1 1 auto;min-width:0}
 .settings-list>.ai-activity{display:block;padding:10px 16px}
 /* One line per AI, Messages and Change on the right; Change opens its controls below. */
 .settings-list>.ai-conn{flex-wrap:nowrap;gap:12px;align-items:center}.settings-list>.ai-conn .grow{flex:1 1 auto;min-width:0}
