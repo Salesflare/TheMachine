@@ -181,8 +181,9 @@ const date=v=>v?fmtDHM(v,{month:'short',day:'numeric',year:'numeric'}):t('Not ye
 // there (or has no file). lazyRun(group,fn): fn now when it's there, else once it is, and once only: each to-do that
 // needs a part asks for a redraw on every draw, which queued 60 to 80 whole redraws on a first load.
 const lazyLoads={},lazyDone={},lazyWait={};let lazyAllRun=null,lazySoonRun=false;
-// The message renderer needs its media helpers, and reactions need their picker. Load each pair in parallel.
-const lazyPeer={msgview:'msgmedia',rx:'reactpick',ibactions:'ibviews',compose:'mailhtml'};
+// The message renderer needs its media helpers, reactions need their picker, and Pages needs the Graph's times and
+// sources. Load each pair in parallel.
+const lazyPeer={pages:'graph',msgview:'msgmedia',rx:'reactpick',ibactions:'ibviews',compose:'mailhtml'};
 function lazyPart(group){const peer=lazyPeer[group],script=lazyScript(group);return peer&&!lazyIn(peer)?Promise.all([script,lazyScript(peer)]):script}
 function lazyScript(group){const file=self.LAZY_FILES?.[group];if(!file||lazyDone[group])return Promise.resolve();
  // a load that fails while the Machine restarts (seconds: unreachable or a 502-504) is tried again for a while before it says Offline
