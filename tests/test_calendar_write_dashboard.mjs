@@ -100,13 +100,16 @@ try{
   assert.deepEqual(await page.locator('#cal-f-cal option').allTextContents(),['owner@example.com','Kid’s calendar']);
   await page.locator('#cal-f-cal').selectOption('kid');
   await page.locator('#cal-dialog [type="submit"]').click();assert.equal(await page.locator('#cal-f-error').textContent(),'Give it a title.');assert.equal(writes().length,0);
+  // Notes has its box here; an event that is there already has a button to its notes instead (below)
+  assert.ok(await page.locator('#cal-f-notes').isVisible());assert.equal(await page.locator('#cal-f-see-notes').isVisible(),false);
+  await page.locator('#cal-f-notes').fill('Bring the spare key');
   await page.locator('#cal-f-title').fill('Pick-up from daycare');await page.locator('#cal-f-date').fill(day(3));
   await page.locator('#cal-f-start').fill('16:00');await page.locator('#cal-f-end').fill('16:30');await page.locator('#cal-f-where').fill('Daycare');
   await fits(page);
   if(shots)await page.locator('#cal-dialog').screenshot({path:`${shots}/calwrite-new-${width}-${scheme}.png`});
   await page.locator('#cal-dialog [type="submit"]').click();await wait(page,()=>writes().length);await page.locator('#cal-dialog').waitFor({state:'hidden'});
   const made=writes()[0].args;assert.match(made.request_id,/^[a-f0-9-]{36}$/);
-  assert.deepEqual({...made,request_id:0},{request_id:0,op:'create',calendar:'kid',title:'Pick-up from daycare',location:'Daycare',notes:'',all_day:false,start:local(at(3,16)),end:local(at(3,16,30))});
+  assert.deepEqual({...made,request_id:0},{request_id:0,op:'create',calendar:'kid',title:'Pick-up from daycare',location:'Daycare',notes:'Bring the spare key',all_day:false,start:local(at(3,16)),end:local(at(3,16,30))});
   assert.match(await page.locator('#toast').textContent(),/^Added to Kid’s calendar\.$/);
   // Next time the picker starts on the same calendar
   await newEvent(page);assert.equal(await page.locator('#cal-f-cal').inputValue(),'kid');await page.locator('#cal-dialog [data-cal-close]').first().click();
@@ -114,6 +117,8 @@ try{
   calls=[];const swim=page.locator('#calendar-view [data-cal-edit="201"]').first();assert.match(await swim.textContent(),/Swimming/);
   await swim.click();await page.locator('#cal-dialog').waitFor({state:'visible'});
   assert.equal(await page.locator('#cal-dlg-title').textContent(),'Change event');assert.ok(await page.locator('#cal-f-cal').isDisabled());
+  assert.equal(await page.locator('#cal-f-notes').isVisible(),false);assert.equal(await page.locator('#cal-f-see-notes').textContent(),'Add notes');
+  await page.locator('#cal-f-see-notes').click();await page.locator('#cal-view[open] #cal-v-notes').waitFor();await page.locator('#cal-view [data-cal-close]').first().click();await swim.click();
   assert.equal(await page.locator('#cal-f-title').inputValue(),'Swimming');assert.equal(await page.locator('#cal-f-start').inputValue(),'10:00');
   await page.locator('#cal-dialog [type="submit"]').click();await page.locator('#cal-dialog').waitFor({state:'hidden'});assert.equal(writes().length,0,'nothing changed: nothing sent');
   await swim.click();await page.locator('#cal-f-title').fill('Swimming lesson');

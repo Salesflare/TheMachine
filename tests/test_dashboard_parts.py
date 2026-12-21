@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from html.parser import HTMLParser
 
 import dashboard_parts
 import machine.web.serving as machine_web_serving
@@ -251,6 +252,20 @@ class DashboardParts(unittest.TestCase):
         self.assertTrue(tool.html_problems('<div><p>x</div></p>\n'))
         self.assertTrue(tool.html_problems('<div>\n'))
         self.assertTrue(tool.html_problems('</div>\n'))
+
+    def test_every_id_in_the_markup_is_its_own(self):
+        # $('#x') finds the first of two elements with one id: the other one is never shown, filled in or listened to
+        ids = []
+
+        class Ids(HTMLParser):
+            def handle_starttag(self, tag, attrs):
+                ids.extend(value for name, value in attrs if name == 'id')
+
+        page = Ids()
+        page.feed(dashboard_parts.assemble(ROOT))
+        page.close()
+        self.assertGreater(len(ids), 300, 'the page\'s markup')
+        self.assertEqual(sorted({i for i in ids if ids.count(i) > 1}), [])
 
     def test_each_part_is_whole_statements(self):
         # A part is whole top-level statements: it parses as a script on its own, and so does the main script that
