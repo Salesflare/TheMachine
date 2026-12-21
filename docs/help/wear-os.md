@@ -66,7 +66,7 @@ Tap **Record meeting** on the watch (or on the **Talk** tile). The screen shows 
 
 While recording, the watch shows a live timer, **Pause** and **Stop** buttons, and an ongoing indicator on the watch face, up to 2 hours of recording. **Pause** turns the mic off and stops the timer. **Resume** goes on in the same recording.
 
-Audio streams to your phone in 30-second clips, your Machine transcribes it the way [voice input](voice-input.md) does, matches it to the calendar meeting it overlaps (only when exactly one does), and writes meeting notes and follow-up to-dos. Without a single overlapping meeting, the notes are saved as your own.
+Audio streams to your phone in 30-second clips, your Machine transcribes it the way [voice input](voice-input.md) does, matches it to the calendar meeting it overlaps, and writes meeting notes and follow-up to-dos. When several overlap, a meeting with other people goes before one you have alone, and one with a Zoom, Meet or Teams link before one without. Without one clear meeting, the notes are saved as your own.
 
 When the notes are ready, your phone and watch say **Notes ready**, and a to-do **Notes from your 14:02 recording** (or **Notes from** the meeting's name) has their whole summary, and **Read notes** opens them. A next step nobody else took on is yours.
 

@@ -166,6 +166,17 @@ class WearBackendTest(unittest.TestCase):
             a.calendar_event(CAL, raw_event('client', 'Client call', '2026-12-07T10:15:00+00:00', '2026-12-07T11:00:00+00:00'), 'UTC'),
             a.calendar_event(CAL, raw_event('one', 'Planning', '2026-12-07T12:00:00+00:00', '2026-12-07T13:00:00+00:00'), 'UTC'),
             a.calendar_event(CAL, raw_event('two', 'Review', '2026-12-07T12:30:00+00:00', '2026-12-07T13:30:00+00:00'), 'UTC'),
+            a.calendar_event(CAL, raw_event('block', 'Focus', '2026-12-07T14:00:00+00:00', '2026-12-07T15:00:00+00:00',
+                                            organizer={'email': 'owner@acme.example', 'self': True}), 'UTC'),
+            a.calendar_event(CAL, raw_event('guest', 'Intro call', '2026-12-07T14:00:00+00:00', '2026-12-07T14:30:00+00:00',
+                                            organizer={'email': 'sam@other.example'},
+                                            attendees=[{'email': 'owner@acme.example', 'self': True, 'responseStatus': 'accepted'},
+                                                       {'email': 'sam@other.example', 'responseStatus': 'accepted'}]), 'UTC'),
+            a.calendar_event(CAL, raw_event('room', 'Team lunch', '2026-12-07T16:00:00+00:00', '2026-12-07T17:00:00+00:00',
+                                            attendees=[{'email': 'owner@acme.example', 'self': True}, {'email': 'kim@acme.example'}]), 'UTC'),
+            a.calendar_event(CAL, raw_event('zoom', 'Partner call', '2026-12-07T16:00:00+00:00', '2026-12-07T16:30:00+00:00',
+                                            location='https://us02web.zoom.us/j/8412?pwd=a',
+                                            attendees=[{'email': 'owner@acme.example', 'self': True}, {'email': 'lee@other.example'}]), 'UTC'),
         ])
         self.app.notes_model = None
         segments = [{'seq': 0, 'text': 'A private chat.', 'seconds': 30.0}]
@@ -189,6 +200,16 @@ class WearBackendTest(unittest.TestCase):
                                                'ended_at': '2026-12-07T10:40:00+00:00', 'segments': segments})
         self.assertTrue(one['matched'])
         self.assertEqual(one['title'], 'Client call')
+        # A block the owner has alone at the same time never makes a meeting with someone else ambiguous
+        call = self.act('wear_meeting_finish', {'session_id': 'sess_guest1', 'started_at': '2026-12-07T14:01:00+00:00',
+                                                'ended_at': '2026-12-07T14:35:00+00:00', 'segments': segments})
+        self.assertTrue(call['matched'])
+        self.assertEqual(call['title'], 'Intro call')
+        # Of two with others, the one with a call link
+        linked = self.act('wear_meeting_finish', {'session_id': 'sess_zoom1', 'started_at': '2026-12-07T16:01:00+00:00',
+                                                  'ended_at': '2026-12-07T16:35:00+00:00', 'segments': segments, 'via': 'desktop'})
+        self.assertTrue(linked['matched'])
+        self.assertEqual(linked['title'], 'Partner call')
 
     def test_wear_todos_returns_for_you_count_order_and_summary_without_send_or_do_it(self):
         with self.store.connect() as db:
