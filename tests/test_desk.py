@@ -343,7 +343,7 @@ class Desk(unittest.TestCase):
 
     def test_no_offer_to_record_a_call_whose_service_brings_its_own_notes(self):
         zoom = 'Join: https://us02web.zoom.us/j/8412?pwd=a'
-        self.calls(('zoom', '2026-11-10T09:30:00+00:00', '2026-11-10T10:30:00+00:00', zoom, {}),
+        self.calls(('zoom', '2026-11-10T09:30:00+00:00', '2026-11-10T10:30:00+00:00', zoom, {'organizer': {'email': MINE['email'], 'self': True}}),
                    ('meet', '2026-11-10T09:00:00+00:00', '2026-11-10T10:30:00+00:00', 'https://meet.google.com/abc-defg-hij', {}))
         zoom_account = {'id': 'zm', 'service': 'zoom'}
         def call(accounts):
@@ -357,6 +357,12 @@ class Desk(unittest.TestCase):
         with self.store.connect() as db:
             db.execute("UPDATE events SET occurred_at='2026-10-01T09:00:00+00:00' WHERE id=20")
         self.assertEqual(call([zoom_account])['video'], 'zoom')  # none in the last NOTED days
+        # A Zoom meeting someone else organizes: Zoom brings notes only of the owner's own meetings, so it is offered
+        with self.store.connect() as db:
+            db.execute("UPDATE events SET occurred_at='2026-11-01T09:00:00+00:00' WHERE id=20")
+            db.execute('UPDATE events SET metadata=? WHERE id=1', (json.dumps({'end_at': '2026-11-10T10:30:00+00:00', 'attendees': [MINE],
+                                                                             'organizer': {'email': 'sam@example.com'}}),))
+        self.assertEqual(call([zoom_account])['video'], 'zoom')
 
     def test_the_phone_app_offers_to_record_only_in_person_meetings(self):
         zoom, guest = 'Join: https://us02web.zoom.us/j/8412?pwd=a', {'attendees': [MINE, {'email': 'sam@example.com'}]}
