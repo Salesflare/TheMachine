@@ -14,7 +14,7 @@ import crm_fixes
 import crm_import
 import doc_writes
 import linear_writes
-import fleet
+from machine.fleet import core as fleet
 import follow_ups
 import graph
 import i18n
@@ -719,7 +719,7 @@ class CardActionsApp:
         if args['choice'] == 'complete':
             self.task_pages.card_closed(args['suggestion_id'])  # its task page shows it done (task_pages.py)
         if args['choice'] in ('complete', 'reject') and getattr(self, 'fleet', None) and not result.get('skipped'):
-            try:  # a team brief line on it: Not needed teaches the brief, as its own Not needed does (fleet_brief_todos.py)
+            try:  # a team brief line on it: Not needed teaches the brief, as its own Not needed does (machine/fleet/brief_todos.py)
                 self.fleet.brief_todo_closed(args['suggestion_id'], args['choice'])
             except Exception as error:  # noqa: BLE001 - the decision stands
                 LOG.warning('fleet brief todo closed error=%s', type(error).__name__)

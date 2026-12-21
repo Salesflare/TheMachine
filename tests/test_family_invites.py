@@ -9,7 +9,7 @@ import urllib.parse
 import test_fleet as tf
 from test_fleet import CONFIG
 
-import fleet
+from machine.fleet import core as fleet
 import machine.actions as machine_actions
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review

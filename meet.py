@@ -33,8 +33,8 @@ import urllib.parse
 
 import activity_log
 import calendar_busy
-import network
-import network_crypto as nc
+from machine.fleet import network
+from machine.fleet import network_crypto as nc
 import security_levels
 import timeutil
 from i18n import t
@@ -872,7 +872,7 @@ class Meet:
         """An exchange both ways with one of these addresses, in the owner's own mail: they wrote, and the owner wrote."""
         if self.meet_thread:
             return bool(self.meet_thread(emails))
-        import fleet
+        from machine.fleet import core as fleet
         for address in emails:
             node = fleet._person(db, address)
             if not node:

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from seams import patch_everywhere
 import test_graph as tg
-import fleet
+from machine.fleet import core as fleet
 import machine.main as machine_main
 import timeutil
 

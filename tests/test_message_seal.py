@@ -483,8 +483,8 @@ class Protected(unittest.TestCase):
 
     def learn(self, db, run_id='run1'):
         """A finished team learnings pass with two learnings, one dropped: kept as the app keeps them."""
-        import fleet
-        import fleet_learnings
+        from machine.fleet import core as fleet
+        from machine.fleet import learnings as fleet_learnings
         evidence = {'fleet_learn': True, 'fleet': 'f1', 'companies': {'1': 'a' * 16, '2': 'b' * 16}, 'read': ['t1']}
         draft = {'learnings': [{'kind': 'process', 'text': LEARNED, 'confidence': 0.9, 'threads': [1, 2]},
                                {'kind': 'tool', 'text': LEARNED_TOO, 'confidence': 0.8, 'threads': [1, 2]},
@@ -494,8 +494,8 @@ class Protected(unittest.TestCase):
         return fleet_learnings.finish(db, run_id, [], log=lambda *args: fleet.Fleet.log(None, *args))
 
     def test_team_learnings_learned_changes_and_the_fleet_log_are_sealed_and_read_as_before(self):
-        import fleet
-        import fleet_learnings
+        from machine.fleet import core as fleet
+        from machine.fleet import learnings as fleet_learnings
         import learning_loop
         store = machine_main.Store(self.path, protect=True)
         with store.connect() as db:  # the tables a Fleet and the first look make, at their first use
@@ -539,8 +539,8 @@ class Protected(unittest.TestCase):
             self.assertEqual([r['what'] for r in db.execute('SELECT what FROM fleet_log ORDER BY id')], [LEARNED, LEARNED_TOO])
 
     def test_an_update_seals_the_learnings_a_sealed_machine_already_kept_plain(self):
-        import fleet
-        import fleet_learnings
+        from machine.fleet import core as fleet
+        from machine.fleet import learnings as fleet_learnings
         import learning_loop
         store = machine_main.Store(self.path, protect=True)
         kept = {'fleet_learnings': ('text', LEARNED), 'fleet_learn_removed': ('text', LEARNED_TOO), 'learned_fixes': ('text', f'Works {CANARY} hours'),
@@ -970,8 +970,9 @@ MADE = re.compile(r'CREATE TABLE(?: IF NOT EXISTS)? (\w+)')
 ADDED = re.compile(r'ALTER TABLE (\w+) ADD COLUMN (\w+) (\w+)')
 # An ALTER TABLE put together at run time: its columns are made by the module's own ensure (or the Store's start)
 BUILT = re.compile(r"ADD COLUMN ['{]")
-ENSURED = {name + '.py': name for name in ('ai_access', 'fleet', 'fleet_log', 'graph', 'meeting_prep', 'notify', 'project_about', 'project_success', 'recurring',
-                                          'routines', 'run_stamp', 'team_learnings')}
+ENSURED = {name.replace('.', '/') + '.py': name for name in (
+    'ai_access', 'machine.fleet.core', 'machine.fleet.log', 'graph', 'meeting_prep', 'notify', 'project_about', 'project_success',
+    'recurring', 'routines', 'run_stamp', 'team_learnings')}
 
 
 def source_modules():

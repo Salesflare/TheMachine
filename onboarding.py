@@ -2332,7 +2332,7 @@ class AnswersUI(UI):
 
 
 def connect_delivered(config_path, args, team_domains=()):
-    """A sign-in started on this Machine's dashboard, sealed for this paired self-hosted Machine (fleet.py connects_round): {source,
+    """A sign-in started on this Machine's dashboard, sealed for this paired self-hosted Machine (machine/fleet/core.py connects_round): {source,
     answers, secrets, replies?, another?}, as a hosted Machine's `connect` command. Only the sources in DELIVERED, and only the key that
     source asks for. The connector checks the key first (Intercom: GET /me, its workspace and admin) and keeps it in its private credential
     file. replies: the owner's own Sign in with Intercom, which also replies as them (enable_replies). Returns {'ok', 'name', 'replies'?}."""
@@ -2376,7 +2376,7 @@ def connect_grant(config_path, provider, args, team_domains=()):
     here, so a doubt is Personal, a guess, which scope_check.py checks against the mail once it is in. Returns
     {'ok', 'name'}."""
     import timeutil
-    import fleet
+    from machine.fleet import core as fleet
     import mail_grants
     name = GRANT_LABELS[provider]
     grant = args.get('grant') if isinstance(args.get('grant'), dict) else {}

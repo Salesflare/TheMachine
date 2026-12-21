@@ -14,8 +14,8 @@ from pathlib import Path
 
 import embeddings
 import enrichment
-import fleet
-import fleet_reviews
+from machine.fleet import core as fleet
+from machine.fleet import reviews as fleet_reviews
 import graph
 import graph_board_reviews
 import project_next
@@ -494,7 +494,7 @@ class ReviewApp:
                'handoff_on_it': 'handoff_on_it_action'}
 
     def review_subject(self, card_id):
-        """What Ask to review shows of an open to-do (fleet_reviews.py): its ready draft (to, subject, text, revision) when
+        """What Ask to review shows of an open to-do (machine/fleet/reviews.py): its ready draft (to, subject, text, revision) when
         it has one, else its result or plan (the to-do's text); and whether it is Work or Personal."""
         with self.store.connect() as db:
             row = db.execute('SELECT * FROM suggestions WHERE id=?', (str(card_id),)).fetchone()

@@ -497,7 +497,7 @@ def seed_graph(app):
 def seed_brief(app, fixture):
     """This morning's team brief: this Machine's own facts from the sandbox mail, and two teammates' answers made of the
     fixture's companies (a customer waiting on one of them, one you both write to, a shared meeting, one gone quiet)."""
-    import fleet
+    from machine.fleet import core as fleet
     for _ in range(20):
         try:
             app.fleet.directory(refresh=True)
@@ -528,7 +528,7 @@ def seed_brief(app, fixture):
         with app.fleet.connect() as db:
             db.execute('INSERT OR REPLACE INTO fleet_briefs(fleet,period,every,view,answers,built_at,told_at) VALUES(?,?,?,?,?,?,?)',
                        (ref, today.isoformat(), 'day', json.dumps(view), 2, stamp, stamp))
-        app.fleet.brief_todos_sync(ref, force=True)  # told: its lines are to-dos (fleet_brief_todos.py)
+        app.fleet.brief_todos_sync(ref, force=True)  # told: its lines are to-dos (machine/fleet/brief_todos.py)
 
 
 def main():

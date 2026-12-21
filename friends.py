@@ -148,7 +148,7 @@ class Friends:
         found = self.fleets().get(ref) if ref else None
         if not found:
             return None
-        from fleet import clean
+        from machine.fleet.core import clean
         requests = found.get('requests') if isinstance(found.get('requests'), dict) else {}
         return {'id': ref, 'username': clean(found.get('username'), 40),
                 'in': [{'id': clean(r.get('id'), 40), 'name': clean(r.get('name'), 120), 'at': clean(r.get('at'), 40)}
@@ -198,7 +198,7 @@ class Friends:
         friends = self.teammates(ref) if ref else []
         if not friends:
             return 0
-        from fleet import EMAIL, MEETING_DAYS, OPEN_CARD, account_emails
+        from machine.fleet.core import EMAIL, MEETING_DAYS, OPEN_CARD, account_emails
         mine = {e.lower() for e in account_emails(self.config)} | {str(a.get('email') or '').lower() for a in self.config.get('accounts', [])}
         by_email = {e.lower(): m for m in friends for e in m.get('emails', []) if isinstance(e, str)}
         today = timeutil.clock()

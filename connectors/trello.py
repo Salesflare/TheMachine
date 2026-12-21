@@ -2,7 +2,7 @@
 
 One board per account. Signed in with Trello: the hosting control plane's Trello app "The Machine" asks Trello for
 scope read, expiration never (its cloud/trello.py), and the owner picks the board on the way back. Hosted Machines
-start it on their account page or the dashboard; a paired self-hosted one from its dashboard (fleet.py connect_start),
+start it on their account page or the dashboard; a paired self-hosted one from its dashboard (machine/fleet/core.py connect_start),
 the token then sealed for it alone. The credential file holds {"key", "token"}: the app's API key (public by Trello's
 design) and the token, loaded exclusively through helpers.credential. A token alone with the key in the account's
 api_key, as connected before sign-in, still works.

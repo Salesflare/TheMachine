@@ -1,4 +1,4 @@
-// Warm intros and handoffs (fleet_requests.py). A teammate's words are shown quoted, as data; accepting makes a
+// Warm intros and handoffs (machine/fleet/requests.py). A teammate's words are shown quoted, as data; accepting makes a
 // card from this Machine's own data, and anything that card sends waits for the owner's own Send.
 const handingOff=new Map(),fleetNoting=new Map();
 // Decline (or Accept with a note) on a teammate's request: an optional short reason, with quick picks; only they see it.
@@ -24,7 +24,7 @@ function fleetShow(el){if(chatId){history.replaceState(null,'',location.pathname
  document.querySelector('nav [data-tab="inbox"]')?.click();if(folded.has('foryou')){folded.delete('foryou');render()}
  const c=document.getElementById(el);if(!c)return;c.scrollIntoView({block:'center',behavior:'smooth'});c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');kbFocus(c,false)}
 document.addEventListener('click',e=>{const a=e.target.closest?.('[data-side-fleet]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();fleetShow(a.dataset.sideFleet)});
-// Waiting asks from the same teammate, of the same kind, in the same Fleet: one Always or Never settles them all (fleet.py settle_waiting).
+// Waiting asks from the same teammate, of the same kind, in the same Fleet: one Always or Never settles them all (machine/fleet/core.py settle_waiting).
 const fleetAlike=(f,w)=>(f?.waiting||[]).filter(x=>x.fleet===w.fleet&&x.member_id===w.member_id&&x.kind===w.kind&&x.status!=='answered'&&x.status!=='declined');
 const fleetMore=btns=>btns.length?html`<details class="more-actions"><summary aria-label="${t('More actions')}" title="${t('More actions')}">${DOTS}</summary><div class="more-menu" role="group" aria-label="${t('More actions')}">${btns}</div></details>`:'';
 function fleetCardsOf(f){if(!f?.on)return[];const works=(f.fleets||[]).filter(x=>x.kind==='work'),several=works.length>1,frId=f.friends?.id;

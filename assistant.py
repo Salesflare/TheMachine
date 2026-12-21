@@ -70,8 +70,8 @@ import todo_areas
 import mail_attachments
 import message_seal
 import enrichment
-import fleet
-import fleet_reviews
+from machine.fleet import core as fleet
+from machine.fleet import reviews as fleet_reviews
 import shared_graph
 import agent_jobs
 import codex_signin
@@ -99,7 +99,7 @@ import learning_loop
 import bring_in
 import missed_work
 import person_summary
-import fleet_learnings
+from machine.fleet import learnings as fleet_learnings
 import google_api
 import ms_graph
 import signatures

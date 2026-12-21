@@ -5,7 +5,7 @@ import collections
 import hashlib
 import json
 
-import network_crypto as nc
+from machine.fleet import network_crypto as nc
 
 SHRINKS = ('timeline', 'threads', 'people')  # what a record lists of the threads it came from
 SOURCED = ('why', 'next', 'org')            # what a record says from one source, or about someone else

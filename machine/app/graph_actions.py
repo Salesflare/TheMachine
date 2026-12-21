@@ -20,7 +20,7 @@ import doc_links
 import embeddings
 from machine.kinds import KINDS
 import enrichment
-import fleet
+from machine.fleet import core as fleet
 import forgotten_people
 import gap_note
 import gbrain

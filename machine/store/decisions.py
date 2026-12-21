@@ -15,7 +15,7 @@ import bug_gate
 import calendar_clashes
 import chat_files
 import doc_writes
-import fleet
+from machine.fleet import core as fleet
 import follow_ups
 import grant_history
 import i18n
@@ -2002,7 +2002,7 @@ class DecisionsStore:
         return {'status': 'pending', 'note': 'Saved. The briefing stays to read; nothing was sent or carried out.'}
 
     def review_body(self, suggestion_id, body):
-        """An open to-do's text as the owner accepted it from a review (fleet_reviews.py): its plan or result, never a send."""
+        """An open to-do's text as the owner accepted it from a review (machine/fleet/reviews.py): its plan or result, never a send."""
         with self.connect() as db:
             done = db.execute(f"UPDATE suggestions SET body=? WHERE id=? AND status IN ({','.join('?' * len(fleet.OPEN_CARD))})",
                               (str(body)[:5000], suggestion_id, *fleet.OPEN_CARD)).rowcount
@@ -2116,7 +2116,7 @@ class DecisionsStore:
             done=db.execute("SELECT status FROM action_jobs WHERE suggestion_id=? AND revision=? AND status IN ('sent','done')",(suggestion_id,revision)).fetchone() if row and (row['status']=='completed' or row['done_when']) else None
             if done:
                 return {'status':done['status'],'duplicate':True}
-            # A review to-do (fleet_reviews.py) never sends or acts for anyone: the review goes back to the one who asked.
+            # A review to-do (machine/fleet/reviews.py) never sends or acts for anyone: the review goes back to the one who asked.
             if row and str(row['dedupe_key']).startswith('fleet-review:'):
                 raise OwnerError('A review to-do never sends anything. Your review goes back to its owner, who sends it themselves.')
             # Several messages at once, for the same moment: the first put the to-do under Later until then

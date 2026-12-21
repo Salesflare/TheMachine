@@ -19,7 +19,7 @@ import chat_files
 import chat_model
 import contact_facts
 import corrections
-import fleet_reviews
+from machine.fleet import reviews as fleet_reviews
 import grant_history
 import i18n
 import meeting_prep
@@ -457,7 +457,7 @@ class CardChatApp:
             if r['id'].startswith(WROTE_AGAIN_PREFIX):  # they replied on their promise; it stays open (Store.settle_awaiting)
                 owner.append({'kind': 'event', 'text': i18n.t('They wrote again'), 'at': at})
                 continue
-            if r['id'].startswith('handoff-checkin:'):  # Check in now (fleet.py handoff_checkin): a tap, not the owner's words
+            if r['id'].startswith('handoff-checkin:'):  # Check in now (machine/fleet/core.py handoff_checkin): a tap, not the owner's words
                 owner.append({'kind': 'event', 'text': 'Asked for a check-in', 'choice': 'checkin', 'mine': True, 'at': at})
                 continue
             if r['source'] == 'plan':  # a newer message overturned its plan (Store.plan_changed); Undo takes this back like a tap

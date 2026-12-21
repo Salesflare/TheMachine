@@ -13,7 +13,7 @@ import types
 import unittest
 from unittest.mock import patch
 
-import network_crypto as nc
+from machine.fleet import network_crypto as nc
 import team_learnings as tl
 from seams import patch_everywhere  # noqa: E402
 

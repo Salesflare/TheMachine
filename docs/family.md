@@ -171,7 +171,7 @@ them there even if one arrives. A to-do or plan becomes a personal to-do, on a p
 A Personal to-do can go to someone in your Family for a look before you send it: **Ask to review**, under More on the
 to-do. They edit the draft or add a comment on a to-do of their own; their changes come back for you to accept or
 ignore, and nothing goes out until you press Send. Work to-dos never go to the Family. See [The Fleet](fleet.md)
-(Ask to review) and `fleet_reviews.py`.
+(Ask to review) and `machine/fleet/reviews.py`.
 
 ## Safety
 

@@ -132,6 +132,9 @@ def assistant_bindings():
     return bound | own, own
 
 
+STAND_IN = re.compile(r"^sys\.modules\[__name__\] = importlib\.import_module\('machine\.", re.M)
+
+
 def loads_module(found, wanted):
     """Lines where the module imports a module for which wanted(name) is true: import, from-import, or a loader call
     (importlib, runpy) naming it or its file."""
@@ -392,7 +395,7 @@ OTHER_WRITERS = {
     'crm_fields': {'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: its own CRM fields
     'crm_tags': {'crm_import.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: tags as a build leaves them
     'decisions': {'graph.py', 'work_removal.py'},  # they delete and scrub; every row is written by machine/store/decision_rows.py (DecisionRows)
-    'deliveries': {'fleet.py', 'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/browser.py',
+    'deliveries': {'machine/fleet/core.py', 'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/browser.py',
                    'machine/app/card_actions.py', 'machine/app/follow_ups.py', 'machine/app/preparation.py',
                    'machine/delivery/deliver.py', 'machine/export/hold.py', 'machine/store/faults.py',
                    'sandbox/load.py', 'skills_app.py'},
@@ -411,13 +414,13 @@ OTHER_WRITERS = {
     'faults': {'machine/store/faults.py'},
     'feedback_prompts': {'machine/app/feedback.py'},
     'fleet_briefs': {'sandbox/run.py'},
-    'fleet_in': {'fleet_requests.py'},
+    'fleet_in': {'machine/fleet/requests.py'},
     'fleet_learn_read': {'shared_graph.py'},
     'fleet_learn_removed': {'shared_graph.py'},
     'fleet_learn_seen': {'shared_graph.py'},
     'fleet_learnings': {'shared_graph.py'},
-    'fleet_meta': {'family.py', 'fleet_requests.py', 'security_levels.py', 'shared_graph.py'},
-    'fleet_rules': {'fleet_requests.py'},
+    'fleet_meta': {'family.py', 'machine/fleet/requests.py', 'security_levels.py', 'shared_graph.py'},
+    'fleet_rules': {'machine/fleet/requests.py'},
     'graph_edits': {'machine/stamps.py', 'graph_publish.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph); a publish fences older builds
     'graph_events': {'graph_publish.py',  # a build's publish, as the changes only (graph.py is at its line budget)
                      'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: which messages are whose
@@ -444,7 +447,7 @@ OTHER_WRITERS = {
     'milestones': {'machine/app/first_look.py', 'machine/app/preparation.py',
                    'machine/app/setup_nudge.py'},  # setup_nudge: today's suggestion, read and kept in one transaction
     'network_people': {'graph.py'},
-    'network_request_nodes': {'network.py'},
+    'network_request_nodes': {'machine/fleet/network.py'},
     'org_edits': {'crm.py', 'crm_import.py'},
     'org_profiles': {'enrichment.py', 'sandbox/load.py'},
     'outbox': {'next_actions.py', 'telegram_mirror.py'},
@@ -457,7 +460,7 @@ OTHER_WRITERS = {
     'preparation_runs': {'assistant.py', 'machine/app/action_runs.py', 'machine/app/preparation.py'},
     'preparations': {'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
                      'preparation_state.py'},
-    'profile_runs': {'fleet_learnings.py', 'learning_loop.py', 'machine/app/card_actions.py', 'machine/app/fleet.py',
+    'profile_runs': {'machine/fleet/learnings.py', 'learning_loop.py', 'machine/app/card_actions.py', 'machine/app/fleet.py',
                      'machine/app/profile.py', 'retention.py', 'skills_app.py', 'team_learnings.py'},
     'project_moves': {'crm_import.py', 'follow_ups.py'},
     'project_people': {'project_split.py'},  # Split up moves people between projects (graph.py is at its line budget)
@@ -474,7 +477,7 @@ OTHER_WRITERS = {
     'rule_changes': {'kept_lessons.py', 'learning_loop.py', 'machine/app/recap.py', 'skills_app.py'},
     'skill_clusters': {'skills_app.py'},
     'skills': {'sandbox/load.py'},
-    'suggestions': {'fleet.py', 'follow_ups.py', 'graph.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
+    'suggestions': {'machine/fleet/core.py', 'follow_ups.py', 'graph.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
                     'machine/app/mail.py', 'machine/app/new_cards.py', 'machine/app/promise_checks.py',
                     'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'skills_app.py',
                     'work_removal.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: ready drafts on its to-dos
@@ -631,7 +634,7 @@ PY_LINE_BUDGET = 2_500
 PY_BYTE_BUDGET = 450 * 1024
 PY_RATCHET_SLACK = (500, 50_000)
 PY_OVER_BUDGET = {
-    'fleet.py': (3_800, PY_BYTE_BUDGET),
+    'machine/fleet/core.py': (3_800, PY_BYTE_BUDGET),
     'graph.py': (4_300, PY_BYTE_BUDGET),
     'onboarding.py': (3_100, PY_BYTE_BUDGET),
     'shared_graph.py': (3_200, PY_BYTE_BUDGET),
@@ -708,6 +711,14 @@ class Architecture(unittest.TestCase):
                                   'they need out of assistant.py into a module both import (docs/code-map.md).')
         gone = sorted(set(LOADS_ASSISTANT) - set(found))
         self.assertEqual(gone, [], f'{gone} no longer load assistant.py: remove them from LOADS_ASSISTANT in this file.')
+
+    def test_nothing_imports_a_moved_modules_stand_in(self):
+        # A root module moved into machine/ keeps a stand-in at its old path for a service still on the release before
+        # an update (docs/code-map.md); the code and tests import the new path, so the stand-ins can go on their date.
+        stand_ins = {path.stem for path in ROOT.glob('*.py') if STAND_IN.search(path.read_text(encoding='utf-8'))}
+        found = {name: lines for name in python_files() if name.removesuffix('.py') not in stand_ins
+                 for lines in [loads_module(nodes(name), lambda m: m.split('.')[0] in stand_ins)] if lines}
+        self.assertEqual(found, {}, 'import the moved module from machine/, not its stand-in at the root')
 
     def test_assistant_is_frozen(self):
         bound, own = assistant_bindings()

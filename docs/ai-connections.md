@@ -1087,7 +1087,7 @@ suggested it keeps their no (or with `later`, their not now) as for any suggesti
 
 ## Pairing
 
-A self-hosted Machine that isn't paired yet shows **Get your address** (`pairing.py`):
+A self-hosted Machine that isn't paired yet shows **Get your address** (`machine/fleet/pairing.py`):
 
 1. The Machine reads `GET /api/fleet/health` on the pairing host. Only a response with `"pairing_version": 2`
    enables v2 for the request. A legacy response or an unavailable check uses v1. Then the Machine calls

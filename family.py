@@ -305,7 +305,7 @@ class Family:
                              "WHERE r.id=? AND r.kind='event' AND r.stage='accepted' AND r.card_id IS NOT NULL", (str(ask_id),)).fetchone()
         if not row or row['fleet'] != self.family_ref():
             return None
-        import fleet  # noqa: PLC0415 - fleet imports this module
+        from machine.fleet import core as fleet  # noqa: PLC0415 - fleet imports this module
         sender = fleet.clean((self.member(row['fleet'], row['member_id']) or {}).get('name') or row['name'], 80)  # as request_card
         return {'question': json.loads(row['question']), 'sender': sender, 'card_id': row['card_id']}
 
@@ -345,7 +345,7 @@ class Family:
         return {'on': self.family_invite_on()}
 
     def _family_invite_where(self):
-        import fleet
+        from machine.fleet import core as fleet
         return self.fleets(), fleet.account_url(self.config)
 
     def family_invite_offer(self, card_id, node_id, work=False):

@@ -252,7 +252,7 @@ class SlowRequests(unittest.TestCase):
         """The Fleet tab asked for the Fleet directory some 400 times per answer, a database connection each (db_connections
         420 in the slow-request line, most of 10 s): once per request now, each caller with its own copy, and read again
         after this request saves a new one. Outside a request every read goes to the database, as before."""
-        import fleet
+        from machine.fleet import core as fleet
         box = object.__new__(fleet.Fleet)
         box.connect = self.app.store.connect
         with self.app.store.connect() as db:

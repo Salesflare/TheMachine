@@ -43,7 +43,7 @@ class SlackSignin(unittest.TestCase):
         mail_grants.put(self.config, 'slack', KEY, 'xoxe-1-first')
         slack_api._tokens.clear()
         patch.object(onboarding, '_assistant', FOR_ONBOARDING).start()
-        patch('fleet.settings', return_value={'url': 'https://cp.example/api'}).start()
+        patch('machine.fleet.core.settings', return_value={'url': 'https://cp.example/api'}).start()
         self.broker_calls, self.slack_calls, self.maton_calls = [], [], []
         self.broker_status, self.expired_once, self.team = 200, False, 'T0TEAM123'
         self.scopes = ['channels:read']

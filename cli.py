@@ -32,7 +32,7 @@ import ai_reach  # noqa: E402
 import google_pair  # noqa: E402
 import notify  # noqa: E402
 import office_files  # noqa: E402
-import pairing  # noqa: E402
+from machine.fleet import pairing  # noqa: E402
 import service  # noqa: E402
 import support  # noqa: E402
 from machine import todo_states
@@ -976,7 +976,7 @@ def cmd_fleet_pair(config, args):
 
 
 def cmd_pair(config, args):
-    """Pair with the account from a terminal (pairing.py): its page opens, the person compares the code and confirms
+    """Pair with the account from a terminal (machine/fleet/pairing.py): its page opens, the person compares the code and confirms
     there, and this waits. With --json one line per state. The token is never shown."""
     def tell(state, text, **more):
         print(json.dumps({'state': state, **more}) if args.json else text, flush=True)

@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 import ms_graph
-import fleet
+from machine.fleet import core as fleet
 import signatures
 import types
 import next_actions as n

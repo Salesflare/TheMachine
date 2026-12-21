@@ -3,7 +3,7 @@ a name and the fields they pick (emails, phones, organization, role) with an opt
 to one teammate in a Work Fleet, or to one friend or Family member. Mixed into fleet.Fleet, next to friends.Friends.
 
 How it goes: the Fleet's own `contact` question, sealed Machine to Machine like every message on the Network
-(network.py). Nothing goes by itself: the owner sees exactly what will be sent (preview, with its digest) and Send
+(machine/fleet/network.py). Nothing goes by itself: the owner sees exactly what will be sent (preview, with its digest) and Send
 carries that digest, so what goes is what they saw. A Personal contact, or one kept private from the team, needs an
 extra confirm first. There is no Always rule for it.
 
@@ -132,7 +132,7 @@ class ContactShare:
     # -- what can be sent
     def contact_targets(self):
         """Who a contact can go to: each teammate, friend and Family member whose group the Network carries contacts in."""
-        import fleet as fleet_module
+        from machine.fleet import core as fleet_module
         out = []
         for ref, found in self.fleets().items():
             if KIND not in (found.get('asks') or ()):

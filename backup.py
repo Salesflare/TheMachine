@@ -418,7 +418,7 @@ def _revoke(db, config, grant):
     if (kind, ref) == ('machine', 'config'):
         import grant_history  # noqa: PLC0415
         if setting == 'paired' and gone and (config.get('credentials') or {}).get('fleet'):
-            import pairing  # noqa: PLC0415 - unpaired after the snapshot: the same as the owner's own Unpair
+            from machine.fleet import pairing  # noqa: PLC0415 - unpaired after the snapshot: the same as the owner's own Unpair
             pairing.forget(config, None)
             return True
         if setting in ('gbrain', 'gbrain_work') and isinstance(config.get('gbrain'), dict):
@@ -517,7 +517,7 @@ def _same(held, grant):
 def _revoke_fleet(store, config, grants):
     """The Network switches and Fleet sharing rules the journal says went off, through fleet.Fleet's own setters
     (set_meta, set_rule), before the service first starts. Returns how many changed."""
-    import fleet as fleet_module  # noqa: PLC0415
+    from machine.fleet import core as fleet_module  # noqa: PLC0415
     from machine.owner_error import OwnerError  # noqa: PLC0415
     import grant_history  # noqa: PLC0415
     found = fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=_NoRelay())
@@ -613,7 +613,7 @@ def _departed(store, config_path, config, lists, key):
     data = sorted({i for i in [*(str(a['id']) for a in removed), *stored] if _fp(key, 'account', i) not in there | kept})
     left = [f for f in fleets or [] if _fp(key, 'fleet', f) in gone]
     if left:  # out of the directory the snapshot holds, as the Network's next one says too, through the Fleet's own setter
-        import fleet as fleet_module  # noqa: PLC0415
+        from machine.fleet import core as fleet_module  # noqa: PLC0415
         found_fleet = fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=_NoRelay())
         directory = found_fleet.meta('directory', {'fleets': []})
         directory['fleets'] = [f for f in directory.get('fleets') or [] if not (isinstance(f, dict) and f.get('id') in left)]
@@ -838,7 +838,7 @@ def restrict(store, config_path):
     value before ({'kind', 'ref', 'setting', 'now', 'back'}), which Settings lists to keep or put back (backup_review.py)."""
     import ai_access  # noqa: PLC0415
     import backup_review  # noqa: PLC0415
-    import fleet as fleet_module  # noqa: PLC0415
+    from machine.fleet import core as fleet_module  # noqa: PLC0415
     import follow_ups  # noqa: PLC0415
     import team_learnings  # noqa: PLC0415
     from machine.owner_error import OwnerError  # noqa: PLC0415

@@ -9,8 +9,8 @@ import unittest
 import unittest.mock
 from unittest.mock import patch
 
-import fleet_trust as ft
-import network_crypto as nc
+from machine.fleet import trust as ft
+from machine.fleet import network_crypto as nc
 import shared_graph as sg
 import shared_graph_kept as sg_kept
 import test_shared_graph as base  # by module: its test classes run in its own file, not again here
@@ -1273,7 +1273,7 @@ class SharedGraphMore(base.SharedGraph):
                                                                                             {'at': ago(1), 'line': 'Lee signed.'}]}} for src in entry['sources']]}
             self.assertEqual([x['line'] for x in self.mem.team_section(db, old)['timeline']], ['Lee signed', 'Email: Re: Rescheduling'])
 
-    # -- team learnings from team conversations (fleet_learnings.py), and asks answered from what the Team Graph shares
+    # -- team learnings from team conversations (machine/fleet/learnings.py), and asks answered from what the Team Graph shares
     def test_team_learnings_read_only_shared_client_threads_keep_only_general_ones_and_reach_teammates(self):
         self.learn_mail()
         evidence, names = self.learn_evidence(self.own)
@@ -1350,7 +1350,7 @@ class SharedGraphMore(base.SharedGraph):
 
     # -- when one person learns, everyone does: team learnings in a teammate's Work to-do preparations
     def test_a_teammates_work_to_do_uses_the_team_learning_that_fits_and_says_so_never_a_personal_one(self):
-        import fleet_learnings
+        from machine.fleet import learnings as fleet_learnings
         with self.mem.store.connect() as db:
             self.assertEqual(fleet_learnings.usable(db, FLEET), [])  # nothing received yet: nothing used
         self.shared_refunds()
@@ -1414,7 +1414,7 @@ class SharedGraphMore(base.SharedGraph):
         self.assertNotIn('team_learnings_used', suggestions[0])
 
     def test_a_team_learning_is_used_as_plain_text_even_when_a_record_carried_markup(self):
-        import fleet_learnings
+        from machine.fleet import learnings as fleet_learnings
         self.shared_refunds()
         text = 'Refund requests go out from the support inbox <b>with</b> the refund template.'
         with self.mem.connect() as db:  # kept before the plain-text check, say: what is used is plain words
@@ -1427,7 +1427,7 @@ class SharedGraphMore(base.SharedGraph):
         self.assertNotIn('<b>', self.mem.learning_lines(work))
 
     def test_only_the_team_learnings_about_a_to_do_go_in_and_at_most_a_few(self):
-        import fleet_learnings
+        from machine.fleet import learnings as fleet_learnings
         self.shared_refunds()
         with self.mem.connect() as db:
             self.assertEqual(fleet_learnings.pick(db, FLEET, 'Book the team offsite', 'Find a venue for the spring offsite.'), [])

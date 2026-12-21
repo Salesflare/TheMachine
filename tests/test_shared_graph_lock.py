@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 import unittest
 from unittest.mock import Mock, patch
 
-import network_crypto as nc
+from machine.fleet import network_crypto as nc
 import shared_graph as sg
 from machine.main import Store
 

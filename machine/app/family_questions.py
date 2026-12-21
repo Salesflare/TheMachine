@@ -15,7 +15,7 @@ import family_question_hold
 import family_question_links as links
 import family_question_sources as fqs
 import family_questions
-import fleet
+from machine.fleet import core as fleet
 import help_chat
 from i18n import t
 from machine import bridge_wait

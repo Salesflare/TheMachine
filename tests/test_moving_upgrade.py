@@ -3,8 +3,8 @@ import json
 import unittest
 from pathlib import Path
 import moving
-import network
-import network_crypto as nc
+from machine.fleet import network
+from machine.fleet import network_crypto as nc
 from test_moving import Moving, HAS_OPENSSL
 
 class NetworkImport(Moving):

@@ -13,7 +13,7 @@ import test_fleet as tf
 import test_friends as tfr
 from test_fleet import CONFIG, NOW
 
-import fleet  # noqa: E402
+from machine.fleet import core as fleet  # noqa: E402
 import graph  # noqa: E402
 import machine.sources.whatsapp as machine_sources_whatsapp
 import own_addresses

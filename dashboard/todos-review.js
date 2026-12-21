@@ -1,4 +1,4 @@
-// Ask to review (fleet_reviews.py): the owner asks one person in the matching Fleet (Work to-dos to the Work Fleet,
+// Ask to review (machine/fleet/reviews.py): the owner asks one person in the matching Fleet (Work to-dos to the Work Fleet,
 // Personal ones to the Family) to look at this to-do's draft or result. The reviewer gets a to-do of their own to
 // approve, comment on, edit or decline. Their changes come back as tracked changes the owner accepts (all, some) or
 // ignores; accepting only changes the draft. Sending stays the owner's own tap on Send. Nothing here sends anything.

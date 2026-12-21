@@ -13,7 +13,7 @@ import machine.prompts.review as machine_prompts_review
 import machine.store.facts as machine_store_facts
 
 ROOT = Path(__file__).parent.parent
-import fleet_requests  # noqa: E402
+from machine.fleet import requests as fleet_requests  # noqa: E402
 import knowledge  # noqa: E402
 import todo_areas  # noqa: E402
 
@@ -66,7 +66,7 @@ class PersonalOnWorkMailbox(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'personal to-do goes only to your Family'):
             fleet_requests.Requests.handoff_draft(stub, sid)
         self.assertEqual(self.app.review_subject(sid)['scope'], 'personal')
-        import fleet
+        from machine.fleet import core as fleet
         with self.store.connect() as db:
             self.assertEqual(fleet.Fleet.learning_fleet(stub, db, sid)[0], None)
         # A work matter on the same mailbox stays Work

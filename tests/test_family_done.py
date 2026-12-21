@@ -9,7 +9,7 @@ import test_family as tfam
 import test_fleet as tf
 from test_fleet import NOW, mail
 
-import fleet
+from machine.fleet import core as fleet
 import machine.actions as machine_actions
 import machine.main as machine_main
 family = fleet.family

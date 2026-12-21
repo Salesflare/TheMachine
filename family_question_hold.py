@@ -158,7 +158,7 @@ class Holds:
 
     def hold_send(self, row, hold):
         """Its time has come and nothing changed: sent, once. The last look is inside the transaction that marks it sent."""
-        import fleet
+        from machine.fleet import core as fleet
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             draft = self.question_draft(db, row['id'])

@@ -17,7 +17,7 @@ import family_question_facts as fqf
 import family_question_hold as holds
 import family_question_links as links
 import family_question_sources as fqs
-import fleet
+from machine.fleet import core as fleet
 import notify
 import timeutil
 from machine import bridge_wait

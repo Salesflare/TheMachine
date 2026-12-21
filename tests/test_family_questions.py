@@ -13,11 +13,11 @@ from test_fleet import CONFIG, NOW
 import activity_log
 import family_question_sources as fqs
 import family_questions
-import fleet
+from machine.fleet import core as fleet
 import machine.actions as machine_actions
 import machine.main as machine_main
 import message_seal
-import network
+from machine.fleet import network
 from machine import timing
 import verified_sender
 from machine.owner_error import OwnerError

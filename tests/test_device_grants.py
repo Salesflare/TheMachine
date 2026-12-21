@@ -13,11 +13,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 import assistant
-import fleet
+from machine.fleet import core as fleet
 import google_api
 import machine.app.fleet as assistant_fleet
 import mail_grants
-import network_crypto as nc
+from machine.fleet import network_crypto as nc
 import onboarding
 from test_connectors import a
 from test_device_connect import context, fleet_with

@@ -4,7 +4,7 @@ A Work Fleet shares its Graph. People, organizations, projects, boards and clien
 every teammate's Machine, sealed Machine to Machine. The Network (the control plane) carries sealed blobs it can't read.
 Nothing syncs with an outside CRM: everything lives in The Machine.
 
-Code: `shared_graph.py`, `shared_graph_app.py`, `fleet_trust.py`; on the control plane, `cloud/fleet_graph.py`. How the
+Code: `shared_graph.py`, `shared_graph_app.py`, `machine/fleet/trust.py`; on the control plane, `cloud/fleet_graph.py`. How the
 Network seals and carries messages in general: [The Machine Network](network.md).
 
 ## Turning it on
@@ -381,7 +381,7 @@ Out of scope: a compromised Machine of a member (it sees what that member sees),
 ## Trust: confirmed members
 
 Shared connectors confirm admins by Machine keys: the owner's root, then admins vouched for by a confirmed admin. The
-Shared Graph adds these statement kinds to `fleet_trust.py`, each signed by a confirmed admin's Machine:
+Shared Graph adds these statement kinds to `machine/fleet/trust.py`, each signed by a confirmed admin's Machine:
 
 - `member`: `{t: member, fleet, member, key, by}`, after their owner's OK ("Share the team's Graph with <name>'s
   Machine?", with their key's fingerprint). Confirmed admins are confirmed members.
@@ -566,7 +566,7 @@ changes: Team is a view over Mine plus what teammates shared.
 
 Boards with the same name become one team pipeline. A tile is a project; its stage moves come from anyone's mail (the
 review on each Machine moves its own copy, which it publishes). Each tile has an **owner**: the teammate closest to it.
-**Ask <name>** on a tile, person or organization starts a handoff to that teammate (`fleet_requests.py`), never anything
+**Ask <name>** on a tile, person or organization starts a handoff to that teammate (`machine/fleet/requests.py`), never anything
 to someone outside the Fleet.
 
 - A tile on a teammate's Machine says what happened last: the newest line of the project's shared timeline, else why it

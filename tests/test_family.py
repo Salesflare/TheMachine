@@ -11,7 +11,7 @@ import test_calendar_writes as tcw
 import test_fleet as tf
 from test_fleet import NOW, FakeRelay
 
-import fleet
+from machine.fleet import core as fleet
 import calendar_writes
 import machine.actions as machine_actions
 import machine.main as machine_main
