@@ -27,34 +27,59 @@ def _works_at(member):
     return set() if member.get('me') else {_domain(e) for e in member.get('emails') or ()} - graph.FREEMAIL - {''}
 
 
-def domains(group, groups=()):
-    """The Fleet's own company's email domains. group: its directory entry; groups: every Fleet of this Machine's owner.
+def _mates(group):
+    """How many of a Fleet's members but the owner of this Machine work at each company domain."""
+    return collections.Counter(d for m in group.get('members') or [] if not m.get('me') for d in _works_at(m))
 
-    The Fleet owner's company domain (also under another ending: acme.co beside acme.com), and one at least two others
-    in it share, unless the owner of this Machine signed up with it. Without a company domain of its owner's, those its
-    teammates work at. Never the company of another Work Fleet they are in, unless it is this Fleet owner's too."""
+
+def _leads(group, groups):
+    """The company domains of a Fleet's owner, as far as they are this Fleet's. Someone who owns several with one
+    sign-in: its domain is that of the Fleet named like it, or whose other members work there; in doubt, not this one's."""
+    owner = lambda g: next((m for m in g.get('members') or [] if m.get('role') == 'owner'), {})  # noqa: E731
+    lead, at = owner(group), _works_at(owner(group))
+    same = [g for g in groups if g.get('kind') == 'work' and g.get('id') != group.get('id') and lead.get('account_email')
+            and owner(g).get('account_email') == lead['account_email']]
+    if not same:
+        return at
+
+    def named(g, domain):
+        name, company = ''.join(c for c in str(g.get('name') or '').casefold() if c.isalnum()), company_of('x@' + domain).casefold()
+        return min(len(name), len(company)) >= 3 and (company in name or name in company)
+    others = collections.Counter(d for m in group.get('members') or [] if m is not lead for d in _works_at(m))
+    return {d for d in at if named(group, d) or d in others and not (set(others) - {d} and any(named(g, d) for g in same))}
+
+
+def domains(group, groups=(), own=()):
+    """The Fleet's own company's email domains. group: its directory entry; groups: every Fleet of this Machine's owner;
+    own: the ones they added as their company's too.
+
+    The Fleet owner's company domain, and one at least two others in it share, unless the owner of this Machine signed
+    up with it. Without a company domain of its owner's, those its teammates work at. Also a member's address at the
+    same company under another ending (acme.co beside acme.com). Never the company of another Work Fleet they are in,
+    unless it is this Fleet owner's too."""
     members = group.get('members') or []
-    leads = lambda g: next((_works_at(m) for m in g.get('members') or [] if m.get('role') == 'owner'), set())  # noqa: E731
-    owners = leads(group)
-    mates = collections.Counter(d for m in members if not m.get('me') for d in _works_at(m))
+    several = [g for g in groups if g.get('kind') == 'work' and g.get('id') != group.get('id')]
+    owners, mates = _leads(group, groups), _mates(group)
     mine = {d for m in members if m.get('me') for d in _works_at(m)}
     if owners:
-        named = {company_of('x@' + d) for d in owners} - {''}
-        found = owners | {d for d, n in mates.items() if n >= 2 and d not in mine} | {
-            d for d in {*mates, *mine} if company_of('x@' + d) in named}
+        found = owners | {d for d, n in mates.items() if n >= 2 and d not in mine}
     else:
-        found = set(mates) or mine
-    others = {d for g in groups if g.get('kind') == 'work' and g.get('id') != group.get('id') for d in leads(g)}
-    return found - (others - owners)
+        found = set(mates) or (set() if several else mine)
+    named = {company_of('x@' + d) for d in found} - {''}
+    connected = {_domain(e) for m in members if not m.get('me') for e in m.get('emails') or ()} - graph.FREEMAIL
+    found |= {d for d in connected | mine if company_of('x@' + d) in named}
+    if mine & found or not mine and not several:  # the owner's own company, not a client's whose Fleet they are in
+        found |= set(own) - graph.FREEMAIL
+    return found - ({d for g in several for d in _leads(g, groups)} - owners)
 
 
-def accounts(config, work, group, groups=()):
+def accounts(config, work, group, groups=(), own=()):
     """The ids, of the work accounts given, that belong to this Fleet's company. One with an address: at the Fleet's own
     domains, or a personal mailbox that is a teammate's or the one the owner joined with. One without (a chat, a CRM, a
     code host): in several Work Fleets only when it is named for this one (its work: boundary); in one, unless it is
     named for a company the owner has an address at that isn't this Fleet's. What the owner marked for another of their
     Fleets never goes to this one."""
-    ours = domains(group, groups)
+    ours = domains(group, groups, own)
     several = [g for g in groups if g.get('kind') == 'work' and g.get('id') != group.get('id')]
     plain = lambda text: str(text or '').strip().casefold()  # noqa: E731
     name = plain(group.get('name'))

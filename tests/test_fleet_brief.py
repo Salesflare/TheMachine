@@ -551,6 +551,28 @@ class WhoseCompany(unittest.TestCase):
         beta = self.group('Beta', ('bo@gmail.com', 'owner'), sam, ('al@agency.example', 'member'), ('kim@beta.example', 'member'))
         self.assertEqual(domains(beta, [agency, beta]), {'beta.example'})
 
+    def test_one_sign_in_that_owns_two_fleets_counts_only_where_it_fits(self):
+        me, bo = ('sam@agency.example', 'owner'), ('bo@beta.example', 'member')
+        both = lambda *fleets: [companies.domains(g, fleets) for g in fleets]  # noqa: E731
+        self.assertEqual(both(self.group('Agency', me, ('al@agency.example', 'member')), self.group('Beta', me, bo)), [{'agency.example'}, {'beta.example'}])
+        # a colleague helps in the other one: still Beta's; and by its name alone, before anyone joined
+        self.assertEqual(both(self.group('Agency', me), self.group('Beta', me, bo, ('al@agency.example', 'member'))), [{'agency.example'}, {'beta.example'}])
+        # nothing says whose it is: it starts off in both
+        self.assertEqual(both(self.group('North', me), self.group('South', me, bo)), [set(), {'beta.example'}])
+        boxes = [{'id': 'a', 'email': 'sam@agency.example', 'boundary': 'work:Agency'}, {'id': 'b', 'email': 'sam@beta.example', 'boundary': 'work:Beta'}]
+        fleets = [self.group('Agency', me), self.group('Beta', me, bo)]
+        self.assertEqual([companies.accounts({'accounts': boxes}, {'a', 'b'}, g, fleets) for g in fleets], [['a'], ['b']])
+
+    def test_a_second_domain_of_the_company_still_counts(self):
+        acme = self.group('Acme', ('ann@acme.example', 'owner'), ('sam@acme.example', 'member'), me='sam@acme.example')
+        acme['members'][0]['emails'] = ['ann@acme.example', 'ann@acme.test', 'ann@sideline.example']  # connected on Ann's Machine
+        self.assertEqual(companies.domains(acme, [acme]), {'acme.example', 'acme.test'})
+        box = {'accounts': [{'id': 'r', 'email': 'sam@rocket.example', 'boundary': 'work:Acme'}]}
+        self.assertEqual(companies.accounts(box, {'r'}, acme, [acme]), [])
+        self.assertEqual(companies.accounts(box, {'r'}, acme, [acme], {'rocket.example'}), ['r'])  # Your company's domains
+        client = self.group('Beta', ('bo@beta.example', 'owner'), ('sam@acme.example', 'member'), me='sam@acme.example')
+        self.assertEqual(companies.accounts(box, {'r'}, client, [client], {'rocket.example'}), [])  # never a client's
+
     def test_accounts_of_another_company_never_count(self):
         agency = [{'id': 'mail', 'email': 'sam@agency.example', 'boundary': 'work:Agency'}, {'id': 'slack', 'service': 'slack', 'boundary': 'work:Agency'},
                   {'id': 'beta', 'email': 'sam@beta.example', 'boundary': 'work:Beta'}, {'id': 'beta-crm', 'service': 'salesflare', 'boundary': 'work:Beta'},

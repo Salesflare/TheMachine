@@ -802,7 +802,7 @@ class SharedGraphMore(base.SharedGraph):
                  mail('acme', 3, 'Lee Park <lee@client.example>', 'mo@acme.example', 'Renewal quote', BODY, 3, 't-renewal'),
                  mail('acme', 4, 'Mo <mo@acme.example>', 'lee@client.example', 'Re: Renewal quote', 'Thanks, Lee.', 2, 't-renewal'))
         self.judge(self.mem, ('work-1', 'client', 'Ivy asked for a quote'), ('acme-3', 'client', 'Lee asked for the renewal quote'))
-        before = lambda group, groups=(): {'acme.example', 'agency.example'}  # noqa: E731 - as it was: the address joined with counted
+        before = lambda group, groups=(), own=(): {'acme.example', 'agency.example'}  # noqa: E731 - as it was: the address joined with counted
         with patch.object(sg.companies, 'domains', before):
             self.rounds()
         self.assertIn('The agency quote', self.received(self.own))

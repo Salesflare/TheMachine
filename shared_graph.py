@@ -1697,8 +1697,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         """The Fleet's own company's email domains (machine/fleet/companies.py), with the ones the owner added as their
         company's too (acme.co)."""
         fleets = self.fleets()
-        own = self.own_domains() if hasattr(self, 'own_domains') else set()
-        return (companies.domains(fleets.get(self.ref(fleet)) or {}, fleets.values()) | own) - graph.FREEMAIL
+        return companies.domains(fleets.get(self.ref(fleet)) or {}, fleets.values(), self.own_domains())
 
     def _company_accounts(self, fleet):
         """This Fleet's own company's Work connections: an address on one of the Fleet's domains (fleet_domains). A

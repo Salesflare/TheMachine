@@ -1918,7 +1918,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
     def fleet_accounts(self, fleet):
         """The work accounts a Fleet may hear about: its own company's only (machine/fleet/companies.py)."""
         fleets = self.fleets()
-        return companies.accounts(self.config, set(work_accounts(self.config)), fleets.get(self.ref(fleet)) or {}, fleets.values())
+        return companies.accounts(self.config, set(work_accounts(self.config)), fleets.get(self.ref(fleet)) or {}, fleets.values(), self.own_domains())
 
     def internal(self, fleet):
         """The owner's and this Fleet's own domains: never a company in a brief."""

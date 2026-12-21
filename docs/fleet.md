@@ -398,7 +398,8 @@ Type a question in a Work Fleet's **Ask anything** box ("has anyone dealt with S
 - Free questions follow your [work hours](usage.md#work-hours): they wait outside them.
 - A Work Fleet hears only about the accounts of its own company, whichever way you answer (your rule, Share once or
   Always): an address at its owner's company domain, or at one two teammates share that isn't the one you signed up
-  with. An account without an address counts by its company name (`work:<Fleet name>`), and one you marked for another
+  with. Your company's domains (Settings) count in your own company's Fleet. If one person owns several Fleets with one
+  sign-in, its domain is that of the Fleet named like it or whose members work there. An account without an address counts by its company name (`work:<Fleet name>`), and one you marked for another
   of your Fleets never does. With Only work accounts off, your personal accounts count too, never another company's.
 
 ## Answers, not data
