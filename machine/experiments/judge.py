@@ -12,6 +12,10 @@ test wouldn't rule out. Only a randomized comparison may say "caused", and only 
 feasible() asks beforehand, on this brand's own history: how big must an effect be to be seen 8 times in 10? Volumes,
 base rates and noise come from what was measured, never from a guess; too little history or too few topics is "not yet".
 
+With too few topics for a lottery there is a smaller test (modest, judge_modest): the changed topics against the
+untouched ones and against competitors on the same questions, held against how much that moved in earlier weeks by
+itself. It never says "caused".
+
 A day or question without a reading is missing, never zero."""
 from __future__ import annotations
 
@@ -30,7 +34,8 @@ MIN_DRAWS = 40   # fewer possible draws than this can't get under SURE on both s
 DRAWS = 4000
 COVERED = .8     # of a window's days (as this source reads them) a question needs
 WORTH = .25      # an effect beyond this many points (0-1) isn't plausible from a page: don't run
-TRIES = 300
+TRIES = 200
+EARLIER = 10      # the smaller test: how many earlier weeks it has to be held against
 
 
 def draw(topics, n, choose=None):
@@ -156,66 +161,87 @@ def possible(k, n):
     return 1 < n < k and math.comb(k, n) >= MIN_DRAWS
 
 
-def noise(rows, topics):
-    """(how far topics drift apart by themselves, the days between the windows that was read over), from the history;
-    None with too little. Two equal windows as far apart as the history allows, up to a real experiment's."""
-    found = series(rows)
-    on = [_day(d) for days in found.values() for d in days['read']]
-    if not on or (max(on) - min(on)).days + 1 < MIN_HISTORY:
-        return None
-    first, last = min(on), max(on)
-    have = (last - first).days + 1
-    width = min(BEFORE, have // 2)
-    moved = changes(found, topics, (last - dt.timedelta(days=min(have, BEFORE + SETTLE + AFTER) - 1),
-                                    last - dt.timedelta(days=min(have, BEFORE + SETTLE + AFTER) - width)),
-                    (last - dt.timedelta(days=width - 1), last))
-    if len(moved) < 3:
-        return None
-    return list(moved.values()), min(have, BEFORE + SETTLE + AFTER) - width
+def _span(rows):
+    on = [_day(day) for _, day, share in rows if share is not None]
+    return (min(on), max(on)) if on else (None, None)
 
 
-def feasible(rows, topics, seed=0):
-    """{'ok', 'why', 'topics', 'change', 'smallest', 'baseline'}. change: how many topics to change, the fewest that can show
-    an effect a page may plausibly have. smallest: the smallest rise seen POWER of the time. why: 'history', 'topics' or
-    'noise' when it can't."""
-    k = len(set(topics.values()))
-    out = {'ok': False, 'why': None, 'topics': k, 'change': None, 'smallest': None, 'baseline': None}
-    found = noise(rows, topics)
+def _placed(last, have):
+    """The windows (before, after) of a real experiment that would have ended on `last`, or shorter ones that fit in `have`
+    days, and the days between them."""
+    whole = min(have, BEFORE + SETTLE + AFTER)
+    width = min(BEFORE, whole // 2)
+    first = last - dt.timedelta(days=whole - 1)
+    return (first, first + dt.timedelta(days=width - 1)), (last - dt.timedelta(days=width - 1), last), whole - width
+
+
+def noise(rows, topics, others=()):
+    """(how far each topic drifted from the rest by itself, how many topics are really read), or None with under
+    MIN_HISTORY days. Read from the past: the windows of a real experiment, placed as often as they fit without overlap, on
+    the brand's own numbers and on its competitors' (others: their rows) for the same questions. What moved every topic
+    alike (a new model, a trend) is taken out, as controls take it out of a test. A short history has its windows closer
+    together, so its drift counts for more: at most as the square root of the time between them."""
+    first, last = _span(rows)
+    if not first or (last - first).days + 1 < MIN_HISTORY:
+        return None
+    have, spread, read = (last - first).days + 1, [], 0
+    for n, each in enumerate((rows, *others)):
+        found, end, left = series(each), last, have
+        while left >= (MIN_HISTORY if n == 0 and end == last else BEFORE + SETTLE + AFTER):
+            before, after, apart = _placed(end, left)
+            moved = list(changes(found, topics, before, after).values())
+            if n == 0 and end == last:
+                read = len(moved)
+            if len(moved) >= 3:
+                stretch = max(1.0, math.sqrt((SETTLE + AFTER) / apart)) * math.sqrt(len(moved) / (len(moved) - 1))
+                middle = fmean(moved)
+                spread += [(v - middle) * stretch for v in moved]
+            step = after[1] - before[0]
+            end, left = before[0] - dt.timedelta(days=1), left - step.days - 1
+    return (spread, read) if spread else None
+
+
+def feasible(rows, topics, seed=0, others=()):
+    """{'ok', 'why', 'topics', 'change', 'smallest', 'baseline', 'need'}. change: how many topics to change, the fewest that can
+    show an effect a page may plausibly have. smallest: the smallest rise seen POWER of the time. why: 'history', 'topics' or
+    'noise' when it can't. need: the topics it takes to be comfortable, with this noise."""
+    out = {'ok': False, 'why': None, 'topics': len(set(topics.values())), 'change': None, 'smallest': None, 'baseline': None, 'need': None}
+    found = noise(rows, topics, others)
     if found is None:
         return {**out, 'why': 'history'}
-    moved, apart = found
-    k = len(moved)  # only topics that are really read count
-    out['topics'] = k
-    recent = [share for days in series(rows).values() for share in days['read'].values()]
-    out['baseline'] = round(fmean(recent), 4)
+    spread, k = found
+    latest = _span(rows)[1] - dt.timedelta(days=BEFORE)
+    out.update(topics=k, baseline=round(fmean(s for _, day, s in rows if s is not None and _day(day) > latest), 4))
+    out['need'] = next((n for n in range(8, 41, 2) if best(spread, n, seed)[1] <= WORTH * .6), 40)
     if not any(possible(k, n) for n in range(2, k // 2 + 1)):
         return {**out, 'why': 'topics'}
-    # Read over a shorter time than an experiment takes: drift grows with time, at most as its square root
-    stretch = max(1.0, math.sqrt((SETTLE + AFTER) / apart))
-    middle = fmean(moved)
-    spread = [(v - middle) * stretch for v in moved]
-    best = None
+    change, size = best(spread, k, seed)
+    return {**out, 'ok': size <= WORTH, 'why': None if size <= WORTH else 'noise', 'change': change, 'smallest': round(size, 3)}
+
+
+def best(spread, k, seed=0):
+    """(how many of k topics to change, the smallest effect that shows): the fewest pages that read finely enough, else the
+    finest."""
+    found = None
     for n in range(2, k // 2 + 1):
         if possible(k, n):
-            size = smallest(spread, n, seed)
-            if best is None or size < best[1]:
-                best = (n, size)
-            if size <= WORTH * .6:  # good enough: fewer pages to write beats a finer reading
+            size = smallest(spread, n, seed, k)
+            if found is None or size < found[1]:
+                found = (n, size)
+            if size <= WORTH * .6:
                 break
-    out.update(change=best[0], smallest=round(best[1], 3))
-    return {**out, 'ok': best[1] <= WORTH, 'why': None if best[1] <= WORTH else 'noise'}
+    return found
 
 
-def smallest(spread, n, seed=0):
-    """The smallest effect a lottery of n of these topics shows POWER of the time, each trial with drift drawn from what
-    these topics did themselves."""
-    k, pick = len(spread), random.Random(seed)
+def smallest(spread, n, seed=0, k=None):
+    """The smallest effect a lottery of n out of k topics shows POWER of the time, each trial with drift drawn from what
+    topics did by themselves (spread)."""
+    k, pick = k or len(spread), random.Random(seed)
     ways, _ = _draws(k, n, seed)
     ways = ways if len(ways) <= 400 else pick.sample(ways, 400)
-    wide = math.sqrt(k / (k - 1))  # a sample's own spread reads a little narrow
     needs = []
     for _ in range(TRIES):
-        values = [pick.choice(spread) * wide for _ in range(k)]
+        values = [pick.choice(spread) for _ in range(k)]
         total, mine = sum(values), set(range(n))
         lines = []
         for way in ways:
@@ -232,3 +258,60 @@ def smallest(spread, n, seed=0):
         needs.append(high)
     needs.sort()
     return needs[math.ceil(POWER * len(needs)) - 1] if pstdev(spread) else 0.01
+
+
+# The smaller test, for too few topics --------------------------------------------------------------------------------------
+
+def apart(own, others, topics, changed, before, after):
+    """How much more the changed topics moved than the untouched ones, for the brand, less the same for its competitors'
+    average. None when it wasn't read well enough."""
+    def gap(found):
+        moved = changes(found, topics, before, after)
+        mine = [v for t, v in moved.items() if t in changed]
+        rest = [v for t, v in moved.items() if t not in changed]
+        return fmean(mine) - fmean(rest) if len(mine) == len(set(changed)) and len(rest) >= 2 else None
+    ours = gap(own)
+    theirs = [g for g in map(gap, others) if g is not None]
+    return None if ours is None or not theirs else ours - fmean(theirs)
+
+
+def earlier(own, others, topics, changed, live, first):
+    """The same number at every earlier week before `live` when nothing was changed: what counts as usual."""
+    out, end = [], live - dt.timedelta(days=1)
+    while end - dt.timedelta(days=BEFORE + SETTLE + AFTER - 1) >= first:
+        before, after, _ = _placed(end, BEFORE + SETTLE + AFTER)
+        value = apart(own, others, topics, changed, before, after)
+        if value is not None:
+            out.append(value)
+        end -= dt.timedelta(days=7)
+    return out
+
+
+def modest(rows, others, topics, changed, live):
+    """Whether the smaller test can tell anything: {'ok', 'smallest', 'earlier'}. smallest: the most it ever moved by itself."""
+    first, _ = _span(rows)
+    past = earlier(series(rows), [series(o) for o in others], topics, changed, _day(live), first) if first and others else []
+    size = max(map(abs, past)) if past else None
+    return {'ok': len(past) >= EARLIER and size <= WORTH, 'smallest': round(size, 3) if past else None, 'earlier': len(past)}
+
+
+def judge_modest(rows, others, topics, changed, live, today=None):
+    """What the smaller test told: 'up', 'down', 'inconclusive' or 'invalid'. Up means the changed topics rose more than the
+    untouched ones, more than competitors did there, and more than in any earlier week by itself. Not that the page
+    caused it: the weeks compared overlap (with nothing changed it still says so about 1 in 7 times), and nothing
+    rules out another reason for just these topics."""
+    live = _day(live)
+    end = live + dt.timedelta(days=SETTLE + AFTER - 1)
+    if today and _day(today) <= end:
+        return None
+    own, theirs = series(rows), [series(o) for o in others]
+    first, _ = _span(rows)
+    value = apart(own, theirs, topics, changed, (live - dt.timedelta(days=BEFORE), live - dt.timedelta(days=1)),
+                  (live + dt.timedelta(days=SETTLE), end)) if first else None
+    past = earlier(own, theirs, topics, changed, live, first) if first else []
+    out = {'changed': sorted(changed), 'earlier': len(past)}
+    if value is None or len(past) < EARLIER:
+        return {**out, 'result': 'invalid', 'why': 'missing'}
+    most = max(map(abs, past))
+    return {**out, 'effect': round(value, 4), 'usual': round(most, 4), 'why': None,
+            'result': 'inconclusive' if abs(value) <= most else 'up' if value > 0 else 'down'}

@@ -69,6 +69,10 @@ FACTS = {'visibility': ('fact_visibility_day', ('total_articles', 'articles_wher
          'share': ('fact_share_of_voice_day', ('share_of_voice',)),
          'cited': ('fact_citation_rate_day', ('citation_rate',))}
 SOURCES = 'team_source_page_stats'
+# A daily fact per question: the names its members go by, and the cubes looked at first
+QUESTION_FACTS = ('brand_prompt_stats', 'fact_visibility_day')
+QUESTION_FIELDS = {'term': ('tracked_term_id',), 'question': ('prompt_id',), 'day': ('date', 'day'), 'asked': ('answer_count', 'total_articles'),
+                   'named': ('mention_count', 'articles_where_term_found')}
 REREAD_DAYS = 3      # Rankshift may still add answers to the last days
 TREND_DAYS = 30
 COMPETITORS = 8      # competitors named on a day and in the trend
@@ -227,29 +231,31 @@ class Source:
         words = next((f'prompts.{n}' for n in ('text', 'name') if f'prompts.{n}' in named), None)
         if not words or 'prompts.id' not in named:
             return None
-        for cube, found in sorted(self.members.items(), key=lambda c: c[0] != FACTS['visibility'][0]):
-            fields = {n: f'{cube}.{n}' for n in ('tracked_term_id', 'prompt_id', 'day', 'total_articles', 'articles_where_term_found')}
-            if set(fields.values()) <= found:
+        for cube, found in sorted(self.members.items(), key=lambda c: QUESTION_FACTS.index(c[0]) if c[0] in QUESTION_FACTS else len(QUESTION_FACTS)):
+            fields = {role: next((f'{cube}.{n}' for n in names if f'{cube}.{n}' in found), None) for role, names in QUESTION_FIELDS.items()}
+            if all(fields.values()):
                 return {**fields, 'words': words}
         return None
 
     def question_days(self, fields, terms, first, last):
         """[(question id, term id, day, answers naming the term, answers)]"""
-        found = self.rows({'measures': [fields['total_articles'], fields['articles_where_term_found']], 'dimensions': [fields['prompt_id'], fields['tracked_term_id']],
-                           'filters': [{'member': fields['tracked_term_id'], 'operator': 'equals', 'values': terms}],
+        found = self.rows({'measures': [fields['asked'], fields['named']], 'dimensions': [fields['question'], fields['term']],
+                           'filters': [{'member': fields['term'], 'operator': 'equals', 'values': terms}],
                            'timeDimensions': [{'dimension': fields['day'], 'granularity': 'day', 'dateRange': [first, last]}]})
         out = []
         for row in found:
-            day, named, asked = day_of(row.get(fields['day'] + '.day') or row.get(fields['day'])), number(row.get(fields['articles_where_term_found'])), number(row.get(fields['total_articles']))
-            if day and asked and named is not None and row.get(fields['prompt_id']) is not None:
-                out.append((str(row[fields['prompt_id']]), str(row.get(fields['tracked_term_id'])), day, named, asked))
+            day, named, asked = day_of(row.get(fields['day'] + '.day') or row.get(fields['day'])), number(row.get(fields['named'])), number(row.get(fields['asked']))
+            if day and asked and named is not None and row.get(fields['question']) is not None:
+                out.append((str(row[fields['question']]), str(row.get(fields['term'])), day, min(named, asked), asked))
         return out
 
 
 def keep_questions(source, store, account, terms, first, last):
-    """Experiments' numbers per question (questions.keep), a week at a time: one answer holds at most ROWS rows."""
+    """Experiments' numbers per question (questions.keep), of the brand and the competitors its answers name
+    most, some days at a time: one answer holds at most ROWS rows."""
     fields = source.question_fields()
     if not fields:
+        LOG.info('rankshift questions: this project lists no daily fact per question')
         return
     listed = [{'id': str(r['prompts.id']), 'text': r.get(fields['words'])} for r in source.rows({'dimensions': ['prompts.id', fields['words']]})
               if r.get('prompts.id') is not None]
@@ -259,22 +265,27 @@ def keep_questions(source, store, account, terms, first, last):
             questions.ensure(db)
             new = not db.execute('SELECT 1 FROM ai_question_days WHERE account_id=? AND brand=?', (account['id'], name)).fetchone()
         start, end = dt.date.fromisoformat(first), dt.date.fromisoformat(last)
-        if new:
-            start = end - dt.timedelta(days=questions.HISTORY - 1)
-        days, rivals, empty = [], {}, 0
-        while end >= start and empty < 4:  # newest first; a month without a row: the service has no more
-            week = max(start, end - dt.timedelta(days=6))
-            found = source.question_days(fields, [brand_id], week.isoformat(), end.isoformat())
-            days += [(q, day, seen / asked, int(asked)) for q, _, day, seen, asked in found]
-            empty = 0 if found else empty + 1
-            end = week - dt.timedelta(days=1)
-        recent = (dt.date.fromisoformat(last) - dt.timedelta(days=6)).isoformat()
-        for q, term, _, seen, _ in source.question_days(fields, list(names), recent, last) if names else ():
+        recent, rivals, total = (end - dt.timedelta(days=6)).isoformat(), {}, {}
+        asked_now = set()
+        for q, term, _, seen, _ in source.question_days(fields, [brand_id, *names], recent, last):
+            asked_now.add(q)
             if seen and term in names:
                 rivals.setdefault(q, {}).setdefault(names[term], 0)
                 rivals[q][names[term]] += seen
+                total[term] = total.get(term, 0) + seen
+        wanted = [brand_id, *sorted(total, key=lambda t: -total[t])[:questions.COMPARED]]
+        step = max(1, min(28, ROWS // (max(1, len(listed)) * len(wanted) + 1)))
+        if new:
+            start = end - dt.timedelta(days=questions.HISTORY - 1)
+        days, empty = [], 0
+        while end >= start and empty < 28:  # newest first; four weeks without a row: the service has no more
+            since = max(start, end - dt.timedelta(days=step - 1))
+            found = source.question_days(fields, wanted, since.isoformat(), end.isoformat())
+            days += [(q, day, seen / asked, int(asked), '' if term == brand_id else names[term]) for q, term, day, seen, asked in found]
+            empty = 0 if found else empty + step
+            end = since - dt.timedelta(days=1)
         with store.connect() as db:
-            questions.keep(db, account['id'], name, [{**q, 'rivals': sorted(rivals.get(q['id'], {}), key=lambda n: -rivals[q['id']][n])} for q in listed], days)
+            questions.keep(db, account['id'], name, [{**q, 'rivals': sorted(rivals.get(q['id'], {}), key=lambda n: -rivals[q['id']][n])} for q in listed if q['id'] in asked_now], days)  # not the ones only suggested, or paused
 
 
 def day_text(brand, day, terms, models, facts):

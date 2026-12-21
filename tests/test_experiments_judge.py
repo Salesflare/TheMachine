@@ -108,7 +108,8 @@ class Feasible(unittest.TestCase):
         self.assertTrue(2 <= found['change'] <= 8)
         self.assertTrue(.03 < found['smallest'] <= judge.WORTH)
         rows, topics = brand(days=70)
-        self.assertAlmostEqual(found['baseline'], sum(r[2] for r in rows) / len(rows), places=3)  # measured, never assumed
+        last = [r[2] for r in rows if r[1] >= day(70 - judge.BEFORE)]
+        self.assertAlmostEqual(found['baseline'], sum(last) / len(last), places=3)  # measured lately, never assumed
 
     def test_what_it_says_it_can_see_it_mostly_sees(self):
         pick, spread = random.Random(4), [random.Random(3).gauss(0, .05) for _ in range(14)]
@@ -131,6 +132,55 @@ class Feasible(unittest.TestCase):
     def test_a_short_history_asks_for_a_bigger_effect(self):
         rows, topics = brand(days=70)
         self.assertGreaterEqual(judge.feasible([r for r in rows if r[1] >= day(40)], topics)['smallest'], judge.feasible(rows, topics)['smallest'] * .8)
+
+
+    def test_few_topics_say_how_many_it_takes(self):
+        found = judge.feasible(*brand(topics=6, per=4, days=200))
+        self.assertEqual((found['ok'], found['why'], found['topics']), (False, 'topics', 6))
+        self.assertTrue(8 <= found['need'] <= 40)
+        noisy = judge.feasible(*brand(topics=6, per=4, days=200, drift=.2))
+        self.assertGreater(noisy['need'], found['need'])
+
+    def test_competitors_and_a_long_history_teach_the_noise(self):
+        rows, topics = brand(topics=6, per=4, days=200)
+        others = [brand(topics=6, per=4, days=200, seed=s)[0] for s in (21, 22)]
+        alone, together = judge.noise(rows, topics)[0], judge.noise(rows, topics, others)[0]
+        self.assertEqual((len(alone), len(together)), (12, 36))  # two whole experiments fit in 200 days, for each of three brands
+
+    def test_a_trend_all_topics_share_is_not_noise(self):
+        rows, topics = brand(topics=12, days=140, drift=.03)
+        falling = [(q, d, s * (1 - .5 * (dt.date.fromisoformat(d) - START).days / 140)) for q, d, s in rows]
+        self.assertLess(judge.feasible(falling, topics)['smallest'], judge.feasible(rows, topics)['smallest'] * 1.6)
+
+
+class Smaller(unittest.TestCase):
+    """Too few topics for a lottery: against the untouched ones, competitors and its own past."""
+    CHANGED = {'t01', 't04'}
+
+    def world(self, effect=0.0, days=202, live=160, both=0.0, **more):
+        rows, topics = brand(topics=6, per=4, days=days, live=live, effect=effect, changed=self.CHANGED, **more)
+        others = [brand(topics=6, per=4, days=days, live=live, effect=both, changed=self.CHANGED, seed=s)[0] for s in (31, 32)]
+        return rows, others, topics
+
+    def judged(self, **world):
+        rows, others, topics = self.world(**world)
+        return judge.judge_modest(rows, others, topics, self.CHANGED, day(160))
+
+    def test_a_clear_rise_is_up_and_never_a_win(self):
+        self.assertEqual(self.judged(effect=.4)['result'], 'up')
+        self.assertEqual(self.judged()['result'], 'inconclusive')
+
+    def test_a_rise_competitors_share_is_not_ours(self):
+        self.assertEqual(self.judged(effect=.4, both=.4)['result'], 'inconclusive')
+
+    def test_it_needs_competitors_a_past_and_the_end(self):
+        rows, others, topics = self.world()
+        self.assertTrue(judge.modest(rows, others, topics, self.CHANGED, day(160))['ok'])
+        self.assertFalse(judge.modest(rows, [], topics, self.CHANGED, day(160))['ok'])
+        self.assertFalse(judge.modest(rows, others, topics, self.CHANGED, day(100))['ok'])  # 100 days: four earlier moments
+        self.assertEqual(judge.judge_modest(rows, [], topics, self.CHANGED, day(160))['result'], 'invalid')
+        self.assertIsNone(judge.judge_modest(rows, others, topics, self.CHANGED, day(160), today=day(201)))
+        self.assertEqual(judge.judge_modest([r for r in rows if r[1] < day(180)], others, topics, self.CHANGED, day(160))['result'], 'invalid')
 
 
 class Draw(unittest.TestCase):
