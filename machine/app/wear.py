@@ -518,6 +518,7 @@ class WearApp:
         with self.store.connect() as db:  # the owner recorded it: a step nobody took is theirs (meeting_writer._recorder)
             meeting = {'title': title, 'start': started_at, 'attendees': [], 'recorded_by': owner_name.full_name(self.config, db),
                        'heard': session_id.startswith(LISTEN_PREFIX)}  # Listen all day: theirs only when clearly so
+        meeting['name_it'] = meeting['heard'] and self._wear_richer()   # a short title in place of "Conversation (...)"
         minutes = max(1, round(duration / 60)) if duration else None
         pieces = meeting_writer.chunks(transcript)
         try:
@@ -527,12 +528,17 @@ class WearApp:
                 prompt = meeting_writer.notes_prompt(meeting, minutes, '\n\n'.join(f'### Part {i}\n{n}' for i, n in enumerate(notes_of, 1)), lang, True)
             else:
                 prompt = meeting_writer.notes_prompt(meeting, minutes, transcript, lang)
-            notes = meeting_writer.written(run(prompt))
+            reply = run(prompt)
+            notes = meeting_writer.written(reply)
         except Exception as error:  # noqa: BLE001 - transcript is already saved
             LOG.warning('wear unmatched meeting notes failed error=%s', type(error).__name__)
             return
         if not notes:
             return
+        named = meeting['name_it'] and meeting_writer._line((meeting_writer._json(reply) or {}).get('title'), 60)
+        if named:   # the notes keep the time they started at, as the plain title has it
+            at = (meeting_notes.stamp(started_at) or meeting_notes.stamp(now())).astimezone(local_tz())
+            title = f'{named} ({at.strftime("%b %d, %H:%M")})'
         stamp = now()
         source_id = f'{via}:{session_id}:notes'
         meta = {'start_at': started_at, 'end_at': ended_at, 'duration_seconds': duration, 'format': 'markdown',

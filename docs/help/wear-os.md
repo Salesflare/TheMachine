@@ -94,6 +94,8 @@ To spend less on sending, the watch compresses the audio to about a tenth of its
 
 A second experiment on top, `"listen_richer_notes": true`, makes the notes richer. A piece joins only a meeting you're going to: never one you declined, a colleague's on a shared calendar you aren't in, or a focus block. When that meeting has its own transcript, from Google Meet, Zoom or another meeting app, its notes are written from that one, once the meeting is over.
 
+With it on, a conversation outside a meeting gets a short title that says what it was about, in place of "Conversation".
+
 Under **Stop listening** the watch shows the drain per hour once 15 minutes have passed, then the battery level when listening started and now. Time on the charger doesn't count: the reading starts over when the watch comes off it. After you stop, it keeps that last reading. Tell the people around you when it is on.
 
 ## When your phone is away

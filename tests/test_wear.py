@@ -521,6 +521,22 @@ class WearBackendTest(unittest.TestCase):
         self.assertEqual(sorted(r['kind'] for r in rows), [meeting_notes.NOTES, meeting_notes.TRANSCRIPT])
         self.assertTrue(all(r['analyzed_version'] < r['version'] for r in rows))  # the review still reads them
 
+    def test_richer_listen_notes_name_a_conversation_by_what_it_was_about(self):
+        """listen_richer_notes: a conversation with no meeting gets a short title from its notes in place of
+        "Conversation (...)", keeping the time; off, or with no title in the answer, the plain title stays."""
+        self.app.config.update(wear_listen_all_day=True, listen_richer_notes=True)
+        prompts, answer = [], '{"summary": "Talked about a trip.", "title": "Winter trip plans"}'
+        self.app.notes_model = lambda config, prompt: (prompts.append(prompt), answer)[1]
+        self.listen_piece('listen_cccccccccccccccc', 'Chat about a warm place for a trip.', '2026-12-07T12:00:00+00:00', '2026-12-07T12:10:00+00:00')
+        self.assertIn('"title": what the conversation was about', prompts[-1])
+        self.app.config['listen_richer_notes'] = False
+        self.listen_piece('listen_dddddddddddddddd', 'Chat about dinner.', '2026-12-07T14:00:00+00:00', '2026-12-07T14:10:00+00:00')
+        self.assertNotIn('"title"', prompts[-1])
+        with self.store.connect() as db:
+            titles = dict(db.execute("SELECT source_id,title FROM events WHERE source_id LIKE 'wear:listen_%:notes'").fetchall())
+        self.assertEqual(titles, {'wear:listen_cccccccccccccccc:notes': 'Winter trip plans (Dec 07, 12:00)',
+                                  'wear:listen_dddddddddddddddd:notes': 'Conversation (Dec 07, 14:00)'})
+
     def test_back_to_back_listen_pieces_are_one_conversation(self):
         """The watch cuts a piece at its 10 minutes: one that starts within a few minutes of the last one's end joins
         its conversation (one transcript, one note, the time running on); a later one starts its own."""
