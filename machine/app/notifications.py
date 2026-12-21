@@ -311,30 +311,31 @@ class NotificationsApp:
     def digest_step(self, current=None, push=None, telegram_send=None, mail=None):
         """Send the morning digest once on a work day, at its time, on the channels the owner picked."""
         current = current or dt.datetime.fromisoformat(now())
-        local = current.astimezone(local_tz())
+        local, stamp = current.astimezone(local_tz()), current.astimezone(dt.timezone.utc).isoformat()
         day = local.date().isoformat()
         with self.store.connect() as db:
             notify.ensure(db)
             prefs = notify.prefs(db)['digest']
             if not any(prefs.values()):
                 return None
-            sent = notify.digest_sent(db, day)
+            sent = notify.digest_sent(db, day, stamp)
         if not notify.digest_due(local, self.config.get('digest_at', '08:30'), WORK_HOURS['start'], WORK_HOURS['end'], is_work_day, sent, WORK_HOURS['morning']):
             return None
         with self.store.connect() as db:
-            if not notify.digest_claim(db, day, now()):
+            if not notify.digest_claim(db, day, stamp):
                 return None
         digest = self.digest(current)
-        went = self.digest_send(digest, prefs, 'digest', push, telegram_send, mail) if digest else []
+        went, status = self.digest_send(digest, prefs, 'digest', day, push, telegram_send, mail) if digest else ([], 'empty')
         with self.store.connect() as db:
-            notify.digest_done(db, day, 'sent' if went else 'empty' if not digest else 'not_sent', went, digest)
+            notify.digest_done(db, day, status, went, digest)
         LOG.info('digest day=%s channels=%s', day, ','.join(went) or '-')
         return went
 
-    def digest_send(self, digest, prefs, label, push=None, telegram_send=None, mail=None):
-        """One digest (the morning's or the evening's) on the channels the owner picked for the digest (prefs). Returns
-        the channels it went on."""
-        went = []
+    def digest_send(self, digest, prefs, label, day, push=None, telegram_send=None, mail=None):
+        """One digest (the morning's or the evening's; day: its row in notify_digests) on the channels the owner picked
+        for the digest (prefs). Returns the channels it went on and its status: 'sent' on any, 'failed' when each one
+        tried surely failed (it is tried again), else 'not_sent': no channel to try, or one that may have it."""
+        went, failed, unsure = [], False, False
         to = tuple(d for d in notify.DEVICES if prefs.get(d))  # Phone and Desktop, each its own
         if to:
             subscriptions, phones = push_reach(self.store, self.config)
@@ -342,8 +343,12 @@ class NotificationsApp:
                 payload = {**digest['push'], **({'silent': True} if notify.active() else {}),  # at the dashboard: no buzz
                            '_line': digest['push']['title'], '_body': digest['push']['body'].replace('\n', ' · '),  # the mobile app asks for these
                            'actions': quick_web('view')}
-                if push_send(self.store, self.config, subscriptions, payload, label, push, wake='digest', devices=to):
+                results = push_send(self.store, self.config, subscriptions, payload, label, push, wake='digest', devices=to)
+                if any(200 <= r['status'] < 300 and r.get('app') != 0 for r in results):
                     went.append('push')
+                else:
+                    unsure = unsure or any(r['status'] == 504 for r in results)  # no answer in time (helpers/push-send.mjs)
+                    failed = failed or not notify.active()  # at the dashboard a phone isn't woken: nothing failed
         if prefs.get('telegram') and telegram_on(self.config):
             try:
                 (telegram_send or (lambda text: telegram_request(self.config, {'action': 'send', 'channel': 'telegram', 'accountId': telegram_account(self.config),
@@ -351,18 +356,22 @@ class NotificationsApp:
                                                                               'presentation': {'blocks': [{'type': 'buttons', 'buttons': []}]}})))(notify.LINKS.sub('', digest['text']))
                 went.append('telegram')
             except (DeliveryNotSent, subprocess.TimeoutExpired, ValueError) as error:
+                failed, unsure = True, unsure or not isinstance(error, DeliveryNotSent)
                 LOG.warning('%s telegram error=%s', label, type(error).__name__)
         target = prefs.get('email') and self.notify_mail_target()
         if prefs.get('email') and not target:
             LOG.info('%s email skipped reason=not_paired', label)
-        if target and (mail or notify.mail)(target[0], target[1], digest['subject'], digest['text']):
+        mailed = target and (mail(*target, digest['subject'], digest['text']) if mail else
+                             notify.mail(*target, digest['subject'], digest['text'], delivery=notify.digest_delivery(day)))
+        failed = failed or bool(target) and not mailed
+        if mailed:
             went.append('email')
             if digest.get('covers'):
                 with self.store.connect() as db:  # the hourly waiting-for-you email doesn't list them again
                     dropped = notify.drop_covered(db, ['suggestion:' + i for i in digest['covers']], notify.wall())
                 if dropped:
                     LOG.info('notify email dropped digest=%d', dropped)
-        return went
+        return went, 'sent' if went else 'failed' if failed and not unsure else 'not_sent'
 
     def evening_digest(self, current=None, day=None):
         """The evening digest of the work day `day` (a date, default today) as of `current` (notify.evening_compose),
@@ -416,7 +425,7 @@ class NotificationsApp:
         the day had nothing or the owner wasn't there that day (notify.there_since). Its row in notify_digests (evening:<day>) is taken before it is made, so a restart never
         sends it twice."""
         current = current or dt.datetime.fromisoformat(now())
-        local = current.astimezone(local_tz())
+        local, stamp = current.astimezone(local_tz()), current.astimezone(dt.timezone.utc).isoformat()
         with self.store.connect() as db:
             notify.ensure(db)
             prefs = notify.prefs(db)['evening']
@@ -424,12 +433,12 @@ class NotificationsApp:
                 return None
             at = notify.evening_time(self.config.get('evening_at'), WORK_HOURS['start'], WORK_HOURS['end'])
             day = notify.evening_due(local, at, WORK_HOURS['start'], WORK_HOURS['end'], is_work_day,
-                                     lambda d: notify.digest_sent(db, notify.evening_key(d)))
+                                     lambda d: notify.digest_sent(db, notify.evening_key(d), stamp))
         if not day:
             return None
         key = notify.evening_key(day)
         with self.store.connect() as db:
-            if not notify.digest_claim(db, key, now()):
+            if not notify.digest_claim(db, key, stamp):
                 return None
         digest = self.evening_digest(current, day)
         # Only on a day the owner was there (a visit or a decision of theirs): what The Machine closed by itself alone
@@ -441,9 +450,9 @@ class NotificationsApp:
                 notify.digest_done(db, key, 'not_there', [])
             LOG.info('evening digest skipped reason=not_there day=%s', day)
             return []
-        went = self.digest_send(digest, prefs, 'evening', push, telegram_send, mail) if digest else []
+        went, status = self.digest_send(digest, prefs, 'evening', key, push, telegram_send, mail) if digest else ([], 'empty')
         with self.store.connect() as db:
-            notify.digest_done(db, key, 'sent' if went else 'empty' if not digest else 'not_sent', went, digest)
+            notify.digest_done(db, key, status, went, digest)
         LOG.info('evening digest day=%s channels=%s', day, ','.join(went) or '-')
         return went
 
