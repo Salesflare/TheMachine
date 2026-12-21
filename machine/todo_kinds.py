@@ -86,7 +86,8 @@ KINDS = (
              refused=lambda: i18n.t('Answer it on the to-do.')),
     # An experiment on a goal (machine/experiments/ledger.py): what would change and how it is judged, read live, and the
     # one button that starts exactly that. No agent works on it: what it says comes from a model.
-    TodoKind('experiment', 'machine.experiments.ledger', test='is_experiment', view='todo_view', metas=False, table='experiments', close_only=True,
+    # The page draws both as `goal` (goalBox): the same small part, and nothing more in every first load.
+    TodoKind('goal', 'machine.experiments.ledger', test='is_experiment', view='todo_view', metas=False, table='experiments', close_only=True,
              hands_off=True, refused=lambda: i18n.t('Start it or set it aside on the to-do.')),
     # A Notion heads-up (notion_heads_up.py): a page the owner asked to have changed was changed. Quiet, never a buzz.
     TodoKind('notion_heads_up', 'notion_heads_up', test='is_heads_up', table='events', quiet=True),

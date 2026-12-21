@@ -405,7 +405,8 @@ const ID=c=>c,mmClass=(c,tag)=>[...c.split(' ').filter(x=>x&&x!=='primary'),...(
 // changes beside it, Snooze and the rest in the …. A made doc without a link (Word) has Mark done lead.
 const docMade=(s,a)=>a.kind==='doc_write'&&(a.state||s.action_status)?.status==='sent';
 const docMadeLink=(s,a)=>docMade(s,a)&&safeURL(a.url||(a.state||s.action_status)?.url)||'';
-function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal)choices=choices.filter(([c])=>c!=='complete');  // a goal's question: answered on it, never "done" (todos-goal.js)
+// a goal's question or test: answered on it, never "done" (todos-goal.js)
+function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal)choices=choices.filter(([c])=>c!=='complete');
  const skill=skillLead(s),copy=copyLead(s,smart)||skill,asked=moveAsk(s)||useAsk(s)||connectAsk(s);
  const made=smart.some(a=>docMade(s,a)),madeLink=smart.some(a=>docMadeLink(s,a));
  if(moveAsk(s))smartButtons=[k=>html`<button class="${k('primary','button')}" data-card-move="${s.id}" data-area="${s.preparation_move_to}">${moveText(s.preparation_move_to)}</button>`,...smartButtons];

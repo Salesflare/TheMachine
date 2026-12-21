@@ -120,10 +120,11 @@ def get(db, experiment_id):
 
 
 def of_todo(db, suggestion_id):
-    """The experiment a to-do is about, or None. By the to-do's own key, so it holds whatever state the row is in."""
+    """The experiment a to-do (its proposal, or its result: a key ending in ':result') is about, or None. By the to-do's own
+    key, so it holds whatever state the row is in."""
     row = db.execute('SELECT dedupe_key FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     key = str(row['dedupe_key'] or '') if row else ''
-    return key[len(TODO_KEY):] if key.startswith(TODO_KEY) else None
+    return key[len(TODO_KEY):].partition(':')[0] if key.startswith(TODO_KEY) else None
 
 
 def is_experiment(db, suggestion_id):
@@ -139,7 +140,9 @@ def todo_view(db, suggestion_id):
         row = get(db, experiment_id)
     except OwnerError:
         return None
-    return {k: row[k] for k in ('id', 'goal_id', 'state', 'design', 'digest', 'starts_at', 'ends_at')}
+    if row['suggestion_id'] != suggestion_id:  # its result's to-do: the words are the to-do's own text
+        return {'id': row['id'], 'goal_id': row['goal_id'], 'state': row['state'], 'test': True, 'result': True}
+    return {'test': True, **{k: row[k] for k in ('id', 'goal_id', 'state', 'design', 'digest', 'starts_at', 'ends_at')}}
 
 
 # On a goal ---------------------------------------------------------------------------------------------------------------
@@ -174,8 +177,11 @@ def earlier(db, measures):
     return [(page['topic'], (json.loads(r['result']) if r['result'] else {}).get('result')) for r in rows for page in json.loads(r['design'])['change']]
 
 
-def change(db, goal_id, op):
-    """The owner's choice for a goal: on, pause (nothing new is thought up or approved; what runs is still measured),
+BUDGETS = ('low', 'normal', 'high')
+
+
+def change(db, goal_id, op, budget=None):
+    """The owner's choice for a goal: on (with how much AI it may use), pause (nothing new is thought up or approved; what runs is still measured),
     resume, or stop (all of it ends)."""
     goals.ensure_experiments(db)
     ensure(db)
@@ -186,7 +192,7 @@ def change(db, goal_id, op):
     if op == 'on':
         if goal['status'] != 'active':
             raise OwnerError('Choose an active goal.')
-        now = now or {'state': 'on'}
+        now = {**(now or {'state': 'on'}), **({'budget': budget} if budget in BUDGETS else {})}
     elif not now or op not in ('pause', 'resume', 'stop'):
         raise OwnerError('Experiments are off for this goal.')
     else:
@@ -195,6 +201,26 @@ def change(db, goal_id, op):
     if op == 'stop':
         end_all(db, goal['id'])
     return goal['id']
+
+
+def another(db, experiment_id):
+    """Not this one, think again: the proposal is set aside, and its goal is looked at anew at the next step."""
+    row = get(db, experiment_id)
+    if row['state'] != READY:
+        raise OwnerError('That experiment isn’t waiting for your OK any more.')
+    end(db, row['id'], REPLACED)
+    note(db, row['goal_id'], looked=None, seen=None)
+
+
+def read_result(db, experiment_id):
+    """The owner read what came of it: that to-do closes."""
+    row = db.execute('SELECT id FROM suggestions WHERE dedupe_key=?', (TODO_KEY + str(experiment_id) + ':result',)).fetchone()
+    if row:
+        close(db, row['id'], 'Read.', timeutil.stamp())
+
+
+def running(db):
+    return [dict(r, design=json.loads(r['design'])) for r in db.execute('SELECT * FROM experiments WHERE state=?', (RUNNING,))] if has(db) else []
 
 
 def end_all(db, goal_id):
@@ -238,15 +264,10 @@ def propose(store, config, goal_id, design, parent_id=None):
             if before['state'] == READY:
                 end(db, parent_id, REPLACED)
         experiment_id, at = 'ex_' + uuid.uuid4().hex, timeutil.stamp()
-        key = TODO_KEY + experiment_id
-        machine_cards.machine_signal(db, accounts[0], 'goal.proposal', key, at, i18n.t('A test for one of your goals'), '', {})
-        event = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (accounts[0], key)).fetchone()[0]
-        todo = store.suggest(key, design['title'], i18n.t('Nothing happens until you start it.'), [event], owner_step=True, _db=db,
-                             work=goal['area'] == 'work', personal=goal['area'] == 'personal')
-        db.execute("UPDATE suggestions SET origin='machine' WHERE id=?", (todo['id'],))
+        todo = _todo(store, db, accounts[0], goal, TODO_KEY + experiment_id, design['title'], i18n.t('Nothing happens until you start it.'), at)
         db.execute('INSERT INTO experiments(id,goal_id,parent_id,state,design,digest,measures,suggestion_id,created_at) VALUES(?,?,?,?,?,?,?,?,?)',
                    (experiment_id, goal_id, parent_id, READY, json.dumps(design, ensure_ascii=False), digest(experiment_id, goal_id, design),
-                    design['measures'], todo['id'], at))
+                    design['measures'], todo, at))
         return experiment_id
 
 
@@ -323,6 +344,32 @@ def restored(db):
 def step(db, config):
     """The ten-minute step's part: with the feature off nothing keeps waiting; else only what grew old goes."""
     withdraw(db, None if not on(config) else (timeutil.clock() - dt.timedelta(days=KEEP_DAYS)).isoformat(timespec='seconds'))
+
+
+def finish(store, config, experiment_id, result):
+    """A running experiment is over: what it told is kept, and a to-do says it. False when it was stopped meanwhile."""
+    from machine.experiments import results
+    with store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        row, at = get(db, experiment_id), timeutil.stamp()
+        if not db.execute('UPDATE experiments SET state=?,ended_at=?,result=? WHERE id=? AND state=?',
+                          (STOPPED if result['result'] == 'harm' else FINISHED, at, json.dumps(result), row['id'], RUNNING)).rowcount:
+            return False
+        goal = db.execute('SELECT * FROM goals WHERE id=?', (row['goal_id'],)).fetchone()
+        accounts = responsibilities.watched({'boundary': goal['area']}, config) if goal else []
+        if accounts:
+            _todo(store, db, accounts[0], goal, TODO_KEY + row['id'] + ':result', i18n.t('Result: {}', row['design']['title'])[:90],
+                  results.sentence(row['design'], result)[:699], at)
+        return True
+
+
+def _todo(store, db, account, goal, key, title, body, at):
+    """A to-do of the experiments' own, on a signal of its own: no review reads onto it."""
+    machine_cards.machine_signal(db, account, 'goal.proposal', key, at, i18n.t('A test for one of your goals'), '', {})
+    event = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account, key)).fetchone()[0]
+    todo = store.suggest(key, title, body, [event], owner_step=True, _db=db, work=goal['area'] == 'work', personal=goal['area'] == 'personal')
+    db.execute("UPDATE suggestions SET origin='machine' WHERE id=?", (todo['id'],))
+    return todo['id']
 
 
 def activity(db, limit):
