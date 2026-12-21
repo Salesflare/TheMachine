@@ -84,7 +84,7 @@ Si cierras la app mientras se está grabando, se guarda y se envía lo que se ha
 
 ## Reloj Wear OS
 
-La app de Android incluye una app complementaria para Wear OS 4 y versiones posteriores, sin necesidad de iniciar sesión por separado. Permite usar [Hablar en directo](talk-live.md#on-your-watch) desde la muñeca y ofrece una complicación, un mosaico y una lista de tus tareas (**Hablar**, **Marcar como hecho** y **Posponer**), además de grabar notas de reuniones. Consulta [App de The Machine para Wear OS](wear-os.md).
+La app de Android incluye una app complementaria para Wear OS 4 y versiones posteriores, sin necesidad de iniciar sesión por separado. Permite usar [Hablar en directo](talk-live.md#on-your-watch) desde la muñeca y ofrece una complicación, un mosaico y una lista de tus tareas (**Hablar**, **Marcar como hecho** y **Posponer**), además de grabar notas de reuniones. Consulta [App para Wear OS](wear-os.md).
 
 ## Compartir con The Machine
 
