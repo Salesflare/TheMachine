@@ -396,8 +396,10 @@ Type a question in a Work Fleet's **Ask anything** box ("has anyone dealt with S
 - You see the answers as they arrive, and "no answer" after a day or when declined.
 - A teammate can have at most 3 free questions waiting with you; more are declined by themselves.
 - Free questions follow your [work hours](usage.md#work-hours): they wait outside them.
-- In several Work Fleets each one hears only about the accounts of its own company (a `work:<Fleet name>` boundary, or
-  an address at a teammate's domain).
+- A Work Fleet hears only about the accounts of its own company, whichever way you answer (your rule, Share once or
+  Always): an address at its owner's company domain, or at one two teammates share that isn't the one you signed up
+  with. An account without an address counts by its company name (`work:<Fleet name>`), and one you marked for another
+  of your Fleets never does. With Only work accounts off, your personal accounts count too, never another company's.
 
 ## Answers, not data
 
