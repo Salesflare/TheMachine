@@ -533,6 +533,27 @@ class Rules(unittest.TestCase):
             self.assertEqual([(who, at, note) for who, at, _, note in found], [('Mira Holt', 1794488400000, False), ('Toby Lark', 1794488700000, False)])
             self.assertTrue(found[0][2].startswith('The fair’s program is out'))
 
+    def test_a_to_dos_chat_leads_with_the_customers_ask_not_a_bots_note_under_the_owners_name(self):
+        """A support conversation where only an automated note followed the customer's message (an issue detector
+        posting under the owner's admin name): the chat showed that note as the conversation's one message."""
+        from machine.chat import CHAT_PART, chat_conversation
+        meta = {'from': 'Toby Lark <toby@lark.example>', 'contact_email': 'toby@lark.example', 'contact_name': 'Toby Lark', 'created_at': 1794488400}
+        body = ('Hi team, we rebranded and your integrations page still shows our old logo. Could you swap in the new one?\n'
+                '1794488460 · Fin · conversation_attribute_updated_by_admin:\n'
+                '1794488520 · Dana Reyes · note: Issue detector\n\nPossible product issue detected\nType: UX\nArea: Integration directory')
+        customer = lambda name: message_view.intercom_role(name, meta) == 'customer'
+        parts = [p for p in CHAT_PART.finditer(body) if p[4].strip()]
+        found = chat_conversation(body, parts, 'Reply to Toby about the logo', 'Dana Reyes', meta, customer, opener='Toby Lark')
+        self.assertEqual([(who, at, note) for who, at, _, note in found], [('Toby Lark', 1794488400000, False)])
+        self.assertTrue(found[0][2].startswith('Hi team, we rebranded'))
+        # a to-do about a teammate's note (the title names them) still shows that note, as a note
+        found = chat_conversation(body, parts, 'Dana needs your call on the logo', 'Kit Navarro', meta, customer, opener='Toby Lark')
+        self.assertEqual([(who, note) for who, _, _, note in found], [('Dana Reyes', True)])
+        # with no opening of the other side's, a lone note is shown as a note, never as a message
+        alone = '1794488520 · Dana Reyes · note: Issue detector\n\nPossible product issue detected'
+        found = chat_conversation(alone, list(CHAT_PART.finditer(alone)), 'Look at the issue', 'Dana Reyes', meta, customer)
+        self.assertEqual([note for *_, note in found], [True])
+
     def test_cards_drop_a_first_line_that_repeats_the_title(self):
         self.assertEqual(self.items['trello.action']['body'], 'Moved from Ideas to Doing')
         self.assertTrue(self.items['stripe.event']['body'].startswith('Email:'))

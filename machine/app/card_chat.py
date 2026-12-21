@@ -359,7 +359,7 @@ class CardChatApp:
             customer = lambda name, m=meta: 'contact_email' in m and message_view.intercom_role(name, m) == 'customer'
             parts = [p for p in CHAT_PART.finditer(v['body'] or '') if p[4].strip()]
             if parts:  # a conversation (Intercom, a thread): what was asked, then the note of whom the card names
-                found = chat_conversation(v['body'], parts, title, self.config.get('owner_name'), meta, customer)
+                found = chat_conversation(v['body'], parts, title, self.config.get('owner_name'), meta, customer, opener=who)
                 for n, (who, at, text, note) in enumerate(found):
                     owner.append({'kind': 'source', 'from': clamp(who, 120), 'via': via, 'title': clamp(v['title'], 200), 'text': text,
                                   'mine': False, 'at': at, **({'note': True} if note else {})})

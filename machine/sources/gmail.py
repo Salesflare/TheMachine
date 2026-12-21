@@ -93,7 +93,11 @@ def machine_notice(kind, metadata):
     with its mailer's NOTICE_HEADER, never by its words. It tells the owner about what the dashboard already has: never
     read by the review (Store.commit_page marks it reviewed), so it costs no model turn and never shows in the last
     check's list. Both parts are needed: the header alone anyone can add, and the same address also sends mail that
-    may need a to-do (billing, a trial ending, an invite), which has no header."""
+    may need a to-do (billing, a trial ending, an invite), which has no header.
+    A phone notification is one when the sync found it in the owner's chat with The Machine's own Telegram bot
+    (android.own_bot_chat): the same notices, reflected by the phone."""
+    if kind == 'android.notification' and isinstance(metadata, dict):
+        return metadata.get('machine_notice') is True
     if kind not in MAIL_KINDS or not isinstance(metadata, dict):
         return False
     if set(metadata.get('labels') or ()) & {'SENT', 'DRAFT'} or metadata.get('from_me'):

@@ -237,11 +237,13 @@ def chat_name(address, names, fallback=''):
 CHAT_ROLES = {'user', 'lead', 'contact', 'visitor', 'customer'}
 
 
-def chat_conversation(body, parts, title, owner_name, metadata, customer=lambda name: False):
+def chat_conversation(body, parts, title, owner_name, metadata, customer=lambda name: False, opener=''):
     """A conversation's source for the chat, as [(who, at ms, text, is_note)]: what the other side asked (the opening
     question, then their latest messages), followed by a later internal note of whom the card names. Empty when the
     conversation has no other side, and then the part the card is about stands alone. In Intercom the other side is the
-    customer (customer says whether a name is theirs), and an opening a teammate or a bot wrote (message_view.intercom_body) is under their own name."""
+    customer (customer says whether a name is theirs), and an opening a teammate or a bot wrote (message_view.intercom_body) is under their own name.
+    opener: who wrote an opening that has no part line of its own (the source's sender). An internal note never leads
+    over what the other side wrote."""
     first = lambda p: p[2].split()[0].lower()
     me = str(owner_name or '').strip().lower()
     named = {first(p) for p in parts if first(p) in str(title or '').lower() and p[2].strip().lower() not in CHAT_ROLES}
@@ -255,9 +257,16 @@ def chat_conversation(body, parts, title, owner_name, metadata, customer=lambda 
         return chat_excerpt(p[4] + rest[:after.start() if after else None], '')
     them = [p for p in parts if p.start() in support] or [p for p in parts if not intercom_note(p[3]) and p[2].strip().lower() != me and first(p) not in named
             and (p[2].strip().lower() in CHAT_ROLES or not named)]
+    opening = chat_excerpt(body[:CHAT_PART.search(body).start()], '')
     if not them:
-        pick = ([p for p in parts if first(p) in named] or [p for p in parts if p[2].strip().lower() != me] or parts)[-1]
-        return [(chat_person(pick[2]), int(pick[1]) * 1000, text_of(pick), False)]
+        said = [p for p in parts if not intercom_note(p[3])]
+        if opening and not said and not named:
+            # only internal notes after what the other side opened with, none by whom the card names (a bot's note
+            # under a teammate's name): what they asked is what the card is about
+            start = metadata.get('created_at') if isinstance(metadata.get('created_at'), int) else int(parts[0][1]) - 1
+            return [(chat_person(opener) if str(opener or '').strip() else 'Contact', start * 1000, opening, False)]
+        pick = ([p for p in parts if first(p) in named] or [p for p in said if p[2].strip().lower() != me] or said or parts)[-1]
+        return [(chat_person(pick[2]), int(pick[1]) * 1000, text_of(pick), intercom_note(pick[3]))]
     who = them[-1][2]
     run = []  # their latest messages in a row; a one or two word "Great!" is left out when there is more
     for p in reversed(parts):
@@ -268,7 +277,6 @@ def chat_conversation(body, parts, title, owner_name, metadata, customer=lambda 
     said = [p for p in run if len(re.findall(r'\w+', p[4])) > 2] or run
     name = 'Contact' if who.strip().lower() in CHAT_ROLES else chat_person(who)
     out = []
-    opening = chat_excerpt(body[:CHAT_PART.search(body).start()], '')
     if not opening and parts[0][3] in ('opening', 'automated') and parts[0][2] != who:  # a teammate or a bot opened it
         out.append((chat_person(parts[0][2]), int(parts[0][1]) * 1000, text_of(parts[0]), False))
     if opening and (who.strip().lower() in CHAT_ROLES or support or not named):

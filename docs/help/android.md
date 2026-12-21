@@ -12,6 +12,8 @@ The notifications on your Android phone, through The Machine app. One-time codes
 
 For an app with several accounts, like Gmail or Slack, only the connected account's stay out, when the notification's account line is exactly that account's address or workspace. Without a connection, or while it has a problem, they come in. Notifications that already came in stay.
 
+Messages in your chat with your Machine's own Telegram bot are its own notices. They are kept, but never read for to-dos and never shown as where a to-do came from.
+
 Notifications from other apps always come in, including WhatsApp, Teams, LinkedIn, X, Salesflare and Google Calendar, since their connections read only part of what they notify or can't tell which account a notification is for. Through the OpenClaw app, WhatsApp, Telegram, Signal and Discord stay out.
 
 New message notifications from LinkedIn, X, Teams, and Intercom can ask your Machine to check the connected app sooner. When it can match a preview to a LinkedIn, X, or Teams chat, it shows it in the [Inbox](inbox.md) until the full message arrives.
