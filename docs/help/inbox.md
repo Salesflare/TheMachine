@@ -22,6 +22,8 @@ Salesflare email is listed under the customer's name, with the subject shown as 
 
 **To do** and **Waiting** go by what's still owed, regardless of who wrote last. The channel picker narrows any view. **All** includes open, snoozed, and done conversations.
 
+The sidebar's **Work** and **Personal** choice narrows the Inbox too. While one is on, a line above the conversations says so, like **Work only**. Tap **Show all** there to see every conversation again.
+
 ## Search
 
 Select the magnifying glass in the Inbox header and start typing a name, channel, or subject. You can type just the start of each word. Search also finds words in messages and shows the newest matching message per conversation. Open a result, then go back to keep searching where you left off.
