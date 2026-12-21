@@ -150,11 +150,17 @@ def decide(db, a, b, same, now):
         'SELECT id FROM suggestions WHERE project=? COLLATE NOCASE', (old, left['name']) if card_refs else (left['name'],))]
     moves = [r[0] for r in db.execute('SELECT id FROM project_moves WHERE project_id=?', (old,))]
     related = dict(events=events, people=people, cards=cards, moves=moves)
+    # Keep private goes along too: what the owner kept from their team stays kept
+    kept_private = {r[0] for r in db.execute('SELECT node_id FROM share_private WHERE node_id IN (?,?)', (a, b))} if graph._table(db, 'share_private') else set()
+    private = a in kept_private and b not in kept_private
+    if private:
+        import shared_graph  # noqa: PLC0415 - it imports the boards, which import this
+        shared_graph.keep_private(db, b)
     graph.project_pair_links(db, left, right, related, now)
     project_next.update(db, keep, changes, now, 'owner')
     project_next.update(db, old, {'closed_at': now, 'merged_into': keep})
     remember(db, a, b, True, now, undo={'old': old, 'keep': keep, 'fields': {k: right[k] for k in changes},
-                                       'after': changes, **related})
+                                       'after': changes, 'private': private, **related})
     return {'node_id': b, 'undo': a}
 
 
@@ -168,6 +174,9 @@ def undo(db, node, now):
     if left['merged_into'] != right['id'] or right['merged_into']:
         raise OwnerError('Undo the newer merge first')
     project_next.update(db, right['id'], {k: v for k, v in saved['fields'].items() if right[k] == saved['after'][k]}, now, 'owner')
+    if saved.get('private'):
+        import shared_graph  # noqa: PLC0415
+        shared_graph.keep_private(db, f"project:{right['id']}", False)
     graph.project_pair_links(db, right, left, saved, row['created_at'], undo=True)
     project_next.update(db, left['id'], {'closed_at': None, 'merged_into': None})
     remember(db, row['a'], row['b'], None, now)
