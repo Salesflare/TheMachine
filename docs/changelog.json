@@ -3,33 +3,30 @@
   {
    "start": "2026-12-14",
    "end": "2026-12-20",
-   "summary": "A softer look adds a still color wash behind the app. A holiday look brings snow to the dashboard through January 4.",
+   "summary": "A holiday look brings snow to the dashboard through early January. A softer look adds a still wash of color behind the app.",
    "highlights": [
+    {
+     "title": "A holiday look",
+     "text": "Until early January, snow falls on the dashboard and the robot wears a Santa hat.",
+     "help": "dashboard",
+     "refs": [
+      "o3299"
+     ]
+    },
     {
      "title": "A softer look",
      "text": "A still wash of color now sits behind the app, with your to-dos on top.",
+     "help": "dashboard",
      "refs": [
       "o3285",
       "o3296"
      ]
     },
     {
-     "title": "A holiday look",
-     "text": "Until early January, snow falls on the dashboard and the robot wears a Santa hat.",
-     "refs": [
-      "o3299"
-     ]
-    },
-    {
-     "title": "Fewer needless to-dos",
-     "text": "Chats you’ve answered, support chats your team handles, and pitches nobody asked for stay off your list.",
-     "refs": [
-      "o3010"
-     ]
-    },
-    {
      "title": "Meeting notes, checked",
      "text": "Every meeting with notes or a transcript gets The Machine’s own notes too.",
+     "app": "calendar",
+     "help": "calendar",
      "refs": [
       "o3051"
      ]
@@ -45,6 +42,20 @@
     }
    ],
    "added": [
+    {
+     "text": "Private pages stay updated from messages (off by default)",
+     "day": "2026-12-20",
+     "refs": [
+      "o3357"
+     ]
+    },
+    {
+     "text": "Le Chat setup is available in Settings, Apps, but not in its marketplace yet",
+     "day": "2026-12-20",
+     "refs": [
+      "o3372"
+     ]
+    },
     {
      "text": "WhatsApp group replies let you mention members, and sending the message tags them",
      "day": "2026-12-19",
@@ -316,6 +327,66 @@
     }
    ],
    "improved": [
+    {
+     "text": "Listen all day on Wear saves battery and filters background noise (owner-only experiment)",
+     "day": "2026-12-20",
+     "refs": [
+      "o3396",
+      "o3394",
+      "o3387"
+     ]
+    },
+    {
+     "text": "Listen all day remembers its status after restarts (owner-only experiment)",
+     "day": "2026-12-20",
+     "refs": [
+      "o3383"
+     ]
+    },
+    {
+     "text": "Listen all day no longer creates a separate notes to-do for each conversation (owner-only experiment)",
+     "day": "2026-12-20",
+     "refs": [
+      "o3388"
+     ]
+    },
+    {
+     "text": "Listen all day action items require clear owner commitment (owner-only experiment)",
+     "day": "2026-12-20",
+     "refs": [
+      "o3390"
+     ]
+    },
+    {
+     "text": "What changed? now tracks updates across mail and chat, separately for Work and Personal",
+     "day": "2026-12-20",
+     "refs": [
+      "o3376",
+      "o3378"
+     ]
+    },
+    {
+     "text": "Take care of this follows a goal across enabled channels on the same side",
+     "day": "2026-12-20",
+     "refs": [
+      "o3374",
+      "o3378"
+     ]
+    },
+    {
+     "text": "To-do chat shows one clear progress indicator while a reply is running",
+     "day": "2026-12-20",
+     "refs": [
+      "o3382"
+     ]
+    },
+    {
+     "text": "Calendar, chat, and Talk headers now have a lighter, translucent look",
+     "day": "2026-12-20",
+     "refs": [
+      "o3365"
+     ]
+    },
     {
      "text": "Improved: a payment, booking, form or calendar, Linear or doc change already done from another to-do shows Already done before you confirm it again",
      "day": "2026-12-19",
@@ -719,6 +790,29 @@
     }
    ],
    "fixed": [
+    {
+     "text": "Notes to-dos show the full summary and open the complete notes",
+     "day": "2026-12-20",
+     "refs": [
+      "o3391"
+     ]
+    },
+    {
+     "text": "To-do actions no longer fail during email imports or other background work",
+     "day": "2026-12-20",
+     "refs": [
+      "o3371",
+      "o3373",
+      "o3375"
+     ]
+    },
+    {
+     "text": "The Network view stays available while message history is importing",
+     "day": "2026-12-20",
+     "refs": [
+      "o3366"
+     ]
+    },
     {
      "text": "Canceled jobs stop running and stay canceled, even when canceled just after they start",
      "day": "2026-12-19",
@@ -1157,6 +1251,8 @@
     }
    ],
    "releases": [
+    "release-20261220-2310",
+    "release-20261220-0927",
     "release-20261219-0343",
     "release-20261218-0444",
     "release-20261216-2237",
