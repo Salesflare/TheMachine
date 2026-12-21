@@ -16,7 +16,8 @@ const NOW=Date.parse('2026-12-07T10:00:00-05:00');
 let ai=null,hosted=true,signedOut=false,free=null;const posted=[];
 // 'key': the owner's own API key refused (model_check.key_refused): the first look waits for a new key or another AI
 const FL={look:{state:'waiting',why:'model_check',error:'needs a short break',limit:'limit',free_tier:true},on:{state:'done'},
- key:{state:'waiting',why:'model_check',error:'HTTP 401: Incorrect API key provided.',key_refused:true}};
+ key:{state:'waiting',why:'model_check',error:'HTTP 401: Incorrect API key provided.',key_refused:true},
+ unreached:{state:'waiting',why:'model_check',error:'Gateway not reachable at ws://127.0.0.1:18789 (ECONNREFUSED).',unreached:true}};
 const live=()=>({runs:[],queue:null,first_look:FL[free]||{state:'waiting',why:'model'},first_dig:null,first_eta:null,cards:{count:0,newest:null}});
 const manage='https://account.example/setup';
 const status=()=>({suggestions:[],promises:[],connectors:[{id:'work',display_name:'Work mail',service:'gmail'}],suggestion_counts:{},decisions:[],analyses:[],
@@ -84,8 +85,12 @@ try{
   r=await show({hosted:false});assert.deepEqual(r.lines,[freeLine+'Show']);assert.ok(!r.button&&!r.link);
   // A refused key: no retry fixes it, so the line asks for a new key, with the AI step and Use Included AI
   free='key';r=await show({ai:view(),hosted:true,signedOut:false});
-  assert.deepEqual(r.lines,['Your API key stopped working. Add a new key or use another AI.Pick your AIUse Included AI']);
+  assert.deepEqual(r.lines,['Your API key stopped working. Check its credits, add a new key or use another AI.Pick your AIUse Included AI']);
   assert.ok(r.button&&!r.wide&&r.link===manage+'#model');await shot('key-refused');
+  // A check that never reached the AI (the Gateway still starting): it tries again by itself, so no step to take
+  free='unreached';r=await show({ai:view(),hosted:true,signedOut:false});
+  assert.ok(!r.lines.some(l=>l.includes('Pick your AI'))&&!r.button,JSON.stringify(r.lines));
+  assert.equal(await page.evaluate(()=>flWait(state.review_live.first_look)),'Your AI didn’t answer yet. It tries again in a few minutes.');
   free=null;
   await context.close()}
  assert.deepEqual(errors,[]);
