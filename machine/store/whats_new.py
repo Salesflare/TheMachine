@@ -41,6 +41,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'inbox-work-by-meaning', 'date': '2026-12-21', 'weight': 2, 'title': 'Work chats under Work',
+     'text': 'The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work. Move one in its ⋮ menu.',
+     'art': 'inbox'},
     {'id': 'rankshift-connector', 'date': '2026-12-21', 'weight': 1, 'flag': 'ai_visibility', 'title': 'Your AI visibility from Rankshift',
      'text': 'Connect Rankshift and its daily numbers on how often AI answers mention your brand come in, for Pages and chat.',
      'action': {'label': 'Connect Rankshift', 'run': 'go-connections'}, 'art': 'connect'},

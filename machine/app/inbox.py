@@ -49,7 +49,7 @@ from machine import reply_target
 from machine.app import handled_check
 from machine.owner_error import OwnerError
 from machine.sources.slack import slack_name_table, slack_named
-from machine.store import inbox_state, list_refs, message_delivery, message_view, review_whys
+from machine.store import inbox_areas, inbox_state, list_refs, message_delivery, message_view, review_whys
 from machine.store.facts import suggestion_scope
 from machine.store.promises import who_named
 from machine.store.inbox_threads import (COLUMNS, EMAIL, KINDS, THREAD_IDS, THREAD_SQL,
@@ -374,22 +374,23 @@ def anchor_for(db, event, accounts):
     return None
 
 
-def row_for_event(db, event, accounts, own, slack_ids=(), owner_names=()):
+def row_for_event(db, event, accounts, own, slack_ids=(), owner_names=(), judged=None):
     """The Inbox row for a stored message, even if its thread is past the first page."""
     if found := anchor_for(db, event, accounts):
         row, meta, key = found
         saved, current = inbox_state.get(db, thread_id(key)), timeutil.clock()
         item = _item(db, row, meta, key, current, own, slack_ids, intercom_admin_ids(accounts),
                      own_addresses.mail_primaries(accounts), saved, inbox_state.returned(saved, current.isoformat()))
-        return _rows(db, [item], accounts, own, slack_ids, owner_names)[0]
+        return _rows(db, [item], accounts, own, slack_ids, owner_names, judged and judged.fresh(db))[0]
     return None
 
 
-def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', area='', current=None, owner_names=()):
+def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', area='', current=None, owner_names=(), judged=None):
     """One page of the Inbox: {'items': [...], 'next': cursor or None, 'channels': [[id, name]] the owner has}.
     accounts: the readable connected accounts; own: the owner's addresses; slack_ids: their Slack user ids;
     show: Inbox, To do (me), Waiting (them), Snoozed, Done, or All; channel: email or a chat app; area: work or personal;
-    owner_names: the owner's own names (left out of a Slack group DM's title). A page holds up to PAGE matching rows; `next` is
+    owner_names: the owner's own names (left out of a Slack group DM's title); judged: what was judged Work or Personal
+    (inbox_areas.Seen), kept between loads. A page holds up to PAGE matching rows; `next` is
     there only when one more matches after them, so a page is never empty with more to load."""
     if show not in SHOWS:
         raise ValueError('Not an inbox filter')
@@ -397,6 +398,8 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', a
     stamp = current.isoformat()
     before = cursor_of(cursor)
     picked_ids, kinds = inbox_filters(accounts, channel, area)
+    judged = (judged or inbox_areas.Seen()).fresh(db)
+    keeps = in_area(db, accounts, area, judged)
     primary = own_addresses.mail_primaries(accounts)
     intercom_ids = intercom_admin_ids(accounts)  # the owner's own Intercom admin: a conversation they wrote last in is theirs
     may = None
@@ -419,7 +422,7 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', a
         rows = heapq.merge(rows, (r for r in woken if sort_at(r) > r['occurred_at']),
                            key=lambda r: (sort_at(r), r['id']), reverse=True)
     if not before:
-        counts = _counts(db, picked_ids, kinds, current, ids)
+        counts = _counts(db, picked_ids, kinds, current, ids, keeps)
     items, seen = [], set()
     for row in rows:
         if row['account_id'] not in picked_ids or row['kind'] not in kinds:
@@ -441,6 +444,8 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', a
         # what the row alone rules out costs no lookup; an earlier page's thread is checked next, then what came of it
         if may and not may(row, meta):
             continue
+        if not keeps(row, meta, key):
+            continue
         if before and not active_filter and not back and _shown_before(db, row, meta, before):
             continue
         item = _item(db, row, meta, key, current, own, slack_ids, intercom_ids, primary, saved, back)
@@ -451,23 +456,33 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', a
     more = len(items) > PAGE
     items = items[:PAGE]
     position = (lambda r: r['until']) if show == 'snoozed' else sort_at
-    return {'items': _rows(db, items, accounts, own, slack_ids, owner_names), 'next': f"{position(items[-1][0])}|{items[-1][0]['id']}" if more else None,
+    return {'items': _rows(db, items, accounts, own, slack_ids, owner_names, judged), 'next': f"{position(items[-1][0])}|{items[-1][0]['id']}" if more else None,
             **({} if before else {'channels': channels(accounts), 'counts': counts})}
 
 
 def inbox_filters(accounts, channel, area):
+    """(account ids, kinds) a page walks. Work or Personal is per conversation (in_area), so every account is walked."""
     if area not in ('', 'work', 'personal'):
         raise ValueError('area is work or personal')
-    return ([a['id'] for a in accounts if not area or suggestion_scope([a['id']], accounts) == area],
-            [k for k in KINDS if not channel or channel_of(k) == channel])
+    return [a['id'] for a in accounts], [k for k in KINDS if not channel or channel_of(k) == channel]
 
 
-def _counts(db, accounts, kinds, current, ids):
+def conversation_area(db, row, meta, thread, accounts, seen=None):
+    """Work or Personal for a conversation by what it is about (machine/store/inbox_areas.py); row: its newest message."""
+    return inbox_areas.area(db, thread, row, accounts, lambda: _thread_ids(db, row, meta), seen)
+
+
+def in_area(db, accounts, area, seen=None):
+    """Whether a conversation (its newest message row, meta and thread key) is in the sidebar's Work or Personal."""
+    return lambda row, meta, key: not area or conversation_area(db, row, meta, thread_id(key), accounts, seen) == area
+
+
+def _counts(db, accounts, kinds, current, ids, keeps=lambda row, meta, key: True):
     counts = dict.fromkeys(('me', 'them', 'snoozed'), 0)
     if not accounts or not kinds:
         return counts
     stamp = current.isoformat()
-    counts['snoozed'] = sum(last_word(r['kind'], _meta(r), r['title'])
+    counts['snoozed'] = sum(last_word(r['kind'], meta := _meta(r), r['title']) and keeps(r, meta, _key(r, meta))
                             for r in inbox_state.latest(db, 'snoozed', accounts, kinds, after=stamp))
     seen = set()
     for anchor in db.execute(f'SELECT {COLUMNS} FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))',
@@ -479,7 +494,9 @@ def _counts(db, accounts, kinds, current, ids):
             continue
         seen.add(thread)
         if inbox_state.status(inbox_state.get(db, thread), stamp) == 'open' and (latest := _latest(db, anchor)):
-            row, meta, _ = latest
+            row, meta, key = latest
+            if not keeps(row, meta, key):
+                continue
             evidence = _thread_ids(db, row, meta)
             for side in _owed(db, evidence, current)[2]:  # the rows' own rule (outcome's waits)
                 counts[side] += 1
@@ -552,13 +569,14 @@ def _slack_group(db, row, meta, place, slack_ids, owner_names=()):
     return ', '.join(firsts[:MEMBERS] + ([f'+{len(firsts) - MEMBERS}'] if len(firsts) > MEMBERS else []))
 
 
-def _rows(db, items, accounts, own, slack_ids=(), owner_names=()):
+def _rows(db, items, accounts, own, slack_ids=(), owner_names=(), judged=None):
     """The page's rows as the dashboard draws them: the newest message's kind, account and time, who, the subject or
     first words in plain text, the person or WhatsApp group picture (pic), what came of it, and whether Reply fits
     (machine/reply_target.py, as the message viewer's), else why not.
     A group or channel is titled by its own name (conversation_title), its newest message's words led by who wrote them; an
     Intercom conversation shows its newest turn, a teammate's led by their name. owner_names: the names the owner goes
-    by, so a Slack group DM's slug never lists them."""
+    by, so a Slack group DM's slug never lists them. area: Work or Personal, by what the conversation is about
+    (conversation_area; judged: inbox_areas.Seen), for its Move to Work or Move to Personal."""
     if not items:
         return []
     bodies = {r['id']: r['body'] for r in db.execute('SELECT id,body FROM events WHERE id IN (SELECT value FROM json_each(?))',
@@ -616,7 +634,7 @@ def _rows(db, items, accounts, own, slack_ids=(), owner_names=()):
                        and not meta.get('group') else {}),
                     'reply': ('channel' if channel else 'follow_up' if mine else 'reply') if channel or target else '',
                     **({'why': i18n.t(reply_target.WHY[why])} if why and not channel else {}),
-                    **found})
+                    'area': conversation_area(db, row, meta, found['thread'], accounts, judged), **found})
     return out
 
 
@@ -657,6 +675,9 @@ class InboxApp:
             saved = inbox_state.get(db, thread)
             status = inbox_state.status(saved, stamp)
             work = suggestion_scope([row['account_id']], accounts) == 'work'
+            if choice == 'area':  # Move to Work or Personal: the owner's word on this conversation, kept (inbox_areas)
+                inbox_areas.move(db, thread, row, args.get('area'), stamp)
+                return {'area': args['area'], 'line': i18n.t('Moved to Work' if args['area'] == 'work' else 'Moved to Personal')}
             if choice in ('times', 'done', 'snooze') and event != row['id']:
                 raise OwnerError(i18n.t('This conversation has changed.'))
             if choice == 'times':
@@ -724,13 +745,14 @@ class InboxApp:
         with self.store.connect() as db:
             own, slack = self.owner_emails(), getattr(self.store, 'owner_user_ids', ()) or ()
             names = [self.config.get('owner_name')]
+            judged = self.__dict__.setdefault('_inbox_areas', inbox_areas.Seen())  # kept between loads (inbox_areas)
             if event := args.get('event'):
-                return {'row': row_for_event(db, int(event), accounts, own, slack, names)}
+                return {'row': row_for_event(db, int(event), accounts, own, slack, names, judged)}
             if 'q' in args:
                 from machine.app.inbox_search import search  # noqa: PLC0415 - uses the Inbox's row builders
                 if not hasattr(self, '_inbox_search_names'):
                     self._inbox_search_names = {}
                 return search(db, accounts, own, slack, names, args['q'], args.get('channel', ''), args.get('area', ''),
-                              self._inbox_search_names)
+                              self._inbox_search_names, judged)
             return page(db, accounts, own, slack, args.get('cursor', ''), args.get('show') or 'inbox',
-                        args.get('channel', ''), args.get('area', ''), owner_names=names)
+                        args.get('channel', ''), args.get('area', ''), owner_names=names, judged=judged)
