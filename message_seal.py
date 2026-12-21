@@ -970,8 +970,30 @@ def seal_new(db):
     return found
 
 
+KEEP_OUT = 'experiment_todo_'  # triggers that let nothing rewrite a to-do's words (machine/experiments/ledger.py)
+
+
+@contextlib.contextmanager
+def _same_words(db):
+    """Around sealing or opening every value in place: the words stay the same, so the triggers that refuse other words are
+    taken off for it and put back exactly as they were. On the live database that is one transaction (message_protection):
+    nobody else sees it without them, and a change that fails has them too. An export and a restore open a copy of their
+    own, thrown away when it fails."""
+    kept = {name: sql for name, sql in triggers(db).items() if name.startswith(KEEP_OUT)}
+    for name in kept:
+        db.execute(f'DROP TRIGGER {name}')
+    yield
+    for sql in kept.values():
+        db.execute(sql)
+
+
 def protect(db):
     """Seal every message in place. Run inside one transaction, on a connection `attach`ed to the key."""
+    with _same_words(db):
+        return _protect(db)
+
+
+def _protect(db):
     sealer = db.sealer
     counts = {}
     for name in SEARCH_PLAIN:  # the index is made anew below, once
@@ -1008,6 +1030,11 @@ STAYED_SEALED = 'A value stayed sealed: this connection has no key'
 
 def unprotect(db):
     """Open every sealed value in place and return to plain text and a plain index (rolling back, or an export)."""
+    with _same_words(db):
+        _unprotect(db)
+
+
+def _unprotect(db):
     for name in list(triggers(db)):
         if name.startswith('mc_') or name in SEARCH_PLAIN:
             db.execute(f'DROP TRIGGER {name}')
