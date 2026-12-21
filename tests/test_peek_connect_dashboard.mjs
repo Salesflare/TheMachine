@@ -85,7 +85,7 @@ try{
   // Off the browser: the picture and its larger view go, and Stop with them.
   peek=false;
   await wait(async()=>!(await page.locator('#peek-dialog[open]').count())&&!(await page.locator('#task-prep .peek-thumb').count()),'the look closes');
-  assert.equal(await stop.isHidden(),true);assert.equal(posts.filter(p=>p.action==='chat_stop').length,width>600?1:0);
+  await wait(()=>stop.isHidden(),'Stop goes with the look (once the window has closed)');assert.equal(posts.filter(p=>p.action==='chat_stop').length,width>600?1:0);
   // Let reading ahead settle first (shorter cards put more of them on screen).
   for(let last='';last!==JSON.stringify(hits);){last=JSON.stringify(hits);await page.waitForTimeout(500)}
   const seen=Object.keys(hits.email)[0];

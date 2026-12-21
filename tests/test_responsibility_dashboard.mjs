@@ -67,7 +67,8 @@ try{
   assert.equal(await page.locator('[name=source]').count(),0);
   assert.equal(await form.locator('[name=area]').inputValue(),'personal');
   assert.ok(await form.locator('[name=area]').isDisabled());
-  assert.ok(await form.locator('[name=success]').evaluate(e=>!e.hidden&&e===document.activeElement));
+  // the form scrolls into view and focuses its success line on the next frame: wait for it, not just for the form
+  await page.waitForFunction(()=>{const e=document.querySelector('[data-goal-form="new"] [name=success]');return e&&!e.hidden&&e===document.activeElement});
   assert.equal(await form.locator('[type=submit]').textContent(),'Take care of this');
   await form.locator('[name=success]').fill('Three comparable offers and a visit planned');
   await shot('todo-seeded');

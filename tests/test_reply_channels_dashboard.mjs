@@ -189,7 +189,8 @@ try{
    actions=[];await firstFrames(()=>list.nth(rows.indexOf(r)).locator('.ib-row').click(),r);if(shots&&r.channel==='whatsapp')await page.screenshot({path:`${shots}/first-frame-${width}x${height}-${scheme}.png`});  // as it opens, no waiting (on a phone, sliding in)
    await opened(r,'the Inbox');
    // a computer's box is ready to type in (a phone's waits for a tap: test_reply_focus below)
-   if(!mail)assert.equal(await page.evaluate(()=>document.activeElement?.id),'send-body',`${r.kind}: a computer focuses the box`);
+   if(!mail)assert.ok(await page.waitForFunction(()=>document.activeElement?.id==='send-body',null,{timeout:3000}).then(()=>true,()=>false),
+    `${r.kind}: a computer focuses the box (${await page.evaluate(()=>document.activeElement?.id||document.activeElement?.tagName)} has it)`);
    if(['whatsapp','email','slack'].includes(r.channel))await shot(`inbox-${r.channel}`);
    if(OPEN[r.channel]){await win.locator('.reply-kebab').click();await win.locator('.reply-menu[role=menu]').waitFor();await shot(`menu-${r.channel}`);await page.keyboard.press('Escape');
     assert.ok(await win.locator('.reply-menu[role=menu]').isHidden()&&await win.evaluate(d=>d.open),'Escape closes the menu only')}
