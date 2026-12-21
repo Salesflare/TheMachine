@@ -364,6 +364,18 @@ class Desktop(unittest.TestCase):
         sender.join(5)
         self.assertEqual(result, {'message_id': 'imessage:G-9'})
 
+    def test_a_send_the_mac_never_took_is_refused_and_one_it_took_stays_unknown(self):
+        self.connect()
+        self.rows()
+        transport = imessage_send.ImessageTransport(self.app.config, outbox=self.outbox)
+        transport.WAIT = 0.01
+        action = {'kind': 'imessage', 'account_id': 'imessage', 'chat_id': DM, 'body': 'x'}
+        self.assertEqual(transport.send(action, {'id': 'j1'}), {'rejected': 'offline'})  # asleep since its last check-in
+        self.assertEqual(self.outbox.take('imessage'), [])  # and never handed out later
+        item = self.outbox.put('imessage', 'j2', DM, 'x')
+        self.outbox.take('imessage')
+        self.assertEqual(self.outbox.wait('j2', item, 0.01), {})
+
     def test_a_mac_asleep_or_off_says_so_calmly_and_sends_wait_for_nothing(self):
         self.connect()
         self.rows()

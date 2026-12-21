@@ -130,8 +130,10 @@ class Outbox:
     def wait(self, job, item, seconds):
         item['done'].wait(seconds)
         with self.lock:
-            if item['result'] is None:  # taken and not answered in time: unconfirmed, and never handed out again
+            if item['result'] is None:  # never handed out again: not taken, nothing went; taken and not answered, unconfirmed
                 self.items.pop(job, None)
+                if not item['taken']:
+                    return {'rejected': 'offline'}
             return item['result'] or {}
 
 
