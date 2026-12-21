@@ -49,6 +49,25 @@ class NewCard(unittest.TestCase):
     def new(self, **args):
         return self.app.action('card_new', {'text': 'Send Pat the signed contract', **args}, owner_dashboard=True)
 
+    def test_add_asked_again_after_a_lost_answer_is_one_to_do(self):
+        form = {'draft': 'ab' * 8, 'scope': 'work'}
+        first = self.new(**form)
+        self.assertEqual(self.new(**form)['id'], first['id'])
+        weekly = self.new(text='Send the report', repeat='weekly', draft='cd' * 8)
+        again = self.new(text='Send the report', repeat='weekly', draft='cd' * 8)
+        self.assertEqual((again['id'], again['repeats']), (weekly['id'], weekly['repeats']))
+        with self.store.connect() as db:
+            counts = [db.execute(f'SELECT count(*) FROM {table}').fetchone()[0] for table in ('suggestions', 'recurring_series')]
+        self.assertEqual(counts, [2, 1])
+        # changed before it was added again, or the same words in another form: a to-do of its own, nothing typed is lost
+        self.assertNotEqual(self.new(**form, text='Send Pat the signed contract and the deck')['id'], first['id'])
+        self.assertNotEqual(self.new(**{**form, 'draft': 'ef' * 8})['id'], first['id'])
+        # asked twice at once: the second finds the first one's
+        seen, made = [], self.app.card_new_made
+        self.app.card_new_made = lambda sid: made(sid) if seen else seen.append(sid)
+        self.assertEqual(self.new(**form)['id'], first['id'])
+        self.assertEqual(len(seen), 1)
+
     def review(self, **args):
         return self.app.action('suggest', {'dedupe_key': 'w:contract', 'title': 'Send the signed contract to Sam',
                                            'body': 'Sam asked for it on Monday. I can draft the email.', 'when': 'now', **args})
