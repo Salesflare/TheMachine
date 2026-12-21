@@ -41,18 +41,16 @@ function checkButton(){return html`<button type="button" class="check-btn quiet"
 // which opens its details (what it read and Check now: todos-mail-check.js), the robot's line while one runs, what a press
 // found for a few seconds, or a failed or late check with Check now beside it. During the first look its panel says what
 // runs; with nothing open the robot says it (clearLine), and only "Checked 10:03" stays here. While the details are
-// open, whatever the head says is their toggle, so a check that starts meanwhile never leaves them open with nothing to
-// close them.
+// open, "Checked 10:03" stays as their toggle, so a check that starts meanwhile never leaves them open with nothing to
+// close them; closed, the head says that check runs.
 let checkOpen=false;
 const checkedAt=()=>checkClock(state?.check?.reviewed||state?.mail_check?.at);
 function checkHead(){const n=checkNow(),k=n?.kind||'ok',clear=!!$('#suggestions .clear-check'),at=checkedAt();if(shownCached||readsNothing()&&!state.mail_check)return '';
- const toggle=(w,c='')=>html`<button type="button" class="hc-open" data-check-open aria-expanded="${checkOpen}" aria-controls="head-panel"><span class="${c}">${w}</span>${raw(CHEVRON)}</button>`,
-  said=(w,c='')=>checkOpen&&at?toggle(w,c):html`<span class="${c}">${w}</span>`;
- if(!clear){if(k==='busy')return !state.check.phase&&firstLookInfo(state.review_live||{})?'':said(checkBusyLine(state.check,'head'));
-  if(k==='said')return said(n.line);
-  if(k==='failed'||k==='late')return checkOpen&&at?toggle(n.line,'hc-alert'):html`<span class="hc-alert">${n.line}</span>${checkButton()}`;
+ if(!clear&&!(checkOpen&&at)){if(k==='busy')return !state.check.phase&&firstLookInfo(state.review_live||{})?'':html`<span>${checkBusyLine(state.check,'head')}</span>`;
+  if(k==='said')return html`<span>${n.line}</span>`;
+  if(k==='failed'||k==='late')return html`<span class="hc-alert">${n.line}</span>${checkButton()}`;
   if(k==='first')return firstLookInfo(state.review_live||{})?'':checkButton()}  // the first look comes by itself: nothing to press
- return at?toggle(t('Checked {}',at)):''}
+ return at?html`<button type="button" class="hc-open" data-check-open aria-expanded="${checkOpen}" aria-controls="head-panel"><span>${t('Checked {}',at)}</span>${raw(CHEVRON)}</button>`:''}
 function checkSlot(){const s=$('#head-check'),p=$('#head-panel');if(!s)return;
  const now=checkHead(),put=(e,h)=>{const v=h.s||'';if(e.drawn!==v){setHTML(e,h);e.drawn=v}};put(s,now);
  // Read out once per state, not each time the robot's line or its count changes
