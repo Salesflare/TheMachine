@@ -14,13 +14,16 @@ let settingsTab=SETTINGS_OLD[localStorage.getItem('settings-tab')]||localStorage
 {const bar=document.createElement('div');bar.className='sub-tabs';bar.id='settings-tabs';bar.setAttribute('role','tablist');bar.setAttribute('aria-label','Settings');
  bar.innerHTML=SETTINGS_TABS.map(([id,label])=>`<button type="button" role="tab" data-settings-tab="${id}" aria-selected="false">${label}</button>`).join('');
  $('#settings').prepend(bar)}
-function settingsSync(){const s=$('#settings'),bar=$('#settings-tabs'),shown=new Set(),set=(el,k,v)=>{if(el[k]!==v)el[k]=v};if(s.firstElementChild!==bar)s.prepend(bar);if(typeof settingsAccountPlace==='function')settingsAccountPlace(s);
+// A tab can come later than its link (Account waits for the status): the row, the address and the focus follow it then.
+function settingsSync(){const s=$('#settings'),bar=$('#settings-tabs'),from=settingsNow,shown=new Set();if(s.firstElementChild!==bar)s.prepend(bar);if(typeof settingsAccountPlace==='function')settingsAccountPlace(s);
  let tab='general';for(const el of s.children){if(el===bar)continue;tab=SETTINGS_OF[el.id]||(el.classList.contains('section-head')?SETTINGS_OF[el.nextElementSibling?.id]||'general':tab);el.dataset.stab=tab;if(!el.hidden&&!el.classList.contains('section-head'))shown.add(tab)}
  settingsNow=shown.has(settingsTab)?settingsTab:SETTINGS_TABS.map(t=>t[0]).find(t=>shown.has(t))||'general';const live=!s.hidden&&lazyIn('settings');if(live)loadSettingsViews();if(settingsNow==='account'&&live)loadAccount();if(typeof dictationShown==='function')dictationShown(settingsNow==='general'&&live);if(settingsNow==='general'&&live)loadExport();if((settingsNow==='general'||settingsNow==='model')&&live)upkeepShown();if(settingsNow==='activity'&&!s.hidden&&typeof actShown==='function')actShown();if(settingsNow==='apps'&&live&&!aiView)aiLoad();if(!s.hidden)helpLink('settings');
  for(const el of s.children)if(el!==bar)el.classList.toggle('stab-off',el.dataset.stab!==settingsNow);
- for(const b of bar.querySelectorAll('[data-settings-tab]')){set(b,'hidden',!shown.has(b.dataset.settingsTab));const on=String(b.dataset.settingsTab===settingsNow);if(b.getAttribute('aria-selected')!==on)b.setAttribute('aria-selected',on)}needsYouPlace()}
+ let moved=settingsNow!==from;for(const b of bar.querySelectorAll('[data-settings-tab]')){const off=!shown.has(b.dataset.settingsTab),on=String(b.dataset.settingsTab===settingsNow);if(b.hidden!==off){b.hidden=off;moved=true}if(b.getAttribute('aria-selected')!==on)b.setAttribute('aria-selected',on)}needsYouPlace();
+ if(!moved||s.hidden)return;tabsShow(bar);if(settingsNow!==from){settingsHash();if(document.activeElement?.dataset.settingsTab===from)kbFocus(bar.querySelector('[aria-selected="true"]'))}}
 new MutationObserver(settingsSync).observe($('#settings'),{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
-const settingsHash=()=>{if(!$('#settings').hidden)history.replaceState(null,'',location.pathname+location.search+'#settings/'+settingsNow)};
+// The address keeps the tab a link asked for while that one isn't there yet, never the one shown in its place
+const settingsHash=()=>{if(!$('#settings').hidden&&location.hash!=='#settings/'+settingsTab)history.replaceState(null,'',location.pathname+location.search+'#settings/'+settingsNow)};
 function settingsOpen(tab){tab=SETTINGS_OLD[tab]||tab;if(SETTINGS_TABS.some(t=>t[0]===tab)){settingsTab=tab;localStorage.setItem('settings-tab',tab)}const was=!$('#settings').hidden;
  for(const b of document.querySelectorAll('nav button[data-tab]')){b.classList.remove('active');b.setAttribute('aria-current','false')}for(const x of document.querySelectorAll('main>section'))x.hidden=x.id!=='settings';tabsDue();$('#open-settings').setAttribute('aria-current','page');
  settingsSync();if(settingsNow==='apps'&&aiView)aiLoad();settingsHash();if(!was)scrollTo(0,0);requestAnimationFrame(()=>{tabsShow($('#settings-tabs'));if(!was)kbLand()})}

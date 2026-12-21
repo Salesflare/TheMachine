@@ -96,7 +96,7 @@ let fleetData=null,fleetShown=Promise.resolve(),fleetViewVersion=0,fleetPane=loc
 // The Fleet tab shows one view at a time; switching is instant (no reload) and remembered.
 function showFleetPane(id){const view=$('#fleet-view');if(!view.querySelector(`[data-pane="${CSS.escape(id)}"]`))return;fleetPane=id;localStorage.setItem('fleet-pane',id);
  for(const b of view.querySelectorAll('[data-fleet-pane]'))b.setAttribute('aria-selected',b.dataset.fleetPane===id);
- for(const p of view.querySelectorAll('.fleet-pane'))p.hidden=p.dataset.pane!==id;
+ for(const p of view.querySelectorAll('.fleet-pane'))p.hidden=p.dataset.pane!==id;tabsShow(view.querySelector('.fleet-tabs'));
  if(/^shared-/.test(id))sharedLoad(id.slice(7),true)}
 const fleetReveal=el=>{const p=el?.closest('.fleet-pane');if(p&&p.hidden)showFleetPane(p.dataset.pane)};
 async function fleetView(refresh=false,cached=false){const view=$('#fleet-view'),before=fleetSig(),version=++fleetViewVersion;if(!cached||!fleetData)try{const stamp=state?.fleet?.stamp,next=await request('api/fleet'+(refresh?'?refresh=1':''));if(version!==fleetViewVersion)return;fleetData=next;fleetAt=Date.now();fleetStamp=stamp;if(state?.suggestions&&fleetSig()!==before)render()}catch(e){errCaught(e);if(version===fleetViewVersion){view._fleetHTML=null;setHTML(view,html`<p class="error">${e.message}</p>`)}return}

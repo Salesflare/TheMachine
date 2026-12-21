@@ -115,6 +115,8 @@ Below them:
 
 With a hosted Machine and a self-hosted one, **Your Machine in it**, in each Fleet's pane, picks which one answers for you there. One that adds a self-hosted Machine's Network cost opens your account to confirm it first.
 
+**Next owner**, in Manage, asks the owner once who takes the Fleet over if they delete their account.
+
 **Fleet settings**, under each Fleet's name in its pane and in Manage, opens that Fleet's settings on your account: shared connections, and on a self-hosted Machine also the settings above.
 
 After **Stop sharing**, a shared connection shows "Removed, confirmed" once every Machine lost access to it.

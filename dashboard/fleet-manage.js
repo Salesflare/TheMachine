@@ -14,14 +14,14 @@ function manageSet(next){const {ok,made,skipped,confirm,...view}=next||{};if(!Ar
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state?.manage_url&&!$('#fleet').hidden)manageLoad(true)});
 // The Fleets this view is for: the control plane's answer, else the ones the directory says you own or help run
 function manageFleets(f){if(manageData)return manageData.fleets;return (f.fleets||[]).filter(x=>MANAGE_KIND[x.kind]&&['owner','admin'].includes(manageMine(x)))}
-const manageWaiting=f=>manageData?manageData.fleets.reduce((n,x)=>n+(x.joins||[]).length+(x.members||[]).filter(m=>m.request?.decide).length,0):0;
+const manageWaiting=f=>fleetHeirs(f).length+(manageData?manageData.fleets.reduce((n,x)=>n+(x.joins||[]).length+(x.members||[]).filter(m=>m.request?.decide).length,0):0);
 const manageEuro=n=>t('€{} a month',n),manageDraw=()=>{if(manageData&&!$('#fleet').hidden)fleetView(false,true)};
 // Hosted: which Machine answers for you in a Fleet (x), or your company's Fleet on offer (no x); fleet-manage-edit.js
 const manageMore=x=>manageData&&lazyIn('fleetedit')?x?manageUse(x):manageOffer():'';
 // The People box of a Fleet with nobody else in it yet: Invite people opens this view at that Fleet, for whoever runs it
 function manageInvite(x,none){return ['owner','admin'].includes(manageMine(x))&&(state?.manage_url||state?.account_url)?html`<p class="muted">${t('Nobody else yet.')} <button type="button" class="link" data-manage-open="${x.id}">${t('Invite people')}</button></p>`:html`<p class="muted">${none}</p>`}
 function managePane(f){if(state?.manage_url){manageLoad();if(!lazyIn('fleetedit'))lazyRun('fleetedit',manageDraw)}const list=manageFleets(f);if(!list.length)return '';
- const head=(x,n)=>html`<div class="manage-head"><h2 class="ell">${x.name}</h2><span class="chip"><span class="ct">${t(MANAGE_KIND[x.kind]||x.kind)}</span></span><span class="muted">${t(['{} person','{} people'],n)}</span></div>`;
+ const head=(x,n)=>html`<div class="manage-head"><h2 class="ell">${x.name}</h2><span class="chip"><span class="ct">${t(MANAGE_KIND[x.kind]||x.kind)}</span></span><span class="muted">${t(['{} person','{} people'],n)}</span></div>${fleetHeir(f,x)}`;
  return html`<div class="fleet-manage">${list.map(x=>manageData&&lazyIn('fleetedit')?manageFull(x,head):manageRead(x,head))}</div>`}
 // Read only: who is in it, their roles, and that Fleet's part of the account
 function manageRead(x,head){const people=x.people||[],tag=s=>html`<span class="fp-tag">${s}</span>`;

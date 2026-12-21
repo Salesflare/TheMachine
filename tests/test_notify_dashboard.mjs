@@ -120,6 +120,13 @@ try{
   if(process.env.SHOTS){await page.setViewportSize({width,height:1800});const b=await page.locator('#settings-notify').boundingBox();
    await page.screenshot({path:`${process.env.SHOTS}/notify-${width}-${colorScheme}.png`,clip:{x:0,y:Math.max(0,b.y-12),width,height:b.height+24}})}
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'fits '+width);
+  // A touch screen: a pill and a switch look as small as they are and take a tap over 44px of height (base-controls.css)
+  if(phone)assert.deepEqual(await page.evaluate(()=>['#settings-tabs [aria-selected="true"]','#notify-grid .lookup-switch:enabled'].map(q=>{const e=document.querySelector(q);e.scrollIntoView({block:'center'});
+   const r=e.getBoundingClientRect(),at=dy=>document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2+dy)===e;return [r.height<40,at(-21),at(21)]})),[[true,true,true],[true,true,true]],'44px taps at '+width);
+  // No email: the recap's switch belongs to no column, so it stands across them all, not under the last one
+  const span=await page.evaluate(()=>{state.notify.email=false;renderNotify();const g=document.getElementById('notify-grid').getBoundingClientRect(),heads=[...document.querySelectorAll('#notify-grid .notify-col')],
+   cells=[...document.querySelector('[data-recap-switch]').closest('.notify-row').querySelectorAll('.notify-cell')].map(c=>c.getBoundingClientRect());return [cells.length,Math.round(cells[0].left-heads[0].getBoundingClientRect().left),Math.round(cells[0].right-heads.at(-1).getBoundingClientRect().right)]});
+  assert.deepEqual(span,[1,0,0],'the recap across the columns at '+width);
   await context.close();
  }
  // The actual in-app test button: a temporary failure keeps the phone. If the relay has lost its registration,

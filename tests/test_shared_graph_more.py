@@ -351,6 +351,29 @@ class SharedGraphMore(base.SharedGraph):
         self.assertIn(BODY, self.received(self.mem))
         self.assertIsNone(self.own.sharing()[0]['paused'])
 
+    def test_sharing_is_off_until_turned_on_so_nothing_goes_not_even_on_share_now_and_nothing_new_once_off_again(self):
+        """What's shared says nothing is shared while the switch is off: so no Machine may put anything of a Graph on the
+        Network then. Only its keys and its question for what it missed go, which hold nothing of anyone's work."""
+        def went(since):
+            return {c[3]['blob']['header']['kind'] for c in self.net.calls[since:]
+                    if c[1:3] == ('POST', '/graph') and c[3]['op'] in ('put', 'relay')} - {'key', 'want'}
+        self.olive_mail()
+        self.own.graph_start(FLEET)  # Share now, as if the page still offered it
+        self.rounds()
+        self.assertEqual(self.own.sharing()[0]['paused'], {'default': True})
+        self.assertEqual(went(0), set())
+        self.assertEqual(self.own.graph_overview(FLEET)['sent'], 0)
+        self.adm.graph_pause(FLEET, False)
+        self.rounds()
+        self.assertIn('mail', went(0))  # on: it goes, so the check above sees it
+        self.adm.graph_pause(FLEET, True)
+        self.rounds()
+        off = len(self.net.calls)
+        self.new_thread(40, 'Late order', 'One more order, after it was turned off.')
+        self.rounds()
+        self.assertEqual(went(off), set())
+        self.assertNotIn('One more order', self.received(self.mem))
+
     def test_each_connection_is_shared_or_not_work_on_and_personal_never(self):
         self.olive_mail()
         self.add(self.own, mail('home', 20, 'Kim Wu <kim@globex.example>', 'own1@home.example', 'Pilot from home', 'Pilot price, from my own address.', 1, 't-home-pilot'))

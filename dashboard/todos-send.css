@@ -245,7 +245,7 @@
 .net-reasons{margin:0 0 8px;padding-left:18px}.net-reasons li{margin:2px 0}.meet-line b{font-weight:600}
 .fleet-people{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px}.fleet-people li{line-height:1.35}.fleet-people small{overflow-wrap:anywhere}
 /* Fleet tab: a pill row picks one view (each Fleet, Friends, Sharing, Activity); each view is a few calm boxes. */
-:is(.fleet-tabs,.sub-tabs){display:flex;gap:4px;overflow-x:auto;margin:4px 0 18px;padding:2px;scrollbar-width:none}:is(.fleet-tabs,.sub-tabs)::-webkit-scrollbar{display:none}
+:is(.fleet-tabs,.sub-tabs){display:flex;gap:4px;overflow-x:auto;margin:calc(4px - var(--tap)) 0 calc(18px - var(--tap));padding:calc(2px + var(--tap)) 2px;scrollbar-width:none}:is(.fleet-tabs,.sub-tabs)::-webkit-scrollbar{display:none}
 /* Long names and addresses: one line ending in an ellipsis, never wider than the screen; hover shows the full value */
 .chip{max-width:100%;min-width:0}.chip>.ct{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ell,.fleet-people strong,.fleet-people small{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -265,7 +265,7 @@ strong.nb{white-space:nowrap}
 .fleet-box>h3{margin:0 0 4px;font-size:1rem}.fleet-box>.sub{margin:0 0 12px;color:var(--muted);font-size:.88rem;line-height:1.45}.fleet-box>h3+:not(.sub){margin-top:10px}
 .fleet-box .fleet-people{margin:0}.fleet-box .list{margin-top:12px}.fleet-box>:last-child{margin-bottom:0}
 /* Family (machine/fleet/family.py): compact, self-contained */
-.fleet-fine{margin:6px 0 0;font-size:.85rem}.fleet-box .fleet-people li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}.fleet-box .fleet-people li .actions{margin:0 0 0 auto}@media(max-width:620px){.fleet-people li.fp-wrap{grid-template-columns:minmax(0,1fr)}.fleet-people li.fp-wrap .actions{flex-wrap:wrap}}.fleet-box ul.list{list-style:none;padding:0;margin:0}
+.fleet-fine{margin:6px 0 0;font-size:.85rem}.fleet-box .fleet-people li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}.fleet-box .fleet-people li .actions{margin:0 0 0 auto}.fleet-box ul.list{list-style:none;padding:0;margin:0}
 .fleet-box .list{display:grid;gap:8px}.fleet-box .list>article p+p{margin-top:4px}
 .share-auto-fine{margin:-4px 0 10px 26px;font-size:var(--fs-sm);color:var(--muted)}
 .fleet-box .list>li{border:0;padding:6px 0;border-top:1px solid var(--border)}.fleet-box .list>li:first-child{border-top:0}

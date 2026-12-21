@@ -77,7 +77,7 @@ article.kb-on.kb-on{outline:0;border-color:color-mix(in srgb,var(--c-accent) 45%
 input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:var(--c-accent)}
 /* Help (help_chat.py): ask how The Machine works, and Report a bug, which shows everything before it goes */
 #help-panel{display:none;flex-direction:column;gap:14px}#help-panel[open]{display:flex}#help-panel .snooze-heading{margin:0}
-#help-panel .sub-tabs{margin:0}#help-panel .sub-tabs button{flex:none}
+#help-panel .sub-tabs{margin:calc(-1*var(--tap)) 0}#help-panel .sub-tabs button{flex:none}
 #help-ask-pane:not([hidden]){display:flex;flex-direction:column;gap:12px;min-height:0}
 /* a steady height: the global textarea:focus grows it, which moved the panel under a click */
 #help-panel #bug-what,#help-panel #bug-what:focus,#help-panel #bug-what.filled{height:104px;min-height:0;margin:0;resize:none}

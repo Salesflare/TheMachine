@@ -57,6 +57,7 @@ try{
     assert.match(await first.locator('.login-pass').innerText(),/^Password saved · /);
     assert.equal(await first.locator('button').innerText(),'Forget');
     assert.ok(await first.locator('button.quiet').count(),'Forget is a quiet button');
+    assert.deepEqual(await page.locator('#saved-logins strong').evaluateAll(a=>a.filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>x.textContent)),[],'a site\'s name is never cut');
     if(n===4)assert.match(await page.locator('#saved-logins .saved-login').nth(3).locator('.login-pass').innerText(),/^No password saved · /);
     // rows line up: every tile, text column and Forget button at the same x; nothing wider than the screen
     const xs=await page.locator('#saved-logins .saved-login').evaluateAll(rows=>rows.map(r=>[r.querySelector('.login-mark'),r.querySelector('.grow'),r.querySelector('button')].map(e=>Math.round(e.getBoundingClientRect().left)).join()));
