@@ -96,9 +96,9 @@ A second experiment on top, `"listen_richer_notes": true`, makes the notes riche
 
 With it on, a conversation outside a meeting gets a short title that says what it was about, in place of "Conversation".
 
-A third experiment, `"listen_voice_labels": true`, says who said what. Your Machine tells voices apart itself: your turns show as "You", the others as "Speaker 2", "Speaker 3" and so on, and the notes give each promise to the person who made it. Where the meeting's guests or a name said out loud make it clear, the notes use the name.
+A third experiment, `"listen_voice_labels": true`, says who said what. Your Machine tells the speakers apart itself: your turns show as "You", the others as "Speaker 2", "Speaker 3" and so on, and the notes give each promise to the person who made it. Where the meeting's guests or a name said out loud make it clear, the notes use the name.
 
-It learns your voice only from your own voice input: talk to the mic in a message box for about a minute in total first. What it learned stays on your Machine, and **Settings**, **General**, **Your voice**, **Delete** forgets it. The other voices are kept only while a piece is processed, never saved, and no audio leaves your Machine for this. Labels can be wrong now and then, mostly on short remarks.
+It learns how you sound only from your own voice input: use it for about a minute in total first. What it learned stays on your Machine, and **Settings**, **General**, **Your voice**, **Delete** forgets it. Other speakers are kept only while a piece is processed, never saved, and no audio leaves your Machine for this. Labels can be wrong now and then, mostly on short remarks.
 
 Under **Stop listening** the watch shows the drain per hour once 15 minutes have passed, then the battery level when listening started and now. Time on the charger doesn't count: the reading starts over when the watch comes off it. After you stop, it keeps that last reading. Tell the people around you when it is on.
 
