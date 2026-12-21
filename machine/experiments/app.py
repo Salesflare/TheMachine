@@ -1,12 +1,20 @@
 """Experiments on goals, the App's part (config `goal_experiments`, off by default; ledger.py says how they work). The
 owner's presses, from their dashboard only, and the notice every approval gives."""
+import datetime as dt
 import logging
+import sqlite3
+import threading
 
 import activity_log
+import graph
+import help_chat
 import i18n
+import timeutil
 from machine.dashboard_link import dashboard_link
-from machine.experiments import ledger
+from machine.experiments import ledger, questions, think
+from machine.model_reply import Unreadable
 from machine.owner_error import OwnerError
+from models import background_model, has_model
 
 LOG = logging.getLogger('personal-assistant')
 activity_log.register('agents', ledger.activity)
@@ -58,7 +66,107 @@ class ExperimentsApp:
                 LOG.warning('experiment notice %s error=%s', channel, type(error).__name__)
 
     def experiments_step(self):
-        """Settle proposals whose to-do was closed or that grew old (the ten-minute step)."""
-        if ledger.on(self.config):
+        """The ten-minute step: settle proposals whose to-do was closed or that grew old, then look for one new
+        experiment, in a thread of its own, when a goal is due and background work may run."""
+        if not ledger.on(self.config):
+            return None
+        with self.store.connect() as db:
+            ledger.settle(db)
+        running = self.__dict__.get('_experiments_thread')
+        if running and running.is_alive():
+            return None
+        local = timeutil.clock().astimezone(timeutil.local_tz())
+        if not (timeutil.is_work_day(local) and timeutil.in_hours(local)):
+            return None
+        with self.store.connect() as db:
+            job = self.experiment_due(db)
+        if not job:
+            return None
+        if not self.__dict__.get('experiments_model'):
+            if not has_model(self.config, wait=False) or self.background_pause(job='experiments') or not self.background_spaced():
+                return None
+            self.background_started()
+        self._experiments_thread = threading.Thread(target=self.experiment_look, args=(job,), name='experiments', daemon=True)
+        self._experiments_thread.start()
+        return job['goal']['id']
+
+    def experiment_due(self, db):
+        """The goal to look at now, with its brand and what it was based on: a week after the last look, and only when its
+        words or the numbers changed since. A goal nothing can count gets its reason here, without a model."""
+        week = (timeutil.clock() - dt.timedelta(days=think.EVERY_DAYS)).isoformat(timespec='seconds')
+        for goal, choice in ledger.looks(db):
+            if (choice.get('looked') or '') > week:
+                continue
+            found = questions.brands(db, self.config, goal['area'])
+            at = timeutil.stamp()
+            if not found:
+                ledger.note(db, goal['id'], looked=at, why='nothing_counts')
+                continue
+            named = [b for b in found if b[1].casefold() in (goal['text'] + ' ' + (goal['success'] or '')).casefold()]
+            account_id, brand = (named or found)[0]
+            seen = think.seen(goal, questions.fingerprint(db, account_id, brand))
+            if seen == choice.get('seen'):
+                ledger.note(db, goal['id'], looked=at)
+                continue
+            left = think.WEEK_TOKENS[choice.get('budget') or 'normal'] - sum(n for when, n in choice.get('used') or () if when > week)
+            if left <= 0:
+                continue
+            return {'goal': goal, 'choice': choice, 'account': account_id, 'brand': brand, 'seen': seen, 'left': left}
+        return None
+
+    def experiment_look(self, job):
+        """One look: a proposal, or the reason there is none. Its turns stop at the goal's budget, and when the owner paused
+        or stopped meanwhile. Returns the experiment's id or the reason."""
+        import model_service
+        goal, brand, spent = job['goal'], job['brand'], [0]
+        stand_in = self.__dict__.get('experiments_model')  # tests and the sandbox: (prompt) -> the answer
+
+        def ask(text):
+            if spent[0] >= job['left']:
+                raise think.Stop('budget')
             with self.store.connect() as db:
-                ledger.settle(db)
+                now = db.execute("SELECT * FROM goals WHERE id=? AND status='active'", (goal['id'],)).fetchone()
+                if not now or (ledger.option(now) or {}).get('state') != 'on' or not ledger.on(self.config):
+                    raise think.Stop('off')
+            usage = []
+            if stand_in:
+                answer = stand_in(text)
+            else:
+                swap = background_model(self.config)
+                answer = model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=240, usage=usage, purpose='experiments')
+            counted = sum(u.get('input', 0) + u.get('output', 0) for u in usage)
+            spent[0] += counted or (len(text) + len(str(answer))) // 4
+            return answer
+        why, facts, found, kept = None, {}, None, {}
+        try:
+            about = (job['choice'].get('fits') or {}).get(think.seen(goal, brand))
+            if about is None:
+                about = think.fits(goal, brand, ask)
+                kept = {'fits': {think.seen(goal, brand): about}}
+            if not about:
+                raise think.Stop('other_goal')
+            with self.store.connect() as db:
+                asked, read = questions.of(db, job['account'], brand), questions.readings(db, job['account'], brand)
+                domains = graph.Owner(self.config, db).domains
+                before = ledger.earlier(db, f"ai_visibility:{job['account']}:{brand}")
+            found = think.design(goal, job['account'], brand, asked, read, domains, self.experiment_page, ask, before=before)
+        except think.Stop as stop:
+            why, facts = stop.why, stop.facts
+        except (help_chat.Unavailable, Unreadable, sqlite3.Error, ValueError, KeyError, TypeError) as error:
+            LOG.warning('experiments look error=%s', type(error).__name__)
+            why = 'error'
+        made = ledger.propose(self.store, self.config, goal['id'], found) if found else None
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            at = timeutil.stamp()
+            week = (timeutil.clock() - dt.timedelta(days=think.EVERY_DAYS)).isoformat(timespec='seconds')
+            used = [u for u in job['choice'].get('used') or () if u[0] > week] + ([[at, spent[0]]] if spent[0] else [])
+            # An error or a spent budget is tried again next week; anything else waits until what was read changes
+            ledger.note(db, goal['id'], looked=at, used=used, why=None if made else why, facts=facts, **kept, **({} if why in ('error', 'budget', 'off') else {'seen': job['seen']}))
+        LOG.info('experiments look made=%s why=%s tokens=%s', bool(made), why or '-', spent[0])
+        return made or why
+
+    def experiment_page(self, url):
+        """A public page's text lines (done_checks.read_page: robots.txt asked, public addresses only)."""
+        from machine.app.done_checks import read_page
+        return (self.__dict__.get('experiments_read') or read_page)(url)
