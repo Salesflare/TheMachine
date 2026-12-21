@@ -92,6 +92,8 @@ The mic also turns off by itself when the watch is off your wrist, in bedtime mo
 
 To spend less on sending, the watch compresses the audio to about a tenth of its size (with an up-to-date phone app) and sends it in batches every few minutes rather than every 30 seconds, at once while it charges. So notes come a few minutes later.
 
+A second experiment on top, `"listen_richer_notes": true`, makes the notes richer. A piece joins only a meeting you're going to: never one you declined, a colleague's on a shared calendar you aren't in, or a focus block. When that meeting has its own transcript, from Google Meet, Zoom or another meeting app, its notes are written from that one, once the meeting is over.
+
 Under **Stop listening** the watch shows the drain per hour once 15 minutes have passed, then the battery level when listening started and now. Time on the charger doesn't count: the reading starts over when the watch comes off it. After you stop, it keeps that last reading. Tell the people around you when it is on.
 
 ## When your phone is away
