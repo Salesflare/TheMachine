@@ -947,11 +947,18 @@ class PromisesStore:
             if not row['deleted']:
                 groups.setdefault(self._promise_group(row), []).append(row['id'])
         twins = [ids for ids in groups.values() if len(ids) > 1]
-        replies = []
+        # A chat can be long: each look reads only what came since the last one (kept while the app runs). A mail thread
+        # is short and read whole, as the Graph can learn another address of theirs.
+        replies, read, looked = [], self.__dict__.get('_promises_looked', {}), {}
+        top = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
         for row in db.execute(self._unanswered_promises).fetchall():
             watch = {**json.loads(row['watch']), 'promise': True}
-            if answer := awaiting_answer(db, watch, self.owner_user_ids):
+            key = (row['id'], row['watch'])
+            if answer := awaiting_answer(db, watch, self.owner_user_ids, after=read.get(key, 0)):
                 replies.append((row['id'], row['watch'], answer['id']))
+            if watch['kind'] != 'gmail.message':
+                looked[key] = read.get(key, 0) if answer else top  # a reply found stays ahead until it is saved
+        self._promises_looked = looked
         # Folding duplicates can also move check_at, so check those survivors again before their deadlines.
         grouped = {pid for ids in twins for pid in ids}
         deadlines = [r['id'] for r in db.execute(self._promise_deadline)
