@@ -142,7 +142,24 @@ try{
   assert.ok(!b.flatMap(x=>x.rows).some(r=>r.split(' | ').some(p=>/^You\b/.test(p))));
   // The meeting's card chip; the standup at 00:00 is over by noon and steps back; a meeting without a card opens its details in
   // the app, with its own calendar one link away (never a new tab or window by itself)
-  assert.equal(await page.locator('#calendar-view a.cal-item[href="#chat='+cards[0].id+'"] .chip').textContent(),'Prep ready');
+  // A meeting with a to-do: the row opens the meeting (its details link the to-do), the pill opens the to-do
+  const prepRow=page.locator('#calendar-view a.cal-item',{hasText:'Pilot review'});
+  assert.equal(await prepRow.getAttribute('href'),null);assert.equal(await prepRow.getAttribute('data-cal-view'),'102');
+  assert.equal(await prepRow.locator('.cal-todo').textContent(),'Prep ready');assert.equal(await prepRow.locator('.cal-todo').getAttribute('data-cal-todo'),cards[0].id);
+  await prepRow.locator('.cal-title').click();await page.locator('#cal-view[open]').waitFor();
+  assert.equal(await page.locator('#cal-v-title').textContent(),'Pilot review with Northwind');assert.equal(await page.locator('#cal-v-rows [data-cal-todo]').getAttribute('data-cal-todo'),cards[0].id);
+  await page.keyboard.press('Escape');await page.locator('#cal-view').waitFor({state:'hidden'});
+  await prepRow.locator('.cal-todo').click();await page.waitForFunction(id=>location.hash==='#chat='+id&&!document.querySelector('#inbox').hidden,cards[0].id);
+  await page.goBack();await page.waitForFunction(()=>!document.querySelector('#calendar').hidden);await showCal(page);
+  // The same in the Week grid: the block opens the meeting
+  assert.equal(await page.evaluate(()=>calBlock({it:calItems(calDay(0),calDay(1)).items.find(i=>i.m?.id===102),s:0,e:45,ve:45,col:0,n:1,ind:0}).includes('data-cal-view="102"')),true);
+  // Preparing only while a run is on it; a stuck, stopped or handed-back run is the owner's To-do; not started yet,
+  // snoozed or waiting steps back; a briefing to read is its prep
+  assert.deepEqual(await page.evaluate(()=>[{status:'accepted'},{status:'accepted',preparation_status:'running'},{status:'instructions',preparation_status:'working'},
+   {status:'accepted',preparation_status:'blocked'},{status:'instructions',preparation_status:'cancelled'},{status:'accepted',preparation_status:'handed'},
+   {status:'accepted',early:true,preparation_status:'queued'},{status:'prepared'},{status:'pending',briefing:{}},{status:'pending'},{status:'snoozed'},{status:'prepared',outcome:'{"state":"waiting"}'}]
+   .map(s=>calCard({id:'x',title:'x',...s}).join(' '))),
+   ['Preparing lavender','Preparing lavender','Preparing lavender','To-do amber','To-do amber','To-do amber','To-do muted','Prep ready mint','Prep ready mint','To-do amber','To-do muted','To-do muted']);
   assert.ok(await page.locator('.cal-item.past .cal-title',{hasText:'Team standup'}).count());
   const ext=page.locator('#calendar-view a.cal-item',{hasText:'Quarterly planning'});assert.equal(await ext.getAttribute('target'),null);assert.equal(await ext.getAttribute('href'),null);
   assert.equal(await ext.getAttribute('data-cal-view'),'103');
@@ -219,7 +236,12 @@ try{
    await page.waitForFunction(()=>!document.querySelector('#cal-view').getAnimations().length);  // slid in, as a pushed screen does
    const w=await page.evaluate(()=>{const d=[...document.querySelectorAll('#cal-v-rows div')].find(x=>x.querySelector('dt').textContent==='Where').querySelector('dd'),r=d.getBoundingClientRect();return {text:d.textContent,right:r.right}});
    assert.equal(w.text,'Main Street 14 · Falcon Heavy Meeting Room');assert.ok(w.right<=width,'Where fits '+JSON.stringify(w));
-   if(process.env.CALENDAR_SHOT)await page.screenshot({path:`${process.env.CALENDAR_SHOT}/calendar-${width}-${scheme}-detail.png`});await page.keyboard.press('Escape')}
+   if(process.env.CALENDAR_SHOT)await page.screenshot({path:`${process.env.CALENDAR_SHOT}/calendar-${width}-${scheme}-detail.png`});await page.keyboard.press('Escape');
+   // A tap on the meeting with a to-do opens the meeting, its to-do one tap away under To-do
+   await page.locator('#cal-view').waitFor({state:'hidden'});await page.locator('#calendar-view a.cal-item',{hasText:'Pilot review'}).click();await page.locator('#cal-view[open]').waitFor();
+   await page.waitForFunction(()=>!document.querySelector('#cal-view').getAnimations().length);
+   assert.equal(await page.locator('#cal-v-title').textContent(),'Pilot review with Northwind');assert.equal(await page.locator('#cal-v-rows [data-cal-todo]').getAttribute('data-cal-todo'),cards[0].id);
+   if(process.env.CALENDAR_SHOT)await page.screenshot({path:`${process.env.CALENDAR_SHOT}/calendar-${width}-${scheme}-prep-detail.png`});await page.keyboard.press('Escape')}
   await context.close()}}
  // A 12-hour clock: the widest time ("12:00 AM") fits its column on a phone and a computer, never clipped
  clock12=true;
