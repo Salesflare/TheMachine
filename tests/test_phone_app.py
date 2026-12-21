@@ -503,6 +503,59 @@ class PhoneApp(unittest.TestCase):
         self.assertEqual(kept, sorted(['email', 'msg', 'missed_call'] + ['None'] * 6))
         self.assertTrue({'email', 'msg', 'call', 'event', 'reminder', 'social'} <= phone_app.CATEGORIES)
 
+    def bot_cache(self, name='Atlas'):
+        """OpenClaw's Telegram cache as the Gateway keeps it: the bot's own messages in the owner chat (OpenClaw labels
+        its copies "(you)") and one the owner sent."""
+        import sqlite3
+        path = self.folder / 'openclaw.sqlite'
+        with sqlite3.connect(path) as db:
+            db.execute('CREATE TABLE plugin_state_entries(plugin_id,namespace,entry_key,value_json)')
+            for mid, sender in ((7, {'id': 99, 'is_bot': True, 'first_name': name + ' (you)'}), (8, {'id': 99, 'is_bot': True, 'first_name': name}),
+                                (9, {'id': 123, 'is_bot': False, 'first_name': 'Dana'})):
+                db.execute('INSERT INTO plugin_state_entries VALUES(?,?,?,?)', ('telegram', 'telegram.message-cache', 'a' * 24 + f':default:123:{mid}',
+                           json.dumps({'sourceMessage': {'message_id': mid, 'from': sender, 'chat': {'id': 123, 'type': 'private'}, 'date': 1796040000}})))
+        return {**CONFIG, 'telegram_owner': '123', 'openclaw_state': str(path)}
+
+    def test_the_machines_own_telegram_notices_on_the_phone_are_never_reviewed_nor_a_to_dos_evidence(self):
+        """The owner's chat with The Machine's Telegram bot is one notification on the phone that keeps changing to the
+        next notice. A review once took it as evidence of an unrelated support to-do, which then showed a phone message
+        it was never about. Known by the bot's name from OpenClaw's cache, never by its words."""
+        bot = lambda text, at=AT_MS: note(key='0|org.telegram.messenger|1|null|10123', package='org.telegram.messenger', title='Atlas', text=text, at=at)
+        with pinned('2026-11-30T11:20:00+00:00'):  # before this rule: kept and reviewed like any message
+            self.accept(batch(bot('Issue detector · 1 internal note posted: the listing shows an old logo')))
+        with pinned(NOW):
+            phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+            self.store.commit_page('support', None, [{'account_id': 'support', 'source_id': '9103', 'kind': 'intercom.conversation', 'occurred_at': NOW,
+                                   'title': 'Our logo on your integrations page', 'body': 'Could you replace our old logo with the new one?', 'deleted': False,
+                                   'metadata': {'from': 'Toby Lark <toby@lark.example>', 'contact_email': 'toby@lark.example', 'contact_name': 'Toby Lark'}}])
+        with self.store.connect() as db:
+            ids = {r['account_id']: r['id'] for r in db.execute('SELECT id,account_id FROM events')}
+        sid = self.store.suggest('logo', 'Reply about the logo', 'Swap the logo and answer.', [ids['support'], ids['phone']])['id']
+        self.store.config = config = self.bot_cache()
+        with pinned('2026-11-30T12:10:00+00:00'):
+            self.accept(batch(bot('Coaching reports · week of Nov 23', at=AT_MS + 3_000_000),
+                              note(key='k2', package='org.telegram.messenger', title='Sam Lee', text='Lunch at noon?', at=AT_MS + 3_000_000)))
+        with pinned('2026-11-30T12:30:00+00:00'):
+            phone_app.sync_android_app(self.store, config, ACCOUNT)
+        events = {e['body']: e for e in self.store.events([ACCOUNT['id']])}
+        own, person = events['Atlas - Coaching reports · week of Nov 23'], events['Sam Lee - Lunch at noon?']
+        self.assertIs(own['metadata'].get('machine_notice'), True)
+        self.assertNotIn('machine_notice', person['metadata'])
+        with self.store.connect() as db:
+            reviewed = dict(db.execute('SELECT id,analyzed_version=version FROM events WHERE account_id=?', (ACCOUNT['id'],)).fetchall())
+            card = db.execute('SELECT event_ids,account_ids,source_line FROM suggestions WHERE id=?', (sid,)).fetchone()
+        self.assertEqual((reviewed[own['id']], reviewed[person['id']]), (1, 0))  # a person's chat is still read
+        self.assertEqual((json.loads(card['event_ids']), json.loads(card['account_ids'])), ([ids['support']], ['support']))
+        self.assertNotIn('more', card['source_line'])
+        from machine.app.graph_actions import related_noise
+        self.assertTrue(related_noise({'kind': own['kind'], 'title': own['title'], 'metadata': own['metadata']}))
+        from machine.sources.android import own_bot_chat
+        names = frozenset({'atlas'})
+        self.assertTrue(own_bot_chat('org.telegram.messenger', 'Atlas', names))  # a snapshot keeps the title apart
+        self.assertFalse(own_bot_chat('com.whatsapp', 'Atlas - Hi', names))  # only Telegram's chat with the bot
+        self.assertFalse(own_bot_chat('org.telegram.messenger', 'Atlas Copco - Order shipped', names))
+        self.assertFalse(own_bot_chat('org.telegram.messenger', 'Atlas - Hi', frozenset()))
+
     def test_an_app_phone_offline_says_to_open_the_machine_app_not_openclaw(self):
         import onboarding
         self.assertIn('The Machine app', onboarding.hint('android_offline', ACCOUNT))

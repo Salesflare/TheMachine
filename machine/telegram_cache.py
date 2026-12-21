@@ -2,6 +2,7 @@
 import contextlib
 import re
 import sqlite3
+import time
 from pathlib import Path
 
 from machine.model_usage import telegram_account
@@ -44,6 +45,37 @@ def owner_dm(db, config):
     return [(mid, stamp, bot == 1, reply, transcript) for key, mid, stamp, sender, bot, reply, transcript in rows
             if type(mid) is int and mid > 0 and type(stamp) is int and (bot == 1 or str(sender) == owner)
             and key[24:] == ':' + prefix + str(mid) and SCOPE.fullmatch(key[:24])]
+
+
+BOT_NAMES_SECONDS = 600  # how long the bot's names are kept before the cache is read again
+_bot_names = {}
+
+
+def bot_names(config, clock=time.monotonic):
+    """The names the owner's chat with The Machine's Telegram bot goes by on their phone, casefolded: its first and last
+    name as the bot's own messages in the owner chat carry them (OpenClaw labels its own copies "(you)", which Telegram
+    never shows). Empty without Telegram or a cache to read. Read at most every BOT_NAMES_SECONDS."""
+    owner = str(config.get('telegram_owner') or '')
+    if not re.fullmatch(r'[0-9]+', owner):
+        return frozenset()
+    key = (str(state_path(config)), owner, telegram_account(config))
+    kept = _bot_names.get(key)
+    if kept and clock() - kept[0] < BOT_NAMES_SECONDS:
+        return kept[1]
+    prefix = f'{key[2]}:{owner}:'
+    try:
+        with read_cache(config) as db:
+            rows = db.execute("""SELECT DISTINCT json_extract(value_json,'$.sourceMessage.from.first_name'),
+                json_extract(value_json,'$.sourceMessage.from.last_name')
+                FROM plugin_state_entries WHERE plugin_id='telegram' AND namespace='telegram.message-cache'
+                AND substr(entry_key,26,?)=? AND CAST(json_extract(value_json,'$.sourceMessage.chat.id') AS TEXT)=?
+                AND json_extract(value_json,'$.sourceMessage.from.is_bot')=1 LIMIT 20""", (len(prefix), prefix, owner)).fetchall()
+    except (sqlite3.Error, OSError):
+        rows = []
+    names = frozenset(name.casefold() for first, last in rows
+                      if (name := ' '.join(' '.join(str(p) for p in (first, last) if p).removesuffix(' (you)').split())))
+    _bot_names[key] = (clock(), names)
+    return names
 
 
 def transcript_refs(db, config, agent, session, ids):

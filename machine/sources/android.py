@@ -9,6 +9,7 @@ import subprocess
 
 from machine.config import ROOT
 from machine.model_usage import node_bin, node_env
+from machine.services import TELEGRAM_APPS
 from machine.sources.rows import Skips
 from machine.text import encoded
 from sources import NO_PROGRAM, SourceError
@@ -113,6 +114,20 @@ def android_text_shown(text, package='', app_name=''):
     text = ' '.join(str(text or '').split())
     raw = {str(v).casefold() for v in (package, app_name) if v}
     return '' if text.casefold() in raw or PACKAGE_ID.fullmatch(text) else text
+
+
+CHAT_NAME = re.compile(r'\s+-\s+')  # the feed's 'Title - Text' envelope (phone_app.text_of)
+
+
+def own_bot_chat(package, title, names):
+    """Whether a phone notification is a message in the owner's chat with The Machine's own Telegram bot (names:
+    telegram_cache.bot_names): The Machine's and its assistant's own notices, reflected by the phone. Like the
+    Machine's own mail (gmail.machine_notice) it tells the owner what they already have, so it is never reviewed and
+    never a to-do's evidence. title: the notification's title, or the feed's 'Title - Text'."""
+    if not names or package not in TELEGRAM_APPS:
+        return False
+    chat = CHAT_NAME.split(' '.join(str(title or '').split()), maxsplit=1)[0]
+    return chat.casefold() in names
 
 
 # A one-time code's notification: its text never comes in (the Gateway plugin's android-feed.ts has the same words;
