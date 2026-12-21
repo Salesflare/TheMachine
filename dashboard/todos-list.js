@@ -39,8 +39,8 @@ const sendBounced=(to,draft)=>{const el=$('#send-bounce'),hit=(to||[]).map(a=>dr
 // A follow-up held because its address bounced (follow_ups.BOUNCED_HELD) reads in the owner's language like the other holds
 const heldLine=e=>{const m=/^Not sent: (\S+@\S+) bounced\.$/.exec(e||'');return m?t('Not sent: {} bounced.',m[1]):t(e)};
 // The send dialog is the lazy 'compose' part (todos-send.js): these open it once it's in, at once when it already is.
-function openSend(id,revision,step){toastNotAbout(id);lazyRun('compose',()=>sendOpen(id,revision,step))}
-function openSendAll(id){toastNotAbout(id);lazyRun('compose',()=>sendOpenAll(id))}
+function openSend(id,revision,step){toastNotAbout(id);lazyOpen('compose',()=>sendOpen(id,revision,step))}
+function openSendAll(id){toastNotAbout(id);lazyOpen('compose',()=>sendOpenAll(id))}
 function openSendLink(){const match=/^#send=([a-f0-9]{16})&revision=([a-f0-9]{12})(&edit=1)?$/.exec(location.hash);if(match&&state.suggestions){lazyRun('compose',()=>{openSend(match[1],match[2]);if(match[3]&&$('#send-dialog').open)editSend()});history.replaceState(null,'',location.pathname)}}
 // Edit the draft yourself: Send then sends exactly the edited text.
 // The editor shows plain text: a link reads "words (address)" and Markdown marks are gone. Saving turns those links back
@@ -58,7 +58,7 @@ const composeLink=href=>{const m=/^mailto:([^?#]+)(?:\?([^#]*))?$/i.exec(href);i
  if(!/^[^\s<>@,;"]+@[^\s<>@,;"]+\.[^\s<>@,;"]+$/.test(to)||[...q.keys()].some(k=>k.toLowerCase()!=='subject'))return null;return{to,subject:q.get('subject')||''}};
 document.addEventListener('click',e=>{const a=e.target.closest?.('a[href^="mailto:" i]');
  if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.closest('#send-dialog'))return;
- const m=composeLink(a.getAttribute('href'));if(!m)return;e.preventDefault();lazyRun('compose',()=>openCompose(m.to,m.subject,a.href))});
+ const m=composeLink(a.getAttribute('href'));if(!m)return;e.preventDefault();lazyOpen('compose',()=>openCompose(m.to,m.subject,a.href))});
 // The one way a draft goes out from the dashboard: the send dialog's Send and Go through's (todos-clear.js), for exactly
 // the revision the owner saw. The server sends that revision or refuses (Store.confirm_action).
 async function sendConfirmed(id,revision,kind,extra={},reply=false){await sharePost('confirm_action',{suggestion_id:id,rev:cardOf(id)?.rev,revision,approval_id:crypto.randomUUID(),...extra});self.keptGone?.(id,revision);
@@ -97,5 +97,5 @@ async function quickRun(id,action,approval){if(!/^[a-f0-9]{16}$/.test(id))return
  const done=await decideOrWait(id,[{choice:run[0],feedback:'',...(run[1]?{snooze_option:run[1]}:{})}],run[0]);await refresh();if(done?.waiting)return;
  if(run[0]==='complete'){toast(t('Marked done'),false,id);return}
  lazyRun('snooze',()=>quickSnoozed(id,done))}
-function openSnooze(id,custom=false,after){lazyRun('snooze',()=>{if(snoozeOpen(id,custom))after?.()})}
+function openSnooze(id,custom=false,after){lazyOpen('snooze',()=>{if(snoozeOpen(id,custom))after?.()})}
 function openSnoozeLink(){const link=/^#snooze(-custom)?=([a-f0-9]{16})$/.exec(location.hash);if(link&&state.suggestions){if(state.suggestions.some(s=>s.id===link[2]&&!closed(s))){if($('#snooze-dialog').open)$('#snooze-dialog').close();openSnooze(link[2],!!link[1])}history.replaceState(null,'',location.pathname)}}

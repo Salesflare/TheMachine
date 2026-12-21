@@ -27,7 +27,7 @@ SUFFIXES = {'.py', '.md', '.html', '.mjs', '.js', '.ts', '.json', '.sh', '.ps1',
 ALLOWED = [
     ('chat.py', 'learned|learnt|remembered'),  # matches what the model writes (machine/chat.py)
     ('skills.py', "'LICENCE'"),  # a file name in third-party skills
-    ('shell-keys.js', "keywords:'organisation organization"),  # the palette finds it typed either way (dashboard/)
+    ('shell-palette-actions.js', "keywords:'organisation organization"),  # the palette finds it typed either way (dashboard/)
     ('test_dismiss_and_snooze.py', "I didn't realise"),  # a reason as the owner types it
     ('test_crm.py', "'Organisation'"),  # a spreadsheet's column header as it may be written
     ('error_words.py', 'operation cancelled canceled'),  # error words as systems spell them, both kept

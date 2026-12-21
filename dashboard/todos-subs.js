@@ -18,7 +18,7 @@ function subsRow(s,r){const k=s.id+':'+r.n,d=subsDrafts.get(k),price=sbMoney(r.a
 function subsBox(s){const rows=s.subs.rows,open=rows.some(r=>!r.choice);
  return html`<p class="sb-lead">${open||closed(s)?codeText(s.body).split('\n\n')[0]:t('All decided. Mark it done when you’re ready.')}</p><ul class="sb-list">${rows.map(r=>subsRow(s,r))}</ul>`}
 document.addEventListener('click',async e=>{const o=e.target.closest('[data-sb-open]');if(o){e.preventDefault();openEvent(o.dataset.sbOpen,o.dataset.sbTitle);return}
- const w=e.target.closest('[data-sb-write]');if(w){e.preventDefault();const d=subsDrafts.get(w.dataset.sbWrite);if(d)lazyRun('compose',()=>openCompose(d.to,d.subject,'mailto:'+d.to+'?subject='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.body),d.body));return}
+ const w=e.target.closest('[data-sb-write]');if(w){e.preventDefault();const d=subsDrafts.get(w.dataset.sbWrite);if(d)lazyOpen('compose',()=>openCompose(d.to,d.subject,'mailto:'+d.to+'?subject='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.body),d.body));return}
  const b=e.target.closest('[data-sb]');if(!b)return;e.preventDefault();const s=(state.suggestions||[]).find(x=>x.id===b.dataset.sb),r=s?.subs?.rows.find(x=>x.n===+b.dataset.sbN);if(!r)return;
  const was=r.choice,to=b.dataset.sbTo||null;b.disabled=true;
  try{const got=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'subs_pick',args:{suggestion_id:s.id,item:r.n,choice:to}})});

@@ -101,7 +101,7 @@ function ktDrop(k,left,then){const e=ktGet(k);ktWrite(k,()=>left||null);e?ktTell
 // Back in its composer. A new email without a mailbox that can send now opens in the mail app, as it does from its address.
 function ktGo(e,quiet){if(e.id){const [s,a]=ktAct(e);if(a)openSend(s.id,a.revision);return}
  const q=[['subject',e.v.s.trim()],['body',e.v.b]].filter(x=>x[1]).map(x=>x[0]+'='+encodeURIComponent(x[1])).join('&');
- lazyRun('compose',()=>openCompose(e.to,e.sub,quiet?'':'mailto:'+encodeURIComponent(e.to).replace(/%40/g,'@')+(q&&'?'+q),e.bb))}
+ lazyOpen('compose',()=>openCompose(e.to,e.sub,quiet?'':'mailto:'+encodeURIComponent(e.to).replace(/%40/g,'@')+(q&&'?'+q),e.bb))}
 // The page went away with a composer open (a reload, the phone app killed): it opens again as it was, once the Machine
 // answers, unless the owner is on to something else or another tab has it open
 function ktBack(){if(self.COMPACT)return;const e=ktList.find(x=>x.open&&x.v&&Date.now()-x.at<KT_BACK);if(!e)return;

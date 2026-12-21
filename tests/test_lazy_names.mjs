@@ -22,7 +22,7 @@ for(const js of ['const go=()=>x','const row=s=>html`<p>${s.on?x:0}</p>`','funct
   assert.deepEqual(uses('',js),['a>b:'+name],js);assert.deepEqual(uses(js,''),['main>b:'+name],js);
 }
 // What it leaves alone
-for(const js of ['const go=x=>x','const go=()=>{const x=1;return x}','const o={x:1},v=o.x','const go=()=>lazyRun("b",()=>bGo(x))','const go=()=>lazyPart("b").then(()=>x)',
+for(const js of ['const go=x=>x','const go=()=>{const x=1;return x}','const o={x:1},v=o.x','const go=()=>lazyRun("b",()=>bGo(x))','const go=()=>lazyOpen("b",()=>bGo(x))','const go=()=>lazyPart("b").then(()=>x)',
   'async function f(){await lazyPart("b");return x}','async function f(){const [r]=await Promise.all([1,lazyPart("b")]);return x}','const go=()=>lazyIn("b")?x:0','const on=lazyIn("b");if(on)bGo()',
   'if(typeof x!=="undefined")bGo()','const go=()=>self.bGo&&x','const go=()=>self.bGo?.()','for(const x of [1])x','try{}catch(x){x}','function f({x},[y]){return x+y}','class K{x(){return 1}}','x:for(;;)break x']){
   assert.deepEqual(uses('',js),[],js);assert.deepEqual(uses(js,''),[],js);

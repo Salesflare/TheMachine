@@ -51,18 +51,6 @@ actionAdd(
  {id:'go-connections',group:'Go to',label:'Connections',keywords:'sources health accounts',keys:'g n',run:kbNav('nav [data-tab="health"]')},
  {id:'go-settings',group:'Go to',label:'Settings',keywords:'preferences',keys:'g ,',run:()=>showSettings()},
  {id:'go-settings-tabs',group:'Go to',each:()=>SETTINGS_TABS.filter(([t])=>{const b=document.querySelector(`[data-settings-tab="${t}"]`);return b&&!b.hidden}).map(([t,l])=>({id:'go-settings-'+t,label:window.t('Settings: {}',window.t(l)),keywords:'settings '+t+(t==='apps'?' ai chatgpt claude le chat mistral phone':''),run:()=>showSettings(t)}))},
- // Projects as a board or a list, once there is a board; a new board from its editor (the page shows it only to the owner)
- {id:'go-projects-view',group:'Go to',each:()=>graphBoards.length?[['board','Board'],['list','List']].map(([v,t])=>({id:'go-projects-'+v,label:window.t(v==='board'?'Projects: board view':'Projects: list view'),keywords:'projects board list kanban stages',run:()=>{const go=()=>lazyRun('graph',()=>projectsViewSet(v));if(!$('#people').hidden&&graphShown==='projects'&&!graphNode)go();else{sideStore.set('projects-view',v);kbNav('.side-sub a[data-graph-sub="projects"]')()}}})):[]},
- {id:'board-new',group:'Actions',label:'New board',keywords:'projects board stages kanban',when:()=>!$('#people').hidden&&graphShown==='projects'&&!!document.querySelector('#people-view [data-board-new]'),run:()=>lazyRun('graph',()=>edOpen())},
- {id:'event-new',group:'Actions',label:'New event',keywords:'event meeting calendar appointment add create invite',run:()=>lazyRun('calendar',()=>calNew())},
- {id:'project-new',group:'Actions',label:'New project',keywords:'project deal opportunity add create crm',run:()=>lazyRun('graph',()=>pjOpen())},
- {id:'person-new',group:'Actions',label:'New person',keywords:'person contact add create crm people',run:()=>lazyRun('graph',()=>recOpen('person'))},
- {id:'org-new',group:'Actions',label:'New organization',keywords:'organisation organization company account add create crm',run:()=>lazyRun('graph',()=>recOpen('org'))},
- {id:'project-edit',group:'Actions',label:'Edit this project',keywords:'project rename value notes people stage',when:()=>!$('#people').hidden&&/^project:/.test(graphNode||''),run:()=>lazyRun('graph',()=>pjOpen({node:graphNode}))},
- {id:'project-won',group:'Actions',label:'Mark this project done or won',keywords:'project won done finish close deal',when:()=>!$('#people').hidden&&/^project:/.test(graphNode||''),run:()=>lazyRun('graph',()=>pjOpen({node:graphNode,mode:'won'}))},
- {id:'project-lost',group:'Actions',label:'Mark this project lost',keywords:'project lost close deal',when:()=>!$('#people').hidden&&/^project:/.test(graphNode||''),run:()=>lazyRun('graph',()=>pjOpen({node:graphNode,mode:'lost'}))},
- {id:'board-edit',group:'Actions',label:'Edit this board',keywords:'board stages rename',when:()=>!$('#people').hidden&&graphShown==='projects'&&!!document.querySelector('#people-view [data-board-edit]'),run:()=>document.querySelector('#people-view [data-board-edit]').click()},
- {id:'go-boards',group:'Go to',each:()=>(graphMineBoards||graphBoards).filter(b=>!b.team).map(b=>({id:'go-board-'+b.id,label:t('Board: {}',b.name),keywords:'projects board kanban '+b.name,run:()=>{boardShown=b.name;sideStore.set('board-shown',b.name);sideStore.set('projects-view','board');if(!$('#people').hidden&&graphShown==='projects'&&!graphNode)lazyRun('graph',()=>{projectsViewSet('board');boardRedraw()});else kbNav('.side-sub a[data-graph-sub="projects"]')()}}))},
  {id:'go-connections-chat',group:'Go to',label:'Connections: Chat',keywords:'slack whatsapp telegram chats',run:()=>showTab('health','chat')},
  {id:'go-connections-reviews',group:'Go to',label:'Connections: Checks',keywords:'signal reviews runs delivery',run:()=>showTab('health','reviews')});
 // Actions
@@ -71,37 +59,23 @@ actionAdd(
  // on the Calendar, T stays Today (it comes first)
  {id:'talk',group:'Actions',label:'Talk',keywords:'talk live voice speak conversation',keys:'t',when:()=>talkOk()||!!talk?.main,run:()=>talkMain()},
  {id:'add-connection',group:'Actions',label:'Add a connection',keywords:'connect source account gmail slack',run:()=>{showTab('health','add');$('#connect-add')?.scrollIntoView({block:'start'})}},
- {id:'open-browser',group:'Actions',label:'Open the browser',keywords:'browser /browser chrome',when:()=>kbHas($('#open-browser'))&&!!$('#open-browser').getAttribute('href'),run:()=>$('#open-browser').click()},
- {id:'theme',group:'Actions',label:()=>document.documentElement.dataset.theme==='light'?'Switch to dark mode':'Switch to light mode',keywords:'theme light dark mode appearance',run:()=>$('#theme-toggle').click()},
  {id:'sidebar',group:'Actions',label:()=>document.documentElement.dataset.side==='collapsed'?'Expand the sidebar':'Collapse the sidebar',keywords:'sidebar fold icons',keys:'mod+b',bound:true,when:()=>DESK.matches,run:()=>sideSet(document.documentElement.dataset.side!=='collapsed')},
- {id:'refresh',group:'Actions',label:'Refresh',keywords:'reload update',run:()=>refresh()},
  {id:'shortcuts',group:'Actions',label:'Keyboard shortcuts',keywords:'keys help hotkeys',keys:'?',run:()=>keysOpen()});
 // This device (Settings, General): install the app, turn on notifications, a test notification to this device only.
 const DEVICE_WORDS={'install-app':'install app pwa taskbar dock home screen pin','push-on':'notifications push bell alerts enable','push-test':'test notification push ping'};
 actionAdd(...DEVICE_ACTIONS.map(a=>({id:a.id,group:'Actions',label:a.label,keywords:DEVICE_WORDS[a.id],when:()=>a.available(),run:a.run})));
 // This card: only what the card itself offers (its own button is there), on the open chat's card or the picked one.
 const SEND_KINDS=[...SENDS,'email_demo','merge','finish','calendar','doc_write','linear'];
-const SEND_WORD={email:'the email',email_demo:'the email',linkedin:'the LinkedIn message',slack:'the Slack message',x:'the post',whatsapp:'the WhatsApp message',telegram:'the Telegram message',signal:'the Signal message',intercom:'the Intercom reply',merge:'the fix',finish:'the last step',calendar:'the calendar change'};
 const kbChatInput=id=>{if(chatId!==id)chatGo(id);let n=0;const go=()=>{const i=$('#chat-input');if(i){i.focus();return}if(++n<40)setTimeout(go,50)};go()};
 actionAdd(
- {id:'card-open',group:'This to-do',label:'Open the chat',keywords:'to-do card chat open',when:c=>c.card&&!c.chat,run:c=>chatGo(c.id)},
  {id:'card-chat',group:'This to-do',label:'Write in the chat',keywords:'message reply ask composer',keys:'r',when:c=>!!c.card,run:c=>kbChatInput(c.id)},
  {id:'card-rename',group:'This to-do',label:'Rename',keywords:'edit title',keys:'e',when:c=>!!c.card,run:c=>renameAt(c.id)},
- {id:'card-project',group:'This to-do',label:'Put on a project',keywords:'project board link change',when:c=>!!c.card,run:c=>cardProjectPick(c.id,document.getElementById('task-'+c.id)||document.body)},
  {id:'card-snooze',group:'This to-do',label:'Snooze',keywords:'later remind',keys:'s',when:c=>!!kbBtn(c,'[data-choice="snooze"]'),run:c=>openSnooze(c.id)},
- {id:'card-done',group:'This to-do',label:'Mark done',keywords:'complete finish',keys:'d',when:c=>!!kbBtn(c,'[data-choice="complete"]'),run:c=>kbBtn(c,'[data-choice="complete"]').click()},
- {id:'card-change',group:'This to-do',label:'Ask for changes',keywords:'edit feedback change how',when:c=>!!kbBtn(c,'[data-choice="change"]'),run:c=>kbBtn(c,'[data-choice="change"]').click()},
- {id:'card-reject',group:'This to-do',label:'Not needed',keywords:'dismiss reject',when:c=>!!kbBtn(c,'[data-choice="reject"]'),run:c=>kbBtn(c,'[data-choice="reject"]').click()},
- {id:'card-handoff',group:'This to-do',label:'Hand off…',keywords:'teammate fleet delegate',review:true,when:c=>!!c.id&&!!document.querySelector(`#suggestions [data-fleet-handoff="${CSS.escape(c.id)}"]`),run:c=>document.querySelector(`#suggestions [data-fleet-handoff="${CSS.escape(c.id)}"]`).click()},
- // Hand to Codex / Claude Code: opens the brief sheet to read and edit; only its own Send there hands it over.
- {id:'card-agent',group:'This to-do',review:true,each:c=>c.card&&canAgent(c.card)?agentTools().map(t=>({id:'card-agent-'+t.id,label:window.t('Hand to {}',t.name)+'…',keywords:'agent codex claude code',review:true,run:()=>agentHand(c.id,t.id)})):[]},
- {id:'card-agent-open',group:'This to-do',each:c=>{const j=c.card?.agent_job;return j?.url&&/^(https:\/\/|codex:\/\/threads\/)/.test(j.url)?[{id:'card-agent-open',label:agentApp(j),keywords:'codex claude open thread',run:()=>j.opens_later?toast(t(AGENT_LATER)):window.open(agentHref(j),'_blank','noopener,noreferrer')}]:[]}},
- // Sends: only the Send dialog with the draft to read, its recipients and its own Send now.
- {id:'card-review-send',group:'This to-do',review:true,each:c=>c.card?.status==='prepared'?taskActions(c.card).filter(a=>SEND_KINDS.includes(a.kind)&&!a.state?.status).map(a=>({id:'card-review-'+a.kind,label:t('Review {}',t(SEND_WORD[a.kind]||'the draft'))+'…',keywords:'send draft review',review:true,run:()=>openSend(c.id,a.revision)})):[]});
+ {id:'card-done',group:'This to-do',label:'Mark done',keywords:'complete finish',keys:'d',when:c=>!!kbBtn(c,'[data-choice="complete"]'),run:c=>kbBtn(c,'[data-choice="complete"]').click()});
 
 // The palette and the shortcut sheet (shell-palette.js) load when first needed (dashboard_parts.LAZY 'palette'); what
 // To-dos draws from them stays here: Search's placeholder (palAskShow) and its state.
-const palOpen=o=>lazyRun('palette',()=>palShow(o)),keysOpen=()=>lazyRun('palette',()=>keysShow());
+const palOpen=o=>lazyOpen('palette',()=>palShow(o)),keysOpen=()=>lazyOpen('palette',()=>keysShow());
 const pal={from:null,ctx:null,items:[],sel:0,q:'',seq:0,timer:0,found:null,msgs:null,ask:null,askTimer:0,askOff:false,opens:0,examples:null,examplesKey:'',examplesAt:0,tried:null};
 // Ask from search, there to find: the placeholder says it, and an empty field shows one question to try, a
 // different one each time it opens: about someone from the open to-dos in the area in view.
@@ -176,7 +150,7 @@ $('#suggestions').addEventListener('keydown',e=>{if(e.key!=='Escape'||e.target.i
 let kbG=0;
 document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||e.keyCode===229)return;const key=e.key;
  const mod=KB_MAC?e.metaKey&&!e.ctrlKey:e.ctrlKey&&!e.metaKey;
- if(mod&&!e.altKey&&!e.shiftKey&&key.toLowerCase()==='k'){e.preventDefault();lazyRun('palette',()=>palToggle());return}
+ if(mod&&!e.altKey&&!e.shiftKey&&key.toLowerCase()==='k'){e.preventDefault();lazyOpen('palette',()=>palToggle());return}
  if(e.ctrlKey||e.metaKey||e.altKey||ncTyping(e.target)||modalOpen())return;
  if(kbG&&Date.now()-kbG<1500){kbG=0;const a=actsFor(kbCtx(),true).find(a=>a.keys==='g '+key.toLowerCase()&&!a.review);if(a){e.preventDefault();actRun(a,kbCtx())}return}kbG=0;
  if(key==='g'&&!e.shiftKey){kbG=Date.now();e.preventDefault();return}
@@ -194,8 +168,8 @@ document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.isComposing||e.
  const ctx=kbCtx(),a=actsFor(ctx).find(a=>a.keys===key.toLowerCase()&&!a.review&&!a.bound);if(a){e.preventDefault();actRun(a,ctx)}});
 
 // The sidebar's Search box has no filter of its own: a click, Enter or a typed letter opens the palette, the to-dos
-// first, and the letter starts the search there (letters typed while the palette's part is still on its way, too)
-{const f=$('#side-find');let typed='';const go=(text='')=>{typed+=text;lazyRun('palette',()=>{const text=typed;typed='';palShow({todos:true});if(text){const q=$('#pal-q');q.value+=text;q.dispatchEvent(new Event('input'))}})};
+// first, and the letter starts the search there
+{const f=$('#side-find');const go=text=>{lazyOpen('palette',()=>{palShow({todos:true});if(text){const q=$('#pal-q');q.value+=text;q.dispatchEvent(new Event('input'))}})};
  f.addEventListener('click',()=>go());
  f.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;if(e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();go()}else if(e.key.length===1&&e.key!==' '){e.preventDefault();e.stopImmediatePropagation();go(e.key)}},true)}
 // Where the keys show: ⌘K / Ctrl K in Search (on a phone the top bar's search icon), and the quiet hints in tooltips and menus.
