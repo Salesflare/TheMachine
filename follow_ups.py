@@ -119,7 +119,7 @@ import activity_log
 import bounces
 import grant_history
 import mail_senders
-from machine import kinds, reactions, services, todo_states
+from machine import folding, kinds, reactions, services, todo_states
 from machine.store import decision_rows, todo_moves
 from machine.owner_error import OwnerError
 from machine.text import ellipsis
@@ -2049,7 +2049,7 @@ FILLER = {'a', 'an', 'and', 'the', 'of', 'for', 'to', 'in', 'on', 'with', 'my', 
 def name_words(text):
     """The words of a name that say what it is about: lowercase, no filler, plurals alike (listings, listing)."""
     out = set()
-    for word in re.findall(r'[a-z0-9]+', str(text or '').lower()):
+    for word in folding.words(str(text or '').replace('_', ' ')):
         if word in FILLER or len(word) < 2:
             continue
         out.add(word[:-1] if len(word) > 3 and word.endswith('s') and not word.endswith('ss') else word)

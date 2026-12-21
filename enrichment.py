@@ -32,6 +32,7 @@ import change_log
 import grant_history
 import security_levels
 import timeutil
+from machine import folding
 
 REFRESH_DAYS = 90
 RETRY_HOURS = 24        # after an error (timeout, rate limit)
@@ -626,8 +627,7 @@ def set_people(db, on):
 
 
 def folded(text):
-    import unicodedata
-    return re.findall(r'[a-z0-9]+', unicodedata.normalize('NFKD', str(text or '')).encode('ascii', 'ignore').decode().casefold())
+    return folding.words(str(text or '').replace('_', ' '))
 
 
 def same_person_name(found, asked):
