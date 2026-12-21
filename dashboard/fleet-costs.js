@@ -63,7 +63,7 @@ function fcStart(s){const both=s.kinds.length>1;
 function fcLeave(x){const l=x.leave;
  if(!l.can)return html`<p>${l.admin?t('To leave, first make someone else its owner.'):t('To leave, first make someone else an admin, then its owner.')}</p><div class="actions fc-main"><button type="button" class="primary" data-fc-manage>${t('Members and roles')}</button></div>`;
  if(l.web)return html`<p>${t('Leaving changes what you pay. Your account shows what changes and asks you to confirm.')}</p><div class="actions fc-main">${fcHop('fleet_leave',x.id,t('Review and confirm'),'primary')}</div>`;
- return html`<p>${t('Your Machine stops asking and answering in it.')}${l.work?' '+t('Your work accounts for it and what they brought in are removed from your Machine. Personal sources stay.'):''}${l.last?' '+t('You are the last one in it, so the Fleet ends.'):''}</p><div class="actions fc-main"><button type="button" class="danger" data-fc-do="leave">${l.last?t('Leave and end the Fleet'):t('Leave the Fleet')}</button></div>`}
+ return html`<p>${t('Your Machine stops asking and answering in it.')}${l.work?' '+t('Your work accounts for it and what they brought in are removed from your Machine. Personal sources and your other companies’ accounts stay. An email names any account kept because it might be theirs.'):''}${l.last?' '+t('You are the last one in it, so the Fleet ends.'):''}</p><div class="actions fc-main"><button type="button" class="danger" data-fc-do="leave">${l.last?t('Leave and end the Fleet'):t('Leave the Fleet')}</button></div>`}
 async function fcClick(e){const d=$('#fc-dialog');
  if(e.target===d)return d.close();
  if(e.target.closest('[data-fc-manage]')){d.close();return showFleetPane('manage')}
