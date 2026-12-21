@@ -1,6 +1,6 @@
 """Trakkr: how the owner's brands show up in AI answers (ChatGPT, Claude, Perplexity, Gemini and the rest Trakkr asks),
-next to their competitors. Read only: Trakkr's public API (https://trakkr.ai/openapi.json), GET only, four endpoints:
-get-brands, get-scores, get-competitor-data and get-citations. Nothing is ever written to Trakkr.
+next to their competitors. Read only: Trakkr's public API (https://trakkr.ai/openapi.json), GET only, five endpoints:
+get-brands, get-scores, get-competitor-data, get-citations and, for experiments, get-prompts. Nothing is ever written to Trakkr.
 
 The key is a Trakkr API key (Exports, API keys; the REST API comes with the Scale plan), pasted. Trakkr signs in with
 OAuth only for its MCP server, which answers a chat model in free text, so the documented API and its key are what
@@ -15,6 +15,9 @@ What comes in, for each active brand the key can read (at most BRANDS):
   when Trakkr gives them. Trakkr may restate the last days, so each run reads the last REREAD_DAYS again.
 - trakkr.trend: one per brand, rewritten each run: its daily visibility over the last TREND_DAYS days, per AI model
   in the latest scan, the competitors over that window and the sources AI answers cited most.
+With experiments on (config `goal_experiments`) also, per tracked question: its share of answers that name the brand, day
+by day, and which competitors and pages its answers show (machine/experiments/questions.py). Two more reads a sync, and
+once per question its history. A failure there never stops the rest.
 Both are reference numbers, never news: they come in as already reviewed, so they never make a to-do. Pages and chat
 find them by the brand's name and cite them like any message.
 
@@ -25,12 +28,15 @@ import datetime as dt
 import hashlib
 import http.client
 import json
+import logging
 import re
+import sqlite3
 import urllib.error
 import urllib.parse
 import urllib.request
 
 from machine import kinds as kind_rows
+from machine.experiments import questions
 
 KINDS = {kind: row['name'] for kind, row in kind_rows.KINDS.items() if row['service'] == 'trakkr'}  # machine/kinds.py says
 # How each kind reads in the message viewer and the app its link opens in (machine/store/message_view.py)
@@ -57,7 +63,8 @@ SETUP = {
 }
 BASE = 'https://api.trakkr.ai/'
 SITE = 'https://trakkr.ai/'
-PATHS = ('get-brands', 'get-scores', 'get-competitor-data', 'get-citations')
+LOG = logging.getLogger('personal-assistant')
+PATHS = ('get-brands', 'get-scores', 'get-competitor-data', 'get-citations', 'get-prompts')
 TOKEN = re.compile(r'[\x21-\x7e]{8,4000}')  # opaque: any printable text without spaces
 BRANDS = 5           # brands read per account
 REREAD_DAYS = 3      # Trakkr may restate the last days
@@ -197,6 +204,58 @@ class Source:
         return out
 
 
+    def questions(self, brand_id):
+        """The questions Trakkr asks for the brand: [{'id', 'text', 'topic', 'rivals', 'pages'}]. The competitors its answers
+        name and the pages they cite come from the last TREND_DAYS' citations, most cited first."""
+        found = self.get('get-prompts', brand_id=brand_id, active_only='true', limit=min(500, questions.MAX)).get('prompts')
+        cited = self.get('get-citations', brand_id=brand_id, view='list', days=TREND_DAYS, limit=500).get('citations')
+        pages, rivals = {}, {}
+        for row in cited if isinstance(cited, list) else ():
+            if not isinstance(row, dict) or not str(row.get('url') or '').startswith(('https://', 'http://')):
+                continue
+            for asked in row.get('prompts') or ():
+                asked = text(asked, 300)
+                pages.setdefault(asked, []).append({'url': str(row['url'])[:500], 'domain': text(row.get('domain')), 'names_us': row.get('mentions_brand') is True})
+                for name in row.get('competitors') or ():
+                    rivals.setdefault(asked, {}).setdefault(text(name, 80), 0)
+                    rivals[asked][text(name, 80)] += 1
+        out = []
+        for row in found if isinstance(found, list) else ():
+            if isinstance(row, dict) and row.get('id') and text(row.get('text'), 300):
+                asked = text(row['text'], 300)
+                out.append({'id': str(row['id']), 'text': asked, 'topic': text(row.get('focus_area')), 'pages': pages.get(asked, []),
+                            'rivals': sorted(rivals.get(asked, {}), key=lambda n: -rivals[asked][n])})
+        return out
+
+    def question_scan(self, brand_id):
+        """[(question id, day, share 0-1, None)] of the latest finished scan."""
+        found = self.get('get-scores', brand_id=brand_id, days=7, view='by_prompt')
+        day = day_of(found.get('date'))
+        return [(str(p['prompt_id']), day, number(p['presence']) / 100, None) for p in found.get('prompts') or ()
+                if day and isinstance(p, dict) and p.get('prompt_id') and number(p.get('presence')) is not None]
+
+    def question_days(self, brand_id, question_id, days):
+        """{day: share 0-1} of one question over the last days."""
+        found = self.get('get-scores', brand_id=brand_id, prompt_id=question_id, days=days, view='time_series').get('time_series')
+        return {day_of(p.get('date')): number(p['presence']) / 100 for p in (found if isinstance(found, list) else ())
+                if isinstance(p, dict) and day_of(p.get('date')) and number(p.get('presence')) is not None}
+
+
+def keep_questions(source, store, account, brand_id, name, last, whole):
+    """Experiments' numbers per question (questions.keep), and the history of some that have none yet. whole: the brand's
+    own {day: share}: when every question answers with exactly that, the question was ignored and nothing is kept."""
+    listed, days = source.questions(brand_id), [d for d in source.question_scan(brand_id) if d[1] <= last]
+    with store.connect() as db:
+        questions.keep(db, account['id'], name, listed, days)
+        waiting = questions.unread(db, account['id'], name)
+    read = {q: {d: s for d, s in source.question_days(brand_id, q, questions.HISTORY).items() if d <= last} for q in waiting}
+    if len(read) > 1 and all(r and all(whole.get(d) == s for d, s in r.items()) for r in read.values()):
+        return
+    with store.connect() as db:
+        questions.keep(db, account['id'], name, listed, [(q, d, s, None) for q, found in read.items() for d, s in found.items()])
+        questions.history_read(db, account['id'], name, list(read), last)
+
+
 def day_text(point, day, rivals):
     lines = []
     if score(point.get('visibility')):
@@ -247,10 +306,10 @@ def sync(store, config, account, helpers):
     brands = source.brands()
     if not brands:
         raise helpers.SourceError('trakkr_no_brand')
-    events = []
+    events, series = [], {}
     for brand_id, name in brands:
         reach = (today - min(dt.date.fromisoformat(start), dt.date.fromisoformat(window))).days
-        points = source.days(brand_id, reach)
+        points = series[brand_id] = source.days(brand_id, reach)
         models, rivals, cited = source.models(brand_id), source.rivals(brand_id), source.sources(brand_id)
         for day in sorted(points):
             if not start <= day <= last:
@@ -270,6 +329,13 @@ def sync(store, config, account, helpers):
     state.update(through=last, mode='incremental', coverage_complete=True, page_token=None,
                  account_name=names[0] if len(names) == 1 else ', '.join(names[:3]))
     count = store.commit_page(account['id'], state, events)
+    if questions.on(config):
+        for brand_id, name in brands:
+            try:
+                keep_questions(source, store, account, brand_id, name, last, {d: number(p.get('presence')) / 100 for d, p in series[brand_id].items()
+                                                                              if number(p.get('presence')) is not None})
+            except (helpers.SourceError, sqlite3.Error, ValueError, TypeError, AttributeError) as error:
+                LOG.warning('trakkr questions error=%s', getattr(error, 'category', type(error).__name__))
     return {'mode': 'incremental', 'events': count}
 
 

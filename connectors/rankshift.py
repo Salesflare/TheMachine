@@ -16,6 +16,9 @@ What comes in, for the brand the project marks as its own (and each, when it mar
   the last days, so each run reads the last REREAD_DAYS again; an unchanged day is skipped by content.
 - rankshift.trend: one per brand, rewritten each run: its daily visibility over the last TREND_DAYS days, the
   competitors over that window and the sources AI answers cited most.
+With experiments on (config `goal_experiments`) also, per tracked question and day: the share of its answers that name the
+brand, and which competitors they name (machine/experiments/questions.py). Only when the project's list of fields has
+a daily fact per question with those counts: nothing is guessed, and a failure there never stops the rest.
 Both are reference numbers, never news: they come in as already reviewed, so they never make a to-do. Pages and chat
 find them by the brand's name and cite them like any message.
 
@@ -26,12 +29,15 @@ import datetime as dt
 import hashlib
 import http.client
 import json
+import logging
 import re
+import sqlite3
 import time
 import urllib.error
 import urllib.request
 
 from machine import kinds as kind_rows
+from machine.experiments import questions
 
 KINDS = {kind: row['name'] for kind, row in kind_rows.KINDS.items() if row['service'] == 'rankshift'}  # machine/kinds.py says
 # How each kind reads in the message viewer and the app its link opens in (machine/store/message_view.py)
@@ -54,6 +60,7 @@ SETUP = {
                'rankshift_no_brand': ('This Rankshift project tracks no brand of its own yet', 'mark your brand in Rankshift, then connect again'),
                'rankshift_network': ('Rankshift didn’t answer', 'try again in a minute')},
 }
+LOG = logging.getLogger('personal-assistant')
 BASE = 'https://api.rankshift.ai/bi/v1/'
 SITE = 'https://dashboard.rankshift.ai/'
 TOKEN = re.compile(r'[\x21-\x7e]{8,4000}')  # opaque: any printable text without spaces
@@ -213,6 +220,63 @@ class Source:
         return out
 
 
+    def question_fields(self):
+        """The members a daily fact per question needs, as this project's list of fields names them, or None."""
+        self.member('prompts', 'id')  # reads the list
+        named = self.members.get('prompts') or set()
+        words = next((f'prompts.{n}' for n in ('text', 'name') if f'prompts.{n}' in named), None)
+        if not words or 'prompts.id' not in named:
+            return None
+        for cube, found in sorted(self.members.items(), key=lambda c: c[0] != FACTS['visibility'][0]):
+            fields = {n: f'{cube}.{n}' for n in ('tracked_term_id', 'prompt_id', 'day', 'total_articles', 'articles_where_term_found')}
+            if set(fields.values()) <= found:
+                return {**fields, 'words': words}
+        return None
+
+    def question_days(self, fields, terms, first, last):
+        """[(question id, term id, day, answers naming the term, answers)]"""
+        found = self.rows({'measures': [fields['total_articles'], fields['articles_where_term_found']], 'dimensions': [fields['prompt_id'], fields['tracked_term_id']],
+                           'filters': [{'member': fields['tracked_term_id'], 'operator': 'equals', 'values': terms}],
+                           'timeDimensions': [{'dimension': fields['day'], 'granularity': 'day', 'dateRange': [first, last]}]})
+        out = []
+        for row in found:
+            day, named, asked = day_of(row.get(fields['day'] + '.day') or row.get(fields['day'])), number(row.get(fields['articles_where_term_found'])), number(row.get(fields['total_articles']))
+            if day and asked and named is not None and row.get(fields['prompt_id']) is not None:
+                out.append((str(row[fields['prompt_id']]), str(row.get(fields['tracked_term_id'])), day, named, asked))
+        return out
+
+
+def keep_questions(source, store, account, terms, first, last):
+    """Experiments' numbers per question (questions.keep), a week at a time: one answer holds at most ROWS rows."""
+    fields = source.question_fields()
+    if not fields:
+        return
+    listed = [{'id': str(r['prompts.id']), 'text': r.get(fields['words'])} for r in source.rows({'dimensions': ['prompts.id', fields['words']]})
+              if r.get('prompts.id') is not None]
+    names = {t: name for t, name, own in terms if not own}
+    for brand_id, name in ((t, name) for t, name, own in terms if own):
+        with store.connect() as db:
+            questions.ensure(db)
+            new = not db.execute('SELECT 1 FROM ai_question_days WHERE account_id=? AND brand=?', (account['id'], name)).fetchone()
+        start, end = dt.date.fromisoformat(first), dt.date.fromisoformat(last)
+        if new:
+            start = end - dt.timedelta(days=questions.HISTORY - 1)
+        days, rivals, empty = [], {}, 0
+        while end >= start and empty < 4:  # newest first; a month without a row: the service has no more
+            week = max(start, end - dt.timedelta(days=6))
+            found = source.question_days(fields, [brand_id], week.isoformat(), end.isoformat())
+            days += [(q, day, seen / asked, int(asked)) for q, _, day, seen, asked in found]
+            empty = 0 if found else empty + 1
+            end = week - dt.timedelta(days=1)
+        recent = (dt.date.fromisoformat(last) - dt.timedelta(days=6)).isoformat()
+        for q, term, _, seen, _ in source.question_days(fields, list(names), recent, last) if names else ():
+            if seen and term in names:
+                rivals.setdefault(q, {}).setdefault(names[term], 0)
+                rivals[q][names[term]] += seen
+        with store.connect() as db:
+            questions.keep(db, account['id'], name, [{**q, 'rivals': sorted(rivals.get(q['id'], {}), key=lambda n: -rivals[q['id']][n])} for q in listed], days)
+
+
 def day_text(brand, day, terms, models, facts):
     """One day of the brand: its numbers, per model, and the competitors that day, as plain lines."""
     seen = facts['visibility'].get((day, brand[0])) or {}
@@ -315,6 +379,11 @@ def sync(store, config, account, helpers):
     state.update(through=last, mode='incremental', coverage_complete=True, page_token=None,
                  account_name=names[0] if len(names) == 1 else ', '.join(names[:3]))
     count = store.commit_page(account['id'], state, events)
+    if questions.on(config):
+        try:
+            keep_questions(source, store, account, terms, start, last)
+        except (helpers.SourceError, sqlite3.Error, ValueError, TypeError) as error:
+            LOG.warning('rankshift questions error=%s', getattr(error, 'category', type(error).__name__))
     return {'mode': 'incremental', 'events': count}
 
 

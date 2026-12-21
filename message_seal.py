@@ -124,6 +124,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'proposal_revisions': ('title', 'body', 'reason'),  # a to-do as it read in an earlier version, and why one was not made (machine/store/proposals.py)
            'opportunity_facts': ('facts',),  # what the weekly pass across threads read in a thread, with quotes (opportunities.py)
            'goals': ('care',),  # delegated plan, limits and evidence references
+           'ai_questions': ('text', 'rivals', 'pages'),  # what an AI visibility service asks for the owner's brand, who it names and cites
            'goal_evidence': ('quote',),  # the owner's own words a goal was found in (goals.py); the goal itself is learned, in the clear
            'routines': ('name', 'instructions', 'steps', 'recipe', 'trigger'),  # a routine's words, what its run read, and when it runs (routines.py)
            'routine_runs': ('result', 'why', 'trial', 'steps', 'recipe', 'data'),
