@@ -40,11 +40,13 @@ function checkButton(){return html`<button type="button" class="check-btn quiet"
 // The check's place at the end of the head's line, always one short thing, so nothing under it moves: "Checked 10:03",
 // which opens its details (what it read and Check now: todos-mail-check.js), the robot's line while one runs, what a press
 // found for a few seconds, or a failed or late check with Check now beside it. During the first look its panel says what
-// runs; with nothing open the robot says it (clearLine), and only "Checked 10:03" stays here.
+// runs; with nothing open the robot says it (clearLine), and only "Checked 10:03" stays here. While the details are
+// open, "Checked 10:03" stays as their toggle, so a check that starts meanwhile never leaves them open with nothing to
+// close them; closed, the head says that check runs.
 let checkOpen=false;
 const checkedAt=()=>checkClock(state?.check?.reviewed||state?.mail_check?.at);
 function checkHead(){const n=checkNow(),k=n?.kind||'ok',clear=!!$('#suggestions .clear-check'),at=checkedAt();if(shownCached||readsNothing()&&!state.mail_check)return '';
- if(!clear){if(k==='busy')return !state.check.phase&&firstLookInfo(state.review_live||{})?'':html`<span>${checkBusyLine(state.check,'head')}</span>`;
+ if(!clear&&!(checkOpen&&at)){if(k==='busy')return !state.check.phase&&firstLookInfo(state.review_live||{})?'':html`<span>${checkBusyLine(state.check,'head')}</span>`;
   if(k==='said')return html`<span>${n.line}</span>`;
   if(k==='failed'||k==='late')return html`<span class="hc-alert">${n.line}</span>${checkButton()}`;
   if(k==='first')return firstLookInfo(state.review_live||{})?'':checkButton()}  // the first look comes by itself: nothing to press
