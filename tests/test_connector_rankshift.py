@@ -84,8 +84,8 @@ class RankshiftTests(unittest.TestCase):
             return [{'prompts.id': 5, 'prompts.text': 'Best tool?'}, {'prompts.id': 6, 'prompts.text': 'Cheapest tool?'}]
         if dims and dims[0] == 'answers_day.prompt_id':
             first, last = query['timeDimensions'][0]['dateRange']
-            return [{'answers_day.prompt_id': q, 'answers_day.tracked_term_id': int(t), 'answers_day.day.day': d + 'T00:00:00.000',
-                     'answers_day.total_articles': 4, 'answers_day.articles_where_term_found': 1 if t == '1' else 3 if t == '2' and q == 5 else 0}
+            return [{'answers_day.prompt_id': q, 'answers_day.tracked_term_id': int(t), 'answers_day.date.day': d + 'T00:00:00.000',
+                     'answers_day.answer_count': 4, 'answers_day.mention_count': 1 if t == '1' else 3 if t == '2' and q == 5 else 0}
                     for q in (5, 6) for t in query['filters'][0]['values'] for d in days(first, last) if d >= '2026-10-01']
         [time] = query['timeDimensions']
         cube = time['dimension'].rsplit('.', 1)[0]
@@ -148,18 +148,20 @@ class RankshiftTests(unittest.TestCase):
             self.sync({'goal_experiments': True})
             self.assertFalse(questions.has(db))  # nothing guessed
             self.assertFalse([q for q in self.queries if 'prompts.id' in (q.get('dimensions') or [])])
-            fact = ('tracked_term_id', 'prompt_id', 'day')
+            fact = ('tracked_term_id', 'prompt_id', 'date')
             self.meta = {'cubes': [*META['cubes'], {'name': 'prompts', 'dimensions': [{'name': 'prompts.id'}, {'name': 'prompts.text'}]},
                                    {'name': 'answers_day', 'dimensions': [{'name': 'answers_day.' + n} for n in fact],
-                                    'measures': [{'name': 'answers_day.total_articles'}, {'name': 'answers_day.articles_where_term_found'}]}]}
+                                    'measures': [{'name': 'answers_day.answer_count'}, {'name': 'answers_day.mention_count'}]}]}
             self.sync()
             self.assertFalse(questions.has(db))  # nor without experiments
             self.sync({'goal_experiments': True})
             first, second = questions.of(db, ACCOUNT['id'], 'Example Tools')
             self.assertEqual((first['id'], first['text'], first['rivals'], second['rivals']), ('5', 'Best tool?', ['Rival One'], []))
             found = questions.readings(db, ACCOUNT['id'], 'Example Tools')
+            rivals = questions.compared(db, ACCOUNT['id'], 'Example Tools')
         self.assertEqual({d for _, d, _ in found}, set(days('2026-10-01', '2026-11-15')))
         self.assertEqual({s for _, _, s in found}, {.25})
+        self.assertEqual({n: {(q, s) for q, _, s in r} for n, r in rivals.items()}, {'Rival One': {('5', .75), ('6', 0)}})  # one never named isn't kept
 
     def test_a_later_run_rereads_only_the_last_days(self):
         self.sync()
