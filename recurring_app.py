@@ -13,12 +13,15 @@ import threading
 
 import crm_fixes
 import locale_prefs
+import model_service
 import recurring
 from machine.owner_error import OwnerError
+from models import small_model
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 OFFER_EVERY = 3600  # seconds between looks for new offers
+JUDGE_TIMEOUT = 60  # seconds for the small model's look at learned notes (recurring.owner_tasks_prompt)
 
 
 class RecurringApp:
@@ -235,10 +238,29 @@ class RecurringApp:
                     recurring.made(db, s['id'], saved['id'], s['next_due'], stamp)
         return len(due)
 
+    def recurring_owner_tasks(self, texts):
+        """Which of these learned notes say something the owner does themselves on its rhythm (their indexes), by one
+        small model call (recurring.owner_tasks_prompt); None without a model or an answer: then none is offered."""
+        ask = self.__dict__.get('recurring_judge')  # tests: (prompt) -> reply
+        model = None if ask else small_model(self.config)
+        if not ask and not model:
+            return None
+        prompt = recurring.owner_tasks_prompt(texts)
+        try:
+            reply = ask(prompt) if ask else model_service.run(self.config, prompt, model[0], model[1], timeout=JUDGE_TIMEOUT)
+        except Exception as error:
+            LOG.info('recurring note judge error=%s', type(error).__name__)
+            return None
+        return recurring.owner_tasks_answer(reply, len(texts))
+
     def recurring_offers_step(self):
+        today = self.recurring_today()
+        with self.store.connect() as db:
+            notes = recurring.note_candidates(db, today)
+        mine = self.recurring_owner_tasks([n['text'] for n in notes]) if notes else None  # outside the write transaction
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            return recurring.find_offers(db, self.recurring_today(), self.recurring_stamp(), self.recurring_tz())
+            return recurring.find_offers(db, today, self.recurring_stamp(), self.recurring_tz(), notes, mine)
 
     def recurring_worker(self):
         last = 0.0
