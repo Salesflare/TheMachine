@@ -272,6 +272,8 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     (`reactpick`, `dashboard/events-react-picker.js` and `.css`) with the conversation, using the existing chat bubble
     and email wrappers. The owner-only `message_react` action resolves the target from the stored message and uses
     its connected account's send path in `machine/reaction_send.py`.
+    A quoted reply (`machine/quotes.py`, resolved by `message_view.quoted_messages` in `Store.event_views`) is drawn on
+    top of its bubble by `dashboard/events-quote.js` (`quote`), loaded wherever `rx` is.
   - `machine/app/history.py` (`HistoryApp`): the history backfill's worker, when it may run and one step per source;
     after a mailbox's walk, `history_bookings` reads its held mail once more per `trip_notes.WALK_VERSION` for bookings,
     Personal mailboxes first, and queues booking-like mail without structured data for the model (`trip_notes.queue`);

@@ -20,7 +20,7 @@ import embeddings
 import graph
 from machine.config import LOG
 from machine.sources import browser_history
-from machine import telegram_cache
+from machine import quotes, telegram_cache
 from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, own_bot_chat, settle_left
 from machine.sources.calendar import (
     all_day_span,
@@ -808,6 +808,9 @@ class EventsStore:
                 counts = event['metadata'].get('reaction_counts')
                 if counts is not None:
                     digest_event = {**digest_event, 'metadata': {k: v for k, v in digest_event['metadata'].items() if k != 'reaction_counts'}}
+                if isinstance(digest_event.get('metadata'), dict) and quotes.KEY in digest_event['metadata']:
+                    # which message it quotes is kept beside: a reread adds it to a message stored before, never a new version
+                    digest_event = {**digest_event, 'metadata': {k: v for k, v in digest_event['metadata'].items() if k != quotes.KEY}}
                 digest = hashlib.sha256(encoded(digest_event).encode()).hexdigest()
                 if given and not how:  # an edit past what the body keeps is a new version too
                     digest = hashlib.sha256((digest + encoded(given)).encode()).hexdigest()

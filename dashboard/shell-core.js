@@ -183,7 +183,7 @@ const date=v=>v?fmtDHM(v,{month:'short',day:'numeric',year:'numeric'}):t('Not ye
 const lazyLoads={},lazyDone={},lazyWait={};let lazyAllRun=null,lazySoonRun=false;
 // The message renderer needs its media helpers, reactions need their picker, and Pages needs the Graph's times and
 // sources. Load each pair in parallel.
-const lazyPeer={pages:'graph',msgview:'msgmedia',rx:'reactpick',ibactions:'ibviews',compose:'mailhtml'};
+const lazyPeer={pages:'graph',msgview:'msgmedia',rx:'reactpick',mailtext:'quote',ibactions:'ibviews',compose:'mailhtml'};
 function lazyPart(group){const peer=lazyPeer[group],script=lazyScript(group);return peer&&!lazyIn(peer)?Promise.all([script,lazyScript(peer)]):script}
 function lazyScript(group){const file=self.LAZY_FILES?.[group];if(!file||lazyDone[group])return Promise.resolve();
  // a load that fails while the Machine restarts (seconds: unreachable or a 502-504) is tried again for a while before it says Offline

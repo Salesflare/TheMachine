@@ -16,7 +16,7 @@ import chat_groups
 import graph
 from machine.sources import live_arrival, phone_calls
 from machine.sources.connectors import load_connector
-from machine import reactions
+from machine import quotes, reactions
 from machine.sources.rows import Skips
 from machine.text import encoded
 from sources import NO_PROGRAM, SourceError
@@ -351,6 +351,8 @@ def whatsapp_event(account, raw, named=None):
         metadata['mentions'] = mentions
     if str(raw.get('ReactionToID') or '').strip() or str(raw.get('ReactionEmoji') or '').strip():  # a badge on its message (machine/reactions.py)
         metadata[reactions.KEY] = reactions.mark(raw.get('ReactionToID'), raw.get('ReactionEmoji'))
+    elif quoted := quotes.mark(raw.get('quoted_msg_id') if isinstance(raw.get('quoted_msg_id'), str) else None):
+        metadata[quotes.KEY] = quoted  # the message it answers, shown on top of its bubble (machine/quotes.py)
     return {'account_id':account['id'], 'source_id':identity, 'kind':'whatsapp.message',
             'occurred_at':stamp.astimezone(dt.timezone.utc).isoformat(),
             'title':metadata['chat_name'][:1000], 'body':body[:40000], 'metadata':metadata, 'deleted':revoked or empty and reactions.KEY not in metadata}

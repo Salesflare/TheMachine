@@ -1,5 +1,5 @@
 {
-  "first_load": 297800,
+  "first_load": 297820,
   "lazy": {
     "looks": 2300,
     "holiday": 4400,
@@ -69,6 +69,7 @@
     "convpeople": 3000,
     "cpop": 1800,
     "rx": 853,
+    "quote": 975,
     "reactpick": 3400,
     "mention": 3690,
     "msgcall": 750,

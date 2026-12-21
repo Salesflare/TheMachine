@@ -1,0 +1,6 @@
+/*@lazy*/
+.convo-quote{display:flex;flex-direction:column;align-items:flex-start;gap:1px;box-sizing:border-box;width:100%;min-width:0;margin:1px 0 5px;padding:4px 10px 5px;border:0;border-left:3px solid var(--mint);border-radius:6px;background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text);font:inherit;font-size:var(--fs-sm);line-height:1.35;text-align:left;cursor:pointer}
+.me .convo-quote{border-left-color:color-mix(in srgb,var(--text) 45%,transparent);background:color-mix(in srgb,var(--text) 8%,transparent)}
+.convo-quote>b{font-weight:var(--fw-medium)}
+.convo-quote>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.convo-lit{box-shadow:0 0 0 3px var(--mint)}

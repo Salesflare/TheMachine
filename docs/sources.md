@@ -69,6 +69,10 @@ A message, note or event deleted or revoked where it lives is deleted here too, 
 
 There is no per-source choice to keep deleted text.
 
+### Quoted replies
+
+A chat message that quotes an earlier one shows it in the conversation, as the chat app does: a small block on top of the bubble with who said the quoted message and its first line. Tapping the block goes to that message when the thread has it loaded. The connector keeps only which message is quoted (`machine/quotes.py`), from the source's own field: WhatsApp's quoted message id, Telegram's reply-to, Signal's quote author and time, and iMessage's inline reply. Slack has no quoted replies; a thread reply shows in its thread. The quoted message is looked up in the same account and chat, and a quote of a message not kept here shows nothing. Which message is quoted is kept beside the message rather than as a new version, so a source's next full reread adds it to messages stored before.
+
 ## How each source reads
 
 ### Gmail and Calendar through a token broker

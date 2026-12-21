@@ -583,6 +583,7 @@ class ViewsStore(ConversationStore):
             wa_nodes = message_view.whatsapp_mention_nodes(db, [json.loads(r['metadata']) for r in rows if r['kind'] == 'whatsapp.message'])
             delivery = message_delivery.for_messages(db, self.accounts, rows)
             legacy_rx = legacy_reaction_targets(db, rows)
+            quoted = message_view.quoted_messages(db, [r for r in rows if r['kind'] in CHAT_KINDS])  # a reply's quote on top of it
             accounts = {a['id']: a for a in self.accounts}
             rx_targets = {}
             for r in rows:
@@ -651,6 +652,8 @@ class ViewsStore(ConversationStore):
                            **chat_view(r['kind'], m, body, r['occurred_at']), **call_view(r['kind'], m)}, m))
             if result[-1].get('react') and r['id'] in legacy_rx:
                 result[-1]['react']['to'] = legacy_rx[r['id']]
+            if r['id'] in quoted and not r.get('deleted'):
+                result[-1]['quote'] = quoted[r['id']]
             if result[-1].get('key') or result[-1].get('react'):
                 # Provider IDs can repeat in another account or Telegram chat. Never cross-attach reactions.
                 group = m.get('chat_id') or m.get('channel_id') or ''

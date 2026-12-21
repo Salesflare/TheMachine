@@ -188,6 +188,7 @@ STORIES = [
      'chat': ('Robin Morgan', [(500, False, 'The boiler bill came, can you pay it?'),
                                (498, False, 'Sent image'),
                                (480, True, 'Will do this week.')]),
+     'quotes': {2: 0},  # the owner's reply quotes the first message (machine/quotes.py)
      'photo': (1, {'file': 'photo-invoice.jpg', 'description': 'A photo of an invoice from Hollis Heating for a boiler repair, €240.00, due November 14.',
                    'text': 'Hollis Heating\nInvoice 2041\nBoiler repair, November 3\nLabor and parts €240.00\nDue November 14'})},
     # Still needed? (still_needed.py): a to-do nobody touched for 9 days asks, and one asked a week ago without an answer
@@ -588,6 +589,7 @@ def build(profile):
                     photo = story['photo'][1] if story.get('photo') and story['photo'][0] == n else None
                     add('home-whatsapp', 'whatsapp.message', m, chat, text, {'chat_name': chat, 'chat_id': slug(chat), 'from_me': who is None, 'group': group,
                         **({'sender_display': who} if who else {}), 'message_id': f"wa-{story['key']}-{n}",
+                        **({'quote': {'to': f"wa-{story['key']}-{story['quotes'][n]}"}} if n in story.get('quotes', {}) else {}),
                         **({'media_type': 'image', 'photo_fixture': photo} if photo else {})}, key)
                 out.append(key)
             account, source, to = ('home-signal', 'Signal from ' + chat, None) if story.get('signal') else ('home-telegram', 'Telegram from ' + chat, None) if story.get('telegram') else ('home-whatsapp', 'WhatsApp from Robin Morgan', None)
