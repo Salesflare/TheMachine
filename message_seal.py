@@ -868,6 +868,15 @@ def _search_triggers(db, present):
 # made later, a guard remade, a sealing that stopped halfway) is, once, by guard_column.
 SEALED_THROUGH = 'CREATE TABLE IF NOT EXISTS seal_backfills(guard_hash TEXT PRIMARY KEY)'
 BACKFILL_ROWS = 2000  # rowids read at a time; a write lock only for the few rows found in the clear
+# guard_column's statements per sealed column: fixed text built from this module's own lists, never a caller's string.
+# (max rowid, one range of rows still in the clear, write one back only if it is still the same)
+_BACKFILL_SQL = {
+    (t, c): (f'SELECT max(rowid) FROM "{t}"',
+             f'SELECT rowid,"{c}" FROM "{t}" WHERE rowid>? AND rowid<=? AND typeof("{c}")=\'text\' AND "{c}"!=\'\''
+             + (f' AND mc_is_sealed_json("{c}")=0' if j else ''),
+             f'UPDATE "{t}" SET "{c}"=? WHERE rowid=? AND "{c}" IS ?')
+    for t, c, j in [(t, c, c == 'metadata') for t in ('events', 'event_versions') for c in ('title', 'body', 'metadata')]
+    + [(t, c, False) for t, cs in DERIVED.items() for c in cs] + [(t, c, True) for t, c, _ in DERIVED_JSON]}
 
 
 def _guard_hash(table, column, plain):
@@ -893,6 +902,10 @@ def guard_column(db, table, column, plain):
     last, so a sealing that stops halfway (a restart, a locked database) is done again from the start next time. Rows
     are read a range at a time without the write lock; a row found in the clear is sealed only if it is still the same.
     Returns how many were sealed."""
+    try:
+        top_sql, rows_sql, update_sql = _BACKFILL_SQL[(table, column)]
+    except (KeyError, TypeError):
+        raise ValueError(repr((table, column))) from None  # not a sealed column of this module's lists
     present = triggers(db)
     wanted = _guard_sql(table, column, plain)
     if any(present.get(s.split()[2]) != s for s in wanted):
@@ -908,20 +921,16 @@ def guard_column(db, table, column, plain):
             db.execute('ROLLBACK')
             raise
     sealer, found = db.sealer, 0
-    test = f"typeof({column})='text' AND {column}!=''" + (f" AND mc_is_sealed_json({column})=0" if plain is not None else '')
-    top = db.execute(f'SELECT max(rowid) FROM {table}').fetchone()[0] or 0
+    top = db.execute(top_sql).fetchone()[0] or 0
     for low in range(0, top, BACKFILL_ROWS):
-        rows = db.execute(f'SELECT rowid,{column} FROM {table} WHERE rowid>? AND rowid<=? AND {test}',
-                          (low, low + BACKFILL_ROWS)).fetchall()
         changes = []
-        for rowid, value in rows:
+        for rowid, value in db.execute(rows_sql, (low, low + BACKFILL_ROWS)).fetchall():
             new = sealer.seal_json(value, plain) if plain is not None else sealer.seal(value)
             if new != value:
                 changes.append((new, rowid, value))
         if changes:
             with db:
-                found += sum(db.execute(f'UPDATE {table} SET {column}=? WHERE rowid=? AND {column} IS ?', change).rowcount
-                             for change in changes)
+                found += sum(db.execute(update_sql, change).rowcount for change in changes)
     with db:
         record_guarded(db, [(table, column, plain)])
     return found

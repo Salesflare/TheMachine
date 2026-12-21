@@ -144,6 +144,13 @@ class SealGuardNoQueue(unittest.TestCase):
             sql = raw.execute("SELECT sql FROM sqlite_master WHERE name='mc_network_replies_body_insert'").fetchone()[0]
         self.assertEqual(sql, message_seal._guard_sql('network_replies', 'body', None)[0])
 
+    def test_the_backfill_runs_fixed_sql_for_the_listed_columns_only(self):
+        with self.store.connect() as db:
+            for bad in (('events', 'title; DROP TABLE events'), ('notes_x', 'body'), (None, None)):
+                with self.assertRaises(ValueError):
+                    message_seal.guard_column(db, *bad, None)
+            self.assertTrue(db.execute("SELECT 1 FROM sqlite_master WHERE name='events'").fetchone())
+
     def test_a_table_made_while_the_check_runs_is_guarded_on_the_next_connect(self):
         self.raw('CREATE TABLE plain_new(id INTEGER PRIMARY KEY, at TEXT)')  # a schema change to check
         listed = message_seal.unguarded
