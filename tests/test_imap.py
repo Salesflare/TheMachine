@@ -445,7 +445,13 @@ class Sync(Base):
         found = call(f'after:{after}')
         self.assertEqual([m['id'] for m in found['messages']], ['i1700000000-2', 's1700000001-1', 'i1700000000-1'])  # newest first
         self.assertEqual([m['id'] for m in call(f'after:{after}', maxResults=2)['messages']], ['i1700000000-2', 's1700000001-1'])
-        self.assertEqual(call(f'after:{after}', maxResults=2)['nextPageToken'], '2')
+        token = call(f'after:{after}', maxResults=2)['nextPageToken']
+        self.assertEqual([m['id'] for m in call(f'after:{after}', maxResults=2, pageToken=token)['messages']], ['i1700000000-1'])
+        inbox.validity += 1  # the server numbered the folder again: the token is refused, never read as other messages
+        with self.assertRaises(sources.SourceError) as refused:
+            call(f'after:{after}', maxResults=2, pageToken=token)
+        self.assertEqual(refused.exception.status, 400)
+        inbox.validity -= 1
         self.assertEqual([m['id'] for m in call('in:sent pricing')['messages']], ['s1700000001-1'])
         self.assertEqual([m['id'] for m in call('rfc822msgid:<o1@client.test>')['messages']], ['i1700000000-2'])
         self.assertEqual([m['id'] for m in call(f'before:{int(when(10).timestamp())} after:{after}')['messages']],
@@ -454,6 +460,45 @@ class Sync(Base):
                                      {'id': 'i1700000000-1', 'format': 'minimal'}, '')['threadId']
         thread = sources.gog_read(self.config, self.account, 'gmail', 'v1', 'gmail.users.threads.get', {'id': thread_id}, '')
         self.assertEqual([m['id'] for m in thread['messages']], ['i1700000000-1'])
+
+    def test_a_large_mailbox_is_walked_to_its_end_in_small_reads(self):
+        inbox, sent = self.server.folders['INBOX'], self.server.folders['Sent']
+        blank = mime('Note', 'Bo <bo@client.test>', USER, 'x', '<n@client.test>', when(1))
+        for n in range(700):  # oldest first, as mail arrives; a gap in the numbering as mail was deleted or moved
+            inbox.add(blank, when(2 + (700 - n) / 4))
+            if n % 7 == 0:
+                sent.add(blank, when(2 + (700 - n) / 4))
+        inbox.next = 9000
+        inbox.add(blank, when(1))
+        inbox.add(blank, when(300))  # an old one filed late: outside the dates asked for
+        q = f'after:{int(when(200).timestamp())} before:{int(when(0).timestamp())}'
+        seen, token, sizes = [], None, []
+        with mock.patch.object(imap_mail, 'WALK_SPAN', 50), mock.patch.object(imap_mail, 'LIST_CAP', 100):
+            fetched = mock.Mock(side_effect=imap_mail.parse_fetch)
+            with mock.patch.object(imap_mail, 'parse_fetch', fetched):
+                for _ in range(100):
+                    page = sources.gog_read(self.config, self.account, 'gmail', 'v1', 'gmail.users.messages.list',
+                                            {'q': q, 'maxResults': 20, **({'pageToken': token} if token else {})}, '')
+                    seen += [m['id'] for m in page['messages']]
+                    token = page.get('nextPageToken')
+                    if not token:
+                        break
+            sizes = [len(call.args[0]) for call in fetched.call_args_list]
+        self.assertIsNone(token)
+        self.assertEqual(len(seen), len(set(seen)))
+        self.assertEqual(set(seen), {f'i1700000000-{n}' for n in range(1, 701)} | {'i1700000000-9000'} | {f's1700000001-{n}' for n in range(1, 101)})
+        self.assertEqual(seen[0], 'i1700000000-9000')  # the newest first
+        self.assertLessEqual(max(sizes), 20)  # a page's dates, never the whole folder's
+
+    def test_the_first_import_reads_a_week_of_more_mail_than_a_search_lists(self):
+        inbox = self.server.folders['INBOX']
+        for n in range(130):
+            inbox.add(mime(f'N{n}', 'Bo <bo@client.test>', USER, 'x', f'<n{n}@client.test>', when(3)), when(3))
+        with mock.patch.object(imap_mail, 'LIST_CAP', 50):
+            for _ in range(10):
+                if machine_sources_gmail.sync_gmail(self.store, self.config, self.account)['mode'] == 'incremental':
+                    break
+        self.assertEqual(len(self.rows()), 130)
 
     def test_a_message_gone_or_from_another_numbering_is_404(self):
         for message_id in ('i1700000000-9', 'i1600000000-1', 'nonsense'):

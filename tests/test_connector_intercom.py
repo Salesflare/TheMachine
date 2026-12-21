@@ -161,7 +161,7 @@ class IntercomTests(unittest.TestCase):
         self.assertEqual(row['metadata']['from'], 'customer@example.com')
         self.assertEqual(row['metadata']['source_url'], 'https://app.intercom.com/a/inbox/abc123/inbox/shared/all/conversation/1')
         search = next(body for m, _, p, body in self.requests if p == '/conversations/search')
-        self.assertEqual(search['sort'], {'field': 'updated_at', 'order': 'ascending'})
+        self.assertEqual(search['sort'], {'field': 'updated_at', 'order': 'descending'})
         checkpoint = self.store.checkpoint(ACCOUNT['id'])
         self.assertNotIn('window', checkpoint)
         self.assertTrue(checkpoint['coverage_complete'])
@@ -425,6 +425,98 @@ class IntercomTests(unittest.TestCase):
                 after = self.store.checkpoint(ACCOUNT['id'])
                 self.assertNotIn('window', after)
                 self.assertNotIn('watermark', after)
+
+    def workspace(self, updated):
+        """Intercom's search over conversations {id: updated_at}, as it pages: newest first when asked, ten a page."""
+        self.details = {cid: conversation(cid, updated=at) for cid, at in updated.items()}
+        self.asked = []
+
+        def respond(request, timeout):
+            if request.selector != '/conversations/search':
+                return self.respond(request, timeout)
+            query = json.loads(request.data)
+            after, before = (v['value'] for v in query['query']['value'])
+            self.asked.append((after, before))
+            found = sorted((c for c in self.details if after <= self.details[c]['updated_at'] < before),
+                           key=lambda c: (self.details[c]['updated_at'], int(c)), reverse=query['sort']['order'] == 'descending')
+            start = int(query['pagination'].get('starting_after', 'c0')[1:])
+            size = query['pagination']['per_page']
+            pages = {'page': start // size + 1, 'total_pages': -(-len(found) // size)}
+            if start + size < len(found):
+                pages['next'] = {'starting_after': f'c{start + size}'}
+            return Response(json.dumps({'conversations': [{'id': c} for c in found[start:start + size]], 'pages': pages}).encode())
+        patch('urllib.request.OpenerDirector.open', side_effect=respond).start()
+
+    def run_until_caught_up(self, clock, seconds=20, most=400):
+        for n in range(most):
+            clock.return_value += seconds
+            if not self.sync()['more']:
+                return n + 1
+        self.fail('never caught up')
+
+    def kept(self):
+        with self.store.connect() as db:
+            return {r['source_id']: (r['history'], r['analyzed_version'] >= r['version'])
+                    for r in db.execute('SELECT source_id,history,analyzed_version,version FROM events')}
+
+    def test_a_busy_workspace_catches_up_newest_first_while_new_ones_keep_coming(self):
+        now = 1_800_000_000
+        self.workspace({str(n): now - 60 - n * 1000 for n in range(1, 601)})  # 60 pages in the week, more than a window may take
+        with patch('time.time', return_value=now) as clock, patch.object(intercom, 'MAX_PAGES', 12):
+            self.sync()
+            self.assertEqual(set(self.kept()), {str(n) for n in range(1, 11)})  # the newest ones first
+            state = self.store.checkpoint(ACCOUNT['id'])
+            self.assertFalse(state['coverage_complete'])
+            for _ in range(20):
+                clock.return_value += 20
+                self.sync()
+            self.assertEqual(self.store.checkpoint(ACCOUNT['id'])['mode'], 'bootstrap')  # its first week isn't in yet
+            self.details['900'] = conversation('900', updated=int(clock.return_value) - 1)  # a new one, while the week still comes in
+            for _ in range(20):
+                clock.return_value += 20
+                self.sync()
+            self.assertIn('900', self.kept())
+            self.assertNotIn('600', self.kept())
+            self.run_until_caught_up(clock)
+            self.assertEqual(set(self.kept()), {str(n) for n in range(1, 601)} | {'900'})
+            state = self.store.checkpoint(ACCOUNT['id'])
+            self.assertTrue(state['coverage_complete'])
+            self.assertEqual(state['mode'], 'incremental')
+            self.assertLess(len(json.dumps(state)), 2000)
+
+    def test_an_overlap_too_long_for_a_turn_never_holds_up_the_rest(self):
+        now = 1_800_000_000
+        self.workspace({str(n): now - n * 60 for n in range(1, 1001)})  # over 300 in the six hours each read overlaps
+        with patch('time.time', return_value=now) as clock, patch.object(intercom, 'MAX_PAGES', 5):
+            self.run_until_caught_up(clock)
+        self.assertEqual(len(self.kept()), 1000)
+
+    def test_many_changed_in_one_second_are_all_read(self):
+        now = 1_800_000_000
+        self.workspace({str(n): now - 500 for n in range(1, 121)})
+        with patch('time.time', return_value=now) as clock, patch.object(intercom, 'MAX_PAGES', 3):
+            self.run_until_caught_up(clock)
+        self.assertEqual(len(self.kept()), 120)
+
+    def test_weeks_without_a_read_are_read_from_where_it_stopped_ninety_days_at_most(self):
+        now, day = 1_800_000_000, 86400
+        self.workspace({'1': now - 2 * day, '2': now - 12 * day, '3': now - 40 * day, '4': now - 100 * day})
+        self.store.commit_page(ACCOUNT['id'], {'mode': 'incremental', 'watermark': now - 20 * day, 'next_full': 0}, [], record_sync=False)
+        with patch('time.time', return_value=now) as clock:
+            self.run_until_caught_up(clock)
+            self.assertEqual(self.kept(), {'1': (0, False), '2': (0, False)})
+            self.store.commit_page(ACCOUNT['id'], {'mode': 'incremental', 'watermark': now - 200 * day}, [], record_sync=False)
+            self.run_until_caught_up(clock)
+        self.assertEqual(self.kept(), {'1': (0, False), '2': (0, False), '3': (1, True)})  # over a month old: history, no to-do
+
+    def test_a_window_begun_oldest_first_starts_again_newest_first(self):
+        now = 1_800_000_000
+        self.workspace({str(n): now - n * 1000 for n in range(1, 31)})
+        self.store.commit_page(ACCOUNT['id'], {'mode': 'bootstrap', 'window': {'after': now - 7 * 86400, 'before': now, 'full': True, 'pages': 2,
+                                                                              'cursors': ['c10', 'c20'], 'cursor': 'c20'}}, [], record_sync=False)
+        with patch('time.time', return_value=now) as clock:
+            self.run_until_caught_up(clock)
+        self.assertEqual(len(self.kept()), 30)
 
     def test_a_conversation_it_cannot_take_is_skipped_and_counted(self):
         self.pages = [{'type': 'conversation.list', 'conversations': [{'id': '1'}, {'id': '2'}], 'total_count': 2,

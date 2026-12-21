@@ -65,6 +65,7 @@ FREE_DISK_SHARE = 0.10
 FREE_DISK_ENOUGH = 5 * 1024 ** 3
 DATABASE_HEADROOM = 2
 FREE_MEMORY_BYTES = 500 * 1024 ** 2  # pauses with less memory available (a hosted Machine has 3.8 GB)
+IMAP_CUT = 2500  # an IMAP history that kept fewer rows was never cut at 5,000 messages a folder
 ERROR_WAIT_DAYS = 1 / 24  # a connection whose step failed waits an hour, the others go on
 FIRST_LOOK_GRACE = dt.timedelta(days=1)  # a Machine from before the first look: history waits this long after its first read
 RATE_LIMIT_REST = 1800  # seconds all history work rests after a 429 or quota answer to it
@@ -335,7 +336,10 @@ class HistoryApp:
             # Docs from before a format was kept (doc_pages.FORMATS): its window once more, for those formats only
             formats = bool(found and found['done_at'] and account.get('service') == 'docs'
                            and found['state'].get('formats') != doc_pages.FORMATS)
-            if found and found['done_at'] and (found['depth_days'] or 0) >= days and not reopen and not formats:
+            # An IMAP mailbox from before a walk read past its newest 5,000 messages: once more, for what it left out
+            uncut = bool(found and found['done_at'] and account.get('service') == 'imap' and not found['state'].get('uncut')
+                         and (found['kept'] or 0) >= IMAP_CUT)
+            if found and found['done_at'] and (found['depth_days'] or 0) >= days and not reopen and not formats and not uncut:
                 continue
             if not imported:
                 reading = reading or 'first_import'
@@ -361,6 +365,9 @@ class HistoryApp:
                 state['chats'] = []
             elif formats:  # from now back as deep as it goes, a fresh listing
                 state = {'formats': doc_pages.FORMATS, 'new_only': True}
+            elif uncut:  # what is here already is only listed, not read again; its bookings pass (state['bookings']) stays
+                for key in ('upper', 'target', 'token'):
+                    state.pop(key, None)
             elif found and found['done_at']:  # a deeper setting since: walk on from where it stopped
                 state.update(upper=state.get('target'), target=None, cursor=None, token=None)
                 state.pop('new_only', None)  # every format again, deeper
@@ -368,6 +375,8 @@ class HistoryApp:
                     state.pop(key, None)  # a connector's, Slack's, LinkedIn's or X's walk lists its conversations again
             if not found and account.get('service') == 'docs':
                 state['formats'] = doc_pages.FORMATS  # a first walk reads every format kept now
+            if account.get('service') == 'imap':
+                state['uncut'] = True  # imap_mail.walk reads it all, also from a page number of before (from the top)
             state['upper'] = state.get('upper') or self.history_upper(account, stamp)
             state['target'] = state.get('target') or history.target(stamp, days)  # fixed for the walk: a page token holds its query
             state.pop('error_at', None)
@@ -571,9 +580,10 @@ class HistoryApp:
         after = int(dt.datetime.fromisoformat(walk['target']).timestamp())
         before = int(dt.datetime.fromisoformat(walk['upper']).timestamp())
         params = {'q': f'after:{after} before:{before}', 'maxResults': MAIL_PAGE}
-        if walk.get('token'):
-            params['pageToken'] = walk['token']
-        page = source.get('messages', params)
+        page = self.mail_page(source, params, walk)
+        if page is None:
+            walk['done'] = False
+            return 0
         refs = [r['id'] for r in page.get('messages') or [] if isinstance(r, dict) and r.get('id')]
         held = {}
         if refs:
@@ -816,6 +826,17 @@ class HistoryApp:
             state.update(**({'threads': state['threads'][1:]} if thread else {'chats': state['chats'][1:]}))
         return kept, found_oldest, not state['chats'] and not state['threads']
 
+    def mail_page(self, source, params, state):
+        """The page of the mailbox's list the walk is at, or None when its page token is refused (an IMAP folder the
+        server numbered again): the next step starts from the top, and what is here already isn't read again."""
+        try:
+            return source.get('messages', {**params, **({'pageToken': state['token']} if state.get('token') else {})})
+        except SourceError as error:
+            if error.status != 400 or not state.get('token'):
+                raise
+            state['token'] = None
+            return None
+
     def history_mail(self, account, state):
         """One page of the mailbox's older mail (Gmail or Outlook, the read-only sign-in it has), newest first."""
         reader, event = self.HISTORY_SOURCES['mail']
@@ -826,9 +847,9 @@ class HistoryApp:
         if before <= after:
             return 0, None, True
         params = {'q': f'after:{after} before:{before}', 'maxResults': MAIL_PAGE}
-        if state.get('token'):
-            params['pageToken'] = state['token']
-        page = source.get('messages', params)
+        page = self.mail_page(source, params, state)
+        if page is None:
+            return 0, None, False
         refs = [r['id'] for r in page.get('messages') or [] if isinstance(r, dict) and r.get('id')]
         with self.store.connect() as db:
             have = {r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND source_id IN (' + ','.join('?' * len(refs)) + ')',

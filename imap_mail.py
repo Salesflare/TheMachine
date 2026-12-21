@@ -34,7 +34,8 @@ IDLE_CHECK = 60  # a kept connection unused this long is checked (NOOP) before i
 IDLE_CLOSE = 900  # and one unused this long is closed and opened again
 FULL_FETCH = 8_000_000  # bytes: a bigger message is read as its headers and the first part of its text
 PART_FETCH = 2_000_000
-LIST_CAP = 5000  # newest messages per folder a search looks at
+LIST_CAP = 5000  # newest messages per folder a search by words looks at (one by date alone reads them all: walk)
+WALK_SPAN = 2000  # UIDs one SEARCH of a walk looks through, more each time while it finds too few
 THREAD_DAYS = 60  # how far back a thread's other messages are looked for (threads.get)
 LOOPBACK = ('127.0.0.1', '::1', 'localhost')
 FOLDERS = {'i': 'INBOX', 's': 'SENT'}  # folder key -> its Gmail label
@@ -730,6 +731,56 @@ def search(session, account, query, limit, offset=0):
     return [x[2] for x in page], len(found) > offset + limit
 
 
+def walk(session, account, query, limit, token=None):
+    """Every message between two dates, a page at a time, for the first import and history: ([ids], the next page's token
+    or None). By UID, down from the newest in each folder, the folders merged by date: a page asks the server for a
+    stretch of UIDs and the dates of what it gives, never for the whole mailbox, however large it is. Roughly newest
+    first (a UID is in the order mail arrived in the folder). The token holds each folder's UIDVALIDITY and the UID to go
+    on below; one from another numbering is refused (400), so the caller starts again from the top."""
+    keys, criteria, _, after, before = parse_query(query)
+    bounds, heads, marks = parse_cursor(token) or {}, [], {}
+    for key in keys:
+        if key == 's' and not folders(session, account).get('s'):
+            continue
+        validity, upcoming = examine(session, account, key)
+        if key in bounds and bounds[key][0] != validity:
+            raise ImapError('imap_uidvalidity_reset', 400)
+        below = bounds[key][1] if key in bounds else upcoming
+        found, high, span = [], below - 1, WALK_SPAN
+        while high >= 1 and len(found) < limit:
+            low = max(1, high - span + 1)
+            uids = [u for u in _uids(session.conn.uid('search', 'UID', f'{low}:{high}', *criteria)) if low <= u <= high]
+            found += reversed(uids)
+            high, span = low - 1, span * 4
+        found = found[:limit]
+        # where the folder goes on when all of these are given: under the last of them, or nowhere
+        marks[key] = [validity, below, found[-1] if len(found) == limit else 1]
+        dates = parse_fetch(_ok(session.conn.uid('fetch', ','.join(map(str, found)), '(UID INTERNALDATE)'))) if found else {}
+        heads.append((key, [(u, when.timestamp() if (when := (dates.get(u) or {}).get('date')) else None) for u in found]))
+    page = []
+    for _ in range(limit):
+        waiting = [(key, rows) for key, rows in heads if rows]
+        if not waiting:
+            break
+        key, rows = max(waiting, key=lambda x: x[1][0][1] or 0)
+        uid, stamp = rows.pop(0)
+        marks[key][1] = uid
+        if stamp is None or ((after is None or stamp >= after) and (before is None or stamp < before)):
+            page.append((stamp or 0, f'{key}{marks[key][0]}-{uid}'))
+    for key, rows in heads:
+        if not rows:
+            marks[key][1] = min(marks[key][1], marks[key][2])
+    page.sort(key=lambda x: -x[0])
+    more = any(below > 1 for _, below, _ in marks.values())
+    return [x[1] for x in page], 'imap1:' + ':'.join(f'{k}{v}.{below}' for k, (v, below, _) in marks.items()) if more else None
+
+
+def by_date_alone(query):
+    """A query that asks for a stretch of time and nothing else: walk reads it."""
+    _, criteria, literal, after, before = parse_query(query)
+    return not literal and bool(criteria) and len(criteria) == 2 * ((after is not None) + (before is not None))
+
+
 def thread(session, account, thread_id):
     """The messages of one conversation from the last THREAD_DAYS days, in both folders, with who sent each and when."""
     import timeutil
@@ -780,8 +831,11 @@ def gmail_call(config, credential, account, method, params):
             if method == 'gmail.users.threads.get':
                 return thread(session, account, str(params.get('id') or ''))
             if method == 'gmail.users.messages.list':
-                offset = int(params['pageToken']) if str(params.get('pageToken') or '').isdigit() else 0
                 limit = max(1, min(int(params.get('maxResults') or 40), 100))
+                if by_date_alone(params.get('q')):  # a page number from a release before walk starts from the top
+                    ids, token = walk(session, account, params['q'], limit, params.get('pageToken'))
+                    return {'messages': [{'id': i, 'threadId': None} for i in ids], **({'nextPageToken': token} if token else {})}
+                offset = int(params['pageToken']) if str(params.get('pageToken') or '').isdigit() else 0
                 ids, more = search(session, account, params.get('q'), limit, offset)
                 out = {'messages': [{'id': i, 'threadId': None} for i in ids]}
                 if more:
