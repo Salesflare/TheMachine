@@ -494,7 +494,8 @@ try{
     return {background:s.backgroundColor===getComputedStyle(d).backgroundColor,line:s.borderInlineStartWidth,
      color:s.borderInlineStartColor===getComputedStyle(d.parentElement).borderLeftColor,edge:d.getBoundingClientRect().right-a.getBoundingClientRect().left,list:l.checkVisibility()}});
    assert.deepEqual(frame,{background:true,line:'1px',color:true,edge:0,list:true});
-   await menuItems(['Open in Gmail ↗']);await shot('page-email');await audit('wide email');
+   // with the Inbox's Move to Work or Personal (inbox-move.js) last, once its part is in
+   await win.locator('.reply-menu [data-ib-move]').waitFor({state:'attached'});await menuItems(['Open in Gmail ↗','Move to Personal']);await shot('page-email');await audit('wide email');
    await win.locator('#send-thread [data-reply]').last().click();await win.locator('.mg-card').waitFor();
    assert.equal(await centered('.mg-card'),760);await shot('page-email-inline');await audit('wide email inline');
    await tap(wa,'wide chat');await ready(wa);await dock.getByRole('link',{name:'Profile'}).waitFor();

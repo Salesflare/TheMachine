@@ -159,10 +159,12 @@ try{
    const later=await page.evaluate(k=>!!SOURCE_KINDS.sends[k]?.send_later,rep.kind),open=OPEN[r.channel]?[[OPEN[r.channel][1],OPEN[r.channel][0]]]:[];
    const typed=await page.evaluate(()=>!!(document.querySelector('#send-body:not([hidden])')?.value.trim()||document.querySelector('#send-rich:not([hidden]) #send-rich-body')?.textContent.trim()));
    // (an email being written adds Discard draft, as Gmail's compose ⋮ does)
-   assert.deepEqual(await items(),[['Conversation info',null],...open,...later&&typed?[['Send later',null]]:[],...mail?[['Discard draft',null]]:[]],`${r.kind}: ⋮ holds Conversation info, Open in, Send later only with something to send`);
+   // and last, in the Inbox, its Move to Work or Personal (inbox-move.js), which loads as it opens
+   const move=r.area&&where==='the Inbox'?[[r.area==='work'?'Move to Personal':'Move to Work',null]]:[];if(move.length)await page.locator('.reply-menu [data-ib-move]').waitFor({state:'attached'});
+   assert.deepEqual(await items(),[['Conversation info',null],...open,...later&&typed?[['Send later',null]]:[],...mail?[['Discard draft',null]]:[],...move],`${r.kind}: ⋮ holds Conversation info, Open in, Send later only with something to send`);
    assert.ok(await win.locator('.reply-kebab').isVisible(),`${r.kind}: ⋮ always, with Conversation info`);
    if(later&&!typed){await page.evaluate(m=>{const b=document.querySelector(m?'#send-rich-body':'#send-body');if(m)b.textContent='See you then';else b.value='See you then';b.dispatchEvent(new Event('input',{bubbles:true}))},mail);
-    assert.deepEqual(await items(),[['Conversation info',null],...open,['Send later',null],...mail?[['Discard draft',null]]:[]],`${r.kind}: Send later once something is typed`);
+    assert.deepEqual(await items(),[['Conversation info',null],...open,['Send later',null],...mail?[['Discard draft',null]]:[],...move],`${r.kind}: Send later once something is typed`);
     // ⋮'s menu right under it, their right edges in line (a computer's window, the Inbox's pane, a phone's screen)
     await win.locator('.reply-kebab').click();await win.locator('.reply-menu[role=menu]').waitFor();
     const [k,m]=await page.evaluate(()=>['.reply-kebab','.reply-menu[role=menu]'].map(s=>{const x=document.querySelector(s).getBoundingClientRect();return {right:x.right,top:x.top,bottom:x.bottom}}));
@@ -286,7 +288,8 @@ try{
    assert.equal(await ctx.locator('.mail-quote .mail-quote').count(),wrote.length-1,'each older one inside the next');
    assert.ok(await page.evaluate(()=>{const d=document.querySelector('#send-dialog');return getComputedStyle(d).overflowY==='auto'&&d.contains(document.querySelector('#send-thread'))&&document.querySelector('#send-editor').contains(document.querySelector('#send-ctx'))}),'the thread, the page and its quote scroll as one');
    // ⋮ at the top right: Conversation info, Open in Gmail, Send later once there's something to send, and Discard draft
-   const visible=()=>page.evaluate(()=>[...document.querySelectorAll('.reply-menu [role=menuitem]')].filter(x=>!x.hidden).map(x=>x.textContent.trim()));
+   // (the Inbox's Move to Work or Personal is checked above)
+   const visible=()=>page.evaluate(()=>[...document.querySelectorAll('.reply-menu [role=menuitem]')].filter(x=>!x.hidden&&!x.dataset.ibMove).map(x=>x.textContent.trim()));
    await win.locator('.reply-kebab').click();assert.deepEqual(await visible(),['Conversation info','Open in Gmail ↗','Discard draft'],'nothing written: no Send later');await page.keyboard.press('Escape');
    await win.locator('#send-rich-body').click();await page.keyboard.type('Thanks');
    assert.ok(await win.locator('#send-rich-body').evaluate(e=>!e.classList.contains('reply-blank')),'its words go once it is typed in');
