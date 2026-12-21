@@ -126,5 +126,6 @@ service.
 | `rankshift.svg` | Rankshift (its R of a band, a triangle and a hook, as thin lines) |
 | `source.svg` | Any other source |
 | `teams.svg` | Microsoft Teams (its "T" beside a person) |
+| `trakkr.svg` | Trakkr (its lowercase t, as thin lines) |
 | `web_page.svg` | Watch a page (a browser window with an eye) |
 | `zoom.svg` | Zoom |
