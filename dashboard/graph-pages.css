@@ -138,9 +138,9 @@ button.node:hover{text-decoration:underline;background:none}
 /* Graph detail: the tabs stay; one ‹ back link leads back in place of the section's head (graphTrail), so the record's
    name is the page's heading. A person opened from the Inbox has it in the head. */
 #people.graph-on-node .people-search{display:none}
-/*@lazy*/
 .graph-crumbs{display:flex;margin:0 0 var(--sp-3);font-size:var(--fs-sm);min-width:0}
 .graph-crumbs a{color:var(--muted);text-decoration:none}.graph-crumbs a:hover{color:var(--text);text-decoration:underline}
+/*@lazy*/
 body.m-person-trail #page-head,.person-crumbs:not(:has(>a)){display:none}
 .person-crumbs>a{display:inline-flex;align-items:center;gap:6px;min-height:24px;font-weight:var(--fw-medium)}
 .person-crumbs>a::before{content:'‹';content:'‹'/'';font-size:1.5em;line-height:1;margin-top:-2px}
