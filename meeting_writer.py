@@ -199,8 +199,14 @@ def notes_prompt(meeting, minutes, text, lang, from_parts=False, context=None, a
             '"actions": [{"who": "...", "what": "...", "due": "..."}], "checks": [{"text": "...", "file": "D1"}], '
             '"names": [{"heard": "...", "as": "...", "sure": true}], "speakers": {"Speaker 2": "..."}, '
             '"learned": [{"name": "...", "role": "...", "organization": "..."}]}')
+    named = ''
+    if meeting.get('name_it'):   # a conversation Listen all day heard, with no meeting to name it (machine/app/wear.py)
+        keys = keys[:-1] + ', "title": "..."}'
+        named = ('"title": what the conversation was about in two to six words, for finding it again in a list ("Car '
+                 'insurance and concert tickets"); no names of people, no date.\n')
     return '\n\n'.join(filter(None, [
         f'Write the notes of this meeting from {source}, for the people in it. Answer with one JSON object and nothing else: {keys}\n'
+        f'{named}'
         f'"type": what kind of meeting it was, one of: {", ".join(TYPES)}.\n'
         '"summary": two to four sentences on what the meeting was about and where things stand, with the key numbers said.\n'
         f'"sections": at most {SECTIONS} short sections that this type of meeting needs and the summary doesn\'t hold, each '
