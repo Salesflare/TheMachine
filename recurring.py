@@ -611,13 +611,16 @@ def note_candidates(db, today):
     so one already on the dashboard is judged too."""
     asked = {r['key'] for r in db.execute('SELECT key,source,status FROM recurring_offers') if (r['source'], r['status']) != ('fact', 'open')}
     running = {title_key(r['text']) for r in db.execute('SELECT text FROM recurring_series WHERE stopped_at IS NULL')}
-    columns = {r[1] for r in db.execute('PRAGMA table_info(facts)')}
-    # Learned notes only (kind fact, not a draft rule), still holding
-    where = 'removed_at IS NULL' + (' AND merged_into IS NULL' if 'merged_into' in columns else '') + (" AND kind='fact'" if 'kind' in columns else '')
-    if 'valid_until' in columns:
-        where += f" AND (valid_until IS NULL OR valid_until>='{today.isoformat()}')"
-    out = []
-    for r in db.execute(f'SELECT id,text FROM facts WHERE {where} ORDER BY id DESC LIMIT 400'):
+    # Learned notes only (kind fact, not a draft rule), still holding; older stores lack some columns
+    day, out, seen = today.isoformat(), [], 0
+    for r in db.execute('SELECT * FROM facts WHERE removed_at IS NULL ORDER BY id DESC'):
+        have = r.keys()
+        if ('merged_into' in have and r['merged_into'] is not None) or ('kind' in have and r['kind'] != 'fact') \
+                or ('valid_until' in have and r['valid_until'] is not None and r['valid_until'] < day):
+            continue
+        seen += 1
+        if seen > 400:
+            break
         key = 'fact:' + str(r['id'])
         got = None if key in asked else parse(r['text'], today)
         if not got or len(got['rest']) < 4 or title_key(got['rest']) in running:
