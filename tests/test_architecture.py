@@ -1335,7 +1335,7 @@ class JournalScrub(unittest.TestCase):
             if any(table in source for table in tables):
                 problems += [f'{path.relative_to(ROOT)}:{line} writes {what} without journal_scrub' for line, what in unscrubbed(source, str(path))]
         self.assertEqual(problems, [])
-        for path in [*ROOT.glob('*.mjs'), *ROOT.glob('openclaw-plugin/*.ts'), *ROOT.glob('*.js')]:  # only the service writes them
+        for path in [*ROOT.glob('*.mjs'), *ROOT.glob('helpers/*.mjs'), *ROOT.glob('openclaw-plugin/*.ts'), *ROOT.glob('*.js')]:  # only the service writes them
             self.assertIsNone(re.search(rf'\b(?:INTO|UPDATE)\s+(?:{"|".join(tables)})\b', path.read_text(encoding='utf-8'), re.I), path.name)
 
     def test_the_check_catches_a_new_writer(self):

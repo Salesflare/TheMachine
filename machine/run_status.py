@@ -22,7 +22,7 @@ from machine.model_usage import node_bin, node_env
 
 LAYER = 2  # status checks through one helper, over the Node runner (model_usage)
 
-SCRIPT = ROOT / 'preparation-status-service.mjs'
+SCRIPT = ROOT / 'helpers' / 'preparation-status-service.mjs'
 # A small V8 heap: the helper then levels off at about 230 MB, where the default heap let it grow by about 13 MB per
 # 100 checks. Should it still run out, it stops and the program takes the checks.
 NODE_FLAGS = ('--max-semi-space-size=1', '--max-old-space-size=160')

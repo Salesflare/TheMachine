@@ -8,7 +8,7 @@ A spoken conversation with The Machine, with OpenAI's Realtime voice. There are 
 - **Talk** in the sidebar: one conversation that goes through the to-dos and reaches the rest of the Machine.
 
 The help article is [docs/help/talk-live.md](help/talk-live.md). The code is `talk_live.py` (the service side),
-`talk-live-run.mjs` (the Gateway helper) and the `talk*` functions in `dashboard/todos-chat-talk.js` and
+`helpers/talk-live-run.mjs` (the Gateway helper) and the `talk*` functions in `dashboard/todos-chat-talk.js` and
 `dashboard/todos-chat-talk-live.js` (the session, which loads when a conversation starts).
 
 ## Who can use it
@@ -191,7 +191,7 @@ already read (`App.talk_machine_tool`, `talk_live.MACHINE_TOOLS`), short and wit
 - `recall` (`words`): what the owner said or decided in earlier conversations with The Machine, and its notes
   (`knowledge.recall`). It asks OpenClaw's memory search, the one reviews use (`memory_search`: past conversation
   transcripts where `memory.search.sources` has `sessions`, and the memory files), by meaning on Machines with
-  embeddings and by keywords on small hosted ones. `memory-recall-run.mjs` calls that tool only (`tools.invoke`, in
+  embeddings and by keywords on small hosted ones. `helpers/memory-recall-run.mjs` calls that tool only (`tools.invoke`, in
   Talk's main session), once per corpus at the same time, so a large notes folder doesn't crowd the conversations out
   (they get up to half the places). The service waits at most `knowledge.RECALL_SECONDS` (8 s; 3 to 5 s on a busy
   desktop with local embeddings). Each excerpt comes back inside `<untrusted source="conversation">` or

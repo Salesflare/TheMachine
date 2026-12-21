@@ -126,7 +126,7 @@ class Android:
 
     def snapshot(self):
         try:
-            result = subprocess.run([node_bin(self.config), str(ROOT / 'android-notifications.mjs'),
+            result = subprocess.run([node_bin(self.config), str(ROOT / 'helpers' / 'android-notifications.mjs'),
                                      self.account['node_id']], env=node_env(self.config), capture_output=True, text=True, timeout=25)
         except subprocess.TimeoutExpired:
             raise SourceError('android_timeout', retry_after=600) from None

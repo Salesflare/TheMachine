@@ -114,7 +114,7 @@ FEATURES = {
 # Features that exist in the code but have no article yet, each with the reason. Keep this short.
 PENDING = {}
 # Where app text may live: the dashboard and the code that writes what it shows.
-TEXT_FILES = ('dashboard.html', '*.py', 'machine/**/*.py', '*.mjs', 'connectors/*.py', 'integrations/*.py', 'openclaw-plugin/*.ts', 'install.sh',
+TEXT_FILES = ('dashboard.html', '*.py', 'machine/**/*.py', '*.mjs', 'helpers/*.mjs', 'connectors/*.py', 'integrations/*.py', 'openclaw-plugin/*.ts', 'install.sh',
               'extension/*.html', 'extension/*.js',
               'extension/tasks/*.html', 'extension/tasks/*.js',  # the browser extensions' own pages (browser.md, tasks-extension.md)
               'mobile/android/wear/src/main/res/values/strings.xml',  # Wear OS watch strings (wear-os.md)
@@ -285,7 +285,7 @@ def heading_id(text):
 
 def app_files():
     """The app's own code, where people read links: the dashboard, task pages, setup and CLI copy."""
-    return sorted(p for p in [*ROOT.glob('*.py'), *ROOT.glob('machine/**/*.py'), *ROOT.glob('*.mjs'), *ROOT.glob('*.html'),
+    return sorted(p for p in [*ROOT.glob('*.py'), *ROOT.glob('machine/**/*.py'), *ROOT.glob('*.mjs'), *ROOT.glob('helpers/*.mjs'), *ROOT.glob('*.html'),
                               *ROOT.glob('dashboard/*.js'), *ROOT.glob('dashboard/*.html'), *ROOT.glob('connectors/*.py')]
                   if not p.name.startswith('test') and p.parent.name != 'scripts')
 

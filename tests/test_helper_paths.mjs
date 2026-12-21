@@ -18,21 +18,21 @@ try{
  // absolute, normal one is taken
  const prompt={receipt_key:'a'.repeat(64),card_id:'7',text:'Synthetic',receipt_dir:join(dir,'from-request'),target:'1000001'};
  for(const bad of ['receipts','./receipts',dir+'/x/../../escape',dir+'/../escape','']){
-  const r=run('change-prompt-run.mjs',prompt,{ASSISTANT_PROMPT_RECEIPTS:bad});
+  const r=run('helpers/change-prompt-run.mjs',prompt,{ASSISTANT_PROMPT_RECEIPTS:bad});
   assert.equal(r.code,1,String(bad));
   assert.deepEqual(r.out,{error:'prompt_unconfirmed',definitely_not_sent:true},String(bad));
   assert.ok(!existsSync(mark),'refused before OpenClaw is loaded: '+bad);
  }
  assert.deepEqual(await readdir(work),[],'nothing made for a refused folder');
  // a normal absolute folder gets past the checks (and the stand-in stops it there, unsent)
- assert.deepEqual(run('change-prompt-run.mjs',prompt,{ASSISTANT_PROMPT_RECEIPTS:join(dir,'receipts')}).out,{error:'prompt_unconfirmed',definitely_not_sent:true});
+ assert.deepEqual(run('helpers/change-prompt-run.mjs',prompt,{ASSISTANT_PROMPT_RECEIPTS:join(dir,'receipts')}).out,{error:'prompt_unconfirmed',definitely_not_sent:true});
  assert.ok(existsSync(mark),'an absolute, normal folder is taken');
  assert.ok(!existsSync(join(dir,'..','escape')));
  // chat-history-run.mjs: its state folder and OpenClaw's config come from the environment, and the same rule applies
  const ask={session_key:'agent:main:assistant-review-preparation-'+'0'.repeat(32),limit:10};
  for(const env of [{ASSISTANT_STATE_DIR:'state'},{ASSISTANT_STATE_DIR:dir+'/x/../state'},
    {ASSISTANT_STATE_DIR:dir,OPENCLAW_CONFIG_PATH:'openclaw.json'},{ASSISTANT_STATE_DIR:dir,OPENCLAW_CONFIG_PATH:dir+'/../openclaw.json'}]){
-  const r=run('chat-history-run.mjs',ask,env);
+  const r=run('helpers/chat-history-run.mjs',ask,env);
   assert.deepEqual(r.out,{error:'invalid_request'},JSON.stringify(env));
  }
  assert.deepEqual(await readdir(work),[],'no device identity written for a refused folder');

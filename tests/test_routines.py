@@ -696,7 +696,7 @@ class Runs(unittest.TestCase):
 
     def test_the_runner_and_the_plugin_know_the_routine_session(self):
         root = Path(__file__).parent.parent
-        self.assertIn("routine:'agent:main:assistant-review-routine-'", (root / 'preparation-run.mjs').read_text())
+        self.assertIn("routine:'agent:main:assistant-review-routine-'", (root / 'helpers' / 'preparation-run.mjs').read_text())
         self.assertEqual(routines_app.SESSION.pattern, '^' + SESSION + '([a-f0-9]{32})$')
 
 

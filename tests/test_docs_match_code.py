@@ -80,7 +80,7 @@ class ConfigKeys(unittest.TestCase):
 
     def test_every_documented_key_is_still_read(self):
         code = '\n'.join(p.read_text(encoding='utf-8', errors='replace') for p in
-                         [*code_files(), *ROOT.glob('*.mjs'), *ROOT.glob('openclaw-plugin/*.ts'), *ROOT.glob('*.sh'), ROOT / 'install.ps1'])
+                         [*code_files(), *ROOT.glob('*.mjs'), *ROOT.glob('helpers/*.mjs'), *ROOT.glob('openclaw-plugin/*.ts'), *ROOT.glob('*.sh'), ROOT / 'install.ps1'])
         gone = sorted(k for k in table_keys((DOCS / 'configuration.md').read_text(encoding='utf-8'))
                       if not re.search(r'''['"]''' + k + r'''['"]''', code))
         self.assertEqual(gone, [], 'docs/configuration.md lists keys no code reads any more')

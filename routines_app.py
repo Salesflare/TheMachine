@@ -348,7 +348,7 @@ class RoutinesApp:
         from machine.model_usage import node_bin, node_env
         from machine.text import encoded
         try:
-            done = subprocess.run([node_bin(self.config), str(Path(ROOT) / 'openclaw-cron-off.mjs')], env=node_env(self.config),
+            done = subprocess.run([node_bin(self.config), str(Path(ROOT) / 'helpers' / 'openclaw-cron-off.mjs')], env=node_env(self.config),
                                   input=encoded({'id': job_id}), capture_output=True, text=True, timeout=30)
             return done.returncode == 0 and json.loads(done.stdout or '{}').get('status') == 'off'
         except (OSError, ValueError, subprocess.TimeoutExpired):

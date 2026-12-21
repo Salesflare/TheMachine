@@ -8,7 +8,7 @@
 import {mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, delimiter} from 'node:path';
-import {OPENCLAW} from '../openclaw-root.mjs';
+import {OPENCLAW} from '../helpers/openclaw-root.mjs';
 
 // OpenClaw's own copy (or PLAYWRIGHT_CORE); sandbox/shots.mjs also runs where only an npm install of either package is
 async function load() {

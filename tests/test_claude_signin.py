@@ -125,7 +125,7 @@ class SaidSignedOut(unittest.TestCase):
             self.assertFalse(claude_signin.said_signed_out(text), text)
 
     def test_the_review_runner_names_the_same_words_auth_failed(self):
-        source = (Path(__file__).parent.parent / 'preparation-run.mjs').read_text()
+        source = (Path(__file__).parent.parent / 'helpers' / 'preparation-run.mjs').read_text()
         pattern = next(line for line in source.splitlines() if line.rstrip().endswith("/i,'auth_failed'],"))
         runner = re.compile(pattern.strip()[2:-len("/i,'auth_failed'],")].replace('\\/', '/'), re.I)
         for text in SIGNED_OUT_TEXTS:

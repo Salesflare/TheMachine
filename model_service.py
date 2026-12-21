@@ -35,7 +35,7 @@ import model_direct
 from machine.model_usage import node_bin, node_env
 
 ROOT = Path(__file__).resolve().parent
-SCRIPT = ROOT / 'model-run-service.mjs'
+SCRIPT = ROOT / 'helpers' / 'model-run-service.mjs'
 START_SECONDS = 30  # loading OpenClaw once: about 2 s, more on a busy computer
 # `openclaw infer model run --gateway` waits this long for the Gateway's answer, whatever the caller's timeout (its own
 # fixed timeoutMs): a turn with more time still ended there, as "can't reach", and so it does here
