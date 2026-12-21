@@ -86,6 +86,24 @@ class WatchFaceTest(unittest.TestCase):
         self.assertEqual(images.count('[COMPLICATION.SMALL_IMAGE]'), 4)
         self.assertEqual(masked.count('[COMPLICATION.SMALL_IMAGE]'), 2)
 
+    def test_ring_short_text_shrinks_to_fit_inside_the_ring(self):
+        """A long short text ("In 13m") ran into a ring's arc: the text picks a smaller size as it gets longer, then
+        ellipsizes, and every size stays inside the ring's inner width, centered on one line."""
+        groups = re.findall(r'<Group name="ring_text\d+".*?</Condition></Group>', self.xml, re.S)
+        self.assertEqual(len(groups), 4)
+        for g in groups:
+            self.assertIn('textLength([COMPLICATION.TEXT])', g)
+            parts = re.findall(r'<PartText x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"><Text align="CENTER" '
+                               r'ellipsis="TRUE"><Font family="machine_sans" size="(\d+)"', g)
+            sizes = [int(p[4]) for p in parts]
+            self.assertEqual(sizes, sorted(sizes, reverse=True))
+            self.assertGreaterEqual(min(sizes), 12)
+            for x, y, w, h, _ in parts:
+                self.assertEqual(int(x) * 2 + int(w), 110)  # centered in the 110 px slot
+                self.assertLessEqual(int(w), 64)  # the ring's inner width
+                self.assertLessEqual(abs(int(y) + int(h) / 2 - 66), 1)
+        self.assertNotIn('<PartText x="8" y="46" width="94"', self.xml)
+
     def test_robot_animation_frames_cover_the_whole_canvas(self):
         """The face runtime drew a cropped WebP frame blown up and shifted (the sleepy Machine rested on one): every
         frame of the face's animations is the full canvas."""
@@ -111,6 +129,13 @@ class WatchFaceTest(unittest.TestCase):
         self.assertIn('<item name="postSplashScreenTheme">@style/Theme.MachineWear</item>', themes)
         # without it Android shows the icon only for launcher starts: a tap on the face got a plain black screen
         self.assertIn('<item name="android:windowSplashScreenBehavior">icon_preferred</item>', themes)
+        # Play's Wear review: the app icon on black at launch, and every app screen and tile on pure black
+        self.assertIn('<item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>', themes)
+        self.assertIn('<item name="windowSplashScreenBackground">#ff000000</item>', themes)
+        self.assertIn('<color name="wear_bg">#000000</color>', (wear / 'res' / 'values' / 'colors.xml').read_text())
+        code = wear / 'java' / 'computer' / 'themachine' / 'app' / 'wear'
+        self.assertIn('val Background = Color(0xFF000000)', (code / 'WearTheme.kt').read_text())
+        self.assertIn('COLOR_BG = 0xFF000000.toInt()', (code / 'TalkTileService.kt').read_text())
         self.assertIn('installSplashScreen()', (wear / 'java' / 'computer' / 'themachine' / 'app' / 'wear' / 'MainActivity.kt').read_text())
 
 
