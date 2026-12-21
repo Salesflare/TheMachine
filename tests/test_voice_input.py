@@ -255,7 +255,8 @@ class Preparation(unittest.TestCase):
             voice = self.voice()
             self.assertEqual(voice.prepare('tiny'), {'state': 'failed', 'error': 'There isn’t enough free disk space for voice (it needs about 2 GB).'})
         self.assertEqual((self.commands, self.urls), ([], []))
-        self.assertEqual(voice.prepare('tiny')['state'], 'preparing')   # room again: the next tap prepares
+        # room again: the next tap prepares (the stubbed preparation can finish before prepare reads its status)
+        self.assertIn(voice.prepare('tiny')['state'], ('preparing', 'ready'))
         self.assertEqual(self.wait(voice), {'state': 'ready'})
 
     def test_installs_run_at_a_lower_priority(self):
