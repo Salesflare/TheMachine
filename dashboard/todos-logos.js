@@ -24,8 +24,8 @@ const MONO_APPS={'com.google.android.gm':'gmail','com.google.android.apps.tasks'
  'com.bambuna.podcastaddict':'podcastaddict','com.producthuntmobile':'producthunt'};
 const appMark=a=>{const w=String(a||'').split('.')[1];return MONO_APPS[a]||(MONO.includes(w)?w:'android')};
 const monoKey=k=>MONO.includes(k)?k:MONO_ALIAS[k]||'';
-{const st=document.createElement('style'),url=k=>`url("brand/logos/mono/${k}.svg")`;
- st.textContent=MONO.map(k=>`.via-${k}{--ico:${url(k)}}`).join('')+Object.entries(MONO_ALIAS).map(([a,k])=>`.via-${a}{--ico:${MONO.includes(k)?url(k):`var(--i-${k})`}}`).join('');
+{const st=document.createElement('style');
+ st.textContent=[...MONO.map(k=>[k,k]),...Object.entries(MONO_ALIAS)].map(([a,k])=>`.via-${a}{--ico:${MONO.includes(k)?`url("brand/logos/mono/${k}.svg")`:`var(--i-${k})`}}`).join('');
  document.head.append(st)}
 // A connected account's mark: its service, Docs by its provider (Google Docs, else Microsoft's)
 const accountMark=id=>{const c=(state?.connectors||[]).find(c=>c.id===id);return !c?'':c.service==='docs'&&c.docs_provider==='google'?'google_docs':c.service||''};
