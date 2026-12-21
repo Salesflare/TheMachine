@@ -201,6 +201,29 @@ class Inbox(unittest.TestCase):
             self.assertEqual(restored, [('work', 'estimate')])
             self.assertEqual(self.kinds(), [event])
 
+    def test_an_inbox_choice_on_imap_or_outlook_mail_stays_in_the_machine_and_closes(self):
+        # Only Gmail moves an Inbox choice. IMAP and Outlook mail reach the Inbox as gmail.message too: their move closes
+        # at once, never asking Gmail's tools (no gog-password on a hosted Machine) or retrying forever.
+        from machine.app.workers import WorkersApp
+        import machine.config as machine_config
+        for service, transport in (('imap', 'imap'), ('outlook', 'broker')):
+            with self.subTest(service), pinned(NOW):
+                self.store.config = {'credentials': {}, 'accounts': [{**ACCOUNTS[0], 'service': service, 'transport': transport}]}
+                done, = self.add(mail('Quinn <quinn@example.com>', 'Updated estimate', 'done-' + service))
+                later, = self.add(mail('Quinn <quinn@example.com>', 'Second estimate', 'later-' + service))
+                self.move(done, 'done')
+                self.move(later, 'snooze', snooze_option='2h')
+                app = WorkersApp()
+                app.config, app.store = self.store.config, self.store
+                with self.assertNoLogs(machine_config.LOG, 'ERROR'):
+                    app.thread_snooze_step(); app.thread_snooze_step()
+                with self.store.connect() as db:
+                    rows = db.execute('SELECT status,retry_at FROM thread_snoozes WHERE thread_id IN (?,?)',
+                                      ('done-' + service, 'later-' + service)).fetchall()
+                self.assertEqual([tuple(r) for r in rows], [('not_moved', None)] * 2)
+                self.assertIn(done, self.kinds('done'))
+                self.assertIn(later, self.kinds('snoozed'))
+
     def test_inbox_snooze_incoming_and_clock_wake(self):
         with pinned(NOW) as clock:
             first, second, newest = self.add(chat('Inspect the form', 'one', 800), chat('Here is the order', 'two', 80),
