@@ -2,13 +2,10 @@ import UIKit
 import UniformTypeIdentifiers
 
 /// "Add to The Machine" in the share sheet. It only hands what was shared to the app, through the app group: text and
-/// links, up to 5 files (10 MB together). The app opens it in the owner's Machine as a New to-do to check
-/// (MachineShellPlugin.becameActive, www/inject.js). Nothing leaves the phone from here.
+/// links, up to 5 files (10 MB together), each share kept on its own until the app took it (Shared/ShareBox.swift). The
+/// app opens it in the owner's Machine as a New to-do to check (MachineShellPlugin.onMachinePage, www/inject.js).
+/// Nothing leaves the phone from here.
 class ShareViewController: UIViewController {
-    static let appGroup = "group.computer.themachine.app"
-    static let maxFiles = 5
-    static let maxBytes = 10 * 1024 * 1024
-
     private let label = UILabel()
 
     /// The same languages as the app and the dashboard (here, as this extension has no other strings)
@@ -56,10 +53,7 @@ class ShareViewController: UIViewController {
         var texts: [String] = []
         var files: [[String: String]] = []
         var bytes = 0
-        guard let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: Self.appGroup)?
-            .appendingPathComponent("share", isDirectory: true) else { return finish(ok: false) }
-        try? FileManager.default.removeItem(at: dir)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        guard let box = ShareBox.shared(), let dir = box.begin() else { return finish(ok: false) }
         let items = (extensionContext?.inputItems as? [NSExtensionItem]) ?? []
         for item in items {
             if let t = item.attributedContentText?.string, !t.isEmpty { texts.append(t) }
@@ -70,8 +64,8 @@ class ShareViewController: UIViewController {
                 } else if p.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
                           let t = try? await p.loadItem(forTypeIdentifier: UTType.plainText.identifier) as? String {
                     texts.append(t)
-                } else if files.count < Self.maxFiles, let type = Self.fileType(p),
-                          let data = await Self.data(p, type), bytes + data.count <= Self.maxBytes {
+                } else if files.count < ShareBox.maxFiles, let type = Self.fileType(p),
+                          let data = await Self.data(p, type), bytes + data.count <= ShareBox.maxBytes {
                     let name = "f\(files.count)"
                     guard (try? data.write(to: dir.appendingPathComponent(name))) != nil else { continue }
                     bytes += data.count
@@ -83,10 +77,7 @@ class ShareViewController: UIViewController {
         }
         var seen = Set<String>()
         let text = String(texts.filter { seen.insert($0).inserted }.joined(separator: "\n").prefix(20000))
-        guard !text.isEmpty || !files.isEmpty,
-              let json = try? JSONSerialization.data(withJSONObject: ["text": text, "files": files]),
-              (try? json.write(to: dir.appendingPathComponent("pending.json"))) != nil else { return finish(ok: false) }
-        finish(ok: true)
+        finish(ok: box.keep(dir, text: text, files: files))
     }
 
     /// The file's own type (a PDF from Files or Mail is "com.adobe.pdf"), never the link to it ("public.file-url"),
