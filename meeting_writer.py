@@ -329,10 +329,12 @@ def summary(notes):
 
 def source(db, event_id):
     """(meeting, transcript text or '', minutes, [(whose, notes text)]) to write notes from: the transcript (added, else
-    the meeting app's), and the notes there are (the app's, then the owner's). Raises OwnerError when there is neither."""
+    the meeting app's), and the notes there are (the app's, then the owner's). Raises OwnerError when there is neither.
+    One Listen all day heard in passing (heard) comes after the meeting app's: the app's has every voice from the start."""
     found = meeting_notes.read(db, event_id, 0, meeting_notes.MAX_CHARS)
-    transcript = found.get('transcript') or next((found[app]['transcript'] for app in meeting_notes.SOURCES
-                                                    if (found.get(app) or {}).get('transcript')), None)
+    apps = next((found[app]['transcript'] for app in meeting_notes.SOURCES if (found.get(app) or {}).get('transcript')), None)
+    added = found.get('transcript')
+    transcript = apps if added and added.get('heard') and apps else added or apps
     text = str((transcript or {}).get('text') or '').strip()
     notes = [(meeting_notes.SOURCE[kinds['notes']], found[app]['notes']['text']) for app, kinds in meeting_notes.SOURCES.items()
              if str(((found.get(app) or {}).get('notes') or {}).get('text') or '').strip()]
@@ -343,7 +345,8 @@ def source(db, event_id):
     event = meeting_notes.meeting(db, event_id)
     em = json.loads(event['metadata'] or '{}')
     meeting = {'title': found['title'], 'start': found['start'], 'attendees': em.get('attendees') or [],
-               **({'via': transcript['via']} if (transcript or {}).get('via') in meeting_notes.OWN_RECORDINGS else {})}  # the owner's own recording: _recorder
+               **({'via': transcript['via']} if (transcript or {}).get('via') in meeting_notes.OWN_RECORDINGS else {}),  # the owner's own recording: _recorder
+               **({'heard': True} if (transcript or {}).get('heard') else {})}
     return meeting, text, (transcript or {}).get('minutes'), notes
 
 

@@ -16,6 +16,9 @@
   owner chose: a piece that follows the last one within JOIN_GAP joins its conversation (_earlier_piece), one transcript
   and one note per conversation, kept quietly as a signal for the review, Graph and search; no to-do points to them,
   and only a real follow-up in them becomes one, through the review. With the experiment off, pieces are refused.
+  Richer notes (listen_richer_notes, another owner-only experiment on top, _wear_richer): a piece joins only a meeting the
+  owner is going to (_going), heard (meeting_notes.plan), so the meeting app's own transcript comes first and its notes
+  wait for the meeting's end (meeting_writer.due); its time runs from the meeting's start.
 - wear_meeting_finish: joins the session's transcript segments, matches the recording to the calendar meeting happening
   at that time when exactly one meeting overlaps it (meeting_notes.match, overlap_only: time is its only evidence),
   else keeps it as its own notes; saves the verbatim transcript through meeting_notes and
@@ -80,6 +83,7 @@ ADD_ID = re.compile(r'wear-[A-Za-z0-9-]{4,59}')  # the phone's own check (WearBr
 UNDO_ADD_MINUTES = 10
 LISTEN_KEY = 'wear_listen_all_day'
 LISTEN_PREFIX = 'listen_'  # a Listen all day piece's session (ListenService on the watch)
+NOTES_KEY = 'listen_richer_notes'  # richer Listen all day notes (_wear_richer), an owner-only experiment on top of it
 JOIN_GAP = dt.timedelta(minutes=3)  # Listen pieces closer together than this are one conversation (_earlier_piece)
 MEETINGS_LIMIT = 3  # the next one, plus the ones after it for when it has ended before the next push
 
@@ -162,6 +166,14 @@ def _during(event, started_at, ended_at):
     end = end or (start and start + dt.timedelta(hours=1))
     began, ended = meeting_notes.stamp(started_at), meeting_notes.stamp(ended_at)
     return bool(start and began and ended and began < end and start < ended)
+
+
+def _going(event):
+    """Whether the owner is going to this calendar meeting (an events row): not canceled, declined or all day
+    (meeting_prep.start_if_on), a meeting rather than a focus or out-of-office block (event_type), and theirs, not a
+    colleague's on a shared calendar they aren't in (calendar_owned)."""
+    start, meta = meeting_prep.start_if_on(event['occurred_at'], event['metadata'])
+    return bool(start) and not meta.get('event_type') and calendar_owned(meta)
 
 
 def _due_soon(row, local_now):
@@ -270,6 +282,11 @@ class WearApp:
     def _wear_listening(self):
         """Listen all day, an owner-only experiment: only the owner's own config.json turns it on; never offered."""
         return self.config.get(LISTEN_KEY) is True
+
+    def _wear_richer(self):
+        """Richer Listen all day notes (NOTES_KEY in config.json, on top of Listen all day): a piece joins only a meeting
+        the owner is going to, the meeting app's own transcript comes first, and the notes wait for the meeting's end."""
+        return self._wear_listening() and self.config.get(NOTES_KEY) is True
 
     def _wear_check_listen(self, session_id):
         """A Listen all day piece (LISTEN_PREFIX) counts only while the experiment is on."""
@@ -403,6 +420,7 @@ class WearApp:
         duration = round(sum(float(c.get('seconds') or 0.0) for c in merged.values()))
         calendars = [a['id'] for a in self.config.get('accounts', []) if a.get('service') in CALENDAR_SERVICES]
         via = args.get('via') if args.get('via') in meeting_notes.OWN_RECORDINGS else meeting_notes.OWN_RECORDINGS[0]
+        heard = session_id.startswith(LISTEN_PREFIX) and self._wear_richer()
         with self.store.connect() as db:
             probe = {'occurred_at': started_at, 'metadata': {'start_at': started_at, 'end_at': ended_at}}
             named = meeting_notes.meeting(db, args['event_id']) if type(args.get('event_id')) is int else None
@@ -410,7 +428,9 @@ class WearApp:
                 named = None
             if named:  # the meeting the desktop app asked to record (desk.call): that one, by its own id
                 probe['metadata']['calendar_event_id'] = named['source_id']
-            matched = meeting_notes.match(db, probe, overlap_only=True)  # else time is the only evidence here
+            # else time is the only evidence here; heard in passing: only a meeting the owner is going to (not declined,
+            # not a colleague's shared one they aren't in) counts, so one they skipped never takes a hallway talk
+            matched = meeting_notes.match(db, probe, overlap_only=True, keep=_going if heard else None)
             if matched and calendars:
                 event = meeting_notes.meeting(db, matched['id'])
                 if event and event['account_id'] not in calendars:
@@ -418,15 +438,20 @@ class WearApp:
             else:
                 event = meeting_notes.meeting(db, matched['id']) if matched else None
             if event:
-                has_prior = bool(meeting_notes.added(db, event, meeting_notes.TRANSCRIPT))
+                prior = meeting_notes.added(db, event, meeting_notes.TRANSCRIPT)
+                has_prior = bool(prior)
+                if heard:  # its time runs from the meeting's start, so the pieces read in order in one transcript
+                    began = meeting_notes.stamp(event['occurred_at'])
+                    transcript = _join_transcript(merged, (meeting_notes.stamp(started_at) - began).total_seconds() if began else 0.0)
                 db.execute('BEGIN IMMEDIATE')
-                saved, write = meeting_notes.plan(db, event['id'], transcript, 'owner', stamp, append=has_prior, field='transcript', via=via)
+                saved, write = meeting_notes.plan(db, event['id'], transcript, 'owner', stamp, append=has_prior, field='transcript', via=via, heard=heard)
+                if heard and prior and transcript in (prior['body'] or ''):  # the phone asking again after a lost answer
+                    write = None
                 if write:
                     saved.update(self.store.save_meeting_notes(db, write))
-                writing = False
-                if getattr(self, 'notes_model', None) or has_model(self.config, wait=False):  # The Machine's own notes, next to any others
+                writing = bool(getattr(self, 'notes_model', None) or has_model(self.config, wait=False))  # The Machine's own notes, next to any others
+                if writing and not heard:  # heard: the meeting's notes scan writes them once it is over (meeting_writer.due)
                     meeting_writer.start(db, event['id'], stamp)
-                    writing = True
                 title = event['title'] or i18n.t('Meeting')
                 event_id = event['id']
             else:
@@ -460,7 +485,7 @@ class WearApp:
                 self.store.save_meeting_notes(db, ('update', row['id'], record) if row else ('insert', record))
                 event_id = None
                 writing = bool(getattr(self, 'notes_model', None) or has_model(self.config, wait=False))
-        if event_id is not None and writing:
+        if event_id is not None and writing and not heard:
             self.meeting_write_kick()
         elif event_id is None and writing:
             self._wear_write_unmatched_async(session_id, account_id, title, started_at, ended_at, duration, transcript, via)

@@ -581,6 +581,52 @@ class WearBackendTest(unittest.TestCase):
         self.assertIn('Alex Kim recorded this meeting and was in it', chosen)
         self.assertIn('"Alex Kim" as its who, never "Unassigned"', chosen)
 
+    def test_richer_listen_notes_join_only_meetings_the_owner_is_going_to_and_wait_for_the_meeting_app(self):
+        """listen_richer_notes: a piece joins a meeting only when the owner is going to it (never a declined one, a
+        colleague's on a shared calendar, or a focus block, which also no longer make the real one ambiguous); the
+        meeting app's own transcript is what its notes are written from; the notes wait for the meeting's end; the
+        pieces' times run from the meeting's start and a piece sent twice is kept once."""
+        self.app.config.update(wear_listen_all_day=True, listen_richer_notes=True)
+        me, sam = {'email': 'owner@acme.example', 'self': True}, {'email': 'sam@acme.example', 'displayName': 'Sam Lee'}
+        shared = {'id': 'team', 'boundary': 'work:acme.example', 'service': 'calendar', 'email': 'owner@acme.example', 'calendar_id': 'kim@acme.example'}
+        meet = {'id': 'google-meet', 'service': 'google_meet', 'boundary': 'work:acme.example'}
+        self.app.config['accounts'] += [shared, meet]
+        ev = lambda acc, sid, title, s, e, **x: a.calendar_event(acc, raw_event(sid, title, f'2026-12-07T{s}:00+00:00', f'2026-12-07T{e}:00+00:00', **x), 'UTC')
+        self.store.commit_page('cal', {}, [
+            ev(CAL, 'skipped', 'All-hands', '09:00', '10:30', attendees=[{**me, 'responseStatus': 'declined'}, sam]),
+            ev(CAL, 'roadmap', 'Roadmap', '10:00', '10:30', attendees=[me, sam]),
+            ev(CAL, 'client', 'Client call', '14:00', '15:00', attendees=[me, sam]),
+            ev(CAL, 'focus', 'Focus time', '16:00', '18:00', eventType='focusTime')])
+        self.store.commit_page('team', {}, [ev(shared, 'colleague', 'Lunch meeting', '11:00', '12:00', attendees=[{'email': 'kim@acme.example', 'self': True}])])
+        starts = []
+        self.app.notes_model = lambda config, prompt: NOTES
+        with patch.object(a.meeting_writer, 'start', side_effect=lambda *x, **k: starts.append(x[1])):
+            kitchen = self.listen_piece('listen_b000000000000001', 'Coffee in the kitchen.', '2026-12-07T09:10:00+00:00', '2026-12-07T09:14:00+00:00')
+            roadmap = self.listen_piece('listen_b000000000000002', 'The roadmap.', '2026-12-07T10:05:00+00:00', '2026-12-07T10:15:00+00:00')
+            lunch = self.listen_piece('listen_b000000000000003', 'A neighbor at lunch.', '2026-12-07T11:20:00+00:00', '2026-12-07T11:25:00+00:00')
+            for _ in range(2):  # the phone asking again after a lost answer
+                client = self.listen_piece('listen_b000000000000004', 'Pricing first.', '2026-12-07T14:05:00+00:00', '2026-12-07T14:15:00+00:00')
+            focus = self.listen_piece('listen_b000000000000006', 'A call home.', '2026-12-07T16:30:00+00:00', '2026-12-07T16:35:00+00:00')
+        self.assertEqual([kitchen['matched'], roadmap['title'], lunch['matched'], client['title'], focus['matched']],
+                         [False, 'Roadmap', False, 'Client call', False])
+        self.assertEqual(starts, [])  # the notes scan writes them once the meeting is over (meeting_writer.due)
+        span = {'start_at': '2026-12-07T14:00:00+00:00', 'end_at': '2026-12-07T15:00:00+00:00', 'truncated': False}
+        self.store.commit_page('google-meet', {}, [{'account_id': 'google-meet', 'source_id': 'b' * 64, 'kind': 'google_meet.transcript',
+                                                    'occurred_at': '2026-12-07T14:00:00+00:00', 'title': 'Meeting transcript',
+                                                    'body': '[00:01] Sam Lee: Shall we start?', 'metadata': span, 'deleted': False}])
+        with self.store.connect() as db:
+            heard = meeting_notes.added(db, meeting_notes.meeting(db, client['event_id']), meeting_notes.TRANSCRIPT)
+            self.assertEqual(heard['body'], '[05:00] Pricing first.')
+            self.assertEqual(a.meeting_writer.source(db, client['event_id'])[1], '[00:01] Sam Lee: Shall we start?')
+            self.assertEqual(a.meeting_writer.source(db, roadmap['event_id'])[0].get('heard'), True)  # its steps: only ones clearly taken
+            self.assertEqual(a.meeting_writer.due(db, dt.datetime(2026, 12, 7, 15, 30, tzinfo=dt.timezone.utc), ['cal']),
+                             [client['event_id'], roadmap['event_id']])
+        self.assertIsNone(getattr(self.app, '_meeting_write_thread', None))  # nothing to write yet: no writer started
+        self.app.config['listen_richer_notes'] = False  # off: as before, the declined meeting takes it
+        self.assertTrue(self.listen_piece('listen_b000000000000005', 'Coffee again.', '2026-12-07T09:15:00+00:00', '2026-12-07T09:18:00+00:00')['matched'])
+        thread = getattr(self.app, '_meeting_write_thread', None)
+        thread and thread.join(10)
+
     def test_meeting_chunk_validation_and_http_upload_headers(self):
         with self.assertRaises(ValueError):
             self.act('wear_meeting_chunk', {'session_id': 'bad', 'seq': 0, 'data': wav_b64(1.0)})
