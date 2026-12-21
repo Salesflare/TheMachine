@@ -1,6 +1,7 @@
 """scripts/new_connector.py: what it writes is a connector that loads, reads with its own fixture tests passing, and
 names its article; it never overwrites and takes only a module name."""
 import contextlib
+import importlib.util
 import io
 import os
 from pathlib import Path
@@ -10,8 +11,9 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / 'scripts'))
-import new_connector  # noqa: E402
+spec = importlib.util.spec_from_file_location('new_connector', ROOT / 'scripts/new_connector.py')
+new_connector = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(new_connector)
 
 
 class NewConnector(unittest.TestCase):
