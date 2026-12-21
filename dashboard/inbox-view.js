@@ -34,13 +34,15 @@ function inboxView(fresh){const v=$('#conversations');if(!v)return;if(!lazyIn('i
  if(!v.firstChild)ibMount(v);ibBar();
  if(self.ibSearching?.())return self.ibSearchFilter();
  const p=pager(key,ibLoad,ibRow);const list=$('#ib-list');
- if(list.dataset.key!==key){list.dataset.key=key;setHTML(list,pagerSlot(key,t(IB_EMPTY[ib.show])))}
+ // the sidebar's Work or Personal filter, when on, says so atop the rows as it does atop To-dos (scopeNote)
+ if(list.dataset.key!==key){list.dataset.key=key;setHTML(list,html`${scopeNote(false)}${pagerSlot(key,t(IB_EMPTY[ib.show]))}`)}
  // wide: the list and the open one side by side; new messages come in on their own (inbox-fresh.js)
  pagerMount(list);if(!p.items.length&&p.next!=null&&!p.busy)pagerMore(key);
  lazyRun('ibsplit',()=>ibSplit());lazyRun('ibfresh',()=>ibFreshStart());lazyPart('ibswipe').catch(errCaught)}
 // A filter changed: the list starts over from the newest
 function ibPick(k,v){if(ib[k]===v)return;ib[k]=v;if(!self.ibSearching?.())pagerDrop('inbox');inboxView()}
-document.addEventListener('click',e=>{if(e.target.closest('[data-scope]'))setTimeout(()=>{if(!$('#conversations').hidden)inboxView()})});
+document.addEventListener('click',e=>{const n=e.target.closest('#ib-list .scope-note [data-scope]');if(n)scopeSet(n.dataset.scope);
+ if(e.target.closest('[data-scope]'))setTimeout(()=>{if(!$('#conversations').hidden)inboxView()})});
 // A row opened (here, and on the right by inbox-split.js): one that can be answered in the reply window
 // (events-reply-window.js), a chat as its chat, an email as its thread with Reply under it, nothing out until Send;
 // any other in the message viewer, a line where the box would be saying why (the row's why, machine/reply_target.py
