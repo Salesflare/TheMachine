@@ -33,6 +33,7 @@ const open=async group=>{hold(group);const context=await browser.newContext({vie
  await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
  p.on('pageerror',e=>errors.push(group+': '+e.message));
  await p.goto(base);await p.locator('#task-'+ID).waitFor();return p};
+const pick=p=>p.evaluate(i=>kbPick(document.getElementById('task-'+i)),ID);
 const dialogs=p=>p.evaluate(()=>[...document.querySelectorAll('dialog[open]')].map(d=>d.id));
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -42,7 +43,7 @@ try{
   ['newtodo',p=>p.keyboard.press('n'),'new-card','#nc-text'],['newtodo',p=>p.locator('#side-new').click(),'new-card','#nc-text'],
   ['help',p=>p.evaluate(()=>document.querySelector('#open-help').click()),'help-panel','#help-q']];
  for(const [group,go,dialog,field,before=''] of ways){const p=await open(group);
-  await p.keyboard.press('j');assert.equal(await p.evaluate(()=>kbCtx().id),ID,'the to-do is picked');
+  await pick(p);assert.equal(await p.evaluate(()=>kbCtx().id),ID,'the to-do is picked');
   await go(p);await p.keyboard.type('sam dex',{delay:15});await p.keyboard.press('Backspace');await p.keyboard.press('Enter');await p.keyboard.press('Escape');
   assert.deepEqual(await dialogs(p),[],group+': nothing opened yet');
   release();await p.locator(`#${dialog}[open]`).waitFor();
@@ -51,10 +52,10 @@ try{
   await p.keyboard.type('r');assert.equal(await p.locator(field).inputValue(),before+'sam der');
   assert.deepEqual(await dialogs(p),[dialog]);assert.deepEqual(posts,[]);await p.context().close()}
  // Snooze has no field: what was typed is dropped, the to-do stays as it was
- {const p=await open('snooze');await p.keyboard.press('j');await p.keyboard.press('s');await p.keyboard.type('dn');
+ {const p=await open('snooze');await pick(p);await p.keyboard.press('s');await p.keyboard.type('dn');
   release();await p.locator('#snooze-dialog[open]').waitFor();assert.deepEqual(await dialogs(p),['snooze-dialog']);assert.deepEqual(posts,[]);await p.context().close()}
  // The part can't load: it says so, the letters do nothing, and after that the shortcuts work
- {refuse=true;const p=await open('palette');await p.keyboard.press('j');await p.keyboard.press('Control+k');await p.keyboard.type('sd');
+ {refuse=true;const p=await open('palette');await pick(p);await p.keyboard.press('Control+k');await p.keyboard.type('sd');
   release();await p.locator('#toast.show.error',{hasText:'Offline.'}).waitFor();assert.deepEqual(await dialogs(p),[]);assert.deepEqual(posts,[]);
   await p.keyboard.press('n');await p.locator('#new-card[open]').waitFor();refuse=false;await p.context().close()}
  assert.deepEqual(errors,[]);
