@@ -500,7 +500,7 @@ const connectClick=async e=>{const t=e.target;
  // a tile still on screen while the list reloads (connectList null: a phone's yes, a Remove): read again first
  const signin=t.closest('[data-connect-signin]');if(signin){const n=signin.dataset.connectSignin;if(!connectList){await connectAdd(true);await connectAddSettled()}const x=connectList?.sources.find(v=>v.name===n);if(!x)return;connectSignin=signinOf(x,'intro');$('#connect-add').dataset.sig='';renderConnectSignin();return}
  const go=t.closest('[data-signin-go]');if(go){signinGo(go.dataset.way,go);return}
- // one-click pairing (settings-ai.js, pairing.py)
+ // one-click pairing (settings-ai.js, machine/fleet/pairing.py)
  if(t.closest('[data-connect-pair]')){aiPairGo(()=>{if(connectList)connectList.paired=true;$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin()});return}
  // connections-phone.js, connections-phone-app.js
  if(t.closest('[data-phone-approve],[data-phone-openclaw],[data-phone-access]'))return;

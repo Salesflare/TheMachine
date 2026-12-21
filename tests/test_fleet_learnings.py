@@ -1,4 +1,4 @@
-"""Team learnings from team conversations (fleet_learnings.py): what a pass may keep. The way through the Team Graph,
+"""Team learnings from team conversations (machine/fleet/learnings.py): what a pass may keep. The way through the Team Graph,
 the switch and removals are in test_shared_graph_more.py. No network, no model."""
 import base64
 import datetime as dt
@@ -13,8 +13,8 @@ import machine.main as machine_main
 import machine.store.profile as machine_store_profile
 
 import activity_log
-import fleet
-import fleet_learnings as fl
+from machine.fleet import core as fleet
+from machine.fleet import learnings as fl
 import learning_loop
 import message_seal
 

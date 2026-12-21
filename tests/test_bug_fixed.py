@@ -9,7 +9,7 @@ import machine.main as machine_main
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import fleet  # noqa: E402
+from machine.fleet import core as fleet  # noqa: E402
 import dashboard_parts
 from machine import actions  # noqa: E402
 

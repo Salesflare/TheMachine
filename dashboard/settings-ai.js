@@ -57,7 +57,7 @@ function aiAddresses(r){
  return (r.shared?`<div><span class="grow"><strong>Official app</strong><code class="ai-url" translate="no">${esc(r.shared)}</code></span><button type="button" class="ghost" data-copy-command="${esc(r.shared)}">Copy</button></div>`:'')
   +(r.address?aiAddress(r):'')}
 // This Machine's own address: https://<name>.mcp.themachine.computer/mcp with Copy (folded); on a self-hosted Machine not
-// paired, or whose account has no name yet, Get your address instead (pairing.py: one page on the account, then the
+// paired, or whose account has no name yet, Get your address instead (machine/fleet/pairing.py: one page on the account, then the
 // Fleet starts here by itself). The same button pairs from Connections.
 function aiAddress(r){const p=r.pairing;
  if(p?.state==='waiting')return `<div><span class="grow"><strong>Confirm on your account</strong><small>${esc(t('Check that the page in the new tab shows {}.',p.code||''))}</small></span>${p.url?`<a class="btn-link ghost" href="${esc(p.url)}" target="_blank" rel="noopener">Open it again</a>`:''}</div>`;

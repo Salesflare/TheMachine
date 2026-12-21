@@ -1,5 +1,5 @@
 """Already did this, in a Family Fleet (docs/family.md): which to-dos of two members are the same one, and the quiet
-line an open one gets when another member closed theirs as done. Plain code over the owner's own rows; fleet.py's
+line an open one gets when another member closed theirs as done. Plain code over the owner's own rows; machine/fleet/core.py's
 handled_round sends and looks up the keyed hashes (family.DONE is the rule) and writes the line.
 
 Same to-do: the same email (its Message-ID, whoever it went to: a Machine without that email can't match its hash), the

@@ -35,7 +35,7 @@ async function loadAccount(force){if(!acct||acct.busy||!state.account_url||(!for
 const acctRow=(title,small,go='',buy=false)=>`<div${buy?' data-buy':''}><span class="grow">${title}${small?`<small>${small}</small>`:''}</span>${go}</div>`;
 // The tab reads top to bottom: the account with Sign out at its head, then Your addresses and the company's domains,
 // and last, after a line, the quiet ways out (Cancel plan, Delete account). Reporting a problem lives in Help.
-// A self-hosted Machine paired with the account also has Unpair this Machine there (ai_unpair, pairing.py): it works
+// A self-hosted Machine paired with the account also has Unpair this Machine there (ai_unpair, machine/fleet/pairing.py): it works
 // without the account, so it shows while the account loads or can't be reached too.
 function renderAccount(){const d=acct.data,list=$('#acct-list'),foot=$('#acct-foot'),end=$('#acct-danger');
  const unpair=state.account_url&&!state.manage_url?`<button type="button" class="acct-quiet" data-acct-unpair>${esc(t('Unpair this Machine'))}</button>`:'';
@@ -383,7 +383,7 @@ $('#signatures').addEventListener('submit',async e=>{e.preventDefault();const f=
  if(h.length>SIG_MAX){out.textContent=t('That signature is too long');return}b.disabled=true;
  try{state.signatures=await setPost('set_signature',{account_id:f.dataset.account,html:h});
   sigDirty.delete(f.dataset.account);sigKey=null;if(!sigDirty.size)renderSignatures();notice('Signature saved.')}catch(err){errCaught(err);out.textContent=err.message}finally{b.disabled=false}});
-// Join the Network on a self-hosted Machine not paired yet: one-click pairing (settings-ai.js aiPairGo, pairing.py), the
+// Join the Network on a self-hosted Machine not paired yet: one-click pairing (settings-ai.js aiPairGo, machine/fleet/pairing.py), the
 // account's own page in a new tab and back here by itself, no code to copy and no restart. The link to /start stays for
 // a browser without this script.
 // The account in short on a Machine not linked to one (Join the Network, or the Fleet account it's paired with): first in

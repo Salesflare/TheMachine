@@ -13,7 +13,7 @@ import urllib.parse
 
 import abilities
 import agent_jobs
-import fleet
+from machine.fleet import core as fleet
 import graph
 import i18n
 from machine import bot

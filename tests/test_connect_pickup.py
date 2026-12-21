@@ -1,5 +1,5 @@
 """A sign-in started on a paired self-hosted Machine's dashboard lands a moment after consent: the Machine asks the control
-plane for it itself while it waits (fleet.py connects_watch), apart from the Fleet's loop, which a Shared Graph round
+plane for it itself while it waits (machine/fleet/core.py connects_watch), apart from the Fleet's loop, which a Shared Graph round
 after a restart kept busy for over a minute. One pickup at a time. The dashboard's reads write nothing
 that did not change (fleet.Fleet.keep_meta), so a database another writer holds is no crash there, and no sync error
 (assistant.db_busy). No live calls."""
@@ -12,8 +12,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import assistant
-import fleet
-import network_crypto as nc
+from machine.fleet import core as fleet
+from machine.fleet import network_crypto as nc
 import service
 from test_device_connect import context, fleet_with
 from seams import patch_everywhere  # noqa: E402

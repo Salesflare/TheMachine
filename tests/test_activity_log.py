@@ -11,7 +11,7 @@ from unittest.mock import patch
 from test_assistant import event
 import activity_log
 from machine import action_basis
-import fleet
+from machine.fleet import core as fleet
 import follow_ups
 from seams import patch_everywhere  # noqa: E402
 import machine.main as machine_main

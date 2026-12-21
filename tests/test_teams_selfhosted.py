@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import assistant
-import fleet
+from machine.fleet import core as fleet
 import mail_grants
 import onboarding
 from machine.sources import teams_setup

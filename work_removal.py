@@ -1,6 +1,6 @@
 """Removing a company's work data from this Machine, when its owner leaves (or is removed from) that company's Work
 Fleet and keeps their Machine. The control plane asks for it: a hosted Machine through its agent, a self-hosted one
-through the Network (fleet.py, /removals). Personal sources stay.
+through the Network (machine/fleet/core.py, /removals). Personal sources stay.
 
 What goes:
 - the accounts whose address is at one of the company's email domains (alex@acme.com, also @eu.acme.com);
@@ -44,7 +44,7 @@ from pathlib import Path
 import change_log
 import deletion_reach
 import experience
-import fleet_log
+from machine.fleet import log as fleet_log
 import grant_history
 import kept_lessons
 import portable

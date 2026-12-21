@@ -8,7 +8,7 @@ import sqlite3
 import unittest
 from unittest import mock
 
-import fleet
+from machine.fleet import core as fleet
 import i18n
 import locale_prefs
 from seams import patch_everywhere  # noqa: E402
@@ -28,10 +28,10 @@ PATHS = {
     'machine/delivery/telegram.py': ['telegram'],
     'machine/store/decisions.py': ['settle_sent'],
     'machine/store/promises.py': ['promise_text'],
-    'fleet.py': ['question_text', 'asks_line', 'push_payload', 'telegram_message', 'notice_push', 'friend_settled',
+    'machine/fleet/core.py': ['question_text', 'asks_line', 'push_payload', 'telegram_message', 'notice_push', 'friend_settled',
                  'decide_notice_from_telegram'],
-    'fleet_brief.py': ['brief_text', '_people', 'brief_items', '_team_why', '_waited', '_on_day'],
-    'fleet_requests.py': ['question_text', 'how_text', 'answer_text', 'taken_line', 'request_card', 'on_it_line', 'marked_line',
+    'machine/fleet/brief.py': ['brief_text', '_people', 'brief_items', '_team_why', '_waited', '_on_day'],
+    'machine/fleet/requests.py': ['question_text', 'how_text', 'answer_text', 'taken_line', 'request_card', 'on_it_line', 'marked_line',
                           'request_answered'],
     'family.py': ['question_text', 'answer_text', 'family_card', 'family_reminders', 'plan_body'],
     'notify.py': ['compose', 'waiting_mail', 'handoff_mail'],

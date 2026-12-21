@@ -1,5 +1,5 @@
 """Sign in with Intercom for a paired self-hosted Machine, started on its own dashboard: the Machine signs a start
-request with its own key (fleet.py connect_start), the control plane seals the token for this Machine's own key
+request with its own key (machine/fleet/core.py connect_start), the control plane seals the token for this Machine's own key
 (network_crypto.open_box), the Fleet picks it up once when the inbox says one waits (connects_round), and
 onboarding.connect_delivered checks it (GET /me) before keeping it, turning replies on only for the owner's own
 sign-in. No live calls: Intercom is the fake from test_intercom_replies, the relay a stub."""
@@ -13,9 +13,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import fleet
-import network
-import network_crypto as nc
+from machine.fleet import core as fleet
+from machine.fleet import network
+from machine.fleet import network_crypto as nc
 import onboarding
 from test_intercom_replies import Fake, REPLY
 from test_connectors import FOR_ONBOARDING

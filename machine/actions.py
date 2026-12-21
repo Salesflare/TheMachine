@@ -160,7 +160,7 @@ OWNER_ACTIONS = {
     'whats_new_seen',
     'whatsapp_photos',
 }
-# Warm intros and handoffs (fleet_requests.py): the owner's own, from their dashboard only.
+# Warm intros and handoffs (machine/fleet/requests.py): the owner's own, from their dashboard only.
 FLEET_REQUEST_ACTIONS = {
     *handoff_mail.ACTIONS,
     *task_pages.ACTIONS,

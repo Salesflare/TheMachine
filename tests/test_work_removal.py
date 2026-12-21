@@ -5,7 +5,7 @@ import tempfile
 import time
 import unittest
 from unittest import mock
-import fleet
+from machine.fleet import core as fleet
 import machine.main as machine_main
 import sources
 

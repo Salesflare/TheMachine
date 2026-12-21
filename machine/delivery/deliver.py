@@ -7,7 +7,7 @@ import subprocess
 import uuid
 
 import agent_jobs
-import fleet
+from machine.fleet import core as fleet
 import i18n
 from machine.cards import card, controls, delivery_time
 from machine.dashboard_link import dashboard_link

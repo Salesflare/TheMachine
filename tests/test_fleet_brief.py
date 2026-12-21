@@ -1,4 +1,4 @@
-"""The team brief (fleet.py): each Machine's aggregate facts (companies, counts, dates and hashes, never contents),
+"""The team brief (machine/fleet/core.py): each Machine's aggregate facts (companies, counts, dates and hashes, never contents),
 the owner's rule (in a Work Fleet answered by itself with what the Team Graph shares, or never), the brief assembled by plain code with the Fleet's claims
 as a cross-check, and its timing within the owner's work hours. A fake relay stands in for the control plane; nothing
 is sent anywhere."""

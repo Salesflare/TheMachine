@@ -684,7 +684,7 @@ class GoogleTasks(unittest.TestCase):
         args = {'source': 'google_tasks', 'grant': {'provider': 'google_tasks', 'email': EMAIL, 'refresh_token': 'fixture-refresh',
                                                      'scopes': ['openid', 'email']}}
         declined = google_api.BrokerError('google_scope_not_granted', 403)
-        with patch('onboarding.load', return_value=config), patch('fleet.settings', return_value={'url': 'https://example.test/network'}), \
+        with patch('onboarding.load', return_value=config), patch('machine.fleet.core.settings', return_value={'url': 'https://example.test/network'}), \
                 patch('mail_grants.put') as put, patch('mail_grants.forget') as forget, patch('onboarding.save'), \
                 patch('onboarding.check', side_effect=self.checked):
             with patch('google_api._broker', side_effect=declined), self.assertRaises(onboarding.SetupError):

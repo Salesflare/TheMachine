@@ -7,9 +7,9 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-import network
+from machine.fleet import network
 import moving
-import network_crypto as nc
+from machine.fleet import network_crypto as nc
 import test_network as tn
 import test_family as tf
 import test_skills as ts

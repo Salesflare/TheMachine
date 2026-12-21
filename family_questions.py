@@ -63,26 +63,26 @@ def ensure(db):
 
 def hushed(row):
     """Whether a notice leaves this question's words out: it isn't known to be an ordinary household matter."""
-    import fleet
+    from machine.fleet import core as fleet
     return row['kind'] == KIND and (fleet._get(row, 'asked') != HOUSEHOLD or fleet._get(row, 'question_state') == 'private')
 
 
 def held_line(row):
     """A waiting question's answer that goes by itself, as its Telegram message says it; None when it doesn't."""
     import family_question_hold
-    import fleet
+    from machine.fleet import core as fleet
     hold = _load(fleet._get(row, 'hold')) if row['kind'] == KIND else None
     return f'{family_question_hold.hold_line(row, hold)}: {family_question_hold.hold_text(row)}' if hold and hold.get('goes_at') else None
 
 
 def parse(question):
-    import fleet
+    from machine.fleet import core as fleet
     text = fleet.free_text(question.get('text'), CHARS) if isinstance(question, dict) else ''
     return {'text': text} if len(text) >= 3 else None
 
 
 def clean_answer(answer):
-    import fleet
+    from machine.fleet import core as fleet
     text = fleet.free_text(answer.get('text'), ANSWER_CHARS) if isinstance(answer, dict) else ''
     return {'text': text, **({'auto': True} if answer.get('auto') is True else {})} if text else None  # auto: it went by itself
 
@@ -153,7 +153,7 @@ class Questions(family_question_hold.Holds):
         question = parse({'text': text})
         if not question:
             raise OwnerError(t('Ask a question of at least a few words.'))
-        import fleet
+        from machine.fleet import core as fleet
         name = fleet.clean(fleet.label(member), 80)
         with self.connect() as db:
             rows = db.execute('SELECT status,at FROM fleet_out WHERE fleet=? AND member_id=? AND kind=? AND at>=?',
@@ -171,7 +171,7 @@ class Questions(family_question_hold.Holds):
     def questions_view(self, groups):
         """The owner's own questions, newest first, as they stand: waiting, answered, no answer, or a Machine that needs
         an update. groups: family_view's, of the kind question."""
-        import fleet
+        from machine.fleet import core as fleet
         out, late = [], self.question_since(days=fleet.APPROVAL_DAYS)
         for g in groups:
             a = g['answers'][0]
@@ -193,7 +193,7 @@ class Questions(family_question_hold.Holds):
     def take_question(self, ask, teammate, ref, question, name):
         """Kept, and its draft started; or nothing more, by the owner's rule or the limits. Their Machine hears the same
         of either. Never a model, and never an answer, here."""
-        import fleet
+        from machine.fleet import core as fleet
         if not teammate or not question or self.kind_of(ref) != 'family':
             with self.connect() as db:
                 self.log(db, 'in', ref, ask.get('from'), name, KIND if ref in self.fleets() else 'other', 'a question this Machine does not answer', 'declined')
@@ -250,7 +250,7 @@ class Questions(family_question_hold.Holds):
         """The draft, or why there is none: from now on the question waits for the owner, where it may with an answer that
         goes by itself after its hold (result['mark'], set only when every layer agreed). Only the first outcome counts: a
         draft that comes after its question already waits without one changes nothing."""
-        import fleet
+        from machine.fleet import core as fleet
         kept = {k: result[k] for k in ('text', 'sources') if result.get(k)}
         with self.connect() as db:
             if not self.move_in(db, ask_id, DRAFTING, 'waiting'):
@@ -292,7 +292,7 @@ class Questions(family_question_hold.Holds):
     def decide_question(self, ask_id, choice, text=None, retell=True):
         """The owner on a question, from their dashboard: Send with the answer as they see it, Decline, Never from this
         member, or Stop on one that would go by itself (it then waits for them). Only Send sends anything."""
-        import fleet
+        from machine.fleet import core as fleet
         if choice == 'always':
             raise OwnerError(t('Questions are answered one at a time: send this answer, or decline'))
         if choice == 'stop':
@@ -351,7 +351,7 @@ class Questions(family_question_hold.Holds):
     def settle_question(self, row):
         """A waiting question under the owner's rules now: Never takes it off their list. Nothing is sent; nothing else
         settles it."""
-        import fleet
+        from machine.fleet import core as fleet
         with self.connect() as db:
             if self.rule(db, row['fleet'], row['member_id'], KIND)[0] != 'never':
                 return False

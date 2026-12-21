@@ -37,7 +37,7 @@ running yet) and keeps in memory once read.
 
 Sealing: a fresh 16-byte nonce; the keystream is SHAKE256(key, nonce); a 16-byte BLAKE2b MAC over all of it
 (encrypt-then-MAC); keys for sealing, MAC and the index are derived from the stored key with BLAKE2b. Standard
-library only, as in network_crypto.py."""
+library only, as in machine/fleet/network_crypto.py."""
 from __future__ import annotations
 
 import base64
@@ -135,7 +135,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'discover_topics': ('topic',), 'discover_finds': ('title',),  # what Discoveries looked up, from the owner's to-dos and projects, and its finds (discoveries.py)
            'follow_up_advice': ('why',),  # why a run would stop following up (follow_ups.py)
            'skill_hints': ('why',),  # why a run wants a skill, in its own words (skills.py)
-           # a review a teammate was asked for: the draft, their answer and its steps (fleet_reviews.py); the retired follow-up splits
+           # a review a teammate was asked for: the draft, their answer and its steps (machine/fleet/reviews.py); the retired follow-up splits
            'fleet_reviews': ('sent', 'reply', 'history'), 'fleet_splits': ('title', 'parts'),
            'self_record_backups': ('rows',),  # rows as they were, opened: a person's quotes and facts among them (graph.py)
            'agent_relayed': ('progress',),  # the job's progress line as last told (agent_remote.py)
@@ -161,12 +161,12 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'notify_digests': ('body',),  # a sent morning or evening digest, kept a week to open again (notify.digest_done)
            'contact_marks': ('note',), 'contact_shares': ('card',),  # the note a teammate wrote on a contact they shared (contact_share.py)
            'gbrain_notes': ('text',),  # the owner's own notes on a GBrain page (gbrain.py)
-           # a Work Fleet's team learnings, also a removed one kept so it is not learned again (fleet_learnings.py)
+           # a Work Fleet's team learnings, also a removed one kept so it is not learned again (machine/fleet/learnings.py)
            'fleet_learnings': ('text',), 'fleet_learn_removed': ('text',),
            'learned_drafts': ('data',),  # a Do it run's procedure that waits for its check (learned_skills.py)
            'learned_fixes': ('text',),  # what the first look's old summary said of someone, left off it
            'learning_changes': ('before', 'after', 'why'),  # a learned change, what it replaced and why (learning_loop.py)
-           'fleet_log': ('what', 'outcome'),  # what was asked, answered or learned in a Fleet, a line each, and the answer (fleet_log.py)
+           'fleet_log': ('what', 'outcome'),  # what was asked, answered or learned in a Fleet, a line each, and the answer (machine/fleet/log.py)
            # a line of the owner's OpenClaw notes offered as a fact, kept also once dismissed (bring_in.py)
            'bring_in_items': ('text',),
            # an OpenClaw job kept as a record: what it says can name people (openclaw_records.py)

@@ -11,7 +11,7 @@ through a Fleet (an account with "shared" from a grant) only ever reads. A reply
 pressed Send on that exact text and those files (intercom_send.IntercomTransport).
 
 Signed in with Intercom: the hosting control plane's Intercom app "The Machine" (its cloud/intercom.py), started on a
-hosted Machine's account page or dashboard, or on a paired self-hosted Machine's dashboard (fleet.py connect_start),
+hosted Machine's account page or dashboard, or on a paired self-hosted Machine's dashboard (machine/fleet/core.py connect_start),
 the token then sealed for that Machine alone. Its config, with the token in a credential file:
     {"id": "intercom", "service": "intercom", "transport": "api", "boundary": "work:Acme",
      "credential": "intercom", "poll_seconds": 600}

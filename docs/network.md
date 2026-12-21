@@ -87,7 +87,7 @@ Network identity on import, and your teammates and friends see a key-change noti
 
 A Work Fleet's admins can share a connector (Intercom or Stripe) with the Fleet, so the team's Machines read the same
 customer conversations without anyone pasting a token. The token goes from Machine to Machine, sealed. The Network never
-has it. Code: `shared_connectors.py` and `fleet_trust.py`.
+has it. Code: `shared_connectors.py` and `machine/fleet/trust.py`.
 
 ### Who gets it
 

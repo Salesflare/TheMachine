@@ -278,7 +278,7 @@ class MemoryUseTests(unittest.TestCase):
 
     def test_the_export_has_it_and_it_stays_on_the_machine(self):
         self.assertEqual('memories', inventory.part_of('memory_use'))
-        for name in ('shared_graph.py', 'shared_graph_app.py', 'shared_graph_kept.py', 'support.py', 'support_app.py', 'fleet_learnings.py'):
+        for name in ('shared_graph.py', 'shared_graph_app.py', 'shared_graph_kept.py', 'support.py', 'support_app.py', 'machine/fleet/learnings.py'):
             text = (ROOT / name).read_text()
             self.assertNotIn('FROM memory_use', text, name)
             self.assertNotIn('memory_use.outcomes', text, name)

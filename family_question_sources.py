@@ -315,7 +315,7 @@ def copied(answer, texts, run=RUN_WORDS):
 
 def clean(answer, chars=DRAFT_CHARS):
     """An answer as one plain line, or '' when it holds something that never goes."""
-    import fleet
+    from machine.fleet import core as fleet
     said = fleet.free_text(answer, chars + 1)
     if len(said) > chars or PLACEHOLDER.search(said) or mask(said) != said or re.search(r'[<>{}\[\]`|]', said):
         return ''

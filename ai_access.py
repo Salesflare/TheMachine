@@ -39,7 +39,7 @@ import urllib.parse
 
 import activity_log
 import ai_events
-import fleet
+from machine.fleet import core as fleet
 import grant_history
 import i18n
 import journal_scrub

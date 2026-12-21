@@ -1,4 +1,4 @@
-"""Warm intros and handoffs in a Work Fleet (fleet_requests.py), and a meeting's follow-ups without one: both sides of each, the owner's
+"""Warm intros and handoffs in a Work Fleet (machine/fleet/requests.py), and a meeting's follow-ups without one: both sides of each, the owner's
 approval first, stale taps, one Fleet at a time, and a teammate's words kept as data. A fake relay stands in for the
 control plane; nothing is sent anywhere (no email, Telegram or push)."""
 import datetime as dt
@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import test_fleet as tf
 from test_fleet import fleet, NOW, TEAM, mail
-import fleet_requests  # noqa: E402
+from machine.fleet import requests as fleet_requests  # noqa: E402
 from seams import patch_everywhere  # noqa: E402
 from machine.store.decisions import own_title  # noqa: E402
 from machine.store.promises import fit_title, promise_title  # noqa: E402
@@ -484,7 +484,7 @@ class Requests(unittest.TestCase):
 
     def test_taking_it_back_tells_their_machine_and_nothing_of_theirs_moves_it_after(self):
         card, pat = self.redirected(replace=True)
-        self.assertEqual(self.relay.sent('/withdraw'), [{'id': pat, 'fleet': self.ref, 'to': 'pat1', 'kind': 'handoff'}])  # sealed by network.py
+        self.assertEqual(self.relay.sent('/withdraw'), [{'id': pat, 'fleet': self.ref, 'to': 'pat1', 'kind': 'handoff'}])  # sealed by machine/fleet/network.py
         with self.store.connect() as db:
             log = db.execute("SELECT outcome FROM fleet_log WHERE direction='out' ORDER BY id DESC LIMIT 1").fetchone()[0]
         self.assertEqual(log, 'taken back')

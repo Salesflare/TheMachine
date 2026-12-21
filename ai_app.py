@@ -36,7 +36,7 @@ import ai_skills
 import crm_fields
 import crm_import
 import embeddings
-import fleet
+from machine.fleet import core as fleet
 import follow_ups
 import graph
 import graph_show
@@ -47,7 +47,7 @@ import meeting_titles
 import model_check
 import next_actions
 import notify
-import pairing
+from machine.fleet import pairing
 import person_summary
 import project_about
 import routines
@@ -211,7 +211,7 @@ class AiApp:
         return {k: found[k] for k in ('url', 'code', 'state', 'error') if found.get(k)}
 
     def ai_pair_start(self, args):
-        """A self-hosted Machine without a working pairing asks its account for a pair page (pairing.py) and the
+        """A self-hosted Machine without a working pairing asks its account for a pair page (machine/fleet/pairing.py) and the
         dashboard opens it; one already paired goes to the Account page to get its address.
         Either way the dashboard then follows ai_pair_state."""
         if self.config.get('manage_url'):

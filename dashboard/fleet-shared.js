@@ -10,7 +10,7 @@ const graphSent={};
 function graphSendingWatch(){const list=(fleetData?.shared?.graph)||[];let busy=false;
  for(const g of list){if(g.sending)busy=true;else if(graphSent[g.fleet]){toast(`Shared with ${graphSent[g.fleet]}.`);delete graphSent[g.fleet]}}
  clearTimeout(graphSendingWatch.t);graphSendingWatch.t=busy?setTimeout(()=>fleetView(true).then(graphSendingWatch),4000):0}
-// Teammates' brief asks (fleet.py QUIET): never a to-do. One quiet box in their Fleet's pane, the latest ask per teammate
+// Teammates' brief asks (machine/fleet/core.py QUIET): never a to-do. One quiet box in their Fleet's pane, the latest ask per teammate
 // (older ones expire), with the same choices as before. Nothing is shared until the owner picks one; unanswered, they expire.
 // What's shared (shared_graph.overview): one place per Work Fleet with counts, what went and why, Share these?, and what stays private.
 // Loaded when its pane opens; every list item is the owner's own mail, shown as text.

@@ -269,7 +269,7 @@ went to two or more of you, to a shared address of the team (sales@, info@, a gr
 is in touch with, or from a customer. Each line says which. Mail only you got, from someone only you know, stays in
 To-dos. Cold sales, newsletters and notifications never count.
 
-**In To-dos** (fleet_brief_todos.py). Once a brief is told, a line that says something specific is a Work to-do in For
+**In To-dos** (machine/fleet/brief_todos.py). Once a brief is told, a line that says something specific is a Work to-do in For
 you, with the company as its organization and the line's why under its title (teammates linked to their person pages).
 Specific comes from what your own Machine already knows, with no model call: the company's open projects in your Graph
 (what's at stake, with their stage), whether it is a customer, and the exchange the line hangs on in your own work
@@ -341,7 +341,7 @@ rules.
 ## Team learnings
 
 In a Standard Work Fleet, your Machine writes a few learnings about how the team works and shares them with the Fleet
-(`fleet_learnings.py`). When one person learns, everyone does.
+(`machine/fleet/learnings.py`). When one person learns, everyone does.
 
 **When.** At most once a day, and only with teammates whose Team Graph is sharing. One small background turn (kind
 `fleet_learn`, waiting for the usage budget like every background turn) writes at most 3 learnings.
@@ -413,7 +413,7 @@ it builds itself. (The [Shared Graph](shared-graph.md) is the one place Work cli
   boundary; without boundaries, every account not marked personal). Neither roles, nor people with only a free-mail
   address unless asked by that exact address. Meeting context counts only open promises on the accounts the answer
   reads, and in a Work Fleet only Work ones: one the review placed in Personal never counts, whatever mailbox it came
-  on (`fleet_promises.py`).
+  on (`machine/fleet/promises.py`).
 - **No content, ever:** no message text, subjects, files, calendar titles, notes or facts.
 
 ## You decide, per Fleet
@@ -488,7 +488,7 @@ that Fleet's requests; those on another Work Fleet's, friend and Family Fleet re
 ## Safe by construction
 
 - **Questions.** A teammate's question never reaches a model, a tool, the browser or Do it. It is parsed into a fixed
-  form (an address, a domain or a name) and answered by plain database reads (`fleet.py`).
+  form (an address, a domain or a name) and answered by plain database reads (`machine/fleet/core.py`).
 - **Free questions** are untrusted text: control and invisible characters are removed, it is cut to 300 characters,
   and only its keywords are searched. No model reads it; the draft is built by code. Only what the owner sends goes
   back, cut to 600 characters.
@@ -499,7 +499,7 @@ that Fleet's requests; those on another Work Fleet's, friend and Family Fleet re
   rules.
 - **Answers** coming back are checked against the same fixed form before they are shown or added to a preparation,
   where they are marked as data from teammates' Machines.
-- **Requests** (`fleet_requests.py`) are kept to a fixed form and only shown, quoted. A handoff's sources keep only
+- **Requests** (`machine/fleet/requests.py`) are kept to a fixed form and only shown, quoted. A handoff's sources keep only
   their kind, sender, date, subject and text; on the receiving Machine they are marked reviewed, so no model reads them
   by itself. Nothing is sent, drafted or done before the owner accepts (or set Always accept). Telegram and phone
   buttons are bound to the message sent for that request; a stale tap only shows the outcome.

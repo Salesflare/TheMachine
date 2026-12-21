@@ -1,4 +1,4 @@
-"""Ask to review (fleet_reviews.py) between two Machines: the owner's and the reviewer's, each with its own database and
+"""Ask to review (machine/fleet/reviews.py) between two Machines: the owner's and the reviewer's, each with its own database and
 Fleet, joined by a fake Network that carries /ask, /answer and /withdraw between them. Covered: the work/personal line
 (refused on both sides), what goes along, the reviewer's own to-do and its edits, tracked changes with accept all, some
 or ignore, withdraw and decline, and that nothing is ever sent: no send job, no send from a review to-do, and the owner's
@@ -11,8 +11,8 @@ from pathlib import Path
 import test_fleet as tf
 from test_fleet import graph, NOW, mail
 
-import fleet
-import fleet_reviews
+from machine.fleet import core as fleet
+from machine.fleet import reviews as fleet_reviews
 import machine.main as machine_main
 import next_actions
 WORK_ID, FAM_ID = 'fl_' + 'a' * 16, 'fl_' + 'f' * 16

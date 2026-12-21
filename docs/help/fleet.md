@@ -3,7 +3,7 @@ title: Fleets
 area: fleet
 summary: A Work Fleet for your team, a Family Fleet for home. Machines that help each other, by your sharing rules.
 covers: tab:fleet, network
-code: fleet.py, network.py, dashboard.html
+code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
 ---

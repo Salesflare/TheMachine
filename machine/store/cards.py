@@ -527,7 +527,7 @@ def source_text(row):
     if str(row['kind']).startswith('routine.'):  # a routine's draft or its own to-do: the routine by its name, never "signal from"
         name = ' '.join(str(m.get('sender_display') or '').split())
         return ('your routine ' + name if name else 'your routine') + f' · {when}'
-    if row['kind'] == 'fleet.brief':  # a team brief line (fleet_brief_todos.py): "From your Fleet", never "signal from"
+    if row['kind'] == 'fleet.brief':  # a team brief line (machine/fleet/brief_todos.py): "From your Fleet", never "signal from"
         return f'your Fleet · {when}'
     if row['kind'] == 'intercom.conversation':  # the customer by name, as an email shows its sender
         m = {**m, 'sender_display': m.get('sender_display') or message_view.intercom_customer(m) or m.get('from_name')}
@@ -1153,7 +1153,7 @@ class CardsStore:
         db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
 
     def brief_reword(self, suggestion_id, title, body):
-        """A team brief's open to-do in the words its line has now (fleet_brief_todos.py): its title (unless the owner
+        """A team brief's open to-do in the words its line has now (machine/fleet/brief_todos.py): its title (unless the owner
         wrote one), text and Fleet evidence, so the chat on it reads the same. Quiet: where it is stays. False when it
         was closed meanwhile."""
         with self.connect() as db:

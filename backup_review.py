@@ -102,7 +102,7 @@ def _shown(item, db, config, found):
         out['what'] = str((group or {}).get('name') or '')
         if head in ('rule', 'details', 'scope'):
             question, _, member = rest.partition(':')
-            import fleet as fleet_module  # noqa: PLC0415
+            from machine.fleet import core as fleet_module  # noqa: PLC0415
             asked = fleet_module.KIND_LABEL.get(question, '')
             out['question'], out['asked'] = question, asked[:1].upper() + asked[1:]  # as the Fleet's page words it
             if member and member != '*':
@@ -215,7 +215,7 @@ def put_back(store, config_path, item, fleet=None):
 
 def _fleet_for(store, config_path):
     import backup  # noqa: PLC0415
-    import fleet as fleet_module  # noqa: PLC0415
+    from machine.fleet import core as fleet_module  # noqa: PLC0415
     config = json.loads(Path(config_path).read_text())
     return fleet_module.Fleet(store.connect, {k: v for k, v in config.items() if k != 'network_keys'}, '', relay=backup._NoRelay())  # noqa: SLF001
 

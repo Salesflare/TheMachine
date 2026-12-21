@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// A self-hosted Machine's sign-in (fleet.py connect_start) comes back from the account's callback to this dashboard as
+// A self-hosted Machine's sign-in (machine/fleet/core.py connect_start) comes back from the account's callback to this dashboard as
 // #signed-in=<source>, or #signed-in=<source>/again for an account it had: Connections opens and says it worked, the
 // address is cleaned up, and anything else after #signed-in= shows nothing. SHOTS=<folder> saves screenshots.
 // The phone app's sign-in sheet comes back by setting that #part on the page already open (no reload): the same, and

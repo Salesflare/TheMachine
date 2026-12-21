@@ -65,7 +65,7 @@ def todo(ob, config_path, args):
 def _grant(ob, config_path, args):
     """(config, email, refresh token, scopes or None, its Outlook account signed in the same way or None), or
     SetupError."""
-    import fleet  # on first use, as onboarding does
+    from machine.fleet import core as fleet  # on first use, as onboarding does
     grant =args.get('grant') if isinstance(args.get('grant'), dict) else {}
     email = str(grant.get('email') or '').strip().lower()
     refresh = grant.get('refresh_token')

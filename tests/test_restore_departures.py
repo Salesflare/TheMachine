@@ -17,7 +17,7 @@ from pinned import pinned
 from test_assistant import event
 
 import backup
-import fleet
+from machine.fleet import core as fleet
 import grant_history
 import message_seal
 import machine.main as machine_main

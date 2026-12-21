@@ -336,7 +336,7 @@ class Restore(Machine):
         self.assertEqual(self.restored()[1].events(['work'], limit=10)[0]['title'][:len(CANARY)], CANARY)
 
     def test_a_network_switch_turned_off_after_the_snapshot_is_off_again_through_the_fleet(self):
-        import fleet as fleet_module
+        from machine.fleet import core as fleet_module
         made = fleet_module.Fleet(self.store.connect, self.config, '', relay=backup._NoRelay())
         made.set_meta('network', {'find': True, 'discoverable': True})
         key = self.setup_backup()['key']
