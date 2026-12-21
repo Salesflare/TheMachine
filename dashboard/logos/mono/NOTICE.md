@@ -96,6 +96,9 @@ line icons. Signal is a trademark of Signal Technology Foundation.
 `medium.svg`: Medium's mark (two ellipses and a bar) from Simple Icons 13.0 (CC0 1.0), the path as is; later releases
 show the app's tile instead, which reads as text at row size.
 
+`mistral.svg` (Le Chat, Mistral): Mistral's pixel M from Simple Icons 16.41 (CC0 1.0, slug mistralai), the path as is;
+the same grid as the mark on https://mistral.ai/brand. Mistral and its logo are trademarks of Mistral AI.
+
 ## From the colored logos
 
 `salesflare.svg`: the Salesflare mark from `../crm.svg` in one color. Salesflare is a trademark of Salesflare BV.
