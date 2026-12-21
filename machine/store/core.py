@@ -1109,10 +1109,11 @@ class StoreCore:
             # is the one read before the columns were: a table made meanwhile is checked on the next connect.
             try:
                 sealed_now = message_seal.seal_new(db)
+                self._sealed_schema = version
                 if sealed_now:  # their plain text leaves the log too (secure_delete already cleared the old cells)
                     LOG.info('message contents sealed in place: %s values', sealed_now)
-                    db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
-                self._sealed_schema = version
+                    with contextlib.suppress(sqlite3.OperationalError):
+                        self.empty_wal()  # 1 s at most; a busy reader keeps it until upkeep's next empty_wal
             except sqlite3.OperationalError as error:  # busy: the next connect tries again; this one goes on
                 if 'locked' not in str(error):
                     raise

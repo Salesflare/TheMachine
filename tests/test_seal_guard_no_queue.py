@@ -130,6 +130,71 @@ class SealGuardNoQueue(unittest.TestCase):
             pass
         self.assertEqual(self.plain_rows(), 0)  # judged by the guards' names alone, it was never read again
 
+    def rebuild_with_a_plain_row(self):
+        """A migration rebuilds a table that was on record as sealed through: its guards go with the old table, and a
+        row written before they are back is plain."""
+        self.raw('CREATE TABLE nr_new(ask_id TEXT PRIMARY KEY,body TEXT NOT NULL,at TEXT NOT NULL)',
+                 'INSERT INTO nr_new SELECT * FROM network_replies', 'DROP TABLE network_replies',
+                 'ALTER TABLE nr_new RENAME TO network_replies',
+                 "INSERT INTO network_replies VALUES('r2','written before the guards were back','t')")
+
+    def test_a_rebuilt_table_cut_short_after_its_guards_is_sealed_after_a_restart(self):
+        self.raw(NEW_TABLE, PLAIN_ROW)
+        with self.store.connect():  # guarded, sealed, on record
+            pass
+        self.assertEqual(self.plain_rows(), 0)
+        self.rebuild_with_a_plain_row()
+        with unittest.mock.patch.object(message_seal.Sealer, 'seal', side_effect=RuntimeError('stopped')):
+            with self.assertRaises(RuntimeError), machine_main.Store(self.path).connect():
+                pass
+        self.assertEqual(self.plain_rows(), 1)  # the guards are back, the row not sealed yet
+        with machine_main.Store(self.path).connect():
+            pass
+        self.assertEqual(self.plain_rows(), 0)  # before: the old record made it look sealed through
+
+    def test_guards_put_back_elsewhere_after_a_rebuild_leave_the_column_to_be_read(self):
+        self.raw(NEW_TABLE, PLAIN_ROW)
+        with self.store.connect():
+            pass
+        self.rebuild_with_a_plain_row()
+        store = machine_main.Store(self.path)
+        with unittest.mock.patch.object(message_seal, 'seal_new', return_value=0), store.connect() as db:
+            message_seal.ensure_triggers(db)  # a feature's own write path puts the guards back (responsibilities, shared graph)
+        with machine_main.Store(self.path).connect():
+            pass
+        self.assertEqual(self.plain_rows(), 0)
+
+    def test_a_table_changed_while_it_is_read_is_not_put_on_record(self):
+        self.raw(NEW_TABLE, PLAIN_ROW)
+        made = message_seal._table_made
+        calls = []
+
+        def changed_meanwhile(db, table):
+            calls.append(table)
+            if len(calls) == 2:  # between the read and the record: a migration rebuilds the table
+                self.rebuild_with_a_plain_row()
+            return made(db, table)
+        with unittest.mock.patch.object(message_seal, '_table_made', side_effect=changed_meanwhile), self.store.connect():
+            pass
+        with self.connect() as raw:
+            self.assertEqual(raw.execute('SELECT count(*) FROM seal_backfills WHERE guard_hash=?',
+                                         (message_seal._guard_hash('network_replies', 'body', None),)).fetchone()[0], 0)
+        with machine_main.Store(self.path).connect():
+            pass
+        self.assertEqual(self.plain_rows(), 0)
+
+    def test_sealing_in_place_never_holds_the_log_for_a_reader(self):
+        self.raw(NEW_TABLE, PLAIN_ROW)
+        reader = sqlite3.connect(self.path, isolation_level=None)
+        self.addCleanup(reader.close)
+        reader.execute('BEGIN')
+        reader.execute('SELECT count(*) FROM events').fetchone()  # a page's read, its snapshot open
+        started = time.monotonic()
+        with self.store.connect():
+            pass
+        self.assertLess(time.monotonic() - started, 3)  # before: the log's emptying waited the 20 s busy timeout
+        self.assertEqual(self.plain_rows(), 0)
+
     def test_a_guard_unlike_todays_is_made_anew_and_its_column_sealed(self):
         self.raw(NEW_TABLE)
         with self.store.connect():

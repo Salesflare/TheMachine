@@ -848,6 +848,7 @@ def ensure_triggers(db):
             name = sql.split()[2]
             if name not in present:
                 try:
+                    _forget(db, table, column, plain)  # remade: what the column got without it is read again
                     db.execute(sql)
                 except sqlite3.OperationalError as error:
                     # another thread's connect made this guard while this one waited for the write lock: it is there
@@ -891,6 +892,17 @@ def unguarded(db):
             if _guard_hash(t, c, p) not in done or any(present.get(s.split()[2]) != s for s in _guard_sql(t, c, p))]
 
 
+def _forget(db, table, column, plain):
+    """The column is no longer on record as sealed through (its guards are being remade: in the caller's transaction)."""
+    if 'seal_backfills' in _tables(db):
+        db.execute('DELETE FROM seal_backfills WHERE guard_hash=?', (_guard_hash(table, column, plain),))
+
+
+def _table_made(db, table):
+    """The table as made (its SQL and first page): a migration that rebuilds it changes this."""
+    return db.execute("SELECT sql, rootpage FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
+
+
 def record_guarded(db, columns):
     """These columns are guarded and hold nothing in the clear (in the caller's transaction)."""
     db.execute(SEALED_THROUGH)
@@ -910,7 +922,8 @@ def guard_column(db, table, column, plain):
     wanted = _guard_sql(table, column, plain)
     if any(present.get(s.split()[2]) != s for s in wanted):
         db.execute('BEGIN IMMEDIATE')
-        try:
+        try:  # the old record goes with the old guards, in the same transaction: a sealing cut short is done again
+            _forget(db, table, column, plain)
             for sql in wanted:
                 name = sql.split()[2]
                 if present.get(name) != sql:
@@ -920,6 +933,7 @@ def guard_column(db, table, column, plain):
         except BaseException:
             db.execute('ROLLBACK')
             raise
+    made = _table_made(db, table)
     sealer, found = db.sealer, 0
     top = db.execute(top_sql).fetchone()[0] or 0
     for low in range(0, top, BACKFILL_ROWS):
@@ -931,8 +945,15 @@ def guard_column(db, table, column, plain):
         if changes:
             with db:
                 found += sum(db.execute(update_sql, change).rowcount for change in changes)
-    with db:
-        record_guarded(db, [(table, column, plain)])
+    db.execute('BEGIN IMMEDIATE')
+    try:  # on record only if the table and its guards stayed as they were while it was read (checked under the lock)
+        now = triggers(db)
+        if _table_made(db, table) == made and all(now.get(sql.split()[2]) == sql for sql in wanted):
+            record_guarded(db, [(table, column, plain)])
+        db.execute('COMMIT')
+    except BaseException:
+        db.execute('ROLLBACK')
+        raise
     return found
 
 
