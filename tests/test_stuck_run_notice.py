@@ -1,6 +1,6 @@
 """A to-do the owner was told about once, closed and reopened, then taken on again: when its run gets stuck, or brings a
-new result, or it comes back from Later, the owner hears of it, as on any to-do. Its delivery row was cancelled when it
-closed, and every later notification used to skip a cancelled row: the card said Needs your help and nothing told the
+new result, or it comes back from Later, the owner hears of it, as on any to-do. Its close stopped its delivery
+row, and every later notification used to skip a stopped row: the card said Needs your help and nothing told the
 owner (notify_again.py). A to-do that never had a message, quiet on purpose, stays quiet. A new signal on a to-do
 whose run waits on the owner keeps that run's notification instead of queueing one that never goes."""
 import unittest

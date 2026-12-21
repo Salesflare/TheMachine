@@ -1,9 +1,9 @@
 """Which `deliveries` rows a to-do's next notification may queue again. A leaf: it imports nothing.
 
-A row is cancelled when its to-do closed or snoozed before it went. Once the owner reopens the to-do, a cancelled row
+A close or a snooze stops a row that had not gone yet. Once the owner reopens the to-do, a stopped row
 that had a message (`message_id`) is the to-do's notification like any sent one: its run getting stuck, its new result
 or its return from Later queues it again. Without this, the to-do sat silent from then on: its card said Needs your
-help and nothing told the owner. A cancelled row without a message stays cancelled: some to-dos are quiet on purpose
+help and nothing told the owner. A stopped row without a message stays stopped: some to-dos are quiet on purpose
 (a Machine's own quiet card, one closed by itself), and they never had a notification to bring back."""
 
 LAYER = 0  # a leaf: SQL conditions on deliveries rows
