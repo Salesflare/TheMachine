@@ -36,7 +36,7 @@ import re
 import own_addresses
 from machine import mail_quotes, stamps
 from machine.store import event_pages
-from machine.text import same_text
+from machine.text import mime_parts, same_text
 from timeutil import now
 
 SCHEMA = '''
@@ -191,8 +191,7 @@ def read_report(payload):
     report = 'multipart/report' in top.get('content-type', '').lower() and 'delivery-status' in top.get('content-type', '').lower()
     fields, original, texts = [], '', []
 
-    def walk(part):
-        nonlocal report, original
+    for part in mime_parts(payload):
         mime = str(part.get('mimeType') or '').lower()
         if mime in ('message/delivery-status', 'message/global-delivery-status'):
             report = True
@@ -206,10 +205,6 @@ def read_report(payload):
             original = (inner.get('message-id') or '').strip()
         elif mime == 'text/plain' and not part.get('filename'):
             texts.append(_data(part))
-        for child in part.get('parts') or ():
-            walk(child)
-
-    walk(payload)
     failed = addresses_in(top.get('x-failed-recipients', ''))
     if not report and not failed:
         return None
