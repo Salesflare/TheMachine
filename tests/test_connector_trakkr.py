@@ -1,5 +1,5 @@
 """Trakkr tests (connectors/trakkr.py): a fake API answers in the shapes of Trakkr's OpenAPI (made-up brands and
-numbers); no live calls. It sends only GETs of its four endpoints to api.trakkr.ai, treats the key as opaque, asks for
+numbers); no live calls. It sends only GETs of its endpoints to api.trakkr.ai, treats the key as opaque, asks for
 a new one on 401, says the Scale plan on 402, stores a day per brand and a 30-day trend as reviewed reference, rereads
 only the last days on a later run, and is offered only with the ai_visibility flag on."""
 import datetime as dt
@@ -15,6 +15,7 @@ from unittest.mock import Mock, patch
 
 from connectors import trakkr
 from machine import feature_flags
+from machine.experiments import questions
 from test_connectors import Response
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
@@ -47,6 +48,7 @@ class TrakkrTests(unittest.TestCase):
                        {'id': '2', 'name': 'Paused Brand', 'active': False}]
         self.errors = []
         self.asked = []
+        self.scanned_today = self.ignores_prompt = False
         patch('urllib.request.OpenerDirector.open', side_effect=self.respond).start()
         self.addCleanup(patch.stopall)
 
@@ -68,6 +70,17 @@ class TrakkrTests(unittest.TestCase):
         if path == 'get-brands':
             return {'brands': self.brands}
         self.assertEqual(query['brand_id'], BRAND)
+        if path == 'get-prompts':
+            return {'prompts': [{'id': f'q{n}', 'text': f'Best tool  for {n}?', 'focus_area': 'Tools' if n < 3 else None, 'active': True} for n in (1, 2, 3)]}
+        if path == 'get-scores' and query['view'] == 'by_prompt':
+            return {'date': self.now[:10] if self.scanned_today else '2026-11-15T04:00:00Z', 'prompts': [
+                {'prompt_id': f'q{n}', 'prompt_text': 'x', 'visibility': 1, 'presence': n * 25} for n in (1, 2, 3)]}
+        if path == 'get-citations' and query['view'] == 'list':
+            return {'citations': [{'id': '1', 'url': 'https://rival.example/best', 'domain': 'rival.example', 'prompts': ['Best tool for 1?', 'Best tool for 2?'],
+                                   'mentions_brand': False, 'competitors': ['Rival One']},
+                                  {'id': '2', 'url': 'javascript:alert(1)', 'domain': 'x', 'prompts': ['Best tool for 1?'], 'competitors': ['Nobody']}]}
+        if path == 'get-scores' and query.get('prompt_id') and not self.ignores_prompt:
+            return {'time_series': [{'date': d, 'visibility': 1, 'presence': 50} for d in days('2026-10-01', '2026-11-16')]}
         if path == 'get-scores' and query['view'] == 'time_series':
             last =dt.date(2026, 11, 16) if self.now.startswith('2026-11-16') else dt.date(2026, 11, 17)
             first = last - dt.timedelta(days=int(query['days']))
@@ -117,6 +130,47 @@ class TrakkrTests(unittest.TestCase):
         self.assertEqual(len(self.rows('trakkr.day')), 31)
         self.assertEqual(len(self.rows('trakkr.trend')), 1)
 
+    def questions(self):
+        with self.store.connect() as db:
+            return questions.of(db, ACCOUNT['id'], 'Example Tools') if questions.has(db) else None
+
+    def readings(self):
+        with self.store.connect() as db:
+            return questions.readings(db, ACCOUNT['id'], 'Example Tools')
+
+    def test_no_question_is_read_or_kept_without_experiments(self):
+        self.sync()
+        self.assertIsNone(self.questions())
+        self.assertFalse([1 for path, query in self.asked if path == 'get-prompts' or 'prompt_id' in query])
+
+    def test_questions_with_their_history_rivals_and_pages_for_experiments(self):
+        trakkr.sync(self.store, {'goal_experiments': True}, ACCOUNT, self.helpers)
+        first, second, third = self.questions()
+        self.assertEqual((first['text'], first['topic'], first['rivals']), ('Best tool for 1?', 'Tools', ['Rival One']))
+        self.assertEqual(first['pages'], [{'url': 'https://rival.example/best', 'domain': 'rival.example', 'names_us': False}])  # links only over the web
+        self.assertEqual((third['topic'], third['rivals'], third['pages']), (None, [], []))
+        found = self.readings()
+        self.assertEqual({d for _, d, _ in found}, set(days('2026-10-01', '2026-11-15')))  # finished days, also before the connection
+        self.assertEqual({s for _, _, s in found}, {.5})
+        asked = [q for _, q in self.asked if 'prompt_id' in q]
+        self.assertEqual((len(asked), asked[0]['days']), (3, '180'))
+        self.asked.clear()
+        self.now = '2026-11-17T12:00:00+00:00'
+        self.scanned_today = True
+        trakkr.sync(self.store, {'goal_experiments': True}, ACCOUNT, self.helpers)
+        self.assertFalse([q for _, q in self.asked if 'prompt_id' in q])  # the history is read once
+        self.assertEqual(len(self.readings()), len(found))  # an unfinished day waits
+
+    def test_a_question_filter_that_does_nothing_keeps_nothing(self):
+        self.ignores_prompt = True  # every question would answer with the whole brand's numbers
+        trakkr.sync(self.store, {'goal_experiments': True}, ACCOUNT, self.helpers)
+        self.assertEqual({d for _, d, _ in self.readings()}, {'2026-11-15'})  # only the scan per question
+
+    def test_a_failure_there_never_stops_the_sync(self):
+        real = self.answer
+        self.answer = lambda path, query: [] if path == 'get-prompts' else real(path, query)
+        self.assertEqual(trakkr.sync(self.store, {'goal_experiments': True}, ACCOUNT, self.helpers)['events'], 31)
+
     def test_a_refused_key_and_a_plan_without_the_api(self):
         for status, category in ((401, 'trakkr_key_rejected'), (402, 'trakkr_http')):
             self.errors = [status]
@@ -145,7 +199,7 @@ class TrakkrTests(unittest.TestCase):
                 trakkr.check({}, ACCOUNT, self.helpers)
             self.assertEqual(caught.exception.category, 'trakkr_credential_unavailable')
 
-    def test_only_its_four_endpoints(self):
+    def test_only_its_endpoints(self):
         with self.assertRaises(sources.SourceError):
             trakkr.Source({}, ACCOUNT, self.helpers).get('delete-brand')
 
