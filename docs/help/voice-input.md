@@ -36,10 +36,13 @@ Until then, **Automatic** uses your browser's own speech recognition if it has o
 - **Turned into text**: **Automatic**, **On this Machine** or **With OpenAI**.
 - **Accuracy** (on your Machine only): **More accurate** works best for most languages. **Faster** is quicker but makes more mistakes, and is the default on a Standard Machine.
 - **Language**: **Detect** works for every app language. Picking yours is a little faster.
+- **Your voice** (only with the voice labels experiment for [Listen all day](wear-os.md#listen-all-day) on): what your Machine learned from your clips, so its notes can tell what you said. **Delete** forgets it.
 
 To talk with The Machine instead, out loud, see [Talk live](talk-live.md).
 
 ## When it doesn't work
+
+If nothing happens when you tap the mic, start with the first two.
 
 - **The microphone is blocked**: allow the microphone for this site in your browser's settings. In the phone app, it's under the app's permissions.
 - **The microphone is off for The Machine**: in the desktop app, turn it on in your computer's settings. On a Mac: System Settings, Privacy & Security, Microphone.

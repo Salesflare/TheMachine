@@ -55,6 +55,7 @@ import notify
 import priority
 import still_needed
 import voice_input
+import voice_labels
 from machine.actions import WEAR_ACTIONS
 from machine.app.new_cards import owner_card_area
 from machine.cards import NOT_FOR_OWNER_SQL
@@ -125,7 +126,9 @@ def _join_transcript(chunks, offset=0.0):
     for seq in sorted(chunks):
         seg = chunks[seq]
         text = voice_input.clean(seg.get('text') or '')
-        if text:
+        if seg.get('turns'):  # voice labels: a line per turn, "You: ..." or "Speaker 2: ..." (_wear_heard)
+            lines += [f'[{_format_stamp(elapsed + start)}] {who}: {said}' for start, who, said in seg['turns']]
+        elif text:
             lines.append(f'[{_format_stamp(elapsed)}] {text}')
         elapsed += max(0.0, float(seg.get('seconds') or 0.0))
     joined = '\n\n'.join(lines).strip()
@@ -341,6 +344,31 @@ class WearApp:
             return {'pending': True}
         return {'text': voice_input.clean(heard.get('text') or ''), 'language': heard.get('language') or prefs['language'] or None}
 
+    def _wear_heard(self, frames, seconds, language, turns):
+        """(heard, labeled turns) for one chunk. Without voice labels (turns None): the chunk's text, as always. With
+        them: each turn's own stretch of audio transcribed on its own, cut halfway through the pause between turns, as
+        [[start, "You" or "Speaker 2", text], ...] (voice_labels.speaker); one voice throughout: one transcription."""
+        if not turns:
+            return self._wear_transcribe(frames, seconds, language), None
+        if len({who for _, _, who in turns}) == 1:
+            heard = self._wear_transcribe(frames, seconds, language)
+            text = voice_input.clean(heard.get('text') or '')
+            return heard, ([[0.0, voice_labels.speaker(turns[0][2]), text]] if text else None)
+        cuts = [0.0, *((a[1] + b[0]) / 2 for a, b in zip(turns, turns[1:])), seconds]
+        found, detected = [], None
+        for (start, end), (_, _, who) in zip(zip(cuts, cuts[1:]), turns):
+            piece = frames[int(start * voice_input.RATE) * 2:int(end * voice_input.RATE) * 2]
+            if len(piece) < 0.3 * voice_input.RATE * 2:
+                continue
+            heard = self._wear_transcribe(piece, len(piece) / (voice_input.RATE * 2), language or detected or '')
+            if heard.get('pending'):
+                return heard, None
+            detected = detected or heard.get('language')
+            text = voice_input.clean(heard.get('text') or '')
+            if text:
+                found.append([round(start, 2), voice_labels.speaker(who), text])
+        return {'text': ' '.join(t for _, _, t in found), 'language': detected}, found or None
+
     def wear_meeting_chunk(self, args):
         """Receive and transcribe one audio chunk from a watch meeting recording, then discard the audio."""
         session_id = str(args.get('session_id') or '')
@@ -369,18 +397,27 @@ class WearApp:
             prior_seconds = sum(c['seconds'] for c in existing['chunks'].values()) if existing else 0.0
             if prior_seconds + seconds > MAX_SECONDS:
                 raise OwnerError('Recordings can be up to 2 hours.')
+        turns, voices = None, None
         if seconds < 0.3:
             heard = {'text': '', 'language': args.get('language') or None}
         else:
             language = str(args.get('language') or '')
-            heard = self._wear_transcribe(frames, seconds, language)
+            if session_id.startswith(LISTEN_PREFIX) and voice_labels.on(self.config):
+                with lock:
+                    known = list((existing or {}).get('voices') or [])
+                labeled = self.voice_labels.turns(frames, known)
+                if labeled:
+                    turns, voices = labeled
+            heard, turns = self._wear_heard(frames, seconds, language, turns)
             if heard.get('pending'):
                 return {'ok': False, 'pending': True, 'session_id': session_id, 'seq': seq}
         text = voice_input.clean(heard.get('text') or '')[:SEGMENT_CHARS]
         with lock:
             self._wear_prune_locked(sessions, time.monotonic())
             session = sessions.setdefault(session_id, {'chunks': {}, 'started_at': args.get('started_at'), 'language': None, 'updated': time.monotonic()})
-            session['chunks'][seq] = {'text': text, 'seconds': round(seconds, 2)}
+            session['chunks'][seq] = {'text': text, 'seconds': round(seconds, 2), **({'turns': turns} if turns else {})}
+            if voices is not None:  # the other voices of this piece, only in memory, gone with it
+                session['voices'] = voices
             session['updated'] = time.monotonic()
             if heard.get('language') and not session.get('language'):
                 session['language'] = heard['language']
@@ -476,6 +513,8 @@ class WearApp:
                 if not earlier:
                     meta = {'start_at': started_at, 'end_at': ended_at, 'duration_seconds': duration, 'format': 'markdown',
                             'field': 'transcript', 'added_by': 'owner', 'added_at': stamp, 'via': via, **({'pieces': [piece]} if listen else {})}
+                if meeting_writer.VOICES.search(transcript):  # its speaker labels are the Machine's reading of voices
+                    meta['speakers'] = 'voice'                # (voice_labels.py), not names anyone gave
                 digest = hashlib.sha256(transcript.encode()).hexdigest()
                 record = {'account_id': account_id, 'source_id': source_id, 'kind': meeting_notes.TRANSCRIPT,
                           'occurred_at': started_at, 'title': title, 'body': transcript, 'metadata': json.dumps(meta),
@@ -518,6 +557,7 @@ class WearApp:
         with self.store.connect() as db:  # the owner recorded it: a step nobody took is theirs (meeting_writer._recorder)
             meeting = {'title': title, 'start': started_at, 'attendees': [], 'recorded_by': owner_name.full_name(self.config, db),
                        'heard': session_id.startswith(LISTEN_PREFIX)}  # Listen all day: theirs only when clearly so
+        meeting['voices'] = meeting['heard'] and bool(meeting_writer.VOICES.search(transcript))  # who said what, by voice
         meeting['name_it'] = meeting['heard'] and self._wear_richer()   # a short title in place of "Conversation (...)"
         minutes = max(1, round(duration / 60)) if duration else None
         pieces = meeting_writer.chunks(transcript)

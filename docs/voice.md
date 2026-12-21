@@ -151,6 +151,42 @@ With `nice -n 10`, a busy review thread sharing one core with a transcription ke
 whisper.cpp (`pywhispercpp`, small q5_1) was tried too: slower and less steady on x86 CPUs at the same quality, so
 faster-whisper it is.
 
+## Voice labels (Listen all day)
+
+An owner-only experiment, `listen_voice_labels` in config.json on top of `wear_listen_all_day`
+([configuration](configuration.md)): Listen all day's transcripts say who said what, so the notes give each promise
+to the person who made it. Everything runs on the Machine; no audio or voice data leaves it. The code is
+`voice_labels.py` (the service's side) and `voice_labels_worker.py` (the model).
+
+- **The owner's voice profile** comes only from their own Voice input clips: after a clip's text is back, the clip
+  (3 s or longer) adds to the profile in the background, one at a time. The profile is one list of 256 numbers (the
+  mean voice embedding, weighted by seconds, the last 10 minutes or so weighing most) in `<data>/voice/labels/you.json`,
+  readable only by the Machine's user. It labels once it holds 20 s of speech. Settings, General, Voice input,
+  **Your voice** shows it (only with the experiment on); **Delete** removes the file (`voice_forget`).
+- **A chunk** (up to 30 s from the watch) is split before it is transcribed: speech is found with faster-whisper's
+  Silero voice activity model, each 1.5 s of speech (0.75 s apart) gets a voice embedding, a window close enough to the
+  profile is "You", and the rest are grouped by voice. A lone window between two of the same voice takes theirs; turns
+  under 0.8 s join their neighbor. Each turn is then transcribed on its own (cut halfway through the pause before the
+  next one), with the engine Voice input uses, so the text and its speaker always match. One voice throughout: one
+  transcription, as before. Transcript lines read `[01:02] You: ...` and `[01:05] Speaker 2: ...`, and the notes prompt
+  says what the labels mean (`meeting_writer._recorder`); the notes name a speaker from the meeting's guests or a name
+  said out loud, as they do for any transcript.
+- **Other people's voices** are kept only in the piece's memory while it comes in, so a person keeps their number
+  through the piece, and go with it when it is finished or dropped. A new piece starts at Speaker 2 again.
+- **The model** is WeSpeaker's ResNet34 (VoxCeleb, CC BY 4.0) as ONNX, 26.5 MB, from Hugging Face at a pinned
+  revision and checked against its SHA-256 (`voice_labels.MODEL`). It runs in Voice input's virtualenv with the
+  numpy and onnxruntime already there, so nothing new is installed; a Machine that transcribes with OpenAI gets that
+  virtualenv ready first (with the smaller Whisper model). It downloads the first time a clip or chunk needs it.
+- **Capped**: one chunk at a time, `nice -n 10`, 2 threads, and on Linux at most 2 GB of address space (it uses about
+  1 GB of it and 150 MB of memory), so it can never push the Machine into swap. The worker stops after 5 minutes
+  without work.
+
+Measured on the [eval](../evals/voice-labels/README.md) (synthetic conversations from public read speech, held-out
+speakers): 92.6% of turns get the right speaker and "You" is right on 92% of the turns it is given, at 925 CPU
+seconds per hour of audio (about a quarter of one core while listening) and 150 MB of memory. Heard through a
+different microphone than the profile was learned from, more of the owner's turns stay "Speaker n" (recall 69%) while
+others are still rarely taken for the owner.
+
 ## Errors
 
 The dashboard says what to do when:
