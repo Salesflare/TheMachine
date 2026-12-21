@@ -16,6 +16,7 @@ import agent_jobs
 import calendar_writes
 import doc_writes
 import follow_ups
+import i18n
 import linear_writes
 from machine.cards import ACTION_WORKING, deadline_of, hide_until, PREPARATION_WORKING, wait_return
 from machine.app import ai_send, ai_signin
@@ -39,7 +40,7 @@ import intercom_send
 import signal_send
 from sources import credential, gog_read, mailbox_name
 from timeutil import now
-from machine import action_basis, todo_states
+from machine import action_basis, services, todo_states
 from whatsapp_send import SEND_TIMEOUT as WHATSAPP_SEND_TIMEOUT
 
 
@@ -49,6 +50,7 @@ PREPARATION_SETTLE_SECONDS = 120
 PREPARATION_SETTLE_REPLACED_SECONDS = 30  # something new already waits for its session
 REPLY_RETRY_SECONDS = 1
 ACTION_RETRY_SECONDS = 120
+NOT_SENT_LIMIT = dt.timedelta(hours=1)  # how long a send that isn't taken is tried again before it asks
 WHATSAPP_RETRY_SECONDS = 5  # a held store can become available quickly; don't spawn wacli on every idle tick
 BROWSER_SENDS = ('linkedin', 'x')
 SEND_LANES = tuple(kind for kind in SEND if kind not in BROWSER_SENDS)
@@ -68,6 +70,21 @@ def immediate_reply(job):
 
 def elapsed_ms(start):
     return round((time.monotonic() - start) * 1000)
+
+
+def not_taken_line(config, action, refused=()):
+    """Why a send stopped that wasn't taken for NOT_SENT_LIMIT."""
+    kind = action['kind']
+    if refused:
+        return i18n.t('Your mail server isn’t taking mail for {} right now. Nothing was sent; tap Send again later.', ', '.join(refused))
+    if kind in BROWSER_SENDS:
+        return i18n.t('Your Machine’s browser stayed busy. Nothing was sent; tap Send again.')
+    if kind in ('linear', 'doc_write', 'doc_reply'):
+        return i18n.t('It isn’t taking changes right now. Nothing was changed; try again later.')
+    name = mailbox_name(config, action) if kind == 'email' else services.SERVICES[kind]['name']
+    if name == 'Your mail server':
+        return i18n.t('The mail server isn’t taking it right now. Nothing was sent; tap Send again later.')
+    return i18n.t('{} isn’t taking it right now. Nothing was sent; tap Send again later.', name)
 
 
 def queue_thread_snooze(db, action, job):
@@ -255,6 +272,31 @@ class ActionRunsApp:
             self._whatsapp_transport = next_actions.WhatsAppTransport(self.config, self.store)
         return self._whatsapp_transport
 
+    def not_taken(self, action, job, scheduled, delay, timing, refused=()):
+        """Nothing went, and it may go shortly: tried again after `delay`. Once it wasn't taken for NOT_SENT_LIMIT it stops, says
+        so on the to-do and the owner hears of it once; their next Send starts over (its payload is new: no not_taken_since)."""
+        with self.store.connect() as db:
+            lock_wait = time.monotonic()
+            db.execute('BEGIN IMMEDIATE')
+            timing['lock_wait_ms'] += elapsed_ms(lock_wait)
+            stamp = now()
+            at = dt.datetime.fromisoformat(stamp)
+            since = action.get('not_taken_since') or stamp
+            mine = "WHERE id=? AND approval_id=? AND status IN ('queued','sending')"
+            if at - dt.datetime.fromisoformat(since) < NOT_SENT_LIMIT:
+                db.execute("UPDATE action_jobs SET status='queued',retry_at=?,updated_at=?,payload=? " + mine,
+                           ((at + dt.timedelta(seconds=delay)).isoformat(), stamp, encoded({**action, 'not_taken_since': since}), job['id'], job['approval_id']))
+                return 'waiting'
+            reason = not_taken_line(self.config, action, refused)
+            if db.execute("UPDATE action_jobs SET status='blocked',error=?,updated_at=?,retry_at=NULL " + mine,
+                          (reason, stamp, job['id'], job['approval_id'])).rowcount:
+                activity_log.note_block(db, job['id'], reason, stamp)
+                if scheduled:
+                    send_later.held(db, job['id'], stamp)
+                else:
+                    send_later.notice(db, job['suggestion_id'])
+        return 'blocked'
+
     def dispatch_action(self, transport, action, job, replies, timing):
         scheduled=self.send_later_due(job)  # Send later: not over an hour after its time, and not before its conversation was read now
         if scheduled=='asked':return 'held'
@@ -279,9 +321,7 @@ class ActionRunsApp:
         except next_actions.LinkedInBusy:
             timing['preflight_ms'] = elapsed_ms(preflight)
             # The shared browser is in use: wait, nothing was sent and the approval stands.
-            with self.store.connect() as db:
-                db.execute("UPDATE action_jobs SET retry_at=?,updated_at=? WHERE id=? AND approval_id=? AND status='queued'",((dt.datetime.fromisoformat(now())+dt.timedelta(seconds=REPLY_RETRY_SECONDS if replies is True else ACTION_RETRY_SECONDS)).isoformat(),now(),job['id'],job['approval_id']))
-            return 'waiting'
+            return self.not_taken(action, job, scheduled, REPLY_RETRY_SECONDS if replies is True else ACTION_RETRY_SECONDS, timing)
         except intercom_send.AlreadyThere as there:
             # The owner's new try of an unconfirmed send found the earlier one in the conversation: that is its receipt.
             # Nothing goes again, and the next step settles it as any found send (reconcile).
@@ -358,6 +398,8 @@ class ActionRunsApp:
                 recovery_delay=WHATSAPP_SEND_TIMEOUT+30
             elif action['kind']=='intercom' and action.get('attachments'):
                 recovery_delay=next_actions.IntercomTransport.FILE_WAIT+30
+            elif action['kind']=='email' and action.get('attachments'):
+                recovery_delay=next_actions.EmailTransport.FILE_WAIT+30
             elif action['kind']=='signal':
                 recovery_delay=signal_send.SignalTransport.WAIT+30
             elif action['kind']=='imessage':
@@ -375,12 +417,16 @@ class ActionRunsApp:
             finally:
                 timing['mirror_wait_ms'] = elapsed_ms(began)
 
+        def keep_id(message_id):  # the Message-ID it goes out with, on the job before it goes: reconcile looks for that one
+            with self.store.connect() as db:
+                db.execute('UPDATE action_jobs SET rfc_message_id=? WHERE id=?',(message_id,job['id']))
+
         dispatched=time.monotonic()
         try:
             if fast:
                 result = fast(action, job)
             elif isinstance(transport, next_actions.ActionTransport):
-                result = transport.send(action, job, mirror_wait=mirror_wait())
+                result = transport.send(action, job, mirror_wait=mirror_wait(), keep_id=keep_id)
             else:
                 result = transport.send(action, job)
         except Exception:result={}
@@ -395,14 +441,7 @@ class ActionRunsApp:
             return 'blocked'
         if result.get('not_sent'):
             delay = WHATSAPP_RETRY_SECONDS if action['kind'] == 'whatsapp' else REPLY_RETRY_SECONDS if replies is True else ACTION_RETRY_SECONDS
-            with self.store.connect() as db:
-                lock_wait = time.monotonic()
-                db.execute('BEGIN IMMEDIATE')
-                timing['lock_wait_ms'] += elapsed_ms(lock_wait)
-                stamp = now()
-                retry_at = (dt.datetime.fromisoformat(stamp) + dt.timedelta(seconds=delay)).isoformat()
-                db.execute("UPDATE action_jobs SET status='queued',retry_at=?,updated_at=? WHERE id=? AND status='sending'", (retry_at, stamp, job['id']))
-            return 'waiting'
+            return self.not_taken(action, job, scheduled, delay, timing, result.get('refused') or ())
         with self.store.connect() as db:
             lock_wait = time.monotonic()
             db.execute('BEGIN IMMEDIATE')
@@ -411,6 +450,8 @@ class ActionRunsApp:
             what,where={'linkedin':('this LinkedIn message','LinkedIn'),'slack':('this Slack message','Slack'),'x':('this X '+('reply' if action.get('reply_to') else 'message'),'X'),'whatsapp':('this WhatsApp message','WhatsApp'),'telegram':('this Telegram message','Telegram'),'signal':('this Signal message','Signal'),'imessage':('this iMessage','Messages'),'intercom':('this Intercom reply','Intercom'),'teams':('this Teams message','Teams'),'doc_reply':('this doc reply','The doc')}.get(action['kind'],('this email',mailbox_name(self.config,action)))
             error={'sent':None,'failed':f"Last attempt failed: {where} refused {what} (error {result.get('rejected')}). Nothing was sent; change it or try again.",
                    'uncertain':f'I couldn’t confirm whether {what} was sent. I won’t resend it.'}[status]
+            if result.get('refused'):  # the addresses an Other email mailbox's server turned down (smtp_mail.deliver)
+                error=i18n.t('Last attempt failed: your mail server refused {}. Nothing was sent; change the recipients or try again.',', '.join(result['refused']))
             if action['kind']=='imessage' and status=='failed':
                 error=imessage_send.said(result.get('rejected'))
             if action['kind']=='intercom' and status!='sent':  # a file it refused, or a reply there without it

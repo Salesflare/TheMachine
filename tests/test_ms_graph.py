@@ -31,6 +31,7 @@ import sources
 import timeutil
 
 BROKER = 'https://cloud.example/api/microsoft/token'
+UPLOAD = 'https://outlook.office.com/upload/'
 G = 'https://graph.microsoft.com/v1.0'
 INBOX, SENT, SNOOZED = 'f-inbox', 'f-sent', 'f-snoozed'
 OUTBOX = 'f-outbox'
@@ -63,6 +64,7 @@ class FakeGraph:
         self.delta = []
         self.sent_html = []
         self.files = {}
+        self.uploads = {}
         self.calendars = {}
         self.events = {}  # series masters read by id
 
@@ -77,6 +79,18 @@ class FakeGraph:
     def __call__(self, request, timeout=None):
         url, verb = request.full_url, request.get_method()
         self.calls.append((verb, url, request.headers.get('Authorization'), request.data))
+        assert not (url.startswith(G) and len(request.data or b'') > 4 * 1024 * 1024), 'Graph refuses a request over 4 MB'
+        if url.startswith(UPLOAD):  # a piece of a file: the address carries its own permission, so no token goes along
+            assert verb == 'PUT' and not request.headers.get('Authorization'), 'a plain PUT'
+            if self.fail.get('PUT'):
+                raise http_error(url, self.fail['PUT'])
+            draft, name = urllib.parse.unquote(url.removeprefix(UPLOAD)).split('/')
+            size, held = self.uploads[url]
+            assert request.headers['Content-range'] == f'bytes {len(held)}-{len(held) + len(request.data) - 1}/{size}', 'in order'
+            held += request.data
+            if len(held) == size:
+                self.messages[draft]['_files'].append({'name': name, 'contentBytes': base64.b64encode(held).decode()})
+            return Response(b'{}')
         if url == BROKER:
             body = json.loads(request.data)
             if 'scope' not in body:
@@ -156,8 +170,14 @@ class FakeGraph:
             mid = f'draft-{len(self.messages)}'
             internet = next(line.split(':', 1)[1].strip() for line in raw.decode().splitlines() if line.lower().startswith('message-id:'))
             self.add(mid, 'f-drafts', '2026-10-21T09:00:00Z', '2026-10-21T09:00:00Z', raw, internet_id=internet)
-            self.messages[mid]['isDraft'] = True
+            self.messages[mid].update(isDraft=True, _files=[])
             return {'id': mid}
+        if path.endswith('/attachments/createUploadSession') and verb == 'POST':
+            item = json.loads(data)['AttachmentItem']
+            assert item['attachmentType'] == 'file' and item['size'] >= 3 * 1024 * 1024, 'a smaller file is refused here'
+            url = UPLOAD + urllib.parse.quote(urllib.parse.unquote(path.split('/')[3]) + '/' + item['name'])
+            self.uploads[url] = (item['size'], bytearray())
+            return {'uploadUrl': url}
         if path.endswith('/createReply') and verb == 'POST':  # a reply draft in the original's conversation
             original = self.messages.get(urllib.parse.unquote(path.split('/')[3]))
             if not original:
@@ -856,6 +876,63 @@ class ReplyInItsConversation(Base):
         self.fake.fail = {f'POST /me/messages/reply-{len(self.fake.messages)}/attachments': 503}
         self.assertEqual(email.send(action, {'rfc_message_id': '<job-5@acme.test>'}), {'not_sent': True})
         self.assertFalse([m for m in self.fake.messages.values() if m['isDraft']])  # the half-filled draft is gone
+
+    def with_files(self, action, *sizes):
+        root = Path(self.temp.name) / 'files'
+        root.mkdir(exist_ok=True)
+        for size in sizes:
+            (root / f'f{size}.pdf').write_bytes(bytes(range(256)) * (size // 256) + b'x' * (size % 256))
+        self.config.update(attachment_sources=[str(root)], attachment_dir=str(Path(self.temp.name) / 'store'))
+        return {**action, 'attachments': n.store_attachments([str(root / f'f{size}.pdf') for size in sizes], self.config)}
+
+    def test_big_files_go_out_with_a_new_email_and_a_reply(self):
+        sizes = (2_000_000, 3 * 1024 * 1024, 10_000_000)
+        reply = self.with_files(self.reply([self.email()]), *sizes)
+        new = {k: v for k, v in reply.items() if k not in ('reply_to_id', 'thread_id', 'in_reply_to', 'references')}
+        email = n.EmailTransport(self.config, sources.credential, sources.gog_read)
+        for action, start in ((new, 'draft-'), (reply, 'reply-')):
+            with self.subTest(start):
+                result = email.send(action, {'rfc_message_id': '<job-6@acme.test>'})
+                self.assertTrue(result['message_id'].startswith(start))
+                sent = self.fake.messages[result['message_id']]
+                self.assertEqual(sent['parentFolderId'], SENT)
+                self.assertEqual([(f['name'], len(base64.b64decode(f['contentBytes']))) for f in sent['_files']], [(f'f{s}.pdf', s) for s in sizes])
+                self.assertEqual(base64.b64decode(sent['_files'][2]['contentBytes'])[:256 * 20000], bytes(range(256)) * 20000)
+
+    def test_a_failed_upload_deletes_the_draft_and_nothing_goes(self):
+        reply = self.with_files(self.reply([self.email()]), 4_000_000)
+        new = {k: v for k, v in reply.items() if k not in ('reply_to_id', 'thread_id', 'in_reply_to', 'references')}
+        email = n.EmailTransport(self.config, sources.credential, sources.gog_read)
+        for action in (new, reply):
+            for status, result in ((413, {'rejected': 413}), (503, {'not_sent': True})):
+                self.fake.fail = {'PUT': status}
+                self.assertEqual(email.send(action, {'rfc_message_id': '<job-7@acme.test>'}), result)
+                self.assertEqual(set(self.fake.messages), {'in1'})
+        self.assertFalse([c for c in self.fake.calls if c[1].endswith('/send')])
+
+    def test_a_reply_whose_answer_got_lost_is_found_by_outlooks_own_message_id(self):
+        action, kept = self.reply([self.email()]), []
+        email = n.EmailTransport(self.config, sources.credential, sources.gog_read)
+
+        def keep(message_id):
+            self.assertFalse([c for c in self.fake.calls if c[1].endswith('/send')])  # known before anything can go
+            kept.append(message_id)
+        answer = self.fake.answer
+
+        def lost(verb, path, query, data):
+            out = answer(verb, path, query, data)
+            if path.endswith('/send'):
+                raise TimeoutError
+            return out
+        with mock.patch.object(self.fake, 'answer', lost):
+            self.assertEqual(email.send(action, {'rfc_message_id': '<job-8@acme.test>'}, keep_id=keep), {})
+        sent, = [m for m in self.fake.messages.values() if m['parentFolderId'] == SENT]
+        self.assertEqual(kept, [sent['internetMessageId']])
+        self.assertEqual(email.reconcile(action, {'rfc_message_id': kept[0]}), {'message_id': sent['id']})
+        # Its id couldn't be kept: it doesn't go, and no draft stays behind
+        self.fake.messages = {'in1': self.fake.messages['in1']}
+        self.assertEqual(email.send(action, {'rfc_message_id': '<job-9@acme.test>'}, keep_id=mock.Mock(side_effect=OSError)), {'not_sent': True})
+        self.assertEqual(set(self.fake.messages), {'in1'})
 
     def test_an_original_gone_from_the_mailbox_still_threads_by_its_headers(self):
         action = self.reply([self.email()])
