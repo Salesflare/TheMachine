@@ -3,7 +3,7 @@ title: Wear OS watch app
 area: getting-started
 summary: Add to-dos by voice, get instant answers, talk to The Machine, record meeting notes, and listen all day (an experiment) from a Wear OS watch.
 covers: wear-os
-code: machine/app/wear.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
+code: machine/app/wear.py, voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day
 ---
@@ -95,6 +95,10 @@ To spend less on sending, the watch compresses the audio to about a tenth of its
 A second experiment on top, `"listen_richer_notes": true`, makes the notes richer. A piece joins only a meeting you're going to: never one you declined, a colleague's on a shared calendar you aren't in, or a focus block. When that meeting has its own transcript, from Google Meet, Zoom or another meeting app, its notes are written from that one, once the meeting is over.
 
 With it on, a conversation outside a meeting gets a short title that says what it was about, in place of "Conversation".
+
+A third experiment, `"listen_voice_labels": true`, says who said what. Your Machine tells voices apart itself: your turns show as "You", the others as "Speaker 2", "Speaker 3" and so on, and the notes give each promise to the person who made it. Where the meeting's guests or a name said out loud make it clear, the notes use the name.
+
+It learns your voice only from your own voice input: talk to the mic in a message box for about a minute in total first. What it learned stays on your Machine, and **Settings**, **General**, **Your voice**, **Delete** forgets it. The other voices are kept only while a piece is processed, never saved, and no audio leaves your Machine for this. Labels can be wrong now and then, mostly on short remarks.
 
 Under **Stop listening** the watch shows the drain per hour once 15 minutes have passed, then the battery level when listening started and now. Time on the charger doesn't count: the reading starts over when the watch comes off it. After you stop, it keeps that last reading. Tell the people around you when it is on.
 

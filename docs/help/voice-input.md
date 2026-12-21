@@ -36,6 +36,7 @@ Until then, **Automatic** uses your browser's own speech recognition if it has o
 - **Turned into text**: **Automatic**, **On this Machine** or **With OpenAI**.
 - **Accuracy** (on your Machine only): **More accurate** works best for most languages. **Faster** is quicker but makes more mistakes, and is the default on a Standard Machine.
 - **Language**: **Detect** works for every app language. Picking yours is a little faster.
+- **Your voice** (only with the voice labels experiment for [Listen all day](wear-os.md#listen-all-day) on): what your Machine learned of your voice from your voice input, so its notes can tell what you said. It stays on your Machine. **Delete** forgets it.
 
 To talk with The Machine instead, out loud, see [Talk live](talk-live.md).
 

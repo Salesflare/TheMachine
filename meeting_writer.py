@@ -63,6 +63,8 @@ NAMES = 30  # names the Graph knows around the meeting's people, for misheard on
 SECTIONS = 3  # sections the meeting's type adds, only for what it covered
 TYPES = ('sales call', 'customer call', 'internal sync', '1:1', 'interview', 'board or investor meeting', 'partner or vendor call', 'expert call', 'other')
 CHECK_CHARS = 300
+# A Listen all day transcript with voice labels (voice_labels.py): its lines start "[01:02] You: " or "[01:05] Speaker 2: "
+VOICES = re.compile(r'^\[[0-9:]+\] (?:You|Speaker [0-9]+): ', re.M)
 
 
 def chunks(text, size=CHUNK_BYTES):
@@ -124,9 +126,12 @@ def _recorder(meeting):
     name = ' '.join(str(meeting['recorded_by']).split())[:80]
     who = name or 'The owner'
     if meeting.get('heard'):
+        voices = (f' Speakers were told apart by voice: "You" is {who}, "Speaker 2" and on are other people. Who said '
+                  'what, and who took on a step, follows these labels; a label can be wrong now and then, so where what '
+                  'is said clearly shows another speaker, go by that.') if meeting.get('voices') else ''
         return (f'{who} was in this conversation; their watch heard it in passing, they didn\'t choose to record it. A next '
                 f'step is theirs ("{name or "Me"}" as its who) only when they clearly took it on or were clearly asked to do '
-                'it. One nobody took on is "Unassigned"; one someone else took on stays with that person.')
+                f'it. One nobody took on is "Unassigned"; one someone else took on stays with that person.{voices}')
     return (f'{who} recorded this meeting and was in it. A next step nobody else took on is theirs: '
             f'"{name or "Me"}" as its who, never "Unassigned". One someone else took on stays with that person.')
 
@@ -352,7 +357,8 @@ def source(db, event_id):
     em = json.loads(event['metadata'] or '{}')
     meeting = {'title': found['title'], 'start': found['start'], 'attendees': em.get('attendees') or [],
                **({'via': transcript['via']} if (transcript or {}).get('via') in meeting_notes.OWN_RECORDINGS else {}),  # the owner's own recording: _recorder
-               **({'heard': True} if (transcript or {}).get('heard') else {})}
+               **({'heard': True} if (transcript or {}).get('heard') else {}),
+               **({'voices': True} if (transcript or {}).get('heard') and VOICES.search(text) else {})}
     return meeting, text, (transcript or {}).get('minutes'), notes
 
 
