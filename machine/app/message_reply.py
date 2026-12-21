@@ -26,6 +26,7 @@ import shutil
 
 import chat_files
 import chat_groups
+import check_now
 import follow_ups
 import help_chat
 import i18n
@@ -277,6 +278,8 @@ class MessageReplyApp:
         with draft:true also 'body', a draft to edit."""
         if not owner_dashboard:
             raise OwnerError(i18n.t('Only the owner replies, from the dashboard'))
+        if args.get('named') is True:
+            return {'alone': self.message_reply_alone(int(args['event']))}
         if slack := self.inbox_slack_target(args):
             event_id, found = slack
             if isinstance(args.get('echo'), list):
@@ -327,6 +330,17 @@ class MessageReplyApp:
             out.update(quote=forwarded(view, found['from']), clipped=said(view)[1],
                        files=[{'id': str(a['id']), 'name': a['name'], 'size': a.get('size') or 0} for a in self.share_files(event_id) or []])
         return out
+
+    def message_reply_alone(self, event_id):
+        """Whether no other conversation of this message's kind goes by its name (dashboard/todos-send.js replyOld): asked
+        only for a reply the browser still keeps under a name, from before it kept them by conversation."""
+        with self.store.connect() as db:
+            thread = ','.join(inbox_threads.THREAD_SQL[k] for k in check_now.THREAD_FIELDS['chat'])
+            ids = [r[0] for r in db.execute(f'SELECT MAX(id) FROM events WHERE deleted=0 AND kind=(SELECT kind FROM events WHERE id=?) '
+                                            f'GROUP BY account_id,COALESCE({thread},id)', (event_id,))]
+        views = [v for n in range(0, len(ids), 200) for v in self.store.event_views(ids[n:n + 200])]
+        name = next((v.get('chat') for v in self.store.event_views([event_id])), None)
+        return bool(name) and sum(v.get('chat') == name for v in views) == 1
 
     def message_reply_activity(self, event_id):
         """Approved sends are visible while pending and beyond the first page around an older source."""
