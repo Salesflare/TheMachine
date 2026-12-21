@@ -172,5 +172,5 @@ class VoiceApp:
         """Voice input's openai engine with OpenClaw kept loaded (voice-openai-run.mjs), so a clip takes a second or two."""
         if getattr(self, '_voice_oa', None) is None:
             self._voice_oa = voice_input.OpenAIVoice(self.dictation.root / 'clips',
-                                                     lambda: ([node_bin(self.config), str(ROOT / 'voice-openai-run.mjs')], self.talk_env()))
+                                                     lambda: ([node_bin(self.config), str(ROOT / 'helpers' / 'voice-openai-run.mjs')], self.talk_env()))
         return self._voice_oa

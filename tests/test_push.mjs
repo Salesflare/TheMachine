@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {mkdtempSync, statSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {vapidKeys, vapidHeader, encrypt, send} from '../push-send.mjs';
+import {vapidKeys, vapidHeader, encrypt, send} from '../helpers/push-send.mjs';
 
 const keyFile = mkdtempSync(tmpdir() + '/push-') + '/vapid.json';
 const keys = vapidKeys(keyFile);

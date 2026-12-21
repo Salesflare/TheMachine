@@ -544,7 +544,7 @@ class Preparation(unittest.TestCase):
     def test_longest_prompt_fits_the_runner_limit(self):
         # The runner refuses longer prompts (2026-10-13).
         self.accept();job=dict(self.job(),next_step='x'*2000)
-        limit=int(__import__('re').search(r'message\)\.length>(\d+)',(machine_config.ROOT/'preparation-run.mjs').read_text())[1])
+        limit=int(__import__('re').search(r'message\)\.length>(\d+)',(machine_config.ROOT/'helpers'/'preparation-run.mjs').read_text())[1])
         self.assertLess(len(machine_app_preparation.preparation_prompt(job,'- '+'f'*3000+'\n…')),limit-2000)
         self.assertLess(len(machine_app_preparation.preparation_prompt({**job,'ahead':True},'- '+'f'*3000+'\n…',None,'- '+'e'*4500)),limit-2000)
         # The plugin's contextFile shortens anything longer, so the rules must fit whole.

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 const fixtureDir=await mkdtemp(join(tmpdir(),'assistant-handler-'));
 // Exercise the bridge against the installed Telegram decoder, independently
 // of our encoder. Generated chunk names are discovered only in this test.
-import {OPENCLAW} from '../openclaw-root.mjs';
+import {OPENCLAW} from '../helpers/openclaw-root.mjs';
 const coreDist=join(OPENCLAW,'dist');
 const callbackChunk=(await readdir(coreDist)).find(name=>/^native-command-callback-data-.*\.mjs$/.test(name));
 assert.ok(callbackChunk,'installed Telegram callback codec is available');

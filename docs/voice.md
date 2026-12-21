@@ -45,7 +45,7 @@ else makes it read again.
   time. The language is the one picked in Settings, or detected among the app's languages. The worker
   decodes no media: it gets PCM, and an empty module stands in for faster-whisper's decoder (`av`, PyAV with
   FFmpeg in it), which isn't installed.
-- **With OpenAI**: `gpt-4o-transcribe` through OpenClaw's own transcription, in `voice-openai-run.mjs`: a Node worker
+- **With OpenAI**: `gpt-4o-transcribe` through OpenClaw's own transcription, in `helpers/voice-openai-run.mjs`: a Node worker
   that loads OpenClaw once and stays up for 5 minutes, so a clip takes 1 to 3 s instead of the 8 s the
   `openclaw infer audio transcribe` CLI needs to start (still the fallback). A tap on the mic warms it up. Offered when
   `openclaw infer audio providers` says OpenAI is configured. That's an OpenAI API key, or the ChatGPT (Codex) sign-in:

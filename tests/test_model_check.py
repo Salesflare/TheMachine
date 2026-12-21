@@ -71,7 +71,7 @@ class Limit(unittest.TestCase):
 
     def test_the_limit_words_are_the_ones_a_runs_failure_is_read_by(self):
         """One list: preparation-run.mjs reads a review's or preparation's failure by the same words."""
-        source = Path(__file__).parent.parent.joinpath('preparation-run.mjs').read_text()
+        source = Path(__file__).parent.parent.joinpath('helpers', 'preparation-run.mjs').read_text()
         usage = re.search(r'^const USAGE_LIMIT=/(.+)/i;$', source, re.M).group(1)
         rate = re.search(r"else if\(/(.+)/i\.test\(text\)\)\{error='rate_limited'", source).group(1)
         self.assertEqual((mc.USAGE_LIMIT.pattern, mc.RATE_LIMIT.pattern), (usage, rate))

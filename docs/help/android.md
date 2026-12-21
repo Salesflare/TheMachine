@@ -3,7 +3,7 @@ title: Android notifications
 area: connections
 summary: The notifications and calls on your Android phone, through The Machine app. It only reads.
 covers: connector:android
-code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, android-notifications.mjs
+code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
 ---
 ## What it reads

@@ -219,7 +219,7 @@ class FeedbackApp:
                  'target':str(self.config.get('telegram_owner'))}
         try:
             env={**node_env(self.config),'ASSISTANT_PROMPT_RECEIPTS':os.path.abspath(self.prompt_receipt_dir())}  # where receipts go: the service's, never the request's
-            result=subprocess.run([node_bin(self.config),str(ROOT/'change-prompt-run.mjs')],env=env,input=encoded(request),capture_output=True,text=True,timeout=60)
+            result=subprocess.run([node_bin(self.config),str(ROOT/'helpers'/'change-prompt-run.mjs')],env=env,input=encoded(request),capture_output=True,text=True,timeout=60)
             reply=json.loads(result.stdout)
             if reply.get('definitely_not_sent'):
                 # e.g. OpenClaw helpers removed or renamed by an update: visible, then the plain prompt.

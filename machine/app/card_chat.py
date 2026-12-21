@@ -773,7 +773,7 @@ class CardChatApp:
         env = {**node_env(self.config), 'ASSISTANT_STATE_DIR': str(Path(self.config['database']).expanduser().resolve().parent),
                'OPENCLAW_CONFIG_PATH': os.path.abspath(Path(self.config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json').expanduser())}
         try:
-            result = subprocess.run([node_bin(self.config), str(ROOT / 'chat-history-run.mjs')], env=env,
+            result = subprocess.run([node_bin(self.config), str(ROOT / 'helpers' / 'chat-history-run.mjs')], env=env,
                                     input=encoded(request), capture_output=True, text=True, timeout=40)
             if result.returncode == 0:
                 return json.loads(result.stdout)

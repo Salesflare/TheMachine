@@ -716,7 +716,7 @@ def setup_secrets(config, facts, paths):
     vapid = Path(config['database']).parent / 'vapid.json'
     if not vapid.exists() and facts.get('node'):
         env = dict(os.environ, PUSH_VAPID_FILE=str(vapid))
-        result = run([facts['node'], str(ROOT / 'push-send.mjs')], input='{"action":"key"}', env=env, timeout=30)
+        result = run([facts['node'], str(ROOT / 'helpers' / 'push-send.mjs')], input='{"action":"key"}', env=env, timeout=30)
         if result.returncode == 0 and vapid.exists():
             created.append('vapid.json')
         else:

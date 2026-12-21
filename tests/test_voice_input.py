@@ -489,7 +489,7 @@ class OpenAIWorkerScript(unittest.TestCase):
             bad.write_text('boom')
             requests = [{'file': str(good), 'language': 'nl'}, {'file': str(good), 'language': 'xx'}, {'file': str(bad)},
                         {'file': str(Path(temp) / 'other.wav')}, {'file': '/etc/passwd'}]
-            result = subprocess.run(['node', str(ROOT / 'voice-openai-run.mjs'), str(clips)], input=''.join(json.dumps(r) + '\n' for r in requests),
+            result = subprocess.run(['node', str(ROOT / 'helpers' / 'voice-openai-run.mjs'), str(clips)], input=''.join(json.dumps(r) + '\n' for r in requests),
                                     capture_output=True, text=True, timeout=60, env={**os.environ, 'OPENCLAW_PACKAGE_DIR': str(Path(temp) / 'openclaw')})
             answers = [json.loads(line) for line in result.stdout.splitlines()]
             self.assertEqual(answers, [{'ready': True}, {'text': 'openai/gpt-4o-transcribe nl'}, {'text': 'openai/gpt-4o-transcribe -'},

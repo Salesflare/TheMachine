@@ -110,7 +110,7 @@ def telegram_request(config,args):
     if str(args.get('messageId') or '').startswith('web-'):
         return {'messageId': args['messageId']}  # a card kept off Telegram (Settings, Notifications): nothing there to edit
     try:
-        result = subprocess.run([node_bin(config), str(ROOT/'telegram-message.mjs')],env=node_env(config),
+        result = subprocess.run([node_bin(config), str(ROOT/'helpers'/'telegram-message.mjs')],env=node_env(config),
                                 input=encoded(args),capture_output=True,text=True,timeout=60)
     except OSError as error:
         # The helper never started, so nothing can have been sent.
