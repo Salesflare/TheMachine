@@ -1,7 +1,8 @@
 # Contributing
 
 The Machine is an early release: one owner per installation, on Linux, with macOS and Windows in beta.
-Small fixes, clearer setup instructions and new general-purpose sources are welcome.
+Small fixes, clearer setup instructions and new general-purpose sources are welcome. For a new source, start with
+[Submitting a connector](docs/submitting-a-connector.md).
 
 Read the [product vision](docs/vision.md) first, people and coding agents alike: every change is judged against what
 it believes, in that order, starting with "It's yours, and only yours" (your AI works for you, not its creator, and its data stays under your control).
