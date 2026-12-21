@@ -71,7 +71,7 @@ engine is prepared ahead of time by `voice_warm_worker`, never during setup:
 - only when it has been quiet for 15 minutes (3 checks, 5 minutes apart, with no review or preparation running and a
   load average under half the cores), on a Standard server as on a desktop;
 - only when the disk check passes (2 GB free); after a failure it waits 6 hours before trying again;
-- at a lower priority (`nice -n 10`). A release that changes `voice-requirements.txt` prepares the packages again the
+- at a lower priority (`nice -n 10`). A release that changes `pins/voice-requirements.txt` prepares the packages again the
   same way.
 
 Packages from before `av` left the list (up to release-20261124-1126) are the exception: at the service's start
@@ -89,7 +89,7 @@ What the local engine downloads, once:
 
 | Step | Download | On disk |
 |---|---|---|
-| A virtualenv in `<data>/voice/env` with the packages in `voice-requirements.txt` (wheels only, every one pinned by hash, the list complete and installed with `--no-deps`) | about 65 MB (Linux arm64), 90 MB (Linux x86-64), 37 MB (macOS arm64), 57 MB (Windows) | about 350 MB (Linux x86-64) |
+| A virtualenv in `<data>/voice/env` with the packages in `pins/voice-requirements.txt` (wheels only, every one pinned by hash, the list complete and installed with `--no-deps`) | about 65 MB (Linux arm64), 90 MB (Linux x86-64), 37 MB (macOS arm64), 57 MB (Windows) | about 350 MB (Linux x86-64) |
 | The model, from Hugging Face at a pinned revision, every file checked against its SHA-256 | small: 484 MB; base: 145 MB | the same |
 
 That took 25 s on a desktop with a fast connection (packages 15 s, model 10 s); a small hosted server takes a few

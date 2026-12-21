@@ -393,7 +393,7 @@ def set_up_on_claude(openclaw, ui):
 
 def install_openclaw(npm, command, want, ui):
     """OpenClaw by npm, only the pinned version and checksum: its program, or None with the reason said."""
-    try:  # the registry must name the checksum pinned in openclaw-pin.json; npm checks the download against it
+    try:  # the registry must name the checksum pinned in pins/openclaw-pin.json; npm checks the download against it
         openclaw_pin.check(want)
     except Exception as error:
         ui.say(f'  ✗ OpenClaw {want} was not installed: {error}. Nothing changed; try again later or report it.')

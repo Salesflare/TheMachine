@@ -1,4 +1,4 @@
-"""Signal chats: the pinned signal-cli (signal-pin.json),the link as a device of the phone, what arrives becoming events, the outbox
+"""Signal chats: the pinned signal-cli (pins/signal-pin.json),the link as a device of the phone, what arrives becoming events, the outbox
 that sends only what the owner approved, and the catalog. A stand-in for signal-cli: nothing here talks to Signal or
 downloads anything."""
 import argparse

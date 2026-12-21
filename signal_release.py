@@ -1,5 +1,5 @@
 """The pinned signal-cli build for the Signal mirror (signal_mirror.py): one release of github.com/AsamK/signal-cli
-(GPL-3.0-only, run as its own program, never linked into The Machine), checked against the sha256 in signal-pin.json
+(GPL-3.0-only, run as its own program, never linked into The Machine), checked against the sha256 in pins/signal-pin.json
 before anything is unpacked. Linux x86_64 gets the native build, which needs no Java. Other computers get the Java build,
 which needs Java 25 or later on the PATH; without it, Signal says so plainly instead of half installing.
 
@@ -16,7 +16,7 @@ import urllib.request
 import json
 from pathlib import Path
 
-PIN_FILE = Path(__file__).with_name('signal-pin.json')
+PIN_FILE = Path(__file__).resolve().parent / 'pins' / 'signal-pin.json'
 DONE = '.complete'
 
 

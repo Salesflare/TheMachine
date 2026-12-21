@@ -14,7 +14,7 @@ WAV in the browser, and posts it (voice_transcribe). Engines (Settings, Voice in
 - **local**: faster-whisper with a Whisper model, on this Machine. Nothing leaves it. It is not part of the install or
   the prebuilt images, so setup stays as fast as it was. It gets ready in the background once the Machine is live and
   quiet (the service's voice_warm_worker; `prepare`): its own virtualenv next to the database (voice/env), the exact
-  packages in voice-requirements.txt (every one pinned by hash, wheels only, without a media decoder, installed at a
+  packages in pins/voice-requirements.txt (every one pinned by hash, wheels only, without a media decoder, installed at a
   lower priority), and the model from Hugging Face at a pinned revision, each file checked against its SHA-256. The
   model runs in voice_worker.py, started when the owner taps the mic and stopped after IDLE_SECONDS without a clip.
   Clips go to it one at a time over a pipe.
@@ -52,7 +52,7 @@ from machine.owner_error import OwnerError
 from machine import openclaw_cli
 
 ROOT = Path(__file__).resolve().parent
-REQUIREMENTS = ROOT / 'voice-requirements.txt'
+REQUIREMENTS = ROOT / 'pins' / 'voice-requirements.txt'
 MAX_SECONDS = 120          # the dashboard stops recording here; a little more is allowed for the browser's rounding
 RATE = 16000
 REQUEST_BYTES = (MAX_SECONDS + 5) * RATE * 2 * 4 // 3 + 64 * 1024   # the WAV, base64 in JSON
@@ -242,7 +242,7 @@ class Voice:
         return self.root / 'ready.json'
 
     def ready(self, model):
-        """Prepared for this model with today's packages (a release that changes voice-requirements.txt prepares again)."""
+        """Prepared for this model with today's packages (a release that changes pins/voice-requirements.txt prepares again)."""
         try:
             done = json.loads(self.ready_file().read_text())
         except (OSError, ValueError):
