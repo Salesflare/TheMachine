@@ -729,6 +729,7 @@ def slack_title(channel_name, text, names):
     partner = slack_dm_user({'channel_name': channel_name})
     head = '#DM ' + (names.get(partner) or SOMEONE_ON_SLACK) if partner else '#' + channel_name
     line = str(text or '').splitlines()[0] if str(text or '').strip() else '(message)'
+    line = re.sub(r'^(?:> ?)+(?=\S)', '', line)  # a forward's first line is a quote (machine/sources/slack_text.py): its words alone
     line = SLACK_MENTION.sub(lambda m: _mention(names, m), line)
     line = SLACK_MEMBER.sub(lambda m: names.get(m[0], SOMEONE_ON_SLACK), line)
     return (head + ': ' + line)[:1000]

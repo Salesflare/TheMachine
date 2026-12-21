@@ -157,6 +157,8 @@ An unchanged marker answers with nothing new; a changed one answers 410, so the 
 
 Conversations you already belong to; it never joins channels or opens DMs. Per-conversation cursors, overlap rereads for edits, deferred retries for failed thread pages, and provider `Retry-After` honored across restarts (plus a random extra wait, so computers sharing a connection don't retry together).
 
+**What a message says** (`machine/sources/slack_text.py`). Its text; for one without text, what its blocks and attachments say (an app's post) and the names of its files, as `[file] contract.pdf`. A forwarded message is kept under the comment as a Slack quote with who wrote it (`> Sam Lee: ...`), so it never counts as the sender's own words. A message kept empty before this fills in when the daily replay reads it again (the last seven days).
+
 **Slack's read limit.** Slack allows apps outside its Marketplace about one history or thread read a minute per workspace. A Slack sign-in or Maton connection gets no more than that, shared by everything on the same connection: this collector, another computer running The Machine for the same account, and your own scheduled posts that check a channel first. So:
 
 - The collector spends at most one such read every `slack_read_seconds` and leaves the rest.
