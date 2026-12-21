@@ -8,6 +8,7 @@ from pathlib import Path
 
 import assistant as a
 import onboarding
+from machine import services as service_registry
 from machine.sources import groups
 from machine.sources.suggest import SHOWN, suggestions
 
@@ -114,12 +115,14 @@ class Groups(unittest.TestCase):
     def test_every_source_is_in_the_list_where_it_can_be_added(self):
         # nothing drops out of + Add between the sources and the catalog: each one is listed once, in a known group.
         # Teams, To Do and Shop are gated: listed where their sign-in is offered (teams_consent, todo_consent on a hosted
-        # Machine; shop_signin on a self-hosted one).
+        # Machine; shop_signin on a self-hosted one), and a service row's feature flag (machine/services.py `flag`).
         everything = set(onboarding.sources())
-        offered = onboarding.catalog({'teams_consent': True, 'todo_consent': True, 'shop_signin': True})
+        flagged = {k for k, row in service_registry.SERVICES.items() if row['flag'] and k in everything}
+        offered = onboarding.catalog({'teams_consent': True, 'todo_consent': True, 'shop_signin': True,
+                                      **{service_registry.SERVICES[k]['flag']: True for k in flagged}})
         self.assertEqual(sorted(s['name'] for s in offered), sorted(everything))
         self.assertTrue(all(s['group'] in groups.GROUPS for s in offered))
-        self.assertEqual({s['name'] for s in onboarding.catalog({})}, everything - {'teams', 'ms_todo', 'shop'})
+        self.assertEqual({s['name'] for s in onboarding.catalog({})}, everything - {'teams', 'ms_todo', 'shop'} - flagged)
 
     def test_a_catch_all_source_says_it_goes_last(self):
         # Other email (any other mail provider) closes its group in + Add and on Connections: the flag, never its name
