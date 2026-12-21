@@ -78,6 +78,10 @@ rankshift.ai and drawn here as thin lines in its three brand colors (AGPL like t
 Rankshift publishes no mark under open terms. Its one-color mark (`mono/rankshift.svg`) is the same lines.
 Rankshift is a trademark of its owner and only names the service.
 
+`trakkr.svg`: Trakkr's mark (a lowercase t), traced from its icon at trakkr.ai and drawn here as thin lines in its
+brand green (AGPL like the rest of The Machine), since Trakkr publishes no mark under open terms. Its one-color mark
+(`mono/trakkr.svg`) is the same lines. Trakkr is a trademark of its owner and only names the service.
+
 ## Used by the owner's decision
 
 The owner of The Machine decided to show these services' own app icons, although each owner's published terms ask for a

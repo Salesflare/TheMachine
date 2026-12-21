@@ -149,6 +149,7 @@ SERVICES = {
     'shop': {**_NO, 'name': 'Shop', 'short': 'Shop', 'unit': 'orders', 'group': OTHER, 'no_scope': True},
     # AI search visibility: daily numbers, offered only with the ai_visibility flag on
     'rankshift': {**_NO, 'name': 'Rankshift', 'short': 'Rankshift', 'unit': 'updates', 'group': OTHER, 'flag': 'ai_visibility'},
+    'trakkr': {**_NO, 'name': 'Trakkr', 'short': 'Trakkr', 'unit': 'updates', 'group': OTHER, 'flag': 'ai_visibility'},
     'browser': {**_NO, 'connect': APP, 'name': 'Browser history', 'label': 'Browser history', 'short': 'Browser history', 'unit': 'visits',
                 'transports': ('extension',)},
     'obsidian': {**_NO, 'connect': APP, 'name': 'Obsidian', 'label': 'Obsidian', 'short': 'Obsidian', 'unit': 'notes', 'group': DOCS,
@@ -198,7 +199,7 @@ SWITCHES = {
     'notion': ('Read pages and comments','Open pages, make edits you approve'),
     'obsidian': ('Read notes', 'Edit notes you approve'), 'rss': ('Read the feed', None), 'web_page': ('Watch the page', None),
     'browser': ('Read visits', None), 'gateway': ('Watch Machine health', None), 'shop': ('Read Shop orders', None),
-    'rankshift': ('Read AI visibility', None),
+    'rankshift': ('Read AI visibility', None), 'trakkr': ('Read AI visibility', None),
 }
 for _key, (_reads, _does) in SWITCHES.items():
     SERVICES[_key]['reads'], SERVICES[_key]['does'] = _reads, _does

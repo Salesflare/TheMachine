@@ -121,6 +121,8 @@ KINDS = {
     # AI search visibility numbers: reference, never news (connectors/rankshift.py stores them as reviewed)
     'rankshift.day': {**_NO, 'service': 'rankshift', 'name': 'Rankshift', 'view': 'card', 'family': CARD, 'mark': 'rankshift'},
     'rankshift.trend': {**_NO, 'service': 'rankshift', 'name': 'Rankshift', 'view': 'card', 'family': CARD, 'mark': 'rankshift'},
+    'trakkr.day': {**_NO, 'service': 'trakkr', 'name': 'Trakkr', 'view': 'card', 'family': CARD, 'mark': 'trakkr'},
+    'trakkr.trend': {**_NO, 'service': 'trakkr', 'name': 'Trakkr', 'view': 'card', 'family': CARD, 'mark': 'trakkr'},
     # the owner's own browsing (machine/sources/browser_history.py): context, never a signal
     'browser.visit': {**_NO, 'service': 'browser', 'name': None, 'view': 'card', 'family': CARD, 'mark': 'browser'},
     'browser.search': {**_NO, 'service': 'browser', 'name': None, 'view': 'card', 'family': CARD, 'mark': 'browser'},
