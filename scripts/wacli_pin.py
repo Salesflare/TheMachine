@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Moves wacli-pin.json to the newest release of the wacli fork.
+"""Moves pins/wacli-pin.json to the newest release of the wacli fork.
 
     python3 scripts/wacli_pin.py check              print the pinned and the newest tag
     python3 scripts/wacli_pin.py bump [--verify]    pin the newest release; --verify also downloads every archive,

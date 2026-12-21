@@ -10,7 +10,7 @@ It reads requests on stdin and answers on stdout, one at a time:
 The audio is only ever in memory here. It exits when stdin closes.
 
 Nothing here decodes media. faster-whisper imports av (PyAV, with FFmpeg in it) for audio files, but a clip is already
-PCM, so av isn't installed (voice-requirements.txt) and an empty module takes its place."""
+PCM, so av isn't installed (pins/voice-requirements.txt) and an empty module takes its place."""
 from __future__ import annotations
 
 import json
