@@ -75,7 +75,7 @@ _BY_PART = {
         follow_up_sends merge_effects edits_offered linkedin_sequences linkedin_limits linkedin_welcome_people linkedin_welcome_steps'''),
     'decisions': _names('decisions decision_annotations inbox_areas inbox_state tool_approval_proposals'),
     'promises': _names('promises promise_log'),
-    'memories': _names('''facts fact_about fact_overturns goals goal_evidence goal_runs experiments bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
+    'memories': _names('''facts fact_about fact_overturns goals goal_evidence goal_runs experiments ai_questions ai_question_days bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
         note_kinds memory_use note_versions'''),
     'preferences': _names('''learned_fixes learning_changes learning_signals learning_claims learning_change_signals learning_outdated learning_state rule_changes voices voice_merges voice_prefs
         pacing_prefs pacing_starts security_prefs enrich_prefs notify_prefs error_feed_prefs handoff_mail_prefs
@@ -177,6 +177,8 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     ai_activity todo:todo_id
     ai_draft_reads todo:todo_id
     ai_event_outbox todo:todo_id
+    ai_question_days account:account_id
+    ai_questions account:account_id
     ai_writes person:node_id
     analyses message:items[]
     android_receipts account:account_id
