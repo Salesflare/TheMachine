@@ -1,60 +1,60 @@
 ---
 title: Passaggi
 area: fleet
-summary: Condividi un’attività con un collega o passala alla sua Machine con **Passa…**. Ricontattalo più tardi o riprendila.
+summary: Condividi un’attività con un collega o passala alla sua Machine con **Passa…** nell’attività. Ricontattalo più tardi o riprendila.
 covers: handoffs
-code: fleet_requests.py, dashboard.html
+code: machine/fleet/requests.py, dashboard.html
 order: 3
-translated: 39a578de6d90a75f
+translated: 4777207349051060
 ---
 ## Passa un’attività
 
 1. Nell’attività, apri **…**, poi **Passa…** e scegli **Un collega**.
-2. Scegli a chi passarla, controlla cosa includere (× esclude una parte) e aggiungi una nota. Non viene incluso nulla da un account personale o da un’altra azienda.
-3. Invia. La sua Machine gli mostra l’attività.
+2. Scegli a chi passarla, controlla cosa includere (× esclude una parte) e aggiungi una nota. Non viene condiviso nulla da un account personale o di un’altra azienda.
+3. Invia. La sua Machine gli mostrerà l’attività.
 
-La sua Machine gli invia una notifica sul telefono o su Telegram. Se non ha configurato nessuno dei due, gli invia una sola email con il nome di chi l’ha passata, il titolo e un link. Scopri di più in [Notifiche](notifications.md).
+La sua Machine gli invia una notifica sul telefono o su Telegram. Se non ha configurato nessuno dei due, gli invia un’unica email con il nome di chi gliel’ha passata, il titolo e un link. Vedi [Notifiche](notifications.md).
 
-Viene passata anche una conversazione di Intercom. Se la sua Machine legge lo stesso spazio di lavoro Intercom, **Leggi il messaggio** la apre e la risposta viene inviata su Intercom. Altrimenti, l’attività contiene un link alla conversazione.
+Viene condivisa anche una conversazione di Intercom. Se la sua Machine legge lo stesso spazio di lavoro Intercom, con **Leggi il messaggio** può aprirla e la sua risposta viene inviata su Intercom. Altrimenti, l’attività contiene un link alla conversazione.
 
-Mentre aspetti, l’attività indica cosa hai chiesto e quando ("Chiesto a Pat mar 3 nov: …"), ma solo se queste informazioni aggiungono qualcosa al titolo. Compare sotto **Torna più tardi**, con lo stato "Con Pat · in attesa" e una data per ricontattarlo. **Ricontatta ora** prepara un breve sollecito per Pat da inviare; **Cambia orario** sposta il ricontatto.
+Nel frattempo, l’attività mostra cosa hai chiesto e quando ("Chiesto a Pat mar 3 nov: …"), ma solo se queste informazioni aggiungono qualcosa al titolo. L’attività appare in **Torna più tardi**, con la dicitura "Con Pat · in attesa" e una data per ricontattarlo. **Ricontatta ora** prepara un breve sollecito per Pat, che puoi inviare; **Cambia orario** sposta la data del promemoria.
 
-Se la Machine di Pat non può inviargli notifiche, l’attività mostra "Pat non riceverà una notifica. Avvisalo." Avvisa Pat tu. La frase scompare quando attiva le notifiche.
+Se la Machine di Pat non può inviargli notifiche, l’attività mostra "Pat non riceverà una notifica. Avvisalo tu." Avvisa Pat direttamente. La dicitura scompare quando attiva le notifiche.
 
-L’attività torna in cima solo quando c’è qualcosa da decidere: Pat ha risposto, rifiutato o completato l’attività, il passaggio non è riuscito oppure è arrivata una scadenza. Il ricontatto segue la scadenza: dopo qualche ora se scade oggi, il giorno lavorativo prima se è imminente, la mattina dopo se è urgente, altrimenti dopo 3 giorni lavorativi.
+L’attività torna in cima solo quando c’è qualcosa da decidere: Pat ha risposto, ha rifiutato o l’ha completata, il passaggio non è riuscito oppure è arrivata una scadenza. La data per ricontattarlo dipende dalla scadenza: qualche ora se è per oggi, il giorno lavorativo precedente se è imminente, la mattina successiva se è urgente e, negli altri casi, dopo 3 giorni lavorativi.
 
-Quando torna per il ricontatto, l’attività mostra "Ancora con Pat". **Ricontatta ora** prepara un breve sollecito per Pat nel canale in cui hai fatto la richiesta (Slack, WhatsApp, Telegram o email), direttamente nell’attività. Non viene inviato nulla finché non scegli **Invia**; poi l’attività torna in attesa di Pat. Se nessuno dei servizi che hai collegato può inviare un messaggio a Pat, si apre la chat con una nota che te lo spiega. Trovi **Riprendi** e **Passa a qualcun altro** in **…**, poi **Passa…**.
+Quando torna per un aggiornamento, l’attività mostra "Ancora con Pat". **Ricontatta ora** prepara un breve sollecito per Pat sul canale a cui hai scritto (Slack, WhatsApp, Telegram o email), nell’attività. Il messaggio non viene inviato finché non scegli **Invia**. Poi l’attività resta in attesa di Pat. Se nessuno dei servizi collegati può inviargli un messaggio, si apre la chat e te lo segnala. **Riprendi** e **Passa a qualcun altro** si trovano in **…**, poi **Passa…**.
 
-La chat dell’attività mostra quando è stata passata ("Passata alla Machine di Pat · 14:02") e cosa è successo: accettata, rifiutata (con la sua nota) o completata. Se non ha ancora risposto, trovi **Segna come fatto**, **Posticipa** e **Non serve**. Per sollecitarlo o riprendere l’attività, scrivilo nella chat.
+La chat dell’attività mostra quando è stata passata ("Passata alla Machine di Pat · 14:02") e cosa è successo: accettata, rifiutata (con la sua nota) o completata. Se non ha ancora risposto, puoi scegliere **Segna come fatto**, **Posticipa** e **Non serve**. Per sollecitarlo o riprendere l’attività, scrivilo nella chat.
 
-Se il passaggio non è riuscito, l’attività e la chat lo indicano, con **Riprova**.
+Se il passaggio non è stato inviato, l’attività e la chat lo segnalano e mostrano **Riprova**.
 
-## Cosa vede
+## Cosa vedono
 
-Solo quell’attività: la tua richiesta, la nota, la scadenza e il contatto, e le copie dei messaggi inclusi (fino a tre, senza allegati). Non vede la tua casella di posta né le altre tue attività. Può scegliere **Accetta** o **Rifiuta**.
+Solo quell’attività: la tua richiesta, la tua nota, la scadenza, il contatto e le copie dei messaggi condivisi (fino a tre, senza allegati). Non vedono la tua casella di posta né le altre tue attività. Possono scegliere **Accetta** o **Rifiuta**.
 
-Quando accetta, l’attività diventa sua. La tua risulta completata oppure resta in attesa del suo esito se ha un campo **Fatto quando**. Non lavorate entrambi sulla stessa attività: per chiedere a qualcuno di darle un’occhiata senza passarla, usa [Chiedi una revisione](ask-to-review.md).
+Quando accettano, l’attività diventa loro. La tua risulta completata oppure resta in attesa del loro esito se ha un **Fatto quando**. Non lavorate entrambi sulla stessa attività. Se vuoi che qualcuno la controlli senza smettere di occupartene tu, usa [Chiedi una revisione](ask-to-review.md).
 
 ## Passala a qualcun altro
 
-Mentre è assegnata a un collega, l’attività lo indica con una riga ("Con Pat · in attesa") e trovi **Riprendi** e **Passa a qualcun altro** in **…**, poi **Passa…**. **Riprendi** te la assegna di nuovo: la Machine di Pat riceve una notifica e la sua risposta non modifica più l’attività.
+Mentre un collega ha l’attività, questa dicitura appare su una riga ("Con Pat · in attesa"), con **Riprendi** e **Passa a qualcun altro** in **…**, poi **Passa…**. **Riprendi** la rende di nuovo tua: la Machine di Pat riceve una notifica e la sua risposta non la sposta più.
 
-**Passa a qualcun altro** apre il modulo per passare l’attività. Puoi anche scriverlo nella chat dell’attività ("questa dovrebbe andare a Kim"): l’attività mostra quindi "Resta con Pat finché non la passi a Kim", con **Rivedi il passaggio a** Kim.
+**Passa a qualcun altro** apre il modulo per passare l’attività. Oppure scrivilo nella chat dell’attività ("questa dovrebbe andare a Kim"): l’attività mostra "Ancora con Pat finché non la passi a Kim", con **Rivedi il passaggio a** Kim.
 
 Un’attività può essere passata a ogni collega una sola volta: se Pat ce l’ha già, sceglierlo di nuovo nel modulo serve per ricontattarlo. **Chiedi un aggiornamento** prepara lo stesso sollecito, con una tua frase se ne aggiungi una.
 
-**Riprendi da** Pat è attivo per impostazione predefinita; disattivalo per lasciare l’attività a entrambi. Non viene inviato nulla finché non scegli **Passa**. La Machine di Pat riceve una notifica e la sua copia dell’attività viene rimossa.
+**Riprendi da** Pat è attivo per impostazione predefinita. Disattivalo per lasciare l’attività a entrambi. Non viene inviato nulla finché non scegli **Passa**. La Machine di Pat riceve una notifica e la sua copia dell’attività scompare.
 
-## Se rifiuta
+## Se rifiutano
 
-Può spiegare il motivo: non è una sua attività, è già stata completata oppure non ha tempo questa settimana. Poi scegli **Lo faccio io**, **Posticipa** o **Segna come fatto**, oppure **Passa a qualcun altro** in **…**. Lo stesso vale se non risponde in tempo. **Lo faccio io** ti assegna di nuovo l’attività, che compare sotto Per te.
+Possono spiegare perché: non è una loro attività, è già stata completata oppure non hanno tempo questa settimana. Poi puoi scegliere **Lo faccio io**, **Posticipa** o **Segna come fatto**, oppure **Passa a qualcun altro** in **…**. Lo stesso vale se non rispondono in tempo. **Lo faccio io** rende di nuovo tua l’attività, che apparirà in Per te.
 
-## Una persona fuori dal Network
+## Qualcuno fuori da Network
 
-Scegli **Per email**: la tua Machine prepara un’email da inviare. Mentre scrivi, ti suggerisce prima le persone della tua Fleet, poi quelle della tua azienda. Aggiungi una pagina attività per permettere loro di rispondere con un solo tocco: vedi [Pagine delle attività](task-pages.md).
+Scegli **Per email**: la tua Machine prepara una bozza email da inviare. Mentre scrivi, suggerisce prima le persone della tua Fleet, poi quelle della tua azienda. Aggiungi una pagina attività, così possono rispondere con un solo tocco: vedi [Pagine delle attività](task-pages.md).
 
-Disponibile solo per le attività di lavoro. Seleziona cosa includere: qualche riga sull’attività, la sua bozza, i link e i file. I contenuti personali e quelli visibili solo a te restano esclusi. **Prepara email** aggiunge l’email all’attività: leggila, poi inviala dalla tua casella di posta. Nessun tracciamento.
+Disponibile solo per le attività di lavoro. Seleziona cosa includere: qualche riga sull’attività, la bozza, i link e i file. I contenuti personali e quelli Solo tu restano esclusi. **Prepara email** aggiunge l’email all’attività. Leggila, poi inviala dalla tua casella di posta. Non viene fatto alcun tracciamento.
 
-Un’attività da Intercom o Slack non ha una propria casella di posta, quindi l’email viene inviata dalla tua casella di lavoro.
+Le attività da Intercom o Slack non hanno una casella di posta propria, quindi l’email viene inviata dalla tua casella di posta di lavoro.
 
-L’attività tiene traccia della promessa finché la persona non risponde che l’ha completata o finché non la segni come completata. L’email termina con "Prendila in carico nella tua Machine": se si registra tramite quel link, può unirsi alla tua Fleet e l’attività passa alla sua Machine. Puoi disattivare quella frase in **Impostazioni**, nella sezione Fleet.
+L’attività viene quindi seguita come una promessa, finché la persona non risponde che è stata completata o finché non la segni come completata. L’email termina con "Occupatene nella tua Machine": se si iscrive da lì, può entrare nella tua Fleet e l’attività passa alla sua Machine. Disattiva questa frase in **Impostazioni**, nella sezione Fleet.

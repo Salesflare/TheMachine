@@ -31,4 +31,4 @@ Help beantwoordt vragen. Help kan je gegevens niet inzien en verandert niets: He
 
 Als wat je beschrijft meer op iets wat niet werkt lijkt dan op een vraag over hoe iets werkt, eindigt het antwoord met **Deze bug melden**. Daarmee open je **Een bug melden**, met een korte beschrijving van wat je hebt gedaan, wat je verwachtte en wat er gebeurde. De supportmelding is alvast aangevinkt. Je kunt alles aanpassen. Er wordt niets verstuurd totdat je op **Versturen** drukt.
 
-**Een bug melden** is ook een apart tabblad in hetzelfde paneel. Zie [Contact opnemen met support](get-support.md#report-a-bug).
+**Een bug melden** is ook een apart tabblad in hetzelfde paneel. Zie [Hulp krijgen](get-support.md#report-a-bug).

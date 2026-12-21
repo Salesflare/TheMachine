@@ -3,30 +3,30 @@ title: Regole di condivisione
 area: fleet
 summary: Per ogni Fleet e tipo di domanda, cosa può rispondere la tua Machine. Chiedimi prima, Sempre o Mai, e se includere i nomi.
 covers:
-code: fleet.py, dashboard.html
+code: machine/fleet/core.py, dashboard.html
 order: 2
 keywords: share, sharing, colleagues, teammates, team, what others see, answer for me
-translated: 6e85b33dc1eaebf2
+translated: c280dbcaca274aa8
 ---
 ## Impostale
 
-Decidi cosa comunica la tua Machine alla tua Fleet. Apri la scheda **Fleet** e seleziona **Condivisione**. Ogni tipo di domanda ha una regola:
+Decidi cosa comunica la tua Machine alla tua Fleet. Apri la scheda **Fleet** e seleziona **Condivisione**. Per ogni tipo di domanda puoi impostare una regola:
 
-- **Chiedimi prima**: vedi ogni domanda e decidi.
+- **Chiedimi prima**: ti mostriamo ogni domanda e decidi tu.
 - **Sempre**: la tua Machine risponde da sola.
-- **Mai**: rifiuta di rispondere.
-- **Nomi**: scegli se la risposta può indicare chi è una persona, per esempio il nome di un ospite, oppure se deve omettere i nomi.
+- **Mai**: la tua Machine rifiuta.
+- **Nomi**: decidi se la risposta può indicare chi, per esempio il nome di un ospite, oppure se deve omettere i nomi.
 
-Non condivide mai un’intera email né il contenuto delle tue riunioni. Nella tua Fleet di famiglia, per le **Domande** (per esempio «Ci sono novità sul tappeto?») puoi scegliere **Chiedimi prima** o **Mai**, e **Sempre** per una persona alla volta: vedi [Famiglia](family.md#always-for-one-person). Seleziona **Diverso per qualcuno? Aggiungi un’eccezione** per impostare una regola per una persona.
+La tua Machine non condivide mai un’intera email né l’argomento delle riunioni. Nella tua Fleet di famiglia, per **Domande** come «Ci sono novità sul tappeto?», puoi scegliere **Chiedimi prima** o **Mai**. **Sempre** si applica a una persona alla volta: vedi [Famiglia](family.md#always-for-one-person). **Diverso per qualcuno? Aggiungi un’eccezione** imposta una regola per una persona.
 
-Le regole si possono modificare solo nella dashboard, mai da un messaggio. Dopo un ripristino, se scegli di usare la Machine senza un registro di cui possa fidarsi, la regola resta **Chiedimi prima** finché non selezioni **Tieni** o **Rimetti** in **Backup**, anche in una Fleet di lavoro.
+Le regole si modificano solo nella dashboard, mai tramite un messaggio. Dopo un ripristino che hai scelto di eseguire senza un registro di cui la Machine possa fidarsi, una regola resta su **Chiedimi prima** finché non scegli **Tieni** o **Rimetti** in **Backup**, anche in una Fleet di lavoro.
 
 ## In una Fleet di lavoro
 
-In una Fleet di lavoro Standard, le regole per chi conosce una persona, il contesto delle riunioni e chi gestisce le email condivise sono solo **Sempre** e **Mai**. Con **Sempre**, la Machine risponde usando solo le informazioni che il [Graph del team](team-graph.md) condivide già con il tuo team, e nomina solo le persone incluse in quelle informazioni. Una regola salvata come **Chiedimi prima** funziona come **Sempre**.
+In una Fleet di lavoro Standard, per sapere chi conosce una persona, il contesto delle riunioni e chi gestisce le email condivise puoi scegliere solo **Sempre** o **Mai**. Con **Sempre**, la tua Machine risponde usando solo le informazioni che il [Graph del team](team-graph.md) condivide già con il team e indica solo le persone che condivide. Una regola salvata come **Chiedimi prima** funziona come **Sempre**.
 
-Finché il Graph del team non condivide informazioni, anche le regole per chi conosce una persona e per il contesto delle riunioni restano su **Chiedimi prima**. Lo stesso vale per una Fleet prudente. Vedi [Fleet](fleet.md#answered-by-itself-in-a-work-fleet).
+Finché il Graph del team non condivide queste informazioni, per sapere chi conosce una persona e per il contesto delle riunioni resta disponibile anche **Chiedimi prima**. Lo stesso vale per una Fleet prudente. Vedi [Fleet](fleet.md#answered-by-itself-in-a-work-fleet).
 
 ## La prima volta che qualcuno fa una domanda
 
-Se una domanda richiede il tuo intervento, ti arriva come un’attività, con le opzioni **Condividi una volta**, **Condividi sempre**, **Rifiuta** o **Non condividere mai**.
+Le domande che richiedono il tuo intervento arrivano come attività, con le opzioni **Condividi una volta**, **Condividi sempre**, **Rifiuta** o **Non condividere mai**.
