@@ -157,6 +157,8 @@ class Sync(unittest.TestCase):
         windows = {}
 
         def read(command):
+            if command[:2] == ['messages', 'changes']:
+                return {}  # a wacli without the change feed
             start, stop = (dt.datetime.fromisoformat(command[command.index(flag) + 1]) for flag in ('--after', '--before'))
             windows[command[0]] = start
             if command[0] == 'calls':
