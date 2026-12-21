@@ -50,7 +50,7 @@ CREATE TABLE chat_handle_join(chat_id INTEGER, handle_id INTEGER);
 CREATE TABLE message(ROWID INTEGER PRIMARY KEY, guid TEXT, text TEXT, attributedBody BLOB, is_from_me INTEGER DEFAULT 0, date INTEGER,
   date_delivered INTEGER DEFAULT 0, date_read INTEGER DEFAULT 0, date_edited INTEGER DEFAULT 0, date_retracted INTEGER DEFAULT 0,
   error INTEGER DEFAULT 0, service TEXT DEFAULT 'iMessage', item_type INTEGER DEFAULT 0, handle_id INTEGER DEFAULT 0,
-  associated_message_guid TEXT, associated_message_type INTEGER DEFAULT 0, associated_message_emoji TEXT);
+  associated_message_guid TEXT, associated_message_type INTEGER DEFAULT 0, associated_message_emoji TEXT, thread_originator_guid TEXT);
 CREATE TABLE chat_message_join(chat_id INTEGER, message_id INTEGER);
 CREATE TABLE attachment(ROWID INTEGER PRIMARY KEY, transfer_name TEXT, mime_type TEXT, total_bytes INTEGER);
 CREATE TABLE message_attachment_join(message_id INTEGER, attachment_id INTEGER);

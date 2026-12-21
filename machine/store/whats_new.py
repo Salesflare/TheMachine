@@ -41,6 +41,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'chat-quotes', 'date': '2026-12-21', 'weight': 2, 'title': 'Replies show what they answer',
+     'text': 'A chat reply that quotes a message now shows it on top, as in WhatsApp. Tap it to go to that message.',
+     'art': 'chats'},
     {'id': 'inbox-work-by-meaning', 'date': '2026-12-21', 'weight': 2, 'title': 'Work chats under Work',
      'text': 'The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work. Move one in its ⋮ menu.',
      'art': 'inbox'},

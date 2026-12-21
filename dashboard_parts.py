@@ -88,6 +88,7 @@ LAZY = {
     'convpeople': ('events-conv-people.js',),
     'cpop': ('events-person-pop.js',),
     'rx': ('events-reactions.css', 'events-reactions.js'),  # reactions on messages; not in 'msgview', which is at its budget
+    'quote': ('events-quote.css', 'events-quote.js'),  # a quoted reply's block on its bubble, loaded with 'mailtext' (lazyPeer)
     'reactpick': ('events-react-picker.css', 'events-react-picker.js'),
     'mention': ('events-mention-picker.css', 'events-mention-picker.js'),  # "@" in a WhatsApp group's box: its members
     'msgcall': ('events-message-call.css', 'events-message-call.js'),  # a WhatsApp call in its chat's thread; the same

@@ -9,7 +9,7 @@ import re
 import sqlite3
 from pathlib import Path
 
-from machine import reactions
+from machine import quotes, reactions
 from machine.sources import live_arrival
 from machine.sources.rows import Skips
 from machine.text import encoded
@@ -119,6 +119,8 @@ def signal_event(account, raw):
     if rx:
         metadata[reactions.KEY] = reactions.mark(f"{raw.get('quote_author')}:{raw.get('quote_sent_at')}", body)
         metadata['media_type'] = ''
+    elif raw.get('quote_author') and isinstance(raw.get('quote_sent_at'), int):  # the message it answers (machine/quotes.py)
+        metadata[quotes.KEY] = quotes.mark(f"{raw['quote_author']}:{raw['quote_sent_at']}")
     identity = hashlib.sha256(encoded([chat, author, sent]).encode()).hexdigest()
     return {'account_id': account['id'], 'source_id': identity, 'kind': 'signal.message',
             'occurred_at': stamp.astimezone(dt.timezone.utc).isoformat(),
