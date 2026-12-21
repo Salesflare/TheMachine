@@ -10504,8 +10504,6 @@
  "{} proposed skills already wait for the owner": "已有{}项待所有者确认的技能提案",
  "{} proposes a plan": "{}提出了一个计划",
  "{} ran out of memory": "{}内存不足",
- "{} reacted {}": "{}对{}做出了回应",
- "{} reacted {} to “{}”": "{}用{}回应了“{}”",
  "{} ready": "{}项已备好",
  "{} ready for you": {
   "other": "{}项已为你备好"

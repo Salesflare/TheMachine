@@ -94,7 +94,7 @@ Hover over a message, press and hold it on a phone, or tab to **React to message
 
 Pick one of your own reactions again to take it back where the app allows it. Gmail sends the reaction as an email and can’t take it back after delivery. If there’s no picker, the message or connection doesn’t support sending reactions here.
 
-If the original message isn’t shown, a short line tells you who reacted and quotes part of the message when available.
+A reaction shows as a small emoji on the corner of the message it reacts to, also for older WhatsApp reactions. If that message isn’t shown yet, the reaction appears on it once you load earlier messages.
 
 ## Conversation info and people
 

@@ -10504,8 +10504,6 @@
  "{} proposed skills already wait for the owner": "제안된 스킬 {}개가 이미 소유자의 확인을 기다리고 있어요",
  "{} proposes a plan": "{}님이 계획을 제안해요",
  "{} ran out of memory": "{}의 메모리가 부족해졌어요",
- "{} reacted {}": "{}가 {}로 반응했어요",
- "{} reacted {} to “{}”": "{}님이 “{}”에 {} 반응을 남겼어요.",
  "{} ready": "{}개 준비 완료",
  "{} ready for you": {
   "other": "{}개 준비됐어요"
