@@ -22,6 +22,7 @@ import meeting_mail
 import meeting_prep
 import priority
 from machine.store import decision_rows, done_checks, graph_identifiers, message_view, outcomes, result_checks
+from machine import notify_again
 from machine.cards import current_title, delivery_time, group_sender
 from machine.config import LOG
 from machine.sources.android import android_app_shown
@@ -993,10 +994,17 @@ class CardsStore:
             self.queue_preparation(db, sid, decision_id)
         elif status == 'pending':
             db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE suggestion_id=? AND status IN ('queued','starting','running','blocked')", (stamp, sid))
-        # One notification for the update, on the new suggestion's timing; the old message is edited to match.
-        db.execute("INSERT INTO deliveries(suggestion_id,status,updated_at) VALUES(?,'queued',?) ON CONFLICT(suggestion_id) DO UPDATE SET "
-                   "status=CASE WHEN status IN ('sending') THEN status ELSE 'queued' END,reminder=0,error=NULL,"
-                   "needs_edit=CASE WHEN message_id IS NULL THEN needs_edit ELSE 1 END,updated_at=excluded.updated_at", (sid, stamp))
+        if preparing:
+            # Its run goes on with the new evidence: the shown message is edited, and the run's own notification (stuck,
+            # ready) stays as it is. Queued as a new card it would never go (a card in a run goes only as a reminder) and
+            # would hold back the next one (notify_again.RETURN).
+            db.execute("INSERT INTO deliveries(suggestion_id,status,updated_at) VALUES(?,'queued',?) ON CONFLICT(suggestion_id) DO UPDATE SET "
+                       "needs_edit=CASE WHEN message_id IS NULL THEN needs_edit ELSE 1 END,updated_at=excluded.updated_at", (sid, stamp))
+        else:
+            # One notification for the update, on the new suggestion's timing; the old message is edited to match.
+            db.execute("INSERT INTO deliveries(suggestion_id,status,updated_at) VALUES(?,'queued',?) ON CONFLICT(suggestion_id) DO UPDATE SET "
+                       "status=CASE WHEN status IN ('sending') THEN status ELSE 'queued' END,reminder=0,error=NULL,"
+                       "needs_edit=CASE WHEN message_id IS NULL THEN needs_edit ELSE 1 END,updated_at=excluded.updated_at", (sid, stamp))
         return {'id': sid, 'status': status, 'duplicate': False, 'updated': True, 'deliver_after': deliver_after,
                 **({'brought_back': True} if waiting else {}), **({'reopened': True} if closed else {}), **({'prepared_ahead': True} if ahead else {}),
                 'note': 'The existing card was updated with this signal instead of a new card.'}
@@ -1142,7 +1150,7 @@ class CardsStore:
                            (title, body, json.dumps(meta), event_id, kind))
             if changed and notify:
                 db.execute("UPDATE deliveries SET status='queued',reminder=1,error=NULL,needs_edit=CASE WHEN message_id IS NULL THEN needs_edit ELSE 1 END,"
-                           "updated_at=? WHERE suggestion_id=? AND status IN ('queued','sent','uncertain')", (now(), suggestion_id))
+                           "updated_at=? WHERE suggestion_id=? AND "+notify_again.AGAIN, (now(), suggestion_id))
             return bool(changed)
 
     @staticmethod
