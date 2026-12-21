@@ -102,8 +102,8 @@ def candidates(db, start):
 def match(db, notes, overlap_only=False, keep=None):
     """The calendar event (a dict with id, title, occurred_at, metadata) these notes are of, or None. overlap_only: for
     notes whose times are their only evidence (a watch recording): only a meeting they overlap counts, and only when
-    exactly one does. keep: with overlap_only, which meetings count at all (keep(event)), so one the owner isn't
-    going to never makes another one ambiguous."""
+    exactly one of the likeliest does (_likelier: with someone else, then with a call link). keep: with overlap_only,
+    which meetings count at all (keep(event)), so one the owner isn't going to never makes another one ambiguous."""
     if notes.get('kind') in PREFIX:  # added to the meeting itself: that meeting, while it is there
         found = meeting(db, _meeting_id(notes.get('source_id')))
         return dict(found) if found else None
@@ -142,15 +142,30 @@ def match(db, notes, overlap_only=False, keep=None):
             continue
         if overlap_only:
             if overlap > 0 and (keep is None or keep(event)):
-                by_time.append((False, event))
+                by_time.append((_likelier(em, event), event))
         elif abs(begun - start) <= dt.timedelta(minutes=NEAR_MINUTES) or overlap >= 0.5 * max(60, (end - start).total_seconds()):
             by_time.append((host in _people(em), event))
     if by_id:
         by_id.sort(key=lambda x: x[0])
         return by_id[0][1] if len(by_id) == 1 or by_id[0][0] < by_id[1][0] else None
-    if host and any(hosted for hosted, _ in by_time):
+    if overlap_only and by_time:  # of those it overlaps, only the likeliest (_likelier)
+        best = max(rank for rank, _ in by_time)
+        by_time = [x for x in by_time if x[0] == best]
+    elif host and any(hosted for hosted, _ in by_time):
         by_time = [x for x in by_time if x[0]]
     return by_time[0][1] if len(by_time) == 1 else None
+
+
+def _likelier(m, event):
+    """How likely a calendar meeting is the one a recording made during it is of: (someone besides the owner is in it,
+    it has a Zoom, Meet or Teams link). A block the owner put on their calendar alone never makes a call with others at
+    that time ambiguous, nor does a meeting in a room make a call ambiguous."""
+    import meet
+    organizer = m.get('organizer') or {}
+    others = (any(isinstance(a, dict) and not a.get('self') and not a.get('resource') for a in m.get('attendees') or [])
+              or bool(organizer.get('email')) and not organizer.get('self'))
+    call = meet.video_call(' '.join(str(x or '') for x in (m.get('location'), m.get('video'), event.get('body'))))
+    return bool(others), bool(call)
 
 
 def for_event(db, event_id, day, kinds=KINDS):
