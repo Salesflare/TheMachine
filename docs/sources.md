@@ -679,6 +679,15 @@ Outlook), meetings and Notion pages come in afterwards as history, a year back b
 Each connection's card has its own choice (Details, History: Off, 1 year, 2 years or All; `history_depth`, kept with
 when it was made in `history_backfill.depth_choice`), which wins over `history_days`.
 
+- **What the live reads left out comes in behind them** (`machine/sources/read_gaps.py`, table `read_gaps`). When the last
+  good read is longer ago than the import window (the computer was off, the Machine paused, a sign-in expired), the live
+  read starts with its usual window and the time before it, back to the last good read and at most 90 days, is noted.
+  The history worker then reads it with the same readers and holds as history, newest first, also with history off:
+  Gmail, Outlook and IMAP when their cursor was refused (otherwise it still holds everything), Slack from each
+  conversation's own last read, and WhatsApp, Telegram and Signal from their local stores, again when the phone or the
+  service hands over its backlog later that week. These messages are new to you, so they are reviewed, except those over
+  30 days old, which are kept as history. Until then the first import and history also missed almost a day between them
+  for WhatsApp, calendars, Teams, LinkedIn and X; a Machine from before reads that day once.
 - **History is never a signal.** It is stored reviewed (`events.history` = 1) and stays so through later edits, so no
   review, first look, to-do, promise, Graph link or "new" count comes from it. Search, threads, a message and the
   Calendar show it; search results mark it `history`. A model reads it only where a search finds it, for

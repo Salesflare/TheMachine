@@ -38,8 +38,9 @@ from machine.store import history, mail_spacing
 from machine.owner_error import OwnerError
 from machine.store.facts import FACT_VECTOR_BATCH
 from machine.sources.salesflare import Salesflare, salesflare_confirm, salesflare_reread_email
-from machine.sources import bounce_backfill
+from machine.sources import bounce_backfill, read_gaps, signal_chats, telegram
 from machine.sources.exclusions import routine_rules
+from machine.sources.gmail import past
 from machine.sources.rows import SKIPPED, Skips
 from machine.sources.whatsapp import page_rows
 from sources import SourceError, rate_limited, upstream_busy
@@ -89,6 +90,8 @@ SLACK_THREADS_KEEP = 5000  # threads with replies queued for the walk's second p
 MAIL, CALENDAR, WHATSAPP, CONNECTOR_HISTORY, kind = history.MAIL, history.CALENDAR, history.WHATSAPP, history.CONNECTOR_HISTORY, history.kind
 CALENDAR_WINDOW_DAYS = history.OLD_CAP_DAYS  # one calendar read spans at most this, as the deepest walk before "all" did
 WHATSAPP_WIDE_DAYS = 365  # past the old cap, an empty WhatsApp read doubles the next one up to this
+MIRRORS = ('telegram', 'signal')  # their local stores bring in no history, but what an outage left out is read there
+MIRROR_DAYS = 1  # one local read of theirs covers this many days
 PACED_STOP_DAYS = 1  # a paced connector (HISTORY_PACE) stops its history this long after any failed or odd read
 
 
@@ -301,6 +304,9 @@ class HistoryApp:
         if (why != 'off' or not self.history_hold(current)) and self.history_bounces(current or dt.datetime.fromisoformat(now())):
             self.history_waits(None)
             return True
+        if (why != 'off' or not self.history_hold(current)) and self.history_gaps(current or dt.datetime.fromisoformat(now())):
+            self.history_waits(None)
+            return True
         # every other step, or each with history off: email files (attachment_passages.py), new mail's first
         turn = self.__dict__['attachments_turn'] = not self.__dict__.get('attachments_turn')
         if (turn if why != 'off' else not self.history_hold(current)) and self.history_attachments():
@@ -379,6 +385,8 @@ class HistoryApp:
                 state['uncut'] = True  # imap_mail.walk reads it all, also from a page number of before (from the top)
             state['upper'] = state.get('upper') or self.history_upper(account, stamp)
             state['target'] = state.get('target') or history.target(stamp, days)  # fixed for the walk: a page token holds its query
+            if not found:
+                state['joined'] = True  # it begins where the first import did (note_missing_days)
             state.pop('error_at', None)
             try:
                 stepped = getattr(self, 'history_' + kind(account, self.config))(account, state)
@@ -452,6 +460,94 @@ class HistoryApp:
                     bounces.save_backfill(db, aid, state)
             return True
         return False
+
+    def gap_kind(self, account):
+        """How a stretch of a connection's time is read: as its history is, or from a mirror's store, which has none."""
+        return kind(account, self.config) or (account.get('service') if account.get('service') in MIRRORS else None)
+
+    def note_missing_days(self):
+        """Once per connection: history used to begin a day before the first import did (history_upper), and that day was
+        never read. A walk begun since then says so (state['joined'])."""
+        days = int(self.config.get('bootstrap_days', 7))
+        for account in self.history_accounts():
+            if kind(account, self.config) in ('mail', 'slack') or self.connector_upper(account) is not None:
+                continue
+            with self.store.connect() as db:
+                found = history.get(db, account['id'])
+                if not found or found['state'].get('joined'):
+                    continue
+                row = db.execute('SELECT at FROM milestones WHERE name=?', ('first_import:' + account['id'],)).fetchone()
+                first = row[0] if row else history.before(found['state']['upper'], -days - 1) if found['state'].get('upper') else None
+                if first:  # when the first import was in: it began up to a day before
+                    read_gaps.note(db, account['id'], history.before(first, days + 2), history.before(first, days), now(), signals=False)
+                history.set_state(db, account['id'], {**found['state'], 'joined': True})
+
+    def history_gaps(self, current):
+        """One step of a stretch the live reads left out (machine/sources/read_gaps.py), before any older history and also
+        with history off: read by the source's own history reader, new to the owner unless it is over a month old. True
+        when it did one."""
+        if not self.__dict__.get('missing_days_noted'):
+            self.note_missing_days()
+            self.missing_days_noted = True
+        with self.store.connect() as db:
+            gaps = read_gaps.open_gaps(db)
+        if not gaps:
+            return False
+        stamp, resting, depths = current.isoformat(), self.__dict__.get('collector_resting'), self.history_depths()
+        accounts = {a['id']: a for a in self.config.get('accounts') or [] if self.gap_kind(a) and abilities.signals_on(a) and not a.get('shared')}
+        for gap in gaps:
+            account = accounts.get(gap['account_id'])
+            state = {**gap['state'], 'upper': gap['before'], 'target': gap['after'], 'signals': bool(gap['signals'])}
+            if not account or not gap['signals'] and not depths.get(account['id']) or resting is not None and account['id'] not in resting \
+                    or state.get('error_at', '') > history.before(stamp, ERROR_WAIT_DAYS):
+                continue
+            pace = connector_pace(account)
+            with self.store.connect() as db:
+                if not history.first_import_done(db, account['id']):
+                    continue
+                walk = (history.get(db, account['id']) or {}).get('state') or {}  # LinkedIn's and X's steps a day are counted there
+                if pace and (pace_wait(pace, account, walk, current)
+                             or db.execute('SELECT 1 FROM checkpoints WHERE account_id=? AND error IS NOT NULL', (account['id'],)).fetchone()):
+                    continue
+            state.pop('error_at', None)
+            failed = None
+            try:
+                stepped = getattr(self, 'history_' + self.gap_kind(account))(account, state)
+                if stepped is None:
+                    continue  # not its turn yet (Slack's slow lane)
+            except SourceError as error:
+                failed, stepped = error, (0, None, False)
+                state['error_at'] = stamp
+                LOG.info('read gap account=%s waits error=%s', account['id'], error)
+            with self.account_fence(account) as live, self.store.connect() as db:
+                if live:
+                    read_gaps.save(db, gap['id'], state, stamp, stepped[2])
+                    if pace:
+                        pace_after(pace, walk, current, failed=failed and failed.category)
+                        history.set_state(db, account['id'], walk)
+            if failed:
+                self.history_rest(failed)
+                return False
+            LOG.info('read gap account=%s read=%d done=%s', account['id'], stepped[0], stepped[2])
+            return True
+        return False
+
+    def history_mirror(self, account, state):
+        """One local read of the Telegram or Signal mirror's store, MIRROR_DAYS further back; an empty one doubles the next."""
+        reader, event = ((telegram.Telegram, telegram.telegram_event) if account['service'] == 'telegram'
+                         else (signal_chats.Signal, signal_chats.signal_event))
+        end, target = dt.datetime.fromisoformat(state.get('cursor') or state['upper']), dt.datetime.fromisoformat(state['target'])
+        span = int(state.get('span') or MIRROR_DAYS)
+        start = max(target, end - dt.timedelta(days=span))
+        source = reader(self.config, account)
+        source.profile()  # still this account, and not stopped
+        rows = source.messages(start.isoformat(), end.isoformat())
+        events = {e['source_id']: e for e, _ in Skips('invalid_message').every(rows, event, account) if not e['deleted']}
+        kept, oldest = self.history_keep(account, list(events.values()), state)
+        state.update(cursor=start.isoformat(), span=MIRROR_DAYS if rows else min(span * 2, 14))
+        return kept, oldest, start <= target
+
+    history_telegram = history_signal = history_mirror
 
     def history_attachments(self):
         """One step of reading email files (attachment_passages.py). True when it did one. A 429 rests all history work."""
@@ -677,21 +773,34 @@ class HistoryApp:
 
     def history_upper(self, account, stamp):
         """Where a connection's history ends: where its own import starts (a mailbox's first import, the week a
-        calendar or WhatsApp rereads), a day earlier for WhatsApp and the Calendar so the two never meet."""
+        calendar or WhatsApp rereads). That week was read before history begins, so the two meet or overlap: a message
+        that is here already is never touched."""
         state = self.store.checkpoint(account['id']) or {}
         if kind(account, self.config) == 'mail' and str(state.get('after') or '').isdigit():
             return dt.datetime.fromtimestamp(int(state['after']), dt.timezone.utc).isoformat()
         if kind(account, self.config) == 'slack' and re.fullmatch(r'\d+(\.\d+)?', str(state.get('after') or '')):
             return dt.datetime.fromtimestamp(float(state['after']), dt.timezone.utc).isoformat()  # its first import's window
-        if kind(account, self.config) == 'connector':  # a connector whose sync reads a window of its own (Notion: its owner's fresh pages)
-            from machine.sources.connectors import load_connector
-            days = getattr(load_connector(account.get('service')), 'HISTORY_UPPER_DAYS', None)
-            if isinstance(days, int):
-                return history.before(stamp, days)
-        return history.before(stamp, int(self.config.get('bootstrap_days', 7)) + 1)
+        days = self.connector_upper(account)
+        return history.before(stamp, int(self.config.get('bootstrap_days', 7)) if days is None else days)
 
-    def history_keep(self, account, events):
-        """Kept as history (Store.commit_page history=True): new rows only, reviewed from the start. (kept, oldest)."""
+    def connector_upper(self, account):
+        """HISTORY_UPPER_DAYS of a connector whose sync reads a window of its own (Notion: its owner's fresh pages), else None."""
+        if kind(account, self.config) != 'connector':
+            return None
+        from machine.sources.connectors import load_connector
+        days = getattr(load_connector(account.get('service')), 'HISTORY_UPPER_DAYS', None)
+        return days if isinstance(days, int) else None
+
+    def history_keep(self, account, events, state=None):
+        """Kept as history (Store.commit_page history=True): new rows only, reviewed from the start. (kept, oldest).
+        For a stretch the live reads left out (state['signals'], history_gaps): new rows too, but for the review, except
+        those over a month old (gmail.past)."""
+        signals = bool((state or {}).get('signals'))
+        if signals and events:
+            with self.store.connect() as db:
+                have = {r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND source_id IN (SELECT value FROM json_each(?))',
+                                                 (account['id'], json.dumps([e['source_id'] for e in events])))}
+            events = past([e for e in events if e['source_id'] not in have], self.config, now())
         if not events:
             return 0, None
         # Under its sync lock, like a collector's read: a Disconnect (retire_account) waits for this commit, and a step
@@ -705,7 +814,7 @@ class HistoryApp:
             for start in range(0, len(events), HISTORY_WRITE):
                 if start:
                     time.sleep(HISTORY_YIELD)  # a writer waiting on the lock gets it here
-                kept += self.store.commit_page(account['id'], None, events[start:start + HISTORY_WRITE], record_sync=False, history=True)
+                kept += self.store.commit_page(account['id'], None, events[start:start + HISTORY_WRITE], record_sync=False, history=not signals)
         return kept, min(e['occurred_at'] for e in events)
 
     def history_whatsapp(self, account, state):
@@ -743,7 +852,7 @@ class HistoryApp:
                 continue  # a row it can't take (a Channel post, an odd timestamp): skipped, as the sync does
             if not e['deleted']:
                 events[e['source_id']] = e
-        kept, oldest = self.history_keep(account, list(events.values()))
+        kept, oldest = self.history_keep(account, list(events.values()), state)
         state['cursor'] = start.isoformat()
         state['span'] = WHATSAPP_DAYS if found else min(span * 2, WHATSAPP_WIDE_DAYS)
         return kept, oldest, start <= target
@@ -757,7 +866,7 @@ class HistoryApp:
             return 0, None, True
         events, done = module.history_page(self.config, account, CONNECTOR_HELPERS, state, state['upper'], state['target'],
                                            **({'store': self.store} if getattr(module, 'HISTORY_STORE', False) is True else {}))  # Docs: purges a refused doc
-        kept, oldest = self.history_keep(account, [e for e in events if not e.get('deleted') and e['occurred_at'] < state['upper']])
+        kept, oldest = self.history_keep(account, [e for e in events if not e.get('deleted') and e['occurred_at'] < state['upper']], state)
         return kept, oldest, done
 
     def history_slack(self, account, state):
@@ -790,6 +899,8 @@ class HistoryApp:
         latest = f"{dt.datetime.fromisoformat(state['upper']).timestamp():.6f}"
         thread = None if state['chats'] else state['threads'][0]
         channel = known[thread[0] if thread else state['chats'][0]]
+        if since := (state.get('from') or {}).get(channel['id']):  # a stretch the live reads left out: from its own last read
+            oldest = f'{float(since):.6f}'
         params = {'channel': channel['id'], 'oldest': oldest, 'latest': latest, 'limit': slack_limits(account)['page']}
         if thread:
             params['ts'] = thread[1]
@@ -820,7 +931,7 @@ class HistoryApp:
                 events.append(found)
             if not thread and raw.get('reply_count') and len(state['threads']) < SLACK_THREADS_KEEP:
                 state['threads'].append([channel['id'], found['metadata']['message_ts']])
-        kept, found_oldest = self.history_keep(account, events)
+        kept, found_oldest = self.history_keep(account, events, state)
         state['cursor'] = (page.get('response_metadata') or {}).get('next_cursor') or None
         if not state['cursor']:
             state.update(**({'threads': state['threads'][1:]} if thread else {'chats': state['chats'][1:]}))
@@ -869,7 +980,7 @@ class HistoryApp:
                 events.append(found)
         if skipped.check().note(state):
             LOG.info('history account=%s skipped=%s', account['id'], ','.join(f'{k}:{n}' for k, n in sorted(skipped.items())))
-        kept, oldest = self.history_keep(account, events)
+        kept, oldest = self.history_keep(account, events, state)
         state['token'] = page.get('nextPageToken')
         return kept, oldest, not state['token']
 
@@ -896,7 +1007,7 @@ class HistoryApp:
             e = event(account, raw, timezone)
             if e['occurred_at'] < state['upper']:
                 events.append(e)
-        kept, oldest = self.history_keep(account, events)
+        kept, oldest = self.history_keep(account, events, state)
         state['token'] = page.get('nextPageToken')
         if state['token']:
             return kept, oldest, False

@@ -21,6 +21,7 @@ import datetime as dt
 import json
 
 from machine import services
+from machine.sources import read_gaps
 
 SIGNAL = 'history=0'  # in SQL on events: a signal, never history
 DEFAULT_DAYS = 365  # how far back, per connection (config history_days); 0 turns the backfill off
@@ -62,6 +63,7 @@ def ensure(db):
     if 'depth_choice_at' not in columns:
         db.execute('ALTER TABLE history_backfill ADD COLUMN depth_choice_at TEXT')
     ensure_moved(db)
+    read_gaps.ensure(db)
     indexes(db)
 
 
