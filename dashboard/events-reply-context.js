@@ -20,7 +20,7 @@ async function replyContext(id,hit=self.ibChatHit?.(id)||id){const key='event='+
    const h=sc.scrollHeight;draw();if(chat)sc.scrollTop+=sc.scrollHeight-h}catch(e){errCaught(e);more=false}busy=false;older()};
  // a chat's box: a line, growing as it's typed in (an email's page grows by itself)
  const text=$('#send-body'),grow=()=>{text.style.height='auto';text.style.height=Math.min(text.scrollHeight+2,Math.round(innerHeight*.4))+'px'};
- draw();sc.addEventListener('scroll',older);if(chat)$('#send-editor').before(box);else $('#send-rich').after(box);sendDraft.key=chat?`reply|${first.kind}|${first.chat}`:key;replyBox(d,chat,box);
+ draw();sc.addEventListener('scroll',older);if(chat)$('#send-editor').before(box);else $('#send-rich').after(box);sendDraft.named=`reply|${first.kind}|${first.chat}`;sendDraft.key=chat?`reply|${first.kind}|${sendDraft.thread}`:key;replyBox(d,chat,box);
  text.rows=1;text.addEventListener('input',grow);grow();if(chat)followReply(d,box,content,hit,rows=>{added.push(...rows);draw()},hit!==id);older();
  d.addEventListener('close',()=>{sc.removeEventListener('scroll',older);box.remove();text.removeEventListener('input',grow);text.style.height='';text.removeAttribute('rows')},{once:true})}
 // The window couldn't open (the message can't be answered, the Machine didn't answer): it opens with only why, over

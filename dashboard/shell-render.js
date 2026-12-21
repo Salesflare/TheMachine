@@ -28,11 +28,13 @@ function appBadge(n){try{if(navigator.setAppBadge)(n?navigator.setAppBadge(n):na
 // phone's screen holds about three (a to-do there is 260 px and up), so it draws four: each one more cost ~35 ms at a
 // phone's speed before anything showed.
 const firstCards=()=>skeletonBand()==='n'?4:8,plainOpen=(()=>{try{return performance.getEntriesByType('navigation')[0]?.type==='navigate'&&!sessionStorage.getItem('tm-update-view')}catch{return false}})();
-// What someone has typed or open on the to-dos, put back after a redraw (also todos-compact.js)
+// What someone has typed or open on the to-dos, put back after a redraw (also todos-compact.js). Never the chat's box:
+// every chat's has the same id, and its text belongs to its to-do (chatDrafts)
 function redrawKeep(){
-const drafts=Object.fromEntries([...document.querySelectorAll('#suggestions textarea,#suggestions .fleet-card input[id]')].filter(t=>t.value).map(t=>[t.id,t.value]));
-const moreOpen=[...document.querySelectorAll('#suggestions article[id] .more-actions[open]')].map(d=>d.closest('article[id]').id);  // a refresh keeps an opened More menu open
-const pk=document.querySelector('.project-picker'),pkIn=pk?.closest('.chat-main,article[id]')?.id;  // and an open picker
+const drafts=Object.fromEntries([...document.querySelectorAll('#suggestions textarea:not(#chat-input),#suggestions .fleet-card input[id]')].filter(t=>t.value).map(t=>[t.id,t.value]));
+// a refresh keeps an opened More menu open, and an open picker
+const moreOpen=[...document.querySelectorAll('#suggestions article[id] .more-actions[open]')].map(d=>d.closest('article[id]').id);
+const pk=document.querySelector('.project-picker'),pkIn=pk?.closest('.chat-main,article[id]')?.id;
 const foldsBack=foldsKeep($('#suggestions'));
 return()=>{for(const[id,v]of Object.entries(drafts)){const t=document.getElementById(id);if(t&&t.value!==v){t.value=v;t.classList.add('filled')}}
 for(const id of moreOpen){const menu=document.getElementById(id)?.querySelector('.more-actions');if(menu)menu.open=true}foldsBack();
