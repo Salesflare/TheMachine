@@ -54,6 +54,9 @@ try{
    const label=`${tag} from To-dos${visited?' after People':''} to ${target.kind}`;
    await reset(page);await page.evaluate(id=>{location.hash='#graph/'+encodeURIComponent(id)},target.id);await pageOf(page,target.name);
    straight((await seen(page)).slice(1),target.name,label);
+   // One way back, to where it was opened (a person's leads to People), and one heading: the record's name
+   assert.deepEqual(await page.locator('#page-head a:visible,.graph-crumbs a:visible').allTextContents(),[target.kind==='person'?'People':'To-dos'],`${label}: one way back`);
+   assert.equal(await page.locator('#page-head').isVisible(),false,`${label}: no second heading`);
    // Back returns to To-dos, not the list
    await reset(page);await page.goBack();await page.waitForFunction(()=>!document.querySelector('#inbox').hidden);
    assert.deepEqual((await seen(page)).slice(1).filter(s=>s.startsWith('people')&&/list|search/.test(s)),[],`${label}: back goes to To-dos without the list ${JSON.stringify(await seen(page))}`);

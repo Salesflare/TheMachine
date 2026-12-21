@@ -110,7 +110,7 @@ button.stat[aria-expanded="true"]::after{left:40%;right:40%;height:2px;border-ra
 /* Section heads: the serif, ink, with a quiet count. */
 /* To-dos' head (docs/design.md): words on the cards' text edge, glyphs in that gutter, one meta size */
 :root{--head-text:25px;--head-glyph:14px;--head-meta:var(--fs-sm)}
-@media (max-width:560px){:root{--head-text:17px;--head-glyph:12px;--head-meta:var(--fs-xs)}}
+@media (max-width:560px){:root{--head-text:17px;--head-glyph:12px;--head-meta:var(--fs-xs);--menu-row:44px}}
 /* The sections are one family: For you, Just done and the folds share the serif title, the chevron in the gutter, the
    row's height, and the count on the cards' right edge, with For you's button before it */
 #suggestions :is(.section-head,details>.sec){position:relative;display:flex;flex-wrap:nowrap;align-items:center;gap:0 var(--sp-3);box-sizing:border-box;min-height:56px;margin:0;padding:0 0 0 var(--head-text);font:var(--fw-heading) var(--fs-lg)/var(--lh-tight) var(--serif);color:var(--text)}

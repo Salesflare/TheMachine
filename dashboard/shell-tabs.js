@@ -182,7 +182,7 @@ function sideFocus(box){const f=document.activeElement,key=n=>n.getAttribute('hr
 // Until the sidebar has scrolled (or taken focus, which can scroll it) it is at its top and there is nothing to keep: reading
 // scrollTop while the page is still drawing forced a layout of the whole page before the first to-do was painted.
 var sideMoved=false;for(const t of ['scroll','focusin'])document.addEventListener(t,e=>{if(!sideMoved&&e.target.closest?.('.app-side'))sideMoved=true},{capture:true,passive:true});
-function sideKeep(box){const sc=sideMoved&&[box,box.closest('.app-side')].find(x=>x&&x.scrollTop>0);if(!sc)return()=>{};const edge=sc.getBoundingClientRect().top,key=n=>n.getAttribute('href')||n.dataset.sideFold||n.dataset.sideMore||n.dataset.doneFold;
+function sideKeep(box){const sc=sideMoved&&[box,box.parentElement,box.closest('.app-side')].find(x=>x&&x.scrollTop>0);if(!sc)return()=>{};const edge=sc.getBoundingClientRect().top,key=n=>n.getAttribute('href')||n.dataset.sideFold||n.dataset.sideMore||n.dataset.doneFold;
  const row=[...box.querySelectorAll('a[href],[data-side-fold],[data-side-more],[data-done-fold]')].find(n=>n.getBoundingClientRect().bottom>edge);if(!row)return()=>{};const k=key(row),top=row.getBoundingClientRect().top;
  return()=>{const n=[...box.querySelectorAll('a[href],[data-side-fold],[data-side-more],[data-done-fold]')].find(x=>key(x)===k);if(n){const d=n.getBoundingClientRect().top-top;if(Math.abs(d)>=1)sc.scrollTop+=d}}}
 $('#side-find').addEventListener('input',()=>sideCards());

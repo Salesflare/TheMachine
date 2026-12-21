@@ -112,7 +112,7 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
   space below the top bar as its side padding (`--page-top` in `dashboard/shell-sidebar.css`), so no title sits right
   under the bar; Calendar's sticky header reaches up to the bar and keeps its title at that same line.
 - **Sidebar**: one component for every width. From 1024px it is a column on the left: the tabs as quiet rows with
-  icons (To-dos, Calendar, Graph, Fleet, Learning, Connections), Search (opens the palette, to-dos first), the to-dos by section (Done folded), and Browser, Settings and the status at the bottom; it folds
+  icons (To-dos, Calendar, Graph, Fleet, Learning, Connections), Search (opens the palette, to-dos first), the to-dos by section (Done folded), and Browser, Help, Settings and the status at the bottom, which stay in view while the rest scrolls (a window under 640px high scrolls as one column, as the drawer does); it folds
   to icons (Ctrl/⌘+B). Graph has its own rows, People, Organizations and Projects, each a colored square and a count,
   under a fold that is remembered; a row opens that pane and the address keeps it (`#graph=orgs`). Below 1024px the
   same sidebar is a drawer under a slim top bar with a menu button: a swipe from the left edge or All tasks in a chat

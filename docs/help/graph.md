@@ -18,7 +18,11 @@ Your own changes show at once. New people, new messages on their timelines and l
 
 A person's page has one back link on both a computer and a phone: **‹ Inbox** if you opened it from an Inbox conversation, or **‹ People** to go to the People list.
 
-**‹ Inbox** takes you back to the same filter, open conversation, and spot in the list. Your browser's Back does the same. Other Graph records can also link back to the tab you opened them from, such as **‹ To-dos** or **‹ Calendar**.
+**‹ Inbox** takes you back to the same filter, open conversation, and spot in the list. Your browser's Back does the same. An organization, project or promise links back to the tab you opened it from, such as **‹ To-dos** or **‹ Calendar**, or else to its list.
+
+## Search
+
+The search field on People, Organizations or Projects looks through your whole Graph. What the page lists comes first, the rest under **Elsewhere in your Graph**.
 
 ## Updated today
 

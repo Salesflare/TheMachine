@@ -528,12 +528,13 @@ class GraphActionsApp:
             result = graph.with_fleet(db, graph.overview(db, limit), marks)
             return {**result, 'changed': changed} if changed else result
 
-    def graph_find(self, query, cursor=0, limit=30):
-        """The Graph's search, a page at a time: every person, organization and project that matches, strongest first."""
+    def graph_find(self, query, cursor=0, limit=30, kind=''):
+        """The Graph's search, a page at a time: every person, organization and project that matches, strongest first;
+        kind (person, org, project): that kind before the others."""
         offset, limit = max(0, int(cursor or 0)), max(1, min(int(limit), 50))
         with self.store.connect() as db:
             marks = self.graph_fleet_marks(db)
-            hits = graph.find(db, query, offset + limit + 1, also={k: m['name'] for k, m in marks.items() if m['name']})
+            hits = graph.find(db, query, offset + limit + 1, also={k: m['name'] for k, m in marks.items() if m['name']}, first=kind)
             found = [graph.node_view(r, graph.neighbours(db, r['id'], 6)) for r in hits[offset:offset + limit]]
             if not offset and self.about_you_match(db, query):  # the owner's own address or name: About you, first
                 found.insert(0, {'id': graph.ME, 'kind': graph.ME, 'name': graph.ABOUT_YOU, 'links': []})

@@ -867,7 +867,8 @@ def make_handler(app):
                     with app.store.connect() as db:
                         self.output(200, {'projects': graph.project_choices(db)})
                 elif query.strip():
-                    self.output(200, app.graph_find(query, urllib.parse.parse_qs(path.query).get('cursor', ['0'])[0] or 0))
+                    asked = urllib.parse.parse_qs(path.query)
+                    self.output(200, app.graph_find(query, asked.get('cursor', ['0'])[0] or 0, kind=asked.get('kind', [''])[0]))
                 elif node.startswith('note:'):  # a trip's or an event's page, from its band in Calendar (note_pages_app.py)
                     self.output(200, app.note_page(node))
                 elif node and app.about_you_node(node):  # the owner's own record, also by one of their addresses

@@ -66,7 +66,8 @@ try{
   assert.equal(await page.locator('.promise-page a[target="_blank"]').getAttribute('href'),page7.source[0].source_url);
   assert.deepEqual(await page.locator('.promise-about button.node').evaluateAll(b=>b.map(x=>x.dataset.node)),['email:wren@harborline.example','org:harborline','project:harborline-pilot']);
   assert.ok(!(await page.locator('.promise-history li').allInnerTexts()).some(t=>/^You\b/.test(t)),'no event line starts with You');
-  assert.equal(await page.locator('.graph-crumbs [aria-current]').textContent(),'Promise');assert.equal(await page.locator('#page-head .page-title').textContent(),'Promise','the head stays');
+  assert.equal(await page.locator('.graph-crumbs [aria-current]').textContent(),'Promise');assert.equal(await page.locator('#page-head').isVisible(),false,'its words are the one heading');
+  assert.deepEqual(await page.locator('.graph-crumbs a').allTextContents(),['To-dos'],'one way back: where it was opened');assert.equal(await page.locator('.side-sub a[aria-current]').count(),0,'a promise is in none of the Graph lists');
   if(process.env.PROMISE_SHOT)for(const scheme of ['dark','light']){await page.emulateMedia({colorScheme:scheme});await page.waitForTimeout(400);await page.screenshot({path:`${process.env.PROMISE_SHOT}/promise-1440-${scheme}.png`,fullPage:true})}
   await fits(page,'1440');
   // Change date, then Done: quiet actions, each one call
@@ -76,8 +77,8 @@ try{
   await page.locator('.promise-actions [data-close="kept"]').click();await page.waitForFunction(()=>!document.querySelector('.promise-actions'));
   assert.deepEqual(calls.at(-1),{action:'promise_close',args:{id:7,status:'kept'}});
   assert.ok((await page.locator('.promise-page').innerText()).includes('Marked done'));
-  // The breadcrumb leads to the person; their Open between you links back to the promise
-  await page.locator('.graph-crumbs a').click();await page.locator('#people-view .graph-open').waitFor();
+  // The person's page: their Open between you links back to the promise
+  await page.locator('.promise-about [data-node="email:wren@harborline.example"]').click();await page.locator('#people-view .graph-open').waitFor();
   assert.equal(await page.locator('#people-view .graph-open a.promise-link').getAttribute('href'),'#promise/7');
   await page.goBack();await onPage(page);
   // The Calendar: a promise's row opens its page
