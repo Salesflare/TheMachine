@@ -38,7 +38,7 @@ const view={on:true,kinds:{relationships:'who knows someone',availability:'free/
    draft:{state:'ready',text:'Friday at 9.',goes:n==='5'?'2026-10-20T14:20:00+00:00':'',sources:[{id:42,kind:'gmail.message',title:'Your visit',from:'Pipes',at:'2026-10-19T09:00:00Z'}]}})),
 {id:'q_'+'1'.repeat(16),fleet:FAM,member_id:'fm_robin',name:'Robin',kind:'todo',question:'To-do: Pick up the kids, due Fri 23 Oct',status:'waiting',at:'2026-10-20T10:00:00Z'},
   {id:'q_'+'2'.repeat(16),fleet:FAM,member_id:'fm_alex',name:'Alex',kind:'event',question:'Plan: Zoo trip, Sun 25 Oct',status:'waiting',at:'2026-10-20T11:00:00Z'}],
- plan_calendar:'Home calendar',  // "I'm in" adds a plan to the owner's own calendar (family.py)
+ plan_calendar:'Home calendar',  // "I'm in" adds a plan to the owner's own calendar (machine/fleet/family.py)
  friends:{id:FR,username:'sam',in:[],out:[],blocked:[]},
  asked:[],log:[],notices:[]};
 const calls=[];

@@ -683,7 +683,7 @@ def build(profile):
                       'minutes_ago': max(e['minutes_ago'] - 20, 30), 'source': 'email from ' + p['name'], 'choice': 'complete' if status == 'completed' else 'reject'})
     promises = [{'direction': d, 'who': who, 'what': what, 'due_days': due, 'status': status, 'event': keys[story][n]}
                 for d, story, n, who, what, due, status in PROMISES]
-    add('home-gmail', 'gmail.message', 1630, 'Your carpet is on its way',  # what Robin's Family question is about (family_questions.py)
+    add('home-gmail', 'gmail.message', 1630, 'Your carpet is on its way',  # what Robin's Family question is about (machine/fleet/family_questions.py)
         'Hello Alex, your wool carpet has left our warehouse. We deliver it on Thursday between 9:00 and 12:00.',
         {'from': 'Thistle & Loom <orders@thistleloom.example>', 'to': OWNER['personal_email'], 'labels': ['INBOX'], 'thread_id': 't500000000001',
          'message-id': '<t500000000001.1@thistleloom.example>', 'source_url': 'https://mail.example/#inbox/t500000000001'}, 'home:carpet')

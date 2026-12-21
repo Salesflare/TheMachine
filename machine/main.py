@@ -360,7 +360,7 @@ class App(*APP_MIXINS):
         """A card for a Fleet request the owner accepted (machine/fleet/requests.py), made from this Machine's own data. Its
         first evidence is a Fleet event on one of the owner's work accounts, marked reviewed so no model reads it by
         itself; an intro also gets its double-opt-in draft, which goes out only with the owner's own Send. A Family's
-        to-do or plan (family.py) is a personal card on any of the owner's accounts, never a work one by necessity."""
+        to-do or plan (machine/fleet/family.py) is a personal card on any of the owner's accounts, never a work one by necessity."""
         accounts = fleet.work_accounts(self.config)
         if family:  # a personal account first
             accounts = [a['id'] for a in self.config.get('accounts', []) if a['id'] not in accounts] + accounts

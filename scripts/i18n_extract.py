@@ -444,7 +444,7 @@ SERVER_TEXT = {
     'graph.py': ['JOINED_WHY'],          # why two identities are one person, under Joined from
     'crm.py': ['org_doubles'],           # why two organizations look like one
     'machine/fleet/core.py': ['KIND_LABEL'],          # what a Fleet asks about, in a sentence and (capitalized) as a row's name
-    'family.py': ['LABELS'],
+    'machine/fleet/family.py': ['LABELS'],
     # a source's codes in plain words (its read_as)
     'connectors/stripe.py': ['BILLING', 'DISPUTES', 'ENDED', 'FEEDBACK', 'STATUS', 'TITLES'],
     'machine/store/profile.py': ['TODO_SOURCE', 'TODO_SOURCE_OTHER'],  # Feedback's rows: where the to-dos came from
@@ -462,7 +462,7 @@ SERVER_TEXT = {
     'machine/browser_control.py': ['BROWSE_WITH'],  # Browse with, on a browser's row of its card
 }
 # Constants the dashboard also shows capitalized (cap()) as a label
-CAPITALIZED = {'machine/fleet/core.py': ['KIND_LABEL'], 'family.py': ['LABELS'], 'machine/app/profile.py': ['PROFILE_LINES', 'PROFILE_ITEMS']}
+CAPITALIZED = {'machine/fleet/core.py': ['KIND_LABEL'], 'machine/fleet/family.py': ['LABELS'], 'machine/app/profile.py': ['PROFILE_LINES', 'PROFILE_ITEMS']}
 # Every connector's SETUP (its label, what it brings in, the setup form's text; not its account record) and KINDS (a
 # card's source line names its kind)
 CONNECTOR_TEXT = ['SETUP', 'KINDS']

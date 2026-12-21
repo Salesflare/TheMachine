@@ -419,7 +419,7 @@ OTHER_WRITERS = {
     'fleet_learn_removed': {'shared_graph.py'},
     'fleet_learn_seen': {'shared_graph.py'},
     'fleet_learnings': {'shared_graph.py'},
-    'fleet_meta': {'family.py', 'machine/fleet/requests.py', 'security_levels.py', 'shared_graph.py'},
+    'fleet_meta': {'machine/fleet/family.py', 'machine/fleet/requests.py', 'security_levels.py', 'shared_graph.py'},
     'fleet_rules': {'machine/fleet/requests.py'},
     'graph_edits': {'machine/stamps.py', 'graph_publish.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph); a publish fences older builds
     'graph_events': {'graph_publish.py',  # a build's publish, as the changes only (graph.py is at its line budget)

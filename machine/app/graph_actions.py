@@ -574,7 +574,7 @@ class GraphActionsApp:
     def person_invite(self, found):
         """Invite to The Machine on a person's page (family_invites.person_invite), or None. Without the Network, still
         the words to copy or email; the Family invite only with an account page and a Family to invite to."""
-        import family_invites
+        from machine.fleet import family_invites
         fleets, account, domains = {}, fleet.account_url(self.config), ()
         if getattr(self, 'fleet', None):
             try:

@@ -23,7 +23,7 @@ with a long poll. A Work Fleet asks three things:
   the owner's own work accounts and shown to them quoted, with a draft answer built by plain code; nothing goes back
   until the owner sends that answer (edited or not). There is no Always for it.
 
-A Family Fleet asks free/busy times, to-dos and family plans (family.py, docs/family.md); never anything for work.
+A Family Fleet asks free/busy times, to-dos and family plans (machine/fleet/family.py, docs/family.md); never anything for work.
 
 Safety: a teammate's question is untrusted text. It is parsed into a fixed form (an address, a domain or a name) and
 answered by plain database reads in this module: never by a model, a tool, the browser or Do it, and it can't change
@@ -68,11 +68,11 @@ from machine.fleet import log as fleet_log
 from machine.fleet import requests as fleet_requests
 from machine.fleet import reviews as fleet_reviews
 from machine.fleet import rounds as fleet_rounds
-import family
-import family_done
-import family_questions
+from machine.fleet import family
+from machine.fleet import family_done
+from machine.fleet import family_questions
 import contact_share
-import friends
+from machine.fleet import friends
 import discovery
 import meet
 import meet_link
@@ -173,14 +173,14 @@ BY_RULE = {'answered': 'Shared automatically (your Always rule)', 'declined': 'D
 ASKS['work'] += fleet_requests.KINDS
 RULE_KINDS['work'] += fleet_requests.KINDS
 KIND_LABEL.update(intro='warm intros', handoff='handoffs')
-# Friends (friends.py): one more group in the directory, its own rules per friend, apart from the Fleets
+# Friends (machine/fleet/friends.py): one more group in the directory, its own rules per friend, apart from the Fleets
 FLEET_NAMES['friends'] = 'Friends'
 ASKS['friends'] = RULE_KINDS['friends'] = friends.KINDS
 KIND_LABEL.update(availability='free/busy times', friend='friends')
 NO_DETAILS += ('availability',)
 NOTICE_KINDS += ('friend_request', 'friend_accepted')
 FLEET_ID = re.compile(r'(?:fl|fr)_[0-9a-f]{16}')  # a Fleet's id, or the owner's friends group
-# Family (family.py): free/busy, to-dos and plans; friendlier defaults, never the Work kinds
+# Family (machine/fleet/family.py): free/busy, to-dos and plans; friendlier defaults, never the Work kinds
 ASKS['family'] += family.KINDS  # += : other kinds a Family shares (skills) stay
 RULE_KINDS['family'] += family.KINDS + family.RULE_ONLY
 KIND_LABEL.update(family.LABELS)
@@ -200,8 +200,8 @@ KIND_LABEL.update(skill='skills')
 for _kind in ('work', 'family'):
     ASKS[_kind] = ASKS[_kind] + (fleet_reviews.KIND,)
 KIND_LABEL.update(review='reviews')
-# Questions (family_questions.py): a member asks one other member's Machine. Ask me first or Never; Always only for one
-# person (PERSON_RULES), and then only what family_question_always.py lets go after its hold. Offered only where the Network says it carries them (the directory's asks).
+# Questions (machine/fleet/family_questions.py): a member asks one other member's Machine. Ask me first or Never; Always only for one
+# person (PERSON_RULES), and then only what machine/fleet/family_question_always.py lets go after its hold. Offered only where the Network says it carries them (the directory's asks).
 ASKS['family'] += (family_questions.KIND,)
 RULE_KINDS['family'] += (family_questions.KIND,)
 KIND_LABEL.update(question='questions')
@@ -646,7 +646,7 @@ class NetworkClient:
     def _call(self, base, method, path, body, timeout):
         request = urllib.request.Request(base + path, method=method, data=json.dumps(body).encode() if body is not None else None,
                                          headers={'Authorization': 'Bearer ' + self.token(), 'Content-Type': 'application/json',
-                                                  'X-Machine-Friends': '1'})  # this Machine knows Friends (friends.py)
+                                                  'X-Machine-Friends': '1'})  # this Machine knows Friends (machine/fleet/friends.py)
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return json.loads(response.read() or b'{}')
@@ -1949,7 +1949,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
     # -- questions from teammates
     @staticmethod
     def keep_in(db, ask_id, fleet, member_id, name, kind, question, status, choice=None):
-        """A question with a path of its own (family_questions.py), kept as it came; one kept before stays as it is."""
+        """A question with a path of its own (machine/fleet/family_questions.py), kept as it came; one kept before stays as it is."""
         db.execute('INSERT OR IGNORE INTO fleet_in(id,fleet,member_id,name,kind,question,status,at,decided_at,choice) VALUES(?,?,?,?,?,?,?,?,?,?)',
                    (ask_id, fleet, member_id, name, kind, json.dumps(question), status, now(), now() if choice else None, choice))
 
@@ -1987,7 +1987,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             team = [e for m in self.teammates(fleet or 'work') for e in m.get('emails', [])]
             return brief_facts(db, self.fleet_accounts(fleet or 'work'), question['since'], secret, self.internal(fleet or 'work'),
                                team=team, mine=self.my_emails(), allowed=self.brief_shares(db, fleet or 'work'))
-        if kind == 'availability':  # a friend's free/busy question: busy blocks only (friends.py)
+        if kind == 'availability':  # a friend's free/busy question: busy blocks only (machine/fleet/friends.py)
             return friends.sendable(question, friends.free_busy(db, self.config, question))
         if kind == 'relationships':
             return relationships(db, question['about'], accounts, details, keep, ok)
@@ -2262,7 +2262,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
     def decide_from_telegram(self, ask_id, choice, message_id):
         """A tap on the Telegram message this Machine sent for that question, and only that message.
         Never is for the dashboard. A question decided elsewhere or expired just shows its outcome. Stop: an answer to a
-        family question that would go by itself (family_question_hold.py)."""
+        family question that would go by itself (machine/fleet/family_question_hold.py)."""
         if choice not in ('once', 'always', 'decline') and not (choice == 'stop' and self.is_question(ask_id)):
             raise OwnerError('Choose once, always or decline')
         with self.connect() as db:
@@ -2521,7 +2521,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             if context_key:
                 db.execute('DELETE FROM fleet_meta WHERE key=?', (context_key,))
             if created:
-                # a question to one member names them; the Family pane has its answer (family_questions.py)
+                # a question to one member names them; the Family pane has its answer (machine/fleet/family_questions.py)
                 one = self.member(fleet, to[0]) if to and kind == family_questions.KIND else None
                 self.log(db, 'out', fleet, to[0] if one else None, clean(label(one), 120) if one else 'your Fleet', kind, question_text(kind, question, db), f"asked {len(sent.get('ids', {}))}")
         return sent

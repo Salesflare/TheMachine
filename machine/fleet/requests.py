@@ -27,7 +27,7 @@ import logging
 import re
 import sqlite3
 
-import family
+from machine.fleet import family
 import grant_history
 import graph
 import locale_prefs
