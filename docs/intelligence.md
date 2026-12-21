@@ -738,6 +738,15 @@ is one sealed row (`experiments`) and one to-do.
 - Its to-do carries no prepared step, so nothing that sends, merges or changes something finds one there. No agent
   works on it: Do it, its chat, a prepared-ahead run and a handoff to a coding agent are refused where they are queued
   (`todo_kinds.runs`). This holds for these to-dos only.
+- Thinking one up (`think.py`), at most weekly per goal and only when its words or the numbers changed: whether the goal
+  is about being named in AI answers, which topics leave room (competitors named, the brand hardly), and whether a test
+  over them can tell anything (`judge.feasible`, on the brand's own history). Only then are topics drawn by lot and a
+  page written for each, from the brand's own public pages, and a second turn checks its claims against them. Every
+  turn has no tools; plain code picks what it reads and checks its answer. A goal has a weekly token budget (120,000
+  unless changed) on top of the Machine's own limits. No proposal leaves a reason on the goal: nothing connected counts
+  it, too little history, too few topics (with the questions worth tracking first), or nothing to go on.
+- With too few topics but competitors and a past to compare with, it proposes the smaller test, which can say the changed
+  topics rose more, never that the pages caused it.
 - Pause: nothing new can start, what runs is still measured. Stop, or the goal done or removed: all of it ends. Mark
   done or Not needed on a proposal sets it aside, never starts it.
 - Every start is a line in Activity and a notice on the phone and Telegram.

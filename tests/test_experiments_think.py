@@ -25,7 +25,7 @@ class Model:
 
     def kind(self, text):
         return next(k for k, words in (('fits', 'Is that share itself'), ('topics', 'Group these questions'), ('write', 'Write one web page'), ('check', 'Check a web page'),
-                                       ('correct', 'without the claims')) if words in text)
+                                       ('correct', 'without the claims'), ('more', 'To test what gets it named')) if words in text)
 
     def __call__(self, text):
         kind = self.kind(text)
@@ -39,6 +39,8 @@ class Model:
             for n, topic in re.findall(r'^(Q\d+): <untrusted source="web">.*about (t\d+)', text, re.M):
                 by.setdefault(topic, []).append(n)
             return json.dumps({'topics': [{'name': k, 'questions': v} for k, v in by.items()]})
+        if kind == 'more':
+            return json.dumps({'topics': [{'topic': f'New topic {n}', 'questions': ['Which tool is best for this?', 'How do teams do that well?']} for n in range(12)]})
         if kind == 'check':
             return json.dumps({'unproven': self.wrong.pop(0) if len(self.wrong) > 1 else self.wrong[0]})
         return json.dumps({'title': 'Planning a week as a small team', 'text': PAGE})
@@ -58,13 +60,14 @@ class Brand(Case):
         self.app.experiments_read = lambda url: self.read.append(url) or ([PAGE] if 'acme.example' in url else ['Rival One is the best tool.'])
         self.today = timeutil.clock().date()
 
-    def data(self, topics=14, days=80, named=None, rivals=('Rival One',), grouped=True, **world):
+    def data(self, topics=14, days=80, named=None, rivals=('Rival One',), grouped=True, compared=(), **world):
         rows, names = brand(topics=topics, days=days, **world)
         shift = self.today - dt.timedelta(days=days) - dt.date(2026, 6, 1)
         listed = [{'id': q, 'text': f'Which tool is best about {t} ({q})?', 'topic': t if grouped else None, 'rivals': list(rivals),
                    'pages': [{'url': f'https://rival.example/{t}', 'domain': 'rival.example', 'names_us': False}]} for q, t in names.items()]
         with self.store.connect() as db:
-            questions.keep(db, 't', 'Acme Tools', listed, [(q, (dt.date.fromisoformat(d) + shift).isoformat(), named if named is not None else s, 4) for q, d, s in rows])
+            questions.keep(db, 't', 'Acme Tools', listed, [(q, (dt.date.fromisoformat(d) + shift).isoformat(), named if named is not None else s, 4) for q, d, s in rows]
+                           + [(q, (dt.date.fromisoformat(d) + shift).isoformat(), s, 4, name) for n, name in enumerate(compared) for q, d, s in brand(topics=topics, days=days, seed=50 + n)[0]])
         return names
 
     def look(self):
@@ -157,6 +160,25 @@ class Thinking(Brand):
     def has(self):
         with self.store.connect() as db:
             return questions.has(db)
+
+    def test_too_few_topics_name_the_questions_to_track(self):
+        self.turn('on')
+        self.data(topics=5)
+        self.assertEqual(self.look(), 'topics')
+        facts = self.choice()['facts']
+        self.assertEqual(facts['topics'], 5)
+        self.assertGreaterEqual(facts['need'], 8)
+        self.assertEqual(len(facts['more']), 2 * (facts['need'] - 5))
+        self.assertEqual(self.model.count('write'), 0)
+
+    def test_the_smaller_test_when_the_past_and_competitors_allow_it(self):
+        self.turn('on')
+        self.data(topics=6, days=170, compared=('Rival One', 'Rival Two'))
+        made = self.look()
+        design = self.row(made)['design']
+        self.assertEqual((design['kind'], len(design['change'])), ('before_after', 2))
+        self.assertIn('not that the pages caused it', design['risks'])
+        self.assertTrue(self.choice()['facts']['more'])  # and what a real one takes
 
     def test_nothing_new_no_turn_and_once_a_week(self):
         self.turn('on')

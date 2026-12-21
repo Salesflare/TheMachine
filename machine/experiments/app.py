@@ -147,11 +147,14 @@ class ExperimentsApp:
                 raise think.Stop('other_goal')
             with self.store.connect() as db:
                 asked, read = questions.of(db, job['account'], brand), questions.readings(db, job['account'], brand)
+                others = list(questions.compared(db, job['account'], brand).values())
                 domains = graph.Owner(self.config, db).domains
                 before = ledger.earlier(db, f"ai_visibility:{job['account']}:{brand}")
-            found = think.design(goal, job['account'], brand, asked, read, domains, self.experiment_page, ask, before=before)
+            found = think.design(goal, job['account'], brand, asked, read, others, domains, self.experiment_page, ask, facts,
+                                 timeutil.stamp()[:10], before=before)
         except think.Stop as stop:
-            why, facts = stop.why, stop.facts
+            why = stop.why
+            facts.update(stop.facts)
         except (help_chat.Unavailable, Unreadable, sqlite3.Error, ValueError, KeyError, TypeError) as error:
             LOG.warning('experiments look error=%s', type(error).__name__)
             why = 'error'
