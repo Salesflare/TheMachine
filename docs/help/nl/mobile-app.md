@@ -84,7 +84,7 @@ Als je de app sluit tijdens een opname, wordt wat tot dan toe is opgenomen bewaa
 
 ## Wear OS-horloge
 
-De Android-app bevat ook een bijbehorende app voor Wear OS 4 en hoger. Je hoeft niet apart in te loggen. Je kunt [Live praten](talk-live.md#on-your-watch) vanaf je pols, een complicatie en tegel gebruiken, en je to-do’s bekijken in een lijst (**Praten**, **Als gedaan markeren** en **Snoozen**). Ook kun je meetingnotities opnemen. Zie [Wear OS-watchapp](wear-os.md).
+De Android-app bevat ook een bijbehorende app voor Wear OS 4 en hoger. Je hoeft niet apart in te loggen. Je kunt [Live praten](talk-live.md#on-your-watch) vanaf je pols, een complicatie en tegel gebruiken, en je to-do’s bekijken in een lijst (**Praten**, **Als gedaan markeren** en **Snoozen**). Ook kun je meetingnotities opnemen. Zie [Wear OS-app voor je horloge](wear-os.md).
 
 ## Delen met The Machine
 
