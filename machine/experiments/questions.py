@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import sqlite3
 
 import message_seal
 import timeutil
@@ -23,6 +24,7 @@ CREATE TABLE IF NOT EXISTS ai_question_days(account_id TEXT NOT NULL,brand TEXT 
   who TEXT NOT NULL DEFAULT '',share REAL NOT NULL,answers INTEGER,PRIMARY KEY(account_id,brand,question_id,who,day));
 '''
 SOURCES = ('rankshift', 'trakkr')
+FAILED = (sqlite3.Error, ValueError, TypeError, AttributeError)  # what a connector lets pass here: the rest of its sync goes on
 MAX = 300        # questions kept per brand
 HISTORY = 180    # days back a question's first read goes, where the service has them
 BACKFILL = 40    # questions whose history is read per sync: the rest on the next ones
@@ -75,6 +77,12 @@ def keep(db, account_id, brand, questions, days):
                        (account_id, brand, str(qid)[:80], day, float(share), answers, _words(who[0], 80) if who else ''))
             written += 1
     return written
+
+
+def first_time(db, account_id, brand):
+    """Whether nothing of this brand was kept yet."""
+    ensure(db)
+    return not db.execute('SELECT 1 FROM ai_question_days WHERE account_id=? AND brand=?', (account_id, brand)).fetchone()
 
 
 def unread(db, account_id, brand):

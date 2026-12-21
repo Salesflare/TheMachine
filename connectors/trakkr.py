@@ -30,7 +30,6 @@ import http.client
 import json
 import logging
 import re
-import sqlite3
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -249,7 +248,8 @@ def keep_questions(source, store, account, brand_id, name, last, whole):
         questions.keep(db, account['id'], name, listed, days)
         waiting = questions.unread(db, account['id'], name)
     read = {q: {d: s for d, s in source.question_days(brand_id, q, questions.HISTORY).items() if d <= last} for q in waiting}
-    if len(read) > 1 and all(r and all(whole.get(d) == s for d, s in r.items()) for r in read.values()):
+    both = [{d: (s, whole[d]) for d, s in r.items() if d in whole} for r in read.values()]
+    if len(read) > 1 and all(b and all(s == w for s, w in b.values()) for b in both):
         return
     with store.connect() as db:
         questions.keep(db, account['id'], name, listed, [(q, d, s, None) for q, found in read.items() for d, s in found.items()])
@@ -334,7 +334,7 @@ def sync(store, config, account, helpers):
             try:
                 keep_questions(source, store, account, brand_id, name, last, {d: number(p.get('presence')) / 100 for d, p in series[brand_id].items()
                                                                               if number(p.get('presence')) is not None})
-            except (helpers.SourceError, sqlite3.Error, ValueError, TypeError, AttributeError) as error:
+            except (helpers.SourceError, *questions.FAILED) as error:
                 LOG.warning('trakkr questions error=%s', getattr(error, 'category', type(error).__name__))
     return {'mode': 'incremental', 'events': count}
 

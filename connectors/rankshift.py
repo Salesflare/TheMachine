@@ -31,7 +31,6 @@ import http.client
 import json
 import logging
 import re
-import sqlite3
 import time
 import urllib.error
 import urllib.request
@@ -262,8 +261,7 @@ def keep_questions(source, store, account, terms, first, last):
     names = {t: name for t, name, own in terms if not own}
     for brand_id, name in ((t, name) for t, name, own in terms if own):
         with store.connect() as db:
-            questions.ensure(db)
-            new = not db.execute('SELECT 1 FROM ai_question_days WHERE account_id=? AND brand=?', (account['id'], name)).fetchone()
+            new = questions.first_time(db, account['id'], name)
         start, end = dt.date.fromisoformat(first), dt.date.fromisoformat(last)
         recent, rivals, total = (end - dt.timedelta(days=6)).isoformat(), {}, {}
         asked_now = set()
@@ -393,7 +391,7 @@ def sync(store, config, account, helpers):
     if questions.on(config):
         try:
             keep_questions(source, store, account, terms, start, last)
-        except (helpers.SourceError, sqlite3.Error, ValueError, TypeError) as error:
+        except (helpers.SourceError, *questions.FAILED) as error:
             LOG.warning('rankshift questions error=%s', getattr(error, 'category', type(error).__name__))
     return {'mode': 'incremental', 'events': count}
 
