@@ -116,8 +116,7 @@ const calSaid=p=>p.together?t('With {}',p.who):p.direction==='mine'?t('Promised 
 // A meeting's to-do as its row's pill, by the state its card shows (placeOf): Preparing only while a run is on it. A run
 // that got stuck, was stopped or handed back needs the owner (To-do); snoozed, waiting, looking done or not started steps back.
 const calRunning=s=>TODO.PREPARING.includes(s.status)&&/^(|queued|starting|running|working)$/.test(s.preparation_status||'');
-function calCard(s){if(s.status==='snoozed'||looksDone(s)||waitsOnOthers(s)||waitAhead(s))return ['To-do','muted'];
- const p=placeOf(s);return p==='ready'||p==='read'?['Prep ready','mint']:p==='preparing'&&calRunning(s)?['Preparing','lavender']:['To-do','amber']}
+function calCard(s){const p=placeOf(s);return s.status==='snoozed'||looksDone(s)||waitsOnOthers(s)||waitAhead(s)?['To-do','muted']:/ready|read/.test(p)?['Prep ready','mint']:p==='preparing'&&calRunning(s)?['Preparing','lavender']:['To-do','amber']}
 // The pill opens the to-do; the rest of the row opens the meeting
 const calTodoChip=(s,[text,tone])=>`<span class="chip t-${tone} cal-todo" role="link" tabindex="0" data-cal-todo="${esc(s.id)}"><span class="ct">${esc(text)}</span></span>`;
 const calShort=k=>{const d=new Date(k+'T12:00');return localeDate(d,DL,{weekday:'short'})+' '+d.getDate()};  // Sat 24
@@ -324,9 +323,9 @@ addEventListener('keydown',e=>{if($('#calendar').hidden||e.ctrlKey||e.metaKey||e
 // A row opens its card's chat (back returns here), the promise's page, or the meeting's details; a meeting's to-do pill
 // opens that to-do's chat. In Month a day opens in the agenda (a computer) or lists below (a phone). The view is
 // remembered on this device, and the Calendar always opens on the current period.
-const calTodoGo=el=>{calReturn=true;chatGo(el.dataset.calTodo)};
-$('#calendar').addEventListener('click',e=>{const td=e.target.closest('[data-cal-todo]');if(td){e.preventDefault();calTodoGo(td);return}
- const ed=e.target.closest('[data-cal-edit],[data-cal-view]');if(ed){e.preventDefault();calOpen(ed);return}
+// the nearest: a pill inside a row opens the to-do
+const CAL_OPEN='[data-cal-todo],[data-cal-edit],[data-cal-view]';
+$('#calendar').addEventListener('click',e=>{const ed=e.target.closest(CAL_OPEN);if(ed){e.preventDefault();calOpen(ed);return}
  const more=e.target.closest('[data-cal-more] button');if(more){const dir=more.parentElement.dataset.calMore;calMoreFailed[dir]=false;calUp=dir==='up';calMore(dir);return}
  const pick=e.target.closest('[data-cal-pick]');if(pick){calPick=pick.dataset.calPick;calRender();return}
  const day=e.target.closest('[data-cal-open]');if(day){calSetMode('agenda',calOf(day.dataset.calOpen));return}
@@ -478,7 +477,7 @@ for(const b of document.querySelectorAll('#cal-view [data-cal-close]'))b.onclick
 $('#cal-v-rows').addEventListener('click',e=>{if(e.target.closest('a[href^="#graph"]'))$('#cal-view').close()});
 // An event the owner can change opens its form; its notes are one tap away from there
 $('#cal-f-notes').onclick=()=>{const m=calEdit?.m;if(!m)return;$('#cal-dialog').close();calView(m)};
-function calOpen(el){if(el.dataset.calEdit){calEditor(Number(el.dataset.calEdit));return}const m=(calMeetings||[]).find(x=>x.id===Number(el.dataset.calView));if(m)calView(m)}
+function calOpen(el){if(el.dataset.calTodo){calReturn=true;chatGo(el.dataset.calTodo);return}if(el.dataset.calEdit){calEditor(Number(el.dataset.calEdit));return}const m=(calMeetings||[]).find(x=>x.id===Number(el.dataset.calView));if(m)calView(m)}
 function calEditor(id){const m=id?(calMeetings||[]).find(x=>x.id===id):null;if(id&&!m?.edit)return;
  const sel=$('#cal-f-cal'),mine=m?calCals.filter(c=>c.id===m.account_id):calCals;if(!mine.length){toast('That calendar can’t be changed here.',true);return}
  sel.innerHTML=mine.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');sel.disabled=!!m||mine.length<2;
@@ -563,5 +562,4 @@ $('#cal-f-date').onchange=()=>{const date=$('#cal-f-date').value,until=$('#cal-f
 $('#cal-f-start').onchange=()=>{const a=$('#cal-f-start').value,b=$('#cal-f-end').value;if(a&&(!b||b<=a)){const [h,mi]=a.split(':').map(Number),t=Math.min(h*60+mi+60,23*60+55);$('#cal-f-end').value=calPad(Math.floor(t/60))+':'+calPad(t%60)}};
 $('#cal-f-delete').onclick=()=>{const b=$('#cal-f-delete');if(!calEdit?.sure){calEdit.sure=true;b.textContent='Delete it';b.classList.add('sure');return}calSave('delete')};
 for(const b of document.querySelectorAll('#cal-dialog [data-cal-close]'))b.onclick=()=>$('#cal-dialog').close();
-$('#calendar').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const td=e.target.closest?.('[data-cal-todo]');if(td){e.preventDefault();calTodoGo(td);return}
- const ed=e.target.closest?.('[data-cal-edit],[data-cal-view]');if(ed){e.preventDefault();calOpen(ed)}});
+$('#calendar').addEventListener('keydown',e=>{const ed=e.target.closest?.(CAL_OPEN);if(ed&&(e.key==='Enter'||e.key===' ')){e.preventDefault();calOpen(ed)}});
