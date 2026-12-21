@@ -34,7 +34,7 @@ What your messages, to-dos, drafts or chats say. Names, email addresses, phone n
 - your AI's short test when it fails: the AI's error, with anything specific taken out;
 - the nightly update on your own computer when it fails or falls behind: only its step or reason.
 
-A check that stopped at your AI plan's usage limit is not an error and isn't sent: it waits for the reset. Neither is one that failed because your AI is signed out: **Needs you** asks you to sign in again.
+A check that stopped at your AI plan's usage limit is not an error and isn't sent: it waits for the reset. Neither is one that failed because your AI is signed out: **Needs you** asks you to sign in again. Nor one that failed because your provider refused your own API key, or its account is out of credits: **Needs you** says what to fix.
 
 When Signal, WhatsApp or Telegram stops until you link it again, that's counted once when it stops, not at every sync. Its card in **Connections** asks you to link it again.
 

@@ -74,7 +74,11 @@ If the limit is reached before your first look, To-dos says so, and the first lo
 
 A free-tier key's limits are too low for your Machine, and waiting doesn't fix that. When a free-tier key, or a Gemini key that can't take one short test, hits its limit, **Needs you** says "Your AI key keeps hitting its limits, as free-tier keys do." Use a key with billing turned on. On a hosted Machine, **Pick your AI** opens Your AI, and **Use Included AI** switches over in one press.
 
-If your AI provider refuses your API key before your first look, for example because the key was deleted, the first look waits. **Needs you** says "Your API key stopped working. Add a new key or use another AI." On a hosted Machine, **Pick your AI** opens Your AI, where you paste a new key, and **Use Included AI** switches over in one press. Once the new key answers a short test, the first look starts by itself.
+If your AI doesn't answer its short test in time, or OpenClaw is still starting, To-dos says "Your AI didn’t answer yet. It tries again in a few minutes." There is nothing to do: the test runs again by itself.
+
+If your AI provider refuses your API key or its billing before your first look, for example because the key was deleted, the first look waits. **Needs you** says "Your API key stopped working. Check its credits, add a new key or use another AI."
+
+On a hosted Machine, **Pick your AI** opens Your AI, where you paste a new key, and **Use Included AI** switches over in one press. Once the new key answers a short test, the first look starts by itself.
 
 For other limits, a hosted Machine that offers Included AI asks once the limit is reached: "Your ChatGPT limit is reached. Continue on Included AI until it resets?" **Use Included AI** lets your work go on right away. The same line shows on your setup page's AI step.
 

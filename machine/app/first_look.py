@@ -23,7 +23,7 @@ from machine.text import encoded
 import model_check
 import model_fallback
 import model_family
-from models import claude_plan_route, has_model, main_model, model_ready
+from models import claude_plan_route, has_model, key_configured, main_model, model_ready
 from sources import CALENDAR_SERVICES, MAIL_SERVICES
 from timeutil import now
 
@@ -222,6 +222,7 @@ class FirstLookApp:
                     **({'error': found.get('error') or '', 'checked_at': found.get('at'),
                         **({'limit': found['limit']} if found.get('limit') else {}), **({'free_tier': True} if found.get('free_tier') else {}),
                         **({'key_refused': True} if found.get('key_refused') else {}),
+                        **({'unreached': True} if model_check.unreached(found) else {}),
                         **model_check.plan_note(found, status)} if failed else {})}
         mail = self.mail_backfill(db)
         if not quick_done and sources:
@@ -342,6 +343,8 @@ class FirstLookApp:
                     LOG.info('model check usage limit')
                 elif found.get('key_refused'):
                     LOG.info('model check key refused')  # the owner's own key: theirs to replace, not a bug (Needs you says so)
+                elif found.get('limit') == 'quota' and key_configured(self.config, model):
+                    LOG.info('model check out of credits')  # the owner's own key's account: theirs to top up (Needs you says so)
                 elif not found['ok']:
                     # In the error reports too (a signature, the provider's words normalized): a log line alone never
                     # reached them, and a check that failed on every Machine on a Claude sign-in went unseen (2026-11-16)
