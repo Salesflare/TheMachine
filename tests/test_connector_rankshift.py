@@ -13,6 +13,7 @@ from unittest.mock import Mock, patch
 
 from connectors import rankshift
 from machine import feature_flags
+from machine.experiments import questions
 from test_connectors import Response
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
@@ -45,6 +46,7 @@ class RankshiftTests(unittest.TestCase):
         self.helpers = types.SimpleNamespace(SourceError=sources.SourceError, Skips=machine_sources_connectors.CONNECTOR_HELPERS.Skips,
                                              now=lambda: self.now, credential=self.credential)
         self.terms = list(TERMS)
+        self.meta = META
         self.errors = []    # HTTP statuses to answer in turn before the real answers
         self.waits = 0      # "Continue wait" answers before the real one
         self.queries = []
@@ -59,7 +61,7 @@ class RankshiftTests(unittest.TestCase):
             raise urllib.error.HTTPError(request.full_url, self.errors.pop(0), 'error', {}, io.BytesIO(b'{}'))
         if request.full_url == 'https://api.rankshift.ai/bi/v1/meta':
             self.assertEqual(request.get_method(), 'GET')
-            return Response(json.dumps(META).encode())
+            return Response(json.dumps(self.meta).encode())
         self.assertEqual(request.full_url, 'https://api.rankshift.ai/bi/v1/load')
         self.assertEqual(request.get_method(), 'POST')
         query = json.loads(request.data)['query']
@@ -78,6 +80,13 @@ class RankshiftTests(unittest.TestCase):
         if dims == ['team_source_page_stats.domain_name']:
             return [{'team_source_page_stats.domain_name': 'example.org', 'team_source_page_stats.articles_with_source': 24},
                     {'team_source_page_stats.domain_name': 'reviews.example', 'team_source_page_stats.articles_with_source': '9'}]
+        if dims == ['prompts.id', 'prompts.text']:
+            return [{'prompts.id': 5, 'prompts.text': 'Best tool?'}, {'prompts.id': 6, 'prompts.text': 'Cheapest tool?'}]
+        if dims and dims[0] == 'answers_day.prompt_id':
+            first, last = query['timeDimensions'][0]['dateRange']
+            return [{'answers_day.prompt_id': q, 'answers_day.tracked_term_id': int(t), 'answers_day.date.day': d + 'T00:00:00.000',
+                     'answers_day.answer_count': 4, 'answers_day.mention_count': 1 if t == '1' else 3 if t == '2' and q == 5 else 0}
+                    for q in (5, 6) for t in query['filters'][0]['values'] for d in days(first, last) if d >= '2026-10-01']
         [time] = query['timeDimensions']
         cube = time['dimension'].rsplit('.', 1)[0]
         first, last = time['dateRange']
@@ -133,6 +142,26 @@ class RankshiftTests(unittest.TestCase):
         [per_model] = [q for q in self.queries if q.get('filters')]
         self.assertEqual(per_model['filters'], [{'member': 'fact_visibility_day.tracked_term_id', 'operator': 'equals', 'values': ['1']}])
         self.assertEqual(per_model['limit'], rankshift.ROWS)
+
+    def test_questions_only_where_the_project_has_the_fields(self):
+        with self.store.connect() as db:
+            self.sync({'goal_experiments': True})
+            self.assertFalse(questions.has(db))  # nothing guessed
+            self.assertFalse([q for q in self.queries if 'prompts.id' in (q.get('dimensions') or [])])
+            fact = ('tracked_term_id', 'prompt_id', 'date')
+            self.meta = {'cubes': [*META['cubes'], {'name': 'prompts', 'dimensions': [{'name': 'prompts.id'}, {'name': 'prompts.text'}]},
+                                   {'name': 'answers_day', 'dimensions': [{'name': 'answers_day.' + n} for n in fact],
+                                    'measures': [{'name': 'answers_day.answer_count'}, {'name': 'answers_day.mention_count'}]}]}
+            self.sync()
+            self.assertFalse(questions.has(db))  # nor without experiments
+            self.sync({'goal_experiments': True})
+            first, second = questions.of(db, ACCOUNT['id'], 'Example Tools')
+            self.assertEqual((first['id'], first['text'], first['rivals'], second['rivals']), ('5', 'Best tool?', ['Rival One'], []))
+            found = questions.readings(db, ACCOUNT['id'], 'Example Tools')
+            rivals = questions.compared(db, ACCOUNT['id'], 'Example Tools')
+        self.assertEqual({d for _, d, _ in found}, set(days('2026-10-01', '2026-11-15')))
+        self.assertEqual({s for _, _, s in found}, {.25})
+        self.assertEqual({n: {(q, s) for q, _, s in r} for n, r in rivals.items()}, {'Rival One': {('5', .75), ('6', 0)}})  # one never named isn't kept
 
     def test_a_later_run_rereads_only_the_last_days(self):
         self.sync()

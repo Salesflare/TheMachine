@@ -154,6 +154,8 @@ def change(db, goal_id, op):
     resume, or stop (all of it ends)."""
     goals.ensure_experiments(db)
     ensure(db)
+    if message_seal.is_protected(db):
+        message_seal.ensure_triggers(db)  # the goal's new column too
     goal = goals._row(db, goal_id)
     now = option(goal)
     if op == 'on':

@@ -107,6 +107,7 @@ LEFT_OUT = {
     'a connected AI\'s own private notes on a to-do, for its next visit: kept by the full export': {'todo_private_notes'},
     'earlier versions of the owner\'s notes files (USER.md, MEMORY.md): kept by the full export': {'note_versions'},
     'goals (goals.py): kept by the full export, not in the knowledge export yet': {'goals', 'goal_evidence', 'goal_runs', 'experiments'},
+    'an AI visibility service\'s numbers per question, for experiments on goals: kept by the full export': {'ai_questions', 'ai_question_days'},
     'in the owner\'s own GBrain already': {'gbrain_meta', 'gbrain_notes', 'gbrain_pages'},
     'Do it result files kept as records (whole drafts and reports): kept by the full export': {'result_files'},
     'their parts and word index, found by later work (result_search.py): made again from result_files': {
