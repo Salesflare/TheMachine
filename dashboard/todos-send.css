@@ -264,7 +264,7 @@ strong.nb{white-space:nowrap}
 .fleet-box{border:1px solid var(--border);margin:0 0 14px;min-width:0}
 .fleet-box>h3{margin:0 0 4px;font-size:1rem}.fleet-box>.sub{margin:0 0 12px;color:var(--muted);font-size:.88rem;line-height:1.45}.fleet-box>h3+:not(.sub){margin-top:10px}
 .fleet-box .fleet-people{margin:0}.fleet-box .list{margin-top:12px}.fleet-box>:last-child{margin-bottom:0}
-/* Family (family.py): compact, self-contained */
+/* Family (machine/fleet/family.py): compact, self-contained */
 .fleet-fine{margin:6px 0 0;font-size:.85rem}.fleet-box .fleet-people li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}.fleet-box .fleet-people li .actions{margin:0 0 0 auto}@media(max-width:620px){.fleet-people li.fp-wrap{grid-template-columns:minmax(0,1fr)}.fleet-people li.fp-wrap .actions{flex-wrap:wrap}}.fleet-box ul.list{list-style:none;padding:0;margin:0}
 .fleet-box .list{display:grid;gap:8px}.fleet-box .list>article p+p{margin-top:4px}
 .share-auto-fine{margin:-4px 0 10px 26px;font-size:var(--fs-sm);color:var(--muted)}

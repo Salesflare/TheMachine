@@ -179,7 +179,7 @@ class ReviewSavesApp:
         if isinstance(saved, dict) and saved.get('id') and not saved.get('duplicate') and args.get('meet'):
             saved['meet'] = self.meet_begin(saved['id'], args['meet'], args['event_ids'])  # their Machine, if any, agrees a time (meet_app.py)
         if isinstance(saved, dict) and saved.get('id') and args.get('family_with') and getattr(self, 'fleet', None):
-            # family coordination with someone the review knows is family: maybe a quiet "Invite them?" (family_invites.py)
+            # family coordination with someone the review knows is family: maybe a quiet "Invite them?" (machine/fleet/family_invites.py)
             try:
                 saved['family_invite'] = self.fleet.family_invite_offer(saved['id'], str(args['family_with']), work)
             except (sqlite3.Error, ValueError) as error:

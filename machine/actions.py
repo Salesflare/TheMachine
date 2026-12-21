@@ -181,7 +181,7 @@ FLEET_REQUEST_ACTIONS = {
     'task_import',
 }
 OWNER_ACTIONS |= FLEET_REQUEST_ACTIONS
-# Friends (friends.py): adding, accepting, removing and blocking friends, and asking a friend when they are free.
+# Friends (machine/fleet/friends.py): adding, accepting, removing and blocking friends, and asking a friend when they are free.
 # Shared connectors (shared_connectors.py): sharing, OKs, replacing and stopping, from the owner's dashboard only.
 SHARE_ACTIONS = {
     'fleet_share',
@@ -226,7 +226,7 @@ CONTACT_ACTIONS = {
     'fleet_contact_send',
 }
 OWNER_ACTIONS |= CONTACT_ACTIONS
-# Family (family.py): asking when everyone is free, proposing a to-do or a plan. The owner's own, from their dashboard.
+# Family (machine/fleet/family.py): asking when everyone is free, proposing a to-do or a plan. The owner's own, from their dashboard.
 FAMILY_ACTIONS = {
     'family_event',
     'family_free',

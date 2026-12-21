@@ -12,7 +12,7 @@ import calendar_busy
 import calendar_clashes
 import calendar_writes
 import ews_calendar
-import friends
+from machine.fleet import friends
 import ical
 import machine.main as machine_main
 import machine.sources.calendar as machine_sources_calendar

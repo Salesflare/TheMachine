@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 import calendar_writes
-import family
+from machine.fleet import family
 from machine.fleet import requests as fleet_requests
 import installer
 import locale_prefs
