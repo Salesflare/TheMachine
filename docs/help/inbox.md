@@ -48,7 +48,7 @@ An opened conversation shows what you did with it between its messages, at the t
 
 A completed to-do stays done unless a new message needs you to act on it again.
 
-If your Gmail connection already has permission to move messages, **Mark done** archives the thread there, and **Snooze** takes it out of Gmail's inbox until it returns. Without that permission, the change applies only in The Machine.
+If your Gmail connection already has permission to move messages, **Mark done** archives the thread there, and **Snooze** takes it out of Gmail's inbox until it returns. Without that permission, and for Outlook and other email accounts, the change applies only in The Machine.
 
 ## Open and reply
 

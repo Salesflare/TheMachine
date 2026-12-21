@@ -38,6 +38,7 @@ import timeutil
 import unicodedata
 from urllib.parse import urlsplit
 from machine.owner_error import OwnerError
+from machine.names import account_service
 from machine import draft_marks, inbox_gmail, linkedin_profile, mail_quotes, new_post, step_labels
 from machine.config import LOG
 from machine import services
@@ -2365,6 +2366,13 @@ class ActionTransport:
 
 
 MODIFY_SCOPE = 'https://www.googleapis.com/auth/gmail.modify'
+
+
+def moves_threads(account, operation=None):
+    """Can ThreadSnooze move this account's threads? Gmail both a replied thread and an Inbox choice (`operation`);
+    Outlook only a replied thread (OutlookSnooze); other email (IMAP) neither."""
+    service = account_service(account)
+    return service == 'gmail' or (service == 'outlook' and not operation)
 
 
 class ThreadSnooze(inbox_gmail.InboxGmail):
