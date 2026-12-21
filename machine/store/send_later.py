@@ -30,7 +30,7 @@ import graph
 import i18n
 import locale_prefs
 import mail_senders
-from machine import kinds, todo_states
+from machine import kinds, notify_again, todo_states
 from machine.cards import snooze_time
 from machine.owner_error import OwnerError
 from machine.store import decision_rows, todo_moves
@@ -160,7 +160,7 @@ def _wake(db, suggestion_id, reason, at):
 def notice(db, suggestion_id):
     """The notice a to-do that comes back from Later gets (wake_snoozed), one per return."""
     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?', (suggestion_id,))
-    db.execute("UPDATE deliveries SET status='queued',reminder=1,error=NULL WHERE suggestion_id=? AND status IN ('sent','uncertain')", (suggestion_id,))
+    db.execute("UPDATE deliveries SET status='queued',reminder=1,error=NULL WHERE suggestion_id=? AND "+notify_again.RETURN, (suggestion_id,))
 
 
 # ------------------------------------------------------------------ what the owner does

@@ -21,7 +21,7 @@ import grant_history
 import i18n
 import locale_prefs
 import meeting_prep
-from machine import action_basis
+from machine import action_basis, notify_again
 from machine.cards import (
     ask_blocked,
     asked_snooze_time,
@@ -1712,7 +1712,7 @@ class DecisionsStore:
         if incoming:
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
         else:
-            db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND status IN ('sent','uncertain')",(suggestion_id,))
+            db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND "+notify_again.RETURN,(suggestion_id,))
 
     def wake_snoozed(self):
         stamp = now()
@@ -1951,7 +1951,7 @@ class DecisionsStore:
             if (outcome or {}).get('state')=='snoozed':
                 return {**self.snooze_preparation(db, suggestion_id, job_id, outcome), **named}
             # A new result is worth a notification, not only an invisible edit.
-            db.execute("UPDATE deliveries SET status='queued',reminder=1,error=NULL WHERE suggestion_id=? AND status IN ('queued','sent','uncertain')",(suggestion_id,))
+            db.execute("UPDATE deliveries SET status='queued',reminder=1,error=NULL WHERE suggestion_id=? AND "+notify_again.AGAIN,(suggestion_id,))
             # The confirmed final step went through (a verified receipt): like a sent message, the card is done.
             if chosen and json.loads(chosen['payload'])['kind']=='finish' and state=='completed' and settle_sent(self,db,suggestion_id,chosen['id'],json.loads(chosen['payload']).get('label','')):
                 # The owner confirmed it and left it to run ("On it. I'll report back."): it never just leaves the list.
@@ -2414,7 +2414,7 @@ class DecisionsStore:
             unplaced=move_to is not None and move_to in owner_area_open(db,suggestion_id)
             sourced=move_to is not None and not unplaced and follows_sources(db,suggestion_id,move_to,getattr(self,'accounts',None) or [])
             if not (unplaced or sourced):
-                db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND status IN ('queued','sent','uncertain')",(suggestion_id,))
+                db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND "+notify_again.AGAIN,(suggestion_id,))
         if unplaced or sourced:
             try:
                 moved=self.move_card(suggestion_id,move_to,'placed:'+job_id,'placed')
@@ -2424,7 +2424,7 @@ class DecisionsStore:
             except ValueError as error:  # it can't move now (closed meanwhile): the owner gets the one-tap move as usual
                 LOG.info('placing move skipped suggestion=%s error=%s',suggestion_id,error)
                 with self.connect() as db:
-                    db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND status IN ('queued','sent','uncertain')",(suggestion_id,))
+                    db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND "+notify_again.AGAIN,(suggestion_id,))
         return {'status':'blocked','reason':reason}
 
     def originals(self, suggestion_id):
