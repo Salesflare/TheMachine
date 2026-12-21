@@ -8,10 +8,12 @@ from pathlib import Path
 import ms_graph
 import signatures
 from machine.mail_quotes import mail_html, new_html
-from machine.sources.gmail import message_event
+import bounces
+from machine.sources.gmail import attachment_names, message_event, unreadable
 from machine.main import Store
 from machine.store.voices import own_text
-from machine.text import QUOTED_MARK, message_attachments, message_body, message_html, own_part, quoted_history, split_quoted_history, trim_quoted_history
+from machine.text import (QUOTED_MARK, message_attachments, message_body, message_html, message_images, own_part, quoted_history,
+                          split_quoted_history, trim_quoted_history)
 
 ACCOUNT = {'id': 'work', 'email': 'ann@example.com'}
 PEOPLE = 'bob roe <bob@example.org> ann poe <ann@example.com>'
@@ -267,6 +269,28 @@ class Parts(unittest.TestCase):
             self.assertEqual(message_body(part(kind, parts=[plain, self.HTML])).count(ASKED), 1, kind)
         related = part('multipart/related', parts=[part('multipart/alternative', parts=[plain, self.HTML]), part('image/png', filename='a.png')])
         self.assertEqual(message_body(part('multipart/mixed', parts=[related])).count(ASKED), 1)
+
+    def test_a_mail_nested_thousands_of_parts_deep_reads_like_any_other(self):
+        # a mail loop's bounces, each inside the next: the part walkers once recursed and hit Python's recursion limit
+        deep = part('multipart/alternative', parts=[part('text/plain', f'{ASKED} The bank needs it.'),
+                                                   part('text/html', f'<p>{ASKED} The bank needs it.</p>')])
+        deep = part('multipart/mixed', parts=[deep, part('application/pdf', filename='deed.pdf', partId='9', body={'attachmentId': 'x', 'size': 3}),
+                                              part('image/png', partId='8', headers=[{'name': 'Content-ID', 'value': '<logo>'}], body={'attachmentId': 'y'})])
+        for n in range(2000):
+            deep = part('multipart/mixed', parts=[deep], partId=str(n))
+        self.assertEqual(message_body(deep), f'{ASKED} The bank needs it.')
+        self.assertEqual(message_html(deep), f'<p>{ASKED} The bank needs it.</p>')
+        self.assertEqual([x['name'] for x in message_attachments(deep)], ['deed.pdf'])
+        self.assertEqual(message_images(deep), {'logo': '8'})
+        event = message_event(ACCOUNT, raw(deep))
+        self.assertIn(ASKED, event['body'])
+        self.assertEqual(attachment_names(deep), [{'name': 'deed.pdf', 'type': 'application/pdf'}])
+        self.assertEqual(unreadable(part('multipart/mixed', parts=[deep, part('application/pkcs7-mime')])), 'encrypted')
+        self.assertIsNone(bounces.read_report(deep))
+        forwards = part('text/plain', 'I will pay on Monday.')
+        for _ in range(2000):  # attached messages inside attached messages, none with text of its own
+            forwards = part('message/rfc822', parts=[forwards])
+        self.assertEqual(message_body(forwards), '')  # read FORWARDS_READ deep, never failing
 
     def test_a_long_quote_above_a_signature_is_cut_to_its_start(self):
         quote = '\n'.join(f'> Line {n} of what was said before.' for n in range(900))
