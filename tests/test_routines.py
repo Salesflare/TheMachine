@@ -6,6 +6,7 @@ now from the dashboard only. Separate from recurring to-dos: only recurring.py's
 import datetime as dt
 import os
 import shlex
+import shutil
 import sys
 import tempfile
 import unittest
@@ -619,7 +620,7 @@ class Runs(unittest.TestCase):
         card = self.app.routines_view()['routines'][0]
         self.assertIn('Get data', card['waiting'])
         self.assertIsNone(card['next_due'])
-        command.symlink_to('/bin/true')
+        command.symlink_to(shutil.which('true'))  # /usr/bin/true on macOS, where /bin has none
         self.app.routines_step()
         self.assertEqual([r['state'] for r in self.runs()], ['failed', 'failed', 'nothing'])
         self.assertIsNone(self.app.routines_view()['routines'][0]['waiting'])

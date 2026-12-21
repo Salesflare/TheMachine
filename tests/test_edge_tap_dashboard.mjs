@@ -42,15 +42,21 @@ try{
  const chatOpen=id=>page.waitForFunction(id=>location.hash==='#chat='+id&&document.body.classList.contains('chat-open'),id,{timeout:3000}).then(()=>true,()=>false);
  // One finger tap (12 px across each way from its middle), still: down and up at the same spot
  const tap=async(x,y)=>{await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,radiusX:12,radiusY:12}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})};
- let moved=0;
+ let moved=0;const beside=[];
  for(const i of [0,1,2,3,4,5])for(const [where,at] of [['by the bottom edge of',b=>[b.x+b.width/2,b.y+b.height-1]],['left of',b=>[b.x-7,b.y+b.height/2]],['right of',b=>[b.x+b.width+6,b.y+b.height/2]]]){
   const id=cards[i].id,chat=page.locator(`#task-${id} a.card-chat-link`);await back();
   await chat.evaluate(el=>scrollTo(0,Math.max(0,el.getBoundingClientRect().top+scrollY-500)));await frame();await page.evaluate(()=>refresh());await frame();
   const b=await chat.boundingBox(),[x,y]=at(b);const before=await page.evaluate(()=>_taps.length);await tap(x,y);
   const open=await chatOpen(id),d=await page.evaluate(n=>_taps[n],before);if(d>8)moved++;
+  // beside the pill, only the browser's touch adjustment brings the click onto it: a browser without it (Chrome on
+  // macOS) sends no click there at all, which says nothing about the page
+  if(where!=='by the bottom edge of'){beside.push(d!==undefined);if(d===undefined)continue}
   assert.ok(open,`a tap just ${where} the Chat pill opens the chat (to-do ${i}, ${['plain','with a draft','being prepared'][i%3]}; the click came ${d?.toFixed(1)} px from the finger)`)}
- // The case this guards: the phone did move clicks more than the 8 px a drag needs
- assert.ok(moved>=12,`the phone moved the click onto the pill more than 8 px (${moved} of 18 taps)`);
+ // The case this guards: the phone did move clicks more than the 8 px a drag needs (where the browser adjusts taps)
+ if(beside.some(Boolean)){
+  assert.ok(beside.every(Boolean),`a tap beside the Chat pill sent no click (${beside.filter(x=>!x).length} of ${beside.length})`);
+  assert.ok(moved>=12,`the phone moved the click onto the pill more than 8 px (${moved} of 18 taps)`)}
+ else console.log('this browser does not adjust taps onto a nearby target: the taps beside the pill are skipped');
  await back();
  // A drag that starts on Chat still opens nothing
  const chat=page.locator(`#task-${cards[3].id} a.card-chat-link`);await chat.scrollIntoViewIfNeeded();const b=await chat.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;

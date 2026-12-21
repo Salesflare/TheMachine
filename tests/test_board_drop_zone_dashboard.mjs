@@ -61,9 +61,11 @@ try{
  {// Narrower than five columns, the board scrolls sideways: holding a tile near its right edge scrolls it there
   const {context,page}=await open(1000,700);const board=page.locator('.pboard');
   assert.ok(await board.evaluate(b=>b.scrollWidth>b.clientWidth+50),'the board scrolls sideways');
-  const tile=page.locator('.tile[data-node="project:3"]');await tile.scrollIntoViewIfNeeded();
+  // the tile in the middle of the screen, clear of the sticky top (its height differs with the fonts, as on a Mac)
+  const tile=page.locator('.tile[data-node="project:3"]');await tile.evaluate(t=>t.scrollIntoView({block:'center'}));
   const from=await tile.boundingBox(),edge=await board.boundingBox(),y=from.y+from.height/2;
   await page.mouse.move(from.x+from.width/2,y);await page.mouse.down();await page.mouse.move(from.x+from.width/2+20,y,{steps:4});
+  assert.equal(await page.locator('.tile.dragging').count(),1,`the press on the tile started no drag (${await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.className,[from.x+from.width/2,y])} under it)`);
   for(let i=0;i<60&&!await board.evaluate(b=>b.scrollLeft);i++)await page.mouse.move(edge.x+edge.width-6-(i%2),y);
   const left=await board.evaluate(b=>b.scrollLeft);assert.ok(left>0,`the board did not scroll sideways (${left})`);
   await page.mouse.move(edge.x+edge.width/2,y,{steps:2});await page.mouse.up();await context.close()}
