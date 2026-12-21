@@ -607,6 +607,7 @@ class SendLater(unittest.TestCase):
 
     def test_after_a_move_to_another_computer_it_asks(self):
         self.scheduled()
+        self.store.message_protection(False)  # as an export has it
         db = sqlite3.connect(self.path)
         db.row_factory = sqlite3.Row
         with db:

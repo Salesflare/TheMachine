@@ -5,6 +5,7 @@ DERIVED_JSON for the others): `json_extract(metadata,'$.cc')` is NULL there, sil
 in SQL now reads the rows instead, which open as they are read. These run on a sealed store, and on a plain one, and
 fail on the sealed one without the fix. tests/test_message_seal.py (NothingOutsideTheSealedFields) keeps new ones out.
 No real names or mail."""
+import importlib.util
 import json
 from pathlib import Path
 import tempfile
@@ -155,6 +156,18 @@ class OnBoth(unittest.TestCase):
                 self.assertEqual((found['first_verified_action_at'], found['first_verified_action']), ('2026-10-02T09:00:00+00:00', 'finish'))
                 self.assertIsNone(first_look.first_value(db, {}, '2026-10-04T00:00:00+00:00')['first_verified_action'])
         self.both(check)
+
+class RunSealedToo(unittest.TestCase):
+    def test_the_files_the_runner_runs_again_sealed_are_there(self):
+        # scripts/test.py runs these files a second time with message protection on; the switch seals every store they make
+        spec = importlib.util.spec_from_file_location('run_tests', Path(__file__).resolve().parent.parent / 'scripts' / 'test.py')
+        runner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(runner)
+        self.assertEqual([name for name in runner.SEALED_TOO if not (runner.TESTS / f'{name}.py').is_file()], [])
+        with tempfile.TemporaryDirectory() as temp, patch.dict('os.environ', MESSAGE_PROTECTION_TEST='1'):
+            with machine_main.Store(Path(temp) / 'events.sqlite').connect() as db:
+                self.assertTrue(message_seal.is_protected(db))
+
 
 class ExistingTestsSealed(unittest.TestCase):
     """Tests that already cover a lookup, run again with their store sealed: each failed there before its fix."""
