@@ -1,8 +1,8 @@
 """Voice labels' worker (voice_labels.py starts it): who spoke when in one Listen all day chunk, on this Machine only.
 
-It runs under Voice input's own virtualenv (voice/env, voice-requirements.txt), never the service's Python, and uses
-only what is already there: numpy, onnxruntime and faster-whisper's Silero voice activity model. The speaker model is
-one ONNX file voice_labels.py downloads at a pinned revision and checks against its SHA-256.
+It runs under Voice input's own virtualenv (voice/env, pins/voice-requirements.txt), never the service's Python, and
+uses only what is already there: numpy, onnxruntime and faster-whisper's Silero voice activity model. The speaker model
+is one ONNX file voice_labels.py downloads at a pinned revision and checks against its SHA-256.
 
 Requests on stdin, answers on stdout, one at a time:
 
