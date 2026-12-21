@@ -322,6 +322,15 @@ class Series(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(r.offer_view(db)['title'], 'Runs payroll')
 
+    def test_note_candidates_keep_only_holding_learned_notes(self):
+        with self.store.connect() as db:
+            db.execute("INSERT INTO facts(text,decision_id,created_at,valid_until) VALUES('Sends the board update every first Monday','e','2026-10-01T00:00:00+00:00','2026-12-31')")
+            db.execute("INSERT INTO facts(text,decision_id,created_at,valid_until) VALUES('Waters the plants every Friday','f','2026-10-01T00:00:00+00:00','2026-11-30')")
+            db.execute("INSERT INTO facts(text,decision_id,created_at,merged_into) VALUES('Calls the bank every Monday','g','2026-10-01T00:00:00+00:00','1')")
+            db.execute("INSERT INTO facts(text,decision_id,created_at,removed_at) VALUES('Books the gym every Tuesday','h','2026-10-01T00:00:00+00:00','2026-10-02')")
+            texts = [c['text'] for c in r.note_candidates(db, dt.date(2026, 12, 1))]
+        self.assertEqual(texts, ['Sends the board update every first Monday'])
+
     # A rhythm in a note's words is not a task: terms of a deal, a charge that renews by itself and someone else's duty
     # read as "each month" too. Only what the owner does themselves is offered, as the small model judges it.
     NOTES = ('A partner gets 30% of what the company is paid, for life, credited to their partner account each month in which charges succeed.',
