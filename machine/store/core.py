@@ -1098,13 +1098,14 @@ class StoreCore:
         else:  # kept from this request's last connect: as a new one would be
             db.row_factory, db.isolation_level = db.kept_rows, ''
         if self.sealer and self.protected and db.execute('PRAGMA schema_version').fetchone()[0] != self._sealed_schema and (
-                timing is None or not timing.get('read') or aside(self.guard_new_tables, 'sealed guards')):
+                timing is None or aside(self.guard_new_tables, 'sealed guards')):
             # a table made since (a migration, joining a Fleet): its guards, and anything it got meanwhile. Making a
-            # guard takes the write lock: a page's read (a GET) never waits for it behind an import, it hands this
-            # to the side thread (timing.aside) and reads on
+            # guard takes the write lock: a request (a page's read, a press) never waits for it behind an import, it
+            # hands this to the side thread (timing.aside) and goes on; what it writes before the guard is there is
+            # sealed by the read below. Only the columns guarded just now are read: the others' guards sealed every
+            # write, and reading them all is seconds of CPU on a large database, once per thread that came by.
             with db:
-                message_seal.ensure_triggers(db)
-                sealed_now = message_seal.leftovers(db, seal=True)
+                sealed_now = message_seal.leftovers(db, seal=True, columns=message_seal.ensure_triggers(db))
             if sealed_now:  # their plain text leaves the log too (secure_delete already cleared the old cells)
                 LOG.info('message contents sealed in place: %s values', sealed_now)
                 db.execute('PRAGMA wal_checkpoint(TRUNCATE)')

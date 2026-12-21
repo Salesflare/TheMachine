@@ -841,8 +841,9 @@ def rebuild_search(db):
 
 
 def ensure_triggers(db):
-    """A sealed database keeps its guards and hashed index triggers, also after a migration remade a table."""
-    present = triggers(db)
+    """A sealed database keeps its guards and hashed index triggers, also after a migration remade a table. Returns the
+    sealed columns this call guarded: only they can hold text in the clear (leftovers), as a guard seals every write."""
+    present, made = triggers(db), []
     for table, column, plain in sealed_columns(db):
         for sql in _guard_sql(table, column, plain):
             name = sql.split()[2]
@@ -853,10 +854,14 @@ def ensure_triggers(db):
                     # another thread's connect made this guard while this one waited for the write lock: it is there
                     if f'trigger {name} already exists' not in str(error):
                         raise
+                else:
+                    if (table, column, plain) not in made:
+                        made.append((table, column, plain))
     for name, sql in SEARCH_SEALED.items():
         if 'event_search' in _tables(db) and present.get(name) != sql:
             db.execute(f'DROP TRIGGER IF EXISTS {name}')
             db.execute(sql)
+    return made
 
 
 def protect(db):
@@ -908,11 +913,12 @@ def unprotect(db):
     _reword(db, None)
 
 
-def leftovers(db, seal=False):
+def leftovers(db, seal=False, columns=None):
     """How many values a sealed database still holds in the clear (0 when protection is complete). With `seal`, seals
-    them: a table made after the database was sealed (joining a Fleet, say) is covered from then on."""
+    them: a table made after the database was sealed (joining a Fleet, say) is covered from then on. `columns` (from
+    ensure_triggers) reads only those: every sealed column is a full read of the largest tables."""
     sealer, found = db.sealer, 0
-    for table, column, plain in sealed_columns(db):
+    for table, column, plain in sealed_columns(db) if columns is None else columns:
         rows = db.execute(f"SELECT rowid,{column} FROM {table} WHERE typeof({column})='text' AND {column}!=''"
                           + (f" AND mc_is_sealed_json({column})=0" if plain is not None else '')).fetchall()
         for rowid, value in rows:
