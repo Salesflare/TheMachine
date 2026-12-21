@@ -1,8 +1,10 @@
-"""A new table's seal guards never queue the owner's presses. After an install the owner's Send waited over four minutes:
-every connect that saw the schema changed read every sealed column of the database again, some 13 s of CPU each, and
-the presses, workers and imports that came by all did it at once, sharing one interpreter. Now only the columns whose
-guards were just made are read, and a request hands the guards to the side thread instead of waiting for the write
-lock behind an import."""
+"""A new table's seal guards never queue the owner's presses, and never leave text in the clear. After an install the
+owner's Send waited over four minutes: every connect that saw the schema changed read every sealed column of the
+database again, some 13 s of CPU each, and the presses, workers and imports that came by all did it at once, sharing
+one interpreter. Now a column is read whole only until it is on record as guarded and sealed through (the record comes
+last, so a sealing cut short is done again), one thread at a time, and a request hands it to the side thread instead
+of waiting for the write lock behind an import."""
+import contextlib
 import os
 import sqlite3
 import tempfile
@@ -18,6 +20,7 @@ from machine import timing as request_timing
 
 CANARY = 'Zanzibarquill'
 NEW_TABLE = 'CREATE TABLE network_replies(ask_id TEXT PRIMARY KEY,body TEXT NOT NULL,at TEXT NOT NULL)'
+PLAIN_ROW = ("INSERT INTO network_replies VALUES('a',?,'t')", (CANARY,))
 
 
 def event(i):
@@ -41,35 +44,41 @@ class SealGuardNoQueue(unittest.TestCase):
             db.execute('DROP TABLE IF EXISTS network_replies')
         with self.store.connect():  # the schema as the store knows it
             pass
-        self.read = []  # the columns each leftovers call read
-        plain = message_seal.leftovers
+        self.read = []  # the columns read whole
+        plain = message_seal.guard_column
 
-        def leftovers(db, seal=False, columns=None):
-            self.read.append(list(message_seal.sealed_columns(db) if columns is None else columns))
-            return plain(db, seal) if columns is None else plain(db, seal, columns)
-        patcher = unittest.mock.patch.object(message_seal, 'leftovers', leftovers)
+        def guard_column(db, table, column, plain_keys):
+            self.read.append((table, column))
+            return plain(db, table, column, plain_keys)
+        patcher = unittest.mock.patch.object(message_seal, 'guard_column', guard_column)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.addCleanup(request_timing.aside_settled)
 
+    def connect(self):
+        return contextlib.closing(sqlite3.connect(self.path, isolation_level=None))
+
     def raw(self, *statements):
         """Code that knew nothing of sealing changes the schema (a migration, joining a Fleet)."""
-        with sqlite3.connect(self.path) as raw:
+        with self.connect() as raw:
             for statement in statements:
                 raw.execute(*statement) if isinstance(statement, tuple) else raw.execute(statement)
 
-    def sealed(self):
-        with sqlite3.connect(self.path) as raw:
-            return raw.execute("SELECT count(*) FROM network_replies WHERE typeof(body)='blob'").fetchone()[0]
+    def plain_rows(self):
+        with self.connect() as raw:
+            return raw.execute("SELECT count(*) FROM network_replies WHERE typeof(body)='text'").fetchone()[0]
 
     def test_a_schema_change_reads_no_sealed_column_again(self):
         self.raw('CREATE TABLE plain_new(id INTEGER PRIMARY KEY, at TEXT)')
         with self.store.connect() as db:
             db.execute('SELECT 1').fetchone()
-        self.assertEqual(self.read, [[]])  # before: every sealed column, events.title, body and metadata among them
+        self.assertEqual(self.read, [])  # before: every sealed column, events.title, body and metadata among them
+        with machine_main.Store(self.path).connect():  # a restart reads none either
+            pass
+        self.assertEqual(self.read, [])
 
     def test_threads_after_a_new_table_read_only_its_column_and_seal_it(self):
-        self.raw(NEW_TABLE, ("INSERT INTO network_replies VALUES('a',?,'t')", (CANARY,)))
+        self.raw(NEW_TABLE, PLAIN_ROW)
         start = threading.Barrier(8)
 
         def connect():
@@ -79,9 +88,8 @@ class SealGuardNoQueue(unittest.TestCase):
         threads = [threading.Thread(target=connect) for _ in range(8)]
         [t.start() for t in threads]
         [t.join(30) for t in threads]
-        read = {column[:2] for columns in self.read for column in columns}
-        self.assertEqual(read, {('network_replies', 'body')})  # before: 8 threads, each every sealed column
-        self.assertEqual(self.sealed(), 1)
+        self.assertEqual(self.read, [('network_replies', 'body')])  # before: 8 threads, each every sealed column
+        self.assertEqual(self.plain_rows(), 0)
 
     def test_a_press_never_waits_for_the_guards_behind_a_held_write_lock(self):
         self.raw(NEW_TABLE)
@@ -103,12 +111,53 @@ class SealGuardNoQueue(unittest.TestCase):
         self.assertLess(time.monotonic() - started, 2.0)  # before: it waited for the lock, then failed
         held.rollback()
         self.assertTrue(request_timing.aside_settled(15))
-        with sqlite3.connect(self.path) as raw:  # the side thread made the guards once the lock was free
+        with self.connect() as raw:  # the side thread made the guards once the lock was free
             names = {r[0] for r in raw.execute("SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='network_replies'")}
         self.assertEqual(names, {'mc_network_replies_body_insert', 'mc_network_replies_body_update'})
         with self.store.connect() as db:
             db.execute("INSERT INTO network_replies VALUES('b',?,'t')", (CANARY,))
-        self.assertEqual(self.sealed(), 1)
+        self.assertEqual(self.plain_rows(), 0)
+
+    def test_a_sealing_cut_short_after_the_guards_is_done_again_after_a_restart(self):
+        self.raw(NEW_TABLE, PLAIN_ROW)
+        with unittest.mock.patch.object(message_seal.Sealer, 'seal', side_effect=RuntimeError('stopped')):
+            with self.assertRaises(RuntimeError), self.store.connect():
+                pass
+        with self.connect() as raw:  # the guards were made, the old row not sealed yet
+            self.assertEqual(raw.execute("SELECT count(*) FROM sqlite_master WHERE tbl_name='network_replies' AND type='trigger'").fetchone()[0], 2)
+        self.assertEqual(self.plain_rows(), 1)
+        with machine_main.Store(self.path).connect():  # the service starts again
+            pass
+        self.assertEqual(self.plain_rows(), 0)  # judged by the guards' names alone, it was never read again
+
+    def test_a_guard_unlike_todays_is_made_anew_and_its_column_sealed(self):
+        self.raw(NEW_TABLE)
+        with self.store.connect():
+            pass
+        self.raw('DROP TRIGGER mc_network_replies_body_insert',  # an older or damaged guard, under today's name
+                 'CREATE TRIGGER mc_network_replies_body_insert AFTER INSERT ON network_replies BEGIN SELECT 1; END', PLAIN_ROW)
+        self.assertEqual(self.plain_rows(), 1)
+        with machine_main.Store(self.path).connect():
+            pass
+        self.assertEqual(self.plain_rows(), 0)
+        with self.connect() as raw:
+            sql = raw.execute("SELECT sql FROM sqlite_master WHERE name='mc_network_replies_body_insert'").fetchone()[0]
+        self.assertEqual(sql, message_seal._guard_sql('network_replies', 'body', None)[0])
+
+    def test_a_table_made_while_the_check_runs_is_guarded_on_the_next_connect(self):
+        self.raw('CREATE TABLE plain_new(id INTEGER PRIMARY KEY, at TEXT)')  # a schema change to check
+        listed = message_seal.unguarded
+
+        def unguarded(db):
+            found = listed(db)
+            self.raw(NEW_TABLE, PLAIN_ROW)  # a worker makes a sealed table meanwhile, and writes to it
+            return found
+        with unittest.mock.patch.object(message_seal, 'unguarded', unguarded), self.store.connect():
+            pass
+        self.assertEqual(self.plain_rows(), 1)
+        with self.store.connect():  # before: the later schema version was kept, this connect checked nothing
+            pass
+        self.assertEqual(self.plain_rows(), 0)
 
 
 if __name__ == '__main__':

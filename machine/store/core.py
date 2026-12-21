@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import sqlite3
 import sys
+import threading
 import time
 
 import activity
@@ -226,7 +227,7 @@ class StoreCore:
         key = message_seal.load_key(self.path)
         self.sealer = message_seal.Sealer(key) if key else None
         self._seal_key = key  # for a process of its own (shared_graph_apart.py, graph_apart.py), over a pipe only
-        self.protected, self._sealed_schema = False, None
+        self.protected, self._sealed_schema, self._guarding = False, None, threading.Lock()
         with self.connect() as db:
             db.executescript('''
               PRAGMA journal_mode=WAL;
@@ -1097,19 +1098,27 @@ class StoreCore:
                 timing['db_connections'] += 1
         else:  # kept from this request's last connect: as a new one would be
             db.row_factory, db.isolation_level = db.kept_rows, ''
-        if self.sealer and self.protected and db.execute('PRAGMA schema_version').fetchone()[0] != self._sealed_schema and (
-                timing is None or aside(self.guard_new_tables, 'sealed guards')):
-            # a table made since (a migration, joining a Fleet): its guards, and anything it got meanwhile. Making a
-            # guard takes the write lock: a request (a page's read, a press) never waits for it behind an import, it
-            # hands this to the side thread (timing.aside) and goes on; what it writes before the guard is there is
-            # sealed by the read below. Only the columns guarded just now are read: the others' guards sealed every
-            # write, and reading them all is seconds of CPU on a large database, once per thread that came by.
-            with db:
-                sealed_now = message_seal.leftovers(db, seal=True, columns=message_seal.ensure_triggers(db))
-            if sealed_now:  # their plain text leaves the log too (secure_delete already cleared the old cells)
-                LOG.info('message contents sealed in place: %s values', sealed_now)
-                db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
-            self._sealed_schema = db.execute('PRAGMA schema_version').fetchone()[0]
+        version = db.execute('PRAGMA schema_version').fetchone()[0] if self.sealer and self.protected else None
+        if version is not None and version != self._sealed_schema and (
+                timing is None or aside(self.guard_new_tables, 'sealed guards')) and self._guarding.acquire(blocking=False):
+            # a table made since (a migration, joining a Fleet): its guards, and anything it got meanwhile
+            # (message_seal.seal_new). Only columns not on record as sealed through are read: reading them all is
+            # seconds of CPU on a large database. A request (a page's read, a press) never waits for it behind an
+            # import: it hands this to the side thread (timing.aside) and goes on. One thread at a time does it;
+            # another goes on, what it writes before a guard is there is sealed by that read. The version cached
+            # is the one read before the columns were: a table made meanwhile is checked on the next connect.
+            try:
+                sealed_now = message_seal.seal_new(db)
+                if sealed_now:  # their plain text leaves the log too (secure_delete already cleared the old cells)
+                    LOG.info('message contents sealed in place: %s values', sealed_now)
+                    db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+                self._sealed_schema = version
+            except sqlite3.OperationalError as error:  # busy: the next connect tries again; this one goes on
+                if 'locked' not in str(error):
+                    raise
+                LOG.warning('sealed guards wait: %s', error)
+            finally:
+                self._guarding.release()
         db.execute('PRAGMA foreign_keys=ON')
         db.keep_proposals = self.config.get('keep_proposals', True) is not False  # machine/store/proposals.py
         db.journal_scrub = self.config.get('journal_scrub', True) is not False  # journal_scrub.py

@@ -841,9 +841,8 @@ def rebuild_search(db):
 
 
 def ensure_triggers(db):
-    """A sealed database keeps its guards and hashed index triggers, also after a migration remade a table. Returns the
-    sealed columns this call guarded: only they can hold text in the clear (leftovers), as a guard seals every write."""
-    present, made = triggers(db), []
+    """A sealed database keeps its guards and hashed index triggers, also after a migration remade a table."""
+    present = triggers(db)
     for table, column, plain in sealed_columns(db):
         for sql in _guard_sql(table, column, plain):
             name = sql.split()[2]
@@ -854,14 +853,89 @@ def ensure_triggers(db):
                     # another thread's connect made this guard while this one waited for the write lock: it is there
                     if f'trigger {name} already exists' not in str(error):
                         raise
-                else:
-                    if (table, column, plain) not in made:
-                        made.append((table, column, plain))
+    _search_triggers(db, present)
+
+
+def _search_triggers(db, present):
     for name, sql in SEARCH_SEALED.items():
         if 'event_search' in _tables(db) and present.get(name) != sql:
             db.execute(f'DROP TRIGGER IF EXISTS {name}')
             db.execute(sql)
-    return made
+
+
+# A sealed column whose guards (as defined now) were in place before all it held was sealed, by its guards' hash. A guard
+# seals every write that comes after it, so such a column is never read whole again; a guard with no row here (a table
+# made later, a guard remade, a sealing that stopped halfway) is, once, by guard_column.
+SEALED_THROUGH = 'CREATE TABLE IF NOT EXISTS seal_backfills(guard_hash TEXT PRIMARY KEY)'
+BACKFILL_ROWS = 2000  # rowids read at a time; a write lock only for the few rows found in the clear
+
+
+def _guard_hash(table, column, plain):
+    return hashlib.sha256('\n'.join(_guard_sql(table, column, plain)).encode()).hexdigest()
+
+
+def unguarded(db):
+    """The sealed columns not yet on record as guarded and sealed through, or whose guards differ from today's."""
+    present = triggers(db)
+    done = {r[0] for r in db.execute('SELECT guard_hash FROM seal_backfills')} if 'seal_backfills' in _tables(db) else set()
+    return [(t, c, p) for t, c, p in sealed_columns(db)
+            if _guard_hash(t, c, p) not in done or any(present.get(s.split()[2]) != s for s in _guard_sql(t, c, p))]
+
+
+def record_guarded(db, columns):
+    """These columns are guarded and hold nothing in the clear (in the caller's transaction)."""
+    db.execute(SEALED_THROUGH)
+    db.executemany('INSERT OR IGNORE INTO seal_backfills(guard_hash) VALUES(?)', [(_guard_hash(*c),) for c in columns])
+
+
+def guard_column(db, table, column, plain):
+    """Today's guards on one sealed column, then what it held from before sealed, then that on record: the record comes
+    last, so a sealing that stops halfway (a restart, a locked database) is done again from the start next time. Rows
+    are read a range at a time without the write lock; a row found in the clear is sealed only if it is still the same.
+    Returns how many were sealed."""
+    present = triggers(db)
+    wanted = _guard_sql(table, column, plain)
+    if any(present.get(s.split()[2]) != s for s in wanted):
+        db.execute('BEGIN IMMEDIATE')
+        try:
+            for sql in wanted:
+                name = sql.split()[2]
+                if present.get(name) != sql:
+                    db.execute(f'DROP TRIGGER IF EXISTS {name}')
+                    db.execute(sql)
+            db.execute('COMMIT')
+        except BaseException:
+            db.execute('ROLLBACK')
+            raise
+    sealer, found = db.sealer, 0
+    test = f"typeof({column})='text' AND {column}!=''" + (f" AND mc_is_sealed_json({column})=0" if plain is not None else '')
+    top = db.execute(f'SELECT max(rowid) FROM {table}').fetchone()[0] or 0
+    for low in range(0, top, BACKFILL_ROWS):
+        rows = db.execute(f'SELECT rowid,{column} FROM {table} WHERE rowid>? AND rowid<=? AND {test}',
+                          (low, low + BACKFILL_ROWS)).fetchall()
+        changes = []
+        for rowid, value in rows:
+            new = sealer.seal_json(value, plain) if plain is not None else sealer.seal(value)
+            if new != value:
+                changes.append((new, rowid, value))
+        if changes:
+            with db:
+                found += sum(db.execute(f'UPDATE {table} SET {column}=? WHERE rowid=? AND {column} IS ?', change).rowcount
+                             for change in changes)
+    with db:
+        record_guarded(db, [(table, column, plain)])
+    return found
+
+
+def seal_new(db):
+    """Guard and seal through every sealed column not on record (guard_column), then the index triggers. Returns how
+    many values were sealed."""
+    found = sum(guard_column(db, *c) for c in unguarded(db))
+    present = triggers(db)
+    if any(present.get(name) != sql for name, sql in SEARCH_SEALED.items()) and 'event_search' in _tables(db):
+        with db:
+            _search_triggers(db, present)
+    return found
 
 
 def protect(db):
@@ -880,6 +954,7 @@ def protect(db):
                 changed += 1
         counts[f'{table}.{column}'] = changed
     ensure_triggers(db)
+    record_guarded(db, sealed_columns(db))
     _set_search(db, True)
     _reword(db, sealer)
     return counts
@@ -913,12 +988,11 @@ def unprotect(db):
     _reword(db, None)
 
 
-def leftovers(db, seal=False, columns=None):
+def leftovers(db, seal=False):
     """How many values a sealed database still holds in the clear (0 when protection is complete). With `seal`, seals
-    them: a table made after the database was sealed (joining a Fleet, say) is covered from then on. `columns` (from
-    ensure_triggers) reads only those: every sealed column is a full read of the largest tables."""
+    them: a table made after the database was sealed (joining a Fleet, say) is covered from then on."""
     sealer, found = db.sealer, 0
-    for table, column, plain in sealed_columns(db) if columns is None else columns:
+    for table, column, plain in sealed_columns(db):
         rows = db.execute(f"SELECT rowid,{column} FROM {table} WHERE typeof({column})='text' AND {column}!=''"
                           + (f" AND mc_is_sealed_json({column})=0" if plain is not None else '')).fetchall()
         for rowid, value in rows:
