@@ -129,6 +129,12 @@ class AnotherCompany(unittest.TestCase):
             self.assertEqual(going, {'beta-bv'})  # the same company with its legal form
             self.assertEqual(kept, {'labs', 'labs-slack', 'labs-crm', 'at-beta'})
 
+    def test_a_partners_workspace_joined_with_the_companys_address_stays(self):
+        at = lambda i, service, boundary: {'id': i, 'service': service, 'email': 'sam@beta.example', 'boundary': boundary, 'boundary_by': 'guess'}  # noqa: E731
+        going, kept = self.sort([at('partner-slack', 'slack', 'work:Partner'), at('partner-mail', 'gmail', 'work:Partner'), at('crm', 'salesflare', 'work:Main'),
+                                 at('beta-slack', 'slack', 'work:Beta'), at('beta-mail', 'gmail', 'work:Main'), at('beta-calendar', 'calendar', None)])
+        self.assertEqual((going, kept), ({'beta-slack', 'beta-mail', 'beta-calendar'}, {'partner-slack', 'partner-mail', 'crm'}))
+
     def test_names_in_other_scripts_are_not_one_company(self):
         accounts = [{'id': 'a', 'service': 'slack', 'boundary': 'work:Ромашка', 'boundary_by': 'owner'},
                     {'id': 'b', 'service': 'slack', 'boundary': 'work:Василек', 'boundary_by': 'owner'}]

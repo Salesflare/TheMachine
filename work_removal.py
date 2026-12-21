@@ -57,11 +57,12 @@ import timeutil
 from machine import stamps
 from machine.bot import jobs as bot_jobs
 from machine.store import entities, review_whys
-from work_or_personal import company_of
+from work_or_personal import ADDRESS_SCOPE, company_of
 
 LOG = logging.getLogger('personal-assistant')
 BACKUP_DAYS = 7
 PENDING = 'work-removal-pending.json'
+OWN_ADDRESS = {*ADDRESS_SCOPE, 'docs', 'google_meet'}  # their address is the account; elsewhere (Slack, a CRM) it is only who signs in
 FLEET_ID = re.compile(r'fl_[0-9a-f]{16}')  # fleet.FLEET_ID, a Work Fleet's
 CORE_CREDENTIALS = {'api-token', 'owner-token', 'gog-password', 'fleet', 'network', 'openai', 'anthropic'}
 
@@ -140,9 +141,10 @@ def sorted_out(config, domains=(), companies=(), stays=None, unsure=(), fleet_id
     ones that may be the company's and stay, to name to the owner.
 
     The owner's own marking comes first: one they marked Work for exactly this company goes, one they marked Personal
-    or another company's stays, whatever its address. Unmarked: an account at the company's domains goes; one in the
-    company's own boundary goes when it has no address elsewhere (someone's personal Gmail filed under work stays). A
-    task app goes only by its address. An account of a Work Fleet the owner stays in never goes.
+    or another company's stays, whatever its address. Unmarked: a mailbox or calendar at the company's domains goes,
+    unless its own boundary names another company; a workspace (Slack, Teams, a CRM, a code host) only when it is in the
+    company's own boundary, since a company address signs in to a partner's too; one in that boundary goes when it has no
+    address elsewhere (someone's personal Gmail filed under work stays). A task app goes only by its address. An account of a Work Fleet the owner stays in never goes.
 
     stays: those Fleets' domains and names as the control plane knows them, next to this Machine's own directory
     (other_fleets). unsure: domains it could not tell are the company's. A control plane from before sends neither, and
@@ -182,7 +184,7 @@ def sorted_out(config, domains=(), companies=(), stays=None, unsure=(), fleet_id
         elif marked(a):
             why = 'marked'
         elif at_company:
-            why = 'address'
+            why = 'address' if exact or a.get('service', 'gmail') in OWN_ADDRESS and name in ('', 'main') else None
         else:
             why = 'boundary' if exact and not addresses else None
         if why:

@@ -541,9 +541,10 @@ personal sources stay. The invite page says so before you join, and the confirma
   (`work:Acme` or `personal:me`), marked as your own choice (`boundary_by: owner`); all accounts on the same address
   follow it.
 - **Which accounts.** Your marking first: what you marked Work for that company goes, whatever its address; what you
-  marked Personal (or another company's) stays. Unmarked ones go when their address is at the company's email domain
-  (also subdomains), or when they are in that company's work boundary and have no address elsewhere (the company Slack,
-  Intercom, Salesflare or GitHub). An unmarked account with an address elsewhere (a personal Gmail) stays.
+  marked Personal (or another company's) stays. Unmarked mailboxes and calendars go when their address is at the company's
+  email domain (also subdomains) and they aren't filed under another company. A workspace (Slack, Teams, a CRM, a code
+  host) never goes by its sign-in address alone: a partner's can be joined with it. The rest go when they are in that
+  company's work boundary and have no address elsewhere (the company Slack, Intercom, Salesflare or GitHub). An unmarked account with an address elsewhere (a personal Gmail) stays.
 - **Your other companies' accounts stay.** The company is the Fleet owner's email domain, plus one its other members
   share. Your own sign-in address's domain doesn't count, unless it is the owner's; nor does being an admin. Accounts
   of a Work Fleet you stay in are kept. A company name has to be the same (Acme, Acme BV), not just similar.
