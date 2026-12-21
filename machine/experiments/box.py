@@ -6,7 +6,8 @@
 A command in it sees the system's programs, read-only, and one folder at /work, which the box makes itself and fills with
 the files it is given. Bubblewrap gives it its own users, processes, network and IPC: no home, credentials, keyring,
 session bus, sockets, other processes or network, not even this computer's own addresses. systemd holds it in one scope
-with a limit on memory and tasks; the folder has a limit on bytes and files. When a command ends, is stopped or runs
+with a limit on memory and tasks; the folder has a limit on bytes and files, and a job that takes more of the disk than
+that in any way (deleted files it keeps open) is ended too. When a command ends, is stopped or runs
 out of time, everything it started is killed, and run() returns only once the scope is seen to be empty.
 
 Every run proves its own box first. The first program in it is ours (INSIDE): with canaries placed around the box, it
@@ -234,6 +235,12 @@ def weight(folder):
     return False
 
 
+def room(folder):
+    """Bytes free on the folder's disk. A file that was deleted while open still takes its space, and no walk finds it."""
+    found = os.statvfs(folder)
+    return found.f_bavail * found.f_frsize
+
+
 class Box:
     """One folder of its own, for as many commands in a row as it takes. files: {name: bytes}."""
 
@@ -365,11 +372,12 @@ class Job:
 
     def go(self, box, timeout):
         """The command itself, until it ends, its time is up, it is stopped or the folder holds too much."""
-        over, end = threading.Event(), time.monotonic() + timeout
+        over, end, free = threading.Event(), time.monotonic() + timeout, room(box.work)
 
         def watch():
             while not over.wait(WATCH):
-                self.ended = 'stopped' if box._stop.is_set() else 'time' if time.monotonic() > end else 'size' if weight(box.work) else ''
+                large = weight(box.work) or free - room(box.work) > BYTES
+                self.ended = 'stopped' if box._stop.is_set() else 'time' if time.monotonic() > end else 'size' if large else ''
                 if self.ended:
                     return self.kill()
         watcher = threading.Thread(target=watch, daemon=True)

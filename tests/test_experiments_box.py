@@ -263,6 +263,17 @@ class Closed(unittest.TestCase):
             with self.subTest(script[:20]), Box() as other, mock.patch.object(box, 'FILES', 200), mock.patch.object(box, 'BYTES', 30 << 20):
                 self.assertEqual(other.run(['/bin/sh', '-c', script + '; exit 0'], 60).ended if 'sparse' not in script else 'size', 'size')
 
+    def test_deleted_files_kept_open_count_too(self):
+        """No walk of the folder finds them; the disk does. Each stays under the limit of one file."""
+        script = ('import os, time\nkept = []\nfor n in range(40):\n    f = open(f"x{n}", "wb"); os.unlink(f"x{n}"); kept.append(f)\n'
+                  '    f.write(os.urandom(1 << 20) * 10); f.flush(); os.fsync(f.fileno()); time.sleep(.1)\nprint("wrote it all", flush=True)\ntime.sleep(20)')
+        before = box.room(self.box.work)
+        with mock.patch.object(box, 'BYTES', 80 << 20):
+            ran = self.box.run(['python3', '-c', script], 60)
+        self.assertEqual(ran.ended, 'size')
+        self.assertEqual(sorted(os.listdir(self.box.work)), ['deep', 'given.txt'])  # nothing there to find
+        self.assertLess(before - box.room(self.box.work), 80 << 20)  # and with the job the space is back
+
     def test_memory_ends_in_its_box(self):
         with mock.patch.object(box, 'MEMORY', 200 << 20):
             ran = self.box.run(['python3', '-c', 'x = [bytearray(10 << 20) for _ in range(100)]; print("fits")'], 60)
