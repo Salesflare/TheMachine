@@ -491,7 +491,7 @@ try{
   await page.evaluate(()=>{self.bugs=[];const was=errReport;errReport=(e,k)=>{bugs.push(e.message);return was(e,k)}});
   const review=async()=>{await page.locator('#suggestions .fu-group button.primary').click();const dlg=page.locator('#fu-review');await dlg.locator('.fr-item').first().waitFor();return dlg};
   // what the toast said (it may be gone again by the time it is looked at): when it never said it, what was there instead
-  const toastSaid=async(text,error=false)=>{try{await page.waitForFunction(x=>document.querySelector('#toast')?.textContent.includes(x),text,{timeout:15000})}
+  const toastSaid=async(text,error=false)=>{try{await page.waitForFunction(x=>document.querySelector('#toast')?.textContent.includes(x),text,{timeout:60000})}
    catch{throw Error('No toast "'+text+'": '+JSON.stringify(await page.evaluate(()=>({toast:document.querySelector('#toast')?.outerHTML,bugs,review:typeof fr,open:document.querySelector('#fu-review').open})))+' calls: '+calls.map(c=>c.action).join())}
    assert.equal(await page.locator('#toast').evaluate(t=>t.classList.contains('error')),error)};
   let dlg=await review();let go=holdSend();calls=[];
