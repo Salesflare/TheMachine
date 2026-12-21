@@ -246,7 +246,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-tag-
 $('#people-view').onclick=async e=>{const tab=e.target.closest('[data-graph-pane]');if(tab){showGraphPane(tab.dataset.graphPane);return}if(e.target.closest('[data-ge-more]')){const n=graphTl.page,box=e.target.closest('.graph-timeline'),hidden=box?box.querySelectorAll('.graph-events .graph-event[hidden]').length:0;
   if(n?.timeline&&box){if(n.timeline.next&&hidden<30)graphTlLoad(n.timeline.source||'',true);else{n.timeline.shown=(n.timeline.shown||GRAPH_ROWS)+30;graphTlDraw()}}
   else{for(const x of $('#people-view').querySelectorAll('.graph-events [hidden]'))x.hidden=false;e.target.closest('[data-ge-more]').remove()}return}
- const soonAll=e.target.closest('[data-ge-soon]');if(soonAll){for(const x of soonAll.closest('.ge-soon').querySelectorAll('[hidden]'))x.hidden=false;soonAll.remove();return}
+ const soonAll=e.target.closest('[data-ge-soon]');if(soonAll){for(const x of soonAll.closest('.ge-soon').querySelectorAll('[hidden]'))x.hidden=false;soonAll.remove();const tl=graphTl.page?.timeline;if(tl)tl.soon=true;return}
  const tlChip=e.target.closest('[data-tl-source]');if(tlChip){graphTlLoad(tlChip.dataset.tlSource,false);return}if(openEventFrom(e))return;
  const q=e.target.closest('[data-quote-event]');if(q){openEvent(q.dataset.quoteEvent,'');return}
  const qs=e.target.closest('[data-quote-events]');if(qs){openSources(qs.dataset.quoteEvents,qs.textContent);return}
