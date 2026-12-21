@@ -1,63 +1,63 @@
 ---
 title: Família
 area: fleet
-summary: Uma Fleet da Família grátis para até 6 pessoas: descubra quando todos estão disponíveis, compartilhe tarefas e planos e faça perguntas.
+summary: Um Fleet da Família gratuito para até 6 pessoas: veja quando todos estão livres e compartilhe tarefas, planos e perguntas.
 covers: family
-code: family.py, family_questions.py, dashboard.html
+code: machine/fleet/family.py, machine/fleet/family_questions.py, dashboard.html
 order: 6
 keywords: family, household, shared to-dos, shopping list
-translated: ade9ed372580c5a7
+translated: bcc75bd51b756c37
 ---
-## O que ela faz
+## O que faz
 
-- Encontre um horário: "Quando todos nós estamos disponíveis no sábado?" Só os horários ocupados são compartilhados. Se o calendário de alguém for desconhecido ou estiver disponível apenas em parte, essa pessoa será identificada; esses horários nunca serão considerados livres.
+- Encontre um horário: "Quando todos estamos livres no sábado?" Só os horários ocupados são compartilhados. Se o calendário de alguém não for conhecido ou estiver incompleto, essa pessoa é identificada; esses horários nunca são considerados livres.
 - Tarefas: peça a alguém da sua família para fazer algo. A pessoa aceita ou recusa.
-- Planos: proponha um. Todos respondem "Vou" ou "Não vou conseguir". Quando alguém responde "Vou", o plano é adicionado ao seu próprio calendário do Google, sem convidar ninguém. A opção de desfazer remove o plano. Se a The Machine não puder alterar um calendário, você recebe um link para adicioná-lo por conta própria.
+- Planos: proponha um. Todos respondem "Vou" ou "Não posso". Ao responder "Vou", o plano é adicionado ao seu Google Calendar, sem convidar ninguém; desfaça para removê-lo. Se a The Machine não puder alterar seu calendário, você recebe um link para adicionar o plano por conta própria.
 
-Nenhuma pergunta sobre trabalho passa por uma Fleet da Família.
+Nenhuma pergunta de trabalho passa por um Fleet da Família.
 
 ## Pergunte à Machine de alguém
 
-No painel da sua Fleet da Família, na aba Fleet, escolha uma pessoa e pergunte: "Alguma novidade sobre o tapete?"
+No painel da sua família na aba Fleet, escolha uma pessoa e pergunte: "Alguma novidade sobre o carpete?"
 
-- A Machine dessa pessoa prepara uma resposta com base nas mensagens pessoais dela. A pessoa vê o rascunho e as mensagens usadas para criá-lo, pode alterá-lo e enviá-lo. Nada chega até você antes disso, a menos que ela tenha definido **Sempre** para você [Always](family.md#always-for-one-person).
-- A resposta aparece no painel da sua Fleet da Família e como uma notificação. Se ninguém responder em três dias, aparece **Sem resposta**.
-- O rascunho não inclui mensagens de trabalho, informações marcadas como sensíveis ou mantidas em privado, nem códigos, links e números de conta. Sua Machine também toma cuidado com presentes e surpresas, mas pode deixar algum passar. Se não tiver certeza, ela não prepara um rascunho, e você responde com suas próprias palavras.
-- Se a pergunta não for sobre um assunto doméstico corriqueiro, não haverá rascunho nem consulta de informações. Você verá apenas a pergunta.
-- Todas as perguntas feitas a você e exatamente o que foi enviado ficam em [Atividade](activity.md).
+- A Machine dessa pessoa prepara uma resposta com base nas mensagens pessoais dela. A pessoa vê o rascunho e as mensagens usadas, pode alterá-lo e enviá-lo. Você não recebe nada antes disso, a menos que ela defina [Sempre](family.md#always-for-one-person) para você.
+- A resposta aparece no painel da sua família e como uma notificação. Se ninguém responder em três dias, aparece **Sem resposta**.
+- O rascunho não inclui assuntos de trabalho, o que estiver marcado como sensível ou mantido privado, nem códigos, links e números de conta. Sua Machine também toma cuidado com presentes e surpresas, mas pode deixar algum passar. Quando não tem certeza, ela não prepara um rascunho, e você responde com suas próprias palavras.
+- Perguntas que não sejam sobre assuntos domésticos comuns não geram rascunho, e nada é pesquisado. Você só vê a pergunta.
+- Todas as perguntas feitas a você e exatamente o que foi enviado aparecem em [Atividade](activity.md).
 - Não quer receber perguntas de alguém? Defina **Nunca** para essa pessoa no painel Compartilhamento. Ela não será avisada.
 - Uma Machine desatualizada ainda não pode responder. Você verá um aviso.
 
 ## Sempre para uma pessoa
 
-No painel Compartilhamento, **Adicionar uma exceção** define **Sempre** para as perguntas de uma pessoa. Assim, respostas simples sobre assuntos domésticos para essa pessoa são enviadas automaticamente, inclusive sobre algo que ela ainda não conhecia.
+No painel Compartilhamento, **Adicionar uma exceção** define **Sempre** para as perguntas de uma pessoa. A partir daí, respostas simples sobre assuntos domésticos são enviadas automaticamente para ela, inclusive sobre algo que ela ainda não sabia.
 
-- A The Machine pergunta antes sobre saúde, dinheiro, trabalho, problemas legais, presentes e surpresas, relacionamentos, senhas e códigos, qualquer assunto privado ou confidencial, assuntos de outras pessoas ou onde você está. Também pergunta se algo não estiver claro. Ela pode deixar passar algum caso, então use essa opção para alguém a quem você geralmente responderia de qualquer forma.
-- Primeiro, você recebe uma notificação com **Parar**. A tarefa mostra a resposta e as mensagens usadas para criá-la. Você pode alterá-la, **Enviar agora**, **Parar** ou **Recusar**. Caso contrário, a resposta é enviada de 10 a 18 minutos depois. À noite, ela espera até de manhã.
-- Perto de feriados com troca de presentes e do aniversário da pessoa, qualquer coisa comprada ou reservada exige sua aprovação primeiro.
-- As respostas só usam e-mails de remetentes verificados pelo seu serviço de e-mail ou mensagens de uma conversa em que você escreveu. Se uma mensagem posterior mudar as informações, ou falar de outra casa, carro ou pessoa, a The Machine pergunta antes.
-- No máximo 3 por dia. A outra pessoa vê que a resposta foi enviada automaticamente. **Atividade** também mostra cada resposta, com **Perguntar antes** para substituir **Sempre**.
+- A The Machine pergunta antes sobre saúde, dinheiro, trabalho, problemas legais, presentes e surpresas, relacionamentos, senhas e códigos, qualquer assunto privado ou confidencial, assuntos de outras pessoas ou onde você está. Também pergunta se tiver alguma dúvida. Ela pode deixar algo passar, então use essa opção para alguém a quem você responderia na maioria das vezes mesmo assim.
+- Primeiro, você recebe uma notificação com **Parar**. A tarefa mostra a resposta e as mensagens usadas: você pode alterá-la, **Enviar agora**, **Parar** ou **Recusar**. Caso contrário, ela é enviada de 10 a 18 minutos depois. À noite, fica para a manhã.
+- Perto de feriados com presentes e do aniversário da pessoa, qualquer coisa comprada ou reservada exige sua confirmação.
+- As respostas vêm apenas de e-mails de remetentes verificados pelo seu serviço de e-mail ou de uma conversa em que você escreveu. Se uma mensagem posterior mudar alguma coisa ou for sobre outra casa, outro carro ou outra pessoa, a The Machine pergunta antes.
+- No máximo 3 por dia. A pessoa verá que a resposta foi enviada automaticamente. **Atividade** também mostra cada resposta, com a opção **Perguntar antes** para desativar Sempre.
 
 ## Sugestões de convite
 
-Quando uma tarefa tratar de planos da família com alguém que ainda não faz parte da sua Fleet da Família, como "Quem busca as crianças na quarta-feira?", a The Machine pode sugerir que você convide essa pessoa.
+Quando uma tarefa sobre planos da família envolver alguém que ainda não faz parte da sua família, como "Quem busca as crianças na quarta-feira?", a The Machine pode sugerir um convite.
 
 - **Convidar** abre o formulário de convite com o endereço da pessoa preenchido e mostra o e-mail que ela receberia. Nada é enviado sem sua autorização.
 - **Agora não** oculta a sugestão por 90 dias.
-- A sugestão aparece apenas para pessoas identificadas como da família pelo seu Graph ou pelas suas próprias palavras. Nunca aparece para contatos de trabalho, pessoas que já fazem parte da sua Fleet da Família nem alguém com um convite pendente. No máximo uma vez por pessoa.
-- Desative a opção em Configurações, Geral, na seção Fleet: **Sugerir convidar a família**.
+- Só aparece para pessoas identificadas como parte da família pelo seu Graph ou pelas suas próprias palavras. Nunca aparece para contatos de trabalho, pessoas que já fazem parte da sua família ou alguém com um convite pendente. No máximo uma vez por pessoa.
+- Desative em Configurações, Geral, na seção Fleet: **Sugerir convidar a família**.
 
-## Isso já foi feito
+## Já fez isso
 
-Quando vocês dois recebem o mesmo e-mail, conta ou formulário e uma pessoa marca a tarefa como feita, a tarefa da outra mostra "Robin fez isso · sáb., 7 de nov.".
+Quando você e outra pessoa recebem o mesmo e-mail, conta ou formulário, e uma delas marca a tarefa como concluída, a tarefa da outra pessoa mostra "Robin fez isso · sáb., 7 de nov.".
 
-- **Feito** encerra sua tarefa. **Ainda precisa** mantém a tarefa e oculta a mensagem.
+- **Feito** encerra a sua tarefa. **Ainda precisa** mantém a tarefa aberta e oculta a mensagem.
 - Nada é encerrado automaticamente.
 - Um lembrete com o mesmo link de formulário conta como a mesma tarefa.
-- Só um código é compartilhado, nunca a tarefa. Desative a opção no painel Compartilhamento: Tarefas que você já fez.
+- Só um código é compartilhado, nunca a tarefa. Desative no painel Compartilhamento, em Tarefas que você já fez.
 
 ## Regras
 
-Por padrão, os horários livres e ocupados são compartilhados, e tarefas, planos e perguntas exigem sua aprovação primeiro. Altere essa opção no painel Compartilhamento. Consulte [Regras de compartilhamento](sharing-rules.md).
+Por padrão, os horários livres e ocupados são compartilhados, e tarefas, planos e perguntas pedem sua confirmação. Altere essa opção no painel Compartilhamento: consulte [Regras de compartilhamento](sharing-rules.md).
 
-Uma Fleet da Família é grátis. As Machines hospedadas nela custam {price.family_pair} por mês pelas duas primeiras juntas e, depois, {price.family_seat} cada, sem IVA. Consulte [Planos e cobrança](plans-and-billing.md).
+O Fleet da Família é gratuito. O custo das Machines hospedadas nele é de {price.family_pair} por mês pelas duas primeiras em conjunto e, depois, {price.family_seat} por cada uma, sem IVA. Consulte [Planos e cobrança](plans-and-billing.md).
