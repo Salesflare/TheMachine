@@ -221,8 +221,11 @@ def notice_off_todos(db, event_id, account):
     to-dos it was on before, where other evidence stays: a to-do is about what that evidence says, and the bot's chat
     on the phone keeps changing to other notices. Its account goes from the to-do with it, unless the owner moved
     the to-do (area) or another of its messages came in on it."""
-    narrow, args = list_refs.where(db, 'suggestions', 'event_ids', [event_id])
-    for row in db.execute(f'SELECT id,event_ids,account_ids,area FROM suggestions WHERE {narrow}', args).fetchall():
+    found = list_refs.holding(db, 'suggestions', 'event_ids', [event_id])  # by its side table; None: every to-do
+    query = 'SELECT id,event_ids,account_ids,area FROM suggestions'
+    rows_of = (db.execute(query) if found is None else
+               db.execute(query + ' WHERE rowid IN (SELECT value FROM json_each(?))', (json.dumps([r[0] for r in found]),)))
+    for row in rows_of.fetchall():
         ids = json.loads(row['event_ids'] or '[]')
         kept = [i for i in ids if i != event_id]
         if len(kept) == len(ids) or not kept:
