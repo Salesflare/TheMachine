@@ -52,6 +52,7 @@ from machine.store.decisions import HANDED_BACK, owner_area_open, pause_idle_ste
 from machine.store.cards import pressing_cutoff
 from machine.store.machine_cards import parked_redo
 from machine.text import encoded
+from machine.timing import rounds
 import learned_skills
 import meeting_prep
 import memory_use
@@ -1243,7 +1244,7 @@ class PreparationApp:
             LOG.warning('gateway call unavailable kind=%s action=%s reason=%s',kind,action,reason)
 
     def preparation_worker(self):
-        while not self.stop.wait(5):
+        for _ in rounds(self.stop, 5):
             try:self.ahead_hold_step()
             except Exception as error:loop_failed(LOG,'drafts ahead',error)
             try:self.ahead_rank_step()

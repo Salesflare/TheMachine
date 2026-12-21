@@ -145,13 +145,29 @@ def awaiting_match(watch, event, owner_slack_ids=(), theirs=()):
     return not watch['sender'] or (m.get('sender_id') or m.get('from') or '') == watch['sender']
 
 
+def conversation_where(watch):
+    """(SQL, values) for a watch's own conversation, or None when it names none. With + on the other columns SQLite
+    reads it by that conversation's index (events_thread_id, events_channel, events_chat, events_conversation): its few
+    messages, not all the account's since."""
+    if watch['kind'] == 'gmail.message':
+        where, value = "json_extract(metadata,'$.thread_id')=?", watch.get('thread_id')
+    elif watch['kind'] == 'slack.message':
+        where, value = "json_extract(metadata,'$.channel_id')=?", watch.get('channel_id')
+    else:
+        where, value = "(json_extract(metadata,'$.chat_id')=? OR json_extract(metadata,'$.conversation_id')=?)", watch.get('conversation')
+    return (where, (value,) * where.count('?')) if value else None
+
+
 def awaiting_answer(db, watch, owner_slack_ids, event_id=None, after=0):
     """Find a reply, or recheck just the chosen event before acting on it. `after`: only among events newer than this ID."""
     theirs = awaited_addresses(db, watch)
     where = 'id=? AND ' if event_id is not None else 'id>? AND ' if after else ''
     params = (event_id,) if event_id is not None else (after,) if after else ()
+    # An email that isn't a promise's may be answered outside its thread (awaiting_match)
+    own = conversation_where(watch) if event_id is None and (watch.get('promise') or watch['kind'] != 'gmail.message') else None
+    where, params, by = (own[0] + ' AND ' + where, (*own[1], *params), '+') if own else (where, params, '')
     return next((e for e in db.execute('SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE ' + where +
-                                       'account_id=? AND kind=? AND occurred_at>? AND deleted=0 ORDER BY occurred_at',
+                                       f'{by}account_id=? AND {by}kind=? AND {by}occurred_at>? AND deleted=0 ORDER BY {by}occurred_at',
                                        (*params, watch['account_id'], watch['kind'], watch['since']))
                  if awaiting_match(watch, dict(e), owner_slack_ids, theirs)), None)
 

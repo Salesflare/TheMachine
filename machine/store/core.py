@@ -51,7 +51,7 @@ from machine.store.views import CARD_TABLES
 from machine import stamps
 from machine.bot import jobs as bot_jobs
 from machine.text import QUOTED_HISTORY_KEPT, encoded, open_copy, seal_copy, trim_quoted_history
-from machine.timing import StoreConnection, _REQUEST_TIMING, aside
+from machine.timing import StoreConnection, _REQUEST_TIMING, _ROUND, aside
 import mail_cleanup
 import reading_digest
 import discoveries
@@ -1084,7 +1084,8 @@ class StoreCore:
 
     @contextlib.contextmanager
     def _connect(self, timing=None, started=0.0):
-        kept = None if timing is None else timing.setdefault('kept', {}).setdefault((str(self.path), id(self.sealer), self.protected), [])
+        keeps = getattr(_ROUND, 'value', None) if timing is None else timing
+        kept = None if keeps is None else keeps.setdefault('kept', {}).setdefault((str(self.path), id(self.sealer), self.protected), [])
         db = kept.pop() if kept else None
         if db is None:
             db = sqlite3.connect(self.path, timeout=self.BUSY_TIMEOUT, factory=StoreConnection)

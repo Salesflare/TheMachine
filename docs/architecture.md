@@ -444,7 +444,7 @@ same open promise stored twice from before is kept once. Nothing shows up on Tel
   finds it. A reply that does the work closes the to-do as before. `still_owed` is bound to the words it was judged
   on: `next_actions.revise` drops it when an edit changes the subject or body (spacing aside) and marks the draft
   `owed_unsure`; after that send the to-do stays open with its own due and no promise (decision `still-owed:` with
-  feedback `unsure`). `action_worker` then runs `owed_step` (`machine/app/promise_checks.py`) in the background (within
+  feedback `unsure`). `follow_worker` then runs `owed_step` (`machine/app/promise_checks.py`) in the background (within
   seconds of the send and once a minute for restarts or retries, bounded to `OWED_CHECK_HOURS`, 24 hours, never
   blocking the send or the page): one short model call (`model_service.run`, purpose `owed_check`) judges the exact
   sent words and attachment names by meaning, without seeing the dropped `still_owed`. If the sent reply still promises
@@ -487,7 +487,7 @@ project (scope `project`, which wins). Off by default. What the owner sets ([hel
 
 `schedule()` is the pure math over a project's messages (`event_projects` plus `graph_events`).
 
-**The round.** Every five minutes the action worker runs `App.follow_up_step`:
+**The round.** Every five minutes the follow worker runs `App.follow_up_step`:
 
 - It settles open ones: sent, skipped, replied, won, lost, archived, a teammate's project, a stage turned off. A run's
   `already_done` closes one only with a newer message in its own conversation (`follow_ups.thread_news`: theirs is

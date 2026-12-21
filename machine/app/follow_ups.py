@@ -235,7 +235,7 @@ class FollowUpsApp:
                 db.commit()
             # A newly flagged address is eligible to clear in this pass as before.
             stamp = now()
-            clearing = bounces.clear_due(db, stamp, own)
+            clearing = bounces.clear_due(db, stamp, own, self.__dict__.setdefault('_bounce_mail', {}))
             replies = action_outcomes.replies_due(db, own)
             cleared, replied = [], 0
             if clearing or replies:

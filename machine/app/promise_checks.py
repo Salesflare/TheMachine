@@ -20,7 +20,7 @@ from machine.kinds import SENDS
 from machine.prompts.result_check import data as prompt_data
 from machine.sources.calendar import company_domains
 from machine.store.evidence_moments import Moments
-from machine.store.cards import add_paragraph, follow_up_due, promise_closed_at, same_matter_cards, same_thread_card
+from machine.store.cards import add_paragraph, conversation_where, follow_up_due, promise_closed_at, same_matter_cards, same_thread_card
 from machine.store.promises import (AFTER_THEIRS, OWED_CHECK_HOURS, fit_title, owed_pending, promise_card as promise_todo,
                                     promise_logged, promise_open_card, promise_text, promise_title, promise_who_named, settle_owed)
 from machine.store.review import CARD_OPEN, own_message
@@ -96,22 +96,13 @@ def owner_last_word(db, watch, owner_slack_ids=()):
     written there since."""
     if not isinstance(watch, dict) or not watch.get('since') or not watch.get('account_id'):
         return None
-    found = None
-    for e in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE account_id=? AND kind=? AND occurred_at>? '
-                        'AND occurred_at<=? AND deleted=0 ORDER BY occurred_at,id', (watch['account_id'], watch['kind'], watch['since'], now())):
-        e = dict(e)
-        m = json.loads(e['metadata'] or '{}')
-        if not own_message(e, owner_slack_ids):
-            continue
-        if watch['kind'] == 'gmail.message':
-            same = bool(watch.get('thread_id')) and m.get('thread_id') == watch['thread_id']
-        elif watch['kind'] == 'slack.message':
-            same = bool(watch.get('channel_id')) and m.get('channel_id') == watch['channel_id']
-        else:
-            same = bool(watch.get('conversation')) and (m.get('chat_id') or m.get('conversation_id')) == watch['conversation']
-        if same:
-            found = e
-    return found
+    own = conversation_where(watch)
+    if not own:
+        return None
+    return next((e for e in map(dict, db.execute(
+        f'SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE {own[0]} AND +account_id=? AND +kind=? AND +occurred_at>? '
+        'AND +occurred_at<=? AND deleted=0 ORDER BY +occurred_at DESC,id DESC', (*own[1], watch['account_id'], watch['kind'], watch['since'], now())))
+        if own_message(e, owner_slack_ids)), None)
 
 
 # Where a matter may have been handled on another channel: messages with its people, their meetings and those notes
@@ -698,9 +689,9 @@ class PromiseChecksApp:
         before the owner sends it. A promise that is a to-do already opens that one. Returns {'card': id}."""
         if not owner_dashboard:
             raise OwnerError('Only the owner asks for a promise’s to-do, on the dashboard')
+        self.store.settle_due_promises()  # before the write lock: it only takes it for what it found
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            self.store.settle_promises(db)
             row = db.execute('SELECT p.*,e.occurred_at made_at FROM promises p JOIN events e ON e.id=p.event_id WHERE p.id=? AND e.deleted=0',
                              (args.get('id'),)).fetchone()
             if not row:
