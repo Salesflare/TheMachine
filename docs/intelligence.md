@@ -722,6 +722,26 @@ Tables: `goals` (the goals and their answers), `goal_evidence` (the two quotes o
 sealed, with the message or fact they came from, so deleting it takes the quote along), `goal_runs` (counts and a hash
 of what a run read).
 
+### Experiments on a goal
+
+`machine/experiments/`, off by default (config `goal_experiments`) and in development. A proposed test says what would
+change, why, its baseline, the one thing it is judged on, for how long, what would stop it and what could go wrong. It
+is one sealed row (`experiments`) and one to-do.
+
+- Only `experiment_approve` starts one: the owner's press on their dashboard, with the full SHA-256 of the design their
+  page showed. In one transaction it checks that the stored design still has that digest, that the proposal waits and is
+  under two weeks old, that its goal is active with experiments on, and that no running experiment measures the same
+  thing. The state moves on with it, so an approval counts once. Telegram, voice, a connected AI, the CLI and agents
+  can't approve.
+- What an approved one may do is a closed list (`ledger.STEPS`), today only `start`: the measuring begins. Anything
+  else, the owner does.
+- Its to-do carries no prepared step, so nothing that sends, merges or changes something finds one there. No agent
+  works on it: Do it, its chat, a prepared-ahead run and a handoff to a coding agent are refused where they are queued
+  (`todo_kinds.runs`). This holds for these to-dos only.
+- Pause: nothing new can start, what runs is still measured. Stop, or the goal done or removed: all of it ends. Mark
+  done or Not needed on a proposal sets it aside, never starts it.
+- Every start is a line in Activity and a notice on the phone and Telegram.
+
 ### Effective priority
 
 Which open to-dos come ahead (`priority.py`), worked out in code each time the list is read: no model call of its own,

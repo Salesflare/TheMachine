@@ -10,6 +10,7 @@ import importlib
 import sqlite3
 
 import i18n
+from machine.owner_error import OwnerError
 
 LAYER = 0  # the to-do kinds the core paths ask about; their modules load on first use
 
@@ -24,6 +25,7 @@ class TodoKind:
     reading: something to read or sort, not to do: an area's digest leaves it out (notifications.to_read).
     close_only: its Telegram card offers only Mark done, Snooze and Not needed: its picks are on the to-do (cards.py).
     refused: the line shown for Do it, Answer or Try again, which it has none of (card_actions.py), or None.
+    no_runs: no agent ever works on it: no preparation, chat run or handoff to a coding agent, whoever asks (runs()).
     chat: its chat runs like any to-do's (a message, and Try again on that run): the owner can ask there for what the
       picks don't do, like canceling on the merchant's site. As in any chat, asking is their OK for what they asked, and
       anything beyond it waits for their confirm (PREPARATION.md). Do it stays
@@ -32,10 +34,10 @@ class TodoKind:
       view takes them by; read_dict: each row as a dict (else the row)."""
 
     def __init__(self, key, module, *, test=None, view='view', metas=True, table=None, quiet=False, reading=False,
-                 close_only=False, refused=None, chat=False, reads=None, read_as=None, read_dict=False):
+                 close_only=False, refused=None, no_runs=False, chat=False, reads=None, read_as=None, read_dict=False):
         self.key, self.module, self.test_name, self.view_name, self.metas = key, module, test, view, metas
         self.table, self.quiet, self.reading, self.close_only, self.refused = table, quiet, reading, close_only, refused
-        self.chat = chat
+        self.no_runs, self.chat = no_runs, chat
         self.reads, self.read_as, self.read_dict = reads, read_as, read_dict
 
     def code(self):
@@ -80,6 +82,10 @@ KINDS = (
     # Quiet: it waits in the list. It closes by itself once the goal is answered (goals_app.goal_action).
     TodoKind('goal', 'goals', test='is_goal', view='todo_view', metas=False, table='goals', quiet=True, close_only=True,
              refused=lambda: i18n.t('Answer it on the to-do.')),
+    # An experiment on a goal (machine/experiments/ledger.py): what would change and how it is judged, read live, and the
+    # one button that starts exactly that. No agent works on it: what it says comes from a model.
+    TodoKind('experiment', 'machine.experiments.ledger', test='is_experiment', view='todo_view', metas=False, table='experiments', close_only=True,
+             no_runs=True, refused=lambda: i18n.t('Start it or set it aside on the to-do.')),
     # A Notion heads-up (notion_heads_up.py): a page the owner asked to have changed was changed. Quiet, never a buzz.
     TodoKind('notion_heads_up', 'notion_heads_up', test='is_heads_up', table='events', quiet=True),
 )
@@ -99,6 +105,14 @@ def refused(db, suggestion_id, choice='accept'):
         if k.refused and not (k.chat and choice in CHAT) and k.test(db, suggestion_id):
             return k.refused()
     return None
+
+
+def runs(db, suggestion_id):
+    """Raises when no agent may work on this to-do (no_runs). Asked where a run or a handoff is queued, so no way in is
+    left out."""
+    for k in KINDS:
+        if k.no_runs and k.test(db, suggestion_id):
+            raise OwnerError(k.refused())
 
 
 def close_only(view):

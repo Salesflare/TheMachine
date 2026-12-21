@@ -114,7 +114,22 @@ def ensure(db):
 
 
 def has_care(db):
-    return any(r[1] == "care" for r in db.execute("PRAGMA table_info(goals)"))
+    return has_column(db, 'care')
+
+
+def has_column(db, name):
+    return any(r[1] == name for r in db.execute('PRAGMA table_info(goals)'))
+
+
+def ensure_experiments(db):
+    """The column for a goal's experiments choice, made when the owner first turns them on (machine/experiments/ledger.py)."""
+    ensure(db)
+    if not has_column(db, 'experiments'):
+        db.execute('ALTER TABLE goals ADD COLUMN experiments TEXT')
+
+
+def save_experiments(db, gid, choice):
+    db.execute('UPDATE goals SET experiments=? WHERE id=?', (json.dumps(choice) if choice else None, gid))
 
 
 def save_care(db, gid, care):

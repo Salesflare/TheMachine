@@ -54,7 +54,7 @@ import skills
 import task_sync
 from timeutil import local_tz, now
 import todo_areas
-from machine import todo_states
+from machine import todo_kinds, todo_states
 from machine.store import inbox_state, send_later, todo_moves
 from machine.store import proposals
 from machine.owner_error import OwnerError
@@ -496,6 +496,7 @@ def kept_steps(db, suggestion_id, job_id, action, do_now=False):
 def queue_preparation(db, suggestion_id, decision_id, action_id=None, resume_action=False, keep_retries=False):
     """Queue a run for the to-do, which starts its automatic retries over (preparation_state.AUTO_RETRIES): something
     new for it. `keep_retries`: the owner's bare Try again, which runs once without new automatic retries."""
+    todo_kinds.runs(db, suggestion_id)  # an experiment's to-do: no agent works on it
     old = db.execute('SELECT * FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()
     if old and old['status'] in ('queued','starting','running'):
         return

@@ -58,6 +58,7 @@ from machine.app.new_cards import NewCardsApp
 from machine.app.notifications import NotificationsApp
 from machine.app.phone_notifications import PhoneNotificationsApp
 from machine.app.browser_history import BrowserHistoryApp
+from machine.experiments.app import ExperimentsApp
 from machine.app.imessage import ImessageApp
 from machine.app.try_next import TryNextApp
 from machine.app.obsidian import ObsidianApp
@@ -194,6 +195,7 @@ APP_MIXINS += (PhoneNotificationsApp,)
 APP_MIXINS += (BrowserHistoryApp,)
 APP_MIXINS += (ObsidianApp,)
 APP_MIXINS += (ImessageApp,)
+APP_MIXINS += (ExperimentsApp,)
 APP_MIXINS += (MessageReadsApp,)
 APP_MIXINS += (TaskSyncApp,)
 APP_MIXINS += (WearApp,)
