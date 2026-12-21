@@ -490,18 +490,22 @@ try{
  {reset();const {context,page}=await open(1440,900);
   await page.evaluate(()=>{self.bugs=[];const was=errReport;errReport=(e,k)=>{bugs.push(e.message);return was(e,k)}});
   const review=async()=>{await page.locator('#suggestions .fu-group button.primary').click();const dlg=page.locator('#fu-review');await dlg.locator('.fr-item').first().waitFor();return dlg};
+  // what the toast said (it may be gone again by the time it is looked at): when it never said it, what was there instead
+  const toastSaid=async(text,error=false)=>{try{await page.waitForFunction(x=>document.querySelector('#toast')?.textContent.includes(x),text,{timeout:15000})}
+   catch{throw Error('No toast "'+text+'": '+JSON.stringify(await page.evaluate(()=>({toast:document.querySelector('#toast')?.outerHTML,bugs,review:typeof fr,open:document.querySelector('#fu-review').open})))+' calls: '+calls.map(c=>c.action).join())}
+   assert.equal(await page.locator('#toast').evaluate(t=>t.classList.contains('error')),error)};
   let dlg=await review();let go=holdSend();calls=[];
   await dlg.locator('[data-fr-send="f100000000000000"]').click();
   const sending=dlg.locator('[data-fr-send="f100000000000000"]');await page.waitForFunction(()=>document.querySelector('#fu-review [data-fr-send="f100000000000000"]')?.textContent==='Sending…');
   assert.equal(await sending.isDisabled(),true);
   await dlg.locator('[data-fr-close]').last().click();await dlg.waitFor({state:'hidden'});
-  go();await page.locator('#toast',{hasText:'1 follow-up on its way'}).waitFor();
+  go();await toastSaid('1 follow-up on its way');
   assert.deepEqual(calls.filter(c=>c.action==='confirm_action').map(c=>c.args.suggestion_id),['f100000000000000']);
   // Refused after the review closed: the page says why, as an error
   dlg=await review();go=holdSend();
   await dlg.locator('[data-fr-send="f200000000000000"]').click();await page.waitForFunction(()=>document.querySelector('#fu-review [data-fr-send="f200000000000000"]')?.textContent==='Sending…');
   await page.keyboard.press('Escape');await dlg.waitFor({state:'hidden'});
-  go({error:'Not sent: new message in the thread.'});await page.locator('#toast.error',{hasText:'Not sent: new message in the thread.'}).waitFor();
+  go({error:'Not sent: new message in the thread.'});await toastSaid('Not sent: new message in the thread.',true);
   // Refused with the review still open: the review says it, and Send is back
   dlg=await review();go=holdSend();
   await dlg.locator('[data-fr-send="f200000000000000"]').click();go({error:'Not sent: new message in the thread.'});
