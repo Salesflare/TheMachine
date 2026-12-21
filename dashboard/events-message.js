@@ -7,8 +7,9 @@
 //   as far from the bubbles above as below, and closer to the next pill; in an email's thread (markThread) the marks
 //   are a band of their own between two cards;
 // - messenger chats look like their app: bubbles on both sides without a line, the owner's in the accent, a run's
-//   bubbles close together; a bubble's text flows inline and its time floats after it, so the time tucks at the right
-//   of the last line when it fits, else on a line of its own, its bottom on the line's bottom;
+//   bubbles close together; a bubble's time sits in its lower right corner and its text ends in a gap as wide as the
+//   time, so the bubble grows to fit text and time on one line, the time shares the last line when it fits, else it
+//   gets a short row of its own (the bubble's own line height is 0, its children's 1.5);
 // - a link bubble is the link (its name and site fill it); a watched page's change shows what it had struck through
 //   and quiet, what it has on the accent's tint.
 // What a source is, when nobody sent it: never the raw kind ("calendar"), and never "Signal" for a kind nothing names
