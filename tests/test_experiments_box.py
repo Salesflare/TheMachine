@@ -17,12 +17,12 @@ HERE = Path(__file__).resolve().parent.parent
 
 
 def cannot():
-    """Why this computer has no box: only a missing Bubblewrap or a system that refuses it, asked without our code. On our
-    own CI runners only a missing one counts: with it installed, a refusal is a failure to fix there, never a skip."""
+    """Why this computer has no box: only a missing Bubblewrap or a system that refuses it, asked without our code. Never
+    in CI's own job for this (THE_MACHINE_BOX_REQUIRED, the `box` job in ci.yml): there a box that can't be proven fails."""
+    if os.environ.get('THE_MACHINE_BOX_REQUIRED'):
+        return ''
     if not sys.platform.startswith('linux') or not shutil.which('bwrap', path=box.PATHS):
         return 'no Bubblewrap here'
-    if os.environ.get('RUNNER_ENVIRONMENT') == 'self-hosted':
-        return ''
     plain = subprocess.run(['bwrap', '--unshare-user', '--unshare-pid', '--unshare-net', '--ro-bind', '/', '/', '--proc', '/proc', 'true'], capture_output=True, text=True)
     return f'this kernel refuses namespaces: {plain.stderr.strip()[-120:]}' if plain.returncode else ''
 
