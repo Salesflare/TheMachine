@@ -621,8 +621,11 @@ class WearBackendTest(unittest.TestCase):
             self.assertEqual(a.meeting_writer.source(db, roadmap['event_id'])[0].get('heard'), True)  # its steps: only ones clearly taken
             self.assertEqual(a.meeting_writer.due(db, dt.datetime(2026, 12, 7, 15, 30, tzinfo=dt.timezone.utc), ['cal']),
                              [client['event_id'], roadmap['event_id']])
+        self.assertIsNone(getattr(self.app, '_meeting_write_thread', None))  # nothing to write yet: no writer started
         self.app.config['listen_richer_notes'] = False  # off: as before, the declined meeting takes it
         self.assertTrue(self.listen_piece('listen_b000000000000005', 'Coffee again.', '2026-12-07T09:15:00+00:00', '2026-12-07T09:18:00+00:00')['matched'])
+        thread = getattr(self.app, '_meeting_write_thread', None)
+        thread and thread.join(10)
 
     def test_meeting_chunk_validation_and_http_upload_headers(self):
         with self.assertRaises(ValueError):

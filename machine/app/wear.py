@@ -485,7 +485,7 @@ class WearApp:
                 self.store.save_meeting_notes(db, ('update', row['id'], record) if row else ('insert', record))
                 event_id = None
                 writing = bool(getattr(self, 'notes_model', None) or has_model(self.config, wait=False))
-        if event_id is not None and writing:
+        if event_id is not None and writing and not heard:
             self.meeting_write_kick()
         elif event_id is None and writing:
             self._wear_write_unmatched_async(session_id, account_id, title, started_at, ended_at, duration, transcript, via)
