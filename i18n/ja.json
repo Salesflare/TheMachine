@@ -10504,8 +10504,6 @@
  "{} proposed skills already wait for the owner": "{}件の提案スキルは、すでにオーナーの対応待ちです",
  "{} proposes a plan": "{}が計画を提案しています",
  "{} ran out of memory": "{}のメモリが不足しました",
- "{} reacted {}": "{}が{}でリアクションしました",
- "{} reacted {} to “{}”": "{}が「{}」に{}のリアクションをしました",
  "{} ready": "{} 準備完了",
  "{} ready for you": {
   "other": "{}件、準備完了です"

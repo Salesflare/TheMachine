@@ -10704,8 +10704,6 @@
  "{} proposed skills already wait for the owner": "Ya hay {} habilidades propuestas esperando al propietario",
  "{} proposes a plan": "{} propone un plan",
  "{} ran out of memory": "{} se quedó sin memoria",
- "{} reacted {}": "{} reaccionó con {}",
- "{} reacted {} to “{}”": "{} reaccionó con {} a «{}»",
  "{} ready": "{} para revisar",
  "{} ready for you": {
   "one": "{} lista para ti",
