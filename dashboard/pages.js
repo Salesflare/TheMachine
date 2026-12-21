@@ -43,12 +43,12 @@ function lpBody(n,b){
  <tbody>${b.rows.map((r,i)=>html`<tr>${r.map((c,j)=>html`<td>${j?c:link(i,c)}</td>`)}</tr>`)}</tbody></table></div>`;
  if(['bar','line'].includes(b.type))return lpChart(b);
  if(b.type==='metrics')return html`<div class="lp-metrics">${b.rows.map(([k,v],i)=>html`<div>${link(i,k)}<strong>${v}</strong></div>`)}</div>`;
- return b.rows.map(([a,c],i)=>{
+ return html`${b.rows.map(([a,c],i)=>{
   if(b.type==='timeline')return html`<div class="lp-step"><strong>${a}</strong><span>${link(i,c)}</span></div>`;
   if(b.type==='heading')return html`<h3>${link(i,a)}</h3>`;
   if(b.type==='checklist')return html`<div class="lp-check"><input type="checkbox" aria-label="${a}" data-lp-check="${i}"${b.checked?.includes(i)?html` checked`:''}><span>${link(i,a)}</span>
   ${b.refs?.[i]?.startsWith('todo:')?'':html`<button class="ghost" data-lp-todo="${i}">${t('Add to-do')}</button>`}</div>`;
-  return html`<p>${link(i,a)}</p>`})}
+  return html`<p>${link(i,a)}</p>`})}`}
 function pageBlocks(n){
  return html`<section class="lp-page">${n.blocks.map((b,i)=>html`<article data-lp-block="${i}" class="lp-block lp-${b.type}">
  <div class="lp-head"><h3>${b.title}</h3><button class="link" data-lp-edit>${t('Edit')}</button></div>
