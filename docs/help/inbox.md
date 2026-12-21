@@ -24,6 +24,10 @@ Salesflare email is listed under the customer's name, with the subject shown as 
 
 The sidebar's **Work** and **Personal** choice narrows the Inbox too. While one is on, a line above the conversations says so, like **Work only**. Tap **Show all** there to see every conversation again.
 
+Each conversation goes under Work or Personal by what it's about, not just the account it came in on. A WhatsApp chat with a colleague about a deal shows under Work, and a family chat stays under Personal. The Machine goes by the area of the conversation's to-dos and by who is in it. A mixed group, or a chat it can't tell, stays with its account. Email in a work account is always Work.
+
+To change it, open the conversation and choose **Move to Work** or **Move to Personal** in the **⋮** menu. The Inbox keeps your choice. It changes only where the conversation shows: its to-dos keep their own area, and what your team sees doesn't change.
+
 ## Search
 
 Select the magnifying glass in the Inbox header and start typing a name, channel, or subject. You can type just the start of each word. Search also finds words in messages and shows the newest matching message per conversation. Open a result, then go back to keep searching where you left off.

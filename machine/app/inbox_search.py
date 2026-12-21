@@ -10,7 +10,7 @@ import own_addresses
 import timeutil
 from machine.app import inbox
 from machine.sources.slack import slack_named
-from machine.store import inbox_state, message_view
+from machine.store import inbox_areas, inbox_state, message_view
 from machine.store.inbox_threads import COLUMNS, EMAIL, KINDS, THREAD_SQL, _key, _latest, _meta, last_word, thread_id
 from machine.store.review import intercom_admin_ids, owner_wrote
 from machine.text import shown_body
@@ -93,8 +93,10 @@ def excerpt(body, words):
     return parts + [text[start:end] + ('…' if end < len(text) else '')]
 
 
-def search(db, accounts, own, slack_ids, owner_names, query, channel='', area='', cache=None):
+def search(db, accounts, own, slack_ids, owner_names, query, channel='', area='', cache=None, judged=None):
     picked, kinds = inbox.inbox_filters(accounts, channel, area)
+    judged = (judged or inbox_areas.Seen()).fresh(db)
+    keeps = inbox.in_area(db, accounts, area, judged)
     words = tuple(dict.fromkeys(WORD.findall(fold(query[:QUERY_CHARS]))))[:QUERY_WORDS]
     empty = {'names': [], 'messages': [], 'elsewhere': False}
     if not words or not accounts:
@@ -145,7 +147,7 @@ def search(db, accounts, own, slack_ids, owner_names, query, channel='', area=''
             cache[marker] = (now + NAME_SECONDS, entries)
         return entries
 
-    def hits(ids, kinds, limit, first_only=False):
+    def hits(ids, kinds, limit, first_only=False, keep=keeps):
         if not ids or not kinds:
             return [], []
         by_name, by_message, seen = [], [], set()
@@ -160,6 +162,8 @@ def search(db, accounts, own, slack_ids, owner_names, query, channel='', area=''
             if key in seen or row['account_id'] not in ids or row['kind'] not in kinds:
                 continue
             seen.add(key)
+            if not keep(row, meta, key):
+                continue
             by_name.append((row, meta, key, None))
             if len(by_name) >= limit:
                 break
@@ -177,7 +181,7 @@ def search(db, accounts, own, slack_ids, owner_names, query, channel='', area=''
             if key in seen or not last_word(row['kind'], meta, row['title']):
                 continue
             parts = excerpt(shown_body(row['body'])[0], words)
-            if not parts or not (anchor := _latest(db, row)) or anchor[0]['kind'] not in kinds:
+            if not parts or not (anchor := _latest(db, row)) or anchor[0]['kind'] not in kinds or not keep(*anchor):
                 continue
             sent = mine(row, meta)
             author = slack_named(db, [{**dict(row), 'metadata': meta}])[0]['metadata']
@@ -190,12 +194,12 @@ def search(db, accounts, own, slack_ids, owner_names, query, channel='', area=''
 
     names, messages = hits(picked, kinds, RESULTS)
     if not names and not messages and (area or channel):
-        return {**empty, 'elsewhere': any(hits([a['id'] for a in accounts], KINDS, 1, first_only=True))}
+        return {**empty, 'elsewhere': any(hits([a['id'] for a in accounts], KINDS, 1, first_only=True, keep=lambda *_: True))}
     items = []
     for row, meta, key, _ in names + messages:
         saved = inbox_state.get(db, thread_id(key))
         items.append(inbox._item(db, row, meta, key, current, own, slack_ids, intercom, primary, saved,
                                  inbox_state.returned(saved, stamp)))
-    rows = inbox._rows(db, items, accounts, own, slack_ids, owner_names)
+    rows = inbox._rows(db, items, accounts, own, slack_ids, owner_names, judged)
     return {'names': rows[:len(names)], 'messages': [{**row, 'match': hit[-1]} for row, hit in zip(rows[len(names):], messages)],
             'elsewhere': False}

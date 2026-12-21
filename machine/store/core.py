@@ -43,7 +43,7 @@ from machine.sources.gmail import LATE_DAYS as MAIL_LATE_DAYS, late_line as mail
 from machine.sources.exclusions import calendar_title_excluded, email_subject_excluded, excluded_by_rules, routine_rules
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
-from machine.store import ahead_hold, ai_asks, decision_rows, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
+from machine.store import ahead_hold, ai_asks, decision_rows, inbox_areas, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
 from machine.store import action_outcomes, browsing_refs, list_refs, mail_spacing, proposals, row_sides, schema_version
 from machine.store import todo_context
 from machine.store.views import CARD_TABLES
@@ -580,6 +580,7 @@ class StoreCore:
             task_sync.ensure(db)  # which task in a task app is which to-do (task_sync.py)
             todo_moves.ensure(db)  # each to-do's moves between statuses (machine/store/todo_moves.py)
             inbox_state.ensure(db)
+            inbox_areas.ensure(db)  # the owner's Work or Personal per Inbox conversation (machine/store/inbox_areas.py)
             thread_snoozes.ensure(db)
             inbox_state.end_todo_snoozes(db)  # a to-do's snooze no longer snoozes its conversation
             inbox_state.end_todo_chats(db)  # nor does a to-do done move its chat to Done
