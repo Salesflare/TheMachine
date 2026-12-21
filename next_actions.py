@@ -1905,8 +1905,7 @@ class TelegramTransport:
         if seal is None:
             return {'rejected': 'no_key'}
         with contextlib.closing(db), db:
-            db.execute('INSERT OR IGNORE INTO outbox(id, op, chat_id, text, approval, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-                       (job['id'], op, action['chat_id'], seal.seal(text), job['id'], ts.now()))
+            ts.queue_send(db, seal, job['id'], action['chat_id'], text, op=op, approval=job.get('approval_id'))
         with mirror_wait or contextlib.nullcontext():
             return self.outcome(action, job, wait=self.WAIT)
 

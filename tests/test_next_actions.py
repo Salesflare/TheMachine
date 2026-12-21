@@ -559,6 +559,16 @@ class ThreadSnoozes(unittest.TestCase):
         self.assertEqual(self.row()['status'],'completed')
         self.assertEqual(self.row()['action_status']['snooze_status'],'send_unconfirmed')
 
+    def test_an_unknown_send_names_its_own_channel(self):
+        self.ready(**self.reply);self.confirm()
+        class T:
+            def reconcile(self,action,job):return {}
+        for kind,name in (('imessage','this iMessage'),('teams','this Teams message'),('email','this email')):
+            with self.store.connect() as db:
+                db.execute("UPDATE action_jobs SET status='uncertain',retry_at=NULL,error=NULL,payload=json_set(payload,'$.kind',?)",(kind,))
+            self.app().action_step(T())
+            self.assertIn(name+' was sent',self.action_job()['error'])
+
     def test_missing_permission_and_errors_are_reported_not_hidden(self):
         self.ready(**self.reply);self.confirm();self.app().action_step(self.transport())
         class Gmail:
