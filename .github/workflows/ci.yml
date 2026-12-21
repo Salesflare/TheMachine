@@ -364,11 +364,13 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends bubblewrap
           printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' 'profile bwrap /usr/bin/bwrap flags=(unconfined) {' '  userns,' '}' | sudo tee /etc/apparmor.d/bwrap > /dev/null
           sudo apparmor_parser -r /etc/apparmor.d/bwrap
+          sudo loginctl enable-linger "$USER"  # this user's own systemd, for the box's scope and its limits
+          for _ in $(seq 50); do [ -S "/run/user/$(id -u)/bus" ] && break; sleep .2; done
       - name: The box holds
         env:
           THE_MACHINE_BOX_REQUIRED: '1'
           PYTHONPATH: ${{ github.workspace }}
-        run: /usr/bin/python3 -m unittest -v tests/test_experiments_box.py
+        run: XDG_RUNTIME_DIR="/run/user/$(id -u)" /usr/bin/python3 -m unittest -v tests/test_experiments_box.py
 
   gate:
     # The check main's rules require, under the name it had before the shards: green only when the plan and every
