@@ -71,7 +71,7 @@ const flPlan=f=>{const total=flTotal=Math.max(flTotal,flInt(f?.total??f?.waiting
 if(firstLookEnding(live))return{title:t('Taking a first look at your last {} days',firstLookDays(fl)),...flPlan(fl)};
 // not "All clear" before the first read ends; a usage limit says itself below, never "first to-dos in a few minutes"
 if(startsByItself()&&fl?.state!=='due'&&!(aiFailed(fl)&&fl.limit==='limit'))return setupStep()?{title:t('Your first to-dos show up here'),wait:false}:flBack()?{title:t('Taking a first look at your last {} days',firstLookDays(fl)),...flPlan(fl)}:{title:setupLine(),working:!!aiConnecting(),...flPlan(fl)};
-if((fl?.state==='waiting'&&(fl.why!=='model'||fl.starting))||fl?.state==='due'){const bar=!aiFailed(fl),w=flWait(fl),days=firstLookDays(fl);return{title:t('A first look at your last {} days starts soon',days),...(bar?flPlan(fl):{}),wait:bar?flWithEta(w):w,detail:fl.error}}return null}
+if((fl?.state==='waiting'&&(fl.why!=='model'||fl.starting))||fl?.state==='due'){const bar=!aiFailed(fl),w=flWait(fl),days=firstLookDays(fl);return{title:t('A first look at your last {} days starts soon',days),...(bar?flPlan(fl):{}),wait:bar?flWithEta(w):w,stuck:!bar||fl.why==='sources',detail:fl.error}}return null}
 // the counts are whole numbers before they reach the page, whatever the status says
 // How far it read, in the robot's voice (messages when not every source is mail). read is what its batches saved
 // (i.read; a bar drawn without one reads its done), batch the size of the one it reads now: "Reading the first 20 of 132
@@ -101,8 +101,8 @@ function flNames(i){const fresh=i.names||[];flNameOrder=[...flNameOrder.filter(n
 // "a, b and c" in the owner's language ("a, b or c" with type disjunction, todos-cards.js)
 const andList=(l,type='conjunction')=>{try{return new Intl.ListFormat(I18N.lang||'en',{type}).format(l)}catch{return l.join(', ')}};
 const flNamesNode=i=>{const line=flNames(i);return line?make('span',{class:'fl-names',translate:'no'},line):''};
-const firstLookInner=i=>[make('img',{class:'sticker',src:'brand/wave.webp','data-blink':'brand/wave-blink.webp','data-look':'brand/wave-look.webp','data-hand':'brand/wave-hand.webp',alt:''}),make('div',{},make('strong',i.working?{class:'backfill-run'}:{},i.title),firstLookBar(i),flNamesNode(i),i.wait===false?'':make('small',{},i.wait||(firstEta()?t('First to-dos in about {} min.',firstEta()):t('To-dos show up here as they come.'))),flDetail(i),flImport())];
-// While it reads: one optional button, under a small "While you wait", to import what another AI knows (setup-card.js
+const firstLookInner=i=>[make('img',{class:'sticker',src:'brand/wave.webp','data-blink':'brand/wave-blink.webp','data-look':'brand/wave-look.webp','data-hand':'brand/wave-hand.webp',alt:''}),make('div',{},make('strong',i.working?{class:'backfill-run'}:{},i.title),firstLookBar(i),flNamesNode(i),i.wait===false?'':make('small',{},i.wait||(firstEta()?t('First to-dos in about {} min.',firstEta()):t('To-dos show up here as they come.'))),flDetail(i),i.wait===false||i.stuck?'':flImport())];
+// While it reads (never while it waits on the owner's own step, or on an AI that failed): one optional button, under a small "While you wait", to import what another AI knows (setup-card.js
 // memoryImportOpen); never in a frame or the site's demo, and gone once something was imported
 const flImport=()=>DEV.framed||state?.setup_card?.demo||state?.setup_card?.memory?'':make('div',{class:'fl-import'},make('span',{},t('While you wait')),make('button',{type:'button','data-memory-import':''},t('Import what another AI knows')));
 // The list's empty state while the first look runs: a place the list fills with firstLookFill once it is on the page

@@ -226,7 +226,7 @@ const netShown=()=>netOut||outbox.items.length>0;
 const netTs=()=>netCut&&netOut&&!netRestarting&&('manage_url' in state?!state.manage_url:/\.ts\.net$|^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|^\[fd7a:115c:a1e0:/i.test(location.hostname));
 const TS_GET=/Android/.test(navigator.userAgent)?'https://play.google.com/store/apps/details?id=com.tailscale.ipn':/iPhone|iPad/.test(navigator.userAgent)?'https://apps.apple.com/app/tailscale/id1470499037':'';
 function netText(){const n=outbox.items.length;
- const head=!netOut?'':netRestarting?(netSetup?t('Setting up…'):t('Your Machine is restarting.')):netTs()?t('Can’t reach your Machine. Tailscale may be off on this device.'):shownAt||staleAt?t('Offline. Showing what was here at {}.',hhmm(shownAt||staleAt)):t('Offline.');
+ const head=!netOut?'':netRestarting?(netSetup?t('Setting up…'):t('Your Machine is restarting.')):netTs()?t('Can’t reach your Machine. Tailscale may be off on this device.'):shownAt||staleAt?t('Offline. Showing what was here at {}.',hhmm(shownAt||staleAt)):navigator.onLine===false?t('Offline.'):t('Can’t reach your Machine right now. Try again in a moment.');
  const waits=n?t(['{} change waits to send.','{} changes wait to send.'],n):'';
  return [head,waits].filter(Boolean).join(' ')}
 // A restart is a wait of seconds (it tries again by itself): no Try now, and a calm working dot, not the warning one

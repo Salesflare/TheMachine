@@ -1,3 +1,4 @@
+// The first-step card (setup-first.js) shows the same offer, drawn from what is read here.
 // Needs you's line for a hosted Machine without a working AI (shell-needs-you.js: its link to the account's AI step), where
 // the account offers Included AI (GET /_machine/ai, at most once a minute) and its month isn't used up: Use Included AI in
 // one press (POST {source: 'included'}, as Settings, Model's switch), then the line says it is being set up. When the account says
@@ -6,7 +7,7 @@
 // Two at once (its part's lazyRun and a redraw) share one read: the second waits for it, never draws from what isn't in yet
 var aiOffered={v:null,at:0};
 async function aiOffer(){const o=aiOffered;if(Date.now()-o.at>6e4){o.at=Date.now();o.p=(async()=>{try{const r=await fetch('/_machine/ai',{credentials:'same-origin',redirect:'manual'});o.v=r.ok?await r.json():null}catch{o.v=null}})()}
- await o.p;const a=o.v,[l,...more]=document.querySelectorAll('#needs-you a[href$="#model"]');
+ await o.p;if(setupStepOn())setupRender();const a=o.v,[l,...more]=document.querySelectorAll('#needs-you a[href$="#model"]');
  if(!l||l.nextSibling||!a?.offered||a.source==='included'||a.used_up)return;more.forEach(x=>x.parentNode.remove());
  if(a.want==='included'){l.previousSibling.textContent=t('Setting up Included AI…');return l.remove()}
  if(a.lapsed){l.previousSibling.textContent=t('Your {} sign-in didn’t finish.',a.lapsed);l.textContent=t('Sign in again')}
