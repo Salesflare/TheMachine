@@ -1,6 +1,16 @@
 // A lazy part (dashboard_parts.LAZY 'msgview'): how a message reads in the viewer, by its kind. events-email.js
 // openEmail, events-list.js openOriginal and openSources, and graph-record.js openTeamThread load it with
 // lazyPart('msgview') before they draw a message.
+// Its styles (events-message.css, no comments there: a lazy part's styles ship with theirs, comments and all):
+// - a chat's header stays below the sticky title;
+// - a day, a reaction's line or a mark (what the owner did with the conversation, markLine) is a quiet centered pill,
+//   as far from the bubbles above as below, and closer to the next pill; in an email's thread (markThread) the marks
+//   are a band of their own between two cards;
+// - messenger chats look like their app: bubbles on both sides without a line, the owner's in the accent, a run's
+//   bubbles close together; a bubble's text flows inline and its time floats after it, so the time tucks at the right
+//   of the last line when it fits, else on a line of its own, its bottom on the line's bottom;
+// - a link bubble is the link (its name and site fill it); a watched page's change shows what it had struck through
+//   and quiet, what it has on the accent's tint.
 // What a source is, when nobody sent it: never the raw kind ("calendar"), and never "Signal" for a kind nothing names
 // (source_kind's 'signal'), which reads as the Signal app
 const KIND_LABEL={calendar:'Meeting invite',email:'Email',phone:'Android notification',signal:'Original',note:'Note',message:'Message'};

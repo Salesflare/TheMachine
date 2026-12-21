@@ -5,9 +5,6 @@
 [data-theme=dark] .msg-tick.whatsapp[data-delivery=read]{color:#53bdeb}
 .msg-tick.signal{--tick-back:var(--surface-2);color:var(--text)}
 [data-delivery-id][data-tick-style=signal],.ib-what .msg-tick.signal{vertical-align:-.75px}
-@media(max-width:720px){
- .convo-t:has([data-tick-style=signal]){display:inline-flex;align-items:center}
-}
 .msg-tick.telegram{color:#275d43}
 [data-theme=dark] .msg-tick.telegram{color:#9bdfc0}
 .msg-sent{margin-inline-start:4px}

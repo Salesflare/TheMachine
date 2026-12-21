@@ -305,6 +305,19 @@ class Store(unittest.TestCase):
         self.assertFalse(rows[0]['mine'])  # the owner's 👍 is no answer: it still waits on them
         self.assertEqual(rows[0]['state'], 'unchecked')
 
+    def test_an_older_whatsapp_reaction_finds_its_message_by_its_words(self):
+        # stored before reactions were marked: wacli's words only. It goes on the message of its chat that starts with
+        # them, never on the same words in another chat
+        said = whatsapp.whatsapp_event(WA, wa_raw('M1', 9, 'thanks a lot!! see you at 6'))
+        other = whatsapp.whatsapp_event(WA, {**wa_raw('M2', 8, 'thanks a lot!! see you at 6'), 'ChatJID': '999@g.us'})
+        liked = whatsapp.whatsapp_event(WA, wa_raw('R1', 5, 'Reacted 👍 to thanks a lot!! see you at 6'))
+        lone = whatsapp.whatsapp_event(WA, wa_raw('R2', 4, 'Reacted ❤️ to something not here'))
+        self.assertNotIn('reaction', liked['metadata'])
+        rows = self.add('home', said, other, liked, lone)
+        views = {v['event_id']: v for v in self.store.event_views([rows[e['source_id']]['id'] for e in (said, other, liked, lone)])}
+        self.assertEqual(views[rows[liked['source_id']]['id']]['react']['to'], views[rows[said['source_id']]['id']]['key'])
+        self.assertEqual(views[rows[lone['source_id']]['id']]['react']['to'], '')  # its message isn't kept: the short line
+
     def test_follow_ups_never_take_a_reaction_as_a_reply(self):
         self.assertTrue(follow_ups.automated({'reaction': {'to': 'M1', 'emoji': '👍'}}))
         self.assertFalse(follow_ups.automated({'from': 'Mila Under <mila@north.example>'}))

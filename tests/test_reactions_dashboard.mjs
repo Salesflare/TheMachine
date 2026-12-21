@@ -10,10 +10,10 @@ const {chromium}=await import('./browser.mjs');
 const en=await readCatalog('en');
 
 // Reactions in the message viewer (dashboard/events-reactions.js, machine/reactions.py): never a bubble or a mail of
-// their own. In a WhatsApp group each sits as a badge on the lower corner of the message it reacts to (left on the
-// owner's, right on others'), grouped with counts, the latest per person (a changed one replaces theirs, one taken
-// back is gone), and the badge opens to who put which. One on a message not shown is one short line. An email's
-// reaction (Gmail's) is a badge under the mail it reacts to. Originals come from the real service (fixture() in
+// their own. In a WhatsApp group each sits as a badge on the lower corner of the message it reacts to (right on the
+// owner's, left on others', as WhatsApp has it), grouped with counts, the latest per person (a changed one replaces
+// theirs, one taken back is gone), and the badge opens to who put which. One on a message not shown is one short
+// line. An email's reaction (Gmail's) is a badge under the mail it reacts to. Originals come from the real service (fixture() in
 // tests/test_reactions.py, made-up names). REACTIONS_SHOTS=dir saves screenshots at 390 and 1440, light and dark.
 const root=new URL('../',import.meta.url);
 const py=`import json,sys,tempfile
@@ -67,19 +67,22 @@ try{
   await open('group');await box.locator('.msg-rx').first().waitFor();
   assert.deepEqual(await box.locator('.convo-say .convo-said').allInnerTexts(),['Who is in for Saturday?','Me! 10:00 at the usual wall?','Count me in','I can drive']);
   assert.doesNotMatch(await box.locator('.convo-say').allInnerTexts().then(t=>t.join('\n')),/Reacted/);
-  // Milo's message: Sasha's 👍 changed to 😂, and Kit's ❤️, as one badge with counts, on its lower right corner
+  // Milo's message: Sasha's 👍 changed to 😂, and Kit's ❤️, as one badge with counts, on its lower left corner
   const milo=box.locator('.convo-say',{hasText:'Me! 10:00'}),badge=milo.locator('.msg-rx');
   // (in the order of each person's latest)
   assert.equal(await badge.locator('summary').innerText(),'❤️ 1 😂 1');
   assert.equal(await badge.locator('summary').getAttribute('title'),'Kit Navarro ❤️, Sasha Brook 😂');
   const [b,m]=await rects(milo);
   assert.ok(b.y+b.height>m.y+m.height&&b.y<m.y+m.height,'the badge sits on the bubble\'s lower edge');
-  assert.ok(b.x+b.width<=m.x+m.width&&b.x+b.width>m.x+m.width-40,'on its right corner');
-  // the owner's message: Kit's 👍 taken back, Milo's 🙌 stays; its badge on the lower left corner
+  assert.ok(b.x>=m.x&&b.x<m.x+40,'on its left corner');
+  // the owner's message: Kit's 👍 taken back, Milo's 🙌 stays; its badge on the lower right corner, as WhatsApp has it
   const mine=box.locator('.convo-turn.me .convo-say'),own=mine.locator('.msg-rx');
   assert.equal(await own.locator('summary').innerText(),'🙌');
   const [ob,om]=await rects(mine);
-  assert.ok(ob.x>=om.x&&ob.x<om.x+40,'on its left corner');
+  assert.ok(ob.x+ob.width<=om.x+om.width&&ob.x+ob.width>om.x+om.width-40,'on its right corner');
+  // with room under it before the next bubble
+  const next=await mine.evaluate(n=>{const s=n.closest('.convo-turn').nextElementSibling;return s&&s.getBoundingClientRect().top});
+  if(next!=null)assert.ok(next-(ob.y+ob.height)>=4,'the next bubble stays clear of the badge');
   assert.equal(await box.locator('.msg-rx').count(),2);
   // the badge opens to who put which
   await badge.locator('summary').click();

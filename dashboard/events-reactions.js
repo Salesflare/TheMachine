@@ -1,7 +1,8 @@
 // A lazy part (dashboard_parts.LAZY 'rx'; not in 'msgview', which is at its budget): reactions in the message viewer.
 // Every place that loads 'msgview' to draw messages loads it too (emailOpen, the reply window's conversation, Graph's).
 // Its styles (events-reactions.css, no comments there: a lazy part's styles ship with theirs): the badge sits under
-// an email, and on a bubble's lower corner, left on the owner's and right on others', as messengers have it.
+// an email, and over a bubble's lower edge on its outer corner, right on the owner's and left on others', as WhatsApp
+// has it, with room under it before the next bubble.
 // Reactions (machine/reactions.py) are no messages: each goes on the message it reacts to (its key) as rx, the latest
 // per person, one taken back gone. Returns the rest: messages, and a reaction whose message isn't here (rxLine, events-message.js).
 // Called on everything a thread shows at once, so one whose message comes in later (Show earlier) goes on it then.
