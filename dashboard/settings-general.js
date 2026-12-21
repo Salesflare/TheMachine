@@ -125,11 +125,12 @@ $('#settings-locale').addEventListener('change',async e=>{const el=e.target;if(!
 const MIC_LANGS=SOURCE_KINDS.mic||[];  // [code, name, BCP-47 tag]: locale_prefs.mic_languages(), as the page carries it
 // Read once when General opens (settingsSync calls dictationShown on every change under Settings, this list's own
 // render among them, so only the opening reads). Then every 2 s while it gets ready, for 30 s while OpenAI's answer is
-// still out, and 30 s after a failed read, only while General stays open.
-var dictation={busy:false,timer:null,open:false,checks:0};  // var: settingsSync may run before this line
+// still out, and 30 s after a failed read, only while General stays open. The answer is kept here (view), not in the
+// page's state: a status poll replaces that, and one landing while voice_status was out left Loading… for good.
+var dictation={busy:false,timer:null,open:false,checks:0,view:null};  // var: settingsSync may run before this line
 function dictationShown(on){if(!dictation)return;if(on&&!dictation.open){dictation.checks=0;loadDictation()}dictation.open=on;if(!on)clearTimeout(dictation.timer)}
-async function loadDictation(){if(dictation.busy)return;dictation.busy=true;if(!state.dictation)renderDictation();let failed=true;
- try{state.dictation=await setPost('voice_status',{settings:true});failed=false}catch{}
+async function loadDictation(){if(dictation.busy)return;dictation.busy=true;if(!dictation.view)renderDictation();let failed=true;
+ try{dictation.view=await setPost('voice_status',{settings:true});failed=false}catch{}
  finally{dictation.busy=false}renderDictation(failed)}
 // One short line: which engine is in use, and how this Machine's own is getting on
 function dictationNote(d){const l=d.local||{};
@@ -139,7 +140,7 @@ function dictationNote(d){const l=d.local||{};
  if(l.state==='failed')return l.error||t('Getting voice ready failed. Try again later.');
  if(l.state==='preparing')return t('Getting ready (in the background).');
  return t('Gets ready when the Machine is quiet.')}
-function renderDictation(failed){const d=state.dictation,box=$('#settings-dictation'),list=$('#dictation-list'),l=d?.local||{};box.hidden=false;
+function renderDictation(failed){const d=dictation.view,box=$('#settings-dictation'),list=$('#dictation-list'),l=d?.local||{};box.hidden=false;
  clearTimeout(dictation.timer);const wait=failed?30000:!d||d.demo?0:l.state==='preparing'||(d.openai==null||d.talk&&d.talk.ready==null)&&dictation.checks++<15?2000:0;
  if(wait&&dictation.open)dictation.timer=setTimeout(loadDictation,wait);
  if(!d||d.demo){list.innerHTML=`<div><span class="grow"><small>${esc(t(d?MIC_DEMO:'Loading…'))}</small></span></div>`;return}
@@ -153,7 +154,7 @@ function renderDictation(failed){const d=state.dictation,box=$('#settings-dictat
   +(d.your_voice?`<div><span class="grow"><strong>${esc(t('Your voice'))}</strong><small>${esc(t(d.your_voice.labels?'Learned on this Machine.':'Use voice input for a minute first.'))}</small></span><button type="button" class="quiet" data-dictation-retry="voice_forget">${esc(t('Delete'))}</button></div>`:'');
  let hint=$('#talk-hint');if(!hint){hint=document.createElement('p');hint.className='footnote';hint.id='talk-hint';list.after(hint)}hint.textContent=d.talk?.ready===false?t('Talk live needs OpenAI: a ChatGPT sign-in, or an API key.'):'';hint.hidden=!hint.textContent}
 $('#settings-dictation').addEventListener('change',async e=>{const el=e.target;if(!el.matches('select'))return;const key={'dictation-engine':'engine','dictation-model':'model','dictation-language':'language','talk-voice':'talk_voice'}[el.id];if(!key)return;el.disabled=true;
- try{state.dictation=await setPost('voice_prefs',{[key]:el.value}).then(r=>({talk:state.dictation?.talk,...r}));micPrepped=false;notice(t('Saved.'))}catch(err){errCaught(err);notice(err.message)}renderDictation()});
+ try{dictation.view={talk:dictation.view?.talk,...await setPost('voice_prefs',{[key]:el.value})};micPrepped=false;notice(t('Saved.'))}catch(err){errCaught(err);notice(err.message)}renderDictation()});
 // Talk live's voices (voice_input.TALK_VOICES): a few seconds of each, from the Machine itself (brand/voices)
 const TALK_VOICES=['cedar','marin','ash','ballad','coral','echo','sage','shimmer','verse','alloy'];
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
@@ -162,7 +163,7 @@ $('#settings-dictation').addEventListener('click',e=>{const b=e.target.closest('
  try{talkSample?.pause()}catch{}talkSample=new Audio('brand/voices/'+name+'.mp3');talkSample.play().catch(()=>toast(t('That sample couldn’t play.'),true))});
 $('#settings-dictation').addEventListener('change',e=>{if(e.target.id==='talk-voice')$('[data-talk-sample]')?.click()});  // hear the one just picked
 // Retry (voice_prepare), and Your voice's Delete (data-dictation-retry="voice_forget")
-$('#settings-dictation').addEventListener('click',async e=>{const b=e.target.closest('[data-dictation-retry]');if(!b)return;try{state.dictation=await setPost(b.dataset.dictationRetry||'voice_prepare',{}).then(r=>({talk:state.dictation?.talk,...r}))}catch(err){errCaught(err);notice(err.message)}renderDictation()});
+$('#settings-dictation').addEventListener('click',async e=>{const b=e.target.closest('[data-dictation-retry]');if(!b)return;try{dictation.view={talk:dictation.view?.talk,...await setPost(b.dataset.dictationRetry||'voice_prepare',{})}}catch(err){errCaught(err);notice(err.message)}renderDictation()});
 // What only Settings shows (SETTINGS_ONLY: Model's agents, Writing's signatures, the people lookup, Account's addresses)
 // comes from api/settings while Settings is open, at most every 15 seconds, not with every status. A status that still
 // carries them (an older Machine) wins. A failed fetch leaves Settings as it is; the next one tries again.

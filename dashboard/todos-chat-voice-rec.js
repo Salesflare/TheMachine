@@ -9,7 +9,7 @@ async function micPrep(){if(micPrepped){micPost('voice_status',{warm:true}).then
 const micSR=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
 const MIC_BCP=Object.fromEntries((SOURCE_KINDS.mic||[]).map(([code,,tag])=>[code,tag]));  // locale_prefs.mic_languages()
 // The browser's own speech recognition, while this Machine's own engine isn't ready: what it hears is kept as it goes
-function micBrowser(v){const SR=micSR(),sr=new SR(),code=(state.dictation?.language||document.documentElement.lang||'en').slice(0,2);
+function micBrowser(v){const SR=micSR(),sr=new SR(),code=((typeof dictation==='object'&&dictation?.view?.language)||document.documentElement.lang||'en').slice(0,2);
  Object.assign(sr,{lang:MIC_BCP[code]||'en-US',continuous:true,interimResults:true});v.sr=sr;v.heard=[];v.interim='';v.browser=true;
  sr.onresult=e=>{let now='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)v.heard.push(r[0].transcript.trim());else now+=r[0].transcript}v.interim=now.trim()};
  sr.onerror=e=>{if(mic!==v||e.error==='no-speech'||e.error==='aborted')return;v.srFailed=e.error==='not-allowed'||e.error==='service-not-allowed'?'blocked':'other'};
