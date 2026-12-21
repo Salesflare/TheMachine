@@ -737,9 +737,12 @@ is one sealed row (`experiments`) and one to-do.
   else, the owner does.
 - Its to-do carries no prepared step, so nothing that sends, merges or changes something finds one there. No agent
   works on it: Do it, its chat, a prepared-ahead run and a handoff to a coding agent are refused where they are queued
-  (`todo_kinds.runs`). This holds for these to-dos only.
+  (`todo_kinds.hands_off`), and so is every write of its words, evidence, draft or result by a review, a run or a
+  connected AI. Under those guards the database itself refuses such a write (`ledger.TRIGGERS`). This holds for these
+  to-dos only.
 - Pause: nothing new can start, what runs is still measured. Stop, or the goal done or removed: all of it ends. Mark
-  done or Not needed on a proposal sets it aside, never starts it.
+  done or Not needed on a proposal withdraws it in that same moment, never starts it. So do two weeks, turning the
+  feature off, and putting a backup or another computer's data in place.
 - Every start is a line in Activity and a notice on the phone and Telegram.
 
 ### Effective priority

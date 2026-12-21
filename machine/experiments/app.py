@@ -58,7 +58,8 @@ class ExperimentsApp:
                 LOG.warning('experiment notice %s error=%s', channel, type(error).__name__)
 
     def experiments_step(self):
-        """Settle proposals whose to-do was closed or that grew old (the ten-minute step)."""
-        if ledger.on(self.config):
-            with self.store.connect() as db:
-                ledger.settle(db)
+        """The ten-minute step: proposals that grew old go, all of them when experiments were turned off."""
+        with self.store.connect() as db:
+            if ledger.has(db):
+                db.execute('BEGIN IMMEDIATE')
+                ledger.step(db, self.config)

@@ -15,6 +15,7 @@ WhatsApp linked again) brings in what happened before that moment as history (ma
 signal, so no review, first look or to-do picks up an old message again."""
 import sqlite3
 
+from machine import todo_kinds
 from machine.store import history, send_later
 
 MOVED_SEND = 'Not sent: The Machine moved to this computer. Check it and send it again.'
@@ -46,6 +47,8 @@ def hold(db, at, since, keys=False, source=None):
         if queued and _has(db, 'deliveries'):
             db.executemany('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id IN (SELECT suggestion_id FROM action_jobs WHERE id=?)',
                            [(job,) for job in queued])
+    if _has(db, 'suggestions'):
+        todo_kinds.restored(db)  # an experiment waiting for the owner's OK then: proposed again, never approved on old data
     if _has(db, 'agent_jobs'):
         held['agent_jobs'] = agent_jobs.stop_for_move(db, MOVED_JOB, at)
     if _has(db, 'follow_up_rules') and _has(db, 'follow_up_pauses') and _has(db, 'boards'):
