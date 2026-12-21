@@ -915,8 +915,8 @@ class Requests:
         with self.connect() as db:
             card = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (str(card_id),)).fetchone()
             ids = json.loads(card['event_ids'] or '[]') if card else []
-            rows = db.execute("SELECT metadata FROM events WHERE kind='gmail.message' AND id IN (SELECT value FROM json_each(?)) "
-                              f"AND account_id IN ({','.join('?' * len(accounts))})", (json.dumps(ids), *accounts)).fetchall()
+            rows = db.execute("SELECT metadata FROM events WHERE +kind='gmail.message' AND id IN (SELECT value FROM json_each(?)) "
+                              f"AND +account_id IN ({','.join('?' * len(accounts))})", (json.dumps(ids), *accounts)).fetchall()
         found = [str(json.loads(r['metadata'] or '{}').get('message-id') or '').strip().strip('<>').lower() for r in rows]
         return [fleet._hash(secret, m) for m in dict.fromkeys(found) if m][:5]
 

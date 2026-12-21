@@ -201,6 +201,28 @@ class StatusKept(unittest.TestCase):
         self.assertEqual(len(self.polled()['suggestions']), len(before['suggestions']) + 1)
         self.assertEqual(len(self.builds), 1)
 
+    def test_after_a_heavy_build_polls_wait_before_the_next_but_never_for_a_to_do(self):
+        # Mail coming in all the time: polls of open dashboards had it built back to back
+        with patch('machine.app.status.STATUS_HEAVY', 0), patch('machine.app.status.STATUS_REST', 10_000):
+            self.store.commit_page('work', {}, [mail(1)])
+            self.polled()
+            self.built_on_the_side(1)
+            for n in (2, 3, 4):
+                self.store.commit_page('work', {}, [mail(n)])
+                self.polled()
+                self.assertTrue(timing.aside_settled())
+            self.assertEqual(len(self.builds), 1)
+            with self.store.connect() as db:
+                event = db.execute('SELECT id FROM events').fetchone()['id']
+            self.store.suggest('todo-1', 'Reply to Sam', 'Body', [event])
+            self.polled()
+            self.built_on_the_side(2)
+            self.assertEqual([s['title'] for s in self.polled()['suggestions']], ['Reply to Sam'])
+            self.store.commit_page('work', {}, [mail(5)])
+            self.app.status_written()  # what the owner did shows at once, as before
+            self.polled()
+            self.assertEqual(len(self.builds), 3)
+
     def test_after_the_owner_acted_a_poll_waits_for_a_new_build(self):
         before = self.polled()
         self.store.commit_page('work', {}, [mail(1)])
