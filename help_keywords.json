@@ -63,6 +63,7 @@
  "plans-and-billing": "payment method, credit card, receipts, upgrade, downgrade, cancellation, free trial, monthly fee, billing portal, paid tier",
  "projects": "kanban, opportunities, sales funnel, deal tracker, merge projects, separate projects, project status, completion criteria, sales forecast, hidden projects, missing description, stale projects, company association, task linking",
  "promises": "commitments, commitment tracker, unfulfilled commitments, broken promises, owes me, i owe, owed money, reimbursement, delayed refund, missing refund, refund reminder, rescheduled commitment",
+ "rankshift": "rankshift.ai, ai visibility, ai search, geo, llm visibility, share of voice, brand mentions, chatgpt mentions, citations, api token, invalid token",
  "recurring": "repeating tasks, periodic tasks, task series, recurrence, biweekly, fortnightly, annual tasks, repeat interval, not repeating, missed occurrences, cancel recurrence, pause recurrence",
  "reviews-paused": "missing tasks, empty list, action items, not updating, delayed tasks, disabled scanning, rate limited, quota exhausted, overnight delay, backlog, failed scan, deferred items, skipped messages, skipped twice",
  "routines": "automatic summaries, morning briefing, email roundup, junk filter, unwanted emails, mailing lists, subscription tracker, birthday alerts, friendship reminders",

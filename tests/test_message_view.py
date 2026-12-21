@@ -214,6 +214,12 @@ SAMPLES = {
     'web_page.change': ev('page', 'p1', 'web_page.change', 'Pricing | Example Tools',
                           'Pro\n− $49 per user a month\n+ $59 per user a month\nBilled yearly',
                           **{'source_url': 'https://tools.example/pricing', 'page_text': 'Pricing\nPro\n$59 per user a month\nBilled yearly'}),
+    'rankshift.day': ev('rankshift', 'day:1', 'rankshift.day', 'Example Tools AI visibility, 2026-11-15',
+                        'Visibility: 12.4% (mentioned in 137 of 1,104 AI answers)\nShare of voice: 3.1%\nBy AI model: ChatGPT 10.0%, Perplexity 15.2%',
+                        **{'brand': 'Example Tools', 'day': '2026-11-15', 'source_url': 'https://dashboard.rankshift.ai/'}),
+    'rankshift.trend': ev('rankshift', 'trend:1', 'rankshift.trend', 'Example Tools AI visibility, last 30 days',
+                          'Visibility by day: 2026-11-14 11.8%, 2026-11-15 12.4%\nAverage visibility: 12.1%\nMost cited sources: example.org (24 answers)',
+                          **{'brand': 'Example Tools', 'from': '2026-10-16', 'to': '2026-11-15', 'source_url': 'https://dashboard.rankshift.ai/'}),
 }
 
 TIMESTAMP = re.compile(r'(?<!\d)1[5-9]\d{8}(?!\d)')

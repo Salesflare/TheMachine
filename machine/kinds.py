@@ -118,6 +118,9 @@ KINDS = {
     'salesforce.activity': {**_NO, 'service': 'salesforce', 'name': 'CRM activity', 'view': 'card', 'family': CARD, 'mark': 'salesforce'},
     'rss.item': {**_NO, 'service': 'rss', 'name': 'feed', 'view': 'card', 'family': CARD, 'mark': 'rss'},
     'web_page.change': {**_NO, 'service': 'web_page', 'name': 'web page', 'view': 'card', 'family': CARD, 'mark': 'web_page'},
+    # AI search visibility numbers: reference, never news (connectors/rankshift.py stores them as reviewed)
+    'rankshift.day': {**_NO, 'service': 'rankshift', 'name': 'Rankshift', 'view': 'card', 'family': CARD, 'mark': 'rankshift'},
+    'rankshift.trend': {**_NO, 'service': 'rankshift', 'name': 'Rankshift', 'view': 'card', 'family': CARD, 'mark': 'rankshift'},
     # the owner's own browsing (machine/sources/browser_history.py): context, never a signal
     'browser.visit': {**_NO, 'service': 'browser', 'name': None, 'view': 'card', 'family': CARD, 'mark': 'browser'},
     'browser.search': {**_NO, 'service': 'browser', 'name': None, 'view': 'card', 'family': CARD, 'mark': 'browser'},
