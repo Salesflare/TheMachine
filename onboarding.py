@@ -1576,8 +1576,7 @@ def telegram_app(config, ui, own=False):
 
 
 def telegram_command(config, account, command, *more):
-    import sys
-    parts = [sys.executable, str(ROOT / 'telegram_mirror.py'), '--store', str(account['store']), '--app', str(telegram_app_path(config)),
+    parts = [service.python(), str(ROOT / 'telegram_mirror.py'), '--store', str(account['store']), '--app', str(telegram_app_path(config)),
              '--lib', str(telegram_base(config) / 'telegram-lib')]
     if config.get('database'):
         parts += ['--database', str(Path(config['database']).expanduser())]
