@@ -664,9 +664,8 @@ class ReviewApp:
                     # Each run has a fixed cost (instructions, status, context), so wait for a batch: enough signals, or
                     # the oldest one from a person has waited long enough; newsletters, notifications and receipts wait
                     # longer (machine/store/review_wait.py) and join the next review
-                    waiting = db.execute('SELECT count(*) FROM events WHERE analyzed_version<version AND deferrals<?',
-                                         (SET_ASIDE_AFTER,)).fetchone()[0]
-                    young = bool(waiting) and review_wait.hold(db, settings, review_max_wait(settings), settings.get('min_signals', 40)) > stamp
+                    waiting, sources = self.review_waiting(db)
+                    young = bool(waiting) and review_wait.hold(db, settings, review_max_wait(settings), sources, settings.get('min_signals', 40)) > stamp
                     # A new mailbox: its first review starts as soon as its first import is in, as one review, not one
                     # halfway through the import and another after it (never past the usual longest wait).
                     mail = self.mail_backfill(db) if not recovery else {'filling': [], 'fresh': []}
@@ -989,16 +988,22 @@ class ReviewApp:
                            (int(action == 'stop'), 'completion_unconfirmed' if action == 'stop' else None, now(), run['run_id']))
         return result
 
+    def review_waiting(self, db):
+        """How many signals wait for a review, and the sources whose signals count (review_wait.connected)."""
+        sources = review_wait.connected(self.config.get('accounts'), coding_chats.account_ids(self.config, self.store))
+        return db.execute(f'SELECT count(*) FROM events WHERE analyzed_version<version AND deferrals<? AND {review_wait.CONNECTED}',
+                          (SET_ASIDE_AFTER, sources)).fetchone()[0], sources
+
     def review_queue(self, db, current=None):
         """With reviews on and none running: how many signals wait for the next review and about when it starts."""
         settings = self.config.get('review_worker') or {}
         if not settings.get('enabled') or db.execute("SELECT 1 FROM review_runs WHERE status IN ('starting','running','recovering')").fetchone():
             return None
-        waiting = db.execute('SELECT count(*) FROM events WHERE analyzed_version<version AND deferrals<?', (SET_ASIDE_AFTER,)).fetchone()[0]
+        waiting, sources = self.review_waiting(db)
         current = current or dt.datetime.fromisoformat(now())
         mail = self.mail_backfill(db)
         first = not db.execute("SELECT 1 FROM review_runs WHERE status='ok'").fetchone()
-        hold = review_wait.hold(db, settings, review_max_wait(settings), settings.get('min_signals', 40)) if waiting else None
+        hold = review_wait.hold(db, settings, review_max_wait(settings), sources, settings.get('min_signals', 40)) if waiting else None
         if mail['filling'] and (not hold or hold > current):
             # The first import of a mailbox is still coming in: the review starts when it is in (at the latest at hold)
             return {'waiting': waiting, 'planned': min(waiting, RUN_SIGNAL_BUDGET), 'starts_at': hold and hold.isoformat(),

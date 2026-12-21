@@ -146,6 +146,35 @@ class Worker(unittest.TestCase):
         for i in range(n):
             self.add(at, f'news-{at.minute}-{i}', **{'from': 'Digest <weekly@news.example.com>', 'list_unsubscribe': True, 'labels': ['INBOX']})
 
+    def left_behind(self, account, n=3):
+        """Unchecked messages of a source that isn't connected, or is paused: a day old."""
+        for i in range(n):
+            self.store.commit_page(account, {}, [{'account_id': account, 'source_id': f'{account}-{i}', 'kind': 'gmail.message', 'title': 'Hello', 'body': 'Text',
+                                                  'occurred_at': T.isoformat(), 'metadata': {'from': 'Robin Roe <robin@example.net>'}, 'deleted': False}])
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET ingested_at=? WHERE account_id=?', ((T - dt.timedelta(days=1)).isoformat(), account))
+
+    def test_messages_of_a_removed_or_paused_source_start_no_review(self):
+        self.app.config['accounts'].append({'id': 'paused', 'signals': False})
+        for account in ('gone', 'paused'):
+            self.left_behind(account)
+        for minutes in (w.BATCH_WAIT_MINUTES, 0):  # with a batch and without
+            self.app.config['review_worker']['batch_wait_minutes'] = minutes
+            self.assertIsNone(self.step(Runner(), T))
+            self.assertIsNone(self.queue(T))
+        self.app.config['review_worker'].pop('batch_wait_minutes')
+        # a newsletter still waits for its batch beside them, and they are in no count
+        self.newsletter(T)
+        self.assertIsNone(self.step(Runner(), T + dt.timedelta(minutes=w.BATCH_WAIT_MINUTES - 1)))
+        self.assertEqual(self.queue(T + dt.timedelta(minutes=16))['waiting'], 1)
+        self.store.accounts = self.app.config['accounts']
+        health = self.store.snapshot(self.app.config['accounts'], connectors=False)['review_health']
+        self.assertEqual((health['total'], health['pending']), (1, 1))
+        # connected again: they are checked after all
+        self.app.config['accounts'].append({'id': 'gone'})
+        self.assertEqual(self.queue(T)['waiting'], 4)
+        self.assertEqual(self.step(Runner('admitted'), T), 'admitted')
+
     def test_a_newsletter_alone_waits_for_the_batch_not_15_minutes(self):
         self.newsletter(T)
         self.assertIsNone(self.step(Runner(), T + dt.timedelta(minutes=16)))

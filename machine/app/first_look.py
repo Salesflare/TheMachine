@@ -16,6 +16,7 @@ from machine.app import offers
 from machine.config import LOG
 from machine.delivery.push import mailing_sources
 from machine.sources.suggest import suggestions
+from machine.store import review_wait
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.store.first_look import FIRST_ACTIONS, TIP_SOURCES, note_model_check
 from machine.store.review import FIRST_LOOK_READ, PREVIEW_DAYS
@@ -413,8 +414,8 @@ class FirstLookApp:
         if tries and first_look_spent(tries):
             return 0
         since = (dt.datetime.fromisoformat(now()) - dt.timedelta(hours=QUICK_LOOK_HOURS)).isoformat()
-        recent = db.execute('SELECT count(*) FROM events WHERE analyzed_version<version AND deferrals<? AND occurred_at>=?',
-                            (SET_ASIDE_AFTER, since)).fetchone()[0]
+        recent = db.execute(f'SELECT count(*) FROM events WHERE analyzed_version<version AND deferrals<? AND occurred_at>=? AND {review_wait.CONNECTED}',
+                            (SET_ASIDE_AFTER, since, review_wait.connected(self.config.get('accounts')))).fetchone()[0]
         return min(recent, QUICK_LOOK_SIGNALS)
 
     def first_dig(self, db, current=None):
