@@ -35,4 +35,4 @@ El número de **Conexiones** solo cuenta las fuentes que necesitan tu ayuda.
 
 En tu propio ordenador, `assistant doctor` comprueba todas las fuentes e indica cómo solucionar cada problema.
 
-¿Sigues atascado? Consulta [Contactar con soporte](get-support.md).
+¿Sigues atascado? Consulta [Pedir ayuda](get-support.md).

@@ -27,7 +27,7 @@ Ein Tab ohne Inhalte wird ausgeblendet.
 - **Dieses Gerät**: **App installieren**, **Benachrichtigungen** mit **Test senden** und **Heller Modus**, nur für diesen Browser oder dieses Handy. Weitere Infos findest du unter [App installieren und Benachrichtigungen einschalten](phone-app.md). Unter [Omarchy](omarchy.md) findest du außerdem **Omarchy-Theme**. Von Mitte Dezember bis Anfang Januar kannst du mit **Festlicher Look** den Schnee und den Hut des Roboters ausschalten.
 - **Spracheingabe**: Wie deine gesprochenen Worte in Text umgewandelt werden und welche Stimme Talk live verwendet. Weitere Infos findest du unter [Spracheingabe](voice-input.md) und [Live sprechen](talk-live.md).
 - **Browser der Machine öffnen ↗**: Der Browser, den deine Machine für Websites wie LinkedIn verwendet.
-- **Fleet-Regeln**: Weitere Infos findest du unter [Teilregeln](sharing-rules.md).
+- **Fleet-Regeln**: Weitere Infos findest du unter [Sharing-Regeln](sharing-rules.md).
 - **Exportieren**:
   - **Alles**: Alles, was deine Machine weiß, in einer verschlüsselten Datei, zum Übertragen oder Aufbewahren. Mit **Importieren** kannst du eine Datei importieren. Weitere Infos findest du unter [Auf einen anderen Computer übertragen](moving.md).
   - **Wissen für eine andere KI**: Was deine Machine gelernt hat, in Dateien, die jede KI lesen kann. Weitere Infos findest du unter [Wissen für eine andere KI](knowledge-export.md).

@@ -202,7 +202,7 @@ Im [Team Graph](team-graph.md) einer Work Fleet wird eine kleine Kopie eines Arb
 
 Deine eigenen Adressen und Telefonnummern, auch Aliasse, gehören immer dir und nie einer Person in deinem Graph. Wenn du nach dir selbst suchst oder jemanden mit einer deiner Adressen hinzufügst, öffnet sich **Über dich**. Bei einem Import wird dein eigener Eintrag übersprungen.
 
-Unter „Über dich“ werden deine Adressen und ihre jeweilige Quelle aufgeführt. Du kannst sie unter **Einstellungen** im Bereich „Konto“ ändern. Um deine eigenen Kontaktdaten an ein Teammitglied oder einen Freund zu senden, wähle **Meinen Kontakt teilen**. Siehe [Einen Kontakt teilen](share-contact.md).
+Unter „Über dich“ werden deine Adressen und ihre jeweilige Quelle aufgeführt. Du kannst sie unter **Einstellungen** im Bereich „Konto“ ändern. Um deine eigenen Kontaktdaten an ein Teammitglied oder einen Freund zu senden, wähle **Meinen Kontakt teilen**. Siehe [Kontakt teilen](share-contact.md).
 
 ## Was die Person für dich ist
 

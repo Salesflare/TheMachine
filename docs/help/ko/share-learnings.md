@@ -41,7 +41,7 @@ translated: 8a7418cb4cb27e7b
 
 ## 공유 끄기
 
-설정의 보안에서 **배운 점 공유 제안**을 끄세요. [보안 단계](security-levels.md)을 참고하세요. 공유하려면 [The Machine Network](/network)가 필요해요.
+설정의 보안에서 **배운 점 공유 제안**을 끄세요. [보안 수준](security-levels.md)을 참고하세요. 공유하려면 [The Machine Network](/network)가 필요해요.
 
 같은 설정을 끄면 업무 Fleet의 [팀 배운 점](fleet.md#team-learnings)도 꺼지고, 내 Machine이 공유한 배운 점도 철회돼요.
 

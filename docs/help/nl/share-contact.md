@@ -1,36 +1,36 @@
 ---
 title: Een contact delen
 area: graph
-summary: Stuur iemands contactgegevens, of die van jezelf, naar een teamgenoot, vriend of familielid. Kies wat er meegaat en bekijk het voordat het verstuurd wordt.
+summary: Deel het contact van iemand anders of je eigen contactgegevens met een teamgenoot, vriend of familielid. Kies wat je deelt en bekijk het voordat je het verstuurt.
 covers: share-contact
-code: contact_share.py, fleet.py, dashboard.html
+code: contact_share.py, machine/fleet/core.py, dashboard.html
 order: 6
-translated: 66412d1dc4e965c2
+translated: 3412568666fd5510
 ---
-## Iemand delen
+## Iemand anders delen
 
-Open **⋯** op de pagina van een persoon en kies **Contact delen…**. Kies naar wie het gaat: een teamgenoot in je Werk-Fleet, een vriend, of iemand in je Familie. Het gaat naar één persoon tegelijk.
+Open op de pagina van iemand **⋯** en kies **Contact delen…**. Kies met wie je het deelt: een teamgenoot in je Werk-Fleet, een vriend of een familielid. Je deelt het telkens met één persoon.
 
-Vink aan wat er meegaat: de naam altijd, en verder naar keuze hun e-mailadressen en telefoonnummers, hun organisatie en hun functie. Voeg als je wilt een korte notitie toe bij **Waarom jullie moeten praten**.
+Vink aan wat je deelt: de naam is altijd inbegrepen, gevolgd door de e-mailadressen en telefoonnummers van die persoon, de organisatie en de functie. Voeg eventueel een korte notitie toe bij **Waarom jullie moeten praten**.
 
-## Bekijk het voordat het verstuurd wordt
+## Eerst bekijken
 
-**Voorbeeld** toont precies wat de ander krijgt. Er gaat niets weg tot je op **Versturen** drukt. Wijzig je iets, dan vraagt het je om opnieuw te kijken.
+**Voorbeeld** laat precies zien wat de ander ontvangt. Er wordt niets verstuurd voordat je op **Versturen** drukt. Als je iets wijzigt, vraagt de app je om het voorbeeld opnieuw te bekijken.
 
-Er wordt nooit iets vanzelf gedeeld. Het is end-to-end verzegeld voor de Machine van de ander, zoals alles op [The Machine Network](fleet.md).
+Er wordt nooit automatisch iets gedeeld. De gegevens zijn end-to-end versleuteld voor de Machine van de ander, net als alles op [The Machine Network](fleet.md).
 
-## Privécontacten
+## Persoonlijke contacten
 
-Een persoon die als Privé gemarkeerd is, of die je privé houdt voor je team, heeft nog één vinkje nodig voor **Voorbeeld**: "Toch delen." Laat het leeg en er gaat niets weg.
+Voor iemand die als Persoonlijk is gemarkeerd, of die je privé houdt voor je team, moet je vóór **Voorbeeld** nog een keer aanvinken: **Toch delen**. Laat dit uitgevinkt en er wordt niets gedeeld.
 
-## Je eigen contactgegevens delen
+## Je eigen contact delen
 
-Kies op **Over jou** voor **Mijn contactgegevens delen**. Kies op dezelfde manier welke adressen en nummers meegaan.
+Kies **Mijn contactgegevens delen** bij **Over jou**. Kies op dezelfde manier welke van je adressen en nummers je deelt.
 
 ## Als iemand iets met je deelt
 
-Het wacht onder **Met jou gedeeld** bovenaan Personen, met wie het stuurde en de notitie. Kies **Toevoegen** om het in je Graph te zetten, of **Afwijzen**.
+Het contact staat bovenaan bij Personen onder **Met jou gedeeld**, met de naam van de afzender en diens notitie. Kies **Toevoegen** om het aan je Graph toe te voegen, of **Afwijzen**.
 
-- Ken je die persoon al (hetzelfde e-mailadres of nummer), dan voegt Toevoegen alleen toe wat nieuw is. Naam, functie en kant blijven die van jou.
-- Van een teamgenoot komt de persoon binnen als Werk, gemarkeerd als "Gedeeld door" die teamgenoot. Van een vriend of uit je Familie is het een suggestie om toe te voegen, en de kant wordt bepaald zoals voor iedereen.
-- De afzender ziet of je het toegevoegd hebt, maar verder niets van je Graph.
+- Als je die persoon al kent (hetzelfde e-mailadres of telefoonnummer), voegt Toevoegen alleen nieuwe gegevens toe. De naam, functie en kant blijven zoals jij ze hebt ingesteld.
+- Van een teamgenoot wordt de persoon toegevoegd als Werk, met de vermelding ‘Gedeeld door’ die teamgenoot. Van een vriend of familielid krijg je een voorstel om de persoon toe te voegen. Je bepaalt de kant zoals bij iedereen.
+- De afzender ziet of je het contact hebt toegevoegd, maar verder niets van je Graph.
