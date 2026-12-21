@@ -91,6 +91,36 @@ class WhatsAppTests(unittest.TestCase):
   self.assertEqual(machine_sources_whatsapp.page_rows({'messages':None}),[])
   for page in ({},{'messages':'x'},{'messages':{}},None):
    with self.assertRaisesRegex(sources.SourceError,'whatsapp_invalid_page'):machine_sources_whatsapp.page_rows(page)
+ def test_backlog_that_arrives_late_with_older_times_is_read(self):
+  # The phone was offline: three messages from 09:03 reach wacli at 09:06, after a quick read at 09:05 moved the cursor
+  # past them. wacli's change feed (arrival order) names them, so the next read reaches back for them.
+  import datetime as dt
+  from pinned import pinned
+  src=machine_sources_whatsapp.WhatsApp({},account);held=[];feed=[]
+  def read(command):
+   if command[:2]==['messages','changes']:
+    if '--checkpoint' in command:return {'changes':[],'has_more':False,'next_checkpoint':str(len(feed))}
+    since=int(command[command.index('--since')+1]);return {'changes':feed[since:],'has_more':False,'next_checkpoint':str(len(feed))}
+   after,before=(dt.datetime.fromisoformat(command[command.index(k)+1]) for k in ('--after','--before'))
+   return {'messages':[r for r in held if after<dt.datetime.fromisoformat(r['Timestamp'])<before]}
+  def arrive(mid,at,chat='32470000000@s.whatsapp.net'):
+   raw=message();raw.update(ChatJID=chat,SenderJID=chat,MsgID=mid,Timestamp=at);held.append(raw)
+   feed.append({'operation':'upsert','chat_jid':chat,'msg_id':mid,'message_time':at})
+  def ids():
+   with self.store.connect() as db:return {json.loads(r[0])['message_id'] for r in db.execute('SELECT metadata FROM events')}
+  with patch.object(src,'profile',return_value={}),patch.object(src,'read',side_effect=read),pinned('2026-12-21T08:00:00+00:00') as pin:
+   machine_sources_whatsapp.sync_whatsapp(self.store,{},account,src)  # the full read, a checkpoint taken
+   pin.move(minutes=65);machine_sources_whatsapp.sync_whatsapp(self.store,{},account,src)  # 09:05, a quick read
+   arrive('LATE-1','2026-12-21T09:03:44+00:00');arrive('LATE-2','2026-12-21T09:04:07+00:00')
+   arrive('BOT','2026-12-20T09:00:00+00:00','1807055946647697@bot')  # a chat not read never widens the window
+   pin.move(minutes=1);machine_sources_whatsapp.sync_whatsapp(self.store,{},account,src)
+   self.assertEqual(ids(),{'LATE-1','LATE-2'})
+   self.assertEqual(self.store.checkpoint(account['id'])['changes'],'3')
+   # without the feed, the same late messages were passed over until the daily replay
+   held.clear();feed.clear();arrive('LATE-3','2026-12-21T09:04:30+00:00')
+   with patch.object(machine_sources_whatsapp,'arrived_late',return_value=(None,None)):
+    pin.move(minutes=1);machine_sources_whatsapp.sync_whatsapp(self.store,{},account,src)
+   self.assertNotIn('LATE-3',ids())
  def test_saturated_or_invalid_window_cannot_advance_checkpoint(self):
   src=machine_sources_whatsapp.WhatsApp({},account)
   with patch.object(src,'profile',return_value={}),patch.object(src,'read',return_value={'messages':[message()]*1000}),self.assertRaises(sources.SourceError):machine_sources_whatsapp.sync_whatsapp(self.store,{},account,src)

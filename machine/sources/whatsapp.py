@@ -35,7 +35,7 @@ class WhatsApp:
         # WhatsApp), for chat_groups.refresh_whatsapp. Every other groups command changes a group: never here.
         # `contacts resolve` maps a mention's LID or number to the person's number and name from the local session.
         listed = command[:3] == ['groups', 'participants', 'list'] or command[:2] == ['contacts', 'resolve']
-        if command[:2] not in (['auth', 'status'], ['messages', 'list'], ['chats', 'show'], ['chats', 'list'], ['profile', 'picture-info'], ['calls', 'list']) and not listed:
+        if command[:2] not in (['auth', 'status'], ['messages', 'list'], ['messages', 'changes'], ['chats', 'show'], ['chats', 'list'], ['profile', 'picture-info'], ['calls', 'list']) and not listed:
             raise SourceError('unsupported_whatsapp_method')
         env = os.environ.copy()
         env['WACLI_READONLY'] = '1'
@@ -458,6 +458,33 @@ def page_rows(page):
     return rows
 
 
+def arrived_late(source, token, floor):
+    """Where a read must start to catch messages that reached wacli after the last read with an older time: a phone's
+    offline backlog, replayed minutes or hours later, or a history sync. The time window alone misses them; wacli's
+    content-free change feed (`messages changes`, in arrival order) since the last read's checkpoint names them.
+    Returns (the oldest such message's time, never before `floor`, or None; the checkpoint for the next read, or None
+    to keep the old one). No checkpoint yet, or one wacli no longer has, starts at `floor`: once, a full window."""
+    def page(*args):
+        try:
+            data = source.read(['messages', 'changes', *args])
+        except SourceError:
+            return None
+        return data if isinstance(data, dict) and isinstance(data.get('next_checkpoint'), str) else None
+    got = page('--since', token, '--limit', '1000') if token else None
+    if got is None:
+        fresh = page('--checkpoint')
+        return (floor if fresh else None), (fresh or {}).get('next_checkpoint')
+    if got.get('has_more'):  # more arrived than one page: read the whole window, and the rest of the feed next time
+        return floor, got['next_checkpoint']
+    times = []
+    for change in got.get('changes') or ():
+        if isinstance(change, dict) and not not_read({'ChatJID': change.get('chat_jid'), 'MsgID': change.get('msg_id')}):
+            with contextlib.suppress(TypeError, ValueError):
+                times.append(dt.datetime.fromisoformat(change['message_time']))
+    oldest = min((t for t in times if t.tzinfo), default=None)
+    return (max(floor, oldest - dt.timedelta(seconds=1)) if oldest else None), got['next_checkpoint']
+
+
 def sync_whatsapp(store, config, account, source=None):
     source = source or WhatsApp(config, account)
     linked = source.profile()
@@ -468,8 +495,12 @@ def sync_whatsapp(store, config, account, source=None):
     retained_start = stamp - dt.timedelta(days=config.get('bootstrap_days', 7))
     before = stamp.isoformat()
     # Normal polls and live wakes advance the same cursor. A minute of overlap covers whole-second
-    # bounds and ordinary arrival lag; older backfills and edits come in on the daily replay.
+    # bounds and ordinary arrival lag; edits of older messages come in on the daily replay.
     start, full = live_arrival.window(store, config, account, stamp, full_seconds=86400, overlap_seconds=60)
+    # A message that reached wacli late with an older time (the phone's offline backlog) pulls the start back to it,
+    # asked before the window is read so nothing arriving in between is passed over.
+    late, changes = arrived_late(source, (store.checkpoint(account['id']) or {}).get('changes'), retained_start)
+    start = min(start, late or start)
     def read_window(start, end):
         rows = page_rows(source.read(['messages','list','--after',start.isoformat(),'--before',end.isoformat(),'--limit','1000']))
         if len(rows) < 1000:
@@ -499,6 +530,8 @@ def sync_whatsapp(store, config, account, source=None):
         retained_days=config.get('bootstrap_days', 7), available_messages=len(rows), skipped_messages=dict(sorted(skipped.items())),
         upstream_live_sync='Not established by a successful local read',
         coverage='Incremental reads with a daily replay of the retained window. No network sync, backfill or media download by this collector.')
+    if changes:
+        state['changes'] = changes
     # A live-only call is first skipped while it settles. Revisit it with enough overlap to retain its
     # opening events and match its log row, without widening the more frequent message reads.
     call_start = max(retained_start, start - CALL_SETTLED - CALL_SAME)

@@ -224,6 +224,8 @@ print(json.dumps({'success': True, 'data': data}))
             def read(self, args):
                 if args[0] == 'calls':
                     return {'calls': None}
+                if args[:2] == ['messages', 'changes']:
+                    return {}  # a wacli without the change feed
                 start, stop = (dt.datetime.fromisoformat(args[args.index(name) + 1]) for name in ('--after', '--before'))
                 windows.append((start, stop))
                 return {'messages': [r for r in rows if start <= dt.datetime.fromisoformat(r['Timestamp']) < stop]}
