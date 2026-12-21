@@ -19,7 +19,7 @@ import google_api
 from gbrain_app import GBrainApp
 import locale_prefs
 from machine.app import prep_reads, same_item
-from machine.actions import FAMILY_ACTIONS
+from machine.actions import FAMILY_ACTIONS, OWNER_ACTIONS
 from machine.app.action_runs import ActionRunsApp
 from machine.app.send_later import SendLaterApp
 from machine.app.bot import BotApp
@@ -114,7 +114,7 @@ from machine.store.views import ViewsStore
 from machine.store.voices import VoicesStore
 from machine.store.whats_new import WhatsNewStore
 from machine.store import row_sides, todo_moves
-from machine import todo_states
+from machine import todo_kinds, todo_states
 from meet_app import MeetApp
 from mail_cleanup_app import CleanupTemplate
 from reading_digest_app import DigestTemplate
@@ -334,6 +334,9 @@ class App(*APP_MIXINS):
     NO_DOC_CONNECTION = 'No Docs connection in this to-do’s area can do things. Give what you need in the to-do instead.'
 
     def action(self, name, args, owner_dashboard=False):
+        if not owner_dashboard and name not in OWNER_ACTIONS and isinstance(args, dict):
+            with self.store.connect() as db:
+                todo_kinds.agents_call(db, args)
         self.routine_closed(name, args)  # a routine's run a message started reads only that message's area
         if name in self.ACTION_HANDLERS:  # an action a domain mixin handles (APP_MIXINS)
             result = getattr(self, self.ACTION_HANDLERS[name])(name, args, owner_dashboard)

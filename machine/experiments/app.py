@@ -11,7 +11,7 @@ import help_chat
 import i18n
 import timeutil
 from machine.dashboard_link import dashboard_link
-from machine.experiments import ledger, questions, think
+from machine.experiments import ledger, questions, think, turns
 from machine.model_reply import Unreadable
 from machine.owner_error import OwnerError
 from models import background_model, has_model
@@ -66,12 +66,14 @@ class ExperimentsApp:
                 LOG.warning('experiment notice %s error=%s', channel, type(error).__name__)
 
     def experiments_step(self):
-        """The ten-minute step: settle proposals whose to-do was closed or that grew old, then look for one new
-        experiment, in a thread of its own, when a goal is due and background work may run."""
+        """The ten-minute step: proposals that grew old go, all of them when experiments were turned off. Then one look for a
+        new experiment, in a thread of its own, when a goal is due and background work may run."""
+        with self.store.connect() as db:
+            if ledger.has(db):
+                db.execute('BEGIN IMMEDIATE')
+                ledger.step(db, self.config)
         if not ledger.on(self.config):
             return None
-        with self.store.connect() as db:
-            ledger.settle(db)
         running = self.__dict__.get('_experiments_thread')
         if running and running.is_alive():
             return None
@@ -117,7 +119,6 @@ class ExperimentsApp:
     def experiment_look(self, job):
         """One look: a proposal, or the reason there is none. Its turns stop at the goal's budget, and when the owner paused
         or stopped meanwhile. Returns the experiment's id or the reason."""
-        import model_service
         goal, brand, spent = job['goal'], job['brand'], [0]
         stand_in = self.__dict__.get('experiments_model')  # tests and the sandbox: (prompt) -> the answer
 
@@ -133,12 +134,15 @@ class ExperimentsApp:
                 answer = stand_in(text)
             else:
                 swap = background_model(self.config)
-                answer = model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=240, usage=usage, purpose='experiments')
+                answer = turns.ask(self.config, text, '/'.join(swap) if swap else None, usage=usage)
             counted = sum(u.get('input', 0) + u.get('output', 0) for u in usage)
             spent[0] += counted or (len(text) + len(str(answer))) // 4
             return answer
         why, facts, found, kept = None, {}, None, {}
         try:
+            if not stand_in:
+                swap = background_model(self.config)
+                turns.shown(self.config, '/'.join(swap) if swap else None)
             about = (job['choice'].get('fits') or {}).get(think.seen(goal, brand))
             if about is None:
                 about = think.fits(goal, brand, ask)
@@ -155,6 +159,9 @@ class ExperimentsApp:
         except think.Stop as stop:
             why = stop.why
             facts.update(stop.facts)
+        except turns.NotShown as route:
+            LOG.warning('experiments: no turn, this route was not shown to come without tools route=%s', route)
+            why = 'model'
         except (help_chat.Unavailable, Unreadable, sqlite3.Error, ValueError, KeyError, TypeError) as error:
             LOG.warning('experiments look error=%s', type(error).__name__)
             why = 'error'
@@ -165,7 +172,7 @@ class ExperimentsApp:
             week = (timeutil.clock() - dt.timedelta(days=think.EVERY_DAYS)).isoformat(timespec='seconds')
             used = [u for u in job['choice'].get('used') or () if u[0] > week] + ([[at, spent[0]]] if spent[0] else [])
             # An error or a spent budget is tried again next week; anything else waits until what was read changes
-            ledger.note(db, goal['id'], looked=at, used=used, why=None if made else why, facts=facts, **kept, **({} if why in ('error', 'budget', 'off') else {'seen': job['seen']}))
+            ledger.note(db, goal['id'], looked=at, used=used, why=None if made else why, facts=facts, **kept, **({} if why in ('error', 'budget', 'off', 'model') else {'seen': job['seen']}))
         LOG.info('experiments look made=%s why=%s tokens=%s', bool(made), why or '-', spent[0])
         return made or why
 

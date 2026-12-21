@@ -47,6 +47,16 @@ CREATE TABLE IF NOT EXISTS experiments(id TEXT PRIMARY KEY,goal_id INTEGER NOT N
 CREATE INDEX IF NOT EXISTS experiments_goal ON experiments(goal_id,created_at);
 CREATE INDEX IF NOT EXISTS experiments_todo ON experiments(suggestion_id);
 '''
+# The floor under every guard: whatever code tries, the database itself refuses to put words, a draft, a result or work on
+# an experiment's to-do. Sealing the words it has (message_seal: a blob) is not a change of them.
+_OURS, _STOP = "OLD.dedupe_key>='experiment:' AND OLD.dedupe_key<'experiment;'", "BEGIN SELECT RAISE(ABORT,'an experiment''s to-do is only its own code''s to write'); END"
+TRIGGERS = {
+    'experiment_todo_words': "CREATE TRIGGER experiment_todo_words BEFORE UPDATE OF title,body ON suggestions WHEN " + _OURS + " AND (NEW.title IS NOT OLD.title "
+                             "AND typeof(NEW.title)<>'blob' OR NEW.body IS NOT OLD.body AND typeof(NEW.body)<>'blob') "
+                             'AND EXISTS(SELECT 1 FROM experiments e WHERE e.suggestion_id=OLD.id) ' + _STOP,
+    'experiment_todo_work': 'CREATE TRIGGER experiment_todo_work BEFORE UPDATE ON suggestions WHEN ' + _OURS + ' AND (NEW.next_action IS NOT NULL OR NEW.outcome IS NOT NULL '
+                            "OR NEW.done_when IS NOT NULL OR NEW.awaiting IS NOT NULL OR NEW.status IN ('accepted','prepared','instructions')) " + _STOP,
+}
 TODO_KEY = 'experiment:'  # + its id: the dedupe key of its to-do
 READY, RUNNING, FINISHED, STOPPED = 'ready', 'running', 'finished', 'stopped'
 DECLINED, REPLACED, EXPIRED = 'declined', 'replaced', 'expired'
@@ -68,8 +78,15 @@ def has(db):
 
 
 def ensure(db):
-    if not has(db):
+    if has(db):
+        have = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'experiment_todo_%'")}
+        for name, sql in TRIGGERS.items():
+            if name not in have:
+                db.execute(sql)
+    else:
         db.executescript(SCHEMA)
+        for sql in TRIGGERS.values():
+            db.execute(sql)
         if message_seal.is_protected(db):
             message_seal.ensure_triggers(db)
 
@@ -162,6 +179,8 @@ def change(db, goal_id, op):
     resume, or stop (all of it ends)."""
     goals.ensure_experiments(db)
     ensure(db)
+    if message_seal.is_protected(db):
+        message_seal.ensure_triggers(db)  # the goal's new column too
     goal = goals._row(db, goal_id)
     now = option(goal)
     if op == 'on':
@@ -195,9 +214,9 @@ def follow(db, goal_id):
     if goals.has_column(db, 'experiments'):
         goals.save_experiments(db, goal_id, None)
     if not goal or goal['status'] == 'removed':
-        for row in db.execute('SELECT suggestion_id FROM experiments WHERE goal_id=?', (goal_id,)).fetchall():
-            db.execute('UPDATE suggestions SET title=? WHERE id=?', (i18n.t('A test for a removed goal'), row['suggestion_id']))
+        todos = [r[0] for r in db.execute('SELECT suggestion_id FROM experiments WHERE goal_id=?', (goal_id,))]
         db.execute('DELETE FROM experiments WHERE goal_id=?', (goal_id,))
+        db.executemany('UPDATE suggestions SET title=? WHERE id=?', [(i18n.t('A test for a removed goal'), t) for t in todos])
 
 
 # One experiment --------------------------------------------------------------------------------------------------------
@@ -245,6 +264,8 @@ def approve(db, config, experiment_id, shown):
     stored = digest(row['id'], row['goal_id'], checked(row['design']))
     if not (hmac.compare_digest(str(shown or '').encode(), stored.encode()) and hmac.compare_digest(row['digest'], stored)):
         raise OwnerError('This proposal changed since you opened it. Read it again first.')
+    if not db.execute(f"SELECT 1 FROM suggestions WHERE id=? AND status NOT IN {todo_states.sql(todo_states.CLOSED)}", (row['suggestion_id'],)).fetchone():
+        raise OwnerError('That experiment isn’t waiting for your OK any more.')
     goal = db.execute("SELECT * FROM goals WHERE id=? AND status='active'", (row['goal_id'],)).fetchone()
     if not goal or (option(goal) or {}).get('state') != 'on':
         raise OwnerError('Experiments are paused or off for this goal.')
@@ -265,7 +286,8 @@ def end(db, experiment_id, state):
     at = timeutil.stamp()
     if row['state'] not in (READY, RUNNING):
         return False
-    db.execute('UPDATE experiments SET state=?,ended_at=? WHERE id=?', (state, at, row['id']))
+    if not db.execute('UPDATE experiments SET state=?,ended_at=? WHERE id=? AND state=?', (state, at, row['id'], row['state'])).rowcount:
+        return False
     close(db, row['suggestion_id'], 'The test was stopped.' if state == STOPPED else 'The proposal was set aside.', at)
     return True
 
@@ -275,15 +297,32 @@ def close(db, suggestion_id, why, at):
         machine_cards.close_by_itself(db, suggestion_id, why, at)
 
 
-def settle(db):
-    """Proposals whose to-do was closed another way (Mark done, Not needed, by a connected AI) are declined, and old ones
-    expire. Closing a to-do never starts anything."""
-    if not has(db):
-        return
-    old = (timeutil.clock() - dt.timedelta(days=KEEP_DAYS)).isoformat(timespec='seconds')
-    for row in db.execute(f"""SELECT e.id,e.created_at,s.status FROM experiments e LEFT JOIN suggestions s ON s.id=e.suggestion_id
-            WHERE e.state=? AND (e.created_at<? OR s.id IS NULL OR s.status IN {todo_states.sql(todo_states.CLOSED)})""", (READY, old)).fetchall():
-        end(db, row['id'], EXPIRED if row['status'] and row['status'] not in todo_states.CLOSED else DECLINED)
+def moved(db, suggestion_id, to):
+    """Its to-do is about to change its status, in the same transaction (todo_moves.transition). Closing it another way (Mark
+    done, Not needed, by a connected AI) withdraws a proposal at that moment and never starts anything; work never begins on it."""
+    if to in (todo_states.ACCEPTED, todo_states.PREPARED, todo_states.INSTRUCTIONS):
+        raise OwnerError(i18n.t('Start it or set it aside on the to-do.'))
+    if to in todo_states.CLOSED and has(db):
+        db.execute('UPDATE experiments SET state=?,ended_at=? WHERE suggestion_id=? AND state=?', (DECLINED, timeutil.stamp(), suggestion_id, READY))
+
+
+def withdraw(db, before=None):
+    """Every proposal still waiting (made before `before`) expires, and its to-do closes: old ones, and all of them when the
+    feature is off or a backup was put back. The caller holds the write lock."""
+    if has(db):
+        for row in db.execute('SELECT id FROM experiments WHERE state=? AND created_at<?', (READY, before or '~')).fetchall():
+            end(db, row['id'], EXPIRED)
+
+
+def restored(db):
+    """A backup or another computer's data: what waited for the owner's OK then was maybe answered since. It is proposed
+    again, never approved from there."""
+    withdraw(db)
+
+
+def step(db, config):
+    """The ten-minute step's part: with the feature off nothing keeps waiting; else only what grew old goes."""
+    withdraw(db, None if not on(config) else (timeutil.clock() - dt.timedelta(days=KEEP_DAYS)).isoformat(timespec='seconds'))
 
 
 def activity(db, limit):

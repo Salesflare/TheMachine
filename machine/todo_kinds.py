@@ -25,7 +25,9 @@ class TodoKind:
     reading: something to read or sort, not to do: an area's digest leaves it out (notifications.to_read).
     close_only: its Telegram card offers only Mark done, Snooze and Not needed: its picks are on the to-do (cards.py).
     refused: the line shown for Do it, Answer or Try again, which it has none of (card_actions.py), or None.
-    no_runs: no agent ever works on it: no preparation, chat run or handoff to a coding agent, whoever asks (runs()).
+    hands_off: only its own module's code writes it, and no agent ever works on it: no preparation, chat run, handoff, draft,
+      new words or evidence, whoever asks (hands_off()). Its module has moved(db, suggestion_id, to), called in the move's own
+      transaction before its status changes, and restored(db), called when a backup or another computer's data was put here.
     chat: its chat runs like any to-do's (a message, and Try again on that run): the owner can ask there for what the
       picks don't do, like canceling on the merchant's site. As in any chat, asking is their OK for what they asked, and
       anything beyond it waits for their confirm (PREPARATION.md). Do it stays
@@ -34,10 +36,10 @@ class TodoKind:
       view takes them by; read_dict: each row as a dict (else the row)."""
 
     def __init__(self, key, module, *, test=None, view='view', metas=True, table=None, quiet=False, reading=False,
-                 close_only=False, refused=None, no_runs=False, chat=False, reads=None, read_as=None, read_dict=False):
+                 close_only=False, refused=None, hands_off=False, chat=False, reads=None, read_as=None, read_dict=False):
         self.key, self.module, self.test_name, self.view_name, self.metas = key, module, test, view, metas
         self.table, self.quiet, self.reading, self.close_only, self.refused = table, quiet, reading, close_only, refused
-        self.no_runs, self.chat = no_runs, chat
+        self.hands_off, self.chat = hands_off, chat
         self.reads, self.read_as, self.read_dict = reads, read_as, read_dict
 
     def code(self):
@@ -85,7 +87,7 @@ KINDS = (
     # An experiment on a goal (machine/experiments/ledger.py): what would change and how it is judged, read live, and the
     # one button that starts exactly that. No agent works on it: what it says comes from a model.
     TodoKind('experiment', 'machine.experiments.ledger', test='is_experiment', view='todo_view', metas=False, table='experiments', close_only=True,
-             no_runs=True, refused=lambda: i18n.t('Start it or set it aside on the to-do.')),
+             hands_off=True, refused=lambda: i18n.t('Start it or set it aside on the to-do.')),
     # A Notion heads-up (notion_heads_up.py): a page the owner asked to have changed was changed. Quiet, never a buzz.
     TodoKind('notion_heads_up', 'notion_heads_up', test='is_heads_up', table='events', quiet=True),
 )
@@ -107,12 +109,42 @@ def refused(db, suggestion_id, choice='accept'):
     return None
 
 
-def runs(db, suggestion_id):
-    """Raises when no agent may work on this to-do (no_runs). Asked where a run or a handoff is queued, so no way in is
-    left out."""
+def hands_off(db, *suggestion_ids):
+    """Raises when one of these to-dos is only its own module's to write or work on. Asked where a run, a handoff or a
+    write of a to-do's words, evidence or steps comes in, so no way in is left out."""
     for k in KINDS:
-        if k.no_runs and k.test(db, suggestion_id):
+        if k.hands_off and any(sid and k.test(db, sid) for sid in suggestion_ids):
             raise OwnerError(k.refused())
+
+
+def own_key(dedupe_key):
+    """Raises when a new to-do would pass for one of those: their keys are only their own module's to give."""
+    for k in KINDS:
+        if k.hands_off and str(dedupe_key).startswith(k.code().TODO_KEY):
+            raise OwnerError(k.refused())
+
+
+NAMES_A_TODO = ('suggestion_id', 'card_id', 'todo_id', 'id', 'suggestion', 'todo')  # an agent's call says which to-do it is for
+
+
+def agents_call(db, args):
+    """Raises when an agent's call names a to-do agents leave alone, whatever the call is for (App.action)."""
+    hands_off(db, *[args[k] for k in NAMES_A_TODO if isinstance(args.get(k), str)])
+
+
+def moving(db, suggestion_id, to):
+    """A to-do is about to change its status (todo_moves.transition): its own module may refuse, or follow in the same
+    transaction."""
+    for k in KINDS:
+        if k.hands_off and k.test(db, suggestion_id):
+            k.code().moved(db, suggestion_id, to)
+
+
+def restored(db):
+    """A backup or another computer's data was put in place (machine/export/hold.py)."""
+    for k in KINDS:
+        if k.hands_off:
+            k.code().restored(db)
 
 
 def close_only(view):

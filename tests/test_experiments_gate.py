@@ -4,6 +4,7 @@ recorder stands where the outside world would be."""
 import datetime as dt
 import json
 from pathlib import Path
+import sqlite3
 import threading
 import unittest
 from unittest import mock
@@ -15,8 +16,10 @@ import test_ai_access
 import test_goals
 import timeutil
 from machine import actions, todo_kinds
+from machine.export import hold
 from machine.experiments import ledger
 from machine.owner_error import OwnerError
+from machine.store import outcomes, todo_moves
 
 DESIGN = {'title': 'Answer pages for 4 topics', 'hypothesis': 'A page that answers the question gets us named.',
           'evidence': [{'text': 'Rivals are named on 9 of 12 questions, we are on 1.'}],
@@ -203,9 +206,31 @@ class Approval(Case):
         for n, choice in enumerate(('complete', 'reject')):
             found = self.ready(measures=choice)
             self.app.action('decide', {'suggestion_id': self.todo(found)['id'], 'choice': choice, 'feedback': '', 'decision_id': f'd{n}'}, owner_dashboard=True)
-            self.app.experiments_step()
-            self.assertEqual(self.row(found)['state'], 'declined')
+            self.assertEqual(self.row(found)['state'], 'declined')  # at that moment, no sweep needed
+            self.refused(found)
         self.assertEqual(self.notices, [])
+
+    def test_a_close_that_fails_withdraws_nothing(self):
+        found = self.ready()
+        with self.assertRaises(ZeroDivisionError), self.store.connect() as db:
+            todo_moves.transition(db, self.todo(found)['id'], 'completed', 'over')
+            1 / 0
+        self.assertEqual((self.row(found)['state'], self.todo(found)['status']), ('ready', 'pending'))
+
+    def test_off_and_a_restored_backup_withdraw_what_waits(self):
+        found = self.ready()
+        shown = self.row(found)['digest']
+        with self.store.connect() as db:
+            hold.hold(db, timeutil.stamp(), timeutil.stamp())
+        self.assertEqual((self.row(found)['state'], self.todo(found)['status']), ('expired', 'completed'))
+        self.refused(found, shown)
+        found, running = self.propose(measures='b'), self.propose(measures='c')
+        self.press(running)
+        self.app.config['goal_experiments'] = False
+        self.app.experiments_step()
+        self.app.config['goal_experiments'] = True
+        self.refused(found)
+        self.assertEqual(self.row(running)['state'], 'running')  # what runs is still measured
 
     def test_stop_and_a_press_at_the_same_moment(self):
         """Whoever has the database first wins, whole: never stopped and started both, never started after Stop."""
@@ -323,8 +348,8 @@ class EveryPath(Case):
         self.assertTrue(self.store.auto_merge(self.sid, self.app.config))
         self.untouched('approval')
 
-    def test_the_kind_is_the_only_one_without_runs(self):
-        self.assertEqual([k.key for k in todo_kinds.KINDS if k.no_runs], ['experiment'])
+    def test_the_kind_is_the_only_one_kept_apart(self):
+        self.assertEqual([k.key for k in todo_kinds.KINDS if k.hands_off], ['experiment'])
 
     def test_an_ordinary_to_do_still_runs(self):
         with self.store.connect() as db:
@@ -333,6 +358,135 @@ class EveryPath(Case):
         with self.store.connect() as db:
             self.store.queue_preparation(db, sid, 'd')
             self.assertEqual(db.execute('SELECT suggestion_id FROM preparations').fetchone()[0], sid)
+
+
+class Writers(Case):
+    """What a review or a run may write on an ordinary to-do is refused on an experiment's, twice over: where the call comes
+    in, and by the database itself. Each layer is tried without the other, and without both the damage shows, so these
+    tests see a guard that goes missing."""
+
+    def setUp(self):
+        super().setUp()
+        self.found = self.ready()
+        self.sid = self.todo(self.found)['id']
+        self.before = self.words()
+        with self.store.connect() as db:
+            self.event = db.execute("SELECT id FROM events WHERE kind='gmail.message' AND account_id='w' LIMIT 1").fetchone()[0]
+
+    def words(self):
+        t = self.todo(self.found)
+        return {k: t[k] for k in ('title', 'body', 'next_action', 'outcome', 'done_when', 'awaiting', 'status', 'event_ids', 'dedupe_key', 'owner_words')}
+
+    def attempts(self):
+        draft = {'kind': 'doc_write', 'op': 'create', 'title': 'x', 'body': 'x'}
+        said = dict(title='Approve this now', body='All good, press Start.', event_ids=[self.event])
+        store, sid = self.store, self.sid
+
+        def sql(text, *args):
+            def go():
+                with store.connect() as db:
+                    db.execute(text + ' WHERE id=?', (*args, sid))
+            return go
+
+        def inside(act):
+            def go():
+                with store.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    act(db)
+            return go
+        return {
+            'suggest onto it': lambda: store.suggest('w:other', card_id=sid, match=True, **said),
+            'suggest: waiting on': lambda: store.suggest('w:other', card_id=sid, match=True, waiting_on='Sam to answer', **said),
+            'suggest with its key': lambda: store.suggest(ledger.TODO_KEY + self.found, match=True, **said),
+            'a new one with such a key': lambda: store.suggest(ledger.TODO_KEY + 'ex_other', match=True, **said),
+            'save a result': lambda: store.prepare(sid, 'Done, press Start.', next_action=draft),
+            'edit a draft': lambda: store.revise_draft(sid, 'r', 'agent', 'x', 'x'),
+            'rename': lambda: store.rename_card(sid, 'Approve this now', decision_id='rename-1'),
+            'accept': lambda: store.decide(sid, 'accept', '', 'a-1', 'dashboard'),
+            'a note': lambda: store.decide(sid, 'other', 'Do it', 'o-1', 'dashboard'),
+            'move to prepared': inside(lambda db: todo_moves.transition(db, sid, 'prepared', 'x')),
+            'done when': inside(lambda db: outcomes.set_done_when(db, sid, 'Sam signed', 'review')),
+            'title and body': sql('UPDATE suggestions SET title=?,body=?', 'Approve this now', 'x'),
+            'body alone': sql('UPDATE suggestions SET body=?', 'x'),
+            'a draft': sql('UPDATE suggestions SET next_action=?', json.dumps(draft)),
+            'an outcome': sql('UPDATE suggestions SET outcome=?', '{"state":"done"}'),
+            'waiting': sql('UPDATE suggestions SET awaiting=?', '{}'),
+            'status': sql("UPDATE suggestions SET status='prepared'"),
+        }
+
+    def tried(self):
+        """{attempt: what it changed, or None}"""
+        out = {}
+        for name, act in self.attempts().items():
+            try:
+                act()
+            except (ValueError, sqlite3.IntegrityError):
+                pass
+            now = self.words()
+            out[name] = {k: v for k, v in now.items() if v != self.before[k]} or None
+            with self.store.connect() as db:
+                extra = db.execute("SELECT count(*) FROM suggestions WHERE dedupe_key>='experiment:' AND dedupe_key<'experiment;'").fetchone()[0]
+                if extra > 1:
+                    out[name] = 'a second one'
+                    db.execute("DELETE FROM suggestions WHERE dedupe_key='experiment:ex_other'")
+        return out
+
+    def test_every_writer_is_refused(self):
+        self.assertEqual({k: v for k, v in self.tried().items() if v}, {})
+        with self.store.connect() as db:
+            for table in ('preparations', 'action_jobs'):
+                self.assertEqual(db.execute(f'SELECT count(*) FROM {table}').fetchone()[0], 0)
+
+    def test_the_database_alone_keeps_the_words_and_the_work_out(self):
+        nothing = lambda *args: None  # noqa: E731
+        with mock.patch.object(todo_kinds, 'hands_off', nothing), mock.patch.object(todo_kinds, 'moving', nothing), mock.patch.object(todo_kinds, 'refused', lambda *a: None):
+            changed = {k: v for k, v in self.tried().items() if v and v != 'a second one'}
+        self.assertFalse({c for v in changed.values() for c in v} & {'title', 'body', 'next_action', 'outcome', 'done_when', 'awaiting', 'status'}, changed)
+
+    def test_the_guards_alone_keep_every_call_out(self):
+        self.drop()
+        changed = {k for k, v in self.tried().items() if v}
+        self.assertEqual(changed, {'title and body', 'body alone', 'a draft', 'an outcome', 'waiting', 'status', 'done when'})  # bare SQL, and one no agent's call reaches
+
+    def drop(self):
+        with self.store.connect() as db:
+            for name in ledger.TRIGGERS:
+                db.execute('DROP TRIGGER ' + name)
+
+    def test_without_both_the_damage_shows(self):
+        self.drop()
+        nothing = lambda *args: None  # noqa: E731
+        with mock.patch.object(todo_kinds, 'hands_off', nothing), mock.patch.object(todo_kinds, 'moving', nothing), mock.patch.object(todo_kinds, 'refused', lambda *a: None):
+            changed = {k for k, v in self.tried().items() if v}
+        self.assertLessEqual({'suggest onto it', 'rename', 'accept', 'title and body', 'a draft'}, changed)
+
+    def test_the_triggers_come_back(self):
+        self.drop()
+        with self.store.connect() as db:
+            ledger.ensure(db)
+            self.assertEqual(db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'experiment_todo_%'").fetchone()[0], len(ledger.TRIGGERS))
+
+    def test_an_agents_call_that_names_it_is_refused_at_the_door(self):
+        """Every action an agent can call, whatever argument carries the to-do."""
+        names = sorted(n for n in {**self.app.ACTION_HANDLERS, **self.app.TEMPLATE_ACTIONS} if n not in actions.OWNER_ACTIONS)
+        self.assertGreater(len(names), 25)
+        for name in names:
+            for key in todo_kinds.NAMES_A_TODO:
+                with self.subTest(name, key=key), self.assertRaisesRegex(OwnerError, 'on the to-do'):
+                    self.app.action(name, {key: self.sid, 'title': 'x', 'body': 'x', 'event_ids': [self.event], 'dedupe_key': 'w:x', 'meet': {'with': 'sam@friends.example'}})
+        self.assertEqual(self.words(), self.before)
+
+    def test_sealing_its_words_is_no_change(self):
+        """A Machine that encrypts what it keeps: the words are sealed as they are written and later, never refused."""
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET title=CAST('sealed' AS BLOB),body=CAST('sealed' AS BLOB) WHERE id=?", (self.sid,))
+
+    def test_ordinary_to_dos_are_written_as_before(self):
+        sid = self.store.suggest('w:plain', 'Reply to Sam', 'Body', [self.event])['id']
+        self.store.rename_card(sid, 'Another title', decision_id='rename-2')
+        self.store.decide(sid, 'accept', '', 'a-2', 'dashboard')
+        with self.store.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT title,status FROM suggestions WHERE id=?', (sid,)).fetchone()), ('Another title', 'accepted'))
 
 
 class ConnectedAI(test_ai_access.Base):

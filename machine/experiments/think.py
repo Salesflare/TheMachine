@@ -1,6 +1,6 @@
 """Thinks up an experiment for a goal: what could move it, whether a test could tell, and the finished text to put live.
 
-Models only write here. Every turn is one question with no tools: what it reads is chosen by plain code and marked as
+Models only write here. Every turn is one question with no tools, on a route shown to have none (turns.py): what it reads is chosen by plain code and marked as
 data, and its answer is JSON that plain code checks. So the worst a turn that was talked into something can do is a bad
 proposal, which the owner reads in full before anything starts (ledger.py).
 
@@ -33,7 +33,7 @@ TOPICS_MAX = 30
 OWN_PAGES, RIVAL_PAGES = 3, 2
 PAGE_CHARS, OWN_CHARS = 5000, 9000
 TEXT = (400, 7000)  # characters of a page's text
-WHY = ('nothing_counts', 'other_goal', 'history', 'topics', 'noise', 'no_room', 'budget', 'no_pages', 'unproven')
+WHY = ('nothing_counts', 'other_goal', 'history', 'topics', 'noise', 'no_room', 'budget', 'no_pages', 'unproven', 'model')
 
 
 class Stop(Exception):
