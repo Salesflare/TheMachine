@@ -743,6 +743,8 @@ def forwarded_away(db, row, m, theirs, sent):
         return False
     mine = mail_senders.untagged(_address(sm.get('from')))
     on = {mail_senders.untagged(a) for k in ('to', 'cc') for _, a in mail_senders.addresses(m.get(k))} - {mine}
+    if not {'title', 'body'} <= set(row.keys()):  # its caller read only who wrote to whom (greeting_wait, card_waiting_since)
+        row = db.execute('SELECT title,body FROM events WHERE id=?', (row['id'],)).fetchone()
     said = f"{row['title']}\n{row['body']}".casefold()
     words = set(re.findall(r'[^\W\d_]+', said))
     if any(a in on or a in said or any(w in words and w != a.rpartition('@')[2].split('.')[0] for w in re.findall(r'[^\W\d_]{3,}', name.casefold())[:1]) for a, name in to.items()):
