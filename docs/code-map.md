@@ -338,7 +338,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   - `machine/app/retained_facts.py`: the `retained` block of the review, preparation and chat recalls: ended
     or replaced facts as history, that bear on the to-do or the waiting signals, in a small slice.
   - `machine/app/start_status.py`: a run's `status` and `preparation_history` in its start message (`status_text`,
-    `history_text`), and marking the history read once that start is admitted (`start_history_read`).
+    `history_text`), the owner's newest message in a chat turn (`said_text`), and marking the history read once that start is admitted (`start_history_read`).
   - `machine/app/tool_servers.py` (`ToolServersApp`): which tool servers a to-do's run starts without (`servers_left_out`)
     and how it gets one back (`tool_server_back`); `machine/store/tool_server_use.py` holds what was used and left out.
   - `machine/app/prep_reads.py`: a to-do's run reads less. `review_brief` is the preparation's "What the review

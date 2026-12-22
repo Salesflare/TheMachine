@@ -335,7 +335,8 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   and each message it came from with who wrote it, to whom, the subject, the thread and the time (never the text), and
   asks the run to look up only what is still missing. It also holds what most runs asked for first: the to-do's own
   `status` with the owner's latest words, and the calls of its earlier runs when they are short, which then count as read
-  (`machine/app/start_status.py`). Within one run, a message it already read whole comes back from
+  (`machine/app/start_status.py`). A chat turn on it, which leaves the status out to stay short, holds the owner's newest
+  message in full. Within one run, a message it already read whole comes back from
   `events` or `related` as its id under `already_read` with a short note, instead of the whole text again;
   `again: true` reads it anew. A `preparation_history` page it already got comes back as `unchanged`, and `slack_read`
   lists only the messages new since the run's last read of that conversation. A run that asked `slack_read` for a
