@@ -289,7 +289,7 @@ def load_experiments(store, config, base):
     def design(brand, changed, kind='randomized'):
         return {'title': f'{len(changed)} pages to get named by AI', 'hypothesis': f'A page that answers these questions gets {brand} named in AI answers where others are named now.',
                 'evidence': [{'topic': t, 'share': .04 + n * .03, 'rivals': ['Rival One', 'Rival Two'], 'cited': ['reviews.example', 'rival.example'], 'questions': 3} for n, t in enumerate(topics)],
-                'change': [{'topic': t, 'where': 'https://example.com/planning' if n else '', 'title': 'How small teams plan a week' if not n else f'{t} for small teams', 'text': page,
+                'change': [{'topic': t, 'where': 'https://example.com/' + t.lower().replace(' ', '-') if n else '', 'title': 'How small teams plan a week' if not n else f'{t} for small teams', 'text': page,
                             'sources': [], 'questions': [f'What is the best tool for {t.lower()}?', f'How do small teams handle {t.lower()}?'], 'share': .05, 'rivals': ['Rival One']}
                            for n, t in enumerate(changed)],
                 'baseline': {'account': 'sandbox', 'brand': brand, 'share': .15, 'smallest': .12, 'topics': {f'q{n}': t for n, t in enumerate(topics)}, 'changed': changed},

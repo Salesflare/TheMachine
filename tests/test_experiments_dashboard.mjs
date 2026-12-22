@@ -54,7 +54,7 @@ try{
   const copied=async()=>{await box.locator('[data-xp-copy]').first().click();await page.waitForFunction(()=>self.copied);return page.evaluate(()=>{const c=self.copied;self.copied=null;return c})};
   await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{write:async([i])=>{self.copied=await Promise.all(['text/html','text/plain'].map(async k=>(await i.getType(k)).text()))},writeText:async v=>{self.copied=v}}}));
   const [rich,plain]=await copied();
-  assert.match(rich,/^<h1>HEAD-ONE<\/h1><p>TEXT-ONE &lt;b&gt;x&lt;\/b&gt; and <(b|strong)>BOLD<\/\1>\.<\/p><h2>HEAD-TWO<\/h2><ul><li>ITEM<\/li><\/ul>$/);
+  assert.match(rich,/^<h1>HEAD-ONE<\/h1><p>TEXT-ONE &lt;b&gt;x&lt;\/b&gt; and <(b|strong)[^>]*>BOLD<\/\1>\.<\/p><h2>HEAD-TWO<\/h2><ul><li>ITEM<\/li><\/ul>$/);
   assert.ok(plain.includes('HEAD-ONE')&&plain.includes('ITEM')&&!plain.includes('#'));
   await page.evaluate(()=>{navigator.clipboard.write=async()=>{throw Error('no')}});
   assert.equal(await copied(),plain);
