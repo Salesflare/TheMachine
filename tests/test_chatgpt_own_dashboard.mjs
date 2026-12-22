@@ -43,7 +43,7 @@ try{
   through=false;await read();await box.getByText('Use your ChatGPT plan').waitFor();await shot('offer-other');through=true;await read();
   // The reset row's button stays on the card, in the longest languages too (French, Italian, Korean, Russian)
   for(const words of ['See resets in ChatGPT','Voir les réinitialisations dans ChatGPT','Vedi gli azzeramenti in ChatGPT','ChatGPT에서 초기화 내역 보기','Посмотреть сбросы в ChatGPT']){
-   const fits=await page.evaluate(w=>{const row=document.querySelector('#model-panel .resets'),a=row.querySelector('a');a.textContent=w;const r=a.getBoundingClientRect(),c=row.getBoundingClientRect();return {left:r.left-c.left,right:c.right-r.right,cut:a.scrollWidth-a.clientWidth}},words);
+   const fits=await page.evaluate(w=>{const row=document.querySelector('#model-panel .mp-resets'),a=row.querySelector('a');a.textContent=w;const r=a.getBoundingClientRect(),c=row.getBoundingClientRect();return {left:r.left-c.left,right:c.right-r.right,cut:a.scrollWidth-a.clientWidth}},words);
    assert.ok(fits.left>=15&&fits.right>=15&&fits.cut<=0,words+JSON.stringify(fits));if(words.startsWith('Voir'))await shot('resets-fr')}
   const [tab]=await Promise.all([context.waitForEvent('page'),button('Continue with ChatGPT').click()]);await tab.waitForURL('**/openai');await tab.close();
   assert.deepEqual(posts,[{do:'sign_in',another:false}]);

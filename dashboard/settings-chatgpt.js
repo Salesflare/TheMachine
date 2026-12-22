@@ -1,6 +1,17 @@
 // Settings, Model: The Machine's own ChatGPT sign-in (machine/app/chatgpt_own.py), under the model's panel. Only where the
 // Machine offers it (state.chatgpt_own). OpenAI's page opens in a tab of its own; its words, button and usage link are the
 // ones OpenAI asks apps to use. The second choice, work it does by itself, shows once signed in and starts off.
+// Its style comes with it; the button is dark with the logo, as OpenAI asks
+document.head.append(Object.assign(document.createElement('style'),{textContent:`
+#chatgpt-own .cg-go{display:inline-flex;align-items:center;gap:8px;background:var(--text);color:var(--bg);border-color:transparent;white-space:nowrap}
+#chatgpt-own .cg-go .ai-mark{width:16px;height:16px;color:inherit}
+#chatgpt-own .settings-list>div{flex-wrap:wrap}
+#chatgpt-own .settings-list>div>.grow{flex:1 1 200px}
+#chatgpt-own{margin-top:var(--sp-3)}
+#chatgpt-own a{white-space:nowrap}
+#chatgpt-own .cg-end{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+#chatgpt-own .link{min-height:0;padding:4px 0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;font-size:var(--fs-sm);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+#chatgpt-own a.primary{padding:8px 14px;border-radius:var(--r-sm);background:var(--mint);color:var(--charcoal);text-decoration:none}`}));
 const CG_USAGE='https://chatgpt.com/settings/usage';
 let cgTimer=null,cgBusy=false;
 const cgUsage=cls=>html`<a class="${cls}" href="${CG_USAGE}" target="_blank" rel="noopener">${t('Manage usage')} ↗</a>`;
