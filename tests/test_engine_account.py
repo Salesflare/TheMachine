@@ -29,6 +29,7 @@ LISTS = {
          'reasoning': {'supported_efforts': ['high', 'low', 'none'], 'default_effort': 'none'}},
         {'id': 'some/always', 'name': 'Always', 'supported_parameters': ['tools'], 'architecture': {'output_modalities': ['text']}, 'reasoning': {'mandatory': True}},
         {'id': 'some/plain', 'name': 'Plain', 'supported_parameters': ['tools'], 'architecture': {'output_modalities': ['text']}, 'reasoning': {}},
+        {'id': 'some/plain:batch', 'supported_parameters': ['tools'], 'architecture': {'output_modalities': ['text']}},
         {'id': 'some/toolless', 'supported_parameters': [], 'architecture': {'output_modalities': ['text']}}]},
 }
 PLAN = {'models': [{'slug': 'gpt-6.1-sol', 'display_name': 'GPT-6.1 Sol', 'visibility': 'list'}, {'slug': 'hidden', 'visibility': 'hide'}]}
@@ -98,5 +99,6 @@ class Models(Settings):
             seen.append(more['input'])
             return subprocess.CompletedProcess(args, 0, '{"type":"system"}\n' + said + '\n', '')
         self.assertEqual(self.picked(run), {'claude-cli/claude-opus-5-6': ['low', 'high', 'max']})
+        self.assertEqual([account.claude_name(m) for m in ('claude-opus-5-6', 'claude-haiku-4-5-20251001', 'claude-opus-5')], ['Claude Opus 5.6', 'Claude Haiku 4.5', 'Claude Opus 5'])
         self.assertEqual([json.loads(line)['type'] for line in seen[0].splitlines()], ['control_request'])
         self.assertEqual(self.calls, [])

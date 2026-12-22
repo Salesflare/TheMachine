@@ -76,9 +76,11 @@ def of_mistral(data):
 
 
 def of_openrouter(data):
-    """Those that can use tools and write text, in its order."""
+    """Those that can use tools and write text, in its order. A `:batch` one answers hours later."""
     found = []
     for m in data['data']:
+        if m['id'].endswith(':batch'):
+            continue
         thinking = m.get('reasoning')
         if 'tools' in (m.get('supported_parameters') or []) and 'text' in ((m.get('architecture') or {}).get('output_modalities') or []):
             thinks = () if not thinking else levels(thinking.get('supported_efforts') or ()) or LEVELS[bool(thinking.get('mandatory')):]
@@ -113,6 +115,12 @@ def asked(way, opener=None):
     return _last.get(mine, [])
 
 
+def claude_name(model):
+    """claude-haiku-4-5-20251001: Claude Haiku 4.5. Claude Code's own names for them are only Opus or Haiku."""
+    words = [word for word in model.split('-') if not re.fullmatch(r'\d{8}', word)]
+    return re.sub(r'(?<=\d) (?=\d)', '.', ' '.join(words).title())
+
+
 def of_claude(config, run=subprocess.run):
     """What Claude Code offers, from its own answer to `initialize` (its Agent SDK's supportedModels): no prompt, no model call."""
     program = config.get('claude') is not False and claude_print.binary(config)
@@ -126,7 +134,7 @@ def of_claude(config, run=subprocess.run):
                        input=json.dumps(ask) + '\n', capture_output=True, text=True, timeout=60, cwd=folder, env=claude_print.env()).stdout
         answers = [json.loads(line) for line in said.splitlines() if '"control_response"' in line]
         found = {m['resolvedModel']: m for m in answers[0]['response']['response']['models'] if m.get('resolvedModel') and m.get('value') != 'default'}
-        _last['claude'] = [row('claude-cli', name, m.get('description', '').split(' · ')[0] or m.get('displayName'), levels(m.get('supportedEffortLevels') or ()))
+        _last['claude'] = [row('claude-cli', name, claude_name(name), levels(m.get('supportedEffortLevels') or ()))
                            for name, m in found.items()]
     except (OSError, ValueError, LookupError, TypeError, AttributeError, subprocess.SubprocessError) as error:
         LOG.info('model list not read provider=claude code=%s', type(error).__name__)
