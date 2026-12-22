@@ -188,17 +188,18 @@ class Restart(test_own_loop.Base):
         good = runs.route({})
         bad = dataclasses.replace(good, base_url='http://127.0.0.1:9/v1', model='first')
 
-        def after(config, tried, error, background):
-            seen.append(([way.model for way in tried], background))
+        def after(config, tried, error, background, asked):
+            seen.append(([way.model for way in tried], background, asked))
             return good
         with mock.patch.object(runner, 'route', lambda *args: bad), mock.patch.object(runner, 'after', after):
-            runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it', 'background': False})
+            runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it', 'background': False, 'thinking': 'low'})
             self.reach('events')
             engine.proc.kill()
             self.assertEqual(self.wait(runs)['status'], 'ok')
-        self.assertEqual((seen, self.actions()), ([(['first'], False)], ['events', 'prepare']))
+        self.assertEqual((seen, self.actions()), ([(['first'], False, 'low')], ['events', 'prepare']))
         with self.connect() as db:
-            self.assertFalse(runtime_items.run(db, self.job)['background'])
+            kept = runtime_items.run(db, self.job)  # what the app goes by when it starts again itself
+        self.assertEqual((kept['background'], kept['thinking']), (False, 'low'))
         engine.close()
 
     def test_an_engine_that_cannot_start_leaves_the_run_to_openclaw(self):
