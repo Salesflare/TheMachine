@@ -21,11 +21,11 @@ import fnmatch
 import logging
 
 from machine.engine import gate
-from machine.engine.tools import commands, files, memory, owner_settings, signals, web
+from machine.engine.tools import browser, commands, files, mcp, memory, owner_settings, signals, web
 
 LAYER = 3
 LOG = logging.getLogger(__name__)
-MODULES = [signals, memory, files, commands, web]
+MODULES = [signals, memory, files, commands, web, browser, mcp]
 
 
 def _module(run, name):

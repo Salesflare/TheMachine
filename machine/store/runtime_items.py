@@ -78,6 +78,11 @@ def run(db, run_id):
     return {**dict(zip(('session', 'kind', 'provider', 'model', 'resumed', 'status', 'error'), row)), 'background': bool(row[7])} if row else None
 
 
+def last_error(db, session):
+    row = db.execute("SELECT error FROM runtime_runs WHERE session=? AND status IS NOT NULL ORDER BY at DESC,rowid DESC LIMIT 1", (session,)).fetchone()
+    return row and row[0]
+
+
 def mark(db, run_id, **values):
     for name in values:
         assert name in ('resumed', 'status', 'error')

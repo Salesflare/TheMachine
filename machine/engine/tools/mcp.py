@@ -137,8 +137,8 @@ def has(name):
 
 
 def tools(kind, owner_choices=None):
-    """The two tools, for a run whose owner has tool servers. owner_choices['tool_servers']: their names."""
-    names = (owner_choices or {}).get('tool_servers') or ()
+    """The two tools, for a run whose owner has tool servers. owner_choices.tool_servers: their names."""
+    names = getattr(owner_choices, 'tool_servers', ())
     if not names:
         return []
     listed = ', '.join(' '.join(str(n).split())[:60] for n in list(names)[:30])

@@ -40,6 +40,7 @@ class Settings:
     """off(name): switched off there. keeps(names): the settings that keep a run with these tools on OpenClaw, by their name only."""
 
     def __init__(self):
+        self.tool_servers = ()  # the names of those that are on
         self.rules, self.closed, self.unmapped = [], set(), {}  # unmapped: {setting: the tools it is about, None for all}
 
     def off(self, name):
@@ -69,6 +70,8 @@ def of(config):
         found = None
     try:
         _read(out, found)
+        servers = ((found or {}).get('mcp') or {}).get('servers') or {}
+        out.tool_servers = tuple(name for name, one in servers.items() if isinstance(one, dict) and one.get('enabled', True) is not False)
     except (AttributeError, TypeError, ValueError):  # not the shape OpenClaw itself accepts
         out.unmapped['openclaw.json'] = None
     _approvals(out, state / 'state' / 'openclaw.sqlite')
