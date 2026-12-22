@@ -387,11 +387,21 @@ class MobileShellTest(unittest.TestCase):
         on = re.search(r'^on:\n((?:  .*\n|\n)*)', flow, re.M).group(1)
         triggers = [l.strip() for l in on.splitlines() if re.match(r'  \S', l) and not l.strip().startswith('#')]
         self.assertEqual(triggers, ['workflow_dispatch:'])
-        # Signing secrets only on the upload step, only in this repository, and the key file never outlives the run
+        # Signing secrets only on the upload steps and the App Review job, only in this repository, and the key file never
+        # outlives the run
         upload = flow[flow.index('- name: Archive and upload to TestFlight'):]
         self.assertIn("github.repository == 'Salesflare/TheMachine'", upload)
         self.assertIn("trap 'rm -f \"$key\"' EXIT", upload)
-        self.assertEqual(flow.count('secrets.'), upload.count('secrets.'))
+        review = flow[flow.index('\n  review:'):flow.index('\n  ios:\n')]
+        self.assertIn("if: ${{ inputs.review_version != '' && github.repository == 'Salesflare/TheMachine' }}", review)
+        self.assertIn("trap 'rm -f \"$key\"' EXIT", review)
+        self.assertEqual(flow.count('secrets.'), upload.count('secrets.') + review.count('secrets.'))
+        # What someone types reaches the script as environment, never as shell; and it only reads unless submit is ticked
+        self.assertNotIn('inputs.', review[review.index('        run: |'):])
+        self.assertRegex(flow, r'submit:\n        description: .*\n        type: boolean\n        default: false')
+        script = (ROOT / '.github/scripts/asc-submit-review.mjs').read_text()
+        read_only = script[script.index('const app = '):script.index("if (SUBMIT !== 'true') process.exit(0);")]
+        self.assertNotRegex(read_only, r"asc\('(?!GET)")
         # Nothing uploads unless the archive holds the app and both extensions, each with the app group
         check = upload[upload.index(' archive |'):upload.index('-exportArchive')]
         for bundle in ('App.app', 'ShareExtension.appex', 'NotificationService.appex', 'group.computer.themachine.app',

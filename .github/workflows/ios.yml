@@ -14,12 +14,53 @@ on:
         description: Archive a signed build and upload it to TestFlight
         type: boolean
         default: false
+      review_version:
+        description: Build nothing; show this App Store version instead (1.0.9)
+        type: string
+        default: ''
+      review_build:
+        description: The uploaded build for that version (its run number)
+        type: string
+        default: ''
+      whats_new:
+        description: What's New for that version
+        type: string
+        default: ''
+      submit:
+        description: Send that version to App Review
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
+  review:  # App Store Connect only, so a Linux runner does
+    if: ${{ inputs.review_version != '' && github.repository == 'Salesflare/TheMachine' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: The version in App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APP_VERSION: ${{ inputs.review_version }}
+          BUILD: ${{ inputs.review_build }}
+          WHATS_NEW: ${{ inputs.whats_new }}
+          SUBMIT: ${{ inputs.submit }}
+        run: |
+          key="$RUNNER_TEMP/asc-key-review.p8"
+          umask 077
+          printf '%s\n' "$ASC_KEY_P8" > "$key"
+          trap 'rm -f "$key"' EXIT
+          ASC_KEY_FILE="$key" node .github/scripts/asc-submit-review.mjs
+
   ios:
+    if: ${{ inputs.review_version == '' }}
     runs-on: macos-26  # Xcode 26: App Store Connect takes only builds made with the iOS 26 SDK or later
     timeout-minutes: 30
     steps:
