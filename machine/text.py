@@ -369,6 +369,20 @@ def email_body(plain, html_parts, subject='', people=''):
     return rendered if rendered.strip() else plain
 
 
+PART_START, PART_END = 900_000, 100_000  # characters of a part read when it is longer than both together
+
+
+def _sized(kind, text):
+    """A part of a very long mail by its start and its end, where a reply under a long quote is, with […]
+    for what is left out between them; HTML is cut between whole tags."""
+    if len(text) <= PART_START + PART_END:
+        return text
+    start, end = text[:PART_START], text[-PART_END:]
+    if kind == 'text/html':
+        return (start[:start.rfind('>') + 1] or start) + '<p>[…]</p>' + end[max(end.find('<'), 0):]
+    return start + ('\n> […]\n' if start[start.rfind('\n') + 1:].startswith('>') else '\n[…]\n') + end
+
+
 def _part_text(part):
     """(kind, text) of a message's own text part, or None: files and attached messages are not its body."""
     kind = str(part.get('mimeType') or '').lower()
@@ -379,7 +393,7 @@ def _part_text(part):
                         and str(h.get('name', '')).lower() == 'content-disposition'), '')
     if disposition.strip().lower().startswith('attachment'):
         return None
-    return kind, base64.urlsafe_b64decode(data + '=' * (-len(data) % 4)).decode('utf-8', errors='replace')
+    return kind, _sized(kind, base64.urlsafe_b64decode(data + '=' * (-len(data) % 4)).decode('utf-8', errors='replace'))
 
 
 def _attached(part):
