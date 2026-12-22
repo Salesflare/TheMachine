@@ -10,8 +10,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.wear.compose.material3.AppScaffold
@@ -133,6 +135,7 @@ class WearRoundEdgeTest {
         "record, no phone" to ("Start recording" to { Record(RecordingUiState.Idle, connected = false, waiting = false) }),
         "recording" to ("Pause" to { Record(RecordingUiState.Recording("rec1", 0L, "2026-12-07T10:00:00Z")) }),
         "recording, no phone" to ("Pause" to { Record(RecordingUiState.Recording("rec1", 0L, "2026-12-07T10:00:00Z"), connected = false) }),
+        "talk, before a call" to ("Talk" to { Talk(LiveTalkUiState.Idle) }),
         "talk, no phone" to ("Try again" to { Talk(LiveTalkUiState.PhoneNotConnected()) }),
         "talk, not ready" to ("Try again" to { Talk(LiveTalkUiState.Error("Talk live isn’t ready on your Machine. Check Settings, General, Voice input.", main = true)) }),
         "talk, microphone" to ("Allow mic" to { Talk(LiveTalkUiState.Error(rule.activity.getString(R.string.talk_mic_required), main = true, needsMicPermission = true)) }),
@@ -152,6 +155,11 @@ class WearRoundEdgeTest {
             val main = opening.first ?: continue
             val label = lines.filter { it.whole == main }
             if (label.isEmpty() || label.any { !it.inside }) cut += "$name: button $main ${label.map { "${it.height}%, ${it.scale}" }}"
+            if (name == "talk, before a call") { // its only button sits in the middle, so its corners are whole too
+                val button = rule.onNode(hasClickAction()).fetchSemanticsNode().boundsInRoot
+                val middle = rule.onRoot().fetchSemanticsNode().boundsInRoot.center.y
+                if (kotlin.math.abs(button.center.y - middle) > 2f) cut += "$name: button at ${button.center.y}, not $middle"
+            }
         }
         assertEquals("cut when the screen opens at $fontScale", "", cut.joinToString("; "))
     }
