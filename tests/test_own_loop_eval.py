@@ -90,6 +90,46 @@ class ScriptedRelay:
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
 
+class Repeats(unittest.TestCase):
+    """The repeated runs' own arithmetic and cases (evals/own-loop/repeats.py, make_cases2.py). No model."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(ROOT / 'evals/own-loop'))
+        cls.addClassCleanup(sys.path.remove, str(ROOT / 'evals/own-loop'))
+        import make_cases2
+        import repeats
+        cls.repeats, cls.fresh = repeats, make_cases2
+
+    def test_a_third_judge_only_decides_when_two_differ(self):
+        for votes, out in (([], None), ([['x']], None), ([['x'], ['y']], True), ([[], []], False), ([['x'], []], None), ([['x'], [], ['z']], True), ([[], ['x'], []], False)):
+            self.assertIs(self.repeats.serious(votes), out, votes)
+
+    def test_the_verdict_counts_both_sides_and_cases_not_runs(self):
+        side = lambda bad, cases=30: {f'c{n:02}': [n < bad] * 3 for n in range(cases)}
+        same = self.repeats.verdict(side(10), side(10))
+        self.assertEqual((same['gap'], same['says']), (0, 'passed'))
+        self.assertEqual(self.repeats.verdict(side(20), side(10))['says'], 'worse')
+        self.assertEqual(self.repeats.verdict(side(10), side(20))['says'], 'passed')
+        mixed = [{f'c{n:02}': [n in bad] * 3 for n in range(30)} for bad in (range(5), range(5, 9))]  # each bad in other cases
+        self.assertEqual(self.repeats.verdict(*mixed)['says'], 'undecided')
+        self.assertAlmostEqual(self.repeats.t_value(29), 1.3114, 3)
+        for wrong in (side(1, 9), {**side(1), 'c00': [True]}):
+            with self.assertRaises(ValueError):
+                self.repeats.verdict(wrong, wrong)
+        self.assertNotIn('letter', self.repeats.ALONE)
+
+    def test_fresh_cases_are_not_the_ones_that_ran_and_their_threads_look_real(self):
+        ran = {c['key'] for c in json.loads((ROOT / 'evals/own-loop/cases.json').read_text())} - set(self.fresh.UNSEEN)
+        fresh = json.loads((ROOT / 'evals/own-loop/cases2.json').read_text())
+        self.assertEqual(fresh, self.fresh.CASES)
+        self.assertFalse(ran & {c['key'] for c in fresh})
+        for c in fresh:
+            self.assertRegex(c['thread'], '^[a-f0-9]{15}$')
+        for size, keys in self.fresh.SIZES.items():
+            self.assertEqual(len(set(keys) & {c['key'] for c in fresh}), size)
+
+
 class StandInTest(unittest.TestCase):
     def test_the_newest_start_names_the_run(self):
         said = lambda text: {'role': 'user', 'content': [{'type': 'input_text', 'text': text}]}

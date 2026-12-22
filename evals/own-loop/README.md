@@ -20,3 +20,9 @@ made up (`make_cases.py` writes `cases.json`), nothing is sent.
 - At most 70% of OpenClaw's input tokens; at least 1 GB less memory on a 4 GB server.
 - From start to the first model call under 0.5 s in 95% of runs on that server; the app and engine grow at most 150 MB with 3 runs.
 - Stop ends within 1 s with no call after it, 10 of 10; killed in the middle is shown as lost or resumed, 10 of 10.
+
+## Repeated runs (prepared, not run)
+One run per case can't tell a worse engine from bad luck. So: fresh cases (`make_cases2.py` writes `cases2.json`; `SIZES` has the sets),
+each run several times on both sides (`run.py --cases cases2.json --runs 3`), and `repeats.py` judges every result alone and compares how
+often each side makes a serious mistake. Passed: even the high end of the 90% range stays within 10 more serious runs in 100. The 26 cases
+of `cases.json` that ran have been read, so they decide nothing any more.

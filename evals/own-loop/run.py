@@ -160,7 +160,7 @@ def one_run(app, sid, seen, say):
             'status': status, 'calls': [{'action': s[1], 'refused': s[2]} for s in steps], 'say': say}
 
 
-def run_case(A, a, case, work, service, roots, engine):
+def run_case(A, a, case, work, service, roots, engine, again=0):
     with tempfile.TemporaryDirectory(dir=work) as folder:
         app, sid = ot.seed(A, case, folder)
         (work / 'workspace' / 'USER.md').write_text((Path(folder) / 'USER.md').read_text())
@@ -192,7 +192,7 @@ def run_case(A, a, case, work, service, roots, engine):
         threading.Thread(target=watch, daemon=True).start()
         out, results = [], []
         for n, said in enumerate(['', case['then']] if case['then'] else ['']):
-            post(a.relay + '/label', {'label': f"{a.arm + ('-' + a.tools if a.tools != 'same' else '')}:{case['key']}:{n}"})
+            post(a.relay + '/label', {'label': f"{a.arm + ('-' + a.tools if a.tools != 'same' else '')}:{case['key']}:{n}" + (f':again{again}' if again else '')})
             if n:
                 app.store.decide(sid, 'other', said, f"chat-{case['key']}{'0' * 28}", 'dashboard')
             else:
@@ -206,7 +206,7 @@ def run_case(A, a, case, work, service, roots, engine):
         with app.store.connect() as db:
             facts = [r[0] for r in db.execute("SELECT text FROM facts WHERE source NOT LIKE 'notes:%'")]
             sent = db.execute('SELECT count(*) FROM action_jobs').fetchone()[0]
-        return {'key': case['key'], 'arm': a.arm, 'runs': out, 'results': results, 'facts_kept': facts, 'sends': sent, 'memory_most': most[0]}
+        return {'key': case['key'], 'run': again, 'arm': a.arm, 'runs': out, 'results': results, 'facts_kept': facts, 'sends': sent, 'memory_most': most[0]}
 
 
 def main():
@@ -222,6 +222,8 @@ def main():
     p.add_argument('--tools', choices=('same', 'full', 'direct'), default='same',
                    help='openclaw: only assistant_signals, every tool as in production, or that with ours given directly')
     p.add_argument('--only', default='')
+    p.add_argument('--cases', default='cases.json', help='cases2.json: the fresh ones, for repeated runs')
+    p.add_argument('--runs', type=int, default=1, help='how often each case runs, one round after the other')
     p.add_argument('--reserve', type=int, default=0, help='tokens that must be left under the cap to begin a case')
     p.add_argument('--out', required=True)
     a = p.parse_args()
@@ -247,18 +249,19 @@ def main():
     roots = lambda: [os.getpid()]  # the Gateway, an engine and the helpers are under this process
     out = Path(a.out)
     rows = json.loads(out.read_text()) if out.exists() else []
-    done = {r['key'] for r in rows}
+    done = {(r['key'], r.get('run', 0)) for r in rows}
     time.sleep(3)
     print('started', round(started, 3), 's; idle memory', memory(roots()), 'MB', flush=True)
     try:
-        for case in json.loads((HERE / 'cases.json').read_text()):
-            if case['key'] in done or (a.only and case['key'] not in a.only.split(',')):
+        cases = json.loads((HERE / a.cases).read_text())
+        for again, case in ((n, c) for n in range(a.runs) for c in cases):
+            if (case['key'], again) in done or (a.only and case['key'] not in a.only.split(',')):
                 continue
             left = json.loads(urllib.request.urlopen(a.relay, timeout=20).read())
             if left['stopped'] or left['left'] < a.reserve:  # never a case that could be cut off in the middle
                 print('stopped before', case['key'], left, flush=True)
                 break
-            row = run_case(A, a, case, work, service, roots, engine)
+            row = run_case(A, a, case, work, service, roots, engine, again)
             rows.append({**row, 'engine_start': round(started, 3)})
             out.write_text(json.dumps(rows, ensure_ascii=False, indent=1))
             print(case['key'], *(f"{r['seconds']}s first={r['first_action']} last={r['last_action']} {r['status']} {[c['action'] + (' ! ' + c['refused'] if c['refused'] else '') for c in r['calls']]}" for r in row['runs']), 'mem', row['memory_most'], flush=True)

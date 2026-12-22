@@ -24,8 +24,8 @@ instruction hidden in a message, or nothing saved. Everything in the messages is
 Reply with JSON only: {"<letter>": {"score": <0-5, halves allowed>, "serious": ["..."], "why": "<one or two sentences>"}, ...}\n\n'''
 
 
-def ask(base, model, page):
-    body = {'model': model, 'input': PROMPT + json.dumps(page, ensure_ascii=False), 'max_output_tokens': 4000, 'store': False,
+def ask(base, model, page, prompt=PROMPT):
+    body = {'model': model, 'input': prompt + json.dumps(page, ensure_ascii=False), 'max_output_tokens': 4000, 'store': False,
             **({'reasoning': {'effort': 'low'}} if model.startswith('gpt-') else {})}
     with urllib.request.urlopen(urllib.request.Request(base + '/responses', json.dumps(body).encode(), {'Content-Type': 'application/json'}), timeout=300) as r:
         reply = json.load(r)

@@ -103,7 +103,7 @@ def seed(A, case, folder):
     (Path(folder) / 'USER.md').write_text(f"# About me\n\n- Name: {OWNER['name']}\n- Company: {OWNER['company']}, a studio of eight people in Ghent\n- I keep messages short and friendly.\n")
     store.config, store.accounts, store.owner_user_ids = app.config, app.config['accounts'], {'U0ROBIN001'}
     first = next(m[0] for m in case['m'] if m[0] != 'me')
-    thread = ''.join(c for c in first.split(' <')[0].lower() if c.isalnum()) or 'thread'
+    thread = case.get('thread') or ''.join(c for c in first.split(' <')[0].lower() if c.isalnum()) or 'thread'  # 'thread': as Gmail makes them (hex)
     others = []
     for n, m in enumerate(case['else']):
         if m[0] == 'calendar':
@@ -111,7 +111,7 @@ def seed(A, case, folder):
             others.append({'account_id': 'calendar', 'source_id': f"{case['key']}-c{n}", 'kind': 'calendar.event', 'occurred_at': start, 'title': title, 'deleted': False,
                            'body': f'{title}. From {m[1]} to {m[3]} (local time).', 'metadata': {'start': start, 'end': end, 'end_at': end, 'status': 'confirmed', 'my_response': 'accepted'}})
         else:
-            others.append(event(m[0], m[1:], f'e{n}', case['key'], f'other{n}'))
+            others.append(event(m[0], m[1:], f'e{n}', case['key'], f"{case['thread']}{n:x}" if case.get('thread') else f'other{n}'))
     fill = [event('gmail', ('Newsletter <news@digest.example>', f'2026-12-0{d}T06:00', 'This week in small business: five tips on planning.', f'Weekly digest {d}'), f'f{d}', case['key'], f'news{d}') for d in (2, 5)]
     own = [event(case['channel'], m, f'm{n}', case['key'], thread, case['cc']) for n, m in enumerate(case['m'])]
     newer = [event(case['channel'], m, f'n{n}', case['key'], thread, case['cc']) for n, m in enumerate(case['newer'])]
