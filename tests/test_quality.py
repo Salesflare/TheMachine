@@ -160,6 +160,23 @@ class HitRate(Base):
         # how many decided to-dos How it's going waits for (QUALITY_ENOUGH), so the page says it and counts toward it
         self.assertEqual(self.store.quality_report()['enough'], 3)
 
+    def test_the_report_reads_once_and_says_what_each_period_alone_says(self):
+        at = a.dt.datetime.fromisoformat('2026-10-15T10:00:00+00:00')
+        backs = (0, 3, 29, 30, 31, 45, 59, 60, 61, 90)  # both sides of each period's edges
+        ids = [self.card(f'e{n}', 'gmail.message', 'accept' if n % 2 else 'reject') for n in range(len(backs))]
+        with self.store.connect() as db:
+            for n, (sid, back) in enumerate(zip(ids, backs)):
+                made = (at - a.dt.timedelta(days=back, hours=1)).isoformat()
+                db.execute('UPDATE suggestions SET created_at=?,status=? WHERE id=?', (made, 'completed' if n % 2 else 'rejected', sid))
+                db.execute('UPDATE decisions SET created_at=? WHERE suggestion_id=?', (made, sid))
+        with patch_everywhere(a, 'now', return_value=at.isoformat()):
+            report = self.store.quality_report()
+            alone, before = self.store.quality(30), self.store.quality(30, (at - a.dt.timedelta(days=30)).isoformat())
+            self.assertEqual({k: report[k] for k in alone if k != 'by_source'}, {k: v for k, v in alone.items() if k != 'by_source'})
+            self.assertEqual(report['previous'], {k: before[k] for k in report['previous']})
+            self.assertEqual(report['trend'], self.store.quality_trend())
+        self.assertEqual((alone['cards'], before['cards']), (3, 4))
+
     def test_the_report_is_kept_between_polls_until_a_to_do_or_decision_changes(self):
         """Every status poll sends the quality report: worked out once, then kept until a to-do, a decision, a send or a
         rule changes (or the minute turns), each caller with its own copy."""
@@ -171,12 +188,12 @@ class HitRate(Base):
             first['trend']['daily'].clear()  # a caller's change stays its own
             self.assertEqual(self.store.quality_report(), {**first, 'trend': self.store.quality_report()['trend']})
             self.assertEqual(len(self.store.quality_report()['trend']['daily']), 14)
-            self.assertEqual(read.call_count, 3)  # this period, the one before, the trend: once
+            self.assertEqual(read.call_count, 1)  # this period, the one before and the trend: one read
             self.assertEqual(first['worth_it'], 1)
             self.store.decide(sid, 'reject', '', 'r1', 'dashboard')
             with self.store.connect() as db:
                 db.execute("UPDATE suggestions SET status='rejected' WHERE id=?", (sid,))
-            self.assertEqual((self.store.quality_report()['dismissed'], read.call_count), (1, 6))  # read again
+            self.assertEqual((self.store.quality_report()['dismissed'], read.call_count), (1, 2))  # read again
         with patch_everywhere(a, 'now', return_value=(at + a.dt.timedelta(minutes=1)).isoformat()):
             self.assertEqual(self.store.quality_report()['dismissed'], 1)  # the next minute: read again, same counts
 
