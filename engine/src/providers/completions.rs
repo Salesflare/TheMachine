@@ -41,8 +41,12 @@ impl Format for Completions {
         self.messages(request.items, &mut messages);
         let mut body = json!({"model": self.route.model, "messages": messages, "stream": true});
         body[if self.at == At::Other && self.openais() { "max_completion_tokens" } else { "max_tokens" }] = json!(request.max_output);
-        if !request.tools.is_empty() {
-            body["tools"] = request.tools.iter().map(|t| json!({"type": "function", "function": {"name": t.name, "description": t.description, "parameters": t.parameters}})).collect();
+        let mut tools: Vec<Value> = request.tools.iter().map(|t| json!({"type": "function", "function": {"name": t.name, "description": t.description, "parameters": t.parameters}})).collect();
+        if request.search && self.at == At::OpenRouter {
+            tools.push(json!({"type": "openrouter:web_search"}));
+        }
+        if !tools.is_empty() {
+            body["tools"] = json!(tools);
             if !request.may_call {
                 body["tool_choice"] = json!("none");
             }
@@ -92,14 +96,16 @@ impl Completions {
         model.starts_with("gpt-") && !model.starts_with("gpt-oss") || ["o1", "o3", "o4"].iter().any(|name| model.starts_with(name)) || has(&self.route.base_url, &["api.openai.com", ".openai.azure.com"])
     }
 
+    /// Mistral: "Tool call id must be a-z, A-Z, 0-9, with a length of 9" (mistral-common, validator.py) for models before 2025.
+    fn id(&self, id: &str) -> String {
+        if self.at == At::Mistral { super::nine(id) } else { super::id(id) }
+    }
+
     fn messages(&self, items: &[Item], messages: &mut Vec<Value>) {
         for item in items {
             match &item.what {
-                What::Result { call, output } => messages.push(json!({"role": "tool", "tool_call_id": super::id(call), "content": output})),
+                What::Result { call, output } => messages.push(json!({"role": "tool", "tool_call_id": self.id(call), "content": output})),
                 What::Message { role: Role::User | Role::Host, text, images, .. } => {
-                    if self.at == At::Mistral && messages.last().is_some_and(|last| last["role"] == "tool") {
-                        messages.push(json!({"role": "assistant", "content": "Understood."})); // it takes no user's words right after a tool's result
-                    }
                     let content = if images.is_empty() {
                         json!(text)
                     } else {
@@ -132,7 +138,7 @@ impl Completions {
                 empty => *empty = json!(text),
             },
             What::Call { id, name, arguments } => {
-                let mut call = json!({"id": super::id(id), "type": "function", "function": {"name": name, "arguments": arguments}});
+                let mut call = json!({"id": self.id(id), "type": "function", "function": {"name": name, "arguments": arguments}});
                 let first = message.get("tool_calls").is_none();
                 if let Some(own) = item.own(&self.route.of) {
                     call["extra_content"] = own.clone();

@@ -1,0 +1,99 @@
+event: message_start
+data: {"type":"message_start","message":{"model":"claude-haiku-5-5","id":"msg_011CiHLyJRrjbz4fTdDwCV9f","type":"message","role":"assistant","content":[],"container":null,"stop_reason":null,"stop_sequence":null,"stop_details":null,"usage":{"input_tokens":2,"cache_creation_input_tokens":913,"cache_read_input_tokens":555,"cache_creation":{"ephemeral_5m_input_tokens":913,"ephemeral_1h_input_tokens":0},"output_tokens":3,"service_tier":"standard","inference_geo":"global","speed":"standard"},"diagnostics":null}      }
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}
+
+event: ping
+data: {"type": "ping"}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":""} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"CAQS7AcKEAgkGAI4AUIIdGhpbmtpbmcSDHmcMyPYO5ovEwWqaRoMhIm0FA1kuh0Ud4HjIjD8g/odEDfHbB37KS0f9Us66ePY5q6xrdgsI2mEmdyCLLxFIg6lUL+5JRFT7hr4XF0qiQfvODddST+NxdNqtpVMhD5vUxLea3tykTYE8qc+/4DzJnuZ2gskiy3igmg2k+M99a8V2/ifMtXZAgsex64m5LQp4/YubO74w2M/l1rMTsoYJ/oyTPo8GlWe/kWUyKYHyN4PNugqPCVRqjTmi6z9/WX7BxLKU+huPINjpMKr+wpvMyYcHAJVc2wADnrQoluLtzXTyszR2xRt5puVAn/SoqcooocxdsiylpkzrA2/8WeC7qerdyIOAHUYscilbDQ9cRw5Xn+8paf4+0AREpWWBmLZyj7tyoPZbDYGvXTYTCAFFWSlv2UvZireLAzhWUkzhXIJVR7KNoNg9q9ak78c1khp+1dPzc38cuv0Kwh6mYekBDrkHNJDP0yHIG67dL0WOxrFmna2Jt0VW+qrwor7xvDP3pKAN4MTKHtaCd+g52tzs+neOhC4z6bQ5WGdNE2ya4bvMr86FUcG7a0G9ljba27BwcU6ocjLwPVAC3kQuOXM2GaRBkQVT6up3plfdfzkB4C/OgxCXvSXXlWZoaWQx1nShd3aWKEc75VibwYGPxMBszYdiWP6v0JpPLOTJaDc37Jrc9l3sPgIYoA1v4lAYkVy2Vrik4kTBACnWy19kur76am+SEh811fpBtkPZ3bG0a3/OHlUy6MjPLwEReQeeU1oI+6bJdu8KC+GnP/0rZ8eS3vovqF1Pv1IVuQKEX8tdyXlPbWjHEj0zhFU1Mo8NTkchvVv9BMmT6aoSQTkmtOmaxfyD1GPcKSZ3uVKJw4z72L1WBoElas5WIXbd3ob+4gkd/qoTJPFu/HXPEgJaPQkbpN34aaLb5bUX1x6FIlkkzzwn2k84zH0P7+c4f+UywQcW6BnhCVGZeGvh7vkhFn4nTUXBW1Lhy3SokE1Tj1sKvHH4RVOmIk+O1EEHQYJ536akT/sPgJglpccOfTidnvSSb67ESoYIAZ0eyWvw5oCV7HaV350mKm+i6asokQ7k+D2D9IkzpO1eXZEDyxVDzqdEpCxbfXxfpuhPukXDNQZ0tEJ6Spra/PtcrevzQG78cPcRsK0E1fkseBuQzfLDzJTnj/x5i63UGdXs9BIuGzjzXyTneAK4wTkrFnLZc8e+O/A8OyjS5zGBH/xmGiNg2DLJgKqfo5vVM/jUdSU98Bij43m7dFMLXFRyAonoCwwnr0FIH9jJlMO0juJRVHzqQ6+uhNRLIaPjxUnyhgB"}    }
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0         }
+
+event: content_block_start
+data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"The"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" event"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" starts in"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" **"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"28.5 hours**:"}          }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" Thursday 14:00"}   }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" is 24 hours after"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" Wednesday 09:"} }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"30 plus 4.5"}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" more.\n\nThe"}   }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" box labelled \""}              }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"tables\" holds"}         }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" the mix. The"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" mail about it is"}            }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" from Robin,"}   }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" asking for the price"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" of 12 of"}        }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" \"them\" before"}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" Friday. It's un"}       }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"clear what \"them\""}      }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" refers to, so you"}               }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":" may want to check with Robin"}             }
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"."}          }
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":1   }
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null,"container":null},"usage":{"input_tokens":2,"cache_creation_input_tokens":913,"cache_read_input_tokens":555,"output_tokens":244,"output_tokens_details":{"thinking_tokens":124}}            }
+
+event: message_stop
+data: {"type":"message_stop"      }
+

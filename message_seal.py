@@ -180,6 +180,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'decision_asks': ('questions',),  # the question a note of the owner's answered, beside it (decisions.waiting_questions)
            # a document's or note's parts and where each is (machine/search/passages.py); the words its index matches are hashed instead
            'doc_passages': ('head', 'spot', 'text'),
+           'recall_files': ('path',),  # which note files memory_search finds (machine/search/recall_index.py): a name can name someone
            'result_passages': ('head', 'spot', 'text')}  # a kept Do it result's parts (result_search.py), the same way
 DERIVED_JSON = (('action_jobs', 'payload', frozenset({'kind'})), ('scheduled_sends', 'payload', frozenset({'kind'})),
                 ('action_jobs', 'basis', frozenset({'kind'})),
@@ -1025,6 +1026,9 @@ def _reword(db, sealer):
     if 'result_passages' in tables:
         import result_search  # noqa: PLC0415 - it imports passages, which imports this module
         result_search.reword(db, sealer)
+    if 'recall_files' in tables:
+        from machine.search import recall_index  # noqa: PLC0415 - it imports passages, which imports this module
+        recall_index.clear(db)
 
 
 STAYED_SEALED = 'A value stayed sealed: this connection has no key'
