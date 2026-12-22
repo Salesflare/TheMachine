@@ -263,6 +263,18 @@ With the flag off there is no line at all.
 
 The flag stays off everywhere until each step below has run on one Machine first.
 
+**Fix before turning on** (found 2026-12-22 with the real OpenClaw 2026.11.10 in a sandbox, no real sign-in; a normal
+take-over, renewal and hand-back worked there):
+
+- **Scheduled jobs are missed.** `quiet.openclaw_busy` doesn't see a cron job that runs: 2026.11.10 writes its
+  `task_runs` row only when the job ends, and `session_state_heads` gets none. The agent's own database
+  (`agents/<id>/agent/openclaw-agent.sqlite`, `session_nodes.updated_at`) shows it.
+- **One-shot turns are missed.** A turn of `openclaw infer model run` leaves nothing in either table while it runs.
+- **Slow stops and starts.** A Gateway with work under way can take its whole stop limit (330 s in its unit) to stop.
+  `Side.pause` gives up after 120 s: the move rolls back, OpenClaw is off for the whole stop, and a renewal tries again
+  almost at once, so the pauses repeat while stops stay slow. A start that takes longer than `GATEWAY_READY` (90 s)
+  rolls the move back too. Both waits should follow the unit's own limits.
+
 1. **The unit** is installed everywhere by install.sh (above), off.
 2. **Health for ops**: the app has `sign_in_service_report` (health.py's summary). The cloud repo's agent still has to
    read it into the Machine's health and turn `signed_out`, `failing` and `down`, and the alerts (`signed_out`,

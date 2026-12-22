@@ -875,10 +875,23 @@ class DecisionsStore:
                     "Slack didn't read the conversations this run waited for in time: carry on without them, and say "
                     'plainly which one you could not read.')
             decision = (preparation_state.SLACK_CONTINUED if read else preparation_state.SLACK_UNREAD) + job_id
-            decision_rows.write(db, decision, suggestion_id, 'continue', step, 'assistant', now(), who=decision_rows.BY_RULE)
-            db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE job_id=?", (now(), job_id))
-            self.queue_preparation(db, suggestion_id, decision, keep_retries=True)
+            self._carry_on(db, suggestion_id, job_id, decision, step)
             return True
+
+    def _carry_on(self, db, suggestion_id, job_id, decision, step):
+        decision_rows.write(db, decision, suggestion_id, 'continue', step, 'assistant', now(), who=decision_rows.BY_RULE)
+        db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE job_id=?", (now(), job_id))
+        self.queue_preparation(db, suggestion_id, decision, keep_retries=True)
+
+    def resume_tool_server(self, db, suggestion_id, job_id, decision, server):
+        """A run that needs a tool server it was started without (machine/app/tool_servers.py): its session carries on with
+        it, once this turn has ended, with the retries it had left. False when that run isn't the to-do's current one."""
+        job = db.execute('SELECT job_id,status FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
+        if not job or job['job_id'] != job_id or job['status'] not in ('starting', 'running'):
+            return False
+        self._carry_on(db, suggestion_id, job_id, decision, f'The tool server {server} is connected now: carry on where you left off.')
+        preparation_state.note_saved(db, job_id, now())
+        return True
 
     def routine_change_line(self, db, suggestion_id, name):
         """The to-do's chat line once its routine took the change its note taught (routine_changes.save): "Changed the

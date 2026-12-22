@@ -20,7 +20,7 @@ CODE_NAME = re.compile(
 # preparation_runs.explanation is a JSON pointer: a choice code, a source kind and id, an excerpt offset and length, the
 # area, and SHA-256 digests of the source and the saved result; never the quoted words (machine/store/card_explanations.py).
 CODES = '''
-action_jobs.whatsapp_ack
+action_jobs.whatsapp_ack tool_servers.scope
 attachment_files.digest attachment_scan.name ai_questions.read_from experiments.digest
 activity_accounts.service activity_seen.ref outcomes.certainty agent_jobs.outcome ai_activity.outcome ai_activity.args ai_ledger.outcome
 agent_key_pins.slot agent_key_pins.fingerprint ai_clients.auth_method ai_codes.challenge ai_codes.chosen ai_connections.level ai_connections.area
@@ -90,6 +90,7 @@ r2b_calls.route r2b_safety.route r2b_safety.check_ r2b_counts.name r2b_digest.tb
 
 # Words that stay plain, and why. docs/configuration.md ("What stays readable") says the same to the owner.
 WORDS = {
+    'the names of the tool servers in the owner\'s own OpenClaw config, which stands there in plain text': 'tool_servers.name',
     'learned: feedback, facts, goals, rules, voices and skills stay readable, for support and to improve The Machine': '''
         goals.text goals.success decisions.feedback scheduled_sends.basis preparation_runs.basis learning_changes.target decision_annotations.reason facts.text facts.quote fact_search.text fact_search_idx.segid fact_search_idx.term
         fact_search_idx.pgno rule_changes.text voices.text voice_merges.previous voice_merges.merged_text profile_runs.draft

@@ -320,6 +320,17 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   is dropped. Never held: pressing to-dos, a new Machine's first look, first draft and first day, the owner's own to-dos,
   anything the owner asks for, and what the service makes itself (promises, follow-ups, birthdays, calendar clashes). The
   rows are the only state (`machine/store/ahead_hold.py`, `machine/app/ahead_hold.py`).
+- **Tool servers.** OpenClaw connects to every configured tool server (`mcp.servers`) before a run's first word and waits
+  for the slowest. A to-do's run goes without the ones no such run called in the last 30 days (by the journal's tool
+  names), unless the to-do, the owner's own words on it or a skill that fits it names the server or its service. `USER.md`,
+  facts, rules and the messages it came from don't count: a company's name in them says nothing about needing its tools.
+  Nothing is left out with under 30 days or 20 runs
+  on record, for a server first seen here less than 30 days ago, or for a confirmed step; The Machine's bridge is a
+  plugin, not a tool server, and is never touched. The start names what was left out. A run that needs one says so
+  (`preparation_blocked` with `tool_server`) and carries on by itself in the same session with it connected; that to-do
+  keeps it, and every to-do does for 30 days. It is the session's own switch in OpenClaw (`sessions.patch`
+  `toolOverrides`): its config isn't changed, and scheduled jobs and the owner's own chats keep every server
+  (`machine/app/tool_servers.py`, `machine/store/tool_server_use.py`, off with `leave_out_tool_servers`).
 - **Handed on.** A to-do's preparation starts from what its review found: the job message lists the to-do as saved
   and each message it came from with who wrote it, to whom, the subject, the thread and the time (never the text), and
   asks the run to look up only what is still missing. It also holds what most runs asked for first: the to-do's own

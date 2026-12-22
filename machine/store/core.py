@@ -46,7 +46,7 @@ from machine.store import coverage_spans, event_versions, history as history_sto
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, ai_asks, decision_rows, inbox_areas, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
 from machine.store import action_outcomes, browsing_refs, list_refs, mail_spacing, proposals, row_sides, schema_version
-from machine.store import todo_context
+from machine.store import todo_context, tool_server_use
 from machine.store.views import CARD_TABLES
 from machine import stamps
 from machine.bot import jobs as bot_jobs
@@ -646,6 +646,7 @@ class StoreCore:
                     WHERE analyzed_version<version''')
         with self.connect() as db:
             preparation_state.initialize(db)
+            tool_server_use.ensure(db)
             retention.initialize(db)
             chat_files.initialize(db)
             whatsapp_images.ensure(db)
