@@ -219,6 +219,36 @@ def no_session(db, job_id):
     db.execute("UPDATE preparations SET session_job_id='' WHERE job_id=? AND session_job_id=job_id", (job_id,))
 
 
+LONG_SESSION = 100_000  # characters its earlier runs' calls take in a session before carrying on costs more than a new start
+COLD_SESSION = 3600     # seconds after its last run: by then the provider's prompt cache has let it go
+
+
+def leaves_session(db, job, stamp):
+    """Whether this run starts a session of its own instead of carrying on in the to-do's: a draft prepared ahead on a
+    to-do whose earlier runs read a lot, a while ago. The model would read all of that again, uncached, before anything
+    else. The new start holds the to-do as it is now with its earlier results and calls, each readable in full
+    (preparation_history). Never a run the owner asked for, a retry, a confirmed step, or a to-do they chatted in: what
+    was said there stays in one conversation."""
+    session = job.get('session_job_id')
+    if not session or session == job['job_id'] or not job['early'] or job.get('action_id') or job.get('auto_retries'):
+        return False
+    basis = json.loads(run_basis(db, job))
+    if basis.get('kind') != 'ahead' or basis.get('resumed') or basis.get('retry'):
+        return False
+    if db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND (choice='other' OR id LIKE 'chat-%' OR id LIKE 'talk-%') LIMIT 1", (job['suggestion_id'],)).fetchone():
+        return False
+    chars, last = db.execute("""SELECT coalesce(sum(length(c.params)+length(coalesce(c.result,''))),0),max(coalesce(r.finished_at,r.started_at))
+        FROM preparation_runs r LEFT JOIN preparation_calls c USING(job_id) WHERE r.session_job_id=?""", (session,)).fetchone()
+    return bool(last) and chars >= LONG_SESSION and \
+        (datetime.datetime.fromisoformat(stamp) - datetime.datetime.fromisoformat(last)).total_seconds() >= COLD_SESSION
+
+
+def own_session(db, job):
+    """This run, about to start, gets a session of its own (leaves_session)."""
+    db.execute('UPDATE preparations SET session_job_id=job_id WHERE job_id=?', (job['job_id'],))
+    job['session_job_id'] = job['job_id']
+
+
 def event_ids(values):
     return {int(i) for i in values if str(i).isdigit()}
 

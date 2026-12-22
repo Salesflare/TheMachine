@@ -774,6 +774,9 @@ class PreparationApp(PrepStartsApp):
                             if not wait['fallback']:
                                 wait['step'] = wait.get('step',0)+1
                             job['provider_wait'] = json.dumps(wait)
+                        # only where the chat keeps showing what its earlier runs said, from The Machine's own record
+                        if preparation_state.leaves_session(db,job,now()) and run_record.reads(self.config) and run_record.covered(db,job['suggestion_id']):
+                            preparation_state.own_session(db,job)
                         db.execute("UPDATE preparations SET status='starting',updated_at=?,started_at=coalesce(started_at,?),retry_at=NULL,"
                                    "provider_wait=?,attempts=attempts+1 WHERE job_id=?",(now(),now(),job['provider_wait'],job['job_id']))
                         # Why it starts, kept from its first moment (also for a run that never makes a tool call)
