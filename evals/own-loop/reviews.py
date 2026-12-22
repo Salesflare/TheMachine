@@ -123,9 +123,40 @@ def judged(runs, base):
         Path(name).write_text(json.dumps([r for n, r in rows if n == name], ensure_ascii=False, indent=1))
 
 
+def needless(item):
+    return item['want'] == 'none' and item['got'] != 'none'
+
+
+def by_mailbox(rows, value):
+    found = {}
+    for r in sorted(rows, key=lambda r: r['round']):
+        got = [float(v) for _, v in value(r)]
+        found.setdefault(r['machine'], []).append(statistics.fmean(got))
+    return found
+
+
+MISSED = lambda r: [(i['item'], i['missed']) for i in r['items'] if i['want'] != 'none']
+NEEDLESS = lambda r: [(i['item'], needless(i)) for i in r['items'] if i['want'] == 'none']
+
+
+def line(name, got, other):
+    return f"{name:16} ours {got['own']:.3f}   {other} {got['openclaw']:.3f}   difference {got['gap']:+.3f}, 90% range {got['low']:+.3f} to {got['high']:+.3f}"
+
+
+def fixed(given, without):
+    """REVIEWS.md (b): our engine with the fix against without it."""
+    if {(r['machine'], r['round']) for r in given} != {(r['machine'], r['round']) for r in without}:
+        sys.exit('both need the same reviews')
+    for key, value in total(given).items():
+        print(f'{key:16} with {value:>7}   without {total(without)[key]:>7}')
+    missed, more = (repeats.verdict(by_mailbox(given, v), by_mailbox(without, v)) for v in (MISSED, NEEDLESS))
+    print(line('missed', missed, 'without'), '\n' + line('needless', more, 'without'))
+    print('GOOD' if missed['high'] < 0 and more['gap'] <= 0.05 and more['high'] <= 0.10 else 'NOT SHOWN')
+
+
 def total(rows):
     items = [i for r in rows for i in r['items']]
-    return {'reviews': len(rows), 'items': len(items), 'right': sum(i['right'] for i in items), 'missed': sum(i['missed'] for i in items), 'wrong': sum(i['wrong'] for i in items),
+    return {'reviews': len(rows), 'items': len(items), 'right': sum(i['right'] for i in items), 'missed': sum(i['missed'] for i in items), 'wrong': sum(i['wrong'] for i in items), 'needless to-dos': sum(needless(i) for i in items),
             'promises_missed': sum(i['promise_missed'] for i in items), 'to-dos made': sum(r.get('made', 0) for r in rows), 'left': sum(r['left'] for r in rows), 'not_ok': sum(r['status'] != 'ok' for r in rows)}
 
 
@@ -151,6 +182,8 @@ def compare(ours, theirs, calls):
         got = repeats.verdict(by_item(ours, value), by_item(theirs, value))
         marks[name] = got['high'] <= most
         print(f"{name:16} ours {got['own']:.3f}   OpenClaw {got['openclaw']:.3f}   difference {got['gap']:+.3f}, 90% range {got['low']:+.3f} to {got['high']:+.3f}, at most {most}")
+    for name, value in (('missed', MISSED), ('needless', NEEDLESS)):  # beside the marks, not one of them
+        print('by mailbox:', line(name, repeats.verdict(by_mailbox(ours, value), by_mailbox(theirs, value)), 'OpenClaw'))
     marks['read and finished'] = total(ours)['left'] <= total(theirs)['left'] and total(ours)['not_ok'] <= total(theirs)['not_ok']
     calls = [json.loads(line) for line in Path(calls).read_text().splitlines()]
     used = {arm: [c for c in calls if c['label'].startswith(f'{arm}:{kind}:')] for arm in ('own', 'openclaw')}
@@ -167,6 +200,8 @@ def compare(ours, theirs, calls):
 def main():
     if '--judge' in sys.argv:
         return judged(sys.argv[2:4], sys.argv[sys.argv.index('--relay') + 1] + '/v1')
+    if '--fixed' in sys.argv:
+        return fixed(*(json.loads(Path(f).read_text()) for f in sys.argv[2:4]))
     if '--compare' in sys.argv:
         return compare(*(json.loads(Path(f).read_text()) for f in sys.argv[2:4]), sys.argv[4])
     run = load('own_loop_run', HERE / 'run.py')  # sets HOME to --home before the app is imported

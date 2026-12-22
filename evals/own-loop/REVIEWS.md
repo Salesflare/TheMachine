@@ -42,3 +42,23 @@ An update counts as done when the review updates the right to-do. It also counts
 "An existing to-do covers it" without the to-do's id, with another one, or for a message that does add something, is a miss. A plain
 reminder is left out of the usefulness marks. "To-dos made" counts every new to-do of a review, also one on no item, so that more
 noise shows.
+
+## The round on 16 new mailboxes, fixed on 2026-12-23 at 00:50, before it and before the second tuning step was read
+
+The mailboxes (160 items) were written by someone who knew neither the engines nor the fix, and frozen (FROZEN starts with 8ca73e10).
+Review with lookups, GPT-6 Luna without reasoning, three reviews of each mailbox a side. OpenClaw and ours both get the fix.
+
+**Which variant goes in.** Per 18 tuning reviews, missed items plus needless to-dos, averaged over all of a variant's tuning runs. The
+lowest goes in; when others are within 3 of it, the simplest of them (the `next` field alone, before any with the sentence).
+
+**(a) Ours against OpenClaw:** the marks at the top of this file, unchanged.
+
+**(b) The fix against no fix, on our engine.** The mailbox is one observation here. Both must hold:
+
+- missed: fewer with the fix, and the 90% range of the difference stays under zero;
+- needless to-dos (one where nothing was needed; 61 items): at most 5 in 100 more, and the high end of the range at most 10 in 100.
+  With 16 mailboxes a range much narrower than that can't be had.
+
+Needless to-dos have their own line for every side. Every line also comes with the range by mailbox, because items of one mailbox look
+alike. A separate look at our engine on GPT-6.2 Sol at low effort (6 mailboxes, once) only describes; it has no mark and is the first to
+go when the money (5 dollars, tuning included) runs short.
