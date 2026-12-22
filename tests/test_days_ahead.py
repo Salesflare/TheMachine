@@ -63,7 +63,7 @@ class DaysAhead(unittest.TestCase):
     def test_which_days_a_message_is_about(self):
         sent, today = dt.date(2026, 12, 9), dt.date(2026, 12, 10)  # sent on a Wednesday, read on Thursday
         for words, days in (('Can we meet Tuesday at 14:00?', [15]), ('Past vrijdag of maandag?', [11, 14]), ('Mardi 15 décembre ou jeudi ?', [10, 15]),
-                            ('Passt Ihnen Mittwoch?', [16]), ('Am 17. Dezember um 14 Uhr?', [17]), ('水曜日はいかがですか', [16]), ('周五下午可以吗？', [11]), ('수요일에 만날까요?', [16]),
+                            ('Passt Ihnen Mittwoch?', [16]), ('Am 17. Dezember um 14 Uhr?', [17]), ('Donnerstag, der 17. Dezember, passt', [17]), ('Friday the 18th?', [18]), ('Dinsdag 14 uur?', [15]), ('Dinsdag 22, 10:00?', [22]), ('水曜日はいかがですか', [16]), ('周五下午可以吗？', [11]), ('수요일에 만날까요?', [16]),
                             ('Wednesday, December 16 works', [16]), ('On December 3 we spoke; thanks!', []), ('Mon ami, merci. Tu as le set ?', []), ('How are you?', []),
                             ('Monday, Tuesday, Wednesday, Thursday or Friday?', [])):
             with self.subTest(words):

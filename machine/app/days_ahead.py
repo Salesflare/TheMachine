@@ -20,6 +20,7 @@ AHEAD = 60    # days
 TITLE = 50
 # whole names only: short forms are other words elsewhere (French "mon", "mar")
 WEEKDAY = re.compile(r'(?<!\w)(' + '|'.join(d for d in checks.DAYS if len(d) > 4) + r')s?(?!\w)|(?:周|星期|礼拜)([一二三四五六日天])|([月火水木金土日])曜|([월화수목금토일])요일', re.I)
+NUMBERED = re.compile(r',?\s+(?:the|de[nrm]?|le|el|il)?\s*(\d{1,2})(?!\d|[:.hu]\d)', re.I)  # "Friday the 18th"
 
 
 def about(messages, today):
@@ -32,7 +33,9 @@ def about(messages, today):
         for m in WEEKDAY.finditer(words):
             if not any(a <= m.start() < b for a, b in with_date):
                 day = checks.DAYS[m[1].lower()] if m[1] else checks.CJK_DAYS[(m[2] or m[3] or m[4]).replace('天', '日')]
-                found.add(sent + dt.timedelta(days=(day - sent.weekday() - 1) % 7 + 1))
+                coming = [sent + dt.timedelta(days=(day - sent.weekday() - 1) % 7 + 1 + 7 * n) for n in range(5)]
+                number = NUMBERED.match(words, m.end())
+                found.add(next((d for d in coming if number and d.day == int(number[1])), coming[0]))
     days = sorted(d for d in found if today <= d <= today + dt.timedelta(days=AHEAD))
     return days if len(days) <= MOST else []
 
