@@ -143,6 +143,7 @@ window.MachineText = {
     size: 'Files can be up to 10 MB.',
     files: 'Up to 5 files.',
     update: 'Couldn’t update. Try again.',
+    updateRecording: 'A meeting is being recorded. The update installs when that’s done.',
     file: 'That can’t be added. Try a file.',
     long: 'Cut to 2,000 characters.',
     shot: 'Couldn’t take a screenshot.',

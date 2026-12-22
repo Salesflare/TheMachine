@@ -337,7 +337,8 @@ may write in it), it looks for a newer version a minute after it starts and ever
 slept still looks), and fetches it. It puts it in place on its own when that interrupts nothing: right after it starts,
 once no window of it but the robot has been open (a minimized one counts as put away) for half an hour while the
 Machine's browser doesn't go out through it, or as the person quits it (then it doesn't start again). `--quit` (the
-installer, a script) never does. **Settings** has **Restart to update**, to do it at once. **Update ready…**, in
+installer, a script) never does. While a meeting is recorded, or its last clips and notes go to the Machine, no update
+goes in, on any system: **Restart to update** pressed then installs it right after, and Quit only quits. **Settings** has **Restart to update**, to do it at once. **Update ready…**, in
 place of **Settings…** in the tray, the robot's menu (also when it is open as one is found) and on Linux the window's
 right-click menu, opens Settings, where **Restart to update** (for a package, **Download**) is the next step.
 The next start says "Updated to" its version in the tray's tip, and **Just updated** in Settings, from the version
