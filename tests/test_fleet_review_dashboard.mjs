@@ -24,7 +24,7 @@ const calls=[],last=()=>calls.filter(x=>x.action.startsWith('fleet_review')).at(
 const server=createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url==='/api/status'){res.end(JSON.stringify(state));return}
- if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);const a=call.action;
+ if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);const a=call.action;
   if(a==='fleet_review_options'){res.end(JSON.stringify({suggestion_id:'c1',scope:'work',what:'draft',title:owner.title,subject:'Pricing',to:'sam@client.example',body:BODY,
    fleets:[{id:FL,name:'Acme',members:[{member_id:'pat1',name:'Pat Doe'},{member_id:'lee1',name:'Lee Roe'}]}],sources:[{kind:'email',label:'Sam Lee: Pricing question'}],open:null}));return}
   if(a==='fleet_review_ask'){owner.review={id:'q_1',name:'Pat Doe',stage:'asked',line:'Waiting for Pat’s review',changes:0,decided:null,open:true,at:now}}

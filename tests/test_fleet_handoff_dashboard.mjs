@@ -20,7 +20,7 @@ const calls=[];
 const server=createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url==='/api/status'){res.end(JSON.stringify(state));return}
- if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='fleet_handoff_draft'){res.end(JSON.stringify({suggestion_id:'c1',title:card.title,summary:TEXT,contact:'',due:null,fleets:[{id:FL,name:'Acme',members:[{member_id:'k',name:'Kim'}]}]}));return}
   if(call.action==='fleet_handoff'){  // what the service does: waiting under Later, sends hidden while it is with them
    Object.assign(card,{status:'snoozed',snoozed_until:new Date(Date.now()+3*864e5).toISOString(),fleet_handoff:{name:'Kim',stage:'asked'},handoff_wait:{name:'Kim'},next_actions:[]});state.suggestion_counts={snoozed:1}}

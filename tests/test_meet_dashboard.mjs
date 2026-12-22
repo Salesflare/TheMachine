@@ -32,7 +32,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/api/status')return res.end(JSON.stringify({suggestions:[card()],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],connectors:[],fleet:{on:true,waiting:0}}));
  if(url.pathname.startsWith('/api/fleet'))return res.end(JSON.stringify(fleet()));
  if(url.pathname==='/api/activity')return res.end(JSON.stringify({items:LINES,next:null,kinds:['calendar']}));
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);  // reading ahead decides nothing
   if(call.action==='meet_decide'){
    if(call.args.choice==='book'){meet={...meet,mine_ok:true};return res.end(JSON.stringify({state:'proposed'}))}
    if(call.args.choice==='other'){meet={state:'waiting',role:'asker',name:'Alex Example',minutes:30,mine_ok:false,their_ok:false};return res.end(JSON.stringify({state:'waiting'}))}}

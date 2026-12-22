@@ -25,7 +25,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/api/status')return res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],fleet:{on:true,waiting:0}}));
  if(url.pathname==='/api/graph')return res.end(JSON.stringify({projects:[],quiet:[],new:[],orgs:[],boards:[],people:[],sharing:[graph]}));
  if(url.pathname==='/api/fleet'){if(graph.sending&&++polls>=2)graph.sending=0;return res.end(JSON.stringify(fleet))}  // the round ends after a poll
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='graph_share_all'){await new Promise(r=>release=r);const done=fleet.shared.prompts.length;fleet.shared.prompts=[];graph.sending=done;return res.end(JSON.stringify({ok:true,done}))}
   if(call.action==='fleet_share_ok'){await new Promise(r=>release=r);fleet.shared.prompts=fleet.shared.prompts.filter(p=>p.id!==call.args.id);graph.sending=1;return res.end(JSON.stringify({ok:true,done:true}))}
   return res.end('{"ok":true}')}

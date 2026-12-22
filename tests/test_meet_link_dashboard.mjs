@@ -31,7 +31,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status')return res.end(JSON.stringify({suggestions:cards(),promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],connectors:[],fleet:{on:true,waiting:0}}));
  if(url.pathname.startsWith('/api/fleet'))return res.end(JSON.stringify(fleet()));
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='meet_decide'&&call.args.choice==='book'){picked={...picked,state:'booked'};return res.end(JSON.stringify({state:'booked'}))}
   if(call.action==='meet_setting'){setting={...setting,...call.args};return res.end(JSON.stringify(setting))}
   return res.end('{"ok":true}')}

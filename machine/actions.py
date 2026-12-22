@@ -739,6 +739,7 @@ DASHBOARD_ACTIONS = frozenset({
     'setup_dismiss',
     'setup_restore',
     'tip_done',
+    'todo_ready',
     'try_answer',
     'try_setting',
     'undo_merge',

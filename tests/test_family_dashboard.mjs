@@ -46,7 +46,7 @@ const landed=async action=>{for(let i=0;i<100&&!calls.some(c=>c.action===action)
 const server=createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url==='/api/status'){res.end(JSON.stringify({suggestions:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],fleet:{on:true,waiting:1}}));return}
- if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   res.end(JSON.stringify(call.action==='fleet_decide'&&call.args.id==='q_'+'2'.repeat(16)?{status:'answered',card_id:'c1',calendar:{name:'Home calendar',id:call.args.id}}:{ok:true}));return}
  if(req.url.startsWith('/api/activity')){res.end(JSON.stringify({kinds:['fleet'],next:null,items:[{id:'fleet:1',kind:'fleet',at:'2026-10-20T12:00:00Z',what:'Robin asked your Machine',where:'Home',outcome:'done',status:'Answered by itself',
   detail:'Sent: “Friday at 9.” · From: Your visit',undo:{action:'family_question_ask_first',id:'q_'+'7'.repeat(16)}}]}));return}

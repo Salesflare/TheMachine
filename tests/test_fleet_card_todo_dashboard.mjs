@@ -22,7 +22,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/api/status')return res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],fleet:{on:true,waiting:fleet.shared.prompts.length}}));
  if(url.pathname==='/api/graph')return res.end(JSON.stringify({projects:[],quiet:[],new:[],orgs:[],boards:[],people:[],sharing:[graph]}));
  if(url.pathname==='/api/fleet')return res.end(JSON.stringify(fleet));
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='fleet_share_ok'){fleet.shared.prompts=fleet.shared.prompts.filter(p=>p.id!==call.args.id);return res.end(JSON.stringify({ok:true,done:call.args.choice==='yes'}))}
   if(call.action==='decide'&&!call.args.suggestion_id){res.statusCode=400;return res.end(JSON.stringify({error:'Invalid request'}))}  // what the server did
   return res.end('{"ok":true}')}

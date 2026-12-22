@@ -19,7 +19,7 @@ import google_api
 from gbrain_app import GBrainApp
 import locale_prefs
 from machine.app import prep_reads, same_item
-from machine.actions import FAMILY_ACTIONS, OWNER_ACTIONS
+from machine.actions import FAMILY_ACTIONS
 from machine.app.action_runs import ActionRunsApp
 from machine.app.send_later import SendLaterApp
 from machine.app.bot import BotApp

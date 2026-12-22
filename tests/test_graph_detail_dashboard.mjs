@@ -51,7 +51,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/originals'){const ids=(url.searchParams.get('events')||'').split(',').map(Number);calls.push({originals:ids});
   const at=id=>person().recent.find(r=>r.id===id).occurred_at;
   res.end(JSON.stringify({originals:ids.map((id,i)=>({kind:'whatsapp',chat:id<54?'Family 🌴':'Ann Example',from:[50,56].includes(id)?'You':'Ann Example',occurred_at:at(id),body:'message '+id,event_id:id,url:i===ids.length-1&&id===56?'https://wa.example/chat':null}))}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='graph_fact_unlink'||call.action==='forget_fact')known=known.filter(f=>f.id!==(call.args.fact_id??call.args.id));
   if(call.action==='edit_fact')known=known.map(f=>f.id===call.args.id?{...f,text:call.args.text}:f);
   if(call.action==='graph_fact_add')known=[...known,{id:8,text:call.args.text}];res.end('{}');return}
@@ -129,7 +129,7 @@ try{
  assert.deepEqual(await ann.locator('.ge-lines li').allTextContents(),['Ann: Dinner is at 7','You: yes on my way']);
  assert.equal(await ann.getAttribute('aria-label'),'WhatsApp with Ann, 3 messages');
  const annLong=page.locator('.graph-event[data-event="57"]');
- assert.equal(await annLong.locator('h4').count(),0);assert.equal(await annLong.locator('.ge-preview.fade').count(),1);
+ assert.equal(await annLong.locator('h4').textContent(),'WhatsApp');assert.equal(await annLong.locator('.ge-preview.fade').count(),1);
  // The count is rows; past fifteen the rest waits behind Show more.
  assert.equal(await page.locator('.graph-timeline .section-head .count').textContent(),'22');
  assert.equal(await page.locator('.graph-events .graph-event:visible').count(),15);

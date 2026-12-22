@@ -19,7 +19,7 @@ const calls=[];
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;res.setHeader('Content-Type','application/json');
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url==='/api/status'){res.end(JSON.stringify(state()));return}
- if(req.url==='/api/action'){const call=JSON.parse(body);calls.push(call);
+ if(req.url==='/api/action'){const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='fleet_handoff_not_mine'){Object.assign(mine,{status:'rejected'});delete mine.handoff_silent}
   if(call.action==='card_chat'){res.end(JSON.stringify({session:true,active:false,status:'ok',cursor:'k1',items:[
    {kind:'event',text:'Handed off to Pat',choice:'handoff',mine:true,at:Date.now()-7200e3},{kind:'event',text:LINE,choice:'complete',at:Date.now()-3600e3}]}));return}
