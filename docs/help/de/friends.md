@@ -1,55 +1,55 @@
 ---
 title: Freunde und das Network
 area: fleet
-summary: Füge Freunde über ihren Benutzernamen hinzu, finde Leute, die du kennst und die eine Machine haben, und kopple eine Machine auf deinem eigenen Computer.
+summary: Füge Freunde über ihren Nutzernamen hinzu, finde bekannte Personen mit einer Machine und kopple eine Machine auf deinem eigenen Computer.
 covers: friends
-code: machine/fleet/friends.py, machine/fleet/network.py, meet.py, machine/app/meet.py, dashboard.html
+code: machine/fleet/friends.py, machine/fleet/network.py, machine/fleet/meet.py, machine/app/meet.py, dashboard.html
 site: Pair a self-hosted Machine
 order: 5
-translated: 8690138bf0dcdb78
+translated: 7b8657bd370c869a
 ---
 ## Freunde
 
-Füge jemanden mit dem exakten Benutzernamen im Tab **Fleet** unter „Freunde“ hinzu. Freunde können fragen, wen du kennst, erhalten Kontext zu Meetings und können sich über gemeinsame Kontakte vorstellen lassen. Außerdem sehen sie, wann du beschäftigt bist, aber nur die belegten Zeiten, nie womit. Tage, für die ein Kalender keine Auskunft gibt, gelten als unbekannt, nie als frei. Du kannst Freunde jederzeit entfernen oder blockieren.
+Füge jemanden mit dem exakten Nutzernamen im Tab **Fleet** unter Freunde hinzu. Freunde können fragen, wen du kennst, Kontext zu Terminen und persönliche Kontaktvermittlungen bekommen und sehen, wann du belegt bist (nur die belegten Zeiten, nie, womit). Tage, zu denen der Kalender keine Angaben macht, werden als unbekannt angezeigt, nie als frei. Du kannst Freunde jederzeit entfernen oder blockieren.
 
-## Leute finden, die du kennst
+## Bekannte Personen finden
 
-Unter **Fleet** im Bereich **Network**:
+Unter **Fleet** und **Network**:
 
-- Mit „Prüfen, welche meiner Kontakte eine Machine haben“ schlägt dir The Machine Leute vor, die du kennst.
-- Mit „Leute können mich über meine E-Mail-Adresse finden“ können andere dich finden.
+- „Prüfen, welche meiner Kontakte eine Machine haben“ schlägt Personen vor, die du kennst.
+- „Mich von Personen finden lassen, die meine E-Mail-Adresse haben“ ermöglicht anderen, dich zu finden.
 
-Beides ist standardmäßig aktiviert und auf der Sicherheitsstufe „Vorsichtig“ deaktiviert. Du kannst jede Einstellung jederzeit ausschalten. Deine Auswahl bleibt gespeichert. Andere können dich über deine Anmelde-E-Mail-Adresse finden, die immer aktiviert ist, und über deine verknüpften Adressen. Für jede Adresse gibt es einen eigenen Schalter unter **Auffindbar für**. Gemeinsame Adressen wie info@ bleiben deaktiviert, bis du sie einschaltest.
+Beide Optionen sind standardmäßig aktiviert und auf der Sicherheitsstufe „Vorsichtig“ deaktiviert. Du kannst sie jederzeit ausschalten. Deine Auswahl bleibt gespeichert. Andere können dich über deine Anmelde-E-Mail-Adresse finden (immer aktiviert) und über deine verbundenen Adressen. Für jede Adresse gibt es einen eigenen Schalter unter **Auffindbar für**. Geteilte Adressen wie info@ bleiben deaktiviert, bis du sie einschaltest.
 
-Wenn du die Funktion einschaltest, werden Leute, die du kennst, sofort als Aufgabe vorgeschlagen. Später kommen weitere Vorschläge hinzu, sobald sie beitreten. Für jede Person gibt es im Menü ⋯ die Optionen **Freund** und **Familie** (**Verbinden** bei Kolleginnen und Kollegen), **Nicht jetzt** und **Nie vorschlagen**. Sobald ihr befreundet seid, wird die Person nicht mehr vorgeschlagen. Mit **Network verlassen** kannst du das Network verlassen.
+Bekannte Personen werden sofort als Aufgabe vorgeschlagen, sobald du die Funktion einschaltest, und später, wenn sie beitreten. Bei jeder Person kannst du im Menü ⋯ **Freund** und **Familie** auswählen (**Verbinden** bei Kollegen), außerdem **Nicht jetzt** und **Nie vorschlagen**. Sobald ihr befreundet seid, wird die Person nicht mehr vorgeschlagen. Mit **Network verlassen** verlässt du das Network.
 
-Leute, die The Machine findet, erscheinen in deiner Personenliste mit dem Hinweis **Hat eine Machine**. The Machine prüft die Adressen in deinen Nachrichten und die Adressen, die du über **Bearbeiten** zu einer Person hinzugefügt hast. Wenn sich jemand mit einer anderen Adresse registriert hat, füge sie zur Person hinzu. Auf der Seite einer gefundenen Person sendet **Als Freund hinzufügen** dieselbe Anfrage wie „Verbinden“. **Als Familie hinzufügen** findest du im Menü ⋯.
+Gefundene Personen werden in deiner Personenliste mit **Hat eine Machine** angezeigt. Es werden die Adressen in deinen Nachrichten und die Adressen geprüft, die du einer Person über **Bearbeiten** hinzugefügt hast. Wenn sich jemand mit einer anderen Adresse registriert hat, füge sie der Person hinzu. Auf der Seite einer gefundenen Person kannst du mit **Als Freund hinzufügen** dieselbe Anfrage wie mit „Verbinden“ senden (**Als Familie hinzufügen** findest du im Menü ⋯).
 
-Bei Personen ohne Machine erscheint **Zu The Machine einladen**. Damit öffnest du die E-Mail, die sie erhalten, unter **Diese E-Mail senden?**. Es ist dieselbe E-Mail wie bei jeder anderen Aufgabe und du kannst sie nach Wunsch ändern. Bevor du auf **Jetzt senden** tippst, wird nichts verschickt. Wenn du das Fenster schließt, bleibt die Einladung als Aufgabe erhalten. Wenn kein Postfach zum Senden verfügbar ist, kannst du **Kopieren** oder **Im Mailprogramm öffnen** wählen.
+Bei Personen ohne Machine wird **Zu The Machine einladen** angezeigt. Damit öffnest du die E-Mail, die sie erhalten, unter **Diese E-Mail senden?**. Wie bei jeder Aufgabe kannst du sie dort bei Bedarf bearbeiten. Ohne **Jetzt senden** wird nichts verschickt. Schließt du das Fenster, bleibt die Einladung als Aufgabe offen. Wenn dein Postfach keine E-Mails senden kann, nutze **Kopieren** oder **Im Mailprogramm öffnen**.
 
-Telefonnummern zählen ebenfalls dazu: die Nummern in deinen WhatsApp-Chats mit Leuten, denen du geschrieben oder die du getroffen hast, sowie die Nummern, die du über **Bearbeiten** hinzugefügt hast. Über deine verknüpfte WhatsApp-Nummer und die Nummern unter „Über dich“ können andere dich finden. Für jede gibt es einen eigenen Schalter unter **Auffindbar für**. Eine Nummer findet jemanden nur, wenn die Person auch nach dir gesucht hat oder ihr befreundet seid. So kann niemand Nummern durchprobieren, um herauszufinden, wer eine Machine hat.
+Auch Telefonnummern werden berücksichtigt: die Nummern in deinen WhatsApp-Chats mit Personen, denen du geschrieben hast oder die du getroffen hast, sowie die Nummern, die du über **Bearbeiten** hinzugefügt hast. Über deine verknüpfte WhatsApp-Nummer und die Nummern unter „Über dich“ können andere dich finden. Für jede gibt es einen eigenen Schalter unter **Auffindbar für**. Eine Nummer findet jemanden nur, wenn die Person auch nach dir gesucht hat oder ihr befreundet seid. So kann niemand Nummern ausprobieren, um herauszufinden, wer eine Machine hat.
 
 ## Termine mit anderen Machines planen
 
-Wenn dir jemand mit einer Machine schreibt: „Lass uns nächste Woche treffen“, fragt deine Machine die andere nach freien Zeiten und sucht eine passende Zeit für euch beide innerhalb deiner Arbeitszeiten. Ihr bekommt jeweils eine Aufgabe, zum Beispiel „Alex Beispiel treffen“, mit der Uhrzeit darunter. Tippe auf **Buchen**, **Andere Zeit** oder **Nicht nötig**. Die Einladung wird erst verschickt, wenn ihr beide auf „Buchen“ getippt habt.
+Wenn dir jemand mit einer Machine schreibt: „Lass uns nächste Woche treffen“, fragt deine Machine die andere nach freien Zeiten und sucht innerhalb deiner Arbeitszeiten einen Termin, der für euch beide passt. Ihr bekommt jeweils eine Aufgabe, zum Beispiel „Alex Example treffen“, mit der Uhrzeit darunter. Tippe auf **Buchen**, **Andere Zeit** oder **Nicht nötig**. Die Einladung wird erst verschickt, wenn ihr beide auf „Buchen“ getippt habt.
 
-Es werden nur freie oder belegte Zeiten übertragen, Ende-zu-Ende verschlüsselt, für höchstens 14 Tage und auf 15 Minuten gerundet. Private Termine gelten als belegt. Eine Machine kann nur fragen, wenn ihr euch gegenseitig E-Mails geschrieben habt. Lege die Einstellung unter **Was andere Machines meine Machine fragen dürfen** fest: **Frei/belegt für Termine** oder **Aus**, dazu deine Meetingdauer, den Zeitpuffer und deine bevorzugten Zeiten. Jede Anfrage erscheint unter „Aktivität“ im Bereich „Kalender“.
+Es werden höchstens 14 Tage lang nur freie oder belegte Zeiten übertragen, Ende-zu-Ende verschlüsselt und auf 15 Minuten gerundet. Private Termine gelten als belegt. Eine Machine kann nur dann fragen, wenn ihr euch gegenseitig E-Mails geschrieben habt. Lege unter **Was andere Machines meine Machine fragen dürfen** fest, ob **Frei/belegt für Termine** oder **Aus** gilt, und bestimme außerdem deine Termindauer, den Puffer und bevorzugte Zeiten. Jede Anfrage erscheint in der Aktivität unter Kalender.
 
-Eine Zeit gilt nur dann als frei, wenn dein Kalender sie als frei angibt. Ohne verknüpften Kalender, wenn der Kalender einen Tag lang nicht gelesen werden konnte oder für mehr als 30 Tage im Voraus bietet deine Machine keine Zeiten an. Ganztägige Termine zählen als belegt, wenn sie als „Belegt“ markiert sind. Als „Frei“ markierte Termine zählen nie als belegt. Ein ganztägiger Termin, den eine Aufgabe hinzufügt, gilt als frei, es sei denn, du bist abwesend oder hast dir diese Tage freigehalten. In diesem Fall wird vor dem Hinzufügen „belegt“ angezeigt.
+Eine Zeit gilt nur dann als frei, wenn dein Kalender sie als frei markiert. Deine Machine schlägt keine Zeiten vor, wenn kein Kalender verbunden ist, der Kalender einen Tag lang nicht ausgelesen werden konnte oder der Termin mehr als 30 Tage in der Zukunft liegt. Ganztägige Termine gelten als belegt, wenn sie als „Belegt“ markiert sind. Termine mit der Markierung „Frei“ gelten nie als belegt. Ein ganztägiger Termin, den eine Aufgabe hinzufügt, ist „Frei“, außer du bist abwesend oder hast dir diese Tage freigehalten. In dem Fall steht vor dem Hinzufügen „belegt“ dabei.
 
-Wenn die andere Person keine Machine hat oder nicht antwortet, enthält der E-Mail-Entwurf einen Link, über den sie eine deiner freien Zeiten auswählen kann. Ihre Auswahl wird zu einer Aufgabe mit der Option **Buchen**. Gebucht wird erst, wenn du darauf tippst.
+Wenn dort keine Machine ist oder keine Antwort kommt, enthält der E-Mail-Entwurf einen Link, über den die andere Person eine deiner freien Zeiten auswählen kann. Ihre Auswahl erscheint als Aufgabe mit **Buchen**. Gebucht ist der Termin erst, wenn du darauf tippst.
 
-Der Link zeigt nach denselben Regeln nur freie Zeiten und nichts anderes über dich. Er läuft ab, sobald der Termin gebucht ist, oder nach 14 Tagen. In der E-Mail wird er als „Zeit auswählen“ angezeigt. Unten auf der Seite steht: „Alex' Machine hat diese Zeiten gefunden. Hol dir deine.“ Dabei wird dein Vorname verwendet. Deaktiviere das mit **Fußzeile bei Buchungslinks**. Jeder Link und jede Auswahl erscheinen unter „Aktivität“.
+Der Link zeigt nach denselben Regeln nur freie Zeiten und keine weiteren Informationen über dich. Er läuft ab, sobald der Termin gebucht ist, spätestens aber nach 14 Tagen. In der E-Mail steht „Zeit auswählen“. Unten auf der Seite steht „Alex' Machine hat diese Zeiten gefunden. Hol dir deine.“ mit deinem Vornamen. Deaktiviere das mit **Fußzeile bei Buchungslinks**. Jeder Link und jede Auswahl erscheint in der Aktivität.
 
 ## Eine Machine auf deinem eigenen Computer
 
 So trittst du dem Network mit einer Machine bei, die du selbst betreibst:
 
 1. Öffne im Dashboard deiner Machine die **Einstellungen** und tippe auf **Dem Network beitreten**.
-2. Melde dich auf der Seite, die sich öffnet, an oder erstelle ein Konto und bestätige. Deine Machine übernimmt die Änderung automatisch, ohne Neustart.
+2. Melde dich auf der Seite, die sich öffnet, an (oder erstelle ein Konto) und bestätige. Deine Machine übernimmt die Änderung automatisch. Ein Neustart ist nicht nötig.
 
 Wenn das Network eine bereits gekoppelte Machine nicht mehr erkennt, öffne **Fleet** und tippe auf **Erneut koppeln**. Melde dich auf der Seite, die sich öffnet, an und bestätige.
 
-Du kannst auch weiterhin den Code verwenden: Tippe auf der Kontoseite unter app.themachine.computer auf **Selbst gehostete Machine koppeln**. Führe dann `assistant fleet-pair` mit dem Code auf deinem Computer aus und starte die Machine neu. Der Code ist 15 Minuten lang gültig und kann nur einmal verwendet werden.
+Die Methode mit dem Code funktioniert weiterhin: Tippe auf deiner Kontoseite unter app.themachine.computer auf **Selbst gehostete Machine koppeln**. Führe dann `assistant fleet-pair` mit dem Code auf deinem Computer aus und starte neu. Der Code kann einmal verwendet werden und ist 15 Minuten lang gültig.
 
-Pro Konto sind bis zu 5 Machines möglich. Jede davon kannst du dort trennen.
+Pro Konto sind bis zu 5 Machines möglich. Du kannst jede davon dort trennen.
