@@ -86,11 +86,12 @@ if(preview){
   const toast=text=>page.locator('#toast.show').filter({hasText:english(text)});
   // Inbox, To do and Waiting are chips and the rest sit behind the ⋯ pill (Waiting too when the row is short): the row
   // The views don't spill. Channel and search sit on one center line beside the title.
+  // The pills are drawn equally high: on touch the select's box is taller by a clear border, its room for a finger.
   const more=()=>page.locator('#ib-bar .ib-more>summary');
   const fits=async(want=3)=>{const f=await page.evaluate(()=>{const b=document.querySelector('#ib-bar'),row=b.querySelector('.scope-filter'),s=b.querySelector('select'),search=b.querySelector('.ib-search-toggle');
    const a=row.getBoundingClientRect(),z=s.getBoundingClientRect(),icon=search.getBoundingClientRect(),els=[...row.querySelectorAll(':scope>button,.ib-more>summary')],rs=els.map(c=>c.getBoundingClientRect()),mid=r=>r.top+r.height/2;
    const apart=(p,q)=>p.right<=q.left+.5||q.right<=p.left+.5||p.bottom<=q.top+.5||q.bottom<=p.top+.5;
-   return {ok:row.scrollWidth<=row.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth&&rs.every(r=>r.left>=a.left-.5&&r.right<=a.right+.5&&Math.abs(r.height-z.height)<.5&&apart(r,z))&&
+   return {ok:row.scrollWidth<=row.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth&&rs.every(r=>r.left>=a.left-.5&&r.right<=a.right+.5&&Math.abs(r.height-s.clientHeight)<.5&&apart(r,z))&&
      z.left>=0&&icon.right<=innerWidth&&[...els,s,search].every(e=>e.scrollWidth<=e.clientWidth+1)&&Math.abs(mid(icon)-mid(z))<.5&&
      apart(icon,z)&&rs.every(r=>r.top>=z.bottom-.5)&&rs.slice(0,-1).every((r,i)=>r.right<=rs[i+1].left),
     chips:row.querySelectorAll(':scope>button').length,text:row.innerText}});

@@ -9658,7 +9658,7 @@
  "Your voice": "Ваш голос",
  "Your week": "Ваша неделя",
  "Your week with The Machine": "Ваша неделя с The Machine",
- "Your work accounts for it and what they brought in are removed from your Machine. Personal sources stay.": "Рабочие аккаунты для него и всё, что они принесли, будут удалены из вашей Machine. Личные источники останутся.",
+ "Your work accounts for it and what they brought in are removed from your Machine. Personal sources and your other companies’ accounts stay. An email names any account kept because it might be theirs.": "Ваши рабочие аккаунты и всё, что они добавили, будут удалены из вашей Machine. Личные источники и аккаунты других ваших компаний останутся. В письме будут указаны аккаунты, которые мы оставили, поскольку они могут принадлежать другим компаниям.",
  "Your {} limit is reached. Continue on Included AI until it resets?": "Лимит {} исчерпан. Продолжить использовать ИИ в тарифе до его обновления?",
  "Your {} message": "Ваше сообщение ({})",
  "Your {} sign-in didn’t finish.": "Не удалось завершить вход в {}.",

@@ -32,7 +32,7 @@ const server=createServer(async(req,res)=>{
  if(asset){res.setHeader('Content-Type',asset.endsWith('png')?'image/png':'font/woff2');res.end(await readFile(new URL('../'+asset,import.meta.url)));return}
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],moved:[{skill_id:'sk_9',name:'Partner listings',notes:5}],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],review_runs:[],voices,facts,condensed:{at:t(20),notes:4}}));return}
- if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);posts.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='forget_fact'){facts=facts.filter(f=>f.id!==args.id);res.end(JSON.stringify({ok:true}));return}
   if(action==='edit_fact'){facts=facts.map(f=>f.id===args.id?{...f,text:args.text}:f);res.end(JSON.stringify({id:args.id,text:args.text}));return}}
  res.statusCode=404;res.end('{}');

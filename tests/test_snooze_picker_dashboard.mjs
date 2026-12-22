@@ -25,7 +25,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/i18n/nl.json'){res.end(nl);return}
  if(url.pathname==='/i18n/en.json'){res.end(en);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
- if(url.pathname==='/api/action'){const r=JSON.parse(body);actions.push(r);
+ if(url.pathname==='/api/action'){const r=JSON.parse(body);if(r.action!=='todo_ready')actions.push(r);
   res.end(JSON.stringify(r.action==='decide'?{status:'snoozed',snoozed_until:r.args.snoozed_until||BACK}:{}));return}
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));

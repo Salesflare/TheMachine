@@ -3,4 +3,13 @@
     <style name="Theme.MachineWear" parent="android:Theme.DeviceDefault">
         <item name="android:windowBackground">@color/wear_bg</item>
     </style>
+    <!-- Launch splash: the app icon on black (Wear OS asks for its 48 dp app icon), held only until the first frame
+         is drawn. Android shows the icon only for launches from the launcher unless the theme prefers it: a tap on
+         the face, a tile or a complication got a plain black screen. -->
+    <style name="Theme.MachineWear.Starting" parent="Theme.SplashScreen">
+        <item name="android:windowSplashScreenBehavior">icon_preferred</item>
+        <item name="windowSplashScreenBackground">#ff000000</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.MachineWear</item>
+    </style>
 </resources>

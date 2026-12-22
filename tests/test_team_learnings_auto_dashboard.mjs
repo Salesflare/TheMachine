@@ -36,7 +36,7 @@ const server=createServer(async(req,res)=>{
   facts:[],team_learnings:view,fleet:{on:true,waiting:0}}));return}
  if(url.pathname.startsWith('/api/fleet')){res.end(JSON.stringify(fleet));return}
  if(url.pathname==='/api/activity'){res.end(JSON.stringify({items:view.shared.map(line),next:null,kinds:['learnings']}));return}
- if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);posts.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='learnings_share'){view={...view,ask:null,auto:!!args.auto,last_shared:{at:'2026-10-27T10:00:00+00:00',count:args.items.length}};res.end(JSON.stringify({status:'sent',count:args.items.length,team_learnings:view}));return}
   if(action==='set_learnings_auto'){view={...view,auto:args.on};res.end(JSON.stringify({auto:args.on,team_learnings:view}));return}
   if(action==='set_learnings_offer'){view={...view,offer:args.on,auto:args.on&&view.auto};res.end(JSON.stringify({team_learnings:view}));return}

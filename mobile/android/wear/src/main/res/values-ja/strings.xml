@@ -160,6 +160,15 @@
     <string name="tile_todos_label">ToDo</string>
     <string name="tile_todos_desc">The Machineの上位3件のToDo</string>
     <string name="complication_label">ToDo</string>
+    <string name="tile_robot_desc">Machine をひと目で</string>
+    <string name="robot_all_done">すべて完了</string>
+    <string name="watch_face_use">The Machine のウォッチフェイスを使う</string>
+    <string name="watch_face_set">The Machine をウォッチフェイスに設定しました。</string>
+    <string name="watch_face_pick_hint">ウォッチフェイスを長押しして The Machine を選んでください。</string>
+    <string name="robot_preparing">準備中…</string>
+    <plurals name="robot_need_you">
+        <item quantity="other">%d 件が対応待ち</item>
+    </plurals>
     <string name="complication_empty">すべて完了</string>
     <string name="talk_reconnecting">再接続中…</string>
     <string name="talk_open_elsewhere">Talk は別のデバイスで開いています。</string>

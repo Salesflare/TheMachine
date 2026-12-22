@@ -22,7 +22,7 @@ const NEXT={model:'gpt-transcribe',languages:['en','nl']},TRANSCRIPTION={model:'
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
- if(url.pathname==='/api/action'){const r=JSON.parse(body);actions.push(r);const a=r.args||{};
+ if(url.pathname==='/api/action'){const r=JSON.parse(body);if(r.action!=='todo_ready')actions.push(r);const a=r.args||{};
   const answer={
    talk_status:()=>({ready:true,limit:600,warn:540}),
    talk_start:()=>({id:'feedfeedfeedfeed',via:'signin',per_use:false,limit:1800,warn:1740,tools:[{type:'function',name:'open_todo'}],main:true,instructions:'Talk.',voice:'cedar',speed:1.1,

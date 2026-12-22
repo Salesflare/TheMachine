@@ -23,7 +23,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/progress'){res.end(JSON.stringify(running?{status:'running',started_at:new Date(t0).toISOString(),steps:[{title:'Using the browser'}],browser:card().preparation_browser,peek:true}:{status:'ok',steps:[]}));return}
  if(url.pathname==='/api/peek'){peekCalls++;res.end(JSON.stringify(running?{on:true,image:frames[peekCalls%2]}:{on:false}));return}
- if(url.pathname==='/api/action'){const r=JSON.parse(body);actions.push(r);
+ if(url.pathname==='/api/action'){const r=JSON.parse(body);if(r.action!=='todo_ready')actions.push(r);
   if(r.action==='card_chat'){res.end(JSON.stringify({session:true,status:running?'running':'ok',active:running,cursor:null,items:items(),live:null}));return}
   if(r.action==='browser_focus'){res.end(JSON.stringify({shown:true}));return}
   res.end('{}');return}

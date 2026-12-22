@@ -76,6 +76,8 @@ class WearBridgeLogic(
         val todos: List<TodoItem>,
         val updatedAt: String,
         val pairing: String = "",
+        /** How many of them The Machine is preparing right now: the robot on the watch looks busy. */
+        val preparing: Int = 0,
         /** Listen all day, the owner's own experiment (wear_listen_all_day on the Machine): the watch offers it only then. */
         val listen: Boolean = false,
         /** null when the Machine didn't say (an older one): the watch then leaves that ask to Talk. */
@@ -98,6 +100,7 @@ class WearBridgeLogic(
         if (answer.status != 200 || answer.body == null) return false
         val count = (answer.body["count"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0
         val updatedAt = answer.body["updated_at"] as? String ?: ""
+        val preparing = (answer.body["preparing"] as? Number)?.toInt()?.coerceIn(0, count) ?: 0
         val raw = answer.body["todos"] as? List<*> ?: emptyList<Any?>()
         val items = raw.mapNotNull { entry ->
             val m = entry as? Map<*, *> ?: return@mapNotNull null
@@ -116,7 +119,8 @@ class WearBridgeLogic(
             MeetingItem(title = PushText.clip(m["title"] as? String ?: "", 80), at = at, end = (m["end"] as? String)?.take(40).orEmpty())
         }?.take(MEETINGS_MAX)
         lastRefreshMs = now
-        watch.pushTodos(TodoSnapshot(signedIn = true, count = count, todos = items, updatedAt = updatedAt, pairing = machine.pairing(), listen = answer.body["listen"] == true, meetings = meetings))
+        watch.pushTodos(TodoSnapshot(signedIn = true, count = count, todos = items, updatedAt = updatedAt, pairing = machine.pairing(),
+            preparing = preparing, listen = answer.body["listen"] == true, meetings = meetings))
         return true
     }
 

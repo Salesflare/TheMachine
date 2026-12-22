@@ -26,7 +26,7 @@ const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors,suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);calls.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);if(action!=='todo_ready')calls.push({action,args});
   if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:null,paired:true,sources:[
    {name:'linkedin',service:'linkedin',label:'LinkedIn',what:'Your LinkedIn messages.',connected:0,broker:false,form:{ask:[],secret:null,scope:true,company:'Acme',browser:'linkedin'}},
    {name:'trello',service:'trello',label:'Trello',what:'Your boards.',connected:0,broker:false,form:{ask:[['board','Trello board URL']],secret:'Trello API key',scope:true,company:'Acme',note:'Get a key at https://trello.com/app-key'}},

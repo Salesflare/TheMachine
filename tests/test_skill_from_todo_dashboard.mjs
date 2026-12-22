@@ -31,7 +31,7 @@ const actions=[];
 const server=createServer(async(req,res)=>{let raw='';for await(const c of req)raw+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
- if(url.pathname==='/api/action'){const a=JSON.parse(raw);actions.push(a);
+ if(url.pathname==='/api/action'){const a=JSON.parse(raw);if(a.action!=='todo_ready')actions.push(a);
   if(a.action==='skill_decide'){const card=cards.find(c=>c.proposed_skill?.id===a.args.id);cards=cards.map(c=>c===card?{...c,status:'completed',proposed_skill:undefined}:c);
    res.end(JSON.stringify({...skillsView,skills:skillsView.skills.map(s=>s.id===a.args.id?{...s,status:'on'}:s)}));return}
   res.end('{}');return}

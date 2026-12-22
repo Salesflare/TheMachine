@@ -26,7 +26,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/graph'){const n=url.searchParams.get('node');if(url.searchParams.get('q')!=null){res.end(JSON.stringify({found:[{id:'org:hazelbrook.example',kind:'org',name:'Hazelbrook',domain:'hazelbrook.example'}]}));return}res.end(JSON.stringify(n?(n.startsWith('person:')?person:detail):{projects:[{id:'project:1',kind:'project',name:'Paperkite',strength:1,last_at:day(2),signals:3}],people:[],quiet:[],new:[],orgs:[],boards,person_names:people,project_names:[]}));return}
- if(req.method!=='GET'&&!url.pathname.startsWith('/brand/'))calls.push(JSON.parse(body||'{}'));
+ if(req.method!=='GET'&&!url.pathname.startsWith('/brand/'))if(!body.includes('"todo_ready"'))calls.push(JSON.parse(body||'{}'));
  if(url.pathname==='/api/action'){const c=JSON.parse(body||'{}'),a=c.args||{};
   if(c.action==='project_save'){if(!a.node_id)boards[0].projects.push(proj(50,a.name,a.stage||'Discovery',{by:'owner'}));res.end(JSON.stringify({node_id:a.node_id||'project:50',name:a.name,created:!a.node_id}));return}
   if(c.action==='project_delete'){res.end(JSON.stringify({deleted:'Paperkite'}));return}

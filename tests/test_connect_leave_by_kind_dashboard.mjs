@@ -26,7 +26,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   try{res.end(await readFile(new URL(file,import.meta.url)))}catch{res.statusCode=404;res.end()}return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors,suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{total:12,pending:0,last_completed:checked},review_runs:[],
   check:{reviewed:checked,waiting:0,reviewing:false,reading:false,phase:null}}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);actions.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')actions.push(call);
   if(call.action==='connect_sources'){res.end(JSON.stringify({saveable:true,sources,suggested:[],codex:{status:'signed_out'}}));return}
   if(call.action==='connect_start'||call.action==='connect_poll'){res.end(JSON.stringify({session:'s1',state:'running',label:'Zoom',source:'zoom',lines:['Checking the account']}));return}
   res.end('{}');return}

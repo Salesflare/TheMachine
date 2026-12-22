@@ -129,7 +129,10 @@ class PrepContextApp:
             for block in READY:
                 if getattr(self, 'stop', None) and self.stop.is_set():
                     break
-                out, items = memory.pick(block)
+                with embeddings.watched() as failures:
+                    out, items = memory.pick(block)
+                if failures:  # the embedding server was down or busy: found by words only, so read again at the press
+                    continue
                 entry['parts'][block] = (out, items, self.message_versions(items))
         return True
 

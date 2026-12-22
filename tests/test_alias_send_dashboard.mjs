@@ -33,7 +33,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[card(aliasId,'Casey asks about a partnership',reply),card(plainId,'Robin asks for the invoice',plain)],
   connectors:[],suggestion_counts:{prepared:2},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],
   locale:{locale:'en-BE',region:'BE',language:lang,language_set:true,clock:'auto',hour12:false,auto_hour12:false,date_locale:lang==='en'?'en-GB':'nl-BE',languages,saveable:true}}));return}
- if(url.pathname==='/api/action'){let b='';for await(const c of req)b+=c;calls.push(JSON.parse(b));res.end(JSON.stringify({status:'queued'}));return}
+ if(url.pathname==='/api/action'){let b='';for await(const c of req)b+=c;if(!b.includes('"todo_ready"'))calls.push(JSON.parse(b));res.end(JSON.stringify({status:'queued'}));return}
  res.statusCode=url.pathname.startsWith('/api/')?200:404;res.end('{}');
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));

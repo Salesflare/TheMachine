@@ -30,7 +30,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify({projects:[],people:[],quiet:[],new:[],orgs:[],boards,person_names:[],project_names:[]}));return}
- if(req.method!=='GET'&&!url.pathname.startsWith('/brand/'))calls.push(JSON.parse(body||'{}'));
+ if(req.method!=='GET'&&!url.pathname.startsWith('/brand/'))if(!body.includes('"todo_ready"'))calls.push(JSON.parse(body||'{}'));
  if(url.pathname==='/api/action'){const c=JSON.parse(body||'{}'),a=c.args||{};
   if(c.action==='board_fit'&&a.undo){boards[0].maybes=fresh()[0].maybes;res.end(JSON.stringify({undone:2}));return}
   if(c.action==='board_fit'){const ids=a.node_ids||[a.node_id];boards[0].maybes=boards[0].maybes.filter(m=>!ids.includes(m.id));boards[0].backfill={...boards[0].backfill,added:boards[0].backfill.added+(a.add?ids.length:0),review:boards[0].maybes.length};

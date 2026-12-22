@@ -284,7 +284,7 @@ object PhoneBridge {
             try {
                 for (item in buffer) {
                     val map = DataMapItem.fromDataItem(item).dataMap
-                    applyTodosDataMap(app, map.getBoolean("signed_in", true), map.getInt("count", 0), map.getString("todos_json", "[]"), map.getString("updated_at", ""), map.getString("pairing", ""), map.getBoolean("listen", false), map.getString("meetings_json"))
+                    applyTodosDataMap(app, map.getBoolean("signed_in", true), map.getInt("count", 0), map.getString("todos_json", "[]"), map.getString("updated_at", ""), map.getString("pairing", ""), map.getBoolean("listen", false), map.getString("meetings_json"), preparing = map.getInt("preparing", 0))
                 }
             } finally {
                 buffer.release()
@@ -292,7 +292,10 @@ object PhoneBridge {
         }
     }
 
-    internal fun applyTodosDataMap(context: Context, signedIn: Boolean, count: Int, todosJson: String?, updatedAt: String?, pairing: String?, listen: Boolean = false, meetingsJson: String? = null) {
+    internal fun applyTodosDataMap(
+        context: Context, signedIn: Boolean, count: Int, todosJson: String?, updatedAt: String?, pairing: String?,
+        listen: Boolean = false, meetingsJson: String? = null, preparing: Int = 0,
+    ) {
         val items = runCatching {
             val arr = JSONArray(todosJson ?: "[]")
             (0 until arr.length()).mapNotNull { i ->
@@ -317,6 +320,7 @@ object PhoneBridge {
                 updatedAt = updatedAt.orEmpty(),
                 // signed out: keep the last Machine, so what was made for it never goes to the next one
                 pairing = pairing?.takeIf { WatchProtocol.PAIRING.matches(it) } ?: WatchStore.currentPairing(),
+                preparing = preparing.coerceIn(0, count.coerceAtLeast(0)),
                 listen = listen && signedIn,
                 meetings = meetingsJson?.let(WatchStore::parseMeetings),
             ),
@@ -328,6 +332,7 @@ object PhoneBridge {
         val app = context.applicationContext
         runCatching { TileService.getUpdater(app).requestUpdate(TodosTileService::class.java) }
         runCatching { TileService.getUpdater(app).requestUpdate(TalkTileService::class.java) }
+        runCatching { TileService.getUpdater(app).requestUpdate(RobotTileService::class.java) }
         runCatching {
             ComplicationDataSourceUpdateRequester
                 .create(app, ComponentName(app, TodoCountComplicationService::class.java))

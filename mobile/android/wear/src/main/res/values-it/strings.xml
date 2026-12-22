@@ -164,6 +164,17 @@
     <string name="tile_todos_label">Attività</string>
     <string name="tile_todos_desc">Le prime 3 attività da The Machine</string>
     <string name="complication_label">Attività</string>
+    <string name="tile_robot_desc">La tua Machine a colpo d\'occhio</string>
+    <string name="robot_all_done">Tutto fatto</string>
+    <string name="watch_face_use">Usa il quadrante The Machine</string>
+    <string name="watch_face_set">The Machine ora è il tuo quadrante.</string>
+    <string name="watch_face_pick_hint">Tieni premuto il quadrante e scegli The Machine.</string>
+    <string name="robot_preparing">Preparazione…</string>
+    <plurals name="robot_need_you">
+        <item quantity="one">%d ha bisogno di te</item>
+        <item quantity="many">%d hanno bisogno di te</item>
+        <item quantity="other">%d hanno bisogno di te</item>
+    </plurals>
     <string name="complication_empty">Tutto fatto</string>
     <string name="talk_reconnecting">Riconnessione…</string>
     <string name="talk_open_elsewhere">Talk è aperto su un altro dispositivo.</string>

@@ -25,7 +25,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},
   connectors:[{id:'work-outlook',display_name:'Work mail',service:'outlook'}],review_runs:[],signatures}));return}
- if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);posts.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='detect_signature'){res.end(JSON.stringify({html:'',found:false,source:'detected',signatures}));return}
   if(action==='set_signature'){signatures=signatures.map(s=>s.account_id!==args.account_id?s:{...s,html:args.html,source:'owner'});res.end(JSON.stringify(signatures));return}
   res.end('{}');return}

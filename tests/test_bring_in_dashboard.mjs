@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{
  if(asset){res.setHeader('Content-Type',asset.endsWith('png')?'image/png':'font/woff2');res.end(await readFile(new URL('../'+asset,import.meta.url)));return}
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
- if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);posts.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='bring_in_decide'){const keep=args.keep||[],gone=args.dismiss||[];
    for(const n of notes.filter(n=>keep.includes(n.id)))facts.unshift({id:100+n.id,kind:n.kind==='rule'?'draft':'fact',fact_kind:n.kind==='preference'?'preference':null,text:n.text,created_at:at(27),merged:0,source:'notes:'+n.file});
    notes=notes.filter(n=>!keep.includes(n.id)&&!gone.includes(n.id));res.end(JSON.stringify({saved:keep.length,dismissed:gone.length,bring_in:notes}));return}}

@@ -22,7 +22,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],review_runs:[],voices:[],facts:[]}));return}
  if(url.pathname==='/api/activity'){const line=undone?{...LINE,outcome:'undone',status:'Undone',undo:null}:LINE;
   res.end(JSON.stringify({items:[line,OTHER],next:null,kinds:['connections','memory']}));return}
- if(url.pathname==='/api/action'&&req.method==='POST'){let body='';for await(const c of req)body+=c;const call=JSON.parse(body);posts.push(call);
+ if(url.pathname==='/api/action'&&req.method==='POST'){let body='';for await(const c of req)body+=c;const call=JSON.parse(body);if(call.action!=='todo_ready')posts.push(call);
   if(call.action==='learning_undo')undone=true;res.end(JSON.stringify({undone:call.args.id}));return}
  res.end(url.pathname==='/api/events'?'[]':'{}');
 });

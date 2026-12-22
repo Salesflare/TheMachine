@@ -6,10 +6,11 @@ import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 
 /**
- * Light-on-dark Wear OS Material 3 color palette matching The Machine's Android dark theme (#131518 / #BCCBA8).
+ * Light-on-dark Wear OS Material 3 color palette from The Machine's Android dark theme (#BCCBA8 accent). Screens sit
+ * on pure black, as Wear OS asks of every app screen and tile.
  */
 object WearColors {
-    val Background = Color(0xFF131518)
+    val Background = Color(0xFF000000)
     val Surface = Color(0xFF1E2226)
     val SurfaceRaised = Color(0xFF272C31)
     val Primary = Color(0xFFBCCBA8)

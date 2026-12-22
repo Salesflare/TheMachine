@@ -29,7 +29,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
- if(url.pathname==='/api/action'){const b=JSON.parse(body);calls.push(b);await pause(700);  // stored when the reply goes
+ if(url.pathname==='/api/action'){const b=JSON.parse(body);if(b.action!=='todo_ready')calls.push(b);await pause(700);  // stored when the reply goes
   if(b.action==='graph_same')state.people=state.people.filter(s=>!(s.a.id===b.args.a&&s.b.id===b.args.b));
   if(b.action==='graph_org_merge')state.orgs=state.orgs.filter(s=>s.b.id!==b.args.node_id);
   res.end(JSON.stringify(b.action==='graph_org_merge'?{node_id:b.args.into}:{ok:true}));return}

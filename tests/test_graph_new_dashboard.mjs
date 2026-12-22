@@ -20,7 +20,7 @@ let calls=[];
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
- if(url.pathname==='/api/action'){const b=JSON.parse(body);calls.push(b);
+ if(url.pathname==='/api/action'){const b=JSON.parse(body);if(b.action!=='todo_ready')calls.push(b);
   const out=b.action==='graph_new'?(b.args.kind==='person'?{node_id:'email:rae@umber.example',name:'Rae Vos',created:true}:{node_id:'org:named:corner-bakery',name:'Corner Bakery',created:true}):{ok:true};
   res.end(JSON.stringify(out));return}
  if(url.pathname==='/api/graph'){const n=url.searchParams.get('node'),q=(url.searchParams.get('q')||'').toLowerCase();

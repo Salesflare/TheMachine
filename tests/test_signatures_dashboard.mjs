@@ -17,7 +17,7 @@ const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],review_runs:[],signatures}));return}
- if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);posts.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='detect_signature'){const gmail=args.account_id==='work-gmail',html=gmail?GMAIL:'<p>Owner Name<br>Example Inc</p>';
    signatures=signatures.map(s=>s.account_id===args.account_id&&s.source!=='owner'?{...s,html,source:gmail?'imported':'detected'}:s);
    res.end(JSON.stringify({html,found:true,source:gmail?'imported':'detected',signatures}));return}

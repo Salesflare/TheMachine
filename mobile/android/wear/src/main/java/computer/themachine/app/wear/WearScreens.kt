@@ -1,6 +1,7 @@
 package computer.themachine.app.wear
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,8 +42,10 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.FilledIconButton
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.OutlinedButton
@@ -82,6 +85,16 @@ fun WearListScreen(
             content = content,
         )
     }
+}
+
+/**
+ * Side room for text on a watch screen. A round screen narrows above and below its middle, so lines of text keep a
+ * share of the screen's width from the edge (more than buttons get), the same on small and large watches.
+ */
+@Composable
+fun Modifier.roundSafeText(): Modifier {
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    return padding(horizontal = if (config.isScreenRound) (config.screenWidthDp * 0.1f).dp else 4.dp)
 }
 
 @Composable
@@ -191,6 +204,8 @@ fun HomeScreen(
     onNoticeClick: () -> Unit = {},
     pendingRecordings: Int = 0,
     onAddClick: () -> Unit = {},
+    showWatchFaceOffer: Boolean = false,
+    onUseWatchFace: () -> Unit = {},
     listenState: ListenState = ListenState.OFF,
     onListenToggle: () -> Unit = {},
     onListenStart: () -> Unit = {},
@@ -200,10 +215,11 @@ fun HomeScreen(
     WearListScreen {
         item {
             ListHeader {
-                Text(
-                    text = stringResource(R.string.app_name),
-                    color = WearColors.OnSurfaceDim,
-                    style = MaterialTheme.typography.titleSmall,
+                // The little Machine instead of the app's name; screen readers still say "The Machine"
+                Image(
+                    painter = painterResource(R.drawable.robot_wave),
+                    contentDescription = stringResource(R.string.app_name),
+                    modifier = Modifier.size(34.dp),
                 )
             }
         }
@@ -380,10 +396,33 @@ fun HomeScreen(
                             modifier = Modifier.size(20.dp),
                         )
                     },
-                    label = { Text(text = stringResource(if (on) R.string.listen_stop else R.string.listen_button), maxLines = 1) },
+                    label = { Text(text = stringResource(if (on) R.string.listen_stop else R.string.listen_button), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     // What listening costs: battery then and now, and per hour (ListenBattery), also after it stopped
                     secondaryLabel = {
-                        Text(text = listenBattery ?: stringResource(R.string.listen_experiment), color = WearColors.OnSurfaceDim, maxLines = 2)
+                        Text(text = listenBattery ?: stringResource(R.string.listen_experiment), color = WearColors.OnSurfaceDim, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    },
+                )
+            }
+        }
+        if (showWatchFaceOffer) {
+            item {
+                // Optional: the Machine face is in the face picker already; this makes it the face in one press.
+                OutlinedButton(
+                    onClick = onUseWatchFace,
+                    modifier = Modifier.fillMaxWidth(),
+                    icon = {
+                        Image(
+                            painter = painterResource(R.drawable.robot_wave),
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = stringResource(R.string.watch_face_use),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     },
                 )
             }
@@ -412,7 +451,7 @@ private fun ListeningBanner(state: ListenState, onClick: () -> Unit) {
                 modifier = Modifier.size(20.dp),
             )
         },
-        label = { Text(text = stringResource(if (paused) R.string.listen_paused else R.string.listen_on), maxLines = 1) },
+        label = { Text(text = stringResource(if (paused) R.string.listen_paused else R.string.listen_on), maxLines = 2, overflow = TextOverflow.Ellipsis) },
         secondaryLabel = {
             Text(
                 text = stringResource(
@@ -543,89 +582,39 @@ fun LiveTalkScreen(
             )
         }
         is LiveTalkUiState.PhoneNotConnected -> {
-            ScreenScaffold(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(WearColors.Background),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(top = 28.dp, bottom = 24.dp, start = 20.dp, end = 20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(WearColors.Surface)
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_phone_off),
-                            contentDescription = null,
-                            tint = WearColors.OfflineAmber,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        Text(
-                            text = stringResource(R.string.phone_not_connected),
-                            color = WearColors.OfflineAmber,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
+            WearListScreen {
+                item {
+                    StatusChip(
+                        text = stringResource(R.string.phone_not_connected),
+                        tint = WearColors.OfflineAmber,
+                        iconRes = R.drawable.ic_phone_off,
+                    )
+                }
+                item {
                     Text(
                         text = stringResource(R.string.talk_connect_phone),
                         color = WearColors.OnSurface,
                         style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 4.dp),
+                        modifier = Modifier.roundSafeText(),
                     )
-                    Spacer(Modifier.height(10.dp))
+                }
+                item {
                     Button(
                         onClick = { onStartAgain(state.main, state.todoId, state.todoTitle) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp)
-                            .height(40.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = WearColors.Primary,
                             contentColor = WearColors.OnPrimary,
                         ),
-                        label = {
-                            Text(
-                                text = stringResource(R.string.talk_try_again),
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                            )
-                        },
+                        label = { Text(stringResource(R.string.talk_try_again), fontWeight = FontWeight.SemiBold) },
                     )
-                    Spacer(Modifier.height(6.dp))
+                }
+                item {
                     OutlinedButton(
                         onClick = onDone,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp)
-                            .height(36.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                        label = {
-                            Text(
-                                text = stringResource(R.string.done_button),
-                                modifier = Modifier.fillMaxWidth(),
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                            )
-                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.done_button)) },
                     )
                 }
             }
@@ -661,7 +650,7 @@ fun LiveTalkScreen(
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 8.dp),
+                            modifier = Modifier.roundSafeText(),
                         )
                     }
                 }
@@ -711,7 +700,7 @@ fun LiveTalkScreen(
                             color = WearColors.OnSurfaceDim,
                             style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 8.dp),
+                            modifier = Modifier.roundSafeText(),
                         )
                     }
                 }
@@ -746,7 +735,7 @@ fun LiveTalkScreen(
                         color = WearColors.OfflineAmber,
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 8.dp),
+                        modifier = Modifier.roundSafeText(),
                     )
                 }
                 item {
@@ -834,6 +823,7 @@ private fun LiveTalkActiveContent(
         stringResource(if (live.main) R.string.talk_for_you else R.string.talk_button)
     }
     val undo = live.undo
+    val screenWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
 
     ScreenScaffold(
         modifier = Modifier
@@ -843,7 +833,12 @@ private fun LiveTalkActiveContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 26.dp, bottom = 26.dp, start = 16.dp, end = 16.dp),
+                .padding(
+                    top = (screenWidth * 0.13f).dp,
+                    bottom = (screenWidth * 0.1f).dp,
+                    start = (screenWidth * 0.08f).dp,
+                    end = (screenWidth * 0.08f).dp,
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -980,73 +975,45 @@ private fun LiveTalkActiveContent(
                 }
             }
 
-            // Bottom: Mute + End side by side (inset inside round watch bezel curve)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            // Bottom: Mute + End as round icon buttons side by side; their names go to screen readers. While Undo
+            // counts down it is the one action, so a small watch keeps room for it.
+            if (undo?.kind == TalkUndoKind.UNDO) {
+                Spacer(Modifier.height(1.dp))
+            } else Row(
+                horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val muteContent = if (live.muted) WearColors.OfflineAmber else WearColors.OnSurface
-                Button(
+                FilledIconButton(
                     onClick = { onMuteToggle(!live.muted) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(40.dp),
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
-                    colors = ButtonDefaults.buttonColors(
+                    modifier = Modifier.size(48.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = if (live.muted) WearColors.SurfaceRaised else WearColors.Surface,
                         contentColor = muteContent,
-                        iconColor = muteContent,
                     ),
-                    icon = {
-                        Icon(
-                            painter = painterResource(if (live.muted) R.drawable.ic_mic_off else R.drawable.ic_mic),
-                            contentDescription = null,
-                            tint = muteContent,
-                            modifier = Modifier.size(15.dp),
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = stringResource(if (live.muted) R.string.talk_unmute else R.string.talk_mute),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                )
-                Button(
+                ) {
+                    Icon(
+                        painter = painterResource(if (live.muted) R.drawable.ic_mic_off else R.drawable.ic_mic),
+                        contentDescription = stringResource(if (live.muted) R.string.talk_unmute else R.string.talk_mute),
+                        tint = muteContent,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                FilledIconButton(
                     onClick = onEnd,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(40.dp),
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
-                    colors = ButtonDefaults.buttonColors(
+                    modifier = Modifier.size(48.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = WearColors.RecordRed,
                         contentColor = WearColors.OnRecordRed,
-                        iconColor = WearColors.OnRecordRed,
                     ),
-                    icon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_stop),
-                            contentDescription = null,
-                            tint = WearColors.OnRecordRed,
-                            modifier = Modifier.size(15.dp),
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = stringResource(R.string.talk_end),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                )
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_stop),
+                        contentDescription = stringResource(R.string.talk_end),
+                        tint = WearColors.OnRecordRed,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
         }
     }
@@ -1313,7 +1280,7 @@ fun RecordScreen(
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 6.dp),
+                        modifier = Modifier.roundSafeText(),
                     )
                 }
                 item {
@@ -1322,7 +1289,7 @@ fun RecordScreen(
                         color = WearColors.OnSurfaceDim,
                         style = MaterialTheme.typography.labelSmall,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 8.dp),
+                        modifier = Modifier.roundSafeText(),
                     )
                 }
                 item {
@@ -1363,6 +1330,8 @@ fun RecordScreen(
                         onPauseRecording = onPauseRecording,
                     )
                 }
+                item { RecordingPauseButton(recordingState, onPauseRecording) }
+                item { RecordingStopButton(onStopRecording) }
             }
 
             is RecordingUiState.Finalizing -> {
@@ -1532,51 +1501,59 @@ private fun ActiveRecordingContent(
             style = MaterialTheme.typography.labelSmall,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(10.dp))
-        FilledTonalButton(
-            onClick = { onPauseRecording(!recording.paused) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            icon = {
-                Icon(
-                    painter = painterResource(if (recording.paused) R.drawable.ic_record else R.drawable.ic_pause),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-            },
-            label = {
-                Text(
-                    text = stringResource(if (recording.paused) R.string.record_resume else R.string.record_pause),
-                    fontWeight = FontWeight.Bold,
-                )
-            },
-        )
-        Spacer(Modifier.height(6.dp))
-        Button(
-            onClick = onStopRecording,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = WearColors.RecordRed,
-                contentColor = WearColors.OnRecordRed,
-            ),
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_stop),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-            },
-            label = {
-                Text(
-                    text = stringResource(R.string.record_stop),
-                    fontWeight = FontWeight.Bold,
-                )
-            },
-        )
     }
+}
+
+/** Pause or Resume the recording: its own list item, so the list keeps it inside the round edge. */
+@Composable
+private fun RecordingPauseButton(recording: RecordingUiState.Recording, onPauseRecording: (Boolean) -> Unit) {
+    FilledTonalButton(
+        onClick = { onPauseRecording(!recording.paused) },
+        modifier = Modifier.fillMaxWidth(),
+        icon = {
+            Icon(
+                painter = painterResource(if (recording.paused) R.drawable.ic_record else R.drawable.ic_pause),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        },
+        label = {
+            Text(
+                text = stringResource(if (recording.paused) R.string.record_resume else R.string.record_pause),
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+    )
+}
+
+/** Stop the recording: its own list item, like Pause. */
+@Composable
+private fun RecordingStopButton(onStopRecording: () -> Unit) {
+    Button(
+        onClick = onStopRecording,
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = WearColors.RecordRed,
+            contentColor = WearColors.OnRecordRed,
+        ),
+        icon = {
+            Icon(
+                painter = painterResource(R.drawable.ic_stop),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        },
+        label = {
+            Text(
+                text = stringResource(R.string.record_stop),
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+    )
 }
 
 /**
@@ -1595,7 +1572,7 @@ private fun ScalingLazyListScope.pendingRecordingItems(
             color = WearColors.OfflineAmber,
             style = MaterialTheme.typography.labelMedium,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 2.dp),
+            modifier = Modifier.padding(top = 2.dp).roundSafeText(),
         )
     }
     item {

@@ -235,6 +235,19 @@ class WearBackendTest(unittest.TestCase):
         self.assertIn('Send to Sam', out['todos'][1]['summary'])
         for t in out['todos']:
             self.assertEqual(set(t) - {'id', 'title', 'summary', 'due'}, set())
+        self.assertEqual(out['preparing'], 0)
+
+        # The robot on the watch is busy while one is being prepared (Do it pressed), not once it is stuck on the owner
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='accepted' WHERE id=?", ('a' * 16,))
+        self.assertEqual(self.act('wear_todos', {})['preparing'], 1)
+        with self.store.connect() as db:
+            db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES(?,'d1','j1',?,?,?)",
+                       ('a' * 16, 'blocked','2026-12-07T13:00:00+00:00', '2026-12-07T13:00:00+00:00'))
+        self.assertEqual(self.act('wear_todos', {})['preparing'], 0)
+        with self.store.connect() as db:
+            db.execute("DELETE FROM preparations")
+            db.execute("UPDATE suggestions SET status='pending' WHERE id=?", ('a' * 16,))
 
         # Watch decide action records surface 'wear'
         self.act('decide', {'suggestion_id': 'a' * 16, 'choice': 'complete', 'feedback': '', 'decision_id': 'wear-12345678'})

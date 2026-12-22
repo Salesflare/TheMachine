@@ -20,7 +20,7 @@ const state=()=>({suggestions:cards,promises:[],suggestion_counts:{},decisions:[
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
- if(url.pathname==='/api/action'){const r=JSON.parse(body);actions.push(r);const id=r.args?.suggestion_id;
+ if(url.pathname==='/api/action'){const r=JSON.parse(body);if(r.action!=='todo_ready')actions.push(r);const id=r.args?.suggestion_id;
   if(r.action==='card_chat'){const busy=id===BUSY&&running;res.end(JSON.stringify({session:said[id]?.length>0,status:busy?'running':'blocked',active:busy,cursor:null,items:said[id]||[],live:busy?{text:'Here is a reply: Hi Sam'}:null}));return}
   if(r.action==='chat_stop'){running=false;res.end('{"stopped":true}');return}
   if(r.action==='decide'){const c=cards.find(x=>x.id===id);if(r.args.choice==='other'){said[id].push({kind:'you',text:r.args.feedback,at:Date.now()})}else c.status='accepted';res.end(JSON.stringify({status:c.status}));return}

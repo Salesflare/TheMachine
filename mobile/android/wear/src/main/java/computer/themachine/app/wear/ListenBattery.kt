@@ -78,11 +78,12 @@ object ListenBattery {
         else -> Reading(startPercent, startMs, nowPercent, nowMs, ended)
     }
 
-    /** "1.9% an hour · Battery 92% → 88%" in the watch's language: the rate first, as it's what the owner looks for. */
+    /** "1.9% an hour", then "Battery 92% → 88%" on a line of its own, in the watch's language: the rate first, as it's
+     * what the owner looks for; two short lines fit a small round watch where one long one ran into the edge. */
     fun text(context: Context, reading: Reading): String {
         val levels = context.getString(R.string.listen_battery, reading.startPercent, reading.nowPercent)
         val rate = reading.perHour ?: return levels
-        return context.getString(R.string.listen_battery_rate, String.format(java.util.Locale.getDefault(), "%.1f", rate)) + " · " + levels
+        return context.getString(R.string.listen_battery_rate, String.format(java.util.Locale.getDefault(), "%.1f", rate)) + "\n" + levels
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
