@@ -47,7 +47,7 @@ class Run:
         self.job, self.session, self.kind, self.act = job, session, kind, act
         self.config, self.config_path, self.told = config, config_path, told
         self.before = ()  # the session's items from before this run; after a restart, all there are
-        self.way, self.kept, self.message = None, None, ''
+        self.way, self.kept, self.message, self.connect = None, None, '', None
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.stopped, self.done, self.over, self.lines = False, None, threading.Event(), queue.SimpleQueue()
         self.asked = []  # each model call: its times and tokens (engine/src/run.rs `asked`)
@@ -87,6 +87,7 @@ class Runner:
 
     def run(self, job, session, kind, told=()):
         run = Run(job, session, kind, self.act, self.app.config, getattr(self.app, 'config_path', '') or '', told)
+        run.connect = self.app.store.connect
         run.kept = runtime_items.Record(self.app.store.connect, session, job, lambda: self.now().isoformat())
         run.before = run.kept.items()
         return run
