@@ -1548,9 +1548,11 @@ class DecisionsStore:
                     fact = intercom_handled(metadata, dict(row), owners[e['account_id']])
                     if fact and fact[0] == 'answered' and (part := metadata['team_reply'].get('id')):
                         # This exact reply has a meaning-based check for this to-do; sync must not decide again.
-                        if db.execute("SELECT 1 FROM action_jobs j JOIN decisions d ON d.id IN ('reply-sent:'||j.id,'reply-wait:'||j.id) "
-                                      "WHERE j.status='sent' AND j.message_id=? AND d.suggestion_id=? AND json_extract(j.payload,'$.account_id')=?",
-                                      (f"intercom:{metadata.get('conversation_id')}:{part}", row['id'], e['account_id'])).fetchone():
+                        # The payload opens as it is read: SQL sees only its kind under message protection.
+                        if any(json.loads(sent['payload']).get('account_id') == e['account_id'] for sent in db.execute(
+                                "SELECT j.payload FROM action_jobs j JOIN decisions d ON d.id IN ('reply-sent:'||j.id,'reply-wait:'||j.id) "
+                                "WHERE j.status='sent' AND j.message_id=? AND d.suggestion_id=?",
+                                (f"intercom:{metadata.get('conversation_id')}:{part}", row['id']))):
                             fact = None
                     facts.append(fact)
                 if not facts or not all(facts):

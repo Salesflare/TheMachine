@@ -70,6 +70,17 @@ SEAL_COVERED_BY = {
     'github': 'test_github_stripe', 'linkedin': 'test_linkedin', 'rss': 'test_connectors', 'stripe': 'test_github_stripe',
     'x': 'test_x',
 }
+# Run a second time with message protection on (MESSAGE_PROTECTION_TEST), as nearly every Machine has it: SQL can't
+# compare a sealed text or key there and says nothing, so a check can work in its test and never on a Machine
+# (Intercom's "answered" did). These decide on what messages, drafts and promises say. A test of theirs that looks a
+# text up in SQL itself fails there: read the rows, they open as they are read.
+SEALED_TOO = (
+    'test_action_outcomes', 'test_bounces', 'test_conversation_todo_reply', 'test_decision_rows', 'test_done_elsewhere', 'test_follow_ups',
+    'test_handled_elsewhere', 'test_handled_first', 'test_inbox', 'test_intercom_assignee', 'test_intercom_handled', 'test_intercom_replies',
+    'test_outcomes', 'test_promise_before_deadline', 'test_promise_reschedule', 'test_promise_unverified', 'test_promises',
+    'test_review_last_look', 'test_review_later_in_chat', 'test_review_split', 'test_send_later', 'test_sent_echo', 'test_slipped',
+    'test_todo_message_edits', 'test_todo_own_sources', 'test_voices', 'test_waiting_email', 'test_waiting_followup',
+)
 # Run with a guard on every plain column of the database: words written to one that should hold codes fail there
 # (tests/plain_columns.py). The sandbox's data is the widest.
 PLAIN_CHECKED = ('test_sandbox',)
@@ -265,7 +276,11 @@ def main():
             audit = {'THE_MACHINE_IMPACT_TEST': file.name}
             audit.update({'MESSAGE_SEAL_AUDIT': '1'} if file.stem in SEAL_AUDIT else {})
             # Windows finds the home folder through USERPROFILE, not HOME.
-            ok, output, cpu = execute(command, {**env, **audit, 'HOME': str(own), 'USERPROFILE': str(own)}, limit, own)
+            env_own = {**env, **audit, 'HOME': str(own), 'USERPROFILE': str(own)}
+            ok, output, cpu = execute(command, env_own, limit, own)
+            if ok and file.stem in SEALED_TOO and not env.get('MESSAGE_PROTECTION_TEST'):
+                ok, output, more = execute(command, {**env_own, 'MESSAGE_PROTECTION_TEST': '1'}, limit, own)
+                output, cpu = 'With message protection on (SEALED_TOO):\n' + output, None if cpu is None else cpu + (more or 0)
             if 'MESSAGE_SEAL_AUDIT' in audit and SEAL_LEAK in output:
                 ok, output = False, output + f'\nA connector {SEAL_LEAK} (MESSAGE_SEAL_AUDIT)'
             return file.name, ok, output, time.monotonic() - started, cpu

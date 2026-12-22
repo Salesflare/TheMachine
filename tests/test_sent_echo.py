@@ -293,11 +293,11 @@ class ReplyWindowPath(unittest.TestCase):
         self.app.action_step(self.transport({'message_id': 'whatsapp:M2'}))
         self.assertEqual(self.status(sent['suggestion_id'])['state'], 'sent')
         with self.store.connect() as db:
-            [row] = db.execute("SELECT id,source_id,metadata FROM events WHERE body='Monday works.'").fetchall()
+            [row] = [r for r in db.execute('SELECT id,source_id,metadata,body FROM events') if r['body'] == 'Monday works.']
         self.assertTrue(json.loads(row['metadata'])['from_me'])
         self.store.commit_page('wa', {}, [CASES['whatsapp'][4]])
         with self.store.connect() as db:
-            self.assertEqual([tuple(r) for r in db.execute("SELECT id,source_id FROM events WHERE body='Monday works.'")], [(row['id'], 'w2')])
+            self.assertEqual([tuple(r)[:2] for r in db.execute('SELECT id,source_id,body FROM events') if r['body'] == 'Monday works.'], [(row['id'], 'w2')])
         with self.assertRaises(Exception):
             self.app.action('message_reply_status', {'suggestion_id': sent['suggestion_id']}, owner_dashboard=False)
 

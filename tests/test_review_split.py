@@ -88,7 +88,7 @@ class ReviewSplit(unittest.TestCase):
         self.work(model, 90)
         self.assertEqual(self.pending(), [])  # every other signal reviewed
         with self.store.connect() as db:
-            self.assertEqual(db.execute("SELECT deferrals FROM events WHERE title='bad'").fetchone()[0], a.SET_ASIDE_AFTER)  # under Set aside
+            self.assertEqual(next(r['deferrals'] for r in db.execute('SELECT title,deferrals FROM events') if r['title'] == 'bad'), a.SET_ASIDE_AFTER)  # under Set aside
             kinds = {r[0]: r[1] for r in db.execute("SELECT kind,message FROM error_feed WHERE source='review'")}
         self.assertEqual(kinds, {'runtime_error.unclassified': 'runtime retry chunk'})  # classified, not a bare "runtime"
         self.assertEqual(model.batches[0], ['a', 'b', 'bad', 'c', 'd', 'e', 'f', 'g'])
