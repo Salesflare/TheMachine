@@ -390,6 +390,13 @@ AGENT_ACTIONS = {
     'set_agents',
 }
 OWNER_ACTIONS |= AGENT_ACTIONS
+# Experiments on goals (machine/experiments/app.py): starting exactly what the page showed, and turning them on or off,
+# is the owner's own, from their dashboard only: never Telegram, voice, a connected AI or an agent.
+EXPERIMENT_ACTIONS = {
+    'experiment_approve',
+    'experiment_change',
+}
+OWNER_ACTIONS |= EXPERIMENT_ACTIONS
 # Learnings for The Machine team (team_learnings.py): sharing, Not now, Never ask and the Settings switch are the owner's
 # own, from their dashboard only. Nothing is sent without their Send on exactly what they saw, or their choice to send
 # automatically from now on; withdrawing a sent one is theirs too.
@@ -574,6 +581,7 @@ DASHBOARD_ACTIONS = frozenset({
     *CONNECT_ACTIONS,
     *CONTACT_ACTIONS,
     *CRM_ACTIONS,
+    *EXPERIMENT_ACTIONS,
     *EXPORT_ACTIONS,
     *FAMILY_ACTIONS,
     *FLEET_REQUEST_ACTIONS,

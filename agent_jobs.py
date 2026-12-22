@@ -56,7 +56,7 @@ import urllib.parse
 import error_feed
 import i18n
 import timeutil
-from machine import names, todo_states
+from machine import names, todo_kinds, todo_states
 from machine.owner_error import OwnerError
 from machine.kinds import TO_PERSON
 from machine.prompts.email import SIGN_OFF
@@ -1773,6 +1773,7 @@ class AgentJobs:
             raise OwnerError('No such to-do')
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            todo_kinds.hands_off(db, str(suggestion_id))  # an experiment's to-do: no agent works on it
             card = check(db) if check else db.execute('SELECT status FROM suggestions WHERE id=?', (str(suggestion_id),)).fetchone()
             if not card or card['status'] not in todo_states.OPEN_NOT_SNOOZED:
                 raise OwnerError('Only an open to-do that is not snoozed can be handed off')
@@ -1810,6 +1811,7 @@ class AgentJobs:
             row = db.execute('SELECT * FROM agent_jobs WHERE id=?', (str(job_id),)).fetchone()
             if not row:
                 raise OwnerError('No such job')
+            todo_kinds.hands_off(db, row['suggestion_id'])
             if check:
                 card = check(db)
                 last = self.latest_one(db, card['id'])
@@ -1844,6 +1846,8 @@ class AgentJobs:
             row = db.execute('SELECT * FROM agent_jobs WHERE id=?', (str(job_id),)).fetchone()
         if not row or row['status'] not in ('failed', 'cancelled'):
             raise OwnerError('Nothing to try again')
+        with self.connect() as db:
+            todo_kinds.hands_off(db, row['suggestion_id'])
         self.tool(row['tool'])
         asks = json.loads(row['asks'] or '[]')
         resume = row['session_id'] if row['place'] == 'local' or asks else None

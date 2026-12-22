@@ -58,6 +58,7 @@ from machine.app.new_cards import NewCardsApp
 from machine.app.notifications import NotificationsApp
 from machine.app.phone_notifications import PhoneNotificationsApp
 from machine.app.browser_history import BrowserHistoryApp
+from machine.experiments.app import ExperimentsApp
 from machine.app.imessage import ImessageApp
 from machine.app.try_next import TryNextApp
 from machine.app.obsidian import ObsidianApp
@@ -199,6 +200,7 @@ APP_MIXINS += (PhoneNotificationsApp,)
 APP_MIXINS += (BrowserHistoryApp,)
 APP_MIXINS += (ObsidianApp,)
 APP_MIXINS += (ImessageApp,)
+APP_MIXINS += (ExperimentsApp,)
 APP_MIXINS += (MessageReadsApp,)
 APP_MIXINS += (TaskSyncApp,)
 APP_MIXINS += (WearApp,)
@@ -337,6 +339,7 @@ class App(*APP_MIXINS):
     NO_DOC_CONNECTION = 'No Docs connection in this to-do’s area can do things. Give what you need in the to-do instead.'
 
     def action(self, name, args, owner_dashboard=False):
+        self.agents_call(name, args, owner_dashboard)  # one that names a to-do agents leave alone goes no further
         self.routine_closed(name, args)  # a routine's run a message started reads only that message's area
         if name in self.ACTION_HANDLERS:  # an action a domain mixin handles (APP_MIXINS)
             result = getattr(self, self.ACTION_HANDLERS[name])(name, args, owner_dashboard)

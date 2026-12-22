@@ -21,7 +21,7 @@ CODE_NAME = re.compile(
 # area, and SHA-256 digests of the source and the saved result; never the quoted words (machine/store/card_explanations.py).
 CODES = '''
 action_jobs.whatsapp_ack
-attachment_files.digest attachment_scan.name ai_questions.read_from
+attachment_files.digest attachment_scan.name ai_questions.read_from experiments.digest
 activity_accounts.service activity_seen.ref outcomes.certainty agent_jobs.outcome ai_activity.outcome ai_activity.args ai_ledger.outcome
 agent_key_pins.slot agent_key_pins.fingerprint ai_clients.auth_method ai_codes.challenge ai_codes.chosen ai_connections.level ai_connections.area
 ai_connections.events ai_event_seen.item ai_event_subs.args ai_event_subs.name
@@ -100,7 +100,7 @@ WORDS = {
         team_learning_votes.reason team_learning_votes.use_cases team_learning_votes.use_case follow_up_pace.sender follow_up_sends.sender''',
     'the index words of a document\'s parts (passages.py): word stems, keyed-hashed when message protection is on, as event_search\'s': 'doc_passages.hwords doc_passages.words result_passages.hwords result_passages.words',
     'names a visibility service gives: the brands it follows and the topics its questions are filed under (machine/experiments/questions.py)':
-        'ai_questions.brand ai_questions.topic ai_question_days.brand ai_question_days.who',
+        'experiments.measures ai_questions.brand ai_questions.topic ai_question_days.brand ai_question_days.who',
     "a skill's public name and its own description, as its catalog has them": 'skill_hints.name skill_hints.summary',
     'a role someone has, learned or set by the owner': 'person_roles.role role_corrections.old_role role_corrections.new_role',
     'a short name for a kind of conversation, grouped in SQL': 'share_threads.grp',

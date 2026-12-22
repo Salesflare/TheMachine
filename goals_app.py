@@ -16,6 +16,7 @@ import person_summary
 import priority
 import responsibilities
 import timeutil
+from machine.experiments import ledger
 from machine.owner_error import OwnerError
 from machine.store.machine_cards import close_by_itself
 from models import background_model, has_model
@@ -41,6 +42,7 @@ class GoalsApp:
                 goal_id = responsibilities.change(db, args, self.config)
             else:
                 goal_id = goals.change(db, args.get('op'), args)
+                ledger.follow(db, goal_id)  # done or removed: its experiments end
             todo = goals.todo_settled(db, goal_id)
             if todo:  # its questions are over: its to-do closes, wherever they were answered
                 close_by_itself(db, todo, 'The goal was answered.', timeutil.stamp())
