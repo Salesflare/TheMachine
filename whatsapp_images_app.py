@@ -70,7 +70,6 @@ class WhatsAppImagesApp:
         """Fetch and read a few noted photos. Returns how many it finished (read, or set aside)."""
         accounts = self.whatsapp_photo_accounts()
         with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
             connected = [a['id'] for a in self.config.get('accounts', []) if a.get('service') == 'whatsapp']  # removed ones' photos go
             whatsapp_images.sweep(db, self.config, connected, (dt.datetime.fromisoformat(now()) - dt.timedelta(hours=1)).isoformat())
             rows = whatsapp_images.waiting(db, accounts, now())
@@ -340,7 +339,6 @@ class WhatsAppImagesApp:
         runs, while background work is paused, and while OpenClaw has no audio provider."""
         accounts = self.whatsapp_photo_accounts()
         with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
             connected = [a['id'] for a in self.config.get('accounts', []) if a.get('service') == 'whatsapp']  # removed ones' notes go
             whatsapp_voice.sweep(db, connected, (dt.datetime.fromisoformat(now()) - dt.timedelta(hours=1)).isoformat())
             rows = whatsapp_voice.waiting(db, accounts, now())

@@ -170,8 +170,9 @@ def waiting(db, accounts, stamp, limit=PER_STEP):
     first, oldest first, and one that failed only once its BACKOFF is over, so a clip that fails never holds the rest.
     Ones that waited WAIT_DAYS are set aside first."""
     ids = list(accounts)
-    db.execute("UPDATE whatsapp_voice_notes SET status='failed',updated_at=? WHERE status='waiting' AND created_at<?",
-               (stamp, _days_before(stamp, WAIT_DAYS)))
+    old = "status='waiting' AND created_at<?"
+    if db.execute(f'SELECT 1 FROM whatsapp_voice_notes WHERE {old} LIMIT 1', (_days_before(stamp, WAIT_DAYS),)).fetchall():  # else no write lock
+        db.execute(f"UPDATE whatsapp_voice_notes SET status='failed',updated_at=? WHERE {old}", (stamp, _days_before(stamp, WAIT_DAYS)))
     limit = min(limit, DAILY - asked_today(db, stamp), CEILING - voice_input.calls_on(db, DAILY_KEY, _day(stamp)))
     if not ids or limit <= 0:
         return []
@@ -352,9 +353,10 @@ def transcribe(config, path, run=openclaw_cli.try_run, seen=None):
 
 def sweep(db, accounts, settled=None):
     """Voice notes of messages that are gone, and of connections that were removed, go. accounts: the ids of this
-    Machine's WhatsApp connections. settled: one noted after it may still wait for its sync to store its message."""
-    ids = list(accounts)
-    return db.execute(
-        'DELETE FROM whatsapp_voice_notes WHERE account_id NOT IN (SELECT value FROM json_each(?)) '
-        'OR (NOT EXISTS(SELECT 1 FROM events e WHERE e.account_id=whatsapp_voice_notes.account_id AND e.source_id=whatsapp_voice_notes.source_id '
-        "AND e.deleted=0) AND (status<>'waiting' OR created_at<?))", (json.dumps(ids), settled or '9999')).rowcount
+    Machine's WhatsApp connections. settled: one noted after it may still wait for its sync to store its message.
+    Looked for first: nothing gone, the usual case, takes no write lock."""
+    gone = ('FROM whatsapp_voice_notes WHERE account_id NOT IN (SELECT value FROM json_each(?)) '
+            'OR (NOT EXISTS(SELECT 1 FROM events e WHERE e.account_id=whatsapp_voice_notes.account_id AND e.source_id=whatsapp_voice_notes.source_id '
+            "AND e.deleted=0) AND (status<>'waiting' OR created_at<?))")
+    asked = (json.dumps(list(accounts)), settled or '9999')
+    return db.execute('DELETE ' + gone, asked).rowcount if db.execute(f'SELECT 1 {gone} LIMIT 1', asked).fetchall() else 0
