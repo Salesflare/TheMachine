@@ -1144,10 +1144,13 @@ class StoreCore:
             self._outcome_triggers = db.keep_outcomes
         if timing is not None:  # opened and set up: waiting on a lock to read the schema counts here
             timing['db_wait'] += time.monotonic() - started
+        if kept is not None and timing is None:
+            db.reads = []
         try:
             with db:
                 yield db
         finally:
+            db.end_reads()  # a round's next step starts on the database as it is then
             if kept is not None and not db.in_transaction:
                 kept.append(db)
             else:
