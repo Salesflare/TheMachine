@@ -14,7 +14,7 @@ import chat_files
 import enrichment
 import experience
 from machine.graph import core as graph
-import graph_board_reviews
+from machine.graph import board_reviews as graph_board_reviews
 from machine.projects import org_checks as project_org_checks
 from machine.projects import next as project_next
 from machine.projects import spread as project_spread
@@ -760,12 +760,12 @@ def owner_wrote_in(db, account_id, metadata):
 
 
 def fit_text(db, run_id):
-    """Open projects on no board, for this review to check against the boards (graph_board_reviews.fit_brief)."""
+    """Open projects on no board, for this review to check against the boards (machine.graph.board_reviews.fit_brief)."""
     return graph_board_reviews.fit_brief(db, run_id, now())
 
 
 def sort_text(db, run_id):
-    """Projects the owner put on a board and no review placed yet, for this review to sort first (graph_board_reviews.sort_brief)."""
+    """Projects the owner put on a board and no review placed yet, for this review to sort first (machine.graph.board_reviews.sort_brief)."""
     return graph_board_reviews.sort_brief(db, run_id)
 
 

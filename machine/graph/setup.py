@@ -74,7 +74,7 @@ def build(db, config, now, team, kin, history, lock_last, tries=None, saved=None
     (unless lock_last=False: Outdated). The connection carries no authorizer of its own: an unlocked try guards its
     computing with reads_only and lifts it after. saved: config.json's path: each try builds from the owner identities
     it reads there (IDENTITY) and publishes only when they are the same right before its publish, locked or not, so a
-    sign-in any writer removed never comes back. run(locked): one try elsewhere (a child of its own, graph_apart.py:
+    sign-in any writer removed never comes back. run(locked): one try elsewhere (a child of its own, machine/graph/apart.py:
     it reads config.json itself), None when it can't. The summary's identity: the digest the published try built from."""
     tries = graph.BUILD_TRIES if tries is None else tries
     last = tries + (1 if lock_last or not tries else 0)

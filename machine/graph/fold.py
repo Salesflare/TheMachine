@@ -5,7 +5,7 @@ record from all their signals, and every later one keeps them joined (graph_merg
 import json
 
 from machine.graph import core as graph
-import graph_show
+from machine.graph import show as graph_show
 
 
 def fold(db, a, b, source='agent', prefer=None):

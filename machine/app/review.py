@@ -17,7 +17,7 @@ import enrichment
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
 from machine.graph import core as graph
-import graph_board_reviews
+from machine.graph import board_reviews as graph_board_reviews
 from machine.projects import next as project_next
 from machine.projects import org_checks as project_org_checks
 import i18n

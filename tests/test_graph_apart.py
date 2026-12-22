@@ -1,4 +1,4 @@
-"""The graph worker's build in a process of its own (graph_apart): the child builds exactly the graph a build in the
+"""The graph worker's build in a process of its own (machine.graph.apart): the child builds exactly the graph a build in the
 server's process makes, on a plain and on a protected (sealed) store; an edit meanwhile is Outdated there as here;
 where no child can run, or it fails, the caller builds in-process."""
 import subprocess
@@ -10,7 +10,7 @@ from unittest import mock
 
 import test_graph as tg
 from machine.graph import core as graph
-import graph_apart as apart
+from machine.graph import apart
 from machine import openclaw_cli, timing
 from machine.app import graph_actions
 import timeutil
@@ -56,6 +56,17 @@ class Apart(unittest.TestCase):
         self.assertEqual(self.built(self.stores[1]), self.built(self.stores[0]))
         self.assertEqual({k: v for k, v in there.items() if k not in ('took_ms', 'passes_ms')},
                          {k: v for k, v in here.items() if k not in ('took_ms', 'passes_ms')})
+
+    def test_a_service_from_before_the_update_starts_it_by_its_old_path(self):
+        start = subprocess.Popen
+
+        def by_old_path(args, **options):
+            self.assertEqual(args[1:], ['-m', 'machine.graph.apart'])
+            return start([args[0], str(Path(__file__).resolve().parent.parent / 'graph_apart.py')], **options)
+        with mock.patch.object(subprocess, 'Popen', side_effect=by_old_path) as started:
+            there = apart.run(self.stores[0], CONFIG, tg.NOW.isoformat(), set(), {}, history=True, lock_last=True)
+        self.assertTrue(there['people'])
+        started.assert_called_once()
 
     def test_an_edit_meanwhile_is_outdated_as_here(self):
         with mock.patch.object(apart, '_loads', side_effect=[{'outdated': True}]):
@@ -132,7 +143,7 @@ class Apart(unittest.TestCase):
         import signal as signals
         from machine.faults import FaultLog
         store = mock.Mock(spec=['record_fault', 'record_error'])
-        log = FaultLog(store, root=Path(apart.__file__).parent)
+        log = FaultLog(store, root=Path(apart.__file__).resolve().parents[2])
 
         def worker(code, stop_set=False):
             store.reset_mock()

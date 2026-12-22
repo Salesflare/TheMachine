@@ -756,7 +756,7 @@ def load_home_facts(store, base):
     from machine.graph import core as graph
     with store.connect() as db:  # Isla, added by hand as Personal (as on a person's page), and what she is to the owner (To you)
         from machine.people import crm_import
-        import graph_show
+        from machine.graph import show as graph_show
         at, personal = stamp(3 * 24 * 60, base), {'side': 'personal'}
         done = graph.create_record(db, 'person', {'name': 'Isla Morgan', 'email': 'isla.morgan@mail.example'}, at)  # an address: the same node id each load
         if done.get('created'):

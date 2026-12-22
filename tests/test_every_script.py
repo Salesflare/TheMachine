@@ -12,7 +12,7 @@ from unittest import mock
 
 import enrichment
 from machine.graph import core as graph
-import graph_joins
+from machine.graph import join_keys as graph_joins
 import slack_send
 from machine import folding
 from machine.fleet import core as fleet, learnings

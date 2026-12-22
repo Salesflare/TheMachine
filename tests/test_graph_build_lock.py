@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import crm
-import graph_publish
+from machine.graph import publish as graph_publish
 import test_graph as tg
 from test_graph import NOW, graph, mail
 

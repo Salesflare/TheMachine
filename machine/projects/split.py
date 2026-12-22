@@ -119,7 +119,7 @@ def group_items(db, node_id, owner):
     """Split up on a catch-all (machine/projects/spread.py), plain code and no turn: (row, {key: item}) with one item per group
     that answered (g:<its first key>, the GROUP_PARTS with most messages) and one for all the one-way groups (g:none).
     Each answered one names the open project its counterpart is with already ('join'), if any."""
-    import graph_board_reviews
+    from machine.graph import board_reviews as graph_board_reviews
     import i18n
     from machine.projects import spread as project_spread
     row = graph.project_row(db, node_id)
@@ -238,7 +238,7 @@ def parse(db, answer, row, ids):
         if not keys or not name:
             continue
         if name.casefold() in used or db.execute('SELECT 1 FROM projects WHERE name=? COLLATE NOCASE', (name,)).fetchone():
-            name = clean_name(f"{row['name'][:max(10, NAME_CHARS - 2 - len(name))]}: {name}")  # as graph_board_reviews.split_plan names a taken one
+            name = clean_name(f"{row['name'][:max(10, NAME_CHARS - 2 - len(name))]}: {name}")  # as machine.graph.board_reviews.split_plan names a taken one
         if name.casefold() in used:
             continue
         used.add(name.casefold())

@@ -39,7 +39,7 @@ from machine.search import embeddings
 from machine.fleet import core as fleet
 import follow_ups
 from machine.graph import core as graph
-import graph_show
+from machine.graph import show as graph_show
 import i18n
 from machine.knowledge import core as knowledge
 import locale_prefs

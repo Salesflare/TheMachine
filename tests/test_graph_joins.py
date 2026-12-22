@@ -1,4 +1,4 @@
-"""graph_joins: which identities a name may join. A shared address (a list, a role inbox, one read under two people's
+"""machine.graph.join_keys: which identities a name may join. A shared address (a list, a role inbox, one read under two people's
 names) is no join key, and a name alone never joins a work contact with a personal chat: that is a "Same person?"
 question, with the owner's Merge and Not the same kept through every rebuild."""
 import datetime as dt

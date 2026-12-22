@@ -19,7 +19,7 @@ from machine.routines import birthdays  # noqa: E402
 from machine.routines import birthdays_facebook as fb  # noqa: E402
 import enrichment  # noqa: E402
 from machine.graph import core as graph  # noqa: E402
-import graph_show  # noqa: E402
+from machine.graph import show as graph_show  # noqa: E402
 from machine.people import person_birthday  # noqa: E402
 from machine.shared_graph import core as shared_graph  # noqa: E402
 

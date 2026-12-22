@@ -44,7 +44,7 @@ def since(db):
 
 _opened, _opened_lock = {}, threading.Lock()  # database file -> {event id: (fingerprint, opened row)}, in this process
 COLUMNS = 'SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE history=1 AND deleted=0 AND '
-KEEP = True  # False in a process that builds once and ends (graph_apart.py): nothing kept, rows stream one at a time
+KEEP = True  # False in a process that builds once and ends (machine/graph/apart.py): nothing kept, rows stream one at a time
 
 
 def rows(db, horizon):
@@ -116,7 +116,7 @@ def stage(db, history_rows):
 
 
 def compare(db):
-    """What publish would write for the staged links, in temporary tables: found before the write lock (graph_publish.compare)."""
+    """What publish would write for the staged links, in temporary tables: found before the write lock (machine.graph.publish.compare)."""
     db.execute('CREATE TEMP TABLE gone_history_events AS SELECT node_id,event_id FROM graph_history_events g WHERE NOT EXISTS '
                '(SELECT 1 FROM temp.staged_history_events s WHERE s.node_id=g.node_id AND s.event_id=g.event_id)')
     db.execute('CREATE TEMP TABLE new_history_events AS SELECT node_id,event_id,at,direct FROM temp.staged_history_events s WHERE NOT EXISTS '
@@ -126,7 +126,7 @@ def compare(db):
 def publish(db, history_rows, compared=False):
     """The node -> history row links of a build, in place of the last build's: only what changed is written, as most
     builds (an owner edit) change few of them. history_rows: None when they are staged already; compared: what compare
-    found still holds (graph_publish.holds)."""
+    found still holds (machine.graph.publish.holds)."""
     if compared:
         db.execute('DELETE FROM graph_history_events WHERE (node_id,event_id) IN (SELECT node_id,event_id FROM temp.gone_history_events)')
         db.execute('INSERT OR REPLACE INTO graph_history_events(node_id,event_id,at,direct) SELECT node_id,event_id,at,direct FROM temp.new_history_events')

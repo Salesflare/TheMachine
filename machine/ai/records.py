@@ -23,7 +23,7 @@ from machine.people import crm_fields
 import doc_links
 from machine.people import forgotten_people
 from machine.graph import core as graph
-import graph_show
+from machine.graph import show as graph_show
 import history_untie
 import i18n
 from machine.knowledge import core as knowledge
