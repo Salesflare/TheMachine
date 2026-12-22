@@ -237,7 +237,7 @@ function lazyRun(group,fn){if(lazyIn(group))return fn();const w=lazyWait[group]?
 // typed is kept for its field, and no key reaches the page: letters typed right after Ctrl+K ran as shortcuts, and
 // snoozed a to-do.
 let keysFor,keysText='';
-function lazyOpen(group,fn){const r=lazyRun(group,fn);if(!r?.finally)return r;const me=keysFor={};return r.finally(()=>{if(keysFor===me)keysGive()})}
+function lazyOpen(group,fn){const now=lazyIn(group),r=lazyRun(group,fn);if(!r?.finally)return r;const me=keysFor={},open=r.finally(()=>{if(keysFor===me)keysGive()});if(now)return open}
 function keysGive(){const text=keysText;keysFor=keysText='';if(text&&document.activeElement.closest('dialog[open]'))document.execCommand('insertText',false,text)}
 addEventListener('keydown',e=>{const k=e.key;if(!keysFor||e.ctrlKey||e.metaKey||e.altKey||!/^(.|Enter|Tab|Escape|Backspace|Arrow.+)$/.test(k))return;if(modalOpen()){keysGive();return}
  e.preventDefault();e.stopImmediatePropagation();if(k==='Backspace')keysText=keysText.slice(0,-1);else if(!k[1]&&!e.repeat)keysText+=k},true);
