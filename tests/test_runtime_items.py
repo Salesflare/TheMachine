@@ -8,8 +8,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import journal_scrub
 import message_seal
 import retention
+import test_journal_scrub as scrub_cases
 from machine.main import Store
 from machine.store import runtime_items
 
@@ -89,6 +91,22 @@ class Cleaned(unittest.TestCase):
         for link in ('https://example.com/?access_token=' + self.LONG, 'https://example.com/?a=1&api_key=' + self.LONG, 'https://robin:' + self.LONG + '@example.com/',
                      'https://example.com/?t=gh' + 'p_' + self.LONG):
             self.assertNotIn(self.LONG, self.output(f'See {link} now'), link)
+
+    def test_outside_a_link_all_goes_that_the_journal_drops(self):
+        """journal_scrub's own examples: the same result as there, but for links and the words that stand for a code."""
+        same = 0
+        for value, part in (*scrub_cases.SECRETS, *scrub_cases.CODES):
+            links = runtime_items.LINK.findall(value)
+            if not links:
+                want = journal_scrub.scrub(value, 'output', 1).replace(journal_scrub.mark(journal_scrub.CODE), runtime_items.CODE_GONE)
+                self.assertEqual(self.output(value), want, value)
+                self.assertNotIn(part, self.output(value), value)
+                same += 1
+            elif not any(part in link for link in links):
+                self.assertNotIn(part, self.output(value), value)
+        self.assertGreater(same, 40)
+        for value in scrub_cases.ORDINARY:
+            self.assertEqual(self.output(value), value)
 
     def test_a_code_goes_and_says_where_to_look(self):
         for text in ('Your verification code is 482913', json.dumps({'text': 'Your verification code is 482913. https://example.com/a?token=' + self.LONG})):
