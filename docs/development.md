@@ -113,7 +113,7 @@ Each fast browser step (`openclaw-plugin/fast-browser.ts`) returns `timings`: it
 
 `tests/fast-browser-bench.mjs` times steps on eight tasks served from loopback: a contact form, a three-page checkout up to its review page, a search and its result, a settings page that loads slowly, and four that search and read (a price, three products compared, a rule deep in a long article, an order further down a growing list). Chromium comes fenced from `tests/browser.mjs`; Playwright's AI snapshot and its refs stand in for the browser tool, with 100 ms per call for the Gateway. The step model is real, on an OpenAI-compatible Responses API (`OPENAI_BASE_URL`, `OPENAI_API_KEY`), so a run costs tokens: about 30,000 per pass through all eight on GPT-6.2 Sol.
 
-With `--whole` it times whole runs instead: a main model gets the task with that checkout's browser rules and job lines, writes scripts as under OpenClaw's Code Mode (it sees tool names, arguments and declared answers, never descriptions) and chooses itself between the browser tool and the fast step. A pass through its six tasks takes about 20,000 tokens per task before and 7,000 after the 2026-12-22 change; `--most-tokens` stops a run.
+With `--whole` it times whole runs instead: a main model gets the task with that checkout's browser rules and job lines, writes scripts as under OpenClaw's Code Mode (it sees tool names, arguments and declared answers, never descriptions) and chooses itself between the browser tool and the fast step. A pass through its six tasks took about 17,000 tokens per task before and 7,000 after the 2026-12-22 change; `--most-tokens` stops a run.
 
 ```bash
 node tests/fast-browser-bench.mjs                                 # 5 runs per task on GPT-6.1 Terra, medians per task
