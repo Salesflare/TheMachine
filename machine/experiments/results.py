@@ -107,7 +107,7 @@ def goal_view(db, goal):
                         (goal['id'], goal['id'], ledger.READY))] if ledger.has(db) else [])
     if not choice and not rows:
         return None
-    now, out = timeutil.clock(), {'state': (choice or {}).get('state') or 'off', 'budget': (choice or {}).get('budget') or 'normal', 'running': [], 'learned': []}
+    now, out = timeutil.clock(), {'state': (choice or {}).get('state') or 'off', 'budget': (choice or {}).get('budget') or 'normal', 'repo': (choice or {}).get('repo') or '', 'running': [], 'learned': []}
     for row in rows:
         design = row['design']
         if row['state'] == ledger.READY:

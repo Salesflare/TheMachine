@@ -3,16 +3,18 @@ owner's presses, from their dashboard only, and the notice every approval gives.
 import datetime as dt
 import logging
 import sqlite3
+import sys
 import threading
 
 import activity_log
+import claude_print
 import help_chat
 import i18n
 import timeutil
 from machine import todo_kinds
 from machine.actions import OWNER_ACTIONS
 from machine.dashboard_link import dashboard_link
-from machine.experiments import ledger, questions, repository, results, think, turns
+from machine.experiments import build, ledger, questions, repository, results, think, turns
 from machine.model_reply import Unreadable
 from machine.owner_error import OwnerError
 from models import background_model, has_model
@@ -124,6 +126,26 @@ class ExperimentsApp:
         if not may:
             raise OwnerError('The GitHub sign-in here can’t change that repository.')
 
+    def experiment_builds(self):
+        """Whether a proposal can bring its website change here: GitHub connected, and Claude Code as the AI (build.hands)."""
+        swap = background_model(self.config)
+        return sys.platform.startswith('linux') and any(a.get('service') == 'github' for a in self.config.get('accounts') or ()) \
+            and bool(claude_print.ref(self.config, '/'.join(swap) if swap else None))
+
+    def experiment_code(self, job, found):
+        """The proposal with its change to the repository on the goal, when one was built; and the tokens that took."""
+        repo = job['choice'].get('repo')
+        if not repo or not self.experiment_builds():
+            return found, 0
+        try:
+            hub = self.experiment_hub(repo)
+            into = hub.of('').get('default_branch') or 'main'
+        except repository.Wait:
+            return found, 0
+        swap = background_model(self.config)
+        code, used = build.build(self.config, hub, into, found['change'], claude_print.ref(self.config, '/'.join(swap) if swap else None), self.__dict__.get('experiments_work'))
+        return ({**found, 'code': code, 'steps': ['merge', 'start']} if code else found), used
+
     def experiment_hub(self, repo):
         return (self.__dict__.get('experiments_hub') or repository.Hub)(self.config, repo)
 
@@ -194,6 +216,7 @@ class ExperimentsApp:
         """What each goal shows of its experiments, on goals_view's answer; `experiments` on the whole says they are on here."""
         if ledger.on(self.config):
             view['experiments'] = True
+            view['builds'] = self.experiment_builds()
             for item in view['items']:
                 found = results.goal_view(db, db.execute('SELECT * FROM goals WHERE id=?', (item['id'],)).fetchone())
                 if found:
@@ -297,6 +320,12 @@ class ExperimentsApp:
             ledger.note(db, goal['id'], looked=at, used=used, why='error' if found else why, facts=facts, **kept, **({} if found or why in ('error', 'budget', 'off', 'model') else {'seen': job['seen']}))
         made = None
         if found:
+            found, used = self.experiment_code(job, found)
+            if used:
+                with self.store.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    now = ledger.option(db.execute('SELECT * FROM goals WHERE id=?', (goal['id'],)).fetchone() or {}) or {}
+                    ledger.note(db, goal['id'], used=[*(now.get('used') or ()), [timeutil.stamp(), used]])
             try:
                 made = ledger.propose(self.store, self.config, goal['id'], found)
             except ValueError as error:  # OwnerError too

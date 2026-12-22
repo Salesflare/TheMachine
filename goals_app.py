@@ -34,6 +34,8 @@ class GoalsApp:
             raise OwnerError('Only the owner changes goals, on the dashboard')
         if not goals.on(self.config):
             raise OwnerError('Goals are off on this Machine')
+        if args.get('experiments') and args.get('repo') and ledger.on(self.config):
+            self.experiment_repo(args['repo'])  # asks GitHub: before the write lock
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if name == 'goal_answer':
@@ -51,6 +53,8 @@ class GoalsApp:
                 was = ledger.option(goals._row(db, goal_id))
                 if args['experiments']:
                     ledger.change(db, goal_id, 'on', args['experiments'])
+                    if 'repo' in args:
+                        ledger.change(db, goal_id, 'repo', repo=args['repo'])
                 elif was:
                     ledger.change(db, goal_id, 'stop')
             return {'goals': self.experiment_goals(db, responsibilities.view(db, self.config))}
