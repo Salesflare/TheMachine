@@ -81,12 +81,12 @@ from machine.fleet import network
 from machine.fleet.network import Limited, NetworkNotPaired, NetworkUnavailable, Off
 import security_levels
 import shared_connectors
-import shared_graph
+from machine.shared_graph import core as shared_graph
 from machine.skills import core as skills
 from machine.fleet import trust as fleet_trust
 from machine.fleet import learnings as fleet_learnings
 from machine.fleet import promises as fleet_promises
-import embeddings
+from machine.search import embeddings
 from machine import bot, services, todo_states
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_address, dashboard_link
@@ -1222,7 +1222,7 @@ def free_draft(db, accounts, text, search=None, internal=(), mine=(), slack=()):
         if search:
             ids = [i for i, _ in search(accounts, ' '.join(words), 8)]
         else:
-            import embeddings
+            from machine.search import embeddings
             ids = embeddings.fts_ids(db, accounts, ' '.join(words), 8)
     except Exception as error:  # a search that fails leaves the owner to write their own answer
         LOG.warning('fleet free search error=%s', type(error).__name__)
@@ -3074,7 +3074,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                 if isinstance(error, NetworkNotPaired): raise
                 LOG.error('shared connectors error=%s', type(error).__name__)
             try:
-                self.timed('graph', self.graph_round)  # the Shared Graph (shared_graph.py): confirm members, keys, take back and take, at most every 5 minutes; publish every 30
+                self.timed('graph', self.graph_round)  # the Shared Graph (machine/shared_graph/core.py): confirm members, keys, take back and take, at most every 5 minutes; publish every 30
             except (ValueError, OSError, KeyError, TypeError, Off) as error:
                 if isinstance(error, NetworkNotPaired): raise
                 LOG.error('shared graph error=%s', type(error).__name__)

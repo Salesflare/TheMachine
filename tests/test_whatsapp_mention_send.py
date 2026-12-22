@@ -14,7 +14,7 @@ import chat_groups
 import graph
 import machine.main as machine_main
 from machine.owner_error import OwnerError
-from whatsapp_send import WhatsAppTransport, mention_wire
+from machine.sending.whatsapp_send import WhatsAppTransport, mention_wire
 
 NOW = '2026-12-09T10:00:00+00:00'
 GROUP = '120363000000000001@g.us'

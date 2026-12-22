@@ -1,4 +1,4 @@
-"""Kept experience over MCP (ai_experience.py, docs/ai-connections.md "Kept experience"): get_todo's history part and
+"""Kept experience over MCP (machine/ai/experience.py, docs/ai-connections.md "Kept experience"): get_todo's history part and
 why_not. Each permission case on made-up data: off unless asked, Messages on or off, the connection's area, a thread
 kept private or judged sensitive, Only you, a deleted message, an account that left, Careful; marked text; nothing of
 a run, a model or tokens; and the bounds."""
@@ -6,7 +6,7 @@ import json
 import urllib.parse
 
 import ai_access
-import ai_experience
+from machine.ai import experience as ai_experience
 import talk_live
 from machine.store import proposals, review_whys
 from test_ai_access import CLAUDE, Base, a, pkce

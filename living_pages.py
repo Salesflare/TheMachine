@@ -1,4 +1,4 @@
-"""The owner's private pages (the Pages tab): kept, changed, undone and read. What a page is, is page_shape.py's; the numbers
+"""The owner's private pages (the Pages tab): kept, changed, undone and read. What a page is, is machine/knowledge/page_shape.py's; the numbers
 on it are page_figures.py's and are read each time it is shown. Here: the page as it is stored (note_pages, kind
 'living', the whole page in `data`), the owner's sentence through the small model with a time limit, the tables read
 from their messages (look_up, read again only when those messages change), a page that waits for a service's first read
@@ -10,11 +10,11 @@ import logging
 import re
 import time
 
-import embeddings
-import note_pages
+from machine.search import embeddings
+from machine.knowledge import note_pages
 import page_figures as figures
-import page_shape as shape
-import passages
+from machine.knowledge import page_shape as shape
+from machine.search import passages
 from machine.routines import triggers as routine_triggers
 import timeutil
 from i18n import t

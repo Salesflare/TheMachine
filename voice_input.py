@@ -63,6 +63,12 @@ LANGUAGES = tuple(sorted(code for code, _, _ in locale_prefs.mic_languages()))
 # Talk live's voices (OpenAI Realtime, gpt-realtime). ChatGPT's Cove isn't one of them (only GPT-Live through a
 # ChatGPT sign-in has it); Cedar, calm and low, is the closest, so it's the default. Samples: brand/voices/<name>.mp3.
 TALK_VOICES = ('cedar', 'marin', 'ash', 'ballad', 'coral', 'echo', 'sage', 'shimmer', 'verse', 'alloy')
+# Talk on GPT-Live (machine/gpt_live.py) offers four, by the owner's language: two that speak all of them, then two made for
+# that language where there are. OpenAI has no native voice for the others; five of its voices are refused on Azure.
+LIVE_VOICES = ('marin', 'cedar')
+LIVE_MORE = {'': ('gleam', 'meridian'), 'de': ('nuri', 'flitz'), 'fr': ('brise', 'sillage'), 'es': ('calandria', 'compas'),
+             'pt': ('bossa', 'tempo'), 'ja': ('harema', 'shida'), 'ko': ('noeul', 'meridian')}
+LIVE_ALL = tuple(dict.fromkeys((*LIVE_VOICES, *(v for more in LIVE_MORE.values() for v in more))))
 ENGINES = ('auto', 'local', 'openai')   # auto: OpenAI when this Machine has OpenAI, else this Machine
 OPENAI_MODEL = 'openai/gpt-4o-transcribe'
 HF = 'https://huggingface.co/{repo}/resolve/{revision}/{name}'
@@ -125,6 +131,16 @@ def prefs(db):
     return {'engine': engine, 'model': model, 'language': language, 'talk_voice': talk_voice}
 
 
+def live_voices(language):
+    return LIVE_VOICES + LIVE_MORE.get(str(language or '')[:2], LIVE_MORE[''])
+
+
+def live_voice(db, language):
+    """The owner's voice for Talk on GPT-Live: the one they picked there, else the one they picked before when it is offered."""
+    kept = dict(db.execute("SELECT key,value FROM voice_prefs WHERE key IN ('talk_voice','talk_voice_live')").fetchall())
+    return next((v for v in (kept.get('talk_voice_live'), kept.get('talk_voice')) if v in live_voices(language)), LIVE_VOICES[0])
+
+
 def set_prefs(db, args, openai_ok):
     changes = {}
     if 'engine' in args:
@@ -145,6 +161,10 @@ def set_prefs(db, args, openai_ok):
         if args['talk_voice'] not in TALK_VOICES:
             raise OwnerError('Pick one of the voices')
         changes['talk_voice'] = args['talk_voice']
+    if 'talk_voice_live' in args:
+        if args['talk_voice_live'] not in LIVE_ALL:
+            raise OwnerError('Pick one of the voices')
+        changes['talk_voice_live'] = args['talk_voice_live']
     for key, value in changes.items():
         db.execute('INSERT INTO voice_prefs(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
                    (key, value))

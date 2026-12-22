@@ -12,12 +12,12 @@ from seams import patch_everywhere  # noqa: E402
 spec = importlib.util.spec_from_file_location('chat_proof_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 graph = a.graph
-import ews_calendar  # noqa: E402
-import ical  # noqa: E402
+from machine.sources import ews_calendar  # noqa: E402
+from machine.sources import ical  # noqa: E402
 import meeting_prep  # noqa: E402
 import ms_graph  # noqa: E402
 import person_summary  # noqa: E402
-import shared_graph  # noqa: E402
+from machine.shared_graph import core as shared_graph  # noqa: E402
 import machine.sources.calendar as machine_calendar  # noqa: E402
 from machine.sources.calendar import calendar_event  # noqa: E402
 

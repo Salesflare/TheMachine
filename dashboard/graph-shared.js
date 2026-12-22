@@ -39,7 +39,7 @@ const bounceDay=v=>localeDate(new Date(v),DL,{day:'numeric',month:'short'});
 const bounceNote=at=>at?html`<span class="bounce-note">${t('Bounced {}',bounceDay(at))}</span>`:'';
 // A meeting still to come, compact: its day and time (All day for an all-day one), who else is on it.
 const GE_SOON=3;
-// The Shared Graph (shared_graph.py): Mine or Team, "via <name>", a thread's Team or Only you, Keep private and Ask <name>.
+// The Shared Graph (machine/shared_graph/core.py): Mine or Team, "via <name>", a thread's Team or Only you, Keep private and Ask <name>.
 // Teammates' records and threads are theirs, shown as text, never acted on. Nothing here goes outside the Fleet.
 let graphTeam=sideStore.get('graph-team')==='team',graphSharing=[],graphTeammates=[];
 const teamOn=()=>graphSharing.some(s=>s.confirmed);

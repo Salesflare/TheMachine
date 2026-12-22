@@ -1,5 +1,5 @@
 """Files attached to email as knowledge: the text of an email's PDFs and Office files (Word, Excel, PowerPoint) kept in
-parts with where each is (passages.py), under the email itself, so a to-do's preparation, Ask and a connected AI with
+parts with where each is (machine/search/passages.py), under the email itself, so a to-do's preparation, Ask and a connected AI with
 Messages on find the part of a file that answers, and which email it came with.
 
 What it is not: a signal. Nothing here makes an event, changes one or wakes the review, so a file never makes a
@@ -7,7 +7,7 @@ to-do by itself.
 
 The parts are the email's: doc_passages rows keyed on the email's event, so they have its account (and so its area),
 its rules and its deletion. An email deleted at its source, excluded or removed takes its files' parts with it
-(passages.py's triggers), and is no longer any file's holder (below). Message protection seals them as it seals a
+(machine/search/passages.py's triggers), and is no longer any file's holder (below). Message protection seals them as it seals a
 document's, with hashed index words.
 
 When: a small step in the history worker's gaps (machine/app/history.py history_step), with every hold history work
@@ -40,7 +40,7 @@ import time
 import zipfile
 from xml.parsers import expat
 
-import passages
+from machine.search import passages
 import timeutil
 from machine import kinds
 
@@ -80,7 +80,7 @@ SCHEMA = (
     'CREATE TABLE IF NOT EXISTS attachment_scan(name TEXT PRIMARY KEY,id INTEGER NOT NULL)',
 )
 # An email gone (tombstoned at its source, or removed): the other emails of the mailbox with a file it held are read
-# again (one of them holds it next), and its own rows go. Its parts go by passages.py's triggers.
+# again (one of them holds it next), and its own rows go. Its parts go by machine/search/passages.py's triggers.
 GONE = ('INSERT OR IGNORE INTO attachment_files(event_id,account_id,digest,held) SELECT DISTINCT f.event_id,f.account_id,\'\',NULL '
         'FROM attachment_files g JOIN attachment_files f ON f.account_id=g.account_id AND f.digest=g.digest AND f.event_id<>g.event_id '
         'WHERE g.event_id={who}.id AND g.held=1; DELETE FROM attachment_files WHERE event_id={who}.id;')
@@ -569,7 +569,7 @@ def prep_lines(app, suggestion_id):
     side's; a thread judged Personal on a Work mailbox reaches a Personal to-do. Found by the words of its title and its
     emails' subjects, up to PREP_FILES short lines in PREP_FILES_CHARS. '' when none. File text is untrusted."""
     import ai_access  # noqa: PLC0415
-    import knowledge  # noqa: PLC0415
+    from machine.knowledge import core as knowledge  # noqa: PLC0415
     import memory_use  # noqa: PLC0415
     import todo_areas  # noqa: PLC0415
     from machine.app.graph_actions import related_query  # noqa: PLC0415

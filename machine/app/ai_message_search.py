@@ -4,15 +4,15 @@ import logging
 import re
 
 import ai_access
-import ai_meetings
+from machine.ai import meetings as ai_meetings
 import attachment_passages
-import embeddings
+from machine.search import embeddings
 import follow_ups
 import graph
 import i18n
 import message_seal
-import passages
-import shared_graph
+from machine.search import passages
+from machine.shared_graph import core as shared_graph
 import timeutil
 from machine import names
 from machine.app import ai_connections, ai_gaps, ai_suggest

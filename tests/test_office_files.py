@@ -1,4 +1,4 @@
-"""Office files a preparation makes or sends stay valid (office_files.py): an invoice workbook made from last month's
+"""Office files a preparation makes or sends stay valid (machine/sources/office_files.py): an invoice workbook made from last month's
 keeps every namespace Excel needs, a workbook rewritten through an XML library is caught before it leaves, and an email
 attachment goes out under the name the recipient should see. Made-up files only; nothing is sent."""
 import io
@@ -12,7 +12,7 @@ from unittest import mock
 from xml.etree import ElementTree
 
 import next_actions
-import office_files
+from machine.sources import office_files
 
 MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
 SHEET = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'

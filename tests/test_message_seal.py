@@ -973,7 +973,7 @@ BUILT = re.compile(r"ADD COLUMN ['{]")
 ENSURED = {name.replace('.', '/') + '.py': name for name in (
     'ai_access', 'machine.fleet.core', 'machine.fleet.log', 'graph', 'meeting_prep', 'notify', 'machine.projects.about',
     'machine.projects.success',
-    'recurring', 'routines', 'run_stamp', 'team_learnings')}
+    'recurring', 'machine.routines.core', 'run_stamp', 'team_learnings')}
 
 
 def source_modules():
@@ -1119,7 +1119,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         self.assertTrue({'title', 'body', 'handled_hint', 'what'} <= set(columns))
         found = sealed_sql_scan.scan(source_modules(), ROOT, columns, others, sealed_sql_scan.text_reads)
         # A piece of SQL without its table: what it reads is another table's column of that name, or a plain key
-        OTHERS = {('embeddings.py', 'fleet_reviews.history'): 'events.history', ('machine/cards.py', 'fleet_log.outcome'): "suggestions.outcome's plain state",
+        OTHERS = {('machine/search/embeddings.py', 'fleet_reviews.history'): 'events.history', ('machine/cards.py', 'fleet_log.outcome'): "suggestions.outcome's plain state",
                   ('machine/store/first_pass.py', 'fleet_log.what'): 'first_pass.what'}
         self.assertEqual({where[:2]: lines for where, lines in found.items() if where[:2] not in OTHERS}, {},
                          'SQL cannot compare this on a sealed Machine: read the rows and compare in Python (file, column: lines)')

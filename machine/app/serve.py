@@ -9,7 +9,7 @@ import abilities
 import agent_jobs
 import browser_login
 import dashboard_parts
-import embeddings
+from machine.search import embeddings
 import error_feed
 import grant_history
 from machine.actions import DASHBOARD_ACTIONS
@@ -156,7 +156,7 @@ class ServeApp:
             self.fleet_stop = threading.Event()  # set by Unpair (fleet_drop) and when the service stops
             threading.Thread(target=self.fleet.run, args=(self.fleet_stop,), daemon=True).start()
             self.ai_reach_start(self.fleet_stop)
-        threading.Thread(target=self.ai_events_worker, name='ai-events', daemon=True).start()  # MCP Events (ai_events.py)
+        threading.Thread(target=self.ai_events_worker, name='ai-events', daemon=True).start()  # MCP Events (machine/ai/events.py)
         threading.Thread(target=self.bot_worker, name='bot', daemon=True).start()  # messages to the bot (machine/app/bot.py); idle while off
         threading.Thread(target=self.model_usage_worker, daemon=True).start()
         if getattr(self, 'fleet', None):

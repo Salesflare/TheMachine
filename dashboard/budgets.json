@@ -1,5 +1,5 @@
 {
-  "first_load": 297820,
+  "first_load": 297900,
   "lazy": {
     "touch": 1300,
     "looks": 2300,
@@ -31,6 +31,7 @@
     "aitools": 1000,
     "aioffer": 1100,
     "aisource": 1800,
+    "chatgptown": 2300,
     "standin": 900,
     "desk": 600,
     "emailframe": 3800,
@@ -51,7 +52,7 @@
     "pagechange": 5850,
     "graph": 103200,
     "help": 8700,
-    "kept": 4800,
+    "kept": 4860,
     "keptbox": 1100,
     "learning": 12350,
     "goals": 3950,
@@ -154,7 +155,7 @@
     "split": 4000,
     "crop": 2600,
     "subs": 3000,
-    "talk": 16100,
+    "talk": 18950,
     "voice": 5700,
     "practice": 3150,
     "whatsnew": 6780,

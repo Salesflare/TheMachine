@@ -3,7 +3,7 @@ title: Microsoft Teams
 area: connections
 summary: Teams chats, meeting chats and meeting notes for a work or school account. Replies only after you approve.
 covers: connector:teams
-code: connectors/teams.py, teams_send.py, ms_graph.py, onboarding.py
+code: connectors/teams.py, machine/sending/teams_send.py, ms_graph.py, onboarding.py
 site: Connect Microsoft Teams
 ---
 ## What it reads

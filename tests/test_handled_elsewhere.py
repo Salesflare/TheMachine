@@ -99,6 +99,7 @@ class HandledElsewhere(unittest.TestCase):
         app = object.__new__(machine_main.App)
         app.store = self.store
         app.config = {'accounts': [SLACK], 'digest_at': '08:30', 'review_worker': {'enabled': True}, 'prepare_ahead': False,
+                      'draft_before_slack': False,  # the hold itself, as for a draft made ahead; shown first: tests/test_draft_first.py
                       'openclaw_config': str(Path(self.tmp.name) / 'no-openclaw.json')}  # no model here: never a live turn
         return app
 

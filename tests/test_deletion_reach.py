@@ -161,13 +161,15 @@ BODY = 'Here are the numbers for the Globex renewal we went over on Monday, with
 
 def make_tables(db):
     """The tables a module makes when it first needs them, as their own code makes them."""
-    import agent_jobs, calendar_clashes, contact_share, discovery, doc_links, enrichment  # noqa: E401
+    import agent_jobs, contact_share, discovery, doc_links, enrichment  # noqa: E401
+    from machine.meetings import calendar_clashes
     from machine.routines import birthdays_facebook
     from machine.fleet import family_invites
-    import gbrain, goals, meet, meeting_prep, meeting_writer, missed_work  # noqa: E401
+    import gbrain, meet, meeting_prep, meeting_writer, missed_work  # noqa: E401
+    from machine.routines import goals
     from machine.people import ms_photos
     from machine.fleet import core as fleet, learnings as fleet_learnings, requests as fleet_requests
-    import shared_graph  # noqa: E401
+    from machine.shared_graph import core as shared_graph  # noqa: E401
     from machine.projects import stall as project_stall
     from machine.routines import opportunities, reorder, secondhand, stay_in_touch, subscriptions
     from machine.skills import core as skills
@@ -181,7 +183,7 @@ def make_tables(db):
     ms_photos.tables(db)
     db.executescript(agent_jobs.SCHEMA)
     db.execute(meeting_writer.TABLE)
-    import knowledge
+    from machine.knowledge import core as knowledge
     db.execute(knowledge.PRIVATE_GONE)
     for name in ('whatsapp_photo_asks', 'telegram_photo_asks'):
         db.execute(enrichment.PHOTO_ASKS_SQL[name]['create'])

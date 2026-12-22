@@ -13,7 +13,7 @@ import chat_groups
 import crm_fixes
 from machine.people import crm_import
 import doc_writes
-import linear_writes
+from machine.sending import linear_writes
 from machine.fleet import core as fleet
 import follow_ups
 import graph
@@ -29,6 +29,7 @@ from machine.delivery.push import (NOTICE_DECISION, notice_decision_refused, nud
 from machine.sources.calendar import calendar_write_events, calendar_write_ids
 from machine.sources.connectors import CONNECTOR_HELPERS, doc_comments, doc_write_files, load_connector
 from machine.sources.signal_chats import owner_signal_chats
+import preparation_state
 from machine.app import handled_check, shop_todos
 from machine.sources.telegram import owner_telegram_chats
 from machine.sources.whatsapp import owner_whatsapp_chats, reply_spots
@@ -450,20 +451,26 @@ class CardActionsApp:
             with self.store.connect() as db:routine_change=routine_changes.check(db,args['suggestion_id'],args.get('job_id'),args['routine_change'])
         done_when=outcomes.clean(args['done_when']) if args.get('done_when') is not None else None  # checked before anything is saved
         done_check=done_checks.clean(args.get('done_check')) if done_when else None  # the page that will show it (done_checks.py)
+        checking=False
         if not turn and args.get('send_now') is not True and args.get('do_now') is not True and (outcome or {}).get('state')!='already_done':
+            first=not held and self.draft_first(args['suggestion_id'],args.get('job_id'))
             # A message or handoff for someone, not asked for in the owner's own message now: their conversations are read
             # first (the save is held meanwhile), and what came after is named once (handled_check.py)
-            why=self.handled_gate(args['suggestion_id'],args.get('job_id'),next_actions.actions(action),held=held)
-            if isinstance(why,handled_check.Hold):
+            why=self.handled_gate(args['suggestion_id'],args.get('job_id'),next_actions.actions(action),held=held,first=first)
+            if isinstance(why,handled_check.Hold) and first:
+                checking=True  # shown now, and checked again once Slack has read them (draft_first.py)
+            elif isinstance(why,handled_check.Hold):
                 self.store.prepare_check(args['body'])  # what the save would refuse, said now while the run is there
                 return self.hold_save(args,next_actions.actions(action),why)
-            if isinstance(why,(handled_check.Done,handled_check.Newer,handled_check.Unjudged)):raise why  # a held save's (held_release)
-            if why:raise ValueError(why)
+            elif isinstance(why,(handled_check.Done,handled_check.Newer,handled_check.Unjudged)):raise why  # a held save's (held_release)
+            elif why:raise ValueError(why)
         if (outcome or {}).get('state') == 'needs_you' and not (outcome.get('needs_first') or outcome.get('owner_step')
                 or args.get('send_now') or args.get('do_now') or args.get('finish_state')):
             action = next_actions.with_response_options(action, args.get('response_options'))
         saved=self.store.prepare(args['suggestion_id'], args['body'],args.get('job_id'),action,outcome,args.get('note_kind'),require_note=True,finish_state=args.get('finish_state'),title=args.get('title'),send_now=args.get('send_now') is True,rename=args.get('rename') is True,held_seq=held.seq if held else None,explanation=args.get('explanation'),
                                  guard=(lambda db:self.lookup_guard(db,args['suggestion_id'],args['_side'])) if args.get('_side') else None)
+        if checking and saved.get('status')=='prepared':
+            with self.store.connect() as db:preparation_state.show_first(db,args['job_id'],now())
         if done_when is not None and not saved.get('replayed'):
             # The result that counts as done ('' clears it): after the send it waits for that, not done (outcomes.py)
             with self.store.connect() as db:
@@ -605,7 +612,7 @@ class CardActionsApp:
         # A doc write: the owner's Docs connections, and each doc an edit names read now, its version pinned (doc_writes.py)
         doc_context=doc_writes.context(self.config,load_connector('docs'),CONNECTOR_HELPERS,doc_files,args.get('next_actions',args.get('next_action')),
                                        doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')),refused=self.doc_refused)
-        # A Linear change: the to-do's own issues, and the team's states, people or teams read now (linear_writes.py)
+        # A Linear change: the to-do's own issues, and the team's states, people or teams read now (machine/sending/linear_writes.py)
         linear_context=linear_writes.context(self.config,load_connector('linear'),CONNECTOR_HELPERS,linear_issues,args.get('next_actions',args.get('next_action')),
                                              doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')))
         action=next_actions.validate(args.get('next_actions',args.get('next_action')),self.config,json.loads(row['account_ids']),options,threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,docs,senders,replied,telegram_chats,doc_context,spots,signal_chats,linear_context,teams_chats,imessage_chats)

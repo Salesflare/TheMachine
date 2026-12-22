@@ -89,7 +89,7 @@ def quiet_workers(app, sent):
     transport = FakeTransport(sent)
     original = app.action_step
     app.action_step = lambda transport_=None, **args: original(transport, **args)
-    import slack_api
+    from machine.sources import slack_api
     from machine import reaction_send
     # Give the demo Slack connection a made-up user grant. Provider writes never leave this process.
     slack_api.cached_scopes = lambda account: {reaction_send.SLACK_SCOPE} if account['id'] == 'work-slack' else set()
@@ -100,7 +100,7 @@ def quiet_workers(app, sent):
 
     reaction_send.dispatch = react
     app.send_later_read, app.send_later_slack = lambda *a, **k: None, lambda *a, **k: []  # no mailbox to read before a scheduled send
-    # The address for AIs (ai_reach.py) as once its certificate is in: no dial-back and no CA from the sandbox
+    # The address for AIs (machine/ai/reach.py) as once its certificate is in: no dial-back and no CA from the sandbox
     app.ai_reach_start = lambda stop: setattr(app, 'ai_reach_loop', type('Ready', (), {'state': 'ready'})())
     import onboarding
     onboarding.missing = lambda config, account: ''  # the made-up accounts count as set up; there is nothing to sign in to
@@ -484,7 +484,7 @@ def seed_network(app, net, fixture):
 
 
 def seed_graph(app):
-    """The Shared Graph (shared_graph.py): this Machine, the Fleet's owner, confirms Priya's and Tomasz's Machines as it
+    """The Shared Graph (machine/shared_graph/core.py): this Machine, the Fleet's owner, confirms Priya's and Tomasz's Machines as it
     would on its owner's OK, so their Machines get its graph key and share theirs. Its own sharing starts in a day."""
     for _ in range(40):
         try:

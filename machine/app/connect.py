@@ -14,10 +14,10 @@ import agent_jobs
 import browser_login
 import browser_viewer
 import codex_signin
-import ews_calendar
+from machine.sources import ews_calendar
 from machine.fleet import core as fleet
 import gbrain
-import imap_presets
+from machine.sources import imap_presets
 from shared_connectors import INTERCOM_READ
 from machine.browser import LINKEDIN_SIGNIN_PATH, browser_link, site_language
 from machine.config import LOG, SIGNIN_ERROR

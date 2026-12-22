@@ -11,7 +11,7 @@ import sqlite3
 import threading
 import time
 
-import calendar_writes
+from machine.sending import calendar_writes
 import i18n
 import locale_prefs
 from machine.sources.calendar import calendar_write_events
@@ -128,7 +128,7 @@ class MeetingWritesApp:
         import attachment_passages
         import graph
         import meeting_prep
-        import passages
+        from machine.search import passages
         import person_summary
         from machine.sources.calendar import calendar_owned
         from machine.store.review import CARD_OPEN

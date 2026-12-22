@@ -1,4 +1,4 @@
-"""Event notes from ticket mail (bookings.py, event_notes.py, NotesApp.trip_notes_step): a ticket's structured data read
+"""Event notes from ticket mail (machine/meetings/bookings.py, event_notes.py, NotesApp.trip_notes_step): a ticket's structured data read
 at sync, one dated note per event under Events with every order for it, a band in Calendar, the to-do from the ticket
 mail, cancellations, and the area of the mailbox. Made-up mail only; nothing is sent, no Gateway, no model."""
 import base64
@@ -11,8 +11,8 @@ import i18n
 import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
 
-import bookings  # noqa: E402
-import note_pages  # noqa: E402
+from machine.meetings import bookings  # noqa: E402
+from machine.knowledge import note_pages  # noqa: E402
 
 HOME = {'id': 'home', 'service': 'gmail', 'email': 'owner@example.com', 'boundary': 'personal'}
 JOB = {'id': 'job', 'service': 'gmail', 'email': 'owner@acme.example', 'boundary': 'work:Acme'}

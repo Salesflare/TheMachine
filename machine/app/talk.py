@@ -14,7 +14,7 @@ import ai_access
 import doc_writes
 import enrichment
 import graph
-import knowledge
+from machine.knowledge import core as knowledge
 import locale_prefs
 import meeting_rehearsal
 import memory_use
@@ -23,6 +23,7 @@ from machine.app.recall import recall
 from machine.cards import source_kind_shown, todo_state
 from machine.chat import chat_name, chat_person
 from machine.config import LOG, ROOT
+from machine import gpt_live
 from machine.delivery.push import talk_about, TALK_KINDS
 from machine.model_usage import node_bin, node_env
 from machine.store.cards import source_text
@@ -121,6 +122,13 @@ class TalkApp:
     def talk_view(self, check=False):
         """Whether Talk live can start here. Whether OpenAI charges per use (an API key, which the Gateway uses first) or
         not (a ChatGPT sign-in) shows once a conversation starts (talk_start's `per_use`)."""
+        live = {}
+        if gpt_live.settings(self.config):   # GPT-Live's own voices, for Settings
+            language = locale_prefs.language()
+            with self.store.connect() as db:
+                live = {'voices': list(voice_input.live_voices(language)), 'voice': voice_input.live_voice(db, language)}
+        if live and gpt_live.ready(self.config):
+            return {'ready': True, 'limit': talk_live.LIMIT_SECONDS, 'warn': talk_live.WARN_SECONDS, **live}
         found = self.talk.status(self.talk_env(), check)
         if found is None:
             return {'ready': None}
@@ -130,6 +138,8 @@ class TalkApp:
         """Whether Talk (the sidebar's) can show: Talk live's readiness as known (kept 10 minutes, refreshed in the
         background), None until known."""
         try:
+            if gpt_live.ready(self.config):
+                return True
             found = self.talk.status(self.talk_env(), check=True)
         except Exception:  # never in the way of the page's status
             return None
@@ -173,7 +183,10 @@ class TalkApp:
                 return {**started, 'voice': voice, 'speed': talk_live.SPEED, 'turn': talk_live.TURN, 'noise': talk_live.NOISE,
                         'transcription': talk_live.transcription(spoken), 'limit': talk_live.LIMIT_SECONDS, 'tools': [],
                         'instructions': meeting_rehearsal.live_instructions(body, args.get('goal'), language, spoken)}
-            started = self.talk.start(None if main else sid, env, voice, spoken, surface=str(args.get('surface') or ''), replace=args.get('replace') is True)
+            surface = str(args.get('surface') or '')
+            if args.get('old') is not True and surface != 'wear' and gpt_live.ready(self.config):
+                return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True)
+            started = self.talk.start(None if main else sid, env, voice, spoken, surface=surface, replace=args.get('replace') is True)
             LOG.info('talk live start via=%s main=%s', started.get('via'), main)
             view = self.talk_view()
             return {**started, 'voice': voice, 'speed': talk_live.SPEED, 'turn': talk_live.TURN, 'per_use': started.get('via') == 'key',
@@ -203,11 +216,12 @@ class TalkApp:
             return self.talk.end(args.get('id'), env)
         if name == 'talk_line':
             with self.store.connect() as db:
-                return self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000))
+                return self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'))
         if name == 'talk_ask_send':
-            return self.talk_ask_send(args)
+            return self.talk_said(args.get('id'), self.talk_ask_send(args))
         if name == 'talk_send':
-            return self.talk_send(args)
+            out = self.talk_send(args)
+            return gpt_live.answered(out) if 'spans' in self.talk.get(args.get('id')) else out
         if name == 'talk_undo':
             return self.store.undo_voice_send(args.get('suggestion_id'), args.get('approval_id') or args.get('id'))
         if name == 'draft_seen':
@@ -218,7 +232,7 @@ class TalkApp:
             return {'output': {'error': 'No to-do is open. Call open_todo first.'}}
         given = args.get('args') if isinstance(args.get('args'), dict) else {}
         if tool == 'pick_items':
-            return {'output': self.talk_pick_items(args.get('id'), talk_live.subject(found), given)}
+            return {'output': self.talk_said(args.get('id'), self.talk_pick_items(args.get('id'), talk_live.subject(found), given))}
         self.talk.drop_picks_confirm(args.get('id'))   # another tool after the readback: its yes no longer answers it
         out = self.talk_tool(talk_live.subject(found), tool, given, ids=bool(found.get('main')))
         if tool == 'todo_details' and out.get('items'):  # the picks said so far in this conversation
@@ -226,6 +240,23 @@ class TalkApp:
             if picks is not None:
                 out['items'] = talk_live.pick_view(self.talk_cleanup(talk_live.subject(found)), picks)
         return {'output': out}
+
+    def talk_start_live(self, sid, card, env, language, spoken, now, zone, replace):
+        """A conversation on GPT-Live (gpt_live.py): what the page needs of it. The voice's instructions and tools stay here,
+        in the session this service makes when the page's offer comes (talk_offer)."""
+        main = sid is None
+        with self.store.connect() as db:
+            voice = voice_input.live_voice(db, language)
+        session = gpt_live.session(self.config, language, voice, None if main else card['title'], now, zone, spoken, talk_live.MAIN_TOOLS if main else talk_live.TOOLS)
+        started = self.talk.start(sid, env, voice, spoken, replace=replace, held=gpt_live.Direct(self.config, session))
+        LOG.info('talk live start via=live main=%s', main)
+        return {**started, 'gpt': True, 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.NOTES,
+                'limit': talk_live.MAIN_LIMIT_SECONDS if main else talk_live.LIMIT_SECONDS, 'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,
+                'time_zone': zone, 'main': main, 'ready': True}
+
+    def talk_said(self, talk_id, out):
+        """A tool's answer with a draft or a question to say aloud, in the way this conversation's voice takes it."""
+        return gpt_live.handed(out, locale_prefs.language() or 'en') if 'spans' in self.talk.get(talk_id) else out
 
     def talk_cleanup(self, sid):
         """A cleanup to-do's items as the to-do shows them (mail_cleanup.view), or None (closed, or another kind)."""
@@ -449,7 +480,7 @@ class TalkApp:
             return {'status': 'not_asked', 'say': talk_live.SAY['not_asked']}
         picking = 'picks' in (found.get('confirm') or {})
         with self.store.connect() as db:
-            status, asked = self.talk.answer(db, talk_id, int(time.time() * 1000), lambda sid, revision: self.talk_draft(sid, revision))
+            status, asked = self.talk.answer(db, talk_id, int(time.time() * 1000), lambda sid, revision: self.talk_draft(sid, revision), args.get('clock'))
         LOG.info('talk live answer %s', status)
         if picking:
             return self.talk_picks_answer(status, asked)

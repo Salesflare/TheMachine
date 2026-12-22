@@ -19,13 +19,13 @@ import urllib.request
 
 import ai_access
 import browser_viewer
-import calendar_writes
+from machine.sending import calendar_writes
 import chat_files
 import chat_groups
 import crm
 from machine.people import crm_fields
 from machine.people import crm_import
-import embeddings
+from machine.search import embeddings
 import enrichment
 from machine.fleet import core as fleet
 import graph
@@ -83,8 +83,8 @@ import notify
 from machine.people import places
 import priority
 from machine.people import record_log
-import shared_graph
-import shared_graph_logos
+from machine.shared_graph import core as shared_graph
+from machine.shared_graph import logos as shared_graph_logos
 import task_sync
 from sources import SourceError
 from timeutil import now
@@ -1103,7 +1103,7 @@ def make_handler(app):
         def get_api_attachment(self, path):
             args = urllib.parse.parse_qs(path.query)
             try:
-                if path.path == '/api/team-file':  # an attachment of a client thread a teammate shared (shared_graph.py)
+                if path.path == '/api/team-file':  # an attachment of a client thread a teammate shared (machine/shared_graph/core.py)
                     if not app.fleet:
                         raise OwnerError('No Fleet')
                     with app.store.connect() as db:
@@ -1572,7 +1572,7 @@ def make_handler(app):
                         request['args']['automated'] = bool(AUTOMATED_AGENT.search(self.headers.get('User-Agent') or ''))
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
-                marks_status = dashboard and request['action'] not in ('notify_active', 'todo_ready', 'draft_on_open')  # neither is an owner's change
+                marks_status = dashboard and request['action'] not in ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched')  # neither is an owner's change
                 if marks_status:  # the status asked after the owner's action shows it (status_written), as it starts and ends
                     app.status_written()
                 try:

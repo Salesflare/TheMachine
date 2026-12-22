@@ -13,7 +13,7 @@ from unittest.mock import patch
 import machine.main as machine_main
 
 from machine.routines import templates as routine_templates  # noqa: E402
-import routines  # noqa: E402
+from machine.routines import core as routines  # noqa: E402
 from machine.routines import subscriptions as subs  # noqa: E402
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS  # noqa: E402
 

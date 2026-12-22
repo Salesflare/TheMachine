@@ -1,4 +1,4 @@
-"""Runs the made-up owners in cases.json through Discoveries' two model steps (discoveries.py) with a real model:
+"""Runs the made-up owners in cases.json through Discoveries' two model steps (machine/routines/discoveries.py) with a real model:
 the judge, over each case's search results with what that owner works on, and the plan, over owner contexts that hold
 other people's names, addresses and numbers. No search goes out and nothing is stored.
 
@@ -104,7 +104,7 @@ def main():
     parser.add_argument('--repeat', type=int, default=1)
     args = parser.parse_args()
     sys.path[:0] = [args.root]
-    import discoveries
+    from machine.routines import discoveries
     from machine import model_reply
     spec = {'base': os.environ['OPENAI_BASE_URL'].rstrip('/'), 'key': os.environ['OPENAI_API_KEY'], 'model': args.model, 'effort': args.effort}
     cases = json.loads((HERE / 'cases.json').read_text())

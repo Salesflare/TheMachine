@@ -23,25 +23,25 @@ import urllib.parse
 import uuid
 
 import ai_access
-import ai_apps
-import ai_events
-import ai_experience
+from machine.ai import apps as ai_apps
+from machine.ai import events as ai_events
+from machine.ai import experience as ai_experience
 import ai_learnings
-import ai_meetings
-import ai_reach
-import ai_records
-from ai_records import DETAILS as AI_DETAILS
-import ai_skill_serve
-import ai_skills
+from machine.ai import meetings as ai_meetings
+from machine.ai import reach as ai_reach
+from machine.ai import records as ai_records
+from machine.ai.records import DETAILS as AI_DETAILS
+from machine.ai import skill_serve as ai_skill_serve
+from machine.ai import skills as ai_skills
 from machine.people import crm_fields
 from machine.people import crm_import
-import embeddings
+from machine.search import embeddings
 from machine.fleet import core as fleet
 import follow_ups
 import graph
 import graph_show
 import i18n
-import knowledge
+from machine.knowledge import core as knowledge
 import locale_prefs
 import meeting_titles
 import model_check
@@ -50,8 +50,8 @@ import notify
 from machine.fleet import pairing
 import person_summary
 from machine.projects import about as project_about
-import routines
-import shared_graph
+from machine.routines import core as routines
+from machine.shared_graph import core as shared_graph
 import todo_areas
 from machine import mail_quotes, todo_states
 from machine.app import ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_send, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, passkey_notice
@@ -186,7 +186,7 @@ class AiApp:
                 'passkey': max((k.get('added') or '' for k in passkey.of(self).keys(f'{name}.{MCP_DOMAIN}')), default='') if name else ''}
 
     def ai_reach_start(self, stop):
-        """A paired self-hosted Machine's own address (ai_reach.py): the dial-back loop and its certificate, until stop
+        """A paired self-hosted Machine's own address (machine/ai/reach.py): the dial-back loop and its certificate, until stop
         (Unpair). Not on a hosted Machine (its proxy has the certificate) and not without `cryptography`."""
         if self.config.get('manage_url') or getattr(self, 'fleet', None) is None or not ai_reach.AVAILABLE:
             return None
@@ -297,7 +297,7 @@ class AiApp:
         with self.store.connect() as db:
             return self.ai_view(db)
 
-    # ------------------------------------------------------------------ MCP Events (ai_events.py)
+    # ------------------------------------------------------------------ MCP Events (machine/ai/events.py)
 
     def ai_events_worker(self):
         """Every AI_EVENTS_EVERY seconds: each live subscription's new events into the outbox, and the outbox out.
@@ -1266,7 +1266,7 @@ class AiApp:
             i18n.t('“{}”', r['title'][:80]), write, ai_access.LOGGED
 
     def ai_tool_do_todo(self, connection, args):
-        """The owner's own Do it, asked through a connected AI or tapped on its card in the chat (ai_apps.py): as
+        """The owner's own Do it, asked through a connected AI or tapped on its card in the chat (machine/ai/apps.py): as
         ai_tool_mark_done, choice accept, so The Machine prepares it as from the dashboard (Store._decide queues the
         run). Only a to-do that waits for the owner (pending), and never a briefing or a kind whose picks are on the
         to-do (decide_action refuses those). It never sends: what it prepares waits for the owner's Send in The Machine.
@@ -1368,7 +1368,7 @@ class AiApp:
         return any(ai_access.has_code(x) or ai_access.readable(x) != x for x in (str(action.get('subject') or ''), next_actions.draft_text(action)))
 
     def ai_tool_undo_change(self, connection, args):
-        """Undo on the card in the chat (ai_apps.py), or asked of the AI: this connection's own last Do it, Mark done,
+        """Undo on the card in the chat (machine/ai/apps.py), or asked of the AI: this connection's own last Do it, Mark done,
         Snooze or Not needed on one to-do in its area goes back exactly as Undo in Activity does (ai_undo, with all its
         checks: refused once anything changed the to-do since). Its own line in Activity has no Undo. Returns the to-do
         as get_todo does, as it is now."""
@@ -1897,10 +1897,10 @@ class AiApp:
 
     def ai_checked(self, rows):
         """Today's privacy rules for notes and documents, whose area is checked separately in ai_notes. A document
-        longer than its event keeps (doc_pages.TEXT_KEEP) is read whole from its parts (passages.py), so a rule whose
+        longer than its event keeps (doc_pages.TEXT_KEEP) is read whole from its parts (machine/search/passages.py), so a rule whose
         words come only further on hides it too."""
         import doc_pages
-        import passages
+        from machine.search import passages
         with self.store.connect() as db:
             check = event_store.message_check(db, self.config)
             rows = [r for r in rows if not check(r)]

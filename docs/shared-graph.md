@@ -4,7 +4,7 @@ A Work Fleet shares its Graph. People, organizations, projects, boards and clien
 every teammate's Machine, sealed Machine to Machine. The Network (the control plane) carries sealed blobs it can't read.
 Nothing syncs with an outside CRM: everything lives in The Machine.
 
-Code: `shared_graph.py`, `shared_graph_app.py`, `machine/fleet/trust.py`; on the control plane, `cloud/fleet_graph.py`. How the
+Code: `machine/shared_graph/core.py`, `machine/shared_graph/app.py`, `machine/fleet/trust.py`; on the control plane, `cloud/fleet_graph.py`. How the
 Network seals and carries messages in general: [The Machine Network](network.md).
 
 ## Turning it on
@@ -48,7 +48,7 @@ carries a Fleet-keyed hash, never a raw source ID. Older shared copies without t
 The hash helps match copies on read; it does not change who owns a copy or trigger a thread resend when the Fleet key
 rotates after someone leaves. Remaining members keep the copies they already had.
 
-**One line per event** (`shared_graph_lines.py`). The same email reaches several teammates, and each Machine writes
+**One line per event** (`machine/shared_graph/lines.py`). The same email reaches several teammates, and each Machine writes
 its own line about it, in its owner's language. Each line goes with `k`, the message's own id hashed with the Fleet's
 graph key inside the sealed record (teammates' Machines can match it, the Network can't; nothing new is in the clear),
 and `lang`. The viewer's Machine shows one line per event: lines with the same `k`, or, from a Machine that sends no
@@ -169,7 +169,7 @@ are judged.
 
 ### Logos from an organization's own site
 
-Only for an organization record that goes anyway, by the rules above (`shared_graph_logos.py`, `machine/people/logo_image.py`).
+Only for an organization record that goes anyway, by the rules above (`machine/shared_graph/logos.py`, `machine/people/logo_image.py`).
 
 - **Pixels only.** The saved logo (PNG, or an `.ico` with PNG or BMP pictures) is decoded and drawn again as a new PNG of
   at most 64 by 64 pixels and 8 KB, so no metadata, text or anything hidden in the file goes. JPEG and WebP logos
@@ -193,7 +193,7 @@ Only for an organization record that goes anyway, by the rules above (`shared_gr
 Only for a person record that goes anyway, by the rules above (Work only, never Personal), and the same way as a logo
 from an organization's own site: pixels only, at most 64 by 64 pixels and 8 KB, the hash in the record (`photo_h`), the
 picture (`photo_img`) once, after a change and weekly, within the same 200 KB per blob, checked and drawn again on
-arrival (`shared_graph_photos.py`).
+arrival (`machine/shared_graph/photos.py`).
 
 - **Only from work sources.** A photo goes only when the Machine can tell it came from a work contact's look-up
   (`person_profiles`, tried when the photo was saved) or a contact photo from Slack, LinkedIn, X, Salesflare or
@@ -516,7 +516,7 @@ So taking something back still reaches teammates within a round. Each Machine fe
 inbox reports the newest wrap cursor (`graph=`), so a Machine fetches only when there is something new for it.
 
 A round reads its messages and graph again only when something it reads could have changed since a round that sent
-everything (`shared_graph_since.py`):
+everything (`machine/shared_graph/since.py`):
 
 - Nothing changed: it reads and sends nothing. It checks change counters on the tables the last read used
   (`machine/stamps.py`). For messages, people and links, the counters skip what a publish never reads: the review's

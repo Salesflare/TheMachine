@@ -23,7 +23,7 @@ import chat_files
 import chat_model
 import corrections
 import deletion_reach
-import embeddings
+from machine.search import embeddings
 import enrichment
 import error_feed
 import experience
@@ -53,8 +53,8 @@ from machine.bot import jobs as bot_jobs
 from machine.text import QUOTED_HISTORY_KEPT, encoded, open_copy, seal_copy, trim_quoted_history
 from machine.timing import StoreConnection, _REQUEST_TIMING, _ROUND, aside
 import mail_cleanup
-import reading_digest
-import discoveries
+from machine.routines import reading_digest
+from machine.routines import discoveries
 import meet_link
 import memory_use
 import run_record
@@ -63,8 +63,8 @@ import note_history
 import result_files
 import result_search
 import message_seal
-import note_pages
-import passages
+from machine.knowledge import note_pages
+from machine.search import passages
 import attachment_passages
 import trip_notes
 import pacing
@@ -73,7 +73,7 @@ import person_summary
 import portable
 import preparation_state
 import recurring
-import routines
+from machine.routines import core as routines
 import retention
 import talk_live
 import task_pages
@@ -105,7 +105,7 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter'):
     taken_out = reason != 'notification_update_merged'  # taken out, not merged into a newer reading of itself
     found = experience.messages(db, removed) if removed and taken_out else {}  # what ties run detail to them, read before they go
     if removed and taken_out:  # which were private, before their thread's marks go with them (the knowledge export)
-        import knowledge
+        from machine.knowledge import core as knowledge
         knowledge.mark_private_gone(db, removed, now())
         result_search.events_gone(db, removed)  # what a result rested on: no longer found, before the to-do's link goes
     for event_id in removed:
@@ -733,16 +733,16 @@ class StoreCore:
             db.execute("CREATE INDEX IF NOT EXISTS events_background_mail_time ON events(kind,occurred_at) WHERE deleted=0 AND (kind='gmail.message' OR kind='slack.message')")
             db.execute("CREATE INDEX IF NOT EXISTS action_jobs_sent_time ON action_jobs(updated_at DESC) WHERE status='sent'")
             embeddings.ensure(db)  # after the monotonic-ID migration, which rebuilds events
-            passages.ensure(db)  # documents' and notes' passages (passages.py): new tables, filled as they come and a batch at a time
+            passages.ensure(db)  # documents' and notes' passages (machine/search/passages.py): new tables, filled as they come and a batch at a time
             attachment_passages.ensure(db)  # email files' parts (attachment_passages.py): new tables, filled in history's gaps
             graph.ensure(db)
             follow_ups.ensure(db)  # automated follow-ups on boards and projects (follow_ups.py): new tables only
             bounces.ensure(db)  # addresses that bounce (bounces.py): new tables only
             recurring.ensure(db)  # recurring to-dos (recurring.py): new tables only
-            routines.ensure(db)  # routines (routines.py): new tables only
+            routines.ensure(db)  # routines (machine/routines/core.py): new tables only
             mail_cleanup.ensure(db)  # a routine template's cleanup to-dos (mail_cleanup.py): new tables only
-            reading_digest.ensure(db)  # the Daily digest template's to-dos and interests (reading_digest.py): new tables only
-            discoveries.ensure(db)  # the Discoveries template's topics, finds and pages read (discoveries.py): new tables only
+            reading_digest.ensure(db)  # the Daily digest template's to-dos and interests (machine/routines/reading_digest.py): new tables only
+            discoveries.ensure(db)  # the Discoveries template's topics, finds and pages read (machine/routines/discoveries.py): new tables only
             memory_use.ensure(db)  # what prompts read of what was learned (memory_use.py): a new table, empty
             run_record.ensure(db)  # The Machine's own record of runs and their conversation (run_record.py): new tables, empty
             run_stamp.ensure(db)  # the fixed prompt text runs were given, once each (run_stamp.py): a new table, empty
@@ -754,7 +754,7 @@ class StoreCore:
             run_stamp.columns(db, 'facts', 'promises', 'person_roles', 'person_orgs', 'graph_relations')  # the run and try that wrote it; old rows NULL
             grant_history.ensure(db)  # what was allowed and when (grant_history.py): new tables, a record nothing reads to decide
             learned_skills.ensure(db)  # what waits for a learned skill's check (machine/skills/learned.py): a new table, empty
-            note_pages.ensure(db)  # where trips and events are kept (note_pages.py): new tables only
+            note_pages.ensure(db)  # where trips and events are kept (machine/knowledge/note_pages.py): new tables only
             trip_notes.ensure(db)  # the bookings trips are built from (trip_notes.py): new tables only
             # The question(s) a note of the owner's answered (Store._decide): its own line in the chat, the run's question
             db.execute('CREATE TABLE IF NOT EXISTS decision_asks(decision_id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL,'
@@ -1206,6 +1206,11 @@ class StoreCore:
 
     AHEAD_BLOCKERS = ("FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.status='cancelled' "
                       "AND trim(coalesce(p.reason,''))<>'' AND (s.status='pending' OR s.status='snoozed' AND s.resume_status='pending')")
+
+    def keep_linked_number(self, jid):
+        """graph.keep_linked_number, for the WhatsApp source."""
+        with self.connect() as db:
+            graph.keep_linked_number(db, jid, now())
 
     def fix_done(self, name):
         with self.connect() as db:

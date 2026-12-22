@@ -12,7 +12,7 @@ from seams import patch_everywhere  # noqa: E402
 spec = importlib.util.spec_from_file_location('joins_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 graph = a.graph
-import shared_graph  # noqa: E402
+from machine.shared_graph import core as shared_graph  # noqa: E402
 
 NOW = dt.datetime(2026, 11, 9, 12, tzinfo=dt.timezone.utc)
 CONFIG = {'accounts': [{'id': 'work', 'email': 'sam@acme.example'}, {'id': 'chat', 'service': 'whatsapp', 'email': 'Personal WhatsApp'},

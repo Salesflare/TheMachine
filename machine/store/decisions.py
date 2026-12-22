@@ -12,7 +12,7 @@ import uuid
 import abilities
 import agent_jobs
 import bug_gate
-import calendar_clashes
+from machine.meetings import calendar_clashes
 import chat_files
 import doc_writes
 from machine.fleet import core as fleet
@@ -1711,6 +1711,23 @@ class DecisionsStore:
                        (encoded({'reason': reason, 'event_ids': list(event_ids), 'at': stamp}), suggestion_id))
             outcomes.close_handled(db, row, decision_id, reason, stamp, undo_hours,
                                    proof=('done', 'model:handled_check', 'likely', event_ids))
+        return True
+
+    def mark_looks_handled(self, suggestion_id, reason, event_ids, since=None):
+        """An open to-do newer messages show done already, but whose draft the owner is looking at (machine/app/draft_first.py):
+        it looks done (Mark done, Not done), it doesn't close. since: not when they decided on it or sent it after that."""
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if not db.execute(f"SELECT 1 FROM suggestions WHERE id=? AND handled_hint IS NULL AND status IN {todo_states.sql(todo_states.OPEN)}",
+                              (suggestion_id,)).fetchone():
+                return False
+            if since and (db.execute('SELECT 1 FROM action_jobs WHERE suggestion_id=? AND created_at>=?', (suggestion_id, since)).fetchone()
+                          or db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND source IN ('dashboard','telegram') AND created_at>=?",
+                                        (suggestion_id, since)).fetchone()):
+                return False
+            db.execute('UPDATE suggestions SET handled_hint=? WHERE id=?',
+                       (encoded({'reason': no_you(' '.join(str(reason or '').split()))[:200], 'event_ids': list(event_ids), 'at': now()}), suggestion_id))
+            db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
         return True
 
     def wake_snoozed_todo(self, db, suggestion_id, stamp, incoming=False):

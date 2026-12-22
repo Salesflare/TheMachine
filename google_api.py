@@ -55,7 +55,7 @@ READ = {
     'drive.changes.list': ('GET', 'https://www.googleapis.com/drive/v3/changes'),
     'docs.documents.get': ('GET', 'https://docs.googleapis.com/v1/documents/{documentId}'),
     'drive.files.generateIds': ('GET', 'https://www.googleapis.com/drive/v3/files/generateIds'),
-    # A linked Google Sheet or Slides file (google_files.py), with spreadsheets.readonly or presentations.readonly
+    # A linked Google Sheet or Slides file (machine/sources/google_files.py), with spreadsheets.readonly or presentations.readonly
     'sheets.spreadsheets.get': ('GET', 'https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}'),
     'sheets.spreadsheets.values.get': ('GET', 'https://sheets.googleapis.com/v4/spreadsheets/{spreadsheetId}/values/{range}'),
     # the cells an owner-approved edit changes, before and after it (file_writes.py)
@@ -80,7 +80,7 @@ WRITE = {
     'gmail.users.threads.modify': ('POST', 'https://gmail.googleapis.com/gmail/v1/users/{userId}/threads/{id}/modify'),
     # Spam cleanup's Spam: one mail to spam, never the rest of its thread (mail_cleanup_app.cleanup_mark)
     'gmail.users.messages.modify': ('POST', 'https://gmail.googleapis.com/gmail/v1/users/{userId}/messages/{id}/modify'),
-    # Owner-approved calendar changes (calendar_writes.py); a sign-in without calendar write access is refused by Google.
+    # Owner-approved calendar changes (machine/sending/calendar_writes.py); a sign-in without calendar write access is refused by Google.
     'calendar.events.insert': ('POST', 'https://www.googleapis.com/calendar/v3/calendars/{calendarId}/events'),
     'calendar.events.patch': ('PATCH', 'https://www.googleapis.com/calendar/v3/calendars/{calendarId}/events/{eventId}'),
     'calendar.events.delete': ('DELETE', 'https://www.googleapis.com/calendar/v3/calendars/{calendarId}/events/{eventId}'),

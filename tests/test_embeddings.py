@@ -5,7 +5,7 @@ import unittest
 import zlib
 from pathlib import Path
 from unittest.mock import patch
-import embeddings
+from machine.search import embeddings
 import machine.app.graph_actions as gm
 import machine.config as machine_config
 import machine.faults as machine_faults

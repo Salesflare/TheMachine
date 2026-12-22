@@ -1,6 +1,6 @@
 """iMessage and SMS from Messages on a Mac (docs/sources.md, iMessage): Messages keeps every conversation the Mac is
 signed in to in its own database (~/Library/Messages/chat.db), so the Mac reads it there, read only, and sends a reply
-the owner approved through Messages itself (imessage_send.py). Two ways in, one reader:
+the owner approved through Messages itself (machine/sending/imessage_send.py). Two ways in, one reader:
 
 - 'imessage-mac': a self-hosted Machine on the Mac itself reads chat.db directly (sync_local), once the program it runs
   as has Full Disk Access (macOS keeps ~/Library/Messages behind it).

@@ -1,4 +1,4 @@
-"""Calendar clashes (calendar_clashes.py): a work meeting overlapping something in a personal calendar, or the other way
+"""Calendar clashes (machine/meetings/calendar_clashes.py): a work meeting overlapping something in a personal calendar, or the other way
 around, found by plain code and raised once as a to-do that names only its own side. Made-up events only."""
 import datetime as dt
 import json
@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import calendar_busy
-import calendar_clashes
+from machine.meetings import calendar_busy
+from machine.meetings import calendar_clashes
 import locale_prefs
 from machine import todo_states
 from machine.store import action_outcomes

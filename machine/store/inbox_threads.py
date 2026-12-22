@@ -6,7 +6,7 @@ import bounces
 import check_now
 import follow_ups
 import mail_senders
-import shared_graph_private
+from machine.shared_graph import private as shared_graph_private
 from machine import kinds as kinds_registry
 from machine.sources.gmail import machine_notice
 from machine.store.review_wait import NO_REPLY
@@ -78,6 +78,14 @@ THREAD_QUERIES = {(key, order): f"SELECT {COLUMNS} FROM events WHERE +account_id
 # (message_seal), so a row's 200 messages read in full only for their ids were most of the Inbox's time
 THREAD_ID_QUERIES = {(key, what): THREAD_QUERIES[key, 'DESC'].replace(COLUMNS, what, 1) for key in THREAD_SQL for what in ('id', 'id,metadata')}
 
+# The same ids for many threads of the same kinds in one read: ? the kinds, then [[account, thread value], ...]; each row
+# a place in that list and its ids
+MANY_THREAD_IDS = {key: "SELECT t.key,(SELECT json_group_array(id) FROM (SELECT id FROM events WHERE +account_id=json_extract(t.value,'$[0]') "
+                   "AND deleted=0 AND " + sql + "=json_extract(t.value,'$[1]') "
+                   "AND kind IN (SELECT value FROM json_each(?)) "
+                   f"ORDER BY occurred_at DESC,id DESC LIMIT {THREAD_IDS})) FROM json_each(?) t"
+                   for key, sql in THREAD_SQL.items()}
+
 
 def _thread_query(db, row, field, since=('', 0), order='DESC', limit=THREAD_IDS):
     """Up to limit messages of row's thread (field: check_now.thread_field) at or after since, in this order."""
@@ -138,6 +146,37 @@ def _latest(db, anchor):
         if _key(row, meta) == key and last_word(row['kind'], meta, row['title']):
             return row, meta, key
     return None
+
+
+def latest_of(db, anchors):
+    """_latest for many conversations, {thread: (row, meta, key, its newest THREAD_IDS ids)}, in a few reads in all:
+    each read may wait for the other work in the process, so one or more per conversation made the Inbox slow."""
+    found, ids, keys, asked = {}, {}, {}, {}
+    for anchor in anchors:
+        meta = _meta(anchor)
+        key = _key(anchor, meta)
+        thread = thread_id(key)
+        if thread in keys:
+            continue
+        keys[thread] = key
+        if field := check_now.thread_field(anchor['kind'], meta):
+            asked.setdefault((field[0], _same_kinds(anchor['kind'])), []).append((thread, [anchor['account_id'], field[1]]))
+        else:
+            ids[thread] = [anchor['id']]
+    for (name, kinds), threads in asked.items():
+        for place, newest in db.execute(MANY_THREAD_IDS[name], (kinds, json.dumps([t[1] for t in threads]))):
+            ids[threads[place][0]] = json.loads(newest)
+    for part in (slice(0, 1), slice(1, 20), slice(20, None)):  # nearly always the newest; older only past automated ones
+        looked = {i: thread for thread, newest in ids.items() if thread not in found for i in newest[part]}
+        rows = {r['id']: r for r in db.execute(f'SELECT {COLUMNS} FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                                               (json.dumps(list(looked)),))} if looked else {}
+        for i, thread in looked.items():
+            if thread in found or i not in rows:
+                continue
+            meta = _meta(rows[i])
+            if _key(rows[i], meta) == keys[thread] and last_word(rows[i]['kind'], meta, rows[i]['title']):
+                found[thread] = rows[i], meta, keys[thread], ids[thread]
+    return found
 
 
 def todo_threads(db, suggestion_id):

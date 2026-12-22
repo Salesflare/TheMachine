@@ -38,6 +38,8 @@ from machine.app.backup_settings import BackupApp
 from machine.app.export import ExportApp
 from machine.app.family_questions import FamilyQuestionsApp
 from machine.app.feedback import FeedbackApp
+from machine.app.chatgpt_own import ChatGPTOwnApp
+from machine.app.draft_first import DraftFirstApp
 from machine.app.draft_on_open import DraftOnOpenApp
 from machine.app.first_look import FirstLookApp
 from machine.app.ahead_hold import AheadHoldApp
@@ -147,7 +149,7 @@ import notify
 from machine.app.recurring import RecurringApp
 from machine.routines import templates as routine_templates
 from machine.app.routines import RoutinesApp
-from shared_graph_app import SharedGraphApp
+from machine.shared_graph.app import SharedGraphApp
 from machine.skills import core as skills
 from machine.app.skills import SkillsApp
 from sources import credential, owner_credential
@@ -173,7 +175,7 @@ APP_MIXINS += (CardChatApp, ConversationApp, ExportApp, FirstLookApp, FleetApp, 
 APP_MIXINS += (RunTimingApp,)
 APP_MIXINS += (StartStatusApp,)
 APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp, PressesApp)
-APP_MIXINS += (PrepContextApp, OneTurnApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp)
+APP_MIXINS += (PrepContextApp, OneTurnApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp, DraftFirstApp, ChatGPTOwnApp)
 APP_MIXINS += (ServeApp,)
 APP_MIXINS += (NewCardsApp,)
 APP_MIXINS += (MailApp,)

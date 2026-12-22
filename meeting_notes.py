@@ -7,7 +7,7 @@ show, each with its source.
 
 Added ones are a signal each (kind meeting.notes, meeting.transcript) on the meeting's own calendar account, so they
 are Work or Personal as the meeting is, are reviewed like other notes, and go to the team only as the meeting does
-(shared_graph.py). They carry the meeting's guests, so sharing judges them by the same people. One of each per meeting
+(machine/shared_graph/core.py). They carry the meeting's guests, so sharing judges them by the same people. One of each per meeting
 (source_id notes:<the meeting's event id>, transcript:<the meeting's event id>): saving again replaces it, or adds
 below it. Text is never moved from one to the other on its own, except once for notes saved before the two were apart
 (transcript_moves, at the start).
@@ -425,7 +425,7 @@ def read(db, event_id, offset=0, limit=READ_CHARS, field=None):
         if found_any:
             out[name] = {'notes': found_any.get('notes'), 'transcript': found_any.get('transcript'), 'url': url}
     if start and only != TRANSCRIPT and not (out['zoom'] or {}).get('notes'):
-        import meeting_mail  # it imports this module
+        from machine.meetings import meeting_mail  # it imports this module
         mail = meeting_mail.zoom_mail_notes(db, event)
         if mail and mail['text']:  # Zoom's own record isn't here (yet): the summary its notes mail carries
             zoom = out['zoom'] or {'transcript': None, 'url': None}

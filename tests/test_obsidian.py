@@ -375,8 +375,8 @@ class Preparation(unittest.TestCase):
             self.app.note_run_action('note_find', {'job_id': 'job-work1', 'words': 'greenhouse'})
 
     def test_a_note_is_in_the_area_of_what_it_is_about(self):
-        import shared_graph
-        import shared_graph_private
+        from machine.shared_graph import core as shared_graph
+        from machine.shared_graph import private as shared_graph_private
         greenhouse = self.store.events(['obsidian'], query='Greenhouse')[0]
         with self.store.connect() as db:  # the review judged it a client's: Work, in a Personal vault
             db.executescript(shared_graph.SCHEMA)

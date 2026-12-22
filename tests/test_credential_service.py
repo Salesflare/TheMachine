@@ -499,7 +499,7 @@ class StatusTest(unittest.TestCase):
         """status_fresh reads Needs you (no store) before its own read: that read never hides the change."""
         app = object.__new__(app_status.StatusApp)
         app.config, app.store = {'accounts': []}, unittest.mock.Mock()
-        for name in ('chat_model_view', 'model_pause', 'review_pause', 'reset_nudge', 'check_view', 'mail_check_view',
+        for name in ('chatgpt_own_view', 'chat_model_view', 'model_pause', 'review_pause', 'reset_nudge', 'check_view', 'mail_check_view',
                      'review_live', 'started_at', 'heartbeat_health', 'presses_shown'):
             setattr(app, name, unittest.mock.Mock(return_value=None))
         views = {'state': 'down'}
@@ -682,6 +682,8 @@ class DirectTest(Base):
             model_direct.run(self.config, 'x', timeout=5, opener=self.opener(*cut))
         with self.assertRaises(help_chat.Unavailable):
             model_direct.run(self.config, 'x', timeout=5, opener=self.opener(*cut, {'type': 'response.incomplete'}))
+        with self.assertRaises(model_direct.Down):  # nothing of it came: OpenClaw's path takes it
+            model_direct.run(self.config, 'x', timeout=5, opener=self.opener({'type': 'response.incomplete'}))
 
         class Broken(io.BytesIO):
             def __iter__(self):

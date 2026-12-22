@@ -242,7 +242,7 @@ def load_pages(store, config, base):
     """Pages (living_pages.py): Rankshift connected with a year of made-up days, three quotes in the mail, and two pages."""
     import math
     import living_pages
-    import page_shape
+    from machine.knowledge import page_shape
     from connectors import rankshift
     from machine.experiments import questions
     config.update(living_pages=True, ai_visibility=True, goal_experiments=True)
@@ -286,9 +286,9 @@ def load_pages(store, config, base):
 
 
 def load_goals(store, base):
-    """Goals (goals.py): two the weekly run found, waiting for their first question, each on its own to-do too
-    (goals.make_todos), and two the owner added and answered, each written the way goals.py writes it."""
-    import goals
+    """Goals (machine/routines/goals.py): two the weekly run found, waiting for their first question, each on its own to-do too
+    (goals.make_todos), and two the owner added and answered, each written the way machine/routines/goals.py writes it."""
+    from machine.routines import goals
     with store.connect() as db:
         said = {area: db.execute('SELECT id FROM events WHERE account_id=? ORDER BY occurred_at DESC LIMIT 1', (account,)).fetchone()
                 for area, account in (('work', 'work-gmail'), ('personal', 'home-gmail'))}
@@ -312,7 +312,7 @@ def load_experiments(store, config, base):
     """Tests of goals (machine/experiments), written the way they are written: one waiting for the owner, one running, one
     that told something, and a goal with too few topics to test, with the questions to track first."""
     import datetime as dt
-    import goals
+    from machine.routines import goals
     import timeutil
     from machine.experiments import judge, ledger
     config['goal_experiments'] = True
@@ -547,11 +547,11 @@ def sandbox_jobs(monday, today):
 
 
 def load_routines(store, base):
-    """Routines (routines.py): two that ran a few times, as the Routines page shows them after a couple of weeks; one
+    """Routines (machine/routines/core.py): two that ran a few times, as the Routines page shows them after a couple of weeks; one
     from an old OpenClaw job that ran well for a week (Turn off the old job?), two suggestions from OpenClaw jobs and one
     from mail the owner forwards by hand."""
     from machine.routines import triggers as routine_triggers
-    import routines
+    from machine.routines import core as routines
     now = base.replace(tzinfo=None)
     today = now.date()
     monday = today - dt.timedelta(days=today.weekday())
@@ -657,13 +657,13 @@ def load_fields(db, base):
 
 
 def load_trips(db, base):
-    """Trips and events in Calendar (note_pages.py): a trip The Machine keeps from booking mail and events from ticket
+    """Trips and events in Calendar (machine/knowledge/note_pages.py): a trip The Machine keeps from booking mail and events from ticket
     mail, so their bands and their pages show something."""
-    import note_pages
+    from machine.knowledge import note_pages
     when, day = stamp(2 * 24 * 60, base), lambda days: (base + dt.timedelta(days=days)).date().isoformat()
     work = 'work:Lumen Labs'
     # A trip from booking mail (trip_notes.py): the flights', the hotel's, the train's and the taxi's confirmations, with
-    # the structured data the mail source reads or the model reads (bookings.py), and a show's tickets during it, made
+    # the structured data the mail source reads or the model reads (machine/meetings/bookings.py), and a show's tickets during it, made
     # into one trip under Trips as the Machine's ten-minute step does; nothing is booked from the airport to the hotel
     import trip_notes
     air = lambda number, dep, arr, at, until: {'type': 'flight', 'code': 'K7PQ2M', 'status': 'confirmed', 'start': at, 'end': until,
@@ -829,9 +829,9 @@ def load_devices(store, base):
 
 
 def load_share(db):
-    """The Shared Graph (shared_graph.py): the reviews' call on each Work email thread, as they would have made it.
+    """The Shared Graph (machine/shared_graph/core.py): the reviews' call on each Work email thread, as they would have made it.
     Client threads go to the team; one about something personal to the client stays private (its existence only)."""
-    import shared_graph
+    from machine.shared_graph import core as shared_graph
     shared_graph.ensure(db)
     calls, sensitive = [], None
     # a few the review was unsure of, in the groups it would give them, for "Share these?"

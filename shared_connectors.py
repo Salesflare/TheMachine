@@ -404,7 +404,7 @@ class SharedConnectors:
                 self._set_state(prompt['fleet'], prompt['service'], state)
             elif prompt['kind'] in ('admin', 'successor', 'member'):  # not asked again for these keys
                 self.set_meta('trust_declined', (self.meta('trust_declined', []) or [])[-200:] + [[prompt['fleet'], prompt['member'], prompt.get('fp')]])
-            elif prompt['kind'] == 'optout':  # not asked again for this ask; sharing stays on (shared_graph.py)
+            elif prompt['kind'] == 'optout':  # not asked again for this ask; sharing stays on (machine/shared_graph/core.py)
                 self.set_meta('optout_declined', (self.meta('optout_declined', []) or [])[-200:] + [[prompt['fleet'], prompt['member'], prompt.get('asked')]])
             return {'ok': True, 'done': False}
         keys = ft.keys_of(member)
@@ -413,9 +413,9 @@ class SharedConnectors:
         trusted, _ = self.trust(group)
         if me['member_id'] not in trusted:
             raise OwnerError('Only a confirmed admin can do that')
-        if prompt['kind'] == 'optout':  # they asked to stop sharing their Work with the team (shared_graph.py)
+        if prompt['kind'] == 'optout':  # they asked to stop sharing their Work with the team (machine/shared_graph/core.py)
             return self.optout_ok(prompt, group, me, member, keys)
-        if prompt['kind'] in ('admin', 'successor', 'member'):  # member: their Machine gets the team's Graph (shared_graph.py)
+        if prompt['kind'] in ('admin', 'successor', 'member'):  # member: their Machine gets the team's Graph (machine/shared_graph/core.py)
             item = ft.sign(self._private(), ft.statement(prompt['kind'], group['id'], member['member_id'], keys['sign'], me['member_id'],
                                                          at=_now() if prompt['kind'] == 'member' else None))
             self.relay.call('POST', '/trust', {'fleet': group['id'], 'item': item}, timeout=30)
@@ -922,7 +922,7 @@ class SharedConnectors:
                 **({} if shareable(a) else {'blocked': True}), 'read_signin': intercom_signin(a)}
                for a in self.config.get('accounts', []) if a.get('service') in SHAREABLE and not a.get('shared') and not a.get('retired')
                and a.get(SHAREABLE[a['service']]['identity'])]
-        try:  # the Shared Graph: whether this Machine's Work is shared, asked off or off, per Work Fleet (shared_graph.py)
+        try:  # the Shared Graph: whether this Machine's Work is shared, asked off or off, per Work Fleet (machine/shared_graph/core.py)
             graph = self.sharing() if hasattr(self, 'sharing') else []
         except (ValueError, KeyError, TypeError, OSError) as error:
             LOG.info('shared graph view error=%s', type(error).__name__)

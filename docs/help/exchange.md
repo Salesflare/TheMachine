@@ -3,7 +3,7 @@ title: Exchange Server
 area: connections
 summary: Meetings from an Exchange Server your company runs (2013 to 2019 or Subscription Edition). Read-only.
 covers: connector:exchange
-code: ews_calendar.py, machine/sources/calendar_setup.py
+code: machine/sources/ews_calendar.py, machine/sources/calendar_setup.py
 order: 16
 ---
 ## What it reads

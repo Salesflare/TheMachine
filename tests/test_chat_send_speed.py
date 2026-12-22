@@ -20,7 +20,7 @@ from machine.main import App, Store
 from machine.sources import whatsapp
 import served
 from timeutil import now
-from whatsapp_send import AUTH_MAX_AGE, WhatsAppTransport
+from machine.sending.whatsapp_send import AUTH_MAX_AGE, WhatsAppTransport
 
 
 JID = '12345@g.us'

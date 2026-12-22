@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
-import embeddings as emb
+from machine.search import embeddings as emb
 import machine.main as machine_main
 import message_seal
 

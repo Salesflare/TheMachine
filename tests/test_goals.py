@@ -1,4 +1,4 @@
-"""The owner's goals (goals.py, goals_app.py): on by default, with no runs, model calls or view when off; found
+"""The owner's goals (machine/routines/goals.py, goals_app.py): on by default, with no runs, model calls or view when off; found
 only in the owner's own words, never someone else's, each area on its own; checked in code and by a second turn; asked
 about one step at a time, a day apart on What I've learned, or all at once on the proposal's own quiet to-do, which
 closes by itself once answered; added, edited, completed and removed by the owner on the dashboard only; used in code,
@@ -14,7 +14,7 @@ from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
-import goals
+from machine.routines import goals
 import machine.main as machine_main
 import timeutil
 from machine.owner_error import OwnerError

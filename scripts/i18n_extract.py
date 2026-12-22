@@ -425,7 +425,7 @@ def _unique(items):
 # modules only talk to a terminal, a model or another Machine, never to the dashboard.
 NOT_DASHBOARD = {'cli.py', 'installer.py', 'machine/fleet/network_crypto.py', 'message_seal.py', 'message_keyring.py', 'machine/setup/openclaw_pin.py',
                  'machine/setup/wacli_release.py', 'service.py', 'portable.py', 'machine/setup/rollout_health.py', 'i18n.py', 'locale_prefs.py',
-                 'dashboard_parts.py', 'ai_reach.py', 'backup.py'}  # ai_reach.py: errors go to the log; Settings shows its state; backup.py: `assistant backup` only
+                 'dashboard_parts.py', 'machine/ai/reach.py', 'backup.py'}  # machine/ai/reach.py: errors go to the log; Settings shows its state; backup.py: `assistant backup` only
 # Functions whose strings are lines the dashboard shows as the server wrote them (a reason, a sync line, a hint).
 SERVER_TEXT = {
     'own_addresses.py': ['classify', 'SENT_ONLY', 'NAMED_ONLY', 'LABELS'],
@@ -437,7 +437,7 @@ SERVER_TEXT = {
     'machine/app/ai_signin.py': ['TEXT', 'CHATGPT_TEXT', 'OTHER_TEXT', 'LAPSE_BODY', 'SOON', 'signout_text'],  # sign-in notices
     # + Add's calendars beyond Google and Outlook: their names, lines, form notes and fields, and what setup says
     'machine/sources/calendar_setup.py': ['LABELS', 'WHAT', 'NOTES', 'SECRETS', 'ASKS', 'FIELDS', 'REFUSED', 'MISSING', 'TOKEN_LABELS'],
-    'shared_graph.py': ['why'],          # why a thread is shared or not, under Sharing
+    'machine/shared_graph/core.py': ['why'],          # why a thread is shared or not, under Sharing
     'machine/graph/same_person.py': ['likely_same'],  # why two people look like one
     'machine/graph/chat_proof.py': ['ASKS'],
     'linkedin_sequences.py': ['WHY', 'PRESETS'],  # why someone stopped or a sequence paused; what a new one starts from
@@ -621,7 +621,7 @@ APPS = ROOT / 'apps'
 
 
 def app_strings(folder=APPS):
-    """{file: [strings]}: the t() keys of the apps connected AIs draw (ai_apps.py). Their status words, Do it and
+    """{file: [strings]}: the t() keys of the apps connected AIs draw (machine/ai/apps.py). Their status words, Do it and
     Review and send are the dashboard's own (todos-kit.js), read with it; a line an app tells the AI is English."""
     out = {}
     for path in sorted(folder.glob('*.js')):

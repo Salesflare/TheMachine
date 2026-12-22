@@ -17,10 +17,10 @@ import re
 import threading
 import time
 
-import routines
+from machine.routines import core as routines
 from machine.config import LOG
 
-LAYER = 1  # counts of the background jobs' runs, for the hosted health report
+LAYER = 2  # counts of the background jobs' runs, for the hosted health report
 WINDOW = 24 * 3600
 OK = ('ok', 'done')
 # job -> (table, its status column, when it finished, the states that finished well)

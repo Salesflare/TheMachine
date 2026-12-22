@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import knowledge
+from machine.knowledge import core as knowledge
 import machine.main as machine_main
 from machine.app import one_turn_lookup
 from machine.prompts import one_turn as prompts

@@ -96,7 +96,7 @@ class HistoryUntie(unittest.TestCase):
         self.assertEqual(self.on_pages(), {pitch, unknown, rate, price, edited})  # the owner's own are off the pages, in Learning, Facts
         with self.store.connect() as db:
             self.assertFalse(history_untie.due(db))  # once
-            checked = history_untie.checked(db)  # for a connected AI (ai_records.py): whose a note is, as far as this pass or the owner said
+            checked = history_untie.checked(db)  # for a connected AI (machine/ai/records.py): whose a note is, as far as this pass or the owner said
             facts = {r['id']: dict(r) for r in db.execute('SELECT id,kept_at,created_at FROM facts')}
             self.assertEqual({i for i in (pitch, unknown, rate, price, edited) if checked(facts[i])}, {rate, edited})
             self.assertTrue(checked({**facts[price], 'created_at': '2999-01-01T00:00:00+00:00'}))  # filed since: asked as it was read

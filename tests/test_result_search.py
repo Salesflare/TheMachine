@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-import ai_experience
+from machine.ai import experience as ai_experience
 import deletion_reach
 import machine.main as machine_main
 from machine.app import ask_memory, recall
@@ -264,7 +264,7 @@ class Results(unittest.TestCase):
         self.result('old', 'crm-research.md', REPORT)
         args = {'query': 'crm vendor pipedrive'}
         self.assertIn('results', self.app.ai_tool_search_notes(self.connection(), args)[0])
-        import shared_graph
+        from machine.shared_graph import core as shared_graph
         with self.store.connect() as db:  # its memory gave it someone the owner keeps private
             shared_graph.ensure(db)
             db.execute("INSERT OR IGNORE INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('person:quiet','person','Quiet person',1,1,'{}')")

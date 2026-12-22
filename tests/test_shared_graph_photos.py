@@ -1,4 +1,4 @@
-"""Person photos in the Team Graph (shared_graph_photos.py, docs/shared-graph.md "Person photos"): a work photo of a
+"""Person photos in the Team Graph (machine/shared_graph/photos.py, docs/shared-graph.md "Person photos"): a work photo of a
 shared person goes to teammates as a small re-drawn thumbnail, once, the way organization logos go; a photo from a chat
 app, the Facebook import, one the owner set or took off, or one whose source can't be told never goes. The made-up
 Fleet, its fake Network and the helpers are tests/test_shared_graph.py's."""
@@ -9,9 +9,9 @@ from unittest.mock import patch
 
 from machine.people import logo_image
 from machine.fleet import network_crypto as nc
-import shared_graph as sg
-import shared_graph_logos as sgl
-import shared_graph_photos as photos
+from machine.shared_graph import core as sg
+from machine.shared_graph import logos as sgl
+from machine.shared_graph import photos
 import test_shared_graph as base  # by module: its test classes run in its own file, not again here
 from test_jpeg_image import jpeg, portrait
 from test_logo_image import chunk, png

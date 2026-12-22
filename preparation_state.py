@@ -122,6 +122,7 @@ def initialize(db):
         db.execute('ALTER TABLE preparation_runs ADD COLUMN held_at TEXT')
     if 'held_end' not in run_columns:
         db.execute('ALTER TABLE preparation_runs ADD COLUMN held_end TEXT')
+    db.execute(f'CREATE INDEX IF NOT EXISTS preparation_runs_checking ON preparation_runs(held_at) WHERE {CHECKING}')
     if 'held_seq' not in run_columns:  # which save of the run is held: one ends only the save it read (end_hold)
         db.execute('ALTER TABLE preparation_runs ADD COLUMN held_seq INTEGER')
     if 'held_note' not in run_columns:  # what a handed-back save's next run is told to read (sealed: names, ids)
@@ -214,6 +215,14 @@ def start_over(db, job_id, stamp, decision_id=None):
     if decision_id:
         db.execute('UPDATE preparations SET decision_id=? WHERE job_id=?', (decision_id, again))
     return again
+
+
+def wait_for_limit(db, job_id, stamp, seconds):
+    """A start whose one turn met the plan's usage limit (machine/app/one_turn.py), if it is still wanted: nothing ran, so it
+    starts again under a new job id after `seconds`, and the to-do says it waits for the limit."""
+    if db.execute("SELECT 1 FROM preparations WHERE job_id=? AND status IN ('queued','starting')", (job_id,)).fetchone():
+        until = datetime.datetime.fromisoformat(stamp) + datetime.timedelta(seconds=seconds)
+        db.execute("UPDATE preparations SET error='usage_limited',retry_at=? WHERE job_id=?", (until.isoformat(), start_over(db, job_id, stamp)))
 
 
 def forget(db, job_id, stamp):
@@ -429,6 +438,41 @@ def holds(db, job_id, seq):
     """Whether the run's newest held save is still the one read (held_seq): Store.prepare saves a released one only then."""
     row = db.execute('SELECT held_seq FROM preparation_runs WHERE job_id=? AND held IS NOT NULL', (job_id,)).fetchone()
     return bool(row) and row['held_seq'] == seq
+
+
+# A draft shown on the owner's own Do it while Slack still reads its people's conversations (machine/app/draft_first.py),
+# in held_end, with held_at the moment it showed: SHOWN while that check is open, TOUCHED once the owner took the draft in
+# hand meanwhile (it no longer changes), then SHOWN with how the check ended ('shown:changed').
+SHOWN, TOUCHED = 'shown', 'shown_touched'
+CHECKING = f"held_end IN ('{SHOWN}','{TOUCHED}')"
+
+
+def show_first(db, job_id, stamp):
+    """The run's draft shows now; what Slack brings is looked at once it has read (draft_first.py)."""
+    db.execute('UPDATE preparation_runs SET held=NULL,held_end=?,held_at=? WHERE job_id=?', (SHOWN, stamp, job_id))
+
+
+def checking(db):
+    """The runs whose shown draft is still checked, oldest first."""
+    return [dict(r) for r in db.execute(f'SELECT job_id,suggestion_id,held_at,held_end FROM preparation_runs WHERE {CHECKING} ORDER BY held_at,rowid LIMIT 20')]
+
+
+def touched(db, suggestion_id):
+    """The owner took the to-do's shown draft in hand (edits it, or has it open to send): its check changes it no more."""
+    return bool(db.execute('UPDATE preparation_runs SET held_end=? WHERE held_end=? AND job_id=(SELECT job_id FROM preparations WHERE suggestion_id=?)',
+                           (TOUCHED, SHOWN, suggestion_id)).rowcount)
+
+
+def end_check(db, job_id, end):
+    """The check of a shown draft is over. False when it was already."""
+    return bool(db.execute(f'UPDATE preparation_runs SET held_end=? WHERE job_id=? AND {CHECKING}', (f'{SHOWN}:{end}', job_id)).rowcount)
+
+
+def shown_first(db, suggestion_id):
+    """How the check of the to-do's current draft stands or ended, for one that showed before Slack was read; else None."""
+    row = db.execute("SELECT r.held_end FROM preparations p JOIN preparation_runs r ON r.job_id=p.job_id WHERE p.suggestion_id=? AND r.held_end GLOB 'shown*'",
+                     (suggestion_id,)).fetchone()
+    return row['held_end'] if row else None
 
 
 def note_hand_back(db, job_id, note):

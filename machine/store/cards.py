@@ -18,7 +18,7 @@ import i18n
 import todo_org
 import locale_prefs
 import mail_senders
-import meeting_mail
+from machine.meetings import meeting_mail
 import meeting_prep
 import priority
 from machine.store import decision_rows, done_checks, graph_identifiers, message_view, outcomes, result_checks
@@ -804,7 +804,7 @@ class CardsStore:
                 target = same_thread_card(db, rows)
                 if not target:
                     alike = same_matter_cards(db, event_ids, project)
-                    seen = {c['id'] for c in alike}  # and those from the same meeting's notes, by another way (meeting_mail.py)
+                    seen = {c['id'] for c in alike}  # and those from the same meeting's notes, by another way (machine/meetings/meeting_mail.py)
                     alike += [c for c in meeting_mail.same_meeting_cards(db, event_ids) if c['id'] not in seen]
                     if alike:
                         raise ValueError('Not saved yet. These open cards share people or the project with this signal: '

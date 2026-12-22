@@ -12,9 +12,9 @@ from unittest import mock
 import machine.main as machine_main
 from machine.text import email_body
 
-import bookings  # noqa: E402
+from machine.meetings import bookings  # noqa: E402
 import event_notes  # noqa: E402
-import note_pages  # noqa: E402
+from machine.knowledge import note_pages  # noqa: E402
 import trip_notes  # noqa: E402
 
 MAIL = {'id': 'home', 'service': 'gmail', 'email': 'owner@example.com', 'area': 'personal'}

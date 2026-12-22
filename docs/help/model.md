@@ -34,6 +34,18 @@ On a hosted Machine, a Claude sign-in lasts about a year. With `claude auth logi
 
 A personal ChatGPT or Claude plan may train on your chats by default: **Turn off training with your data** opens that setting at the provider, and **Done** hides the line.
 
+## Straight to ChatGPT
+
+On a computer of your own, your Machine can offer **Continue with ChatGPT** under **Settings**, **Model** (off for now, `chatgpt_own_sign_in` in config.json). What you ask then goes straight to ChatGPT, so answers come sooner: replies, questions in Search and Help, changes to a draft. It counts toward your ChatGPT plan, as before.
+
+Sign in with a browser on the computer your Machine runs on. You do that on ChatGPT's own page, and your Machine keeps the sign-in on that computer only.
+
+Once you're signed in, **Also for work it does by itself** is a second choice, off until you turn it on: reviews, briefs and drafts it prepares.
+
+**Manage usage** opens ChatGPT's settings, where you see what your apps used and can set a limit for each. When it says **Usage limit reached**, those answers wait until ChatGPT has room again.
+
+**Sign out** ends it there and on your computer. Your other ChatGPT sign-in stays as it is.
+
 ## Model and thinking for chats
 
 Under **Chats**, pick the model and thinking level for your to-do chats and Help. You only see the models and levels your sign-in offers.

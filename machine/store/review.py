@@ -22,7 +22,7 @@ from machine.config import LOG
 from machine.faults import db_busy
 from machine.mail_quotes import sends_on
 import mail_senders
-import meeting_mail
+from machine.meetings import meeting_mail
 import next_actions
 from machine.store.graph_history import live
 from machine.sources.calendar import all_day_span, calendar_owned, calendar_owner_name
@@ -36,7 +36,7 @@ import own_addresses
 from machine.store import outcomes
 from machine.store import proposals
 from machine.projects import success as project_success
-import shared_graph
+from machine.shared_graph import core as shared_graph
 from shared_connectors import received
 from timeutil import in_hours, is_work_day, local_tz, now
 from machine import kinds, services, todo_states
@@ -1693,7 +1693,7 @@ class ReviewStore:
                         moved[-1]['not_proven'] = verdict['why']
             project_next.answer(db, owner_run, next_steps, now())
             if team is not None:
-                # The Shared Graph (shared_graph.py): each Work thread in this batch judged by meaning as client, sensitive,
+                # The Shared Graph (machine/shared_graph/core.py): each Work thread in this batch judged by meaning as client, sensitive,
                 # internal or personal, with one short line of what happened. The owner's own Team or Only you stays.
                 if not isinstance(team, list) or not all(isinstance(t, dict) and str(t.get('event_id') or '').isdigit() for t in team):
                     raise ValueError('team is [{"event_id", "share", "line"}]')

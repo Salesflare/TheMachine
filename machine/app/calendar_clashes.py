@@ -1,9 +1,9 @@
-"""Calendar clashes, the App's part: the pass that turns a new clash into a to-do (calendar_clashes.py has the rules).
+"""Calendar clashes, the App's part: the pass that turns a new clash into a to-do (machine/meetings/calendar_clashes.py has the rules).
 A mixin of assistant.App (APP_MIXINS)."""
 import datetime as dt
 import time
 
-import calendar_clashes
+from machine.meetings import calendar_clashes
 import graph
 import i18n
 import locale_prefs
@@ -17,7 +17,7 @@ CLASH_CHECK_SECONDS = 900
 def clash_text(group):
     """(title, body) of a clash to-do about its event, at the moment the overlap begins. Only that event is named: the
     other side is "your personal calendar" or "a work meeting", so nothing personal reaches a Work to-do
-    (calendar_clashes.py)."""
+    (machine/meetings/calendar_clashes.py)."""
     own, first = group['about'], min(group['pairs'], key=lambda c: c['start'])
     when = locale_prefs.clock_text(first['start'].astimezone(local_tz()))  # its day is on the to-do's source line
     title = i18n.t('Calendar clash: {}', ' '.join(own['title'].split())[:70])

@@ -251,6 +251,33 @@ and part of an answer is never an answer: a stream that breaks or ends before `r
 reach your model". Full agent runs (to-do runs, reviews that use tools, chat) stay on OpenClaw, which keeps its own copy
 of the sign-in.
 
+## Our own sign-in
+
+OpenAI's official **Sign in with ChatGPT** for open-source apps lets an app use the person's own ChatGPT plan, under its
+own name and with its own tokens. [machine/credentials/own_chatgpt.py](../machine/credentials/own_chatgpt.py) is that
+sign-in for The Machine. It stands beside OpenClaw's own ChatGPT sign-in: it never reads, changes or pauses it, and it
+needs neither the service above nor a take-over.
+
+- **Off by default**: `"chatgpt_own_sign_in": true` turns it on. A hosted Machine never offers it, whatever the flag says:
+  OpenAI does not allow these tokens in a managed environment.
+- **Signing in**: **Continue with ChatGPT** in Settings, Model, or `python3 -m machine.credentials chatgpt-sign-in`, opens OpenAI's page in the browser of this computer.
+  The person signs in there, and accepts OpenAI's terms there, themselves. The first sign-in registers The Machine for
+  that account and brings back a client id, used again at every later sign-in. `--another` starts with another account.
+  The answer comes back to `http://127.0.0.1:<port>/auth/callback`, so the browser has to run on the same computer.
+- **Checked** before anything is kept: the attempt's own state and PKCE verifier, and the ID token's signature against
+  OpenAI's published keys, its issuer, audience, end and nonce. A sign-in for another account than before is refused.
+  Canceled, or signed out, before that is done: nothing is kept. Checking the signature takes the Python package
+  `cryptography`; without it, Settings offers no sign-in and the command says to install it.
+- **Two choices**: signing in covers what the person asks for. Work The Machine does by itself (reviews, briefs, drafts
+  ahead) needs a second yes (a switch in Settings, `--background` for the command), off until given. Each is kept with its date and the words they saw.
+- **Kept** in the sealed vault only, under a key of its own the service's code doesn't touch. The ID token is not kept.
+  No token goes into a log, an error, a status, an address or a command, and none into a backup or an export.
+- **Renewed** in the last ten minutes of an access token's hour, one at a time across processes, with the new pair on
+  disk before it is used; an unused sign-in at least every week, since its refresh token ends after 30 days. A network
+  error never clears a token. When OpenAI says the sign-in is over, the tokens go and The Machine asks for a new one.
+- **Signing out**: `chatgpt-sign-out` ends it at OpenAI and here. When OpenAI can't be reached it ends here, and says to
+  disconnect The Machine in ChatGPT's settings too.
+
 ## Health
 
 [health.py](../machine/credentials/health.py) sums the service up in codes, never a value: `kept`, `ready`,

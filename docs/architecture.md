@@ -27,7 +27,7 @@ Do it → one model turn when it is a plain reply with everything at hand (`one_
 | `assistant.py` | Collectors, SQLite store, local API, dashboard server, Telegram outbox, review and preparation workers |
 | `dashboard.html` (its main script in parts in `dashboard/`, served as one page), `sw.js`, `manifest.webmanifest`, `brand/` | Owner dashboard and installable web app |
 | `cli.py` | The `assistant` command line |
-| `next_actions.py` | Approved sends: email (Gmail through `gog` or the token broker, Outlook through Microsoft Graph, other mailboxes through their SMTP server with `smtp_mail.py`), Slack direct messages (Sign in with Slack, or Maton), Intercom replies, Teams chat replies (Microsoft Graph, through `teams_send.py`), LinkedIn messages and X replies and DMs (OpenClaw browser), WhatsApp messages and files (`wacli`, through `whatsapp_send.py`), and Telegram and Signal messages (the outboxes of `telegram_mirror.py` and `signal_mirror.py`); calendar changes and doc writes go through `calendar_writes.py` and `doc_writes.py` |
+| `next_actions.py` | Approved sends: email (Gmail through `gog` or the token broker, Outlook through Microsoft Graph, other mailboxes through their SMTP server with `machine/sending/smtp_mail.py`), Slack direct messages (Sign in with Slack, or Maton), Intercom replies, Teams chat replies (Microsoft Graph, through `machine/sending/teams_send.py`), LinkedIn messages and X replies and DMs (OpenClaw browser), WhatsApp messages and files (`wacli`, through `machine/sending/whatsapp_send.py`), and Telegram and Signal messages (the outboxes of `telegram_mirror.py` and `signal_mirror.py`); calendar changes and doc writes go through `machine/sending/calendar_writes.py` and `doc_writes.py` |
 | `preparation_state.py`, `machine/setup/rollout_health.py` | Preparation bookkeeping and health checks |
 | `retention.py` | Nightly housekeeping: old sync history and preparation logs go, free space goes back to the disk, local database copies rotate |
 | `openclaw-plugin/` | `personal-assistant-bridge`: the `assistant_signals` tool (and `assistant_bug_report`, which only writes up a bug report, for main chats on other channels; `assistant_memory`, which reads back what was learned, and `assistant_forget`, which forgets one fact the owner asks it to, and `assistant_page_watch`, which watches a web page for them, for the owner's own main chat; `assistant_browser_step`, fast browser steps for Do it unless `fast_browser` is off, `fast-browser.ts`), Telegram buttons and replies, Android feed capture, review/preparation guards |
@@ -47,9 +47,9 @@ Do it → one model turn when it is a plain reply with everything at hand (`one_
 | `source-notes/` | How to read each connector, one file per service; a review or Do it run gets only the notes for the sources this Machine has connected |
 | `install.sh`, `installer.py` | Install, upgrade and uninstall |
 | `config.example.json` | Every configuration key with example values |
-| `embeddings.py` | Optional related signals by meaning, through a local embedding server |
+| `machine/search/embeddings.py` | Optional related signals by meaning, through a local embedding server |
 | `graph.py` | People and projects: a living graph rebuilt from signals, to-do decisions, project labels and merges |
-| `knowledge.py` | One brain behind every surface: who someone is, their latest messages, what is open with them and when you last talked, the same for the chat, Talk, connected AIs and the Graph pages, under each caller's rules (see below) |
+| `machine/knowledge/core.py` | One brain behind every surface: who someone is, their latest messages, what is open with them and when you last talked, the same for the chat, Talk, connected AIs and the Graph pages, under each caller's rules (see below) |
 | `crm.py`, `machine/people/crm_import.py`, `crm_fixes.py` | The Graph as a CRM: owners, change history, filters and sorts done on the Machine, merged organizations with several websites, and CSV import with undo, easy fixes shown before and after, and a check by the owner's model (an `import` agent run that sees headers, a few values and unclear cells) |
 | `voice_input.py`, `voice_worker.py`, `pins/voice-requirements.txt` | [Voice input](voice.md): the mic in the dashboard's message boxes; speech to text with OpenAI when the Machine has it, else on the Machine (faster-whisper in its own virtualenv, without its media decoder, prepared ahead of time once the Machine is live and quiet) |
 | `voice_labels.py`, `voice_labels_worker.py` | [Voice labels](voice.md#voice-labels-listen-all-day), an owner-only experiment: who said what in Listen all day's transcripts, told apart by voice on the Machine, in Voice input's virtualenv |
@@ -69,7 +69,7 @@ Python's standard library and SQLite are enough: no database server, queue, web 
 - Each source page commits its events and next cursor in one transaction, so a crash replays the page instead of losing or duplicating it.
 
 **One brain.** The chat's tools, Talk, connected AIs (MCP) and the dashboard ask the same questions about people,
-organizations and projects. `knowledge.py` answers them once:
+organizations and projects. `machine/knowledge/core.py` answers them once:
 
 - `find` and `record`: a name, address, handle or phone number, however it is written;
 - `latest_messages`: what the record's Graph page timeline shows (every merged identity, an organization's people,
@@ -335,7 +335,8 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   and each message it came from with who wrote it, to whom, the subject, the thread and the time (never the text), and
   asks the run to look up only what is still missing. It also holds what most runs asked for first: the to-do's own
   `status` with the owner's latest words, and the calls of its earlier runs when they are short, which then count as read
-  (`machine/app/start_status.py`). Within one run, a message it already read whole comes back from
+  (`machine/app/start_status.py`). A chat turn on it, which leaves the status out to stay short, holds the owner's newest
+  message in full. Within one run, a message it already read whole comes back from
   `events` or `related` as its id under `already_read` with a short note, instead of the whole text again;
   `again: true` reads it anew. A `preparation_history` page it already got comes back as `unchanged`, and `slack_read`
   lists only the messages new since the run's last read of that conversation. A run that asked `slack_read` for a
@@ -345,7 +346,12 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   say so. A conversation the to-do never asked for still gets its wait. A tool call resends
   the whole session, so each call saved is a large share of a run. Slack is asked for the resting conversations with the
   to-do's people as the run starts, so they are usually in by the time it saves. A message or handoff saved while
-  Slack still reads the people's conversations doesn't wait at all: the save is held on the Machine
+  Slack still reads the people's conversations doesn't wait at all. On the owner's own Do it the draft shows at once, with the line
+  "Still checking Slack" (`machine/app/draft_first.py`; state in `preparation_runs.held_end`, `shown`). Once the reads
+  are in, only if something came, one short turn (`machine/prompts/draft_since.py`) says whether the draft stands,
+  changes (rewritten in place, in one transaction with the check that nobody took it in hand) or is done already (it
+  looks done, never closed under them). A draft they edited, have open to send or sent stays, with a short line in the
+  chat. For a draft made ahead, or with `draft_before_slack: false`, the save is held on the Machine
   (`preparation_runs.held`, sealed) and the run ends its turn. It lands by itself once those reads are in, at most 15
   minutes later, through the same checks as the run's own save. If the people wrote since, one short background turn
   judges it: done already closes it by itself; otherwise the run's session carries on with those messages to read

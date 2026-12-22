@@ -18,6 +18,7 @@ Each answer also names its topic in a few generic words (TOPIC:), for The Machin
 (help_topics.py); the question never leaves."""
 from __future__ import annotations
 
+import functools
 import json
 import math
 import re
@@ -60,7 +61,7 @@ class Unavailable(Exception):
     """No answer now: no model, too many questions, or the model run failed. Its text is for the owner. reason: 'late'
     when the model took longer than the turn may (too_long), 'busy' when the turn never started because another
     `openclaw` command held the slot all along (busy), 'refused' when the Gateway refused the turn's thinking level for
-    its model (asked again, it refuses again), else None: other places that ask a model say which one the
+    its model (asked again, it refuses again), 'plan_limit' when the owner's ChatGPT plan is at its limit, else None: other places that ask a model say which one the
     owner gets (machine/app/search_ask.py ask_error)."""
 
     def __init__(self, *args, reason=None):
@@ -402,7 +403,7 @@ def ask(question, history=(), run=None, config=None, model=None, folder=HELP, ro
     audience = level(config, role, [question, *[t['text'] for t in history if t['role'] == 'user']])
     if run is None:
         import model_service  # the kept-alive helper, the CLI when it can't take the turn (it imports this module)
-        run = model_service.run
+        run = functools.partial(model_service.run, asked=True)
     turn = lambda text: run(config, text, model, **({'thinking': thinking} if thinking else {}))
     answer = turn(prompt(question, history, sections, snippets, audience, lang))
     look = search_again(answer)

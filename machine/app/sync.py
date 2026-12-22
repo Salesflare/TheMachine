@@ -581,7 +581,7 @@ class SyncApp:
         conversation is read first at the next read Slack allows (slack_read_now), and a resting collector wakes for it.
         Only a conversation this Machine already reads: a wake never adds one. A reply in a thread names its thread,
         which is read along (an older thread's reply is on no page of the conversation's recent history)."""
-        import slack_api
+        from machine.sources import slack_api
         channel_id, thread = str(item.get('conversation') or ''), str(item.get('thread') or '')
         for account in self.config.get('accounts') or ():
             if account.get('service') != 'slack' or not slack_api.key(account) or slack_api.key(account) != item.get('account'):

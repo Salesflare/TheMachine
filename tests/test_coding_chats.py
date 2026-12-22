@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 
 from machine.app.ai_access import AiApp
 from assistant import Store
-import knowledge
+from machine.knowledge import core as knowledge
 from machine.app.review import ReviewApp
 from machine.app.search_ask import SearchAskApp
 from pinned import pinned

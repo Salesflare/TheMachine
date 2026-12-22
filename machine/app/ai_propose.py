@@ -15,7 +15,7 @@ import recurring
 from machine.routines import offers as routine_offers
 from machine.routines import templates as routine_templates
 from machine.routines import triggers as routine_triggers
-import routines
+from machine.routines import core as routines
 import timeutil
 from machine.app import ai_connect
 from machine.app.settings_actions import hours_settings, hours_to_save

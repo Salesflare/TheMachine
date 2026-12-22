@@ -7,12 +7,12 @@
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
 // One to-do on its own (?compact=1#card=<id>, todos-compact.js): nothing shows until that part is in
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
-// The window's visible part as --vv-h, --vv-top on <html> (todos-chat-compose.js), set on change.
+// The window's visible part as --vv-h, --vv-top on <html> (todos-chat-compose.js).
 function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v.scale||1)-1)>.01,r=document.documentElement.style,
  set=(k,x)=>{if(r.getPropertyValue(k)!==x)r.setProperty(k,x)};set('--vv-h',(z?innerHeight:v.height)+'px');set('--vv-top',(z?0:Math.max(0,v.offsetTop))+'px')}
 vvVars();
 // Fetch to-dos with the script; statusFirst (shell-network.js) uses the answer.
-// X-Status-Kept: a recent snapshot will do; refresh (shell-tabs.js) follows.
+// X-Status-Kept: a recent snapshot will do.
 var statusEarly=fetch('api/status',{redirect:'manual',headers:{'X-Status-Kept':'1'}}).catch(()=>null);
 // Older browsers: missing built-ins, up to Theme. tests/test_dashboard_compat.py reads this block.
 (()=>{const def=(o,k,f)=>{if(o&&!(k in o))Object.defineProperty(o,k,{value:f,writable:true,configurable:true})};
@@ -42,9 +42,9 @@ let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted
   '--text':fg,'--muted':mix(fg,85,bg),'--faint':mix(fg,65,bg)};
  for(const k in v)s.setProperty(k,v[k]);painted=Object.keys(v);root.dataset.omarchy=o.name||'omarchy'};
 const pick=()=>{const m=saved(),o=omarchy(),t=o?o.mode:m==='auto'?(sys.matches?'light':'dark'):m;root.dataset.theme=t;root.dataset.themeMode=o?'omarchy':m;window.paintOmarchy(o);document.querySelector('meta[name=theme-color]')?.setAttribute('content',o?o.colors.background:t==='light'?'#f8f7f3':'#1b1c1f');
-// An iPhone home-screen app draws the page under the status bar in dark (white text), with iOS's own bar in light.
+// An iPhone home-screen app: under the status bar in dark, iOS's own bar in light.
 let sb=document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');if(!sb){sb=document.createElement('meta');sb.name='apple-mobile-web-app-status-bar-style';document.head.appendChild(sb)}sb.content=t==='light'?'default':'black-translucent'};
-// Hosted, the theme cookie is shared with the app; copies here and on parent domains go first.
+// Hosted: the app shares the theme cookie; other copies go first.
 window.chooseTheme=t=>{try{localStorage.setItem('theme',t)}catch{}const h=location.hostname,labels=h.split('.'),parent=labels.slice(1).join('.'),ip=/^[\d.]+$/.test(h)||h.includes(':'),
 sec=location.protocol==='https:'?'; Secure':'',base=`theme=${t}; Path=/; Max-Age=31536000; SameSite=Lax${sec}`,gone='theme=; Path=/; Max-Age=0; SameSite=Lax'+sec;
 document.cookie=gone;if(!ip)for(let i=0;i<labels.length-1;i++)document.cookie=gone+'; Domain='+labels.slice(i).join('.');
@@ -235,6 +235,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/settings-notify.js*/
 /*@include dashboard/settings-upkeep.js*/
 /*@include dashboard/settings-ai-source.js*/
+/*@include dashboard/settings-chatgpt.js*/
 /*@include dashboard/shell-standin.js*/
 /*@include dashboard/shell-ai-offer.js*/
 /*@include dashboard/connections-cards.js*/
@@ -355,6 +356,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/todos-chat-talk.js*/
 /*@include dashboard/todos-chat-talk-view.js*/
 /*@include dashboard/todos-chat-talk-live.js*/
+/*@include dashboard/todos-chat-talk-gpt.js*/
 /*@include dashboard/todos-chat-compose.js*/
 /*@include dashboard/shell-tabs.js*/
 /*@include dashboard/shell-back.js*/

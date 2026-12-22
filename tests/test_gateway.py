@@ -4,7 +4,7 @@ import hashlib
 import hmac
 from unittest.mock import patch
 from seams import patch_everywhere  # noqa: E402
-import embeddings
+from machine.search import embeddings
 import machine.main as machine_main
 from machine.prompts import batch_review, review
 import machine.sources.gateway as machine_sources_gateway

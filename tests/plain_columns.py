@@ -99,7 +99,7 @@ WORDS = {
         skill_clusters.related_name skill_task_decided.task skill_task_decided.name learning_state.value help_topics.topic digest_interests.topic
         team_learnings.items team_learnings.sent team_learning_votes.text team_learning_votes.example team_learning_votes.area
         team_learning_votes.reason team_learning_votes.use_cases team_learning_votes.use_case follow_up_pace.sender follow_up_sends.sender''',
-    'the index words of a document\'s parts (passages.py): word stems, keyed-hashed when message protection is on, as event_search\'s': 'doc_passages.hwords doc_passages.words result_passages.hwords result_passages.words',
+    'the index words of a document\'s parts (machine/search/passages.py): word stems, keyed-hashed when message protection is on, as event_search\'s': 'doc_passages.hwords doc_passages.words result_passages.hwords result_passages.words',
     'names a visibility service gives: the brands it follows and the topics its questions are filed under (machine/experiments/questions.py)':
         'experiments.measures ai_questions.brand ai_questions.topic ai_question_days.brand ai_question_days.who',
     "a skill's public name and its own description, as its catalog has them": 'skill_hints.name skill_hints.summary',

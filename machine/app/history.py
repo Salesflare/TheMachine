@@ -26,11 +26,11 @@ import time
 
 import abilities
 import attachment_passages
-import bookings
+from machine.meetings import bookings
 import bounces
 import check_now
 import doc_pages
-import embeddings
+from machine.search import embeddings
 import graph
 import trip_notes
 from machine.store import graph_history

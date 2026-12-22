@@ -17,7 +17,7 @@ import types
 import urllib.parse
 
 import abilities
-import calendar_writes
+from machine.sending import calendar_writes
 import doc_writes
 import enrichment
 import file_writes
@@ -217,15 +217,15 @@ def docs_files_write_offered(config, account):
 
 
 def linear_transport(config):
-    """Owner-approved Linear changes (linear_writes.py), when the Linear connector is here."""
-    import linear_writes  # noqa: PLC0415
+    """Owner-approved Linear changes (machine/sending/linear_writes.py), when the Linear connector is here."""
+    from machine.sending import linear_writes  # noqa: PLC0415
     plugin = load_connector('linear')
     return linear_writes.LinearTransport(config, plugin, CONNECTOR_HELPERS) if plugin and hasattr(plugin, 'Writer') else None
 
 
 def linear_prompt(config):
     """The preparation's lines on Linear changes."""
-    import linear_writes  # noqa: PLC0415
+    from machine.sending import linear_writes  # noqa: PLC0415
     return linear_writes.prompt(config)
 
 
@@ -437,7 +437,7 @@ def intercom_transport(config):
 
 def teams_transport(config):
     """Teams chat replies, when the connector is here (connectors/teams.py Sender: the one write it allows)."""
-    import teams_send
+    from machine.sending import teams_send
     plugin = load_connector('teams')
     return teams_send.TeamsTransport(config, plugin, CONNECTOR_HELPERS) if plugin and hasattr(plugin, 'Sender') else None
 

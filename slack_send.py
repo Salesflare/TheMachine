@@ -9,7 +9,7 @@ import urllib.parse
 import urllib.request
 
 import i18n
-import slack_api
+from machine.sources import slack_api
 from machine import folding
 from machine.owner_error import OwnerError
 from shared_connectors import received
@@ -110,7 +110,7 @@ class WrongConversation(RuntimeError):
 
 
 class SlackTransport:
-    """Sends one owner-approved Slack message as the owner, with their own Slack sign-in (slack_api.py) or
+    """Sends one owner-approved Slack message as the owner, with their own Slack sign-in (machine/sources/slack_api.py) or
     through the Maton Slack connection they had before.
     Separate from the read-only Slack source: only these methods (look up, open the DM, post, read it
     back, or change a reaction). A channel post comes only from the Inbox; a to-do can still reply in its source thread."""
@@ -126,7 +126,7 @@ class SlackTransport:
 
     def call(self, action, method, params):
         account = self.account(action)
-        broker = account.get('transport') == 'broker'  # signed in with Slack (slack_api.py): straight to Slack's Web API
+        broker = account.get('transport') == 'broker'  # signed in with Slack (machine/sources/slack_api.py): straight to Slack's Web API
         if broker:
             try:
                 token = (slack_api.broker_token(self.config, account, scope=action.get('scope', 'chat:write')) if action.get('channel_id')

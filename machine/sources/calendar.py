@@ -10,11 +10,11 @@ import sqlite3
 import urllib.parse
 from zoneinfo import ZoneInfo
 
-import calendar_writes
+from machine.sending import calendar_writes
 import google_api
 import google_links
-import graph
-from machine import people_names
+import mail_senders
+from machine import graph_lookups, people_names
 from machine.cards import undated_card
 from machine.sources.exclusions import calendar_title_excluded
 from machine.sources.rows import Skips
@@ -125,7 +125,7 @@ def calendar_event(account, raw, timezone):
         metadata['video'] = str(raw['hangoutLink'])[:300]
     if attachments := event_attachments(raw):  # the files on the invite, as links (Google's; Outlook's need a call per event)
         metadata['attachments'] = attachments
-    if raw.get('transparency') == 'transparent':  # shown as free: never a clash (calendar_clashes.py)
+    if raw.get('transparency') == 'transparent':  # shown as free: never a clash (machine/meetings/calendar_clashes.py)
         metadata['transparency'] = 'transparent'
     elif 'date' in start and raw.get('busy', raw.get('eventType') not in ('birthday', 'workingLocation')):
         # all day and Busy, as its calendar says (busy: not Google's, whose events are Busy unless they say Free)
@@ -148,7 +148,7 @@ def calendar_rooms(connect):
     the owner said are people after all, and the names kept for rooms ({address: name})."""
     try:
         with connect() as db:
-            rooms, kept = graph.resources(db), graph.not_resources(db)
+            rooms, kept = graph_lookups.resources(db), graph_lookups.not_resources(db)
             names = {str(r[0])[6:]: r[1] for r in db.execute(
                 "SELECT identifier,name FROM graph_resources WHERE resource=1 AND name IS NOT NULL AND identifier LIKE 'email:%' "
                 "UNION ALL SELECT node_id,name FROM graph_names WHERE node_id LIKE 'email:%'") if r[1] and '@' not in str(r[1])}
@@ -317,7 +317,7 @@ def invite_people(db, query, owner=(), limit=8):
         except ValueError:
             continue
         emails = [i.split(':', 1)[1].lower() for i in ids if isinstance(i, str) and i.startswith('email:')]
-        emails = [e for e in emails if calendar_writes.EMAIL.fullmatch(e) and not graph.bulk(e) and not graph.relay(e)]
+        emails = [e for e in emails if calendar_writes.EMAIL.fullmatch(e) and not mail_senders.bulk(e) and not mail_senders.relay(e)]
         named = q in str(name).casefold()
         for email in sorted(emails, key=lambda e: q not in e)[:1 if named else 2]:
             if email not in seen and (named or q in email):

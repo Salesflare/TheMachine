@@ -1,4 +1,4 @@
-"""A Team Graph publish reads again only what could have changed (shared_graph_since.py, docs/shared-graph.md): a round
+"""A Team Graph publish reads again only what could have changed (machine/shared_graph/since.py, docs/shared-graph.md): a round
 with nothing new reads and sends nothing, one where only scores moved puts the new scores on the records it has, and
 after any change the team ends up with exactly what a round that reads everything gives, deletes and take-backs too.
 The made-up Fleet and its fake Network are tests/test_shared_graph.py's."""
@@ -7,9 +7,9 @@ import unittest
 from unittest.mock import patch
 
 from machine import stamps
-import shared_graph as sg
+from machine.shared_graph import core as sg
 import shared_graph_apart as apart
-import shared_graph_since as since
+from machine.shared_graph import since
 import test_shared_graph as base  # by module: its test classes run in its own file, not again here
 from test_shared_graph import BODY, FLEET, mail
 import timeutil

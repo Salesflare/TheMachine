@@ -1,4 +1,4 @@
-"""Sending from any mailbox over IMAP (smtp_mail.py, next_actions.EmailTransport): the approved email goes out through
+"""Sending from any mailbox over IMAP (machine/sending/smtp_mail.py, next_actions.EmailTransport): the approved email goes out through
 the mailbox's SMTP server and a copy lands in its Sent folder. A fake SMTP server and the fake IMAP server of
 test_imap.py, both on this computer, stand in; no other server is reached and no real email is sent. The password never
 shows in a log, a result or an error."""
@@ -15,7 +15,7 @@ from unittest import mock
 
 import imap_mail
 import next_actions
-import smtp_mail
+from machine.sending import smtp_mail
 import sources
 from test_imap import PASSWORD, USER, Base, Folder, mime, when
 import machine.sources.connectors as machine_sources_connectors

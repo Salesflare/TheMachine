@@ -1,4 +1,4 @@
-"""Connected AIs and meeting notes (ai_meetings.py; docs/ai-connections.md, Messages): with Messages on, list_events names
+"""Connected AIs and meeting notes (machine/ai/meetings.py; docs/ai-connections.md, Messages): with Messages on, list_events names
 a meeting's notes, search_messages finds them and read_thread reads them, marked and in Activity. Without Messages
 nothing of them goes out, and never: a transcript (its own kind, or pasted into the notes), the notes of a meeting kept
 private, outside the area, on someone else's calendar or gone."""
@@ -6,7 +6,7 @@ import json
 
 import ai_access
 import meeting_notes
-import shared_graph_private
+from machine.shared_graph import private as shared_graph_private
 from test_ai_calendar import HOME_CAL, SAM, SHARED_CAL, Calendar, a, raw
 
 TURNS = '\n'.join(f'[0:{m:02d}:00] Speaker {m % 2 + 1}: item {m} at length.' for m in range(6))

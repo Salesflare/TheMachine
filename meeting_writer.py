@@ -12,7 +12,7 @@ Graph knows them (name, organization, what they are to the owner); the notes of 
 promises and to-dos with them (meeting_prep.evidence, as a briefing reads them); and the files sent to or by them by
 email around the meeting (attachment_passages.py keeps their text; the files on a Google invite are links only, never
 read: files emailed with the same name come first), and the owner's own documents that fit it (the Docs connection's
-Google Docs and Word files, Notion pages, Obsidian notes, as passages.py keeps them: by the meeting's title and
+Google Docs and Word files, Notion pages, Obsidian notes, as machine/search/passages.py keeps them: by the meeting's title and
 organizations, or linked to its people, edited around it). Only what is connected already: no new scope, no new call.
 The notes say which files were checked. All of it capped (the *_CHARS below): about 3,000 tokens of context.
 
@@ -22,7 +22,7 @@ is the owner's own, on the cheaper background model when there is one, and waits
 longer than one turn (CHUNK_BYTES) is read in parts first, each part written down short, and the notes are written from
 those. The reply is JSON; plain code turns it into the notes and keeps a mismatch only when it names a file it was given
 (quality or nothing: no list when nothing disagrees). The review reads them for the meeting's follow-ups like the app's,
-as one record of the meeting (meeting_mail.py): a next step already on a to-do joins it, never a second one."""
+as one record of the meeting (machine/meetings/meeting_mail.py): a next step already on a to-do joins it, never a second one."""
 from __future__ import annotations
 
 import datetime as dt
@@ -32,9 +32,9 @@ import sqlite3
 
 import i18n
 import locale_prefs
-import meeting_mail
+from machine.meetings import meeting_mail
 import meeting_notes
-import passages
+from machine.search import passages
 from machine.owner_error import OwnerError
 from machine.text import ellipsis
 
