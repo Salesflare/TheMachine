@@ -43,7 +43,7 @@ An update counts as done when the review updates the right to-do. It also counts
 reminder is left out of the usefulness marks. "To-dos made" counts every new to-do of a review, also one on no item, so that more
 noise shows.
 
-## The round on 16 new mailboxes, fixed on 2026-12-23 at 00:50, before it and before the second tuning step was read
+## The round on 16 new mailboxes, fixed on 2026-12-23 at 00:43, before it and before the second tuning step was read
 
 The mailboxes (160 items) were written by someone who knew neither the engines nor the fix, and frozen (FROZEN starts with 8ca73e10).
 Review with lookups, GPT-6 Luna without reasoning, three reviews of each mailbox a side. OpenClaw and ours both get the fix.
