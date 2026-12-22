@@ -24,7 +24,7 @@ import github_route
 import i18n
 import models
 from machine.app.graph_actions import account_services
-from machine.app.prep_reads import browsing_block, inline_block, review_brief
+from machine.app.prep_reads import browsing_block, inline_block, newest, review_brief
 from machine.app.recall import recall
 from machine.app import prep_context, start_message, start_status
 from machine.app.prep_starts import PrepStartsApp, owner_limit
@@ -204,9 +204,9 @@ def fast_browser_prompt(config):
 
 
 def card_sources(db, suggestion_id):
-    """The messages a to-do came from, [(event_id, account_id)] in its order (at most 20)."""
+    """The messages a to-do came from, [(event_id, account_id)] in its order (at most 20: the first and the newest)."""
     row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-    ids = [int(i) for i in browsing_refs.kept(db, json.loads(row['event_ids'] or '[]'))][:20] if row else []  # never the owner's browsing
+    ids = newest(db, [int(i) for i in browsing_refs.kept(db, json.loads(row['event_ids'] or '[]'))], 20) if row else []  # never the owner's browsing
     where = {r[0]: r[1] for r in db.execute('SELECT id,account_id FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)} if ids else {}
     return [(i, where[i]) for i in ids if i in where]
 
@@ -1201,7 +1201,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             try:  # short messages come whole, as events returns them: the run's first evidence read, done (prep_reads.inline_block).
                 # Last, so nothing above (the owner's skill) is sized around it; left out for its size, the run reads as before.
                 newer=request.get('_newer_reads') or ()
-                text,views=inline_block(self,job['suggestion_id'],newer)
+                text,views=inline_block(self,job['suggestion_id'],newer,part=True)
                 if text:  # what it holds goes with the request: the start that is sent marks them read
                     request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
                     request['_newer_whole']=[v['id'] for v in views if v['id'] in set(newer)]

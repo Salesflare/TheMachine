@@ -39,6 +39,8 @@ from timeutil import now
 SOURCES = 12          # source messages listed in the brief at most
 BRIEF_CHARS = 3000    # the whole block at most
 INLINE_CHARS = 9000   # the events result a job message carries whole at most (inline_block)
+NEWEST_CHARS = 4500   # of the newest ones, when they can't all come whole
+READ_ALL = 40_000     # characters of the ones left out up to which the run still reads them all
 BROWSING_ROWS = 6
 BROWSING_DAYS = 30
 RUNS = 200            # runs remembered at once
@@ -49,6 +51,13 @@ EVERYTHING = 10 ** 9  # how far a body was shown that was shown to its end
 INLINE_HEAD = ('Read for you already, as events returns them now, every body whole (none clipped): messages {ids}, the '
                'messages this to-do came from. Don\'t read these again. This replaces the line above about reading the '
                'to-do\'s own messages in one events call; status is as this message holds it, else read it as the rules say.')
+INLINE_NEWEST = ('Read for you already, as events returns them now, every body whole (none clipped): messages {ids}, the newest of '
+                 'the messages this to-do came from. Don\'t read these again.')
+INLINE_REST = ('The older ones ({ids}) you read yourself, once, all in one events call.')
+INLINE_SEARCH = ('The older ones ({ids}) are about {chars} characters together, and events shows only the first 1,600 or so of each. '
+                 'So don\'t read them all, whatever the line above says: for each thing you need from them, search with events semantic:true, '
+                 'account_ids and the few words that would stand beside the answer, all those searches side by side in one turn. '
+                 'A search shows the part of each message that matches. A later message can correct an earlier one: use the latest.')
 INLINE_NEWER = ('Messages {ids} are the newer ones listed above, whole too: weigh them before you draft. If they show it is done or '
                 'answered already, save outcome:\'already_done\' with who did it and when.')
 INLINE_NEWER_HEAD = ('Read for you already, as events returns them now, every body whole (none clipped). Don\'t read these again. The messages '
@@ -90,13 +99,30 @@ def source_line(row, threads=None):
         parts.append('from ' + clamp(_who(recipients(meta['from'])), 160))
     if to := to_people(meta):
         parts.append('to ' + clamp(_who(to), 200))
+    who = len(parts)
     if row['title']:
         parts.append('"' + clamp(' '.join(str(row['title']).split()), 140) + '"')
     thread = meta.get('thread_id') or meta.get('conversation_id') or meta.get('chat_id') or meta.get('channel_id')
     if thread:
-        first = row['id'] if threads is None else threads.setdefault(str(thread), row['id'])
-        parts.append(f'same thread as event {first}' if first != row['id'] else 'thread ' + str(thread)[:400])
+        first, people = (row['id'], None) if threads is None else threads.setdefault(str(thread), (row['id'], parts[1:who]))
+        if first == row['id']:
+            parts.append('thread ' + str(thread)[:400])
+        elif people == parts[1:who]:  # the same names on every line of a long thread would push the newest message out
+            parts[1:who] = []
+            parts.append(f'same thread and people as event {first}')
+        else:
+            parts.append(f'same thread as event {first}')
     return '- ' + ', '.join(parts)
+
+
+def newest(db, ids, most):
+    """At most `most` of a to-do's messages, in its order: the first, which it was made from, and the newest. A long thread's last
+    message is what the to-do is about."""
+    if len(ids) <= most:
+        return ids
+    late = [r[0] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC LIMIT ?',
+                                     (json.dumps(ids[1:]), most - 1))]
+    return [i for i in ids if i == ids[0] or i in late]
 
 
 def source_ids(db, row):
@@ -113,7 +139,8 @@ def review_brief(db, suggestion_id):
     if not row:
         return ''
     row = dict(row)
-    ids = source_ids(db, row)[:SOURCES]
+    own = source_ids(db, row)
+    ids = newest(db, own, SOURCES)
     found = {r['id']: r for r in db.execute(
         f"SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE id IN ({','.join('?' * len(ids))}) AND deleted=0", ids)} if ids else {}
     web = str(row.get('dedupe_key') or '').startswith(DISCOVERED)  # written from web pages: marked so in every line
@@ -131,6 +158,8 @@ def review_brief(db, suggestion_id):
     if heads:
         lines.append('- The web pages it came from:' if web else '- The messages it came from, which the review read whole:')
         lines += heads
+        if len(own) > len(ids):
+            lines.append(f'- and {len(own) - len(ids)} more between the first and the newest ones, not listed here')
     text = '\n'.join(lines)
     if len(text) > BRIEF_CHARS:
         text = text[:BRIEF_CHARS].rsplit('\n', 1)[0]
@@ -156,6 +185,41 @@ def inline_accounts(config, row):
     ids = [i for i in todo_areas.accounts_in(here, configured) if i in mine]
     sides = {graph.account_side(a) for a in configured if a['id'] in ids}
     return (ids, sides.pop()) if ids and len(sides) == 1 and None not in sides else None
+
+
+def newest_whole(app, suggestion_id, chars=NEWEST_CHARS):
+    """(the views of a to-do's newest messages that fit whole, the ids of the older ones, the characters of those) when they
+    don't all fit, or None. The same read gates and view as inline_events."""
+    from machine.app.review import event_page  # review.py reads RunReads from here
+    with app.store.connect() as db:
+        row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+        own = source_ids(db, dict(row)) if row else []
+    where = inline_accounts(app.config, dict(row)) if len(own) > 1 else None
+    rows = sorted(app.read_rows(where[0], where[1], own), key=lambda r: (r['occurred_at'], r['id']), reverse=True) if where else []
+    held = None
+    for n in range(1, len(rows)):  # never all of them: that is inline_events
+        try:
+            result = app.store.slack_named_out({**event_page(rows[:n], owner_ids=app.store.owner_user_ids), 'unavailable_event_ids': []})
+        except ValueError:
+            break
+        if result['remaining_event_ids'] or any(v.get('body_clipped') for v in result['events']) or len(encoded(result)) > chars:
+            break
+        held = result, n
+    if not held:
+        return None
+    result, n = held
+    return result, [i for i in own if i not in {r['id'] for r in rows[:n]}], sum(len(r['body'] or '') for r in rows[n:])
+
+
+def newest_block(app, suggestion_id):
+    """inline_block for a to-do whose messages are too long to come whole together: the newest ones, and how to use the rest."""
+    found = newest_whole(app, suggestion_id)
+    if not found:
+        return '', []
+    result, older, chars = found
+    rest = INLINE_REST.format(ids=json.dumps(older)) if chars <= READ_ALL else INLINE_SEARCH.format(ids=json.dumps(older), chars=f'{chars:,}')
+    return ('\n\n' + INLINE_NEWEST.format(ids=json.dumps([v['id'] for v in result['events']])) + ' ' + rest + '\n' + INLINE_OTHERS + ' '
+            + message_reads.UNTRUSTED + '\n' + ai_access.untrusted(encoded(result), 'messages')), result['events']
 
 
 def inline_events(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES, sources=False):
@@ -195,13 +259,13 @@ def inline_events(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES
     return (rows and after and whole([*rows, *after])) or (rows and whole(rows)) or (after and whole(after)) or None
 
 
-def inline_block(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES, sources=False):
+def inline_block(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES, sources=False, part=False):
     """The job message's block that saves a to-do's run its first evidence read (PREPARATION.md): what events returns
     for the messages it came from now, when they are short enough to come whole (inline_events), naming them. ''
-    otherwise, and the run reads them itself as before. Returns (text, the event views it holds)."""
+    otherwise, and the run reads them itself as before; part: the newest ones then (newest_block). Returns (text, the event views it holds)."""
     found = inline_events(app, suggestion_id, newer, chars, most, sources)
     if not found:
-        return '', []
+        return newest_block(app, suggestion_id) if part else ('', [])
     ids, result = found
     after = [i for i in ids if i in set(newer)]
     own = [i for i in ids if i not in after]
