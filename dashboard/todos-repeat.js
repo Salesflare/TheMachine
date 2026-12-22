@@ -45,7 +45,7 @@ function repeatCustom(box,set){const wrap=box.querySelector('.rp-custom'),input=
  input.addEventListener('keydown',async e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();clearTimeout(timer);if(!got)await look();if(got)set(got.rule,got.anchor)});
  read.addEventListener('click',e=>{if(e.target.closest('[data-rp-set]')&&got)set(got.rule,got.anchor)})}
 const rpListHTML=(base,cur)=>html`<div class="rp-list" role="group" aria-label="${t('How often')}">${repeatOptions(base).map(([r,label],i)=>html`<button type="button" data-rp="${i}" aria-pressed="${rpSame(r,cur)}">${label}</button>`)}<button type="button" data-rp="custom">${t('Custom…')}</button></div><div class="rp-custom" hidden><input type="text" autocomplete="off" aria-label="${t('How often?')}" placeholder="${t('Every 2 weeks, every last Friday')}"><p class="nc-read" aria-live="polite"></p></div>`;
-document.addEventListener('click',e=>{const b=e.target.closest('[data-repeat]');if(b){e.preventDefault();lazyRun('repeatpick',()=>repeatPick(b.dataset.repeat,b));return}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-repeat]');if(b){e.preventDefault();lazyOpen('repeatpick',()=>repeatPick(b.dataset.repeat,b));return}
  const k=e.target.closest('[data-repeat-skip]');if(k){e.preventDefault();lazyRun('repeatpick',()=>repeatSkip(k.dataset.repeatSkip,k))}});  // todos-repeat-pick.js
 // The to-do's chat: "repeat this every first Monday", "make it repeat monthly", "stop repeating" set it at once
 const REPEAT_SAID=/^\s*(?:please\s+)?(?:(?:make|let|have)\s+(?:this|it)\s+)?(?:repeat|recur)(?:s|ing)?\b|^\s*(?:please\s+)?(?:stop|don'?t|do not)\s+(?:repeat|recurr?)/i;

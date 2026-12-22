@@ -1,12 +1,13 @@
 /*@lazy*/
 /* Settings, Activity: a day's heading, then one line per thing done (what and how it went, then when · where · who) */
 .act-bar{margin:0 0 10px}.act-bar select{max-width:100%}
-.act-list{list-style:none;margin:0;padding:0;max-width:640px}
+.act-list{list-style:none;margin:0;padding:0}
 .act-day{margin:16px 0 4px;font-size:.8rem;font-weight:var(--fw-strong,600);color:var(--muted)}.act-day:first-child{margin-top:0}
-.act-row{padding:9px 0;border-bottom:1px solid var(--border);min-width:0}
-.act-top{display:flex;align-items:baseline;gap:10px;justify-content:space-between;min-width:0}
+.act-row{padding:9px 0;border-bottom:1px solid var(--border)}
+.act-top{display:flex;align-items:baseline;gap:10px;justify-content:space-between}
 .act-what{min-width:0;overflow-wrap:anywhere}
-.act-status{flex:none;max-width:50%;overflow:hidden;text-overflow:ellipsis;font-size:.78rem;color:var(--muted);white-space:nowrap}
+.act-status{flex:none;max-width:50%;font-size:.78rem;color:var(--muted)}
+@media(max-width:560px){.act-top,.act-status{display:block;max-width:none}}
 .act-refused .act-status,.act-failed .act-status{color:var(--orange);font-weight:600}
 .act-undone .act-what{color:var(--muted)}
 .act-meta{display:block;margin-top:2px;color:var(--faint);font-size:.8rem;overflow-wrap:anywhere}
@@ -16,7 +17,6 @@
 .act-acts .ghost{padding:2px 10px;font-size:.85rem;min-height:0}
 .act-sent{margin-top:4px;font-size:.85rem}.act-sent p{margin:4px 0 0}.act-sent pre{margin:4px 0 0;max-height:200px;overflow:auto;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--sunken);font-size:.75rem;white-space:pre-wrap}
 .act-more{margin-top:10px;padding-left:0;padding-right:0}.act-empty{padding:8px 0}
-.act-embed .act-list{max-width:none}
 .export-list>.export-body{display:block;border-top:0;padding:0 16px 14px}
 .export-body>*+*{margin-top:12px}
 .export-form{display:grid;gap:8px;max-width:420px}

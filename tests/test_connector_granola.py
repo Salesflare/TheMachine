@@ -285,6 +285,18 @@ class GranolaTests(unittest.TestCase):
         self.sync()
         self.assertEqual(self.rows(), {})
 
+    def test_a_note_closed_to_this_key_is_skipped_and_keeps_what_was_read(self):
+        self.sync()
+        before = self.rows()
+        self.listing = [{'notes': [{'id': ID, 'updated_at': '2026-11-16T11:00:00Z', 'deleted_at': None},
+                                   {'id': OTHER, 'updated_at': '2026-11-16T10:00:00Z', 'deleted_at': None}], 'hasMore': False}]
+        self.notes[OTHER] = note(OTHER, title='Another meeting')
+        self.errors = {f'/v1/notes/{ID}': 403}
+        result = self.sync()
+        self.assertEqual((result['events'], result['skipped'], result['more']), (2, 1, False))
+        self.assertEqual({r['title'] for r in self.store.events(['granola'])}, {'Quarterly review', 'Another meeting'})
+        self.assertEqual(len(before), 2)
+
     def test_a_turned_down_key_asks_for_a_new_one_and_other_errors_wait(self):
         self.errors = {'/v1/notes': 401}
         with self.assertRaises(sources.SourceError) as caught:

@@ -7,8 +7,7 @@
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
 // One to-do on its own (?compact=1#card=<id>, todos-compact.js): nothing shows until that part is in
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
-// The visible part of the window as --vv-h and --vv-top on <html> (a phone's chat and sheets follow it,
-// todos-chat-compose.js chatKeyboard). Set first, while the page is empty: a change on <html> restyles every element,
+// The window's visible part as --vv-h and --vv-top on <html> (todos-chat-compose.js chatKeyboard). Set first, while the page is empty: a change on <html> restyles every element,
 // so it is written only when it changes.
 function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v.scale||1)-1)>.01,r=document.documentElement.style,
  set=(k,x)=>{if(r.getPropertyValue(k)!==x)r.setProperty(k,x)};set('--vv-h',(z?innerHeight:v.height)+'px');set('--vv-top',(z?0:Math.max(0,v.offsetTop))+'px')}
@@ -30,10 +29,9 @@ if(window.crypto?.getRandomValues)def(crypto,'randomUUID',()=>{const b=crypto.ge
 (()=>{const root=document.documentElement,sys=matchMedia('(prefers-color-scheme: light)');
 const saved=()=>{const c=document.cookie.match(/(?:^|;\s*)theme=(light|dark)(?:;|$)/);if(c)return c[1];const l=localStorage.getItem('theme');return l==='light'||l==='dark'?l:'auto'};
 // On Omarchy, the dashboard follows the computer's Omarchy theme instead (settings-omarchy.js; on by default
-// there): its mode and colors from the copy kept here, so the first paint has them.
+// there), from the copy kept here for the first paint.
 const omarchy=()=>{try{const p=['1','auto'].includes(localStorage.getItem('omarchy-theme'))&&JSON.parse(localStorage.getItem('omarchy-palette'));return p&&p.colors?p:null}catch{return null}};
-// The theme's colors onto the dashboard's tokens (base-tokens.css), in the style of the page itself; null takes them off.
-// Colors are #rrggbb only (machine/omarchy.py); light themes get near-white cards, as our own light mode.
+// The theme's colors (#rrggbb only, machine/omarchy.py) onto our tokens (base-tokens.css); null takes them off.
 let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted)s.removeProperty(n);painted=[];delete root.dataset.omarchy;if(!o)return;
  const c=o.colors,fg=c.foreground,bg=c.background,mix=(a,p,b='transparent')=>`color-mix(in srgb,${a} ${p}%,${b})`,
   surface=o.mode==='light'?mix('#fff',60,bg):mix(fg,5,bg),raised=o.mode==='light'?mix('#fff',80,bg):mix(fg,9,bg),sunken=c.dark_background||mix(fg,3,bg),
@@ -68,6 +66,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/todos-game.css*/
 /*@include dashboard/graph-notes.css*/
 /*@include dashboard/pages.css*/
+/*@include dashboard/pages-edit.css*/
 /*@include dashboard/graph-followups-review.css*/
 /*@include dashboard/graph-split.css*/
 /*@include dashboard/todos-send.css*/
@@ -116,6 +115,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/inbox-split.css*/
 /*@include dashboard/inbox-wait.css*/
 /*@include dashboard/inbox-dock.css*/
+/*@include dashboard/shell-touch.css*/
 /*@include dashboard/connections-newtodo.css*/
 /*@include dashboard/setup-card.css*/
 /*@include dashboard/try-next.css*/
@@ -176,7 +176,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 ><small class="live mono refresh-tap" id="live" role="button" tabindex="0" title="Refresh"
 ><span id="updated">Connecting…</span></small></div></header
 <!--@include dashboard/shell-sidebar.html-->
-><div class="side-cards" id="side-cards"></div></aside><main
+></div></aside><main
 ><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="banners" class="banner-stack"><div id="limit-banner" class="notice-card limit-banner" role="status" hidden></div><div id="fixed-notice" role="status" hidden></div><div id="needs-you" role="status" hidden></div></div><div class="page-head greet busy" id="page-head"><div class="ph-wait"><p class="page-title">&nbsp;</p><div class="head-line"></div></div></div>
 <!--@include dashboard/todos-send-dialog.html-->
@@ -377,6 +377,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/inbox-split.js*/
 /*@include dashboard/inbox-wait.js*/
 /*@include dashboard/inbox-dock.js*/
+/*@include dashboard/shell-touch.js*/
 /*@include dashboard/inbox-fresh.js*/
 /*@include dashboard/inbox-link.js*/
 /*@include dashboard/inbox-move.js*/
@@ -410,6 +411,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/graph-crop.js*/
 /*@include dashboard/graph-notes.js*/
 /*@include dashboard/pages.js*/
+/*@include dashboard/pages-edit.js*/
 /*@include dashboard/events-open.js*/
 /*@include dashboard/events-list.js*/
 /*@include dashboard/todos-snooze.js*/
@@ -429,6 +431,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/todos-rows.js*/
 /*@include dashboard/shell-keys.js*/
 /*@include dashboard/shell-palette.js*/
+/*@include dashboard/shell-palette-actions.js*/
 /*@include dashboard/help-panel.js*/
 /*@include dashboard/settings-support.js*/
 /*@include dashboard/settings-activity.js*/

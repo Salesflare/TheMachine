@@ -28,6 +28,7 @@ class StoreConnection(Connection):
 
     _writer = None
     write_caller = None
+    queued_run = False  # this transaction queued a run: the preparation worker is woken once it is in (Store.connect)
 
     def _write_released(self):
         if self._writer and not self.in_transaction:
@@ -93,6 +94,7 @@ class StoreConnection(Connection):
 
 
 _REQUEST_TIMING = threading.local()  # this thread's request, while one is answered (Store.connect adds to it)
+_ROUND = threading.local()  # this thread's worker round (round_connections)
 
 
 @contextlib.contextmanager
@@ -115,6 +117,26 @@ def waited(seconds):
     timing = getattr(_REQUEST_TIMING, 'value', None)
     if timing is not None:
         timing['waited'] = timing.get('waited', 0) + seconds
+
+
+@contextlib.contextmanager
+def round_connections():
+    """One round of a background worker: its store.connects reuse a connection, as a request's do (Store._connect), and
+    it is closed at the end. Opening one reads the whole schema (some 9 ms of CPU), and a worker's steps opened several
+    every few seconds, all day."""
+    before, _ROUND.value = getattr(_ROUND, 'value', None), {}
+    try:
+        yield
+    finally:
+        close_kept(_ROUND.value)
+        _ROUND.value = before
+
+
+def rounds(stop, seconds):
+    """A background worker's rounds: one every `seconds` until `stop` is set, each on its own round_connections."""
+    while not stop.wait(seconds):
+        with round_connections():
+            yield
 
 
 def close_kept(timing):
@@ -158,7 +180,8 @@ def _aside_run():
     while True:
         write, what = _ASIDE.get()
         try:
-            write()
+            with round_connections():
+                write()
         except Exception as error:  # noqa: BLE001 - a count or a mark: the next ask makes it again
             LOG.warning('write on the side failed what=%s error=%s', what, type(error).__name__)
         finally:

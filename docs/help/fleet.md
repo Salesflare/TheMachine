@@ -27,7 +27,7 @@ Under each Fleet's name, **What it costs** shows what each member's Machine cost
 
 On a hosted Machine they open right in the app. Anything that changes what someone pays (starting to pay, paying for your Machine yourself, the card, invoices, canceling, or leaving a Fleet that pays for your Machine) opens that step of your account, which shows the amount to confirm first. On a self-hosted Machine they open your account in a new tab, where you sign in.
 
-When you leave a Work Fleet, your Machine removes that company's work data and what it learned from it. Lessons only about how you work, naming nothing of the company, wait 7 days under **From work you left** in Learning: keep them or remove them. Unsure ones are deleted with the rest.
+When you leave a Work Fleet, your Machine removes that company's work data and what it learned from it. Your other companies' accounts stay, and so does any account it isn't sure about: the email you get names those. Lessons only about how you work, naming nothing of the company, wait 7 days under **From work you left** in Learning: keep them or remove them. Unsure ones are deleted with the rest.
 
 ## Ask your Fleet
 
@@ -114,6 +114,8 @@ Below them:
 - **Activity**: who did what and when: invites, joins, removals, roles, hosted Machines, billing, shared connections and approvals. Also every time our support team read a member's Machine report or its logs. Never message content. **Download CSV** exports it. Kept 12 months.
 
 With a hosted Machine and a self-hosted one, **Your Machine in it**, in each Fleet's pane, picks which one answers for you there. One that adds a self-hosted Machine's Network cost opens your account to confirm it first.
+
+**Next owner**, in Manage, asks the owner once who takes the Fleet over if they delete their account.
 
 **Fleet settings**, under each Fleet's name in its pane and in Manage, opens that Fleet's settings on your account: shared connections, and on a self-hosted Machine also the settings above.
 

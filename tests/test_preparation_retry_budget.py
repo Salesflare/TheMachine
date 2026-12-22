@@ -154,7 +154,7 @@ class RetryBudget(unittest.TestCase):
         with pinned('2026-12-01T12:00:00Z') as pin, self.assertLogs('personal-assistant', 'WARNING') as logs:
             self.step()
             session = self.prep()['session_job_id']
-            for count, delay in enumerate((60, 120, 300), 1):
+            for count, delay in enumerate((5, 20, 60), 1):
                 self.step(OVERLOADED)
                 job = self.prep()
                 self.assertEqual((job['status'], job['auto_retries'], job['retries_spent']), ('queued', 0, 0))
@@ -185,7 +185,7 @@ class RetryBudget(unittest.TestCase):
         with pinned('2026-12-01T12:00:00Z') as pin:
             deadline = pin.at + dt.timedelta(hours=6)
             service_error = {**OVERLOADED, 'reason': 'provider_error', 'served_model': 'custom/example'}
-            for n, delay in enumerate((60, 120, 300, 900, 900)):
+            for n, delay in enumerate((5, 20, 60, 120, 300)):
                 self.assertTrue(self.run_fails(service_error))
                 self.assertEqual(dt.datetime.fromisoformat(self.prep()['retry_at']), pin.at + dt.timedelta(seconds=delay))
                 if n < 4:
@@ -197,6 +197,20 @@ class RetryBudget(unittest.TestCase):
             self.assertEqual((job['status'], job['retries_spent']), ('blocked', 0))
             self.assertIn('Try again', job['reason'])
             self.assertEqual(len(self.starts()), 5)
+
+    def test_a_draft_nobody_asked_for_gives_the_service_its_minute(self):
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        with pinned('2026-12-01T12:00:00Z') as pin:
+            self.step()
+            with self.store.connect() as db:
+                db.execute('UPDATE suggestions SET early=1 WHERE id=?', (self.sid,))
+                job = dict(db.execute('SELECT * FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone())
+                for delay in (60, 120, 300, 900, 900):
+                    self.app.wait_for_provider(db, job, OVERLOADED)
+                    job = dict(db.execute('SELECT * FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone())
+                    self.assertEqual(dt.datetime.fromisoformat(job['retry_at']), pin.at + dt.timedelta(seconds=delay))
+                    wait = json.loads(job['provider_wait'])
+                    job['provider_wait'] = json.dumps({**wait, 'step': wait.get('step', 0) + 1})  # as its next start counts it
 
     def test_a_known_fallback_takes_over_once_and_keeps_uncertain_send_history(self):
         model = self.data / 'openclaw.json'

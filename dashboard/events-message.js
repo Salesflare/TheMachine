@@ -129,6 +129,10 @@ function convSaid(o,text){
   n.replaceWith(htmlNodes(html`${parts.map((x,i)=>{const p=i%2&&o.mentions[x];return p?plain?p.label:html`<b>${p.node?convPerson(p.label,p):p.label}</b>`:x})}`))}
  return nodeHTML(...el.content.childNodes)
 }
+// An Inbox chat with no one to answer: the viewer's head as the reply window's (replyHead), info: its Conversation info
+function viewHead(d,info){const r=d.ibRow,h=$('#email-title');if(!r?.why||!d.querySelector('.convo-chat'))return;
+ replyHead(h,r,r.who,ciKind({kind:r.channel,group:r.who[0]==='#'}));
+ const b=h.firstChild;b.onclick=b.onkeydown=e=>{if(/^( |Enter|undefined)$/.test(e.key)){e.preventDefault();info.click()}}}
 const convoDay=at=>{const d=new Date(at),n=Math.round((new Date().setHours(0,0,0,0)-d.setHours(0,0,0,0))/864e5);
  return!n?t('Today'):n===1?t('Yesterday'):localeDate(d,DL,{weekday:'long',day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})};
 function chatThreadHTML(items,{main=[],mark='',quiet,plain,names=true,head=true,src,earlier,titled}={}){
@@ -153,12 +157,12 @@ for(const o of msgs){const at=Date.parse(o.occurred_at),day=convoDay(at),you=o.f
  if(!prev||prev.from!==o.from||prev.role!==o.role||prev.person?.key!==o.person?.key)turns.push({me,says:[],meta:im&&(me||!who||duo)?'':html`<p class="convo-meta">${who?html`${convSender(o,who,me)}${im||o.untimed?'':' · '}`:''}${im||o.untimed?'':time}</p>`});
  else if(!im&&!o.untimed&&at-Date.parse(prev.occurred_at)>=THREAD_PAUSE)turns.at(-1).says.push(html`<p class="convo-at">${time}</p>`);
  if(marked&&!quiet&&!named++)turns.at(-1).says.push(html`<p class="convo-this" aria-hidden="true">${mark||t('This to-do')}</p>`);
- const kind=only&&(o.media||o.call)&&!said.links.length?' convo-say-media':only&&said.links.length?' convo-say-link':'';
- turns.at(-1).says.push(html`<div class="convo-say${kind}${marked?quiet?' convo-from':' convo-main':''}${o.note?' convo-note':''}" data-rx-wrap${marked&&!quiet?html` aria-label="${mark||t('The message this to-do is about')}"`:''}${o.pend?html` data-pending-at="${o.occurred_at}"`:''}>${im?html`<div class="convo-said">${say}</div><span class="convo-t">${time}${self.msgTick?.(o)}</span>`:say}${rxBadge(o)}</div>`);prev=o}
+ const kind=!only?'':said.links.length?' convo-say-link':o.media||o.call?' convo-say-media':'';
+ turns.at(-1).says.push(html`<div class="convo-say${kind}${marked?quiet?' convo-from':' convo-main':''}${o.note?' convo-note':''}" data-t="${fmtHM(at)}" data-rx-wrap${marked&&!quiet?html` aria-label="${mark||t('The message this to-do is about')}"`:''}${o.pend?html` data-pending-at="${o.occurred_at}"`:''}>${im?html`<div class="convo-said">${say}</div><span class="convo-t">${time}${self.msgTick?.(o)}</span>`:say}${rxBadge(o)}</div>`);prev=o}
 // titled: the dialog's title names the conversation already, so the line above it names only the app (and its channel)
 const via=THREAD_VIA[first.kind],app=via==='x'?'X':via?first.kind:first.app||src,title=titled?app:head?chatTitle(first):'';
 const url=[first,...[...items].reverse()].find(o=>o?.url&&safeURL(o.url))?.url;
-return html`<div class="convo${im?' convo-im':''}">${title?html`<p class="convo-chat">${viaIco(via,true)}<span translate="no">${title}</span>${im&&app&&!sameText(app,title)?html`<span class="convo-app">${app}</span>`:''}${first.via?html`<span class="msg-via">${t('via {}',first.via)}</span>`:''}</p>`:''}${earlier?earlierButton():''}${days.map(d=>html`<p class="convo-day"><span>${d.day}</span></p>${d.turns.map(x=>x.line||(x.thread?html`<p class="convo-day convo-thread"><span>${t('In thread')}</span></p>`:html`<div class="convo-turn${x.me?' me':''}">${x.meta}${x.says}</div>`))}`)}${url?html`<a class="convo-source read-original ${openVia(first)}" href="${url}" target="_blank" rel="noreferrer">${app?t('Open in {} ↗',app):t('Open original')}</a>`:''}</div>`}
+return html`<div class="convo${im?' convo-im':''}" style="--sent:${JSON.stringify(' '+t('Sent'))}">${title?html`<p class="convo-chat">${viaIco(via,true)}<span translate="no">${title}</span>${im&&app&&!sameText(app,title)?html`<span class="convo-app">${app}</span>`:''}${first.via?html`<span class="msg-via">${t('via {}',first.via)}</span>`:''}</p>`:''}${earlier?earlierButton():''}${days.map(d=>html`<p class="convo-day"><span>${d.day}</span></p>${d.turns.map(x=>x.line||(x.thread?html`<p class="convo-day convo-thread"><span>${t('In thread')}</span></p>`:html`<div class="convo-turn${x.me?' me':''}">${x.meta}${x.says}</div>`))}`)}${url?html`<a class="convo-source read-original ${openVia(first)}" href="${url}" target="_blank" rel="noreferrer">${app?t('Open in {} ↗',app):t('Open original')}</a>`:''}</div>`}
 // A to-do's chat sources by conversation: the to-do's own conversation first, each one thread.
 function chatThreads(list){const by=new Map();for(const o of list)if(isChat(o)){const k=o.kind+'\u0000'+o.chat;(by.get(k)||by.set(k,[]).get(k)).push(o)}return[...by.values()]}
 // A to-do's source opens with what was said around it (api/originals' around, machine/store/conversation.py): the

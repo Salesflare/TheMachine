@@ -10,6 +10,7 @@ Polite polling: at most once per POLL_SECONDS, with If-None-Match and If-Modifie
 304. A changed one answers 410, Google's word for an expired sync token, so the sync reads its window again whole
 (machine/sources/calendar.sync_calendar). Recurring events are expanded here (ical.py)."""
 import hashlib
+import re
 import time
 
 import caldav_calendar
@@ -53,7 +54,9 @@ def fetch(link, known=None):
 
 
 def _marker(text):
-    return 'ics:' + hashlib.sha256(text.encode()).hexdigest()
+    """What the feed says, hashed. DTSTAMP is left out: on a published feed it is when this copy was made (RFC 5545), so
+    many feeds move it on every download."""
+    return 'ics:' + hashlib.sha256(re.sub(r'(?im)^DTSTAMP[:;].*\n?', '', text).encode()).hexdigest()
 
 
 def calendar_call(config, credential, account, method, params):

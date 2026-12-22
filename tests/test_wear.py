@@ -486,6 +486,67 @@ class WearBackendTest(unittest.TestCase):
             self.assertIsNotNone(db.execute("SELECT 1 FROM events WHERE source_id='phone:sess_phone01:transcript'").fetchone())
             self.assertIsNotNone(db.execute("SELECT 1 FROM events WHERE source_id='wear:sess_other01:transcript'").fetchone())
 
+    def test_a_finish_sent_again_after_a_lost_answer_adds_nothing(self):
+        """The phone, the watch and the desktop app send the same finish again when its answer got lost: one transcript,
+        one set of notes and one to-do for it, on a meeting or on its own."""
+        self.store.commit_page('cal', {}, [
+            a.calendar_event(CAL, raw_event('ev1', 'Hiring sync', '2026-12-07T14:00:00+00:00', '2026-12-07T15:00:00+00:00'), 'UTC')])
+        runs = []
+        self.app.notes_model = lambda config, prompt: (runs.append(prompt), NOTES)[1]
+
+        def finish(session, text, hour, **more):
+            done = self.act('wear_meeting_finish', {'session_id': session, 'started_at': f'2026-12-07T{hour}:05:00+00:00', 'ended_at': f'2026-12-07T{hour}:20:00+00:00',
+                                                    'segments': [{'seq': 0, 'text': text, 'seconds': 30.0}], **more})
+            for name in ('_meeting_write_thread', '_wear_notes_thread'):
+                thread = getattr(self.app, name, None)
+                thread and thread.join(10)
+            return done
+
+        def bodies():
+            with self.store.connect() as db:
+                return [(r['body'], r['version']) for r in db.execute("SELECT body,version FROM events WHERE kind='meeting.transcript' ORDER BY id")]
+        for via in ('phone', 'wear', 'desktop'):
+            with self.subTest(via=via, on='its meeting'):
+                before = len(runs)
+                first = finish(f'sess_{via}_on1', f'Said on the {via}.', 14, via=via)
+                self.assertTrue(first['matched'])
+                kept = bodies()
+                for _ in range(2):
+                    self.assertEqual(finish(f'sess_{via}_on1', f'Said on the {via}.', 14, via=via)['event_id'], first['event_id'])
+                self.assertEqual(bodies(), kept)
+                self.assertEqual(kept[0][0].count(f'Said on the {via}.'), 1)
+                self.assertEqual(len(runs), before + 1)
+        # a second recording of the same meeting is still added, also when it says the same
+        finish('sess_second_1', 'Said on the phone.', 14, via='phone')
+        self.assertEqual(bodies()[0][0].count('Said on the phone.'), 2)
+        for via in ('phone', 'wear', 'desktop'):
+            with self.subTest(via=via, on='its own'):
+                before = len(runs)
+                self.assertFalse(finish(f'sess_{via}_own', 'Hallway talk.', 17, via=via)['matched'])
+                kept = bodies()
+                self.assertEqual(kept[-1][1], 1)
+                finish(f'sess_{via}_own', 'Hallway talk.', 17, via=via)
+                self.assertEqual(bodies(), kept)
+                self.assertEqual(len(runs), before + 1)
+        # its meeting reached the calendar between the two asks: still the one recording
+        self.store.commit_page('cal', {}, [
+            a.calendar_event(CAL, raw_event('ev2', 'Late sync', '2026-12-07T17:00:00+00:00', '2026-12-07T17:30:00+00:00'), 'UTC')])
+        kept = bodies()
+        finish('sess_phone_own', 'Hallway talk.', 17, via='phone')
+        self.assertEqual(bodies(), kept)
+
+    def test_a_finish_sent_again_writes_the_notes_a_restart_cut_off(self):
+        self.app.notes_model = lambda config, prompt: ''
+        again = {'session_id': 'sess_cutoff01', 'started_at': '2026-12-07T17:05:00+00:00', 'ended_at': '2026-12-07T17:20:00+00:00',
+                 'segments': [{'seq': 0, 'text': 'Hallway talk.', 'seconds': 30.0}]}
+        self.act('wear_meeting_finish', again)
+        self.app._wear_notes_thread.join(10)
+        self.app.notes_model = lambda config, prompt: NOTES
+        self.act('wear_meeting_finish', again)
+        self.app._wear_notes_thread.join(10)
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT body FROM events WHERE source_id='wear:sess_cutoff01:notes'").fetchone()['body'], NOTES)
+
     def test_notes_from_anywhere_else_keep_unassigned(self):
         import meeting_writer
         plain = meeting_writer.notes_prompt({'title': 'Sync', 'start': '2026-12-07', 'attendees': []}, 30, 'text', 'en')

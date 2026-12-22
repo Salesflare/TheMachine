@@ -114,6 +114,8 @@ class NotesApp:
                 ids = {i for b in page['blocks'] for i in b['sources']}
                 ids.update(int(i[6:]) for b in page['blocks'] for i in b.get('refs', []) if i.startswith('event:'))
                 rows = self.store.events([a['id'] for a in self.config['accounts']], event_ids=list(ids), search_db=db)
+                recipe = page.pop('recipe')
+                page['wait'] = None if page['blocks'] else living_watch.waiting(db, self.config, recipe)
                 page['sources'] = {r['id']: {k: r[k] for k in ('id', 'title', 'kind', 'occurred_at')} for r in rows}
                 return page
             found = note_pages.page(db, node)

@@ -101,8 +101,8 @@ function flNames(i){const fresh=i.names||[];flNameOrder=[...flNameOrder.filter(n
 // "a, b and c" in the owner's language ("a, b or c" with type disjunction, todos-cards.js)
 const andList=(l,type='conjunction')=>{try{return new Intl.ListFormat(I18N.lang||'en',{type}).format(l)}catch{return l.join(', ')}};
 const flNamesNode=i=>{const line=flNames(i);return line?make('span',{class:'fl-names',translate:'no'},line):''};
-const firstLookInner=i=>[make('img',{class:'sticker',src:'brand/wave.webp','data-blink':'brand/wave-blink.webp','data-look':'brand/wave-look.webp','data-hand':'brand/wave-hand.webp',alt:''}),make('div',{},make('strong',i.working?{class:'backfill-run'}:{},i.title),firstLookBar(i),flNamesNode(i),i.wait===false?'':make('small',{},i.wait||(firstEta()?t('First to-dos in about {} min.',firstEta()):t('To-dos show up here as they come.'))),flDetail(i),flImport())];
-// While it reads: one optional button, under a small "While you wait", to import what another AI knows (setup-card.js
+const firstLookInner=i=>[make('img',{class:'sticker',src:'brand/wave.webp','data-blink':'brand/wave-blink.webp','data-look':'brand/wave-look.webp','data-hand':'brand/wave-hand.webp',alt:''}),make('div',{},make('strong',i.working?{class:'backfill-run'}:{},i.title),firstLookBar(i),flNamesNode(i),i.wait===false?'':make('small',{},i.wait||(firstEta()?t('First to-dos in about {} min.',firstEta()):t('To-dos show up here as they come.'))),flDetail(i),i.total==null?'':flImport())];
+// While it reads (never while it waits on the owner's own step, or on an AI that failed): one optional button, under a small "While you wait", to import what another AI knows (setup-card.js
 // memoryImportOpen); never in a frame or the site's demo, and gone once something was imported
 const flImport=()=>DEV.framed||state?.setup_card?.demo||state?.setup_card?.memory?'':make('div',{class:'fl-import'},make('span',{},t('While you wait')),make('button',{type:'button','data-memory-import':''},t('Import what another AI knows')));
 // The list's empty state while the first look runs: a place the list fills with firstLookFill once it is on the page

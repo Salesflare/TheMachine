@@ -21,8 +21,10 @@ Connecting reads the workspace from the token (GET /me) and keeps its ID and nam
 already has a workspace with a token from another workspace is refused: add that one as another account.
 
 Coverage: conversations updated in the last `bootstrap_days` (7), read in frozen search windows whose cursor
-commits with the conversations. Polls overlap six hours, the whole window is reread daily, and an expired
-cursor replays its window. Intercom returns at most 500 parts per conversation. The opening message keeps up
+commits with the conversations, newest first. Polls overlap six hours, the whole window is reread daily, and an expired
+cursor replays its window. A window that takes longer than LIVE_EVERY makes way for new conversations and is read on in
+turns with them (set_aside), so a workspace of any size catches up. After a time without a good read, the first one
+starts where the last one ended (GAP_DAYS at most); what is over LATE_DAYS old by then is kept as history. Intercom returns at most 500 parts per conversation. The opening message keeps up
 to 20,000 characters and the latest history fills the rest of a 40,000-character body; anything cut is
 flagged. Attachments on received messages aren't collected. Each conversation keeps who it is assigned to (an admin, a
 team, or nobody):
@@ -72,6 +74,10 @@ REGIONS = {'us': ('https://api.intercom.io', 'https://app.intercom.com'),
            'au': ('https://api.au.intercom.io', 'https://app.au.intercom.com')}
 OPENING, BODY, MAX_PARTS = 20000, 40000, 500
 OVERLAP, FULL_EVERY, MAX_PAGES = 6 * 3600, 86400, 500
+LIVE_EVERY = 300     # seconds an unfinished window may keep new conversations waiting before it is set aside (set_aside)
+GAP_DAYS = 90        # after a time without a good read, how far back the first one starts at most
+LATE_DAYS = 30       # a conversation that quiet by the time it comes in is history, never a to-do (as late mail)
+OLDER_KEEP = 20      # stretches set aside; past it the two oldest are read as one
 REREAD = 50  # open to-dos' conversations read again once, the first sync after handled_facts came (sync)
 CONVERSATION = re.compile(r'/conversations/[0-9]{1,20}')
 CONTACT = re.compile(r'/contacts/[0-9A-Za-z]{1,64}')
@@ -460,6 +466,48 @@ def check(config, account, helpers):
     Source(config, account, helpers).connect()
 
 
+def next_window(state, stamp, days):
+    """The frozen window to read now: what changed since the last read, and in turn with it the newest stretch set
+    aside. Newest first either way."""
+    older, last = state.get('older') or [], state.get('watermark')
+    if state.pop('older_next', None) and older:
+        state['older'] = older[1:]
+        return {**older[0], 'older': True, 'pages': 0, 'cursors': [], 'opened': stamp}
+    full = stamp >= state.get('next_full', 0)
+    # after a longer time without a good read it starts where that one ended, not a week back: the rest was never read
+    since = max(stamp - GAP_DAYS * 86400, last - OVERLAP) if last else stamp - days * 86400
+    return {'after': min(since, stamp - days * 86400) if full else since, 'before': stamp, 'full': full, 'first': not last,
+            'since': last, 'pages': 0, 'cursors': [], 'opened': stamp}
+
+
+def set_aside(state, window, stamp):
+    """An unfinished window makes way for new conversations: what it didn't get to is kept in state['older'], and read on
+    from there once those are in. False when it can't be cut yet (all it read is of one second): it goes on as it is."""
+    if window.get('oldest') is None or window['oldest'] + 1 >= window['before']:
+        return False
+    after = window['after']
+    if not window.get('older') and not window['full'] and window.get('since'):
+        after = max(after, window['since'])  # before it is the overlap: read before
+    if after <= window['oldest']:
+        kept = {'after': after, 'before': window['oldest'] + 1, 'full': window['full'], 'first': bool(window.get('first'))}
+        older = [kept] + (state.get('older') or [])
+        if len(older) > OLDER_KEEP:
+            older[-2:] = [{'after': min(o['after'] for o in older[-2:]), 'before': max(o['before'] for o in older[-2:]),
+                           'full': any(o['full'] for o in older[-2:]), 'first': any(o['first'] for o in older[-2:])}]
+        state['older'] = older
+    window_read(state, window, stamp)
+    return True
+
+
+def window_read(state, window, stamp):
+    """The window is read, or what is left of it is kept in state['older']: the watermark may move past it."""
+    if not window.get('older'):
+        state.update(watermark=window['before'], older_next=True)
+        if window['full']:
+            state['next_full'] = stamp + FULL_EVERY
+    state.pop('window', None)
+
+
 def sync(store, config, account, helpers, source=None):
     SourceError = helpers.SourceError
     source = source or Source(config, account, helpers)
@@ -467,20 +515,20 @@ def sync(store, config, account, helpers, source=None):
     state = store.checkpoint(account['id']) or {}
     stamp = int(time.time())
     if not state.get('window'):
-        days = int(config.get('bootstrap_days', 7))
-        initial = not state.get('watermark')
-        full = stamp >= state.get('next_full', 0)
-        after = stamp - days * 86400 if initial or full else max(stamp - days * 86400, state['watermark'] - OVERLAP)
-        state.update(mode='bootstrap' if initial else 'incremental',
-                     window={'after': after, 'before': stamp, 'full': full, 'pages': 0, 'cursors': []})
+        state['window'] = next_window(state, stamp, int(config.get('bootstrap_days', 7)))
+        if not state.get('mode'):
+            state['mode'] = 'bootstrap'
     window = state['window']
+    if 'opened' not in window:  # begun by a release that read oldest first: its cursor is of another order
+        window.pop('cursor', None)
+        window.update(pages=0, cursors=[], opened=stamp, since=state.get('watermark'), first=not state.get('watermark'))
     pagination = {'per_page': 10}
     if window.get('cursor'):
         pagination['starting_after'] = window['cursor']
     query = {'query': {'operator': 'AND', 'value': [
                 {'field': 'updated_at', 'operator': '>=', 'value': window['after']},
                 {'field': 'updated_at', 'operator': '<', 'value': window['before']}]},
-             'sort': {'field': 'updated_at', 'order': 'ascending'}, 'pagination': pagination}
+             'sort': {'field': 'updated_at', 'order': 'descending'}, 'pagination': pagination}
     try:
         page = source.request('POST', '/conversations/search', query)
     except SourceError as error:
@@ -499,11 +547,17 @@ def sync(store, config, account, helpers, source=None):
         cid = str((row or {}).get('id', '')) if isinstance(row, dict) else ''
         if not re.fullmatch(r'[0-9]{1,20}', cid):
             raise SourceError('intercom_invalid_conversation')
-        detail = source.request('GET', '/conversations/' + cid)
+        detail = skipped.read(source.request, 'GET', '/conversations/' + cid)
+        if detail is skipped.SKIPPED:
+            continue  # deleted since the search
         if str(detail.get('id')) != cid:
             raise SourceError('intercom_conversation_identity_mismatch')
         found = skipped.take(event, account, detail, helpers)
         if found is not skipped.SKIPPED:
+            updated = detail['updated_at']
+            window['oldest'] = min(window.get('oldest') or updated, updated)
+            if updated < stamp - max(LATE_DAYS, int(config.get('bootstrap_days', 7))) * 86400:
+                found['late'] = True
             events.append(recipient(source, found, known))
     skipped.check()
     next_page = pages.get('next') if isinstance(pages.get('next'), dict) else {}
@@ -511,7 +565,9 @@ def sync(store, config, account, helpers, source=None):
 
     def abandon_window(category):
         # Retrying the same broken page can never succeed: drop the frozen window (watermark unchanged),
-        # so the next poll starts a fresh search.
+        # so the next poll starts a fresh search. One set aside before is kept: nothing else reads that stretch.
+        if window.get('older') and not set_aside(state, window, stamp):
+            state['older'] = [{k: window[k] for k in ('after', 'before', 'full', 'first')}] + (state.get('older') or [])
         state.pop('window', None)
         store.commit_page(account['id'], state, [], record_sync=False)
         raise SourceError(category)
@@ -521,15 +577,20 @@ def sync(store, config, account, helpers, source=None):
         abandon_window('intercom_missing_cursor')
     window['pages'] += 1
     if cursor:
-        if not rows or cursor in window['cursors'] or window['pages'] >= MAX_PAGES:
+        if not rows or cursor in window['cursors']:
             abandon_window('intercom_invalid_cursor')
         window['cursors'].append(cursor)
         window['cursor'] = cursor
+        if (window['pages'] >= MAX_PAGES or stamp - window['opened'] >= LIVE_EVERY) and not set_aside(state, window, stamp):
+            window['cursors'] = window['cursors'][-MAX_PAGES:]
     else:
-        state.update(mode='incremental', watermark=window['before'])
-        if window['full']:
-            state['next_full'] = stamp + FULL_EVERY
-        state.pop('window')
+        window_read(state, window, stamp)
+    pending = bool(state.get('window') or state.get('older'))
+    if not (state.get('window') or {}).get('first') and not any(o['first'] for o in state.get('older') or []):
+        state['mode'] = 'incremental'
+    if not state.get('older'):
+        state.pop('older', None)
+        state.pop('older_next', None)
     if state.get('handled_facts') != 1 and hasattr(store, 'intercom_rereads'):
         # Once: open to-dos' conversations synced before handled_facts existed are read again, so a to-do whose
         # conversation the team already closed or answered can close too (Store.close_handled_intercom).
@@ -570,8 +631,8 @@ def sync(store, config, account, helpers, source=None):
         # before it read contacts), read closes that ask as done (reconnect_asks.intercom). No lookup keeps the last.
         state['contacts'] = 'refused' if known.get(':refused') else 'read'
     state['reported_conversations'] = page.get('total_count')
-    state.update(coverage_complete=not cursor, coverage='Older Intercom conversations are still being collected.' if cursor
+    state.update(coverage_complete=not pending, coverage='Older Intercom conversations are still being collected.' if pending
                  else f"Intercom conversations updated in the last {int(config.get('bootstrap_days', 7))} days, caught up.")
     skipped.note(state)
     store.commit_page(account['id'], state, events)
-    return {'mode': state['mode'], 'events': len(events), 'more': bool(cursor), 'skipped': sum(skipped.values())}
+    return {'mode': state['mode'], 'events': len(events), 'more': pending, 'skipped': sum(skipped.values())}

@@ -171,7 +171,7 @@ def _clean_mail(body, tag):
                              'cc': _clean_text(m.get('cc'), 500), 'body': str(m.get('body') or '')[:sg.MAX_BODY],
                              **({'ref': m['ref']} if sg.HEX.fullmatch(str(m.get('ref'))) else {}),
                              'attachments': [{'name': _clean_text(a.get('name'), 120) or 'attachment', 'size': a.get('size') if isinstance(a.get('size'), int) else None,
-                                              **({'file': a['file']} if sg.HEX.fullmatch(str(a.get('file'))) else {'too_large': True} if a.get('too_large') else {'not_shared': True} if a.get('not_shared') else {})}
+                                              **({'file': a['file']} if sg.HEX.fullmatch(str(a.get('file'))) else {'too_large': True} if a.get('too_large') else {'not_shared': True} if a.get('not_shared') else {'unavailable': True} if a.get('unavailable') else {})}
                                              for a in (m.get('attachments') or [])[:20] if isinstance(a, dict)]})
     kind = body.get('kind') if body.get('kind') in sg.ITEM_WORDS else None  # a meeting, Intercom or a chat, not mail
     return {'tag': tag, 'subject': _clean_text(body.get('subject'), 200), 'at': _clean_text(body.get('at'), 25), 'messages': messages,

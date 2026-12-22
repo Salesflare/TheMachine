@@ -128,7 +128,7 @@ class Keys:
                 with contextlib.suppress(ValueError, AttributeError, TypeError):
                     out['phones'][r[0]] |= {digits(v) for v in (json.loads(r[1]).get('phones') or {}).get('added') or ()}
             for r in db.execute('SELECT identifier,org,org_id FROM person_orgs'):  # where they said they work
-                out['orgs'][r[0]] |= {folded_words(r[1])} | ({r[2][4:]} if str(r[2] or '').startswith('org:') else set())
+                out['orgs'][r[0]] |= {folded_words(r[1])} - {''} | ({r[2][4:]} if str(r[2] or '').startswith('org:') else set())
             for r in db.execute('SELECT event_id,project_id FROM event_projects'):
                 out['events'][r[0]].add(r[1])
             for r in db.execute('SELECT project_id,node_id FROM project_people'):  # put on a project by the owner

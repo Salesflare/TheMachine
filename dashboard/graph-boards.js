@@ -410,4 +410,4 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-proj
  catch(err){errCaught(err);t.disabled=false;toast(err.message,true)}},true);
 // A tile from the keyboard: Enter opens it, E edits it
 $('#people-view').addEventListener('keydown',e=>{const t=e.target.closest?.('.proj-board .tile:not(.team)');if(t&&e.target===t&&(e.key==='e'||e.key==='E')&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();pjOpen({node:t.dataset.node})}});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-proj-split]');if(b)lazyRun('split',()=>splOpen(b))});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-proj-split]');if(b)lazyOpen('split',()=>splOpen(b))});

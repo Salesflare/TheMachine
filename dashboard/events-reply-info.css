@@ -1,6 +1,5 @@
 /* The whole row opens Conversation info, but only its controls show a press. */
 .snooze-heading:has(.reply-head){-webkit-tap-highlight-color:transparent}.snooze-heading>div:has(.reply-head){min-width:0}
-.reply-sub{overflow-wrap:anywhere}
 @media(hover:none),(pointer:coarse){.reply-head{width:fit-content;max-width:100%;border-radius:var(--r-sm)}.reply-head:active,#send-dialog .snooze-heading:has(.reply-head)>button:active{background-color:var(--c-hover)}}
 /*@lazy*/
 #conv-info:not(#_):not(#_){padding:0}#conv-info .snooze-heading{padding:16px 18px 0}#conv-info .snooze-heading>button{flex:none;padding-block:1px 3px}

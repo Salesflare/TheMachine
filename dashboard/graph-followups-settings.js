@@ -46,4 +46,4 @@ const fuBox=n=>{const f=n.follow_up;if(!f)return '';const end=f.ends?.[0];
  return html`<div class="graph-fu"><p><span>${line}</span>${f.on&&f.pause?html`${' '}${fuChip()}`:''} <button type="button" class="link" data-fu-open="${n.id}">${t('Follow-ups…')}</button></p>${acts?html`<ol aria-label="${t('Follow-ups')}">${acts}</ol>`:''}</div>`};
 const fuMoveReason=(m,n)=>{const end=(n.follow_up?.ends||[]).find(e=>String(e.at).slice(0,16)===String(m.at).slice(0,16));return end?fuNoReply(end.n):m.reason||''};
 // The follow-up settings dialog loads when first opened (graph-followups-dialog.js, dashboard_parts.LAZY 'fudialog')
-document.addEventListener('click',e=>{const b=e.target.closest?.('[data-fu-open]');if(!b)return;e.preventDefault();e.stopPropagation();b.closest('details')?.removeAttribute('open');const{fuOpen:ref,fuFor:stage}=b.dataset;lazyRun('fudialog',()=>fuOpen(ref,stage))},true);
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-fu-open]');if(!b)return;e.preventDefault();e.stopPropagation();b.closest('details')?.removeAttribute('open');const{fuOpen:ref,fuFor:stage}=b.dataset;lazyOpen('fudialog',()=>fuOpen(ref,stage))},true);

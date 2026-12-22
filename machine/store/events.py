@@ -273,6 +273,15 @@ def body_spacing_changed(old, event):
     return same and old['content_hash'] == hashlib.sha256(encoded({**event, 'body': before}).encode()).hexdigest()
 
 
+def hashed_with_updated(old, event, digest_event):
+    """Whether a stored calendar event is this same one, its hash made when the provider's "updated" stamp still counted
+    (before 2026-12-21): the hash of what came in now, with the stamp it was stored with, is the one it has."""
+    if event['kind'] != 'calendar.event' or 'updated' not in event['metadata']:
+        return False
+    metadata = {**digest_event['metadata'], 'updated': json.loads(old['metadata']).get('updated')}
+    return old['content_hash'] == hashlib.sha256(encoded({**digest_event, 'metadata': metadata}).encode()).hexdigest()
+
+
 def found_news_line(last_success):
     """From when found mail counts as news: the last sync less FOUND_NEWS_SLACK, None when the account never synced."""
     try:
@@ -789,10 +798,10 @@ class EventsStore:
                         # the same conversation, never a new version to review again
                         digest_event['metadata'].update(contact_name='', contact_email='')
                 if event['kind'] == 'calendar.event' and isinstance(event.get('metadata'), dict):
-                    # Its call's link, when it was made, what kind Google says it is (a birthday's is older) and Busy on an all-day
-                    # one, are kept beside, never a new version: a calendar read again for them is not reviewed again
+                    # Its call's link, when it was made or last touched, what kind Google says it is (a birthday's is older) and Busy
+                    # on an all-day one, are kept beside, never a new version: a calendar read again for them is not reviewed again
                     digest_event = {**event, 'metadata': {k: v for k, v in event['metadata'].items()
-                                                          if k not in ('video', 'created') and (k, v) != ('transparency', 'opaque')
+                                                          if k not in ('video', 'created', 'updated') and (k, v) != ('transparency', 'opaque')
                                                           and (k != 'event_type' or v == 'birthday')}}
                 linkedin = event['kind'] == 'linkedin.message'
                 if linkedin and 'attachments' in event['metadata']:
@@ -822,6 +831,10 @@ class EventsStore:
                                  + (',occurred_at,deleted' if mail_kind else '')
                                  + (',body' if mail_kind or spacing_reread else '')
                                  + ' FROM events WHERE account_id=? AND source_id=?', (account, event['source_id'])).fetchone()
+                if old and old['content_hash'] != digest and hashed_with_updated(old, event, digest_event):
+                    # not a version: the same event, its hash from before the "updated" stamp was left out of it
+                    db.execute('UPDATE events SET content_hash=? WHERE id=?', (digest, old['id']))
+                    old = {**dict(old), 'content_hash': digest}
                 if linkedin and old and not event['deleted'] and 'attachments' not in event['metadata']:
                     details = {k: v for k, v in json.loads(old['metadata']).items() if k in ('attachments', 'attachment_fallback')}
                     if details:

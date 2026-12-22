@@ -28,7 +28,8 @@ from machine.services import MAIL, SERVICES, android_apps
 from machine.sources.android import android_app_shown, android_text_shown
 from machine.sources.gmail import machine_notice
 from machine.sources.slack import slack_named, slack_plain
-from machine.store import message_view, review_whys
+from machine.sources import coding_chats
+from machine.store import message_view, review_wait, review_whys
 import timeutil
 
 REST_SECONDS = 60             # after a check ends, a new press within this long shows it instead of starting another
@@ -345,9 +346,9 @@ def iso(seconds):
     return dt.datetime.fromtimestamp(seconds, dt.timezone.utc).isoformat(timespec='seconds') if seconds else None
 
 
-def waiting(db):
-    """New messages a review still has to look at."""
-    return db.execute('SELECT count(*) FROM events WHERE analyzed_version<version').fetchone()[0]
+def waiting(db, accounts):
+    """New messages a review still has to look at. accounts: review_wait.connected()."""
+    return db.execute(f'SELECT count(*) FROM events WHERE analyzed_version<version AND {review_wait.CONNECTED}', (accounts,)).fetchone()[0]
 
 
 def reviewing(db):
@@ -402,7 +403,7 @@ def run(check, app):
         if not (app.config.get('review_worker') or {}).get('enabled'):
             return
         with app.store.connect() as db:
-            new = waiting(db)
+            new = waiting(db, review_wait.connected(app.config.get('accounts'), coding_chats.account_ids(app.config, app.store)))
         if not new:
             return
         asked = time.time()

@@ -55,8 +55,9 @@ class Living(unittest.TestCase):
         page = self.app.note_page(node)
         self.assertEqual(page['sources'][1]['title'], 'Landscape quote')
         # no usable answer: the request's longest words
-        self.assertEqual(living_watch.search_terms(type('A', (), {'routine_trigger_ask': lambda *a: 'no'})(), dict(request='Maak een pagina tuinarchitecten')),
-                         ['tuinarchitecten', 'pagina', 'maak'])
+        recipe = dict(request='Maak een pagina tuinarchitecten')
+        living_watch.look_for(type('A', (), {'config': {}, 'routine_trigger_ask': lambda *a: 'no'})(), recipe)
+        self.assertEqual((recipe['terms'], recipe['services']), (['tuinarchitecten', 'pagina', 'maak'], []))
 
     def test_the_chat_agent_asks_for_a_page(self):
         # assistant page-new: not an owner action (the CLI may call it), refused with Pages off, and only in the owner's chat prompt then
