@@ -6,7 +6,7 @@ import json
 
 import ai_access
 import meeting_notes
-import shared_graph_private
+from machine.shared_graph import private as shared_graph_private
 from test_ai_calendar import HOME_CAL, SAM, SHARED_CAL, Calendar, a, raw
 
 TURNS = '\n'.join(f'[0:{m:02d}:00] Speaker {m % 2 + 1}: item {m} at length.' for m in range(6))

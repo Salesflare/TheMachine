@@ -21,7 +21,7 @@ import datetime as dt
 import json
 import re
 
-import embeddings
+from machine.search import embeddings
 from machine.fleet import family_question_facts as fqf
 from machine.fleet import family_question_links as links
 from machine.fleet import family_question_sources as fqs

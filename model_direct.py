@@ -206,7 +206,20 @@ def request(config, text, model=None, thinking=None):
 
 
 class _Refused(Exception):
-    """OpenAI ended the turn with response.failed or error before any of the answer came: nothing was answered."""
+    """OpenAI ended the turn (response.failed, response.incomplete, error) before any of the answer came: nothing was answered.
+    code: OpenAI's own word for why, when it gave one."""
+
+    def __init__(self, kind, code=None):
+        super().__init__(kind)
+        self.code = code
+
+
+def _code(event):
+    """The error code in a failed event: under its response, or on the event itself."""
+    response = event.get('response') if isinstance(event.get('response'), dict) else {}
+    error = response.get('error') if isinstance(response.get('error'), dict) else event.get('error')
+    code = error.get('code') if isinstance(error, dict) else event.get('code')
+    return code if isinstance(code, str) else None
 
 
 def spent(event):
@@ -223,6 +236,13 @@ def spent(event):
     if type(usage.get('output_tokens')) is int and usage['output_tokens'] >= 0:
         found['output'] = usage['output_tokens']
     return found
+
+
+def _said_whole(event):
+    """The answer's text in an event that ends a response, as far as it holds any."""
+    output = (event.get('response') or {}).get('output') or []
+    return ''.join(c.get('text', '') for item in output if isinstance(item, dict)
+                   for c in item.get('content') or [] if isinstance(c, dict) and c.get('type') == 'output_text')
 
 
 def _answer(response, deadline, said=None, on_text=None):
@@ -250,14 +270,14 @@ def _answer(response, deadline, said=None, on_text=None):
                 on_text(''.join(parts))
         elif kind in ('response.failed', 'error'):
             if not parts:
+                raise _Refused(kind, _code(event))
+            raise ValueError(kind)
+        elif kind == 'response.incomplete':  # cut short (a length limit): part of an answer is no answer
+            if not parts and not _said_whole(event):
                 raise _Refused(kind)
             raise ValueError(kind)
-        elif kind == 'response.incomplete':
-            raise ValueError(kind)  # cut short (a length limit): part of an answer is no answer
         elif kind in ('response.completed', 'response.done'):
-            output = (event.get('response') or {}).get('output') or []
-            final = ''.join(c.get('text', '') for item in output if isinstance(item, dict)
-                            for c in item.get('content') or [] if isinstance(c, dict) and c.get('type') == 'output_text')
+            final = _said_whole(event)
             if said is not None:
                 said.update(spent(event))
             return (''.join(parts) or final).strip()
@@ -272,7 +292,9 @@ def finish(response, deadline, ref, usage=None, on_text=None):
         with response:
             answer = _answer(response, deadline, said, on_text)
     except _Refused as refused:
-        raise Down(f'refused_{refused}') from None  # failed before any of the answer: OpenClaw's path takes it
+        down = Down(f'refused_{refused}')  # failed before any of the answer: OpenClaw's path takes it
+        down.code = refused.code
+        raise down from None
     except (socket.timeout, TimeoutError):
         raise too_long() from None
     except (OSError, ValueError, AttributeError, http.client.HTTPException):  # IncompleteRead, a broken stream

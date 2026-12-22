@@ -1,5 +1,5 @@
 """Earlier results, found: what a finished piece of AI work concluded (the result files a Do it run linked, kept by
-result_files.py), split into parts the passage index's way (passages.py), so a later to-do's preparation, a routine,
+result_files.py), split into parts the passage index's way (machine/search/passages.py), so a later to-do's preparation, a routine,
 Ask and a connected AI find it by words and build on it instead of doing the work again. No model call, no table of
 links: everything about a result but its words is read live from its to-do.
 
@@ -38,7 +38,7 @@ import re
 from pathlib import PurePosixPath
 
 import doc_links
-import passages
+from machine.search import passages
 
 MIN_CHARS = 200        # a result shorter than this concludes too little to find
 MIN_SHARED = 2         # asked words a part must hold to count, unless its to-do is on a record asked about

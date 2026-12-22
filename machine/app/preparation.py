@@ -17,7 +17,7 @@ import browser_login
 import chat_files
 import chat_model
 import corrections
-import embeddings
+from machine.search import embeddings
 import error_feed
 import follow_ups
 import github_route
@@ -1056,7 +1056,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
     def chat_start(self, job, request, start, changing):
         """A chat message's turn (chat_prompt) with what changed since its session began; returns what it read of what
         was learned."""
-        start.base=chat_prompt(job,self.config)+self.briefing_rule(job)
+        start.base=chat_prompt(job,self.config)+self.briefing_rule(job)+self.start_said(job)
         # what was learned since the session read the list (a small delta), and earlier facts outside that list that bear on it
         memory=recall(self,'todo_chat',{'todo':job['suggestion_id'],'session':request['session_job_id']},PROMPT_LIMIT)
         for block in ('new','retained'):

@@ -47,7 +47,7 @@ Do it → one model turn when it is a plain reply with everything at hand (`one_
 | `source-notes/` | How to read each connector, one file per service; a review or Do it run gets only the notes for the sources this Machine has connected |
 | `install.sh`, `installer.py` | Install, upgrade and uninstall |
 | `config.example.json` | Every configuration key with example values |
-| `embeddings.py` | Optional related signals by meaning, through a local embedding server |
+| `machine/search/embeddings.py` | Optional related signals by meaning, through a local embedding server |
 | `graph.py` | People and projects: a living graph rebuilt from signals, to-do decisions, project labels and merges |
 | `machine/knowledge/core.py` | One brain behind every surface: who someone is, their latest messages, what is open with them and when you last talked, the same for the chat, Talk, connected AIs and the Graph pages, under each caller's rules (see below) |
 | `crm.py`, `machine/people/crm_import.py`, `crm_fixes.py` | The Graph as a CRM: owners, change history, filters and sorts done on the Machine, merged organizations with several websites, and CSV import with undo, easy fixes shown before and after, and a check by the owner's model (an `import` agent run that sees headers, a few values and unclear cells) |
@@ -335,7 +335,8 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   and each message it came from with who wrote it, to whom, the subject, the thread and the time (never the text), and
   asks the run to look up only what is still missing. It also holds what most runs asked for first: the to-do's own
   `status` with the owner's latest words, and the calls of its earlier runs when they are short, which then count as read
-  (`machine/app/start_status.py`). Within one run, a message it already read whole comes back from
+  (`machine/app/start_status.py`). A chat turn on it, which leaves the status out to stay short, holds the owner's newest
+  message in full. Within one run, a message it already read whole comes back from
   `events` or `related` as its id under `already_read` with a short note, instead of the whole text again;
   `again: true` reads it anew. A `preparation_history` page it already got comes back as `unchanged`, and `slack_read`
   lists only the messages new since the run's last read of that conversation. A run that asked `slack_read` for a

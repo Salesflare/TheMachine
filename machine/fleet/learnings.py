@@ -175,7 +175,7 @@ def evidence(db, fleet, gate, accounts, team_side, company, names, current=None)
     """The pass's evidence for one Work Fleet, or None when it isn't due or too little is new. gate: Fleet.team_gate (an
     event the Team Graph shares with the team); team_side(metadata): a message the owner or a colleague wrote;
     company(metadata): who a thread is with. Each thread is shown once, stripped (tl.strip), with only its number."""
-    import shared_graph
+    from machine.shared_graph import core as shared_graph
     current = current or timeutil.clock()
     ensure(db)
     if gate is None or not accounts or not due(db, current):
@@ -441,7 +441,7 @@ def pick(db, fleet, title, body, settings=None, top=USE_TOP, floor=USE_FLOOR, ti
     if not items:
         return []
     if settings:
-        import embeddings
+        from machine.search import embeddings
         try:
             stored, asked = _vectors(db, settings, items, embeddings, embeddings.document(title, body), timeout)
             ranked = sorted(((embeddings.cosine(asked, stored[i['fp']]), i) for i in items), key=lambda x: -x[0])

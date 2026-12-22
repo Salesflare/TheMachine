@@ -23,7 +23,7 @@ import chat_files
 import chat_model
 import corrections
 import deletion_reach
-import embeddings
+from machine.search import embeddings
 import enrichment
 import error_feed
 import experience
@@ -64,7 +64,7 @@ import result_files
 import result_search
 import message_seal
 from machine.knowledge import note_pages
-import passages
+from machine.search import passages
 import attachment_passages
 import trip_notes
 import pacing
@@ -733,7 +733,7 @@ class StoreCore:
             db.execute("CREATE INDEX IF NOT EXISTS events_background_mail_time ON events(kind,occurred_at) WHERE deleted=0 AND (kind='gmail.message' OR kind='slack.message')")
             db.execute("CREATE INDEX IF NOT EXISTS action_jobs_sent_time ON action_jobs(updated_at DESC) WHERE status='sent'")
             embeddings.ensure(db)  # after the monotonic-ID migration, which rebuilds events
-            passages.ensure(db)  # documents' and notes' passages (passages.py): new tables, filled as they come and a batch at a time
+            passages.ensure(db)  # documents' and notes' passages (machine/search/passages.py): new tables, filled as they come and a batch at a time
             attachment_passages.ensure(db)  # email files' parts (attachment_passages.py): new tables, filled in history's gaps
             graph.ensure(db)
             follow_ups.ensure(db)  # automated follow-ups on boards and projects (follow_ups.py): new tables only
@@ -1207,6 +1207,11 @@ class StoreCore:
 
     AHEAD_BLOCKERS = ("FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.status='cancelled' "
                       "AND trim(coalesce(p.reason,''))<>'' AND (s.status='pending' OR s.status='snoozed' AND s.resume_status='pending')")
+
+    def keep_linked_number(self, jid):
+        """graph.keep_linked_number, for the WhatsApp source."""
+        with self.connect() as db:
+            graph.keep_linked_number(db, jid, now())
 
     def fix_done(self, name):
         with self.connect() as db:

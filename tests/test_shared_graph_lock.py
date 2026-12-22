@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from machine.fleet import network_crypto as nc
-import shared_graph as sg
+from machine.shared_graph import core as sg
 from machine.main import Store
 
 FLEET = 'fleet'

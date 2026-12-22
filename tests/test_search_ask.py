@@ -13,9 +13,9 @@ graph = tg.graph
 import help_chat  # noqa: E402
 import model_service  # noqa: E402
 import search_ask  # noqa: E402
-import shared_graph  # noqa: E402
+from machine.shared_graph import core as shared_graph  # noqa: E402
 from machine.app import ask_connections, ask_memory, connection_state, search_ask as app_ask  # noqa: E402
-import embeddings
+from machine.search import embeddings
 import machine.actions as machine_actions
 import person_summary
 

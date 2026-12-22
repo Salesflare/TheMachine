@@ -7,7 +7,7 @@ import sqlite3
 import threading
 from pathlib import Path
 
-import embeddings
+from machine.search import embeddings
 from machine.fleet import family_question_always as always
 from machine.fleet import family_question_check as fqc
 from machine.fleet import family_question_facts as fqf

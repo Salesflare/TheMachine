@@ -8,7 +8,7 @@ import sqlite3
 import threading
 import time
 
-import embeddings
+from machine.search import embeddings
 import graph
 import graph_board_reviews
 from machine import ai_training, claude_signin

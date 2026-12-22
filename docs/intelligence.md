@@ -868,7 +868,7 @@ Tables: `person_summaries` (`lines` and `proposal` sealed), `person_summary_runs
 
 ### Shared with your Work Fleet
 
-In a Work Fleet, Work records, short timelines and client threads are shared with the team (`shared_graph.py`). The
+In a Work Fleet, Work records, short timelines and client threads are shared with the team (`machine/shared_graph/core.py`). The
 review judges each Work thread on its own (`finish_analysis` `team`), and older Work threads in a history pass
 (`assistant profile_evidence` and `save_profile` with `team`). A thread you set to Team or Only you keeps your choice.
 See [Shared Graph](shared-graph.md).

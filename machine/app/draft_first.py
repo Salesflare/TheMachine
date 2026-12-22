@@ -165,7 +165,7 @@ class DraftFirstApp:
         if stand_in:
             return stand_in(text)
         import model_service
-        return model_service.run(self.config, text, timeout=TURN_SECONDS, purpose='draft_check')
+        return model_service.run(self.config, text, timeout=TURN_SECONDS, purpose='draft_check', asked=True)  # part of the Do it they pressed
 
     def draft_changed(self, row, card, action, draft, reason):
         """The draft rewritten in place, in one transaction with the check that nobody took it in hand, and kept with the run

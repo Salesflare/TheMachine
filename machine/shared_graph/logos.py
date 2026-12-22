@@ -13,7 +13,7 @@ A receiving Machine checks a picture and draws it again (logo_image.received) be
 record (team_records, sealed at rest and removed with it), and serves it from its own address (api/person-photo).
 Its own logo for an organization it knows comes first, then a teammate's LinkedIn logo, then this picture.
 
-A person's photo goes the same way (photo_h, photo_img; shared_graph_photos.py says which photos may go)."""
+A person's photo goes the same way (photo_h, photo_img; machine/shared_graph/photos.py says which photos may go)."""
 import hashlib
 import json
 import re
@@ -24,7 +24,7 @@ import graph
 from machine.people import logo_image
 from machine import stamps
 from machine.fleet import network_crypto as nc
-import shared_graph_kept
+from machine.shared_graph import kept as shared_graph_kept
 
 LOGOS_EVERY = 7 * 86400
 LOGO_BLOB_BYTES = 200_000
@@ -75,7 +75,7 @@ def org_logo(db, logo):
 
 
 def field(rec):
-    """Which picture a record carries: an organization's logo or a person's photo (shared_graph_photos.py), or None.
+    """Which picture a record carries: an organization's logo or a person's photo (machine/shared_graph/photos.py), or None.
     Both go the same way: a hash in the record, the picture once (logo_h/logo_img, photo_h/photo_img)."""
     return 'logo' if rec.get('logo_h') else 'photo' if rec.get('photo_h') else None
 

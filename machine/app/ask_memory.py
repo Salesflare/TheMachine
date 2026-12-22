@@ -13,7 +13,7 @@ Only what matches the question goes in, and nothing when nothing matches: the pr
 - records: the person's summary lines of the area in view, a project's stage and next step, an organization's role.
 - meetings: the meeting notes the search found for the question (Ask kept only messages of what it found), or the
   ones the Graph has that person on.
-- documents: the parts of the area's notes and documents that answer it (passages.py).
+- documents: the parts of the area's notes and documents that answer it (machine/search/passages.py).
 - results: the parts of earlier Do it results (result_search.py) of to-dos in the area in view, those on its records
   first, each said to be what an AI concluded, not a source or the owner's word.
 
@@ -30,11 +30,11 @@ import sqlite3
 
 import attachment_passages
 import doc_links
-import embeddings
+from machine.search import embeddings
 from machine.people import fact_links
 import graph
 import memory_use
-import passages
+from machine.search import passages
 import person_summary
 from machine import folding, kinds
 from machine.app import retained_facts
@@ -61,7 +61,7 @@ PROMISE_CHARS = 220
 FACT_CHARS = 260
 SUMMARY_CHARS = 500
 MEETING_CHARS = 450   # of one meeting's notes: the part that matched
-DOCUMENTS = 3         # parts of the owner's notes and documents (passages.py), two a document at most
+DOCUMENTS = 3         # parts of the owner's notes and documents (machine/search/passages.py), two a document at most
 DOCUMENT_CHARS = 300  # of one part: the sentences around the asked words
 RESULTS = 2           # parts of earlier Do it results (result_search.py)
 RESULT_CHARS = 300
@@ -459,7 +459,7 @@ def meetings(app, about, room):
 
 
 def documents(app, about, room):
-    """The parts of the area's notes and documents (passages.py: every notes kind) and of its email files
+    """The parts of the area's notes and documents (machine/search/passages.py: every notes kind) and of its email files
     (attachment_passages.py, under Ask's own gate for the email) that answer the question, two a document or email at
     most, with where each is: by words, the documents on the records it names first (doc_links), no model call."""
     accounts, question = about['accounts'], about['question']

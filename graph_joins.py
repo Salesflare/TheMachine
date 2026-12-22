@@ -202,7 +202,7 @@ class Keys:
 
 
 def private_parts(db, union, nodes):
-    """Before a build's publish: the people this build makes of someone kept private (shared_graph.py, share_private)
+    """Before a build's publish: the people this build makes of someone kept private (machine/shared_graph/core.py, share_private)
     who don't carry that yet. A person split in two, or merged under another identity's id, stays private in every part."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='share_private'").fetchone():
         return set()
@@ -217,7 +217,7 @@ def private_parts(db, union, nodes):
 def keep_private(db, parts):
     """After the publish: the owner's Keep private, on each part (private_parts)."""
     if parts:
-        import shared_graph  # it imports graph, which imports this module
+        from machine.shared_graph import core as shared_graph  # it imports graph, which imports this module
         for node in sorted(parts):
             with contextlib.suppress(ValueError):
                 shared_graph.keep_private(db, node)

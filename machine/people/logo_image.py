@@ -8,7 +8,7 @@ decodes what came with the same strict rules (only an 8-bit RGB or RGBA PNG of a
 but its image chunks, nothing after its end) and draws it again before it keeps it.
 
 Sources it reads: PNG and .ico files (with PNG or BMP pictures inside). JPEG and WebP logos are never sent (person
-photos read JPEG with machine/people/jpeg_image.py, shared_graph_photos.py), and SVG can hold script. Standard library only."""
+photos read JPEG with machine/people/jpeg_image.py, machine/shared_graph/photos.py), and SVG can hold script. Standard library only."""
 import struct
 import zlib
 
@@ -271,7 +271,7 @@ def thumbnail(data, kind):
 
 def draw(w, h, rgba):
     """A new PNG of decoded pixels, at most SIDE pixels and MAX_BYTES, or None when it is blank or too big
-    (shared_graph_photos.py draws person photos with it too)."""
+    (machine/shared_graph/photos.py draws person photos with it too)."""
     if not any(rgba[i] for i in range(3, len(rgba), 4)):
         return None  # fully transparent: nothing to show
     for side in (SIDE, 48, 32):

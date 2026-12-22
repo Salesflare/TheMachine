@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 import help_chat
+from machine import chatgpt_plan
 import machine.main as machine_main
 import model_direct
 from machine import model_reply
@@ -109,6 +110,23 @@ class OneTurn(unittest.TestCase):
                 self.reply = reply
                 self.assertEqual(len(self.do(sid)), 1)
                 self.assertFalse(self.rows(sid)[0]['next_action'])
+
+    def test_at_the_plans_limit_it_waits_and_no_full_run_starts(self):
+        def limit():
+            raise chatgpt_plan.at_limit()
+        sid, self.reply = self.todo(), limit
+        self.assertEqual(self.do(sid), [])
+        run = self.rows(sid)[1]
+        self.assertEqual((run['status'], run['error']), ('queued', 'usage_limited'))
+        self.assertEqual(self.step(), [])
+        self.assertEqual(self.store.preparation_holds[sid]['why'], 'limit')  # what the to-do says
+        self.assertEqual(len(self.asked), 1)
+        with self.store.connect() as db:
+            db.execute('UPDATE preparations SET retry_at=?', ('2026-01-01T00:00:00+00:00',))
+        self.reply = draft()
+        self.assertEqual(self.step(), [])
+        self.assertEqual(len(self.asked), 2)
+        self.assertIn('it came in fine', self.rows(sid)[0]['next_action'])
 
     def test_it_is_not_asked_when_the_start_does_not_hold_everything(self):
         for name, meta, config in (('file', {'attachments': [{'name': 'quote.pdf', 'size': 9}]}, {}), ('long', {'body': 'word ' * 20_000}, {}),

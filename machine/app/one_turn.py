@@ -28,13 +28,14 @@ import next_actions
 import preparation_state
 import run_record
 import run_stamp
-from machine import model_reply, owner_name, reply_target
+from machine import chatgpt_plan, model_reply, owner_name, reply_target
 from machine.app import one_turn_lookup, start_message
 from machine.chat import owner_time_line
 from machine.config import LOG
 from machine.kinds import KINDS, SENDS
 from machine.owner_error import OwnerError
 from machine.prompts import bias, one_turn as prompts
+from machine.store import open_drafts
 from models import openclaw_model
 from timeutil import now
 
@@ -166,8 +167,8 @@ class OneTurnApp:
                 return True
         except one_turn_lookup.SideMoved:
             why = 'moved'
-        except help_chat.Unavailable:
-            why = 'no_answer'
+        except help_chat.Unavailable as error:
+            why = 'plan_limit' if error.reason == 'plan_limit' else 'no_answer'
         except model_reply.Unreadable:
             why = 'unreadable'
         except (OwnerError, ValueError, KeyError, TypeError) as error:
@@ -177,7 +178,17 @@ class OneTurnApp:
         LOG.info('one turn handed over job=%s why=%s after=%.1fs', job['job_id'], why, time.monotonic() - begun)
         if why == 'stopped':
             return True  # nothing is wanted anymore: no full run either
+        if why == 'plan_limit' and not open_drafts.mine(job.get('decision_id')):
+            return self.one_turn_waits(job)
         return self.one_turn_handed(job, request, start, found, why)
+
+    def one_turn_waits(self, job):
+        """The owner's ChatGPT plan is at its limit: a full run would use the same plan. The to-do says so, and this turn is
+        asked again once OpenAI may be (chatgpt_plan.LIMIT_REST)."""
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            preparation_state.wait_for_limit(db, job['job_id'], now(), chatgpt_plan.LIMIT_REST)
+        return True
 
     def one_turn_never(self, job_id):
         """This run goes the full way (one_turn_ask leaves it alone)."""
@@ -225,8 +236,14 @@ class OneTurnApp:
         stand_in = getattr(self, 'one_turn_model', None)
         if stand_in:
             return stand_in(text)
-        return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, usage=usage, purpose='one_turn',
+        return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, usage=usage, purpose='one_turn', asked=self.owner_pressed(job),
                                  on_text=lambda so_far: self.one_turn_shown.__setitem__(job['job_id'], so_far))
+
+    def owner_pressed(self, job):
+        """Whether the owner pressed for this run and waits, not a draft the Machine makes ahead or as a to-do opens."""
+        with self.store.connect() as db:
+            return bool(db.execute("SELECT 1 FROM suggestions s JOIN decisions d ON d.id=? WHERE s.id=? AND s.early=0 AND d.source IN ('dashboard','telegram')",
+                                   (job.get('decision_id'), job['suggestion_id'])).fetchone())
 
     @property
     def one_turn_shown(self):

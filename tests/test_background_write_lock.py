@@ -25,7 +25,7 @@ from seams import patch_everywhere  # noqa: E402
 spec = importlib.util.spec_from_file_location('assistant_background_lock', Path(__file__).parent.parent / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 from connectors import google_tasks, todoist  # noqa: E402
-import embeddings  # noqa: E402
+from machine.search import embeddings  # noqa: E402
 from machine import timing  # noqa: E402
 from machine.app import review as app_review  # noqa: E402
 

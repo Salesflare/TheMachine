@@ -141,7 +141,7 @@ dedicated app with read permissions only.
 A Work Fleet's Graph (records, short timelines, client threads and their attachments) travels as blobs signed by the
 publishing Machine and sealed to each confirmed member's Machine. The Network only passes them on and deletes each once
 every Machine took it, or after 30 days; it can't read, change or add to them. The design is in
-[Shared Graph](shared-graph.md). Code: `shared_graph.py`.
+[Shared Graph](shared-graph.md). Code: `machine/shared_graph/core.py`.
 
 ## Scheduling between Machines
 

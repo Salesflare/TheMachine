@@ -19,7 +19,7 @@ from seams import patch_everywhere
 ROOT = Path(__file__).parent.parent
 spec = importlib.util.spec_from_file_location('history_notes_channels_assistant', ROOT / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
-import embeddings  # noqa: E402
+from machine.search import embeddings  # noqa: E402
 import history_notes  # noqa: E402
 from connectors import teams as teams_source  # noqa: E402
 from machine.sources import signal_chats as signal_source, slack as slack_source, telegram as telegram_source, whatsapp as whatsapp_source  # noqa: E402

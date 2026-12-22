@@ -25,9 +25,9 @@ sys.path.insert(0, str(ROOT))
 
 import ai_access  # noqa: E402
 import doc_pages  # noqa: E402
-import embeddings  # noqa: E402
+from machine.search import embeddings  # noqa: E402
 import machine.main as machine_main  # noqa: E402
-import passages  # noqa: E402
+from machine.search import passages  # noqa: E402
 from machine import kinds  # noqa: E402
 from machine.app import ask_memory, obsidian  # noqa: E402
 from machine.app.graph_actions import related_query  # noqa: E402

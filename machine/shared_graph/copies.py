@@ -5,7 +5,7 @@ import re
 
 import timeutil
 from machine.store import message_view
-from shared_graph_lines import event_key
+from machine.shared_graph.lines import event_key
 
 
 def page(items, source, cursor, limit, now, most=100):
@@ -75,7 +75,7 @@ def grouped(rows, local=None):
 def combine(db, items, accounts, section, fleet, team_view):
     """Deduplicate local messages first, then prefer them over shared copies in the same Work Fleet."""
     import graph
-    from shared_graph import keyed
+    from machine.shared_graph.core import keyed
 
     by_account = {a['id']: a for a in accounts}
     refs = {row['ref'] for row in (section or {}).get('rows', ()) if row.get('ref')}

@@ -70,7 +70,7 @@ class Vectors:
 
 def seed(A, machine, folder, run, embed):
     """A throwaway Machine for one run: (app, fact ids by key, event ids by case, links not made)."""
-    import embeddings
+    from machine.search import embeddings
     import graph
     from machine.store import facts as facts_module
     owner = machine['owner']
@@ -215,7 +215,7 @@ def main():
     if not args.dry and not (args.base and args.key):
         sys.exit('OPENAI_BASE_URL and OPENAI_API_KEY are needed')
     A = rb.load_app()
-    import embeddings
+    from machine.search import embeddings
     watch_chosen()
     vectors = Vectors(args.vectors)
     embeddings.request = vectors.wrap(embeddings.request)

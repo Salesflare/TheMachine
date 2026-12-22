@@ -484,7 +484,7 @@ def seed_network(app, net, fixture):
 
 
 def seed_graph(app):
-    """The Shared Graph (shared_graph.py): this Machine, the Fleet's owner, confirms Priya's and Tomasz's Machines as it
+    """The Shared Graph (machine/shared_graph/core.py): this Machine, the Fleet's owner, confirms Priya's and Tomasz's Machines as it
     would on its owner's OK, so their Machines get its graph key and share theirs. Its own sharing starts in a day."""
     for _ in range(40):
         try:

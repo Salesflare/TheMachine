@@ -10,6 +10,7 @@ import unittest
 import unittest.mock
 
 import help_chat
+from machine import chatgpt_plan
 import run_stamp
 from seams import patch_everywhere
 from machine.app import batch_review
@@ -184,6 +185,21 @@ class BatchedReview(unittest.TestCase):
                            (help_chat.Unavailable('down'), None)):
             self.assertEqual(self.app.review_step(Runner()), 'error')
         self.assertEqual([(r['tokens_in'], r['tokens_out']) for r in self.attempts()], [(3000, 40)])
+
+    def test_at_the_plans_limit_the_batch_stays_pending_and_no_agent_turn_follows(self):
+        ids = self.commit(message('one', 'Hello', 'Just saying hi'))
+        with self.spending((chatgpt_plan.at_limit(), None)):
+            self.assertEqual(self.app.review_step(Runner()), 'error')
+        self.assertEqual(self.rows('SELECT error FROM review_runs')[0]['error'], 'usage_limited')
+        self.assertEqual(self.rows("SELECT kind FROM error_feed WHERE kind LIKE 'BatchReview.%'"), [])
+        self.assertTrue(self.app.batch_review_on())  # the next one is batched too
+        self.app.config['review_worker']['gap_seconds'] = 0
+        fine = json.dumps({'no_todo': [{'event_id': ids['one'], 'why': 'Just a hello'}]})
+        later = (dt.datetime.fromisoformat(a.now()) + dt.timedelta(minutes=30)).isoformat()
+        with patch_everywhere(a, 'now', return_value=later), self.spending((fine, None)):
+            with unittest.mock.patch.object(chatgpt_plan, 'pause', return_value={'window': 'limit', 'until': None, 'limited': True}):
+                self.assertIsNone(self.app.review_step(Runner()))  # and none starts while the limit holds
+            self.assertEqual(self.app.review_step(Runner()), 'ok')
 
     def test_calls_that_say_nothing_add_nothing(self):
         ids = self.commit(message('one', 'Hello', 'Just saying hi'))
@@ -838,7 +854,7 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(self.rows('SELECT count(*) n FROM events WHERE analyzed_version<version')[0]['n'], 0)
 
     def test_a_batch_never_shares_a_thread_the_owner_or_an_earlier_review_kept_private(self):
-        import shared_graph
+        from machine.shared_graph import core as shared_graph
         ids = self.commit(message('one', 'Diagnosis', 'Results from the clinic'), message('two', 'Contract', 'Signed contract attached'),
                           message('three', 'Family', 'Dinner on Sunday?'))
         with self.store.connect() as db:

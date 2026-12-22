@@ -49,7 +49,7 @@ MIGRATIONS = {
     27: "forgotten_vectors: a forgotten fact's vector, read only so it is not learned again (history_notes.py), a new table, empty",
     28: 'discover_topics, discover_finds and discover_seen: the Discoveries template (machine/routines/discoveries.py), new tables, empty',
     29: 'doc_mentions and doc_mention_mark: which messages link which Google Docs, for kept documents on their projects (doc_links.py), new tables, empty',
-    30: 'doc_passages, doc_passage_state and passage_search: kept documents and notes in parts with where each is, and their word index (passages.py), new tables, filled a little at a time',
+    30: 'doc_passages, doc_passage_state and passage_search: kept documents and notes in parts with where each is, and their word index (machine/search/passages.py), new tables, filled a little at a time',
     31: 'attachment_files and attachment_scan: which email holds the parts of which file, and how far the scan for email files went (attachment_passages.py), new tables, filled a little at a time',
     32: 'result_passages, result_passage_state and result_passage_search: kept Do it results in parts, found by later work (result_search.py), new tables, filled a little at a time',
     33: "linkedin_sequences and linkedin_limits: LinkedIn sequences and the account-wide limits (linkedin_sequences.py); the LinkedIn welcome's "

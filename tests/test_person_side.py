@@ -6,7 +6,7 @@ sharing with a Work Fleet go by that same Type."""
 import json
 import unittest
 
-import shared_graph
+from machine.shared_graph import core as shared_graph
 import test_graph as tg
 from test_graph import CONFIG, NOW, graph, linkedin, mail  # functions and constants only: no test classes here
 

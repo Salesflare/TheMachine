@@ -60,7 +60,7 @@ import model_service
 import note_history
 import run_record
 import run_stamp
-import shared_graph
+from machine.shared_graph import core as shared_graph
 from machine import model_reply
 from machine.app import review_loop
 from machine.faults import fault_frames
@@ -384,7 +384,12 @@ class BatchReviewApp:
                 note_history.given(db, run_id, 'review', started, self.config)  # which USER.md it reads, as an agent review's run
             receipt = self.batch_review_claim(run_id, session, model, read, used)
         except Exception as error:  # noqa: BLE001 (any failure, a bug included, hands the claim to an agent turn)
-            receipt = self.batch_failed(error)
+            if getattr(error, 'reason', None) == 'plan_limit':  # an agent turn would use the same plan: the claim waits for it
+                self.__dict__.pop('_batch_claim', None)
+                self.__dict__.pop('_batch_first_look', None)
+                receipt = {'status': 'error', 'error': 'usage_limited', 'error_phase': 'runtime'}
+            else:
+                receipt = self.batch_failed(error)
         try:
             if sent is not None:
                 with self.store.connect() as db:

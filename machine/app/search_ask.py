@@ -19,7 +19,7 @@ import logging
 import re
 import sqlite3
 
-import embeddings
+from machine.search import embeddings
 import graph
 import help_search
 import i18n
@@ -32,7 +32,7 @@ import memory_use
 from timeutil import now
 from models import background_model, has_model
 import search_ask
-import shared_graph
+from machine.shared_graph import core as shared_graph
 from machine.owner_error import OwnerError
 from machine.app.mail import SEARCHABLE
 from machine.sources import browser_history, coding_chats
@@ -113,6 +113,8 @@ def ask_error(step, error):
         reason, message = 'limit', i18n.t('That’s a lot of questions for one hour. Try again a bit later.')
     elif isinstance(error, help_chat.Unavailable) and error.reason == 'late':
         reason, message = 'late', i18n.t('Your model is slow to answer right now. Try again in a minute.')
+    elif isinstance(error, help_chat.Unavailable) and error.reason == 'plan_limit':
+        reason, message = 'limit', str(error)  # the owner's ChatGPT plan: only they can lift it
     elif isinstance(error, help_chat.Unavailable) and error.reason == 'busy':
         reason, message = 'busy', i18n.t('Your Machine is busy. Try again in a moment.')
     else:
@@ -600,8 +602,8 @@ class SearchAskApp:
         else:
             model, thinking = self.search_ask_model()
             # one long-running helper, not a new OpenClaw process per turn (model_service.py)
-            run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.TIMEOUT)
-            plan_run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.PLAN_TIMEOUT)
+            run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.TIMEOUT, asked=True)
+            plan_run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.PLAN_TIMEOUT, asked=True)
         lang = locale_prefs.language_of(self.config)
         today = self.search_ask_today()
         read = search_ask.given_plan(plan, today)

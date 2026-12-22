@@ -499,6 +499,9 @@ class StatusApp:
         result['model_usage'] = getattr(self, 'model_usage', None)
         result['model_status'] = getattr(self, 'model_status', None)
         result['sign_in_service'] = sign_in_service(self.config, self.store)  # Settings, AI: one line (never a value)
+        own = self.chatgpt_own_view()
+        if own:  # The Machine's own ChatGPT sign-in, only where it is offered
+            result['chatgpt_own'] = own
         result['ai_training'] = getattr(self, 'ai_training', None)  # the plan's training switch: todo, done or na (ai_training.py)
         result['chat_model'] = self.chat_model_view()
         try:  # the limit banner: a usage limit reached, which one and when it resets

@@ -24,7 +24,7 @@ import re
 import sqlite3
 
 import graph
-import shared_graph
+from machine.shared_graph import core as shared_graph
 import timeutil
 from machine.kinds import CODING_SESSIONS
 from machine.store import row_sides

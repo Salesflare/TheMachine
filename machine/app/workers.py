@@ -12,7 +12,7 @@ import time
 import abilities
 import backup
 import chat_files
-import embeddings
+from machine.search import embeddings
 import enrichment
 import error_feed
 from machine.people import fact_ties
@@ -28,6 +28,7 @@ import linkedin_sequences
 from machine.app import reconnect_asks
 from machine.cards import deadline_end, deadline_of
 from machine.config import LOG
+from machine.credentials import own_chatgpt
 from machine.delivery.deliver import refresh_card
 from machine.faults import fault_origin, restart_self
 from machine.sources.calendar import calendar_owned
@@ -441,8 +442,8 @@ class WorkersApp:
                     LOG.info('retention compaction %s', json.dumps(compacted, sort_keys=True))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('retention compaction error=%s', type(error).__name__)
-            try:  # documents and notes kept before passages (passages.py): a batch split each ten minutes until all are
-                import passages
+            try:  # documents and notes kept before passages (machine/search/passages.py): a batch split each ten minutes until all are
+                from machine.search import passages
                 passages.backfill(self.store)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('passages backfill error=%s', type(error).__name__)
@@ -753,6 +754,7 @@ class WorkersApp:
                 self.team_votes_due()  # and other Machines' learnings come to be judged, when voting is on
                 self.fleet_learn_due()  # and team learnings from team conversations, in a Standard Work Fleet
         self.openclaw_records_step()  # once a day at most: OpenClaw's own skills and jobs, kept as records (openclaw_records.py)
+        own_chatgpt.keep_alive(self.config)  # The Machine's own ChatGPT sign-in, unused for a week: renewed (machine/credentials/own_chatgpt.py)
         self.update_watch_step()  # once an hour: a nightly update that failed or a Machine behind (machine/update_watch.py)
         if self.fleet:
             self.learnings_auto_send()  # Send learnings automatically: a batch that couldn't get through yet

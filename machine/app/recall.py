@@ -8,7 +8,7 @@ and Recalled.rows() is what the builder logs once its run is admitted (memory_us
 A new reader of memory is a block here, not another call in a builder: the builder then gets its text, its items and
 its log line the same way as the rest."""
 import attachment_passages
-import embeddings
+from machine.search import embeddings
 import memory_use
 import result_search
 import search_ask

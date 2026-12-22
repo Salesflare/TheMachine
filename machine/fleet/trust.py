@@ -10,7 +10,7 @@ by Machine keys, in a chain that starts at the Fleet owner's key:
 - successor: the owner's Machine signs {t: successor, ...} after their owner's OK, for the member who takes the Fleet
   over if they delete their account. It only counts once that member is the owner and the signer is gone.
 - member: a trusted admin signs {t: member, fleet, member, key, by} after their owner's OK, so that member's Machine
-  gets the team's Graph (shared_graph.py). Trusted admins are members too.
+  gets the team's Graph (machine/shared_graph/core.py). Trusted admins are members too.
 - optout: a trusted admin signs {t: optout, fleet, member, key, by, asked, at} after their owner's OK, when a member
   asked (at `asked`) to stop sharing their Work with the team. Their Machine stops only on such a statement from an admin
   other than themselves, for their key and for that very ask. What they shared before stays with the Fleet.
