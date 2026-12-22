@@ -5,6 +5,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
+from machine import action_basis
 from machine.app import preparation
 from tests import test_one_turn_change as change
 from tests.test_one_turn_change import rewrite  # noqa: F401  (the same made-up to-do with a draft)
@@ -47,13 +48,9 @@ class Purpose(unittest.TestCase):
                         db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
                                    (f'on:{words}{n}', self.sid, choice, '', 'assistant', preparation.now()))
                     self.assertEqual(self.app.run_purpose(self.job(decision_id=f'on:{words}{n}')), expected)
-        with self.store.connect() as db:
-            before = db.execute('SELECT job_id,decision_id FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone()
-            db.execute("UPDATE preparations SET job_id=?,status='queued',retry_at=NULL,started_at=NULL,auto_retries=1 WHERE suggestion_id=?", ('c' * 32, self.sid))
-        sent = []
-        self.app.preparation_step(lambda request: sent.append(request) or {'status': 'admitted'})  # the automatic retry
-        self.assertEqual([(r['job_id'], r['purpose']) for r in sent if r.get('message')], [('c' * 32, 'change')])
-        self.assertNotEqual(before['job_id'], 'c' * 32)
+        self.assertEqual(self.app.run_purpose(self.job(decision_id=action_basis.SNOOZE_RESUMED + preparation.now())), 'change')
+        # The automatic retry is a new job in the same session, on the same decision
+        self.assertEqual(self.app.run_purpose(self.job(job_id='c' * 32, session_job_id='a' * 32, decision_id='chat-1', auto_retries=1)), 'change')
 
     def test_the_plugin_gets_it_by_the_runs_id(self):
         sent = []

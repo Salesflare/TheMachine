@@ -1261,10 +1261,12 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         (prepared ahead), `change` (the owner's words on a to-do with a draft), `chat` (their words on another), else `do_it`. One that carries on (after a wait, a snooze or Try again) is for what it carries on."""
         if job['ahead']:return 'draft'
         with self.store.connect() as db:
-            own=db.execute('SELECT rowid,choice,created_at FROM decisions WHERE id=?',(job.get('decision_id'),)).fetchone()
-            if own and (own['choice'] in ('continue','retry') or str(job['decision_id']).startswith(action_basis.SNOOZE_RESUMED)):
+            ref=str(job.get('decision_id') or '')
+            own=db.execute('SELECT rowid,choice,created_at FROM decisions WHERE id=?',(ref,)).fetchone()
+            snoozed=ref.startswith(action_basis.SNOOZE_RESUMED)  # its id says when, and it has no row
+            if snoozed or own and own['choice'] in ('continue','retry'):
                 own=db.execute("""SELECT choice FROM decisions WHERE suggestion_id=? AND choice IN ('accept','other','prepare_ahead') AND (created_at,rowid)<(?,?)
-                    ORDER BY created_at DESC,rowid DESC LIMIT 1""",(job['suggestion_id'],own['created_at'],own['rowid'])).fetchone()
+                    ORDER BY created_at DESC,rowid DESC LIMIT 1""",(job['suggestion_id'],*((ref[len(action_basis.SNOOZE_RESUMED):],0) if snoozed else (own['created_at'],own['rowid'])))).fetchone()
             words=own and own['choice']=='other'
             row=db.execute('SELECT next_action FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
         if not (words or changing):return 'do_it'
