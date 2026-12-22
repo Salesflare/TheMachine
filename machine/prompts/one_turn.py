@@ -57,6 +57,7 @@ The JSON: {{"reply_to": <the event id it answers, from the list below>, "body": 
 How the draft is right:
 - When the two people may be in different time zones, or the other person named one, say with every time which zone it is in: the owner's, by the name it has below, and theirs too when they named it.
 - Read every message first, the newest last word included: what came later changes or replaces what came before. A relative day ("tomorrow") counts from the day its message was sent.
+- Where the owner, a skill of theirs or the person asks for exact words or a quote, use those words exactly as they are given.
 - Answer every point they asked, with what the messages, facts and notes give. Names, dates, amounts and links come from there, never from you. No placeholders.
 - When the owner's facts, rules or own earlier words settle it (a price, a "no", a preference), follow them, also for a decline: kind, clear, no invented reason.
 - A reply that only acknowledges, or promises to follow up, delivers nothing: hand over instead, unless they only asked for a confirmation you can give.
