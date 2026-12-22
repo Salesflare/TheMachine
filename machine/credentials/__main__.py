@@ -10,6 +10,9 @@
                           to-do run, a review or a chat turn runs (quiet.py); --now pauses it anyway
   add-caller NAME SCOPE...  --token-file PATH   a caller allowed SCOPE credentials; its token goes to PATH (0600)
   remove-caller NAME
+  chatgpt-sign-in [--background] [--another]  our own official ChatGPT sign-in (own_chatgpt.py), in this computer's
+                        browser; --background: also for work the Machine does by itself; --another: another account
+  chatgpt-sign-out      end it, at OpenAI and here
   exec-resolver --token-file PATH   OpenClaw's exec SecretRef provider: API keys only (the ChatGPT sign-in never)
 
 Exit codes: 0 done, 1 failed (rolled back: nothing changed), 2 not allowed here (the flag is off)."""
@@ -22,6 +25,7 @@ import os
 import signal
 import sys
 import time
+import webbrowser
 from pathlib import Path
 
 if not __package__:  # run as a file (the unit names this file, so an update restarts it: service.machine_units)
@@ -29,7 +33,7 @@ if not __package__:  # run as a file (the unit names this file, so an update res
 
 import timeutil  # noqa: E402
 from machine import claude_signin
-from machine.credentials import APP_CALLER, APP_TOKEN, CHATGPT, enabled, handover, quiet, refresh
+from machine.credentials import APP_CALLER, APP_TOKEN, CHATGPT, enabled, handover, own_chatgpt, quiet, refresh
 from machine.credentials.broker import AlreadyServing, Broker, Client, Refused, runtime_socket, serve
 from machine.credentials.openclaw_side import Side
 from machine.credentials.vault import (KEYRING_LOCKED, KeyLocked, Vault, VaultError, choose_key, folder, key_file,
@@ -168,6 +172,10 @@ def main(argv=None, config=None, side=None, key_source=None, prove=None):
     add.add_argument('--token-file', required=True)
     sub.add_parser('remove-caller').add_argument('name')
     sub.add_parser('exec-resolver').add_argument('--token-file', required=True)
+    own = sub.add_parser('chatgpt-sign-in')
+    own.add_argument('--background', action='store_true')
+    own.add_argument('--another', action='store_true')
+    sub.add_parser('chatgpt-sign-out')
     args = parser.parse_args(argv)
     config = config if config is not None else load_config(args.config)
 
@@ -176,6 +184,8 @@ def main(argv=None, config=None, side=None, key_source=None, prove=None):
         return 0
     if args.command == 'exec-resolver':
         return exec_resolver(Path(args.token_file).read_text().strip(), sys.stdin, sys.stdout)
+    if args.command in ('chatgpt-sign-in', 'chatgpt-sign-out'):
+        return own_sign_in(config, args)
     if args.command != 'hand-back' and not enabled(config):
         print('The sign-in service is off on this Machine ("credential_broker" in config.json).', file=sys.stderr)
         # serve under systemd: a clean stop, so an installed unit stays quietly inactive until the flag is turned on
@@ -199,6 +209,40 @@ def main(argv=None, config=None, side=None, key_source=None, prove=None):
         return 0
     except (handover.HandoverError, VaultError) as error:
         print(str(error), file=sys.stderr)
+        return 1
+
+
+ASKS = 'The Machine uses your ChatGPT plan for what you ask it.'
+BACKGROUND = 'Also for work it does by itself: reviews, briefs and drafts it prepares.'
+
+
+def own_sign_in(config, args, browse=None):
+    """chatgpt-sign-in and chatgpt-sign-out (own_chatgpt.py). The address is opened in the browser and never printed."""
+    if not own_chatgpt.offered(config):
+        print('Not on this Machine: it needs "chatgpt_own_sign_in": true, and is never there on a hosted one.', file=sys.stderr)
+        return 2
+    try:
+        if args.command == 'chatgpt-sign-out':
+            confirmed = own_chatgpt.sign_out(config)
+            print('Signed out.' if confirmed else 'Signed out here. OpenAI did not confirm: disconnect The Machine in ChatGPT, Settings.')
+            return 0
+        said = ' '.join([ASKS, *([BACKGROUND] if args.background else [])])
+        print(said)
+        attempt = own_chatgpt.Attempt(config, args.background, said, args.another)
+        try:
+            if not (browse or webbrowser.open)(attempt.url):
+                print('No browser opened here. Sign in on the computer The Machine runs on.', file=sys.stderr)
+                attempt.cancel()
+                return 1
+            print('Waiting for ChatGPT in your browser…')
+            outcome = attempt.wait()
+        except KeyboardInterrupt:
+            attempt.cancel()
+            outcome = 'cancelled'
+        print(outcome)
+        return 0 if outcome == 'signed_in' else 1
+    except (own_chatgpt.Refused, VaultError, OSError) as error:
+        print(f'Not done: {error if isinstance(error, (own_chatgpt.Refused, VaultError)) else type(error).__name__}', file=sys.stderr)
         return 1
 
 
