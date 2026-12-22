@@ -15,6 +15,7 @@ class ModelReply(unittest.TestCase):
     def test_read(self):
         for reply in ('{"a": [1]}', 'Sure:\n```json\n{"a": [1]}\n```', '{"a": [1]}\n{"a": [2]}', '{"a": [1]} Done {ok}.'):
             self.assertEqual(model_reply.read(reply), {'a': [1]})
+        self.assertEqual(model_reply.read('{"text": "One\nTwo\ttabbed"}'), {'text': 'One\nTwo\ttabbed'})  # a line break left as it is
         for kind, reply in ((dict, None), (dict, 'No.'), (dict, '{"a": [1]'), (dict, '{"a": 1,}'), (list, ''), (list, '[1, 2'), (list, '[' * 100000)):
             with self.assertRaises(Unreadable):
                 model_reply.read(reply, kind)
