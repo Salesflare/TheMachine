@@ -155,8 +155,8 @@ def why(cannot, data):
 
 
 def say(app, node, request, waited=False):
-    """The owner's sentence, done: (what was done, what couldn't be). waited: the one an empty page was waiting with. The model works on the page as it was; its operations
-    then go on the page as it is by then, so what the owner did meanwhile stays."""
+    """The owner's sentence, done: (what was done, what couldn't be). The model works on the page as it was; its operations
+    then go on the page as it is by then, so what the owner did meanwhile stays. waited: the sentence an empty page kept."""
     run = model(app)
     with app.store.connect() as db:
         data, _ = sources(app, db)

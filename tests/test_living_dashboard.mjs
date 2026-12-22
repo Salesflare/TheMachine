@@ -49,7 +49,7 @@ try{
  for(const scheme of ['light','dark'])for(const [width,height] of [[390,844],[1440,900]]){const phone=width<600,tag=`${width}-${scheme}`;
   const context=await browser.newContext({viewport:{width,height},isMobile:phone,hasTouch:phone,locale:'en-GB',colorScheme:scheme}),page=await context.newPage();
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
-  page.on('pageerror',e=>errors.push(tag+': '+e.message));page.setDefaultTimeout(10000);
+  page.on('pageerror',e=>errors.push(tag+': '+e.message));page.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))console.error('Error in the console:',m.text().slice(0,300))});page.setDefaultTimeout(10000);
   const shot=async n=>{await page.evaluate(()=>document.fonts.ready);await still(page);if(shots)await page.screenshot({path:`${shots}/${n}-${tag}.png`})};
   const card=k=>page.locator(`[data-key="${k}"]`),note=page.locator('.pg-note'),field=page.locator('#pg-ask'),send=page.locator('.pg-say .chat-send');
   const menu=async(k,name)=>{await card(k).locator('.pg-grip>summary').click();await card(k).locator('.pg-grip').getByRole('menuitem',{name,exact:true}).click()};
@@ -104,4 +104,5 @@ try{
   await say('our failed payments',20,{wants:{say:'our failed payments',why:'connect',service:'stripe',name:'Stripe'}});await page.locator('.pg-wants').filter({hasText:'Connect Stripe to see this.'}).waitFor();assert.equal(await page.locator('.pg-wants button').count(),1);await shot('waits');
   await context.close()}
  assert.deepEqual(errors,[]);
-}finally{await browser?.close();server.close()}
+}catch(e){for(const c of browser?.contexts()||[])for(const p of c.pages())console.error('Error on the page:',errors,(await p.locator('main').innerText()).slice(0,600).replace(/\n+/g,' | '));throw e}
+finally{await browser?.close();server.close()}
