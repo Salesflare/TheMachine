@@ -67,8 +67,10 @@ jobs:
     # every test runs takes all of them there, where a pull request takes the quickest few. The nightly, weekly and manual runs
     # run every one. The files are split into shards of about equal time (scripts/test_shards.py, by each
     # file's time in main's last full run; about 900 seconds of files each, some 2.5 minutes with 6 side by side, at
-    # most CI_SHARDS, a repository variable, 4 when unset), side by side on our runner's slots. GitHub's runners get the
-    # same shards: as one job, the weekly run's pinned versions took 44 of the 45 minutes on a slow one of them.
+    # most CI_SHARDS, a repository variable, 12 when unset), side by side on our runner's slots. Twelve small ones, not
+    # four: with four, the ones that met on one server ended a median 8 minutes after the others (December 2026).
+    # GitHub's runners (the weekly and ordinary manual runs, macOS and Windows) get 4: each shard costs minutes to set up
+    # there. As one job, the weekly run's pinned versions took 44 of the 45 minutes on a slow one of them.
     # Each run on main's commits names what it tested in an artifact (tested-full, tested-since-<sha>): what
     # scripts/ci_runs.py and scripts/release.py read.
     if: github.event_name != 'pull_request' || !contains(github.event.pull_request.labels.*.name, 'hold')
@@ -104,7 +106,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          SHARDS: ${{ vars.CI_SHARDS || '4' }}
+          SHARDS: ${{ (github.event.schedule == '17 5 * * 1' || github.event_name == 'workflow_dispatch' && (!inputs.own_runner || (inputs.portable_only || 'none') != 'none')) && '4' || vars.CI_SHARDS || '12' }}
           PORTABLE_ONLY: ${{ inputs.portable_only || 'none' }}
         run: |
           changed="$RUNNER_TEMP/changed" picked="$RUNNER_TEMP/picked" map="$RUNNER_TEMP/test-impact.json.gz" split="$RUNNER_TEMP/shards.json"

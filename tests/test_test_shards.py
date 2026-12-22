@@ -61,7 +61,6 @@ class Shards(unittest.TestCase):
         # The weekly run on GitHub's runners too: in one job it ran into the job's time limit. One plan for every version,
         # each of its shards runs the files the plan gave it: every file once per version.
         workflow = (ROOT / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8')
-        self.assertEqual(re.findall(r'^ +SHARDS: (.*vars.*)$', workflow, re.M), ["${{ vars.CI_SHARDS || '4' }}"])
         self.assertIn('        shard: ${{ fromJSON(needs.plan.outputs.shards) }}\n', workflow)
         self.assertIn('          FILES: ${{ fromJSON(needs.plan.outputs.files)[matrix.shard] }}\n', workflow)
         # macOS and Windows too: as one job, a slow macOS runner got through under a third of the files in 45 minutes
@@ -280,6 +279,20 @@ class Workflow(unittest.TestCase):
                 ({**dispatch(portable_only='macos'), 'needs.plan.outputs.shards': '[]'}, {'plan': None, 'gate': apart})):
             with self.subTest(context=context):
                 self.assertEqual(self.jobs_for(**context), expected)
+
+    def test_our_runners_get_more_shards_than_githubs(self):
+        shards = re.search(r'^ +SHARDS: \$\{\{ (.*vars.*) \}\}$', self.WORKFLOW, re.M)[1]
+        dispatch = lambda own, only='none': {'github.event_name': 'workflow_dispatch', 'inputs.own_runner': own, 'inputs.portable_only': only}
+        for context, expected in (
+                ({'github.event_name': 'pull_request'}, '12'), ({'github.event_name': 'merge_group'}, '12'),
+                ({'github.event_name': 'push'}, '12'), (dispatch(True), '12'),
+                ({'github.event_name': 'schedule', 'github.event.schedule': '23 1 * * *'}, '12'),
+                # GitHub's own runners: every shard is a paid set-up there
+                ({'github.event_name': 'schedule', 'github.event.schedule': '17 5 * * 1'}, '4'),
+                (dispatch(False), '4'), (dispatch(False, 'macos'), '4'), (dispatch(True, 'both'), '4')):
+            with self.subTest(context=context):
+                self.assertEqual(self.evaluate(shards, context), expected)
+        self.assertEqual(self.evaluate(shards, {'github.event_name': 'push', 'vars.CI_SHARDS': '6'}), '6')
 
     def test_only_a_new_run_of_the_same_pull_request_cancels_the_active_run(self):
         group = re.search(r'^  group: (.*)$', self.WORKFLOW, re.M)[1]
