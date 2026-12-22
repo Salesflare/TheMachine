@@ -121,7 +121,7 @@ class Checked(Settings):
 
     def test_who_looks_on_the_web(self):
         self.openclaw('openai/gpt-6-luna', profiles={p: (p, 'api_key') for p in self.ALL})
-        self.assertEqual({p for p, model in self.ALL.items() if routes.way_to(self.config, p, model).searches()}, {'anthropic'})
+        self.assertEqual({p for p, model in self.ALL.items() if routes.way_to(self.config, p, model).searches()}, {'openai', 'anthropic'})
 
 
 class Open(Settings):

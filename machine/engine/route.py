@@ -40,9 +40,12 @@ CHECKED = {  # what may run here, with the day and the outcome of its last check
     'openai': '2026-12-22: by the Azure check, which speaks the same format; its own address has not been called yet',
     'anthropic': '2026-12-22: Haiku 5.5 on everything, Opus 5.6 on tools and thoughts, Opus 5.5 on the cache, Haiku 4.5 on tools',
     'anthropic search': '2026-12-22: one look on the web with Haiku 5.5',
+    'azure search': '2026-12-22: one look on the web with GPT-6 Luna, through our own gateway to Azure',
+    'openai search': '2026-12-22: by the Azure check, which speaks the same format; its own address has not been called yet',
     'google gemini-3.8-flash': '2026-12-22, a free key: two tools at once, a stop, a shape, a picture, a wrong key, and a run moved from GPT and back',
     'google gemini-3.5-flash-lite': '2026-12-22, a free key: two tools at once and their results given back',
     'google gemini-4-hydrogen': '2026-12-22, a free key: two tools at once and their results given back',
+    'google gemini-4-helium': '2026-12-22, a free key: two tools at once and their results given back; once busy or silent for minutes',
     'openrouter nvidia/nemotron-3-ultra': '2026-12-22, a free key: two tools at once, a stop, a shape, a wrong key, and a run moved from GPT and back',
 }
 AZURE = ('.openai.azure.com', '.services.ai.azure.com')
