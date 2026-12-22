@@ -6,7 +6,7 @@ code: graph.py, crm.py, bounces.py, enrichment.py, record_log.py, dashboard.html
 order: 2
 translated: eb342b5dd8aba342
 ---
-Tutte le persone con cui sei in contatto, dalle più vicine in poi, in base ai messaggi e alle riunioni. Newsletter, ricevute e altre comunicazioni automatiche non aggiungono nessuno finché non rispondi. Le trovi in Mittenti nascosti, sotto l’elenco: **Mostra come persona** aggiunge una persona all’elenco. Campi, tag e importazione funzionano allo stesso modo in tutti e tre gli elenchi, ma ognuno ha i propri filtri: vedi [Graph](graph.md).
+Tutte le persone con cui sei in contatto, dalle più vicine in poi, in base ai messaggi e alle riunioni. Newsletter, ricevute e altre comunicazioni automatiche non aggiungono nessuno finché non rispondi. Le trovi in Mittenti nascosti, sotto l’elenco: **Mostra come persona** aggiunge una persona all’elenco. Campi, tag e importazione funzionano allo stesso modo in tutti e tre gli elenchi, ma ognuno ha i propri filtri: vedi [Il Graph](graph.md).
 
 Una casella condivisa (info@, assistenza clienti, il nome di un negozio) viene associata alla sua organizzazione, non a una persona, anche dopo che le hai scritto.
 
@@ -18,7 +18,7 @@ Usa **‹ Posta in arrivo** per tornare alla conversazione da cui hai aperto la 
 
 In cima trovi la foto, il nome, il ruolo, l’organizzazione e il luogo della persona, oltre a una riga che riassume i vostri contatti ("Vi sentite ogni giorno · ultimo contatto ieri · prossima riunione mar 27 ott"). Il contatto recente è indicato con formule come "proprio ora", "3 ore fa", "ieri" o "3 giorni fa"; per i contatti più lontani compare la data. Passaci sopra il cursore per vedere la data esatta. Sotto trovi:
 
-- **Contatto**: numeri di telefono e indirizzi email. Tocca un dato per chiamare o scrivere, oppure **Copia** per copiarlo. Qui compare anche il **Compleanno**, con l’indicazione della fonte (Contatti Google, Google Calendar, Facebook, le tue note o tu): vedi [Graph](graph.md#birthday).
+- **Contatto**: numeri di telefono e indirizzi email. Tocca un dato per chiamare o scrivere, oppure **Copia** per copiarlo. Qui compare anche il **Compleanno**, con l’indicazione della fonte (Contatti Google, Google Calendar, Facebook, le tue note o tu): vedi [Il Graph](graph.md#birthday).
 - **Con te**: il rapporto che hai con la persona, il tipo di contatto, Lavoro o Personale, e la tua Fleet di famiglia o Fleet, con **Vedi in Fleet**.
 - **Network** (sotto **Con te**): se non viene trovata una Machine, **Invita su The Machine** ti permette di preparare un invito. Sul telefono, il pulsante d’invito si trova sotto lo stato.
 - **Documenti**: i file Google Docs e Word di cui la persona è proprietaria o che ha modificato più di recente, dal più recente al meno recente. Vedi [Documenti](docs.md#on-people-and-projects).
@@ -221,7 +221,7 @@ I dati sulla persona si trovano nella sua pagina, sotto **Informazioni note**; A
 
 Se una voce è sbagliata, il relativo **⋯** permette di correggerla direttamente: **Modifica**, **Rimuovi**, **Non riguarda questa persona** oppure **Annulla** per riportare un progetto alla posizione precedente. Vengono mostrate tre righe; **Mostra altro** mostra le altre.
 
-Nell’elenco Persone, un puntino indica chi ha ricevuto aggiornamenti dalla tua Machine oggi. In cima all’elenco, **Aggiornate 4 persone oggi** indica chi sono. Vedi [Graph](graph.md).
+Nell’elenco Persone, un puntino indica chi ha ricevuto aggiornamenti dalla tua Machine oggi. In cima all’elenco, **Aggiornate 4 persone oggi** indica chi sono. Vedi [Il Graph](graph.md).
 
 ## Un’attività su una persona
 

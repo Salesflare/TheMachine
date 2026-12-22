@@ -33,7 +33,7 @@ Ga naar **Instellingen**:
 - **Beveiliging**: Standaard of Voorzichtig, voor hoeveel er op je telefoon wordt getoond en gedeeld. In beide gevallen blijft je hele geschiedenis bewaard. Zie [Beveiligingsniveaus](security-levels.md).
 - **Taal en regio**: de taal die het met je gebruikt en de manier waarop datums worden weergegeven. Zie [Instellingen](settings.md#general).
 
-Wat je team kan zien, lees je bij [Deelregels](sharing-rules.md) en [Beveiliging en privacy](security-and-privacy.md).
+Wat je team kan zien, lees je bij [Deelregels](sharing-rules.md) en [Veiligheid en privacy](security-and-privacy.md).
 
 ## Skills voor je eigen stappen
 
