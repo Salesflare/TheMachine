@@ -20,7 +20,7 @@ CODE_NAME = re.compile(
 # preparation_runs.explanation is a JSON pointer: a choice code, a source kind and id, an excerpt offset and length, the
 # area, and SHA-256 digests of the source and the saved result; never the quoted words (machine/store/card_explanations.py).
 CODES = '''
-action_jobs.whatsapp_ack tool_servers.scope
+recall_files.stamp action_jobs.whatsapp_ack tool_servers.scope
 attachment_files.digest attachment_scan.name ai_questions.read_from experiments.digest
 activity_accounts.service activity_seen.ref outcomes.certainty agent_jobs.outcome ai_activity.outcome ai_activity.args ai_ledger.outcome
 agent_key_pins.slot agent_key_pins.fingerprint ai_clients.auth_method ai_codes.challenge ai_codes.chosen ai_connections.level ai_connections.area
@@ -99,7 +99,7 @@ WORDS = {
         skill_clusters.related_name skill_task_decided.task skill_task_decided.name learning_state.value help_topics.topic digest_interests.topic
         team_learnings.items team_learnings.sent team_learning_votes.text team_learning_votes.example team_learning_votes.area
         team_learning_votes.reason team_learning_votes.use_cases team_learning_votes.use_case follow_up_pace.sender follow_up_sends.sender''',
-    'the index words of a document\'s parts (machine/search/passages.py): word stems, keyed-hashed when message protection is on, as event_search\'s': 'doc_passages.hwords doc_passages.words result_passages.hwords result_passages.words',
+    'the index words of a document\'s parts (machine/search/passages.py): word stems, keyed-hashed when message protection is on, as event_search\'s': 'doc_passages.hwords doc_passages.words result_passages.hwords result_passages.words recall_passages.hwords recall_passages.words',
     'names a visibility service gives: the brands it follows and the topics its questions are filed under (machine/experiments/questions.py)':
         'experiments.measures ai_questions.brand ai_questions.topic ai_question_days.brand ai_question_days.who',
     "a skill's public name and its own description, as its catalog has them": 'skill_hints.name skill_hints.summary',
@@ -163,7 +163,7 @@ def words(column):
 def columns(db):
     """{table: [text columns]} of this database, indexes aside."""
     tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'event_search%' "
-                                       "AND name NOT LIKE 'passage_search%' AND name NOT LIKE 'result_passage_search%' "
+                                       "AND name NOT LIKE 'passage_search%' AND name NOT LIKE 'result_passage_search%' AND name NOT LIKE 'recall_search%' "
                                        "AND name NOT LIKE 'sqlite_%'").fetchall()]
     return {t: [r[1] for r in db.execute(f'PRAGMA table_info({t})').fetchall() if (r[2] or '').upper() in ('TEXT', '')] for t in tables}
 
