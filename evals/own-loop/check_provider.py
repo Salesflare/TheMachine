@@ -1,9 +1,11 @@
 """One real check of a provider at its own address, before it may run in our engine. A few tiny calls with made-up data:
 
     python3 evals/own-loop/check_provider.py openai gpt-6-luna --key-file FILE [--clip CLIP.wav] [--engine PROGRAM]
+    python3 evals/own-loop/check_provider.py chatgpt [MODEL] [--config CONFIG.json] [--engine PROGRAM]
 
 It prints what passed, with the lines for CHECKED in machine/engine/route.py. The key is read from its file here, goes to the
-provider only, and is never shown. `sound` needs a clip in which a made-up sentence is said; every model we use for sound must hear it."""
+provider only, and is never shown. `chatgpt` is the plan of the owner signed in to this app: only with their yes, on their own
+computer, as the app does it (their main model and thinking level, two calls to it, nothing kept of the token). `sound` needs a clip in which a made-up sentence is said; every model we use for sound must hear it."""
 import argparse
 import json
 import queue
@@ -14,7 +16,9 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path[:0] = [str(ROOT)]
 import timeutil  # noqa: E402
 from machine.engine import hearing, host  # noqa: E402
-from machine.engine.route import PROVIDERS, Route  # noqa: E402
+from machine.config import DEFAULT_CONFIG  # noqa: E402
+from machine.engine.route import PROVIDERS, Route, signed_in  # noqa: E402
+from models import openclaw_model  # noqa: E402
 
 SUBJECT = {'type': 'object', 'properties': {'about': {'type': 'string'}}, 'required': ['about']}
 TOOLS = [{'name': 'mail', 'description': 'Mail about a subject.', 'parameters': SUBJECT}, {'name': 'events', 'description': 'Calendar events with a person.', 'parameters': SUBJECT}]
@@ -64,18 +68,38 @@ def sound(way, clip):
     return ''
 
 
+def plan(path, model):
+    """The way to the owner's ChatGPT plan, for a call they asked for; None: not signed in, or not for this model."""
+    config = json.loads(path.read_text())
+    provider, _, main = str(openclaw_model(config) or '').partition('/')
+    model = model or (main if provider == 'openai' else '')
+    return signed_in(config, model, background=False) if model else None
+
+
 def main(argv=None):
     ask = argparse.ArgumentParser()
-    ask.add_argument('provider', choices=sorted(PROVIDERS))
-    ask.add_argument('model')
-    ask.add_argument('--key-file', type=Path, required=True)
+    ask.add_argument('provider', choices=sorted([*PROVIDERS, 'chatgpt']))
+    ask.add_argument('model', nargs='?')
+    ask.add_argument('--key-file', type=Path)
+    ask.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
     ask.add_argument('--clip', type=Path)
     ask.add_argument('--engine')
     a = ask.parse_args(argv)
-    api, address, _ = PROVIDERS[a.provider]
-    way = Route(address, a.key_file.read_text().strip(), a.model, a.provider, api=api)
+    if a.provider == 'chatgpt':
+        way = plan(a.config, a.model)
+        if not way:
+            print('chatgpt: no ChatGPT sign-in to this app that may do this')
+            return 1
+        print(f'{way.model}, thinking {way.effort}')
+    elif not (a.model and a.key_file):
+        ask.error('a model and --key-file')
+    else:
+        api, address, _ = PROVIDERS[a.provider]
+        way = Route(address, a.key_file.read_text().strip(), a.model, a.provider, api=api)
     engine, passed = host.Host([str(host.program({'engine': a.engine}))]), []
-    checks = {'': lambda: tools(engine, way), 'search': lambda: search(engine, way)}
+    checks = {'': lambda: tools(engine, way)}
+    if a.provider != 'chatgpt':  # there it is more of the owner's plan than this is worth
+        checks['search'] = lambda: search(engine, way)
     if a.clip and a.provider in hearing.HEARS:
         checks['sound'] = lambda: sound(way, a.clip)
     try:
@@ -86,9 +110,9 @@ def main(argv=None):
                 passed.append(name)
     finally:
         engine.close()
-    did = {'': f'two tools at once and their results given back, with {a.model}', 'search': f'one look on the web with {a.model}', 'sound': 'one made-up clip, with every model we use for it'}
+    did = {'': f'two tools at once and their results given back, with {way.model}', 'search': f'one look on the web with {way.model}', 'sound': 'one made-up clip, with every model we use for it'}
     # Where one address has the models of many, only this one was checked
-    whole = a.provider in ('openai', 'anthropic', 'mistral')
+    whole = a.provider in ('openai', 'anthropic', 'mistral', 'chatgpt')
     for name in passed:
         entry = f'{a.provider} {name}' if name else a.provider if whole else f'{a.provider} {a.model}'
         print(f'    {entry!r}: {f"{timeutil.today()}: {did[name]}"!r},')

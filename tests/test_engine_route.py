@@ -169,6 +169,23 @@ class Route(Open):
         own.background = True
         self.assertEqual(route(self.config).key, 'token')
 
+    def test_the_plan_thinks_as_much_as_in_openclaw(self):
+        self.plan(background=True, fresh=True)
+
+        def effort(**defaults):
+            self.openclaw('openai/gpt-6.2-sol')
+            path = self.folder / 'openclaw.json'
+            found = json.loads(path.read_text())
+            found['agents']['defaults'].update(defaults)
+            path.write_text(json.dumps(found))
+            way = routes.signed_in(self.config, 'gpt-6.2-sol', True)
+            return way and way.told()['effort']
+        self.assertEqual(effort(thinkingDefault='low'), 'low')
+        self.assertEqual(effort(), 'medium')  # OpenClaw's own default
+        self.assertEqual(effort(thinkingDefault='low', models={'openai/gpt-6.2-sol': {'params': {'thinking': 'high'}}}), 'high')
+        self.assertEqual(effort(thinkingDefault='off'), 'none')
+        self.assertIsNone(effort(thinkingDefault='max'))  # which effort that is depends on the model: OpenClaw knows
+
     def test_a_key_in_openclaws_environment(self):
         self.openclaw('google/gemini-3-pro')
         self.assertIsNone(route(self.config))
