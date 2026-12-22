@@ -53,6 +53,7 @@ class ChangeTurn:
     def __init__(self):
         self.lock, self.ended = threading.Lock(), threading.Event()
         self.given_up = self.saving = self.saved = False
+        self.why = ''
         self.begun = time.monotonic()
 
     def may_save(self):
@@ -90,6 +91,14 @@ class OneTurnChangeApp:
         self.change_turns.add(job['job_id'])
         threading.Thread(target=self._change_turn, args=(turn, dict(job), dict(request), card, *asked), name='change-turn', daemon=True).start()
         return turn
+
+    def change_done(self, job, turn):
+        """Whether no full run is needed: the turn saved, the owner pressed Stop, or their ChatGPT plan is at its limit (the full run would use the same one)."""
+        if turn.result():
+            return True
+        if turn.why == 'plan_limit':
+            return self.one_turn_waits(job)
+        return not self.still_starting(job)
 
     @property
     def change_turns(self):
@@ -154,6 +163,8 @@ class OneTurnChangeApp:
         except Exception as error:  # noqa: BLE001 - whatever stops it, the full run does this
             why = 'save_refused' if isinstance(error, ValueError) else type(error).__name__
         finally:
+            if why:
+                turn.why = timed['why'] = why
             if not turn.saved:
                 self.change_untagged(job)
             self.one_turn_shown.pop(job['job_id'], None)
@@ -162,7 +173,6 @@ class OneTurnChangeApp:
         if turn.saved:
             self.change_lesson(job['decision_id'], str(draft['body']), answer[1])
             return
-        timed['why'] = why
         LOG.info('change turn handed over job=%s why=%s after=%.1fs', job['job_id'], why, time.monotonic() - turn.begun)
 
     def change_prompt(self, job, request, card, note, draft):

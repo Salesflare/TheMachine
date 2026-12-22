@@ -899,7 +899,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                     if self.owner_preparation_waiting(db):
                         self.yield_ahead(db, job['job_id'])
                         return
-            if turn and turn.result():return  # their Change is in the draft, saved and on record already
+            if turn and self.change_done(job,turn):return  # their Change is in the draft, saved and on record already, or not wanted anymore
             if not turn and self.one_turn(job,request,start,card,time.monotonic()-begun):return  # a plain reply: done, saved and on record already
             if self.open_draft_ended(job):return  # written on opening, or not at all (draft_on_open.py)
         built=time.monotonic()

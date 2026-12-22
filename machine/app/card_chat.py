@@ -304,7 +304,7 @@ class CardChatApp:
         if not job or job['status'] not in ('queued', 'starting', 'running'):
             return {'stopped': False}
         text = ''
-        if job['status'] != 'queued':
+        if job['status'] != 'queued' and job['job_id'] not in self.one_turn_shown:  # one turn (one_turn.py) has no session to read, and may be done before an answer comes
             found = self.card_chat_gateway({'session_key': 'agent:main:assistant-review-preparation-' + (job['session_job_id'] or job['job_id']),
                                             'cursor': None, 'limit': 1})
             flight = found.get('inFlightRun') if isinstance(found, dict) and isinstance(found.get('inFlightRun'), dict) else None

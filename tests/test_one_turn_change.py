@@ -115,6 +115,23 @@ class Change(unittest.TestCase):
                 t.join(20)
         self.assertEqual(self.now()['body'], before)
 
+    def test_stopped_in_the_middle_nothing_is_saved_and_no_full_run_starts(self):
+        before = self.now()['body']
+
+        def stop():
+            self.app.card_chat_gateway = lambda request: self.fail('nothing to read there')
+            self.assertEqual(self.app.chat_stop(self.sid), {'stopped': True})
+            return rewrite()
+        self.assertEqual(self.change(stop), [])
+        self.assertEqual(self.now()['body'], before)
+        self.assertEqual((self.kind(), self.lessons), ((), []))
+
+    def test_a_plan_at_its_limit_waits(self):
+        def limit():
+            raise one_turn_change.help_chat.Unavailable('no', reason='plan_limit')
+        self.assertEqual(self.change(limit), [])
+        self.assertEqual(self.row('SELECT status FROM preparations WHERE suggestion_id=?', self.sid)[0], 'queued')
+
     def test_the_page_says_it_is_writing_from_the_first_moment(self):
         said = []
 
