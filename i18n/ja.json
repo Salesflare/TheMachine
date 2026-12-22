@@ -2610,7 +2610,7 @@
  "Give it a title.": "タイトルを入力してください。",
  "Give me a to-do": "ToDoを入力してください",
  "Give start and end as a date and time with its offset, like 2026-10-27T16:00:00+01:00": "開始日時と終了日時をタイムゾーンオフセット付きで入力してください（例：2026-10-27T16:00:00+01:00）",
- "Give start and end with a time zone offset, like 2026-10-27T16:00:00+01:00": "開始日時と終了日時をタイムゾーンオフセット付きで入力してください（例：2026-10-27T16:00:00+01:00）",
+ "Give start and end with a time zone offset, like {}": "開始日時と終了日時をタイムゾーンオフセット付きで入力してください（例：{}）",
  "Give the attachment a plain file name": "添付ファイルにシンプルなファイル名を付けてください",
  "Give the board a name (up to 60 characters)": "ボード名を入力してください（60文字以内）",
  "Give the board a name.": "ボード名を入力してください。",

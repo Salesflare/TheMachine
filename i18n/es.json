@@ -2646,7 +2646,7 @@
  "Give it a title.": "Ponle un título.",
  "Give me a to-do": "Dame una tarea",
  "Give start and end as a date and time with its offset, like 2026-10-27T16:00:00+01:00": "Indica el inicio y el fin como fecha y hora con su desfase, como 2026-10-27T16:00:00+01:00",
- "Give start and end with a time zone offset, like 2026-10-27T16:00:00+01:00": "Indica el inicio y el fin con el desfase de zona horaria, como 2026-10-27T16:00:00+01:00",
+ "Give start and end with a time zone offset, like {}": "Indica el inicio y el fin con el desfase de zona horaria, como {}",
  "Give the attachment a plain file name": "Ponle al adjunto un nombre de archivo sencillo",
  "Give the board a name (up to 60 characters)": "Ponle un nombre al tablero (hasta 60 caracteres)",
  "Give the board a name.": "Ponle un nombre al tablero.",

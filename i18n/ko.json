@@ -2610,7 +2610,7 @@
  "Give it a title.": "제목을 입력하세요.",
  "Give me a to-do": "할 일을 입력하세요",
  "Give start and end as a date and time with its offset, like 2026-10-27T16:00:00+01:00": "시작과 종료를 시간대 오프셋이 포함된 날짜 및 시간으로 입력하세요. 예: 2026-10-27T16:00:00+01:00",
- "Give start and end with a time zone offset, like 2026-10-27T16:00:00+01:00": "시작과 종료를 시간대 오프셋과 함께 입력하세요. 예: 2026-10-27T16:00:00+01:00",
+ "Give start and end with a time zone offset, like {}": "시작과 종료를 시간대 오프셋과 함께 입력하세요. 예: {}",
  "Give the attachment a plain file name": "첨부 파일 이름을 서식 없이 입력하세요",
  "Give the board a name (up to 60 characters)": "보드 이름을 입력하세요(최대 60자)",
  "Give the board a name.": "보드 이름을 입력하세요.",

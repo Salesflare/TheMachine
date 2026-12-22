@@ -200,9 +200,7 @@ class OneTurnLookupApp:
             meta = json.loads(row['metadata'] or '{}') if row else {}
             if not row or any(a.get('self') and a.get('responseStatus') == 'declined' for a in meta.get('attendees') or () if isinstance(a, dict)):
                 continue
-            start, end = (dt.datetime.fromisoformat(str(m[k]).replace('Z', '+00:00')) for k in ('start', 'end'))
-            local = lambda at: at.astimezone(local_tz()).isoformat(timespec='minutes') if at.tzinfo else at.isoformat(timespec='minutes')  # noqa: E731
-            out.append({'from': local(start), 'to': local(end), **({'all_day': True} if meta.get('all_day') else {}),
+            out.append({'from': m['start'], 'to': m['end'], **({'all_day': True} if m.get('all_day') else {}),
                         **({'shown_as_free': True} if meta.get('transparency') == 'transparent' else {}),
                         'title': titles.get(m['event_id']) or 'Taken (private)'})
         return {'day': result['day'], 'taken': out}
