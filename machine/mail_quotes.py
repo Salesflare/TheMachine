@@ -21,7 +21,8 @@ REPLY_HEADER = re.compile(
     r'|^-{2,}\s*Original Message\s*-{2,}[ \t]*\r?$'
     r'|^From:[ \t]\S[^\n]*\r?\nSent:[ \t]', re.M | re.I)
 
-ADDRESS = re.compile(r'[^\s<>()\[\]"\',;:]+@[^\s<>()\[\]"\',;:]+\.[^\W\d_]{2,}')
+# Looked for only where a word starts, and no "@" in its domain: a very long word is read once, not once per letter
+ADDRESS = re.compile(r'(?<![^\s<>()\[\]"\',;:])[^\s<>()\[\]"\',;:]+@[^\s<>()\[\]"\',;:@]+\.[^\W\d_]{2,}')
 YEAR = re.compile(r'(?<!\d)(?:(?:19|20)\d\d(?!\d)|\d{1,2}[./-]\d{1,2}[./-]\d{2}(?!\d))')
 TIME = re.compile(r'(?<!\d)\d{1,2}[:.h]\d{2}(?!\d)')
 ORIGINAL = re.compile(r'(?i)^\s*-{2,}\s*Original Message\s*-{2,}\s*$')
