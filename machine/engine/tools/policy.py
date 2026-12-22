@@ -282,15 +282,18 @@ def command_seconds(kind, params, ahead):
     return RULES[kind].wait[0 if ahead else 1] + (int(waits[1]) * 60 if waits else 0)
 
 
-def load(config_path=None, home=None, environ=os.environ, web_search=lambda: False):
-    """The policy of this Machine, from the same places the plugin reads."""
+def load(config_path='', config=None, home='', environ=os.environ, web_search=lambda: False):
+    """The policy of this Machine, from the same places the plugin reads; `config` when the app has it open already."""
     home = home or os.path.expanduser('~')
-    path = config_path or environ.get('ASSISTANT_CONFIG') or home + '/.local/share/personal-assistant/config.json'
-    try:
-        with open(path, encoding='utf-8') as f:
-            config = json.load(f)
-    except (OSError, ValueError):
-        config = None
+    path = str(config_path or environ.get('ASSISTANT_CONFIG') or home + '/.local/share/personal-assistant/config.json')
+    if config is None:
+        try:
+            with open(path, encoding='utf-8') as f:
+                config = json.load(f)
+        except (OSError, ValueError):
+            config = None
     state = shell.resolved('/', environ.get('OPENCLAW_STATE_DIR') or home + '/.openclaw', home)
-    return Policy(home, environ.get('OPENCLAW_WORKSPACE') or home + '/.openclaw/workspace', path, config if isinstance(config, dict) else None,
+    config = config if isinstance(config, dict) else None
+    workspace = shell.resolved('/', str((config or {}).get('openclaw_workspace') or environ.get('OPENCLAW_WORKSPACE') or home + '/.openclaw/workspace'), home)
+    return Policy(home, workspace, path, config,
                   state + '/agents/main/agent/workshop-skills', web_search)

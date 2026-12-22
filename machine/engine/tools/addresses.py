@@ -5,6 +5,7 @@ the owner's own company. SECURITY.md, "Pages a run opens by itself"."""
 from __future__ import annotations
 
 import json
+import threading
 
 from machine.engine.tools import js, shell
 from machine.engine.tools.js import js as pattern
@@ -99,14 +100,15 @@ class Seen:
     """The addresses one session read."""
 
     def __init__(self):
-        self.urls = {}
+        self.urls, self.lock = {}, threading.Lock()
 
     def note(self, urls):
-        for url in urls:
-            self.urls.pop(url, None)
-            self.urls[url] = True
-        while len(self.urls) > KEEP:
-            del self.urls[next(iter(self.urls))]
+        with self.lock:  # lookups end side by side
+            for url in urls:
+                self.urls.pop(url, None)
+                self.urls[url] = True
+            while len(self.urls) > KEEP:
+                del self.urls[next(iter(self.urls))]
 
     def prompt(self, *texts):
         """What people and the app wrote to the run; never the model's own words."""
