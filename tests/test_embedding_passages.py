@@ -81,7 +81,7 @@ class Passages(unittest.TestCase):
                         self.app.action('related', {'account_ids': ['work'], 'event_ids': [one]}), self.app.related_lines(self.sid)]
         self.sid = self.store.suggest('invoice', 'Pay the September invoice', 'I can check it.', [one])['id']
         before, vectors, sent = asks(), self.vectors(), self.calls.call_count
-        self.assertEqual(before[0], [(self.ids('work', '2'), 0.666)])  # plain pairs, as before
+        self.assertEqual(before[0], [(self.ids('work', '2'), 0.667)])  # plain pairs, as before
         self.assertEqual(self.split(), 0)
         self.assertEqual(self.calls.call_count - sent, 0)  # looked at, nothing embedded
         self.assertEqual(self.stored(), [])

@@ -41,8 +41,6 @@ import os
 import re
 import secrets
 import sqlite3
-import struct
-import sys
 import unicodedata
 
 import change_log
@@ -53,6 +51,7 @@ import timeutil
 import deletion_reach
 import enrichment
 import experience
+from machine.search import embeddings
 from machine.people import forgotten_people
 import graph_joins
 import graph_publish
@@ -751,9 +750,9 @@ def load_vectors(db, event_ids, settings=None):
     namespace = (settings.get('model', ''), int(settings.get('dims', 256))) if settings is not None else next(((r[2], r[3]) for r in rows if r[0] in event_ids), None)
     out = {}
     for eid, blob, model, dims in rows:
-        if eid not in event_ids or (model, dims) != namespace or dims < 1 or len(blob) != dims * 4:
+        if eid not in event_ids or (model, dims) != namespace or dims < 1 or embeddings.dims_of(blob) != dims:
             continue
-        vector = array.array('f', blob if sys.byteorder == 'little' else struct.pack('>%df' % dims, *struct.unpack('<%df' % dims, blob)))
+        vector = array.array('f', embeddings.unpack(blob))
         if math.isfinite(sum(vector)):  # a float32 sum never overflows: finite only when every value is (a NaN or inf carries through)
             out[eid] = vector  # 4 bytes a value, not a float object each: a year of signals' vectors in ~15 MB, not ~120
     return out

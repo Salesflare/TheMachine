@@ -1,10 +1,11 @@
-"""Search by meaning scores from an in-memory 8-bit copy of the vectors (embeddings.Index) and reads only the close ones
+"""Search by meaning finds the close vectors from an in-memory copy in two bits a value (embeddings.Index) and reads only those
 exactly: the same results as reading and comparing every stored vector, kept current as vectors change."""
-import array
 import contextlib
 import math
 import os
 import random
+import sqlite3
+import struct
 import tempfile
 import threading
 import unittest
@@ -37,59 +38,54 @@ class Fake:
         return unit([x + self.rnd.gauss(0, 1) * noise / 16 for x in centre])
 
 
-class Bounds(unittest.TestCase):
-    def test_every_estimate_is_within_its_error_bound(self):
-        fake, index = Fake(1), emb.Index(None, DIMS)
-        rows = [fake.vector() for _ in range(300)] + [[1.0] + [0.0] * (DIMS - 1), [DIMS ** -0.5] * DIMS, [0.0] * DIMS,
-                                                     unit([(-1) ** i * (i % 7) for i in range(DIMS)])]
-        for n, vector in enumerate(rows):
-            index.put(n << emb.SHIFT, emb.pack(vector))
-        stored = [array.array('f', emb.pack(v)) for v in rows]
-        probes = [fake.vector() for _ in range(8)]
-        for probe in probes + [rows[0], [1.0] + [0.0] * (DIMS - 1), unit([1.0] * DIMS)]:
-            values, off, step, spread = index.lanes(probe)
-            for slot, vector in enumerate(stored):
-                exact = math.sumprod(probe, vector)
-                scale, size = index.scales[slot], index.sizes[slot]
-                estimate, error = (values[slot] - off) * step * scale, scale * spread + step / 2 * size + emb.SLACK
-                self.assertLessEqual(abs(exact - estimate), error, slot)
-                if probe in probes and slot < 300:
-                    self.assertLess(error, 0.05)  # tight enough to leave out nearly everything
-        self.assertIsNone(index.lanes([0.0] * DIMS))  # a probe of zeros: every cosine is 0
+class Codes(unittest.TestCase):
+    def filled(self, fake, n):
+        index, rows = emb.Index(None, DIMS), [fake.vector() for _ in range(n)]
+        for i, vector in enumerate(rows):
+            index.put(i << emb.SHIFT, emb.pack(vector))
+        return index, rows
 
-    def test_a_slot_used_again_and_vectors_added_since_the_last_search_score_as_theirs(self):
-        # Values are kept by dimension and new vectors wait until a search: a freed slot written over, between and after
-        # searches, scores as the vector now in it
-        fake, index = Fake(4), emb.Index(None, DIMS)
-        rows = [fake.vector() for _ in range(40)]
-        for n, vector in enumerate(rows):
-            index.put(n << emb.SHIFT, emb.pack(vector))
+    def test_the_closest_ones_are_among_the_best_codes(self):
+        fake = Fake(1)
+        index, rows = self.filled(fake, 2000)
+        for _ in range(8):
+            probe = fake.vector()
+            exact = sorted(range(len(rows)), key=lambda i: -math.sumprod(probe, rows[i]))[:10]
+            near = {key >> emb.SHIFT for key in index.ranks([probe]).best(100)[0]}
+            self.assertLessEqual(len(set(exact) - near), 1)
+
+    def test_a_deleted_vector_leaves_nothing_and_its_slot_is_used_again(self):
+        fake = Fake(4)
+        index, rows = self.filled(fake, 40)
         probe = fake.vector()
-        index.lanes(probe)
-        for slot in (3, 17):
-            index.keys[slot] = -1
-            index.free.append(slot)
+        before = index.ranks([probe])
+        with contextlib.closing(sqlite3.connect(':memory:')) as db:
+            db.execute('CREATE TABLE event_vectors(event_id,model,dims,vector)')
+            db.execute('CREATE TABLE event_passages(event_id,seq,model,dims,vector)')
+            index.read(db, 'm', [3, 17])
+        self.assertEqual([bytes(c[slot] for c in index.columns) for slot in (3, 17)], [bytes(index.width)] * 2)
+        self.assertEqual({key >> emb.SHIFT for key in index.ranks([probe]).best(40)[0]}, set(range(40)) - {3, 17})
+        self.assertEqual(len(before.best(40)[0]), 40)  # a search under way keeps what it began with
         for n in range(6):
-            rows.append(fake.vector())
-            index.put((40 + n) << emb.SHIFT, emb.pack(rows[-1]))
-        where = {key >> emb.SHIFT: slot for slot, key in enumerate(index.keys)}
+            index.put((40 + n) << emb.SHIFT, emb.pack(probe if n == 0 else fake.vector()))
         self.assertEqual(len(index.keys), 44)
-        values, off, step, spread = index.lanes(probe)
-        for event_id in range(46):
-            if event_id in (3, 17):
-                continue
-            slot = where[event_id]
-            exact = math.sumprod(probe, array.array('f', emb.pack(rows[event_id])))
-            scale, size = index.scales[slot], index.sizes[slot]
-            estimate, error = (values[slot] - off) * step * scale, scale * spread + step / 2 * size + emb.SLACK
-            self.assertLessEqual(abs(exact - estimate), error, event_id)
+        self.assertEqual(index.ranks([probe]).best(1)[0], [40 << emb.SHIFT])
 
-    def test_memory_is_the_values_at_8_bits_and_a_few_numbers_per_vector(self):
-        index, fake = emb.Index(None, DIMS), Fake(2)
-        for n in range(1000):
-            index.put(n << emb.SHIFT, emb.pack(fake.vector()))
-        held = index.held() + index.keys.itemsize * len(index.keys) + index.scales.itemsize * 2 * len(index.scales)
-        self.assertEqual(held, 1000 * (DIMS + 16))
+    def test_memory_is_two_bits_a_value_and_a_key(self):
+        index, _ = self.filled(Fake(2), 1000)
+        self.assertEqual(index.held() + index.keys.itemsize * len(index.keys), 1000 * (DIMS // 4 + 8))
+
+    def test_a_vector_is_stored_in_8_bits_and_one_stored_as_floats_still_counts(self):
+        fake = Fake(5)
+        vector, probe = fake.vector(), fake.vector()
+        old, new = struct.pack(f'<{DIMS}f', *vector), emb.pack(vector)
+        self.assertEqual((emb.dims_of(old), emb.dims_of(new), len(new)), (DIMS, DIMS, DIMS + 5))
+        for blob in (old, new):
+            self.assertAlmostEqual(emb.closeness(probe, blob), math.sumprod(probe, vector), places=2)
+            self.assertAlmostEqual(emb.closeness(probe, blob), emb.cosine(probe, emb.unpack(blob)), places=5)
+        self.assertEqual(emb.code(old), emb.code(new))
+        for odd in ([1.0], [0.6, 0.8], [0.0] * 4):  # small sizes in tests, and a vector of zeros
+            self.assertEqual([round(x, 2) for x in emb.unpack(emb.pack(odd))], odd)
 
 
 class Search(unittest.TestCase):

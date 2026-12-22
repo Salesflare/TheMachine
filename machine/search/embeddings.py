@@ -158,7 +158,7 @@ class Turns:
                 self.ready.notify_all()
 
 
-TURNS = Turns()
+TURNS, OWN_TURNS = Turns(), Turns()  # OWN_TURNS: the background's own program (Helper)
 
 
 def document(title, body):
@@ -320,10 +320,12 @@ def endpoint(settings):
 class Helper:
     """The small program that makes vectors on this computer (search-core): started when there is something to embed, asked
     and answered in lines of JSON over its own pipes (no port), and ended after IDLE quiet seconds, so at rest it takes no
-    memory. It maps its model file: starting takes some 10 ms."""
+    memory. It maps its model file: starting takes some 20 ms, and a second one shares the file's pages, so a search has
+    its own (SEARCHES) and never waits behind the background's messages (BACKGROUND, at the lowest priority)."""
     IDLE = 60
 
-    def __init__(self):
+    def __init__(self, before=()):
+        self.before = before
         self.lock, self.child, self.key, self.quiet = threading.Lock(), None, None, None
 
     def ask(self, settings, texts, timeout):
@@ -335,7 +337,7 @@ class Helper:
             if self.child is None or self.key != key or self.child.poll() is not None:
                 self.end()
                 try:
-                    self.child = subprocess.Popen([key[0], 'embed', key[1]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+                    self.child = subprocess.Popen([*self.before, key[0], 'embed', key[1]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
                 except OSError:
                     raise EmbeddingError('unreachable') from None
                 self.key = key
@@ -380,7 +382,7 @@ class Helper:
             child.stdin.close(); child.stdout.close(); child.wait()
 
 
-HELPER = Helper()
+SEARCHES, BACKGROUND = Helper(), Helper(('nice', '-n', '19'))
 SERVED = {}  # url -> (checked at, model ids the server reports)
 
 
@@ -389,7 +391,7 @@ def request(settings, texts, timeout=120):
     the configured model in /v1/models (llama-server echoes any requested name), so a swap never
     mixes vectors. With `program` instead of `url`, the program on this computer makes them (Helper)."""
     if settings.get('program'):
-        return HELPER.ask(settings, texts, timeout)
+        return (BACKGROUND if getattr(LANE, 'background', False) else SEARCHES).ask(settings, texts, timeout)
     deadline = time.monotonic() + timeout
 
     def left():
@@ -511,8 +513,9 @@ def _embed(settings, texts, timeout):
     if foreground and getattr(LANE, 'preparation', None) is not None:
         raw = preparation_vectors(settings, texts, timeout, foreground)
     else:
+        turns = OWN_TURNS if settings.get('program') and not foreground else TURNS
         for group in batches(texts, settings):
-            with TURNS.turn(foreground, timeout) as left:
+            with turns.turn(foreground, timeout) as left:
                 raw += request(settings, group, left)
     result = []
     for vector in raw:
@@ -526,29 +529,31 @@ def _embed(settings, texts, timeout):
 
 def pack(vector):
     """How a vector is stored: 8 bits a value, in steps of its largest value / 127. The step (float32), a signed byte a
-    value, and one byte more, so its length is odd: what was stored before (a float32 a value) has an even one."""
-    step = max(map(abs, vector), default=0.0) / 127 or 1.0
-    return struct.pack('<f', step) + bytes(round(v / step) & 255 for v in vector) + b'\x08'
+    value, zeros up to a multiple of four, and a byte with how many zeros: so its length is never a multiple of four, as
+    that of what was stored before (a float32 a value) always is."""
+    step, zeros = max(map(abs, vector), default=0.0) / 127 or 1.0, -len(vector) % 4
+    return struct.pack('<f', step) + bytes(round(v / step) & 255 for v in vector) + bytes(zeros) + bytes([zeros])
 
 
 def dims_of(blob):
     """How many values a stored vector has."""
-    return len(blob) - 5 if len(blob) % 2 else len(blob) // 4
+    return len(blob) - 5 - blob[-1] if len(blob) % 4 else len(blob) // 4
 
 
 def unpack(blob):
-    if len(blob) % 2:
+    if len(blob) % 4:
         step = struct.unpack_from('<f', blob)[0]
-        return tuple(step * v for v in memoryview(blob)[4:-1].cast('b'))
+        return tuple(step * v for v in memoryview(blob)[4:4 + dims_of(blob)].cast('b'))
     return struct.unpack('<%df' % (len(blob) // 4), blob)
 
 
 def closeness(vector, blob):
     """Cosine of a normalized vector and a stored one, without unpacking it (math.sumprod runs in C)."""
-    if len(vector) != dims_of(blob):
+    n = dims_of(blob)
+    if len(vector) != n:
         return cosine(vector, unpack(blob))
-    if len(blob) % 2:
-        return math.sumprod(vector, memoryview(blob)[4:-1].cast('b')) * struct.unpack_from('<f', blob)[0]
+    if len(blob) % 4:
+        return math.sumprod(vector, memoryview(blob)[4:4 + n].cast('b')) * struct.unpack_from('<f', blob)[0]
     return math.sumprod(vector, array.array('f', blob) if sys.byteorder == 'little' else unpack(blob))
 
 
@@ -749,14 +754,14 @@ def level_table(edge):
 def code(blob):
     """A stored vector in two bits a value, four to a byte, the first in the lowest bits. The middle level is one typical
     value wide (1 / square root of the size), the same for every model and value."""
-    if not len(blob) % 2:
+    if not len(blob) % 4:
         blob = pack(unpack(blob))
-    n = len(blob) - 5
+    n = len(blob) - 5  # with the zeros that fill it up
     edge = min(127, max(1, round(n ** -0.5 / struct.unpack_from('<f', blob)[0])))
     levels, out = blob[4:-1].translate(level_table(edge)), 0
     for i in range(4):
         out |= int.from_bytes(levels[i::4], 'little') << 2 * i
-    return out.to_bytes((n + 3) // 4, 'little')
+    return out.to_bytes(n // 4, 'little')
 
 
 def code_tables(vector):
