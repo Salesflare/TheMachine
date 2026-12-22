@@ -824,6 +824,44 @@ class Inbox(unittest.TestCase):
         for show in ('me', 'them', 'snoozed'):
             self.assertEqual(len(self.page(show=show)['items']), counts[show], show)
 
+    def test_the_counts_read_no_more_for_more_conversations(self):
+        # each read of its own for every conversation with a to-do: thousands of reads on a big mailbox, each of which
+        # may wait for the other work in the process
+        def reads():
+            with self.store.connect() as db:
+                said = []
+                db.set_trace_callback(said.append)
+                counts = inbox._counts(db, ['work', 'home'], list(inbox.KINDS), NOW, inbox._owes(db, NOW))
+                db.set_trace_callback(None)
+            return counts, len(said)
+
+        def more(n):
+            for i in range(n):
+                asks, theirs = self.add(mail('Ivo Lark <ivo@delta.example>', 'Are you coming?', f'ask{next(counter)}', minutes_ago=50 + i),
+                                        chat('I will send the form', f'{next(counter)}@s.whatsapp.net', minutes_ago=50 + i))
+                self.todo(asks); self.promised(theirs, what=f'send form {theirs}')
+        more(2)
+        counts, before = reads()
+        self.assertEqual(counts, {'me': 2, 'them': 2, 'snoozed': 0})
+        more(10)
+        self.assertEqual(reads(), ({'me': 12, 'them': 12, 'snoozed': 0}, before))
+
+    def test_a_count_goes_by_the_newest_message_a_person_wrote_however_many_automated_ones_follow(self):
+        asked, = self.add(mail('Ivo Lark <ivo@delta.example>', 'Are you coming?', 'long', minutes_ago=600))
+        self.todo(asked)
+        self.add(*[mail('no-reply@delta.example', f'Note {i}', 'long', minutes_ago=500 - i, **{'auto-submitted': 'auto-generated'}) for i in range(30)])
+        got = self.page(show='me')
+        self.assertEqual(([r['id'] for r in got['items']], got['counts']['me']), ([asked], 1))
+        with self.store.connect() as db:
+            anchor = db.execute('SELECT * FROM events WHERE id=?', (asked,)).fetchone()
+            (row, _, key, ids), = inbox_threads.latest_of(db, [anchor]).values()
+            self.assertEqual((row['id'], key), (inbox._latest(db, anchor)[0]['id'], inbox._latest(db, anchor)[2]))
+            self.assertEqual(ids, [r['id'] for r in inbox._thread_id_query(db, anchor, ('thread_id', 'long'))])
+            for sql in inbox_threads.MANY_THREAD_IDS.values():
+                plan = ' '.join(str(tuple(r)) for r in db.execute('EXPLAIN QUERY PLAN ' + sql, ('[["work","long",["gmail.message"]]]',)))
+                self.assertNotIn('events_account_time', plan)
+                self.assertIn('USING INDEX events_', plan)
+
     def test_a_threads_lookup_goes_by_its_own_index(self):
         # by account_id alone SQLite walked the account's every message for each row (a quarter second a thread at scale)
         sent, = self.add(mail('Mila Under <mila@north.example>', 'Hi', 'hi'))
