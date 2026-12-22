@@ -66,7 +66,7 @@ class OneTurnApp:
             return 'session'
         if request.get('attachments'):
             return 'owner_files'
-        if any(job.get(k) for k in ('finish', 'next_step', 'scheduled_check', 'ai_answer', 'redo', 'redo_fix', 'chase', 'owner_step', *(() if more else ('done_when',)))):
+        if any(job.get(k) for k in ('finish', 'next_step', 'scheduled_check', 'ai_answer', 'redo', 'redo_fix', 'owner_step', *(() if more else ('done_when', 'chase')))):
             return 'special'
         if start.tail if not more else job.get('told_more'):
             return 'told_more'
@@ -113,7 +113,7 @@ class OneTurnApp:
                 _, view, found = self.message_reply_target({'event': row['id']})
             except (OwnerError, ValueError):
                 continue
-            if view['reply'] == 'reply':
+            if view['reply'] == 'reply' or job.get('chase') and view['reply'] == 'follow_up':  # a nudge also goes after the owner's own last message
                 targets[row['id']] = found
         if not targets:
             return 'not_a_reply'
@@ -125,7 +125,7 @@ class OneTurnApp:
             blocks,
             facts=parts['facts'], rules=parts['rules'], style=parts['style'], plain=bias.plain_writing(model or openclaw_model(self.config)),
             options=prompts.options_rule(start.options), languages=i18n.prompt_rule(), clock=owner_time_line(), profile=profile[:PROFILE_CHARS],
-            lookups=more, mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '')
+            lookups=more, mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '')
         if len(text) > start.limit:
             return 'too_long'  # never longer than a full run's first message
         request['_one_turn_reads'] = list(views)
