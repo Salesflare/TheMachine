@@ -22,7 +22,7 @@ BYTES = 2_000_000
 SHOWN = 20_000  # characters in one answer, as OpenClaw's
 REDIRECTS = 5
 KEPT, PAGES = 900, 30  # seconds, pages
-UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'
+UA = 'TheMachine/1 (+https://github.com/Salesflare/TheMachine)'  # honest: sites answered it as well as Chrome's name, some better
 THIN = 200  # characters: less than this in the page's main part, and the whole page counts
 DEEP = 500  # tags open at once that are kept track of
 
