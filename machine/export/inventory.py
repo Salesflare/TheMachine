@@ -462,6 +462,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     entities: an id and a kind; who it is sits in entity_identifiers
     entity_assertions: joins and splits between ids, with the run that made them
     entity_returns: keyed hashes, never an identifier
+    experiment_steps: which step of an approved code change went out and when, with its repository and pull request; it goes with its experiment
     error_feed: the code's own error messages and places
     error_feed_prefs: settings
     fault_versions: counts per fault

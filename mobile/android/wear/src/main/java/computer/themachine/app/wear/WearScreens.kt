@@ -771,8 +771,12 @@ fun LiveTalkScreen(
             }
         }
         LiveTalkUiState.Idle -> {
-            WearListScreen {
-                item {
+            // One button and nothing to scroll: in the middle, where the round edge leaves it whole
+            ScreenScaffold(modifier = Modifier.fillMaxSize().background(WearColors.Background)) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Button(
                         onClick = { onStartAgain(true, "", "") },
                         modifier = Modifier.fillMaxWidth(),
