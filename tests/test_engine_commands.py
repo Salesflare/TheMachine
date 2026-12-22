@@ -54,7 +54,7 @@ class Held:
         super().tearDown()
 
     def start(self):
-        self.runs.append(run_of('preparation', len(self.runs)))
+        self.runs.append(run_of('preparation', len(self.runs), tools=('exec', 'process')))
         return self.runs[-1]
 
     def going(self, run):
@@ -151,7 +151,7 @@ class Held:
         self.assertTrue(self.alive(asked) and self.alive(left))
         self.assertEqual(len(commands.running()), 2)
 
-        chat = run_of('preparation', 0)  # a later run in the same to-do, stopped: what was there before goes on
+        chat = run_of('preparation', 0, tools=('exec', 'process'))  # a later run in the same to-do, stopped: what was there before goes on
         chat.job = 'e' * 32
         self.assertIn(f'{name} running', self.ask(chat, 'process', action='list'))
         self.assertIn('up\n', self.ask(chat, 'process', action='log', sessionId=name))
