@@ -40,7 +40,7 @@ Dans une Fleet Travail, un propriétaire ou un administrateur connecte Stripe un
 1. Connectez Stripe sur votre propre Machine (voir ci-dessus). La section **Connexions partagées** de l’onglet Fleet propose aussi **Connecter Stripe**.
 2. Dans l’onglet Fleet, ouvrez **Partager Stripe**. Tout le monde est sélectionné. Décochez les personnes qui ne doivent pas y avoir accès, puis cliquez sur **Partager**.
 
-Les Machines de vos collègues pourront alors aussi lire les données. **Connexions** indique qui a partagé l’accès. Seuls les administrateurs de la Fleet peuvent le modifier ou y mettre fin. Votre Machine renouvelle leur accès toutes les heures. Tant qu’elle est éteinte, l’accès à Stripe est donc suspendu pour eux. Personne n’a accès à vos identifiants de connexion. Si vous vous reconnectez avec Stripe, le partage est maintenu. Pour en savoir plus : [Fleet](fleet.md).
+Les Machines de vos collègues pourront alors aussi lire les données. **Connexions** indique qui a partagé l’accès. Seuls les administrateurs de la Fleet peuvent le modifier ou y mettre fin. Votre Machine renouvelle leur accès toutes les heures. Tant qu’elle est éteinte, l’accès à Stripe est donc suspendu pour eux. Personne n’a accès à vos identifiants de connexion. Si vous vous reconnectez avec Stripe, le partage est maintenu. Pour en savoir plus : [Fleets](fleet.md).
 
 Vous avez partagé une clé collée ? Vos collègues peuvent encore l’avoir. Si vous vous connectez avec Stripe, cette connexion s’ajoute à la clé, qui reste partagée. Pour changer de méthode, cliquez sur **Arrêter le partage**, révoquez la clé dans Stripe, puis partagez la connexion Stripe.
 

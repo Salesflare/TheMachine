@@ -9462,7 +9462,7 @@
  "Your voice": "Deine Stimme",
  "Your week": "Deine Woche",
  "Your week with The Machine": "Deine Woche mit The Machine",
- "Your work accounts for it and what they brought in are removed from your Machine. Personal sources stay.": "Deine Arbeitskonten dafür und was sie hereingebracht haben, werden von deiner Machine entfernt. Private Quellen bleiben.",
+ "Your work accounts for it and what they brought in are removed from your Machine. Personal sources and your other companies’ accounts stay. An email names any account kept because it might be theirs.": "Deine Arbeitskonten und alles, was sie eingebracht haben, werden aus deiner Machine entfernt. Persönliche Quellen und Konten bei deinen anderen Unternehmen bleiben erhalten. Eine E-Mail führt alle Konten auf, die behalten wurden, weil sie möglicherweise ihnen gehören.",
  "Your {} limit is reached. Continue on Included AI until it resets?": "Dein {}-Limit ist erreicht. Möchtest du Included AI nutzen, bis es zurückgesetzt wird?",
  "Your {} message": "Deine {}-Nachricht",
  "Your {} sign-in didn’t finish.": "Deine Anmeldung bei {} wurde nicht abgeschlossen.",
