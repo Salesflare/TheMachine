@@ -114,7 +114,7 @@ from machine.store.views import ViewsStore
 from machine.store.voices import VoicesStore
 from machine.store.whats_new import WhatsNewStore
 from machine.store import row_sides, todo_moves
-from machine import todo_kinds, todo_states
+from machine import todo_states
 from meet_app import MeetApp
 from mail_cleanup_app import CleanupTemplate
 from reading_digest_app import DigestTemplate
@@ -334,10 +334,7 @@ class App(*APP_MIXINS):
     NO_DOC_CONNECTION = 'No Docs connection in this to-do’s area can do things. Give what you need in the to-do instead.'
 
     def action(self, name, args, owner_dashboard=False):
-        named = [] if owner_dashboard or name in OWNER_ACTIONS else todo_kinds.named(args)
-        if named:  # an agent's call that names a to-do agents leave alone, whatever the call is for
-            with self.store.connect() as db:
-                todo_kinds.hands_off(db, *named)
+        self.agents_call(name, args, owner_dashboard)  # one that names a to-do agents leave alone goes no further
         self.routine_closed(name, args)  # a routine's run a message started reads only that message's area
         if name in self.ACTION_HANDLERS:  # an action a domain mixin handles (APP_MIXINS)
             result = getattr(self, self.ACTION_HANDLERS[name])(name, args, owner_dashboard)
