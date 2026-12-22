@@ -21,7 +21,7 @@ body.m-note-trail #page-head{display:none}  /* the trail is the path: no Graph h
 #people-view .note-crumbs .crumb-here{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #people-view .note-crumbs>a,.page-back{display:inline-flex;align-items:center;gap:6px;min-height:36px;color:var(--muted);font-size:var(--fs-sm);font-weight:var(--fw-medium)}
 #people-view .note-crumbs>a::before,.page-back::before{content:'‹';content:'‹'/'';font-size:1.5em;line-height:1;margin-top:-2px}
-/* The same back link in the head of a page opened from another tab (graphBackLink): ‹ Inbox, ‹ To-dos */
+/* The same back link in a page's head: ‹ Pages */
 .page-back{display:flex;width:max-content;min-height:0;margin:0 0 2px;text-decoration:none}.page-back:hover{color:var(--text)}
 .note-page>.name-row h3{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
 /* A trip or event is Calendar's, opened from its band: the sidebar shows Calendar, not Graph */

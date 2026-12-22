@@ -542,7 +542,7 @@ one organization; the next build files them apart, and what you put on the share
   (`history_untie.py`, about 13,000 tokens for 100 notes; one entry under Learning, Changes, with Undo). A note you
   edited, tied or untied stays as it is, and so does one whose privacy isn't known (a company, a person of no known
   side). Undo puts back only the notes still as the pass left them; one you edited since stays yours.
-- **The page itself** offers ‹ Inbox when opened from an Inbox conversation, and ‹ People otherwise. This is the same
+- **The page itself** links back to the tab it was opened from (‹ Inbox, ‹ To-dos), and to ‹ People otherwise. This is the same
   on phones and computers. Each page has its own link, `#graph/<node id>`, and the browser's back button works. Its
   events come by day, coming up first.
 
