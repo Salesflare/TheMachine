@@ -36,6 +36,7 @@ from machine.browser import (
     PEEK_WIDTH,
     preparation_steps,
     PREPARING_DRAFT,
+    PREPARING_THINKING,
     preparing_now,
     signin_handoff,
     task_page,
@@ -1104,7 +1105,7 @@ class PreparationApp(PrepStartsApp):
                 # with the people its title names too, and the group DMs with them (handled_check.py)
                 found=self.handled_since(db,ids,self.handled_people(db,ids,row['title'] if row else ''))
             if found:
-                request['_newer_reads']=[r['id'] for r in found]
+                request['_newer_reads']=start.newer=[r['id'] for r in found]  # start.newer: one_turn_ask looks at it after they went to the run's inputs
                 start.add('newer',newer_activity_lines(found),start_message.NEWER,lambda:request.pop('_newer_reads',None))
         except Exception as error:LOG.error('newer activity error=%s',type(error).__name__)
         start.mark('newer')
@@ -1167,6 +1168,8 @@ class PreparationApp(PrepStartsApp):
         draft = self.one_turn_draft(job['job_id']) if running else ''
         if draft:
             steps = [{'title': PREPARING_DRAFT, 'at': None}]
+        elif running and job['job_id'] in self.one_turn_shown and steps:  # its start is ready and the turn is thinking (one_turn.py)
+            steps[-1] = {'title': PREPARING_THINKING, 'at': None}
         return {'status': job['status'], 'started_at': job['started_at'], 'steps': steps,
                 **({'draft': draft} if draft else {}),  # a plain reply while it is written (one_turn.py)
                 'browser': {**waiting, 'link': browser_link(self.config)} if waiting else None,
