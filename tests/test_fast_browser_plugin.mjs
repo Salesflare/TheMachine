@@ -10,7 +10,7 @@ const folder = await mkdtemp(join(tmpdir(), 'fast-browser-test-'));
 const config = join(folder, 'config.json');
 process.env.ASSISTANT_CONFIG = config;
 try {
-  const {observe, runStep, stepModel, stepModelCall, registerFastBrowser, firstObject, DANGER, SECRET, TOOL, USAGE} = await import('../openclaw-plugin/fast-browser.ts');
+  const {observe, runStep, stepModel, stepModelCall, registerFastBrowser, firstObject, pageWindow, unread, linked, searches, DANGER, SECRET, TOOL, USAGE, OUTPUT} = await import('../openclaw-plugin/fast-browser.ts');
 
   const FORM = `- heading "Contact us" [level=1]
 - textbox "Full name" [ref=e1]
@@ -184,6 +184,86 @@ try {
   assert.equal(result.status, 'done');
   assert.equal(reads, 2);
 
+  // The page in reading order: controls stand between the text they belong to, a table's row is one line, no name twice
+  const LIST = `- heading "3 results" [level=2] [ref=e1]
+- table [ref=e2]:
+  - row "Blue kettle € 39 View" [ref=e3]:
+    - cell "Blue kettle" [ref=e4]
+    - cell "€ 39" [ref=e5]
+    - cell "View" [ref=e6]:
+      - link "View" [ref=e7] [cursor=pointer]:
+        - /url: /product/blue
+  - row "Red kettle € 34 View" [ref=e8]:
+    - cell "Red kettle" [ref=e9]
+    - cell "€ 34" [ref=e10]
+    - cell "View" [ref=e11]:
+      - link "View" [ref=e12] [cursor=pointer]:
+        - /url: "/product/red"
+- link "Log out" [ref=e13]:
+  - /url: /logout
+- generic [ref=e14]: Prices include delivery.
+- searchbox "Search products" [ref=e15]
+- textbox "Search or type a message" [ref=e16]`;
+  const list = observe(LIST, 'https://shop.example.test/list');
+  assert.deepEqual(list.outline, ['# 3 results', 'Blue kettle | € 39 | [e7] link "View"', 'Red kettle | € 34 | [e12] link "View"', '[e13] link "Log out"', 'Prices include delivery.',
+    '[e15] searchbox "Search products"', '[e16] textbox "Search or type a message"']);
+  assert.deepEqual(list.controls.filter(c => c.role === 'link').map(c => c.href), ['https://shop.example.test/product/blue', 'https://shop.example.test/product/red', undefined]);  // signing out is never read
+  assert.equal(searches(list.controls.find(c => c.ref === 'e15')), true);
+  assert.equal(searches(list.controls.find(c => c.ref === 'e16')), false);  // Enter there would send
+  // Only a page's own site or a public one, never this computer or its network
+  for (const bad of ['javascript:alert(1)', 'mailto:a@b.example', 'http://127.0.0.1:18789/', 'http://localhost/x', 'http://nas.local/', 'http://router/', '#top', 'https://u:p@example.com/']) assert.equal(linked(bad, 'https://shop.example.test/list'), undefined, bad);
+  assert.equal(linked('https://other.example.com/a?b=1', 'https://shop.example.test/list'), 'https://other.example.com/a?b=1');
+  assert.deepEqual(pageWindow(['aaaa', 'bbbb', 'cccc'], 0, 10), {text: 'aaaa\nbbbb', next: 2, more: true});
+  assert.deepEqual(pageWindow(['aaaa', 'bbbb', 'cccc'], 2, 10), {text: 'cccc', next: 3, more: false});
+  // A note's numbers stand on the page, however either writes them
+  assert.equal(unread('Costs € 1.234,50, in 3 days', 'Total 1,234.50 within 3 days'), undefined);
+  assert.equal(unread('Costs € 35', 'Red kettle € 34'), '35');
+
+  // Search and read: Enter in the search field, two results read side by side in tabs that are closed again, the facts
+  // noted with the page each stood on, and the run's tab still on the list
+  const site = () => {
+    const requests = [], open = new Map();
+    let searched = false, n = 0;
+    return {requests, open, browser: async r => {
+      requests.push(r);
+      if (r.path === '/act') { searched = true; return {ok: true}; }
+      if (r.path === '/tabs/open') { const targetId = 'L' + (++n); open.set(targetId, r.body.url); return {targetId}; }
+      if (r.method === 'DELETE') { open.delete(r.path.split('/').at(-1)); return {ok: true}; }
+      const url = open.get(r.query.targetId);
+      if (url) return {url, snapshot: `- heading "Kettle" [level=1]\n- paragraph: ${url.endsWith('blue') ? 'Delivered in 9 days' : 'Delivered in 3 days'}`};
+      return {url: 'https://shop.example.test/list', snapshot: searched ? LIST : '- searchbox "Search products" [ref=e15]'};
+    }};
+  };
+  let shop = site(), inputs = [];
+  const answers = [{actions: [act('SEARCH', 'e15', 'kettle')], confidence: 0.9}, {actions: [act('READ_LINK', 'e7'), act('READ_LINK', 'e12')], confidence: 0.9},
+    {actions: [act('NOTE', null, 'Blue kettle: delivered in 9 days'), act('NOTE', null, 'Red kettle: delivered in 3 days'), act('DONE', null)], confidence: 0.9}];
+  result = await runStep({goal: 'Compare the kettles', targetId: 'T1', browser: shop.browser, model: async ({input}) => { inputs.push(JSON.parse(input)); return answers[inputs.length - 1]; }});
+  assert.equal(result.status, 'done');
+  assert.deepEqual(shop.requests.filter(r => r.path === '/act').map(r => r.body), [{kind: 'type', ref: 'e15', text: 'kettle', submit: true, timeoutMs: 1500, targetId: 'T1'}]);
+  assert.deepEqual(shop.requests.filter(r => r.path === '/tabs/open').map(r => r.body.url), ['https://shop.example.test/product/blue', 'https://shop.example.test/product/red']);
+  assert.equal(shop.open.size, 0);
+  assert.deepEqual(inputs[2].read.map(r => r.text), ['# Kettle\nDelivered in 9 days', '# Kettle\nDelivered in 3 days']);
+  assert.equal(inputs[2].page.url, 'https://shop.example.test/list');
+  assert.deepEqual(result.notes.map(n => n.url), ['https://shop.example.test/product/blue', 'https://shop.example.test/product/red']);
+  // A number no page showed is refused, twice hands back
+  result = await runStep({goal: 'g', targetId: 'T1', browser: site().browser, model: scripted([{actions: [act('NOTE', null, 'Costs € 99'), act('DONE', null)], confidence: 0.9}])});
+  assert.equal(result.reason, 'unsure');
+  assert.deepEqual(result.notes, []);
+  // Enter never goes into a message box, and a link that acts isn't read
+  for (const answer of [act('SEARCH', 'e16', 'hi'), act('READ_LINK', 'e13')]) {
+    shop = site();
+    await shop.browser({path: '/act'});
+    result = await runStep({goal: 'g', targetId: 'T1', browser: shop.browser, model: scripted([{actions: [answer], confidence: 0.9}])});
+    assert.equal(result.status, 'handed_back');
+    assert.equal(shop.requests.filter(r => r.path !== '/snapshot').length, 1);
+  }
+  // Stop ends it: nothing is clicked after the run is over
+  tab = fakeBrowser([FORM]);
+  let over = false;
+  result = await runStep({goal: 'g', targetId: 'T1', browser: tab.browser, ended: () => over, model: async () => { over = true; return {actions: [act('CLICK', 'e7')], confidence: 0.9}; }});
+  assert.equal(result.reason, 'ended');
+  assert.equal(tab.requests.filter(r => r.path === '/act').length, 0);
+
   assert.deepEqual(firstObject('{"a":"}{"} {"b":1}'), {a: '}{'});
 
   // The step model of the run's sign-in and its effort: the first the owner's allowlist allows
@@ -236,9 +316,13 @@ try {
   }
   const tool = factory(run);
   await assert.rejects(tool.execute('c1', {goal: 'g'}), /target_id and goal/);
-  const out = JSON.parse((await tool.execute('c1', {goal: 'g', target_id: 'T1'})).content[0].text);
+  const ran = await tool.execute('c1', {goal: 'g', target_id: 'T1'}), out = JSON.parse(ran.content[0].text);
+  // Code Mode hands a script `details` and checks it against the declared answer: every key declared, none missing
+  assert.deepEqual(ran.details, out);
+  assert.equal(tool.outputSchema, OUTPUT);
+  assert.deepEqual(Object.keys(out).sort(), [...OUTPUT.required].sort());
+  assert.deepEqual(Object.keys(out.page).sort(), ['text', 'url']);
   assert.equal(out.status, 'handed_back');  // the empty page offers nothing: the small model's empty answer is unsure
-  assert.equal(out.timings.tokens.input, 900);
   // The log line says where the time went, never the goal or the page
   assert.equal(logged.length, 1);
   assert.match(logged[0], /^fast browser step: unsure in \d+ ms, 1 rounds \(0 wasted\), 1 model calls \(\d+ ms\), snapshots \d+ ms, actions \d+ ms, 900\+40 tokens, openai\/gpt-6\.2-sol$/);

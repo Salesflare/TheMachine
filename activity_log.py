@@ -303,13 +303,13 @@ def _runs(db, limit, tables):
     rows = db.execute("SELECT r.job_id,r.suggestion_id,r.status,r.started_at,r.basis,s.title FROM preparation_runs r "
                       "LEFT JOIN suggestions s ON s.id=r.suggestion_id WHERE r.basis IS NOT NULL AND json_valid(r.basis) "
                       "AND json_extract(r.basis,'$.kind')!='before' "
-                      "AND EXISTS(SELECT 1 FROM preparation_calls c WHERE c.job_id=r.job_id AND c.tool='browser') "
+                      f"AND EXISTS(SELECT 1 FROM preparation_calls c WHERE c.job_id=r.job_id AND c.tool IN {preparation_state.BROWSER_TOOLS}) "
                       "AND NOT EXISTS(SELECT 1 FROM action_jobs j WHERE j.id=json_extract(r.basis,'$.job') "
                       "AND json_extract(j.payload,'$.kind')='finish') ORDER BY r.started_at DESC LIMIT ?", (limit,)).fetchall()
     for r in rows:
         # The calls' parameters are sealed at rest (message_seal.DERIVED): read here, never matched in SQL
         if not any(preparation_state.outward(c['tool'], preparation_state.decoded(c['params'])) for c in db.execute(
-                "SELECT tool,params FROM preparation_calls WHERE job_id=? AND tool='browser' LIMIT 200", (r['job_id'],))):
+                f"SELECT tool,params FROM preparation_calls WHERE job_id=? AND tool IN {preparation_state.BROWSER_TOOLS} LIMIT 200", (r['job_id'],))):
             continue
         outcome = RUN_OUTCOME.get(r['status'], 'failed')
         status = {'done': i18n.t('Done'), 'pending': i18n.t('Working'), 'failed': i18n.t('Stopped')}[outcome]

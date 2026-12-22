@@ -10,6 +10,7 @@ import i18n
 from machine.cards import CHAT_HANDLE, chat_plain_name
 from machine.text import _address, clamp, intercom_note, own_part
 import next_actions
+import preparation_state
 import talk_live
 from timeutil import local_tz, now
 
@@ -379,7 +380,9 @@ def chat_step_site(arguments):
 
 def chat_step(name, arguments, sites):
     """One step as the chat says it: the agent's own title for it (redacted), else its line ({'line': [sentence,
-    slot]}), or None when there is nothing specific to say. A browser step without an address is on the site its tab (or the last tab) was last opened on (`sites`)."""
+    slot]}), or None when there is nothing specific to say. A fast browser step is work on its tab. A browser step without an address is on the site its tab (or the last tab) was last opened on (`sites`)."""
+    if name == preparation_state.FAST_STEP:
+        name, arguments = 'browser', {'targetId': arguments.get('target_id')}
     title = arguments.get('title') if isinstance(arguments.get('title'), str) else ''
     title = chat_text(title, step=True, chars=120)
     if title:

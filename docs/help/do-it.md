@@ -14,7 +14,7 @@ On a buying to-do, **Do it** can [find products with Shop](shop.md). You choose 
 
 The button says what it writes: **Write reply** for a reply to an email or chat message, **Write email** or **Write message** for a new one, and **Write it** for a doc. Anything else, like a booking, a payment or a form, says **Do it**. Each only prepares: you check it before anything is sent.
 
-Filling in a form or going through a wizard goes quicker: a fast model clicks and types the values, and your Machine checks the result. That model never types a password or code and stops before a click that sends, pays or deletes.
+Work in the browser goes quickly: a fast model searches, clicks, reads pages and fills in forms, and your Machine checks what comes back. That model never types a password or code and stops before a click that sends, pays or deletes.
 
 While it works in its browser, the to-do and its chat show that page live, also between steps, until it’s done there. Click the picture to open the browser. In the to-do it opens larger, with **Stop**: one press ends that run at once.
 
