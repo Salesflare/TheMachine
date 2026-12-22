@@ -396,10 +396,10 @@ fun HomeScreen(
                             modifier = Modifier.size(20.dp),
                         )
                     },
-                    label = { Text(text = stringResource(if (on) R.string.listen_stop else R.string.listen_button), maxLines = 1) },
+                    label = { Text(text = stringResource(if (on) R.string.listen_stop else R.string.listen_button), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     // What listening costs: battery then and now, and per hour (ListenBattery), also after it stopped
                     secondaryLabel = {
-                        Text(text = listenBattery ?: stringResource(R.string.listen_experiment), color = WearColors.OnSurfaceDim, maxLines = 2)
+                        Text(text = listenBattery ?: stringResource(R.string.listen_experiment), color = WearColors.OnSurfaceDim, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     },
                 )
             }
@@ -451,7 +451,7 @@ private fun ListeningBanner(state: ListenState, onClick: () -> Unit) {
                 modifier = Modifier.size(20.dp),
             )
         },
-        label = { Text(text = stringResource(if (paused) R.string.listen_paused else R.string.listen_on), maxLines = 1) },
+        label = { Text(text = stringResource(if (paused) R.string.listen_paused else R.string.listen_on), maxLines = 2, overflow = TextOverflow.Ellipsis) },
         secondaryLabel = {
             Text(
                 text = stringResource(
@@ -1330,6 +1330,8 @@ fun RecordScreen(
                         onPauseRecording = onPauseRecording,
                     )
                 }
+                item { RecordingPauseButton(recordingState, onPauseRecording) }
+                item { RecordingStopButton(onStopRecording) }
             }
 
             is RecordingUiState.Finalizing -> {
@@ -1499,51 +1501,59 @@ private fun ActiveRecordingContent(
             style = MaterialTheme.typography.labelSmall,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(10.dp))
-        FilledTonalButton(
-            onClick = { onPauseRecording(!recording.paused) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            icon = {
-                Icon(
-                    painter = painterResource(if (recording.paused) R.drawable.ic_record else R.drawable.ic_pause),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-            },
-            label = {
-                Text(
-                    text = stringResource(if (recording.paused) R.string.record_resume else R.string.record_pause),
-                    fontWeight = FontWeight.Bold,
-                )
-            },
-        )
-        Spacer(Modifier.height(6.dp))
-        Button(
-            onClick = onStopRecording,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = WearColors.RecordRed,
-                contentColor = WearColors.OnRecordRed,
-            ),
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_stop),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-            },
-            label = {
-                Text(
-                    text = stringResource(R.string.record_stop),
-                    fontWeight = FontWeight.Bold,
-                )
-            },
-        )
     }
+}
+
+/** Pause or Resume the recording: its own list item, so the list keeps it inside the round edge. */
+@Composable
+private fun RecordingPauseButton(recording: RecordingUiState.Recording, onPauseRecording: (Boolean) -> Unit) {
+    FilledTonalButton(
+        onClick = { onPauseRecording(!recording.paused) },
+        modifier = Modifier.fillMaxWidth(),
+        icon = {
+            Icon(
+                painter = painterResource(if (recording.paused) R.drawable.ic_record else R.drawable.ic_pause),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        },
+        label = {
+            Text(
+                text = stringResource(if (recording.paused) R.string.record_resume else R.string.record_pause),
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+    )
+}
+
+/** Stop the recording: its own list item, like Pause. */
+@Composable
+private fun RecordingStopButton(onStopRecording: () -> Unit) {
+    Button(
+        onClick = onStopRecording,
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = WearColors.RecordRed,
+            contentColor = WearColors.OnRecordRed,
+        ),
+        icon = {
+            Icon(
+                painter = painterResource(R.drawable.ic_stop),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        },
+        label = {
+            Text(
+                text = stringResource(R.string.record_stop),
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+    )
 }
 
 /**

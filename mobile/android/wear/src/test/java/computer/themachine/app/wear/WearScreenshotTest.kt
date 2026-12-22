@@ -17,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.TimeSource
 import androidx.wear.compose.material3.TimeText
@@ -166,11 +168,13 @@ class WearScreenshotTest {
                 onTodosClick = {},
                 onRecordClick = {},
                 listenState = ListenState.LISTENING,
-                listenBattery = "Battery 92% → 84% · 2.0% an hour",
+                listenBattery = "2.0% an hour\nBattery 92% → 84%",
             )
         }
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Stop listening"))
-        rule.onNodeWithText("Battery 92% → 84% · 2.0% an hour").assertIsDisplayed()
+        // on to the end of the list, so the chip sits whole inside the round as the owner sees it after a scroll
+        rule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        rule.onNodeWithText("2.0% an hour\nBattery 92% → 84%").assertIsDisplayed()
         capture("wear-listen-battery.png")
     }
 
