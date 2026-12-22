@@ -1,0 +1,101 @@
+"""What the owner switched off in OpenClaw is off in our own engine too, and a setting we don't follow keeps the run there."""
+import json
+import os
+import sqlite3
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+from machine.engine import tools  # noqa: E402
+from machine.engine.tools import owner_settings  # noqa: E402
+from test_engine_gate import Case, run_of  # noqa: E402
+
+ALL = ('assistant_signals', 'read', 'ls', 'write', 'edit', 'exec', 'process', 'web_fetch', 'web_search', 'memory_search', 'browser', 'linear__issues')
+FILES, SHELL, WEB = {'read', 'ls', 'write', 'edit'}, {'exec', 'process'}, {'web_fetch', 'web_search'}
+
+
+class OwnerSettings(Case):
+    def of(self, found):
+        folder = Path(self.home, '.openclaw')
+        folder.mkdir(exist_ok=True)
+        (folder / 'openclaw.json').write_text(found if isinstance(found, str) else json.dumps(found))
+        return owner_settings.of({})
+
+    def off(self, found):
+        said = self.of(found)
+        self.assertEqual(said.keeps(ALL), [], found)
+        return {n for n in ALL if said.off(n)}
+
+    def test_what_is_off(self):
+        for found, off in (
+                ({}, set()), ({'tools': {'profile': 'full'}}, set()),
+                ({'tools': {'web': {'fetch': {'enabled': False}}}}, {'web_fetch'}),
+                ({'tools': {'web': {'search': {'enabled': False}, 'fetch': {'enabled': True, 'maxChars': 5000}}}}, {'web_search'}),
+                ({'browser': {'enabled': False}}, {'browser'}),
+                ({'tools': {'deny': ['Web_*', 'bash']}}, WEB | {'exec'}),
+                ({'tools': {'deny': ['group:fs']}}, FILES),
+                ({'tools': {'deny': ['write']}}, {'write'}),
+                ({'tools': {'deny': ['linear__*']}}, {'linear__issues'}),
+                ({'tools': {'deny': ['bundle-mcp']}}, {'linear__issues'}),
+                ({'tools': {'deny': ['group:plugins']}}, {'linear__issues', 'assistant_signals'}),
+                ({'tools': {'deny': ['*']}}, set(ALL)),
+                ({'tools': {'allow': ['assistant_signals', 'read']}}, set(ALL) - {'assistant_signals', 'read', 'ls'}),
+                ({'tools': {'allow': ['*'], 'deny': ['read']}}, {'read', 'ls'}),  # deny wins
+                ({'tools': {'profile': 'coding'}}, {'assistant_signals', 'browser'}),
+                ({'tools': {'profile': 'coding', 'alsoAllow': ['personal-assistant-bridge', 'browser']}}, set()),
+                ({'tools': {'profile': 'coding'}, 'agents': {'entries': {'main': {'tools': {'profile': 'full'}}}}}, set()),
+                ({'agents': {'entries': {'main': {'tools': {'deny': ['exec']}}, 'other': {'tools': {'deny': ['read']}}}}}, {'exec'}),
+                ({'agents': {'list': [{'id': 'main', 'tools': {'deny': ['process']}}]}}, {'process'}),
+                ({'tools': {'exec': {'mode': 'full', 'timeoutSeconds': 60}, 'loopDetection': {'enabled': False}, 'codeMode': 'auto'}}, set())):
+            self.assertEqual(self.off(found), off, found)
+
+    def test_a_setting_we_do_not_follow_keeps_the_run_there(self):
+        for found, about in (
+                ({'tools': {'exec': {'mode': 'ask'}}}, SHELL), ({'tools': {'exec': {'host': 'node'}}}, SHELL), ({'tools': {'exec': {'newLimit': 1}}}, SHELL),
+                ({'tools': {'fs': {'workspaceOnly': True}}}, FILES), ({'tools': {'web': {'fetch': {'headers': {'X-A': 'b'}}}}}, {'web_fetch'}),
+                *((found, set(ALL)) for found in (
+                    '{// a comment\n}', '[]', {'$include': './more.json'}, {'tools': 'none'}, {'tools': {'deny': 'exec'}}, {'tools': {'profile': 'new'}},
+                    {'tools': {'byProvider': {'openai': {'deny': ['exec']}}}}, {'tools': {'toolsBySender': {'*': {'deny': ['exec']}}}}, {'tools': {'gatewayPolicy': {'allow': []}}},
+                    {'tools': {'somethingLater': {'on': True}}}, {'agents': {'defaults': {'sandbox': {'mode': 'all'}}}},
+                    {'agents': {'defaults': {'sandbox': {'mode': 'off'}}, 'entries': {'main': {'sandbox': {'mode': 'non-main'}}}}},
+                    {'tools': {'profile': 'coding', 'alsoAllow': ['browser']}, 'agents': {'entries': {'main': {'tools': {'alsoAllow': ['tts']}}}}}))):
+            said = self.of(found)
+            self.assertEqual({n for n in ALL if said.keeps([n])}, about, found)
+            self.assertTrue(all(map(said.off, about)), found)
+
+    def test_approvals_for_commands(self):
+        folder = Path(self.home, '.openclaw/state')
+        folder.mkdir(parents=True)
+
+        def kept(raw):
+            (folder / 'openclaw.sqlite').unlink(missing_ok=True)
+            db = sqlite3.connect(folder / 'openclaw.sqlite')
+            if raw is not None:
+                db.execute('CREATE TABLE exec_approvals_config(config_key TEXT, raw_json TEXT)')
+                db.execute("INSERT INTO exec_approvals_config VALUES('x',?)", (raw,))
+            db.commit()
+            db.close()
+            return bool(self.of({}).keeps(['exec']))
+        for raw, keeps in ((None, False), ('{"version":1}', False), ('{"defaults":{"security":"full","ask":"off"}}', False), ('{"defaults":{"ask":"always"}}', True),
+                           ('{"agents":{"main":{"security":"allowlist"}}}', True), ('{"agents":{"other":{"security":"deny"}}}', False), ('{', True)):
+            self.assertEqual(kept(raw), keeps, raw)
+        (folder / 'openclaw.sqlite').write_bytes(b'no database at all' * 100)
+        said = self.of({})
+        self.assertTrue(said.off('exec'))
+        self.assertFalse(said.off('read'))
+
+    def test_a_run_has_it_neither_in_its_list_nor_by_name(self):
+        said = self.of({'tools': {'deny': ['read']}})
+        run = run_of(tools=('assistant_signals', 'read', 'ls', 'exec'))
+        self.assertEqual({t['name'] for t in tools.tools_for(run.kind, said)}, {'assistant_signals', 'exec'})
+        self.assertIn('There is no tool read', tools.call(run, 'c', 'read', '{"path": "a"}'))
+        self.of({})  # changed while it runs: the next run's
+        self.assertIn('There is no tool read', tools.call(run, 'c', 'read', '{"path": "a"}'))
+        self.assertNotIn('There is no tool read', tools.call(run_of(tools=('read',)), 'c', 'read', '{"path": "a"}'))
+
+
+if __name__ == '__main__':
+    os.umask(0o077)
+    unittest.main()
