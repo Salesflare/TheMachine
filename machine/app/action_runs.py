@@ -683,6 +683,7 @@ class ActionRunsApp:
                 if outcome.get('status') in preparation_state.TERMINAL:
                     with self.store.connect() as db:
                         db.execute('UPDATE preparation_runs SET status=?,finished_at=? WHERE job_id=? AND finished_at IS NULL',(outcome['status'],now(),run['job_id']))
+                    self.run_timed(run['job_id'],outcome['status'])
                     continue
                 settled=dt.datetime.fromisoformat(run['prep_updated'] or run['saved_at'] or run['started_at'])
                 if (dt.datetime.fromisoformat(now())-settled).total_seconds()<(PREPARATION_SETTLE_REPLACED_SECONDS if replaced else PREPARATION_SETTLE_SECONDS):
