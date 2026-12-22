@@ -153,8 +153,10 @@ try{
  await page.waitForFunction(()=>document.querySelector('.graph-detail h3')?.textContent==='Sky Rivers');
  await page.locator('[data-machine-invite]').click();
  const send=page.locator('#send-dialog[open]');await send.waitFor();
- assert.deepEqual(calls.slice(before).map(c=>c.action),['person_invite_draft']);  // the draft only: nothing sent
- assert.deepEqual(calls.at(-1).args,{node_id:sky.id});
+ // the draft only: nothing sent (teammate_line reads who on the team wrote last, for the line above the message)
+ const asked=calls.slice(before).filter(c=>c.action!=='teammate_line');
+ assert.deepEqual(asked.map(c=>c.action),['person_invite_draft']);
+ assert.deepEqual(asked[0].args,{node_id:sky.id});
  assert.equal(await send.locator('#send-title').textContent(),'Send this email?');
  const rows=async()=>(await send.locator('#send-head > div').allTextContents());
  assert.deepEqual(await rows(),['Fromowner@home.example','Tosky@home.example']);
