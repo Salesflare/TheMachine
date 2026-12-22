@@ -203,14 +203,29 @@ def start_settled(db, job_id):
     db.execute('DELETE FROM gateway_starts WHERE job_id=?', (job_id,))
 
 
-def start_over(db, job_id, stamp):
+def start_over(db, job_id, stamp, decision_id=None):
     """This start is dropped before anything ran and the to-do starts again under a new job id, which it returns: what the
-    old one read isn't the new one's (machine/app/one_turn.py: the to-do moved to another area meanwhile)."""
+    old one read isn't the new one's (machine/app/one_turn.py: the to-do moved to another area meanwhile). decision_id: the
+    press it starts for now, when that is another one (machine/store/open_drafts.py)."""
     again = uuid.uuid4().hex
     end_run(db, job_id, 'aborted', stamp)
     db.execute("UPDATE preparations SET session_job_id=CASE WHEN session_job_id=job_id THEN '' ELSE session_job_id END,job_id=?,status='queued',started_at=NULL,retry_at=NULL,error=NULL,updated_at=? WHERE job_id=?",
                (again, stamp, job_id))
+    if decision_id:
+        db.execute('UPDATE preparations SET decision_id=? WHERE job_id=?', (decision_id, again))
     return again
+
+
+def forget(db, job_id, stamp):
+    """This start is dropped and nothing follows it (machine/store/open_drafts.py). A to-do that never had another run is
+    as if it was never prepared; else its earlier session stays, without a run."""
+    end_run(db, job_id, 'aborted', stamp)
+    if db.execute('SELECT 1 FROM preparation_runs WHERE job_id!=? AND suggestion_id=(SELECT suggestion_id FROM preparations WHERE job_id=?) LIMIT 1',
+                  (job_id, job_id)).fetchone():
+        no_session(db, job_id)
+        db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE job_id=?", (stamp, job_id))
+    else:
+        db.execute('DELETE FROM preparations WHERE job_id=?', (job_id,))
 
 
 def no_session(db, job_id):

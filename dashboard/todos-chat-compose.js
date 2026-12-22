@@ -102,6 +102,13 @@ let chatGone=null;
 // put back a scroll place of its own, unless a link to another to-do came in. One opened from a link, or that was out of sight, goes to the middle
 let chatSpot=null;
 function chatSpotBack(c){const at=chatSpot,put=()=>{if(chatId||!c.isConnected||c.id!=='task-'+linkedCardId)return;const top=c.getBoundingClientRect().top;if(at?.id===linkedCardId&&at.top>-c.offsetHeight&&at.top<innerHeight)scrollBy(0,top-at.top);else c.scrollIntoView({block:'center'})};put();requestAnimationFrame(put)}
+// The owner opened this to-do and stays on it: one that waits for a reply gets its draft written now (the Machine decides,
+// machine/app/draft_on_open.py). Not for a page that comes back by itself (a reload, the browser's Back), and once it says
+// it doesn't do this, never asked again.
+let draftsOpen=true,chatCame=false;
+const chatOpened=id=>{const back=!chatCame&&/^(reload|back_forward)$/.test(performance.getEntriesByType('navigation')[0]?.type||'');chatCame=true;
+ if(id&&draftsOpen&&!back)setTimeout(()=>{const s=cardOf(id);if(id!==chatId||document.hidden||s?.status!=='pending'||s.next_actions?.length)return;
+  sharePost('draft_on_open',{id}).then(r=>{if(r?.on===false)draftsOpen=false;if(r?.started){refresh();if(id===chatId)chatPoll()}}).catch(()=>{})},1500)};
 const chatUrl=(hash='')=>location.pathname+location.search+hash;
 function openChatLink(refreshed){if(!state.suggestions||location.hash==='#browser')return;  // the browser pane over a chat keeps that chat for Back
 const m=/^#chat=([a-f0-9]{16})$/.exec(location.hash),id=m&&state.suggestions.some(s=>s.id===m[1])?m[1]:null;
@@ -117,7 +124,7 @@ const m=/^#chat=([a-f0-9]{16})$/.exec(location.hash),id=m&&state.suggestions.som
  // Only a link or a step back closes the chat on screen, never a refresh (a sent message, a job that starts or moves the
  // to-do to another list): an address that lost the chat's link on the way gets it back
  if(refreshed&&!location.hash&&chatId&&!$('#inbox').hidden&&chatOpen()){history.replaceState(history.state,'',chatUrl('#chat='+chatId));return}
- if(id===chatId)return;if(id)toastNotAbout(id);const was=chatId;if(id&&!was)chatSpot={id,top:document.getElementById('task-'+id)?.getBoundingClientRect().top};chatId=id;chat=null;chatFails=0;if(talk?.main){if(id&&talk.sid!==id)talkFocus(talk,id)}else if(talk&&talk.sid!==id)talkEnd();if(id)talkLoad();chatDrawer=false;chatDropFiles();chatOpenSet.clear();clearTimeout(chatTimer);if(!id)chatPushed=false;
+ if(id===chatId){chatCame=true;return}chatOpened(id);if(id)toastNotAbout(id);const was=chatId;if(id&&!was)chatSpot={id,top:document.getElementById('task-'+id)?.getBoundingClientRect().top};chatId=id;chat=null;chatFails=0;if(talk?.main){if(id&&talk.sid!==id)talkFocus(talk,id)}else if(talk&&talk.sid!==id)talkEnd();if(id)talkLoad();chatDrawer=false;chatDropFiles();chatOpenSet.clear();clearTimeout(chatTimer);if(!id)chatPushed=false;
  if(id){document.querySelector('nav [data-tab="inbox"]').click();render('view');scrollTo(0,0);chatKept(id);chatDraftBack(id);chatPoll();if(kbKeyed()&&matchMedia('(pointer:fine)').matches)$('#chat-input')?.focus({preventScroll:true})}else{if(was)linkedCardId=was;render('view');const c=was&&document.getElementById('task-'+was);if(c){for(let d=c.parentElement;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true;chatSpotBack(c);const a=document.activeElement;if(!a||a===document.body||!a.isConnected)kbFocus(c)}}}
 // A chat opens on a tap, not at the end of a drag. The tap that stops a fling gets no click from the browser at all,
 // so a tap is never judged by how recently the page scrolled: a phone's glide sends scroll events well after it looks

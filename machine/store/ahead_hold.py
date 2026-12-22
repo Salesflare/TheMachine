@@ -25,6 +25,7 @@ EASE_RUNS = 1        # once drafts wait: caught up when what waits fits this man
 SOON_DAYS = 2        # a to-do that closes by itself within this many days doesn't wait (as PRESSING_DAYS for a due date)
 TURN_MINUTES = 60    # a draft ahead queued or under way longer than this no longer holds the next one back
 DECISION = 'ahead-held:'  # its prepare_ahead decision's id: its result comes quietly (quiet), its to-do was sent already
+OPENED = DECISION + 'open:'  # the draft written when the owner opened the to-do (open_drafts.py)
 
 
 def ensure(db):

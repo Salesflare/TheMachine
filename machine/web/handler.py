@@ -1568,11 +1568,11 @@ def make_handler(app):
                     return
                 if dashboard:
                     request.setdefault('args', {})['source'] = 'dashboard'
-                    if request['action'] == 'notify_active':  # a headless browser is never the owner in use
+                    if request['action'] in ('notify_active', 'draft_on_open'):  # a headless browser is never the owner in use
                         request['args']['automated'] = bool(AUTOMATED_AGENT.search(self.headers.get('User-Agent') or ''))
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
-                marks_status = dashboard and request['action'] not in ('notify_active', 'todo_ready')  # neither is an owner's change
+                marks_status = dashboard and request['action'] not in ('notify_active', 'todo_ready', 'draft_on_open')  # neither is an owner's change
                 if marks_status:  # the status asked after the owner's action shows it (status_written), as it starts and ends
                     app.status_written()
                 try:

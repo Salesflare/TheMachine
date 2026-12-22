@@ -19,7 +19,7 @@ OpenClaw main agent, isolated review turns started by the service → to-dos
 Telegram bot (via OpenClaw) ⇄ owner decisions ⇄ dashboard on your tailnet · `assistant` CLI
                 │
                 ▼
-Do it → one model turn when it is a plain reply with everything at hand (`one_turn_replies`, off by default; with `one_turn_lookups` also after a few fixed lookups and a second turn), else an isolated preparation turn of the same agent → result, draft + Send, or blocker
+Do it → one model turn when it is a plain reply with everything at hand (`one_turn_replies`, off by default; with `one_turn_lookups` also after a few fixed lookups and a second turn; with `draft_on_open` that turn already runs when the owner opens the to-do), else an isolated preparation turn of the same agent → result, draft + Send, or blocker
 ```
 
 | Path | Role |

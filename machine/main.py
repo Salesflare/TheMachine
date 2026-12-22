@@ -38,6 +38,7 @@ from machine.app.backup_settings import BackupApp
 from machine.app.export import ExportApp
 from machine.app.family_questions import FamilyQuestionsApp
 from machine.app.feedback import FeedbackApp
+from machine.app.draft_on_open import DraftOnOpenApp
 from machine.app.first_look import FirstLookApp
 from machine.app.ahead_hold import AheadHoldApp
 from machine.app.first_pass import FirstPassApp
@@ -172,7 +173,7 @@ APP_MIXINS += (CardChatApp, ConversationApp, ExportApp, FirstLookApp, FleetApp, 
 APP_MIXINS += (RunTimingApp,)
 APP_MIXINS += (StartStatusApp,)
 APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp, PressesApp)
-APP_MIXINS += (PrepContextApp, OneTurnApp, OneTurnLookupApp, OneTurnStartApp)
+APP_MIXINS += (PrepContextApp, OneTurnApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp)
 APP_MIXINS += (ServeApp,)
 APP_MIXINS += (NewCardsApp,)
 APP_MIXINS += (MailApp,)

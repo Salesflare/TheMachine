@@ -216,7 +216,7 @@ function chatLog(s=chatOpen()){if(!chat)return html`<p class="chat-note">Loading
  const latest=new Map(drafts.map(d=>[liveOf(d),d]));
  const wentOut=d=>outcome.get(d)==='sent'||liveOf(d)?.st.status==='sent';
  // The decision buttons go on the Machine's latest message when the card is waiting on one (a Send goes on its draft)
- const open=s&&!closed(s)&&s.status!=='snoozed'&&!chat.active&&!['queued','starting','running'].includes(s.preparation_status);
+ const open=s&&!closed(s)&&s.status!=='snoozed'&&(openWriting(s)||!chat.active&&!['queued','starting','running'].includes(s.preparation_status));
  const lastMachine=rows.findLastIndex(i=>i.kind==='reply'||i.kind==='card'||i.kind==='event'&&i.handoff);
  const tabAt=s&&!closed(s)&&s.browser_open?rows.findLastIndex(i=>i.kind==='reply'&&CHAT_TAB.test(i.text||'')):-1;
  // While a message goes out no other choice shows; they come back once it went or failed

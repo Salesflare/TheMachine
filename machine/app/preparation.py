@@ -52,7 +52,7 @@ from machine.prompts import bias
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
-from machine.store import action_effects, ahead_rank
+from machine.store import action_effects, ahead_rank, open_drafts
 from machine.store.decisions import HANDED_BACK, owner_area_open, pause_idle_steps
 from machine.store.cards import pressing_cutoff
 from machine.store.machine_cards import parked_redo
@@ -562,7 +562,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         """Keep the original decision and session. The stale-run worker stops the exact old turn;
         its successor can't start until that turn is confirmed ended."""
         found = db.execute("""SELECT p.job_id FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
-            WHERE s.early=1 AND p.status IN ('starting','running') AND (? IS NULL OR p.job_id=?)""", (job_id, job_id))
+            WHERE s.early=1 AND p.status IN ('starting','running') AND (? IS NULL OR p.job_id=?)
+            AND coalesce(p.decision_id,'') NOT LIKE ?""", (job_id, job_id, open_drafts.PREFIX + '%'))  # one turn, over in seconds
         for (old,) in found.fetchall():
             db.execute("""UPDATE preparations SET job_id=?,status='queued',started_at=NULL,retry_at=NULL,error=NULL,
                           updated_at=? WHERE job_id=?""", (uuid.uuid4().hex, now(), old))
@@ -604,6 +605,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             # each write is a short transaction of its own (briefly) that reads again what it depends on
             db.isolation_level = None
             with briefly(db):
+                self.open_drafts_settle(db)  # first: one that came to nothing is never told as stuck
                 self.store.settle_ahead(db)
             # A start that never got an answer (the step failing before it asks the Gateway) stops at the same deadline
             # as one that did, instead of 'Preparing…' for good. So does one waiting for the Gateway to come back: a
@@ -688,7 +690,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                     continue
                 if job['provider_wait'] and any(j['provider_wait'] for j in admitted):
                     continue  # like drafts ahead: one recovering to-do per tick, within the same concurrency limit
-                if job['early'] and owner_waiting:
+                if job['early'] and owner_waiting and not open_drafts.mine(job['decision_id']):
                     held[job['suggestion_id']]={'why':'others'}
                     continue
                 if asked(job):
@@ -889,13 +891,14 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                                          *(row_id for kind,row_id,*_ in memory_rows if kind=='signal')]
             if memory:request['_memory'],request['_memory_for']=memory_rows,memory.purpose  # a retry resends its first start, with that start's list
             start.mark('text')
-            if job['ahead'] and self.owner_preparation_waiting():
+            if job['ahead'] and not open_drafts.mine(job['decision_id']) and self.owner_preparation_waiting():
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
                     if self.owner_preparation_waiting(db):
                         self.yield_ahead(db, job['job_id'])
                         return
             if self.one_turn(job,request,start,card,time.monotonic()-begun):return  # a plain reply: done, saved and on record already
+            if self.open_draft_ended(job):return  # written on opening, or not at all (draft_on_open.py)
         built=time.monotonic()
         result=self.resend(request,runner,lambda:self.still_starting(job)) if action=='start' else runner(request)
         if result.get('status')=='error' and result.get('error')=='runtime_timeout':result={**result,'status':'timed_out'}  # OpenClaw can end a run at its time limit as an error
