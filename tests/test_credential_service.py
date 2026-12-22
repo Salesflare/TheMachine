@@ -499,7 +499,7 @@ class StatusTest(unittest.TestCase):
         """status_fresh reads Needs you (no store) before its own read: that read never hides the change."""
         app = object.__new__(app_status.StatusApp)
         app.config, app.store = {'accounts': []}, unittest.mock.Mock()
-        for name in ('chat_model_view', 'model_pause', 'review_pause', 'reset_nudge', 'check_view', 'mail_check_view',
+        for name in ('chatgpt_own_view', 'chat_model_view', 'model_pause', 'review_pause', 'reset_nudge', 'check_view', 'mail_check_view',
                      'review_live', 'started_at', 'heartbeat_health', 'presses_shown'):
             setattr(app, name, unittest.mock.Mock(return_value=None))
         views = {'state': 'down'}
