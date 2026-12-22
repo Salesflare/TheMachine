@@ -10,16 +10,22 @@ import threading
 from pathlib import Path
 
 from machine.config import ROOT
+from machine.engine import release
+from machine.engine.release import PROTOCOL
 
 LOG = logging.getLogger('personal-assistant')
 READY = 20  # seconds
-PROTOCOL = 1  # the lines of engine/src/main.rs; an engine of another protocol is not used
 # What of this process's environment it gets: how to reach the internet, nothing of ours
 PASSED = ('PATH', 'LANG', 'SYSTEMROOT', 'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy')
 
 
 def program(config):
-    found = (config or {}).get('engine') or ROOT / 'engine' / 'target' / 'release' / ('the-machine-engine' + ('.exe' if os.name == 'nt' else ''))
+    """The one a config names, the one the installer put in place for this release, or one built here."""
+    found = (config or {}).get('engine')
+    if not found and (config or {}).get('database'):
+        installed = release.named(release.folder(config))
+        found = installed if installed and installed.exists() else None
+    found = found or ROOT / 'engine' / 'target' / 'release' / ('the-machine-engine' + ('.exe' if os.name == 'nt' else ''))
     return Path(found).expanduser()
 
 

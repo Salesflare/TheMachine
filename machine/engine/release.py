@@ -1,0 +1,137 @@
+"""The built engine for this computer: named by pins/engine-pin.json in the signed release, fetched by the installer, checked
+against its sha256 and started once before it is put in place.
+
+A program is kept under its own checksum in the data folder (engine/the-machine-engine-<checksum>), so one that runs is never
+written over, an older release finds its own again without a download, and which one is used follows from the release alone.
+`source` in the pin is the checksum of the engine/ it was built from: scripts/engine_pin.py check fails a release whose
+engine/ is another one."""
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import json
+import os
+import platform
+import select
+import subprocess
+import tempfile
+import urllib.request
+import zlib
+from pathlib import Path
+
+from machine.config import ROOT
+
+PIN = ROOT / 'pins' / 'engine-pin.json'
+TARGETS = {'linux_amd64': 'x86_64-unknown-linux-musl', 'linux_arm64': 'aarch64-unknown-linux-musl',
+           'darwin_arm64': 'aarch64-apple-darwin', 'darwin_amd64': 'x86_64-apple-darwin'}  # Windows runs the Linux one, in WSL
+LARGEST = 40_000_000  # bytes of one program
+KEPT = 2  # programs: the one in use and the one before it
+STARTS = 10  # seconds
+PROTOCOL = 1  # the lines of engine/src/main.rs; an engine of another protocol is not used
+
+
+def pin(path=PIN):
+    return json.loads(Path(path).read_text(encoding='utf-8'))
+
+
+def source(root=ROOT):
+    """The checksum of what the engine is built from: every file of engine/ that is in git, by name and content."""
+    folder, found = Path(root) / 'engine', hashlib.sha256()
+    files = [f for f in folder.rglob('*') if f.is_file() and 'target' not in f.relative_to(folder).parts[:1]]
+    for file in sorted(files, key=lambda f: f.relative_to(folder).as_posix()):
+        content = file.read_bytes()
+        found.update(f'{file.relative_to(folder).as_posix()}\0{len(content)}\0'.encode() + content)
+    return found.hexdigest()
+
+
+def computer(system=None, machine=None):
+    """linux_amd64 and the like, or None where there is no build."""
+    chip = {'x86_64': 'amd64', 'amd64': 'amd64', 'aarch64': 'arm64', 'arm64': 'arm64'}.get((machine or platform.machine()).lower())
+    key = f'{(system or platform.system()).lower()}_{chip}'
+    return key if key in TARGETS else None
+
+
+def asset(key):
+    return f'the-machine-engine-{key}.gz'
+
+
+def folder(config):
+    return Path(config['database']).expanduser().parent / 'engine'
+
+
+def named(where, data=None, key=None):
+    """Where this release's program for this computer is kept, there or not; None when the release has none for it."""
+    digest = ((data or pin()).get('sha256') or {}).get(key or computer() or '')
+    return Path(where) / f'the-machine-engine-{digest[:16]}' if digest else None
+
+
+def _fetch(url):
+    with urllib.request.urlopen(url, timeout=120) as response:
+        return response.read(LARGEST)
+
+
+def _digest(path):
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    except OSError:
+        return ''
+
+
+def starts(path):
+    """Whether it runs on this computer and says it is ready, in the protocol this app speaks."""
+    try:
+        proc = subprocess.Popen([str(path)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={})
+    except OSError:
+        return False
+    try:
+        said = json.loads(proc.stdout.readline()) if select.select([proc.stdout], [], [], STARTS)[0] else {}
+        return said.get('type') == 'ready' and said.get('protocol') == PROTOCOL
+    except ValueError:
+        return False
+    finally:
+        proc.kill()
+        proc.communicate()
+
+
+def install(where, data=None, key=None, fetch=_fetch, runs=starts):
+    """This release's program, put in `where` when it isn't there yet. None when the release names none for this computer;
+    RuntimeError or OSError when it can't be fetched, is not what the release says, or doesn't start here."""
+    data, key = data or pin(), key or computer()
+    target = named(where, data, key)
+    if target is None:
+        return None
+    digest = data['sha256'][key]
+    if _digest(target) == digest:
+        os.utime(target)  # the newest in use, for _clear
+        return target
+    packed = fetch(f"https://github.com/{data['repository']}/releases/download/{data['tag']}/{asset(key)}")
+    unpack = zlib.decompressobj(31)
+    try:
+        program = unpack.decompress(packed, LARGEST)
+    except zlib.error:
+        program = b''
+    if hashlib.sha256(program).hexdigest() != digest:
+        raise RuntimeError('the engine is not the one this release names')
+    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    handle, fresh = tempfile.mkstemp(prefix='.new-', dir=target.parent)
+    try:
+        with os.fdopen(handle, 'wb') as file:
+            file.write(program)
+            file.flush()
+            os.fsync(file.fileno())
+        os.chmod(fresh, 0o700)
+        if not runs(fresh):
+            raise RuntimeError('the engine does not start on this computer')
+        os.replace(fresh, target)
+    finally:
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(fresh)
+    _clear(target)
+    return target
+
+
+def _clear(current):
+    """The newest KEPT stay. One that still runs goes on: its file is only taken off the list."""
+    others = sorted((f for f in current.parent.glob('the-machine-engine-*') if f != current), key=lambda f: f.stat().st_mtime, reverse=True)
+    for file in others[KEPT - 1:]:
+        file.unlink(missing_ok=True)

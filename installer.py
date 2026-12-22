@@ -50,6 +50,7 @@ import locale_prefs
 import message_seal
 import models
 import onboarding
+from machine.engine import release as engine_release
 from machine.setup import openclaw_pin
 import service
 from machine.setup import steps as setup_steps
@@ -1126,6 +1127,18 @@ def install_node_packages(node, root=ROOT):
     return True
 
 
+def install_engine(paths):
+    """Our own engine for this computer (pins/engine-pin.json), beside the one that may be running. Not fatal: without it
+    the AI work goes through OpenClaw."""
+    try:
+        if engine_release.install(paths.data / 'engine'):
+            say('Engine: installed')
+        return True
+    except (OSError, RuntimeError, ValueError) as error:
+        say(f'  warn  could not install the engine ({type(error).__name__}: {error}); AI work goes through OpenClaw until the next install')
+        return False
+
+
 def precompile(facts):
     """The app's bytecode, so the service's first start reads it instead of compiling every module (about 6 of its
     9 seconds on a busy machine). Not fatal: the service compiles what is missing itself."""
@@ -1143,6 +1156,7 @@ def prepare(facts, paths, fresh, start, skip_plugin, bytecode=False, unattended=
     if bytecode:
         precompile(facts)
     install_node_packages(facts['node'])
+    install_engine(paths)
     # The bridge reads config.json when it needs it; before the answers, the credentials it guards are all in paths.data
     if not (skip_plugin or install_plugin(facts, reload=start, stamp=paths.data / 'plugin-installed', restart=may_restart_gateway(paths),
                                              unattended=unattended)):
