@@ -85,18 +85,20 @@ def has(db):
 
 
 def ensure(db):
-    if has(db):
+    if has(db) and _stepped(db):
         have = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'experiment_todo_%'")}
         for name, sql in TRIGGERS.items():
             if name not in have:
                 db.execute(sql)
     else:
-        db.executescript(SCHEMA)
-        for sql in TRIGGERS.values():
-            db.execute(sql)
+        new = not has(db)
+        db.execute(STEPS_TABLE)
+        if new:
+            db.executescript(SCHEMA)
+            for sql in TRIGGERS.values():
+                db.execute(sql)
         if message_seal.is_protected(db):
             message_seal.ensure_triggers(db)
-    db.execute(STEPS_TABLE)
 
 
 def checked(design):
