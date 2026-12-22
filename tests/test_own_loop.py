@@ -24,7 +24,6 @@ from machine.engine import gate, host, runner  # noqa: E402
 from machine.engine.route import Route, route  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
 
-SESSION = 'b' * 32
 
 
 def says(text):
@@ -136,7 +135,7 @@ class Base(unittest.TestCase):
         """One run to its end: its receipt with what the engine said of it."""
         runs, job = runner.Runner(self.app(fake), self.engine), job or self.job
         with mock.patch.multiple(runner, **more) if more else contextlib.nullcontext():
-            runs.handle({'action': 'start', 'job_id': job, 'session_job_id': SESSION, 'message': text})
+            runs.handle({'action': 'start', 'job_id': job, 'session_job_id': self.job, 'message': text})
         receipt = self.wait(runs, job)
         return types.SimpleNamespace(**{**runs.runs[job].done, 'status': receipt['status'], 'error': receipt.get('error', '')})
 
@@ -180,7 +179,7 @@ class LoopTest(Base):
         thought = {'type': 'reasoning', 'id': 'rs_1', 'summary': [], 'encrypted_content': 'secret-thought'}
         self.go(FakeModel([thought, calls('prepare', 1, body='Draft')], [says('Saved.')]))
         with self.connect() as db:
-            db.execute("INSERT INTO runtime_items(session,run_id,item,at) VALUES(?,?,?,'')", (SESSION, self.job, json.dumps(calls('prepare', 7))))
+            db.execute("INSERT INTO runtime_items(session,run_id,item,at) VALUES(?,?,?,'')", (self.job, self.job, json.dumps(calls('prepare', 7))))
         fake = FakeModel([says('Shorter.')])
         self.go(fake, 'Make it shorter', 'c' * 32)
         items = fake.asked[0]['input']
@@ -199,7 +198,7 @@ class LoopTest(Base):
 
         def deleted(model, body):
             with self.connect() as db:
-                runtime_items.forget(db, [SESSION])
+                runtime_items.forget(db, [self.job])
             return [says('Dana again.')]
         fake = FakeModel(deleted)
         self.assertEqual(self.go(fake, 'Make it shorter', 'c' * 32).status, 'ok')
