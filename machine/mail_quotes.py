@@ -144,7 +144,7 @@ def _forward(sender, subject, people):
 def _with(sender, people):
     """Whether who a header names is on the mail: by address, or by name (who writes from a second address)."""
     addresses = [a.casefold() for a in ADDRESS.findall(sender)]
-    name = ' '.join(re.split(r'[<(\[]|\S+@', sender, maxsplit=1)[0].strip(' "\'*').casefold().split())
+    name = ' '.join(re.split(r'[<(\[]|(?<!\S)\S+@', sender, maxsplit=1)[0].strip(' "\'*').casefold().split())
     if any(a in people for a in addresses) or len(name) >= 5 and ' ' in name and name in people:
         return True
     words, called = re.findall(r'[^\W\d_]{3,}', name), re.findall(r'[^\W\d_]+', re.sub(r'@\S+', ' ', people))

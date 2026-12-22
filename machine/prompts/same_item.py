@@ -13,7 +13,7 @@ WHAT = {'fact': 'a fact', 'draft': 'a rule for how a kind of task is done', 'pro
 ANGLES = str.maketrans({c: '<' for c in '\u2039\u2329\u27e8\u3008\u300a'} | {c: '>' for c in '\u203a\u232a\u27e9\u3009\u300b'})
 # The bracket that opens a tag naming one of the prompt's blocks ("</removed>", "< /removed>", "</removed foo>", "<NEW"):
 # only that bracket is broken, so "open rate < 5% for new signups" and "I <3 the new office" keep every word
-BLOCK_TAG = re.compile(r'<(?=\s*/?\s*(?:removed|new)\b)', re.I)
+BLOCK_TAG = re.compile(r'<(?=\s*(?:/\s*)?(?:removed|new)\b)', re.I)
 
 
 def flat(text):

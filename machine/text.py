@@ -70,6 +70,13 @@ class PlainHTML(HTMLParser):
             self.parts.append(data)
 
 
+def without_tags(value, instead=' '):
+    """An HTML text with each <tag> replaced."""
+    text = str(value or '')
+    end = text.rfind('>') + 1  # a "<" after the last ">" opens nothing
+    return re.sub(r'<[^>]*>', instead, text[:end]) + text[end:]
+
+
 def plain_html(value):
     parser = PlainHTML()
     parser.feed(str(value or ''))

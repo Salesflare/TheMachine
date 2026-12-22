@@ -81,7 +81,7 @@ BODY_CHARS = 2000
 FLOOR, QUERY_FLOOR = 0.6, 0.4
 MAX_LIMIT = 20
 RRF_K = 60
-QUOTED = re.compile(r'\n*\[Quoted earlier messages:.*', re.S)  # the stored marker and the history after it
+QUOTED = re.compile(r'(?<!\n)\n*\[Quoted earlier messages:.*', re.S)  # the stored marker and the history after it
 QUERY_PREFIX = 'task: search result | query: '
 # Per input and per request, in tokens. llama-server refuses an input longer than its physical batch
 # (-ub, 2048 in deploy/embeddinggemma.service, also EmbeddingGemma's context) with HTTP 500, and

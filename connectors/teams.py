@@ -49,6 +49,8 @@ import google_links
 import timeutil
 import urllib.parse
 
+from machine.text import without_tags
+
 KINDS = {'teams.message': 'Teams message', 'teams.notes': 'Teams notes', 'teams.transcript': 'Teams transcript'}
 # How each kind reads in the message viewer (email, chat, notification or card) and the app its link opens in
 # (machine/store/message_view.py; docs/adding-a-source.md, "How a message reads")
@@ -192,7 +194,7 @@ def html_parts(body):
         parser.feed(content)
         parser.close()
     except Exception:  # noqa: BLE001 - malformed HTML: its text without tags
-        return re.sub(r'<[^>]+>', ' ', content).strip(), None
+        return without_tags(content).strip(), None
     return _tidy(parser.out), _tidy(parser.own)
 
 

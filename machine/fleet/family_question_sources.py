@@ -43,8 +43,8 @@ LEFT_OUT = {'SPAM', 'TRASH', 'DRAFT'}
 OPEN_VERDICTS = (None, 'personal', 'other')  # the review's calls on a thread that may be answered from
 VERDICTS = ('answer', 'nothing', 'private')
 
-URL = re.compile(r'(?i)\b(?:https?://|www\.)\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/\S*')
-EMAIL = re.compile(r'[\w.+\'-]+@[\w-]+(?:\.[\w-]+)+')
+URL = re.compile(r'(?i)\b(?:https?://|www\.)\S+|\b(?:[a-z0-9-]{1,63}\.){1,8}[a-z]{2,}/\S*')
+EMAIL = re.compile(r'(?:(?<![\w.+\'-])[\w.+\'-]+|[\w.+\'-]{1,64})@[\w-]+(?:\.[\w-]+)+')
 HANDLE = re.compile(r'(?<!\w)@\w{3,}')
 DATES = re.compile(r'\b\d{4}-\d{1,2}-\d{1,2}(?:[T ]\d{1,2}:\d{2}(?::\d{2})?)?\b|\b\d{1,2}[./-]\d{1,2}[./-](?:20)?\d{2}\b')
 LONG = re.compile(r'(?<![\w])[+(]?\d(?:[ ().\-/\xa0]?\d){6,}(?!\w)')

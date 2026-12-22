@@ -610,7 +610,7 @@ FLAGGED['list_linkedin_sequences'] = FLAGGED['add_to_linkedin_sequence'] = 'link
 FLAGGED_WORDS['add_to_linkedin_sequence'] = ('Nothing you add is sent or acted on until the owner does it in The Machine.',
                                              'Nothing you add is sent or acted on until the owner does it in The Machine, '
                                              'except LinkedIn sequences the owner approved once.')
-_MARKER = re.compile(r'<(\s*/?\s*untrusted)', re.I)
+_MARKER = re.compile(r'<(\s*(?:/\s*)?untrusted)', re.I)
 
 
 def untrusted(text, source):
@@ -624,7 +624,7 @@ def untrusted(text, source):
 
 
 _MARKED = re.compile(r'<untrusted source="[a-z_.-]*">(.*?)</untrusted>', re.S)
-_ESCAPED = re.compile(r'&lt;(\s*/?\s*untrusted)', re.I)
+_ESCAPED = re.compile(r'&lt;(\s*(?:/\s*)?untrusted)', re.I)
 
 
 def unmarked(text):
