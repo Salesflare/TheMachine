@@ -9,7 +9,9 @@ import machine.actions as machine_actions
 import machine.main as machine_main
 import shared_graph as sg
 import test_shared_graph as tsg
+from machine.app import inbox
 from machine.owner_error import OwnerError
+from machine.store import inbox_areas
 from test_shared_graph import FLEET, ago, mail
 
 LEE = 'Lee Park <lee@client.example>'
@@ -20,7 +22,7 @@ class TeammateLine(unittest.TestCase):
     """Borrows the harness only, so its own tests don't run again here."""
     PROTECT, _ready = None, {}
     setUp, _set_up, machine, rounds, ok = (getattr(tsg.SharedGraph, n) for n in ('setUp', '_set_up', 'machine', 'rounds', 'ok'))
-    add, event_id, judge, team = (getattr(tsg.SharedGraph, n) for n in ('add', 'event_id', 'judge', 'team'))
+    add, event_id, judge, team, board = (getattr(tsg.SharedGraph, n) for n in ('add', 'event_id', 'judge', 'team', 'board'))
     setUpClass = classmethod(tsg.SharedGraph.setUpClass.__func__)
 
     def line(self, box=None, dashboard=True, **args):
@@ -38,13 +40,16 @@ class TeammateLine(unittest.TestCase):
             self.judge(self.own, (f'{account}-{n}', share, SAID))
         self.rounds()
 
-    def meets(self, days=1, share='client', n=1):
+    def meets(self, days=1, n=1, who='own1@acme.example', board=True, organizer='own1@acme.example'):
+        """A meeting with the client in Olive's calendar; on a board the team has, the meeting itself goes, with who was on it."""
         self.own.config['accounts'] = [a for a in self.own.config['accounts'] if a['id'] != 'cal'] + [
             {'id': 'cal', 'email': 'own1@acme.example', 'service': 'calendar', 'boundary': 'work:Acme'}]
         self.add(self.own, {'account_id': 'cal', 'source_id': f'cal-{n}', 'kind': 'calendar.event', 'occurred_at': ago(days), 'title': 'Walkthrough', 'body': 'Agenda',
-                            'deleted': False, 'metadata': {'ical_uid': f'cal-{n}@x', 'organizer': {'email': 'own1@acme.example'}, 'end_at': ago(days),
-                                                           'attendees': [{'email': 'own1@acme.example'}, {'email': 'lee@client.example'}]}})
-        self.judge(self.own, (f'cal-{n}', share, 'Olive walked Lee through the renewal'))
+                            'deleted': False, 'metadata': {'ical_uid': f'cal-{n}@x', 'organizer': {'email': organizer}, 'end_at': ago(days),
+                                                           'attendees': [{'email': who}, {'email': 'lee@client.example'}]}})
+        if board:
+            self.board(self.own, f'Renewals {n}', 'team', {f'Renewal {n}: Client': [f'cal-{n}']})
+        self.judge(self.own, (f'cal-{n}', 'client', 'Olive walked Lee through the renewal'))
         self.rounds()
 
     # -- when there is one
@@ -65,6 +70,17 @@ class TeammateLine(unittest.TestCase):
         self.assertEqual((got['who'], got['how'], got['title']), ('Olive', 'meeting', 'Olive walked Lee through the renewal'))
         self.assertNotIn('thread', got)
         self.assertNotIn('Agenda', json.dumps(got))
+        self.assertIsNone(self.line(self.own))
+
+    def test_a_meeting_the_shared_record_does_not_show_the_teammate_at_gives_nothing(self):
+        """Only its line went (on no board), or a team calendar's meeting that someone else had."""
+        self.meets(board=False)
+        with self.mem.store.connect() as db:
+            self.assertIn('Olive walked Lee through the renewal', json.dumps([dict(r) for r in db.execute('SELECT body FROM team_records')]))
+        self.assertIsNone(self.line())
+        self.meets(n=2, who='adm2@acme.example')  # Ada's meeting, on the calendar Olive shares and organizes
+        self.assertIn('Walkthrough', json.dumps(self.team(self.mem, 'team_mail')))
+        self.assertIsNone(self.line())
 
     def test_the_newest_contact_wins_and_a_meeting_still_to_come_is_none(self):
         self.wrote(days=3)
@@ -107,6 +123,24 @@ class TeammateLine(unittest.TestCase):
         self.assertEqual(self.line(**self.draft())['who'], 'Olive')
         self.assertIsNone(self.line(**self.draft(area='personal')))
         self.assertIsNone(self.line(**{**self.draft(), 'revision': 'b' * 12}))  # a draft that changed
+
+    def reply(self, **args):
+        """An Inbox reply to Lee's email in Mo's mailbox."""
+        self.add(self.mem, mail('work', 1, LEE, 'mem3@acme.example', 'Hello', 'Hello Mo', 20, 't-mo'))
+        return {'event': self.event_id(self.mem, 'work-1'), 'account_id': None, **args}
+
+    def test_another_from_is_looked_up_for_that_mailbox_by_sends_own_rules(self):
+        self.wrote()
+        reply = self.reply()
+        self.assertEqual(self.line(**reply)['who'], 'Olive')
+        self.assertEqual(self.line(**{**reply, 'account_id': 'work'})['who'], 'Olive')
+        self.assertIsNone(self.line(**{**reply, 'account_id': 'home'}))
+        self.assertIsNone(self.line(**{**reply, 'account_id': 'nowhere'}))
+        self.mem.config['accounts'].append({'id': 'team', 'email': 'desk@acme.example', 'service': 'gmail', 'boundary': 'work:Acme'})
+        self.assertTrue(self.line(**{**reply, 'account_id': 'team'}))
+        self.mem.config['accounts'][-1]['shared'] = True  # a mailbox a Fleet shares: Send never goes from it
+        self.assertIsNone(self.line(**{**reply, 'account_id': 'team'}))
+        self.assertIsNone(self.line(account_id='team'))
 
     # -- when it isn't useful
     def test_none_when_the_owner_was_in_touch_later(self):
@@ -247,6 +281,46 @@ class TeammateLine(unittest.TestCase):
         for kind in ('family', 'friends'):
             self.mem.set_meta('directory', {'fleets': [{**found['fleets'][0], 'kind': kind}]})
             self.assertIsNone(self.line())
+
+    def test_a_conversation_moved_to_personal_or_a_mailbox_called_personal_gives_nothing(self):
+        self.wrote()
+        reply = self.reply()
+        self.assertTrue(self.line(**reply))
+        todo = self.draft()
+        with self.mem.store.connect() as db:
+            db.execute('UPDATE suggestions SET event_ids=?', (json.dumps([reply['event']]),))
+        self.assertTrue(self.line(**todo))
+        self.move(reply['event'], 'personal')
+        self.assertIsNone(self.line(**reply))
+        self.assertIsNone(self.line(**{**reply, 'account_id': 'work'}))
+        self.assertIsNone(self.line(**todo))  # its draft answers that conversation
+        self.move(reply['event'], 'work')
+        self.assertTrue(self.line(**reply))
+        account = next(a for a in self.mem.config['accounts'] if a['id'] == 'work')
+        account['scope'] = 'personal'  # a company mailbox the owner calls Personal
+        self.assertIsNone(self.line(**reply))
+        self.assertIsNone(self.line())
+
+    def move(self, event, area):
+        with self.mem.store.connect() as db:
+            row, _, key = inbox.anchor_for(db, event, self.mem.config['accounts'])
+            inbox_areas.move(db, inbox.thread_id(key), row, area, ago(0))
+
+    def test_two_fleets_on_one_domain_only_by_the_mailboxs_own_company(self):
+        self.wrote()
+        found = self.mem.meta('directory')
+        studio = {**found['fleets'][0], 'id': 'fl_' + '8' * 16, 'name': 'Studio', 'trust': []}
+        self.mem.set_meta('directory', {'fleets': [*found['fleets'], studio]})
+        account = next(a for a in self.mem.config['accounts'] if a['id'] == 'work')
+        for boundary, by, line in (('work:Acme', 'owner', True), ('work:Studio', 'owner', False), ('work:Acme', 'guess', False), ('work:Other', 'owner', False)):
+            account.update(boundary=boundary, boundary_by=by)
+            self.assertEqual(bool(self.line()), line, (boundary, by))
+
+    def test_an_address_written_in_a_name_is_nobodys(self):
+        self.wrote()
+        self.assertIsNone(self.line(to=['"lee@client.example via Support" <support@vendor.example>']))
+        self.wrote(days=0, n=8, thread='t-desk', title='To the desk', to='"lee@client.example via Support" <support@vendor.example>')
+        self.assertEqual(self.line()['title'], 'Renewal quote')  # what Olive sent to the desk went to the desk
 
     def test_old_or_missing_data_gives_nothing(self):
         self.wrote()

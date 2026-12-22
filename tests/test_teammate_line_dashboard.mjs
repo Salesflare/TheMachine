@@ -7,8 +7,8 @@ const {chromium}=await import('./browser.mjs');
 
 // The quiet line over the box when a teammate was just in touch with who this goes to (events-teammate.js): in a new
 // email, a to-do's draft, and an email's and a chat's reply. The box is there first and never waits for the answer; no
-// contact, an error or an answer for someone else shows nothing; it asks again when From or To changes; a press opens
-// what the teammate shared, with the draft still there; without a Fleet nothing is asked. Which contact there is, is
+// contact, an error or an answer for someone else shows nothing; it asks again when From or To changes, and when a refresh
+// brings a change in the Fleet (sharing off, someone left); a press opens what the teammate shared, with the draft still there; without a Fleet nothing is asked. Which contact there is, is
 // tests/test_teammate_line.py's. Made-up data from the real handlers, a local stand-in server, nothing sent.
 const root=new URL('../',import.meta.url);
 const py=`import sys,tempfile
@@ -25,7 +25,7 @@ const yesterday=noon.toISOString(),old=new Date(noon-3*864e5),work='owner@acme.e
 const todo={id:'1234567890abcdef',title:'Write to Sam',body:'x',status:'prepared',event_ids:[1],scope:'work',created_at:ago(5),
  next_action:{kind:'email',revision:'bbbbbbbbbbbb',account_id:'work',from:work,to:[sam,'kim@client.example'],cc:[],bcc:[],subject:'Hi',body:'Hi Sam and Kim'}};
 const state={suggestions:[todo],promises:[],suggestion_counts:{prepared:1},decisions:[],analyses:[],deliveries:[],inbox:true,
- review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:true,fleets:[]}};
+ review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],check:{},fleet:{on:true,fleets:[],stamp:'1'}};
 let answer=()=>({}),hold=null;const asked=[];
 const dashboard=await dashboardPage();
 const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
@@ -65,6 +65,21 @@ try{
   await page.locator('#send-from').click();await answered(()=>page.locator(`#cm-menu [data-cm-value="${home}"]`).click());
   assert.equal(asked.at(-1).account_id,'home');assert.equal(await mate.count(),0);
   await close();
+  // It looks like the app's other quiet links
+  answer=()=>({line:EMAIL});await compose();await mate.waitFor();
+  assert.deepEqual(await mate.evaluate(b=>{const s=getComputedStyle(b),a=getComputedStyle($('#send-mailapp a'));return [s.textDecorationLine===a.textDecorationLine,s.textDecorationColor===a.textDecorationColor,s.textUnderlineOffset===a.textUnderlineOffset,s.textDecorationLine]}),[true,true,true,'underline']);
+  // A refresh that brings nothing new in the Fleet asks nothing; one that does asks again: the line stays the same, or goes
+  const again=()=>page.evaluate(()=>refresh()),n0=asked.length;
+  await again();await frames();assert.equal(asked.length,n0);
+  state.fleet.stamp='2-'+width;await answered(again);assert.equal(asked.length,n0+1);assert.equal(await mate.count(),1);
+  state.fleet.stamp='3-'+width;answer=()=>({});await answered(again);assert.equal(await mate.count(),0);
+  // The answer that was out when sharing stopped never shows
+  await close();hold=new Promise(r=>free=r);answer=()=>({line:EMAIL});const sent=page.waitForRequest(r=>(r.postData()||'').includes('teammate_line'));await compose();await sent;
+  hold=null;answer=()=>({});state.fleet.stamp='4-'+width;await answered(again);await answered(free);assert.equal(await mate.count(),0);
+  // No Fleet any more: gone without asking
+  await close();answer=()=>({line:EMAIL});await compose();await mate.waitFor();const n1=asked.length;
+  state.fleet={on:false};await again();await frames();assert.equal(await mate.count(),0);assert.equal(asked.length,n1);
+  state.fleet={on:true,fleets:[],stamp:'5-'+width};await again();await close();
   // Nothing to say, or an error: no line, no message
   for(const said of [()=>({}),()=>null]){answer=said;await answered(compose);assert.equal(await mate.count(),0);assert.doesNotMatch(await page.locator('#toast').textContent(),/Held back here/);await close()}
   // An answer that comes after the window closed never lands on the next one
@@ -81,7 +96,11 @@ try{
   // The Inbox: an email's reply (once it is being written), and a chat's, by the message answered
   asked.length=0;answer=()=>({line:EMAIL});await page.evaluate(id=>lazyPart('replywin').then(()=>openReply(id)),ID);await page.waitForFunction(()=>$('#send-dialog').open&&sendDraft?.openCompose);
   await page.evaluate(()=>sendDraft.openCompose());await mate.waitFor();assert.ok(await mate.isVisible());
-  assert.deepEqual(asked[0],{to:['Mila Under <mila@north.example>'],event:ID});await close();
+  assert.deepEqual(asked[0],{to:['Mila Under <mila@north.example>'],event:ID,account_id:await page.evaluate(()=>sendDraft.account)});
+  // another From: the line of the first mailbox goes at once, and that mailbox is asked for
+  const box=await page.evaluate(()=>{sendDraft.popOut();return sendDraft.senders.findIndex(x=>x.account_id!==sendDraft.account)}),other=await page.evaluate(i=>sendDraft.senders[i].account_id,box);
+  assert.ok(box>=0);answer=a=>a.account_id===other?{}:{line:EMAIL};await answered(()=>page.locator('#send-head [data-from]').selectOption(String(box)));
+  assert.equal(asked.at(-1).account_id,other);assert.equal(await mate.count(),0);answer=()=>({line:EMAIL});await close();
   asked.length=0;await page.evaluate(id=>openReply(id),CHAT);await mate.waitFor();assert.deepEqual(asked,[{event:CHAT}]);
   assert.ok(await page.evaluate(()=>$('#send-mate').getBoundingClientRect().bottom<=$('#send-body').getBoundingClientRect().top),'over a chat box');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await close();assert.equal(await mate.count(),0);
