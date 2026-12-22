@@ -78,6 +78,11 @@ class Lookups(unittest.TestCase):
         self.assertIn('DL-88213', self.asked[1][len(self.asked[0]):])
         self.assertIn('It is DL-88213.', self.saved())
 
+    def test_words_that_are_never_together_still_find_the_nearest_message(self):
+        self.store.commit_page('work-mail', {}, [mail('m2', 'th-7', 'Order confirmation DL-88213 for Larkspur.')])
+        self.do(look(messages=['DL-88213 delivery desks']), 'MORE: x')
+        self.assertIn('Order confirmation DL-88213', self.asked[1])
+
     def test_a_search_stays_on_the_to_dos_own_side(self):
         self.store.commit_page('home-mail', {}, [mail('h1', 'th-9', 'Order confirmation HOME-1 for the garden.', 'home-mail')])
         for what in ({'messages': ['order confirmation']}, {'people': ['tobias@fjordline.example']}):

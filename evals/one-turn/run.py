@@ -218,7 +218,7 @@ def main():
     else:
         old, new = ({r['key']: r for r in json.loads(Path(f).read_text())} for f in (a.old, a.new))
     for case in cases:
-        if case['key'] in rows and not a.only:
+        if case['key'] in rows:
             continue
         if used() > a.cap:
             print('cap reached', used())

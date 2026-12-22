@@ -103,6 +103,8 @@ class OneTurnLookupApp:
             preparation_state.insert_call(db, {**call, 'params': {'action': name, 'args': args}}, now())
         try:
             result = self.action(name, {**args, **({} if what == 'day' else run)})
+            if what == 'messages' and not result.get('events'):  # not one message with all of its words: the nearest ones
+                result = self.action('related', {**run, 'account_ids': ids, 'query': value, 'limit': FOUND})
         except ValueError as error:  # someone the Graph doesn't have on this side: nothing found, and the turn is told so
             result = {'nothing': str(error)[:200]} if what == 'people' else None
         shown = None if result is None else self.lookup_day(result, ids) if what == 'day' else self.lookup_messages(job, result, ids, area)
