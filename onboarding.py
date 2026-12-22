@@ -35,7 +35,7 @@ import google_api, grant_history  # noqa: E401
 import message_seal
 import portable
 import service
-import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
+from machine.setup import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from connectors import shop
 from machine import feature_flags, openclaw_cli
 from machine import services as service_registry
@@ -1612,7 +1612,7 @@ def step_telegram(config, account, ui):
     """Telegram chats: the pinned libraries, the app ID, a login (a QR code to scan in Telegram, Settings, Devices,
     Link Desktop Device, or a code by phone), then the mirror as a user service. The cloud password goes straight
     to the login and is never kept."""
-    import telegram_release
+    from machine.setup import telegram_release
     import telegram_store
     account['store'] = str(Path(account.get('store') or telegram_base(config) / 'telegram' / slug(account['id'])).expanduser())
     telegram_app(config, ui, own=Path(account['store'], telegram_store.DB_NAME).exists() and telegram_state(account).get('error') == 'app_blocked')

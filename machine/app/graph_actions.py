@@ -30,7 +30,7 @@ from machine.graph import setup as graph_setup
 import graph_board_reviews
 import graph_show
 import graph_updates
-import learned_skills
+from machine.skills import learned as learned_skills
 import linkedin_sequences
 import mail_senders
 import note_history

@@ -268,7 +268,7 @@ class Machine:
             for channel, text in made.get('voices', []):
                 db.execute("INSERT INTO voices(channel,text,source,updated_at) VALUES(?,?,'owner',?)", (channel, text, self.day(-60)))
         for name, when, steps in made.get('skills', []):
-            import skills
+            from machine.skills import core as skills
             skills.Skills(store.connect, Path(self.case.temp.name) / 'workspace').save(None, name, when, steps)
         for words, state in made.get('routines', []):
             import routine_triggers

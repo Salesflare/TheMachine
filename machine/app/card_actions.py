@@ -41,7 +41,7 @@ from machine.store.core import checkpoint as core_checkpoint
 import own_addresses
 import recurring
 import routine_changes
-import skills
+from machine.skills import core as skills
 import task_invites
 import journal_scrub
 from timeutil import local_tz, now
@@ -445,7 +445,7 @@ class CardActionsApp:
             method=recurring.clean_method(args['method'])
             with self.store.connect() as db:
                 if not recurring.method_series(db,args['suggestion_id']):raise ValueError('method is only for a to-do that repeats; leave it out')
-        procedure,procedure_note=self.learned_check(args,outcome,early)  # how a site or workflow is done: a skill for later tasks (learned_skills.py)
+        procedure,procedure_note=self.learned_check(args,outcome,early)  # how a site or workflow is done: a skill for later tasks (machine/skills/learned.py)
         if args.get('routine_change') is not None:  # a lasting change to the to-do's routine, from the owner's note: offered, not saved
             with self.store.connect() as db:routine_change=routine_changes.check(db,args['suggestion_id'],args.get('job_id'),args['routine_change'])
         done_when=outcomes.clean(args['done_when']) if args.get('done_when') is not None else None  # checked before anything is saved

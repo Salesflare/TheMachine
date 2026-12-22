@@ -3,7 +3,7 @@ title: Signed out of a site
 area: troubleshooting
 summary: LinkedIn or X signed your Machine out. Sign it back in, once or for good.
 covers:
-code: browser_login.py, login_import.py, dashboard.html, dashboard/connections-signin.js, dashboard/connections-logins.js, dashboard/connections-login-import.js
+code: browser_login.py, machine/setup/login_import.py, dashboard.html, dashboard/connections-signin.js, dashboard/connections-logins.js, dashboard/connections-login-import.js
 order: 2
 ---
 Sites like LinkedIn and X are read in your Machine's own browser. Sometimes a site signs it out.

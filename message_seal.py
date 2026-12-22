@@ -137,7 +137,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'digest_items': ('feedback', 'topic'),  # More or Less like this on a Daily digest's pick, and what the pick is about (reading_digest.py)
            'discover_topics': ('topic',), 'discover_finds': ('title',),  # what Discoveries looked up, from the owner's to-dos and projects, and its finds (discoveries.py)
            'follow_up_advice': ('why',),  # why a run would stop following up (follow_ups.py)
-           'skill_hints': ('why',),  # why a run wants a skill, in its own words (skills.py)
+           'skill_hints': ('why',),  # why a run wants a skill, in its own words (machine/skills/core.py)
            # a review a teammate was asked for: the draft, their answer and its steps (machine/fleet/reviews.py); the retired follow-up splits
            'fleet_reviews': ('sent', 'reply', 'history'), 'fleet_splits': ('title', 'parts'),
            'self_record_backups': ('rows',),  # rows as they were, opened: a person's quotes and facts among them (graph.py)
@@ -166,7 +166,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'gbrain_notes': ('text',),  # the owner's own notes on a GBrain page (gbrain.py)
            # a Work Fleet's team learnings, also a removed one kept so it is not learned again (machine/fleet/learnings.py)
            'fleet_learnings': ('text',), 'fleet_learn_removed': ('text',),
-           'learned_drafts': ('data',),  # a Do it run's procedure that waits for its check (learned_skills.py)
+           'learned_drafts': ('data',),  # a Do it run's procedure that waits for its check (machine/skills/learned.py)
            'learned_fixes': ('text',),  # what the first look's old summary said of someone, left off it
            'learning_changes': ('before', 'after', 'why'),  # a learned change, what it replaced and why (learning_loop.py)
            'fleet_log': ('what', 'outcome'),  # what was asked, answered or learned in a Fleet, a line each, and the answer (machine/fleet/log.py)

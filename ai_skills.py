@@ -5,7 +5,7 @@ import ai_access
 import graph
 import knowledge
 import security_levels
-import skills
+from machine.skills import core as skills
 from machine.export.knowledge import scrub, skill_slug
 from machine.store.facts import suggestion_scope
 

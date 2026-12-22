@@ -25,7 +25,7 @@ NODE_LINK, TAILSCALE_LINK = 'https://nodejs.org', 'https://tailscale.com/downloa
 
 def open_dashboard(config_path, call):
     """The end of a first guided install: the dashboard, in this computer's browser when it has one (`assistant open`)."""
-    return call([sys.executable, str(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cli.py')), '--config', str(config_path), 'open', '--if-browser'])
+    return call([sys.executable, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'cli.py'), '--config', str(config_path), 'open', '--if-browser'])
 
 
 class Setup:

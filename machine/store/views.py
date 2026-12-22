@@ -90,7 +90,7 @@ import result_files
 import routine_changes
 import routine_offers
 import shared_connectors
-import skills
+from machine.skills import core as skills
 from sources import CALENDAR_SERVICES, short_outage
 import still_needed
 from timeutil import local_tz, now

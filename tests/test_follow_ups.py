@@ -759,7 +759,7 @@ class FollowUps(unittest.TestCase):
         """A skill for this kind of follow-up (its name matches the board's) is in every follow-up's drafting prompt, in
         full, after the follow-up defaults and ranked above them and the owner's recent messages, so its structure
         rules (what comes first) win. A skill that doesn't fit stays out."""
-        import skills
+        from machine.skills import core as skills
         self.turn_on()
         app = self.app(openclaw_workspace=self.tmp.name)
         app.stop_stale_runs = lambda runner: None
@@ -790,7 +790,7 @@ class FollowUps(unittest.TestCase):
     def test_every_preparation_gets_the_skill_that_fits_and_the_others_as_an_index(self):
         """Not only follow-ups: any to-do's preparation carries the skill that fits it in full (by its project's board
         or its title), and the other skills that are on as a short index to judge by what they are for."""
-        import skills
+        from machine.skills import core as skills
         app = self.app(openclaw_workspace=self.tmp.name)
         app.skills = skills.Skills(self.store.connect, self.tmp.name)
         app.skills.save(None, 'Alpha testers outreach', 'Reach out to alpha testers', 'Open with early access, then the ask.')
@@ -817,7 +817,7 @@ class FollowUps(unittest.TestCase):
         """The to-do's event ids go in as one bound JSON list, never into the SQL text: the same query for one id or
         two hundred, and the board still fits."""
         import contextlib
-        import skills
+        from machine.skills import core as skills
         from machine.app import follow_ups as app_follow_ups
         app = self.app(openclaw_workspace=self.tmp.name)
         app.skills = skills.Skills(self.store.connect, self.tmp.name)
@@ -852,7 +852,7 @@ class FollowUps(unittest.TestCase):
         """"I added a skill, use it now": the rewrite is a full preparation turn (style, the thread, earlier follow-ups),
         never the chat's short turn, and it names the skills on right now, one added after the drafts included, with
         its SKILL.md to read. The fake model reads that file and follows it."""
-        import skills
+        from machine.skills import core as skills
         self.turn_on()
         app = self.app(openclaw_workspace=self.tmp.name)
         app.stop_stale_runs = lambda runner: None

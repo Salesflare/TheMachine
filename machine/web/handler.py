@@ -32,7 +32,7 @@ import graph
 import graph_updates
 import i18n
 import locale_prefs
-import login_import
+from machine.setup import login_import
 import own_addresses
 import run_stamp
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, UPLOAD_ACTIONS

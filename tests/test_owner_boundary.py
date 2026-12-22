@@ -13,7 +13,7 @@ import unittest
 from unittest import mock
 from unittest.mock import patch
 import dashboard_parts
-import login_import
+from machine.setup import login_import
 from seams import patch_everywhere  # noqa: E402
 import served  # noqa: E402
 from control_plane_calls import without_control_plane  # noqa: E402

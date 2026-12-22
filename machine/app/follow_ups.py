@@ -28,7 +28,7 @@ import model_budget
 import models
 import next_actions
 import own_addresses
-import skills
+from machine.skills import core as skills
 from sources import MICROSOFT_SERVICES, SourceError
 from timeutil import WORK_HOURS, in_hours, local_tz, now
 from machine import todo_states

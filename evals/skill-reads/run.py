@@ -1,4 +1,4 @@
-"""A skill's one-call reads (skill_reads.py) against the run that reads for itself, on held-out to-dos of a task the
+"""A skill's one-call reads (machine/skills/reads.py) against the run that reads for itself, on held-out to-dos of a task the
 Machine did three times before. Made-up Machine, throwaway stores; nothing is sent. README.md has the bar.
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/skill-reads/run.py --model <model> [--cap 1000000]
@@ -47,7 +47,7 @@ SKILL = ('Supplier renewals', 'Use for supplier contract renewal tasks: check th
 def seed(A, machine, folder):
     """The Machine, its skill and its three earlier to-dos of the task, each done through the real path (Do it, a run
     that opened the skill and made the same two searches, its result saved as done, then Done)."""
-    import skills
+    from machine.skills import core as skills
     app, ids, _ = rb.seed(A, {**machine, 'todos': []}, folder, batch=True)
     for account in app.config['accounts']:
         account['transport'] = 'gog'  # a mailbox that can hold a draft (next_actions.mail_account)

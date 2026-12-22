@@ -9,7 +9,7 @@
                                      use from yours (noVNC on 127.0.0.1:6080; see browser_viewer.py)
     ./install.sh --uninstall --purge also delete the data directory (config, database, secrets)
     ./install.sh --dry-run           check prerequisites and show what would be written; changes nothing
-    ./install.sh --plan --json       a first install as named steps, and --step <name> to run one (setup_steps.py)
+    ./install.sh --plan --json       a first install as named steps, and --step <name> to run one (machine/setup/steps.py)
 
 Linux runs the service as a systemd user unit, macOS as a launchd agent (service.py). On Windows, run
 install.ps1: it sets up WSL2 and runs this installer inside it.
@@ -50,9 +50,9 @@ import locale_prefs
 import message_seal
 import models
 import onboarding
-import openclaw_pin
+from machine.setup import openclaw_pin
 import service
-import setup_steps
+from machine.setup import steps as setup_steps
 from machine import bridge_wait, claude_signin, services, update_watch
 from machine.dashboard_link import dashboard_link
 from onboarding import expand, write_private

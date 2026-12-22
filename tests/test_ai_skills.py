@@ -9,7 +9,7 @@ import graph
 import knowledge as privacy
 import preparation_state
 import shared_graph
-import skills
+from machine.skills import core as skills
 from machine.export import knowledge
 from machine.store.core import entity_columns
 from test_ai_access import Base, MODERN_META

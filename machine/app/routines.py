@@ -54,7 +54,7 @@ import routine_patterns
 import routine_templates
 import routine_triggers
 import routines
-import skills
+from machine.skills import core as skills
 import todo_areas
 from machine.owner_error import OwnerError
 import timeutil
@@ -551,7 +551,7 @@ class RoutinesApp:
     def routine_skill_lines(self, run):
         """The owner's skills for a routine's run, picked as Do it picks them (machine/app/follow_ups.py
         prep_skill_lines): one whose name its name or words match, in full while there is room; the others that are on as
-        a short index to judge by what they are for. Skills are instructions only (skills.py: no scripts), and a routine
+        a short index to judge by what they are for. Skills are instructions only (machine/skills/core.py: no scripts), and a routine
         still only reads: its session's tools never act (openclaw-plugin/review-recovery.ts). '' for none."""
         with self.store.connect() as db:
             on = self.routine_skills_on(db, run.get('routine_skill') if routines.is_test(run) else None)

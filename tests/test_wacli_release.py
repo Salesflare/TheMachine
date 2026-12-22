@@ -14,7 +14,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-import wacli_release
+from machine.setup import wacli_release
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location('wacli_pin', ROOT / 'scripts/wacli_pin.py')

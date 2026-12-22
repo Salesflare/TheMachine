@@ -4,15 +4,15 @@ kept in pins/openclaw-pin.json. Before OpenClaw is installed or updated, the reg
 the pinned checksum; npm then checks the tarball it downloads against that record. A mismatch installs nothing, so a
 Machine keeps the OpenClaw it runs. The hosting agent and the control plane's image build check the same file.
 
-    python3 openclaw_pin.py check            the pin against the plugin's peerDependencies and the registry
-    python3 openclaw_pin.py set <version>    pin <version> with the checksum the registry gives (review the diff)"""
+    python3 machine/setup/openclaw_pin.py check            the pin against the plugin's peerDependencies and the registry
+    python3 machine/setup/openclaw_pin.py set <version>    pin <version> with the checksum the registry gives (review the diff)"""
 import json
 import re
 import sys
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 PIN_FILE = ROOT / 'pins' / 'openclaw-pin.json'
 REGISTRY = 'https://registry.npmjs.org'
 VERSION = re.compile(r'\d{4}\.\d+\.\d+')

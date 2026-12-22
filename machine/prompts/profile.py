@@ -120,7 +120,7 @@ SKILLS_READ = {
 
 
 def skills_find_prompt(run_id, evidence, config=None, accounts=None):
-    """The Find my skills turn (skills.py Importer): the service has already listed this computer's skills and read
+    """The Find my skills turn (machine/skills/core.py Importer): the service has already listed this computer's skills and read
     the owner's own skills from their claude.ai or chatgpt.com account; the turn only judges which would help with
     this Machine's actual work. No browser."""
     more = bool(evidence.get('more'))

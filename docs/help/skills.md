@@ -3,7 +3,7 @@ title: Skills
 area: getting-started
 summary: How-tos your Machine follows. Write your own, import them from Claude or ChatGPT, or find one on ClawHub.
 covers: learning:skills
-code: skills.py, dashboard.html
+code: machine/skills/core.py, dashboard.html
 order: 5
 ---
 A skill teaches your Machine how to do one kind of task, like "answer pricing questions". It's instructions only: it never changes what your Machine is allowed to do.

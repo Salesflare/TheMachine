@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 import test_preparation as p
 import next_actions as n
-import rollout_health
+from machine.setup import rollout_health
 import timeutil
 
 spec=importlib.util.spec_from_file_location('linkedin_dependency',Path(__file__).parent.parent/'integrations/linkedin_inbox.py')

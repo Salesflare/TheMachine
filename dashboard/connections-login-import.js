@@ -1,7 +1,7 @@
 // A lazy part (dashboard_parts.LAZY 'loginimport'): Connections, Sign-ins, Import (loginImportOpen), opened from
 // connections-signin.js through lazyRun. Where from, then a review where the owner ticks which to keep and the account
 // they go under (Work or Personal). No password ever reaches the page: the service holds what it read until Keep, then
-// drops it (login_import.py). Nothing here signs in to a password manager.
+// drops it (machine/setup/login_import.py). Nothing here signs in to a password manager.
 // Where from: an export file; LastPass, Bitwarden and Google Password Manager open their own export page in the
 // Machine's browser, shown in the sheet with the Browser pane's own live view once its tab is open (else Open the browser), where the owner signs in
 // and the Machine clicks on to the export; the service picks up the download, reads it and deletes it from disk. 1Password has no web export: its
@@ -37,7 +37,7 @@ function liApp(){const d=liDialog();
  <div class="li-sources">${liFileRow()}</div><p class="li-error" role="alert"></p><div class="actions"><button type="button" class="ghost" data-li-back>${t('Back')}</button></div>
  <p class="fine">${t('Delete the file from that computer when you’re done.')}</p>`);liOpen(d)}
 const liView=()=>{const link=state.browser_embed||state.browser_link;try{return new URL(link,location.href).origin===location.origin&&link}catch{}};
-// One line for what is left: the Machine clicks on to the export step (login_export_guide.py), the owner signs in and
+// One line for what is left: the Machine clicks on to the export step (machine/setup/login_export_guide.py), the owner signs in and
 // confirms it's them. When the page isn't as expected (step 'manual'), the steps to do by hand.
 const liLine=({k,step:s})=>s==='working'?t('Going to the export…'):s==='password'?(k==='chrome'?t('Confirm it’s you to export.'):t('Type your master password to export.'))
  :s==='email'?liSteps(k)[2]||t('Confirm the email {} sent you.',LI_NAMES[k]):s==='manual'?t('Waiting for the export file…'):s==='signin'?liSteps(k)[0]:t('Opening {}…',LI_NAMES[k]);

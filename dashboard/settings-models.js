@@ -151,7 +151,7 @@ const cardLinks=(x,s,mark)=>(state.suggestions||[]).filter(o=>o.id!==s.id&&!clos
 // When it was asked: "Tue, Nov 3" (a date or a timestamp; anything else as it came)
 const askedDay=v=>{const d=new Date(String(v).length<=10?v+'T12:00':v);return isNaN(d)?String(v):localeDate(d,DL,{weekday:'short',day:'numeric',month:'short'})};
 const askedBody=s=>{const h=s.fleet_handoff;return h?.asked&&!h.back&&['asked','waiting for them','accepted','accepted with a change'].includes(h.stage)&&!redirect(s)?html`<div class="body clamp handoff-asked" style="--lines:2" title="${h.asked}" translate="no"><p>${h.asked_at?t('Asked {} on {}: {}',firstName(h.name),askedDay(h.asked_at),h.asked):t('Asked {}: {}',firstName(h.name),h.asked)}</p></div>`:''};
-// A skill from notes (skill_clusters in assistant.py) or proposed in Settings (skills.py): a new one, maybe related to one
+// A skill from notes (skill_clusters in assistant.py) or proposed in Settings (machine/skills/core.py): a new one, maybe related to one
 // you have, or an Update to one of yours: the whole skill rewritten as one, shown before and after with what changed marked.
 const skillNotesList=p=>html`<ul>${p.notes.map(n=>html`<li>${n}</li>`)}</ul>`;
 const skillRuns=(runs,fallback)=>(runs||[['same',fallback]]).map(([k,t],i)=>html`${i?'\n':''}${k==='added'?html`<ins>${t}</ins>`:k==='removed'?html`<del>${t}</del>`:html`<span>${t}</span>`}`);

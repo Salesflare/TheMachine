@@ -33,7 +33,7 @@ import graph_boards
 import handoff_mail
 import grant_history
 import help_topics
-import learned_skills
+from machine.skills import learned as learned_skills
 import linkedin_sequences
 import chat_groups
 import learning_loop
@@ -752,7 +752,7 @@ class StoreCore:
             chat_groups.ensure(db)  # a chat group's own picture and members from its source (chat_groups.py): a new table, empty
             run_stamp.columns(db, 'facts', 'promises', 'person_roles', 'person_orgs', 'graph_relations')  # the run and try that wrote it; old rows NULL
             grant_history.ensure(db)  # what was allowed and when (grant_history.py): new tables, a record nothing reads to decide
-            learned_skills.ensure(db)  # what waits for a learned skill's check (learned_skills.py): a new table, empty
+            learned_skills.ensure(db)  # what waits for a learned skill's check (machine/skills/learned.py): a new table, empty
             note_pages.ensure(db)  # where trips and events are kept (note_pages.py): new tables only
             trip_notes.ensure(db)  # the bookings trips are built from (trip_notes.py): new tables only
             # The question(s) a note of the owner's answered (Store._decide): its own line in the chat, the run's question

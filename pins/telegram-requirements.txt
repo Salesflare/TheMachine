@@ -1,4 +1,4 @@
-# Telegram chats mirror (telegram_mirror.py): what telegram_release.py installs, for dependency scanners.
+# Telegram chats mirror (telegram_mirror.py): what machine/setup/telegram_release.py installs, for dependency scanners.
 # Not installed with pip. Keep in step with telegram-pin.json.
 telethon==1.45.0 --hash=sha256:339e24c83aedc9f12cbe389264627edc49779e4289c535aa90aafc4ce62f7972
 pyaes==1.6.1 --hash=sha256:02c1b1405c38d3c370b085fb952dd8bea3fadcee6411ad99f312cc129c536d8f

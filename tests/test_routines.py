@@ -516,7 +516,7 @@ class Runs(unittest.TestCase):
         self.assertEqual((mine['runs'][0]['result'], mine['test']), ('Call the first one.', None))
 
     def test_a_run_follows_the_owners_skills_that_fit_and_says_which(self):
-        import skills
+        from machine.skills import core as skills
         with self.store.connect() as db:
             skills.ensure(db)
             for slug, name, desc, body, status in (

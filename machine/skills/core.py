@@ -9,7 +9,7 @@ Where a skill comes from:
 - mine: written (or started from an example) by the owner on the dashboard, or imported from Claude or ChatGPT (Importer).
 - proposed: suggested by the agent from repeated work (`assistant skills-propose`); waits for the owner's Approve.
 - shared: sent by a teammate or friend over the Network (the Fleet's `skill` question); waits for the owner's Install.
-- learned: how a site or workflow was done on the owner's own Do it task that went well (learned_skills.py), with
+- learned: how a site or workflow was done on the owner's own Do it task that went well (machine/skills/learned.py), with
   personal details taken out and checked by meaning; on without a tap, kept up to date and retired by itself. The
   owner's edit makes it theirs (mine), and learning never changes one of theirs.
 - openclaw: a copy of a skill OpenClaw has of its own (its workspace folders, its skill workshop), kept as a record
@@ -158,7 +158,7 @@ def digest(name, description, body):
 
 
 def rename_learned(db, row, name, description, at):
-    """A learned skill's name and line on when to use it, newly worded (learned_renames.py), each kept first. Only while
+    """A learned skill's name and line on when to use it, newly worded (machine/skills/learned_renames.py), each kept first. Only while
     it is still learned and unchanged since `row` was read: one the owner edited is theirs. Its steps, slug, version and
     status stay. Whether it changed."""
     change_log.change(db, 'skills', (row['id'],), {'name': name, 'description': description}, at, 'learning')
@@ -717,7 +717,7 @@ class Skills:
                     return row['id'] if _db is not None else self.view()
                 slug = row['slug'] if row['name'] == name else self._slug(db, name, keep_id=row['id'])
                 saved_id = row['id']
-                # the owner's edit makes a learned skill theirs: learning never changes it again (learned_skills.py)
+                # the owner's edit makes a learned skill theirs: learning never changes it again (machine/skills/learned.py)
                 change_log.change(db, 'skills', (row['id'],), {'name': name, 'description': description, 'body': body}, stamp, 'owner')  # kept first
                 # Editing an AI-written skill can leave its text in place; approval or an edit does not attest to authorship.
                 by = 'ai' if from_notes else row['body_by']
@@ -760,7 +760,7 @@ class Skills:
         self.sync()
         return self.view()
 
-    # -- learned from Do it (learned_skills.py decides what; this is where it is written)
+    # -- learned from Do it (machine/skills/learned.py decides what; this is where it is written)
     def learn(self, name, description, body, replaces=None, once=None, task=None, evidence=None):
         """A checked procedure as a skill of origin 'learned', on at once: a new one, or `replaces` (a learned skill for
         the same site or workflow) rewritten as a whole, a new version, and on again if it had been retired. Never one

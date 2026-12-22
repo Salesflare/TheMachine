@@ -18,7 +18,7 @@ from unittest.mock import patch
 
 import machine.main as machine_main
 import openclaw_records as oc
-import skills
+from machine.skills import core as skills
 from machine.export import inventory
 
 TODAY = dt.date(2026, 11, 29)

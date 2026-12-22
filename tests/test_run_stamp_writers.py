@@ -13,7 +13,7 @@ from machine.store.profile import PROFILE_SESSION_PREFIX
 from machine.store.review import REVIEW_SESSION_PREFIX
 import run_record
 import run_stamp
-import skills
+from machine.skills import core as skills
 import timeutil
 
 ANN, LEE = 'email:ann@example.com', 'email:lee@example.com'

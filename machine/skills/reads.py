@@ -30,7 +30,7 @@ from __future__ import annotations
 import json
 import re
 
-import learned_skills
+from machine.skills import learned as learned_skills
 import mail_senders
 import preparation_state
 import todo_org

@@ -959,8 +959,8 @@ def load_notes(store, config, workspace):
 
 def load_skills(db, states, fixture, base):
     """Learning > Skills: the example as the owner's own, one the Machine proposes, one it learned from a Do it task
-(learned_skills.py), and in a Fleet one a teammate shared."""
-    import skills
+(machine/skills/learned.py), and in a Fleet one a teammate shared."""
+    from machine.skills import core as skills
     skills.ensure(db)
     example = skills.EXAMPLES['customer-inquiries']
     rows = [('sk_sandbox_mine', example, 'on', 'mine', None, None, None),

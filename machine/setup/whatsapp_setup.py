@@ -9,7 +9,7 @@ from pathlib import Path
 
 import portable
 import service
-import wacli_release
+from machine.setup import wacli_release
 
 
 def _ob():
