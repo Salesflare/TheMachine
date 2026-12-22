@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// A to-do a routine made (its draft, routines_app.py routine_draft_todo; machine/store/views.py routine_view): its source line
+// A to-do a routine made (its draft, machine/app/routines.py routine_draft_todo; machine/store/views.py routine_view): its source line
 // says it is the routine's ("From your routine Check what shipped"), the name a link that opens that routine on the Routines
 // page, in view and marked; its lead button names the step (Prepare post), not Do it. A routine gone from the page: its name, no
 // link.

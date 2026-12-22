@@ -1,4 +1,4 @@
-"""Subscriptions and trials (routine_templates.py, subscriptions.py, subscriptions_app.py, docs/help/routines.md
+"""Subscriptions and trials (routine_templates.py, subscriptions.py, machine/app/subscriptions.py, docs/help/routines.md
 "Templates"): plain code finds recurring charges and trial, renewal and price notices in the mail, and only when there
 are any does one small model call confirm them; what it confirms, checked against the mail, is one quiet to-do with Keep
 or Cancel per row. Keep is remembered until the price changes; Cancel only hands the owner a draft or a cancel page and
@@ -380,7 +380,7 @@ class Subs(unittest.TestCase):
         self.assertEqual(len(self.todos()), n)
 
     def test_copy_is_short_and_has_no_em_dash(self):
-        source = Path(subs.__file__).read_text() + Path(subs.__file__).with_name('subscriptions_app.py').read_text()
+        source = Path(subs.__file__).read_text() + Path(subs.__file__).parent.joinpath('machine/app/subscriptions.py').read_text()
         texts = [text for _, text in re.findall(r"""i18n\.t\((['"])((?:(?!\1).)+)\1""", source)]
         self.assertEqual(len(texts), source.count('i18n.t('), 'every call has its text in quotes')
         for text in texts:

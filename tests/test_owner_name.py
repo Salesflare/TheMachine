@@ -15,7 +15,7 @@ import machine.main as machine_main
 import notify
 import own_addresses
 import subscriptions
-from subscriptions_app import SubscriptionsTemplate
+from machine.app.subscriptions import SubscriptionsTemplate
 
 NOW = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
 WORK = {'id': 'work', 'email': 'sam.rivera@acme.example', 'service': 'gmail', 'boundary': 'work:Acme'}

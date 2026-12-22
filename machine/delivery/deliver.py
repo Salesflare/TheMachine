@@ -181,7 +181,7 @@ CLAIM_ROW = ('SELECT s.*,d.reminder,d.message_id,d.previous_message_ids,d.last_n
              'd.needs_edit,d.edit_failures,' + CARD_COLUMNS +
              ' FROM deliveries d JOIN suggestions s ON s.id=d.suggestion_id LEFT JOIN preparations p ON p.suggestion_id=s.id '
              'WHERE d.suggestion_id=?')
-# The same for to-dos by id (a json list as its one parameter), for a connected AI's card (ai_app.ai_apps_meta)
+# The same for to-dos by id (a json list as its one parameter), for a connected AI's card (machine.app.ai_access.ai_apps_meta)
 CARD_ROWS = ('SELECT s.*,'+CARD_COLUMNS+' FROM suggestions s LEFT JOIN preparations p ON s.id=p.suggestion_id '
              'WHERE s.id IN (SELECT value FROM json_each(?))')
 

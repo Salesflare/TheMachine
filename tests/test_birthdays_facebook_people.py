@@ -240,12 +240,12 @@ class AddPeople(unittest.TestCase):
     def test_a_failed_read_leaves_none_and_no_browser_waits_for_the_next_start(self):
         sid = self.old('preview')
         self.app.stop = threading.Event()
-        with patch.object(machine_main.BirthdaysTemplate, 'birthdays_facebook_base', lambda s: None), patch('birthdays_facebook_app.FILL_WAIT', 0):
+        with patch.object(machine_main.BirthdaysTemplate, 'birthdays_facebook_base', lambda s: None), patch('machine.app.birthdays_facebook.FILL_WAIT', 0):
             self.app.template('birthdays').birthdays_facebook_fill_old()
         with self.store.connect() as db:
             self.assertEqual(fb.to_fill(db), [sid])  # no browser yet: tried again at the next start
         self.answer = {'error': 'signed-out'}
-        with patch('birthdays_facebook_app.FILL_AGAIN', 0), self.assertLogs('personal-assistant', 'INFO') as logs:
+        with patch('machine.app.birthdays_facebook.FILL_AGAIN', 0), self.assertLogs('personal-assistant', 'INFO') as logs:
             self.app.template('birthdays').birthdays_facebook_fill_old()
         view = self.card(sid)
         self.assertEqual((view['state'], view['matched'], view['others']), ('preview', 1, 0))
@@ -260,7 +260,7 @@ class AddPeople(unittest.TestCase):
     def fill(self, *answers):
         reads = list(answers)
         p = patch.object(fb, 'read', lambda base, url=fb.PAGE, limits=None: reads.pop(0) if len(reads) > 1 else reads[0])
-        with p, patch('birthdays_facebook_app.FILL_AGAIN', 0), self.assertLogs('personal-assistant', 'INFO') as logs:
+        with p, patch('machine.app.birthdays_facebook.FILL_AGAIN', 0), self.assertLogs('personal-assistant', 'INFO') as logs:
             self.app.template('birthdays').birthdays_facebook_fill_old()
         return [line.split(':', 2)[2] for line in logs.output]
 
@@ -345,7 +345,7 @@ class AddPeople(unittest.TestCase):
         sid = self.read()
         self.step(sid, 'add')
         added = self.kept(sid)['added']
-        with patch('birthdays_facebook_app.POST_READ_SECONDS', 0), self.assertLogs('personal-assistant', 'INFO') as logs:
+        with patch('machine.app.birthdays_facebook.POST_READ_SECONDS', 0), self.assertLogs('personal-assistant', 'INFO') as logs:
             self.step(sid, 'read')
         data = self.kept(sid)
         self.assertEqual((self.card(sid)['state'], data['reason'], data['added']), ('failed', 'timeout', added))

@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import ai_app
+from machine.app import ai_access as ai_app
 import ai_reach
 import test_ai_reach as reach_tests
 from machine.app import cert_watch

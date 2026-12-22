@@ -317,7 +317,7 @@ def follows_sources(db, suggestion_id, area, accounts):
     return bool(found) and todo_areas.sources_area(found, accounts) == area
 
 
-MACHINE_OWN = ('routine.draft',)  # evidence the Machine wrote itself (routines_app.routine_draft_todo), from no one
+MACHINE_OWN = ('routine.draft',)  # evidence the Machine wrote itself (machine.app.routines.routine_draft_todo), from no one
 
 
 def draft_saved(db, suggestion_id, action, at=None):
@@ -888,7 +888,7 @@ class DecisionsStore:
                reviewed=None, files=None, check=None, then=None):
         """check: called with the transaction's connection before the decision, raising to refuse it, so what it
         checked still holds when the decision is made; then: with it and the result after, in the same transaction
-        (a connected AI's Mark done and its Undo: ai_app.py)."""
+        (a connected AI's Mark done and its Undo: machine/app/ai_access.py)."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if check:

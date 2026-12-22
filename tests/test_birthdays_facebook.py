@@ -1,4 +1,4 @@
-"""Birthdays from Facebook (birthdays_facebook.py, birthdays_facebook_app.py, docs/help/routines.md "Templates"): the
+"""Birthdays from Facebook (birthdays_facebook.py, machine/app/birthdays_facebook.py, docs/help/routines.md "Templates"): the
 Birthdays template offers one to-do, once, on a Machine with a browser. Only the owner's Import reads Facebook's
 birthdays page, in a tab of its own that is closed after, scrolling until every month has loaded (or until its limits,
 which the preview says, with the months that never loaded); a browser that isn't signed in is said and nothing is read. The

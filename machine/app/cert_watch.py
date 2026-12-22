@@ -48,7 +48,7 @@ def strangers(found, host, asked):
 
 
 def look(app, host, issued=issued, notice=passkey_notice.notice):
-    """One look: what is there now goes to Settings, Apps (ai_app.ai_reach), and a new one to the owner's devices."""
+    """One look: what is there now goes to Settings, Apps (machine.app.ai_access.ai_reach), and a new one to the owner's devices."""
     ai_reach.asked_for(app.config, host)  # from here on, also when no answer comes for days
     found = issued(host)
     if app.ai_mcp_host() != host:

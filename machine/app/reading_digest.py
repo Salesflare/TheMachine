@@ -1,7 +1,7 @@
 """Daily digest, the App's part: its routine template (routine_templates.Template), listed in machine/main.py's
 ROUTINE_TEMPLATES (docs/code-map.md).
 
-The Daily digest template's own run (run, from routines_app.routine_template_run): plain code finds
+The Daily digest template's own run (run, from machine.app.routines.routine_template_run): plain code finds
 the candidates (reading_digest.candidates); none ends the run as nothing new, without a model. Else one small model call
 reads only them (digest_pass: the background model, no agent, no tools), once the usage budget allows like any
 background turn, within the day's rough input cap (reading_digest.fit). Its picks become one to-do per area (a Work

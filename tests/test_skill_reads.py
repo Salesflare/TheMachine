@@ -270,7 +270,7 @@ class SkillReads(unittest.TestCase):
 
     def test_a_result_too_long_is_left_to_the_run_and_not_marked_read(self):
         self.worked()
-        import learned_skills_app
+        from machine.app import learned_skills as learned_skills_app
         with patch.object(learned_skills_app, 'REVIEW_PAGE_CHARS', 10):
             got = self.doit(self.todo('Tailspin'), 'j-long', {'action': 'events', 'args': {'skill_reads': self.slug}})[-1]
         self.assertIn('as usual', got['note'])

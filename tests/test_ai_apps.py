@@ -20,7 +20,7 @@ from machine.store import decision_rows
 from test_ai_access import Base, HOST, LISTED, MODERN_META, a
 
 CHATGPT = 'https://chatgpt.com/connector_platform_oauth_redirect'
-ADDRESS = 'https://' + HOST + '/mcp'  # the address the tests' requests come to (ai_app.ai_resources)
+ADDRESS = 'https://' + HOST + '/mcp'  # the address the tests' requests come to (machine.app.ai_access.ai_resources)
 BUDGETS = json.loads((ai_apps.ROOT / 'dashboard' / 'budgets.json').read_text(encoding='utf-8'))
 
 

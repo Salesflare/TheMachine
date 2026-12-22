@@ -419,7 +419,7 @@ class CardChatApp:
             if r['source'].startswith('ai:') and r['choice'] in ('move', 'move_undo'):  # its Move (ai_tool_move_todo): "Moved to Work in Claude"
                 who = ai_access.connection_name(db, r['source'][3:])
                 via = ' in ' + who if who else ' from a connected AI'
-            elif r['source'].startswith('ai:'):  # a connected AI's Mark done, Snooze, Not needed or Rename (ai_app.ai_decide); Undo in its Activity
+            elif r['source'].startswith('ai:'):  # a connected AI's Mark done, Snooze, Not needed or Rename (machine.app.ai_access.ai_decide); Undo in its Activity
                 who = ai_access.connection_name(db, r['source'][3:])
                 note = clamp(r['feedback'] or '', 300)
                 if r['choice'] == 'other' and r['id'] in answered:

@@ -461,7 +461,7 @@ GBRAIN_ACTIONS = {
     'gbrain_work',
 }
 OWNER_ACTIONS |= GBRAIN_ACTIONS
-# Connected AIs (ai_app.py, docs/ai-connections.md): which outside AIs reach this Machine over MCP, at what access,
+# Connected AIs (machine/app/ai_access.py, docs/ai-connections.md): which outside AIs reach this Machine over MCP, at what access,
 # for how long, Turn off now, and their activity. The owner's own, from the dashboard only; never the agent's.
 AI_ACTIONS = {
     'ai_apply',
@@ -480,7 +480,7 @@ AI_ACTIONS = {
     'ai_unpair',
 }
 OWNER_ACTIONS |= AI_ACTIONS
-# Scheduling between Machines (meet_app.py, docs/scheduling-between-machines.md): Book it, Other time or Not needed on
+# Scheduling between Machines (machine/app/meet.py, docs/scheduling-between-machines.md): Book it, Other time or Not needed on
 # a time another Machine agreed, and what other Machines may ask this one. The owner's own, from the dashboard only.
 MEET_ACTIONS = {
     'meet_decide',
@@ -536,7 +536,7 @@ BACKUP_ACTIONS = {
     'backup_status',
 }
 OWNER_ACTIONS |= BACKUP_ACTIONS
-# Routines (routines_app.py): make one, add a suggested one, edit it, change when, pause, resume, stop, Run now and turn an old
+# Routines (machine/app/routines.py): make one, add a suggested one, edit it, change when, pause, resume, stop, Run now and turn an old
 # OpenClaw job off; a to-do's offer to change its routine, saved or kept as is (routine_changes.py). The owner's own, from the
 # dashboard only. A run's own report (routine_result) is the Gateway's, bound to its session by the plugin: never in these sets.
 ROUTINE_ACTIONS = {

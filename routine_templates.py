@@ -4,32 +4,32 @@ moved to another time, renamed and edited like any routine. Its words are the te
 owner's language) until the owner changes them in Edit.
 
 While its words are the template's own and it has no script steps (own), its run is the template's own code, not a
-turn on its words (routines_app.routine_template_run): Newsletter cleanup is plain code, no model; Spam cleanup runs every
+turn on its words (machine.app.routines.routine_template_run): Newsletter cleanup is plain code, no model; Spam cleanup runs every
 hour (HOURLY): plain code lists the mail by unknown senders that is new since its last run, and only when there is any
 does one small model call (no tools, no agent) read just those. Each ends in at most one to-do with a
 choice per item (mail_cleanup.py), and nothing changes until the owner confirms there. Birthdays is plain code too
-(birthdays.py, birthdays_app.py): a to-do per close contact with a birthday today, its greeting drafted on their usual
-channel and sent only when the owner says so. Daily digest (reading_digest.py, reading_digest_app.py): plain code lists
+(birthdays.py, machine/app/birthdays.py): a to-do per close contact with a birthday today, its greeting drafted on their usual
+channel and sent only when the owner says so. Daily digest (reading_digest.py, machine/app/reading_digest.py): plain code lists
 the new unread newsletters, and only when there are any does one small model call pick the few worth reading, for the
 interests the owner sees and edits on its card. Subscriptions and trials runs every month (MONTHLY;
-subscriptions.py, subscriptions_app.py): plain code finds recurring charges and trial, renewal and price notices in the
+subscriptions.py, machine/app/subscriptions.py): plain code finds recurring charges and trial, renewal and price notices in the
 mail, and only when there are any does one small model call confirm them; a daily plain-code check between runs warns
-about a charge within 7 days. Stay in touch (stay_in_touch.py, stay_in_touch_app.py): plain code shortlists the people
+about a charge within 7 days. Stay in touch (stay_in_touch.py, machine/app/stay_in_touch.py): plain code shortlists the people
 the owner picked on its card who are due a nudge (a long gap and something concrete to say, at most two a week), and
 only when there are any does one small model call name a specific reason per person, or none. A rename alone keeps
 this cheap path.
-Second-hand finds (secondhand.py, secondhand_app.py) is the one template added many times,
+Second-hand finds (secondhand.py, machine/app/secondhand.py) is the one template added many times,
 each routine with its own search page and filters (`many`): every 3 hours it reads the search in The Machine's own
 browser, filters the new listings in plain code, and only then has a small model call per listing judge its photo and
 seller, under a daily cap. A rename alone keeps this cheap path.
-Reorders (reorder.py, reorder_app.py): every morning plain code lists the Shopify stores' order mail not read yet, and
+Reorders (reorder.py, machine/app/reorder.py): every morning plain code lists the Shopify stores' order mail not read yet, and
 only when there is any does one small model call read just those; plain code then makes a quiet to-do per item bought
 at a steady pace that is nearly due again, with a link to the store.
-Connect the dots runs every week (WEEKLY; connect_dots_app.py): the weekly pass across threads (opportunities.py)
+Connect the dots runs every week (WEEKLY; machine/app/connect_dots.py): the weekly pass across threads (opportunities.py)
 unchanged, with its checks, its dedup and Work and Personal apart, at most four to-dos. An owner who had config
 `opportunities` on gets it once, as a routine of this template (ConnectDots.start), and the old weekly worker never
 runs while one exists (ever).
-Discoveries runs every week (WEEKLY; discoveries.py, discoveries_app.py): plain code reads what the owner works on, and
+Discoveries runs every week (WEEKLY; discoveries.py, machine/app/discoveries.py): plain code reads what the owner works on, and
 only when there is any does one small model call pick what to look up; a few web searches with code-checked queries,
 then, only when they found pages not read before, one more small call keeps what could change what the owner does,
 each an ordinary quiet to-do with its pages as sources. A rename alone keeps this cheap path.
@@ -142,7 +142,7 @@ class Template:
         return getattr(app, name)
 
     def run(self, run, key):
-        """A run of its routine (routines_app.routine_template_run): True when it is done here, never an agent turn."""
+        """A run of its routine (machine.app.routines.routine_template_run): True when it is done here, never an agent turn."""
         raise NotImplementedError
 
     def setup_of(self, args):

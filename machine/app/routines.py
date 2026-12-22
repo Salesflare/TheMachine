@@ -86,7 +86,7 @@ WHY_FAILED = {'usage_limited': 'Your AI plan’s usage limit was reached.', 'run
               'no_result': 'It finished without a result.', 'not_started': 'It couldn’t start today.',
               'get_data': 'Get data didn’t work.', 'check': 'The check said it didn’t work.',
               'skill_off': 'Its skill is off or gone. Turn it on in Learning, Skills.',
-              # Second-hand finds (secondhand_app.py): its search page, read in The Machine's browser
+              # Second-hand finds (machine/app/secondhand.py): its search page, read in The Machine's browser
               'secondhand_setup': 'It has no search page. Stop it and add the template again.',
               'secondhand_browser': 'The Machine’s browser isn’t available right now.',
               'secondhand_busy': 'The Machine’s browser was busy. The next run tries again.',
@@ -373,11 +373,11 @@ class RoutinesApp:
                                              or i18n.t('(no subject)')}
         for routine in out['routines'] + out['suggested'] + out['trying']:
             key = self.routine_view_words(routine)
-            if key == 'digest':  # what it picks for, on its card to see and edit (reading_digest_app.py)
+            if key == 'digest':  # what it picks for, on its card to see and edit (machine/app/reading_digest.py)
                 routine['interests'] = self.template('digest').digest_interests()
-            if key == 'touch':  # who is in it and who to add, on its card (stay_in_touch_app.py)
+            if key == 'touch':  # who is in it and who to add, on its card (machine/app/stay_in_touch.py)
                 routine['touch'] = self.template('touch').touch_view()
-            if key == 'secondhand':  # its search page and filters, on its card to see and change (secondhand_app.py)
+            if key == 'secondhand':  # its search page and filters, on its card to see and change (machine/app/secondhand.py)
                 routine['search'] = self.template('secondhand').secondhand_view(routine['id']) or {'url': '', 'filters': ''}
             routine['from_openclaw'] = str(routine.pop('origin') or '').startswith('openclaw:')
             routine.pop('accepted_at', None)
@@ -670,7 +670,7 @@ class RoutinesApp:
         lines.append(self.routine_skill_lines(run))
         lines.append(self.routine_learned_lines(run))
         lines.append(self.template('spam').routine_cleanup_lines(run))  # an edited Newsletter or Spam cleanup (mail_cleanup_app.py)
-        lines.append(self.template('secondhand').secondhand_lines(run))  # an edited Second-hand finds: its search (secondhand_app.py)
+        lines.append(self.template('secondhand').secondhand_lines(run))  # an edited Second-hand finds: its search (machine/app/secondhand.py)
         if last and not routines.run_events(run):  # a run a message started: another area's result may be the last one
             lines.append(f'The last result ({last["started_at"][:10]}), so you can say what changed:\n{last["result"][:1500]}')
         return '\n'.join(x for x in lines if x)
@@ -1046,7 +1046,7 @@ class RoutinesApp:
                 if watch.get('flood') != today:  # the runaway guard: said once a day
                     watch['flood'] = today
                     LOG.error('routine trigger used up its runs for today, the rest are left out')
-                    error_feed.record(db, 'job', 'RoutineTrigger.Flood', 'its runs for today used up', 'routines_app.py', 'routine_watch')
+                    error_feed.record(db, 'job', 'RoutineTrigger.Flood', 'its runs for today used up', 'machine/app/routines.py', 'routine_watch')
             routines.watched(db, rid, {**watch, 'seen': seen, **({} if unjudged else {'looked': looked, 'replies': replies})})
         if started:
             self.routines_wake().set()

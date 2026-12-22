@@ -1,4 +1,4 @@
-"""Import memory from another assistant (memory_import.py, memory_import_app.py): ChatGPT's, Claude's and Gemini's
+"""Import memory from another assistant (memory_import.py, machine/app/memory_import.py): ChatGPT's, Claude's and Gemini's
 answers read the same; secrets never reach the screen, the model or the store; what is learned already is skipped and
 a contradiction is shown next to the current fact for the owner to pick; nothing imported can grant a permission; every
 kept line says where it came from, and stays that assistant's claim until the owner edits it. All data here is made up."""
@@ -17,7 +17,7 @@ import machine.main as machine_main
 from machine.owner_error import OwnerError
 from machine.store.facts import AI_FACTS_HEAD, FACTS_LIMIT, ai_fact_by
 import memory_import
-import memory_import_app
+from machine.app import memory_import as memory_import_app
 from timeutil import now
 
 CHATGPT = '''Here's everything I have saved about you:

@@ -17,7 +17,7 @@ Machine for work that comes back on a rhythm, so a hosted Machine gets suggestio
 Each candidate needs at least MIN_TIMES occurrences on a recognizable rhythm, the latest of them recent (forwards: at
 least MIN_FORWARDS in FORWARD_WEEKS weeks, in three different weeks). Forwards and replies stay in the account they
 were sent from: a candidate is one account's (`account`), so Work and Personal never mix. Nothing here
-judges what it means: the routines worker hands the strongest new candidate to one sorting run a day (routines_app.py),
+judges what it means: the routines worker hands the strongest new candidate to one sorting run a day (machine/app/routines.py),
 where the model says whether it is a routine worth having (with a real preview run), a recurring to-do, or nothing. A
 to-do the owner closes on a rhythm is recurring.py's (find_offers), never a candidate here.
 

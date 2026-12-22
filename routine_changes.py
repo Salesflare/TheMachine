@@ -27,7 +27,7 @@ def _ready(db):
 
 
 def card_routine(db, suggestion_id):
-    """The owner's routine (on or paused) whose run made this to-do (routines_app.routine_draft_todo), or None."""
+    """The owner's routine (on or paused) whose run made this to-do (machine.app.routines.routine_draft_todo), or None."""
     row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (str(suggestion_id),)).fetchone()
     ids = [int(i) for i in json.loads(row['event_ids'] or '[]')][:20] if row else []
     if not ids or not _ready(db):

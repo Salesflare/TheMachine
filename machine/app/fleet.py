@@ -168,7 +168,7 @@ class FleetApp:
             self.fleet.watch_connects = True  # and picked up a moment after consent, apart from the Fleet's loop (connects_watch)
             self.fleet.support_read = self.support_read  # Support access: the team's read, while the owner allows it (machine/fleet/core.py)
             self.fleet.woken = self.fleet_woken  # a source with news for this Machine: read it now
-            self.meet_attach(lambda: dict(WORK_HOURS), local_tz)  # scheduling with Machines outside the Fleets (meet_app.py)
+            self.meet_attach(lambda: dict(WORK_HOURS), local_tz)  # scheduling with Machines outside the Fleets (machine/app/meet.py)
 
     def fleet_woken(self, items):
         """Wakes from the control plane (its cloud/wakes.py): a source's own notice that it has news for this Machine,

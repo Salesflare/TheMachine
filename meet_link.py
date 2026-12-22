@@ -101,7 +101,7 @@ def _kept(record):
 
 
 class MeetLink:
-    """Mixed into fleet.Fleet with meet.Meet. meet_link_draft is set by the app (meet_app.py)."""
+    """Mixed into fleet.Fleet with meet.Meet. meet_link_draft is set by the app (machine/app/meet.py)."""
     meet_link_draft = None
 
     def _link_save(self, session, state, record, card_id=None, pick_card=None):

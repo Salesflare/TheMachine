@@ -1,4 +1,4 @@
-"""Runs the made-up friends in cases.json through the real Stay in touch template (stay_in_touch.py, stay_in_touch_app.py)
+"""Runs the made-up friends in cases.json through the real Stay in touch template (stay_in_touch.py, machine/app/stay_in_touch.py)
 day by day with a real model: a throwaway store, the routine run each morning, the messages, facts and page summaries
 arriving on their own day, and a model judging each nudge against what really happened. No message is sent.
 

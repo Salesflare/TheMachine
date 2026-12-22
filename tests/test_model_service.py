@@ -497,7 +497,7 @@ class Wiring(unittest.TestCase):
     def test_search_and_help_turns_go_through_the_helper(self):
         self.assertIn('model_service.run(self.config, text, model, thinking, timeout=search_ask.TIMEOUT)', (ROOT / 'machine/app/search_ask.py').read_text())
         self.assertIn('model_service.run(self.config, text, model, thinking, timeout=search_ask.PLAN_TIMEOUT)', (ROOT / 'machine/app/search_ask.py').read_text())
-        self.assertIn('run=run or model_service.run', (ROOT / 'support_app.py').read_text())
+        self.assertIn('run=run or model_service.run', (ROOT / 'machine/app/support.py').read_text())
 
     # The registry-wide checks (every one-shot place goes through model_service.run, none starts the CLI itself) look
     # over the whole repository, so they run on every change: tests/test_architecture.py, OneShotModelTurns.
