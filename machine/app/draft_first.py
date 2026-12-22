@@ -137,7 +137,7 @@ class DraftFirstApp:
                  + (', on another channel' if x['where'] == 'elsewhere' else '') + f": {said.get(x['id'], '<<<>>>')}" for x in found]
         model = openclaw_model(self.config)
         voice = self.store.voice_text([SENDS[drafts[0]['kind']]['name'] or 'Email'], VOICE_CHARS) if editable else ''
-        text = draft_since.prompt(card['title'], card['body'], [(a.get('label') or a.get('kind'), next_actions.draft_text(a)) for a in actions], since,
+        text = draft_since.prompt(card['title'], card['body'], [(a.get('label') or a.get('kind'), next_actions.draft_text(a)) for a in actions], since, judged_words.RULE,
                                   editable=editable, voice=voice, plain=bias.plain_writing(model), languages=i18n.prompt_rule())
         try:
             state, reason, event_id, draft = model_reply.ask(self.draft_since_turn, text, lambda reply: draft_since.parse(reply, {x['id'] for x in found}))
