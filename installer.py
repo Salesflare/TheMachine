@@ -50,6 +50,7 @@ import locale_prefs
 import message_seal
 import models
 import onboarding
+from machine.engine import release as engine_release
 from machine.setup import openclaw_pin
 import service
 from machine.setup import steps as setup_steps
@@ -1143,6 +1144,7 @@ def prepare(facts, paths, fresh, start, skip_plugin, bytecode=False, unattended=
     if bytecode:
         precompile(facts)
     install_node_packages(facts['node'])
+    engine_release.installed(paths.data, say)
     # The bridge reads config.json when it needs it; before the answers, the credentials it guards are all in paths.data
     if not (skip_plugin or install_plugin(facts, reload=start, stamp=paths.data / 'plugin-installed', restart=may_restart_gateway(paths),
                                              unattended=unattended)):
