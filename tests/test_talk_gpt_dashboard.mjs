@@ -144,6 +144,19 @@ try{
   await levels(0,.2);await speak('assistant',QUESTION,clock+400);const end=clock;await page.waitForFunction(()=>gptSounds(talk));await levels(.3,.2);await heard(.05,false);await levels(0,0);
   await speak('user','Yes.',clock+500);await until(()=>lines().at(-1)[1]==='Yes.');assert.ok(actions.findLast(a=>a.action==='talk_line').args.from<end);
 
+  // Sound without any words is silenced, until words have come and that sound is over
+  await levels(0,0);await page.waitForFunction(()=>!talk.hush&&!talk.open.user&&Date.now()-talk.wordsAt>2800&&Date.now()-talk.soundAt>400);
+  await levels(0,.2);await page.waitForFunction(()=>talk.audio.muted);await say({type:'session.output_transcript.delta',delta:'\n\n',start_ms:clock+400,end_ms:clock+600});await speak('assistant','Just a moment.',clock+400);
+  assert.ok(await page.evaluate(()=>talk.audio.muted));await levels(0,0);await heard(1,false);
+  // Its words come first, and then nothing is cut
+  await speak('assistant','Here it is.',clock+400);await levels(0,.2);await page.waitForFunction(()=>Date.now()-talk.soundFrom>800&&gptSounds(talk));assert.ok(!await page.evaluate(()=>talk.audio.muted));await levels(0,0);
+  // A question whose text is in but hasn't sounded yet can't be answered: the yes is kept as from before its end
+  await page.waitForFunction(()=>!talk.open.user&&!talk.open.assistant&&Date.now()-(talk.overAt||0)>2500);const kept=()=>actions.findLast(a=>a.action==='talk_line').args;
+  await page.evaluate(()=>{talk.askClock=talk.clock;talk.askText=talk.askSound=0});await speak('assistant',QUESTION,clock+400);const ends=clock;
+  await speak('user','Yes.',clock+500);await until(()=>kept().role==='user'&&kept().text==='Yes.'&&kept().to>ends);assert.ok(kept().from<ends);
+  await levels(0,.2);await page.waitForFunction(()=>!gptUnheard(talk));await levels(0,0);await page.waitForFunction(()=>!gptSounds(talk)&&!talk.open.user);
+  await speak('user','Yes, go.',clock+500);await until(()=>kept().text==='Yes, go.');assert.ok(kept().from>ends);await page.evaluate(()=>{talk.askClock=null});
+
   // Goodbye: no turn of the backend after it, and the session is closed so nothing goes on being paid for
   const creates=(await sent('response.create')).length;await speak('user','Bye!',clock+800);await work('end_talk');await speak('assistant','Bye, talk soon.',clock+200);
   assert.equal((await sent('response.create')).length,creates);

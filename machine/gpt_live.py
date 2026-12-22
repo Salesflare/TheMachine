@@ -176,7 +176,7 @@ def readout(asked, language):
         if not draft.get('text'):
             continue
         who = {k: draft[k] for k in ('to', 'cc', 'bcc', 'how', 'subject', 'files') if draft.get(k)}
-        *before, head = ['Say in %s, in one short sentence, who this goes to, and its subject, with every name and every file there is and nothing about what there isn’t, from this: %s' % (lang, re.sub(r'</?say>', '', part))
+        *before, head = ['Say in %s, in one short sentence, who this goes to and its subject, with every name and file in this: %s' % (lang, re.sub(r'</?say>', '', part))
                          for part in pieces(json.dumps(who, ensure_ascii=False))]
         first, *rest = pieces(draft['text'])
         read = 'exactly, all of it, without an introduction or explanation: '
@@ -201,7 +201,7 @@ def handed(asked, language):
 
 # A clear yes is told to the voice at once: the page has the answer judged as soon as the owner has spoken, before the
 # backend's send_answer (which then has nothing left to say). Any other answer the backend handles: "no, make it Friday"
-TELL = {'queued': 'Say only, in a few words, that it goes out in {n} seconds and that they can say undo.',
+TELL = {'queued': 'Say only this, in the language you are speaking with them, in plain words: "It will be sent in {n} seconds. Say undo to stop it."',
         'saved': 'Say only, in a word or two, that it is saved.'}
 TOLD_NOTE = 'The owner has been told. End your turn with an empty message: no words at all.'
 
