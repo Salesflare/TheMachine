@@ -1,5 +1,6 @@
 """Which model our own engine uses (machine/engine/route.py): every provider the app offers, with its key where OpenClaw keeps
 it, and how a run goes on when its model gives no answer."""
+import datetime
 import json
 import sqlite3
 import sys
@@ -62,7 +63,60 @@ class Settings(unittest.TestCase):
         return own
 
 
-class Route(Settings):
+class Checked(Settings):
+    ALL = {'openai': 'gpt-6-luna', 'anthropic': 'claude-opus-5-6', 'google': 'gemini-3-pro', 'mistral': 'mistral-large-latest', 'openrouter': 'x/y'}
+
+    def test_each_has_the_day_and_outcome_of_its_real_check(self):
+        for name, note in routes.CHECKED.items():
+            with self.subTest(name=name):
+                day, _, outcome = note.partition(': ')
+                self.assertLessEqual(datetime.date.fromisoformat(day), datetime.date.today())
+                self.assertGreater(len(outcome), 20)
+
+    def test_only_those_run_here(self):
+        self.openclaw('openai/gpt-6-luna', profiles={p: (p, 'api_key') for p in self.ALL})
+        self.assertEqual({p for p, model in self.ALL.items() if route(self.config, p, model)}, {'openai', 'anthropic'})
+        self.assertEqual({p for p, model in self.ALL.items() if routes.way_to(self.config, p, model)}, set(self.ALL))
+        with mock.patch.dict(routes.CHECKED, {'mistral': 'a test'}):
+            self.assertTrue(route(self.config, 'mistral', 'mistral-large-latest'))
+        with mock.patch.dict(routes.CHECKED, clear=True):
+            self.assertEqual([p for p, model in self.ALL.items() if route(self.config, p, model)], [])
+
+    def test_the_owners_own_addresses(self):
+        """Included AI and Azure run here. Any other address stays with OpenClaw, also under a name we know."""
+        for name, api, address, runs in [
+                ('included', 'openai-responses', 'https://ai.example/v1', True), ('included', 'openai-completions', 'https://ai.example/v1', False),
+                ('mine', 'azure-openai-responses', 'https://mine.openai.azure.com/openai/v1', True), ('mine', 'openai-completions', 'https://mine.openai.azure.com/openai/v1', False),
+                ('mine', 'openai-responses', 'https://openai.azure.com.example/v1', False), ('mine', 'openai-responses', 'https://x.example/v1', False),
+                ('openai', 'openai-responses', 'https://x.example/v1', False), ('anthropic', 'anthropic-messages', 'https://x.example', False), ('ollama', 'ollama', 'http://127.0.0.1:11434', False)]:
+            with self.subTest(name=name, api=api, address=address):
+                self.openclaw(name + '/m', providers={name: {'api': api, 'baseUrl': address, 'apiKey': self.ref}})
+                self.assertTrue(routes.way_to(self.config))
+                self.assertEqual(bool(route(self.config)), runs)
+
+    def test_a_chatgpt_plan_stays_with_openclaw(self):
+        self.openclaw('openai/gpt-6.1-sol')
+        self.plan(background=True, fresh=True)
+        self.assertEqual(routes.way_to(self.config).api, 'chatgpt')
+        self.assertIsNone(route(self.config))
+
+    def test_a_run_never_goes_on_with_another(self):
+        self.openclaw('anthropic/claude-haiku-5-5', ['google/gemini-3-pro', 'openai/gpt-6-luna'], profiles={p: (p, 'api_key') for p in self.ALL})
+        self.assertEqual(after(self.config, [route(self.config)], 'usage_limited').provider, 'openai')
+
+    def test_who_looks_on_the_web(self):
+        self.openclaw('openai/gpt-6-luna', profiles={p: (p, 'api_key') for p in self.ALL})
+        self.assertEqual({p for p, model in self.ALL.items() if routes.way_to(self.config, p, model).searches()}, {'anthropic'})
+
+
+class Open(Settings):
+    """As when every way had been checked: what each of them is."""
+    def setUp(self):
+        super().setUp()
+        self.enterContext(mock.patch.object(routes.Route, 'kind', lambda way: 'openai'))
+
+
+class Route(Open):
     def test_the_providers_of_the_setup_page(self):
         for ref, api, address in [('openai/gpt-6-luna', 'responses', 'https://api.openai.com/v1'), ('anthropic/claude-sonnet-5-6', 'messages', 'https://api.anthropic.com/v1'),
                                   ('google/gemini-3-pro', 'gemini', 'https://generativelanguage.googleapis.com/v1beta/openai'), ('openrouter/anthropic/claude-opus-5-6', 'openrouter', 'https://openrouter.ai/api/v1')]:
@@ -157,7 +211,7 @@ class Route(Settings):
         self.assertEqual(own.turned_down, ['client'])
 
 
-class Whole(Settings):
+class Whole(Open):
     def test_a_run_goes_on_with_the_next_model(self):
         program = engine_program.built()
         if not program:

@@ -23,8 +23,9 @@ class Failed(Exception):
 
 
 def by(config):
-    """The route of the first provider with the owner's key that can hear, or None. A ChatGPT plan has no address for sound."""
-    ways = (routes.route(config, provider, model, False) for provider, model in HEARS.items())
+    """The route of the first provider with the owner's key that can hear, or None: also while none was checked with a real clip
+    (`openai sound` in CHECKED). A ChatGPT plan has no address for sound."""
+    ways = (routes.way_to(config, provider, model, False) for provider, model in HEARS.items() if provider + ' sound' in routes.CHECKED)
     return next((way for way in ways if way and way.api != 'chatgpt'), None)
 
 

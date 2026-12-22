@@ -5,6 +5,7 @@ import json
 import sys
 import urllib.error
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
@@ -13,6 +14,12 @@ from test_engine_route import KEY, Settings  # noqa: E402
 
 
 class Hearing(Settings):
+    def setUp(self):
+        super().setUp()
+        self.openclaw('openai/gpt-6-luna', profiles={'a': ('openai', 'api_key')})
+        self.assertIsNone(hearing.by(self.config))  # until a real clip was tried
+        self.enterContext(mock.patch.dict(hearing.routes.CHECKED, {'openai sound': 'a test', 'mistral sound': 'a test'}))
+
     def test_who_hears(self):
         self.openclaw('anthropic/claude-opus-5-6', profiles={'a': ('anthropic', 'api_key')})
         self.assertIsNone(hearing.by(self.config))

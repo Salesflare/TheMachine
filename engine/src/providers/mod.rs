@@ -5,6 +5,7 @@
 //! - It speaks its own way: one file here with a `Format` (what to send) and a `Reader` (what one event means), its row in
 //!   WAYS, and the row in route.py. Then its row in SPEAKS in tests/test_engine_providers.py, which puts it through the
 //!   same tests as all others: tool calls, pictures, limits, and every kind of broken stream.
+//! - Then a few real calls, and their day and outcome in CHECKED in route.py: until that is there, OpenClaw does its work.
 mod completions;
 mod messages;
 mod ollama;

@@ -3,7 +3,7 @@ never written. None: this model can't be reached from here. A Claude sign-in nev
 owner's own `claude` program. OpenClaw's own ChatGPT sign-in isn't used either; the owner's sign-in to this app is.
 
 Adding a provider that speaks a way the engine knows (engine/src/providers/mod.rs, WAYS) is one row in PROVIDERS. One with
-a way of its own is a file there first."""
+a way of its own is a file there first. Either way its work stays with OpenClaw until CHECKED says when it was tried for real."""
 from __future__ import annotations
 
 import contextlib
@@ -33,7 +33,14 @@ PROVIDERS = {  # OpenClaw's name for it: (way, address, the variables OpenClaw t
 }
 WAYS = {'openai-responses': 'responses', 'azure-openai-responses': 'responses', 'openai-completions': 'completions',
         'anthropic-messages': 'messages', 'ollama': 'ollama'}  # `api` in a provider entry of openclaw.json
-SEARCHES = {'responses', 'chatgpt', 'messages', 'openrouter'}  # these look on the web themselves when a start says `search`; Included AI's proxy doesn't
+CHECKED = {  # what may run here, with the day and the outcome of its last check with real calls; all else stays with OpenClaw
+    'included': '2026-12-22: ten calls on our own test Machine: plain, tools, two at once, a stop, a long stream, the cache',
+    'azure': '2026-12-22: GPT-6 Luna and GPT-6.1 Terra, two tools at once and thoughts given back; through our own gateway to Azure',
+    'openai': '2026-12-22: by the Azure check, which speaks the same format; its own address has not been called yet',
+    'anthropic': '2026-12-22: Haiku 5.5 on everything, Opus 5.6 on tools and thoughts, Opus 5.5 on the cache, Haiku 4.5 on tools',
+    'anthropic search': '2026-12-22: one look on the web with Haiku 5.5',
+}
+AZURE = ('.openai.azure.com', '.services.ai.azure.com')
 SAME_ACCOUNT = {'auth_failed', 'usage_limited', 'not_eligible'}  # another model of the same provider fails on it too
 
 
@@ -49,8 +56,17 @@ class Route:
     headers: dict = dataclasses.field(default_factory=dict, repr=False)  # more of them, or the key where a provider wants it elsewhere
     client: str = dataclasses.field(default='', repr=False)  # of the ChatGPT sign-in this token is from
 
+    def kind(self):
+        """Its name in CHECKED; '' for what isn't one of those: a ChatGPT plan, or an address of the owner's own."""
+        if self.api == 'responses' and self.provider == 'included':
+            return 'included'
+        if self.api == 'responses' and (urllib.parse.urlsplit(self.base_url).hostname or '').endswith(AZURE):
+            return 'azure'
+        return self.provider if (self.api, self.base_url) == PROVIDERS.get(self.provider, ())[:2] else ''
+
     def searches(self):
-        return self.api in SEARCHES and self.provider in PROVIDERS
+        """Whether it may look on the web itself, for a start that says `search`."""
+        return self.kind() + ' search' in CHECKED
 
     def told(self):
         """As the engine gets it. The key goes over the pipe only."""
@@ -165,7 +181,13 @@ def signed_in(config, model, background, refused=None):
 
 
 def route(config, provider=None, model=None, background=True):
-    """`background`: The Machine's own work, for which a ChatGPT plan needs the owner's second yes."""
+    """The way there for a run: way_to(), when it was checked with real calls. None: OpenClaw does it."""
+    found = way_to(config, provider, model, background)
+    return found if found and found.kind() in CHECKED else None
+
+
+def way_to(config, provider=None, model=None, background=True):
+    """Any way there that the owner's settings have, checked or not (the model list shows them all). `background`: The Machine's own work, for which a ChatGPT plan needs the owner's second yes."""
     found = settings(config)
     if not (provider and model):
         main = ((found.get('agents') or {}).get('defaults') or {}).get('model') or ''
