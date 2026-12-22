@@ -60,11 +60,12 @@ class Change(unittest.TestCase):
         self.assertEqual(self.row('SELECT status FROM suggestions WHERE id=?', self.sid)[0], 'prepared')
         self.assertIn('Make it shorter', self.asked[0])
         self.assertIn('It is DL-88213.', self.asked[0])
-        self.assertIn('Made it shorter.', json.dumps(self.app.card_chat_service(self.store.connect(), self.sid)[1], default=str))
+        with self.store.connect() as db:
+            self.assertIn('Made it shorter.', json.dumps(self.app.card_chat_service(db, self.sid)[1], default=str))
 
     def test_when_in_doubt_the_full_run_goes_with_no_second_press(self):
         before = self.now()
-        for n, reply in enumerate(('MORE: another recipient', 'something else', rewrite(kind='other'), rewrite('Hi Tobias,\n\nIt is DL-88213.\n\nBest,\nRobin'))):
+        for n, reply in enumerate(('MORE: another recipient', 'something else', rewrite(kind='other'), rewrite(before['body']))):
             with self.subTest(reply[:20]):
                 self.setUp()
                 self.assertEqual(len(self.change(reply)), 1)
