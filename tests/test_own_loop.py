@@ -213,6 +213,29 @@ class LoopTest(Base):
         with self.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM runtime_items').fetchone()[0], 0)
 
+    def test_deleted_before_its_first_line_is_kept(self):
+        with self.connect() as db:
+            runtime_items.open_run(db, self.job, 'c' * 32, 'preparation', None, None, '')
+            runtime_items.forget(db, [self.job])
+        for _ in range(2):  # the second as after a restart of the app
+            runtime_items.Record(self.connect, 'c' * 32, self.job, lambda: '').add([{'type': 'message', 'role': 'user', 'text': 'About Dana'}])
+        with self.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM runtime_items').fetchone()[0], 0)
+
+    def test_deleted_while_a_line_is_being_kept(self):
+        real = runtime_items.journal_scrub.dumps
+
+        def dumps(db, *args, **more):
+            with self.connect() as other:
+                runtime_items.forget(other, [self.job])
+            return real(db, *args, **more)
+        with self.connect() as db:
+            runtime_items.open_run(db, self.job, self.job, 'preparation', None, None, '')
+        with mock.patch.object(runtime_items.journal_scrub, 'dumps', dumps):
+            runtime_items.Record(self.connect, self.job, self.job, lambda: '').add([{'type': 'message', 'role': 'user', 'text': 'About Dana'}])
+        with self.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM runtime_items').fetchone()[0], 0)
+
     def test_what_is_kept_is_what_was_sent(self):
         """The next run sends the same bytes again, so the model's prompt cache holds them (journal_scrub's dedupe_key)."""
         first, second = FakeModel([says('Saved.')]), FakeModel([says('Shorter.')])
@@ -399,18 +422,19 @@ class LoopTest(Base):
         self.assertLess(time.monotonic() - begun, 1.7)
 
     def test_the_engine_gone(self):
-        """Killed in the middle: the run is lost, nothing more of it is done, and the next start brings the program back."""
+        """Killed in the middle: the program is brought back and the run goes on from its record, and so does the next start."""
         engine = host.Host([self.program])
         self.addCleanup(engine.close)
-        fake = FakeModel(lambda handler, body: time.sleep(3), [says('Done.')])
+        fake = FakeModel(lambda handler, body: time.sleep(3), [says('Done.')], [says('Done.')])
         runs = runner.Runner(self.app(fake), engine)
         runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
         time.sleep(0.3)
         engine.proc.kill()
-        self.assertEqual(self.wait(runs)['status'], 'lost')
+        self.assertEqual(self.wait(runs)['status'], 'ok')
         job = uuid.uuid4().hex
         runs.handle({'action': 'start', 'job_id': job, 'message': 'Again'})
         self.assertEqual(self.wait(runs, job)['status'], 'ok')
+        self.assertEqual(len(fake.asked), 3)
 
     def test_the_app_gone(self):
         """Its stdin closed: the engine ends at once, also with a call waiting for an answer."""
@@ -495,7 +519,25 @@ class RunnerTest(Base):
         self.assertIn('# Preparation rules', fake.asked[0]['instructions'])
         again = runner.Runner(self.app(fake), self.engine)
         self.assertTrue(again.takes({'action': 'status', 'job_id': self.job}))
-        self.assertEqual(again.handle({'action': 'status', 'job_id': self.job})['status'], 'lost')
+        self.assertEqual(again.handle({'action': 'status', 'job_id': self.job})['status'], 'ok')  # as its record says, after a restart
+
+    def test_an_earlier_save_kept_by_a_fold_is_not_the_end_of_this_run(self):
+        """The app ended just after a long chat was folded: the last step kept is the save of the run before."""
+        fake = FakeModel([says('Changed as you asked.')])
+        save, kind = json.dumps({'action': 'prepare', 'args': {}}), kinds.KINDS['preparation']
+        later = lambda: dt.datetime.now(dt.timezone.utc).isoformat()  # noqa: E731
+        with self.connect() as db:
+            runtime_items.open_run(db, self.job, 'c' * 32, kind.name, None, None, later())
+        kept = runtime_items.Record(self.connect, 'c' * 32, self.job, later)
+        steps = [{'type': 'message', 'role': 'user', 'text': 'Make it shorter'}, {'type': 'message', 'role': 'user', 'text': 'Your notes of the work so far: …'},
+                 {'type': 'call', 'id': 'call_0', 'name': gate.NAME, 'arguments': json.dumps({'action': 'events'})}, {'type': 'result', 'call': 'call_0', 'output': '{}'},
+                 {'type': 'call', 'id': 'call_1', 'name': gate.NAME, 'arguments': save}, {'type': 'result', 'call': 'call_1', 'output': '{"status": "prepared"}'}]
+        kept.add(steps[:1])
+        kept.fold(steps)
+        self.assertEqual(kept.items(), steps)
+        runs = runner.Runner(self.app(fake), self.engine)
+        self.assertEqual(self.wait(runs)['status'], 'ok')
+        self.assertEqual(len(fake.asked), 1)  # it went on, and only then ended
 
     def test_what_stays_with_openclaw(self):
         fake = FakeModel()
@@ -509,9 +551,10 @@ class RunnerTest(Base):
         self.assertIsNone(route({'openclaw_config': str(self.folder / 'none.json')}))
 
     def test_no_program(self):
-        """Not there: nothing ran, so the app tries again later, as with a Gateway that is away."""
+        """Not there: nothing ran and nothing is kept of it, so the run goes to OpenClaw."""
         runs = runner.Runner(self.app(FakeModel()), host.Host([str(self.folder / 'none')]))
-        self.assertEqual(runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})['status'], 'unavailable')
+        self.assertIsNone(runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'}))
+        self.assertFalse(runs.takes({'action': 'status', 'job_id': self.job}))
 
 
 if __name__ == '__main__':

@@ -29,7 +29,7 @@ class RuntimeItems(unittest.TestCase):
 
     def keep(self, session, at, run=None, text=WORDS):
         kept = runtime_items.Record(self.store.connect, session, run or session, lambda: at)
-        kept.add([{'role': 'user', 'content': text}, {'type': 'reasoning', 'encrypted_content': 'thought'}])
+        kept.add([{'type': 'message', 'role': 'user', 'text': text}, {'type': 'thought'}])
         return kept
 
     def left(self):
@@ -52,7 +52,7 @@ class RuntimeItems(unittest.TestCase):
 
     def test_a_name_behind_an_escape(self):
         self.keep('s-1', ago(1), text='Nothing')
-        self.keep('s-2', ago(1)).add([{'type': 'function_call_output', 'call_id': 'c', 'output': json.dumps({'from': 'Zoë Parker'})}])
+        self.keep('s-2', ago(1)).add([{'type': 'result', 'call': 'c', 'output': json.dumps({'from': 'Zoë Parker'})}])
         with self.store.connect() as db:
             runtime_items.forget_mentions(db, lambda text: 'Zoë Parker' in text)
         self.assertEqual(self.left(), {'s-1'})

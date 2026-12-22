@@ -26,12 +26,8 @@ impl Format for Messages {
     }
 
     fn headers(&self) -> Vec<(&str, String)> {
-        let mut headers = vec![("anthropic-version", VERSION.to_string())];
-        if self.route.header.is_empty() {
-            headers.push(("x-api-key", self.route.key.clone()));
-        } else {
-            headers.extend(self.route.bearer());
-        }
+        let mut headers = self.route.heads("x-api-key", self.route.key.clone());
+        headers.push(("anthropic-version", VERSION.to_string()));
         headers
     }
 
@@ -49,6 +45,9 @@ impl Format for Messages {
             body["system"] = json!([{"type": "text", "text": request.instructions, "cache_control": mark}]);
         } else if let Some(last) = tools.last_mut() {
             last["cache_control"] = mark.clone();
+        }
+        if request.search {
+            tools.push(json!({"type": "web_search_20250305", "name": "web_search", "max_uses": 3})); // the later ones also run code
         }
         if !tools.is_empty() {
             body["tools"] = json!(tools);

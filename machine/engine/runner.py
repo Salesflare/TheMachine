@@ -1,6 +1,7 @@
 """Start, status and stop of a to-do's run in our own engine, with the requests and receipts of helpers/preparation-run.mjs."""
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import logging
 import queue
@@ -11,17 +12,18 @@ from pathlib import Path
 
 import timeutil
 from machine import feature_flags
-from machine.engine import finish, host, kinds, tools
+from machine.engine import finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
 from machine.engine.route import after, route
-from machine.store import runtime_items
+from machine.engine.tools import policy
+from machine.store import model_use, runtime_items
 
 LOG = logging.getLogger('personal-assistant')
 FLAG = 'own_loop'
 OWNER_LIMIT = 40_000  # characters of USER.md, as the plugin gives (review-recovery.ts USER_MD_LIMIT)
 ROOT = Path(__file__).resolve().parents[2]
-LOST_SESSION = ('(Your earlier work on this to-do is no longer here: something in it was deleted, or it was long ago. Where the text below '
-                'counts on it, look the to-do and its messages up first.)')
+GO_ON = '(The Machine started again in the middle of this. Go on from the last step above; what is done there is done.)'
+RECENT = dt.timedelta(minutes=30)  # a run cut off longer ago isn't taken up again: what it was looking at has changed
 
 
 def instructions(config, now, kind=kinds.KINDS['preparation']):
@@ -44,10 +46,17 @@ class Run:
     def __init__(self, job, session, kind, act, config=None, config_path='', told=()):
         self.job, self.session, self.kind, self.act = job, session, kind, act
         self.config, self.config_path, self.told = config, config_path, told
-        self.before = ()  # the session's items from before this run
+        self.before = ()  # the session's items from before this run; after a restart, all there are
+        self.ways, self.background = [], True  # its models so far, the last one its own now; and whether nobody asked for it
+        self.kept, self.message, self.connect = None, '', None
+        self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.stopped, self.done, self.over, self.lines = False, None, threading.Event(), queue.SimpleQueue()
         self.asked = []  # each model call: its times and tokens (engine/src/run.rs `asked`)
         self.times = {'request': time.monotonic()}  # and when it went to the engine, and its first call came back
+
+    @property
+    def way(self):
+        return self.ways[-1] if self.ways else None
 
     def end(self, said):
         self.done = self.done or said
@@ -59,7 +68,7 @@ class Runner:
 
     def __init__(self, app, engine=None, now=timeutil.clock):
         self.app, self.now, self.lock, self.runs = app, now, threading.Lock(), {}
-        self.engine = engine or host.Host([str(host.program(app.config))])
+        self.engine = engine or host.of(app.config)
 
     def takes(self, request):
         """Whether this request is ours: a to-do's start while the flag is on, and whatever is about a run we started."""
@@ -86,53 +95,155 @@ class Runner:
     def handle(self, request):
         return getattr(self, request['action'])(request)
 
+    def run(self, job, session, kind, told=()):
+        run = Run(job, session, kind, self.act, self.app.config, getattr(self.app, 'config_path', '') or '', told)
+        run.connect = self.app.store.connect
+        run.kept = runtime_items.Record(self.app.store.connect, session, job, lambda: self.now().isoformat())
+        run.before = run.kept.items()
+        return run
+
     def start(self, request):
+        """Its receipt, or None when the engine couldn't be started: nothing ran, and OpenClaw takes it."""
         job, session, kind = request['job_id'], request.get('session_job_id') or request['job_id'], kinds.of(request.get('kind'))
-        way = self.route(request)
+        if self.found(job) or self.run(job, session, kind).kept.left()[0]:  # the same start twice is one run, after a restart too, also a lost one
+            return {'run_id': job, 'status': 'admitted'}
+        run = self.run(job, session, kind, (request['message'], request.get('browsing_context') or ''))
+        run.background, way = self.background(request), self.route(request)
         if way is None:  # its sign-in ended since takes()
-            return {'run_id': job, 'status': 'unavailable', 'reason': 'runner_failed'}
+            return None
+        run.ways.append(way)
         with self.lock:
-            if job in self.runs:  # the same start twice is one run
+            if self.runs.setdefault(job, run) is not run:
                 return {'run_id': job, 'status': 'admitted'}
-            run = self.runs[job] = Run(job, session, kind, self.act, self.app.config, getattr(self.app, 'config_path', '') or '',
-                                       (request['message'], request.get('browsing_context') or ''))
-        kept = runtime_items.Record(self.app.store.connect, session, job, lambda: self.now().isoformat())
-        before = run.before = kept.items()
-        lost = LOST_SESSION if session != job and not before else None
-        told = {'route': way.told(), 'session': session,
-                'instructions': instructions(self.app.config, self.now().astimezone(), kind), 'items': before, 'tools': tools.tools_for(kind),
-                'message': '\n\n'.join(t for t in (request.get('browsing_context'), lost, request['message']) if t),
-                'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': kind.seconds, 'rounds': kind.rounds,
-                'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True}
+        with self.app.store.connect() as db:
+            said = sessions.elsewhere(db, session, job, True) if session != job else ''
+            runtime_items.open_run(db, job, session, kind.name, request.get('provider'), request.get('model'), self.now().isoformat(), run.background)
+        if session != job and not said and not run.before:
+            said = sessions.LOST
+        run.message = '\n\n'.join(t for t in (request.get('browsing_context'), said, request['message']) if t)
         try:
-            self.engine.start(job, told, lambda said: self.hear(run, said))
+            self.ask(run, run.message)
         except (OSError, RuntimeError) as error:
-            LOG.error('engine start failed error=%s', type(error).__name__)
+            LOG.error('engine start failed error=%s: this run goes to OpenClaw', type(error).__name__)
             with self.lock:
                 del self.runs[job]
-            return {'run_id': job, 'status': 'unavailable', 'reason': 'runner_failed'}  # nothing ran: tried again, as with a Gateway that is away
-        run.times['handed'] = time.monotonic()
-        threading.Thread(target=self.follow, args=(run, [way], kept, self.background(request)), name='engine-run', daemon=True).start()
+            with self.app.store.connect() as db:
+                runtime_items.forget_run(db, job)
+            return None
+        threading.Thread(target=self.follow, args=(run,), name='engine-run', daemon=True).start()
         return {'run_id': job, 'status': 'admitted'}
+
+    def ask(self, run, message):
+        """The engine goes on with what is kept of this run's session, and this message."""
+        way, kind, session = run.way, run.kind, run.session
+        told = {'route': way.told(), 'session': session,
+                'instructions': instructions(self.app.config, self.now().astimezone(), kind), 'items': run.kept.items(), 'tools': tools.tools_for(kind),
+                'message': message,
+                'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': kind.seconds, 'rounds': kind.rounds,
+                'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True}
+        self.engine.start(run.job, told, lambda said: self.hear(run, said))
+        run.times.setdefault('handed', time.monotonic())
+
+    def found(self, job):
+        """The run going under this id, taken up again when the app ended in the middle of it; else None."""
+        with self.lock:
+            return self.runs.get(job) or self.taken_up(job)
+
+    def taken_up(self, job):
+        """Once, and only when it is known what became of each step: what only looks is asked again, and of the rest
+        The Machine's own record says whether it was done. Where it can't say, the run is lost and the person is told so."""
+        with self.app.store.connect() as db:
+            row = runtime_items.run(db, job)
+        kind = row and kinds.of(row['kind'])
+        if not kind:
+            return None
+        run = self.run(job, row['session'], kind)
+        items, waiting, at, since = run.kept.left()
+        if row['status'] == 'lost':
+            return None
+        if row['status']:
+            run.end({'status': row['status'], 'error': row['error']})
+        elif not waiting and self.answered(run, since):
+            self.over(run, self.answered(run, since))
+        else:
+            run.background, way = row['background'], self.route(row)
+            run.ways += [way] if way else []
+            ended = {}
+            with self.app.store.connect() as db:
+                for call in waiting:
+                    if not tools.together(run, call['name'], call['arguments']):
+                        ended[call['id']] = sessions.outcome(db, job, call) if policy.RULES[kind.name].journal else None
+                if None in ended.values():
+                    runtime_items.mark(db, job, status='lost', error='cut_off')
+                    return None
+            if 'saved' in ended.values():
+                self.over(run, {'status': 'ok', 'text': ''})
+                self.runs[job] = run
+                return run
+            if row['resumed'] or not items or run.way is None or self.now() - dt.datetime.fromisoformat(at) > RECENT:
+                return None
+            run.kept.add([{'type': 'result', 'call': call, 'output': output} for call, output in ended.items()])
+            try:
+                self.again(run)
+            except (OSError, RuntimeError):
+                return None
+            threading.Thread(target=self.follow, args=(run,), name='engine-run', daemon=True).start()
+        self.runs[job] = run
+        return run
+
+    @staticmethod
+    def answered(run, items):
+        """How this run had ended when only its end wasn't written down: with its last word, or with a save that ends it."""
+        last = items[-1] if items else {}
+        if last.get('type') == 'message' and last.get('role') == 'assistant':
+            return {'status': 'ok', 'text': last.get('text')}
+        call = next((i for i in items if i.get('type') == 'call' and i['id'] == last.get('call')), None)
+        return {'status': 'ok', 'text': ''} if call and finish.ends(run.kind, call['arguments'], last['output']) else None
+
+    def again(self, run):
+        """This run goes on in a fresh engine, once. Raises when it can't."""
+        if run.resumed or run.stopped:
+            raise RuntimeError('not a second time')
+        run.resumed, run.broke = True, False
+        with self.app.store.connect() as db:
+            runtime_items.mark(db, run.job, resumed=1)
+        LOG.warning('engine run goes on after a restart')
+        self.ask(run, GO_ON if run.kept.left()[0] else run.message)
 
     @staticmethod
     def hear(run, said):
         """On the one reader of all runs, so nothing here waits: not for the disk, not for a tool."""
-        if said['type'] == 'done' and said['status'] != 'ok':
+        if said['type'] == 'done' and said['status'] == 'lost' and not run.stopped and not run.resumed:
+            run.broke = True  # the engine ended: follow() goes on with it
+        elif said['type'] == 'done' and said['status'] != 'ok':
             run.end(said)  # stopped or broken: known at once, also with a tool still busy
         run.lines.put(said)
 
-    def follow(self, run, ways, kept, background):
-        """This run's lines in order: what to keep is kept before a call that comes after it is done. ways: its models so far."""
+    def follow(self, run):
+        """This run to its end, whatever breaks here: one nobody follows any more would read as running for good."""
+        try:
+            self.lines(run)
+        except Exception as error:  # noqa: BLE001 - a full disk, a locked database
+            LOG.error('engine run given up error=%s', type(error).__name__)
+            run.stopped = True
+            self.engine.send({'type': 'stop', 'run': run.job})
+            run.end({'status': 'lost'})
+
+    def lines(self, run):
+        """Its lines in order: what to keep is kept before a call that comes after it is done."""
         lookups = []
         while True:
             said = run.lines.get()
             if said['type'] == 'items':
-                kept.add(said['items'])
+                run.kept.add(said['items'])
+                for item in said['items']:
+                    run.outputs.pop(item.get('call'), None)  # kept now
             elif said['type'] == 'fold':
-                kept.fold(said['items'])
+                run.kept.fold(said['items'])
             elif said['type'] == 'asked':
                 run.asked.append(said)
+                with self.app.store.connect() as db:
+                    model_use.asked(db, run.job, self.now().isoformat(), run.way, said)
             elif said['type'] == 'call':
                 run.times.setdefault('first_call', time.monotonic())
                 call = threading.Thread(target=self.call, args=(run, said), name='engine-call', daemon=True)
@@ -144,26 +255,60 @@ class Runner:
                     lookups.pop().join()
                 call.run()
             elif said['type'] == 'route':
-                try:
-                    way = after(self.app.config, ways, said['error'], background)
-                except Exception as error:  # noqa: BLE001 - the run then ends with what went wrong, not here
-                    LOG.error('engine route failed error=%s', type(error).__name__)
-                    way = None
-                ways += [way] if way else []
-                self.engine.send({'type': 'route', 'run': run.job, 'route': way and way.told()})
+                self.reroute(run, said['error'])
             elif said['type'] == 'done':
-                run.end(said)
-                return self.said(run.job, ways[-1], said)
+                while lookups:
+                    lookups.pop().join()
+                if run.broke:
+                    said = self.went_on(run) or said
+                    if said['type'] != 'done':
+                        continue
+                return self.over(run, said)
+
+    def reroute(self, run, error):
+        """Its model gave no answer: another one, or a fresh token for this one. The engine ends the run when there is none."""
+        try:
+            way = after(self.app.config, run.ways, error, run.background)
+        except Exception as failed:  # noqa: BLE001 - the run then ends with what went wrong, not here
+            LOG.error('engine route failed error=%s', type(failed).__name__)
+            way = None
+        run.ways += [way] if way else []
+        self.engine.send({'type': 'route', 'run': run.job, 'route': way and way.told()})
+
+    def went_on(self, run):
+        """The engine ended, not the app: what became of each call is known here, so the run can always go on. Returns
+        its end when it had ended, None when it is lost."""
+        try:
+            run.kept.add([{'type': 'result', 'call': i['id'], 'output': run.outputs.get(i['id'], sessions.NOT_DONE)} for i in run.kept.left()[1]])
+            ended = self.answered(run, run.kept.left()[3])
+            if ended:
+                return {'type': 'done', **ended}
+            self.again(run)
+            return {'type': 'again'}
+        except (OSError, RuntimeError) as error:
+            LOG.error('engine run lost error=%s', type(error).__name__)
+            return None
+
+    def over(self, run, said):
+        with self.app.store.connect() as db:
+            runtime_items.mark(db, run.job, status=said['status'], error=said.get('error'))
+        run.end(said)
+        self.said(run, said)
 
     def call(self, run, said):
         """A tool call: decided on and done here. Once the run is stopped or over, nothing of it is."""
-        if run.stopped or run.done:
+        if run.stopped or run.done or run.broke:
             return
+        begun, broke = time.monotonic(), None
         try:
             output = tools.call(run, said['call'], said['name'], said['arguments'])
         except Exception as error:  # noqa: BLE001 - a gate that breaks allows nothing
-            LOG.error('engine call failed error=%s', type(error).__name__)
+            broke = type(error).__name__
+            LOG.error('engine call failed error=%s', broke)
             output = '{"error": "The Machine could not check this step, so it was not done."}'
+        with self.app.store.connect() as db:
+            model_use.called(db, run.job, self.now().isoformat(), said['name'], int((time.monotonic() - begun) * 1000), broke)
+        run.outputs[said['call']] = output
         end = finish.ends(run.kind, said['arguments'], output)
         self.engine.send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({} if end is None else {'end': end})})
 
@@ -171,15 +316,16 @@ class Runner:
         """An action as an agent's call gets it: Slack members by name, never their ids (machine/web/handler.py)."""
         return self.app.store.slack_named_out(self.app.action(name, args))
 
-    def said(self, job, way, done):
+    def said(self, run, done):
         """What the run said and used, for The Machine's own record (run_record.said), as the plugin reports it."""
-        self.app.action('preparation_run_said', {'job_id': job, 'provider': way.provider, 'model': way.model, 'tokens_in': done.get('tokens_in'),
-                                                 'tokens_out': done.get('tokens_out'), 'text': [{'text': done['text']}] if done.get('text') else []})
+        used = [a['usage'] for a in run.asked if a.get('usage')]  # of both engines, for a run that went on in a second one
+        self.app.action('preparation_run_said', {'job_id': run.job, 'provider': run.way and run.way.provider, 'model': run.way and run.way.model, 'tokens_in': sum(u.get('input') or 0 for u in used) if used else done.get('tokens_in'),
+                                                 'tokens_out': sum(u.get('output') or 0 for u in used) if used else done.get('tokens_out'), 'text': [{'text': done['text']}] if done.get('text') else []})
 
     def status(self, request):
         job = request['job_id']
-        run = self.runs.get(job)
-        if run is None:  # the app started again since: nothing carries this run on
+        run = self.found(job)
+        if run is None:  # the app ended in the middle of a step that may have been done
             return {'run_id': job, 'status': 'lost', 'error': 'runtime_lost', 'error_phase': 'runtime'}
         if run.done is None:
             return {'run_id': job, 'status': 'pending'}
@@ -189,6 +335,9 @@ class Runner:
 
     def stop(self, request):
         run = self.runs.get(request['job_id'])
+        with self.app.store.connect() as db:
+            if run is None and not (runtime_items.run(db, request['job_id']) or {}).get('status'):
+                runtime_items.mark(db, request['job_id'], status='aborted')  # and it isn't taken up again
         if run is not None and run.done is None:
             run.stopped = True
             self.engine.send({'type': 'stop', 'run': request['job_id']})
