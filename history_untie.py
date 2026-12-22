@@ -24,7 +24,7 @@ from __future__ import annotations
 import json
 import re
 
-import fact_links
+from machine.people import fact_links
 import history_notes
 import learning_loop
 from machine.store.facts import history_back, history_to_owner

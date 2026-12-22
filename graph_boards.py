@@ -7,8 +7,8 @@ import json
 
 import graph
 import graph_board_reviews
-import project_duplicates
-import project_next
+from machine.projects import duplicates as project_duplicates
+from machine.projects import next as project_next
 from machine import stamps
 
 ORG_TABLES = ('graph_nodes', 'org_profiles', 'org_edits', 'org_aliases')  # what graph.project_org reads
@@ -111,7 +111,7 @@ def boards_brief(db, limit=150):
                           (b['id'], limit)).fetchall()
         out.append({'board': b['name'], 'stages': graph.stage_names(b), 'projects': {r['name']: r['stage'] for r in rows},
                     **({'about': b['about']} if b['about'] else {})})
-        done_when = {r['name']: r['condition'] for r in db.execute(  # each one's success condition (project_success.py)
+        done_when = {r['name']: r['condition'] for r in db.execute(  # each one's success condition (machine/projects/success.py)
             "SELECT p.name,s.condition FROM project_success s JOIN projects p ON p.id=s.project_id WHERE p.board_id=? AND p.closed_at IS NULL "
             "AND s.condition IS NOT NULL LIMIT ?", (b['id'], limit)) if r['condition'] and r['name'] in out[-1]['projects']}
         if done_when:
@@ -122,7 +122,7 @@ def boards_brief(db, limit=150):
 def waiting_ids(db, now):
     """The open projects on a board, outside Stalled, whose other side hasn't answered the owner for STUCK_DAYS or
     more: the ones a board counts as "with no reply in 10+ days" (boards: stuck), for the No reply filter."""
-    import project_next
+    from machine.projects import next as project_next
     today, found = graph.parse_time(now), set()
     signals = project_next.activity(db, [r[0] for r in db.execute('SELECT id FROM projects WHERE board_id IS NOT NULL AND closed_at IS NULL')], now)
     for b in db.execute('SELECT * FROM boards').fetchall():
@@ -149,9 +149,9 @@ def project_moves(db, node_id, limit=8):
     moves = [dict(r) for r in db.execute('SELECT stage,reason,event_id,source,at FROM project_moves WHERE project_id=? ORDER BY at DESC,id DESC LIMIT ?',
                                          (row['id'], limit))]
     board = db.execute('SELECT * FROM boards WHERE id=?', (row['board_id'],)).fetchone()
-    import project_success  # done when, its proof, and what stands in its way
+    from machine.projects import success as project_success  # done when, its proof, and what stands in its way
     success = project_success.view(db, row['id'], row['stage'], [s['name'] for s in json.loads(board['stages'])], row['stage_by'], row['outcome'])
-    from project_next import displayed
+    from machine.projects.next import displayed
     return {'board': row['board'], 'stage': row['stage'], 'next': displayed(db, row)[0], 'moves': moves, 'visibility': row['visibility'],
             'board_visibility': row['board_visibility'] or 'team', 'stages': graph.stage_names(board), **({'success': success} if success else {})}
 

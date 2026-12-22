@@ -299,7 +299,7 @@ BOARDS = [
 
 
 BY_HAND = {'Moorhen Data': ('Live', 1)}  # the owner dragged it there, a day ago
-# Done when (project_success.py): a condition a review suggested, and for one the live page that proved it (message index)
+# Done when (machine/projects/success.py): a condition a review suggested, and for one the live page that proved it (message index)
 SUCCESS = {'Juniper Ledger': ('Listing is live with a link to us', 'link', 1, 'https://juniperledger.example/apps/lumen-labs'),
            'Bramblebox': ('Listing is live on their marketplace with a link to us', 'link', None, None),
            'Pebblepath': ('Their review of our app is published with a link to us', 'link', None, None),

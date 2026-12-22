@@ -1,4 +1,4 @@
-"""Split up a project (project_split.py): one model turn per click proposes 2 to 4 projects from what is on it; nothing
+"""Split up a project (machine/projects/split.py): one model turn per click proposes 2 to 4 projects from what is on it; nothing
 changes until the owner confirms the parts (renamed, items moved, kept or taken off). Then the new projects land on the
 same board and stage, seen by no more people than the original, with their threads, to-dos and people; Undo puts it
 all back. Made-up names; the model is a stand-in."""
@@ -10,7 +10,7 @@ import unittest
 import machine.main as machine_main
 
 import graph
-import project_split
+from machine.projects import split as project_split
 import shared_graph
 
 NODE = 'project:1'

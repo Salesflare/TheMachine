@@ -37,7 +37,7 @@ import zipfile
 from pathlib import Path
 
 import ai_learnings
-import crm_fields
+from machine.people import crm_fields
 import gbrain
 import graph
 import knowledge

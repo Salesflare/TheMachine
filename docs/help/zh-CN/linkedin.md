@@ -133,7 +133,7 @@ Zapier、Make或你自己的脚本可以使用读取和编辑密钥添加联系�
 
 如果使用托管的Machine，也可以前往app.themachine.computer/setup打开设置页面：进入**更多来源**，打开LinkedIn，按提示登录，然后点击**连接**。在自己的电脑上，可以在终端运行`assistant connect linkedin`完成相同操作。
 
-第二个LinkedIn账号会使用自己的浏览器。如果LinkedIn将你的Machine退出登录，请参阅[已退出网站](signed-out.md)。
+第二个LinkedIn账号会使用自己的浏览器。如果LinkedIn将你的Machine退出登录，请参阅[已退出网站登录](signed-out.md)。
 
 ## 如果LinkedIn要求输入验证码
 

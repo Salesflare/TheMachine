@@ -1,4 +1,4 @@
-"""A small JPEG decoder for thumbnails (logo_image.py): baseline and progressive JPEG with Huffman coding, 8-bit, gray
+"""A small JPEG decoder for thumbnails (machine/people/logo_image.py): baseline and progressive JPEG with Huffman coding, 8-bit, gray
 or three colors (YCbCr, or RGB by its Adobe marker), any sampling and restart intervals. Arithmetic coding, 12-bit,
 lossless, hierarchical and CMYK pictures are not read (Bad). Standard library only.
 

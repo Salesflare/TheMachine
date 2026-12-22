@@ -1,6 +1,6 @@
 """The one-time pass that ties the facts learned before to the record they are about, with a small model turn.
 
-fact_links.py ties a fact to a record when its own words clearly name exactly one, with no model, and its one-time
+machine/people/fact_links.py ties a fact to a record when its own words clearly name exactly one, with no model, and its one-time
 pass (learning_loop.name_links) did that for the facts already there. What it leaves loose is where judging meaning
 helps: a first name that several people share, a person named by first name only, a fact from a to-do about the
 people on it. This pass runs once, after that one:
@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import re
 
-import fact_links
+from machine.people import fact_links
 import learning_loop
 from machine.store.facts import link_fact
 

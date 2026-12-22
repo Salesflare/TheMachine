@@ -1,10 +1,10 @@
-"""An organization's logo from its own site as a thumbnail of pixels only (logo_image.py, docs/shared-graph.md): what a
+"""An organization's logo from its own site as a thumbnail of pixels only (machine/people/logo_image.py, docs/shared-graph.md): what a
 Machine makes of a saved site logo, and what a teammate's Machine accepts of it. No network."""
 import struct
 import unittest
 import zlib
 
-import logo_image as li
+from machine.people import logo_image as li
 
 
 def chunk(kind, body):

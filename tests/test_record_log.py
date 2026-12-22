@@ -1,4 +1,4 @@
-"""Recent changes on a record (record_log.py): what The Machine changed or learned about a person, organization or
+"""Recent changes on a record (machine/people/record_log.py): what The Machine changed or learned about a person, organization or
 project, newest first, each with its source and the page's own correction. The owner's own edits stay out, and a
 project's Undo shows only while the move it would take back still stands."""
 import json
@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 import machine.main as machine_main
 
-import record_log  # noqa: E402
+from machine.people import record_log  # noqa: E402
 
 SAM, KIM = 'email:sam@client.example', 'email:kim@client.example'
 

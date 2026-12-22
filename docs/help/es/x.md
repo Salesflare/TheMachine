@@ -38,7 +38,7 @@ En tu propio ordenador:
 
 También puedes ejecutar `assistant connect x` en un terminal.
 
-Si X cierra la sesión de tu Machine, consulta [Se cerró la sesión en un sitio](signed-out.md).
+Si X cierra la sesión de tu Machine, consulta [Sesión cerrada en un sitio](signed-out.md).
 
 ## Quitarla
 

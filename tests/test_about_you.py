@@ -5,7 +5,7 @@ import json
 import unittest
 
 import test_graph as tg
-import crm_import
+from machine.people import crm_import
 
 graph = tg.graph
 PNG = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'

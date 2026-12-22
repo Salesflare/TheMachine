@@ -1,4 +1,4 @@
-"""Projects that went quiet with nothing on them (project_stall.py): once a week, plain code picks the candidates, and
+"""Projects that went quiet with nothing on them (machine/projects/stall.py): once a week, plain code picks the candidates, and
 only then one small background turn proposes a specific next step for at most CAP of them. Each becomes a normal
 to-do on the project with the message it rests on as evidence. A project with an open to-do or recent activity is
 never asked about, a dismissed one not again for weeks, a vague or empty answer makes nothing, and nothing is made
@@ -13,7 +13,7 @@ from unittest.mock import patch
 import machine.main as machine_main
 
 import graph
-import project_stall
+from machine.projects import stall as project_stall
 import timeutil
 
 OWNER = 'owner@example.com'

@@ -1,4 +1,4 @@
-"""Catch-all projects (project_spread.py): a review's label keeps a thread that shares nobody with a project off it once
+"""Catch-all projects (machine/projects/spread.py): a review's label keeps a thread that shares nobody with a project off it once
 the project holds a few one-way groups, or is a catch-all; the owner's own labels and the chat's never pass the guard.
 A catch-all's page says so; Split up then proposes one project per counterpart that answered (no model turn) and takes
 the one-way messages off, with Undo; Keep as one stops it. Made-up people and companies; nothing is sent."""
@@ -11,8 +11,8 @@ import unittest
 import machine.main as machine_main
 
 import graph
-import project_split
-import project_spread
+from machine.projects import split as project_split
+from machine.projects import spread as project_spread
 
 OWNER = 'owner@example.com'
 

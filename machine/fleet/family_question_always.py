@@ -55,7 +55,7 @@ def season(today):
 
 def near_birthday(db, emails, today):
     from machine.routines import birthdays
-    import person_birthday
+    from machine.people import person_birthday
     for email in emails:
         born = person_birthday.get(db, 'email:' + email)
         if born and any(birthdays.on(today + dt.timedelta(days=n), (born['month'], born['day'])) for n in range(-3, BIRTHDAY_DAYS + 1)):

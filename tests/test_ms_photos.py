@@ -11,7 +11,7 @@ import test_graph as tg
 
 from machine.app import reconnect_asks, workers
 import ms_graph
-import ms_photos
+from machine.people import ms_photos
 
 import enrichment
 import graph

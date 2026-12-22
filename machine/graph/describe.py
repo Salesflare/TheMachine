@@ -58,7 +58,7 @@ def about_ids(db, kind, filters):
 
 def values(db, kind, sentence, owners=()):
     """The values the prompt gives: the most used first, and any other the sentence says."""
-    import crm_fields
+    from machine.people import crm_fields
     text = folded(sentence)
     some = lambda found: found[:MOST] + [v for v in found[MOST:] if folded(v) in text][:MOST]
     out = {'tag': some([t['tag'] for t in crm_fields.tags_in_use(db, 500)]), 'owner': bool(owners)}
@@ -141,7 +141,7 @@ def checked(db, kind, answer, sentence, owners=(), counts=None):
 def _fitting(db, kind, key, value, owners):
     """{filter: value} for a value that exists here, {} when none does."""
     import crm
-    import crm_fields
+    from machine.people import crm_fields
     if key in ('title', 'role', 'city'):  # only the words someone here has
         value = ', '.join(w for w in dict.fromkeys(w.strip() for w in value.split(',')) if w and about_ids(db, kind, {key: w}))
     elif key == 'industry' and not any(folded(value) in folded(i) for i in _industries(db)):

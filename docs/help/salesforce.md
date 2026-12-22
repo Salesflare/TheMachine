@@ -3,7 +3,7 @@ title: Salesforce
 area: connections
 summary: Deals, tasks and activity from Salesforce on your people and projects. It can keep contact details current there, if you turn that on.
 covers: connector:salesforce
-code: connectors/salesforce.py, crm_sync.py, onboarding.py
+code: connectors/salesforce.py, machine/people/crm_sync.py, onboarding.py
 site: Connect Salesforce, More sources, Remove, Sign in with Salesforce
 ---
 ## What it reads
