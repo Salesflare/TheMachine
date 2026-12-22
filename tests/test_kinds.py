@@ -164,7 +164,7 @@ def kind_lists():
 class Registry(unittest.TestCase):
     def test_every_row_is_complete_and_known(self):
         fields = {'service', 'name', 'via', 'view', 'family', 'timeline', 'send', 'mark', 'markdown', 'media', 'messenger',
-                  'reactions', 'react', 'notes', 'receipts', 'body_spacing_reread', 'apart'}
+                  'reactions', 'react', 'notes', 'receipts', 'body_spacing_reread', 'apart', 'figures'}
         for kind, row in kinds.KINDS.items():
             with self.subTest(kind):
                 self.assertRegex(kind, r'^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$')
@@ -175,6 +175,7 @@ class Registry(unittest.TestCase):
                 self.assertTrue(row['send'] is None or row['send'] in kinds.SENDS)
                 self.assertTrue(row['service'] is None or row['service'] in names.SERVICES, 'a service names.SERVICES names')
                 self.assertTrue(row['mark'])
+                self.assertIn(row['figures'], (None, 'summary', 'records'))
                 if row['receipts']:
                     self.assertEqual(row['family'], kinds.CHAT)
                     self.assertIn(row['send'], kinds.RECEIPT_SENDS)
