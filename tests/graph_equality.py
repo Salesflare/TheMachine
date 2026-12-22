@@ -227,14 +227,39 @@ def _signal(store, rows):
     return [r['source_id'] for r in batch]
 
 
+def stored(store):
+    """{id: what the Graph reads of a stored row}, to see that a change changed some."""
+    with store.connect() as db:
+        return {r[0]: tuple(r)[1:] for r in db.execute('SELECT id,kind,occurred_at,metadata,deleted,history FROM events')}
+
+
 def _edit(store, rows):
-    """History rows rewritten in place at their source: other people on them, another day."""
-    batch = [rows.row(rows.when(31, 395)) for _ in range(20)]
-    store.commit_page('work', None, batch, record_sync=False, history=True)
-    build(store)
-    again = [{**rows.row(rows.when(31, 395)), 'source_id': r['source_id']} for r in batch]
-    store.commit_page('work', None, again, record_sync=False, history=True)
-    return [r['source_id'] for r in batch]
+    """History rows rewritten at their source: other people on them, another day. They come back in a live read, as an
+    edit does: a page of history only adds the rows a store doesn't have yet."""
+    with store.connect() as db:
+        kept = [tuple(r) for r in db.execute("SELECT id,occurred_at,metadata,history,source_id FROM events WHERE history=1 AND deleted=0 "
+                                             "AND kind='gmail.message' ORDER BY id LIMIT 20")]
+    again = []
+    while len(again) < len(kept):
+        row = rows.row(rows.when(31, 395))
+        if row['kind'] == 'gmail.message':
+            again.append({**row, 'source_id': kept[len(again)][4]})
+    store.commit_page('work', {}, again, record_sync=False)
+    return kept
+
+
+def _move(store, rows):
+    """History rows that say something else and stay history: each takes the next one's day and people."""
+    with store.connect() as db:
+        kept = [tuple(r) for r in db.execute("SELECT id,occurred_at,metadata,history,source_id FROM events WHERE history=1 AND deleted=0 "
+                                             "AND kind='gmail.message' ORDER BY id DESC LIMIT 20")]
+        db.executemany('UPDATE events SET occurred_at=?,metadata=? WHERE id=?', [(b[1], b[2], a[0]) for a, b in zip(kept, kept[1:])])
+    return kept
+
+
+def _unedit(store, kept):
+    with store.connect() as db:
+        db.executemany('UPDATE events SET occurred_at=?,metadata=?,history=? WHERE id=?', [(at, meta, history, i) for i, at, meta, history, _ in kept])
 
 
 def _remove(store, rows):
@@ -280,12 +305,14 @@ def _split(store, top):
             graph.merge(db, top[0], top[1], False, NOW.isoformat(), source='owner')
 
 
+SAME_ROWS = (_forget, _merge)  # these change people, not stored rows; every other case has to change some
 CASES = [
     ('new history rows', _new, _drop),
     ('history rows deleted', _delete, _undelete),
     ('history rows leaving history', _leave, _return),
     ('new signals', _signal, _drop),
-    ('history rows edited at their source', _edit, _drop),
+    ('history rows edited at their source', _edit, _unedit),
+    ('history rows edited, still history', _move, _unedit),
     ('history rows removed outright', _remove, _nothing),
     ('a person deleted permanently', _forget, _nothing),
     ('two people merged, then the merge undone', _merge, _unmerge),
@@ -305,7 +332,11 @@ def run(folder, kind, n, names=(), report=print):
     for name, change, undo in CASES:
         if names and name not in names:
             continue
+        before = stored(store)
         undo_with = change(store, rows)
+        if change not in SAME_ROWS and stored(store) == before:  # a case that changes nothing shows nothing
+            found[name + ', rows changed'] = [('events', [], ['none'])]
+            report(f'{name}: changed no stored row')
         found[name] = compared(store, folder / 'scratch')
         undo(store, undo_with)
         found[name + ', undone'] = compared(store, folder / 'scratch')

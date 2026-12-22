@@ -7,8 +7,10 @@ import os
 import random
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import graph
 import mail_senders
@@ -130,6 +132,13 @@ class Harness(unittest.TestCase):
                          [('graph_nodes', ['b'], ['c'])])
         self.assertEqual(graph_equality.differences({'graph_links': ['x']}, {'graph_links': ['x']}), [])
 
+    def test_a_case_that_changes_no_row_is_reported(self):
+        store = object()
+        with tempfile.TemporaryDirectory() as folder, patch.multiple(
+                graph_equality, make=lambda *a, **k: (store, None), build=lambda *a: None, outputs=lambda *a: {'mail_hidden': ['x']},
+                stored=lambda *a: {1: ('same',)}, compared=lambda *a: [], CASES=[('edits nothing', lambda *a: None, lambda *a: None)]):
+            self.assertTrue(any(graph_equality.run(folder, 'h', 1, report=lambda *a: None).values()))
+
     def run_kind(self, kind, n, *cases):
         """The harness in a process of its own (the store sets HOME before it imports anything)."""
         done = subprocess.run([sys.executable, str(ROOT / 'tests' / 'graph_equality.py'), kind, str(n), *cases], cwd=ROOT,
@@ -140,8 +149,10 @@ class Harness(unittest.TestCase):
         self.run_kind('h', 600)
 
     def test_group_mail_and_distinct_pairs(self):
-        self.run_kind('g', 400, 'new history rows', 'history rows deleted', 'two people merged, then the merge undone')
-        self.run_kind('p', 120, 'new history rows', 'history rows deleted', 'two people merged, then the merge undone')
+        self.run_kind('g', 400, 'new history rows', 'history rows deleted', 'history rows edited, still history',
+                      'two people merged, then the merge undone')
+        self.run_kind('p', 120, 'new history rows', 'history rows deleted', 'history rows edited, still history',
+                      'two people merged, then the merge undone')
 
 
 if __name__ == '__main__':
