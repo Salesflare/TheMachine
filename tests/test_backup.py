@@ -677,13 +677,15 @@ class RealRestic(Machine):
         big.write_bytes(os.urandom(64 * 1024 * 1024))
         proc = subprocess.Popen(['restic', '--limit-upload', '512', 'backup', str(big)], env=restic.env(), stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL)
+        def locked():  # restic writes a lock under a '-tmp-' name first, which holds nobody back
+            return any('-tmp-' not in p.name for p in (self.repo / 'locks').iterdir())
         for _ in range(600):
-            if any((self.repo / 'locks').iterdir()):
+            if locked():
                 break
             time.sleep(.05)
         proc.send_signal(signal.SIGKILL)
         proc.wait()
-        self.assertTrue(any((self.repo / 'locks').iterdir()))
+        self.assertTrue(locked())
         with self.assertRaises(backup.BackupError):
             restic.forget('nightly', '--keep-last', '9')
         night = NOW.replace(hour=3) + dt.timedelta(days=2)
