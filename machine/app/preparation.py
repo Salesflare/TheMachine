@@ -46,9 +46,10 @@ from machine.chat import owner_time_line
 from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
-from machine import action_basis, notify_again, run_status
+from machine import action_basis, feature_flags, notify_again, run_status
 from machine.cards import still_waiting_on
 from machine.prompts import bias
+from machine.runtime import runner as own_loop
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
@@ -1249,6 +1250,12 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             peeks[key] = (time.monotonic(), view)
             return view
 
+    def own_loop(self):
+        """The Machine's own agent loop, once the flag has been on in this process: its runs are followed to their end after."""
+        if '_own_loop' not in self.__dict__ and feature_flags.on(self.config, own_loop.FLAG):
+            self._own_loop = own_loop.Runner(self)
+        return self.__dict__.get('_own_loop')
+
     def preparation_gateway(self, request):
         """One call to preparation-run.mjs. A start sends exactly what the first start under its run id sent
         (preparation_state.same_start), with fresh, private browsing context outside its stored message."""
@@ -1285,7 +1292,9 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             except subprocess.TimeoutExpired:return {'status':'unavailable','reason':'runner_timeout'}
         # In the running service (App.serve), a status check and a Do it's start go to one long-running helper with the
         # same handler (run_status.py); when it can't answer, and for everything else, the program runs as before.
-        receipt=run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program()
+        loop=self.own_loop()  # `own_loop`, off: a to-do's run in this process instead of OpenClaw (machine/runtime)
+        receipt=(loop.handle(payload) if loop and loop.takes(payload) else
+                 run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program())
         self.observe_fallback(receipt)
         self.note_unavailable(request,receipt)
         if receipt.get('error')=='bridge_missing':  # the review's turn would have no assistant_signals (preparation-run.mjs)

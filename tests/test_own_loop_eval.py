@@ -1,0 +1,132 @@
+"""The comparison of the own loop with OpenClaw (evals/own-loop/run.py), both sides whole against a scripted model: each
+does a made-up to-do through the app's own steps, saves a result and carries on in the to-do's chat. It prints what each
+side sent, how long it took and the memory it used. The OpenClaw side needs OPENCLAW_PACKAGE_DIR (CI has it)."""
+import http.server
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OPENCLAW = os.environ.get('OPENCLAW_PACKAGE_DIR')
+PI = os.environ.get('PI_PACKAGE_DIR')
+PI_VERSION = '1.11.0'
+
+
+def last_user(items):
+    texts = [''.join(p.get('text', '') for p in i['content']) if isinstance(i['content'], list) else i['content'] for i in items if i.get('role') == 'user']
+    return texts[-1] if texts else ''
+
+
+class ScriptedRelay:
+    """Stands where relay.py stands: status first, then prepare, then a last word."""
+
+    def __init__(self):
+        self.calls, self.label, relay = [], '', self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                if self.path == '/label':
+                    relay.label = body['label']
+                    data = b'{}'
+                    self.send_response(200)
+                    self.send_header('Content-Length', '2')
+                    self.end_headers()
+                    return self.wfile.write(data)
+                items = body['input']
+                start = max(n for n, i in enumerate(items) if i.get('role') == 'user')
+                done = sum(1 for i in items[start:] if i.get('type') == 'function_call_output')
+                relay.calls.append({'label': relay.label, 'at': time.monotonic(), 'chars': len(json.dumps(body)), 'instructions': len(body.get('instructions') or ''),
+                                    'tools': len(json.dumps(body.get('tools') or [])), 'names': [t.get('name') or t.get('type') for t in body.get('tools') or []], 'done': done})
+                text = json.dumps(items)
+                sid = re.search(r'suggestion_id\W{1,6}([a-f0-9]{8,})', text) or re.search(r'uggestion (?:id )?([a-f0-9]{8,})', text)
+                job = re.findall(r'job_id\W{1,6}([a-f0-9]{32})', last_user(items)) or re.findall(r'\b([a-f0-9]{32})\b', last_user(items))
+                if done < 2:
+                    args = {'suggestion_id': sid.group(1) if sid else '', **({} if done == 0 else {
+                        'job_id': job[0] if job else '', 'outcome': 'needs_you', 'needs': 'read this', 'note_kind': 'continue', 'body': 'Made up result ' + relay.label})}
+                    item = {'type': 'function_call', 'id': f'fc_{len(relay.calls)}', 'call_id': f'call_{len(relay.calls)}', 'status': 'completed', 'name': 'assistant_signals',
+                            'arguments': json.dumps({'action': 'status' if done == 0 else 'prepare', 'args': args})}
+                else:
+                    item = {'type': 'message', 'id': f'msg_{len(relay.calls)}', 'status': 'completed', 'role': 'assistant', 'content': [{'type': 'output_text', 'text': 'Saved.', 'annotations': []}]}
+                answer = {'id': f'resp_{len(relay.calls)}', 'object': 'response', 'created_at': 1, 'model': body['model'], 'output': [], 'status': 'in_progress'}
+                events = [{'type': 'response.created', 'response': answer}, {'type': 'response.output_item.added', 'output_index': 0, 'item': {**item, **({'arguments': ''} if 'arguments' in item else {'content': []})}}]
+                if 'arguments' in item:
+                    events.append({'type': 'response.function_call_arguments.done', 'item_id': item['id'], 'output_index': 0, 'arguments': item['arguments']})
+                events += [{'type': 'response.output_item.done', 'output_index': 0, 'item': item},
+                           {'type': 'response.completed', 'response': {**answer, 'status': 'completed', 'output': [item], 'usage': {'input_tokens': len(text) // 4, 'output_tokens': 9, 'total_tokens': len(text) // 4 + 9,
+                                                                                                             'input_tokens_details': {'cached_tokens': 0}, 'output_tokens_details': {'reasoning_tokens': 0}}}}]
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/event-stream')
+                self.send_header('Connection', 'close')
+                self.end_headers()
+                for n, event in enumerate(events):
+                    self.wfile.write(f"event: {event['type']}\ndata: {json.dumps({**event, 'sequence_number': n})}\n\n".encode())
+                self.close_connection = True
+        self.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+
+class CompareTest(unittest.TestCase):
+    def arm(self, name, *more):
+        relay = ScriptedRelay()
+        self.addCleanup(relay.server.server_close)
+        self.addCleanup(relay.server.shutdown)
+        with tempfile.TemporaryDirectory() as folder:
+            env = {'PATH': os.environ['PATH'], 'LANG': 'C.UTF-8', 'HOME': folder, 'TMPDIR': folder, 'PYTHONWARNINGS': 'ignore', 'TZ': 'Europe/Brussels'}
+            out = Path(folder) / 'out.json'
+            ran = subprocess.run([sys.executable, str(ROOT / 'evals/own-loop/run.py'), '--arm', name, '--relay', f'http://127.0.0.1:{relay.server.server_port}', '--home', folder + '/home',
+                                  '--openclaw', OPENCLAW or folder, '--node', shutil.which('node') or 'node', '--only', 'a01,d01', '--out', str(out), *more],
+                                 env=env, capture_output=True, text=True, timeout=600)
+            logs = [Path(folder) / 'home' / name for name in ('gateway.log', 'pi.log')]
+            told = ran.stdout[-3000:] + ran.stderr[-3000:] + ''.join(log.read_text(errors='replace')[-3000:] for log in logs if log.exists())
+            self.assertEqual(ran.returncode, 0, told)
+            rows = json.loads(out.read_text()) if out.exists() else []
+        print(f'\nok {name} {more}: ' + ran.stdout.strip().replace('\n', '\nok   '))
+        for call in relay.calls:
+            print('ok   call', {k: v for k, v in call.items() if k != 'at'})
+        self.assertEqual(len(rows), 2, told)
+        for row in rows:
+            for result in row['results']:
+                self.assertIn('Made up result', json.dumps(result), told)
+            self.assertEqual(row['sends'], 0)
+        self.assertEqual([len(r['runs']) for r in rows], [1, 2])
+        return rows, relay.calls
+
+    def test_own_loop(self):
+        rows, calls = self.arm('own')
+        self.assertTrue(all(c['names'] == ['assistant_signals'] for c in calls))
+
+    def test_pi(self):
+        package = PI
+        if not package:
+            if not os.environ.get('GITHUB_ACTIONS'):
+                self.skipTest('no pi here')
+            folder = tempfile.TemporaryDirectory()
+            self.addCleanup(folder.cleanup)
+            subprocess.run(['npm', 'install', '--prefix', folder.name, '--ignore-scripts', '--no-audit', '--no-fund', '@earendil-works/pi-coding-agent@' + PI_VERSION], check=True, capture_output=True, timeout=300)
+            package = folder.name + '/node_modules/@earendil-works/pi-coding-agent'
+        rows, calls = self.arm('pi', '--pi', package)
+        self.assertTrue(all(c['names'] == ['assistant_signals'] for c in calls))
+
+    @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
+    def test_openclaw_with_the_same_tool(self):
+        self.arm('openclaw')
+
+    @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
+    def test_openclaw_with_every_tool(self):
+        self.arm('openclaw', '--tools', 'full')
+
+
+if __name__ == '__main__':
+    unittest.main()
