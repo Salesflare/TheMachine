@@ -12,6 +12,7 @@ steps (App.preparation_step and preparation_gateway), so only what runs the agen
 
 Start it with a faked clock (Thursday 2026-12-10, 10:00 in Ghent: start.sh) so messages, app and Gateway agree on today."""
 import argparse
+import ctypes
 import hmac
 import http.server
 import importlib.util
@@ -103,11 +104,16 @@ class Service:
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
 
+def ends_with_us():
+    """In the Gateway, before it starts: Linux ends it when this process does, also when that is killed. One left behind held the port for every later run."""
+    ctypes.CDLL(None).prctl(1, signal.SIGTERM)
+
+
 def gateway(a, work):
     node = a.node
     log = open(work / 'gateway.log', 'ab')
     proc = subprocess.Popen([node, '--max-old-space-size=2048', str(Path(a.openclaw) / 'dist/index.js'), 'gateway', '--port', str(a.port)],
-                            env=dict(os.environ), cwd=work, stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
+                            env=dict(os.environ), cwd=work, stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True, preexec_fn=ends_with_us)
     begun = time.monotonic()
     while time.monotonic() - begun < 180:
         try:
