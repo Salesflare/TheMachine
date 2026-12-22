@@ -224,7 +224,7 @@ LAZY_WITH = {
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'pages': ('graph',),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia', 'replychat'),  # replychat: only viewHead, which the viewer runs after its menu's
     'reactpick': ('rx',),  # lazyPart('rx') waits for both before drawing a message
-    'teamline': ('compose', 'graph'),  # only the send dialog's editSend runs it; openTeamThread loads its part first
+    'teamline': ('compose',),  # only the send dialog's editSend runs it
     'mention': ('compose',),  # only the send dialog's editSend and sendOpen run it
     'convpeople': ('msgview', 'compose'),
     'emailframe': ('msgview', 'mailtext', 'replychat', 'threadend', 'replywin'),  # emailOpen waits for its renderers; the menu comes from replychat

@@ -41,6 +41,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'teammate-in-touch', 'date': '2026-12-22', 'weight': 2, 'title': 'See when a teammate just wrote',
+     'text': 'About to write to a client a teammate emailed or met this week? A line over the message box says so. Tap it to read what they shared.',
+     'who': 'team', 'art': 'teammate'},
     {'id': 'chat-quotes', 'date': '2026-12-21', 'weight': 2, 'title': 'Replies show what they answer',
      'text': 'A chat reply that quotes a message now shows it on top, as in WhatsApp. Tap it to go to that message.',
      'art': 'chats'},

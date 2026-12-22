@@ -42,7 +42,7 @@ class TeammateLine(unittest.TestCase):
         self.own.config['accounts'] = [a for a in self.own.config['accounts'] if a['id'] != 'cal'] + [
             {'id': 'cal', 'email': 'own1@acme.example', 'service': 'calendar', 'boundary': 'work:Acme'}]
         self.add(self.own, {'account_id': 'cal', 'source_id': f'cal-{n}', 'kind': 'calendar.event', 'occurred_at': ago(days), 'title': 'Walkthrough', 'body': 'Agenda',
-                            'deleted': False, 'metadata': {'organizer': {'email': 'own1@acme.example'}, 'end_at': ago(days),
+                            'deleted': False, 'metadata': {'ical_uid': f'cal-{n}@x', 'organizer': {'email': 'own1@acme.example'}, 'end_at': ago(days),
                                                            'attendees': [{'email': 'own1@acme.example'}, {'email': 'lee@client.example'}]}})
         self.judge(self.own, (f'cal-{n}', share, 'Olive walked Lee through the renewal'))
         self.rounds()
@@ -74,6 +74,7 @@ class TeammateLine(unittest.TestCase):
         self.assertEqual(self.line()['at'][:10], ago(1)[:10])
 
     def test_several_recipients_name_who_the_contact_was_with(self):
+        self.add(self.mem, mail('work', 1, LEE, 'mem3@acme.example', 'Hello', 'Hello Mo', 20, 't-mo'))
         self.wrote()
         self.assertEqual(self.line(to=['Kim <kim@globex.example>', LEE])['to'], 'Lee')
 

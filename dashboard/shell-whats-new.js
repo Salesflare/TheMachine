@@ -109,6 +109,10 @@ const WN_ART={
    +wnR('t',x,y+10,w,24,12)+wnBar(x+12,y+19,w-24,'m')
    +[0,1].map(j=>wnC(j?'t':'f',356+j*14,y+22,8)).join('')}).join(''),
  chats:()=>wnChat(),
+ // An email being written, with the line over its box lit up: a teammate and what they did
+ teammate:()=>wnR('c',70,12,300,156,12)+wnBar(90,30,20,'b')+wnBar(118,30,96,'s')+'<path class="e" d="M70 48h300"/>'
+  +wnR('f',84,58,190,32,10)+wnC('m',102,74,9)+wnBar(119,71,138,'m')
+  +wnBar(90,106,210)+wnBar(90,120,176)+wnR('m',290,136,64,20,10)+wnBar(307,143,30,'t'),
  // A person's page with their address lit up, and the small composer it opens: To, subject, the message and Send
  compose:()=>wnR('c',30,38,160,104,12)+wnC('m',58,66,14)+wnBar(80,58,84,'s')+wnBar(80,72,56)
   +wnR('t',44,96,132,28,8)+wnIcon('gmail','l',52,101,.75)+wnBar(76,107,88,'m')
