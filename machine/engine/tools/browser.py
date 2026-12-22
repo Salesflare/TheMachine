@@ -503,11 +503,15 @@ def earlier(run):
 
 
 def over(run, blocked=False):
-    """The run ended. blocked: on something the owner has to do, perhaps in one of its tabs, so they all stay."""
+    """The run ended. blocked: on something the owner has to do, perhaps in one of its tabs, so they all stay. Returns at
+    once: closing them is done on the thread it gives back (None: this run never browsed)."""
     with ONE:
         browser = getattr(run, 'browser', None)
-    if browser is not None:
-        browser.over(keep=blocked)
+    if browser is None:
+        return None
+    closing = threading.Thread(target=browser.over, args=(blocked,), name='engine-browser-over', daemon=True)
+    closing.start()
+    return closing
 
 
 def number(ref):

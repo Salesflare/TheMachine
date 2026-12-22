@@ -334,11 +334,11 @@ class Pages(unittest.TestCase):
             step = {'tool': 'browser', 'params': json.dumps(asked['params']), 'result': json.dumps(kept['result'])}
             target = run.browser.tab.target
             self.assertEqual(target, app_browser.opened_tab(step)[0])
-            browser.over(run, blocked=True)
+            browser.over(run, blocked=True).join(20)
             with mock.patch.object(browser, 'task_tabs', lambda db, job: {target}):  # the to-do goes on after the owner's part
                 again = self.run_of(connect=lambda: contextlib.nullcontext())
                 self.assertIn('# Plain page', self.gated(again, action='snapshot', targetId=target))
-                browser.over(again)
+                browser.over(again).join(20)
 
     def test_a_refused_step_never_reaches_the_browser(self):
         with mock.patch.object(tools, 'MODULES', [browser]), mock.patch.object(browser_start, 'place', side_effect=AssertionError('touched')):
@@ -349,6 +349,7 @@ class Pages(unittest.TestCase):
             run.act = lambda name, args: {'active': True, 'refused': 'Another to-do has the browser.'}
             self.assertIn('Another to-do has the browser.', self.gated(run, action='open', url=self.origin + '/plain'))
             self.assertIsNone(getattr(run, 'browser', None))
+            self.assertIsNone(browser.over(run))
 
     def test_stop_ends_a_wait_at_once(self):
         self.open('/plain')
@@ -381,7 +382,9 @@ class Start(unittest.TestCase):
         self.place = browser_start.Place('http://127.0.0.1:9', self.folder, chrome='/bin/false')
 
     def test_the_same_browser_as_openclaws(self):
-        config = {'openclaw_state': str(self.home)}
+        config, folder = {}, mock.patch.dict(os.environ, {'OPENCLAW_STATE_DIR': str(self.home)})
+        folder.start()
+        self.addCleanup(folder.stop)
         self.assertEqual(browser_start.place(config).base, 'http://127.0.0.1:18800')
         (self.home / 'openclaw.json').write_text(json.dumps({'browser': {'profiles': {'openclaw': {'cdpPort': 18811, 'executablePath': '/x/chrome'}}}}))
         found = browser_start.place(config)
