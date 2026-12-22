@@ -62,3 +62,8 @@ lowest goes in; when others are within 3 of it, the simplest of them (the `next`
 Needless to-dos have their own line for every side. Every line also comes with the range by mailbox, because items of one mailbox look
 alike. A separate look at our engine on GPT-6.2 Sol at low effort (6 mailboxes, once) only describes; it has no mark and is the first to
 go when the money (5 dollars, tuning included) runs short.
+
+**What the rule chose** (read after it was written): missed plus needless per 18 reviews were 37 for the sentence alone, 33 for the
+field alone (29 and 37 in its two runs), 29 for both, and 29 for both with promises named in the sentence. The field alone is more
+than 3 behind. Of the two at 29 the simplest goes in: the field and the sentence, without the words on promises. One variant's two runs
+lie as far apart as the variants do, so the round, not the tuning, says whether it helps.
