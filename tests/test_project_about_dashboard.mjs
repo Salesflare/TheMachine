@@ -23,7 +23,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('node')?node:{projects:[],people:[],quiet:[],new:[],orgs:[],boards:[{id:1,name:'Customers',stages,default:true,stuck:0,maybes:[],projects:[]}]}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);const a=call.args;
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);const a=call.args;
   if(call.action==='project_about')node={...node,about:a.op==='edit'?{text:a.text,by:'owner',at:day(0)}:{...node.about,by:'machine'}};
   if(call.action==='project_save'){await held;res.end(JSON.stringify({node_id:a.node_id,name:a.name}));return}
   res.end(JSON.stringify({about:node.about}));return}

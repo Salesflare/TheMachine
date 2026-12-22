@@ -32,7 +32,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    {id:9,kind:'slack.message',title:'#deals: can you check the contract before <https://acme.example/c|the call>? Legal wants it today',metadata:{sender_display:'Mira Hart',channel_name:'deals'},body:'can you check the contract before <https://acme.example/c|the call>? Legal wants it today',occurred_at:'2026-10-20T15:00:00Z'},
    {id:10,kind:'whatsapp.message',title:'Robin',metadata:{sender_display:'Robin',chat_name:'Robin'},body:'Contract signed!',occurred_at:'2026-10-19T08:00:00Z'}];
   eventKinds.push(url.searchParams.get('kind'));res.end(JSON.stringify(url.searchParams.get('kind')==='message'?all.filter(e=>e.kind!=='calendar.event'):all));return}  // the server filters: kind=message, every kind of message
- if(url.pathname==='/api/action'){const r=JSON.parse(body);if(r.action!=='card_chat')actions.push(r);
+ if(url.pathname==='/api/action'){const r=JSON.parse(body);if(!['card_chat','todo_ready'].includes(r.action))actions.push(r);
   if(r.action==='card_new'){const c={id:'ab'.repeat(8),title:r.args.text.slice(0,90),body:'',status:'pending',scope:r.args.scope||'work',created_at:now,event_ids:[9],origin:'owner',owner_words:r.args.text,due:r.args.due};cards.unshift(c);res.end(JSON.stringify({id:c.id,status:'pending',title:c.title}));return}
   if(r.action==='card_rename'){if(failRename){res.statusCode=400;res.end(JSON.stringify({error:'Keep the title under 200 characters'}));return}
    const c=cards.find(x=>x.id===r.args.suggestion_id);if(r.args.reset){c.title=c.title_suggested;c.title_suggested=null}else{c.title_suggested=c.title_suggested??c.title;c.title=r.args.title}res.end(JSON.stringify({id:c.id,title:c.title}));return}

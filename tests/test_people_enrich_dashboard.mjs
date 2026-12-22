@@ -29,7 +29,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],lookups}));return}
  if(url.pathname==='/api/graph'){const node=url.searchParams.get('node');res.end(JSON.stringify(node?people.find(p=>p.id===node):{projects:[],people,quiet:[],new:[],orgs:[]}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='graph_person_delete')people=people.filter(p=>p.id!==call.args.node_id);
   if(call.action==='set_people_lookup'){lookups={...lookups,people:call.args.on};res.end(JSON.stringify(lookups));return}
   res.end('{}');return}

@@ -34,7 +34,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('node')?person:{projects:[],people:[person],quiet:[],new:[],orgs:[]}));return}
  if(url.pathname==='/api/person-photo'){res.setHeader('Content-Type','image/svg+xml');res.end(FACE);return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='graph_person_edit'){const f=call.args.fields;person={...person,name:f.name??person.name,role:f.role??person.role,side:f.side??person.side,
    profile:{...person.profile,...(f.title!==undefined?{title:f.title}:{})},phones:f.phones?f.phones.map(value=>({value,by:'owner'})):person.phones,
    emails:f.emails?f.emails.map(value=>({value,by:'owner'})):person.emails}}

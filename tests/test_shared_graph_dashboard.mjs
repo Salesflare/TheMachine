@@ -67,7 +67,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   return res.end(JSON.stringify({projects:[],quiet:[],new:[],orgs:[],boards:[],sharing,people:team?(noTeam?[]:[lee,robin]):[{...lee,via:undefined}],...(team?{team:true,held:[]}:{})}))}
  if(url.pathname==='/api/fleet')return res.end(JSON.stringify(fleet));
  if(url.pathname==='/api/originals'){opened.push(url.searchParams.get('event'));return res.end(JSON.stringify({originals:[]}))}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='graph_share'){share={share:call.args.share,fixed:false,why:'By hand'};if(call.args.event_id===41&&call.args.share==='only_you')return res.end(JSON.stringify({ok:true,suggest:{key:'@client.example',name:'Client Co',choice:'private'}}))}
   if(call.action==='graph_start')sharing[0].started=true;
   if(call.action==='graph_connection'){await new Promise(r=>setTimeout(r,connWait));if(connFail){res.statusCode=400;return res.end(JSON.stringify({error:'Could not save that.'}))}sharing[0].connections.find(c=>c.id===call.args.account).on=call.args.on}

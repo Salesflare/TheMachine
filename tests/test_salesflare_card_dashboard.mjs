@@ -35,7 +35,7 @@ const calls=[];
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://x.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='connector_sync'){sf.salesflare={...sf.salesflare,stopped:call.args.do==='stop'?new Date().toISOString():null};res.end(JSON.stringify({ok:true}));return}
   res.end('{}');return}
  res.end('{}')});

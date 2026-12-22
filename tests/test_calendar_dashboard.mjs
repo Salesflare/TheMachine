@@ -56,7 +56,7 @@ const state=()=>({...(clock12?{locale:{date_locale:'en-US',hour12:true}}:{}),sug
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(brand[url.pathname]){res.setHeader('Content-Type',url.pathname.endsWith('.png')?'image/png':'font/woff2');res.end(await readFile(new URL('../'+brand[url.pathname],import.meta.url)));return}
- if(req.method!=='GET')calls.push(url.pathname+' '+body);
+ if(req.method!=='GET'&&!body.includes('"todo_ready"'))calls.push(url.pathname+' '+body);  // todo_ready only reads ahead
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/calendar'){calendarMostAtOnce=Math.max(calendarMostAtOnce,++calendarBusy);await new Promise(r=>setTimeout(r,150));calendarBusy--;calendarAsks.push(Object.fromEntries(url.searchParams));if(calendarDown||failFrom&&new Date(url.searchParams.get('from'))>=failFrom){res.statusCode=500;res.end('{"error":"down"}');return}res.end(JSON.stringify({meetings:empty?[]:meetings}));return}
  if(url.pathname==='/api/promise'){const p=promises.find(p=>String(p.id)===url.searchParams.get('id'));res.end(JSON.stringify({...p,links:[],history:[]}));return}

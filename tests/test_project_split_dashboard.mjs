@@ -27,7 +27,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('node')?node:{projects:[],people:[],quiet:[],new:[],orgs:[],boards:[{id:1,name:'Customers',stages,default:true,stuck:0,maybes:[],projects:[]}]}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);const a=call.args;
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);const a=call.args;
   if(a.op==='propose'){await new Promise(r=>setTimeout(r,300));res.end(JSON.stringify(PROPOSAL));return}
   if(a.op==='apply'){const projects=a.parts.map((p,i)=>({node_id:'project:'+(20+i),name:p.name}));node={...node,split:{id:5,at:day(0),into:projects}};res.end(JSON.stringify({split_id:5,projects,archived:false}));return}
   if(a.op==='undo'){node={...node,split:null};res.end(JSON.stringify({undone:5,node_id:'project:7',name:'Mixed bag'}));return}
