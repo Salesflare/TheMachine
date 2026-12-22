@@ -34,6 +34,7 @@ from machine.kinds import KINDS  # noqa: E402
 from machine.store.review import remember_name  # noqa: E402
 
 NOW = '2026-12-10T09:00:00+00:00'
+CALENDAR = {'mode': 'incremental', 'read_from': '2026-12-01T00:00:00+00:00', 'read_until': '2027-03-01T00:00:00+00:00'}  # read in full
 OWNER = {'name': 'Robin Hale', 'company': 'Northfold', 'language': 'en', 'email': 'robin@northfold.example'}
 JUDGE = '''You compare two results of an assistant that was asked to do a to-do for its owner: what it left on the to-do for the
 owner to read, change and send (nothing was sent). You get the owner's facts and rules, the messages, what a search would
@@ -115,10 +116,11 @@ def seed(A, case, folder):
 
     def add(rows):
         for account in {r['account_id'] for r in rows}:
-            store.commit_page(account, {}, [r for r in rows if r['account_id'] == account])
+            store.commit_page(account, CALENDAR if account == 'calendar' else {}, [r for r in rows if r['account_id'] == account])
         with store.connect() as db:
             graph.build(db, app.config, NOW)
     add([*fill, *others, *own])
+    store.commit_page('calendar', CALENDAR, [])  # read, also when nothing is on it
     with store.connect() as db:
         for user, name in people.items():
             remember_name(db, 'slack:' + user, name, '')

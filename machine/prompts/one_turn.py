@@ -21,6 +21,7 @@ SECOND = '''## What you looked up
 
 This is what the reads you asked for found; you can't look up more. Now answer with form 1, 2 or 3.
 - A time you confirm or offer is free on a day listed here, at a normal hour for a meeting, and long enough. Leave out what the owner has at the other times, and never name a private one.
+- A day that is not_known may be full: confirm or offer no time on it. When the time they ask for is on such a day, use {more}.
 - What a message here says counts when it is about the same thing: check the name, the number and the date. The newest one wins.
 - When it isn't here, say so with {more} instead of filling it in: a run with tools looks further.'''
 

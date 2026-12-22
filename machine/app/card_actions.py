@@ -462,7 +462,8 @@ class CardActionsApp:
         if (outcome or {}).get('state') == 'needs_you' and not (outcome.get('needs_first') or outcome.get('owner_step')
                 or args.get('send_now') or args.get('do_now') or args.get('finish_state')):
             action = next_actions.with_response_options(action, args.get('response_options'))
-        saved=self.store.prepare(args['suggestion_id'], args['body'],args.get('job_id'),action,outcome,args.get('note_kind'),require_note=True,finish_state=args.get('finish_state'),title=args.get('title'),send_now=args.get('send_now') is True,rename=args.get('rename') is True,held_seq=held.seq if held else None,explanation=args.get('explanation'))
+        saved=self.store.prepare(args['suggestion_id'], args['body'],args.get('job_id'),action,outcome,args.get('note_kind'),require_note=True,finish_state=args.get('finish_state'),title=args.get('title'),send_now=args.get('send_now') is True,rename=args.get('rename') is True,held_seq=held.seq if held else None,explanation=args.get('explanation'),
+                                 guard=(lambda db:self.lookup_guard(db,args['suggestion_id'],args['_side'])) if args.get('_side') else None)
         if done_when is not None and not saved.get('replayed'):
             # The result that counts as done ('' clears it): after the send it waits for that, not done (outcomes.py)
             with self.store.connect() as db:
