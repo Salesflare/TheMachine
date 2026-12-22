@@ -83,9 +83,9 @@ const setupButton=r=>r.hint?r.hint.button||'Open':{calendar:t('Connect'),phone:'
 // Check now) hides: there is nothing to check, and the card says what to do.
 const SETUP_MAIL=['gmail','outlook','imap'],SETUP_CHATS=['slack','whatsapp','telegram','signal','teams'];
 // Whether it may show (its part, setup-first.js, says which): no mail or no calendar, not put away, not in the demo or a frame
-const setupStepOn=()=>{const s=state?.setup_card;return !!s&&!s.demo&&!DEV.framed&&!!state.suggestions&&!!setupStep()};
-const setupFirstMay=()=>{const s=state?.setup_card,d=s?.dismissed||[];return !!s&&!s.demo&&!DEV.framed&&!!state.suggestions&&
- (setupStepOn()||!s.calendar&&!d.includes('calendar')||!d.includes('mail')&&!(state.connectors||[]).some(c=>SETUP_MAIL.includes(c.service)))};
+const setupCardOn=()=>{const s=state?.setup_card;return !!s&&!s.demo&&!DEV.framed&&!!state.suggestions},setupStepOn=()=>setupCardOn()&&!!setupStep();
+const setupFirstMay=()=>{const s=state?.setup_card,d=s?.dismissed||[];return setupCardOn()&&
+ (!!setupStep()||!s.calendar&&!d.includes('calendar')||!d.includes('mail')&&!(state.connectors||[]).some(c=>SETUP_MAIL.includes(c.service)))};
 const SETUP_CHEVRON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 14 5-5 5 5"/></svg>';
 // On a phone with a known store (setupStore), Get it is a plain link to that store: straight there, no code, no popup.
 // The desktop app's Get it, the same: this system's download, or Linux's help (deskGet).

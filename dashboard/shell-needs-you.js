@@ -38,7 +38,7 @@ if(state.skills?.waiting)items.push({home:'feedback:skills',text:state.skills.wa
 // signed-out or broken connection, or an AI that can't run (stay), stay: without them the Machine can't work
 if(state.greeting&&state.reviews_on!==false)items.splice(0,items.length,...items.filter(i=>i.conn||i.stay));
 const box=$('#needs-you');
-box.replaceChildren(...items.length?[make('strong',{},'Needs you'),make('ul',{},items.map(i=>make('li',{'data-home':i.home||'',...i.card?{'data-card':''}:{}},make('span',{},i.text),needsYouAction(i))))]:[]);needsYouPlace()
+box.replaceChildren(...items.length?[make('strong',{},'Needs you'),make('ul',{},items.map(i=>make('li',{'data-home':i.home||'','data-card':i.card||''},make('span',{},i.text),needsYouAction(i))))]:[]);needsYouPlace()
 // No working AI on a hosted Machine: Use Included AI beside its link to the AI step, where the account offers it (shell-ai-offer.js)
 if(manage&&box.querySelector('a[href$="#model"]'))lazyRun('aioffer',()=>aiOffer())}
 // The one link or button on a Needs you line
@@ -54,5 +54,5 @@ const needsYouCopy=c=>make('div',{class:'copy-line'},make('code',{},c),make('but
 // Learning › Skills); never on every tab, and never stacked over another tab's own notice. A step the card at the top of
 // To-dos has (setupStepOn) isn't said there again
 function needsYouPlace(){const box=$('#needs-you');if(!box)return;const tab=[...document.querySelectorAll('main>section')].find(x=>!x.hidden)?.id||'inbox',here=tab==='settings'?'settings:'+settingsNow:tab==='feedback'?'feedback:'+learnPane:tab;let n=0;
- for(const li of box.querySelectorAll('li')){const on=tab==='inbox'&&!('card'in li.dataset)||li.dataset.home===tab||li.dataset.home===here;li.hidden=!on;n+=on}box.hidden=!n}
+ for(const li of box.querySelectorAll('li')){const on=tab==='inbox'&&!li.dataset.card||li.dataset.home===tab||li.dataset.home===here;li.hidden=!on;n+=on}box.hidden=!n}
 $('#needs-you').onclick=e=>{const b=e.target.closest('[data-show]');if(!b)return;if(b.dataset.show==='skills'){showTab('feedback','skills');return}if(b.dataset.show==='model'){showSettings('model');return}document.querySelector(`nav button[data-tab="${b.dataset.show}"]`)?.click()};
