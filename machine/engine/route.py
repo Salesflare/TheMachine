@@ -17,6 +17,7 @@ import urllib.parse
 from pathlib import Path
 
 import chat_model
+import model_direct
 import model_fallback
 from machine.credentials import openclaw_side
 
@@ -35,9 +36,9 @@ WAYS = {'openai-responses': 'responses', 'azure-openai-responses': 'responses', 
         'anthropic-messages': 'messages', 'ollama': 'ollama'}  # `api` in a provider entry of openclaw.json
 CHECKED = {  # what may run here, with the day and the outcome of its last check with real calls; all else stays with OpenClaw
     # A provider, or `<provider> <how its model's name begins>`; `<provider> search` and `<provider> sound` for those
+    # Not `openai`: Azure passed, but OpenAI's own address has had no real call. evals/own-loop/check_provider.py does one, for all three
     'included': '2026-12-22: ten calls on our own test Machine: plain, tools, two at once, a stop, a long stream, the cache',
     'azure': '2026-12-22: GPT-6 Luna and GPT-6.1 Terra, two tools at once and thoughts given back; through our own gateway to Azure',
-    'openai': '2026-12-22: by the Azure check, which speaks the same format; its own address has not been called yet',
     'anthropic': '2026-12-22: Haiku 5.5 on everything, Opus 5.6 on tools and thoughts, Opus 5.5 on the cache, Haiku 4.5 on tools',
     'anthropic search': '2026-12-22: one look on the web with Haiku 5.5',
     'azure search': '2026-12-22: one look on the web with GPT-6 Luna, through our own gateway to Azure',
@@ -64,7 +65,9 @@ class Route:
     client: str = dataclasses.field(default='', repr=False)  # of the ChatGPT sign-in this token is from
 
     def kind(self):
-        """Its name in CHECKED; '' for what isn't one of those: a ChatGPT plan, or an address of the owner's own."""
+        """Its name in CHECKED; '' for an address of the owner's own."""
+        if self.api == 'chatgpt':
+            return 'chatgpt'  # the owner's plan: not what an OpenAI key gets
         if self.api == 'responses' and self.provider == 'included':
             return 'included'
         if self.api == 'responses' and (urllib.parse.urlsplit(self.base_url).hostname or '').endswith(AZURE):
@@ -180,7 +183,12 @@ def own_entry(config, found, entry, provider, model):
 
 
 def signed_in(config, model, background, refused=None):
-    """The owner's ChatGPT plan with a token of their own sign-in to this app. None: not signed in, or not for this."""
+    """The owner's ChatGPT plan with a token of their own sign-in to this app, thinking as much as in OpenClaw. None: not
+    signed in, not for this, or a level only OpenClaw can place (max, ultra: machine/chatgpt_plan.py leaves those there too)."""
+    level = model_direct.level(config, f'openai/{model}')
+    effort = 'none' if level == 'off' else model_direct.EFFORT.get(level)
+    if not effort:
+        return None
     try:
         own = importlib.import_module('machine.credentials.own_chatgpt')
     except ImportError:
@@ -189,7 +197,7 @@ def signed_in(config, model, background, refused=None):
         token, client = own.access(config, background, refused=refused)
     except own.Refused:
         return None
-    return Route(PROVIDERS['openai'][1], token, model, 'openai', api='chatgpt', client=client)
+    return Route(PROVIDERS['openai'][1], token, model, 'openai', effort=effort, api='chatgpt', client=client)
 
 
 def route(config, provider=None, model=None, background=True):

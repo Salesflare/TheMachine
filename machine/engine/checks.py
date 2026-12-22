@@ -268,12 +268,11 @@ def clash(args, read, zone, today):
     note = ' '.join(str(args.get(k) or '') for k in ('body', 'reply', 'title'))
     for action, text in drafts(args):
         about = f"{text} {note} {action.get('subject') or ''} {' '.join(map(str, action.get('to') or ()))} {action.get('to_name') or ''}".lower()
-        said = times(text, today)
-        for at, words in said:
+        for at, words in times(text, today):
             for a, b, title in taken:
-                if not a.replace(tzinfo=None) <= at < b.replace(tzinfo=None) or at == a.replace(tzinfo=None) and (
-                        len(said) > 1 or re.search(r'\d\s*(?:[-–]|\w{1,4})\s*' + re.escape(words), text)):
-                    continue  # the end of a span ("from 8 to 10 am"), as that meeting begins
+                if not a.replace(tzinfo=None) <= at < b.replace(tzinfo=None) or at == a.replace(tzinfo=None) and re.search(
+                        r'(?i)\d\s*(?:[ap]\.?m\.?|uhr|uur|h)?\s*(?:[-–—]|to|till?|until|tot|bis|à|a|al|até)\s*' + re.escape(words), text):
+                    continue  # the end of a span ("from 1:00 to 3:00 pm"), as that meeting begins
                 own = [w for w in re.findall(r'\w{2,}', title.lower()) if not w.isdigit() and (len(w) > 3 or not w.isascii())]
                 if not own or any(w in about for w in own):
                     continue  # the draft or the note speaks of it

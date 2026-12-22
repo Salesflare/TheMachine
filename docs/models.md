@@ -213,6 +213,28 @@ out what came from the provider's prompt cache (`cached`). A dash is a count nob
 their own record (`run_attempts`); a run in our own engine also has each model call and tool call with its time
 (`runtime_calls`, 90 days).
 
+## Which providers run in our own engine
+
+`own_loop` (off) lets The Machine's own engine do the work instead of OpenClaw, only with a provider that passed a check with
+real calls at its own address (`CHECKED` in `machine/engine/route.py`, each with its date).
+
+**In our engine**
+- Included AI
+- Models on Azure (OpenAI's Responses format)
+- Anthropic with an API key
+- Google with an API key: `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-4-hydrogen` and `gemini-4-helium`
+- OpenRouter: `nvidia/nemotron-3-ultra`
+
+**Stays on OpenClaw**
+- OpenAI with an API key, also for web search and transcription: only Azure was checked, not OpenAI's own address
+- A ChatGPT or Claude sign-in
+- Every other Gemini or OpenRouter model, Mistral, Ollama, and any other address of your own
+
+A run that began in our engine skips a fallback model that isn't on the list. If the run then fails on its model, the retry goes to OpenClaw, which can use that fallback.
+To check one more, run `evals/own-loop/check_provider.py` with a key in a file; it prints the lines for the list. For
+your ChatGPT plan it takes no key: signed in with ChatGPT in The Machine, run it with `chatgpt` on that computer. It makes two
+calls on your plan, with made-up messages.
+
 ## Model and thinking for chats
 
 **Settings → Model → Chats** sets the model and thinking level for the owner's to-do chats (their Do it turns too) and Help; the pill under a chat's message box changes it for that chat only. The choices come from the running Gateway's `models.list` (the `configured` view, read every ten minutes, no model call): models whose provider is signed in (`available`) and that `agents.defaults.models` or `agents.defaults.modelPolicy.allow` allow, each with the thinking levels OpenClaw lists for it.

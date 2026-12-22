@@ -73,9 +73,16 @@ class Checked(Settings):
                 self.assertLessEqual(datetime.date.fromisoformat(day.partition(',')[0]), datetime.date.today())
                 self.assertGreater(len(outcome), 20)
 
+    def test_the_docs_name_them(self):
+        told = (ROOT / 'docs/models.md').read_text().partition('## Which providers run in our own engine')[2].partition('\n## ')[0]
+        for name in routes.CHECKED:
+            provider, _, family = name.partition(' ')
+            with self.subTest(name=name):
+                self.assertIn(f'`{family}' if '-' in family else {'included': 'Included AI', 'azure': 'Azure', 'anthropic': 'Anthropic'}[provider], told)
+
     def test_only_those_run_here(self):
         self.openclaw('openai/gpt-6-luna', profiles={p: (p, 'api_key') for p in self.ALL})
-        self.assertEqual({p for p, model in self.ALL.items() if route(self.config, p, model)}, {'openai', 'anthropic'})
+        self.assertEqual({p for p, model in self.ALL.items() if route(self.config, p, model)}, {'anthropic'})
         self.assertEqual({p for p, model in self.ALL.items() if routes.way_to(self.config, p, model)}, set(self.ALL))
         with mock.patch.dict(routes.CHECKED, {'mistral': 'a test'}):
             self.assertTrue(route(self.config, 'mistral', 'mistral-large-latest'))
@@ -110,11 +117,11 @@ class Checked(Settings):
         self.assertIsNone(route(self.config))
 
     def test_a_run_never_goes_on_with_another(self):
-        self.openclaw('anthropic/claude-haiku-5-5', ['google/gemini-3-pro', 'openai/gpt-6-luna'], profiles={p: (p, 'api_key') for p in self.ALL})
-        self.assertEqual(after(self.config, [route(self.config)], 'usage_limited').provider, 'openai')
+        self.openclaw('anthropic/claude-haiku-5-5', ['openai/gpt-6-luna', 'google/gemini-3.8-flash'], profiles={p: (p, 'api_key') for p in self.ALL})
+        self.assertEqual(after(self.config, [route(self.config)], 'usage_limited').provider, 'google')
 
     def test_whether_openclaw_has_a_fallback_that_does_not_run_here(self):
-        for fallbacks, there in [([], False), (['openai/gpt-6-luna'], False), (['openai/gpt-6-luna', 'google/gemini-3-pro'], True), (['claude-cli/claude-opus-5-6'], True)]:
+        for fallbacks, there in [([], False), (['google/gemini-3.8-flash'], False), (['google/gemini-3.8-flash', 'openai/gpt-6-luna'], True), (['claude-cli/claude-opus-5-6'], True)]:
             with self.subTest(fallbacks=fallbacks):
                 self.openclaw('included/m', fallbacks, profiles={p: (p, 'api_key') for p in self.ALL})
                 self.assertEqual([routes.more_there(self.config, background) for background in (True, False)], [there, there])
@@ -128,7 +135,7 @@ class Open(Settings):
     """As when every way had been checked: what each of them is."""
     def setUp(self):
         super().setUp()
-        self.enterContext(mock.patch.object(routes.Route, 'kind', lambda way: 'openai'))
+        self.enterContext(mock.patch.object(routes.Route, 'kind', lambda way: 'anthropic'))
 
 
 class Route(Open):
@@ -161,6 +168,23 @@ class Route(Open):
         self.assertEqual((way.api, way.base_url, way.key), ('chatgpt', 'https://api.openai.com/v1', 'token'))
         own.background = True
         self.assertEqual(route(self.config).key, 'token')
+
+    def test_the_plan_thinks_as_much_as_in_openclaw(self):
+        self.plan(background=True, fresh=True)
+
+        def effort(**defaults):
+            self.openclaw('openai/gpt-6.2-sol')
+            path = self.folder / 'openclaw.json'
+            found = json.loads(path.read_text())
+            found['agents']['defaults'].update(defaults)
+            path.write_text(json.dumps(found))
+            way = routes.signed_in(self.config, 'gpt-6.2-sol', True)
+            return way and way.told()['effort']
+        self.assertEqual(effort(thinkingDefault='low'), 'low')
+        self.assertEqual(effort(), 'medium')  # OpenClaw's own default
+        self.assertEqual(effort(thinkingDefault='low', models={'openai/gpt-6.2-sol': {'params': {'thinking': 'high'}}}), 'high')
+        self.assertEqual(effort(thinkingDefault='off'), 'none')
+        self.assertIsNone(effort(thinkingDefault='max'))  # which effort that is depends on the model: OpenClaw knows
 
     def test_a_key_in_openclaws_environment(self):
         self.openclaw('google/gemini-3-pro')

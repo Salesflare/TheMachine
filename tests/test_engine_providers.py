@@ -245,6 +245,8 @@ class Server:
                 self.end_headers()
                 pieces = step if not isinstance(step, bytes) else [step[i:i + piece] for i in range(0, len(step), piece)] if piece else [step]
                 with contextlib.suppress(OSError):
+                    if pieces == [step]:  # whole: its end comes with it, so what a test sees next doesn't hang on when a second write arrives
+                        return self.wfile.write(b'%x\r\n%s\r\n0\r\n\r\n' % (len(step), step) if step else b'0\r\n\r\n')
                     for part in pieces:
                         if part is None:  # the connection breaks off
                             self.close_connection = True
@@ -329,7 +331,7 @@ class Providers(unittest.TestCase):
                     # What was sent before is sent again as it was, or no provider's prompt cache holds
                     plain = [json.dumps({**{k: v for k, v in body.items() if k not in ('messages', 'input')}}).replace(', "cache_control": {"type": "ephemeral"}', '') for body in server.asked]
                     self.assertEqual(*plain)
-                    if not piece:  # its last bytes, one by one, may still be coming when the next call goes out
+                    if not piece:  # one by one, its end may come after the next call went out: that one doesn't wait, and opens another
                         self.assertEqual(len(server.links), 1)  # over the same connection
 
     def test_recorded_answers(self):

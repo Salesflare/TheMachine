@@ -93,8 +93,11 @@ class Checks(unittest.TestCase):
         self.assertIn('during "Brunch at Noor and Elias" (10:00 to 13:00)', off)
         old = day(('Client day', '2026-12-19T09:00:00+00:00', '2026-12-19T14:00:00+00:00'))
         self.assertIn('(10:00 to 15:00)', self.look(save('Hi Priya, Saturday, December 19 at 2 pm works.'), old))  # UTC, as it was given before
-        for quiet in ('Dag Priya, zaterdag 19 december om 13:00 past.', 'Dag, zaterdag 19 december na de brunch, om 12:30?', 'Dag, zondag 20 december om 10:30.', 'Saturday, December 19 from 8:00 to 10:00 works.', 'Saturday, December 19 from 8 to 10 am works.'):
+        for quiet in ('Dag Priya, zaterdag 19 december om 13:00 past.', 'Dag, zaterdag 19 december na de brunch, om 12:30?', 'Dag, zondag 20 december om 10:30.',
+                      'Saturday, December 19 from 8:00 to 10:00 works.', 'Saturday, December 19 from 8 to 10 am works.', 'Saturday, December 19 from 1:00 to 10:00 am works.', 'Saturday, December 19 from 8 am to 10 am works.', 'Saturday, December 19, 8:00–10:00 works.'):
             self.assertIsNone(self.look(save(quiet), BRUNCH))
+        for two in ('Saturday, December 19 at 8:00 or 10:00 works.', 'Saturday, December 19 at 8 am or at 10 am works.'):  # two times offered, no span
+            self.assertIsNotNone(self.look(save(two), BRUNCH), two)
         self.assertIsNone(self.look(save('Hi Priya, Saturday, December 19 at 11:00 works.', note='Drafted: 11:00, though you have something until 13:00.'), BRUNCH))
         told = ('told', '- Mon 2026-12-14: 12:00-14:00 Supplier lunch; so 13:00 is taken until 14:00')  # the start said it itself
         self.assertIsNone(self.look(save('Monday, December 14 at 13:00 is no good, sorry.'), told))

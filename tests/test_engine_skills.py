@@ -155,6 +155,15 @@ class Skills(Case):
         self.assertGreater(said.index('Today is'), said.index('## Skills'))  # what changes every day comes last
         self.assertNotIn('## Skills', runner.instructions(self.config, now, dataclasses.replace(kind, tools=tuple(n for n in kind.tools if n != 'read')), switched))
 
+    def test_a_run_is_told_only_what_is_true_of_its_tools(self):
+        kind, now = kinds.KINDS['preparation'], dt.datetime(2026, 12, 10, 9, tzinfo=dt.timezone.utc)
+        told = lambda *more: runner.instructions(self.config, now, dataclasses.replace(kind, tools=('assistant_signals', *more)))[:1200]  # noqa: E731
+        self.assertIn('one tool, assistant_signals; there is no browser, shell or file access', told())
+        self.assertIn('There is no browser or shell,', told('read'))
+        self.assertNotIn('one tool', told('read'))
+        self.assertIn('goes on after this run', told('read', 'exec'))
+        self.assertNotIn('There is no', told('read', 'exec', 'browser'))
+
 
 if __name__ == '__main__':
     unittest.main()
