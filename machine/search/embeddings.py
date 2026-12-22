@@ -1024,9 +1024,9 @@ def visible_ids(db, ids, visible):
 
 
 def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_ids=None, visible=None, browsing_days=None,
-            days=None, match=None, newest=False, skip=()):
+            days=None, match=None, newest=False, skip=(), age=None):
     """Keyword ranking (bm25) within the accounts; any word may match, rarer words weigh more. A question's own words
-    (search_words) are left out."""
+    (search_words) are left out. `age` (now, days): a message that many days old counts for half of one from now."""
     words = search_words(query)
     if not words and not match:
         return []
@@ -1040,8 +1040,8 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
         args.append(json.dumps(list(skip)))
     sql = ('SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH ? '
            'AND e.account_id IN (SELECT value FROM json_each(?)) AND e.deleted=0' + (' AND e.history=0' if signals_only else '') + scope
-           + (' ORDER BY e.occurred_at DESC,e.id DESC' if newest else ' ORDER BY event_search.rank'))
-    params = (match or message_seal.match(db, words, ' OR '), json.dumps(list(accounts)), *args)
+           + (' ORDER BY e.occurred_at DESC,e.id DESC' if newest else ' ORDER BY event_search.rank/(1+max(0,julianday(?)-julianday(e.occurred_at))/?)' if age else ' ORDER BY event_search.rank'))
+    params = (match or message_seal.match(db, words, ' OR '), json.dumps(list(accounts)), *args, *(age if age and not newest else ()))
     if visible is None:
         return [r[0] for r in db.execute(sql + ' LIMIT ?', (*params, limit))]
     return list(itertools.islice(iter_visible(db, (r[0] for r in db.execute(sql, params)), visible), limit))
