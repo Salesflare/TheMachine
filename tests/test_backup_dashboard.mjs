@@ -131,7 +131,7 @@ try{
   assert.equal(await page.locator(`${row} small`).first().innerText(),'The last backup didn’t finish. It tries again tonight.');
   await open('unreadable');
   const said=await page.locator(`${row} small`).first().innerText();
-  assert.match(said,/^Last backup .+\. 2 files or folders couldn’t be read, so they aren’t in it\.$/);
+  assert.match(said,/^Last backup .+\. 2 unreadable files left out\.$/);
   assert.ok(await fits(page),tag);await shot(page,`backup-unreadable-${tag}`);
   // Hosted: the server backs it up; the key is made on the Machine and shown once the same way
   await open('hostedNone');

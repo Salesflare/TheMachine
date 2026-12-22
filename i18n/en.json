@@ -3379,9 +3379,9 @@
  "Last attempt failed: your mail server refused {}. Nothing was sent; change the recipients or try again.": "Last attempt failed: your mail server refused {}. Nothing was sent; change the recipients or try again.",
  "Last attempt unconfirmed: I found no sign of it going out. Check the conversation; if it isn’t there, try again.": "Last attempt unconfirmed: I found no sign of it going out. Check the conversation; if it isn’t there, try again.",
  "Last backup {}.": "Last backup {}.",
- "Last backup {}. {} files or folders couldn’t be read, so they aren’t in it.": {
-  "one": "Last backup {}. {} file or folder couldn’t be read, so it isn’t in it.",
-  "other": "Last backup {}. {} files or folders couldn’t be read, so they aren’t in it."
+ "Last backup {}. {} unreadable files left out.": {
+  "one": "Last backup {}. {} unreadable file left out.",
+  "other": "Last backup {}. {} unreadable files left out."
  },
  "Last bought": "Last bought",
  "Last checked {}. Checks daily and when you meet someone new.": "Last checked {}. Checks daily and when you meet someone new.",

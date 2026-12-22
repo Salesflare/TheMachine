@@ -15,8 +15,8 @@ function backupLine(b){if(!b)return t('Checking…');
  if(b.running)return t('Backing up…');
  const last=b.nightly,failed=b.last_failure;
  if(failed&&(!last?.ok||failed.at>last.at))return t('The last backup didn’t finish. It tries again tonight.');
- if(last?.ok&&last.unreadable)return t(['Last backup {}. {} file or folder couldn’t be read, so it isn’t in it.','Last backup {}. {} files or folders couldn’t be read, so they aren’t in it.'],exportWhen(last.at),last.unreadable);
- return last?.ok?t('Last backup {}.',exportWhen(last.at)):t('On. The first backup runs tonight.')}
+ const at=last?.ok&&exportWhen(last.at);
+ return at?last.unreadable?t('Last backup {}. {} unreadable files left out.',at,last.unreadable):t('Last backup {}.',at):t('On. The first backup runs tonight.')}
 const backupText=()=>[t('The Machine recovery key'),'',bk.key,'',t('It opens your backup. Keep it somewhere safe, away from this computer.'),t('Made {}.',exportWhen(bk.at))].join('\n');
 function backupPrint(){const box=document.createElement('pre');box.id='backup-print';box.textContent=backupText();
  document.body.append(box);document.body.classList.add('printing-key');
