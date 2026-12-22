@@ -1,5 +1,6 @@
 // A page changed (pages.js, loaded with it): by saying it in the field at the bottom, or by hand: each block's ⋯ (its actions; dragged, it moves the block), the owner's
 // own words typed in place, a cell of a table read from messages corrected, and items ticked.
+PAGE_MARKS.push(['m-page','#pages:not([hidden])>.pg-say']);pageMarks();  // "Update ready" stays above the field
 // The field at the bottom, with a few sentences to start from while the page is empty
 const PG_SEND=raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
 const pgSayForm=(n,said)=>html`<form class="pg-say" data-pg-say>${n.blocks.length||n.wants||pgBusy||pgSay||!pgStarts.length?'':html`<div class="chat-picks">${pgStarts.map(s=>html`<button type="button" class="chat-say" data-pg="start">${s}</button>`)}</div>`}
