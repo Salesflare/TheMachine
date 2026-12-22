@@ -4,8 +4,6 @@
 .lp-list>a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:10px 20px;color:var(--text);text-decoration:none;font-weight:var(--fw-medium)}
 .lp-list>a+a{border-top:1px solid var(--border)}.lp-list>a:hover{background:var(--tile)}
 .lp-list small{flex:none;color:var(--muted);font-size:var(--fs-xs);font-weight:400}
-.lp-new{display:grid;gap:8px;margin-bottom:var(--sp-4)}.lp-new[hidden]{display:none}.lp-new label{font-weight:var(--fw-medium)}
-.lp-new .actions{display:flex;gap:8px}
 .lp-empty{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}.lp-empty[hidden]{display:none}
 .lp-offer{margin:0 0 var(--sp-3)}
 .lp-head,.lp-check,.lp-step,.lp-scale,.lp-page footer{display:flex;align-items:center;gap:12px;justify-content:space-between}
@@ -28,7 +26,7 @@
 /* The chart keeps its shape (320 by 116), so it and its labels share one width: each label sits under its point or bar */
 .lp-chart,.lp-chart+.lp-scale{max-width:524px;margin-inline:auto}
 .lp-scale,.lp-page footer{flex-wrap:wrap;font-size:var(--fs-xs);color:var(--muted);gap:4px 12px}
-.lp-page .lp-scale{column-gap:0}.lp-page footer{margin-top:12px;justify-content:flex-start}
+.lp-page .lp-scale{column-gap:0}.lp-ends span:first-child{text-align:left}.lp-ends span:last-child{text-align:right}.lp-page footer{margin-top:12px;justify-content:flex-start}
 .lp-page footer .note-src{font-size:inherit}
 .lp-check,.lp-step{padding:6px 0}
 .lp-check input{margin:0;width:17px;height:17px;flex:none}
@@ -36,6 +34,4 @@
 /* Add to-do is a quiet text button: its text ends on the Edit button's edge, the hover tint reaches past it */
 .lp-check button.ghost{margin-right:-15px}
 .lp-step strong{width:24%;color:var(--muted)}
-.lp-page textarea,.lp-page textarea:focus,.lp-new textarea,.lp-new textarea:focus{height:auto;min-height:44px;transition:none;width:100%;min-width:0;margin-bottom:6px}
-.lp-block form>div{display:flex;gap:6px}
-@media(max-width:560px){.lp-block{padding:12px}.lp-list>a{padding:10px 12px}.lp-block th,.lp-block td{padding:7px 5px}.lp-check{gap:8px}.lp-block form>div{display:block}}
+@media(max-width:560px){.lp-metrics .lp-body>div:has(>:nth-child(4):last-child){grid-template-columns:1fr 1fr}.lp-block{padding:12px}.lp-list>a{padding:10px 12px}.lp-block th,.lp-block td{padding:7px 5px}.lp-check{gap:8px}}

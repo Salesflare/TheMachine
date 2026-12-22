@@ -30,6 +30,16 @@ const examples=[
  block('checklist','Outreach',[['Ask the two partner directories to update their listings'],['Send the comparison guide to the review sites']])]]
 ].map(([key,name,blocks],i)=>({id:'note:'+(i+1),kind:'living',key,name,blocks,updated_at:at,statuses:{123:'prepared'},
  sources:{1:{id:1,kind:'gmail.message',title:['Garden design proposals',src.title,'April visibility report'][i]}}}));
+// By day for a month, and pages that wait for their source: one line and the one thing to do
+const month=Array.from({length:30},(_,i)=>[new Date(Date.UTC(2026,9,17+i)).toISOString().slice(0,10),(18+6*Math.sin(i/4)-i/6).toFixed(1)]);
+const numbers={id:'note:4',kind:'living',key:'numbers',name:'Larkspur AI visibility',updated_at:at,statuses:{},sources:{1:{id:1,kind:'rankshift.trend',title:'Larkspur AI visibility, last 30 days'}},blocks:[
+ block('metrics','Now',[['Visibility',month[29][1]+'%'],['Share of voice','3.1%'],['Citation rate','12.3%'],['Average visibility','16.5%']]),
+ block('line','Visibility, last 30 days (%)',month),
+ block('table','Against competitors',[['Harbor Desk','68.2%'],['Finch CRM','41.0%'],['Larkspur','16.5%'],['Tidewell','9.8%']],{columns:['Brand','Average visibility']}),
+ block('table','Most cited sources',[['reviews.example','1,246'],['guides.example','812'],['forum.example','377']],{key:'cited',columns:['Site','Answers']})]};
+const waits=[['connect','rankshift','Rankshift','Connect Rankshift to see this.','Connect Rankshift'],['reading','rankshift','Rankshift','Rankshift is still reading. This page fills in when it’s done.',null],
+ ['stuck','rankshift','Rankshift','Rankshift can’t be read right now. This page fills in when it’s back.','Open Connections'],['nothing',null,null,'Nothing about this yet. This page fills in when something comes in.','Open Connections']
+].map(([state,service,name,line,button],i)=>({line,button,page:{id:'note:'+(5+i),kind:'living',name:'AI visibility',updated_at:at,statuses:{},sources:{},blocks:[],wait:{state,service,name}}}));
 let enabled=false,pages=[],posts=[];
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -37,7 +47,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/api/action'){let raw='';for await(const chunk of req)raw+=chunk;const p=JSON.parse(raw);posts.push(p);
   if(p.args.op==='create')pages=examples;
   res.end(JSON.stringify(p.args.op==='list'?{items:pages.map(x=>({id:x.id,name:x.name,updated_at:x.updated_at})),offer:null}:{id:'note:1'}));return}
- if(url.pathname==='/api/graph'&&url.searchParams.has('node')){res.end(JSON.stringify(examples.find(x=>x.id===url.searchParams.get('node'))));return}
+ if(url.pathname==='/api/graph'&&url.searchParams.has('node')){res.end(JSON.stringify([...examples,numbers,...waits.map(w=>w.page)].find(x=>x.id===url.searchParams.get('node'))));return}
  if(brand[url.pathname]){res.setHeader('Content-Type',url.pathname.endsWith('.webp')?'image/webp':'image/png');res.end(await readFile(new URL('../brand/'+brand[url.pathname],import.meta.url)));return}  // as machine/config.py serves it
  res.statusCode=url.pathname.startsWith('/brand/')||url.pathname.startsWith('/assets/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -105,6 +115,19 @@ try{
     await page.locator('.lp-checklist [data-lp-cancel]').first().click();
     await page.locator('.lp-checklist .lp-check').first().waitFor();
     assert.ok(await page.locator('.lp-checklist [data-lp-edit]').first().isVisible())}}
+  // a month of numbers: its line has a dot and a day at its ends only
+  await page.goto(base+'#pages/4');await page.locator('#page-head .page-title').filter({hasText:numbers.name}).waitFor();
+  assert.equal(await page.locator('.lp-line circle').count(),2);
+  assert.deepEqual(await page.locator('.lp-line .lp-scale span').evaluateAll(l=>l.map(e=>e.querySelector('b').textContent)),[month[0][1]+'%',month[29][1]+'%']);
+  assert.ok(!(await page.locator('.lp-line .lp-scale').textContent()).includes('2026-'));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await ready(page);if(shots)await page.screenshot({path:`${shots}/numbers-${tag}.png`,fullPage:true});
+  // no content yet: what it waits for and one button at most, never "Last refreshed"
+  for(const w of waits){
+   await page.goto(base+'#pages/'+w.page.id.slice(5));await page.locator('.lp-empty').filter({hasText:w.line}).waitFor();
+   assert.deepEqual(await page.locator('.lp-empty button').allTextContents(),w.button?[w.button]:[]);
+   assert.equal(await page.locator('#page-head .page-sub').count(),0);assert.equal(await page.locator('.lp-block').count(),0);
+   await ready(page);if(shots)await page.screenshot({path:`${shots}/wait-${w.page.wait.state}-${tag}.png`})}
   // the list, with the sidebar's Pages back to it
   await page.goto(base+'#pages');await page.locator('.lp-list a').first().waitFor();
   assert.equal(await page.locator('.lp-list a').count(),3);

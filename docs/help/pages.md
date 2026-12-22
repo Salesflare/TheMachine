@@ -1,16 +1,22 @@
 ---
 title: Pages
 area: graph
-summary: Private pages your Machine keeps up to date from your messages, like a comparison of quotes or a project overview.
+summary: Private pages your Machine keeps up to date from your messages and connected services, like a comparison of quotes or a project overview.
 covers: tab:pages
-code: living_pages.py, living_watch.py, note_pages_app.py, dashboard/pages.js
+code: living_pages.py, living_watch.py, page_figures.py, note_pages_app.py, dashboard/pages.js, dashboard/pages-edit.js
 order: 8
 ---
 **Pages** is an experiment. When it's on for your Machine, it shows in the sidebar.
 
 ## Make a page
 
-Choose **New page** and say what to track in your own words, in any language. For example: a comparison of the landscape architects who sent quotes, an overview of a project, or the numbers from a monthly report. You can also ask for a page in a to-do's chat. The Machine picks the layout from your recent messages, appointments and linked records. A page is named after what it tracks. Pages stay private.
+Choose **New page** and say what to track in your own words, in any language. For example: a comparison of the landscape architects who sent quotes, an overview of a project, or the numbers from a monthly report. You can also ask for a page in a to-do's chat. A page is named after what it tracks. Pages stay private.
+
+## What a page is made from
+
+The Machine uses the best source for the subject. The numbers of a service you connected come first, like Rankshift, Trakkr, Stripe or Salesforce. Your messages, notes, appointments and linked records come next. A page about numbers shows them in tables and charts, each with its source. Pages in your browser history are never used.
+
+If there is nothing to show yet, the page says what it waits for, for example **Connect Rankshift to see this.** Connect it there. The page fills in by itself once the first read is done.
 
 ## Keep it right
 
@@ -18,4 +24,4 @@ Open a source below a block to check it. **Edit** a block and choose **Save and 
 
 ## Updates
 
-The Machine looks for changes after ten quiet minutes, up to four automatic updates a day per page. Pinned blocks stay as you left them. Check **Last refreshed** at the top and each block's update time. At most once a week, a project with several active conversations may get a page suggestion here.
+The Machine looks for changes after ten quiet minutes, up to four automatic updates a day per page. A page that waits for a service fills in as soon as its numbers are in. Pinned blocks stay as you left them. Check **Last refreshed** at the top and each block's update time. At most once a week, a project with several active conversations may get a page suggestion here.
