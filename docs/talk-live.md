@@ -25,9 +25,10 @@ ready.
 
 When both are set up, OpenClaw uses the key.
 
-**The model** is OpenAI's GA `gpt-realtime-2.1`, not GPT-Live (`gpt-live-1`, `gpt-live-1-codex`). With GPT-Live the
+**The model** is OpenAI's GA `gpt-realtime-2.1`, not the Gateway's GPT-Live (`gpt-live-1`, `gpt-live-1-codex`). There the
 Gateway owns the tools and its own agent, and a spoken "yes" could confirm a high-impact action as that agent sees fit.
-Here the dashboard sets its own tools, and a spoken yes counts only under [Sending by voice](#sending-by-voice).
+Here the dashboard sets its own tools, and a spoken yes counts only under [Sending by voice](#sending-by-voice). With
+`talk_gpt_live` set, Talk uses GPT-Live 1.2 without the Gateway, under the same rules: [On GPT-Live](#on-gpt-live).
 
 ## How a conversation runs
 
@@ -53,6 +54,106 @@ allows 60, and 30 keeps an API key's cost bounded). At most one conversation per
 is forgotten at its end, or 30 s after its limit.
 
 OpenAI's server-side turn detection lets the owner interrupt: the voice stops and listens.
+
+## On GPT-Live
+
+Off by default. GPT-Live is full duplex: it listens while it speaks, so it stops at once when talked over, and one model
+does the talking while another does the work. `machine/gpt_live.py` is the service side, `dashboard/todos-chat-talk-gpt.js`
+the page's.
+
+```json
+"talk_gpt_live": {"key_file": "~/.config/the-machine/talk.key", "url": "https://<resource>/openai/v1/live/sessions", "header": "api-key"}
+```
+
+- `key_file`: a file only its owner can read (0600), with the key and nothing else. It is a file of its own, so the key
+  pays for Talk only. The service reads it for the one request and never logs, returns or passes it on.
+- `url`: OpenAI's own address by default. Azure and a gateway in front of it take the same request at theirs. https only,
+  and a redirect is refused.
+- `header`: `Authorization` (sent as `Bearer`) by default, or the header the address wants (`api-key`).
+- `model`, `backend`: the voice model (`gpt-live-1.2`; on Azure, the deployment's name) and the model that does the work
+  (`gpt-6.1-terra`).
+
+**A ChatGPT sign-in can't do this**: OpenAI's Live API takes an API key. Without a readable key file, or when a session
+can't start, the page goes on with the Realtime session above on the same microphone, without a word about it
+(`fallback`, `gptBack`). With OpenAI's own address the bar shows the line about cost per minute.
+
+**The session.** `talk_start` returns an ID and no instructions or tools. The page's offer (`talk_offer`, sent once its
+network addresses are in it) makes the service create the session with everything in it, and the WebRTC answer goes back.
+It is never tried twice, since each session is paid from its start. Audio goes directly between the browser and the
+provider. The page sends `session.close` at the end.
+
+**Responses delegation.** The provider runs the backend model next to the voice and hands its tool calls to the page,
+which runs them as always (`talkTool`); one at a time (`parallel_tool_calls` off). Client delegation would put another
+round trip through the Machine before each tool. `store` is off for the session, and the backend's own responses report
+it off too. What a provider keeps for abuse monitoring is set on its side.
+
+**Two sets of instructions.** `instructions()` is for the voice: how it talks, when to be silent, when to ask the backend.
+`backend()` has the rules for the tools. The first `list_todos` also opens the first to-do, which saves a step.
+
+**Drafts and questions** never pass the backend, which would retell them. `handed` replaces them with parts for the voice
+to read word for word (`readout`, `session.instructions.append`, at most 500 tokens each), and the page gives the next part
+once the last words of the one before are said (`gptRead`). Talked over, or when the voice stops before the end of the
+text, the rest isn't read and the question isn't asked.
+
+**A spoken yes** follows every rule under [Sending by voice](#sending-by-voice). Both sides can speak at once and nothing
+says a reply is over, so `talk_live.live_answer` goes by the session's own clock:
+
+- Nothing counts before the page had the question asked (`v.askClock`), and the voice must have asked it.
+- Words that began before the question ended never count as a yes: the voice asks again. A "no" there is a no.
+- The sound runs up to 2 seconds behind the session's clock. What the owner starts to say while the voice still sounds is
+  kept as said before the question's end (`v.overAt`).
+- Everything the owner says after the question is judged together, so "Yes" and then "but change the day" sends nothing,
+  and neither does a yes to something the voice said later.
+
+The page has the answer judged as soon as the owner has spoken (`gptJudge`) and tells the voice after a clear yes. The
+backend's `send_answer` then gets the same result.
+
+**Talked over.** The provider's model stops quickly, but up to 2 seconds of its sound is already on the way, so the page
+quiets the voice itself (`gptHear`, 60 ms apart, from the levels in the connection's own stats):
+
+- Any sound from the owner over the voice turns it down to 5%. A cough, "mhm", "okay" or "yes" turns it up again once its
+  text is in, or after 1.5 seconds. The provider goes on meanwhile, so that bit is very soft, not gone.
+- Words silence it, until it has something new to say and the old sound has run out.
+- A browser that can't set the volume (iPhone and iPad) or doesn't report the microphone's level only does the second step.
+
+**Signs of life.** The voice says a few words of its own while it looks something up. After 2 seconds without a sound the
+page gives it one line to say in its own way (`NOTES['still']`), once per lookup.
+
+**Voices.** Four for each language (`voice_input.live_voices`): two that speak all of them, and two made for that language
+where there are (English, German, French, Spanish, Portuguese, Japanese, one for Korean). Dutch, Italian and Russian have
+none, and Azure refuses the Chinese ones, so these four get general voices. In all, Azure refuses five of OpenAI's voices (`senda`, `lino`, `sandeul`, `bailin`,
+`tanyang`), so none of those is offered; it also refuses `speech_eagerness`, so the pace is set in the instructions only.
+The choice is kept apart from the Realtime one (`talk_voice_live`).
+
+**Measured** on 2026-12-22 against Azure's `gpt-live-1.2` with generated speech and made-up to-dos, over a socket from a
+desktop in Europe, in all eleven languages (47 turns), and in three calls from the Talk page over WebRTC with this service
+judging the yes. Not yet measured: a phone, a real voice, a noisy room.
+
+| | Median | Worst |
+| --- | --- | --- |
+| End of speech to the first sound | 1.6 s | 2.9 s |
+| End of speech to a lookup's answer | 4.3 s | 5.4 s |
+| Longest silence in a turn | 1.7 s | 2.9 s |
+
+In the call from the page: 1.6 s from the press until it listens, 1.7 to 2.5 s from the end of speech to the first sound,
+0.4 s to hang up. Of the 2.4 s after "Yes, send it", about 1.1 s is the provider deciding that the owner is done, 0.9 s the
+last words coming in, our check and the note to the voice, and 0.4 s until it is heard.
+
+Talked over, in two more calls from the page (six times): the voice was at 5% after 0.04 to 0.14 s. The three times it was
+words, it was silent after 1.1 to 1.4 s, when their text came in; without this the provider's sound went on for up to 2.7 s.
+Two times "Okay" turned it down for 0.8 and 1.1 s, a cough for 1.9 s. No reply lost its first words, and both times a lone
+"Yes" was heard. The browser's own buffer held 25 to 80 ms: the rest waits at the provider, so no browser setting shortens
+it. Echo from a loudspeaker is not measured: the calls ran without one.
+
+The backend runs without reasoning (`effort: none`): the same tools were picked as with `low`. `gpt-6-luna` and
+`gpt-6.2-sol` were slower.
+
+**Not yet.** The watch and practicing a meeting stay on the Realtime session. The watch's bridge
+(`wear-talk-bridge.js`) empties its speaker buffer on the Realtime events `input_audio_buffer.speech_started` and
+`output_audio_buffer.cleared`, which GPT-Live doesn't have; it needs a signal of its own from `gptWords`. Hosted Machines
+and Included AI would need the control plane to make the session, so no key is on the Machine, and to count minutes from
+`session.usage.updated`: $0.05 a minute, 15 seconds at least per session, plus the backend's tokens. Showing something to
+the camera is a video track on the same connection ($0.07 a minute in all).
 
 ## How it sounds
 
@@ -387,5 +488,7 @@ with screenshots at 390x844 and 1440x900, light and dark:
 - `tests/test_talk_main_dashboard.mjs`: Talk: the sidebar, the bar, the view, listing and opening to-dos, a send by
   voice, new to-dos, the limit, End and **Start again**, lookups as cards, `machine_status`, `ask_machine`, to-do
   actions, and running in the background.
+- `tests/test_gpt_live.py`, `tests/test_talk_gpt_dashboard.mjs`: Talk on GPT-Live, against a stand-in for the Live API: the
+  session and its key, the fallback, reading a draft in parts, talked over, a yes over the question, goodbye.
 - `tests/test_talk_actions_dashboard.mjs`: what Talk does itself: Do it vs done, corrections, navigation, chat answers,
   unclear words, `report_bug`, Undo for a batch.
