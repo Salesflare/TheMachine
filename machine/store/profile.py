@@ -25,7 +25,7 @@ from machine.prompts.profile import VOICE_CHARS, VOICE_LINES
 from machine.sources.connectors import load_connector
 from machine.store.voices import OWN_KINDS, PROFILE_SKIP, own_predicate, sentences, similar, voice_block, voice_channel, VOICE_MAX
 from machine.text import clamp, encoded, unquoted, without_forward
-import shared_graph
+from machine.shared_graph import core as shared_graph
 import team_learnings
 import journal_scrub
 from timeutil import local_tz, now

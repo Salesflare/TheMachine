@@ -44,7 +44,7 @@ KIND_LISTS = {
     'connectors/teams.py': 2,
     'connectors/x.py': 2,
     'connectors/zoom.py': 2,
-    'embeddings.py': 1,
+    'machine/search/embeddings.py': 1,
     'enrichment.py': 1,
     'machine/fleet/core.py': 1,
     'machine/fleet/learnings.py': 1,
@@ -91,8 +91,8 @@ KIND_LISTS = {
     'next_actions.py': 1,
     'machine/projects/about.py': 1,
     'sandbox/fixture.py': 2,
-    'shared_graph.py': 1,
-    'shared_graph_private.py': 5,
+    'machine/shared_graph/core.py': 1,
+    'machine/shared_graph/private.py': 5,
     'talk_live.py': 1,
     'dashboard/events-list.js': 1,
     'dashboard/graph-followups.js': 1,
@@ -251,8 +251,8 @@ class Registry(unittest.TestCase):
             'email': {'gmail.message', 'salesflare.email'}, 'meetings': meetings, 'intercom': {'intercom.conversation'}, 'chats': chats})
         self.assertEqual(graph.DOC_KINDS, ('docs.comment', 'docs.mention', 'docs.suggestion', 'docs.shared'))  # not a doc's own text
         from machine.people import record_log
-        import shared_graph
-        import shared_graph_private
+        from machine.shared_graph import core as shared_graph
+        from machine.shared_graph import private as shared_graph_private
         self.assertEqual(set(shared_graph.CHAT_KINDS), chats)
         self.assertEqual(set(shared_graph.MEETING_KINDS), meetings)
         self.assertEqual(set(shared_graph_private.ITEM_KINDS), meetings | {'intercom.conversation'} | chats | set(graph.DOC_KINDS))

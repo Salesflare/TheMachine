@@ -12,7 +12,7 @@ import time
 import abilities
 import backup
 import chat_files
-import embeddings
+from machine.search import embeddings
 import enrichment
 import error_feed
 from machine.people import fact_ties
@@ -441,8 +441,8 @@ class WorkersApp:
                     LOG.info('retention compaction %s', json.dumps(compacted, sort_keys=True))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('retention compaction error=%s', type(error).__name__)
-            try:  # documents and notes kept before passages (passages.py): a batch split each ten minutes until all are
-                import passages
+            try:  # documents and notes kept before passages (machine/search/passages.py): a batch split each ten minutes until all are
+                from machine.search import passages
                 passages.backfill(self.store)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('passages backfill error=%s', type(error).__name__)

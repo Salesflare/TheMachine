@@ -16,7 +16,7 @@ const sharedTitle=x=>x.event_id?html`<button type="button" class="shared-read el
 const sharedRow=(x,act)=>html`<li class="shared-row"><span class="grow">${sharedTitle(x)}<small class="muted">${[x.why,x.at&&shortDay(x.at)].filter(Boolean).join(' · ')}</small></span>${act}</li>`;
 const CONN_LABEL=serviceField('sharing');  // a connection's name in Your connections, else its short name (machine/services.py)
 // d: the overview, or null while it comes (drawn first: its tiles at their size, its lists one Loading… box). With sharing
-// off nothing goes (shared_graph.py _graph_fleet), so nothing here counts, lists or asks about what would
+// off nothing goes (machine/shared_graph/core.py _graph_fleet), so nothing here counts, lists or asks about what would
 function sharedHTML(work,g,d){const n=x=>d?Number(x||0).toLocaleString(DL):'\u00a0',fleet=work.id;
  const h=[html`<div class="fleet-box shared-status"><h3>${t('What\'s shared with {}',work.name)}</h3><p class="sub">${t(sharedStatus(g,d))}</p>`];
  const on=!g?.paused;

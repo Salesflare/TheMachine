@@ -35,7 +35,7 @@ from machine.ai import skill_serve as ai_skill_serve
 from machine.ai import skills as ai_skills
 from machine.people import crm_fields
 from machine.people import crm_import
-import embeddings
+from machine.search import embeddings
 from machine.fleet import core as fleet
 import follow_ups
 import graph
@@ -51,7 +51,7 @@ from machine.fleet import pairing
 import person_summary
 from machine.projects import about as project_about
 from machine.routines import core as routines
-import shared_graph
+from machine.shared_graph import core as shared_graph
 import todo_areas
 from machine import mail_quotes, todo_states
 from machine.app import ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_send, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, passkey_notice
@@ -1897,10 +1897,10 @@ class AiApp:
 
     def ai_checked(self, rows):
         """Today's privacy rules for notes and documents, whose area is checked separately in ai_notes. A document
-        longer than its event keeps (doc_pages.TEXT_KEEP) is read whole from its parts (passages.py), so a rule whose
+        longer than its event keeps (doc_pages.TEXT_KEEP) is read whole from its parts (machine/search/passages.py), so a rule whose
         words come only further on hides it too."""
         import doc_pages
-        import passages
+        from machine.search import passages
         with self.store.connect() as db:
             check = event_store.message_check(db, self.config)
             rows = [r for r in rows if not check(r)]

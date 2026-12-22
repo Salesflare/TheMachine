@@ -394,7 +394,7 @@ OTHER_WRITERS = {
     'board_fit_undo': {'graph_board_reviews.py'},
     'board_fits': {'graph_board_reviews.py'},
     'board_offers': {'assistant.py'},
-    'boards': {'shared_graph.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: a board for its projects
+    'boards': {'machine/shared_graph/core.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: a board for its projects
     'calendar_writes': {'machine/app/meeting_writes.py'},
     'chats': {'telegram_mirror.py'},
     'checkpoints': {'machine/app/sync.py', 'sandbox/load.py'},
@@ -422,11 +422,11 @@ OTHER_WRITERS = {
     'feedback_prompts': {'machine/app/feedback.py'},
     'fleet_briefs': {'sandbox/run.py'},
     'fleet_in': {'machine/fleet/requests.py'},
-    'fleet_learn_read': {'shared_graph.py'},
-    'fleet_learn_removed': {'shared_graph.py'},
-    'fleet_learn_seen': {'shared_graph.py'},
-    'fleet_learnings': {'shared_graph.py'},
-    'fleet_meta': {'machine/fleet/family.py', 'machine/fleet/requests.py', 'security_levels.py', 'shared_graph.py'},
+    'fleet_learn_read': {'machine/shared_graph/core.py'},
+    'fleet_learn_removed': {'machine/shared_graph/core.py'},
+    'fleet_learn_seen': {'machine/shared_graph/core.py'},
+    'fleet_learnings': {'machine/shared_graph/core.py'},
+    'fleet_meta': {'machine/fleet/family.py', 'machine/fleet/requests.py', 'security_levels.py', 'machine/shared_graph/core.py'},
     'fleet_rules': {'machine/fleet/requests.py'},
     'graph_edits': {'machine/stamps.py', 'graph_publish.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph); a publish fences older builds
     'graph_events': {'graph_publish.py',  # a build's publish, as the changes only (graph.py is at its line budget)
@@ -645,7 +645,7 @@ PY_OVER_BUDGET = {
     'machine/fleet/core.py': (3_800, PY_BYTE_BUDGET),
     'graph.py': (4_300, PY_BYTE_BUDGET),
     'onboarding.py': (3_100, PY_BYTE_BUDGET),
-    'shared_graph.py': (3_200, PY_BYTE_BUDGET),
+    'machine/shared_graph/core.py': (3_200, PY_BYTE_BUDGET),
 }
 
 

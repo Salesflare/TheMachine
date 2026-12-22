@@ -7,7 +7,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-import embeddings
+from machine.search import embeddings
 import memory_use
 import machine.main as machine_main
 from machine.app import prep_context

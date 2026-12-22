@@ -43,7 +43,7 @@ class _Slack:
     """Scope._slack_load on its own: the Slack conversations shared with another company, for inputs()."""
 
     def __init__(self, db, accounts):
-        import shared_graph
+        from machine.shared_graph import core as shared_graph
         self.accounts = set(accounts)
         shared_graph.Scope._slack_load(self, db)
 
@@ -52,7 +52,7 @@ def inputs(db, counters, parts):
     """Digests of all a collect works from: the counters of the tables it read, what the round hands it (parts), the
     threads still in the hold, the Slack conversations shared with another company, and the hour. (all of it, all but
     the records' scores), or (None, None) when one of the tables has no counter here (then it reads every round)."""
-    import shared_graph as sg
+    from machine.shared_graph import core as sg
     at = stamps.stamp(db, counters) if counters else None
     if at is None:
         return None, None
@@ -70,7 +70,7 @@ def rescored(db, found, top, secret):
     as collecting again. None when who the records are could have changed: the people with the most strength
     (MAX_RECORDS) are not the same ones (top: those that collect looked at), or a record's node is gone. secret: what
     record ids are keyed with (a record's id is its node's, keyed)."""
-    import shared_graph as sg
+    from machine.shared_graph import core as sg
     now = [r[0] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC LIMIT ?", (sg.MAX_RECORDS,))]
     if sorted(now) != sorted(top):
         return None
@@ -97,7 +97,7 @@ def collect(box, fleet, request, round_, state, due):
     collect's arguments (shared_graph_apart.collect); round_: what else of the round goes into what is sent (order: the
     grants and who has each, to, kv, learned: the team learnings); state: graph_out's; due: the daily snapshot goes this
     round (read in full)."""
-    import shared_graph as sg
+    from machine.shared_graph import core as sg
     digest = lambda value: hashlib.sha256(sg.canon(value)).hexdigest()
     parts = {'scope': [sorted(a) for a in request['scope'][:4]], 'identities': request['scope'][4:],
              'keys': digest([*request['keys'], request['secret']]),
@@ -145,7 +145,7 @@ def choices(box, db, fleet):
     Friends), the company's and the owner's addresses, and the threads that went and are now kept back (the owner's Only
     you, or the review's call no longer client). (a digest of all of it, the tags of those threads)."""
     import graph
-    import shared_graph as sg
+    from machine.shared_graph import core as sg
     secret = box.graph_secret()
     went = {r[0] for r in db.execute("SELECT key FROM share_out WHERE fleet=? AND kind='thread'", (fleet,))}
     named = {r[0] for r in db.execute("SELECT key FROM share_people WHERE kind='thread' AND fleet=?", (fleet,))}
@@ -189,7 +189,7 @@ def blob_list(box, fleet):
     """What each of this Machine's copies of the team's blobs is (shared_graph.BLOB_LIST), for passing them on to a
     teammate who asked (_graph_serve): kept in memory until team_blobs changes. Listing them read each blob's sealed
     content too (it sits in the same rows), megabytes every round while anyone's ask was open. Not to be changed."""
-    import shared_graph as sg
+    from machine.shared_graph import core as sg
     have = box.__dict__.setdefault('_blob_list', {})
     if not have.get(('watched',)):
         with box.connect() as db:
@@ -212,7 +212,7 @@ def removed_at_source(box, state, before, hashes, chains, kept_chains):
     a teammate's Machine drops the snapshot and deltas before it (keep_blob) and passes on only the new one, so one who
     catches up later never gets the old records with what the deleted signal said. mark: the newest deletion's time,
     kept with the snapshot (graph_out 'removals')."""
-    import shared_graph as sg
+    from machine.shared_graph import core as sg
     with box.connect() as db:
         mark = db.execute('SELECT max(deleted_at) FROM source_deletions').fetchone()[0] or ''
     if mark <= str(state.get('removals') or '') or time.time() - state.get('snapshot_at', 0) < REMOVAL_EVERY:
@@ -229,7 +229,7 @@ def kept(box, fleet, state, keep, records, chains):
     """A round that sent everything: what it read is kept for the next (graph_out's inputs; the rest in memory only).
     Not while an organization's logo or a person's photo waits for room in a later blob (shared_graph_logos): the next
     round sends it. records, chains: what this round published, for the team and for each chain."""
-    import shared_graph_logos as logos
+    from machine.shared_graph import logos
     st = box.meta('graph_chains:' + fleet, {}) or {}
     for recs, sent in [(records, state.get('logos')), *((c['records'], (st.get(chain) or {}).get('logos')) for chain, c in chains.items())]:
         if any(logos._h(r) in logos._OUT and (sent or {}).get(rid) != logos._h(r) for rid, r in recs.items()):

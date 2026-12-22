@@ -24,7 +24,7 @@ def shrunk(sent, had, current):
     would is what went, less the lines, threads and people that are no longer on it, and without a reason, next step or
     organization that is no longer the same: never what it would be now, so nothing new is on it. sent None (this
     Machine's copies don't add up): only the records that are gone are taken back, the rest stays as it is."""
-    import shared_graph as sg
+    from machine.shared_graph import core as sg
     digest_of = lambda r: hashlib.sha256(sg.canon(r)).hexdigest()
     if sent is None:
         removed = sorted(rid for rid in had if rid not in current)
@@ -57,7 +57,7 @@ class TakeBack:
         records as a delta that can only shrink (shrunk): records that are gone, and timeline lines, threads and
         people that are, taken out of what the team already has. Nothing new ever goes this way: no thread, file or
         record, no new line on a record, to nobody who didn't have it. Nothing at all when nothing went before."""
-        import shared_graph as sg
+        from machine.shared_graph import core as sg
         fleet = group['id']
         to = sorted(set(found) - {me['member_id']})
         with self.connect() as db:
@@ -141,7 +141,7 @@ class TakeBack:
     def graph_nudge(self, group, me, member):
         """After an admin's remove: one empty blob for that member's Machine alone, so the Network rings it and it looks
         at the Fleet now (graph_look). It carries nothing and decides nothing: without it, their next round does it."""
-        import shared_graph as sg
+        from machine.shared_graph import core as sg
         try:
             self._put(group, me, 'want', None, [member], tag=sg.keyed(self.graph_secret(), 'look|' + group['id'] + '|' + member))
         except (ValueError, OSError, KeyError, TypeError) as error:
@@ -169,7 +169,7 @@ class TakeBack:
         now_in = [f for f in waiting if f in groups and self._me_in(groups[f])['member_id'] in self.confirmed(groups[f])[0]]
         if not now_in:
             return False
-        import shared_graph as sg
+        from machine.shared_graph import core as sg
         sg.LOG.info('shared graph confirmed by an admin fleets=%s', len(now_in))
         self.graph_round(force=True)
         return True
@@ -189,7 +189,7 @@ class TakeBack:
         fleet, mine = group['id'], me['member_id']
         if str(at) <= str(self.meta('graph_taken_out:' + fleet) or ''):
             return False
-        import shared_graph as sg
+        from machine.shared_graph import core as sg
         with self.connect() as db:
             sg.ensure(db)
             had = sg.drop_received(db, fleet, mine)
@@ -205,7 +205,7 @@ class TakeBack:
         """{rid: record} as this Machine's last snapshot and the deltas since gave them to the team (chain: those of one
         chain shared by name, None for the whole team's), from its own copies of them (keep_blob). None when they
         don't add up to the last one sent."""
-        import shared_graph as sg
+        from machine.shared_graph import core as sg
         out, seq = None, None
         try:
             for row in db.execute("SELECT kind,seq,dk,header,ct FROM team_blobs WHERE fleet=? AND member=? AND kind IN ('snapshot','delta') "

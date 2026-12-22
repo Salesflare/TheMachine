@@ -177,7 +177,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'linkedin_welcome_people': ('personal_line',),  # what was written about one person, for their messages (linkedin_sequences.py)
            'linkedin_welcome_steps': ('text',),  # an invite note or message as sent to someone, their name in it (linkedin_sequences.py)
            'decision_asks': ('questions',),  # the question a note of the owner's answered, beside it (decisions.waiting_questions)
-           # a document's or note's parts and where each is (passages.py); the words its index matches are hashed instead
+           # a document's or note's parts and where each is (machine/search/passages.py); the words its index matches are hashed instead
            'doc_passages': ('head', 'spot', 'text'),
            'result_passages': ('head', 'spot', 'text')}  # a kept Do it result's parts (result_search.py), the same way
 DERIVED_JSON = (('action_jobs', 'payload', frozenset({'kind'})), ('scheduled_sends', 'payload', frozenset({'kind'})),
@@ -1016,10 +1016,10 @@ def _protect(db):
 
 
 def _reword(db, sealer):
-    """The passage indexes' words (passages.py, result_search.py), hashed with the key or plain again."""
+    """The passage indexes' words (machine/search/passages.py, result_search.py), hashed with the key or plain again."""
     tables = _tables(db)
     if 'doc_passages' in tables:
-        import passages  # noqa: PLC0415 - it imports this module
+        from machine.search import passages  # noqa: PLC0415 - it imports this module
         passages.reword(db, sealer)
     if 'result_passages' in tables:
         import result_search  # noqa: PLC0415 - it imports passages, which imports this module

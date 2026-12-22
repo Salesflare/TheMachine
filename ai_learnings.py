@@ -17,7 +17,7 @@ import re
 import sqlite3
 
 from machine.store import facts as fact_store
-import embeddings
+from machine.search import embeddings
 import timeutil
 
 FLAG = 'ai_learnings'  # config: get_learnings, get_brief, save_learning and the brief in the server's instructions

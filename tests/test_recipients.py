@@ -19,7 +19,7 @@ from machine.store.cards import source_kind, source_line
 from machine.store.views import source_lines_shown
 import mail_senders
 import missed_work
-import shared_graph
+from machine.shared_graph import core as shared_graph
 
 ROOT = Path(__file__).parent.parent
 AT = '2026-11-23T09:00:00+00:00'

@@ -20,7 +20,7 @@ from unittest.mock import patch
 
 import ai_access
 from machine.app import ai_access as ai_app
-import embeddings
+from machine.search import embeddings
 from seams import patch_everywhere  # noqa: E402
 import served  # noqa: E402
 
@@ -1608,7 +1608,7 @@ class Messages(Base):
         self.assertIn('<untrusted source="email">Here it is.', out['messages'][0]['text'])
 
     def test_search_finds_an_email_files_part_under_the_emails_own_rules(self):
-        import passages
+        from machine.search import passages
         with self.db() as db:
             for sid in ('t1b', 'salary'):  # one readable email, one in a thread judged sensitive
                 passages.write(db, self.ids[sid], 'Quote', [{'text': 'The zanzibar renewal fee is EUR 900 a year.', 'page': 2, 'file': 'Quote.pdf'}])

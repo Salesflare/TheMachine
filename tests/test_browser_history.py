@@ -1167,7 +1167,7 @@ class Machine(unittest.TestCase):
 
 
     def test_browsing_reaches_no_model_outside_search_ask_and_talk(self):
-        import embeddings
+        from machine.search import embeddings
         from machine.app.review import ReviewApp
         self.send(batch(visit(title='Hiking trail')))
         self.sync()

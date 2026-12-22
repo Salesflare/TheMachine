@@ -75,7 +75,7 @@ def one(case, spec, used):
     try:
         mails(test, case)
         if os.environ.get('EMBEDDINGS_URL'):
-            import embeddings
+            from machine.search import embeddings
             found = {'url': os.environ['EMBEDDINGS_URL'], 'model': 'embeddinggemma-300m', 'dims': 256}
             test.app.config = {**test.app.config, 'embeddings': found}
             while embeddings.embed_pending(test.store.connect, found):

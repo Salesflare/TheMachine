@@ -128,7 +128,7 @@ class MeetingWritesApp:
         import attachment_passages
         import graph
         import meeting_prep
-        import passages
+        from machine.search import passages
         import person_summary
         from machine.sources.calendar import calendar_owned
         from machine.store.review import CARD_OPEN

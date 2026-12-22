@@ -838,7 +838,7 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(self.rows('SELECT count(*) n FROM events WHERE analyzed_version<version')[0]['n'], 0)
 
     def test_a_batch_never_shares_a_thread_the_owner_or_an_earlier_review_kept_private(self):
-        import shared_graph
+        from machine.shared_graph import core as shared_graph
         ids = self.commit(message('one', 'Diagnosis', 'Results from the clinic'), message('two', 'Contract', 'Signed contract attached'),
                           message('three', 'Family', 'Dinner on Sunday?'))
         with self.store.connect() as db:

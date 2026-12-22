@@ -17,7 +17,7 @@ import browser_login
 import chat_files
 import chat_model
 import corrections
-import embeddings
+from machine.search import embeddings
 import error_feed
 import follow_ups
 import github_route

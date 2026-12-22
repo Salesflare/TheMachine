@@ -31,7 +31,7 @@ import statistics
 from machine.fleet.brief import brief_items
 import graph
 from i18n import t
-import shared_graph_kept
+from machine.shared_graph import kept as shared_graph_kept
 import todo_org
 from machine import todo_states
 from machine.owner_error import OwnerError
@@ -505,7 +505,7 @@ class BriefTodos:
         """A company only teammates have in their Graph: its Team record's key, by the hashed domain, else ''."""
         if not domain:
             return ''
-        import shared_graph
+        from machine.shared_graph import core as shared_graph
         hashes = {shared_graph.keyed(k['key'], 'domain:' + domain.lower()) for ref in self.work_fleets() for k in self.graph_keys(ref).values()}
         if not hashes:
             return ''

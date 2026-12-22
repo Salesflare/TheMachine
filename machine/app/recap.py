@@ -142,7 +142,7 @@ def recap_graph_lines(store, since=None):
 
 def recap_share_lines(store, config):
     """The Shared Graph's line in the weekly report: what went to each Work Fleet and how much was held back, with a link
-    to look over the held-back ones (shared_graph.py)."""
+    to look over the held-back ones (machine/shared_graph/core.py)."""
     out = []
     with store.connect() as db:
         rows = db.execute("SELECT key,value FROM fleet_meta WHERE key LIKE 'graph_week:%'").fetchall() if db.execute(

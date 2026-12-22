@@ -1456,7 +1456,7 @@ def detail(db, node_id, events=12):
 # keeps. Their signals (mail, meetings, chats, Intercom), plus what the graph's links miss: Intercom conversations on
 # their address, their Intercom contact or their organization's domain, a Zoom summary of a meeting they were in, the
 # cards and promises that came from their signals, and their projects' moves. The owner's own view only: the team's
-# Graph (shared_graph.py) never reads it.
+# Graph (machine/shared_graph/core.py) never reads it.
 TIMELINE_SOURCES = tuple((group, of(timeline=group)) for group in ('email', 'meetings', 'intercom', 'chats'))  # machine/kinds.py
 TIMELINE_GROUPS = ('email', 'meetings', 'intercom', 'chats', 'cards', 'projects', 'other')
 TIMELINE_CARDS = (*OPEN_CARD, 'completed')  # a dismissed card is not part of the story
@@ -1602,7 +1602,7 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
                                           f"WHERE m.project_id IN ({','.join('?' * len(nums))})", nums)]
     except sqlite3.OperationalError:
         pass  # an older database without these tables yet
-    from shared_graph_copies import page
+    from machine.shared_graph.copies import page
     return page(combine(items) if combine else items, source, cursor, limit, now, most)
 
 
@@ -3881,7 +3881,7 @@ def delete_person(db, node_id, config, now):
 # To-dos on projects. A to-do (suggestions.project, a project's name) belongs to one project at most: the one its
 # review named, else the one its thread or the people it is about are on (link_cards, when that is a single open
 # project), else none. The owner can change it by hand (set_card_project); project_by='owner' keeps their choice, also
-# "no project", from every automatic pass. This is the owner's own view only: the team's Graph (shared_graph.py) never
+# "no project", from every automatic pass. This is the owner's own view only: the team's Graph (machine/shared_graph/core.py) never
 # reads suggestions.project, so a to-do linked to a shared project stays as private as it was.
 def _has_column(db, table, column):
     return column in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}

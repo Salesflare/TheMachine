@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT))
 
 import attachment_passages as ap  # noqa: E402
 import machine.main as machine_main  # noqa: E402
-import passages  # noqa: E402
+from machine.search import passages  # noqa: E402
 import timeutil  # noqa: E402
 from machine.app import ask_memory  # noqa: E402
 

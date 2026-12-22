@@ -48,7 +48,7 @@ import datetime as dt
 import json
 
 from machine.kinds import of
-import passages
+from machine.search import passages
 
 KIND = 'docs.page'
 DOC_KINDS = of(service='docs')  # this connection's events on a file: its text, shares, comments, suggested edits
@@ -142,7 +142,7 @@ def person_list(found):
 def page(account, provider, file_id, title, at, text, link, owned, people=(), blocks=None, form=None):
     """A document's text as its docs.page event: context (reviewed), never news. people: who owns it and who edited it
     last besides the owner (google_people, microsoft_people), for the Graph. Its body keeps TEXT_KEEP characters; its
-    passages (passages.py) the whole text up to passages.DOC_CHARS, split by `blocks` when the reader knows its
+    passages (machine/search/passages.py) the whole text up to passages.DOC_CHARS, split by `blocks` when the reader knows its
     structure (headings, pages, a sheet's rows), else by the text's own paragraphs. form: what kind of file it is when
     it is not a document (pdf, sheet, slides, text), for where a part is."""
     text = str(text or '').strip()

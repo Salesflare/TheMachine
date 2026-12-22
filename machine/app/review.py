@@ -12,7 +12,7 @@ import time
 import uuid
 from pathlib import Path
 
-import embeddings
+from machine.search import embeddings
 import enrichment
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
@@ -62,7 +62,7 @@ from machine.text import clamp, encoded, fold_previews
 from models import has_model
 import next_actions
 import notify
-import shared_graph
+from machine.shared_graph import core as shared_graph
 from machine import night_pause
 from machine import todo_states
 from machine.app import review_loop, review_status

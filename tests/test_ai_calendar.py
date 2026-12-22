@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 import ai_access
 import meeting_titles
-import shared_graph_private
+from machine.shared_graph import private as shared_graph_private
 import timeutil
 from pinned import pinned
 from seams import patch_everywhere

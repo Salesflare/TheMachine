@@ -1,4 +1,4 @@
-"""A shared record's Timeline under Team (shared_graph.py): one line per real event, however many teammates had it.
+"""A shared record's Timeline under Team (machine/shared_graph/core.py): one line per real event, however many teammates had it.
 
 The same email reaches several teammates' mailboxes, and each Machine writes its own line about it, in its owner's
 language and its own words. A teammate's Machine sends each review line with `k`, a hash of the message's own id keyed

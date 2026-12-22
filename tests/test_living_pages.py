@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import embeddings
+from machine.search import embeddings
 import living_pages
 import machine.main as main
 from machine import actions

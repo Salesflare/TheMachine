@@ -14,7 +14,7 @@ class TeamBoards:
         """(yours, needs you) of a teammate's project here: this Machine's owner is on one of its shared threads, owns
         it, has it in their own Graph or has an open to-do about it; it needs them when that to-do is open or the newest
         message of a thread they're on came from someone else to them. From what was shared already, nothing more."""
-        import shared_graph as sg
+        from machine.shared_graph import core as sg
         on, waiting = bool(e['local']) or rec.get('owner') in me_ids, False
         for s in e['sources']:
             for tag in (s['record'].get('threads') or [])[:40]:
@@ -34,7 +34,7 @@ class TeamBoards:
     def _last_line(e):
         """What happened last on a teammate's project, with its date: the newest line of its shared timeline from every
         source, a review's line or a move before a bare title ("Chat: …"), with chat markup (<mailto:a|b>) read as text."""
-        import shared_graph as sg
+        from machine.shared_graph import core as sg
         lines = [x for s in e['sources'] for x in (s['record'].get('timeline') or []) if isinstance(x, dict) and x.get('line')]
         last = max(lines, key=lambda x: (not str(x['line']).startswith(sg.TITLE_WORDS), str(x.get('at') or '')), default=None)
         return {'line': sg.plain_line(last['line']), 'line_at': last.get('at')} if last else {}
@@ -44,7 +44,7 @@ class TeamBoards:
         move by hand, else the newest a message showed), who moved it and its newest timeline line. Each tile says
         whether it is this Machine's owner's own (yours) and needs them (needs_you), for Mine and Needs me; the boards
         with most of theirs come first."""
-        import shared_graph as sg
+        from machine.shared_graph import core as sg
         team_ids, hidden = graph.team_board_ids(db), {'project:' + str(i) for i in graph.hidden_project_ids(db)}
         mine = {b['name'].casefold(): b for b in graph.boards(db, sg.now()) if b['id'] in team_ids}  # an Only-you board never shows here
         me_ids = {m['member_id'] for m in (self._me_in(g) for g in self._kept_groups()) if m and m.get('member_id')}
@@ -113,7 +113,7 @@ class TeamBoards:
     def _org_logo(self, db, org):
         """A teammate's project's organization's logo: this Machine's own one when it knows the organization, else the
         LinkedIn one the teammate sent (team_logo), else the picture of its own site's logo a teammate sent with it."""
-        import shared_graph as sg
+        from machine.shared_graph import core as sg
         index = self.hash_index(db)
         local = next((index[h] for h in org.get('d') or () if str(index.get(h, '')).startswith('org:')), None)
         return (local and graph.org_card(db, local[4:])['logo']) or sg.team_logo(org.get('logo')) or sg.logos.by_domain(db, org)

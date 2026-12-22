@@ -24,7 +24,7 @@ from machine.app import retained_facts  # noqa: E402
 from machine.app.recall import recall  # noqa: E402
 from machine.export import knowledge  # noqa: E402
 from machine.store.facts import AI_FACTS_HEAD, suggestion_scope  # noqa: E402
-import embeddings
+from machine.search import embeddings
 import graph
 import machine.main as machine_main
 import machine.store.facts as machine_store_facts

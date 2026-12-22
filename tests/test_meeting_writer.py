@@ -18,7 +18,7 @@ spec.loader.exec_module(a)
 from machine.meetings import meeting_mail  # noqa: E402
 import meeting_notes  # noqa: E402
 import meeting_writer  # noqa: E402
-import passages  # noqa: E402
+from machine.search import passages  # noqa: E402
 from seams import patch_everywhere  # noqa: E402
 
 WORK = {'id': 'cal', 'email': 'owner@example.com', 'service': 'calendar', 'boundary': 'work:Example'}

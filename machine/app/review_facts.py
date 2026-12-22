@@ -25,7 +25,7 @@ It is listed in id order, so two batches that pick the same facts give the same 
 
 A review's pick is not a use of the fact: facts.used_at (recency order, facts.LAST_USE) is neither
 read nor written here."""
-import embeddings
+from machine.search import embeddings
 import memory_use
 from machine.config import LOG
 from machine.prompts.review import FACTS_YOU

@@ -829,9 +829,9 @@ def load_devices(store, base):
 
 
 def load_share(db):
-    """The Shared Graph (shared_graph.py): the reviews' call on each Work email thread, as they would have made it.
+    """The Shared Graph (machine/shared_graph/core.py): the reviews' call on each Work email thread, as they would have made it.
     Client threads go to the team; one about something personal to the client stays private (its existence only)."""
-    import shared_graph
+    from machine.shared_graph import core as shared_graph
     shared_graph.ensure(db)
     calls, sensitive = [], None
     # a few the review was unsure of, in the groups it would give them, for "Share these?"

@@ -112,7 +112,7 @@ def with_files(box, group, me, to, tag, body, sources, before, budget, mark=None
     the budget ran out first. Read-only from the mailbox, and only for a whole client thread. Each file goes once:
     someone who joins later gets it by catching up. What the mailbox doesn't give raises NoFiles; without: it is
     marked not available instead."""
-    import shared_graph as sg  # noqa: PLC0415 - it imports this module
+    from machine.shared_graph import core as sg  # noqa: PLC0415 - it imports this module
     fetch = getattr(box, 'mail_files', None)
     used = 0
     if not fetch or body.get('private'):
