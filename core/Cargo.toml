@@ -1,7 +1,7 @@
 # An experiment (branch core-portable), used by nothing: one source, several fronts. See core/README.md.
 [workspace]
 resolver = "2"
-members = ["kernel", "python", "program", "mobile"]
+members = ["kernel", "python", "program", "mobile", "web"]
 
 [workspace.package]
 version = "0.0.1"
