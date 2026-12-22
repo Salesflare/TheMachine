@@ -64,10 +64,11 @@ KINDS = {kind.name: kind for kind in (
 )}
 
 
-def on(config, name):
-    """Whether this kind runs here while `own_loop` is on: all of them, or only those `own_loop_kinds` names."""
+def on(config, name, purpose=None):
+    """Whether this kind runs here while `own_loop` is on: all of them, or only those `own_loop_kinds` names. A one-shot call
+    can also be named by what it is for (`batch_review`). A name nobody knows, or no list at all, switches nothing on."""
     only = (config or {}).get('own_loop_kinds')
-    return not isinstance(only, list) or name in only
+    return only is None or isinstance(only, list) and (name in only or purpose in only and purpose is not None and purpose not in KINDS)
 
 
 def of(name):

@@ -166,6 +166,10 @@ class Reviews(test_own_loop.Base):
         self.assertTrue(once.takes(config, 'included/fake-model'))
         some = {**config, 'own_loop_kinds': ['review']}
         self.assertFalse(once.takes(some, 'included/fake-model'))
+        for named, purpose, ours in ((['batch_review'], 'batch_review', True), (['batch_review'], 'first_pass', False), (['batch_review'], None, False), (['once'], 'first_pass', True),
+                                     (['review'], 'review', False), (['no_such_kind'], 'batch_review', False), ([], 'batch_review', False), ('review', 'batch_review', False)):
+            with self.subTest(named=named, purpose=purpose):
+                self.assertEqual(once.takes({**config, 'own_loop_kinds': named}, 'included/fake-model', purpose), ours)
         self.assertFalse(runner.Runner(self.app(fake, own_loop_kinds=['review']), self.engine).takes(start))
         self.assertTrue(runner.Runner(self.app(fake, own_loop_kinds=['preparation']), self.engine).takes(start))
 
