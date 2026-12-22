@@ -22,7 +22,7 @@ The to-do shows the whole test: what would change, what it saw and how it’s ju
 1. Open each page, press **Copy** and paste it on your website. Its headings and bold text come along.
 2. Press **It’s live**. That only starts the measuring. The Machine publishes and sends nothing.
 
-**Suggest another** sets it aside for a different one. **Not needed** just sets it aside. A proposal you leave alone goes away after two weeks.
+**Suggest another** sets it aside for a different one. **Not needed** sets it aside for good: the same test doesn’t come back until the goal or the numbers really change. A proposal you leave alone goes away after two weeks.
 
 Every start shows in [Activity](activity.md) and gives a notice, so you’d see one you didn’t start.
 
@@ -34,7 +34,7 @@ With few topics it can offer a smaller test. That one can say your topics rose m
 
 ## When there is no test
 
-The goal says why: nothing connected counts it, there is too little history, or you track too few questions. Then **Questions to track first** lists what to add in Rankshift or Trakkr.
+The goal says why: nothing connected counts it, there is too little history, you track too few questions, or it doesn’t know your brand’s website. Then add the address to the goal. With too few questions, **Questions to track first** lists what to add in Rankshift or Trakkr.
 
 ## Pause or stop
 

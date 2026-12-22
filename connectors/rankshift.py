@@ -72,6 +72,7 @@ SOURCES = 'team_source_page_stats'
 QUESTION_FACTS = ('brand_prompt_stats', 'fact_visibility_day')
 QUESTION_FIELDS = {'term': ('tracked_term_id',), 'question': ('prompt_id',), 'day': ('date', 'day'), 'asked': ('answer_count', 'total_articles'),
                    'named': ('mention_count', 'articles_where_term_found')}
+SITE_FIELDS = ('domain', 'website', 'url')  # a tracked brand's own site, where the list of fields has it
 REREAD_DAYS = 3      # Rankshift may still add answers to the last days
 TREND_DAYS = 30
 COMPETITORS = 8      # competitors named on a day and in the trend
@@ -186,6 +187,14 @@ class Source:
             if term_id and name:
                 out.append((term_id, name, row.get('tracked_terms.brand_relationship') == 'own'))
         return out
+
+    def sites(self):
+        """{brand: its website}, when the project's list of fields has one for a tracked brand."""
+        self.member('tracked_terms', 'term')  # reads the list
+        field = next((f'tracked_terms.{n}' for n in SITE_FIELDS if f'tracked_terms.{n}' in (self.members.get('tracked_terms') or ())), None)
+        found = self.rows({'dimensions': ['tracked_terms.term', field, 'tracked_terms.brand_relationship']}) if field else ()
+        return {' '.join(str(r.get('tracked_terms.term') or '').split())[:120]: str(r[field])[:200] for r in found
+                if r.get('tracked_terms.brand_relationship') == 'own' and r.get(field)}
 
     def models(self):
         """{id: name} of the AI models the project asks."""
@@ -384,6 +393,11 @@ def sync(store, config, account, helpers):
                            'occurred_at': last + 'T00:00:00+00:00', 'title': f'{brand[1]} AI visibility, last {TREND_DAYS} days',
                            'body': body, 'metadata': {'brand': brand[1], 'from': window, 'to': last, 'source_url': SITE},
                            'deleted': False, 'reviewed': True})
+    if questions.on(config):
+        try:
+            state['sites'] = source.sites()
+        except helpers.SourceError as error:
+            LOG.warning('rankshift sites error=%s', error.category)
     names = [b[1] for b in own]
     state.update(through=last, mode='incremental', coverage_complete=True, page_token=None,
                  account_name=names[0] if len(names) == 1 else ', '.join(names[:3]))

@@ -178,6 +178,12 @@ def earlier(db, measures):
     return [(page['topic'], (json.loads(r['result']) if r['result'] else {}).get('result')) for r in rows for page in json.loads(r['design'])['change']]
 
 
+def set_aside(db, goal_id):
+    """The goal's newest proposal when the owner set it aside (Not needed), else None."""
+    row = db.execute('SELECT * FROM experiments WHERE goal_id=? ORDER BY created_at DESC,rowid DESC LIMIT 1', (goal_id,)).fetchone() if has(db) else None
+    return dict(row, design=json.loads(row['design'])) if row and row['state'] == DECLINED else None
+
+
 BUDGETS = ('low', 'normal', 'high')
 
 

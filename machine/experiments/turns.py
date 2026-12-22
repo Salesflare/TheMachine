@@ -25,8 +25,13 @@ class NotShown(Exception):
 
 def shown(config, model=None):
     """Raises NotShown unless this route may be asked. Once per look: OpenClaw doesn't change version under a turn."""
-    from machine import openclaw_update  # noqa: PLC0415 - it needs fcntl, and the app imports without it (Windows)
-    if not claude_print.ref(config, model) and openclaw_update.version() not in PROVEN:
+    if claude_print.ref(config, model):
+        return
+    try:
+        from machine import openclaw_update  # noqa: PLC0415 - it needs fcntl, which Windows doesn't have
+    except ImportError:
+        raise NotShown('no fcntl') from None
+    if openclaw_update.version() not in PROVEN:
         raise NotShown('openclaw')
 
 

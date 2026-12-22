@@ -157,5 +157,14 @@ class Results(Brand):
         self.assertNotIn('experiments', view['items'][0])
 
 
+class Lines(unittest.TestCase):
+    def test_every_reason_has_its_own_line(self):
+        from machine.experiments import think
+        lines = {why: results.why({'why': why, 'facts': {'brand': 'Acme', 'brands': ['Acme', 'Zeta']}}) for why in think.WHY}
+        self.assertEqual(len(set(lines.values())), len(think.WHY))
+        self.assertNotIn(results.why({}), lines.values())
+        self.assertIn('Acme, Zeta', lines['which_brand'])
+
+
 if __name__ == '__main__':
     unittest.main()

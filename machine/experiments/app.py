@@ -6,7 +6,6 @@ import sqlite3
 import threading
 
 import activity_log
-import graph
 import help_chat
 import i18n
 import timeutil
@@ -135,23 +134,32 @@ class ExperimentsApp:
         words or the numbers changed since. A goal nothing can count gets its reason here, without a model."""
         week = (timeutil.clock() - dt.timedelta(days=think.EVERY_DAYS)).isoformat(timespec='seconds')
         for goal, choice in ledger.looks(db):
-            if (choice.get('looked') or '') > week:
+            waits = choice.get('why') in ('which_brand', 'no_site')  # for the owner's words or their service: no turn, so asked each time
+            if (choice.get('looked') or '') > week and not waits:
                 continue
             found = questions.brands(db, self.config, goal['area'])
             at = timeutil.stamp()
             if not found:
                 ledger.note(db, goal['id'], looked=at, why='nothing_counts')
                 continue
-            named = [b for b in found if b[1].casefold() in (goal['text'] + ' ' + (goal['success'] or '')).casefold()]
+            words = goal['text'] + ' ' + (goal['success'] or '')
+            named = sorted((b for b in found if b[1].casefold() in words.casefold()), key=lambda b: -len(b[1]))
+            if not named and len({b[1].casefold() for b in found}) > 1:  # several companies' brands: never a guess at which
+                if choice.get('why') != 'which_brand':
+                    ledger.note(db, goal['id'], looked=at, why='which_brand', facts={'brands': sorted({b[1] for b in found})[:5]})
+                continue
             account_id, brand = (named or found)[0]
+            site = think.site(brand, *questions.site(db, self.config, account_id, brand), words, {r for q in questions.of(db, account_id, brand) for r in q['rivals']})
+            if choice.get('why') == 'no_site' and not site:
+                continue
             seen = think.seen(goal, questions.fingerprint(db, account_id, brand))
-            if seen == choice.get('seen'):
+            if seen == choice.get('seen') and not waits:
                 ledger.note(db, goal['id'], looked=at)
                 continue
             left = think.WEEK_TOKENS[choice.get('budget') or 'normal'] - sum(n for when, n in choice.get('used') or () if when > week)
             if left <= 0:
                 continue
-            return {'goal': goal, 'choice': choice, 'account': account_id, 'brand': brand, 'seen': seen, 'left': left}
+            return {'goal': goal, 'choice': choice, 'account': account_id, 'brand': brand, 'site': site, 'seen': seen, 'left': left}
         return None
 
     def experiment_look(self, job):
@@ -181,18 +189,23 @@ class ExperimentsApp:
             if not stand_in:
                 swap = background_model(self.config)
                 turns.shown(self.config, '/'.join(swap) if swap else None)
-            about = (job['choice'].get('fits') or {}).get(think.seen(goal, brand))
+            of = think.seen(goal, brand)  # the goal's own words
+            about = (job['choice'].get('fits') or {}).get(of)
             if about is None:
                 about = think.fits(goal, brand, ask)
-                kept = {'fits': {think.seen(goal, brand): about}}
+                kept = {'fits': {of: about}}
             if not about:
                 raise think.Stop('other_goal')
+            if not job['site']:
+                raise think.Stop('no_site', brand=brand)
             with self.store.connect() as db:
                 asked, read = questions.of(db, job['account'], brand), questions.readings(db, job['account'], brand)
                 others = list(questions.compared(db, job['account'], brand).values())
-                domains = graph.Owner(self.config, db).domains
                 before = ledger.earlier(db, f"ai_visibility:{job['account']}:{brand}")
-            found = think.design(goal, job['account'], brand, asked, read, others, domains, self.experiment_page, ask, facts,
+                aside = ledger.set_aside(db, goal['id'])
+            if aside and job['choice'].get('of') == of and think.same_again(aside['design'], aside['created_at'], read):
+                raise think.Stop('declined')
+            found = think.design(goal, job['account'], brand, asked, read, others, job['site'], self.experiment_page, ask, facts,
                                  timeutil.stamp()[:10], before=before)
         except think.Stop as stop:
             why = stop.why
@@ -203,14 +216,25 @@ class ExperimentsApp:
         except (help_chat.Unavailable, Unreadable, sqlite3.Error, ValueError, KeyError, TypeError) as error:
             LOG.warning('experiments look error=%s', type(error).__name__)
             why = 'error'
-        made = ledger.propose(self.store, self.config, goal['id'], found) if found else None
+        # Kept before anything can refuse the design, so its turns always count and the next look is a week away
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             at = timeutil.stamp()
             week = (timeutil.clock() - dt.timedelta(days=think.EVERY_DAYS)).isoformat(timespec='seconds')
             used = [u for u in job['choice'].get('used') or () if u[0] > week] + ([[at, spent[0]]] if spent[0] else [])
             # An error or a spent budget is tried again next week; anything else waits until what was read changes
-            ledger.note(db, goal['id'], looked=at, used=used, why=None if made else why, facts=facts, **kept, **({} if why in ('error', 'budget', 'off', 'model') else {'seen': job['seen']}))
+            ledger.note(db, goal['id'], looked=at, used=used, why='error' if found else why, facts=facts, **kept, **({} if found or why in ('error', 'budget', 'off', 'model') else {'seen': job['seen']}))
+        made = None
+        if found:
+            try:
+                made = ledger.propose(self.store, self.config, goal['id'], found)
+            except ValueError as error:  # OwnerError too
+                LOG.warning('experiments design refused error=%s', type(error).__name__)
+                why = 'error'
+        if made:
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                ledger.note(db, goal['id'], why=None, seen=job['seen'], of=of)
         LOG.info('experiments look made=%s why=%s tokens=%s', bool(made), why or '-', spent[0])
         return made or why
 
