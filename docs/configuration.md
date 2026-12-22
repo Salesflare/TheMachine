@@ -47,6 +47,7 @@
 | `openclaw`, `node` | `openclaw` / next to it | CLI paths for the Node helpers |
 | `status_service` | `true` | Status checks on a running review or preparation, and Do it starts, go through one long-lived Node helper, not a new process each. `false`: a new process each, as before ([Operations](operations.md#operations)) |
 | `openclaw_package_dir` | `<node prefix>/lib/node_modules/openclaw` | Installed OpenClaw package (Gateway SDK) |
+| `engine` | the one installed with this release, else `engine/target/release/the-machine-engine` | The Machine's own engine program (used only for the kinds of runs switched over to it) |
 | `openclaw_state`, `agent_db` | OpenClaw defaults | OpenClaw state and agent transcript databases (read-only: Telegram receipts, progress steps) |
 | `gog`, `wacli` | `gog`, `wacli` | Binaries for Google and WhatsApp |
 | `google_broker` | none | `url` of a Google token broker, for accounts with `"transport": "broker"` (below). Their refresh tokens stay on this machine, in `mail-grants.json` next to the database, sealed with the message key ([Sources](sources.md#sources)). Disconnecting forgets it here and never revokes it at Google: the hosting client is shared, and Google ends the grant for every Machine of that address when one token is revoked. `revocations.json` keeps a receipt per disconnect (no token) for Connections. On a self-hosted Machine, a sign-in no connection uses any more (a stop between saving a Disconnect and forgetting it) is forgotten a minute after the next start, then every 6 hours; never one kept in the last hour |
@@ -78,6 +79,7 @@
 | `browser_exit_port` | `1056` | Where that listener is, on 127.0.0.1 |
 | `browser_exit_sites` | LinkedIn, Facebook, Messenger, Instagram, X, Twitter, Threads | The sites (a host and its subdomains, such as `linkedin.com`) that go through the owner's computer while its desktop app is connected; otherwise, and other sites always, they go out from the Machine. While an app with it on is away, the sign-in dialog asks to open it first, with a way to sign in without it |
 | `browser_upload_dir` | `/tmp/openclaw/uploads` | Where the files of a step the owner confirmed are copied for the browser's upload, one folder per run |
+| `browser_downloads` | `/tmp/openclaw/downloads` | Where a run on The Machine's own engine finds what the browser downloaded and keeps pages it saves as a PDF. Unset, it also looks in `~/Downloads` |
 | `browser_lease_script` | `integrations/browser-lease.py` | Lease helper for the shared browser: the service claims it for a Do it run at its first browser step and releases it when the run ends |
 | `delivery_enabled` | `false` | Send to-do notifications (leave off while you test). Snoozes and scheduled checks still run. |
 | `delivery_batch_size` | `5` | To-dos per delivery pass |
