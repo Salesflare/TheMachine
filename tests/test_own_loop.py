@@ -97,10 +97,11 @@ class Base(unittest.TestCase):
         with self.connect() as db:
             runtime_items.ensure(db)
 
+    @contextlib.contextmanager
     def connect(self):
-        db = sqlite3.connect(self.folder / 'x.sqlite', check_same_thread=False)
-        self.addCleanup(db.close)
-        return db
+        """Closed by the thread that opened it, as the app's: a run's thread may still write its last line when a test ends."""
+        with contextlib.closing(sqlite3.connect(self.folder / 'x.sqlite')) as db, db:
+            yield db
 
     def act(self, name, args):
         self.done.append((name, dict(args)))

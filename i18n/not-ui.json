@@ -593,6 +593,8 @@
  "the copy from before the update has no {} to keep the sign-ins in",
  "the copy of OpenClaw {} does not run",
  "the engine did not start",
+ "the engine does not start on this computer",
+ "the engine is not the one this release names",
  "the folder holds too much",
  "the keyring did not keep the vault key",
  "the keyring holds a damaged vault key",
