@@ -108,3 +108,17 @@ message or go beyond a reply (s01, s02, s04, f03, l, t, x01, x02), gpt-6.2-sol a
 The one loss, both judges: s02, the same answer as **old** (Friday at 10:00), which also names the time zone. One slow
 model answer made s02 take 25.8 s against 11.0 s; in an earlier pass it took 3.8 s. In f03 and l03 **old** didn't find the
 message that answers it and asked the owner.
+
+## With more behind it (`machine/app/one_turn_start.py`)
+
+2026-12-22, the six cases of `cases-fuller.json` (`make_fuller.py`): a long thread, an earlier result the owner corrected
+(twice), a skill of the owner's, an order only the mailbox itself has, and one that needs a file. s02 ran again for the
+line on time zones. gpt-6.2-sol at low effort.
+
+- w01 to w05 were done in one turn (w04 after a lookup); w06 was handed over, as it should be.
+- Seconds, median of w01 to w05 (model and tools only): **old** 14.6, one turn 2.5.
+- Tokens not from the cache, a case: **old** 22,000 to 45,000, one turn 3,000 to 6,500.
+- w01 to w05, gpt-6.1-sol: 5 ties. DeepSeek-V4-Pro: one turn 2, **old** 1 (w03: the quote not word for word), 2 ties.
+- s02 lost with both judges on "Ghent time", which came from an example in the prompt. That example is gone; run once
+  more, it is a tie for DeepSeek-V4-Pro and still a loss for gpt-6.1-sol, which says "your calendar is clear" has no
+  support. The lookup did show that, but the judge isn't given what was looked up.
