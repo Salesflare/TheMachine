@@ -1283,8 +1283,8 @@ def person_evidence(db, node_id, owner, limit=8):
     return out
 
 
-def find(db, text, limit=10, kinds=('person', 'project', 'org'), also=None):
-    """Nodes by name, address or handle; strongest first. also: more text to match per node (a Fleet member's name)."""
+def find(db, text, limit=10, kinds=('person', 'project', 'org'), also=None, first=''):
+    """Nodes by name, address or handle; strongest first. also: more text to match per node (a Fleet member's name). first: this kind before the others."""
     words = [w for w in re.findall(r'[\w@.+-]+', str(text or '').casefold()) if len(w) > 1]
     if not words:
         return []
@@ -1292,7 +1292,7 @@ def find(db, text, limit=10, kinds=('person', 'project', 'org'), also=None):
     also, words, cursor = also or {}, [folded(w) for w in words], db.cursor()
     cursor.row_factory = None  # each node's text as plain values and folded once, only the matches read whole: all were read and folded per word
     texts = ((i, folded(f"{name} {i} {_opened_info(db, i) if 'mc1_sealed' in info else info} {also.get(i, '')}")) for i, name, info in cursor.execute(
-        'SELECT id,name,info FROM graph_nodes WHERE kind IN (SELECT value FROM json_each(?)) ORDER BY strength DESC,rowid', (json.dumps(list(kinds)),)))
+        'SELECT id,name,info FROM graph_nodes WHERE kind IN (SELECT value FROM json_each(?)) ORDER BY kind=? DESC,strength DESC,rowid', (json.dumps(list(kinds)), first)))
     found = list(itertools.islice((i for i, text in texts if all(w in text for w in words)), limit))
     rows = {r['id']: r for r in db.execute('SELECT * FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(found),))}
     return [rows[i] for i in found if i in rows]

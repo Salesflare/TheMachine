@@ -6,7 +6,7 @@
 .topbar,.drawer-scrim{display:none}
 body main{padding-top:0}
 .side-toggle .ic-x{display:none}
-.app-side>header{display:contents}
+.app-side>header,.side-scroll{display:contents}
 .app-side .brand{order:0;flex:none;display:flex;align-items:center;gap:10px;min-height:36px;padding:0 0 0 8px}
 .app-side .avatar{width:28px;height:28px}
 .app-side h1{font:var(--fw-heading) 19px/1.2 var(--serif);letter-spacing:-.01em;white-space:nowrap}
@@ -160,10 +160,12 @@ body main{padding-top:0}
   body{display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);grid-template-rows:1fr;min-height:100dvh}
   .app-side{grid-column:1;grid-row:1/3;position:sticky;top:0;align-self:start;z-index:20;display:flex;flex-direction:column;width:auto;max-width:none;height:100dvh;margin:0;padding:12px 10px 10px;border-right:1px solid var(--c-line);background:var(--side-bg);overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
   .app-side::-webkit-scrollbar{display:none}
-  /* The to-do list has no box of its own at any window height: the whole sidebar scrolls as one column, as the phone's
-     drawer. The list grows to keep Browser, Help and Settings at the bottom; folded, the hidden list takes no room.
-     They are at the bottom from the first frame too, before the page below them in the markup is read (a slow device
-     drew them under the brand first, then moved them down: a layout shift). */
+  /* Browser, Help and Settings stay at the bottom, always in view; what's between them and the brand (Search, the tabs,
+     the to-dos) scrolls as one column (.side-scroll). A window under 640px high has no room for that, so there the whole
+     sidebar scrolls as one, as the phone's drawer does. The to-do list has no box of its own at any height; folded, the
+     hidden list takes no room. The bottom rows are there from the first frame too, before the page below them in the
+     markup is read (a slow device drew them under the brand first, then moved them down: a layout shift). */
+  @media(min-height:640px){.side-scroll{display:flex;flex-direction:column;flex:1 1 0;min-height:0;margin:0 -10px;padding:0 10px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}}
   .app-side .side-cards{flex:1 0 auto;min-height:0;overflow:visible;overscroll-behavior:auto;scrollbar-gutter:auto}.app-side .head-side{margin-top:auto}
   :root[data-side="collapsed"] .app-side .side-cards{flex:1 1 0;overflow:hidden}
   body main{grid-column:2;grid-row:1;width:100%;max-width:calc(var(--feed) + 112px);margin:0 auto;padding:44px 56px 64px}

@@ -96,6 +96,11 @@ try{
   // a plain Add a goal still just adds
   await box.locator('[data-goal-edit="new"]').click();
   assert.ok(await box.locator('[data-goal-form="new"] [name=success]').evaluate(e=>e.hidden));
+  const labels=()=>box.locator('[data-goal-form="new"] label:visible').evaluateAll(l=>l.map(x=>x.firstChild.textContent));  // every field but the goal itself has its name over it
+  assert.deepEqual(await labels(),['What should I do with it?','Work or Personal']);
+  await box.locator('[data-goal-form="new"] [name=mode]').selectOption('finite');
+  assert.deepEqual(await labels(),['What would success look like?','What should I do with it?','Limits','Work or Personal']);
+  await box.locator('[data-goal-form="new"] [name=mode]').selectOption('');
   assert.equal(await box.locator('[data-goal-form="new"] [type=submit]').textContent(),'Add');
   await context.close();
  }

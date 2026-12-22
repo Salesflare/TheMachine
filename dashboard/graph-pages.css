@@ -135,24 +135,18 @@ button.node:hover{text-decoration:underline;background:none}
 .promise-history{list-style:none;margin:0;padding:0}.promise-history li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--border);font-size:var(--fs-sm)}.promise-history li:first-child{border-top:0}
 .promise-history time{flex:none;color:var(--faint);font-variant-numeric:tabular-nums}.promise-page h3{overflow-wrap:anywhere}
 /*@eager*/
-/* Graph detail: the dashboard's header and tabs stay; a quiet breadcrumb leads back. */
+/* Graph detail: the tabs stay; one ‹ back link leads back in place of the section's head (graphTrail), so the record's
+   name is the page's heading. A person opened from the Inbox has it in the head. */
 #people.graph-on-node .people-search{display:none}
-.graph-crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:0 0 var(--sp-3);font-size:var(--fs-sm);color:var(--faint);min-width:0}
+.graph-crumbs{display:flex;margin:0 0 var(--sp-3);font-size:var(--fs-sm);min-width:0}
 .graph-crumbs a{color:var(--muted);text-decoration:none}.graph-crumbs a:hover{color:var(--text);text-decoration:underline}
-.graph-crumbs [aria-current]{color:var(--text);font-weight:var(--fw-medium);min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* A phone: a person's, organization's or project's page has one ‹ People (Organizations, Projects) back link for the
-   section's head and the breadcrumb; the name shows once, on the page */
-@media(max-width:560px){body.m-trail #page-head:not(:has(.page-back)){display:none}
-.graph-crumbs:has(>a[data-crumb]:not([data-crumb=""]))>:not(a[data-crumb]:not([data-crumb=""])){display:none}
-.graph-crumbs>a[data-crumb]:not([data-crumb=""]){display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-4px 0 -4px -6px;padding:0 14px 0 6px;color:var(--muted);font-size:var(--fs-md);font-weight:var(--fw-medium)}
-.graph-crumbs>a[data-crumb]:not([data-crumb=""])::before{content:'‹';content:'‹'/'';font-size:1.5em;line-height:1;margin-top:-2px}}
 /*@lazy*/
-/* A person page reached outside the Inbox uses its own back link in place of the section head. */
 body.m-person-trail #page-head,.person-crumbs:not(:has(>a)){display:none}
-@media(min-width:561px){.person-crumbs>a{display:inline-flex;align-items:center;gap:6px;min-height:24px;font-weight:var(--fw-medium)}
-.person-crumbs>a::before{content:'‹';content:'‹'/'';font-size:1.5em;line-height:1;margin-top:-2px}}
-@media(max-width:560px){#people-view .graph-crumbs:is(.person-crumbs,:has(>a[data-crumb]:not([data-crumb=""])))~.graph-detail>.name-row h3{white-space:normal;overflow:visible;overflow-wrap:break-word}}  /* no crumb to show a long name whole: it wraps */
-#people-view .person-crumbs+.graph-detail:not(.org-editing)>.name-row h3{white-space:normal;overflow:visible;overflow-wrap:break-word}
+.person-crumbs>a{display:inline-flex;align-items:center;gap:6px;min-height:24px;font-weight:var(--fw-medium)}
+.person-crumbs>a::before{content:'‹';content:'‹'/'';font-size:1.5em;line-height:1;margin-top:-2px}
+@media(max-width:560px){.person-crumbs>a{min-height:44px;margin:-4px 0 -4px -6px;padding:0 14px 0 6px;font-size:var(--fs-md)}}
+#people-view .person-crumbs+.graph-detail:not(.org-editing)>.name-row h3{white-space:normal;overflow:visible;overflow-wrap:break-word}  /* no crumb to show a long name whole: it wraps */
+@media(max-width:560px){#people-view .person-crumbs+.graph-detail>.name-row h3{white-space:normal;overflow:visible;overflow-wrap:break-word}}
 /* Known about them: plain lines, each with a small menu (Edit, Not about them, Remove), and Add in the head. */
 .graph-known{list-style:none;margin:0;padding:0}
 .graph-known li{display:flex;align-items:flex-start;gap:var(--sp-2);padding:var(--sp-2) 0;border-top:1px solid var(--border);font-size:var(--fs-sm);line-height:1.45}
@@ -169,7 +163,7 @@ body.m-person-trail #page-head,.person-crumbs:not(:has(>a)){display:none}
 .fact-menu>summary::-webkit-details-marker{display:none}.fact-menu>summary::before{content:none}
 .fact-menu>summary:hover,.fact-menu[open]>summary{background:var(--tile);color:var(--text)}
 .fact-menu-list{position:absolute;right:0;top:calc(100% + 4px);z-index:5;display:flex;flex-direction:column;min-width:230px;padding:6px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow-sm)}
-.fact-menu-list button{display:grid;gap:2px;margin:0;padding:8px 10px;border:0;border-radius:var(--r-sm);background:none;box-shadow:none;color:var(--text);font:var(--fw-medium) var(--fs-sm)/1.3 var(--sans);text-align:left;min-height:0}
+.fact-menu-list button{display:grid;gap:2px;margin:0;padding:8px 10px;border:0;border-radius:var(--r-sm);background:none;box-shadow:none;color:var(--text);font:var(--fw-medium) var(--fs-sm)/1.3 var(--sans);text-align:left;min-height:var(--menu-row,0);align-content:center}
 .fact-menu-list button small{color:var(--faint);font-weight:400;font-size:var(--fs-xs)}
 .fact-menu-list button.danger{background:none;border:0;color:var(--orange)}.fact-menu-list button:hover,.fact-menu-list button.danger:hover{background:var(--tile)}
 /* Projects as a board (Graph › Projects, Board): projects of one kind in stages, moved by what their messages mean or by a drag */
@@ -253,7 +247,7 @@ button.inline-node{display:inline;min-height:0;box-shadow:none;border-radius:0;p
 /*@eager*/
 .backfill-run{animation:backfill-pulse 1.6s ease-in-out infinite}@keyframes backfill-pulse{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.backfill-run{animation:none}}
 /*@lazy*/
-.board-chips{display:flex;gap:6px;margin-left:auto;overflow-x:auto;scrollbar-width:none;max-width:100%}.board-chips::-webkit-scrollbar{display:none}
+.board-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%}.board-chips::-webkit-scrollbar{display:none}
 .board-chips button{flex:none;min-height:30px;margin:0;padding:0 12px;border:1px solid var(--c-line);border-radius:var(--r-pill);background:none;box-shadow:none;color:var(--c-text-2);font:var(--fw-medium) var(--fs-sm)/1 var(--sans);white-space:nowrap;cursor:pointer}
 .board-chips button:hover{color:var(--text);border-color:var(--c-line-strong)}
 .board-chips button[aria-pressed="true"]{background:color-mix(in srgb,var(--c-text) 8%,transparent);border-color:transparent;color:var(--text)}
