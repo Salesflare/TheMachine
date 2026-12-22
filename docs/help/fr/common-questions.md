@@ -17,7 +17,7 @@ Ce n’est pas possible une fois le message envoyé. Rien n’est envoyé sans v
 
 ## Où trouver un brouillon
 
-Un brouillon reste dans sa tâche. S’il n’apparaît plus sous **Pour vous**, cherchez dans **En attente des autres**, **Revient plus tard**, **Plus anciennes** ou **Fait / écarté**, ou retrouvez la tâche avec **Rechercher**. Les versions précédentes se trouvent dans le chat de la tâche, sous **Brouillon précédent**. Un nouvel e-mail que vous n’avez pas envoyé apparaît au-dessus de vos tâches (voir [Écrire un nouvel e-mail](email-composer.md)).
+Un brouillon reste dans sa tâche. S’il n’apparaît plus sous **Pour vous**, cherchez dans **En attente des autres**, **Revient plus tard**, **Plus anciennes** ou **Fait / écarté**, ou retrouvez la tâche avec **Rechercher**. Les versions précédentes se trouvent dans le chat de la tâche, sous **Brouillon précédent**. Un nouvel e-mail que vous n’avez pas envoyé apparaît au-dessus de vos tâches (voir [Rédiger un nouvel e-mail](email-composer.md)).
 
 ## Mode clair ou sombre
 

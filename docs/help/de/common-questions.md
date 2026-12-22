@@ -17,7 +17,7 @@ Sobald sie verschickt wurde, geht das nicht mehr. Nichts wird ohne dein Okay ver
 
 ## Wo ein Entwurf ist
 
-Ein Entwurf bleibt bei seiner Aufgabe. Wenn er nicht mehr unter **Für dich** zu finden ist, sieh unter **Wartet auf andere**, **Kommt später zurück**, **Älter** oder **Erledigt / verworfen** nach oder such mit **Suchen** nach der Aufgabe. Ältere Versionen findest du im Chat der Aufgabe. Sie sind mit **Früherer Entwurf** markiert. Eine neue E-Mail, die du nicht abgeschickt hast, findest du oberhalb deiner Aufgaben (siehe [Eine neue E-Mail schreiben](email-composer.md)).
+Ein Entwurf bleibt bei seiner Aufgabe. Wenn er nicht mehr unter **Für dich** zu finden ist, sieh unter **Wartet auf andere**, **Kommt später zurück**, **Älter** oder **Erledigt / verworfen** nach oder such mit **Suchen** nach der Aufgabe. Ältere Versionen findest du im Chat der Aufgabe. Sie sind mit **Früherer Entwurf** markiert. Eine neue E-Mail, die du nicht abgeschickt hast, findest du oberhalb deiner Aufgaben (siehe [Neue E-Mail schreiben](email-composer.md)).
 
 ## Heller oder dunkler Modus
 
