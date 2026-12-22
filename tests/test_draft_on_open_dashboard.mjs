@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   if(r.action==='draft_on_open'){asked.push(r.args.id);if(on)writing();res.end(JSON.stringify(on?{on:true,started:true}:{on:false}));return}
   if(r.action==='card_chat'){const mine=r.args.suggestion_id===ID;
    res.end(JSON.stringify({session:active&&mine,status:cards[0].preparation_status||null,active:active&&mine,cursor:null,items,live:null,opened:active&&mine,step:active&&mine?{title:'Writing the draft',at:null}:null}));return}
-  if(r.action==='decide'){asked.push(r.args.choice);cards[0].early=0;res.end(JSON.stringify({status:'accepted'}));return}
+  if(r.action==='decide'){late=null;asked.push(r.args.choice);cards[0].early=0;res.end(JSON.stringify({status:'accepted'}));return}
   res.end('{}');return}
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -74,7 +74,7 @@ try{
    // The chat hears of it before the list does: Do it stays all the while
    reset();late=structuredClone(cards);await page.goto(home+'?c');await page.locator('#task-'+ID).waitFor();await open(ID);
    await say.filter({hasText:'Writing the draft'}).waitFor({timeout:9000});
-   assert.equal(await doIt.count(),1,'Do it stays while the list is behind');await doIt.click();late=null;
+   assert.equal(await doIt.count(),1,'Do it stays while the list is behind');await doIt.click();
    await page.waitForFunction(()=>!document.querySelector('.chat-main [data-choice="accept"]'),null,{timeout:9000});
    assert.deepEqual(asked,[ID,'accept']);
    // A link to it opens it for them; a reload of that page doesn't
