@@ -16,6 +16,7 @@ import assistant as a
 import crm
 import models
 from machine import timing as request_timing
+from machine.store import views
 from seams import patch_everywhere  # noqa: E402
 import served  # noqa: E402
 
@@ -157,8 +158,28 @@ class StatusCost(unittest.TestCase):
                 ('SELECT count(*) total,sum(analyzed_version<version) pending,sum(ingested_at>=?) signals_24h FROM events WHERE account_id=? AND history=0', (NOW, 'work')),
                 ('SELECT count(*) total,sum(analyzed_version<version) pending,sum(analyzed_version=0) first_review,'
                  'coalesce(sum(analyzed_version<version AND deferrals>=?),0) set_aside FROM events WHERE history=0', (3,))]}
+            # what a build asks now: the few not checked yet from their own index, and today's by their time
+            asked = []
+            db.set_trace_callback(asked.append)
+            views.signal_counts(db, True, '["work"]')
+            db.set_trace_callback(None)
+            few = [' '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql)) for sql in asked if 'analyzed_version<version' in sql]
+        self.assertTrue(few and all('COVERING INDEX events_unchecked' in plan for plan in few), few)
         for sql, plan in plans.items():
             self.assertIn('sync_activity_failed' if 'sync_activity' in sql else 'COVERING INDEX events_signal_counts', plan, sql)
+
+    def test_the_style_steps_reads_come_from_an_index(self):
+        """Every ten minutes each to-do with a mail draft looks for the owner's own answer in its thread, and each mailbox
+        whether it has any chat message: both went over every mail there is, 1.6 of the step's 1.7 seconds."""
+        import history_notes
+        from machine.kinds import KINDS
+        from machine.store import history, voices
+        chats = [k for k in history_notes.READS if KINDS[k]['family'] == 'chat']
+        self.assertEqual(history.CHAT_ROWS, 'kind IN (' + ','.join(f"'{k}'" for k in chats) + ')')
+        with self.store.connect() as db:
+            plan = lambda sql, args: ' '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql, args))
+            self.assertIn('events_thread_id', plan(voices.ANSWER_SQL['gmail.message'], ('gmail.message', '["t"]', NOW, '9999', NOW, NOW, '')))
+            self.assertIn('events_chat_rows', plan(f'SELECT 1 FROM events WHERE account_id=? AND {history.CHAT_ROWS} LIMIT 1', ('work',)))
 
     def test_an_organization_named_on_a_to_do_is_found_by_index(self):
         """Each to-do that names its organization looks it up by name (todo_org.card_org): a scan of every Graph node per

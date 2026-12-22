@@ -21,6 +21,7 @@ import datetime as dt
 import json
 
 from machine import services
+from machine.kinds import CHAT, KINDS
 from machine.sources import read_gaps
 
 SIGNAL = 'history=0'  # in SQL on events: a signal, never history
@@ -49,6 +50,12 @@ def kind(account, config=None):
     return ('mail' if service in MAIL else 'calendar' if service in CALENDAR else 'whatsapp' if service in WHATSAPP
             else 'slack' if service == 'slack' else 'connector' if service in CONNECTOR_HISTORY
             or service == 'docs' and doc_pages.enabled(config) else None)
+
+
+# The chat messages the history notes read (history_notes.READS), as events_chat_rows has them: this exact text, so
+# SQLite knows the index answers it.
+CHAT_ROWS = 'kind IN (' + ','.join(f"'{k}'" for k, row in KINDS.items()
+                                   if row['family'] == CHAT and row['service'] not in (None, 'intercom')) + ')'
 
 
 def ensure(db):
@@ -108,6 +115,8 @@ def indexes(db):
     db.execute('CREATE INDEX IF NOT EXISTS events_signal_time ON events(account_id,occurred_at) WHERE history=0')
     db.execute('CREATE INDEX IF NOT EXISTS events_pending_time ON events(account_id,occurred_at) WHERE analyzed_version<version')
     db.execute('CREATE INDEX IF NOT EXISTS events_history_time ON events(occurred_at) WHERE history=1')  # Graph passes over history
+    # whether a connection has any chat message (history_notes.since): of a mailbox, a pass over all its mail without it
+    db.execute(f'CREATE INDEX IF NOT EXISTS events_chat_rows ON events(account_id) WHERE {CHAT_ROWS}')
 
 
 def first_import_done(db, account_id):

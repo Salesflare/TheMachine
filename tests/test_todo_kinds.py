@@ -89,7 +89,9 @@ class TodoKindsTest(unittest.TestCase):
                  'd1': [{'digest': True, 'items': [{'title': 'A piece'}]}],
                  'u1': [{'subs': True, 'rows': [{'name': 'S', 'amount': '1', 'currency': 'EUR'}]}]}
         pre = todo_kinds.reads(db, '["c1","d1","u1"]')
-        self.assertEqual(set(pre), {'cleanup', 'digest'})
+        self.assertEqual(set(pre), {'cleanup', 'digest', 'of_kind'})
+        self.assertEqual(pre['of_kind'], {'subs': {'u1'}})  # only that to-do asks Subscriptions
+        self.assertEqual(todo_kinds.views(db, 'c1', metas['u1'], pre), {})
         for sid, key in (('c1', 'cleanup'), ('d1', 'digest'), ('u1', 'subs')):
             with self.subTest(todo=sid):
                 one = todo_kinds.views(db, sid, metas[sid])
