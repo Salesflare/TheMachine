@@ -990,6 +990,8 @@ class ViewsStore(ConversationStore):
                 if card['id'] in back:
                     card['reopened_at'] = back[card['id']]
             projects = {}  # a project's chip, read once per name
+            gaps = gap_note.Lines(db, [a.get('service', 'gmail') for a in getattr(self, 'accounts', None) or []],
+                                  lambda e: own_message(e, self.owner_user_ids), now())
             heads = {}
             for c in cards:
                 try:
@@ -1014,9 +1016,7 @@ class ViewsStore(ConversationStore):
                 suggestion['source_line'] = source_kind_shown(suggestion.get('source_line'))  # last: its icon and lookalike read the stored word
                 if suggestion['status'] in gap_note.OPEN_STATUSES and suggestion.get('people'):
                     try:  # one short line on what isn't known about them, only where it helps (gap_note.card_gap)
-                        gap = gap_note.card_gap(gap_note.for_card(db, json.loads(suggestion['event_ids'] or '[]'),
-                                                                  [a.get('service', 'gmail') for a in getattr(self, 'accounts', None) or []],
-                                                                  lambda e: own_message(e, self.owner_user_ids), now(), suggestion['id'], limit=1))
+                        gap = gaps.of(json.loads(suggestion['event_ids'] or '[]'))
                         if gap:
                             suggestion['gap'] = gap
                     except (sqlite3.Error, ValueError, TypeError, KeyError):
