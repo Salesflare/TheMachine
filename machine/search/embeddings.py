@@ -1064,6 +1064,47 @@ def fuse(rankings, similarity):
     return sorted(fused, key=lambda i: (-fused[i], -similarity.get(i, 0)))
 
 
+WORDS_WEIGH = 0.3  # what having all the words asked adds to a closeness: chosen on the dev part of evals/meaning-search
+WORDS_ASKED, WORDS_SEEN, WORDS_READ = 16, 20000, 20000  # words of a question that count; messages counted per word; characters read of each
+UNSPACED = re.compile('[\u3040-\u30ff\u3400-\u9fff]+')
+
+
+def plain_words(text):
+    """The words of a text as the keyword index matches them (no case, no accents); of a run of Japanese or Chinese,
+    written without spaces, its pairs of neighboring signs."""
+    text = text.casefold()
+    if not text.isascii():
+        text = unicodedata.normalize('NFC', ''.join(c for c in unicodedata.normalize('NFKD', text) if not unicodedata.combining(c)))
+    out = set()
+    for word in re.findall(r'\w+', text):
+        for run in UNSPACED.findall(word):
+            out.update(run[i:i + 2] for i in range(max(1, len(run) - 1)))
+        out.update(w for w in UNSPACED.sub(' ', word).split() if len(w) > 1)
+    return out
+
+
+def words_share(db, query, ids):
+    """{event_id: how much of what was asked it has, 0 to 1}: each word weighs by how rare it is among the messages, so a
+    name or a code counts and "meeting" hardly does. A word in WORDS_SEEN messages or more is common; they aren't counted on."""
+    asked = list(dict.fromkeys(w for word in search_words(query) for w in sorted(plain_words(word))))[:WORDS_ASKED]
+    total, weigh = db.execute('SELECT max(id) FROM events').fetchone()[0] or 1, {}
+    for w in asked:
+        seen = db.execute('SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)', (message_seal.match(db, [w], ' OR '), WORDS_SEEN)).fetchone()[0]
+        weigh[w] = math.log(1 + (max(total - seen, 0) + .5) / (seen + .5))
+    whole = sum(weigh.values())
+    if not whole:
+        return {}
+    return {r['id']: sum(weigh[w] for w in weigh.keys() & plain_words(f"{r['title'] or ''} {(r['body'] or '')[:WORDS_READ]}")) / whole for r in db.execute(
+        'SELECT id,title,body FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),))}
+
+
+def joined(rankings, margins, share):
+    """What either search found, by closeness (over its floor) plus WORDS_WEIGH times the share of the words asked. Their
+    places in the two lists (fuse) say too little: a question in another language matches many messages on one common word."""
+    found = dict.fromkeys(i for ranking in rankings for i in ranking)
+    return sorted(found, key=lambda i: -(margins.get(i, 0) + WORDS_WEIGH * share.get(i, 0)))
+
+
 def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=None, exclude=(), timeout=30, query_floor=None,
             signals_only=False, *, kinds=None, only_ids=None, query_vector=None, visible=None, days=None, search_db=None, keyword_visible=None):
     """[Hit: (event_id, similarity or None)] best first, only from `accounts`, never the given/excluded ids. A long
@@ -1071,7 +1112,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
     never history (what a preparation reads: no model reads history). `kinds` and `only_ids` narrow candidates in both rankings.
     Probes are the given events' own vectors (each candidate scores its best match, against `floor`)
     and the query (against the lower `query_floor`). With a query the meaning and keyword rankings
-    are fused (reciprocal rank). `query_vector` lets a caller do the embedding before checking access.
+    are fused (reciprocal rank), or joined by closeness and words with `closeness_ranking`. `query_vector` lets a caller do the embedding before checking access.
     `visible(db)` supplies a row predicate for both rankings, before any rank cutoff."""
     if not accounts:
         raise ValueError('Explicit account_ids are required')
@@ -1099,6 +1140,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
         probes += [(r['id'], r['version'], v) for r, v in zip(missing, vectors)]
     asked = vectors[len(missing)] if vector_needed else query_vector
     scored, part = [], {}  # (margin over its floor, similarity, event_id); event_id -> (margin, similarity, start, chars) of its best later passage
+    margins = {}  # event_id -> how far over its floor (or below it) its best comparison is
     keep = max(limit * 3, 30)
 
     with (contextlib.nullcontext(search_db) if search_db is not None else connect()) as db:
@@ -1155,6 +1197,8 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                 if event_id in skip:
                     continue
                 best = compare(blob)
+                if best:
+                    margins[event_id] = best[0]
                 if best and best[0] >= 0:
                     scored.append((*best, event_id))
             # In stored order either way: of a signal's equally close passages (the same words twice) the first stays.
@@ -1162,6 +1206,8 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                 if event_id in skip:
                     continue
                 best = compare(blob)
+                if best:
+                    margins[event_id] = max(best[0], margins.get(event_id, best[0]))
                 if best and best[0] >= 0 and best > part.get(event_id, (-1, 0))[:2]:
                     part[event_id] = (*best, start, chars)
             if shown is not None and within is None:
@@ -1183,5 +1229,10 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
     semantic = [i for _, _, i in scored[:keep]]
     if not query.strip():
         return [hit(i) for i in semantic[:limit]]
-    best = fuse((semantic, keyword), similarity)[:limit]
+    if settings.get('closeness_ranking') is True and semantic:
+        with (contextlib.nullcontext(search_db) if search_db is not None else connect()) as db:
+            share = words_share(db, query, {*semantic, *keyword})
+        best = joined((semantic, keyword), margins, share)[:limit]
+    else:
+        best = fuse((semantic, keyword), similarity)[:limit]
     return [hit(i) for i in best]
