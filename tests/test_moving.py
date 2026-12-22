@@ -348,6 +348,46 @@ class Moving(unittest.TestCase):
         _, manifest = self.export('a long example passphrase', keys=True)
         self.assertNotIn('data/.env', {item['what'] for item in manifest['not_exported']})
 
+    @unittest.skipUnless(HAS_OPENSSL, 'openssl not installed')
+    def test_a_file_gone_or_unreadable_by_the_time_it_is_packed_does_not_fail_the_export(self):
+        gone, closed = self.space / 'memory/page.html', self.space / 'memory/closed.md'
+        gone.write_text('a page the agent rewrites\n')
+        closed.write_text('left by a container\n')
+        copy, real = moving.chat_mirrors.scrubbed_copy, open
+
+        def slow_copy(*args):  # minutes on a large Machine
+            gone.unlink(missing_ok=True)
+            return copy(*args)
+
+        def opened(path, *args, **extra):
+            if str(path) == str(closed):
+                raise PermissionError(13, 'Permission denied', str(path))
+            return real(path, *args, **extra)
+        with patch.object(moving.chat_mirrors, 'scrubbed_copy', slow_copy), patch.object(moving, 'open', opened, create=True):
+            path, manifest = self.export()
+        self.assertFalse(gone.exists())
+        inside = self.files(path)
+        self.assertIn('workspace/memory/today.md', inside)
+        self.assertFalse({'workspace/memory/page.html', 'workspace/memory/closed.md'} & set(inside))
+        left = {i['what']: i['why'] for i in manifest['not_exported']}
+        self.assertEqual(left.get('workspace/memory/closed.md'), 'it could not be read on this computer')
+        self.assertNotIn('workspace/memory/page.html', left)
+
+    @unittest.skipIf(os.name == 'nt' or (hasattr(os, 'geteuid') and os.geteuid() == 0), 'permissions do not hold here')
+    def test_a_folder_that_cannot_be_opened_is_named(self):
+        closed = self.space / 'container'
+        closed.mkdir()
+        (closed / 'a.txt').write_text('x')
+        closed.chmod(0)
+        self.addCleanup(closed.chmod, 0o700)
+        unreadable = []
+        moving.plan(self.config, self.space, self.claw, unreadable=unreadable)
+        self.assertEqual(unreadable, [str(closed)])
+
+    def test_a_missing_database_or_config_still_fails(self):
+        for kind, entry in (('db', 'data/a.sqlite'), ('secret', 'secrets/data/signal-keys/account.db'), ('file', 'config/config.json')):
+            self.assertTrue(moving.reachable(kind, self.tmp / Path(entry).name, entry, []))  # reading it then raises
+
     def test_a_long_list_of_keys_left_out_ends_in_one_line(self):
         many = [f'secrets/data/keyring/k{i:03}' for i in range(moving.KEPT_BACK_LISTED + 5)]
         listed = [i['what'] for i in moving.not_exported({}, False, [], many) if i['what'].startswith(('data/', 'More keys'))]
