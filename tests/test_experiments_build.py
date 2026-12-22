@@ -85,6 +85,12 @@ class Says(unittest.TestCase):
         self.assertFalse(build.says(diff(MADE.replace('no setup fee', 'a small setup charge of 99')), PAGES))
         self.assertFalse(build.says(diff(MADE + 'We are the best of all. ' * 20), PAGES))
 
+    def test_a_menu_on_every_page_is_not_more_text(self):  # as the first real build made it: refused then
+        menu = '<nav><a href="index.html">Home</a> <a href="prices.html">Prices</a> <a href="about.html">About us</a> <a href="team.html">Team</a>'
+        lines = ['+' + line for line in MADE.splitlines()] + [f'-{menu}</nav>', f'+{menu} <a href="costs.html">Costs</a></nav>'] * 5
+        self.assertTrue(build.says('\n'.join(lines), PAGES))
+        self.assertFalse(build.says('\n'.join([*lines, '+' + 'We are the best of all. ' * 20]), PAGES))
+
 
 # Stands in for Claude Code: says what tools it has, uses the server it was given as the real one does, and ends
 CLAUDE = textwrap.dedent('''

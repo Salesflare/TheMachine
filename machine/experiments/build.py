@@ -156,15 +156,17 @@ def words(text):
 
 
 def says(diff, pages):
-    """Whether what was added has the pages' words, and not much more: the owner approved a text, not another one."""
-    added = collections.Counter(words('\n'.join(line[1:] for line in diff.splitlines() if line.startswith('+') and not line.startswith('+++'))))
+    """Whether what was added has the pages' words, and not much more: the owner approved a text, not another one. A line that got
+    longer (every page's menu, with the new page in it) counts only for what is new in it."""
+    lines = diff.splitlines()
+    added, gone = (collections.Counter(words('\n'.join(line[1:] for line in lines if line.startswith(sign) and not line.startswith(sign * 3)))) for sign in '+-')
     total = 0
     for page in pages:
         own = collections.Counter(words(page['title'] + '\n' + page['text']))
         total += own.total()
         if (own & added).total() < SAYS * own.total():
             return False
-    return added.total() <= MORE * total
+    return (added - gone).total() <= MORE * total
 
 
 # The work --------------------------------------------------------------------------------------------------------------
