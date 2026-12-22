@@ -22,6 +22,7 @@ class OwnerSettings(Case):
     def of(self, found):
         folder = Path(self.home, '.openclaw')
         folder.mkdir(exist_ok=True)
+        (folder / '.env').write_text('BRAVE_API_KEY=made-up\n')  # web_search is there only with someone to do it: test_engine_search.py
         (folder / 'openclaw.json').write_text(found if isinstance(found, str) else json.dumps(found))
         return owner_settings.of({})
 
