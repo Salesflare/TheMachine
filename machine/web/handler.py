@@ -940,6 +940,7 @@ def make_handler(app):
                         found['crm_fields'] = crm_fields.fields(db)  # the owner's own fields per record type
                         found['tags'] = crm_fields.tags_in_use(db)  # for the filter sheet
                         found['org_countries'] = crm.countries_in_use(db)  # the Organizations filter's Country
+                        found['describe'] = app.can_describe()  # the search field also takes a description (graph_describe)
                         found['currency'] = app.currency()  # project values are in it
                         try:  # what The Machine updated today: the quiet line on top of each list (graph_updates.py)
                             found['updated_today'] = graph_updates.today(db)

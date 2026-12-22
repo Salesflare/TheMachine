@@ -89,12 +89,12 @@ async function people(node=graphNode,quiet=false){graphLoadedAt=Date.now();graph
   graphStash(view);if(!p.items.length&&p.next!=null){const stop=view.dataset.mode!=='search'||!view.querySelector('.graph-found')?lateShow(()=>{if(version===graphRequest)draw(html`<p class="pager-loading" role="status">Searching…</p>`,'search')}):null;await pagerMore(key);stop?.()}
   if(version!==graphRequest||$('#people-query').value.trim()!==q)return;  /* a late answer to an older search changes nothing */
   if(p.failed&&!p.items.length)throw new Error('Couldn’t search. Try again.');
-  draw(p.items.length?html`<div class="graph-found">${pagerSlot(key)}</div>`:html`<div class="empty all-clear graph-found"><img class="sticker" src="brand/thinking.webp" alt=""><div><strong>Nothing found.</strong>Try another name.</div></div>`,'search');pagerMount(view);return}
+  const ask=describeRow(q,p.items);draw(p.items.length?html`${ask}<div class="graph-found">${pagerSlot(key)}</div>`:ask?html`${ask}<p class="graph-note muted graph-found">Nothing found by that name.</p>`:html`<div class="empty all-clear graph-found"><img class="sticker" src="brand/thinking.webp" alt=""><div><strong>Nothing found.</strong>Try another name.</div></div>`,'search');pagerMount(view);if(describeWant===q){describeWant='';if(ask)describeRun(q)}return}
  const forTeam=graphTeam;let g=await cachedGet(graphTeam||graphPane==='held'?'api/graph?view=team':'api/graph',graphFresh,true);graphSharing=g.sharing||graphSharing;graphTeammates=g.teammates||graphTeammates;if(g.team&&!teamOn())g=await request('api/graph');
  if(forTeam!==graphTeam)return;  // Mine or Team changed while this loaded: the newer load draws
  if(!g.team)graphContactsIn=g.contacts_in||[];
  const team=!!g.team&&(graphTeam||graphPane==='held');const start=team?shareNote(g.sharing):'';
- if(!team){graphOwners=g.owners||[];graphLastImport=g.last_import||null;graphFields=g.crm_fields||[];graphTags=g.tags||[];graphCountries=g.org_countries||[];if(g.currency)graphCurrency=g.currency;graphToday=g.updated_today||null;tagsPaint()}
+ if(!team){graphOwners=g.owners||[];graphLastImport=g.last_import||null;graphFields=g.crm_fields||[];graphTags=g.tags||[];graphCountries=g.org_countries||[];graphDescribes=!!g.describe;if(g.currency)graphCurrency=g.currency;graphToday=g.updated_today||null;tagsPaint()}
  const back=graphScroll;  /* back from a person: a quiet refresh that wins the race restores it too */const lc=!team&&g.list_counts||Object.fromEntries(['people','quiet','new','orgs','warmup','projects','projects_done'].map(k=>[k,(g[k]||[]).length]));graphLocal=!team&&g.list_counts?null:g;  /* the team's lists come whole */
  const had=quiet&&new Map([...pagers].filter(([k,p])=>k.startsWith('graph:')&&p.items.length).map(([k,p])=>[k,p.items.length]));
  if(team||graphListsTeam||JSON.stringify(lc)!==JSON.stringify(graphLists)||!g.list_counts){pagerDrop('graph');graphLists=lc}graphListsTeam=team;

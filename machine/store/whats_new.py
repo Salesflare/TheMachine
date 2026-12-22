@@ -41,6 +41,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'graph-describe', 'date': '2026-12-22', 'weight': 2, 'title': 'Find people by describing them',
+     'text': 'Type “customers in London I haven’t spoken to since summer” in the Graph’s search, and I set the filters. Works for organizations and projects too.',
+     'action': {'label': 'Open People', 'run': 'go-people'}, 'art': 'describe'},
     {'id': 'chat-quotes', 'date': '2026-12-21', 'weight': 2, 'title': 'Replies show what they answer',
      'text': 'A chat reply that quotes a message now shows it on top, as in WhatsApp. Tap it to go to that message.',
      'art': 'chats'},
