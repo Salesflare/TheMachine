@@ -129,7 +129,7 @@ try{
  assert.deepEqual(await ann.locator('.ge-lines li').allTextContents(),['Ann: Dinner is at 7','You: yes on my way']);
  assert.equal(await ann.getAttribute('aria-label'),'WhatsApp with Ann, 3 messages');
  const annLong=page.locator('.graph-event[data-event="57"]');
- assert.equal(await annLong.locator('h4').count(),0);assert.equal(await annLong.locator('.ge-preview.fade').count(),1);
+ assert.equal(await annLong.locator('h4').textContent(),'WhatsApp');assert.equal(await annLong.locator('.ge-preview.fade').count(),1);
  // The count is rows; past fifteen the rest waits behind Show more.
  assert.equal(await page.locator('.graph-timeline .section-head .count').textContent(),'22');
  assert.equal(await page.locator('.graph-events .graph-event:visible').count(),15);

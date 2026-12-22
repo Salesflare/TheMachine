@@ -87,7 +87,7 @@ async function people(node=graphNode,quiet=false){graphLoadedAt=Date.now();graph
   nodeDraw(n);return}
  $('#people').classList.remove('graph-on-node');
  const q=$('#people-query').value.trim();
- if(!q&&graphUnstash(view))return;if(!q&&!quiet&&!view.querySelector('[data-graph-panel]'))wait=lateShow(()=>{if(version===graphRequest)draw(html`<p class="pager-loading" role="status">Loading…</p>`,'loading')});
+ if(!q&&graphUnstash(view))return;if(!q&&(quiet?!view.firstChild:!view.querySelector('[data-graph-panel]')))wait=lateShow(()=>{if(version===graphRequest)draw(html`<p class="pager-loading" role="status">Loading…</p>`,'loading')});
  if(q){const kind={orgs:'org',projects:'project'}[graphNow()]||'person',key='gsearch:'+kind+q,p=pager(key,cursor=>request('api/graph?q='+encodeURIComponent(q)+'&cursor='+encodeURIComponent(cursor)+'&kind='+kind).then(r=>({items:r.found,next:r.next})),null,
    all=>orEmpty(html`${[[GRAPH_SUBS[graphNodePane(kind+':')],n=>n.kind===kind],['Elsewhere in your Graph',n=>n.kind!==kind]].map(([title,of])=>{const l=all.filter(of);return l.length?html`<div class="section-head"><h2>${t(title)}</h2></div><div class="graph-list">${l.map(graphItem)}</div>`:''})}`));
   graphStash(view);if(!p.items.length&&p.next!=null){const stop=view.dataset.mode!=='search'||!view.querySelector('.graph-found')?lateShow(()=>{if(version===graphRequest)draw(html`<p class="pager-loading" role="status">Searching…</p>`,'search')}):null;await pagerMore(key);stop?.()}
