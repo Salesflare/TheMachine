@@ -155,26 +155,30 @@ def inline_accounts(config, row):
     return (ids, sides.pop()) if ids and len(sides) == 1 and None not in sides else None
 
 
-def inline_events(app, suggestion_id, newer=()):
+def inline_events(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES, sources=False):
     """(event ids, the events result for them) for a to-do's run to get in its job message: the messages it came from,
     None when any of them can't come whole. One read: the rows that pass the run's read gates (MessageReadsApp.read_rows:
     today's exclusions, private and held threads, message kinds only) on the to-do's own accounts in its own area
     (inline_accounts), shown as the events tool shows them to a run (review.event_page, Slack members by name), every
-    body whole and INLINE_CHARS at most in all. newer: the messages that came after them, along with them when they fit
-    too, else alone when they do; one its read gates leave out is read as before."""
+    body whole and `chars` at most in all. newer: the messages that came after them, along with them when they fit
+    too, else alone when they do; one its read gates leave out is read as before. sources: its own that are no messages
+    too, and without the ones deleted since (one_turn_start.py)."""
     from machine.app.review import event_page  # review.py reads RunReads from here
     with app.store.connect() as db:
         row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
         row = dict(row) if row else None
         own = source_ids(db, row) if row else []
-    if not own or len(own) > SOURCES:
+    if not own or len(own) > most:
         return None
     where = inline_accounts(app.config, row)
     if not where:
         return None
-    rows = app.read_rows(where[0], where[1], own)
+    rows = app.read_rows(where[0], where[1], own, sources=sources)
+    if sources:
+        with app.store.connect() as db:
+            own = [r[0] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(own),))]
     rows = rows if {r['id'] for r in rows} == set(own) else []
-    after = app.read_rows(where[0], where[1], [i for i in newer if i not in own][:SOURCES]) if newer else []
+    after = app.read_rows(where[0], where[1], [i for i in newer if i not in own][:most]) if newer else []
 
     def whole(rows):
         try:
@@ -182,17 +186,17 @@ def inline_events(app, suggestion_id, newer=()):
         except ValueError:  # too long for one page: the run reads them itself
             return None
         result = app.store.slack_named_out({**result, 'unavailable_event_ids': []})  # as the handler gives it to a run
-        if result['remaining_event_ids'] or any(v.get('body_clipped') for v in result['events']) or len(encoded(result)) > INLINE_CHARS:
+        if result['remaining_event_ids'] or any(v.get('body_clipped') for v in result['events']) or len(encoded(result)) > chars:
             return None
         return [v['id'] for v in result['events']], result
     return (rows and after and whole([*rows, *after])) or (rows and whole(rows)) or (after and whole(after)) or None
 
 
-def inline_block(app, suggestion_id, newer=()):
+def inline_block(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES, sources=False):
     """The job message's block that saves a to-do's run its first evidence read (PREPARATION.md): what events returns
     for the messages it came from now, when they are short enough to come whole (inline_events), naming them. ''
     otherwise, and the run reads them itself as before. Returns (text, the event views it holds)."""
-    found = inline_events(app, suggestion_id, newer)
+    found = inline_events(app, suggestion_id, newer, chars, most, sources)
     if not found:
         return '', []
     ids, result = found

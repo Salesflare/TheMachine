@@ -530,11 +530,27 @@ class FollowUpsApp:
         with self.store.connect() as db:
             if lines or db.execute("SELECT 1 FROM follow_up_cards WHERE suggestion_id=? AND state='open'", (suggestion_id,)).fetchone():
                 return lines
+        found = self.prep_skills(suggestion_id, rules)
+        if not found:
+            return ''
+        fitting, others = found
+        text = follow_ups.prep_skill_note(fitting, others, room)
+        if text and memory_use.collecting():  # which skills it holds, for the use log (memory_use.py)
+            for k in fitting:  # in full, or as a line that says to read it first
+                memory_use.note('skill', k['slug'], str(k.get('body') or '').strip() if '\n<<<\n' in text else k['path'], 'match', source='owner')
+            for k in others:  # the others that are on, as a short index
+                if f"\n- {k['name']}: " in text:
+                    memory_use.note('skill', k['slug'], ' '.join(str(k.get('description') or '').split())[:160], 'always', source='owner')
+        return text
+
+    def prep_skills(self, suggestion_id, rules=''):
+        """(the owner's skills that fit this to-do, the others that are on), each with the path of its SKILL.md; None without skills."""
+        with self.store.connect() as db:
             if not db.execute("SELECT 1 FROM sqlite_master WHERE name='skills'").fetchone():
-                return ''
+                return None
             row = db.execute('SELECT title,project,event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             if not row:
-                return ''
+                return None
             names = [row['project'] or '']
             ids = [i for i in json.loads(row['event_ids'] or '[]') if isinstance(i, int)][:200]
             if ids and db.execute("SELECT 1 FROM sqlite_master WHERE name='event_projects'").fetchone():
@@ -545,14 +561,7 @@ class FollowUpsApp:
         on = [{**k, 'path': str(root / k['slug'] / 'SKILL.md')} for k in on]
         fitting = follow_ups.fitting_skills(on, names, rules, row['title'])
         picked = {k['slug'] for k in fitting}
-        text = follow_ups.prep_skill_note(fitting, [k for k in on if k['slug'] not in picked], room)
-        if text and memory_use.collecting():  # which skills it holds, for the use log (memory_use.py)
-            for k in fitting:  # in full, or as a line that says to read it first
-                memory_use.note('skill', k['slug'], str(k.get('body') or '').strip() if '\n<<<\n' in text else k['path'], 'match', source='owner')
-            for k in on:  # the others that are on, as a short index
-                if k['slug'] not in picked and f"\n- {k['name']}: " in text:
-                    memory_use.note('skill', k['slug'], ' '.join(str(k.get('description') or '').split())[:160], 'always', source='owner')
-        return text
+        return fitting, [k for k in on if k['slug'] not in picked]
 
     def follow_up_change_note(self, job):
         """What a rewrite from the follow-up review's Change adds to its turn (follow_ups.change_note), else '': the

@@ -302,6 +302,132 @@ class Lookups(unittest.TestCase):
         self.assertEqual(seen[1][-1]['title'], 'Thinking')
         self.assertEqual({s['title'] for s in seen[1][:-1]}, {'Reading the messages', 'Checking the calendar'})
 
+    # A to-do with more behind it (machine/app/one_turn_start.py)
+
+    def again(self, decision, *replies, feedback=''):
+        self.replies = [None] * len(self.asked) + list(replies)
+        self.store.decide(self.sid, 'other' if feedback else 'accept', feedback, decision, 'dashboard')
+        sent = []
+        self.app.preparation_step(lambda request: sent.append(request) or {'status': 'admitted'})
+        return [r for r in sent if r.get('message')]
+
+    def test_long_messages_come_whole_and_too_long_ones_go_to_the_full_run(self):
+        for size, starts in ((9000, 0), (30000, 1)):
+            with self.subTest(size):
+                self.setUp()
+                self.store.commit_page('work-mail', {}, [mail('m1', 'th-41', 'x' * size + ' the last words')])
+                self.assertEqual(len(self.do(draft())), starts)
+                if not starts:
+                    self.assertIn('the last words', self.asked[0])
+
+    def test_a_second_press_has_the_earlier_result_and_the_owners_words_and_keeps_one_session(self):
+        self.assertEqual(self.do(draft('Hi Tobias,\n\nIt came in.\n\nRobin')), [])
+        with self.store.connect() as db:
+            db.execute("INSERT INTO decisions(id,suggestion_id,choice,source,feedback,created_at) VALUES('d0',?,'other','dashboard','Say it is the signed copy',?)", (self.sid, now()))
+        self.assertEqual(self.again('click-2', draft('Hi Tobias,\n\nSigned copy is here.\n\nRobin')), [])
+        told = self.asked[1]
+        self.assertIn('It came in.', told)
+        self.assertIn('Say it is the signed copy', told)
+        self.assertLess(told.index('Say it is the signed copy'), told.index('What earlier runs saved'))
+        self.assertIn('Signed copy is here.', json.dumps(self.saved()))
+
+    def test_a_change_goes_to_the_full_run_which_keeps_what_it_teaches(self):
+        self.do(draft())
+        self.assertEqual(len(self.again('click-2', draft(), feedback='Always write shorter to him')), 1)
+        self.assertEqual(len(self.asked), 1)
+
+    def test_an_earlier_session_stays_and_its_next_turn_is_told_what_one_turn_saved(self):
+        first = self.do('MORE: a file')[0]
+        self.app.preparation_step(lambda request: {'status': 'ok'})
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET status='prepared',retry_at=NULL WHERE suggestion_id=?", (self.sid,))
+            db.execute("UPDATE preparation_runs SET status='ok',finished_at=? WHERE suggestion_id=?", (now(), self.sid))
+        self.assertEqual(self.again('click-2', draft('Hi Tobias,\n\nIt is here.\n\nRobin')), [])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT session_job_id FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone()[0], first['session_job_id'])
+        sent = self.again('chat-3', feedback='Is that the signed one?')
+        self.assertEqual(sent[0]['session_job_id'], first['session_job_id'])
+        self.assertIn('It is here.', sent[0]['message'])
+
+    def test_a_call_that_never_answered_or_too_much_history_goes_to_the_full_run(self):
+        for name in ('uncertain', 'long'):
+            with self.subTest(name):
+                self.setUp()
+                with self.store.connect() as db:
+                    db.execute("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at,finished_at) VALUES('old',?,'old','ok',?,?)", (self.sid, now(), now()))
+                    if name == 'uncertain':
+                        db.execute("INSERT INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES('old','c1','browser','{\"action\":\"act\"}',?)", (now(),))
+                    else:
+                        db.execute("INSERT INTO decisions(id,suggestion_id,choice,source,feedback,created_at) VALUES('d0',?,'other','dashboard',?,?)", (self.sid, 'words ' * 1200, now()))
+                self.assertEqual(len(self.do(draft())), 1)
+                self.assertEqual(self.asked, [])
+
+    def skill(self, name='Quote replies', body='Thank them first, then say when the work starts.', files=()):
+        with self.store.connect() as db:
+            db.execute("INSERT INTO skills(id,slug,name,description,body,status,origin,sha,created_at,updated_at) VALUES(?,?,?,?,?,'on','owner','x',?,?)",
+                       (name, name.lower().replace(' ', '-'), name, 'How quotes are answered', body, now(), now()))
+        folder = Path(self.temp.name) / 'skills' / 'the-machine' / name.lower().replace(' ', '-')
+        folder.mkdir(parents=True)
+        for file in ('SKILL.md', *files):
+            (folder / file).write_text(body)
+
+    def with_skills(self):
+        import skills
+        with self.store.connect() as db:
+            db.executescript(skills.SCHEMA)
+
+    def test_a_skill_of_only_words_goes_in_the_start_or_is_looked_up_and_one_with_a_tool_runs_in_full(self):
+        with patch.object(self.app, 'prep_skills', lambda sid, rules='': ([{'name': 'Quote replies', 'why': 'named', 'path': '/none/x/SKILL.md', 'body': 'Thank them first.'}], [])):
+            self.assertEqual(self.do(draft()), [])
+        self.assertIn('Thank them first.', self.asked[0])
+        self.setUp(); self.with_skills(); self.skill()
+        self.assertEqual(self.do(look(skills=['quote replies']), draft()), [])
+        self.assertNotIn('Thank them first', self.asked[0])
+        self.assertIn('Thank them first', self.asked[1])
+        for how in ({'body': 'Run this:\n```\nmake quote\n```'}, {'files': ('fill.py',)}):
+            with self.subTest(how=list(how)):
+                self.setUp(); self.with_skills(); self.skill(**how)
+                self.assertEqual(len(self.do(look(skills=['Quote replies']), draft())), 1)
+                self.assertEqual(len(self.asked), 1)
+
+    def test_older_mail_is_searched_in_this_sides_mailboxes_only_and_a_failed_search_hands_over(self):
+        asked = []
+
+        def search(accounts, query, limit=5):
+            asked.append((accounts, query))
+            self.store.commit_page('work-mail', {}, [mail('old', 'th-1', 'The order number was LK-2041.')])
+            with self.store.connect() as db:
+                return [db.execute("SELECT id FROM events WHERE source_id='old'").fetchone()[0]], {}
+        self.app.mailbox_lookup = search
+        self.assertEqual(self.do(look(mailbox=['order number from:tobias']), draft()), [])
+        self.assertEqual(asked, [(['work-mail'], 'order number from:tobias')])
+        self.assertIn('LK-2041', self.asked[1])
+        self.setUp()
+        self.app.mailbox_lookup = lambda *a, **k: ([], {'work-mail': 'auth'})
+        self.assertEqual(len(self.do(look(mailbox=['order']), draft())), 1)
+        self.assertEqual(len(self.asked), 1)
+
+    def test_a_listed_message_is_read_whole_by_its_id_and_never_from_the_other_side(self):
+        self.store.commit_page('work-mail', {}, [mail('m2', 'th-7', 'Larkspur pays in thirty days.')])
+        self.store.commit_page('home-mail', {}, [{**mail('m3', 'th-8', 'The dentist moved it.'), 'account_id': 'home-mail'}])
+        with self.store.connect() as db:
+            ids = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id IN ('m2','m3') ORDER BY id")]
+        self.do(look(ids=ids), draft())
+        self.assertIn('thirty days', self.asked[1])
+        self.assertNotIn('dentist', self.asked[1])
+
+    def test_a_to_do_that_moved_before_the_turn_is_not_asked_and_starts_over(self):
+        real = self.app.one_turn_ask
+
+        def late(*args):
+            ask = real(*args)
+            self.move('personal')
+            return ask
+        self.app.one_turn_ask = late
+        self.assertEqual(self.do(draft()), [])
+        self.assertEqual(self.asked, [])
+        self.assertFalse(self.saved())
+
 
 class Asked(unittest.TestCase):
     def test_only_the_fixed_forms_count(self):

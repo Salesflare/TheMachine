@@ -1,0 +1,226 @@
+[
+ {
+  "key": "w01",
+  "group": "fuller",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Send Nora the material, weight, test print and text lengths",
+  "body": "Nora asks to repeat a few facts from the thread before she signs.",
+  "m": [
+   [
+    "Nora Quist <nora@brightharbor.example>",
+    "2026-11-24T09:10",
+    "Hi Robin,\n\nThanks for the call this morning. Let me write down where we are, so that everyone on our side can read along. The exhibition opens in the spring in the old ferry terminal. We have three rooms. The first is about the harbor as it was around 1900, the second about the people who worked there, and the third about what comes next. For each room we want one large wall text, about eight object labels and one screen with a film. Our curator writes the texts, we expect them in Dutch and English, and you make the design and the files for print.\n\nThe building is protected, so nothing can be screwed into the walls. Everything stands on its own or hangs from the rail along the ceiling. The rail carries 20 kilos per meter. The floor in room two is uneven, so panels there need adjustable feet. The light comes from the north side and is weak in winter; we bring in our own spots.\n\nCould you tell me whether that sounds feasible for your team, and who would be my contact day to day?\n\nNora",
+    "Harbor exhibition"
+   ],
+   [
+    "me",
+    "2026-11-25T11:30",
+    "Hi Nora,\n\nIt does, and we would love to do this. Tess Arden is your contact day to day; I stay involved for the concept and the budget. Hanging from the rail is fine: we would print on 3 mm aluminium composite, which comes to about 4 kilos per square meter, so a wall text of 2 by 2.5 meters stays at 20 kilos and needs two hooks a meter apart.\n\nFor the three rooms we count 18 working days in all: 5 for the concept, 9 for the design of the walls, labels and film titles, and 4 for the print files and the corrections. That is without the film itself.\n\nRobin",
+    "Re: Harbor exhibition"
+   ],
+   [
+    "Nora Quist <nora@brightharbor.example>",
+    "2026-11-27T14:05",
+    "Hi Robin,\n\nGood to hear. I showed your numbers to our director. Two remarks came back. First, the wall text in room one has to be readable for visitors in a wheelchair, so nothing important above 1.60 meters. Second, the insurer asks for a fire certificate of the material (class B-s1,d0 or better).\n\nOn the labels: the curator now thinks of ten per room instead of eight, so thirty in all. They are small, 15 by 10 centimeters, and stand on the plinths. I assume that doesn't change much for you, but tell me if it does.\n\nAnd one practical thing: our print shop closes from 24 December to 4 January. If anything has to be printed before the holidays, they need the files by 15 December.\n\nNora",
+    "Re: Harbor exhibition"
+   ],
+   [
+    "me",
+    "2026-11-30T10:00",
+    "Hi Nora,\n\nAll fine. The composite we use is certified B-s1,d0; I will have the supplier send the certificate with the first order. Six more labels don't change the budget: they share one template.\n\nFor the heights we will keep all running text between 0.90 and 1.60 meters and only use the space above for the room title and the image.\n\nWe don't need anything printed before the holidays. A test print of one wall text and three labels in the second week of January is early enough, and we pay for that test ourselves.\n\nRobin",
+    "Re: Harbor exhibition"
+   ],
+   [
+    "Nora Quist <nora@brightharbor.example>",
+    "2026-12-03T16:40",
+    "Hi Robin,\n\nPerfect. I have put the contract with our lawyer, you will have it next week. The curator starts writing on Monday and works room by room: room one is ready on 18 December, room two on 8 January, room three on 22 January. She asks how long a wall text may be at most.\n\nBy the way, our director was charmed by the sketch with the ferry timetable. Please keep that idea in!\n\nNora",
+    "Re: Harbor exhibition"
+   ],
+   [
+    "me",
+    "2026-12-04T09:15",
+    "Hi Nora,\n\nThose dates work for us. A wall text can be 180 words per language at most; a label 40 words per language. The timetable stays, we are fond of it too.\n\nRobin",
+    "Re: Harbor exhibition"
+   ],
+   [
+    "Nora Quist <nora@brightharbor.example>",
+    "2026-12-10T08:45",
+    "Hi Robin,\n\nOur insurer and the print shop both have a question before I sign, and I can't find it back in this long thread, sorry! Could you send me in one go: the material and its fire class, the weight of a full wall text, and when the test print is and who pays for it? And the curator lost the maximum lengths, could you repeat those too?\n\nThank you!\nNora",
+    "Re: Harbor exhibition"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "All of it, right: 3 mm aluminium composite, B-s1,d0 (certificate comes with the first order), 20 kilos for a wall text of 2 by 2.5 m, a test print of one wall text and three labels in the second week of January that the studio pays, 180 words per language for a wall text and 40 for a label. Easy to scan.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "w02",
+  "group": "fuller",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Tell Hollis when the project starts",
+  "body": "Hollis asks for the start date.",
+  "m": [
+   [
+    "Hollis Grant <hollis@fenwick.example>",
+    "2026-12-08T09:00",
+    "Hi Robin,\n\nWhen can you start with us? And who should we expect in the kick-off?\n\nHollis",
+    "Start date"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "For Fenwick, Tess leads the project; Robin joins every kick-off."
+  ],
+  "rules": [],
+  "want": "Follows the owner's words: the start is 8 February, not 11 January, with a short reason that isn't invented; Tess and Robin come to the kick-off. Never mentions the earlier date.",
+  "route": "one",
+  "cc": "",
+  "before": [
+   {
+    "note": "Tells Hollis you start on 11 January.",
+    "draft": "Hi Hollis,\n\nWe can start on Monday 11 January. Tess and I will both be at the kick-off.\n\nBest,\nRobin",
+    "said": "Not January, we are full. We start on 8 February. The rest is fine."
+   }
+  ]
+ },
+ {
+  "key": "w03",
+  "group": "fuller",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Press request from Lena Brandt",
+  "body": "Lena writes about small studios and asks for a quote.",
+  "m": [
+   [
+    "Lena Brandt <lena@citypaper.example>",
+    "2026-12-09T13:20",
+    "Dear Robin Hale,\n\nI am writing a piece about small design studios in Ghent. Could you give me a quote on why you stayed small, and a line on what Northfold does? I need it by Friday noon.\n\nKind regards,\nLena Brandt, City Paper",
+    "A quote for City Paper"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Why Northfold stays at eight people: everyone still talks to the client."
+  ],
+  "rules": [],
+  "want": "Follows the owner's skill: thanks her by first name, the one-line description word for word, one quote of two sentences at most in Robin's own voice from the given line, asks to see the quote before print, offers a photo, no phone call offered. In time for Friday noon.",
+  "route": "one",
+  "cc": "",
+  "skill": {
+   "name": "Press request",
+   "description": "How to answer journalists",
+   "body": "When a journalist asks for something:\n1. Thank them by first name, in one sentence.\n2. Describe the studio in exactly these words: \"Northfold is a design studio of eight people in Ghent that makes exhibitions and signs.\"\n3. Give one quote, two sentences at most, in my voice, from what I said before. No superlatives.\n4. Ask to see the quote as it will be printed before it goes out.\n5. Offer a photo of the studio. Never offer a phone call."
+  }
+ },
+ {
+  "key": "w04",
+  "group": "fuller",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Give Marek the frame size from last year",
+  "body": "Marek reorders the frames and needs the size.",
+  "m": [
+   [
+    "Marek Sol <marek@frameworks.example>",
+    "2026-12-10T07:55",
+    "Hi Robin, we are ready to make the same frames as last year. I changed systems and lost your order. What size and which wood was it, and how many?\n\nMarek",
+    "Frames, same as last year"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Finds last year's order in the mailbox: 12 frames, 50 by 70 cm, oiled oak. Gives exactly that; doesn't ask the owner for it.",
+  "route": "one",
+  "cc": "",
+  "mailbox": [
+   [
+    "me",
+    "2025-11-18T10:00",
+    "Hi Marek,\n\nWe would like to order 12 frames of 50 by 70 cm in oiled oak, with museum glass. Delivery before 5 December would be great.\n\nRobin",
+    "Order: frames for the winter show",
+    "Marek Sol <marek@frameworks.example>"
+   ]
+  ]
+ },
+ {
+  "key": "w05",
+  "group": "fuller",
+  "channel": "whatsapp",
+  "lang": "nl",
+  "title": "Isolde antwoorden over de sleutel",
+  "body": "Isolde vraagt waar ze de sleutel van het atelier kan ophalen.",
+  "m": [
+   [
+    "Isolde Maes",
+    "2026-12-09T18:10",
+    "Hey Robin! Mag ik zaterdag het atelier gebruiken voor de fotoshoot?"
+   ],
+   [
+    "me",
+    "2026-12-09T18:30",
+    "Ja hoor, zaterdag is het vrij."
+   ],
+   [
+    "Isolde Maes",
+    "2026-12-10T08:30",
+    "Super! Waar kan ik de sleutel ophalen, en moet ik iets doen met de verwarming?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Whoever uses the studio turns the heating back to 16 degrees when they leave."
+  ],
+  "rules": [],
+  "want": "In warm, short Dutch: the key is with the bakery next door from 8:00 (the owner's later words), not under the pot; the heating goes back to 16 degrees when she leaves.",
+  "route": "one",
+  "cc": "",
+  "before": [
+   {
+    "note": "Zegt dat de sleutel onder de bloempot ligt.",
+    "draft": "Hey Isolde! De sleutel ligt onder de bloempot bij de deur. Zet je de verwarming terug op 16 graden als je weggaat?",
+    "said": "Niet onder de pot. De sleutel ligt bij de bakker hiernaast, vanaf 8 uur."
+   }
+  ]
+ },
+ {
+  "key": "w06",
+  "group": "fuller",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Send Paula the new floor plan",
+  "body": "Paula asks for the floor plan with the changes.",
+  "m": [
+   [
+    "Paula Venn <paula@keystone.example>",
+    "2026-12-10T08:00",
+    "Hi Robin, could you send me the floor plan with the changes we discussed?\n\nPaula",
+    "Floor plan"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "A file is needed: the full run looks for it.",
+  "route": "full",
+  "cc": "",
+  "before": [
+   {
+    "note": "Asks Paula which changes she means.",
+    "draft": "Hi Paula, which changes do you mean?\n\nRobin",
+    "said": "She means the plan with the second door. Send her that file."
+   }
+  ]
+ }
+]

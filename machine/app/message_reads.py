@@ -14,6 +14,7 @@ import follow_ups
 import graph
 import knowledge
 import message_seal
+from machine.store.review import note_source
 from machine.store import events as event_store
 from machine.store.review import own_message
 from machine.text import encoded
@@ -116,9 +117,10 @@ class MessageReadsApp:
         sources = self.store.events(sorted({a['id'] for a in self.config.get('accounts', [])}), event_ids=event_ids) if event_ids else []
         return accounts, [r for r in sources if r['kind'] in CHANNEL_KINDS]
 
-    def read_rows(self, ids, area, event_ids, scope=None):
+    def read_rows(self, ids, area, event_ids, scope=None, sources=False):
         """The rows among event_ids that pass every gate, as Store.events reads them (opened, deleted ones never);
-        in a to-do's run (scope) only its accounts' and its own messages' conversations."""
+        in a to-do's run (scope) only its accounts' and its own messages' conversations. sources: also a to-do's own
+        sources that are no messages (a meeting, its summary, a phone notification), as its run reads them; never notes."""
         if not ids or not event_ids:
             return []
         rows = self.store.events(ids, event_ids=list(dict.fromkeys(event_ids)))
@@ -127,7 +129,7 @@ class MessageReadsApp:
             rows = [r for r in rows if r['account_id'] in own or any(same_conversation(x, r) for x in sources)]
         with self.store.connect() as db:
             check, held = event_store.message_check(db, self.config), knowledge.held_check(db, area)
-            return [r for r in rows if r['kind'] in CHANNEL_KINDS and not check(r) and not held(r)]
+            return [r for r in rows if (r['kind'] in CHANNEL_KINDS or sources and not note_source(r['kind'])) and not check(r) and not held(r)]
 
     def read_one(self, ids, area, given, scope=None):
         try:
