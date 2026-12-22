@@ -63,6 +63,12 @@ class Change(unittest.TestCase):
         with self.store.connect() as db:
             self.assertIn('Made it shorter.', json.dumps(self.app.card_chat_service(db, self.sid)[1], default=str))
 
+    def test_a_change_the_draft_suggested_itself(self):
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET next_action=? WHERE id=?', (json.dumps({**self.now(), 'response_options': {'change_pills': [{'text': 'Shorter'}]}}), self.sid))
+        self.assertEqual(self.change(rewrite(), said='Shorter'), [])
+        self.assertNotIn('response_options', self.now())
+
     def test_when_in_doubt_the_full_run_goes_with_no_second_press(self):
         before = self.now()
         for n, reply in enumerate(('MORE: another recipient', 'something else', rewrite(kind='other'), rewrite(before['body']))):

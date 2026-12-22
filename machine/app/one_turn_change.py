@@ -38,8 +38,8 @@ CONFIG = 'one_turn_changes'
 TAKES = {'email': ('to', 'cc', 'bcc', 'subject', 'thread_id', 'in_reply_to', 'references', 'signature', 'snooze_days', 'by_email'),
          'linkedin': ('conversation_id', 'profile', 'to_name'), 'x': ('conversation_id', 'reply_to'), 'slack': ('user_id', 'to_email', 'to_name'),
          'telegram': ('chat_id', 'to_name'), 'whatsapp': ('chat_id', 'to_name'), 'intercom': ('conversation_id',)}
-MORE_TO_IT = ('attachments', 'delegate', 'wait_days', 'response_options', 'still_owed', 'files')  # parts that may have to change with the text
-SAME = {'body', 'revision'}  # all else of the new draft has to be as it was
+MORE_TO_IT = ('attachments', 'delegate', 'wait_days', 'still_owed', 'files')  # parts that may have to change with the text
+ITS_OWN = {'body', 'revision', 'response_options'}  # the old text's; all else of the new draft has to be as it was (its suggested changes go: they were about the old one)
 MESSAGES, MESSAGE_CHARS, NOTE_CHARS = 40, 24000, 2000
 PROMPT_CHARS = 60000
 WAIT = 25           # seconds a start that is ready still waits for the turn
@@ -224,7 +224,7 @@ class OneTurnChangeApp:
         args = {'suggestion_id': job['suggestion_id'], 'job_id': job['job_id'], 'outcome': 'needs_you', 'needs': needs, 'needs_first': False,
                 'body': row['body'] or said, 'reply': said, 'note_kind': kind, 'next_actions': [action]}
         checked = next_actions.actions(self.draft_checked(row, args)[1])
-        if [{k: v for k, v in a.items() if k not in SAME} for a in checked] != [{k: v for k, v in draft.items() if k not in SAME}]:
+        if [{k: v for k, v in a.items() if k not in ITS_OWN} for a in checked] != [{k: v for k, v in draft.items() if k not in ITS_OWN}]:
             raise ChangeNotWhole('draft_moved')  # it would go somewhere else than the draft they read
         with self.store.connect() as db:  # before the save: a stop between the two would leave the note as learned from
             voices.lesson_pending(db, job['decision_id'], job['suggestion_id'], kind)
