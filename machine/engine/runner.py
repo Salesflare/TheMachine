@@ -51,6 +51,7 @@ class Run:
         self.kept, self.message, self.connect = None, '', None
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.read, self.checked, self.held = [], False, None  # for checks.py: what it was given and read, and a save held back once
+        self.closing, self.closed, self.blocked = threading.Lock(), False, False  # blocked: it ended on something the owner has to do
         self.stopped, self.done, self.over, self.lines = False, None, threading.Event(), queue.SimpleQueue()
         self.asked = []  # each model call: its times and tokens (engine/src/run.rs `asked`)
         self.times = {'request': time.monotonic()}  # and when it went to the engine, and its first call came back
@@ -62,6 +63,13 @@ class Run:
     def end(self, said):
         self.done = self.done or said
         self.over.set()
+
+    def let_go(self):
+        """It is over: what its tools hold ends too, once. Not on the engine's reader: a tool may take a moment."""
+        with self.closing:
+            closed, self.closed = self.closed, True
+        if not closed:
+            tools.close(self, self.blocked)
 
 
 class Runner:
@@ -219,8 +227,9 @@ class Runner:
         """On the one reader of all runs, so nothing here waits: not for the disk, not for a tool."""
         if said['type'] == 'done' and said['status'] == 'lost' and not run.stopped and not run.resumed:
             run.broke = True  # the engine ended: follow() goes on with it
-        elif said['type'] == 'done' and said['status'] != 'ok' and not run.held:
+        elif said['type'] == 'done' and said['status'] != 'ok' and (run.stopped or not run.held):
             run.end(said)  # stopped or broken: known at once, also with a tool still busy
+            threading.Thread(target=run.let_go, name='engine-run-over', daemon=True).start()  # that tool ends too
         run.lines.put(said)
 
     def follow(self, run):
@@ -232,6 +241,8 @@ class Runner:
             run.stopped = True
             self.engine.send({'type': 'stop', 'run': run.job})
             run.end({'status': 'lost'})
+        finally:
+            run.let_go()
 
     def lines(self, run):
         """Its lines in order: what to keep is kept before a call that comes after it is done."""
@@ -320,6 +331,7 @@ class Runner:
             model_use.called(db, run.job, self.now().isoformat(), said['name'], int((time.monotonic() - begun) * 1000), broke)
         run.outputs[said['call']] = output
         end = finish.ends(run.kind, said['arguments'], output)
+        run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked
         self.engine.send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({} if end is None else {'end': end})})
 
     @staticmethod
