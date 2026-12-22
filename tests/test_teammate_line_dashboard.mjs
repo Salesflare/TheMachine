@@ -96,7 +96,7 @@ try{
   // The Inbox: an email's reply (once it is being written), and a chat's, by the message answered
   asked.length=0;answer=()=>({line:EMAIL});await page.evaluate(id=>lazyPart('replywin').then(()=>openReply(id)),ID);await page.waitForFunction(()=>$('#send-dialog').open&&sendDraft?.openCompose);
   await page.evaluate(()=>sendDraft.openCompose());await mate.waitFor();assert.ok(await mate.isVisible());
-  assert.deepEqual(asked[0],{to:['Mila Under <mila@north.example>'],event:ID,account_id:await page.evaluate(()=>sendDraft.account)});
+  assert.deepEqual(asked.at(-1),{to:['Mila Under <mila@north.example>'],event:ID,account_id:await page.evaluate(()=>sendDraft.account)});
   // another From: the line of the first mailbox goes at once, and that mailbox is asked for
   const box=await page.evaluate(()=>{sendDraft.popOut();return sendDraft.senders.findIndex(x=>x.account_id!==sendDraft.account)}),other=await page.evaluate(i=>sendDraft.senders[i].account_id,box);
   assert.ok(box>=0);answer=a=>a.account_id===other?{}:{line:EMAIL};await answered(()=>page.locator('#send-head [data-from]').selectOption(String(box)));

@@ -30,6 +30,9 @@ class TeammateLine(unittest.TestCase):
         app = object.__new__(machine_main.App)
         app.store, app.config, app.fleet = box.store, box.config, box
         app.store.owner_user_ids = ()
+        for account in box.config['accounts']:
+            if account.get('service') == 'gmail':
+                account.setdefault('transport', 'broker')  # a mailbox that sends
         args = {'to': [LEE], 'account_id': 'work', **args}
         return app.teammate_line_action('teammate_line', args, owner_dashboard=dashboard).get('line')
 
