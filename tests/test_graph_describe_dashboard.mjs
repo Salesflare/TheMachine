@@ -36,7 +36,7 @@ try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/u
   const say='lawyers in London with a big salary';await box.fill(say);await row.waitFor();assert.equal(await row.textContent(),`Filter people by “${say}”`);assert.deepEqual(asked,[]);
   reply={filters:{title:'lawyer',country:'gb',last_to:'2026-09-22'},none:[{key:'city',value:'London, Londen'}],cant:['big salary'],sort:'last_old'};
   await box.press('Enter');await chips.first().waitFor();assert.deepEqual(asked,[{kind:'person',text:say}]);
-  assert.deepEqual(await chips.allTextContents(),['Job title: lawyer','Country: United Kingdom','No contact since 22 Sept']);
+  assert.deepEqual(await chips.allTextContents(),['Job title: lawyer','Country: United Kingdom','No contact since Sep 22']);
   assert.equal(await page.locator('#people-view .describe-note').textContent(),'Nothing here matches “London”. I can’t filter on “big salary”.');
   assert.equal(await box.inputValue(),'');assert.match(await page.locator('#people-view .graph-sort summary').textContent(),/^Oldest contact/);
   await page.waitForFunction(()=>document.querySelectorAll('#people-view .graph-list article').length===1);
@@ -49,7 +49,7 @@ try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/u
   await press(chips.nth(1));await page.locator('#crm-dialog[open]').waitFor();assert.equal(await page.evaluate(()=>document.activeElement.name),'country');
   assert.equal(await page.locator('#crm-form [name=last_to]').inputValue(),'2026-09-22');await press(page.locator('#crm-form [data-crm-close]').first());
   await press(page.getByRole('button',{name:'Remove Country: United Kingdom'}));await page.waitForFunction(()=>document.querySelectorAll('#people-view [data-crm-edit]').length===2);
-  assert.equal(await page.locator('#people-view .describe-note').count(),0);assert.equal(await page.evaluate(()=>document.activeElement.dataset.crmDrop),'title');
+  assert.equal(await page.locator('#people-view .describe-note').count(),0);assert.equal(await page.evaluate(()=>document.activeElement.dataset.crmFilter),'people');
   // Nothing understood, then a call that fails: the sentence stays in the field, the filters as they were
   reply={filters:{},none:[],cant:[]};await box.fill('blorf znik');await press(row);await page.getByText('That says nothing I can filter on.').waitFor();
   reply=500;await press(row);await page.getByText('Couldn’t filter by that just now. Try again.').waitFor();

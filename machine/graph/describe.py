@@ -94,6 +94,7 @@ def checked(db, kind, answer, sentence, owners=(), counts=None):
     crm.clean_filters, and a value nothing in the Graph has is never set."""
     import crm
     filters, none = {}, []
+    answer = {k: v[0] if isinstance(v, list) and len(v) == 1 and k != 'cant' else v for k, v in answer.items()}
     for key in crm.KIND_FILTERS[kind]:
         value = answer.get(key)
         if isinstance(value, list):
@@ -119,11 +120,11 @@ def checked(db, kind, answer, sentence, owners=(), counts=None):
     # a word read two ways ("resellers": a role and a tag) counts as found when one of them has it
     none = [n for n in none if not any(said(n['value'], v) for v in filters.values() if isinstance(v, str))]
     out = {'filters': filters, 'none': none, 'cant': []}
-    if answer.get('sort') in crm.KIND_SORTS[kind]:
+    if str(answer.get('sort')) in crm.KIND_SORTS[kind]:
         out['sort'] = answer['sort']
     done = kind == 'project' and answer.get('done') and not {'close_from', 'close_to', 'waiting'} & set(filters)  # those are about open ones
     tab = 'projects_done' if done else answer.get('tab')
-    if tab in TABS.get(kind, ()):
+    if str(tab) in TABS.get(kind, ()):
         if (counts or {}).get(tab):
             out['tab'] = tab
         else:  # an empty tab is not shown

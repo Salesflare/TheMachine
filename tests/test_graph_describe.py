@@ -47,7 +47,7 @@ class GraphDescribe(unittest.TestCase):
             return sorted(i['name'] for i in graph.page(db, name, filters=filters)['items'])
 
     def test_a_sentence_becomes_the_lists_own_filters(self):
-        found = self.ask('software founders in Belgium since summer', title='founder, oprichter', industry='software', country='BE', last_to='2026-09-22', sort='last')
+        found = self.ask('software founders in Belgium since summer', title='founder, oprichter', industry='software', country='BE', last_to='2026-09-22', sort=['last'], tab=['new', 'work'])
         self.assertEqual(found, {'filters': {'title': 'founder', 'industry': 'software', 'country': 'be', 'last_to': '2026-09-22'}, 'none': [], 'cant': [], 'sort': 'last'})
         self.assertEqual(self.names(**found['filters']), ['Lotte Vermast'])
 

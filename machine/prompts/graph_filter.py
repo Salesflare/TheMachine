@@ -25,7 +25,7 @@ KEYS = {
             'sort': 'closest, last (newest contact first), last_old, name, size (biggest first, no size then)'},
     'project': {'board': None, 'stage': None, 'org': 'the company it is with, by name', 'value_min': 'number', 'value_max': 'number',
                 'close_from': 'YYYY-MM-DD, expected to close from', 'close_to': 'YYYY-MM-DD, expected to close by',
-                'waiting': '1 = no reply in 10+ days', 'done': '1 = only ones already finished',
+                'waiting': '1 = no reply in 10+ days', 'done': '1 = only ones already finished (else open ones, no stage needed)',
                 'sort': 'last (latest activity first), name, stage, value (highest first), close (soonest first)'},
 }
 

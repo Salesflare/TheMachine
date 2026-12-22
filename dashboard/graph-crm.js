@@ -134,7 +134,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-crm-
  if(t.dataset.crmFilter)return crmFilterOpen(t.dataset.crmFilter);
  if(t.dataset.crmClear)return crmSet(t.dataset.crmClear,{});
  if(t.dataset.crmEdit)return crmFilterOpen(t.dataset.crmPane,t.dataset.crmEdit);
- if(t.dataset.crmDrop){const {crmPane:p,crmDrop:k}=t.dataset,{[k]:_,...rest}=crmF(p);crmSet(p,rest);const next=[...document.querySelectorAll(`#people-view [data-crm-pane="${p}"][data-crm-drop],#people-view [data-crm-filter="${p}"]`)].find(b=>b.offsetParent);return next?.focus()}
+ if(t.dataset.crmDrop){const {crmPane:p,crmDrop:k}=t.dataset,{[k]:_,...rest}=crmF(p);crmSet(p,rest);return [...document.querySelectorAll(`#people-view [data-crm-filter="${p}"]`)].find(b=>b.offsetParent)?.focus()}
  if(t.dataset.crmImport)return crmImportOpen(t.dataset.crmImport);
  if(t.hasAttribute('data-crm-waiting')){const f={...crmF('projects')};if(f.waiting)delete f.waiting;else f.waiting='1';return crmSet('projects',f)}
  if(t.hasAttribute('data-org-same'))return crmOrgOpen('org-same');
