@@ -3,7 +3,9 @@ plugin's (openclaw-plugin/index.ts); tests/test_engine_gate.py puts the same cal
 asking, whatever the model wrote (host_args)."""
 from __future__ import annotations
 
+import contextlib
 import json
+import threading
 from pathlib import Path
 
 import run_stamp
@@ -34,6 +36,10 @@ TOOL = {'name': NAME,
             'args': {'type': 'object', 'additionalProperties': True, 'description': (
                 "For prepare, wait for a date with outcome:'snoozed' and snooze_until; recheck:true runs the check then. Wait for someone with "
                 "outcome:'waiting' and optional wait_until (local date/time). Only promise a check you scheduled.")}}}}
+
+
+# Lookups at once, of all runs together: a model can ask for dozens in one answer, and each reads the database
+_lookups = threading.BoundedSemaphore(8)
 
 
 def has(name):
@@ -97,5 +103,5 @@ def do(run, name, params):
     if not isinstance(action, str) or action not in policy.RULES[run.kind.name].actions:
         raise ValueError(f'No action {json.dumps(action, ensure_ascii=False)[:60]} here. Use one of: ' + ', '.join(tools(run.kind.name)[0]['parameters']['properties']['action']['enum']))
     sent = host_args(run.kind.name, action, {**params, **(nested if isinstance(nested, dict) else {})}, run.job, run.kind.session + run.session)
-    with run_stamp.bound(sent):
+    with run_stamp.bound(sent), _lookups if looks(run.kind.name, {'action': action}) else contextlib.nullcontext():
         return json.dumps(run.act(action, sent), ensure_ascii=False, separators=(',', ':'), default=str)
