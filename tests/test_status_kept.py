@@ -54,6 +54,33 @@ class StatusKept(unittest.TestCase):
         self.app.action('status', {'full': True})  # another Done page (the CLI): its own build
         self.assertEqual(self.builds, [None])
 
+    def test_the_command_line_s_status_does_not_take_the_dashboard_s_away(self):
+        first = self.status()
+        for _ in range(3):
+            self.app.action('status', {'full': True})  # the last 100 done: another Done list than the page's
+            self.assertEqual(self.status(), first)
+        self.assertEqual(self.builds, [None], 'one build for the command line, none for the page')
+        self.store.commit_page('work', {}, [mail(1)])
+        self.app.status_written()
+        self.assertEqual(self.app.action('status', {'full': True})['connectors'], self.status()['connectors'])
+        self.assertEqual(self.builds, [None, None, 25], 'after a change each is built again: neither shows the old one')
+
+    def test_only_the_last_two_done_lists_are_kept(self):
+        for done in (25, None, 5, 7):
+            self.app.action('status', {'full': True, 'done': done})
+        self.assertEqual(list(self.app._status_kept['each']), [5, 7])
+
+    def test_a_page_takes_its_own_kept_one_while_the_command_line_s_is_built(self):
+        kept = self.app.status_kept(25)
+        self.store.commit_page('work', {}, [mail(1)])  # a change since: the command line's build is a long one
+        building, go = threading.Event(), threading.Event()
+        built = self.app.status_built
+        self.app.status_built = lambda done: (building.set(), go.wait(10), built(done))[2]
+        cli = threading.Thread(target=lambda: self.app.status_kept(None)); cli.start()
+        self.addCleanup(cli.join); self.addCleanup(go.set)
+        self.assertTrue(building.wait(10))
+        self.assertIs(self.app.status_kept(25), kept, 'at once, not after that build')
+
     def test_failed_goals_read_does_not_cost_the_status(self):
         self.assertEqual(self.status()['goals'], {'items': [], 'ask': None, 'sides': ['work']})
         self.store.commit_page('work', {}, [mail(1)])  # force a new build
