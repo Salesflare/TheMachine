@@ -286,6 +286,8 @@ shared**.
 
 **What's shared**, a pane per Work Fleet on the Fleet tab (also in Settings):
 
+- with sharing off, only that nothing is shared (and how many threads the team still has, if it was on before), the
+  connections and what is kept private: no counts or lists of what would go;
 - counts per kind;
 - the first-share look, with **Keep private** and **Share now**;
 - **Share these?**: the review's unsure threads in groups of one kind, named by the review with a suggested choice

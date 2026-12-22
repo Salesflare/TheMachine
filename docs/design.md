@@ -145,7 +145,7 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
   back or a check-in, mint a promise), the title and one quiet line. A meeting's to-do shows as a chip (in the line on a
   phone). On a computer a Week toggle shows seven columns instead; the choice is kept on the device.
 - **Sub-tabs** (Fleet, Graph, Learning, Connections): a row of round pills under the tabs, the current one tinted, with a count
-  (orange when something needs you). It scrolls and fades like the tabs on a phone. Each pane is drawn at once and
+  (orange when something needs you). One row at every width: it scrolls and fades where it doesn't fit. Each pane is drawn at once and
   shown one at a time; the choice is kept, and links open one (`#graph=roles`). On the Graph the address follows the pane.
 - **Section heads**: the serif heading and its count as a small pill on one line, a one-line explainer below.
 - **To-dos' head**: every fact once. One block, the robot and its line (serif 17, as large as the section titles, in the
@@ -172,6 +172,9 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
   body in secondary text; actions left to right, one primary.
 - **Buttons**: primary (mint fill), secondary (lifted fill and hairline), quiet (text; on hover a rounded soft tint with room around the text, its negative margin keeping the layout still). Links styled as buttons match the others: no underline, same height, centered.
   8px radius, 500 weight.
+- **Touch**: on a touch screen, pills, small buttons and switches look the same and take a tap over 44px of height, from
+  one shared rule (`dashboard/base-controls.css`). It never grows wider, so a neighbor keeps its own. Another small
+  button joins by its selector there, unless it has a `::before` of its own.
 - **Chips**: round, sunken fill, 12px sans 500, with a 6px dot in the tone color.
 - **Inputs**: hairline, 8px radius, mint border and soft ring on focus.
 - **Empty states**: the mascot, one short serif line, one muted sentence; no dashed boxes.

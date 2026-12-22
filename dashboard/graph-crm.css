@@ -184,7 +184,7 @@
 /*@lazy*/
 .ge-head .ge-state{flex:none;padding:0 7px;font-size:var(--fs-xs);line-height:1.5}.ge-mark{margin:0 6px 0 0;padding:0 7px;font-size:var(--fs-xs);line-height:1.5;vertical-align:1px}.ge-mark::before{display:none}.ge-head h4 a{color:inherit;text-decoration:none}.ge-head h4 a:hover{text-decoration:underline}
 .ge-link{color:var(--muted);text-decoration:underline;text-underline-offset:2px}.ge-empty{margin-top:0}
-.graph-timeline>.sub-tabs{margin:0 0 var(--sp-3)}
+.graph-timeline>.sub-tabs{margin:calc(-1*var(--tap)) 0 calc(var(--sp-3) - var(--tap))}
 /*@eager*/
 .convo{display:flex;flex-direction:column;padding:2px 0 var(--sp-2)}
 .convo-day{align-self:center;margin:0;font-size:var(--fs-xs);font-weight:var(--fw-medium);color:var(--faint)}
