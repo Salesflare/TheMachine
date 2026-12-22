@@ -977,14 +977,19 @@ def word_passages(rows, query, width=1200):
             often[word] += 1 / returns[shape]
     ranked = []
     for n, r in enumerate(rows):
-        found, best, start = places[r['id']], sum(1 / (1 + often[w]) for w in asked & {w.casefold() for w in re.findall(r'\w+', r['title'] or '')}), 0
-        titled = best
+        found, titled = places[r['id']], sum(1 / (1 + often[w]) for w in asked & {w.casefold() for w in re.findall(r'\w+', r['title'] or '')})
+        worth = []
         for i, (at, _, _) in enumerate(found):
             words = {}
             for _, word, shape in itertools.takewhile(lambda x: x[0] < at + width, itertools.islice(found, i, None)):
                 words[word] = max(words.get(word, 0), 1 / returns[shape])
-            if (worth := titled + sum(share / often[w] for w, share in words.items())) >= best - 1e-9:  # the latest start that has as much
-                best, start = worth, at - 300 if at > 600 else 0
+            worth.append(sum(share / often[w] for w, share in words.items()))
+        best, start = max(worth, default=0), 0
+        if worth:  # from as late as keeps nearly all of it: the answer stands near its start, not past its end
+            first = worth.index(best)
+            at = max(at for (at, _, _), much in zip(found[first:], worth[first:]) if at < found[first][0] + width and much >= 0.9 * best)
+            start = at - 300 if at > 600 else 0
+        best += titled
         ranked.append((-best, n, r['id'], start))
     return [(event_id, start) for _, _, event_id, start in sorted(ranked)]
 
