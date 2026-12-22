@@ -10,6 +10,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import chat_model  # noqa: E402
+import help_chat  # noqa: E402
+import model_check  # noqa: E402
+import model_direct  # noqa: E402
 from machine.engine import account  # noqa: E402
 from test_engine_route import KEY, Settings  # noqa: E402
 
@@ -102,3 +105,17 @@ class Models(Settings):
         self.assertEqual([account.claude_name(m) for m in ('claude-opus-5-6', 'claude-haiku-4-5-20251001', 'claude-opus-5')], ['Claude Opus 5.6', 'Claude Haiku 4.5', 'Claude Opus 5'])
         self.assertEqual([json.loads(line)['type'] for line in seen[0].splitlines()], ['control_request'])
         self.assertEqual(self.calls, [])
+
+    def test_a_check_says_what_model_check_knows(self):
+        def ask(problem):
+            def run(config, text, model, timeout):
+                if problem:
+                    raise problem
+                return 'OK.'
+            return run
+        self.assertEqual(account.check({}, 'a/b', ask(None)), (True, None))
+        self.assertEqual(account.check({}, 'a/b', ask(help_chat.Unavailable('late'))), (False, model_check.NOT_REACHED[0]))
+        for code, limit, signed_out in [('usage_limited', 'limit', False), ('rate_limited', 'limit', False), ('auth_failed', None, True), ('not_eligible', None, True), ('no_model', None, False), ('route', None, False)]:
+            with self.subTest(code=code):
+                ok, said = account.check({}, 'a/b', ask(model_direct.Down(code)))
+                self.assertEqual((ok, model_check.limit(said), bool(model_check.AUTH.search(said))), (False, limit, signed_out))

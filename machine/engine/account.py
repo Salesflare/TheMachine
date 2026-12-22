@@ -7,6 +7,7 @@ the owner's settings name is always there, so a chosen model never goes missing.
 from __future__ import annotations
 
 import hashlib
+import importlib
 import json
 import logging
 import re
@@ -17,6 +18,8 @@ import urllib.request
 
 import chat_model
 import claude_print
+import help_chat
+import model_direct
 import model_fallback
 import model_key
 from machine.engine import route as routes
@@ -28,6 +31,9 @@ LEVELS = ('off', 'low', 'medium', 'high')  # for a model that thinks, when its p
 DEEPER = (*LEVELS, 'xhigh')  # OpenAI's from GPT-5.2: its list has names only
 OPENAI = re.compile(r'gpt-(?:5\.[2-9]|[6-9](?:\.\d+)?)(?:-(?!\d{4}-)[a-z]+)*')  # the ones that take these levels, without dated copies
 NO_CHAT = re.compile(r'image|audio|tts|live|realtime|transcribe|embedding|search|robotics|computer-use|omni')
+WORDS = {  # a failed check in words that model_check reads as it reads a provider's (its limit(), AUTH and NOT_REACHED)
+    'usage_limited': 'Usage limit reached.', 'rate_limited': 'Rate limit: too many requests.', 'auth_failed': 'Unauthorized: the key or sign-in was refused.',
+    'not_eligible': 'Forbidden: this plan does not allow it.', 'no_model': 'This model is not available with this key or sign-in.'}
 _last = {}  # (provider, address, key's hash): rows, in memory only
 
 
@@ -160,3 +166,14 @@ def listing(config, opener=None, run=subprocess.run):
         if (provider, model) not in known and routes.route(config, provider, model, False):
             rows.insert(0, row(provider, model))
     return {'models': rows}
+
+
+def check(config, model=None, ask=None):
+    """(ok, error) of one tiny turn on that model alone, for model_check.probe while `own_loop` is on. ask: once.run's shape."""
+    ask = ask or importlib.import_module('machine.engine.kinds.once').run
+    try:
+        return bool(ask(config, model_fallback.PROMPT, model, timeout=model_fallback.TIMEOUT)), None
+    except model_direct.Down as down:
+        return False, WORDS.get(str(down), 'The provider gave no answer.')
+    except help_chat.Unavailable:
+        return False, f'No answer within {model_fallback.TIMEOUT} seconds.'
