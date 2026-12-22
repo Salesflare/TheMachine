@@ -341,7 +341,7 @@ let calEdit=null;
 const calPad=n=>String(n).padStart(2,'0'),calHM=d=>calPad(d.getHours())+':'+calPad(d.getMinutes());
 // The browser's own clock as an offset, so 16:00 stays 16:00 here
 const calIso=(day,hm)=>{const d=new Date(day+'T'+hm+':00');if(isNaN(d))return '';const o=-d.getTimezoneOffset(),a=Math.abs(o);return day+'T'+hm+':00'+(o<0?'-':'+')+calPad(Math.floor(a/60))+':'+calPad(a%60)};
-function calAllDay(on){$('#cal-f-allday').checked=on;for(const el of document.querySelectorAll('#cal-dialog .cal-f-time'))el.hidden=on;document.querySelector('#cal-dialog .cal-f-until').hidden=false;$('#cal-end-label').textContent=on?'Last day':'End date'}
+function calAllDay(on){$('#cal-f-allday').checked=on;for(const el of document.querySelectorAll('#cal-dialog .cal-f-time'))el.hidden=on;$('#cal-end-label').textContent=on?'Last day':'End date'}
 // New event from anywhere (the "+" menu, the palette): the calendars it can add to come with the Calendar's answer
 async function calNew(){if(!calCals.length){const a=new Date();try{const r=await request('api/calendar?from='+encodeURIComponent(a.toISOString())+'&to='+encodeURIComponent(new Date(a.getTime()+864e5).toISOString()));if(Array.isArray(r?.calendars))calCals=r.calendars}catch{}}
  if(!calCals.length){toast('No calendar you can change yet. See Connections.',true);return}calEditor()}
@@ -373,7 +373,9 @@ function calView(m){const [a,b0]=calTimes(m),b=isNaN(b0)||b0<=a?new Date(a.getTi
  const open=$('#cal-v-open');open.hidden=!m.url;if(m.url){const k=calOpenLabel(m.url,m.account_id);open.href=m.url;open.textContent=t(k);  // its app's mark beside it, in the ⋮ (events-viewer.js)
   open.className='cal-f-open';open.classList.add(/Google/.test(k)?'via-gcal':/Outlook/.test(k)?'via-outlook_calendar':'via-cal')}
  $('#cal-v-orig').onclick=()=>openOriginal(m.id,m.title,true);
- calNotesOpen(m);if(!$('#cal-view').open)$('#cal-view').showModal();calNotesFit()}
+ calNotesOpen(m);const d=$('#cal-view'),show=()=>{if(!d.open)d.showModal();calNotesFit()},parts=['pushed','viewer','replychat'];
+ // a phone's Back and ⋮ are in before it shows (events-pushed.js, events-viewer.js), or it shows without them on a slow line
+ if(parts.every(lazyIn))show();else Promise.race([Promise.all(parts.map(lazyPart)),new Promise(r=>setTimeout(r,2e3))]).catch(errCaught).then(show)}
 // A meeting's two records (meeting_notes.py): Notes (a summary, decisions, action items) first and open, then its
 // Transcript (what was said), folded until opened. Each is the one added to the meeting, by the owner here (pasted, or a
 // file) or by a Do it run, and the meeting app's that matches it, marked From Zoom, From Google Meet, From Teams, From Granola or From Fireflies: both show when both are there, and neither
@@ -470,7 +472,7 @@ for(const [f,c] of Object.entries(CAL_FIELDS)){const q=id=>$('#cal-v-'+f+'-'+id)
   b.disabled=true;try{await calNotesSend({field:c.api,remove:true});n.data={...n.data,[c.api]:null};calNotesMark(n.m,calNotesMarks(n.data));if(calNote===n){calNotesShow();calNotesFit()}toast(c.removed)}
   catch(err){errCaught(err);toast(err.message||c.removeErr,true)}finally{b.disabled=false}}}
 $('#cal-v-notes-gen').onclick=async e=>{const n=calNote,b=e.currentTarget;if(!n?.data)return;b.disabled=true;
- try{const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'meeting_notes_write',args:{event_id:n.m.id}})});
+ try{const r=await sharePost('meeting_notes_write',{event_id:n.m.id});
   n.data={...n.data,writing:r.writing};if(calNote===n){calNotesShow();calNotesFit();calNotesPoll()}}
  catch(err){errCaught(err);toast(err.message||'Couldn’t write the notes. Try again.',true)}finally{b.disabled=false}};
 for(const b of document.querySelectorAll('#cal-view [data-cal-close]'))b.onclick=()=>$('#cal-view').close();
@@ -549,7 +551,7 @@ async function calSave(op){const v=calFormValues(),e=calEdit,err=$('#cal-f-error
   if(Object.keys(args).length<=3){$('#cal-dialog').close();return}}}
  if(op==='create'&&calGuests.length)Object.assign(args,{guests:calGuests.map(g=>g.email),invite:calGuests.length});
  const btn=op==='delete'?$('#cal-f-delete'):$('#cal-f-save');btn.disabled=true;
- try{const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'calendar_write',args})});
+ try{const r=await sharePost('calendar_write',args);
   if(r.status!=='done'){err.textContent=r.error||'That didn’t go through.';return}
   if(op==='create')sideStore.set('cal-new-cal',args.calendar);
   $('#cal-dialog').close();{const cal=r.calendar||t('the calendar'),o=CAL_DID[op]?op:'update';toast(r.invited?t(CAL_DID_INV[o],cal,r.invited):t(CAL_DID_DOT[o],cal))}
