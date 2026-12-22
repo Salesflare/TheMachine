@@ -7,6 +7,7 @@ import json
 
 import graph
 import graph_board_reviews
+import timeutil
 from machine.projects import duplicates as project_duplicates
 from machine.projects import next as project_next
 from machine import stamps
@@ -123,14 +124,14 @@ def waiting_ids(db, now):
     """The open projects on a board, outside Stalled, whose other side hasn't answered the owner for STUCK_DAYS or
     more: the ones a board counts as "with no reply in 10+ days" (boards: stuck), for the No reply filter."""
     from machine.projects import next as project_next
-    today, found = graph.parse_time(now), set()
+    found = set()
     signals = project_next.activity(db, [r[0] for r in db.execute('SELECT id FROM projects WHERE board_id IS NOT NULL AND closed_at IS NULL')], now)
     for b in db.execute('SELECT * FROM boards').fetchall():
         names = graph.stage_names(b)
         for p in db.execute('SELECT id,stage FROM projects WHERE board_id=? AND closed_at IS NULL', (b['id'],)).fetchall():
             stage = p['stage'] if p['stage'] in names else names[0]
             since = None if stage == graph.STALLED else project_next.waiting(signals.get(p['id'], {}))
-            if since and (today - graph.parse_time(since)).days >= graph.STUCK_DAYS:
+            if since and timeutil.days_since(since, now) >= graph.STUCK_DAYS:
                 found.add('project:' + str(p['id']))
     return found
 
@@ -188,8 +189,8 @@ def boards(db, now):
             card = found[0] if found else None
             items.append({'id': node, 'name': p['name'], 'stage': p['stage'] if p['stage'] in names else names[0], 'reason': p['stage_reason'],
                           'by': p['stage_by'], **graph_board_reviews.sort_view(db, p), 'at': p['stage_at'], 'since': p['stage_at'] or p['created_at'], 'event_id': p['stage_event_id'], 'next': step, 'next_event_id': next_source,
-                          'first': p['id'] not in moved, 'days': max(0, (today - since).days), 'closed': bool(p['closed_at']),
-                          'visibility': p['visibility'], 'no_reply_days': max(0, (today - graph.parse_time(mine_since)).days) if mine_since else None,
+                          'first': p['id'] not in moved, 'days': timeutil.days_since(since, now), 'closed': bool(p['closed_at']),
+                          'visibility': p['visibility'], 'no_reply_days': timeutil.days_since(mine_since, now) if mine_since else None,
                           'org': {**org, 'node_id': org['id']} if org else None, 'card': {'id': card[0], 'title': card[1]} if card else None,
                           'todos': len(found),
                           **({'same': duplicates[p['id']]} if p['id'] in duplicates else {}),
