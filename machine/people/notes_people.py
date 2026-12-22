@@ -31,8 +31,8 @@ from __future__ import annotations
 import json
 import re
 
-import fact_links
-import fact_ties
+from machine.people import fact_links
+from machine.people import fact_ties
 import learning_loop
 import enrichment
 from machine.store.facts import link_fact, reword_fact

@@ -9,7 +9,7 @@ const {chromium}=await import('./browser.mjs');
 // opens that learning on What I've learned (its block unfolded, the row lit), Edit opens it there in its editor, Undo
 // removes it and the line then says so. A fact about a person, organization or project says where it went ("Saved to
 // Sam Lee in the Graph") and opens that record's page, where it lives. A contact detail that went on someone's record
-// (contact_facts.py) says "Added to <their name>", a link to their page, with Undo that brings it back as a fact. No line
+// (machine/people/contact_facts.py) says "Added to <their name>", a link to their page, with Undo that brings it back as a fact. No line
 // starts with "You".
 // All mocked; LEARNED_CHAT_SHOTS=dir saves phone and desktop screenshots.
 const dashboard=await dashboardPage();

@@ -1,4 +1,4 @@
-// The Graph as a CRM (crm.py, crm_import.py). Filter each list by its own fields (crm.KIND_FILTERS; done on the Machine), an owner from the Work Fleet on each record, one organization
+// The Graph as a CRM (crm.py, machine/people/crm_import.py). Filter each list by its own fields (crm.KIND_FILTERS; done on the Machine), an owner from the Work Fleet on each record, one organization
 // with several websites (Same organization as…, Add a website…, Split off, Same organization?), and a CSV import with
 // a preview and Undo. Filters are kept per list on this device.
 var graphOwners=[],graphLastImport=null,crmFilters=(()=>{try{return JSON.parse(localStorage.getItem('graph-filters')||'{}')||{}}catch{return{}}})();
@@ -35,9 +35,9 @@ const crmChips=pane=>html`${Object.entries(crmF(pane)).filter(([k,v])=>CRM_LABEL
 const crmActive=pane=>{const on=orEmpty(crmChips(pane));return html`${on?html`<p class="graph-active">${on}<button type="button" class="link" data-crm-clear="${pane}">Clear</button></p>`:''}${describeSaid(pane)}`};
 const ownerRow=n=>kv('Owner',html`<label class="owner-pick"><select data-owner-pick="${n.id}" aria-label="Owner of ${n.name}"><option value="me"${n.owner?'':html` selected`}>You</option>${graphOwners.map(m=>html`<option value="${m.id}"${n.owner===m.id?html` selected`:''}>${m.name}</option>`)}${n.owner&&!graphOwners.some(m=>m.id===n.owner)?html`<option value="${n.owner}" selected>${n.owner_name||'Not in your Fleet now'}</option>`:''}</select></label>`);
 const changeText=c=>c.field==='owner'?`Owner set to ${c.new?.id==='me'?'you':c.new?.name||'a teammate'}`:c.field==='merged'?`Merged in ${c.new?.name||''}`:c.field==='split'?`Split off ${c.new?.name||''}`:c.field==='job'?(c.old?t('Now {}, was {}',jobText(c.new),jobText(c.old)):t('Now {}',jobText(c.new))):c.field==='crm_sync'?crmSyncText(c):c.field==='linkedin_welcome'?c.new?.sequence?t(c.new.step==='invite'?'Sent a LinkedIn invite ({})':'Sent a LinkedIn message ({})',c.new.sequence):t(c.new?.step==='invite'?'Sent a LinkedIn invite (LinkedIn welcome)':'Sent a LinkedIn message (LinkedIn welcome)'):'Changed';
-/* a new title or company LinkedIn shows (linkedin_connections.py) */
+/* a new title or company LinkedIn shows (machine/people/linkedin_connections.py) */
 const jobText=j=>j?.title&&j?.company?t('{} at {}',j.title,j.company):j?.title||j?.company||'';
-// Update contact details (crm_sync.py): what it changed in the CRM, one line per field
+// Update contact details (machine/people/crm_sync.py): what it changed in the CRM, one line per field
 const crmSyncText=c=>{const n=c.new||{},crm=n.crm||'Salesforce';return n.field==='title'?`Updated the job title in ${crm} to ${n.value||''}`:n.field==='phone'?`Updated the phone in ${crm} to ${n.value||''}`:`Updated the LinkedIn link in ${crm}`};
 const aliasName=a=>a.startsWith('org:named:')?a.slice(10).replace(/-/g,' '):a.slice(4);
 const orgSites=n=>n.aliases?.length?html`<section class="detail-section org-sites"><h4>Websites</h4><ul>${n.domain?html`<li><span>${n.domain}</span></li>`:''}${n.aliases.map(a=>html`<li><span>${aliasName(a)}${a.startsWith('org:named:')?html` <small class="muted">(no website)</small>`:''}</span><button type="button" class="ghost" data-org-split="${a}">Split off</button></li>`)}</ul></section>`:'';
@@ -172,7 +172,7 @@ function pipeline(b){if(!b.projects.some(p=>p.value!=null))return '';
  return html`<details class="pipeline"${sideStore.get('board-pipeline')==='0'?'':html` open`}><summary><b>Pipeline</b> <span>${money(total)} open in ${ps.filter(p=>p.value!=null).length} with a value</span> ${wonNow.length?html`<span class="pipe-won">Won this month: ${money(sum(wonNow))} in ${wonNow.length}</span>`:''}</summary><div class="pipe-grid"><div class="pipe-block"><h5>Open by stage</h5>${stages.map(s=>pipeRow(s[0],s[1],s[2],max1))}</div><div class="pipe-block"><h5>Expected to close</h5>${over[1]?pipeRow('Overdue',over[0],over[1],max2,' over'):''}${monthRows.map(m=>pipeRow(m[0],m[1],m[2],max2))}${later[1]?pipeRow('Later',later[0],later[1],max2):''}${none[1]?html`<p class="pipe-note">No close date: ${money(none[0])} in ${none[1]}</p>`:''}</div></div></details>`}
 document.addEventListener('click',e=>{const d=e.target.closest?.('.pipeline>summary')?.parentElement;if(d)sideStore.set('board-pipeline',d.open?'0':'1')});  /* the owner's pick, not a redraw's */
 
-// Fields and tags (crm_fields.py): the owner's own fields per record type (text, number, date, a choice) and tags.
+// Fields and tags (machine/people/crm_fields.py): the owner's own fields per record type (text, number, date, a choice) and tags.
 var graphFields=[],graphTags=[],graphCountries=[];
 const FIELD_KIND={person:'people',org:'organizations',project:'projects'};
 const fieldShow=f=>f.value==null||f.value===''?html`<span class="muted">Not set</span>`:f.type==='number'?new Intl.NumberFormat().format(+f.value):f.type==='date'?closeDay(f.value):f.value;

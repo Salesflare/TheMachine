@@ -38,7 +38,7 @@ Sur votre propre ordinateur :
 
 Vous pouvez aussi exécuter `assistant connect x` dans un terminal.
 
-Si X déconnecte votre Machine, consultez l’article [Déconnexion d’un site](signed-out.md).
+Si X déconnecte votre Machine, consultez l’article [Déconnecté d’un site](signed-out.md).
 
 ## Retirer la connexion
 

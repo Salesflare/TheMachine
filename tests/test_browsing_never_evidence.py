@@ -8,7 +8,7 @@ import urllib.parse
 from unittest.mock import patch
 
 import graph
-import project_success
+from machine.projects import success as project_success
 from machine.app import prep_reads, preparation
 from machine.kinds import BROWSING_REFUSED
 from machine.owner_error import OwnerError

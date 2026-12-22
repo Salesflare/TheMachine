@@ -21,7 +21,7 @@ import re
 import time
 
 import enrichment
-import forgotten_people
+from machine.people import forgotten_people
 
 CHECK_DAYS = 1  # a group is asked again a day after its last ask
 PER_PASS = 5  # groups asked in one sync pass, at most

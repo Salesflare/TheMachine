@@ -1,4 +1,4 @@
-"""Catch-all projects eval (project_spread.py): replays each made-up case as a review that labels every message of the
+"""Catch-all projects eval (machine/projects/spread.py): replays each made-up case as a review that labels every message of the
 day into the case's project, the way reviews built the catch-alls (by topic, whoever it is with). Before: the plain
 label (graph.label). After: through project_spread.label, the path finish_analysis takes. No model, nothing sent.
 
@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 def replay(case, owner_email, after):
     import graph
     import machine.main as machine_main
-    import project_spread
+    from machine.projects import spread as project_spread
     base = dt.datetime(2026, 9, 1, 9, tzinfo=dt.timezone.utc)
     with tempfile.TemporaryDirectory() as folder:
         store = machine_main.Store(Path(folder) / 'events.sqlite', protect=True)
@@ -88,7 +88,7 @@ def main():
 
 def project_spread_some(root):
     sys.path.insert(0, root)
-    import project_spread
+    from machine.projects import spread as project_spread
     return project_spread.SOME
 
 

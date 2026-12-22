@@ -1,28 +1,28 @@
 ---
 title: Uitgelogd bij een site
 area: troubleshooting
-summary: LinkedIn of X heeft je Machine uitgelogd. Log opnieuw in, voor één keer of blijvend.
+summary: LinkedIn of X heeft je Machine uitgelogd. Log opnieuw in, eenmalig of blijvend.
 covers:
-code: browser_login.py, login_import.py, dashboard.html, dashboard/connections-signin.js, dashboard/connections-logins.js, dashboard/connections-login-import.js
+code: browser_login.py, machine/setup/login_import.py, dashboard.html, dashboard/connections-signin.js, dashboard/connections-logins.js, dashboard/connections-login-import.js
 order: 2
-translated: 9a9b91270954c031
+translated: 3b7fe95c562e7017
 ---
-Sites zoals LinkedIn en X worden bekeken in de eigen browser van je Machine. Soms logt een site hem uit.
+Je Machine leest sites zoals LinkedIn en X in zijn eigen browser. Soms logt een site je uit.
 
 ## Opnieuw inloggen
 
-Bij **Koppelingen** en bovenaan je to-do's zie je dat je Machine is uitgelogd. Klik op **Log hier in** en log in via het kleine venster op het dashboard.
+Bij **Koppelingen** en bovenaan je to-do's zie je dat je bent uitgelogd. Klik op **Log hier in** en log in via een klein venster op het dashboard.
 
-Vink **Bewaren voor de volgende keer** aan om de volgende keer met één tik weer in te loggen. Het wachtwoord blijft versleuteld op je Machine en de AI ziet het nooit. Heb je meerdere accounts op één site, dan geef je dit account met **Opslaan als** een naam (Werk, Privé). Als de to-do niet aangeeft welk account je moet gebruiken, vraagt het dialoogvenster dat.
+Selecteer **Bewaren voor de volgende keer** om de volgende keer met één tik weer in te loggen. Het wachtwoord blijft versleuteld op je Machine en de AI ziet het nooit. Gebruik je meerdere accounts op één site, dan geef je deze login met **Opslaan als** een naam (Werk, Privé). Als niet in de to-do staat welk account je moet gebruiken, vraagt het venster dat aan je.
 
 ## Wachtwoorden en codes
 
-Voer wachtwoorden zelf in. Ook codes voor tweestapsverificatie moet je zelf invoeren.
+Vul wachtwoorden zelf in. Ook codes voor tweestapsverificatie moet je zelf invoeren.
 
-Opgeslagen logins vind je onder **Koppelingen** en **Logins**. Met **Vergeten** verwijder je een login. Met **Importeren** haal je logins uit een wachtwoordmanager, via de eigen exportpagina daarvan in de browser van je Machine of via een exportbestand.
+Opgeslagen logins staan onder **Koppelingen**, **Logins**. Met **Vergeten** verwijder je er een. Met **Importeren** haal je ze binnen vanuit een wachtwoordmanager, via de eigen exportpagina daarvan in de browser van je Machine of via een exportbestand.
 
-## Als de site je weigert of om een robotcheck vraagt
+## Als de site inloggen weigert of een robotcontrole vraagt
 
-LinkedIn, X en sites met een Cloudflare-check weigeren vaak inloggen via een browser in de cloud. Op een gehoste Machine verschijnt dan **Inloggen via je thuisverbinding**. Daarmee open je je installatiepagina, waar de browser van je Machine via Tailscale of je eigen proxy verbinding kan maken via je thuisinternet. Log daarna opnieuw in.
+LinkedIn, X en sites met een Cloudflare-controle weigeren vaak inloggen via een browser in de cloud. Op een gehoste Machine zie je dan **Inloggen via je thuisverbinding**. Daarmee open je je installatiepagina. Via Tailscale of je eigen proxy kan de browser van je Machine dan verbinding maken via je thuisinternet. Log daarna opnieuw in.
 
-Op je eigen computer is dit niet nodig: de browser gebruikt al je thuisverbinding.
+Op je eigen computer heb je dit niet nodig: de browser is al thuis.

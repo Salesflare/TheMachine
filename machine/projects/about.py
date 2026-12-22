@@ -32,7 +32,7 @@ import json
 import re
 import sqlite3
 
-import fact_links
+from machine.people import fact_links
 import graph
 import person_summary
 import timeutil

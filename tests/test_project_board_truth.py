@@ -5,9 +5,9 @@ from unittest.mock import patch
 
 import ai_records
 import graph
-import project_duplicates
+from machine.projects import duplicates as project_duplicates
 import shared_graph
-import project_next
+from machine.projects import next as project_next
 import test_graph
 import timeutil
 from machine.app import ask_memory

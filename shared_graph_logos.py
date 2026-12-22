@@ -3,7 +3,7 @@ site").
 
 A logo a Machine took from an organization's own website (enrichment.site_logos_step) is a file on that Machine, not an
 address. It goes with the organization's record, which follows the sharing rules as before, as a thumbnail of pixels
-only (logo_image.py): its hash in the record (logo_h), the picture itself (logo_img) only in the blob that first brings
+only (machine/people/logo_image.py): its hash in the record (logo_h), the picture itself (logo_img) only in the blob that first brings
 it to the recipients, or after it changed. The record's own hash leaves the picture out, so a picture never makes a delta
 by itself; the record never says the site's address or domain (only the hashed domain, as before). All pictures go
 again when the recipients or the key change, and weekly, so a teammate who caught up from a later snapshot gets them.
@@ -21,7 +21,7 @@ import sqlite3
 import time
 
 import graph
-import logo_image
+from machine.people import logo_image
 from machine import stamps
 from machine.fleet import network_crypto as nc
 import shared_graph_kept

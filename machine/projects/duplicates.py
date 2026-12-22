@@ -4,7 +4,7 @@ import json
 
 import crm
 import graph
-import project_next
+from machine.projects import next as project_next
 from machine.owner_error import OwnerError
 
 RESULTS = 6

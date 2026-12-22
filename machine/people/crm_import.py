@@ -26,7 +26,7 @@ import re
 
 import change_log
 import crm
-import crm_fields
+from machine.people import crm_fields
 import crm_fixes
 import graph
 from machine.owner_error import OwnerError

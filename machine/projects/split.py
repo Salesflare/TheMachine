@@ -16,7 +16,7 @@ apply makes the new projects and moves the items, in one transaction:
 
 Each new project lands on the original's board and stage, keeps its "Who sees it" (its own visibility, and Keep
 private), never wider: when the original is kept from the team in a way a copy wouldn't be, the copy is Only you. The
-one-line description is its first description (project_about.py, no sources: never shared), rewritten by the next
+one-line description is its first description (machine/projects/about.py, no sources: never shared), rewritten by the next
 pass once it has messages to cite. The original is archived when nothing is left on it.
 
 Reversible: every change is kept in project_splits (ids and names only, no message text), and Undo (the page's
@@ -40,7 +40,7 @@ THREADS = 40       # threads read, labeled first, then "probably part of it", ne
 TODOS = 30
 PEOPLE = 30
 MIN_PARTS, MAX_PARTS = 2, 4
-GROUP_PARTS = 40   # a catch-all's groups that answered, each its own project (project_spread.py), most messages first
+GROUP_PARTS = 40   # a catch-all's groups that answered, each its own project (machine/projects/spread.py), most messages first
 NAME_CHARS = 60
 ABOUT_CHARS = 140
 TITLE, TEXT = 100, 160
@@ -116,12 +116,12 @@ def _people(db, pid):
 
 
 def group_items(db, node_id, owner):
-    """Split up on a catch-all (project_spread.py), plain code and no turn: (row, {key: item}) with one item per group
+    """Split up on a catch-all (machine/projects/spread.py), plain code and no turn: (row, {key: item}) with one item per group
     that answered (g:<its first key>, the GROUP_PARTS with most messages) and one for all the one-way groups (g:none).
     Each answered one names the open project its counterpart is with already ('join'), if any."""
     import graph_board_reviews
     import i18n
-    import project_spread
+    from machine.projects import spread as project_spread
     row = graph.project_row(db, node_id)
     found, _ = project_spread.groups(db, row['id'], owner)
     joins = graph_board_reviews.counterpart_projects(db, row['id'])

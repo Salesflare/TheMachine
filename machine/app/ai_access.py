@@ -33,8 +33,8 @@ import ai_records
 from ai_records import DETAILS as AI_DETAILS
 import ai_skill_serve
 import ai_skills
-import crm_fields
-import crm_import
+from machine.people import crm_fields
+from machine.people import crm_import
 import embeddings
 from machine.fleet import core as fleet
 import follow_ups
@@ -49,7 +49,7 @@ import next_actions
 import notify
 from machine.fleet import pairing
 import person_summary
-import project_about
+from machine.projects import about as project_about
 import routines
 import shared_graph
 import todo_areas

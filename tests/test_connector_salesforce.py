@@ -1,6 +1,6 @@
 """Salesforce fixture tests: a made-up org behind a faked HTTP layer, nothing reaches Salesforce or a broker. Reads are
 GETs on the allowlist; the one write is a PATCH of a Contact's title, phone or LinkedIn field, only with Update contact
-details on, and only what crm_sync.py plans."""
+details on, and only what machine/people/crm_sync.py plans."""
 import json
 from pathlib import Path
 import re
@@ -14,7 +14,7 @@ from unittest.mock import patch
 from test_connectors import Response
 from connectors import salesforce
 import crm
-import crm_sync
+from machine.people import crm_sync
 import enrichment
 import mail_grants
 import machine.main as machine_main

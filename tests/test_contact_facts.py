@@ -1,4 +1,4 @@
-"""A contact detail the owner states for someone goes on that person's record, not into Facts (contact_facts.py): the
+"""A contact detail the owner states for someone goes on that person's record, not into Facts (machine/people/contact_facts.py): the
 record that has the number already, merged with the one other record of the same name; the one record the words name;
 and when it is not certain who, or it is no contact detail, a fact as before. Undo puts it all back, and stays undone."""
 import datetime as dt
@@ -14,9 +14,9 @@ from seams import patch_everywhere
 spec = importlib.util.spec_from_file_location('contact_facts_assistant', Path(__file__).parent.parent / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 graph = a.graph
-import contact_facts  # noqa: E402
-import fact_links  # noqa: E402
-import fact_ties  # noqa: E402
+from machine.people import contact_facts  # noqa: E402
+from machine.people import fact_links  # noqa: E402
+from machine.people import fact_ties  # noqa: E402
 import learning_loop  # noqa: E402
 
 NOW = dt.datetime(2026, 11, 9, 12, tzinfo=dt.timezone.utc)

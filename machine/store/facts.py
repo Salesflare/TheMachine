@@ -9,9 +9,9 @@ import re
 import unicodedata
 
 import change_log
-import contact_facts
+from machine.people import contact_facts
 import embeddings
-import fact_links
+from machine.people import fact_links
 import learning_loop
 from machine.config import LOG
 from machine.text import quoted_in
@@ -450,13 +450,13 @@ def history_back(db, moves):
 
 def unlink_named(db, pairs):
     """Undo of a one-time pass: its links go, and stay gone. One a review has since confirmed stays. pairs: [fact id,
-    record id], or with the link's by third (fact_ties.py; without it, the name pass's)."""
+    record id], or with the link's by third (machine/people/fact_ties.py; without it, the name pass's)."""
     db.executemany('UPDATE fact_about SET removed_at=? WHERE fact_id=? AND node_id=? AND by=? AND removed_at IS NULL',
                    [(now(), int(p[0]), str(p[1]), str(p[2]) if len(p) > 2 else fact_links.BY) for p in pairs])
 
 
 def reword_fact(db, fact_id, old, new):
-    """A fact in other words with the same meaning (notes_people.py, and its undo), only while it still reads old: an
+    """A fact in other words with the same meaning (machine/people/notes_people.py, and its undo), only while it still reads old: an
     edit since stays. Its vector goes, to be embedded again. True when changed."""
     row = db.execute('SELECT text FROM facts WHERE id=?', (int(fact_id),)).fetchone()
     if not row or row['text'] != old:
@@ -773,7 +773,7 @@ class FactsStore:
             if not originals:
                 if again:
                     return {'id': again['id'], 'suppressed': True, 'note': FORGOTTEN_AGAIN}
-                if contact and not by_ai and not notes:  # on the person's record when certain who (contact_facts.py)
+                if contact and not by_ai and not notes:  # on the person's record when certain who (machine/people/contact_facts.py)
                     moved = self.contact_move(db, text, decision_id, note['suggestion_id'], about)
                     if moved:
                         return moved
@@ -804,7 +804,7 @@ class FactsStore:
                                              'AND id NOT IN (SELECT fact_id FROM fact_about WHERE removed_at IS NULL)', sorted(ids)).fetchone()[0] if ids else 0
             carried = [r[0] for r in db.execute('SELECT DISTINCT node_id FROM fact_about WHERE removed_at IS NULL AND fact_id IN (' +
                                                 ','.join('?' for _ in merging) + ')', sorted(merging))] if merging and storage == 'fact' else []
-            named = []  # no one said who it is about: the one record its own words name (fact_links.py)
+            named = []  # no one said who it is about: the one record its own words name (machine/people/fact_links.py)
             if storage == 'fact' and not by_ai and not existing and not (subjects or carried):
                 node, _ = fact_links.named(fact_links.index(db, self.own_config()), text, fact_links.todo_records(db, note['suggestion_id']))
                 named = [node] if node else []
@@ -859,7 +859,7 @@ class FactsStore:
             return None
 
     def contact_move(self, db, text, decision_id, suggestion_id, about):
-        """A contact detail on the one person it is certainly for (contact_facts.py): the fact is kept as moved there.
+        """A contact detail on the one person it is certainly for (machine/people/contact_facts.py): the fact is kept as moved there.
         None when it can't be told (or it is learned already), so it is saved as a fact."""
         found = contact_facts.detail(text)
         if not found or db.execute("SELECT 1 FROM facts WHERE removed_at IS NULL AND kind='fact' AND lower(text)=lower(?)", (text,)).fetchone():
