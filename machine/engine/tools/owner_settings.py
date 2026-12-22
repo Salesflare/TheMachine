@@ -50,7 +50,10 @@ class Settings:
 
     def keeps(self, names):
         there = {OURS.get(n, n) for n in names if n not in OWN}
-        return sorted(setting for setting, tools in self.unmapped.items() if tools is None or there & set(tools))
+        kept = {setting for setting, tools in self.unmapped.items() if tools is None or there & set(tools)}
+        if not kept and 'assistant_signals' in there and self.off('assistant_signals'):
+            kept = {'assistant_signals is off'}  # no run of ours works without it
+        return sorted(kept)
 
 
 def of(config):

@@ -25,7 +25,7 @@ class OwnerSettings(Case):
 
     def off(self, found):
         said = self.of(found)
-        self.assertEqual(said.keeps(ALL), [], found)
+        self.assertEqual(said.keeps(ALL), ['assistant_signals is off'] if said.off('assistant_signals') else [], found)
         return {n for n in ALL if said.off(n)}
 
     def test_what_is_off(self):
@@ -90,7 +90,7 @@ class OwnerSettings(Case):
         said = self.of({'tools': {'deny': ['read']}})
         run = run_of(tools=('assistant_signals', 'read', 'ls', 'exec'))
         self.assertEqual({t['name'] for t in tools.tools_for(run.kind, said)}, {'assistant_signals', 'exec'})
-        self.assertIn('There is no tool read', tools.call(run, 'c', 'read', '{"path": "a"}'))
+        self.assertIn('There is no tool read. You have: assistant_signals, exec.', tools.call(run, 'c', 'read', '{"path": "a"}'))
         self.of({})  # changed while it runs: the next run's
         self.assertIn('There is no tool read', tools.call(run, 'c', 'read', '{"path": "a"}'))
         self.assertNotIn('There is no tool read', tools.call(run_of(tools=('read',)), 'c', 'read', '{"path": "a"}'))
