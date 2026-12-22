@@ -583,6 +583,25 @@ class Embeddings(unittest.TestCase):
         self.assertIn(f"- {self.ids('work', '7')} (work) to-do the owner added · ", lines)
         self.assertIn(f"- {self.ids('work', '1')} (work) email from Ann Example", lines)
 
+    def test_by_words_the_whole_area_is_searched_with_the_message_that_asks_and_never_past_it(self):
+        config = self.app.config
+        config['accounts'] = [{'id': i, 'service': service, 'boundary': side} for i, service, side in
+                              (('work', 'gmail', 'work:Acme'), ('chat', 'slack', 'work:Acme'), ('home', 'gmail', 'personal'), ('other', 'gmail', 'work:Other'))]
+        config.pop('embeddings', None)
+        asks = event('a1', 'Party', 'How many guests come, and which menu?')
+        self.store.commit_page('work', {}, [asks, {**event('a2', 'Old menu', 'The menu we had for the guests years ago, guests loved that menu'), 'occurred_at': '2020-01-01T00:00:00+00:00'}])
+        for account in ('chat', 'home', 'other'):
+            self.store.commit_page(account, {}, [event(account + '1', 'Numbers', 'We are 31 guests and menu B won', account)])
+        sid = self.store.suggest('party', 'Answer the caterer', 'Numbers.', [self.ids('work', 'a1')])['id']
+        chat, home, other, old = self.ids('chat', 'chat1'), self.ids('home', 'home1'), self.ids('other', 'other1'), self.ids('work', 'a2')
+        self.assertNotIn(f'- {chat} ', self.app.related_lines(sid))
+        config['related_area'] = True
+        lines = self.app.related_lines(sid)
+        self.assertIn(f'- {chat} (chat)', lines)
+        self.assertLess(lines.index(f'- {chat} '), lines.index(f'- {old} '))  # newer first, an old one still there
+        self.assertNotIn(f'- {home} ', lines)
+        self.assertNotIn(f'- {other} ', lines)
+
     def test_a_related_lines_failure_logs_where_it_happened(self):
         def broken(*_):
             return None[8:]

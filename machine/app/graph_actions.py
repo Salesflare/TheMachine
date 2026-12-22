@@ -78,7 +78,12 @@ RELATED_TITLES = 3         # evidence titles (newest first) those words come fro
 RELATED_SKIP_WORDS = frozenset({'re', 'fw', 'fwd', 'aw', 'wg', 'tr', 'antw'})  # reply and forward prefixes
 
 
-def related_query(title, titles=()):
+RELATED_ASKED = 40         # the same with the words of the newest message itself (related_area)
+RELATED_AGE = 30           # and there a message this many days old counts for half: what settles a question is mostly recent
+RELATED_OLDER = 2          # places kept for the best matches whatever their age
+
+
+def related_query(title, titles=(), most=RELATED_WORDS):
     """The words a words-based "Possibly related" searches for: the to-do's title first, then its evidence's titles,
     each word once, without a question's filler words (embeddings.QUESTION_WORDS) and reply or forward prefixes."""
     words, seen = [], set()
@@ -87,7 +92,7 @@ def related_query(title, titles=()):
         if len(key) > 2 and not key.isdigit() and key not in seen and key not in embeddings.QUESTION_WORDS and key not in RELATED_SKIP_WORDS:
             seen.add(key)
             words.append(word)
-    return ' '.join(words[:RELATED_WORDS])
+    return ' '.join(words[:most])
 
 
 def related_noise(row):
@@ -1117,7 +1122,10 @@ class GraphActionsApp:
         accounts,ids=json.loads(row['account_ids'] or '[]'),json.loads(row['event_ids'] or '[]')
         if not accounts or not ids:return ''
         found,semantic=self.related(accounts,ids,'',limit,signals_only=True)  # a preparation: never history
-        if not semantic:found=self.related_by_words(accounts,ids,row['title'],limit)  # meaning off, down or slow
+        if not semantic:
+            side=self.lookup_side(suggestion_id) if self.config.get('related_area') else None  # never past the to-do's own area
+            found=self.related_by_words(side[1] if side else accounts,ids,row['title'],limit,bool(side))  # meaning off, down or slow
+            accounts=side[1] if side else accounts
         rows={r['id']:r for r in self.meetings_for_todo(self.store.events(accounts,event_ids=[i for i,_ in found]),suggestion_id) if not (KINDS.get(r['kind']) or {}).get('notes')} if found else {}  # notes: note-find's, in the to-do's area
         # source_line skips the owner's own to-dos (owner.card: the card says "Added by you"); here each one names what it is
         where=lambda r:(source_line([r]) or 'Source: '+source_text(r))[8:]
@@ -1127,19 +1135,25 @@ class GraphActionsApp:
         how='by meaning' if semantic else 'by words'
         return (f'\n\nPossibly related (found {how} in this task\'s accounts; read any that matter with events, its account and event_ids):\n'+'\n'.join(lines)) if lines else ''
 
-    def related_by_words(self, accounts, event_ids, title, limit=8):
+    def related_by_words(self, accounts, event_ids, title, limit=8, asked=False):
         """[(event_id, None)] for a preparation's "Possibly related" when search by meaning is off, down or slow: keyword
         matches (embeddings.fts_ids, bm25) on the to-do's title and its evidence's titles, in its own accounts, signals
-        only, never its evidence, and without bulk mail, mail a program sent or The Machine's own notices (related_noise)."""
+        only, never its evidence, and without bulk mail, mail a program sent or The Machine's own notices (related_noise).
+        asked: also on the words of its newest message, which holds the questions, newer messages first."""
         skip={int(i) for i in event_ids}
         with self.store.connect() as db:
-            titles=[r[0] for r in db.execute('SELECT title FROM events WHERE id IN ('+','.join('?'*len(skip))+') AND deleted=0 '
-                                               'ORDER BY occurred_at DESC LIMIT ?',(*skip,RELATED_TITLES))] if skip else []
-            query=related_query(title,titles)
+            newest=db.execute('SELECT title,body FROM events WHERE id IN ('+','.join('?'*len(skip))+') AND deleted=0 '
+                              'ORDER BY occurred_at DESC LIMIT ?',(*skip,RELATED_TITLES)).fetchall() if skip else []
+            titles=[r['title'] for r in newest]
+            query=related_query(title,[*titles,newest[0]['body']],RELATED_ASKED) if asked and newest else related_query(title,titles)
             if not query:return []
-            hits=[i for i in embeddings.fts_ids(db,accounts,query,limit*3+len(skip),signals_only=True) if i not in skip]
-            rows={r['id']:r for r in db.execute('SELECT id,kind,title,metadata FROM events WHERE id IN ('+','.join('?'*len(hits))+')',hits)} if hits else {}
-        return [(i,None) for i in hits if i in rows and not related_noise(rows[i])][:limit]
+            def hits(age=None):
+                ids=[i for i in embeddings.fts_ids(db,accounts,query,limit*3+len(skip),signals_only=True,age=age) if i not in skip]
+                rows={r['id']:r for r in db.execute('SELECT id,kind,title,metadata FROM events WHERE id IN ('+','.join('?'*len(ids))+')',ids)} if ids else {}
+                return [i for i in ids if i in rows and not related_noise(rows[i])]
+            found=hits((now(),RELATED_AGE))[:limit-RELATED_OLDER] if asked else []
+            found+=[i for i in hits() if i not in found]
+        return [(i,None) for i in found][:limit]
 
     def related(self, accounts, event_ids=(), query='', limit=8, exclude=(), timeout=30, signals_only=False):
         """([(event_id, similarity)], semantic) within the given accounts. With the embedding server
