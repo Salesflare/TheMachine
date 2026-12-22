@@ -148,12 +148,13 @@ def _call(config, text, model, how, thinking, timeout, call, hand_on=True):
 
 
 class HasTools(Failed):
-    """Claude Code said it has tools in a turn that must have none: nothing was asked."""
+    """Claude Code said it has tools in a turn that must have none: stopped, and its answer not used."""
 
 
 def without_tools(config, text, model, timeout=90, start=None):
-    """run(), for text that may try to talk the model into something: Claude Code first says which tools and MCP servers it
-    has (its init line, before it asks the model), and is stopped unless that is none. Raises HasTools, Failed and
+    """run(), for text that may try to talk the model into something. The command line leaves it no tools and no
+    MCP servers (--tools '' and --strict-mcp-config without a config), nor settings or hooks. A second lock: its init line, before it
+    asks the model, has to say so too, or it is stopped. Raises HasTools, Failed and
     subprocess.TimeoutExpired."""
     claude = binary(config)
     if not claude:

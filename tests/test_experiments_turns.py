@@ -110,6 +110,18 @@ class WhatTheModelIsSent(unittest.TestCase):
 
 
 class Routes(unittest.TestCase):
+    def test_without_fcntl_a_claude_sign_in_still_works(self):
+        """Windows: openclaw_update can't be imported there."""
+        import machine
+        from machine import openclaw_update
+        self.addCleanup(setattr, machine, 'openclaw_update', openclaw_update)
+        del machine.openclaw_update
+        with mock.patch.dict('sys.modules', {'machine.openclaw_update': None}):
+            with mock.patch.object(turns.claude_print, 'ref', return_value='claude-cli/haiku'):
+                turns.shown({})
+            with mock.patch.object(turns.claude_print, 'ref', return_value=None), self.assertRaises(turns.NotShown):
+                turns.shown({})
+
     def test_an_openclaw_not_shown_is_refused(self):
         with mock.patch.object(turns.claude_print, 'ref', return_value=None), mock.patch.object(turns.model_service, 'run', return_value='hi') as run:
             for version in (None, '2026.12.1', '2025.1.1'):
