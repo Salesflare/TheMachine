@@ -9,10 +9,13 @@ CI or a preview. Then, in this order, each once and each with a receipt (ledger.
 
 Every step looks at GitHub first and acts only when the thing isn't there yet, so one that was cut off is found again,
 never done twice. The commit is the same whenever it is built (its dates are the approval's). What ends it (`Halt`): the change
-no longer applies, a check fails, somebody else changed the branch or closed it, the repository only rebases. It is
+no longer applies, a file it touches changed since the approved commit (`still`), a check fails, somebody else changed the branch
+or closed it, the repository only rebases. When other files changed it lands on top of them, as the to-do said. It is
 never forced: a needed review is waited for, protection is never passed by, and the patch is never made to fit.
 
-What landed is read back: the merged commit must hold exactly the approved patch, else nothing is measured.
+GitHub takes the commit to merge, not the code it expects under it, so a change to the same file in the moment between the
+last look and the merge can't be kept out. It is found right after: what landed is read back, and must be exactly the approved
+patch on files as they were approved, else nothing is measured and the owner is told.
 
 Git runs without a checkout, so nothing of the repository (hooks, filters, scripts) runs on this computer. Only text
 files; no links, submodules, dot files or CI settings (`checked`)."""
@@ -117,7 +120,7 @@ class Hub:
 
 
 def built(hub, folder, code, branch, title, at):
-    """(commit, patch id): the approved patch on the approved commit, the same commit every time it is built."""
+    """(commit, patch id, the files it touches): the approved patch on the approved commit, the same commit every time it is built."""
     hub.git(folder, 'init', '-q', '--bare', folder)
     hub.fetch(folder, code['base'])
     index = {'GIT_INDEX_FILE': os.path.join(folder, 'approved-index')}
@@ -126,7 +129,7 @@ def built(hub, folder, code, branch, title, at):
     if hub.git(folder, 'apply', '--cached', '--whitespace=nowarn', '-', feed=code['patch'].encode(), env=index).returncode:
         raise Halt('patch')
     raw = hub.git(folder, 'diff-index', '--cached', '--raw', '-z', '--no-renames', code['base'], env=index).stdout.decode('utf-8', 'surrogateescape').split('\0')
-    checked([(head.split()[0][1:], head.split()[1], path) for head, path in zip(raw[::2], raw[1::2])])
+    touched = [path for *_, path in checked([(head.split()[0][1:], head.split()[1], path) for head, path in zip(raw[::2], raw[1::2])])]
     if any(line.startswith(b'-\t') for line in hub.git(folder, 'diff-index', '--cached', '--numstat', '--no-renames', code['base'], env=index).stdout.splitlines()):
         raise Halt('files')  # not text
     tree = hub.git(folder, 'write-tree', env=index).stdout.decode().strip()
@@ -134,7 +137,25 @@ def built(hub, folder, code, branch, title, at):
     commit = hub.git(folder, 'commit-tree', tree, '-p', code['base'], '-F', '-', feed=f'{title}\n\nExperiment {branch}\n'.encode(), env=who).stdout.decode().strip()
     if not SHA.fullmatch(commit):
         raise Wait('git')
-    return commit, hub.patch_id(folder, code['base'], commit)
+    return commit, hub.patch_id(folder, code['base'], commit), touched
+
+
+def same(hub, folder, base, now, touched):
+    """Whether every file the patch touches is in `now` as it was approved: not changed, renamed, deleted or new."""
+    said = hub.git(folder, '--literal-pathspecs', 'diff', '--quiet', '--no-ext-diff', '--no-textconv', '--no-renames', base, now, '--', *touched).returncode
+    if said not in (0, 1):
+        raise Wait('git')
+    return not said
+
+
+def still(hub, folder, code, touched):
+    """Halt when a file the patch touches changed in the repository since the approved commit."""
+    now = ((hub.of(f"git/ref/heads/{code['into']}", missing={}) or {}).get('object') or {}).get('sha')
+    if not now:
+        raise Halt('moved')
+    hub.fetch(folder, now)
+    if not same(hub, folder, code['base'], now, touched):
+        raise Halt('moved')
 
 
 def pull(hub, branch):
@@ -163,16 +184,23 @@ def queue(hub, into):
     return bool((((said or {}).get('data') or {}).get('repository') or {}).get('mergeQueue'))
 
 
-def merge(hub, found, commit, into, title):
-    """Ask GitHub to merge exactly this commit, as the repository does it."""
+def way(hub, into):
+    """How this repository merges: its queue, a squash or a merge commit."""
     if queue(hub, into):
-        hub.api('graphql', method='POST', query='mutation($p:ID!,$c:GitObjectID!){enqueuePullRequest(input:{pullRequestId:$p,expectedHeadOid:$c}){clientMutationId}}',
-                variables={'p': found['node_id'], 'c': commit})
-        return
+        return 'queue'
     allowed = hub.of('')
     how = 'squash' if allowed.get('allow_squash_merge') else 'merge' if allowed.get('allow_merge_commit') else None
     if not how:
         raise Halt('rebase')
+    return how
+
+
+def merge(hub, found, commit, how, title):
+    """Ask GitHub to merge exactly this commit."""
+    if how == 'queue':
+        hub.api('graphql', method='POST', query='mutation($p:ID!,$c:GitObjectID!){enqueuePullRequest(input:{pullRequestId:$p,expectedHeadOid:$c}){clientMutationId}}',
+                variables={'p': found['node_id'], 'c': commit})
+        return
     hub.of(f"pulls/{found['number']}/merge", method='PUT', sha=commit, merge_method=how, commit_title=f"{title} (#{found['number']})")
 
 
@@ -195,8 +223,10 @@ def land(hub, row, claim, receipt, have):
     if timeutil.clock() > dt.datetime.fromisoformat(row['approved_at']) + PATIENCE:
         raise Halt('slow')
     with tempfile.TemporaryDirectory(prefix='experiment-') as folder:
-        commit, approved = built(hub, folder, code, branch, title, row['approved_at'])
+        commit, approved, touched = built(hub, folder, code, branch, title, row['approved_at'])
         found = pull(hub, branch)
+        if not (found and found.get('merged')):
+            still(hub, folder, code, touched)
         if not found:
             there = hub.of(f'git/ref/heads/{branch}', missing={})
             if not there:
@@ -222,8 +252,10 @@ def land(hub, row, claim, receipt, have):
                 raise Halt('behind')
             if state not in ('clean', 'has_hooks', 'unstable') and not (state == 'blocked' and queue(hub, code['into'])):
                 raise Wait('review' if state == 'blocked' else 'github')
+            how = way(hub, code['into'])
+            still(hub, folder, code, touched)  # the last look: only the owner's stop comes between this and the merge
             claim('merge')
-            merge(hub, found, commit, code['into'], title)
+            merge(hub, found, commit, how, title)
             found = hub.of(f"pulls/{found['number']}")
             if not found.get('merged'):
                 raise Wait('merge')
@@ -231,6 +263,8 @@ def land(hub, row, claim, receipt, have):
         if not SHA.fullmatch(landed):
             raise Wait('github')
         hub.fetch(folder, landed)
+        if not same(hub, folder, code['base'], landed + '^1', touched):
+            raise Halt('raced')
         if hub.patch_id(folder, landed + '^1', landed) != approved:
             raise Halt('other')
         receipt('landed', commit=landed, patch=approved)

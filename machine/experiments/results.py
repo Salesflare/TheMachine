@@ -42,13 +42,15 @@ def halted(why):
         'patch': i18n.t('The change no longer fits your website’s code. Nothing was merged.'),
         'files': i18n.t('The change touched files I may not change. Nothing was merged.'),
         'checks': i18n.t('A check failed on the pull request. Nothing was merged.'),
-        'conflict': i18n.t('Your website’s code changed in the same place. Nothing was merged.'),
+        'conflict': i18n.t('Your website changed in the same files since. Nothing was merged. I prepare a new proposal.'),
+        'moved': i18n.t('Your website changed in the same files since. Nothing was merged. I prepare a new proposal.'),
         'behind': i18n.t('Your repository only merges a branch with its newest code, and that isn’t the change you approved. Nothing was merged.'),
         'changed': i18n.t('Somebody changed the pull request. Nothing was merged.'),
         'closed': i18n.t('Somebody closed the pull request. Nothing was merged.'),
         'rebase': i18n.t('Your repository only takes rebased changes, so I can’t prove what lands. Nothing was merged.'),
         'repo': i18n.t('You chose another repository on the goal. Nothing was merged.'),
         'slow': i18n.t('It wasn’t merged within {} days, so I stopped waiting.', repository.PATIENCE.days),
+        'raced': i18n.t('It was merged, but the same files changed on your website at that very moment. Look at the pull request. I don’t measure it.'),
         'other': i18n.t('What was merged isn’t exactly what you approved, so I don’t measure it. Look at the pull request.'),
     }.get(why) or i18n.t('Nothing was merged.')
 

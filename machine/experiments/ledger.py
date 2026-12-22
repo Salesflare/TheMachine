@@ -65,6 +65,8 @@ TRIGGERS = {
 TODO_KEY = 'experiment:'  # + its id: the dedupe key of its to-do
 READY, RUNNING, FINISHED, STOPPED = 'ready', 'running', 'finished', 'stopped'
 DECLINED, REPLACED, EXPIRED = 'declined', 'replaced', 'expired'
+MERGED_ANYWAY = ('raced', 'other')  # why it halted after the merge
+AGAIN = ('moved', 'conflict')  # why it halted: the website changed, so a new proposal is made on it
 LANDING, HALTED = 'landing', 'halted'  # approved, its change on its way into the repository; it couldn't get there
 GOING, OPEN = (LANDING, RUNNING), (READY, LANDING, RUNNING)
 STEPS = ('merge', 'start')
@@ -190,9 +192,14 @@ def note(db, goal_id, **facts):
         goals.save_experiments(db, goal_id, {**now, **facts})
 
 
+def _never_merged(result):
+    return result.get('result') == 'halted' and result.get('why') not in MERGED_ANYWAY
+
+
 def earlier(db, measures):
-    """[(topic, result)] of the topics earlier experiments on this changed."""
-    rows = db.execute("SELECT design,result FROM experiments WHERE measures=? AND approved_at IS NOT NULL", (measures,)).fetchall()
+    """[(topic, result)] of the topics earlier experiments on this changed. One that was never merged changed none."""
+    rows = [r for r in db.execute("SELECT design,result FROM experiments WHERE measures=? AND approved_at IS NOT NULL", (measures,)).fetchall()
+            if not _never_merged(json.loads(r['result'] or '{}'))]
     return [(page['topic'], (json.loads(r['result']) if r['result'] else {}).get('result')) for r in rows for page in json.loads(r['design'])['change']]
 
 
@@ -395,7 +402,8 @@ def begin(db, experiment_id):
 
 
 def halt(store, config, experiment_id, why):
-    """It couldn't get into the repository: nothing is measured, and a to-do says why."""
+    """It couldn't get into the repository: nothing is measured, and a to-do says why. When the website changed under it, its goal
+    is looked at anew at the next step, within its week's budget."""
     from machine.experiments import results
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
@@ -403,6 +411,8 @@ def halt(store, config, experiment_id, why):
         if row['state'] == LANDING and end(db, row['id'], HALTED):
             db.execute('UPDATE experiments SET result=? WHERE id=?', (json.dumps({'result': 'halted', 'why': why}), row['id']))
             _tell(store, db, config, row, i18n.t('Not started: {}', row['design']['title']), results.halted(why))
+            if why in AGAIN:
+                note(db, row['goal_id'], looked=None, seen=None)
 
 
 def left_open(db):
