@@ -2113,8 +2113,8 @@ def prep_skill_note(fitting, others=(), room=None, work='this to-do', doing='pre
     full = ''.join(f"\n\nSkill {k['name']} ({k['why']}; also in {k['path']}):\n<<<\n{str(k.get('body') or '').strip()}\n>>>" for k in fitting)
     short = ''.join(f"\n- Skill {k['name']} ({k['why']}): read {k['path']} now, before {doing}, and follow it." for k in fitting)
     index = ('\n\nThe owner\'s other skills that are on. If one is for this kind of work (judged by what it is for, not shared words), '
-             f'read its SKILL.md before {doing} and follow it; if none is, ignore this list:\n'
-             + '\n'.join(f"- {k['name']}: {' '.join(str(k.get('description') or '').split())[:160]} ({k['path']})" for k in others)) if others else ''
+             f'read its SKILL.md before {doing} and follow it; if none is, ignore this list. Each is {others[0]["path"].rsplit("/", 2)[0]}/<its folder, in brackets>/SKILL.md:\n'
+             + '\n'.join(f"- {k['name']}: {' '.join(str(k.get('description') or '').split())[:160]} ({k['path'].rsplit('/', 2)[-2]})" for k in others)) if others else ''
     for text in (head + full + index, head + short + index, head + short if fitting else ''):
         if text and (room is None or len(text) <= room):
             return text

@@ -156,7 +156,7 @@ class ReadLess(unittest.TestCase):
 
     def test_over_the_cap_nothing_changes(self):
         self.store.commit_page('work-mail', {}, [mail('m1', 'Signed quote for the rebrand', 'Tobias Brandt <tobias@fjordline.example>', 'th-41',
-                                                      'A long quote. ' * 600)])  # the same message, edited to past INLINE_CHARS
+                                                      'A long quote. ' * 900)])  # the same message, edited to past INLINE_CHARS
         sid = self.suggest()
         message, job = self.started(sid)
         self.assertIsNone(self.inlined(message))
@@ -168,6 +168,33 @@ class ReadLess(unittest.TestCase):
         sid = self.suggest()
         self.app.config['accounts'] = []
         self.assertEqual(prep_reads.inline_block(self.app, sid), ('', []))
+
+    def test_they_stay_when_what_only_may_bear_on_it_has_to_go(self):
+        from machine.app import start_message
+        start = start_message.StartMessage(2000)
+        start.base = 'x' * 300
+        for name, rank in (('related', start_message.RELATED), ('hint', start_message.HINT), ('inline', start_message.INLINE)):
+            start.add(name, f'[{name}]' + 'y' * 400, rank)
+        text = start.text()
+        self.assertIn('[inline]', text)
+        self.assertNotIn('[related]', text)
+        self.assertNotIn('[hint]', text)
+        self.assertIn('assistant_signals related', text)  # and how to read what went
+
+    def test_the_rules_for_the_owners_notes_come_with_a_note(self):
+        """A first Do it has none, so its start has the room for its messages; a note, or a chat turn, brings them."""
+        from machine.app import preparation
+        sid = self.suggest()
+        message, _ = self.started(sid)
+        self.assertNotIn('needs note_kind: style', message)
+        self.assertNotIn('correction_sources', message)
+        for rules in (preparation.note_rules(), preparation.chat_prompt({'job_id': 'j', 'suggestion_id': sid})):
+            self.assertIn('needs note_kind: style', rules)
+            self.assertIn('correction_sources', rules)
+        self.store.decide(sid, 'other', 'Make it shorter', 'note-1', 'dashboard')
+        job = {'suggestion_id': sid, 'job_id': 'j', 'decision_id': 'note-1'}
+        job['noted'] = self.app.has_note(job)
+        self.assertIn('needs note_kind: style', preparation.preparation_prompt(job))
 
     def test_left_out_for_its_size_the_run_reads_them_as_before(self):
         sid = self.suggest()

@@ -24,8 +24,9 @@ UNAVAILABLE = {'offline', 'timeout', 'refused', 'unconfirmed', 'invalid_request'
 RESERVE = 1000  # kept free under the limit: the note of what was left out
 
 # In the order they go when there is no room: the higher, the sooner.
-# INLINE (prep_reads.inline_block) goes first: without it the run reads those messages itself, as the brief says.
-HOW_TO_READ, OWNER, NEWER, BRIEF, RECORDS, SKILLS, LEARN, TEAM, RELATED, HINT, INLINE = range(11)
+# INLINE (prep_reads.inline_block): the to-do's own messages, which nearly every run reads first, so what only may bear
+# on it (RELATED) and a skill it could install (HINT) go before them. Without them the run reads them itself.
+HOW_TO_READ, OWNER, NEWER, BRIEF, RECORDS, SKILLS, LEARN, TEAM, INLINE, RELATED, HINT = range(11)
 
 # Blocks a run can read itself: (what it was, the assistant_signals call that reads it)
 READS = {'agent': ('Claude Code or Codex work on this to-do', 'status'),
