@@ -22,6 +22,9 @@ CHANGED = 4000     # and of what changed on it
 VALUE = 6000       # and of a script's answer
 STEPS = 25         # in one batch
 WAIT = 30          # seconds one wait may take
+NAMED = 2.5        # seconds for a control named by its words to come
+FIELDS = ('textbox', 'searchbox', 'combobox', 'spinbutton', 'slider', 'password', 'checkbox', 'radio', 'switch')
+CONTROL = re.compile(r'\[e(\d+) (\w+) "([^"]*)"((?: = "[^"]*")?(?: \[[^\]]*\])?)')
 UPLOADS = Path('/tmp/openclaw/uploads')  # the only files a page may get (browser_upload_dir)
 
 KINDS = ('click', 'type', 'fill', 'select', 'press', 'hover', 'scrollIntoView', 'drag', 'wait', 'evaluate', 'batch')
@@ -29,7 +32,8 @@ STRING, STRINGS, STEP = {'type': 'string'}, {'type': 'array', 'items': {'type': 
 TOOL = {'name': NAME, 'description': (
     'The assistant browser, signed in to the owner’s sites. Work only in tabs you opened. open and navigate give the page as lines; [e12 button "Save"] is something '
     'you can use, by its ref e12. After act you get what changed, so no snapshot is needed then. '
-    'Put steps you are sure of in one act, kind batch, actions [{kind, ref, …}]: fill in a whole form and click Next at once; it stops when the page moves on. '
+    'Put all steps you are sure of in one act, kind batch, actions [{kind, ref, …}]: fill in a whole form and click Next. Instead of ref, name takes a control’s words as the page has them '
+    '("Search products"), also on a page still to come: so one batch can search and open the result, or go through several pages. It stops at a step that isn’t clear. '
     'kinds: click, type (text, submit: Enter after it), fill (fields [{ref, text}]), select (values), press (key, like PageDown), hover (opens a menu), scrollIntoView, drag (startRef, endRef), '
     'wait (text, textGone or timeMs), evaluate (fn, a JavaScript function). '
     'snapshot reads the page again: query gives only the parts with those words, from reads on. screenshot only when the lines don’t tell enough. '
@@ -39,7 +43,7 @@ TOOL = {'name': NAME, 'description': (
         'url': {'type': 'string', 'description': 'for open and navigate; navigate also takes "back"'},
         'targetId': {'type': 'string', 'description': 'the tab, like t1; the last one used if left out'},
         'query': STRING, 'from': {'type': 'integer'}, 'urls': {'type': 'boolean', 'description': 'snapshot: with the links’ addresses'},
-        'kind': {'type': 'string', 'enum': list(KINDS)}, 'ref': STRING, 'text': STRING, 'submit': {'type': 'boolean'}, 'key': STRING,
+        'kind': {'type': 'string', 'enum': list(KINDS)}, 'ref': STRING, 'name': STRING, 'text': STRING, 'submit': {'type': 'boolean'}, 'key': STRING,
         'values': STRINGS, 'fields': {'type': 'array', 'items': STEP}, 'actions': {'type': 'array', 'items': STEP},
         'startRef': STRING, 'endRef': STRING, 'textGone': STRING, 'timeMs': {'type': 'integer'}, 'fn': STRING,
         'doubleClick': {'type': 'boolean'}, 'paths': STRINGS, 'accept': {'type': 'boolean'}, 'promptText': STRING}}}
@@ -226,11 +230,11 @@ class Browser:
         if told is None:
             said.append(self.page(tab, lines))
         elif not told[0] and not told[1]:
-            said.append('Nothing changed on the page.')
+            said.append('Nothing changed on the page.' + (f' And no click was seen to arrive on e{tab.unseen}.' if tab.unseen else ''))
         else:
             kept, on = window(told[1] + told[0], most=CHANGED)
             said.append('Changed on the page:\n' + marked(kept) + ('\n(more changed: use snapshot)' if on else ''))
-        tab.lines, tab.shown = lines, tab.loads
+        tab.lines, tab.shown, tab.unseen = lines, tab.loads, None
         return Said('\n'.join(said))
 
     def dialog_words(self, tab):
@@ -335,7 +339,7 @@ class Browser:
         for at, step in enumerate(steps[:STEPS]):
             loads = tab.loads
             try:
-                said = self.step(tab, step, last=at == len(steps) - 1)
+                said = self.step(tab, self.placed(tab, step), last=at == len(steps) - 1)
             except DialogOpen:
                 said = None  # what the step itself did: it counts as done
             except Trouble as problem:
@@ -346,13 +350,32 @@ class Browser:
             done += 1
             if said:
                 notes.append(said)
-            if at < len(steps) - 1 and (tab.loads != loads or tab.dialog):
+            if at < len(steps) - 1 and (tab.dialog or tab.loads != loads and any(number(s.get('ref') or s.get('startRef')) for s in (steps[at + 1], *(steps[at + 1].get('fields') or ())) if isinstance(s, dict))):
                 notes.append(f'Stopped after step {at + 1} of {len(steps)}: ' + ('a dialog opened.' if tab.dialog else 'the page moved on.'))
                 break
         if done == len(steps):
             notes.insert(0, 'Done.' if done == 1 else f'All {done} steps done.')
         self.chrome.settle(tab, least={'press': 0.7, 'scrollIntoView': 0.7, 'hover': 0.35}.get(steps[-1].get('kind'), 0.08))  # a scroll takes a moment, and what it loads another
         return self.news(tab, notes)
+
+    def placed(self, tab, step):
+        """A step whose controls are named by their words, with the references they have now."""
+        if step.get('fields'):
+            return {**step, 'fields': [{**f, 'ref': f.get('ref') or self.named(tab, str(f['name']), True)} if isinstance(f, dict) and f.get('name') else f for f in step['fields']]}
+        return {**step, 'ref': f"e{self.named(tab, str(step['name']), step.get('kind') in ('type', 'fill', 'select'))}"} if step.get('name') and not step.get('ref') else step
+
+    def named(self, tab, words, field):
+        """The one control called this, waiting a moment for it to come. Two alike, or none: said, never guessed."""
+        want, until = ' '.join(words.split()).replace('"', "'").casefold(), time.monotonic() + NAMED
+        while True:
+            found = [(int(ref), kind, name.casefold(), rest) for ref, kind, name, rest in CONTROL.findall('\n'.join(self.look(tab))) if not field or kind in FIELDS]
+            alike = [f for f in found if f[2] == want] or [f for f in found if want in f[2]]
+            free = [f for f in alike if 'disabled' not in f[3]]
+            if len(free) == 1:
+                return free[0][0]
+            if len(free) > 1 or time.monotonic() > until:
+                raise Trouble(f'{len(alike)} controls are called {json.dumps(words, ensure_ascii=False)}: use a ref.' if alike else f'nothing is called {json.dumps(words, ensure_ascii=False)} on this page.')
+            self.chrome.pause(0.2)
 
     def step(self, tab, step, last=False):
         """One thing done in the page. Returns what the model has to know besides the page itself."""
@@ -365,8 +388,7 @@ class Browser:
             seen = chrome.click(tab, need(ref), bool(step.get('doubleClick')), str(step.get('button') or 'left'), step.get('modifiers') or ())
             if not last:
                 chrome.settle(tab)
-            if not seen:
-                return f'(No click was seen to arrive on e{ref}: check that it worked.)'
+            tab.unseen = None if seen else ref
         elif kind == 'type':
             chrome.write(tab, need(ref), str(step.get('text') or ''), bool(step.get('slowly')))
             if step.get('submit'):

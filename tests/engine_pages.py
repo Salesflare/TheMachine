@@ -14,6 +14,7 @@ def page(title, body, script='', style=''):
 SAID = '<p id="said"></p>'
 PAGES = {
     '/plain': page('Plain', f'<h1>Plain page</h1><p>Some <b>bold</b> text with a <a href="/next">next page</a> link.</p><button onclick="say(\'pressed\')">Press</button>{SAID}'),
+    '/facts': page('Facts', '<h1>Order</h1><dl><dt>Street</dt><dd>Main Street 1</dd><div><dt>City</dt><dd>Ghent <a href="/map">map</a></dd></div></dl><table><tr><th>What</th><th>Price</th></tr><tr><td><a href="/item/1">Mug</a></td><td>12 euro</td></tr></table><p>End</p>'),
     '/next': page('Next', '<h1>The next page</h1><a href="/plain">Back to plain</a>'),
     '/form': page('Form', f'''<h1>Sign up</h1><form onsubmit="event.preventDefault();say('sent ' + [...new FormData(this)].map(e => e.join('=')).join('&'))">
       <label>Full name <input name="name" required></label><label for="mail">Email</label><input id="mail" name="mail" type="email">

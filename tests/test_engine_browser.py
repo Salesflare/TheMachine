@@ -79,6 +79,10 @@ class Pages(unittest.TestCase):
         self.assertIn('+ pressed;', said)
         self.assertNotIn('Plain page', said)
 
+    def test_a_list_of_facts_and_a_table_stay_together(self):
+        said = self.open('/facts')
+        self.assertIn('Street: Main Street 1\nCity: Ghent [e1 link "map"]\nWhat | Price\n[e2 link "Mug"] | 12 euro\nEnd', said)
+
     def test_an_answer_says_where_the_tab_is_as_the_app_reads_it(self):
         said = self.open('/plain')
         found = app_browser.browser_result({'tool': 'browser', 'result': json.dumps({'content': [{'type': 'text', 'text': said}]})})
@@ -240,6 +244,22 @@ class Pages(unittest.TestCase):
         said = self.act('batch', actions=[{'kind': 'click', 'ref': 'e1'}, {'kind': 'click', 'ref': 'e2'}])
         self.assertIn('Stopped after step 1 of 2: the page moved on.', said)
         self.assertIn('# The next page', said)
+
+    def test_steps_named_by_words_go_on_over_pages(self):
+        self.open('/plain')
+        said = self.act('batch', actions=[{'kind': 'click', 'name': 'next page'}, {'kind': 'click', 'name': 'Back to plain'}, {'kind': 'click', 'name': 'press'}])
+        self.assertIn('All 3 steps done.', said)
+        self.assertIn('pressed;', said)
+        self.open('/form')
+        said = self.act('batch', actions=[{'kind': 'fill', 'fields': [{'name': 'Full name', 'text': 'Ada'}, {'name': 'Large', 'value': True}]}, {'kind': 'click', 'name': 'Send'}])
+        self.assertIn('sent name=Ada&', said)
+        self.assertIn('&plan=l;', said)
+
+    def test_a_name_that_is_not_clear_is_never_guessed(self):
+        self.open('/frames')
+        self.assertIn('2 controls are called "Inner button": use a ref.', self.act('click', name='Inner button'))
+        self.assertNotIn('pressed', self.said)
+        self.assertIn('nothing is called "Outer button" on this page', self.act('click', name='Outer button'))
 
     def test_keys_waits_and_scripts(self):
         self.open('/keys')

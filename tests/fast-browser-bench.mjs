@@ -16,6 +16,7 @@
 //
 // Per task and in all: the median wall time, model calls, wasted rounds and tokens, and how many runs reached the goal
 // (the page checked after the step, and the step said done).
+//   node tests/fast-browser-bench.mjs --serve                    only the pages, for tests/engine_browser_bench.py
 import {createServer} from 'node:http';
 import {writeFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
@@ -250,6 +251,12 @@ const median = xs => { const s = [...xs].sort((a, b) => a - b); return s.length 
 
 if (WHOLE) for (const v of VARIANTS) wholeOf[v] = {rules: rulesOf(CHECKOUTS[v]), tool: toolOf(v)};
 const server = await serve(), origin = `http://127.0.0.1:${server.address().port}`;
+if (process.argv.includes('--serve')) {  // only the pages, for tests/engine_browser_bench.py: the address and the tasks, then until stdin closes
+  console.log(JSON.stringify({origin, tasks: Object.fromEntries(Object.entries(TASKS).filter(([, t]) => t.ask).map(([name, t]) => [name, {ask: t.ask.replaceAll('{origin}', origin),
+    says: (t.answer || t.says || []).map(r => [r.source, r.flags])}]))}));
+  await new Promise(r => process.stdin.on('end', r).resume());
+  process.exit(0);
+}
 const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage']});
 const rows = [];
 try {

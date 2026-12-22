@@ -156,10 +156,15 @@
         if (alt) line += ` (image ${quoted(alt, 80)}) `;
         return;
       }
-      if (kind === 'row' || el.tagName === 'DT') {
+      if (el.tagName === 'DT' || el.tagName === 'DD' && row === 0) {  // a term and what it says: one line
+        if (el.tagName === 'DT') flush(); else if (!/: $/.test(line)) flush();
+        row++; for (const child of el.childNodes) walk(child, pointer); row--;
+        if (el.tagName === 'DT') line = line.trimEnd() + ': '; else flush();
+        return;
+      }
+      if (kind === 'row') {
         flush(); row++;
         for (const cell of el.children) { const before = line; walk(cell, pointer); if (line !== before) line += ' | '; }
-        if (el.tagName === 'DT') for (const c of el.childNodes) if (c.nodeType === 3) line += c.nodeValue;
         row--; line = line.replace(/[\s|]+$/, ''); if (!row) flush();
         return;
       }

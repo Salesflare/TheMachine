@@ -52,6 +52,7 @@ class Tab:
         self.worlds, self.children, self.dialog, self.downloads = {}, {}, None, []
         self.loads, self.asked, self.refs, self.lines, self.offset, self.url, self.title = 0, set(), {}, None, 0, '', ''
         self.refs_of = -1   # the page (loads) that `refs` are of
+        self.unseen = None  # a click whose arrival wasn't seen
         self.shown = -1     # the page (loads) that `lines` are of
         self.acted = False  # something was clicked or typed here
 
@@ -424,7 +425,7 @@ class Chrome:
             until, step = time.monotonic() + FIND, 0
             while not self.run(tab, frame, session, '() => machine.near()') and time.monotonic() < until:
                 step = 1 - step
-                self._mouse(tab, 'mouseMoved', x + step, y)
+                self._glide(tab, x + step, y)
                 self.pause(0.05)
         self.mouse(tab, x, y, double, button, modifiers)
         if button != 'left' or double or tab.loads != loads or tab.dialog:
@@ -439,11 +440,15 @@ class Chrome:
 
     def mouse(self, tab, x, y, double=False, button='left', modifiers=()):
         held = sum({MODIFIERS.get(str(m).lower(), 0) for m in modifiers})
-        self._mouse(tab, 'mouseMoved', x, y, held)
+        self._glide(tab, x, y, held)
         for count in (1, 2) if double else (1,):
             for kind in ('mousePressed', 'mouseReleased'):
                 if not self._mouse(tab, kind, x, y, held, button=button, clickCount=count):
                     return
+
+    def _glide(self, tab, x, y, held=0):
+        """The mouse moved, without waiting to hear so: a tab behind another answers only after a second. The press comes after it anyway."""
+        self.send('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': x, 'y': y, 'modifiers': held}, tab.session)
 
     def _mouse(self, tab, kind, x, y, held=0, **more):
         try:

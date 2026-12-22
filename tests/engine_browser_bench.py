@@ -1,0 +1,101 @@
+"""The engine's browser tool with a real model, on the pages and whole-run tasks of tests/fast-browser-bench.mjs: does the run
+reach its goal, in how many model calls, tokens and seconds. A main model with the tool in view, no other tools.
+
+    OPENAI_BASE_URL=… OPENAI_API_KEY=… python3 tests/engine_browser_bench.py [--runs 1] [--only price,order] [--model gpt-6.2-sol] [--most-tokens 25000]
+
+Never part of the test suite: it costs tokens. Compare with: node tests/fast-browser-bench.mjs --whole."""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+
+from machine.engine.tools import browser, browser_start  # noqa: E402
+
+RULES = ('You carry out the owner’s to-do with your tools, then answer in one or two short sentences. The browser is shared: work only in tabs you opened. '
+         'Close them when done, unless the page has to stay open (a filled-in form, a last step for the owner).')
+CHECKS = {'wizard': "() => { const q = new URL(location.href).searchParams; return location.pathname === '/wizard/review' && ['first=Ada', 'last=Example', 'street=Main Street 1', 'city=Ghent', 'country=Belgium', 'delivery=Express'].every(p => q.get(p.split('=')[0]) === p.split('=')[1]); }",
+          'settings': "() => document.getElementById('msg')?.textContent === 'Settings saved: Dutch, weekly summary on'"}
+
+
+def ask(model, effort, items):
+    body = {'model': model, 'instructions': RULES, 'input': items, 'store': False, 'include': ['reasoning.encrypted_content'], 'reasoning': {'effort': effort}, 'max_output_tokens': 4000,
+            'tools': [{'type': 'function', 'strict': False, **browser.TOOL}]}
+    request = urllib.request.Request(os.environ.get('OPENAI_BASE_URL', 'https://api.openai.com/v1').rstrip('/') + '/responses', json.dumps(body).encode(),
+                                     {'Content-Type': 'application/json', 'Authorization': os.environ['OPENAI_API_KEY']})
+    with urllib.request.urlopen(request, timeout=120) as response:
+        return json.loads(response.read())
+
+
+def run(task, name, place, model, effort, show):
+    tool, items = browser.Browser({}, where=place), [{'role': 'user', 'content': task['ask']}]
+    used = {'turns': 0, 'calls': 0, 'input': 0, 'cached': 0, 'output': 0, 'tool_s': 0.0}
+    started, answer, reached = time.monotonic(), '', None
+    while used['turns'] < 25:
+        said = ask(model, effort, items)
+        used['turns'] += 1
+        used['input'] += said['usage']['input_tokens']
+        used['cached'] += (said['usage'].get('input_tokens_details') or {}).get('cached_tokens') or 0
+        used['output'] += said['usage']['output_tokens']
+        items += said['output']
+        calls = [o for o in said['output'] if o['type'] == 'function_call']
+        if not calls:
+            answer = ''.join(c.get('text', '') for o in said['output'] for c in o.get('content') or [])
+            break
+        for call in calls:
+            at = time.monotonic()
+            result = tool.call(json.loads(call['arguments']))
+            used['tool_s'] += time.monotonic() - at
+            used['calls'] += 1
+            if show:
+                print(f"> {call['arguments']}\n{result}\n", file=sys.stderr)
+            if name in CHECKS and tool.chrome:  # also when the run closes the tab after
+                reached = reached or any(json.loads(tool.chrome.evaluate(tab, 'async () => JSON.stringify(await (' + CHECKS[name] + ')())')) for tab in tool.chrome.tabs.values())
+            items.append({'type': 'function_call_output', 'call_id': call['call_id'], 'output': str(result)})
+    seconds = time.monotonic() - started
+    tool.over()
+    reached = all(re.search(p, answer, re.I if 'i' in flags else 0) for p, flags in task['says']) if name not in CHECKS else bool(reached)
+    return {'task': name, 'reached': reached, 'seconds': round(seconds, 1), **used, 'tool_s': round(used['tool_s'], 1), 'answer': answer[:200]}
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument('--runs', type=int, default=1)
+    p.add_argument('--only', default='')
+    p.add_argument('--model', default='gpt-6.2-sol')
+    p.add_argument('--effort', default='medium')
+    p.add_argument('--most-tokens', type=int, default=25_000)
+    p.add_argument('--show', action='store_true')
+    a = p.parse_args()
+    home, node = Path(tempfile.mkdtemp(prefix='engine-browser-bench-')), shutil.which('node')
+    site = subprocess.Popen([node, str(ROOT / 'tests/fast-browser-bench.mjs'), '--serve'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    chrome = subprocess.Popen([node, str(ROOT / 'tests/fenced_chrome.mjs'), str(home)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    try:
+        told, spent = json.loads(site.stdout.readline()), 0
+        place = browser_start.Place(f'http://127.0.0.1:{chrome.stdout.readline().strip()}', folder=home)
+        for _ in range(a.runs):
+            for name, task in told['tasks'].items():
+                if a.only and name not in a.only.split(',') or spent > a.most_tokens:
+                    continue
+                row = run(task, name, place, a.model, a.effort, a.show)
+                spent += row['input']
+                print(json.dumps(row, ensure_ascii=False), flush=True)
+        print('input tokens in all:', spent)
+    finally:
+        for proc in (site, chrome):
+            proc.stdin.close()
+            proc.wait(30)
+        shutil.rmtree(home, ignore_errors=True)
+
+
+if __name__ == '__main__':
+    main()
