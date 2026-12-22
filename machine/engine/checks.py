@@ -271,8 +271,9 @@ def clash(args, read, zone, today):
         said = times(text, today)
         for at, words in said:
             for a, b, title in taken:
-                if not a.replace(tzinfo=None) <= at < b.replace(tzinfo=None) or at == a.replace(tzinfo=None) and len(said) > 1:
-                    continue  # one of several times can be where a span ends, as that meeting begins
+                if not a.replace(tzinfo=None) <= at < b.replace(tzinfo=None) or at == a.replace(tzinfo=None) and (
+                        len(said) > 1 or re.search(r'\d\s*(?:[-–]|\w{1,4})\s*' + re.escape(words), text)):
+                    continue  # the end of a span ("from 8 to 10 am"), as that meeting begins
                 own = [w for w in re.findall(r'\w{2,}', title.lower()) if not w.isdigit() and (len(w) > 3 or not w.isascii())]
                 if not own or any(w in about for w in own):
                     continue  # the draft or the note speaks of it
