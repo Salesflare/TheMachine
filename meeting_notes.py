@@ -7,7 +7,7 @@ show, each with its source.
 
 Added ones are a signal each (kind meeting.notes, meeting.transcript) on the meeting's own calendar account, so they
 are Work or Personal as the meeting is, are reviewed like other notes, and go to the team only as the meeting does
-(shared_graph.py). They carry the meeting's guests, so sharing judges them by the same people. One of each per meeting
+(machine/shared_graph/core.py). They carry the meeting's guests, so sharing judges them by the same people. One of each per meeting
 (source_id notes:<the meeting's event id>, transcript:<the meeting's event id>): saving again replaces it, or adds
 below it. Text is never moved from one to the other on its own, except once for notes saved before the two were apart
 (transcript_moves, at the start).

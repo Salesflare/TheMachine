@@ -119,7 +119,7 @@ class CardProjects(unittest.TestCase):
         del pid
 
     def test_the_teams_graph_shares_no_to_do_linked_by_hand(self):
-        import shared_graph as sg
+        from machine.shared_graph import core as sg
         with open(sg.__file__) as f:
             source = f.read()
         self.assertNotIn('s.project', source)  # the team's records read to-dos only through their shared signals

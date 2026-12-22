@@ -49,7 +49,7 @@ from timeutil import (DAY_NAMES, WORK_HOURS, WORK_HOURS_DEFAULT, hour_minute, in
 import abilities
 import bug_queue
 import check_now
-import embeddings
+from machine.search import embeddings
 import gbrain
 import gap_note
 import github_route
@@ -72,7 +72,7 @@ import message_seal
 import enrichment
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
-import shared_graph
+from machine.shared_graph import core as shared_graph
 import agent_jobs
 import codex_signin
 import chat_model
@@ -145,7 +145,7 @@ from machine.app.reading_digest import DigestTemplate  # noqa: F401  (listed in 
 from machine.app.subscriptions import SubscriptionsTemplate  # noqa: F401  (listed in machine/main.py)
 from machine.app.birthdays import Birthdays  # noqa: F401  (composed in machine/main.py)
 from machine.app.birthdays_facebook import BirthdaysFacebook  # noqa: F401  (composed in machine/main.py)
-from shared_graph_app import SharedGraphApp
+from machine.shared_graph.app import SharedGraphApp
 from machine.app.skills import SkillsApp
 from whatsapp_images_app import WhatsAppImagesApp
 from machine.app.support import SupportApp

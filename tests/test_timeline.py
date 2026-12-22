@@ -5,8 +5,8 @@ import unittest
 import json
 from types import SimpleNamespace
 
-import shared_graph as sg
-from shared_graph_lines import event_key
+from machine.shared_graph import core as sg
+from machine.shared_graph.lines import event_key
 
 import test_graph as tg
 
@@ -180,7 +180,7 @@ class Timeline(unittest.TestCase):
         self.assertEqual((found['items'], found['next'], found['sources']), ([], None, {}))
 
     def test_the_team_graph_is_never_given_the_timeline(self):
-        source = (tg.Path(tg.__file__).parent.parent.joinpath('shared_graph.py')).read_text()
+        source = (tg.Path(tg.__file__).parent.parent.joinpath('machine/shared_graph/core.py')).read_text()
         self.assertNotIn('graph.timeline', source)
         self.assertNotIn('graph_timeline', source)
 

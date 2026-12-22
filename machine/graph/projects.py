@@ -9,7 +9,7 @@ import math
 from graph import HALF_LIFE, Union, cosine, fade, load_vectors, owner_tz, thread_key
 from machine.graph import kept as kept_rows
 
-# Cosine between local embeddings (see embeddings.py). Meaning alone groups by genre (every partnership
+# Cosine between local embeddings (see machine/search/embeddings.py). Meaning alone groups by genre (every partnership
 # email reads alike), so a probable link also needs a shared person; tried on live data, 2026-10-18.
 PROBABLE = 0.72
 UNNAMED = 0.75

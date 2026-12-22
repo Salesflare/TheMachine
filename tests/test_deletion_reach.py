@@ -169,7 +169,7 @@ def make_tables(db):
     from machine.routines import goals
     from machine.people import ms_photos
     from machine.fleet import core as fleet, learnings as fleet_learnings, requests as fleet_requests
-    import shared_graph  # noqa: E401
+    from machine.shared_graph import core as shared_graph  # noqa: E401
     from machine.projects import stall as project_stall
     from machine.routines import opportunities, reorder, secondhand, stay_in_touch, subscriptions
     from machine.skills import core as skills

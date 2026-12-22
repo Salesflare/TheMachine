@@ -1,4 +1,4 @@
-"""Passages (passages.py): documents and notes split by their own structure, each part with where it is, kept current
+"""Passages (machine/search/passages.py): documents and notes split by their own structure, each part with where it is, kept current
 with their events in the same transaction, gone with them whatever path removes them, sealed with message protection,
 and found by words (BM25) with the part that answers, without a model."""
 import json
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import doc_pages
 import machine.main as machine_main
-import passages
+from machine.search import passages
 import timeutil
 
 LONG = 40_000  # characters before the part asked about: past what a document's event body keeps (doc_pages.TEXT_KEEP)

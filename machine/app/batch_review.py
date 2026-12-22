@@ -60,7 +60,7 @@ import model_service
 import note_history
 import run_record
 import run_stamp
-import shared_graph
+from machine.shared_graph import core as shared_graph
 from machine import model_reply
 from machine.app import review_loop
 from machine.faults import fault_frames

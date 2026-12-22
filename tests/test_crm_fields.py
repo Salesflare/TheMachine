@@ -8,7 +8,7 @@ import test_graph as tg
 
 graph = tg.graph
 from machine.people import crm_fields  # noqa: E402
-import shared_graph  # noqa: E402
+from machine.shared_graph import core as shared_graph  # noqa: E402
 import machine.actions as machine_actions
 import machine.main as machine_main
 

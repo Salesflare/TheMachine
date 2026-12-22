@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 from seams import patch_everywhere  # noqa: E402
 
-import embeddings
+from machine.search import embeddings
 
 spec = importlib.util.spec_from_file_location('salesflare_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec)

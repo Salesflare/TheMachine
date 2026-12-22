@@ -4,10 +4,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 import attachment_passages
-import embeddings
+from machine.search import embeddings
 import follow_ups
 import graph
-import passages
+from machine.search import passages
 import timeutil
 from machine.app import ai_message_search as search
 from machine.store import coverage_spans, events

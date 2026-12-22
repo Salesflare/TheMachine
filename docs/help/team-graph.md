@@ -3,7 +3,7 @@ title: Team Graph
 area: fleet
 summary: Experimental. Share client work with your Work Fleet, like a CRM. What goes, what never does, and how to keep something private.
 covers: team-graph
-code: shared_graph.py, machine/fleet/trust.py, machine/app/teammate_line.py, dashboard.html
+code: machine/shared_graph/core.py, machine/fleet/trust.py, machine/app/teammate_line.py, dashboard.html
 order: 2
 ---
 In a Work Fleet, your Machine can share client work with your teammates' Machines, like a shared CRM. It's **Experimental** and starts off.

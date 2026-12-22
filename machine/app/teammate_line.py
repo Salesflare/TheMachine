@@ -6,7 +6,7 @@ The rule: the last of the company to write to or meet this person was a teammate
 conversation the owner isn't in. What the person wrote is no contact by a teammate; once the owner wrote to them or met
 them later, there is nothing to say. One line at most, the newest contact.
 
-Only what the Team Graph already shares with this Machine (shared_graph.py), read here: no model, no call to anyone.
+Only what the Team Graph already shares with this Machine (machine/shared_graph/core.py), read here: no model, no call to anyone.
 Nothing unless every one of these holds, and nothing says why there is no line:
 - the message goes from a mailbox Send would take, in Work, of that one Work Fleet's company (_fleet_of), and neither the
   to-do nor the conversation is Personal, also not by the owner's own move;
@@ -21,8 +21,8 @@ import json
 import graph
 import mail_senders
 import next_actions
-import shared_graph
-import shared_graph_lines
+from machine.shared_graph import core as shared_graph
+from machine.shared_graph import lines as shared_graph_lines
 import timeutil
 import todo_areas
 from machine import kinds

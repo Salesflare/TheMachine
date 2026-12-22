@@ -5,7 +5,7 @@ GRAPH_SHARE_ACTIONS in assistant.py stays the reviewed list of these actions (th
 checks where each may come from, as before (the dashboard, and Telegram's owner chat through graph share)."""
 import json
 
-import shared_graph
+from machine.shared_graph import core as shared_graph
 from machine.owner_error import OwnerError
 
 

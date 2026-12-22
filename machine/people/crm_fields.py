@@ -8,7 +8,7 @@ rest with the rest of what the owner writes (message_seal.DERIVED).
 Tags: short labels on any record, as many as 20. The graph build puts them on the node (info.tags), so the lists
 filter on them in SQL (crm.list_query), and the filter sheet offers the ones in use.
 
-On a record shared with the team (shared_graph.py), fields and tags travel with it under the same rules as the rest
+On a record shared with the team (machine/shared_graph/core.py), fields and tags travel with it under the same rules as the rest
 of the record: only on records that are shared anyway. A birthday never goes (machine/people/person_birthday.py): it is built into a
 person's page, not a field, and personal."""
 from __future__ import annotations

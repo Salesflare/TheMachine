@@ -19,7 +19,7 @@ import logging
 import re
 import sqlite3
 
-import embeddings
+from machine.search import embeddings
 import graph
 import help_search
 import i18n
@@ -32,7 +32,7 @@ import memory_use
 from timeutil import now
 from models import background_model, has_model
 import search_ask
-import shared_graph
+from machine.shared_graph import core as shared_graph
 from machine.owner_error import OwnerError
 from machine.app.mail import SEARCHABLE
 from machine.sources import browser_history, coding_chats

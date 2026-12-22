@@ -14,7 +14,7 @@ message is there, or once what they read changed: a new or moved to-do, a promis
 load only reads, never waits for the write lock.
 
 Only the Inbox's list reads it. Sharing never does: what a Work Fleet gets still follows the accounts and the
-sharing review (shared_graph.py), so a Work chat on a Personal account is not shared for showing under Work."""
+sharing review (machine/shared_graph/core.py), so a Work chat on a Personal account is not shared for showing under Work."""
 import json
 import sqlite3
 

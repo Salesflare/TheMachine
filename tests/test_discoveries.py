@@ -15,7 +15,7 @@ from machine.routines import discoveries  # noqa: E402
 from machine.app import discoveries as discoveries_app  # noqa: E402
 import graph  # noqa: E402
 from machine.routines import templates as routine_templates  # noqa: E402
-import shared_graph  # noqa: E402
+from machine.shared_graph import core as shared_graph  # noqa: E402
 from machine import openclaw_cli, todo_states  # noqa: E402
 from machine.app import prep_reads  # noqa: E402
 from machine.store.facts import suggestion_scope  # noqa: E402

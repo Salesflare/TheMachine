@@ -17,7 +17,7 @@ import experience_fixtures as fx
 import cli
 import follow_ups
 import run_record
-import shared_graph
+from machine.shared_graph import core as shared_graph
 import machine.main as machine_main
 from machine.export import experience_records
 from machine.store import events as event_store

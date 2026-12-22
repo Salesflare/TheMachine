@@ -88,7 +88,7 @@ def run(store, scope_args, keys, secret, kept, grants, reads=False):
     collected in a child process; raises Busy if there is no slot; None when the caller should collect in-process.
     store: the Store whose database it reads; scope_args: Scope's after db (accounts, internal, mine, personal).
     reads: (that list, the tables it read, the people it looked at), so the next round can tell nothing it reads
-    changed, or only the records' scores (shared_graph_since.py)."""
+    changed, or only the records' scores (machine/shared_graph/since.py)."""
     path, key = getattr(store, 'path', None), getattr(store, '_seal_key', None)
     if path is None or (getattr(store, 'sealer', None) and not key):
         return None
@@ -141,7 +141,7 @@ def _connect(path, key, protected):
 def collect(db, request, nodes=None):
     """The child's work: the same collect calls graph_publish makes, in one read transaction. nodes: a dict to fill
     with the people they looked at (shared_graph.collect's nodes; the same for each)."""
-    import shared_graph
+    from machine.shared_graph import core as shared_graph
     scope = shared_graph.Scope(db, *request['scope'])
     out = []
     for grant in [None, *request['grants']]:

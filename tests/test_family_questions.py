@@ -351,7 +351,7 @@ class Questions(unittest.TestCase):
 
     def test_nothing_private_sensitive_or_work_by_the_owner_s_own_marks(self):
         import graph
-        import shared_graph
+        from machine.shared_graph import core as shared_graph
         rug = self.mail('Carpet second thoughts', 'About the carpet.', thread='th-private')
         with self.store.connect() as db:
             shared_graph.ensure(db)
