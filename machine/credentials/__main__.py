@@ -238,7 +238,7 @@ def own_sign_in(config, args, browse=None):
             outcome = attempt.wait()
         except KeyboardInterrupt:
             attempt.cancel()
-            outcome = 'cancelled'
+            outcome = 'canceled'
         print(outcome)
         return 0 if outcome == 'signed_in' else 1
     except (own_chatgpt.Refused, VaultError, OSError) as error:

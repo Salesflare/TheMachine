@@ -279,7 +279,7 @@ class Attempt:
             except RefreshError:
                 pass  # it runs out by itself
 
-    def cancel(self, why='cancelled'):
+    def cancel(self, why='canceled'):
         if not self.done.is_set():
             self.outcome = why
             self.done.set()
@@ -291,7 +291,7 @@ class Attempt:
         self.server.server_close()
 
     def wait(self, seconds=WAIT):
-        """How it ended: signed_in, no_plan, declined, expired, cancelled, or what went wrong. Its listener is gone then."""
+        """How it ended: signed_in, no_plan, declined, expired, canceled, or what went wrong. Its listener is gone then."""
         if not self.done.wait(seconds):
             self.outcome = 'expired'
             self.done.set()
