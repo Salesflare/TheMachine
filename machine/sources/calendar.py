@@ -14,6 +14,7 @@ import calendar_writes
 import google_api
 import google_links
 import graph
+from machine import people_names
 from machine.cards import undated_card
 from machine.sources.exclusions import calendar_title_excluded
 from machine.sources.rows import Skips
@@ -158,11 +159,11 @@ def calendar_rooms(connect):
 
 def calendar_room(attendee, rooms=(), kept=()):
     """Whether a guest on an invite is a meeting room: one the Graph knows is a room, or one whose address or name says so
-    (graph.room_like) and that the owner didn't call a person. Google and Outlook flag their own rooms (resource)."""
+    (people_names.room_like) and that the owner didn't call a person. Google and Outlook flag their own rooms (resource)."""
     email = str(attendee.get('email') or '').strip().lower()
     if attendee.get('self') or not email:
         return False
-    return 'email:' + email in rooms or ('email:' + email not in kept and graph.room_like(email, attendee.get('displayName')))
+    return 'email:' + email in rooms or ('email:' + email not in kept and people_names.room_like(email, attendee.get('displayName')))
 
 
 def room_name(attendee, names=None):
@@ -269,7 +270,7 @@ def calendar_write_events(db, ids, owner=()):
 def company_domains(config):
     """The owner's companies' email domains: those of their Work connections, never a free mail provider's."""
     return sorted({own_addresses.email_domain(a.get('email')) for a in config.get('accounts', [])  # an X handle (@acme) is no domain
-                   if str(a.get('boundary') or '').startswith('work:')} - {''} - graph.FREEMAIL)
+                   if str(a.get('boundary') or '').startswith('work:')} - {''} - people_names.FREEMAIL)
 
 
 def team_people(db, query, owner=(), domains=(), teammates=(), limit=8):
@@ -282,7 +283,7 @@ def team_people(db, query, owner=(), domains=(), teammates=(), limit=8):
         return []
     mine = {str(e).lower() for e in owner}
     domains = list(dict.fromkeys([*[d for d in domains if d], *[m['email'].rsplit('@', 1)[1] for m in teammates if '@' in m['email']]]))
-    domains = [d for d in domains if d not in graph.FREEMAIL]
+    domains = [d for d in domains if d not in people_names.FREEMAIL]
     found = []
     for m in teammates:
         if m['email'] not in mine and m['email'] not in {p['email'] for p in found} and (q in m['email'] or words in m['name'].casefold()):

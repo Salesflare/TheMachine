@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 
 import graph
-from machine import stamps
+from machine import slack_names, stamps
 from machine.sources.slack_text import slack_body
 from sources import SourceError, credential, rate_limited, transient
 from timeutil import now
@@ -336,7 +336,7 @@ def slack_event(account, channel, raw, names=None):
                                     account.get('user_id') in (r.get('users') or [])]
                                    for r in counts[:100] if isinstance(r, dict) and isinstance(r.get('name'), str)
                                    and type(r.get('count')) is int] if isinstance(counts, list) else []
-    title = graph.slack_title(channel['name'], body, names or {})
+    title = slack_names.slack_title(channel['name'], body, names or {})
     return {'account_id': account['id'], 'source_id': channel['id'] + ':' + ts,
             'kind': 'slack.message', 'occurred_at': dt.datetime.fromtimestamp(float(ts), dt.timezone.utc).isoformat(),
             'title': title, 'body': body[:40000], 'metadata': metadata, 'deleted': False}
@@ -708,11 +708,11 @@ def slack_next_due(store, config, account, source, state):
 
 def slack_page_names(store, channel, messages):
     """{Slack member id: name} for a page of messages: the DM's other person, the senders and whoever they mention."""
-    ids = set(graph.slack_members_on({'channel_name': channel.get('name')}))
+    ids = set(slack_names.slack_members_on({'channel_name': channel.get('name')}))
     for raw in messages:
         stamp = raw.get('message', raw) if raw.get('subtype') == 'message_changed' else raw
         ids.add(str(stamp.get('user') or ''))
-        ids |= {m[0] for m in graph.SLACK_MENTION.findall(slack_body(stamp))}
+        ids |= {m[0] for m in slack_names.SLACK_MENTION.findall(slack_body(stamp))}
     try:
         with store.connect() as db:
             return graph.slack_names(db, ids)
@@ -739,12 +739,12 @@ _NAMES = stamps.Kept(64)
 
 def slack_ids_named(db, text, names=None):
     """Text with each Slack member id it mentions ("Slack teammate U02AB3CD4", "DM U02AB3CD4", "<@U02AB3CD4>") as that
-    person's name (graph.slack_text_named)."""
+    person's name (slack_names.slack_text_named)."""
     text = str(text or '')
-    found = graph.slack_ids_in(text)
+    found = slack_names.slack_ids_in(text)
     if not found:
         return text
-    return graph.slack_text_named(text, names if names is not None else slack_name_table(db, found))
+    return slack_names.slack_text_named(text, names if names is not None else slack_name_table(db, found))
 
 
 def _slack_link(match):
@@ -752,7 +752,7 @@ def _slack_link(match):
     if target.startswith('#'):
         return '#' + (label or 'channel')
     if target.startswith('@'):
-        return '@' + (label or graph.SOMEONE_ON_SLACK)
+        return '@' + (label or slack_names.SOMEONE_ON_SLACK)
     if target.startswith('!'):
         return '@' + (label or target[1:].split('^')[0])
     if label:
@@ -781,7 +781,7 @@ def slack_named_out(db, value):
     "DM U02AB3CD4", "Slack teammate U02AB3CD4", a known bare id), whatever stored it (event bodies, earlier tool
     results, profile evidence, notes). Values under id keys stay, so the agent can still act on them."""
     try:
-        ids = graph.slack_ids_in(json.dumps(value, ensure_ascii=False, default=str))
+        ids = slack_names.slack_ids_in(json.dumps(value, ensure_ascii=False, default=str))
     except (TypeError, ValueError):
         return value
     if not ids:
@@ -795,7 +795,7 @@ def slack_named_out(db, value):
             except ValueError:
                 pass
         if isinstance(v, str):
-            return v if SLACK_KEPT_KEY.search(key) else graph.slack_text_named(v, names)
+            return v if SLACK_KEPT_KEY.search(key) else slack_names.slack_text_named(v, names)
         if isinstance(v, dict):
             return {k: walk(x, str(k)) for k, x in v.items()}
         if isinstance(v, (list, tuple)):
@@ -816,7 +816,7 @@ def slack_named(db, rows, mention=None):
     meta = {id(r): (r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')) for r in slack}
     ids = {m.get('user_id') for m in meta.values()} | {i for r in slack for i in SLACK_ID.findall(str(r.get('title') or ''))} | {
         i for m in meta.values() for i in SLACK_ID.findall(str(m.get('channel_name') or ''))} | {
-        i for r in slack for i in graph.slack_ids_in(r.get('body'))}
+        i for r in slack for i in slack_names.slack_ids_in(r.get('body'))}
     names = slack_name_table(db, ids)
     out = []
     for r in rows:
@@ -826,8 +826,8 @@ def slack_named(db, rows, mention=None):
         m = dict(meta[id(r)])
         if names.get(m.get('user_id')) and not m.get('sender_display'):
             m['sender_display'] = names[m['user_id']]
-        if graph.slack_dm_user(m):  # a DM's other person, kept by id once the name stands in its channel's
-            m['dm_user_id'] = graph.slack_dm_user(m)
+        if slack_names.slack_dm_user(m):  # a DM's other person, kept by id once the name stands in its channel's
+            m['dm_user_id'] = slack_names.slack_dm_user(m)
         elif m.get('conversation_type') == 'dm' and not m.get('dm_user_id') and r.get('account_id') and m.get('channel_id'):
             # the owner's send kept before its DM was kept by id (sent_echo): the other person who wrote in that DM
             other = db.execute("SELECT json_extract(metadata,'$.user_id') FROM events WHERE +account_id=? AND kind='slack.message' "
@@ -836,14 +836,14 @@ def slack_named(db, rows, mention=None):
             if other and SLACK_ID.fullmatch(str(other[0] or '')):
                 m['dm_user_id'] = other[0]
         if m.get('channel_name'):
-            m['channel_name'] = graph.slack_text_named(m['channel_name'], names)
+            m['channel_name'] = slack_names.slack_text_named(m['channel_name'], names)
         title = r.get('title')
-        if graph.slack_title_lost(title) and 'body' in r:  # stored before a name was known: made again from the message
-            title = graph.slack_title(meta[id(r)].get('channel_name'), html.unescape(str(r['body'] or '')), names)
-        named = {**r, 'title': graph.slack_text_named(title, names, graph.SOMEONE_ON_SLACK),
+        if slack_names.slack_title_lost(title) and 'body' in r:  # stored before a name was known: made again from the message
+            title = slack_names.slack_title(meta[id(r)].get('channel_name'), html.unescape(str(r['body'] or '')), names)
+        named = {**r, 'title': slack_names.slack_text_named(title, names, slack_names.SOMEONE_ON_SLACK),
                  'metadata': m if isinstance(r['metadata'], dict) else json.dumps(m)}
         if 'body' in r:
-            named['body'] = graph.slack_text_named(r['body'], names)  # mentions by name, for the review and preparations
+            named['body'] = slack_names.slack_text_named(r['body'], names)  # mentions by name, for the review and preparations
             if mention:
                 named.update(mention(r, names))
         out.append(named)
