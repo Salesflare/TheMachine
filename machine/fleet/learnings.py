@@ -46,6 +46,7 @@ import memory_use
 import message_seal
 import security_levels
 import team_learnings as tl
+from machine import folding
 from machine.owner_error import OwnerError
 import timeutil
 
@@ -99,7 +100,9 @@ def on(db):
 
 
 def words(text):
-    return [w for w in re.findall(r'[a-z0-9]+', str(text or '').lower()) if len(w) > 2]
+    if folding.latin(text):  # as it always was: every Machine makes the same fingerprint
+        return [w for w in re.findall(r'[a-z0-9]+', str(text or '').lower()) if len(w) > 2]
+    return [w for w in folding.words(text) if len(w) > 2 or not w.isascii()]
 
 
 TAG = re.compile(r'<[^>]*>|[<>]')

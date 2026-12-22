@@ -43,13 +43,15 @@ def prepare(db, config, signals, team, now, locked, fence=None, still=None):
     (Outdated: the build reads them again)."""
     ours = 0
     found = own_addresses.evidence(config, signals)
-    if locked or unusable_profiles(db) or own_addresses.unsaved(  # the counters: before_signals
+    from machine.graph import organizations  # noqa: PLC0415 - a cycle at import time (it imports graph)
+    if locked or unusable_profiles(db) or organizations.misfiled(db) or own_addresses.unsaved(  # the counters: before_signals
             db, own_addresses.detect(config, own_addresses.fetched(db, config), found, team)):
         if not locked:
             db.execute('BEGIN IMMEDIATE')
         start = _fenced(db, locked, fence, ours, still)
         own_addresses.refresh(db, config, signals, team, now, found)  # the owner's own addresses, before anyone is told apart from them
         graph._drop_unusable_profiles(db)
+        organizations.file_apart(db)
         ours += graph._edits(db) - start
         if not locked:
             db.execute('COMMIT')

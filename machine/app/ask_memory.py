@@ -27,7 +27,6 @@ import json
 import logging
 import re
 import sqlite3
-import unicodedata
 
 import attachment_passages
 import doc_links
@@ -37,7 +36,7 @@ import graph
 import memory_use
 import passages
 import person_summary
-from machine import kinds
+from machine import folding, kinds
 from machine.app import retained_facts
 from machine.store.facts import COMMON, ai_fact_by, area_facts, fact_line, fact_weight, fact_words, key_words, note_facts, with_about, word_match
 from machine.store import row_sides
@@ -100,7 +99,7 @@ def _data(text):
 
 
 def _fold(text):
-    return re.findall(r'[a-z0-9]+', unicodedata.normalize('NFKD', str(text or '')).encode('ascii', 'ignore').decode().casefold())
+    return folding.words(str(text or '').replace('_', ' '))
 
 
 def _marks(values):

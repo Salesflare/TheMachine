@@ -501,6 +501,12 @@ Roles show on people in the Graph tab, in preparation context, `graph` results a
 they're about (closeness, +2 when their organization pays through Stripe). The recap's gone-quiet line falls back to
 the organization's role.
 
+**Names in every script.** Names compare without case or accents, with the letters of every script
+(`machine/folding.py`): two organizations named in Cyrillic, Japanese, Korean or Chinese are two, and "To you" words for
+family and friends are known in every language of the dashboard (`machine/relation_words.py`). Before, such names shared
+one organization; the next build files them apart, and what you put on the shared one goes to the one it showed
+(`machine/graph/organizations.py` `misfiled`).
+
 ### On a person's page
 
 - **Names.** Edit on a person's or organization's page, or Rename on a project's (owner only). A name is kept in
