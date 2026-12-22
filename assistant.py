@@ -149,6 +149,7 @@ from machine.shared_graph.app import SharedGraphApp
 from machine.app.skills import SkillsApp
 from whatsapp_images_app import WhatsAppImagesApp
 from machine.app.support import SupportApp
+from machine import freed_memory
 from machine import names as display_names
 from machine.sources.rows import SKIPPED, Skips
 from machine.app.check_now import CheckNowApp
@@ -1174,6 +1175,7 @@ def main():
             print(response.read().decode())
         return
     if args.command == 'serve':
+        freed_memory.few_pools()  # before any thread starts
         if staged_import.apply_confirmed(args.config, config):  # Settings, Export: Replace with this export, before serving
             config = json.loads(args.config.read_text())
         lock = Path(config['database']).parent / 'service.lock'
