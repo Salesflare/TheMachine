@@ -3,6 +3,7 @@ import datetime
 import json
 import hashlib
 import re
+import uuid
 import i18n
 import journal_scrub
 import message_seal
@@ -200,6 +201,16 @@ def ran_long(db, job):
 
 def start_settled(db, job_id):
     db.execute('DELETE FROM gateway_starts WHERE job_id=?', (job_id,))
+
+
+def start_over(db, job_id, stamp):
+    """This start is dropped before anything ran and the to-do starts again under a new job id, which it returns: what the
+    old one read isn't the new one's (machine/app/one_turn.py: the to-do moved to another area meanwhile)."""
+    again = uuid.uuid4().hex
+    end_run(db, job_id, 'aborted', stamp)
+    db.execute("UPDATE preparations SET job_id=?,session_job_id='',status='queued',started_at=NULL,retry_at=NULL,error=NULL,updated_at=? WHERE job_id=?",
+               (again, stamp, job_id))
+    return again
 
 
 def no_session(db, job_id):
