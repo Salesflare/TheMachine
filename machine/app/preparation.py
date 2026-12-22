@@ -49,7 +49,7 @@ from machine.model_usage import node_bin, node_env
 from machine import action_basis, feature_flags, notify_again, run_status
 from machine.cards import still_waiting_on
 from machine.prompts import bias
-from machine.engine import runner as own_loop
+from machine.engine import runner as own_loop, sessions as own_sessions
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
@@ -974,7 +974,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 error={'ok':'run_ended_without_preparation','timed_out':'ai_run_timed_out'}.get(status,'ai_run_failed')
                 refused=result.get('error') if status=='error' and result.get('error') in start_message.REFUSED else None
                 note_failed(db,current,result,error if status=='ok' else {'timed_out':'runtime_timeout','lost':'runtime_lost'}.get(status,'runtime_error'),self.store.code_version)
-                if preparation_state.retry_left(current) and not refused:
+                unsure=status=='lost' and own_sessions.unsure(db,job['job_id'])  # cut off in a step that may have gone through
+                if preparation_state.retry_left(current) and not refused and not unsure:
                     # Continue the retained session once, after a pause (preparation_state.AUTO_RETRY_BACKOFF). Its durable
                     # tool history must be read before further writes, including calls whose result was lost. A run cut
                     # off from outside (a Gateway restart) counts too: a restart never brings more runs than a failure.
@@ -990,6 +991,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 details={'run_ended_without_preparation':'The AI run ended without saving a result or a blocker.',
                          'ai_run_timed_out':'The AI run hit its time limit.'}.get(error,'The AI run failed (often a model timeout or overload).')+(
                          ' The automatic retry ended the same way.' if current['auto_retries'] else ' No more automatic retries until something new comes in.')
+                if unsure:
+                    reason='This was cut off in the middle of its last step, and I can’t see whether that step went through. Check it before you tap Try again.'
                 if refused:  # never a turn: the same start would be refused again, so no automatic retry
                     error,reason,details=refused,start_message.REFUSED_REASON.get(refused,start_message.REFUSED_ELSE),start_message.REFUSED_DETAILS[refused]
                 preparation_blocked(db,job,error,reason,details)
@@ -1322,8 +1325,10 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         # In the running service (App.serve), a status check and a Do it's start go to one long-running helper with the
         # same handler (run_status.py); when it can't answer, and for everything else, the program runs as before.
         loop=self.own_loop()  # `own_loop`, off: a to-do's run in our own engine instead of OpenClaw (machine/engine)
-        receipt=(loop.handle(payload) if loop and loop.takes(payload) else
-                 run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program())
+        receipt=loop.handle(payload) if loop and loop.takes(payload) else None
+        if receipt is None:  # OpenClaw's, also when our engine couldn't start this run
+            payload=own_sessions.back(self.store.connect,payload,PROMPT_LIMIT)
+            receipt=run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program()
         self.observe_fallback(receipt)
         self.note_unavailable(request,receipt)
         if receipt.get('error')=='bridge_missing':  # the review's turn would have no assistant_signals (preparation-run.mjs)

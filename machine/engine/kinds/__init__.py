@@ -38,9 +38,12 @@ class Kind:
 
 KINDS = {kind.name: kind for kind in (
     Kind('preparation', 'agent:main:assistant-review-preparation-', ('assistant_signals',), WHO, ('PREPARATION.md', 'USER.md'), ends_with=('prepare', 'preparation_blocked')),
+    # A question with its whole context in it (once.py): no session, no gate, one call, never folded
+    Kind('once', '', (), 'Current model identity: {ref}. If asked what model you are, answer with this value for the current run.', rounds=1, last='', fold=''),
 )}
 
 
 def of(name):
     """The kind a start request names (helpers/preparation-run.mjs `kind`), or None: that one stays with OpenClaw."""
-    return KINDS.get(name or 'preparation')
+    kind = KINDS.get(name or 'preparation')
+    return kind if kind and kind.session else None
