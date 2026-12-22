@@ -15,7 +15,6 @@ import time
 from pathlib import Path
 
 from machine import openclaw_cli
-from machine.app import tool_servers
 from machine.engine.tools.mcp_client import SignIn, Trouble
 
 LAYER = 3
@@ -43,10 +42,22 @@ def numbered(first, taken, most):
     return name
 
 
+def settings(config, part, key):
+    """One part of OpenClaw's config, or None."""
+    try:
+        path = Path((config or {}).get('openclaw_config') or state() / 'openclaw.json').expanduser()
+        return json.loads(path.read_text(encoding='utf-8'))[part][key]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def servers(config):
-    """{the name its tools go by: (its own name, its settings)}, in the config's order."""
-    taken, found = set(), {}
-    for name, given in tool_servers.configured(config or {}).items():
+    """{the name its tools go by: (its own name, its settings)}, in the config's order: those that are on, as
+    machine/app/tool_servers.py `configured` has them."""
+    taken, found, all_ = set(), {}, settings(config, 'mcp', 'servers')
+    for name, given in all_.items() if isinstance(all_, dict) else ():
+        if not isinstance(given, dict) or given.get('enabled', True) is False:
+            continue
         found[numbered(fragment(name, 'mcp', 30), taken, 30)] = (name, given)
     return found
 
@@ -65,11 +76,7 @@ def offered(config, server, given, names):
     """Those of `names` ({the model's: the server's}) that the owner's settings let through."""
     chosen = given.get('toolFilter') if isinstance(given.get('toolFilter'), dict) else {}
     only, never = (chosen.get(k) if isinstance(chosen.get(k), list) else [] for k in ('include', 'exclude'))
-    try:
-        path = Path((config or {}).get('openclaw_config') or state() / 'openclaw.json').expanduser()
-        denied = json.loads(path.read_text(encoding='utf-8'))['tools']['deny']
-    except (OSError, ValueError, KeyError, TypeError):
-        denied = []
+    denied = settings(config, 'tools', 'deny')
     denied = [str(p).lower() for p in denied] if isinstance(denied, list) else []
     return {ours: theirs for ours, theirs in names.items() if (not only or _like(theirs, only)) and not _like(theirs, never)
             and 'bundle-mcp' not in denied and not _like(ours.lower(), denied)}
