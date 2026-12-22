@@ -151,6 +151,8 @@ class FeedbackApp:
         sender=sender or self.native_change_prompt
         stamp=now()
         with self.store.connect() as db:
+            if not db.execute("SELECT 1 FROM feedback_prompts WHERE status NOT IN ('sent','cancelled') LIMIT 1").fetchone():
+                return  # asked every 10 seconds, almost always nothing: no write lock for that
             db.execute('BEGIN IMMEDIATE')
             if not telegram_on(self.config):
                 # No Telegram chat to ask in: the dashboard takes the change request itself.

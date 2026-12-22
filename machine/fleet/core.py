@@ -61,7 +61,7 @@ from machine.fleet.brief import BRIEF_SHOWN, QUIET_MIN_DAYS, assemble_brief, bri
 from machine import kinds as event_kinds
 from machine import stamps
 from machine.faults import loop_failed
-from machine.timing import _REQUEST_TIMING
+from machine.timing import _REQUEST_TIMING, let_go
 import ms_graph
 from i18n import t
 from machine.fleet import brief_todos as fleet_brief_todos
@@ -2860,7 +2860,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             if not teams:
                 db.execute('DELETE FROM fleet_claims')
                 return
-            db.execute(f"DELETE FROM fleet_claims WHERE fleet NOT IN ({','.join('?' * len(teams))})", tuple(teams))
+            # only reads here: a write first would hold the write lock while hundreds of to-dos' emails are opened
             cards = db.execute(f"SELECT id,status,event_ids,area FROM suggestions WHERE status IN ({','.join('?' * len(OPEN_CARD + todo_states.CLOSED))}) "
                                'ORDER BY created_at DESC LIMIT 300', OPEN_CARD + todo_states.CLOSED).fetchall()
             keyed = {}  # an email shared with teammates in several Fleets: claimed in the first of them
@@ -2870,7 +2870,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                     if found:
                         keyed[card['id']] = (ref, found[0], card['status'], found[1], found[2])
                         break
-            held = {r['suggestion_id']: dict(r) for r in db.execute('SELECT * FROM fleet_claims')}
+            held = {r['suggestion_id']: dict(r) for r in db.execute('SELECT * FROM fleet_claims') if r['fleet'] is None or r['fleet'] in teams}
         keyed_always = {card_id: v[:3] for card_id, v in keyed.items() if v[3] or held.get(card_id, {}).get('mine')}
         for card_id, (ref, key, status, always, ask) in keyed.items():
             if always or not ask or held.get(card_id, {}).get('mine') or held.get(card_id, {}).get('holder_id'):
@@ -2878,6 +2878,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             if status in TAKEN and status != 'completed':
                 offers[card_id] = (ref, key, ask)
         with self.connect() as db:
+            db.execute(f"DELETE FROM fleet_claims WHERE fleet NOT IN ({','.join('?' * len(teams))})", tuple(teams))
             db.execute("DELETE FROM fleet_claims WHERE offer IS NOT NULL AND mine=0 AND holder_id IS NULL AND suggestion_id NOT IN "
                        '(' + (','.join('?' * len(offers)) or "''") + ')', tuple(offers))
             for card_id, (ref, key, ask) in offers.items():
@@ -3088,6 +3089,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         # replaced, so this Machine looks again now instead of at its next directory (it still checks what it keeps)
         seen = self.meta('shared_stamp') or '-'
         graph_seen = self.meta('graph_stamp')
+        let_go()  # no connection stays open while the inbox waits for news
         found = self.relay.call('GET', f'/inbox?wait={int(wait)}&notices=1&ack=1&shared={seen}&graph={graph_seen if graph_seen is not None else "-"}',
                                 timeout=wait + 15)
         if isinstance(found.get('graph'), int) and found['graph'] != graph_seen:

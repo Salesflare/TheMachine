@@ -8,6 +8,14 @@ Run the tests with `python3 scripts/test.py` (see [CONTRIBUTING.md](../CONTRIBUT
   changes from the queue's base to its proposed head, including the repository checks. It has its own concurrency
   group. The plan and all Linux shards must pass for `tests (3.12, 24.22.1, 2026.11.2)` to pass. The check name stays
   fixed when the tool versions change. The Aikido GitHub App reports `Aikido Security: check code` separately.
+- A merge group doesn't repeat a pull request's run that just passed on the very same content. That needs the same git
+  tree on the same main, the same test files (or all of them), every shard passed on our own runners, and less than a
+  day in between. A `contrib/` branch or a fork never counts, nor does a change to the workflows or the test scripts.
+  Any doubt runs the tests (`scripts/ci_runs.py reuse`). It never counts for main or a release.
+- On our own runners the tests split into at most 12 shards, on GitHub's 4. The repository variable `CI_SHARDS` changes
+  the 12.
+- "Try tests on a branch" (`try.yml`) uses the shared slots. Its `any_slot` option also takes the ones kept for merges
+  and releases: only for when none of those waits, as at night.
 - On a push to main, the active run finishes and GitHub keeps just the newest push pending. That run tests all
   changes since the last full pass, or runs every test if there is no such pass. A merge group does not replace that
   coverage: it tests from a different base and can select fewer tests. A release still requires a full pass on the
