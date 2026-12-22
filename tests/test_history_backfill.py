@@ -145,7 +145,7 @@ class TheLine(Base):
         pending = self.store.events([MAIL['id']], pending=True, limit=100)
         self.assertEqual([r['id'] for r in pending], [self.new])
         with self.store.connect() as db:
-            self.assertEqual(check_now.waiting(db), 1)
+            self.assertEqual(check_now.waiting(db, json.dumps([MAIL['id']])), 1)
             self.assertEqual(db.execute('SELECT count(*) FROM events WHERE analyzed_version=0').fetchone()[0], 1)  # the first look's own
         connector = next(c for c in self.store_status()['connectors'] if c['id'] == MAIL['id'])
         self.assertEqual(connector['signals_24h'], 1)  # history in today is no "new" signal
