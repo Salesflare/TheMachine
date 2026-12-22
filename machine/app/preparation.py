@@ -26,7 +26,7 @@ import models
 from machine.app.graph_actions import account_services
 from machine.app.prep_reads import browsing_block, inline_block, newest, review_brief, thread_chars
 from machine.app.recall import recall
-from machine.app import prep_context, start_message, start_status
+from machine.app import days_ahead, prep_context, start_message, start_status
 from machine.app.prep_starts import PrepStartsApp, owner_limit
 from machine.app.tool_servers import ToolServersApp
 from machine.browser import (
@@ -1211,6 +1211,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 if text:  # what it holds goes with the request: the start that is sent marks them read
                     request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
                     request['_newer_whole']=[v['id'] for v in views if v['id'] in set(newer)]
+                    try:start.add('days',days_ahead.lines(self,[v['id'] for v in views],self.lookup_side(job['suggestion_id']),dt.datetime.fromisoformat(now()),local_tz()),start_message.NEWER)  # what is planned on the days they name (off)
+                    except Exception as error:LOG.error('days ahead error=%s',type(error).__name__)
                     start.add('inline',text,start_message.INLINE,lambda:(request.pop('_inline_reads',None),request.pop('_newer_whole',None)))
             except Exception as error:LOG.error('inline reads error=%s',type(error).__name__)
             start.mark('inline')

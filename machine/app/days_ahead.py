@@ -4,7 +4,8 @@ messages: nothing is added, and meeting_notes is there as before.
 
 The same rules as the one-turn reply's day lookup (one_turn_lookup.lookup_day): only the owner's own calendars, only what
 takes their time (calendar_busy), titles only of the to-do's own side and only those a connected AI may see there. Only
-days known in full are listed. No table, no model."""
+days known in full are listed. With it, which day "tomorrow" was in a message that is no longer from today: runs count it
+from today, whatever the rules say. No table, no model. Off unless `days_ahead` is true."""
 from __future__ import annotations
 
 import datetime as dt
@@ -14,7 +15,9 @@ import re
 import meeting_titles
 from machine.engine import checks
 from machine.meetings import calendar_busy
+from machine.text import mail_people, unquoted, without_forward
 
+CONFIG = 'days_ahead'
 MOST = 4      # days; a message about more is about a period, for the run to look at
 AHEAD = 60    # days
 TITLE = 50
@@ -22,11 +25,33 @@ TITLE = 50
 WEEKDAY = re.compile(r'(?<!\w)(' + '|'.join(d for d in checks.DAYS if len(d) > 4) + r')s?(?!\w)|(?:周|星期|礼拜)([一二三四五六日天])|([月火水木金土日])曜|([월화수목금토일])요일', re.I)
 NUMBERED = re.compile(r',?\s+(?:the|de[nrm]?|le|el|il)?\s*(\d{1,2})(?!\d|[:.hu]\d)', re.I)  # "Friday the 18th"
 
+NIGHT = 4  # o'clock: before it, "tomorrow" may be the day that already began
+_AFTER = "day after tomorrow|overmorgen|übermorgen|après-demain|après demain|pasado mañana|dopodomani|depois de amanhã|послезавтра"
+_NEXT = "tomorrow|morgen(?:vroeg|ochtend|voormiddag|middag|namiddag|avond)?|demain|mañana|domani|amanhã|завтра"
+TOMORROW = re.compile(rf'(?<![\w-])(?:(?P<two>{_AFTER})|(?P<one>{_NEXT}))(?![\w-])|(?P<two2>后天|後天|明後日|모레)|(?P<one2>明天|明日|내일)', re.I)
+# where the same word is "morning", or can't be told from it: the Dutch and German one, and the Spanish one
+MORNING = {'morgen': re.compile(r"(?:^\W*|(?<!\w)(?:goede|goeie|guten?|de|den|het|een|elke|iedere|deze|die|am|jeden|diesen|dieser|eines|heute|gestern|vorige|gisteren|"
+                                + '|'.join(d for d in checks.DAYS if len(d) > 4) + r')\s+)$', re.I),
+           'mañana': re.compile(r'(?<!\w)(?:la|una|esta|cada|toda|media|buena)\s+$', re.I)}
+
+
+def tomorrows(words):
+    """[(the word, 1 or 2 days on)] in a message, each once; one that may mean "morning" is left out."""
+    out = {}
+    for m in TOMORROW.finditer(words):
+        doubt = MORNING.get(m[0].lower())
+        if not (doubt and doubt.search(words[:m.start()])):
+            out.setdefault(m[0].lower(), (m[0], 2 if m['two'] or m['two2'] else 1))
+    return list(out.values())
+
 
 def about(messages, today):
-    """The days from today that messages, as [(words, the day each was sent)], name: a date, or a weekday counted from that day."""
+    """The days from today that messages, as [(words, when each was sent, its id)], name: a date, or a weekday or "tomorrow"
+    counted from the day it was sent."""
     found = set()
-    for words, sent in messages:
+    for words, at, _ in messages:
+        sent = at.date()
+        found.update(sent + dt.timedelta(days=n) for _, n in tomorrows(words) if at.hour >= NIGHT)
         dated = checks.dates(words, sent)
         found.update(on for _, on, _, _ in dated)
         with_date = [(at, at + len(said)) for at, _, _, said in dated]
@@ -38,6 +63,38 @@ def about(messages, today):
                 found.add(next((d for d in coming if number and d.day == int(number[1])), coming[0]))
     days = sorted(d for d in found if today <= d <= today + dt.timedelta(days=AHEAD))
     return days if len(days) <= MOST else []
+
+
+def meant(messages, today):
+    """The line that says which day "tomorrow" is in messages from before today, or ''."""
+    lines = []
+    for words, at, i in messages:
+        if at.date() < today and at.hour >= NIGHT:
+            for said, n in tomorrows(words):
+                day = at.date() + dt.timedelta(days=n)
+                lines.append(f'"{said}" in event {i} (sent {at:%a %Y-%m-%d}) is {day:%a %Y-%m-%d}, ' + ('today' if day == today else 'already past' if day < today else 'still to come'))
+    return '\n\nCounted from the day it was sent: ' + '; '.join(lines[-MOST:]) + '.' if lines else ''
+
+
+def sent_words(db, ids, tz):
+    """[(what its sender wrote, when in the owner's time, its id)]: without what a mail quotes or sends on, where the days count from another date."""
+    out = []
+    for r in db.execute('SELECT id,kind,title,body,metadata,occurred_at FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at,id', (json.dumps(ids),)):
+        at = calendar_busy.moment(r['occurred_at'])
+        if at and r['kind'] != 'calendar.event':
+            meta = json.loads(r['metadata'] or '{}')
+            out.append((without_forward(unquoted(r['body'], r['title'] or '', mail_people(meta))), at.astimezone(tz), r['id']))
+    return out
+
+
+def lines(app, shown, side, current, tz):
+    """Both for a run's start, from the messages it is shown (event ids), or ''. side: lookup_side."""
+    if app.config.get(CONFIG) is not True or not shown:
+        return ''
+    here, ids, _ = side or (None, (), None)
+    with app.store.connect() as db:
+        messages, today = sent_words(db, shown, tz), current.astimezone(tz).date()
+        return meant(messages, today) + block(db, app.config, current, tz, about(messages, today), ids, here)
 
 
 def taken(db, config, start, end):
