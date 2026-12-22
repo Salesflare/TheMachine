@@ -1,8 +1,8 @@
 /*@lazy*/
 /* Tests of a goal (todos-experiment.js): on their to-do, and on the goal */
-.xp{min-width:0}.xp summary{cursor:pointer;min-height:32px;align-content:center}.xp small{display:block;color:var(--muted);overflow-wrap:anywhere}
-.xp>div{display:grid;gap:8px;padding:4px 0 8px}.xp ul{margin:0;padding-inline-start:18px;display:grid;gap:4px}.xp p{margin:0}.xp button{justify-self:start}
-.xp-pages{display:grid;gap:4px;margin-block:8px}.xp-text{margin:0;max-height:320px;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:var(--fs-sm)}
+.xp{min-width:0}.xp strong{font-weight:600;color:var(--text)}.xp summary{cursor:pointer;min-height:32px;align-content:center}.xp small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.xp>div{display:grid;gap:8px;padding:4px 0 8px}.xp ul{margin:0;padding-inline-start:18px;display:grid;gap:4px}.xp p{margin:0}.xp button{justify-self:start;padding-inline:0}
+.xp-pages{display:grid;gap:4px;margin-block:8px 16px}.xp-text{margin:0;max-height:320px;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:var(--fs-sm)}
 .xp-pages summary::before{align-self:flex-start;margin-top:calc((1lh - 8.6px)/2)}
-.xp-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.xp-head button{padding-inline:0;border-inline-width:0}
+.xp-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.xp-head button{padding-inline:0;border-inline-width:0;margin-block:-8px}
 :is(#facts,form) .xp-on.xp-on{display:flex;gap:10px;align-items:flex-start}:is(#facts,form) .xp-on.xp-on input{flex:none;width:18px;height:18px;min-height:0;margin:3px 0 0}.xp-on small{display:block;color:var(--muted)}:is(#facts,form) .xp-ai.xp-ai[hidden]{display:none}

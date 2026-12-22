@@ -12,4 +12,5 @@
 #facts [data-goal-form] label{display:grid;gap:4px;color:var(--muted);font-size:var(--fs-sm)}#facts [data-goal-form] label:has(>[hidden]){display:none}
 #facts .goal-progress strong{font-weight:600}
 #facts .goal-progress a{color:inherit;text-decoration:underline}
+#facts .list>[id^="goal-"]:has(.goal-progress){align-items:flex-start}
 @media(max-width:620px){#facts .list>[id^="goal-"]:has(.goal-progress){display:grid;grid-template-columns:1fr}#facts .goal-progress{min-width:0}}

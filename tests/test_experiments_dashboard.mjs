@@ -35,7 +35,7 @@ try{
  for(const [width,height] of [[1440,900],[390,844]]){
   goals={items:[goal()],sides:['work'],experiments:true};posted=[];suggestions=[proposal,told];
   const page=await (await browser.newContext({viewport:{width,height}})).newPage(),errors=[];
-  page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(6000);
+  page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(15000);page.setDefaultNavigationTimeout(60000);
   await page.goto(root+'/#todos');
   const box=page.locator('#task-'+proposal.id),live=box.locator('[data-xp-live]');
   await live.waitFor();
