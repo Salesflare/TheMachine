@@ -42,6 +42,7 @@ ZONE_CODES = {'ET': 'America/New_York', 'EST': 'America/New_York', 'EDT': 'Ameri
               'PDT': 'America/Los_Angeles', 'GMT': 'UTC', 'UTC': 'UTC', 'CET': 'Europe/Brussels', 'CEST': 'Europe/Brussels', 'JST': 'Asia/Tokyo'}
 ZONE_CODE = re.compile(r'\d\s*(?:[ap]\.?m\.?)?\s*\(?(' + '|'.join(ZONE_CODES) + r')\b')
 NOT_CITIES = {'Male', 'Easter', 'Midway', 'Wake', 'Christmas', 'Reunion', 'Troll', 'North', 'South', 'West', 'Victoria', 'Center', 'Knox', 'Nelson', 'Faith'}
+SENTENCES = re.compile(r'(?<=[a-zà-ÿ)][.!?])\s+|\n+')
 
 
 @functools.lru_cache(1)
@@ -96,14 +97,14 @@ def about(messages, today):
 
 
 def times_named(messages, today):
-    """{day: {a time of day its messages name for it: that message}}: of a message about one day all its times, else a sentence's about one day."""
+    """{day: {a time of day its messages name for it: (its sentence, that message)}}: of a message about one day all its times, else a sentence's about one day."""
     out = {}
     for words, at, i in messages:
         whole = about([(words, at, i)], today)
-        for part in [words] if len(whole) == 1 else re.split(r'(?<=[a-zà-ÿ)][.!?])\s+|\n+', words):
-            days = about([(part, at, i)], today)
+        for part in SENTENCES.split(words):
+            days = whole if len(whole) == 1 else about([(part, at, i)], today)
             if len(days) == 1:
-                out.setdefault(days[0], {}).update({t: words for t, _ in checks.clocks(part)})
+                out.setdefault(days[0], {}).update({t: (part, words) for t, _ in checks.clocks(part)})
     return {day: dict(sorted(found.items())) for day, found in out.items()}
 
 
@@ -173,12 +174,13 @@ def block(db, config, current, tz, days, ids=(), area=None, asked=None):
         named = (asked or {}).get(date, {})
         for said in list(named)[:MOST]:
             moment = dt.datetime.combine(date, said, tz)
-            there = zone_named(named[said], moment)
-            if there:  # whose clock it is isn't always said, so both are: runs forget to count, or take it for the owner's
-                if there[0]:
+            sentence, message = named[said]
+            there = zone_named(sentence, moment)
+            if there or zone_named(message, moment):  # runs forget to count, or take it for the owner's; a place further off can be just a signature
+                if there and there[0]:
                     here = moment.replace(tzinfo=there[1]).astimezone(tz)
                     in_it = any(a <= here < b for a, b in at)
-                    parts.append(f'{said:%H:%M} in {there[0]} time is {here:%H:%M} for the owner' + (f' on {here:%a %Y-%m-%d}' if here.date() != date else ', ' + ('taken' if in_it else 'open')))
+                    parts.append(f'{said:%H:%M}, if that is {there[0]} time, is {here:%H:%M} for the owner' + (f' on {here:%a %Y-%m-%d}' if here.date() != date else ', ' + ('taken' if in_it else 'open')))
                 continue
             in_it = [b for a, b in at if a <= moment < b]
             after_it = [a for a, _ in at if a > moment]
