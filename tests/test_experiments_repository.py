@@ -11,7 +11,7 @@ import tempfile
 import unittest
 
 import timeutil
-from machine.experiments import ledger, repository
+from machine.experiments import ledger, repository, results
 from machine.owner_error import OwnerError
 from test_experiments_gate import DESIGN, Case
 
@@ -184,6 +184,70 @@ class Landing(Site):
         self.app.experiments_land()
         self.assertIn('landed', self.receipts(found))
         self.assertEqual((self.main('about.md'), self.main('index.md').splitlines()[1]), ('Since 2015.', 'We make plans, from 10 a month.'))
+
+    THEIRS = {'index.md': '# Acme\nWe make plans.\nHello.\nBye.\n', 'about.md': 'Since 2016.\n'}  # another line of the same file: it would still fit
+
+    def test_a_file_it_touches_changed_so_it_stops_and_a_new_proposal_is_due(self):
+        gone, renamed = {'about.md': 'Since 2016.\n'}, {'home.md': '# Acme\nWe make plans.\nHello.\n', 'about.md': 'Since 2016.\n'}
+        for case, patch, files in (('changed', HOME, self.THEIRS), ('deleted', HOME, gone), ('renamed', HOME, renamed)):
+            for when in ('before the pull request', 'while it waits'):
+                with self.subTest(case=case, when=when):
+                    git(self.bare, 'update-ref', 'refs/heads/main', self.base)
+                    self.hub.said.clear()
+                    self.hub.state = 'blocked'
+                    found = self.approved(patch)
+                    if when == 'while it waits':
+                        self.app.experiments_land()
+                    with self.store.connect() as db:
+                        ledger.note(db, self.goal, looked=timeutil.stamp(), seen='x')
+                    theirs = self.commit(files)
+                    self.hub.state = 'clean'
+                    self.halted(found, 'moved')
+                    self.assertEqual(self.hub.ref('main'), theirs)
+                    self.assertNotIn('PUT', [s[0] for s in self.hub.said])
+                    with self.store.connect() as db:
+                        (_, choice), = ledger.looks(db)  # due at the next step, and its topics can be proposed again
+                        self.assertEqual((choice['looked'], choice['seen'], ledger.earlier(db, DESIGN['measures'])), (None, None, []))
+
+    def test_a_new_file_that_is_there_by_now(self):
+        found = self.approved(PAGE)
+        pages = git(self.bare, 'mktree', feed='100644 blob ' + git(self.bare, 'hash-object', '-w', '--stdin', feed='Theirs\n') + '\tpricing.md\n')
+        tree = git(self.bare, 'mktree', feed=git(self.bare, 'ls-tree', 'main') + f'\n040000 tree {pages}\tpages\n')
+        git(self.bare, 'update-ref', 'refs/heads/main', git(self.bare, 'commit-tree', tree, '-p', self.base, '-m', 'Theirs'))
+        self.halted(found, 'moved')
+        self.assertEqual(self.hub.said, [])
+
+    def test_a_change_right_before_the_last_look_stops_the_merge(self):
+        found, real = self.approved(HOME), self.hub.settings
+        test = self
+
+        class Settings(dict):  # read right before the last look
+            def get(self, *a):
+                if test.hub.ref('main') == test.base:
+                    test.commit(test.THEIRS)
+                return super().get(*a)
+        self.hub.settings = Settings(real)
+        self.halted(found, 'moved')
+        self.assertNotIn('PUT', [s[0] for s in self.hub.said])
+
+    def test_a_change_between_the_last_look_and_the_merge_is_found_and_not_measured(self):
+        for case, files, why in (('the same file', self.THEIRS, 'raced'), ('another file', {**self.THEIRS, 'index.md': '# Acme\nWe make plans.\nHello.\n', 'about.md': 'Since 2015.\n'}, None)):
+            with self.subTest(case=case):
+                git(self.bare, 'update-ref', 'refs/heads/main', self.base)
+                self.set("UPDATE experiments SET state='stopped' WHERE state<>'ready'")
+                self.hub.before = lambda step, files=files: step.endswith('/merge') and self.commit(files)
+                found = self.approved(HOME)
+                if why:
+                    self.halted(found, why)
+                    self.assertIn('It was merged', results.halted(why))
+                    with self.store.connect() as db:
+                        self.assertTrue(ledger.earlier(db, DESIGN['measures']))
+                    with self.assertRaises(OwnerError):  # nor by the owner's word
+                        self.app.experiment_action('experiment_change', {'op': 'live', 'id': found}, True)
+                else:
+                    self.app.experiments_land()
+                    self.assertIn('landed', self.receipts(found))
+                    self.assertEqual(self.main('about.md'), 'Since 2015.')
 
     def test_cut_off_anywhere_it_is_found_again_and_never_done_twice(self):
         for step in ('push', 'pulls', 'merge'):

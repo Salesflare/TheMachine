@@ -66,8 +66,9 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
   themselves. Every start gives a line in Activity and a notice, so one the owner didn't give can be seen.
   A website change is written by Claude Code with a sealed box as its only tool: the repository's files go in, which its
   model then reads; no network, sign-ins or other files do, and only a checked patch comes out. The press covers that
-  patch, commit and repository only. It is merged as the repository's own rules allow, never past a check, a review or
-  branch protection. What the repository's automation does after a merge is the repository's own.
+  patch and repository only, on files as they were at the approved commit; when only others changed it lands on top. It is
+  merged as the repository's own rules allow, never past a check, a review or branch protection. What the repository's
+  automation does after a merge is the repository's own.
 - With `meeting_prep_signin_search` on (the default; the owner's `false` turns it off) and no search provider set up, a first meeting's briefing searches
   the web on the owner's own ChatGPT or Claude account (OpenAI or Anthropic, which may use their own search partners):
   only the person's name, their organization's name and its website go out, never messages or email addresses. What

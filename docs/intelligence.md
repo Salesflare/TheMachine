@@ -754,9 +754,13 @@ is one sealed row (`experiments`) and one to-do.
   queue as the repository does it. A needed review is waited for (two weeks at most) and no protection is passed by.
 - Each step looks at GitHub first, so one cut off by a restart is found again, never done twice. A stop or pause comes
   before any step not yet sent, and a stop closes the pull request.
-- It ends without a merge (`halted`, with a to-do saying why) when the patch no longer applies, a check fails, somebody
+- It ends without a merge (`halted`, with a to-do saying why) when the patch no longer applies, a file it touches was
+  changed, renamed or deleted since the approved commit (then a new proposal is made), a check fails, somebody
   changed or closed the pull request, or the repository only rebases. Only text files: no links, submodules, dot files or
-  CI settings. After the merge the landed commit has to hold the approved patch exactly, or nothing is measured.
+  CI settings. When only other files changed, the same patch lands on top of the newest version. That is looked at
+  right before the merge. GitHub can't be told what code to expect there, so a change in the moment between is found right after
+  it: the landed commit has to hold the approved patch exactly, on those files as approved, or nothing is measured and
+  the to-do says so.
 - The measuring starts when GitHub reports a production deployment of that commit, or the owner presses It's live.
 - Its to-do carries no prepared step, so nothing that sends, merges or changes something finds one there. No agent
   works on it: Do it, its chat, a prepared-ahead run and a handoff to a coding agent are refused where they are queued

@@ -65,7 +65,7 @@ try{
   // with its code: every line of it, and the one press says it merges; then on its way, and live only by the owner's word
   const code={repo:'acme/site',into:'main',base:'b'.repeat(40),patch:'diff --git a/x.md b/x.md\n+ADDED <b>LINE</b>\n'},withCode=more=>[{...proposal,experiment:{...proposal.experiment,design:{...proposal.experiment.design,code},...more}},told];
   suggestions=withCode();await page.evaluate(()=>refresh());await live.getByText('Merge and start').waitFor();
-  const all=await box.evaluate(e=>e.textContent);for(const word of ['acme/site','+ADDED <b>LINE</b>','Your OK merges exactly this code.','Merging also publishes it'])assert.ok(all.includes(word),word);
+  const all=await box.evaluate(e=>e.textContent);for(const word of ['acme/site','+ADDED <b>LINE</b>','Your OK merges exactly this code.','on top of your website’s newest version','If the same files changed since, I merge nothing','Merging also publishes it'])assert.ok(all.includes(word),word);
   assert.deepEqual(await args('experiment_approve',live),{id:'ex_1',digest});
   suggestions=withCode({state:'landing',receipts:{open:{url:'https://github.com/acme/site/pull/7'}}});await page.evaluate(()=>refresh());
   await box.locator('a[href="https://github.com/acme/site/pull/7"]').waitFor();assert.equal(await box.locator('[data-xp-live],[data-xp-op=live]').count(),0);
