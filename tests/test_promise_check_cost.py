@@ -141,6 +141,7 @@ class PromiseCheckCost(unittest.TestCase):
         def look():
             count[0] = 0
             with self.store.connect() as db:
+                db.execute('SELECT 1 FROM events LIMIT 1').fetchall()  # a new connection reads the schema first: not the look's
                 db.set_progress_handler(tick, 100)
                 proofs = (bounces.clear_due(db, NOW, (), self.app._bounce_mail) or ((), []))[1]
                 db.set_progress_handler(None, 0)
