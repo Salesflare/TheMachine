@@ -510,6 +510,7 @@ class StatusApp:
                 result['agent_tools'] = self.agents.tools()
             except (sqlite3.Error, ValueError) as error:
                 LOG.error('agent tools status error=%s', type(error).__name__)
+        self.presses_shown(result)  # a press still waiting for the database shows as pressed (presses.py)
         return result
 
     def settings_views(self):

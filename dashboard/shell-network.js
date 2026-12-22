@@ -175,7 +175,9 @@ function slowPaint(){const on=(netSlow||netWaits>0)&&!netOut&&!(netDown&&netRest
 const setupUnderway=()=>{const live=state?.review_live||{};return !!(live.ai_connecting||live.first_look||(live.runs||[]).some(r=>r.auto&&r.preview))};
 // rev: the to-do's version this page has on screen, so the decision says which one it answered (the status gives it;
 // machine/store/decision_rows.py). A change that waits on the device keeps the one from its tap (decideOrWait).
-const decidePost=(sid,args)=>inTime(signal=>request('api/action',{method:'POST',restartWait:false,signal,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'decide',args:{suggestion_id:sid,rev:cardOf(sid)?.rev,...args}})}));
+const decidePost=async(sid,args)=>{const r=await inTime(signal=>request('api/action',{method:'POST',restartWait:false,signal,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'decide',args:{suggestion_id:sid,rev:cardOf(sid)?.rev,...args}})}));if(r?.noted)pressNoted.add(args.decision_id);return r};
+// A press the Machine noted and carries out as soon as it can (machine/app/presses.py): should it be refused after all, the next status says so
+const pressNoted=new Set(),pressSaid=()=>{for(const f of state?.press_failed||[])if(pressNoted.delete(f.id))toast(f.error||'That didn’t go through. Reload the page and try again.',true)};
 const outboxLoaded=localCache.read('outbox').then(hit=>{const kept=Array.isArray(hit?.value)?hit.value.filter(x=>x&&x.id&&x.sid&&Array.isArray(x.steps)&&x.steps.length):[];
  for(const x of kept)if(!outbox.items.some(y=>y.id===x.id))outbox.items.push({...x,sending:false});if(kept.length){netPaint();outboxFlush()}}).catch(()=>{});
 async function outboxSave(){const saved=await localCache.put('outbox',outbox.items.map(({sending,...x})=>x));netPaint();if(state?.suggestions)focusKept(render);return saved}
