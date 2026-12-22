@@ -92,7 +92,9 @@ class GitHub(repository.Hub):
         raise AssertionError(path)
 
 
-class Landing(Case):
+class Site(Case):
+    """A goal with a repository on disk and a made-up GitHub in front of it."""
+
     def setUp(self):
         super().setUp()
         tmp = tempfile.TemporaryDirectory()
@@ -134,6 +136,12 @@ class Landing(Case):
     def main(self, path):
         return git(self.bare, 'show', 'main:' + path)
 
+    def receipts(self, found):
+        with self.store.connect() as db:
+            return ledger.receipts(db, found)
+
+
+class Landing(Site):
     # Going well -------------------------------------------------------------------------------------------------------
     def test_nothing_goes_out_before_the_press_and_then_each_step_once(self):
         found = self.propose(**self.code())
@@ -176,10 +184,6 @@ class Landing(Case):
         self.app.experiments_land()
         self.assertIn('landed', self.receipts(found))
         self.assertEqual((self.main('about.md'), self.main('index.md').splitlines()[1]), ('Since 2015.', 'We make plans, from 10 a month.'))
-
-    def receipts(self, found):
-        with self.store.connect() as db:
-            return ledger.receipts(db, found)
 
     def test_cut_off_anywhere_it_is_found_again_and_never_done_twice(self):
         for step in ('push', 'pulls', 'merge'):
