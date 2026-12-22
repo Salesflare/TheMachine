@@ -151,7 +151,7 @@ class CardChatApp:
             with self.store.connect() as db:
                 step = (preparation_steps(db, job['job_id'], 1) or [None])[-1]
             if job['job_id'] in self.one_turn_shown:  # a plain reply in one turn (one_turn.py) has no steps of its own
-                step = {'title': PREPARING_DRAFT if self.one_turn_draft(job['job_id']) else PREPARING_THINKING, 'at': None}
+                step = {'title': PREPARING_DRAFT if self.one_turn_draft(job['job_id']) or job['job_id'] in self.change_turns else PREPARING_THINKING, 'at': None}
         found = self.card_chat_gateway({'session_key': 'agent:main:assistant-review-preparation-' + (job['session_job_id'] or job['job_id']),
                                         'cursor': gateway_cursor, 'limit': CHAT_HISTORY_LIMIT})
         if not isinstance(found, dict) or found.get('error') or not isinstance(found.get('messages', []), list):

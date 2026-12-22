@@ -1,0 +1,171 @@
+"""A Change of a drafted message in one turn (machine/app/one_turn_change.py): the text only, else the full run; what it
+teaches is kept after. No model and no Gateway."""
+import json
+import threading
+import time
+import unittest
+from unittest.mock import patch
+
+from machine import model_reply
+from machine.app import one_turn_change
+from machine.prompts import one_turn_change as prompts
+from tests import test_one_turn_lookup as lookup
+from tests.test_one_turn_lookup import draft, mail
+
+
+def rewrite(text='Hi Tobias,\n\nDL-88213.\n\nRobin', reply='Made it shorter.', kind='style'):
+    return f'DRAFT\n{text}\nEND\n' + json.dumps({'reply': reply, 'kind': kind})
+
+
+class Change(unittest.TestCase):
+    def setUp(self):
+        lookup.Lookups.setUp(self)
+        self.app.config['one_turn_changes'] = True
+        self.lessons, self.taught = [], '{"save": []}'
+        self.app.lesson_model = lambda text: self.lessons.append(text) or (self.taught.pop(0) if isinstance(self.taught, list) else self.taught)
+        self.assertEqual(lookup.Lookups.do(self, draft()), [])
+        self.asked.clear()
+
+    model = lookup.Lookups.model
+
+    def change(self, *replies, said='Make it shorter', id='chat-1'):
+        self.replies = [None] * len(self.asked) + list(replies)
+        self.store.decide(self.sid, 'other', said, id, 'dashboard')
+        sent = []
+        self.app.preparation_step(lambda request: sent.append(request) or {'status': 'admitted'})
+        for t in threading.enumerate():
+            if t.name == 'change-turn':
+                t.join(20)
+        return [r for r in sent if r.get('message')]
+
+    def row(self, sql, *args):
+        with self.store.connect() as db:
+            return db.execute(sql, args).fetchone()
+
+    def now(self):
+        action = json.loads(self.row('SELECT next_action FROM suggestions WHERE id=?', self.sid)[0])
+        return action['actions'][0] if action.get('kind') == 'menu' else action
+
+    def kind(self, id='chat-1'):
+        return tuple(self.row('SELECT kind,source FROM note_kinds WHERE decision_id=?', id) or ())
+
+    def test_the_text_is_new_and_everything_else_stays(self):
+        before = self.now()
+        self.assertEqual(self.change(rewrite()), [])
+        after = self.now()
+        self.assertEqual(after['body'], 'Hi Tobias,\n\nDL-88213.\n\nRobin')
+        same = lambda a: {k: v for k, v in a.items() if k not in ('body', 'revision', 'signature')}  # noqa: E731
+        self.assertEqual(same(after), same(before))
+        self.assertEqual(self.kind(), ('style', 'assistant'))
+        self.assertEqual(self.row('SELECT status FROM suggestions WHERE id=?', self.sid)[0], 'prepared')
+        self.assertIn('Make it shorter', self.asked[0])
+        self.assertIn('It is DL-88213.', self.asked[0])
+        self.assertIn('Made it shorter.', json.dumps(self.app.card_chat_service(self.store.connect(), self.sid)[1], default=str))
+
+    def test_when_in_doubt_the_full_run_goes_with_no_second_press(self):
+        before = self.now()
+        for n, reply in enumerate(('MORE: another recipient', 'something else', rewrite(kind='other'), rewrite('Hi Tobias,\n\nIt is DL-88213.\n\nBest,\nRobin'))):
+            with self.subTest(reply[:20]):
+                self.setUp()
+                self.assertEqual(len(self.change(reply)), 1)
+                self.assertEqual(self.now()['body'], before['body'])
+                self.assertEqual(self.kind(), ())
+                self.assertEqual(self.lessons, [])
+
+    def test_what_it_is_not_asked_for(self):
+        self.app.config['one_turn_changes'] = None
+        self.assertEqual(len(self.change()), 1)
+        self.assertEqual(self.asked, [])
+        self.setUp()
+        with self.store.connect() as db:
+            action = self.now()
+            db.execute('UPDATE suggestions SET next_action=? WHERE id=?', (json.dumps({**action, 'attachments': ['a.pdf']}), self.sid))
+        self.assertEqual(len(self.change()), 1)
+        self.assertEqual(self.asked, [])
+        self.setUp()
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET next_action=NULL WHERE id=?', (self.sid,))
+        self.assertEqual(len(self.change()), 1)
+        self.assertEqual(self.asked, [])
+
+    def test_it_runs_while_the_start_is_put_together(self):
+        building = threading.Event()
+        real = self.app.full_start
+
+        def slow(*args):
+            building.set()
+            return real(*args)
+        self.app.full_start = self.app.chat_start = slow
+        self.assertEqual(self.change(lambda: building.wait(15) and rewrite()), [])
+        self.assertTrue(building.is_set())
+
+    def test_one_that_takes_too_long_is_given_up_and_never_saves_after(self):
+        go, before = threading.Event(), self.now()['body']
+        self.addCleanup(go.set)
+        self.replies = [lambda: go.wait(20) and rewrite()]
+        self.store.decide(self.sid, 'other', 'Make it shorter', 'chat-1', 'dashboard')
+        sent = []
+        with patch.object(one_turn_change.ChangeTurn.result, '__defaults__', (0.2,)):
+            self.app.preparation_step(lambda request: sent.append(request) or {'status': 'admitted'})
+        self.assertEqual(len([r for r in sent if r.get('message')]), 1)
+        go.set()
+        for t in threading.enumerate():
+            if t.name == 'change-turn':
+                t.join(20)
+        self.assertEqual(self.now()['body'], before)
+
+    def test_the_page_says_it_is_writing_from_the_first_moment(self):
+        said = []
+
+        def look():
+            said.append(self.app.preparation_progress(self.sid)['steps'][0]['title'])
+            return rewrite()
+        self.change(look)
+        self.assertEqual(said, ['Writing the draft'])
+
+    def test_what_a_note_teaches_is_kept_from_their_own_words(self):
+        self.taught = json.dumps({'save': [{'kind': 'draft', 'text': 'Order answers give only the number.', 'quote': 'only give the number', 'decision_id': 'someone-else'}]})
+        self.change(rewrite(), said='Next time only give the number')
+        fact = self.row("SELECT text,kind,decision_id FROM facts")
+        self.assertEqual(tuple(fact), ('Order answers give only the number.', 'draft', 'chat-1'))
+        self.assertEqual(self.kind(), ('style', 'assistant'))
+
+    def test_a_voice_is_kept_for_its_channel(self):
+        self.taught = json.dumps({'save': [{'kind': 'voice', 'channel': 'Email', 'text': 'No greeting on short answers.'}]})
+        self.change(rewrite(), said='Never greet on short answers')
+        self.assertEqual(self.store.voices()[0]['text'], 'No greeting on short answers.')
+
+    def test_a_lesson_that_failed_is_tried_again(self):
+        self.taught = 'no json'
+        self.assertEqual(self.change(rewrite(), said='Next time only give the number'), [])
+        self.assertEqual(self.kind(), ('style', 'one-turn'))
+        with self.store.connect() as db:
+            db.execute("UPDATE note_kinds SET created_at=strftime('%Y-%m-%dT%H:%M:%S','now','-10 minutes')||'+00:00'")
+        self.taught = json.dumps({'save': [{'kind': 'draft', 'text': 'Order answers give only the number.', 'quote': 'only give the number'}]})
+        self.app._lessons_at = time.monotonic() - one_turn_change.LESSON_EVERY
+        self.app.change_lessons()
+        self.assertEqual(self.kind(), ('style', 'assistant'))
+        self.assertEqual(self.row('SELECT count(*) FROM facts')[0], 1)
+
+    def test_a_newer_message_is_in_front_of_it(self):
+        self.store.commit_page('work-mail', {}, [mail('m2', 'th-41', 'And the delivery day too please.', at='2026-11-21T09:15:00+00:00')])
+        self.change('MORE: the delivery day')
+        self.assertIn('And the delivery day too please.', self.asked[0])
+
+
+class Words(unittest.TestCase):
+    def test_parse(self):
+        self.assertEqual(prompts.parse(rewrite()), ('draft', 'Hi Tobias,\n\nDL-88213.\n\nRobin', 'Made it shorter.', 'style'))
+        self.assertEqual(prompts.parse('MORE:  a file '), ('more', 'a file'))
+        for bad in ('', 'DRAFT\nHi', 'DRAFT\nHi\nEND\n{}', 'Sure! ' + rewrite()):
+            with self.assertRaises(model_reply.Unreadable):
+                prompts.parse(bad)
+
+    def test_a_lesson_sets_only_its_own_fields(self):
+        self.assertEqual(prompts.lessons('{"save":[{"kind":"fact","text":"A b c","quote":"q","id":4,"replaces":[1]}]}'), [{'kind': 'fact', 'text': 'A b c', 'quote': 'q'}])
+        with self.assertRaises(model_reply.Unreadable):
+            prompts.lessons('{"save":"none"}')
+
+
+if __name__ == '__main__':
+    unittest.main()
