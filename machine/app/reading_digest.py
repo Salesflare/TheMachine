@@ -17,7 +17,7 @@ import help_chat
 import model_service
 import i18n
 import reading_digest
-import routine_templates
+from machine.routines import templates as routine_templates
 import routines
 import todo_areas
 from machine.store import outcomes

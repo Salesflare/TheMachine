@@ -15,7 +15,7 @@ import chat_files
 import embeddings
 import enrichment
 import error_feed
-import fact_ties
+from machine.people import fact_ties
 import google_api
 import history_untie
 from machine.skills import learned_renames
@@ -23,7 +23,7 @@ import help_chat
 import model_service
 import help_topics
 import imap_mail
-import linkedin_connections
+from machine.people import linkedin_connections
 import linkedin_sequences
 from machine.app import reconnect_asks
 from machine.cards import deadline_end, deadline_of
@@ -43,7 +43,7 @@ from machine.upkeep import memory_rebuild
 from machine import backup_watch, feature_flags, update_watch
 import message_seal
 from models import background_model, openclaw_model
-import ms_photos
+from machine.people import ms_photos
 import next_actions
 import openclaw_records
 import retention
@@ -56,7 +56,7 @@ import timeutil
 
 # Contact photos from the owner's Google contacts and Workspace directory, with the scopes the gog sign-in already has
 # (a hosted sign-in through the broker has no Contacts scope, so it is never asked). Read only, once a day per account.
-# The owner's contacts bring their birthdays along (the same scope), for the Birthdays template (birthdays.py).
+# The owner's contacts bring their birthdays along (the same scope), for the Birthdays template (machine/routines/birthdays.py).
 GOOGLE_PHOTO_LISTS = (
     ('people.connections.list', {'resourceName': 'people/me', 'pageSize': 1000, 'personFields': 'emailAddresses,phoneNumbers,photos,organizations,birthdays'},
      'https://www.googleapis.com/auth/contacts', 'connections'),
@@ -113,7 +113,7 @@ def google_photo_accounts(config):
 
 
 def outlook_photos_ask(db, account, missing, at):
-    """Outlook's colleague and contact photos (ms_photos.py): reconnect once for the scopes its broker offers now."""
+    """Outlook's colleague and contact photos (machine/people/ms_photos.py): reconnect once for the scopes its broker offers now."""
     reconnect_asks.note(db, account, reconnect_asks.OUTLOOK_PHOTOS, missing, at)
 
 
@@ -571,7 +571,7 @@ class WorkersApp:
         return found
 
     def linkedin_connections_worker(self):
-        """LinkedIn connections' titles and companies onto the Graph's people (linkedin_connections.py): checks every
+        """LinkedIn connections' titles and companies onto the Graph's people (machine/people/linkedin_connections.py): checks every
         five minutes; each account's own slow pace decides whether a page is read."""
         while not self.stop.wait(300):
             for account in linkedin_connections.accounts(self.config):
@@ -672,7 +672,7 @@ class WorkersApp:
             return None
 
     def fact_ties_step(self, pass_=fact_ties, job='fact-ties'):
-        """Start a one-time pass over the facts learned before (fact_ties.py: loose facts tied to who they are about;
+        """Start a one-time pass over the facts learned before (machine/people/fact_ties.py: loose facts tied to who they are about;
         history_untie.py: notes about the owner taken off someone's page), when it is due and the budget allows; it
         runs in its own thread. True when started."""
         running = getattr(self, 'fact_ties_thread', None)
@@ -734,18 +734,18 @@ class WorkersApp:
         seeded, learned = self.store.seed_voices(), self.store.learn_sent_elsewhere()
         self.store.answered_elsewhere()
         self.store.imports_unquoted_once()  # one time: imported lines lose the quote marks around them (memory_import.parse)
-        self.store.name_links_once()  # one time: facts already learned are tied to the record they name (fact_links.py)
-        if self.store.contacts_once():  # one time: contact details saved as facts go on the person's record (contact_facts.py)
+        self.store.name_links_once()  # one time: facts already learned are tied to the record they name (machine/people/fact_links.py)
+        if self.store.contacts_once():  # one time: contact details saved as facts go on the person's record (machine/people/contact_facts.py)
             self.graph_later()
         if (self.config.get('review_worker') or {}).get('enabled'):  # read how they write from their own messages, now and then
             self.store.voice_study_due()
             self.store.tune_due()  # keep learning from edits, dismissals, snoozes and chat corrections (learning_loop.py)
-            self.fact_ties_step()  # one time, after the name pass: loose facts tied to who they are about (fact_ties.py)
+            self.fact_ties_step()  # one time, after the name pass: loose facts tied to who they are about (machine/people/fact_ties.py)
             self.fact_ties_step(history_untie, 'history-untie')  # one time: notes about the owner off the pages of whoever heard them
             self.learned_step()  # what Do it runs handed in, checked by meaning before it becomes a skill (machine/skills/learned.py)
             self.fact_ties_step(learned_renames, 'learned-renames')  # one time: learned skills named before the naming rules get a plain name
             self.bring_in_step({'model': background_model})  # once a day at most: new lines in the owner's OpenClaw notes worth keeping (bring_in.py)
-            self.notes_people_step({'model': background_model})  # facts kept from those notes: on who they are about, in the owner's words (notes_people.py)
+            self.notes_people_step({'model': background_model})  # facts kept from those notes: on who they are about, in the owner's words (machine/people/notes_people.py)
             self.history_notes_step({'model': background_model})  # once per connection, after its history is in: how the owner works, from their older email (history_notes.py)
             self.missed_work_step({'owned': calendar_owned, 'bulk': bulk_kind, 'model': background_model})  # once a week: how many reviewed signals without a to-do needed one (missed_work.py)
             if self.fleet:  # learnings go to the team over the Network: without it there is nobody to offer them to
@@ -761,9 +761,9 @@ class WorkersApp:
             self.pacing_send()  # how often background work paced, counts only (pacing.py)
         self.apply_skill_clusters()  # a Create skill tapped on Telegram
         self.summary_step()  # people's summaries, when their evidence changed (person_summary.py)
-        self.about_step()  # project descriptions, when their evidence changed (project_about.py)
-        self.stall_step()  # once a week: a next step for a few projects that went quiet with nothing on them (project_stall.py)
-        self.opportunity_step()  # once a week, when turned on: work that only shows across separate threads (opportunities.py)
+        self.about_step()  # project descriptions, when their evidence changed (machine/projects/about.py)
+        self.stall_step()  # once a week: a next step for a few projects that went quiet with nothing on them (machine/projects/stall.py)
+        self.opportunity_step()  # once a week, when turned on: work that only shows across separate threads (machine/routines/opportunities.py)
         try:
             self.goals_step()  # a weekly goal from the owner's own words (goals.py)
         except Exception as error:

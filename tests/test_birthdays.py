@@ -1,4 +1,4 @@
-"""The Birthdays template (birthdays.py, machine/app/birthdays.py, docs/help/routines.md "Templates"): each morning a to-do per
+"""The Birthdays template (machine/routines/birthdays.py, machine/app/birthdays.py, docs/help/routines.md "Templates"): each morning a to-do per
 close contact whose birthday it is, from the calendars (Google's birthday events, Outlook's Birthdays calendar), Google
 contacts and Birthday fields in the Graph, once per person however many sources say so. Strangers and lists get none,
 a day without birthdays makes nothing, the greeting is drafted on the channel the owner usually uses with them and
@@ -14,12 +14,12 @@ import machine.main as machine_main
 import mail_cleanup_app
 import sources
 
-import birthdays  # noqa: E402
-import person_birthday  # noqa: E402
+from machine.routines import birthdays  # noqa: E402
+from machine.people import person_birthday  # noqa: E402
 import enrichment  # noqa: E402
 import graph  # noqa: E402
 import ms_graph  # noqa: E402
-import routine_templates  # noqa: E402
+from machine.routines import templates as routine_templates  # noqa: E402
 from machine.app.workers import GOOGLE_PHOTO_LISTS  # noqa: E402
 from machine.sources.calendar import calendar_event  # noqa: E402
 from pinned import pinned  # noqa: E402
@@ -93,7 +93,7 @@ class Sources(unittest.TestCase):
 
     def test_outlook_birthdays_calendar_is_read_with_calendars_read(self):
         self.assertEqual(ms_graph.READ['calendars.list'], ('GET', '/me/calendars', 'Calendars.Read'))
-        # no scope of its own: Contacts.Read is only Outlook contacts' photos and facts (ms_photos.py)
+        # no scope of its own: Contacts.Read is only Outlook contacts' photos and facts (machine/people/ms_photos.py)
         self.assertEqual({m for m, r in ms_graph.READ.items() if r[2] == 'Contacts.Read'}, {'contacts.list', 'contacts.photo'})
 
 

@@ -378,7 +378,7 @@ time passed.
 
 - Each move keeps its reason and message (`project_moves`); the tile shows "Moved to In review: … · Fri, Oct 23" and
   opens that message.
-- Done when (`project_success.py`, one workflow first: partner listings). A stages entry can carry `"condition"` (what
+- Done when (`machine/projects/success.py`, one workflow first: partner listings). A stages entry can carry `"condition"` (what
   finishes the project, in plain words) and `"proof"`: `"link"` or `"message"`; the owner's own condition, set under
   Edit, always stays. A move to the board's last stage needs that proof: its `"url"` must be in the move's message, load
   over https from a public address and link to one of the owner's domains (opened before the write transaction), or,
@@ -546,9 +546,9 @@ one organization; the next build files them apart, and what you put on the share
   with `remember_fact` `about`, picked from the to-do's own people and projects). You are never a node, and neither
   your own person record nor your own organization takes a fact (`fact_links.own`), so a fact about you stays in
   Learning, Facts, which lists only the general ones and one line with how many live on Graph pages. Facts learned
-  before this are tied once: by name with no model (`fact_links.py`), then the rest that have real candidates (records
+  before this are tied once: by name with no model (`machine/people/fact_links.py`), then the rest that have real candidates (records
   whose name shares a telling word with the fact, and the records on its own to-do) in one small background turn per
-  25 facts (`fact_ties.py`, about 9,000 tokens for 100 facts). Each pass leaves one entry under Learning, Changes,
+  25 facts (`machine/people/fact_ties.py`, about 9,000 tokens for 100 facts). Each pass leaves one entry under Learning, Changes,
   with Undo, and a link you removed stays removed. Notes from your own messages that were kept with whoever heard
   them but are only about you (your product, tools, home, family) are read once, 25 to a small background turn, and
   move off that page into Learning, Facts as yours, in the most private of the note's area and that person's
@@ -568,7 +568,7 @@ its rows stay in the database untouched and in the full export (`note_pages.KEPT
 
 ### Project descriptions
 
-`project_about.py` writes one or two sentences under a project's name on its page: what it is and where it stands now.
+`machine/projects/about.py` writes one or two sentences under a project's name on its page: what it is and where it stands now.
 
 - In the background only, a step after the person summaries in the worker loop (`SummariesApp.about_step`), never in a
   request: the page reads the saved text. It shares the background spacing and pause with the other background turns.
@@ -593,7 +593,7 @@ Columns: `projects.about` (sealed), `about_sources`, `about_by`, `about_at`, `ab
 
 ### Projects that went quiet
 
-`project_stall.py` proposes a next step for a project that stalled with nothing on it. The daily check
+`machine/projects/stall.py` proposes a next step for a project that stalled with nothing on it. The daily check
 (`project_success.monitor`) only covers projects with a Done when (an overdue promise, no reply in 10+ days), promises
 follow what someone promised, and reviews make to-dos for messages that need an answer.
 
@@ -613,7 +613,7 @@ Tables: `project_stall_runs` (counts only), `project_stall_items` (which to-do w
 
 ### What changed?
 
-The separate weekly **What changed?** template (`what_changed.py`) waits behind history holds and the first
+The separate weekly **What changed?** template (`machine/routines/what_changed.py`) waits behind history holds and the first
 import. It reads every mail and chat channel (`what_changed.KINDS`: mailboxes, Slack, Teams, WhatsApp, Telegram,
 Signal, iMessage, LinkedIn, X messages, Intercom; also a mailbox from before connections named their service), never
 a CRM's or a teammate's copy, and pairs across them, each side on its own: both messages must have the same side
@@ -632,7 +632,7 @@ Only a message the owner sent (Sent mail, a chat message the source marks as the
 and to-do controls apply; a finding over the cap is judged again the next week. A dismissed finding excludes the
 threads even after the ordinary repeat window. Off by default: config `what_changed` shows the template, and
 `what_changed_offer` too lets a line above the to-dos offer it once, after the history walks are done with at least
-200 older emails (`routine_offers.py`; [Configuration](configuration.md)). With the flag off, a routine of it from
+200 older emails (`machine/routines/offers.py`; [Configuration](configuration.md)). With the flag off, a routine of it from
 before makes no to-do. A to-do's why starts with what changed against what, naming the older message's month and
 channel ("Acme now says ...; their March email said ...", "your March WhatsApp message"; a month after "in" would read as a missed date to the timing check), with no feature name. Eval: `evals/historical-revisit`.
 Learning keeps lasting decisions with the owner's stated reasons, alternatives and assumptions as editable
@@ -640,7 +640,7 @@ facts in the existing notes pass. No new memory store or connector quota.
 
 ### Work across threads
 
-`opportunities.py` looks for work nobody asked for that only shows when separate threads are put together. For
+`machine/routines/opportunities.py` looks for work nobody asked for that only shows when separate threads are put together. For
 example, three customers report one bug and another thread has the fix, or a family date clashes with a booking. The
 review reads each message on its own, and the check above moves one project along. Its eval
 ([evals/opportunity-discovery](../evals/opportunity-discovery/README.md)) clears its bar.
@@ -1843,7 +1843,7 @@ Learning, and saves only the ones the owner ticks.
 - A connected AI can also save what the owner settled in a chat with it (`save_learning`,
   [ai-connections.md](ai-connections.md#learnings-and-the-brief)): a fact goes in as that AI's ("AI: <name>", Undo in
   Activity); a rule waits at the top of How to do things with Approve and Dismiss, and is the owner's own once approved.
-- Facts kept from notes then go where they belong (`notes_people.py`): after each batch the owner keeps, one small
+- Facts kept from notes then go where they belong (`machine/people/notes_people.py`): after each batch the owner keeps, one small
   background turn reads the new ones (once, too, for those kept before this). It is given real people only: those whose
   name shares a telling word with the fact, and family and friends by their role ("To you"). Per fact it picks the one
   person it is about or none, says it in the owner's words ("Your wife ...", not "The owner's wife ..."), and gives a

@@ -1099,7 +1099,7 @@ class SharedGraph(unittest.TestCase):
         """A teammate sees the organization's own site's logo: a new PNG of its pixels only, at most 64 pixels, with
         the organization's record; never the site's address. It goes once, not in each round or daily snapshot, and
         again when it changes. The receiving Machine shows it from its own address."""
-        import logo_image
+        from machine.people import logo_image
         from test_logo_image import chunk, png
         self.olive_mail()
         source = png(160, 160, extra=chunk(b'tEXt', b'Source\x00https://www.client.example/apple-touch-icon.png'))
@@ -1160,7 +1160,7 @@ class SharedGraph(unittest.TestCase):
         self.assertEqual(next(p for b in view['boards'] for p in b['projects'] if p['name'] == 'Renewal: Lee')['org']['logo'], own_logo)
 
     def test_a_teammates_logo_picture_is_checked_and_drawn_again_and_a_picture_the_owner_set_never_goes(self):
-        import logo_image
+        from machine.people import logo_image
         from test_logo_image import chunk, png
         good = logo_image.thumbnail(png(64, 64), 'image/png')
         record = lambda img: sg._clean_record({'r': 'a' * 32, 't': 'org', 'name': 'Client Co', 'd': ['b' * 32], 'logo_h': 'c' * 32, 'logo_img': img})

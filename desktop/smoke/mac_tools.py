@@ -189,13 +189,21 @@ class Rect:
         return f'{self.left},{self.top} {self.width}x{self.height}'
 
 
+def gone(pid):
+    """Ends a process, also one that just ended by itself."""
+    try:
+        os.kill(pid, 9)
+    except ProcessLookupError:
+        pass
+
+
 class App:
     last = None
 
     def __init__(self, bundle, debug=True, over=None, window=False, account=None, more=None):
         self.bundle, self.program = bundle, str(pathlib.Path(bundle, 'Contents/MacOS', NAME))
         for pid in self.pids():  # a step before this one failed
-            os.kill(pid, 9)
+            gone(pid)
         until(lambda: not self.pids(), 5)
         env = {'MACHINE_SANDBOX_ACCOUNT': account or f'http://127.0.0.1:{PORT}', 'MACHINE_SANDBOX_MAIL': str(MAIL), **({'MACHINE_SANDBOX_DEBUG': str(DEBUG)} if debug else {})}
         if over:
@@ -264,7 +272,7 @@ class App:
 
     def kill(self):
         for pid in self.pids():
-            os.kill(pid, 9)
+            gone(pid)
 
 
 def need_window(found):
@@ -308,7 +316,7 @@ def no_browser():
     runs = lambda: run('pgrep', '-x', 'Safari').stdout.split()
     if not until(lambda: not runs(), 12):
         for pid in runs():
-            os.kill(int(pid), 9)
+            gone(int(pid))
         until(lambda: not runs(), 8)
     quits.terminate()
 

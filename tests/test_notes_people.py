@@ -1,4 +1,4 @@
-"""Facts brought in from the owner's notes go on who they are about, in the owner's words (notes_people.py): the turn
+"""Facts brought in from the owner's notes go on who they are about, in the owner's words (machine/people/notes_people.py): the turn
 judges who by meaning among real people only, a fact about someone not in the Graph stays the owner's, a date of birth
 becomes the person's kept birthday (which the Birthdays routine reads), and one entry under Learning, Changes undoes
 it all. Facts about a Personal person never go to the team."""
@@ -14,8 +14,8 @@ from seams import patch_everywhere
 ROOT = Path(__file__).parent.parent
 spec = importlib.util.spec_from_file_location('notes_people_assistant', ROOT / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
-import birthdays  # noqa: E402
-import notes_people  # noqa: E402
+from machine.routines import birthdays  # noqa: E402
+from machine.people import notes_people  # noqa: E402
 import team_learnings  # noqa: E402
 
 NOW = dt.datetime(2026, 10, 16, 12, tzinfo=dt.timezone.utc)

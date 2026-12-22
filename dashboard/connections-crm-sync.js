@@ -1,5 +1,5 @@
 // A lazy part (dashboard_parts.LAZY 'crmsync'): Update contact details, a section of the Salesforce card
-// (connectors/salesforce.py card, crm_sync.py): off until the owner turns it on, and only after they saw what it would
+// (connectors/salesforce.py card, machine/people/crm_sync.py): off until the owner turns it on, and only after they saw what it would
 // change (Show what would change, then Turn on). On, it lists the last contacts it updated.
 const sfPreview={};
 function crmChanges(items){return html`<ul class="crm-sync-list">${items.map(i=>html`<li><b>${i.name}</b>${i.changes.map(x=>html`<span class="crm-sync-change"><span>${x.label}</span>: ${x.new}${x.old?html` <small class="muted">${t('(was {})',x.old)}</small>`:''}</span>`)}</li>`)}</ul>`}

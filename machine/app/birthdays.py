@@ -2,7 +2,7 @@
 ROUTINE_TEMPLATES with its Facebook import (docs/code-map.md).
 
 Its run (run, from machine.app.routines.routine_template_run) is plain code, no model: whose birthday it is today among the
-people the owner is close to (birthdays.py), from the calendars, Google's birthday events and its contacts' Birthdays
+people the owner is close to (machine/routines/birthdays.py), from the calendars, Google's birthday events and its contacts' Birthdays
 calendar (read here with calendar.readonly), Outlook's Birthdays calendar (read here with Calendars.Read: the scopes the
 calendars already have, never a new one), Google contacts' birthdays and Birthday fields in the Graph. Each
 of them gets one to-do on the channel the owner usually writes to them on, prepared ahead: the draft greeting is
@@ -11,10 +11,10 @@ so. A day without birthdays makes nothing."""
 import datetime as dt
 import logging
 
-import birthdays
+from machine.routines import birthdays
 import i18n
 import ms_graph
-import routine_templates
+from machine.routines import templates as routine_templates
 import routines
 from sources import SourceError, credential, gog_read
 from timeutil import local_tz
@@ -121,7 +121,7 @@ class Birthdays(routine_templates.Template):
         already has that day (a year it knows stays)."""
         if not google:
             return 0
-        import person_birthday
+        from machine.people import person_birthday
         saved, now = 0, timeutil.clock().isoformat()
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')

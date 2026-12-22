@@ -10,7 +10,7 @@ import sqlite3
 import uuid
 
 import authorship
-import crm_import
+from machine.people import crm_import
 import enrichment
 from machine.fleet import learnings as fleet_learnings
 import graph

@@ -58,7 +58,7 @@ from machine.config import WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
 from machine.sources import browser_history, coding_chats, groups
-from machine.store import message_delivery
+from machine.store import message_delivery, open_drafts
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
 from machine.sources.slack import slack_first_import_progress, SLACK_ID, slack_name_table, slack_named
@@ -88,7 +88,7 @@ import priority
 import recurring
 import result_files
 import routine_changes
-import routine_offers
+from machine.routines import offers as routine_offers
 import shared_connectors
 from machine.skills import core as skills
 from sources import CALENDAR_SERVICES, short_outage
@@ -1089,6 +1089,7 @@ class ViewsStore(ConversationStore):
                                       preparation_questions=blocker_questions(job.get('questions')) if asks else [],
                                       preparation_no_questions=asks and job.get('questions')=='[]',
                                       preparation_cause=job.get('cause'),preparation_signed_in=str(job['decision_id']).startswith('signed-in:'),
+                                      preparation_opened=open_drafts.mine(job['decision_id']) and job['status'] in ('queued','starting','running'),
                                       preparation_move_to=job.get('move_to') if job['status']=='blocked' else None,
                                       preparation_use=use_view(db,job.get('use_events')) if job['status']=='blocked' else None,
                                       preparation_connect=job.get('connect') if job['status']=='blocked' and not job['error'] else None,
@@ -1251,7 +1252,7 @@ class ViewsStore(ConversationStore):
             # Follow-ups going out spaced, per board: "Sending 3 of 8…", then "Sent 8" (follow_ups.progress)
             result['follow_up_progress'] = follow_ups.progress(db, now())
             result['recurring_offer'] = recurring.offer_view(db)  # "Make this a recurring to-do?", once (recurring.py)
-            result['routine_offer'] = routine_offers.view(db)  # "Turn on Newsletter cleanup?", once (routine_offers.py)
+            result['routine_offer'] = routine_offers.view(db)  # "Turn on Newsletter cleanup?", once (machine/routines/offers.py)
             counts = signal_counts(db, not self.accounts, review_wait.connected(self.accounts, coding_chats.ACCOUNT_IDS))
             result['review_health'] = {**counts, 'last_completed': db.execute("SELECT max(finished_at) FROM analyses WHERE status='complete'").fetchone()[0]}
             if counts['set_aside'] and not lean:  # the list under the count: what each is waiting for (review_last_look.py)

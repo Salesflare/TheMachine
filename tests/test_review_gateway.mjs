@@ -263,6 +263,23 @@ assert.deepEqual([r.result,r.calls],[{run_id:id,status:'error',error:'invalid_at
   r=await run({kind:'review',job_id:id,action:'start',message:'hi',fast:true},[admitted]);  // never for a review
   assert.deepEqual(r.calls.map(c=>c.method),['agent']);
 }
+// Tool servers a run goes without (machine/app/tool_servers.py): the session's own switch just before the turn, the whole
+// list each time. Refused, the turn runs with every server; unanswered, nothing starts and it is tried again.
+{
+  const msg={kind:'preparation',job_id:id,action:'start',message:'hi'},key='agent:main:assistant-review-preparation-'+id,admitted={runId:id};
+  r=await run({...msg,servers_off:['tidepool','depot-2']},[{ok:true},admitted]);
+  assert.deepEqual(r.calls.map(c=>c.method),['sessions.patch','agent']);
+  assert.deepEqual(r.calls[0].args,{key,agentId:'main',toolOverrides:{mcpServers:{tidepool:false,'depot-2':false}}});
+  assert.deepEqual(r.result,{run_id:id,status:'admitted',servers_off:2});
+  r=await run({...msg,servers_off:[]},[{ok:true},admitted]);  // every one back
+  assert.equal(r.calls[0].args.toolOverrides,null);assert.equal(r.result.servers_off,0);
+  r=await run({...msg,servers_off:['tidepool']},[Object.assign(new Error('unknown property toolOverrides'),{name:'GatewayClientRequestError'}),admitted]);
+  assert.deepEqual(r.calls.map(c=>c.method),['sessions.patch','agent']);assert.equal(r.result.servers_off,'refused');
+  r=await run({...msg,servers_off:['tidepool']},[new Error('offline')]);
+  assert.deepEqual(r.calls.map(c=>c.method),['sessions.patch']);assert.equal(r.result.status,'unavailable');
+  r=await run({kind:'review',job_id:id,action:'start',message:'hi',servers_off:['tidepool']},[admitted]);  // never for a review
+  assert.deepEqual(r.calls.map(c=>c.method),['agent']);
+}
 // A Gateway that started without the bridge plugin gives a review's turn no assistant_signals: it ended "Done." with
 // nothing claimed, and the next one did the same. Such a start fails (bridge_missing) before any turn, so the service
 // backs off; a health that lists the bridge, or proves nothing, lets it start as before.

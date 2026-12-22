@@ -22,7 +22,7 @@ from decimal import Decimal, InvalidOperation
 
 import graph
 import i18n
-import subscriptions
+from machine.routines import subscriptions
 from machine import kinds
 from machine.store.review_wait import NO_REPLY
 

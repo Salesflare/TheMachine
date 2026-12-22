@@ -1,4 +1,4 @@
-"""Daily digest (routine_templates.py, reading_digest.py, machine/app/reading_digest.py, docs/help/routines.md "Templates"): plain
+"""Daily digest (machine/routines/templates.py, reading_digest.py, machine/app/reading_digest.py, docs/help/routines.md "Templates"): plain
 code lists the new unread newsletters, and only when there are any does one small model call pick the few worth
 reading; the picks are one quiet to-do with why each matters and its mail; More or Less like this and the interests on
 the routine's card steer the next ones. Made-up newsletters only; nothing is sent."""

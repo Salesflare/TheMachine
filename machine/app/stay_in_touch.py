@@ -1,7 +1,7 @@
 """Stay in touch, the App's part: its routine template (routine_templates.Template), listed in machine/main.py's
 ROUTINE_TEMPLATES (docs/code-map.md).
 
-Its run (run, from machine.app.routines.routine_template_run): plain code shortlists the people due a nudge (stay_in_touch.py);
+Its run (run, from machine.app.routines.routine_template_run): plain code shortlists the people due a nudge (machine/routines/stay_in_touch.py);
 none ends the run as nothing to say, without a model. Else one small model call (touch_pass: the background model, no
 agent, no tools) reads only them and names one specific reason per person, or none, or a day to look again when
 what they shared is still ahead (stay_in_touch.later). Each reason becomes one quiet,
@@ -21,9 +21,9 @@ import graph
 import help_chat
 import model_service
 import i18n
-import routine_templates
+from machine.routines import templates as routine_templates
 import routines
-import stay_in_touch
+from machine.routines import stay_in_touch
 from machine.owner_error import OwnerError
 from models import background_model
 import timeutil

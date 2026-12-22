@@ -17,7 +17,7 @@ import ai_access
 import browser_login
 import chat_files
 import chat_model
-import contact_facts
+from machine.people import contact_facts
 import corrections
 from machine.fleet import reviews as fleet_reviews
 import grant_history
@@ -25,7 +25,7 @@ import i18n
 import meeting_prep
 from preparation_state import provider_wait_note
 from machine import action_basis, names as display_names
-from machine.browser import preparation_steps, run_tab, same_browser
+from machine.browser import PREPARING_DRAFT, PREPARING_THINKING, preparation_steps, run_tab, same_browser
 from machine.cards import CHAT_HANDLE, blocker_questions
 from machine.delivery.push import NOTICE_DECISION
 from machine.chat import (
@@ -146,6 +146,8 @@ class CardChatApp:
         if job['status'] in ('starting', 'running'):
             with self.store.connect() as db:
                 step = (preparation_steps(db, job['job_id'], 1) or [None])[-1]
+            if job['job_id'] in self.one_turn_shown:  # a plain reply in one turn (one_turn.py) has no steps of its own
+                step = {'title': PREPARING_DRAFT if self.one_turn_draft(job['job_id']) else PREPARING_THINKING, 'at': None}
         found = self.card_chat_gateway({'session_key': 'agent:main:assistant-review-preparation-' + (job['session_job_id'] or job['job_id']),
                                         'cursor': gateway_cursor, 'limit': CHAT_HISTORY_LIMIT})
         if not isinstance(found, dict) or found.get('error') or not isinstance(found.get('messages', []), list):
@@ -710,7 +712,7 @@ class CardChatApp:
         quiet lines that open the learning on What I've learned. A fact says where it stands now: saved, removed
         (Undo), or condensed into another (`into`, that fact's id, or 0 when it went into a voice or a skill). One about a
         person, organization or project says which (`about`: id and name): it lives on that record's page. A contact
-        detail moved onto someone's record (contact_facts.py) says whose (`record`, `name`), with that move's Undo."""
+        detail moved onto someone's record (machine/people/contact_facts.py) says whose (`record`, `name`), with that move's Undo."""
         out, about = [], {}
         for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a JOIN graph_nodes n ON n.id=a.node_id JOIN facts f ON f.id=a.fact_id '
                             'JOIN decisions d ON d.id=f.decision_id WHERE d.suggestion_id=? AND a.removed_at IS NULL ORDER BY a.created_at,a.node_id', (suggestion_id,)):

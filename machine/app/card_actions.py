@@ -11,7 +11,7 @@ import chat_files
 from machine.store import todo_context
 import chat_groups
 import crm_fixes
-import crm_import
+from machine.people import crm_import
 import doc_writes
 import linear_writes
 from machine.fleet import core as fleet

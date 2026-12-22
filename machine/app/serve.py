@@ -175,7 +175,7 @@ class ServeApp:
             threading.Thread(target=self.embedding_worker, daemon=True).start()
         # Always: photos and facts from the owner's own connections need no look-up service (its steps skip themselves).
         threading.Thread(target=self.enrichment_worker, daemon=True).start()
-        threading.Thread(target=self.linkedin_connections_worker, name='linkedin-connections', daemon=True).start()  # linkedin_connections.py
+        threading.Thread(target=self.linkedin_connections_worker, name='linkedin-connections', daemon=True).start()  # machine/people/linkedin_connections.py
         threading.Thread(target=self.mail_wake_worker, name='mail-wake', daemon=True).start()  # Outlook new-mail wakes (mail_wake.py)
         threading.Thread(target=self.linkedin_sequences_worker, name='linkedin-sequences', daemon=True).start()  # linkedin_sequences.py
         threading.Thread(target=self.recurring_worker, name='recurring', daemon=True).start()  # recurring to-dos (machine/app/recurring.py)

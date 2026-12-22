@@ -35,7 +35,7 @@ JS_KEY = re.compile(r"(?:^|[,{\s])'?([a-z_]+(?:\.[a-z_]+)?)'?\s*:")
 # The hand-written lists of kinds each file has today: these only come down.
 KIND_LISTS = {
     'ai_access.py': 1,
-    'birthdays.py': 1,
+    'machine/routines/birthdays.py': 1,
     'check_now.py': 4,
     'connectors/docs.py': 2,
     'connectors/github.py': 2,
@@ -89,7 +89,7 @@ KIND_LISTS = {
     'meeting_prep.py': 1,
     'missed_work.py': 3,
     'next_actions.py': 1,
-    'project_about.py': 1,
+    'machine/projects/about.py': 1,
     'sandbox/fixture.py': 2,
     'shared_graph.py': 1,
     'shared_graph_private.py': 5,
@@ -250,7 +250,7 @@ class Registry(unittest.TestCase):
         self.assertEqual({group: set(found) for group, found in graph.TIMELINE_SOURCES}, {
             'email': {'gmail.message', 'salesflare.email'}, 'meetings': meetings, 'intercom': {'intercom.conversation'}, 'chats': chats})
         self.assertEqual(graph.DOC_KINDS, ('docs.comment', 'docs.mention', 'docs.suggestion', 'docs.shared'))  # not a doc's own text
-        import record_log
+        from machine.people import record_log
         import shared_graph
         import shared_graph_private
         self.assertEqual(set(shared_graph.CHAT_KINDS), chats)

@@ -77,7 +77,7 @@ SEALED_KEY = 'mc1_sealed'
 ROUTING_KEYS = frozenset({'end_at', 'status', 'recurring_event_id', 'chat_kind'})
 PLAIN_METADATA = frozenset({'thread_id', 'from', 'to', 'labels', 'notification_key_hash', 'user_id', 'from_me',
                             'channel_id', 'chat_id', 'conversation_id'}) | ROUTING_KEYS
-# Text the app derives from messages: card text and the drafts behind it, edits, what a preparation's tools returned, a person's summary (person_summary.py), a project's description (project_about.py),
+# Text the app derives from messages: card text and the drafts behind it, edits, what a preparation's tools returned, a person's summary (person_summary.py), a project's description (machine/projects/about.py),
 # why a preparation stopped and what it asks, a review's own summary (and its answer on a board check), what teammates' Machines asked and answered, what they shared in the team's Graph (and the review's
 # line for each shared thread), a Claude Code or Codex job's brief and result, a task page's record (with its link's key), the weekly recap as sent and the lines it offers a choice on, the line a role or an organization was read from, promises (what
 # and the note closing one, and the refund one is about), and the messages a profile, roles or skills run was given. JSON columns keep the named
@@ -122,7 +122,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'outcomes': ('note',),  # the line the judging code had on what came of an action (machine/store/action_outcomes.py)
            'action_effects': ('url',),  # a link a provider gave back for what it made, which can carry its title (machine/store/action_effects.py)
            'proposal_revisions': ('title', 'body', 'reason'),  # a to-do as it read in an earlier version, and why one was not made (machine/store/proposals.py)
-           'opportunity_facts': ('facts',),  # what the weekly pass across threads read in a thread, with quotes (opportunities.py)
+           'opportunity_facts': ('facts',),  # what the weekly pass across threads read in a thread, with quotes (machine/routines/opportunities.py)
            'goals': ('care', 'experiments'),  # delegated plan, limits and evidence references; what experiments found on it
            'experiments': ('design', 'result'),  # an experiment on a goal: its texts and evidence, and what came of it
            'experiment_steps': ('receipt',),  # what GitHub said of a step of its change: the repository and its pull request
@@ -131,7 +131,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'routines': ('name', 'instructions', 'steps', 'recipe', 'trigger'),  # a routine's words, what its run read, and when it runs (routines.py)
            'routine_runs': ('result', 'why', 'trial', 'steps', 'recipe', 'data'),
            'routine_changes': ('instructions',),  # a routine's new words, offered on one of its to-dos (routine_changes.py)
-           'purchases': ('title', 'variant', 'link', 'status_link'), 'reorder_todos': ('shown',),  # an item bought, as its order mail names it (reorder.py); matched in SQL by its plain key, item
+           'purchases': ('title', 'variant', 'link', 'status_link'), 'reorder_todos': ('shown',),  # an item bought, as its order mail names it (machine/routines/reorder.py); matched in SQL by its plain key, item
            'mail_cleanup_items': ('link',),  # a list's unsubscribe page, left for the owner to open (mail_cleanup.py)
            'trip_pending': ('text',),  # a booking mail's text the history walk read, waiting for the model (trip_notes.py)
            'digest_items': ('feedback', 'topic'),  # More or Less like this on a Daily digest's pick, and what the pick is about (reading_digest.py)
@@ -142,12 +142,12 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'fleet_reviews': ('sent', 'reply', 'history'), 'fleet_splits': ('title', 'parts'),
            'self_record_backups': ('rows',),  # rows as they were, opened: a person's quotes and facts among them (graph.py)
            'agent_relayed': ('progress',),  # the job's progress line as last told (agent_remote.py)
-           'record_changes': ('old', 'new'),  # a custom field's value before and after (crm_sync.py)
+           'record_changes': ('old', 'new'),  # a custom field's value before and after (machine/people/crm_sync.py)
            'changes': ('old', 'new', 'old_row'),  # a role, organization, name or detail before and after, with its old row's quote (change_log.py)
            'recap_items': ('line', 'data'),
            'graph_imports': ('undo',),  # an import's Undo: what it changed, which can hold a project's notes
-           'crm_values': ('value',),  # custom field values the owner typed on a record (crm_fields.py)
-           'project_success': ('condition', 'evidence_url', 'evidence_note', 'blocker'),  # done when, its proof and blocker (project_success.py)
+           'crm_values': ('value',),  # custom field values the owner typed on a record (machine/people/crm_fields.py)
+           'project_success': ('condition', 'evidence_url', 'evidence_note', 'blocker'),  # done when, its proof and blocker (machine/projects/success.py)
            'missed_audit_items': ('reason',),  # why the missed-work audit saw work in a signal (missed_work.py)
            'review_misses': ('what', 'why'),  # a confirmed miss: the work the audit saw, the review's line on why none (missed_work.py)
            'projects': ('stage_reason', 'next_step', 'next_review_why', 'sort_note', 'notes', 'outcome_reason', 'about'),

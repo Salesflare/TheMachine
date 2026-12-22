@@ -1,4 +1,4 @@
-"""Routine suggestions from what the owner does (routine_patterns.py, routines.py, machine/app/routines.py, docs/help/routines.md).
+"""Routine suggestions from what the owner does (machine/routines/patterns.py, routines.py, machine/app/routines.py, docs/help/routines.md).
 Plain code finds candidates in the owner's own activity: the same ask, a mail they send, newsletters and busy Slack
 channels, each at least three times on a rhythm and still going. Nothing qualifies: no model call at all. The strongest
 new one goes to one sorting run a day, the same run and real preview as an OpenClaw job's, and is sorted once. The
@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 import machine.main as machine_main
 
 import recurring  # noqa: E402
-import routine_patterns as rp  # noqa: E402
+from machine.routines import patterns as rp  # noqa: E402
 import routines as rt  # noqa: E402
 
 D, T = dt.date, dt.datetime

@@ -1,5 +1,5 @@
 // A lazy part (dashboard_parts.LAZY 'split'): graph-boards.js opens it through lazyRun('split'), nothing until it's in.
-// Split up (project_split.py): a project that mixes several pieces of work becomes 2 to 4 projects. One model turn per
+// Split up (machine/projects/split.py): a project that mixes several pieces of work becomes 2 to 4 projects. One model turn per
 // click proposes them, each with a name, a line on what it is and its threads, to-dos and people; the owner renames a
 // part, moves an item to another part, keeps it here or takes it off, and confirms. Only then are the projects made, on
 // the same board and stage, seen by the same people. The page's "Split up on …" line, and the toast, undo it.

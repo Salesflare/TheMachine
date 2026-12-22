@@ -31,7 +31,7 @@ import sqlite3
 import attachment_passages
 import doc_links
 import embeddings
-import fact_links
+from machine.people import fact_links
 import graph
 import memory_use
 import passages
@@ -386,7 +386,7 @@ def _record(db, subject, about):
             p = None
         if not p:
             return '', ''
-        from project_next import displayed
+        from machine.projects.next import displayed
         step, source = displayed(db, p)
         if not (p['stage'] or step):
             return '', ''

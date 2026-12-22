@@ -19,7 +19,7 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / 'integrations'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'integrations'))
 import browser_cdp  # noqa: E402
 
 REASONS = ('login', 'captcha', 'choices', 'unclear', 'browser')  # why the owner finishes it: on the row with the link

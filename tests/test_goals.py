@@ -430,7 +430,7 @@ class Goals(unittest.TestCase):
             self.assertIsNone(goals.neglected(db, ACCOUNTS, NOW + dt.timedelta(days=50)))  # active again: quiet
 
     def test_connect_the_dots_orders_by_goals_in_code_only(self):
-        import opportunities
+        from machine.routines import opportunities
         made = [{'value': 3, 'rank': 0, 'title': 'Send the plumber the dates', 'why': 'x'},
                 {'value': 3, 'rank': 1, 'title': 'Line up a fund for the seed round', 'why': 'Two funds asked about the round.'}]
         made = [dict(p, aim=opportunities.aimed(p, ['Close the seed round by March'])) for p in made]

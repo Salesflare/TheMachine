@@ -1,5 +1,5 @@
 """Second-hand finds, the App's part: its routine template (routine_templates.Template), listed in machine/main.py's
-ROUTINE_TEMPLATES (docs/code-map.md). The plain-code part is secondhand.py.
+ROUTINE_TEMPLATES (docs/code-map.md). The plain-code part is machine/routines/secondhand.py.
 
 Added from its template card with a search page and optional filters (setup_of, setup_save): one routine per search,
 every 3 hours. Its own run (run, from machine.app.routines.routine_template_run), in a thread of its own once the usage budget
@@ -37,9 +37,9 @@ import model_service
 import i18n
 import model_check
 import models
-import routine_templates
+from machine.routines import templates as routine_templates
 import routines
-import secondhand
+from machine.routines import secondhand
 import todo_areas
 import timeutil
 import whatsapp_images

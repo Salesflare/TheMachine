@@ -15,12 +15,12 @@ from pathlib import Path
 from unittest.mock import patch
 import machine.main as machine_main
 
-import birthdays  # noqa: E402
-import birthdays_facebook as fb  # noqa: E402
+from machine.routines import birthdays  # noqa: E402
+from machine.routines import birthdays_facebook as fb  # noqa: E402
 import enrichment  # noqa: E402
 import graph  # noqa: E402
 import graph_show  # noqa: E402
-import person_birthday  # noqa: E402
+from machine.people import person_birthday  # noqa: E402
 import shared_graph  # noqa: E402
 
 NOW = '2026-11-10T09:00:00+00:00'

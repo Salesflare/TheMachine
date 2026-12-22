@@ -1,5 +1,5 @@
-"""The Connect the dots template (machine/app/connect_dots.py, routine_templates.py, docs/help/routines.md "Templates"): the
-weekly pass across threads (opportunities.py) as an opt-in routine. One runner: the old weekly worker never runs once
+"""The Connect the dots template (machine/app/connect_dots.py, machine/routines/templates.py, docs/help/routines.md "Templates"): the
+weekly pass across threads (machine/routines/opportunities.py) as an opt-in routine. One runner: the old weekly worker never runs once
 the routine exists, an owner who had the old config gets the routine once, and what either judged or made is never
 proposed again. Pause, schedule, Run now and Try it work like any routine; Work and Personal stay apart; weak evidence
 makes no to-do. Made-up data, a stand-in model."""
@@ -12,8 +12,8 @@ from pathlib import Path
 from unittest import mock
 
 import machine.main as machine_main
-import opportunities
-import routine_templates
+from machine.routines import opportunities
+from machine.routines import templates as routine_templates
 import routines
 import timeutil
 from pinned import pinned

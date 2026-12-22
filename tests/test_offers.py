@@ -9,7 +9,7 @@ from pathlib import Path
 
 import assistant as a
 import machine.app.setup_card as setup_card
-import routine_offers
+from machine.routines import offers as routine_offers
 from machine.app import offers, setup_nudge
 from machine.app.first_look import FirstLookApp
 

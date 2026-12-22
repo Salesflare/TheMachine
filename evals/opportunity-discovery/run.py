@@ -1,4 +1,4 @@
-"""Opportunity discovery: does the weekly pass across threads (opportunities.py) find work the existing checks don't?
+"""Opportunity discovery: does the weekly pass across threads (machine/routines/opportunities.py) find work the existing checks don't?
 Made-up Machines, a real model, a second model grades against each corpus's key. Nothing is sent; throwaway stores.
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/opportunity-discovery/run.py --model <model> [--judge <model>] \
@@ -163,7 +163,7 @@ class Replay:
 
 def stall_week(replay, turn):
     """The stalled-project check, as App.stall_run does it, on this week's state: [{'title', 'why', 'sources'}]."""
-    import project_stall
+    from machine.projects import stall as project_stall
     with replay.store.connect() as db:
         run_id = project_stall.begin(db)
         items = project_stall.candidates(db)
@@ -188,9 +188,9 @@ def stall_week(replay, turn):
 
 
 def discover_week(replay, turn, moment):
-    """The weekly pass as it ships (App.opportunity_run, opportunities.py), its turns through `turn`: (rows, threads read,
+    """The weekly pass as it ships (App.opportunity_run, machine/routines/opportunities.py), its turns through `turn`: (rows, threads read,
     longest prompt, input tokens, output tokens)."""
-    import opportunities
+    from machine.routines import opportunities
     used = [0, 0, 0]
 
     def model(config, text):

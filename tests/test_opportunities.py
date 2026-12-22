@@ -1,4 +1,4 @@
-"""Work that only shows across separate threads (opportunities.py): off unless turned on; a ledger of a few checked facts
+"""Work that only shows across separate threads (machine/routines/opportunities.py): off unless turned on; a ledger of a few checked facts
 per thread, read again only when the thread changes; candidate groups found in code; two judging turns per area, never
 across, and only what both propose; code checks every quote, date, organization, to-do and earlier join; a quiet
 Machine keeps only clear, Graph-tied work; value first, at most CAP a week. Made-up data, a stand-in model."""
@@ -13,7 +13,7 @@ from unittest import mock
 
 import graph
 import machine.main as machine_main
-import opportunities
+from machine.routines import opportunities
 import timeutil
 
 NOW = dt.datetime(2026, 11, 9, 18, tzinfo=dt.timezone.utc)

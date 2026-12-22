@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// A catch-all project's page (project_spread.py): "Mixes 30 separate contacts, 26 never answered." with Split up… and
+// A catch-all project's page (machine/projects/spread.py): "Mixes 30 separate contacts, 26 never answered." with Split up… and
 // Keep as one. Split up shows one project per contact who answered and the rest taken off; with only messages nobody
 // answered, the button says Take them off. Keep as one posts op keep. Made-up names. At 390 and 1440.
 // SHOT_DIR=… saves screenshots.

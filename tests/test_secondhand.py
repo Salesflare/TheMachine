@@ -1,4 +1,4 @@
-"""Second-hand finds (routine_templates.py, secondhand.py, machine/app/secondhand.py, docs/help/routines.md "Templates"): a template
+"""Second-hand finds (machine/routines/templates.py, machine/routines/secondhand.py, machine/app/secondhand.py, docs/help/routines.md "Templates"): a template
 added many times, each routine with its own search page and filters. Every 3 hours it reads the search in the shared
 browser, drops what it saw before and what fails the filters in plain code, opens a few new listings at a person's pace
 and only then has one small model call per listing judge it, under a daily cap. One to-do per run with what passed; a
@@ -20,9 +20,9 @@ from pathlib import Path
 from unittest.mock import patch
 import machine.main as machine_main
 
-import routine_templates  # noqa: E402
+from machine.routines import templates as routine_templates  # noqa: E402
 import routines  # noqa: E402
-import secondhand as sh  # noqa: E402
+from machine.routines import secondhand as sh  # noqa: E402
 from machine.app.secondhand import SecondhandTemplate  # noqa: E402
 import timeutil  # noqa: E402
 from machine import openclaw_cli, todo_kinds, todo_states  # noqa: E402

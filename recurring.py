@@ -3,7 +3,7 @@
 A series is one to-do that repeats: daily, on weekdays, weekly, monthly (on a date, "the first Monday" or "the 2nd
 workday"), yearly, or every N days, weeks or months. Its rule is small JSON (RULE): {'unit': 'day'|'weekday'|'week'|
 'month'|'year', 'n': N, 'nth': 1..4 or -1 for a month's first..fourth or last weekday, 'workday': 1..20 or -1 for a
-month's Nth or last workday, 'region': the country whose public holidays a workday skips (public_holidays.py)}. The
+month's Nth or last workday, 'region': the country whose public holidays a workday skips (machine/routines/public_holidays.py)}. The
 weekday, the day of the month and the date of the year come from the series' anchor, its first date.
 
 One open occurrence at a time. The next one appears on its date (the owner's own calendar day) once the one before is
@@ -31,7 +31,7 @@ import json
 import re
 import uuid
 
-import public_holidays
+from machine.routines import public_holidays
 from machine import todo_states
 from machine.owner_error import OwnerError
 
@@ -705,7 +705,7 @@ def add_offer(db, key, source, title, rule, anchor, stamp):
 
 
 def cover(db, titles, source, rule, anchor, stamp):
-    """To-do titles (title_key) a routine suggestion already covers (routine_patterns.py): find_offers never asks about
+    """To-do titles (title_key) a routine suggestion already covers (machine/routines/patterns.py): find_offers never asks about
     them as a recurring to-do too. Kept as offers with status covered, never shown."""
     for key_text in titles:
         if len(key_text) >= 4:

@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// A person's Birthday (person_birthday.py): a row under Contact, "December 9, 1990 · age 35" with where it came from,
+// A person's Birthday (machine/people/person_birthday.py): a row under Contact, "December 9, 1990 · age 35" with where it came from,
 // and Edit in the row (a month and a day, the year optional; a day that isn't in its month says so and sends nothing).
 // Without one, no row: Add birthday under Fields opens the same row. Removing takes it off. At 390 and 1440, light and
 // dark. SHOT_DIR=… saves screenshots. Made-up people only.

@@ -1,4 +1,4 @@
-"""A fact is tied to the record it is about (fact_links.py, machine/store/facts.py): when it is saved, one time for
+"""A fact is tied to the record it is about (machine/people/fact_links.py, machine/store/facts.py): when it is saved, one time for
 the facts already there (shown under Learning, Changes, with Undo), and a preparation picks facts by its to-do's
 records first, never from the other side (work or personal)."""
 import datetime as dt
@@ -11,7 +11,7 @@ from unittest.mock import patch
 from seams import patch_everywhere
 
 ROOT = Path(__file__).parent.parent
-import fact_links  # noqa: E402
+from machine.people import fact_links  # noqa: E402
 import memory_use  # noqa: E402
 from machine.app.recall import recall  # noqa: E402
 import embeddings

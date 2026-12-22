@@ -17,7 +17,7 @@ token-like strings removed) goes to the run as evidence; with no words, that out
 Check gets the result on stdin: a nonzero exit means the run didn't work, with what it said. Each run keeps the steps
 it ran with. A routine still never sends: a step's output is read, never acted on.
 
-A recipe (routine_recipe.py, `recipe`) is the Machine's own: the reading part a run's turn found to be the same every
+A recipe (machine/routines/recipe.py, `recipe`) is the Machine's own: the reading part a run's turn found to be the same every
 run, read in plain code before the next turn ({'steps', 'fails'}). A run keeps what its recipe did (`recipe`: ok, or
 what failed). New words drop it; an owner's Get data comes first, and then no recipe runs.
 
@@ -33,10 +33,10 @@ until Add (accept), and Edit's Try it runs new words (the run's `trial`) without
 dry: it reads like any run, but it is never a routine's result, its next run's "last time" or a reason to rename it,
 until Add or Save keeps it.
 
-A suggestion can also come from what the owner does on a rhythm (routine_patterns.py, origin 'pattern:<kind>:<key>'): it
+A suggestion can also come from what the owner does on a rhythm (machine/routines/patterns.py, origin 'pattern:<kind>:<key>'): it
 is sorted the same way, with `why` (JSON numbers, like {"kind": "ask", "n": 4}) for the line that says what it saw.
 
-A routine can run when something happens instead of on a rhythm (routine_triggers.py, `trigger`): it has no next date,
+A routine can run when something happens instead of on a rhythm (machine/routines/triggers.py, `trigger`): it has no next date,
 and each conversation whose new message matches starts one run, period 'event:<conversation>:<first message>', with the
 messages it is for (`events`). It looks only at what came in after it was added or resumed (`watch`, the last message id
 it looked at). Its Run now is a test against history: a dry test run that lists what would have started it.
@@ -54,9 +54,9 @@ import uuid
 
 import recurring
 import routine_changes
-import routine_recipe
-import routine_triggers
-import secondhand
+from machine.routines import recipe as routine_recipe
+from machine.routines import triggers as routine_triggers
+from machine.routines import secondhand
 from machine.owner_error import OwnerError
 
 STATES = ('on', 'paused', 'stopped')
@@ -99,7 +99,7 @@ def ensure(db):
     ''')
     have = {r[1] for r in db.execute('PRAGMA table_info(routines)')}
     # added after the first release (#916; name_check: Edit; why: patterns; recipe: the Machine's; trigger and watch:
-    # a routine that runs when something happens, routine_triggers.py; skill: the one it follows, Run when on a skill)
+    # a routine that runs when something happens, machine/routines/triggers.py; skill: the one it follows, Run when on a skill)
     for column in ('origin', 'accepted_at', 'old_job', 'name_check', 'steps', 'why', 'recipe', 'trigger', 'watch', 'skill', 'waiting'):
         if column not in have:
             db.execute(f'ALTER TABLE routines ADD COLUMN {column} TEXT')
@@ -824,7 +824,7 @@ def _trigger_view(row, today=None):
             'spent': bool(today and watch.get('full') == today and watch.get('spent'))}
 
 
-# --- runs a trigger starts (routine_triggers.py) ---------------------------------------------------------------------
+# --- runs a trigger starts (machine/routines/triggers.py) ---------------------------------------------------------------------
 
 def fire(db, routine_id, key, event_ids, stamp, day_start, first=None, tokens=0):
     """A conversation's new matches for a trigger routine: 'started' (a run, period 'event:<conversation>:<first

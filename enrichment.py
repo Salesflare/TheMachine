@@ -609,7 +609,7 @@ def people_on(db):
 
 
 def pref(db, key):
-    """A kept setting or progress note of another module (linkedin_connections.py keeps its pass here), or None."""
+    """A kept setting or progress note of another module (machine/people/linkedin_connections.py keeps its pass here), or None."""
     db.execute('CREATE TABLE IF NOT EXISTS enrich_prefs(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
     row = db.execute('SELECT value FROM enrich_prefs WHERE key=?', (key,)).fetchone()
     return row[0] if row else None
@@ -1676,7 +1676,7 @@ FACT_FIELDS = {'title': 120, 'company': 120, 'headline': 220, 'bio': 400, 'locat
                'timezone': 64, 'phone': 32, 'x': 15, 'linkedin_url': 200, 'birthday': 10, 'linkedin_since': 10}
 STATED, RECORD = 2, 1  # their own words; a record about them. A look-up counts 0.
 VIEW_FACTS = ('headline', 'bio')  # their own longer words: read at view time, never copied into the graph
-KEPT_FACTS = ('birthday',)  # kept for what reads them (birthdays.py), not shown on the person's profile
+KEPT_FACTS = ('birthday',)  # kept for what reads them (machine/routines/birthdays.py), not shown on the person's profile
 FACT_SOURCES = {'slack': 'Slack', 'x': 'X', 'linkedin': 'LinkedIn', 'google': 'Google', 'salesflare': 'Salesflare', 'leaddelta': 'LeadDelta'}
 IMPORTED = {'LeadDelta': 'leaddelta'}  # a list someone else keeps, imported as it is: its text is marked for a model (marked)
 
@@ -1725,9 +1725,9 @@ def clean_fact(field, value):
     elif field == 'phone':
         text = text if re.fullmatch(r'\+?[0-9][0-9 ().-]{5,30}', text) and 6 <= len(re.sub(r'\D', '', text)) <= 15 else ''
     elif field == 'birthday':  # YYYY-MM-DD, or --MM-DD without the year
-        import birthdays
+        from machine.routines import birthdays
         text = text if birthdays.birthday_value(text) else ''
-    elif field == 'linkedin_since':  # the day they connected on LinkedIn (linkedin_connections.py), YYYY-MM-DD
+    elif field == 'linkedin_since':  # the day they connected on LinkedIn (machine/people/linkedin_connections.py), YYYY-MM-DD
         text = text if re.fullmatch(r'20\d\d-[01]\d-[0-3]\d', text) else ''
     elif field == 'timezone':
         try:
@@ -1739,7 +1739,7 @@ def clean_fact(field, value):
 
 
 def add_fact(db, identifier, field, value, rank, source, now):
-    """Keep one fact about someone where none is kept for that field yet, from any source (notes_people.py: a birthday
+    """Keep one fact about someone where none is kept for that field yet, from any source (machine/people/notes_people.py: a birthday
     from the owner's own notes). True when kept."""
     fact_tables(db)
     value = clean_fact(field, value)
@@ -1799,7 +1799,7 @@ def offer_facts(db, offers, source, now):
 
 
 def put_fact(db, identifier, field, value, rank, source, now):
-    """Keeps one fact as given, whatever was there: the owner's own word (person_birthday.py), an empty one included."""
+    """Keeps one fact as given, whatever was there: the owner's own word (machine/people/person_birthday.py), an empty one included."""
     fact_tables(db)
     change_log.replace(db, 'person_facts', (identifier, field), value, now, source)
     db.execute('INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,?,?,?,?,?) ON CONFLICT(identifier,field) DO UPDATE SET '

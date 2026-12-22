@@ -1,4 +1,4 @@
-// A lazy part (dashboard_parts.LAZY 'subs'): Subscriptions and trials (subscriptions.py). On its to-do (todos-cards.js,
+// A lazy part (dashboard_parts.LAZY 'subs'): Subscriptions and trials (machine/routines/subscriptions.py). On its to-do (todos-cards.js,
 // through lazyIn('subs')) a row per subscription: its price per month or year in the merchant's currency, its next
 // charge, a trial's end or a price going up, and Keep or Cancel. Keep is saved at once and remembered. Cancel only shows
 // the way out: the merchant's cancel page to open, and a draft to them that opens in the send dialog (todos-compose.js)

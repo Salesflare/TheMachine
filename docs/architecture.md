@@ -19,7 +19,7 @@ OpenClaw main agent, isolated review turns started by the service → to-dos
 Telegram bot (via OpenClaw) ⇄ owner decisions ⇄ dashboard on your tailnet · `assistant` CLI
                 │
                 ▼
-Do it → one model turn when it is a plain reply with everything at hand (`one_turn_replies`, off by default; with `one_turn_lookups` also after a few fixed lookups and a second turn), else an isolated preparation turn of the same agent → result, draft + Send, or blocker
+Do it → one model turn when it is a plain reply with everything at hand (`one_turn_replies`, off by default; with `one_turn_lookups` also after a few fixed lookups and a second turn; with `draft_on_open` that turn already runs when the owner opens the to-do), else an isolated preparation turn of the same agent → result, draft + Send, or blocker
 ```
 
 | Path | Role |
@@ -50,11 +50,11 @@ Do it → one model turn when it is a plain reply with everything at hand (`one_
 | `embeddings.py` | Optional related signals by meaning, through a local embedding server |
 | `graph.py` | People and projects: a living graph rebuilt from signals, to-do decisions, project labels and merges |
 | `knowledge.py` | One brain behind every surface: who someone is, their latest messages, what is open with them and when you last talked, the same for the chat, Talk, connected AIs and the Graph pages, under each caller's rules (see below) |
-| `crm.py`, `crm_import.py`, `crm_fixes.py` | The Graph as a CRM: owners, change history, filters and sorts done on the Machine, merged organizations with several websites, and CSV import with undo, easy fixes shown before and after, and a check by the owner's model (an `import` agent run that sees headers, a few values and unclear cells) |
+| `crm.py`, `machine/people/crm_import.py`, `crm_fixes.py` | The Graph as a CRM: owners, change history, filters and sorts done on the Machine, merged organizations with several websites, and CSV import with undo, easy fixes shown before and after, and a check by the owner's model (an `import` agent run that sees headers, a few values and unclear cells) |
 | `voice_input.py`, `voice_worker.py`, `pins/voice-requirements.txt` | [Voice input](voice.md): the mic in the dashboard's message boxes; speech to text with OpenAI when the Machine has it, else on the Machine (faster-whisper in its own virtualenv, without its media decoder, prepared ahead of time once the Machine is live and quiet) |
 | `voice_labels.py`, `voice_labels_worker.py` | [Voice labels](voice.md#voice-labels-listen-all-day), an owner-only experiment: who said what in Listen all day's transcripts, told apart by voice on the Machine, in Voice input's virtualenv |
 | `talk_live.py`, `helpers/talk-live-run.mjs` | [Talk](talk-live.md): a spoken conversation in a to-do's chat with OpenAI's Realtime voice, started by the Gateway (ChatGPT sign-in or API key); read-only tools, requests to the to-do's chat, a send only after a confirm question and a clear yes (with Undo), the transcript kept in the chat |
-| `crm_fields.py` | Custom fields per record type (text, number, date, choice; values sealed at rest) and tags, kept through rebuilds and merges |
+| `machine/people/crm_fields.py` | Custom fields per record type (text, number, date, choice; values sealed at rest) and tags, kept through rebuilds and merges |
 | `meet.py`, `machine/app/meet.py` | [Scheduling between Machines](scheduling-between-machines.md): a meeting request asks the other person's Machine, and **Book it** writes the owner's own calendar |
 | `deploy/` | Example systemd units (the service, an optional local embedding server) and Caddyfile |
 | `tests/` | Offline tests (`test_*.py`, `test_*.mjs`), run by `scripts/test.py` from the repository root |
@@ -320,6 +320,17 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   is dropped. Never held: pressing to-dos, a new Machine's first look, first draft and first day, the owner's own to-dos,
   anything the owner asks for, and what the service makes itself (promises, follow-ups, birthdays, calendar clashes). The
   rows are the only state (`machine/store/ahead_hold.py`, `machine/app/ahead_hold.py`).
+- **Tool servers.** OpenClaw connects to every configured tool server (`mcp.servers`) before a run's first word and waits
+  for the slowest. A to-do's run goes without the ones no such run called in the last 30 days (by the journal's tool
+  names), unless the to-do, the owner's own words on it or a skill that fits it names the server or its service. `USER.md`,
+  facts, rules and the messages it came from don't count: a company's name in them says nothing about needing its tools.
+  Nothing is left out with under 30 days or 20 runs
+  on record, for a server first seen here less than 30 days ago, or for a confirmed step; The Machine's bridge is a
+  plugin, not a tool server, and is never touched. The start names what was left out. A run that needs one says so
+  (`preparation_blocked` with `tool_server`) and carries on by itself in the same session with it connected; that to-do
+  keeps it, and every to-do does for 30 days. It is the session's own switch in OpenClaw (`sessions.patch`
+  `toolOverrides`): its config isn't changed, and scheduled jobs and the owner's own chats keep every server
+  (`machine/app/tool_servers.py`, `machine/store/tool_server_use.py`, off with `leave_out_tool_servers`).
 - **Handed on.** A to-do's preparation starts from what its review found: the job message lists the to-do as saved
   and each message it came from with who wrote it, to whom, the subject, the thread and the time (never the text), and
   asks the run to look up only what is still missing. It also holds what most runs asked for first: the to-do's own
@@ -621,7 +632,7 @@ remove them.
 - Each fact has a sort (event, commitment, preference or fact, given by the review that saves it) and can have an end
   day (`until`). An event without one ends after 30 days.
 - A review can also call one a contact (it only says how to reach one person). Plain code then checks it
-  (`contact_facts.py`): one phone or email in it, and one certain person (the record with that number already, or the
+  (`machine/people/contact_facts.py`): one phone or email in it, and one certain person (the record with that number already, or the
   one its words name). It goes on that record as the owner's, merged with the one other record of the same name, and
   not into facts; one change under Learning, Changes with Undo. Otherwise it stays a fact.
 - A preparation weighs facts by how fresh they are: half-lives of 7 days for events, 90 for commitments and

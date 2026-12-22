@@ -4,7 +4,7 @@ From the service's ten-minute step, at most once a day and only when OpenClaw's 
 pass has read, one small background turn picks the lines worth keeping as facts (bring_in.py). It waits for the usage
 budget and the gap between background turns like every other (model_budget, background_pause), runs on the background
 model, and never writes a file or a fact: it only keeps candidates, which the owner ticks on Learning. After the owner
-keeps some, another small turn puts each on who it is about, in the owner's words (notes_people.py)."""
+keeps some, another small turn puts each on who it is about, in the owner's words (machine/people/notes_people.py)."""
 import logging
 import threading
 
@@ -12,7 +12,7 @@ import bring_in
 import help_chat
 import model_service
 import message_seal
-import notes_people
+from machine.people import notes_people
 from machine.config import WORKSPACE
 from machine.owner_error import OwnerError
 

@@ -1,7 +1,7 @@
 """Person summaries in the service (person_summary.py has the summaries): now and then one background turn rewrites the
 lines of a few people whose evidence changed, and the owner's own change to a line. Moved out of assistant.App as is.
-Project descriptions the same way (project_about.py): one turn for a few projects whose evidence changed. And once a
-week a next step for a few projects that went quiet (project_stall.py). A mixin of assistant.App (APP_MIXINS)."""
+Project descriptions the same way (machine/projects/about.py): one turn for a few projects whose evidence changed. And once a
+week a next step for a few projects that went quiet (machine/projects/stall.py). A mixin of assistant.App (APP_MIXINS)."""
 import datetime as dt
 import json
 import logging
@@ -14,11 +14,11 @@ import graph
 import locale_prefs
 from machine import model_reply
 from models import background_model, openclaw_model
-import opportunities
+from machine.routines import opportunities
 import person_summary
-import project_about
-import project_stall
-import routine_templates
+from machine.projects import about as project_about
+from machine.projects import stall as project_stall
+from machine.routines import templates as routine_templates
 import run_stamp
 import timeutil
 from timeutil import now
@@ -129,7 +129,7 @@ class SummariesApp:
     ABOUT_IDLE_SECONDS = 600  # nothing was due: look again after this
 
     def about_step(self):
-        """Now and then: one background turn describes a few projects whose evidence changed (project_about.py), in a
+        """Now and then: one background turn describes a few projects whose evidence changed (machine/projects/about.py), in a
         thread of its own, within the usage budget like every background turn. Never in a request."""
         if not (self.config.get('review_worker') or {}).get('enabled'):
             return None
@@ -186,7 +186,7 @@ class SummariesApp:
 
     def stall_step(self):
         """Once a week, on a work day in the owner's hours: projects that went quiet with nothing on them, plain code
-        first, then one background turn for a few of them only when there are any (project_stall.py). In a thread of
+        first, then one background turn for a few of them only when there are any (machine/projects/stall.py). In a thread of
         its own, within the usage budget like every background turn. None when not started."""
         if not (self.config.get('review_worker') or {}).get('enabled'):
             return None
@@ -274,7 +274,7 @@ class SummariesApp:
 
     def opportunity_step(self):
         """Once a week, on a work day in the owner's hours, with config opportunities on: work nobody asked for that only
-        shows across separate threads (opportunities.py). In a thread of its own, within the usage budget like every
+        shows across separate threads (machine/routines/opportunities.py). In a thread of its own, within the usage budget like every
         background turn. None when not started, and always once the Connect the dots routine exists (in any state): then
         the routine is its one runner (machine/app/connect_dots.py)."""
         if not opportunities.on(self.config) or not (self.config.get('review_worker') or {}).get('enabled'):
@@ -332,7 +332,7 @@ class SummariesApp:
                         aims = {area: [g['text'] for g in goals.confirmed(db, area)] for area in goals.AREAS}
                 except (sqlite3.Error, ValueError, KeyError, TypeError) as failure:
                     LOG.warning('goals opportunity error=%s', type(failure).__name__)
-            import what_changed
+            from machine.routines import what_changed
             run = what_changed.run_pass if revisit else opportunities.run_pass
             kept, read = run(self.store.connect, accounts, current, ask,
                              person_summary._language(locale_prefs.language_of(self.config)), dropped, dry, aims)

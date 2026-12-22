@@ -16,7 +16,7 @@ import machine.main as machine_main
 import machine.sources.calendar as machine_sources_calendar
 import machine.sources.connectors as machine_sources_connectors
 import next_actions
-import places
+from machine.people import places
 import sources
 import timeutil
 import urllib

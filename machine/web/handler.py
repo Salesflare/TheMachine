@@ -23,8 +23,8 @@ import calendar_writes
 import chat_files
 import chat_groups
 import crm
-import crm_fields
-import crm_import
+from machine.people import crm_fields
+from machine.people import crm_import
 import embeddings
 import enrichment
 from machine.fleet import core as fleet
@@ -80,9 +80,9 @@ from machine.web.serving import (
 import meeting_notes
 import next_actions
 import notify
-import places
+from machine.people import places
 import priority
-import record_log
+from machine.people import record_log
 import shared_graph
 import shared_graph_logos
 import task_sync
@@ -887,7 +887,7 @@ def make_handler(app):
                     found['documents'] = app.record_documents(found['id'])  # its Documents, on its side (doc_links.py)
                     if found.get('kind') == 'person':
                         found['invite'] = app.person_invite(found)  # Invite to The Machine (family_invites.person_invite)
-                    try:  # Recent changes: what The Machine changed or learned about it, each with its source (record_log.py)
+                    try:  # Recent changes: what The Machine changed or learned about it, each with its source (machine/people/record_log.py)
                         with app.store.connect() as db:
                             found['log'] = record_log.recent(db, graph.resolve(db, found['id']))
                     except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
@@ -1568,11 +1568,11 @@ def make_handler(app):
                     return
                 if dashboard:
                     request.setdefault('args', {})['source'] = 'dashboard'
-                    if request['action'] == 'notify_active':  # a headless browser is never the owner in use
+                    if request['action'] in ('notify_active', 'draft_on_open'):  # a headless browser is never the owner in use
                         request['args']['automated'] = bool(AUTOMATED_AGENT.search(self.headers.get('User-Agent') or ''))
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
-                marks_status = dashboard and request['action'] not in ('notify_active', 'todo_ready')  # neither is an owner's change
+                marks_status = dashboard and request['action'] not in ('notify_active', 'todo_ready', 'draft_on_open')  # neither is an owner's change
                 if marks_status:  # the status asked after the owner's action shows it (status_written), as it starts and ends
                     app.status_written()
                 try:

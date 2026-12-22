@@ -188,6 +188,21 @@ try {
         speed='unavailable';  // this turn runs at standard speed
       }
     }
+    // Tool servers this run goes without (machine/app/tool_servers.py): the session's own switch, set just before the turn.
+    // The list is the whole of it; an empty one puts every server back. A Gateway that refuses the switch runs the turn
+    // with every server; one that doesn't answer is tried again like any start, so a run never misses one it asked for.
+    let servers;
+    if (kind==='preparation' && Array.isArray(request.servers_off)) {
+      const off=request.servers_off.filter(n=>typeof n==='string' && n && n.length<=200).slice(0,50);
+      try {
+        await unarchived(()=>callGatewayFromCli('sessions.patch',{timeout:'15000'},{key:session+sessionId,agentId:'main',
+          toolOverrides:off.length?{mcpServers:Object.fromEntries(off.map(n=>[n,false]))}:null},scope));
+        servers=off.length;
+      } catch (error) {
+        if (error?.name!=='GatewayClientRequestError' || error.archived) throw error;
+        servers='refused';
+      }
+    }
     result=await unarchived(()=>callGatewayFromCli('agent',{timeout:'20000'}, {
       agentId:'main', sessionKey:session+sessionId,
       message:request.message, idempotencyKey:request.job_id, timeout:runSeconds,
@@ -211,7 +226,7 @@ try {
       ...(typeof request.thinking==='string' && /^(off|minimal|low|medium|high|xhigh|adaptive|max|ultra)$/.test(request.thinking) ? {thinking:request.thinking}:{}),
     },scope));
     if (result?.runId!==request.job_id) throw Object.assign(new Error('Unconfirmed admission'),{unconfirmed:true});
-    return {run_id:request.job_id,status:'admitted',...(speed?{fast:speed}:{})};
+    return {run_id:request.job_id,status:'admitted',...(speed?{fast:speed}:{}),...(servers===undefined?{}:{servers_off:servers})};
   } else if (request.action==='stop') {
     // After the normal runtime plus an outage grace period, stop only our exact
     // isolated turn. A successful no-active-run receipt also reconciles a run

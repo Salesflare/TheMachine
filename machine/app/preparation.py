@@ -28,6 +28,7 @@ from machine.app.prep_reads import browsing_block, inline_block, review_brief
 from machine.app.recall import recall
 from machine.app import prep_context, start_message, start_status
 from machine.app.prep_starts import PrepStartsApp, owner_limit
+from machine.app.tool_servers import ToolServersApp
 from machine.browser import (
     browser_lease_script,
     browser_link,
@@ -51,7 +52,7 @@ from machine.prompts import bias
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
-from machine.store import action_effects, ahead_rank
+from machine.store import action_effects, ahead_rank, open_drafts
 from machine.store.decisions import HANDED_BACK, owner_area_open, pause_idle_steps
 from machine.store.cards import pressing_cutoff
 from machine.store.machine_cards import parked_redo
@@ -526,7 +527,7 @@ Drafts the owner edited themselves before sending. Write the next drafts the way
 {edits}''' if edits else '')
 
 
-class PreparationApp(PrepStartsApp):
+class PreparationApp(PrepStartsApp, ToolServersApp):
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'preparation_tool_intent': 'preparation_tool_action',
                'preparation_tool_result': 'preparation_tool_action', 'preparation_history': 'preparation_tool_action',
@@ -561,7 +562,8 @@ class PreparationApp(PrepStartsApp):
         """Keep the original decision and session. The stale-run worker stops the exact old turn;
         its successor can't start until that turn is confirmed ended."""
         found = db.execute("""SELECT p.job_id FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
-            WHERE s.early=1 AND p.status IN ('starting','running') AND (? IS NULL OR p.job_id=?)""", (job_id, job_id))
+            WHERE s.early=1 AND p.status IN ('starting','running') AND (? IS NULL OR p.job_id=?)
+            AND coalesce(p.decision_id,'') NOT LIKE ?""", (job_id, job_id, open_drafts.PREFIX + '%'))  # one turn, over in seconds
         for (old,) in found.fetchall():
             db.execute("""UPDATE preparations SET job_id=?,status='queued',started_at=NULL,retry_at=NULL,error=NULL,
                           updated_at=? WHERE job_id=?""", (uuid.uuid4().hex, now(), old))
@@ -603,6 +605,7 @@ class PreparationApp(PrepStartsApp):
             # each write is a short transaction of its own (briefly) that reads again what it depends on
             db.isolation_level = None
             with briefly(db):
+                self.open_drafts_settle(db)  # first: one that came to nothing is never told as stuck
                 self.store.settle_ahead(db)
             # A start that never got an answer (the step failing before it asks the Gateway) stops at the same deadline
             # as one that did, instead of 'Preparing…' for good. So does one waiting for the Gateway to come back: a
@@ -687,7 +690,7 @@ class PreparationApp(PrepStartsApp):
                     continue
                 if job['provider_wait'] and any(j['provider_wait'] for j in admitted):
                     continue  # like drafts ahead: one recovering to-do per tick, within the same concurrency limit
-                if job['early'] and owner_waiting:
+                if job['early'] and owner_waiting and not open_drafts.mine(job['decision_id']):
                     held[job['suggestion_id']]={'why':'others'}
                     continue
                 if asked(job):
@@ -877,6 +880,8 @@ class PreparationApp(PrepStartsApp):
             elif str(job.get('decision_id') or '').startswith(talk_live.ASK_PREFIX):start.add('talk','\n\n'+talk_live.RELAY_NOTE+'\n'+talk_live.ASK_MACHINE_NOTE,start_message.HOW_TO_READ)  # Talk's ask_machine: its own new to-do
             try:start.add('agent',self.agent_work(job['suggestion_id']),start_message.OWNER)
             except Exception as error:LOG.error('agent work error=%s',type(error).__name__)
+            try:self.servers_left_out(job,request,start)  # tool servers no to-do used lately: not connected for this run
+            except Exception as error:LOG.error('tool servers error=%s',type(error).__name__)
             request['message']=start.text()
             request['_parts']=run_record.parts(start,request['message'])  # the parts that went, by name and hash (run_inputs)
             # Both the memory log and the skill's evidence use what was actually kept in the prompt.
@@ -886,13 +891,14 @@ class PreparationApp(PrepStartsApp):
                                          *(row_id for kind,row_id,*_ in memory_rows if kind=='signal')]
             if memory:request['_memory'],request['_memory_for']=memory_rows,memory.purpose  # a retry resends its first start, with that start's list
             start.mark('text')
-            if job['ahead'] and self.owner_preparation_waiting():
+            if job['ahead'] and not open_drafts.mine(job['decision_id']) and self.owner_preparation_waiting():
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
                     if self.owner_preparation_waiting(db):
                         self.yield_ahead(db, job['job_id'])
                         return
             if self.one_turn(job,request,start,card,time.monotonic()-begun):return  # a plain reply: done, saved and on record already
+            if self.open_draft_ended(job):return  # written on opening, or not at all (draft_on_open.py)
         built=time.monotonic()
         result=self.resend(request,runner,lambda:self.still_starting(job)) if action=='start' else runner(request)
         if result.get('status')=='error' and result.get('error')=='runtime_timeout':result={**result,'status':'timed_out'}  # OpenClaw can end a run at its time limit as an error
@@ -1385,6 +1391,8 @@ class PreparationApp(PrepStartsApp):
         return {'id': proposal_id, 'url': root.rstrip('/') + '/approval?id=' + proposal_id}
 
     def preparation_blocked_action(self, name, args, owner_dashboard=False):
+        if args.get('tool_server') is not None:  # no blocker: it carries on by itself with that server connected
+            return self.tool_server_back(args)
         reading = self.slack_blocker_check(args)  # Slack reads still coming are a wait: refused, or resumed once they are in
         result = self.store.preparation_blocked(args['suggestion_id'],args['job_id'],args['reason'],args.get('details'),args.get('note_kind'),args.get('questions'),
                                                 args.get('move_to'),args.get('use_event_ids'),args.get('connect'))

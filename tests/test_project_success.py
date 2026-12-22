@@ -1,4 +1,4 @@
-"""A partner listing is done only with its proof (project_success.py): its success condition in plain words, suggested
+"""A partner listing is done only with its proof (machine/projects/success.py): its success condition in plain words, suggested
 by a review and the owner's to change; a move to the last stage needs a live page that links to the owner (or, when the
 condition says so, their message), otherwise it stays one stage before; the owner's own Won still stands. The same
 review run keeps the blocker current and makes at most one to-do per project, never one that sends. Made-up data; a
@@ -14,7 +14,8 @@ from seams import patch_everywhere  # noqa: E402
 spec = importlib.util.spec_from_file_location('project_success_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 graph, ps = a.graph, a.project_success
-import graph_updates, record_log  # noqa: E402
+import graph_updates  # noqa: E402
+from machine.people import record_log
 from machine.app import claim_reply  # noqa: E402
 NOW = dt.datetime(2026, 10, 28, 20, 0, tzinfo=dt.timezone.utc)
 STAGES = ['Contacted', 'Agreed', 'In review', 'Live']

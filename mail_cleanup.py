@@ -11,7 +11,7 @@ info@) counts under its original sender and is never unsubscribed through the li
 Nothing changes until the owner picks Keep or Unsubscribe (Not spam or Spam) per item and confirms on the to-do. Then
 each item is done with what this Machine may already do, never with more permission (mail_cleanup_app.py):
 unsubscribe by the list's one-click link (RFC 8058, an HTTPS POST to a public address) or by its mailto address from
-the owner's mailbox when sending is on, else on the list's page in this Machine's own browser (unsubscribe_page.py),
+the owner's mailbox when sending is on, else on the list's page in this Machine's own browser (machine/routines/unsubscribe_page.py),
 else the to-do offers that page to open, with why; spam is moved to Junk (Outlook,
 Mail.ReadWrite) or labeled spam (Gmail, only with gmail.modify), else the to-do offers to open the mail. A send whose
 outcome is unknown is never sent again.
@@ -361,7 +361,7 @@ def _newsletter_mail(db, accounts, since, own=()):
 
 def newsletter_count(db, accounts, since, *, visible=None):
     """How many newsletters came since then, and from how many senders: what Newsletter cleanup would list, counted
-    (routine_offers.py). Plain code, no model."""
+    (machine/routines/offers.py). Plain code, no model."""
     senders, n = set(), 0
     for row, _, _, address, _ in _newsletter_mail(db, accounts, since):
         if visible is None or visible(row):
@@ -448,7 +448,7 @@ def learn_marks(db, accounts, stamp, own=()):
 
 def marks_count(db, accounts, days, own=(), *, visible=None):
     """How many mails the owner moved to spam themselves in the past days (_marked_rows), never counting mail from
-    someone they wrote to (routine_offers.py). Plain code, no model."""
+    someone they wrote to (machine/routines/offers.py). Plain code, no model."""
     known = Known(db)
     return sum(1 for row, m in _marked_rows(db, accounts, days) if (address := spam_sender(m, own)[1]) and not known.wrote_to(address)
                and (visible is None or visible(row)))

@@ -130,7 +130,7 @@ def calendar_event(account, raw, timezone):
     elif 'date' in start and raw.get('busy', raw.get('eventType') not in ('birthday', 'workingLocation')):
         # all day and Busy, as its calendar says (busy: not Google's, whose events are Busy unless they say Free)
         metadata['transparency'] = 'opaque'
-    if raw.get('eventType') == 'birthday':  # a contact's birthday Google puts on the calendar (birthdays.py), or the owner's own
+    if raw.get('eventType') == 'birthday':  # a contact's birthday Google puts on the calendar (machine/routines/birthdays.py), or the owner's own
         props = raw.get('birthdayProperties') or {}
         metadata.update(event_type='birthday', birthday={'type': str(props.get('type') or 'birthday')[:20]})
     elif raw.get('eventType') in ('workingLocation', 'focusTime', 'outOfOffice'):  # no meeting (calendar_clashes.OWN_BLOCKS)

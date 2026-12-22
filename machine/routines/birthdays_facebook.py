@@ -40,14 +40,14 @@ import time
 import unicodedata
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / 'integrations'))
-import birthdays  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'integrations'))
+from machine.routines import birthdays  # noqa: E402
 import browser_cdp  # noqa: E402
-import crm_import  # noqa: E402
+from machine.people import crm_import  # noqa: E402
 import enrichment  # noqa: E402
 import graph  # noqa: E402
 import graph_show  # noqa: E402
-import person_birthday  # noqa: E402
+from machine.people import person_birthday  # noqa: E402
 import timeutil
 
 PAGE = 'https://www.facebook.com/events/birthdays/'

@@ -9,7 +9,7 @@ Where a birthday comes from, with the reads each Machine already has (never a wi
   person's (google_people) is saved as their Birthday (person_birthday.offer, source google_calendar), so their page
   shows it, and never over the owner's;
 - Outlook's Birthdays calendar, read by the app at run time with Calendars.Read (machine/app/birthdays.py), its titles here;
-- the Birthday on a person's page (person_birthday.py): their Google contact's, an import's, or the one the owner set
+- the Birthday on a person's page (machine/people/person_birthday.py): their Google contact's, an import's, or the one the owner set
   there, which wins. The routine reads exactly what the page shows.
 
 Each comes down to a person in the Graph, once, however many sources name them. A name alone counts only when it is one
@@ -334,7 +334,7 @@ def today(db, day, tz, outlook=(), code=None):
         node = by_name(people, name)
         if node:
             found.setdefault(node, set()).add(source)
-    import person_birthday  # the one birthday each person's page shows (a contact's, an import's or the owner's)
+    from machine.people import person_birthday  # the one birthday each person's page shows (a contact's, an import's or the owner's)
     for node, born in person_birthday.known(db, people, code).items():
         if on(day, (born['month'], born['day'])):
             found.setdefault(node, set()).add('contacts' if born['source'] != person_birthday.SOURCE else 'graph')

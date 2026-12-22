@@ -1,4 +1,4 @@
-"""Birthdays from Facebook (birthdays_facebook.py, machine/app/birthdays_facebook.py, docs/help/routines.md "Templates"): the
+"""Birthdays from Facebook (machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, docs/help/routines.md "Templates"): the
 Birthdays template offers one to-do, once, on a Machine with a browser. Only the owner's Import reads Facebook's
 birthdays page, in a tab of its own that is closed after, scrolling until every month has loaded (or until its limits,
 which the preview says, with the months that never loaded); a browser that isn't signed in is said and nothing is read. The
@@ -24,11 +24,11 @@ import browser_login
 import browser_viewer
 import machine.main as machine_main
 
-import birthdays  # noqa: E402
-import birthdays_facebook as fb  # noqa: E402
+from machine.routines import birthdays  # noqa: E402
+from machine.routines import birthdays_facebook as fb  # noqa: E402
 import enrichment  # noqa: E402
 import graph  # noqa: E402
-import person_birthday  # noqa: E402
+from machine.people import person_birthday  # noqa: E402
 
 FIXTURE = Path(__file__).parent / 'facebook-birthdays-fixture.html'
 TODAY = dt.date(2026, 11, 10)

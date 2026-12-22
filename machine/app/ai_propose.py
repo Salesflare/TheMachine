@@ -12,9 +12,9 @@ import i18n
 import locale_prefs
 import notify
 import recurring
-import routine_offers
-import routine_templates
-import routine_triggers
+from machine.routines import offers as routine_offers
+from machine.routines import templates as routine_templates
+from machine.routines import triggers as routine_triggers
 import routines
 import timeutil
 from machine.app import ai_connect

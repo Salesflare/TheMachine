@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import logo_image  # noqa: E402
+from machine.people import logo_image  # noqa: E402
 from machine.fleet import network_crypto as nc  # noqa: E402
 import shared_graph as sg  # noqa: E402
 

@@ -1,4 +1,4 @@
-"""Reorders (routine_templates.py, reorder.py, machine/app/reorder.py, docs/help/routines.md "Templates"): order mail from
+"""Reorders (machine/routines/templates.py, machine/routines/reorder.py, machine/app/reorder.py, docs/help/routines.md "Templates"): order mail from
 Shopify stores is found in plain code, one small model call judges which are order confirmations and lists their items,
 everything it says is checked against the mail, and an item bought at a steady pace becomes one quiet to-do when it is
 nearly due again. Its link opens the store; nothing is bought. Made-up stores and mail only; nothing is sent."""
@@ -11,10 +11,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 import machine.main as machine_main
-import reorder  # noqa: E402
-import reorder_checkout  # noqa: E402
+from machine.routines import reorder  # noqa: E402
+from machine.routines import reorder_checkout  # noqa: E402
 from connectors import shop  # noqa: E402
-import routine_templates  # noqa: E402
+from machine.routines import templates as routine_templates  # noqa: E402
 from machine import todo_kinds  # noqa: E402
 from machine.owner_error import OwnerError  # noqa: E402
 

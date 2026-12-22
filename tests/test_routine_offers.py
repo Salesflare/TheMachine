@@ -1,4 +1,4 @@
-"""Offers to turn on a mail cleanup template (routine_offers.py, docs/help/routines.md "Templates"): only when a lot of
+"""Offers to turn on a mail cleanup template (machine/routines/offers.py, docs/help/routines.md "Templates"): only when a lot of
 that mail came in this week, counted in plain code from mail already synced; once, until the owner says yes or no; a
 yes adds the template as Templates' Add does, and nothing is unsubscribed or moved before the owner confirms on its
 to-do. Made-up mail only; nothing is sent."""
@@ -13,7 +13,7 @@ from unittest.mock import patch
 spec = importlib.util.spec_from_file_location('offers_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 import mail_cleanup_app  # noqa: E402
-import routine_offers as ro  # noqa: E402
+from machine.routines import offers as ro  # noqa: E402
 from machine.store import event_versions  # noqa: E402
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS  # noqa: E402
 

@@ -92,7 +92,7 @@ import datetime as dt
 import email.utils as email_utils
 
 import embeddings
-import fact_links
+from machine.people import fact_links
 import learning_loop
 from graph import FREEMAIL, SOMEONE_ON_SLACK, slack_dm_user, slack_ids_in, slack_names, slack_text_named
 from machine import reactions

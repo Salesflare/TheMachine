@@ -1253,10 +1253,10 @@ class SyncApp:
         return {'ok': True, 'do': do, 'salesflare': salesflare_progress(account, state)}
 
     def connector_contact_sync(self, args):
-        """Update contact details on a Salesforce card (connectors/salesforce.py, crm_sync.py): preview reads what it
+        """Update contact details on a Salesforce card (connectors/salesforce.py, machine/people/crm_sync.py): preview reads what it
         would change now and writes nothing; on needs a preview from the last half hour (the owner saw it first); off
         stops it. Kept in the connection's checkpoint, like Stop."""
-        import crm_sync
+        from machine.people import crm_sync
         account = next((a for a in self.config['accounts'] if a['id'] == args.get('account')), None)
         if not account or account.get('service') != 'salesforce':
             raise OwnerError('Only a Salesforce connection updates contact details')

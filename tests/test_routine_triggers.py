@@ -1,4 +1,4 @@
-"""Routines that run when something happens (routine_triggers.py, routines.py, machine/app/routines.py):
+"""Routines that run when something happens (machine/routines/triggers.py, routines.py, machine/app/routines.py):
 a trigger in the owner's words, plain code first and the small model only when the words need it, only live messages
 that came in after the routine was added (never a history import, the owner's own or The Machine's own), one run per
 conversation, a run that never starts twice, a runaway guard that logs an ERROR, a run that stays in the area of its
@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import machine.main as machine_main
-import routine_triggers as tr
+from machine.routines import triggers as tr
 import routines as rt
 from machine.skills import core as skills
 import timeutil

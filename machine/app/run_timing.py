@@ -12,6 +12,7 @@ import time
 
 import chat_model
 from machine.config import LOG
+from machine.store import open_drafts
 
 KEPT = 100  # runs with times in memory: far more than run at once
 
@@ -78,7 +79,7 @@ class RunTimingApp:
             known = bool(times.get('turns'))
             LOG.info('preparation run timing job=%s path=%s one_turn=%s asked=%s status=%s queue=%s build=%s runner=%s first_byte=%s first_call=%s saved=%s ended=%s '
                      'turns=%s model_time=%s failed_turns=%s calls=%s tool_time=%.1fs failed_calls=%s tries=%s model=%s effort=%s tokens_in=%s tokens_out=%s',
-                     _word(job_id), times.get('path', 'full'), f"{times['one_turn']:.1f}s" if 'one_turn' in times else '-', 'owner' if owner else 'ahead' if run['early'] else 'other', _word(status),
+                     _word(job_id), times.get('path', 'full'), f"{times['one_turn']:.1f}s" if 'one_turn' in times else '-', 'owner' if owner else 'opened' if open_drafts.mine(run['decision_id']) else 'ahead' if run['early'] else 'other', _word(status),
                      _gap(_at(decision['created_at']), begun) if owner else '-',
                      f"{times['build']:.1f}s" if 'build' in times else '-', f"{times['runner']:.1f}s" if 'runner' in times else '-',
                      _gap(begun, times.get('first')), _gap(begun, _at(calls[0]['started_at']) if calls else None), _gap(begun, saved), _gap(begun, ended),
