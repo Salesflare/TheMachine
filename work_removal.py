@@ -202,8 +202,9 @@ def matching(config, domains=(), companies=(), **more):
 
 def past(config, staying, domains=(), companies=(), **more):
     """(going, unsure) of the accounts disconnected before (left_accounts) whose messages are still here, by the same
-    rules as sorted_out. unsure, to name to the owner: one that may be the company's, one whose id or address an account
-    that stays has too, and one from before disconnects were noted (its id and service only)."""
+    rules as sorted_out. unsure, to name to the owner: one that may be the company's; one whose id also has another account's
+    history, or may have; one that stays or was marked otherwise since, under any id; one with the address of an account
+    that stays; and one from before disconnects were noted (its id and service only)."""
     path = Path(str(config.get('database') or '')).expanduser()
     if not config.get('database') or not path.is_file():
         return [], []
@@ -212,13 +213,18 @@ def past(config, staying, domains=(), companies=(), **more):
             stored = left_accounts.stored(db)
     except sqlite3.Error:
         return [], []  # no messages here yet
-    notes = [n for n in left_accounts.notes(config) if n['id'] in stored]
-    found, kept = sorted_out({**config, 'accounts': notes}, domains, companies, **more)
-    found = [n for n, _ in found]
-    both = {n['id'] for n in found} & {n['id'] for n in notes if n not in found}
+    here = {a.get('id') for a in config.get('accounts', []) if isinstance(a, dict)}
+    every = left_accounts.everyone(config)
+    found, kept = sorted_out({**config, 'accounts': every}, domains, companies, **more)
+    going = [n for n, _ in found]
+    notes = [n for n in every if n['id'] in stored and n['id'] not in here]  # one connected again is judged as it is now
+    found, kept = [n for n in notes if n in going], [n for n in notes if n in kept]
+    mixed = {n['id'] for n in notes if n not in found or not n.get('own')}
+    newest = lambda n: [m for m in every if m is n or left_accounts.same(m, n)][-1]  # itself when nothing says who it is
+    otherwise = [n for n in found if newest(n) not in going or any(left_accounts.same(a, n) for a in staying)]
     still = {(a.get('service', 'gmail'), e) for a in staying for e in _addresses(a)}
-    doubt = [n for n in found if n['id'] in both or {(n.get('service', 'gmail'), e) for e in _addresses(n)} & still]
-    known = {n['id'] for n in notes} | {a.get('id') for a in config.get('accounts', []) if isinstance(a, dict)}
+    doubt = [n for n in found if n['id'] in mixed or n in otherwise or {(n.get('service', 'gmail'), e) for e in _addresses(n)} & still]
+    known = {n['id'] for n in notes} | here
     unsure = {n['id']: n for n in [*kept, *doubt, *({'id': i, 'service': s} for i, s in stored.items() if i not in known)]}
     return [n for n in found if n not in doubt], list(unsure.values())
 

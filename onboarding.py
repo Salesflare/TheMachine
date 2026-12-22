@@ -742,7 +742,7 @@ def save(path, config, by='owner'):
     before = path.read_text() if path.exists() else None
     if before is not None:
         write_private(path.with_name(path.name + '.bak'), before)
-        if by == 'owner': left_accounts.note(before, config)  # noqa: E701
+    left_accounts.saving(before, config, by)
     write_private(path, json.dumps(config, indent=2) + '\n')
     grant_history.config_saved(before, config, by, 'onboarding.save')
 
@@ -1091,7 +1091,7 @@ def new_account(config, service, account_id=None, ui=None):
         account['credential'] = account['id']
     if account.get('credential'):
         config.setdefault('credentials', {}).setdefault(account['credential'], str(data_dir(config) / f'{account["credential"]}.env'))
-    return account
+    return account if account_id else {**account, left_accounts.NEW: True}
 
 
 def saved_keys(config, family):
@@ -1133,10 +1133,10 @@ def store_secret(config, account, ui, prompt, family=None, transform=None):
     return True
 
 
+@left_accounts.settles
 def check(config, account):
     """Read the source once as the service would. Returns None when it works, else a redacted error label."""
-    a = assistant()
-    service = account.get('service', 'gmail')
+    a, service = assistant(), account.get('service', 'gmail')
     try:
         if service in ('gmail', 'outlook', 'imap'):
             a.Gmail(config, account).profile()

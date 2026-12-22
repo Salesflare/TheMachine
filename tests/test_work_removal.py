@@ -9,6 +9,7 @@ import time
 import unittest
 from unittest import mock
 from machine.fleet import core as fleet
+import grant_history
 import machine.main as machine_main
 import onboarding
 import sources
@@ -213,6 +214,7 @@ class Removal(unittest.TestCase):
         self.path = self.dir / 'config.json'
         self.path.write_text(json.dumps(self.config))
         self.store = machine_main.Store(self.db)
+        grant_history.reconcile(self.store.connect, self.config)  # as each start does: since when each is connected
         for account in ('acme-gmail', 'acme-intercom', 'personal-gmail'):
             self.store.commit_page(account, {'cursor': account}, [event(account, f'{account}-1', f'word{account.replace("-", "")} hello'),
                                                                   event(account, f'{account}-2', 'second')])
@@ -471,7 +473,7 @@ class Removal(unittest.TestCase):
         self.store.commit_page('other-slack', {}, [event('other-slack', 'other-slack-1', 'theirs')])
         self.disconnect('acme-gmail', 'acme-intercom', 'personal-gmail', 'other-slack')
         saved = json.loads(self.path.read_text())
-        self.assertEqual(saved['left_accounts']['acme-intercom'], {'id': 'acme-intercom', 'service': 'intercom', 'boundary': 'work:Acme'})  # no credential
+        self.assertEqual(saved['left_accounts']['acme-intercom'], {'id': 'acme-intercom', 'service': 'intercom', 'boundary': 'work:Acme', 'order': 2, 'own': True})  # no credential
         self.assertEqual(len(self.rows('SELECT 1 FROM events')), 7)  # a disconnect alone keeps what they brought in
         result = work_removal.remove(self.path, ['acme.com'], ['Acme'], store=self.store)
         self.assertEqual({a['id'] for a in result['accounts']}, {'acme-calendar', 'acme-gmail', 'acme-intercom'})
@@ -511,16 +513,98 @@ class Removal(unittest.TestCase):
         self.assertEqual([a['id'] for a in result['past']], ['acme-gmail'])
         self.assertEqual(len(self.rows("SELECT 1 FROM events WHERE account_id='acme-gmail'")), 2)
 
-    def test_a_name_used_again_keeps_both_notes_and_goes_only_when_both_do(self):
-        self.disconnect('acme-gmail')
+    def connect(self, service, by='owner', **about):
+        """A new connection, as the sign-in flows make one: its id is chosen before who it is is known."""
+        config = onboarding.load(self.path)
+        account = onboarding.new_account(config, service, ui=onboarding.AnswersUI({}))
+        account.pop('email', None)
+        account.update(about, boundary_by=by)
+        config['accounts'].append(account)
+        onboarding.save(self.path, config)
+        return account['id']
+
+    def slack(self, team, boundary):
+        account = self.connect('slack', team_id=team, user_id='U1', email='alex@own.example', boundary=boundary)
+        self.store.commit_page(account, {}, [event(account, f'{team}-{boundary}', 'hello')])
+        return account
+
+    def leave(self):
+        return work_removal.remove(self.path, ['acme.com'], ['Acme'], store=self.store)
+
+    def left(self, account):
+        return len(self.rows('SELECT 1 FROM events WHERE account_id=?', account))
+
+    def test_a_new_connection_never_takes_an_id_someone_elses_history_is_under(self):
+        personal = self.slack('T1', 'personal:me')
+        self.disconnect(personal)
+        acme = self.slack('T2', 'work:Acme')
+        self.assertNotEqual(acme, personal)
+        self.disconnect(acme)
+        result = self.leave()
+        self.assertEqual((self.left(personal), self.left(acme)), (1, 0))
+        self.assertIn(acme, {a['id'] for a in result['accounts']})
+        # one from before disconnects were noted: its messages alone keep its id
         config = json.loads(self.path.read_text())
-        config['accounts'].append({'id': 'acme-gmail', 'service': 'gmail', 'email': 'alex@own.example', 'boundary': 'personal:me'})
+        config.pop('left_accounts')
         self.path.write_text(json.dumps(config))
-        self.disconnect('acme-gmail')
-        self.assertEqual(set(json.loads(self.path.read_text())['left_accounts']), {'acme-gmail', 'acme-gmail#2'})
-        result = work_removal.remove(self.path, ['acme.com'], ['Acme'], store=self.store)
-        self.assertEqual([a['id'] for a in result['past']], ['acme-gmail'])
-        self.assertEqual(len(self.rows("SELECT 1 FROM events WHERE account_id='acme-gmail'")), 2)
+        self.assertNotEqual(self.slack('T3', 'work:Acme'), personal)
+
+    def test_the_same_account_connected_again_goes_on_under_its_id(self):
+        first = self.slack('T2', 'work:Acme')
+        self.disconnect(first)
+        self.assertEqual(self.slack('T2', 'work:Acme'), first)
+        self.disconnect(first)
+        self.assertIn(first, {a['id'] for a in self.leave()['accounts']})
+        self.assertEqual(self.left(first), 0)
+
+    def test_an_id_two_accounts_used_before_this_version_keeps_its_history_and_is_named(self):
+        for older_noted in (False, True):
+            with self.subTest(older_noted=older_noted):
+                self.setUp()
+                config = json.loads(self.path.read_text())
+                slack = {'id': 'work-slack', 'service': 'slack', 'user_id': 'U1'}
+                if older_noted:  # grant history saw both; else the first was gone before it began
+                    self.path.write_text(json.dumps({**config, 'accounts': [*config['accounts'], {**slack, 'team_id': 'T1', 'boundary': 'personal:me'}]}))
+                    grant_history.reconcile(self.store.connect, json.loads(self.path.read_text()))
+                self.store.commit_page('work-slack', {}, [event('work-slack', 'theirs', 'personal')])
+                with self.store.connect() as db:
+                    db.execute("DROP TRIGGER IF EXISTS events_first_seen_kept")
+                    db.execute("UPDATE events SET ingested_at='2026-01-01T00:00:00+00:00',first_seen_at=NULL WHERE account_id='work-slack'")
+                grant_history.reconcile(self.store.connect, config)
+                self.path.write_text(json.dumps({**config, 'accounts': [*config['accounts'], {**slack, 'team_id': 'T2', 'boundary': 'work:Acme', 'boundary_by': 'owner'}]}))
+                grant_history.reconcile(self.store.connect, json.loads(self.path.read_text()))
+                self.store.commit_page('work-slack', {}, [event('work-slack', 'acmes', 'work')])
+                self.disconnect('work-slack')
+                result = self.leave()
+                self.assertEqual(self.left('work-slack'), 2)
+                self.assertIn('work-slack', [a['id'] for a in result['past']])
+
+    def test_the_newest_marking_of_an_account_wins_over_every_id_it_had(self):
+        for connected in (False, True):
+            with self.subTest(connected=connected):
+                self.setUp()
+                first = self.slack('T2', 'work:Acme')
+                self.disconnect(first)
+                config = json.loads(self.path.read_text())  # back under another id, marked Personal
+                config['accounts'].append({'id': 'again', 'service': 'slack', 'team_id': 'T2', 'user_id': 'U1', 'boundary': 'personal:me', 'boundary_by': 'owner'})
+                self.path.write_text(json.dumps(config))
+                if not connected:
+                    self.disconnect('again')  # it brought nothing in: its marking still counts
+                result = self.leave()
+                self.assertEqual(self.left(first), 1)
+                self.assertIn(first, [a['id'] for a in result['past']])
+
+    def test_marked_the_same_way_as_before_is_newest_again(self):
+        first = self.slack('T2', 'personal:me')
+        self.disconnect(first)
+        for boundary in ('work:Acme', 'personal:me'):
+            config = json.loads(self.path.read_text())
+            config['accounts'].append({'id': 'again', 'service': 'slack', 'team_id': 'T2', 'user_id': 'U1', 'boundary': boundary, 'boundary_by': 'owner'})
+            self.path.write_text(json.dumps(config))
+            self.store.commit_page('again', {}, [event('again', boundary, 'hello')])
+            self.disconnect('again')
+        self.leave()
+        self.assertEqual((self.left(first), self.left('again')), (1, 2))
 
     def test_no_match_changes_nothing(self):
         before = self.path.read_text()
