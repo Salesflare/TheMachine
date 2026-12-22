@@ -62,7 +62,7 @@ def wrong(case, got):
         value = have.get(names[0]) if names else None
         seen.update(names)
         ok = value is not None and (str(want).casefold() in str(value).casefold() if key.endswith('~') else
-                                    want[0] <= value <= want[1] if isinstance(want, list) else str(value).casefold() == str(want).casefold())
+                                    want[0] <= value <= want[1] if isinstance(want, list) else value == want or str(value).casefold() == str(want).casefold())
         if not ok:
             problems.append(f'{key}: wanted {want}, got {value}')
     problems += [f'not asked: {k}={have[k]}' for k in have if k not in seen and k not in case.get('may', ())]
