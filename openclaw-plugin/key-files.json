@@ -1,0 +1,29 @@
+{
+  "refusal": "This file holds sign-in keys and can't be read here. Use the tool or command that needs it instead.",
+  "files": [
+    "$OPENCLAW_CONFIG_PATH", "$OPENCLAW_STATE_DIR/openclaw.json", "~/.openclaw/openclaw.json",
+    "$CODEX_HOME/auth.json", "~/.codex/auth.json",
+    "~/.aws/credentials"
+  ],
+  "text_params": ["content", "text", "message", "body", "prompt", "task", "query", "oldText", "newText", "old_string", "new_string", "edits",
+    "patch", "input", "description", "caption", "title", "summary", "question", "questions", "instructions", "code", "fn"],
+  "only_names_or_writes": ["write", "file_write", "ls", "dir_list", "memory_search", "web_search"],
+  "whole_folder_tools": ["dir_fetch", "grep", "rg", "search_files"],
+  "wrappers": ["env", "sudo", "doas", "nohup", "exec", "command", "builtin", "nice", "ionice", "time", "setsid", "stdbuf", "timeout", "xargs"],
+  "shells": ["sh", "bash", "zsh", "dash", "ksh", "fish", "eval"],
+  "interpreters": ["python", "node", "nodejs", "deno", "bun", "ruby", "perl", "php", "awk", "gawk", "mawk"],
+  "lookers": ["ls", "stat", "test", "[", "[[", "du", "find", "chmod", "chown", "touch", "rm", "mkdir", "readlink", "realpath", "dirname", "basename",
+    "echo", "printf", "export", "unset", "cd", "pushd", "file", "tee", "true", ":"],
+  "copiers": ["cp", "mv", "install", "rsync", "scp"],
+  "searchers": ["grep", "egrep", "fgrep", "rg", "ag", "ack"],
+  "whole_folder": {
+    "rg": "", "ag": "", "ack": "", "zip": "", "rsync": "",
+    "tar": "^(?!-?[a-zA-Z]*[xt][a-zA-Z]*$)-?[a-zA-Z]*[cru][a-zA-Z]*$|^--(?:create|append|update)$",
+    "grep": "^-[a-zA-Z]*[rR]|^--(?:dereference-)?recursive$",
+    "egrep": "^-[a-zA-Z]*[rR]|^--(?:dereference-)?recursive$",
+    "fgrep": "^-[a-zA-Z]*[rR]|^--(?:dereference-)?recursive$",
+    "cp": "^-[a-zA-Z]*[rRa]|^--(?:recursive|archive)$",
+    "scp": "^-[a-zA-Z]*r",
+    "find": "^-(?:exec|execdir|ok|okdir)$"
+  }
+}

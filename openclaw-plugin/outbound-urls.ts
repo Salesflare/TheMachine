@@ -226,6 +226,19 @@ export function commandStages(text: string) {
   return stages.filter(s => s.length);
 }
 
+// Newlines outside quotes end a command, as ; does (a heredoc's lines are commands of the shell it feeds).
+export function lines(text: string) {
+  let out = '', quote = '';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) { if (c === quote) quote = ''; else if (c === '\\' && quote === '"') { out += c + (text[++i] ?? ''); continue; } }
+    else if (c === '\\') { out += c + (text[++i] ?? ''); continue; }
+    else if (c === '"' || c === "'") quote = c;
+    out += !quote && c === '\n' ? ';' : c;
+  }
+  return out;
+}
+
 // The Machine's own service and anything else on this computer: nothing leaves it.
 const LOCAL_HOST = /^(?:localhost|.*\.localhost|127(?:\.\d{1,3}){3}|\[?::1\]?|0\.0\.0\.0)$/i;
 const localUrl = (url: URL) => LOCAL_HOST.test(url.hostname);
