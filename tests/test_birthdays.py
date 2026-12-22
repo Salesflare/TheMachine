@@ -15,7 +15,7 @@ import mail_cleanup_app
 import sources
 
 from machine.routines import birthdays  # noqa: E402
-import person_birthday  # noqa: E402
+from machine.people import person_birthday  # noqa: E402
 import enrichment  # noqa: E402
 import graph  # noqa: E402
 import ms_graph  # noqa: E402
@@ -93,7 +93,7 @@ class Sources(unittest.TestCase):
 
     def test_outlook_birthdays_calendar_is_read_with_calendars_read(self):
         self.assertEqual(ms_graph.READ['calendars.list'], ('GET', '/me/calendars', 'Calendars.Read'))
-        # no scope of its own: Contacts.Read is only Outlook contacts' photos and facts (ms_photos.py)
+        # no scope of its own: Contacts.Read is only Outlook contacts' photos and facts (machine/people/ms_photos.py)
         self.assertEqual({m for m, r in ms_graph.READ.items() if r[2] == 'Contacts.Read'}, {'contacts.list', 'contacts.photo'})
 
 

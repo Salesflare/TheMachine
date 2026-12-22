@@ -1,11 +1,11 @@
-"""The small JPEG decoder (jpeg_image.py) that reads person photos for Team Graph thumbnails. The pictures are made
+"""The small JPEG decoder (machine/people/jpeg_image.py) that reads person photos for Team Graph thumbnails. The pictures are made
 here by a small encoder (baseline and progressive, with restart intervals, subsampling and long Huffman codes), so
 no picture file and no image library is needed: a progressive picture must read exactly as its baseline twin."""
 import math
 import random
 import unittest
 
-import jpeg_image
+from machine.people import jpeg_image
 
 ZIGZAG = jpeg_image.ZIGZAG
 COS = [[math.cos((2 * x + 1) * u * math.pi / 16) for u in range(8)] for x in range(8)]

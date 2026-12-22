@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// The Salesforce card, Update contact details (connectors/salesforce.py card, crm_sync.py): off, it offers Show what would
+// The Salesforce card, Update contact details (connectors/salesforce.py card, machine/people/crm_sync.py): off, it offers Show what would
 // change; that posts connector_contact_sync preview and lists the changes, with Turn on and Not now; on, it lists the
 // contacts it updated, and Turn off. A connection a Fleet shares has no box. SHOTS=<folder> saves screenshots.
 const dashboard=await dashboardPage();

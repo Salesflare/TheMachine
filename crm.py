@@ -42,7 +42,7 @@ CHANGES = 30            # timeline lines per record
 
 
 def ensure(db):
-    import crm_fields
+    from machine.people import crm_fields
     db.executescript(SCHEMA)
     crm_fields.ensure(db)
 
@@ -189,7 +189,7 @@ def decorate(db, nodes, links):
     owners = {r['node_id']: r for r in db.execute('SELECT node_id,owner,name,set_at FROM record_owners')}
     if owners:
         nodes = _owners(nodes, owners, folded)
-    import crm_fields
+    from machine.people import crm_fields
     return crm_fields.decorate(db, nodes, folded), links
 
 
@@ -544,7 +544,7 @@ def clean_filters(raw, kind=None):
             if value != ME and not MEMBER.fullmatch(value):
                 raise OwnerError('Owner: you or someone in your Work Fleet')
         elif key == 'tag':
-            import crm_fields
+            from machine.people import crm_fields
             value = crm_fields.clean_tag(value)
         elif key == 'waiting':  # no reply in 10+ days (graph.waiting_ids): on or not there
             if value != '1':

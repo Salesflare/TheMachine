@@ -637,8 +637,8 @@ def load_owners(db, fixture, base):
 
 
 def load_fields(db, base):
-    """Graph: two organization fields and a few tags (crm_fields.py), as someone running it like a CRM would add."""
-    import crm_fields
+    """Graph: two organization fields and a few tags (machine/people/crm_fields.py), as someone running it like a CRM would add."""
+    from machine.people import crm_fields
     when = stamp(3 * 24 * 60, base)
     plan = crm_fields.save_field(db, {'kind': 'org', 'name': 'Plan', 'type': 'choice', 'choices': 'Starter\nGrowth\nEnterprise'}, when)
     seats = crm_fields.save_field(db, {'kind': 'org', 'name': 'Seats', 'type': 'number'}, when)
@@ -755,7 +755,7 @@ def load_home_facts(store, base):
     the chat keeps them (Store.remember_fact)."""
     import graph
     with store.connect() as db:  # Isla, added by hand as Personal (as on a person's page), and what she is to the owner (To you)
-        import crm_import
+        from machine.people import crm_import
         import graph_show
         at, personal = stamp(3 * 24 * 60, base), {'side': 'personal'}
         done = graph.create_record(db, 'person', {'name': 'Isla Morgan', 'email': 'isla.morgan@mail.example'}, at)  # an address: the same node id each load
@@ -897,7 +897,7 @@ def load_roles(db, base):
 
 
 def load_learned(db, base):
-    """A person's Recent changes (record_log.py): where they work, read in a signature; how they relate to a colleague;
+    """A person's Recent changes (machine/people/record_log.py): where they work, read in a signature; how they relate to a colleague;
     and a fact from the owner's note on a to-do that a newer note updated (the older one condensed into it)."""
     import graph
     from machine.store import decision_rows
@@ -1214,7 +1214,7 @@ def load_boards(db, fixture, ids, base):
                 node = 'project:' + str(db.execute('SELECT id FROM projects WHERE name=?', (p['name'],)).fetchone()[0])
                 graph.set_stage(db, node, p['by_hand']['stage'], 'owner', stamp(p['by_hand']['days_ago'] * 24 * 60, base))
             if p.get('success'):  # done when, as a review suggested it, and the live page that proved one (no network here)
-                import project_success
+                from machine.projects import success as project_success
                 pid = db.execute('SELECT id FROM projects WHERE name=?', (p['name'],)).fetchone()[0]
                 project_success.set_condition(db, pid, p['success']['condition'], p['success']['proof'], 'review', base.isoformat())
                 if p['success'].get('event'):
@@ -1236,7 +1236,7 @@ def load_boards(db, fixture, ids, base):
     row = db.execute("SELECT id FROM boards WHERE name='Partner listings'").fetchone()
     if row:
         follow_ups.save(db, 'board', row[0], {'on': True}, base.isoformat())
-    import project_success  # what a review run sees in their way (follow-ups on here, so no to-do of its own)
+    from machine.projects import success as project_success  # what a review run sees in their way (follow-ups on here, so no to-do of its own)
     project_success.monitor(db, base.isoformat())
     # Each board has looked through the history already: its header says what that found
     db.execute("UPDATE board_backfills SET state='done',started_at=?,finished_at=?", ((base - dt.timedelta(hours=1)).isoformat(), base.isoformat()))

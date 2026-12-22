@@ -8,7 +8,7 @@ decodes what came with the same strict rules (only an 8-bit RGB or RGBA PNG of a
 but its image chunks, nothing after its end) and draws it again before it keeps it.
 
 Sources it reads: PNG and .ico files (with PNG or BMP pictures inside). JPEG and WebP logos are never sent (person
-photos read JPEG with jpeg_image.py, shared_graph_photos.py), and SVG can hold script. Standard library only."""
+photos read JPEG with machine/people/jpeg_image.py, shared_graph_photos.py), and SVG can hold script. Standard library only."""
 import struct
 import zlib
 

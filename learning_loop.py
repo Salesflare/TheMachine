@@ -210,7 +210,7 @@ def contexts(db, rows, accounts):
     a preparation judges it: facts.suggestion_scope), its channel, and the people and organizations on its to-do's
     messages as the Graph knows them (a person with their organization, so two people with one name stay apart), each
     under a short ref (r1, r2...). The owner is no record. Returns {ref: graph node id}, for apply to resolve a scope."""
-    import fact_links
+    from machine.people import fact_links
     from machine.store import facts
     from machine.store.voices import EVENT_CHANNELS, voice_channel
     refs, by_node = {}, {}
@@ -690,7 +690,7 @@ def apply(db, run_id, voice_check, link=None):
                     db.execute('UPDATE facts SET removed_at=? WHERE id=?', (now(), old['id']))
                 if kind == 'draft':
                     db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'draft_rule',?,?)", (now(), 'Draft rule: ' + text, str(fact_id)))
-                elif link and not node:  # a fact that names one record is tied to it (fact_links.py)
+                elif link and not node:  # a fact that names one record is tied to it (machine/people/fact_links.py)
                     link(db, fact_id, text)
                 trail(db, _record(db, run_id, kind, fact_id, json.dumps({'id': old['id'], 'text': old['text']}) if old else None, text, change['why']),
                       change, given.get('keys'))
@@ -702,14 +702,14 @@ def apply(db, run_id, voice_check, link=None):
 
 NAMED = 'facts_named'  # learning_state: the one-time pass that ties facts to the record they name ran
 ABOUT_LINES = {NAMED: 'Facts that name one person, organization or project: {}',  # Recent changes, per one-time pass
-               'facts_tied': 'Facts tied to who they are about: {}',  # fact_ties.py
-               'notes_people': 'Facts from your notes put on who they are about: {}'}  # notes_people.py
+               'facts_tied': 'Facts tied to who they are about: {}',  # machine/people/fact_ties.py
+               'notes_people': 'Facts from your notes put on who they are about: {}'}  # machine/people/notes_people.py
 ASIDE_LINE = 'Notes about you moved here from the pages of people you told them to: {}'  # history_untie.py
 OUTDATED_SHOWN = {'lowered': 'Marked outdated: {}', 'retired': 'Set aside as outdated: {}'}  # Recent changes, per effect
 
 
 def state_set(db, key, value):
-    """Keep one value in learning_state (fact_ties.py: its one-time pass ran, or how often it failed)."""
+    """Keep one value in learning_state (machine/people/fact_ties.py: its one-time pass ran, or how often it failed)."""
     ensure(db)
     db.execute('INSERT INTO learning_state(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', (key, value))
 
@@ -729,7 +729,7 @@ def named_done(db):
 
 def name_links(db, link_all):
     """One time: the facts already learned that clearly name one person, organization or project are tied to it, so
-    they show on its page and a preparation about it gets them (fact_links.py; no model). link_all: the Store's
+    they show on its page and a preparation about it gets them (machine/people/fact_links.py; no model). link_all: the Store's
     link_named_all, which answers None while there is no graph yet (then this waits). Leaves one change, with Undo."""
     ensure(db)
     if named_done(db):
@@ -744,7 +744,7 @@ def name_links(db, link_all):
 
 
 def run_once(db, key, step):
-    """A one-time pass over what was learned before (contact_facts.py): step(db) runs until it answers other than None
+    """A one-time pass over what was learned before (machine/people/contact_facts.py): step(db) runs until it answers other than None
     (None: it waits, for a graph), then never again. Its answer."""
     ensure(db)
     if db.execute('SELECT 1 FROM learning_state WHERE key=?', (key,)).fetchone():
@@ -764,17 +764,17 @@ def undo(db, change_id, unlink=None):
         raise OwnerError('That change is already undone')
     before = json.loads(row['before']) if row['before'] else None
     done = {'undone': change_id}
-    if row['kind'] == 'contact':  # a contact detail moved onto someone's record (contact_facts.py)
-        import contact_facts
+    if row['kind'] == 'contact':  # a contact detail moved onto someone's record (machine/people/contact_facts.py)
+        from machine.people import contact_facts
         done.update(contact_facts.undo(db, row))
         db.execute('UPDATE facts SET removed_at=NULL,merged_into=NULL WHERE id=?', (done.pop('fact'),))  # a fact again
     elif row['kind'] == 'source':  # a fix where the wrong thing came from (corrections.py)
         import corrections
         done.update(corrections.undo(db, row))
-    elif row['kind'] == 'about':  # a one-time pass that tied facts to records (by name, or fact_ties.py): those links go
+    elif row['kind'] == 'about':  # a one-time pass that tied facts to records (by name, or machine/people/fact_ties.py): those links go
         unlink(db, json.loads(row['target']))
         if row['run_id'] == 'notes_people':  # facts from notes: their old words come back, the birthdays set go
-            import notes_people
+            from machine.people import notes_people
             notes_people.undo(db, before)
     elif row['kind'] == 'aside':  # notes about the owner moved off someone's page (history_untie.py): back on it
         import history_untie

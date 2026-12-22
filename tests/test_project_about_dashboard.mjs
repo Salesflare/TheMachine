@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// A project's description (project_about.py) sits under its name line: one or two sentences The Machine keeps up to
+// A project's description (machine/projects/about.py) sits under its name line: one or two sentences The Machine keeps up to
 // date, with when it was updated. The project's own Edit changes it (a Description field under the name, with the
 // form's Save); then it is the owner's ("Edited by you · Keep it updated"). No description: nothing shows, no gap, and
 // Edit offers the empty field. Made-up names.

@@ -89,7 +89,7 @@ def boards(db, analysis_id, config, mine=None):
 
 
 def done_when(db, mine):
-    """{name: condition} of this claim's open projects on no board that have one (project_success.py): a message in the
+    """{name: condition} of this claim's open projects on no board that have one (machine/projects/success.py): a message in the
     batch that meets it marks it done with finish_analysis stages {"project", "done": true, ...}."""
     if not mine:
         return {}

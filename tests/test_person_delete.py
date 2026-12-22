@@ -127,7 +127,7 @@ class DeletePermanently(unittest.TestCase):
             self.assertTrue(signal_store.forgotten(db)(sam))
 
     def test_a_chat_store_that_cannot_be_opened_drops_them_on_a_later_round(self):
-        import forgotten_people
+        from machine.people import forgotten_people
         import telegram_store
         from machine.app import graph_actions
         place = Path(self.temp.name) / 'telegram'
@@ -165,7 +165,7 @@ class DeletePermanently(unittest.TestCase):
     def test_a_deletion_during_a_retry_keeps_what_it_owes(self):
         """A retry waits on a store while a Delete permanently runs: what that deletion owes stays owed, and a store the
         retry worked through with the list from before stays owed when someone was deleted meanwhile."""
-        import forgotten_people
+        from machine.people import forgotten_people
         import telegram_store
         from machine.app import graph_actions
         place = Path(self.temp.name) / 'telegram'

@@ -28,7 +28,7 @@ from machine.routines import birthdays  # noqa: E402
 from machine.routines import birthdays_facebook as fb  # noqa: E402
 import enrichment  # noqa: E402
 import graph  # noqa: E402
-import person_birthday  # noqa: E402
+from machine.people import person_birthday  # noqa: E402
 
 FIXTURE = Path(__file__).parent / 'facebook-birthdays-fixture.html'
 TODAY = dt.date(2026, 11, 10)

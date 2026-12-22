@@ -121,7 +121,7 @@ class Birthdays(routine_templates.Template):
         already has that day (a year it knows stays)."""
         if not google:
             return 0
-        import person_birthday
+        from machine.people import person_birthday
         saved, now = 0, timeutil.clock().isoformat()
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')

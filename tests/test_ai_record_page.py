@@ -4,8 +4,8 @@ connection's area, nothing about a record or message kept private, and message t
 import datetime as dt
 import json
 
-import crm_fields
-import forgotten_people
+from machine.people import crm_fields
+from machine.people import forgotten_people
 import shared_graph
 from machine.owner_error import OwnerError
 from test_ai_access import Base, a

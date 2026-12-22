@@ -1,4 +1,4 @@
-"""A project's description (project_about.py): one or two sentences under its name on its Graph page, written in the
+"""A project's description (machine/projects/about.py): one or two sentences under its name on its Graph page, written in the
 background from what the Machine keeps for it (messages, to-dos, promises, facts, stage), only when the project
 changed, never in a request. Quality or nothing: no description rather than a vague one. The owner's edit stays
 until Keep it updated. A teammate gets it with a shared Work project only when every source it cites went to them."""
@@ -10,7 +10,7 @@ import unittest
 import machine.main as machine_main
 
 import graph
-import project_about
+from machine.projects import about as project_about
 
 NODE = 'project:1'
 DESC = 'Rollout of the alloy line with Acme: legal reviews the contract, and you owe them the signed order form by Friday.'

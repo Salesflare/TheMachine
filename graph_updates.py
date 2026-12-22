@@ -2,7 +2,7 @@
 the owner's midnight, so the Graph's lists can show that it does things, calmly. One quiet line on top of each list
 ("Updated 4 people today", which opens what changed) and a small mark on each row it touched.
 
-Read only, from the same rows as a page's Recent changes (record_log.py), so a marked row's page says what changed:
+Read only, from the same rows as a page's Recent changes (machine/people/record_log.py), so a marked row's page says what changed:
 a review's role (person_roles), where someone works (person_orgs), how two people are related (graph_relations),
 two identities joined (graph_merges), Work or Personal from a new rule (side_changes), a project moved by a review
 (project_moves), a project on no board its proof marked done (project_success) and a fact about them (fact_about). The owner's own edits are no news to them and stay out.
