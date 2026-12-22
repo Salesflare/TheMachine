@@ -7,6 +7,7 @@ import json
 # What a save answers when it went through as asked. A field, status or note that isn't here (a title that stayed, a change
 # not applied, words the owner must be told, a check's remark) goes to the model, as in OpenClaw.
 FIELDS = {'status', 'note', 'title', 'applied', 'returns_at', 'snoozed_until', 'reported', 'reason', 'questions'}
+REVIEWED = {'status', 'stages', 'replayed'}  # of finish_analysis; `not_saved` is for the model to read
 SAVED = {'prepared', 'snoozed', 'blocked', 'completed'}
 NOTES = ('', 'Result saved. The service itself executed nothing.',
          'Result saved and the to-do is snoozed until then. Do not also add an automation or reminder for it.',
@@ -31,4 +32,6 @@ def ends(kind, arguments, output):
         return False
     if action(arguments) not in kind.ends_with:
         return None
+    if kind.name == 'review':
+        return set(answer) <= REVIEWED and answer.get('status') == 'complete'
     return set(answer) <= FIELDS and answer.get('status') in SAVED and (answer.get('note') or '') in NOTES

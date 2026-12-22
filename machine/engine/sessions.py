@@ -37,6 +37,8 @@ def elsewhere(db, session, job, ours):
 
 
 NOT_DONE = '{"error": "Not done: The Machine started again before it. Ask for it again if it is still needed."}'
+UNSURE = ('{"error": "The Machine started again and the answer to this got lost. It may have been saved. Ask for a lookup or a claim again as it was; '
+          'a suggest too, with the same dedupe_key: it says whether it was saved. Of anything else, look first whether it is there."}')
 SAVES = ('prepare', 'preparation_blocked')  # what ends a to-do's work: one transaction, with preparations.status in it
 
 
@@ -57,6 +59,15 @@ def outcome(db, job, call):
         return None
     now = db.execute('SELECT status FROM preparations WHERE job_id=?', (job,)).fetchone()
     return NOT_DONE if now and now[0] in ('starting', 'running') and not preparation_state.held(db, job) else 'saved'
+
+
+def reviewed(db, job, call):
+    """The same for a review's call: everything it saves is in The Machine itself, and none of it goes out, so the review
+    can always go on. 'saved' when it had finished its batch."""
+    given = gate.parsed(call['arguments'])
+    if given.get('action') == 'finish_analysis':
+        return 'saved' if db.execute("SELECT 1 FROM analyses WHERE owner_run=? AND status='complete'", (job,)).fetchone() else NOT_DONE
+    return UNSURE
 
 
 def unsure(db, job):

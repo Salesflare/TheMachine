@@ -26,7 +26,7 @@ LATE = 5  # seconds after the engine's own limit, for its last line to come
 
 
 def takes(config, model=None):
-    return feature_flags.on(config, FLAG) and '/' in str(model or models.openclaw_model(config) or '')
+    return feature_flags.on(config, FLAG) and kinds.on(config, 'once') and '/' in str(model or models.openclaw_model(config) or '')
 
 
 def sees(config, found):

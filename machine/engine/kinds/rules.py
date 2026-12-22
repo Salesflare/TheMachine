@@ -1,4 +1,4 @@
-"""Which of PREPARATION.md's rules a run gets: a rule about a tool it doesn't have costs tokens in every model call and only
+"""Which of the rules in PREPARATION.md and AGENTS.md a run gets: a rule about a tool it doesn't have costs tokens in every model call and only
 invites a call that fails. OpenClaw's runs have every tool and get the file as it is."""
 from __future__ import annotations
 
@@ -16,6 +16,15 @@ LINES = {
     '- To create or change a skill, propose it:': SHELL,
     '- Look at files you make before offering them.': SHELL,
 }
+
+
+# Parts of AGENTS.md for other work than a review, as the plugin leaves them out (review-recovery.ts NOT_FOR_REVIEWS)
+NOT_FOR_REVIEWS = ('Preparing accepted suggestions', 'Operations', 'Public repository hygiene', 'Security maintenance')
+
+
+def for_reviews(text):
+    parts = ('\n' + text).split('\n## ')
+    return '\n## '.join([parts[0], *(p for p in parts[1:] if p.split('\n', 1)[0].strip() not in NOT_FOR_REVIEWS)])[1:]
 
 
 def fitting(text, names):

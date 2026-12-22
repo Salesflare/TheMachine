@@ -581,7 +581,7 @@ class RunnerTest(Base):
         start = {'action': 'start', 'job_id': self.job, 'message': 'Do it'}
         self.assertFalse(runner.Runner(self.app(fake, own_loop=False), self.engine).takes(start))
         runs = runner.Runner(self.app(fake), self.engine)
-        self.assertFalse(runs.takes({**start, 'kind': 'review'}))
+        self.assertFalse(runs.takes({**start, 'kind': 'routine'}))
         self.assertFalse(runs.takes({**start, 'attachments': [{}]}))
         self.assertFalse(runs.takes({**start, 'provider': 'openai', 'model': 'gpt-6.2-sol'}))
         self.assertFalse(runs.takes({'action': 'status', 'job_id': 'e' * 32}))
