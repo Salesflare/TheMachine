@@ -17,10 +17,10 @@ from __future__ import annotations
 import fnmatch
 
 from machine.engine import gate
-from machine.engine.tools import files, memory, signals
+from machine.engine.tools import files, memory, signals, web
 
 LAYER = 3
-MODULES = [signals, memory, files]
+MODULES = [signals, memory, files, web]
 
 
 def _module(name):
