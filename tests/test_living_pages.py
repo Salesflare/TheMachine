@@ -164,6 +164,7 @@ class Living(unittest.TestCase):
         got = self.say(node, 'what is the best CRM?', dict(ops=[], cannot=dict(why='chat')))
         self.assertEqual((got['done'], got['cannot']['why']), ([], 'chat'))
         self.assertEqual(self.say(node, 'payments', dict(cannot=dict(why='connect', what='stripe')))['cannot'], dict(why='connect', service='stripe', name='Stripe'))
+        self.assertEqual(self.say(node, 'my Salesforce deals', dict(ops=[FIND]))['cannot']['service'], 'salesforce')  # named, and nothing in the messages
         self.assertEqual(self.say(node, 'x', dict(cannot=dict(why='connect', what='nothing-like-it')))['cannot'], dict(why='data'))
 
     def test_a_question_back_is_answered_by_the_next_sentence(self):

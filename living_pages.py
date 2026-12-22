@@ -163,7 +163,8 @@ def say(app, node, request, waited=False):
     with app.store.connect() as db:
         data, _ = sources(app, db)
         page = read(db, node, data)
-    told = dict(data, messages=talks(app), not_connected={**{s: v for s, v in data['not_connected'].items() if s not in data['same']}, **{s: dict(name=n, what='') for s, n in data['reading'].items()}})
+    by_name = [s for s, v in data['not_connected'].items() if v['name'].casefold() in request.casefold()]
+    told = dict(data, messages=talks(app), not_connected={**{s: v for s, v in data['not_connected'].items() if s not in data['same'] or s in by_name}, **{s: dict(name=n, what='') for s, n in data['reading'].items()}})
     try:
         ops, cannot = shape.ask(run, page, request, told)
     except shape.Refused:
@@ -173,7 +174,7 @@ def say(app, node, request, waited=False):
         if op.get('find'):
             op['found'] = look_up(app, run, op)
             if not op['found']:
-                cannot = cannot or dict(why='data')
+                cannot = cannot or (dict(why='connect', what=by_name[0]) if by_name else dict(why='data'))
                 continue
         filled.append(op)
     if filled and all(o.get('op') == 'rename' for o in filled) and cannot and not page['title'] and not page['blocks']:
