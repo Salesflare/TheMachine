@@ -257,6 +257,9 @@ out of the data folder, but not encrypted at rest. `assistant message-key status
 
 ### What stays readable
 
+The names an AI visibility service gives (the brands it follows, the topics of its questions) stay readable too; the
+questions themselves, who their answers name and the pages they cite are encrypted.
+
 Feedback, facts and rules, goals, skills, profile and notes, to-do states and times, errors, sync health and logs stay
 readable, for support and to improve The Machine. `python3 learnings.py --database ... --workspace ...` exports
 exactly that, without the key. Errors are the code's own line, or what a service answered.

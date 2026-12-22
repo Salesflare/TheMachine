@@ -476,7 +476,7 @@ $('#cal-v-notes-gen').onclick=async e=>{const n=calNote,b=e.currentTarget;if(!n?
 for(const b of document.querySelectorAll('#cal-view [data-cal-close]'))b.onclick=()=>$('#cal-view').close();
 $('#cal-v-rows').addEventListener('click',e=>{if(e.target.closest('a[href^="#graph"]'))$('#cal-view').close()});
 // An event the owner can change opens its form; its notes are one tap away from there
-$('#cal-f-notes').onclick=()=>{const m=calEdit?.m;if(!m)return;$('#cal-dialog').close();calView(m)};
+$('#cal-f-see-notes').onclick=()=>{const m=calEdit?.m;if(!m)return;$('#cal-dialog').close();calView(m)};
 function calOpen(el){if(el.dataset.calTodo){calReturn=true;chatGo(el.dataset.calTodo);return}if(el.dataset.calEdit){calEditor(Number(el.dataset.calEdit));return}const m=(calMeetings||[]).find(x=>x.id===Number(el.dataset.calView));if(m)calView(m)}
 function calEditor(id){const m=id?(calMeetings||[]).find(x=>x.id===id):null;if(id&&!m?.edit)return;
  const sel=$('#cal-f-cal'),mine=m?calCals.filter(c=>c.id===m.account_id):calCals;if(!mine.length){toast('That calendar can’t be changed here.',true);return}
@@ -485,7 +485,7 @@ function calEditor(id){const m=id?(calMeetings||[]).find(x=>x.id===id):null;if(i
  calEdit={id:m?.id||null,m,request:crypto.randomUUID(),sure:false};calGuests.length=0;$('#cal-f-invite').value='';calWhere.close();calInvite.close();
  $('#cal-dlg-title').textContent=m?'Change event':'New event';$('#cal-f-save').textContent=m?'Save':'Add';$('#cal-f-delete').hidden=!m;$('#cal-f-delete').textContent='Delete';$('#cal-f-delete').classList.remove('sure');
  $('#cal-f-title').value=m?m.title:'';$('#cal-f-where').value=m?m.location||'':'';$('#cal-f-notes').value='';$('#cal-f-notes-label').hidden=!!m;$('#cal-f-error').textContent='';
- $('#cal-f-notes').hidden=!m;$('#cal-f-notes').textContent=t(m?.notes?'See notes':'Add notes');
+ $('#cal-f-see-notes').hidden=!m;$('#cal-f-see-notes').textContent=t(m?.notes?'See notes':'Add notes');
  $('#cal-f-open').hidden=!m?.url;if(m?.url){$('#cal-f-open').href=m.url;$('#cal-f-open').textContent=t(calOpenLabel(m.url,m.account_id))}
  if(m&&m.edit.all_day){$('#cal-f-date').value=m.edit.start;$('#cal-f-until').value=m.edit.end;$('#cal-f-start').value='09:00';$('#cal-f-end').value='10:00';calAllDay(true)}
  else{const now=new Date(),a=m?new Date(m.edit.start):new Date(now.getFullYear(),now.getMonth(),now.getDate()+(now.getHours()>=22?1:0),now.getHours()>=22?9:now.getHours()+1),b=m?new Date(m.edit.end):new Date(a.getTime()+36e5);

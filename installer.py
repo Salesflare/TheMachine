@@ -208,7 +208,7 @@ def check_prerequisites():
     else:
         ok = False
         say(f'  FAIL  python {py[0]}.{py[1]}: need {MIN_PYTHON[0]}.{MIN_PYTHON[1]}+; install a newer python3 and rerun with it')
-    facts['python'] = sys.executable
+    facts['python'] = service.python()
     if hasattr(os, 'geteuid') and os.geteuid() == 0:
         ok = False
         say('  FAIL  running as root: run ./install.sh as the user who runs OpenClaw (the service runs as that user)')
@@ -758,7 +758,7 @@ StartLimitBurst=10
 [Service]
 Type=simple
 WorkingDirectory={ROOT}
-ExecStart={quote_unit(facts.get('python') or sys.executable)} {quote_unit(ROOT / 'assistant.py')} serve
+ExecStart={quote_unit(facts.get('python') or service.python())} {quote_unit(ROOT / 'assistant.py')} serve
 Restart=always
 RestartSec=10
 TimeoutStopSec=20
@@ -786,7 +786,7 @@ def service_path(facts):
 def agent_text(config, facts, config_path=None, paths=None):
     """The launchd agent for macOS: the same program, environment and restart policy as the systemd unit."""
     paths = paths or Paths()
-    return service.plist_text([facts.get('python') or sys.executable, str(ROOT / 'assistant.py'), 'serve'], workdir=ROOT,
+    return service.plist_text([facts.get('python') or service.python(), str(ROOT / 'assistant.py'), 'serve'], workdir=ROOT,
                               env={'PATH': service_path(facts), 'PYTHONUNBUFFERED': '1', 'HOME': str(paths.home),
                                    'ASSISTANT_CONFIG': str(config_path or paths.config), 'OPENCLAW_WORKSPACE': str(paths.workspace)},
                               base=paths.home)
@@ -872,7 +872,7 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 WorkingDirectory={ROOT}
-ExecStart={quote_unit(facts.get('python') or sys.executable)} {quote_unit(ROOT / 'scripts' / 'release.py')} update --install
+ExecStart={quote_unit(facts.get('python') or service.python())} {quote_unit(ROOT / 'scripts' / 'release.py')} update --install
 TimeoutStartSec=1h
 Environment="PATH={unit_path(facts)}"
 Environment=PYTHONUNBUFFERED=1
@@ -900,7 +900,7 @@ UPDATE_AT = {'Hour': 4, 'Minute': 0}  # macOS: the launchd agent's time, as the 
 def update_agent_text(facts, paths):
     """macOS: the daily signed update as a launchd agent, the same command and environment as the systemd unit. It
     runs at 04:00; a night the Mac slept through runs when it wakes (launchd does that by itself)."""
-    return service.plist_text([facts.get('python') or sys.executable, str(ROOT / 'scripts' / 'release.py'), 'update', '--install'],
+    return service.plist_text([facts.get('python') or service.python(), str(ROOT / 'scripts' / 'release.py'), 'update', '--install'],
                               workdir=ROOT, unit=UPDATE_UNIT, base=paths.home, calendar=UPDATE_AT,
                               env={'PATH': service_path(facts), 'PYTHONUNBUFFERED': '1', 'HOME': str(paths.home),
                                    'ASSISTANT_CONFIG': str(paths.config), 'OPENCLAW_WORKSPACE': str(paths.workspace)})
@@ -1018,7 +1018,7 @@ StartLimitBurst=10
 [Service]
 Type=simple
 WorkingDirectory={ROOT}
-ExecStart={quote_unit(facts.get('python') or sys.executable)} {quote_unit(ROOT / 'machine' / 'credentials' / '__main__.py')} serve
+ExecStart={quote_unit(facts.get('python') or service.python())} {quote_unit(ROOT / 'machine' / 'credentials' / '__main__.py')} serve
 Restart=on-failure
 RestartSec=10
 TimeoutStopSec=20
@@ -1065,13 +1065,18 @@ def machine_units(paths):
 def restart_machine_units(paths):
     """After an install or update: every unit of machine_units() that runs now restarts, so it runs this release's code
     too, not the one it started with. Called once The Machine's own service is up again (its database and message key
-    come first: the mirrors read that key). A stopped or disabled unit stays as it is. Returns the units that did not
-    restart, for the health lines (next_steps)."""
+    come first: the mirrors read that key). A stopped or disabled unit stays stopped. Each starts a Python that
+    outlives a system upgrade (service.renew_python). Returns the units that did not restart, for next_steps."""
     failed = []
     for unit in machine_units(paths):
+        renewed = service.renew_python(unit, paths.home)
+        if renewed:
+            service.reload(run=run)
         if not service.active(unit, run=run):
             continue
-        result = service.restart(unit, run=run, timeout=120)
+        # launchd reads a changed agent only when it is loaded again
+        again = service.enable if renewed and service.manager() == 'launchd' else lambda *a, **k: service.restart(*a, **k, timeout=120)
+        result = again(unit, run=run)
         if result.returncode:
             failed.append(unit)
             say(f'  {unit}: could not restart it: ' + (result.stderr or result.stdout or '').strip()[:300])
@@ -1124,7 +1129,7 @@ def install_node_packages(node, root=ROOT):
 def precompile(facts):
     """The app's bytecode, so the service's first start reads it instead of compiling every module (about 6 of its
     9 seconds on a busy machine). Not fatal: the service compiles what is missing itself."""
-    python = facts.get('python') or sys.executable
+    python = facts.get('python') or service.python()
     result = run([python, '-m', 'compileall', '-q', '-j', '0', '-x', r'/(tests|node_modules|\.git)/', str(ROOT)], timeout=300)
     return result.returncode == 0
 
