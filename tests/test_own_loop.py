@@ -213,6 +213,15 @@ class LoopTest(Base):
         with self.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM runtime_items').fetchone()[0], 0)
 
+    def test_deleted_before_its_first_line_is_kept(self):
+        with self.connect() as db:
+            runtime_items.open_run(db, self.job, 'c' * 32, 'preparation', None, None, '')
+            runtime_items.forget(db, [self.job])
+        for _ in range(2):  # the second as after a restart of the app
+            runtime_items.Record(self.connect, 'c' * 32, self.job, lambda: '').add([{'type': 'message', 'role': 'user', 'text': 'About Dana'}])
+        with self.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM runtime_items').fetchone()[0], 0)
+
     def test_what_is_kept_is_what_was_sent(self):
         """The next run sends the same bytes again, so the model's prompt cache holds them (journal_scrub's dedupe_key)."""
         first, second = FakeModel([says('Saved.')]), FakeModel([says('Shorter.')])

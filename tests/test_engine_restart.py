@@ -113,7 +113,7 @@ class Restart(test_own_loop.Base):
                 self.thinking.set()
                 time.sleep(0.4)
             return [says('Saved.')] if 'prepare' in had else [calls('prepare', 2, body='x')] if 'events' in had else [calls('events', 1, event_ids=[1])]
-        fake = FakeModel(*[answer] * 30)
+        fake = FakeModel(*[answer] * 30 * TIMES)
         self.app(fake)
         return fake
 
@@ -185,6 +185,89 @@ class Restart(test_own_loop.Base):
         self.assertFalse(runs.takes({'action': 'status', 'job_id': self.job}))  # and OpenClaw is asked about it
 
 
+def one_run(folder, engine, job, session):
+    """The app that is killed while a long chat is shortened: the runner around one run, whose end it writes down."""
+    runs = runner.Runner(SavingApp(folder), host.Host([engine]))
+    if not runs.takes({'action': 'status', 'job_id': job}):
+        runs.handle({'action': 'start', 'job_id': job, 'session_job_id': session, 'message': 'Make it shorter'})
+    while (said := runs.handle({'action': 'status', 'job_id': job}))['status'] == 'pending':
+        time.sleep(0.02)
+    note(folder, 'end:' + said['status'])
+
+
+class SavingApp(App):
+    """Its save answers as the app's does, so it ends the run."""
+
+    def action(self, name, args):
+        said = super().action(name, args)
+        return {'status': 'prepared'} if name == 'prepare' else said
+
+
+class Shortened(Restart):
+    """The second run of a chat that is too long: killed while its notes are written ('fold'), and just after they are kept
+    ('folded'). The run before ended in a save, and that save is never taken for this run's."""
+    test_the_engine_is_killed = test_once_only_and_not_after_a_stop_or_long_ago = None
+    test_what_cannot_be_kept_ends_the_run = test_an_engine_that_cannot_start_leaves_the_run_to_openclaw = None
+
+    def begin(self, point):
+        self.fresh(point)
+        self.at = None  # set once the first run is over
+        (self.folder / 'x.sqlite').unlink(missing_ok=True)
+        with self.connect() as db:
+            runtime_items.ensure(db)
+        self.numbers, self.folds, first = iter(range(1, 99)), 0, uuid.uuid4().hex
+
+        def answer(handler, body):
+            text, folded = json.dumps(body['input']), any('Your notes of the work so far' in json.dumps(i) for i in body['input'])
+            if 'Make it shorter' not in text:  # the first run
+                return [calls('prepare' if 'events' in self.actions() else 'events', next(self.numbers))]
+            fold = body.get('tool_choice') == 'none'
+            if self.at == ('fold' if fold else 'folded' if folded else ''):
+                self.at = None
+                self.thinking.set()
+                time.sleep(0.4)
+            if fold:
+                self.folds += 1
+                return [says('Fourteen chairs for Dana, saved once.')]
+            return [calls('prepare', next(self.numbers), body='shorter')] if folded else (400, '{"error":{"code":"context_length_exceeded"}}')
+        self.app(FakeModel(*[answer] * 30))
+        runs = runner.Runner(SavingApp(self.folder, 0), self.engine)
+        runs.handle({'action': 'start', 'job_id': first, 'message': 'Do it'})
+        self.assertEqual((self.wait(runs, first)['status'], self.actions()), ('ok', ['events', 'prepare']))
+        self.at = point
+        return first
+
+    def test_the_engine_is_killed_there(self):
+        for point in ('fold', 'folded') * TIMES:
+            with self.subTest(point):
+                first, engine = self.begin(point), host.Host([self.program])
+                runs = runner.Runner(SavingApp(self.folder), engine)
+                runs.handle({'action': 'start', 'job_id': self.job, 'session_job_id': first, 'message': 'Make it shorter'})
+                self.assertTrue(self.thinking.wait(20))
+                time.sleep(0.05)
+                engine.proc.kill()
+                self.assertEqual(self.wait(runs)['status'], 'ok')
+                self.assertEqual(self.actions(), ['events', 'prepare', 'prepare'])  # its own save, once
+                self.assertGreater(self.folds, 0)
+                engine.close()
+
+    def test_the_app_is_killed_there(self):
+        for point in ('fold', 'folded') * TIMES:
+            with self.subTest(point):
+                first = self.begin(point)
+                command = [sys.executable, __file__, 'run', str(self.folder), self.program, self.job, first]
+                child = subprocess.Popen(command, stderr=subprocess.DEVNULL)
+                self.addCleanup(child.kill)
+                self.assertTrue(self.thinking.wait(20))
+                time.sleep(0.05)
+                child.kill()
+                child.wait()
+                self.assertEqual(self.actions(), ['events', 'prepare'])
+                subprocess.run(command, stderr=subprocess.DEVNULL, timeout=40, check=True)
+                self.assertEqual(self.actions(), ['events', 'prepare', 'prepare', 'end:ok'])
+                self.assertGreater(self.folds, 0)
+
+
 class AppKilled(Restart):
     """The real app, killed while the model thinks, in a lookup, and just before and just after its save is there."""
     test_the_engine_is_killed = test_once_only_and_not_after_a_stop_or_long_ago = None
@@ -217,7 +300,7 @@ class AppKilled(Restart):
             if middle and middle not in had:
                 return [calls(middle, n, text='Dana likes walnut', kind='fact')]
             return [says('Saved.')] if 'prepare' in had else [calls('prepare', n, suggestion_id=self.sid, job_id=self.running(), body='Fourteen walnut chairs, ordered by Friday.', outcome='answered')]
-        fake = FakeModel(*[answer] * 40)
+        fake = FakeModel(*[answer] * 40 * TIMES)
         self.app(fake)
 
     def running(self):
@@ -331,5 +414,7 @@ class BetweenRuntimes(test_own_loop.Base):
 if __name__ == '__main__':
     if sys.argv[1:2] == ['app']:
         as_program(*sys.argv[2:4])
+    elif sys.argv[1:2] == ['run']:
+        one_run(*sys.argv[2:6])
     else:
         unittest.main()

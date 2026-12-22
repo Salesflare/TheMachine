@@ -21,7 +21,7 @@ CREATE INDEX IF NOT EXISTS runtime_items_session ON runtime_items(session,folded
 CREATE INDEX IF NOT EXISTS runtime_items_run ON runtime_items(run_id);
 CREATE TABLE IF NOT EXISTS runtime_runs(
   id TEXT PRIMARY KEY,session TEXT NOT NULL,kind TEXT NOT NULL,provider TEXT,model TEXT,at TEXT NOT NULL,resumed INTEGER NOT NULL DEFAULT 0,
-  status TEXT,error TEXT);
+  status TEXT,error TEXT,gone INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS runtime_runs_session ON runtime_runs(session);'''
 KEEP_DAYS = 30
 FOLD = 2  # `folded` of what a fold wrote: in view; 1: replaced by it, out of view
@@ -53,7 +53,6 @@ def mark(db, run_id, **values):
 class Record:
     def __init__(self, connect, session, run_id, now):
         self.connect, self.session, self.run_id, self.now = connect, session, run_id, now
-        self.began = False  # whether this run has a row: if it then has none, the session was deleted while it ran
 
     def items(self):
         """The session so far. A call whose result never came (the app stopped in the middle) gets one that says so:
@@ -88,9 +87,8 @@ class Record:
             self._write(db, items, FOLD)
 
     def _write(self, db, items, folded=0):
-        if self.began and not db.execute('SELECT 1 FROM runtime_items WHERE run_id=? LIMIT 1', (self.run_id,)).fetchone():
-            return  # deleted while it ran: what this run still says may repeat it
-        self.began = True
+        if db.execute('SELECT 1 FROM runtime_runs WHERE id=? AND gone', (self.run_id,)).fetchone():
+            return  # its session was deleted while it ran: what this run still says may repeat it
         db.executemany('INSERT INTO runtime_items(session,run_id,folded,item,at) VALUES(?,?,?,?,?)',
                        [(self.session, self.run_id, folded, journal_scrub.dumps(db, item, keep=('id', 'call', 'type', 'name'), ensure_ascii=False), self.now())
                         for item in items if item.get('type') != 'thought'])
@@ -116,6 +114,7 @@ def _there(db):
 
 
 def _go(db, picked, args):
+    db.execute(f'UPDATE runtime_runs SET gone=1 WHERE session IN ({picked})', args)
     return db.execute(f'DELETE FROM runtime_items WHERE session IN ({picked})', args).rowcount
 
 
@@ -124,7 +123,8 @@ def forget(db, ids):
     ids = json.dumps(sorted({str(i) for i in ids or () if i}))
     if ids == '[]' or not _there(db):
         return 0
-    return _go(db, 'SELECT session FROM runtime_items WHERE run_id IN (SELECT value FROM json_each(?1)) UNION SELECT value FROM json_each(?1)', (ids,))
+    return _go(db, '''SELECT session FROM runtime_items WHERE run_id IN (SELECT value FROM json_each(?1))
+        UNION SELECT session FROM runtime_runs WHERE id IN (SELECT value FROM json_each(?1)) UNION SELECT value FROM json_each(?1)''', (ids,))
 
 
 def forget_rows(db, rowids):
