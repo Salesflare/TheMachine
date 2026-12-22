@@ -33,14 +33,16 @@ class TodoKind:
       anything beyond it waits for their confirm (PREPARATION.md). Do it stays
       refused: on its own it says nothing about which item or what to do.
     reads: SQL reading its items for a list of to-dos at once (json_each of their ids), and read_as: the keyword its
-      view takes them by; read_dict: each row as a dict (else the row)."""
+      view takes them by; read_dict: each row as a dict (else the row).
+    keyed: its to-dos are known by their own key (dedupe_key starts with its module's TODO_KEY), not by a row in table."""
 
     def __init__(self, key, module, *, test=None, view='view', metas=True, table=None, quiet=False, reading=False,
-                 close_only=False, refused=None, hands_off=False, chat=False, reads=None, read_as=None, read_dict=False):
+                 close_only=False, refused=None, hands_off=False, chat=False, reads=None, read_as=None, read_dict=False,
+                 keyed=False):
         self.key, self.module, self.test_name, self.view_name, self.metas = key, module, test, view, metas
         self.table, self.quiet, self.reading, self.close_only, self.refused = table, quiet, reading, close_only, refused
         self.hands_off, self.chat = hands_off, chat
-        self.reads, self.read_as, self.read_dict = reads, read_as, read_dict
+        self.reads, self.read_as, self.read_dict, self.keyed = reads, read_as, read_dict, keyed
 
     def code(self):
         return importlib.import_module(self.module)
@@ -50,6 +52,8 @@ class TodoKind:
 
     def view(self, db, suggestion_id, metas, pre=None):
         """What the to-do shows of this kind, or None. pre: card_reads' read-ahead for a list of to-dos."""
+        if pre and suggestion_id not in pre.get('of_kind', {}).get(self.key, (suggestion_id,)):
+            return None  # read for the whole list: not one of these
         read = pre.get(self.key) if pre and self.read_as else None
         args = (db, suggestion_id, metas) if self.metas else (db, suggestion_id)
         return getattr(self.code(), self.view_name)(*args, **({self.read_as: read.get(suggestion_id, {})} if read is not None else {}))
@@ -82,12 +86,12 @@ KINDS = (
              refused=lambda: i18n.t('Open it at the store from the to-do.')),
     # A goal proposal (goals.py): Yes, Edit or Not a goal, then how important and what success looks like, on the to-do.
     # Quiet: it waits in the list. It closes by itself once the goal is answered (goals_app.goal_action).
-    TodoKind('goal', 'goals', test='is_goal', view='todo_view', metas=False, table='goals', quiet=True, close_only=True,
+    TodoKind('goal', 'goals', test='is_goal', view='todo_view', metas=False, table='goals', quiet=True, close_only=True, keyed=True,
              refused=lambda: i18n.t('Answer it on the to-do.')),
     # An experiment on a goal (machine/experiments/ledger.py): what would change and how it is judged, read live, and the
     # one button that starts exactly that. No agent works on it: what it says comes from a model.
     TodoKind('experiment', 'machine.experiments.ledger', test='is_experiment', view='todo_view', metas=False, table='experiments', close_only=True,
-             hands_off=True, refused=lambda: i18n.t('Start it or set it aside on the to-do.')),
+             hands_off=True, keyed=True, refused=lambda: i18n.t('Start it or set it aside on the to-do.')),
     # A Notion heads-up (notion_heads_up.py): a page the owner asked to have changed was changed. Quiet, never a buzz.
     TodoKind('notion_heads_up', 'notion_heads_up', test='is_heads_up', table='events', quiet=True),
 )
@@ -164,10 +168,20 @@ def views(db, suggestion_id, metas, pre=None):
 
 def reads(db, ids):
     """card_reads' read-ahead: {key: {suggestion_id: {item: row}}} for the kinds that read their items for a list of
-    to-dos (ids: their JSON list). A kind whose table isn't there yet is left out: each to-do looks as before."""
-    pre = {}
+    to-dos (ids: their JSON list), and 'of_kind': {key: the to-dos of the list that are one} for the others, so only
+    those ask their module. A kind whose table isn't there yet is left out: each to-do looks as before."""
+    pre, of_kind = {}, {}
     for k in KINDS:
         if not k.reads:
+            try:
+                if k.keyed:
+                    start = k.code().TODO_KEY
+                    of_kind[k.key] = {r[0] for r in db.execute('SELECT id,dedupe_key FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (ids,))
+                                       if str(r[1] or '').startswith(start)}
+                elif k.table != 'events':
+                    of_kind[k.key] = {r[0] for r in db.execute(f'SELECT DISTINCT suggestion_id FROM {k.table} WHERE suggestion_id IN (SELECT value FROM json_each(?))', (ids,))}
+            except sqlite3.OperationalError:
+                pass
             continue
         try:
             found = {}
@@ -176,6 +190,8 @@ def reads(db, ids):
             pre[k.key] = found
         except sqlite3.OperationalError:
             pass
+    if of_kind:
+        pre['of_kind'] = of_kind
     return pre
 
 

@@ -104,7 +104,7 @@ from machine.owner_error import OwnerError
 import timeutil
 
 # What card_views adds to the to-dos, kept between status polls (each 30 s) while none of the tables it reads changed (on
-# a quiet Machine, between polls only Connections' sync tables do), the to-dos' own rows are the same and within
+# a quiet Machine, between polls only Connections' sync tables do), the to-dos' own rows, the accounts and the config are the same and within
 # CARD_KEEP_S (what it works out from the clock: "3 days ago", Still needed?). CARD_TABLES: all it reads (a test checks
 # that). Kept as deep copies: the status changes what it is handed, never the kept copy.
 CARD_TABLES = ('action_jobs', 'agent_jobs', 'calendar_clashes', 'chat_files', 'decision_annotations', 'decision_asks', 'decisions', 'digest_items', 'draft_edits', 'email_bounces',
@@ -113,7 +113,23 @@ CARD_TABLES = ('action_jobs', 'agent_jobs', 'calendar_clashes', 'chat_files', 'd
                'promises', 'recap_items', 'recurring_cards', 'recurring_series', 'reorder_todos', 'routine_changes', 'routines', 'scheduled_sends', 'secondhand_todos', 'skill_clusters', 'skill_task_decided', 'skills',
                'slack_members', 'subs_items', 'suggestions', 'task_pages', 'thread_snoozes', 'todo_moves', 'whatsapp_photos')
 CARD_KEEP_S = 120
+# Of those, what nearly every message changes: when nothing else did, the to-dos' own reads of it are made again and
+# compared (stamps.Reads), and their views stay when none found anything new.
+CARD_READS = ('events', 'graph_events')
 CARDS = stamps.Kept(4)
+
+
+def copied(value):
+    """A to-do's view, or part of it, as a copy of its own: what copy.deepcopy gives for plain JSON values, at a fifth of
+    its cost (every status build copies every to-do three times). Anything else in it goes to deepcopy."""
+    kind = type(value)
+    if kind is dict:
+        return {k: copied(v) for k, v in value.items()}
+    if kind is list:
+        return [copied(v) for v in value]
+    return value if value is None or kind in (str, int, float, bool) else copy.deepcopy(value)
+
+
 # The status is kept between polls by the change counters of every table but these (StatusApp.status_kept): tables it
 # never reads that are written all day in the background (meaning search, logs, the Network's transport, runs; not
 # ai_writes: Learning's waiting rules are read from it; not proposal_revisions: each to-do's `rev` is read from it). A
@@ -201,10 +217,11 @@ def routine_view(db, metas):
     return None
 
 
-def area_hint(db, suggestion, accounts, here):
+def area_hint(db, suggestion, accounts, here, areas=None):
     """The area a to-do's people point to (todo_areas.pointed), from the Graph: their side, the accounts they were heard
-    on and their organization's domain. None when there are not several areas to pick from or nothing points anywhere."""
-    if sum(a['id'] != here for a in todo_areas.areas(accounts)) < 2:
+    on and their organization's domain. None when there are not several areas to pick from or nothing points anywhere.
+    areas: todo_areas.areas(accounts), worked out once for a list of cards."""
+    if sum(a['id'] != here for a in areas or todo_areas.areas(accounts)) < 2:
         return None  # one other area: More moves straight to it, no picker
     try:
         ids = [int(i) for i in json.loads(suggestion.get('event_ids') or '[]')]
@@ -555,6 +572,23 @@ def card_reads(db, cards):
     return pre
 
 
+def signal_counts(db, everything, connected):
+    """The review's health: {'total', 'pending', 'first_review', 'set_aside'} of the new signals. Left out: what a removed or
+    paused source left unchecked (connected: review_wait.connected; everything: without accounts, a tool's own store).
+    Only the unchecked ones are looked at (events_unchecked), the rest are counted: every message moves these numbers,
+    and a pass over all of them on each status build cost more than the to-dos."""
+    total = db.execute('SELECT count(*) FROM events WHERE history=0').fetchone()[0]
+    ours = db.execute('SELECT count(*) unchecked,'
+                      f'coalesce(sum(? OR {review_wait.CONNECTED}),0) pending,'
+                      f'coalesce(sum(analyzed_version=0 AND (? OR {review_wait.CONNECTED})),0) first_review,'
+                      f'coalesce(sum(deferrals>=? AND (? OR {review_wait.CONNECTED})),0) set_aside '
+                      'FROM events INDEXED BY events_unchecked WHERE history=0 AND analyzed_version<version',
+                      (everything, connected, everything, connected, SET_ASIDE_AFTER, everything, connected)).fetchone()
+    total -= ours['unchecked'] - ours['pending']
+    return {'total': total, 'pending': ours['pending'] if total else None, 'first_review': ours['first_review'] if total else None,
+            'set_aside': ours['set_aside']}
+
+
 class ViewsStore(ConversationStore):
     """Store methods for what the dashboard shows, with a source message's conversation (ConversationStore)."""
 
@@ -803,7 +837,7 @@ class ViewsStore(ConversationStore):
             extra['scope']=None if unplaced or todo_areas.machine_own(suggestion['account_ids'], self.accounts, suggestion.get('area')) else suggestion_scope(suggestion['account_ids'], self.accounts, suggestion.get('area'))
             extra['area']=todo_areas.current(suggestion['account_ids'], self.accounts, suggestion.get('area'))  # More, Move to: the other areas
             if extra['area'] and suggestion.get('status') in gap_note.OPEN_STATUSES:
-                hint=area_hint(db,suggestion,self.accounts,extra['area'])  # Change area starts on where its people point
+                hint=area_hint(db,suggestion,self.accounts,extra['area'],pre and pre.get('areas'))  # Change area starts on where its people point
                 if hint:extra['area_hint']=hint
         if (extra.get('briefing') and extra.get('scope') == 'work' and suggestion['status'] == 'pending'
                 and feature_flags.on(self.config, 'meeting_practice') and meeting_rehearsal.useful(suggestion['body'])):
@@ -912,19 +946,25 @@ class ViewsStore(ConversationStore):
         at = stamps.stamp(db, tables) if cards else None
         if at is None:
             return self._card_views(db, cards, jobs)
-        inputs = [jobs, cards, sorted(self.owner_user_ids or ()), [a.get('service', 'gmail') for a in getattr(self, 'accounts', None) or []],
+        inputs = [jobs, cards, sorted(self.owner_user_ids or ()), getattr(self, 'accounts', None) or [], getattr(self, 'config', None),
                   getattr(self, 'preparation_holds', None) if jobs else None, str(self.path), int(time.time() // CARD_KEEP_S)]
         key = hashlib.blake2b(json.dumps(inputs, sort_keys=True, default=str).encode(), digest_size=16).digest()
         built = []
 
         def build():
-            before = copy.deepcopy(cards)  # a later pass may change what an earlier one added
-            self._card_views(db, cards, jobs)
+            before = copied(cards)  # a later pass may change what an earlier one added
+            with stamps.Reads(CARD_READS).noted(db) as reads:
+                self._card_views(db, cards, jobs)
             built.append(1)
-            return copy.deepcopy([{k: v for k, v in c.items() if k not in b or b[k] != v} for c, b in zip(cards, before)])
-        kept = CARDS.get(key, (tables, at), build)
+            return copied([{k: v for k, v in c.items() if k not in b or b[k] != v} for c, b in zip(cards, before)]), reads
+
+        def holds(before, value):
+            (had, (path, counts)), (now_path, now_counts) = before, at
+            return (had, path) == (tables, now_path) and all(
+                t in CARD_READS or a == b for t, a, b in zip(sorted(tables), counts, now_counts)) and value[1].same(db)
+        kept, _ = CARDS.get(key, (tables, at), build, holds)
         if not built:
-            for card, added in zip(cards, copy.deepcopy(kept)):
+            for card, added in zip(cards, copied(kept)):
                 card.update(added)
 
     def _card_views(self, db, cards, jobs):
@@ -1029,6 +1069,7 @@ class ViewsStore(ConversationStore):
         found={r['suggestion_id']:shown_job(dict(r)) for r in db.execute(f'SELECT p.*,{agent_jobs.shown_preparation(db)} shown,d.choice cause FROM preparations p LEFT JOIN decisions d ON d.id=p.decision_id'
                                                               +(' WHERE p.suggestion_id IN ('+','.join('?' for _ in cards)+')' if few else ''),[c['id'] for c in cards] if few else [])} if cards else {}
         pre=self.card_reads(db,cards)
+        pre['areas']=todo_areas.areas(getattr(self,'accounts',None) or [])
         replies = sent_echo.todo_replies(db, [c['id'] for c in cards if c['status'] in todo_states.OPEN])
         for suggestion in cards:
             job=found.get(suggestion['id'])
@@ -1063,9 +1104,14 @@ class ViewsStore(ConversationStore):
         titles: also each one's title and who its messages went to (card_recipients), for a search."""
         rows = db.execute("SELECT s.id," + ("s.title,s.next_action," if titles else "") + "s.account_ids,s.area,coalesce((SELECT max(d.created_at) FROM decisions d WHERE d.suggestion_id=s.id AND d.choice IN ('complete','reject')),s.created_at) closed_at "
                           f"FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.CLOSED)} ORDER BY closed_at DESC,s.id").fetchall()
+        accounts, scopes = getattr(self, 'accounts', None), {}  # hundreds of done to-dos, a handful of accounts and areas: each worked out once
+
+        def scope(ids, area):
+            if (ids, area) not in scopes:
+                scopes[ids, area] = suggestion_scope(ids, accounts, area) if accounts and ids is not None and not todo_areas.machine_own(ids, accounts, area) else None
+            return scopes[ids, area]
         return [{'id': r['id'], 'title': (r['title'] or '') if titles else '', 'who': card_recipients(r['next_action']) if titles else '', 'closed_at': r['closed_at'],
-                 'scope': suggestion_scope(r['account_ids'], self.accounts, r['area']) if getattr(self, 'accounts', None) and r['account_ids'] is not None
-                 and not todo_areas.machine_own(r['account_ids'], self.accounts, r['area']) else None} for r in rows]
+                 'scope': scope(r['account_ids'], r['area'])} for r in rows]
 
     def done_counts(self, db, rows=None):
         rows = self.done_rows(db) if rows is None else rows  # rows: done_rows already read (the status reads them once)
@@ -1205,11 +1251,8 @@ class ViewsStore(ConversationStore):
             result['follow_up_progress'] = follow_ups.progress(db, now())
             result['recurring_offer'] = recurring.offer_view(db)  # "Make this a recurring to-do?", once (recurring.py)
             result['routine_offer'] = routine_offers.view(db)  # "Turn on Newsletter cleanup?", once (routine_offers.py)
-            counts = db.execute('SELECT count(*) total,sum(analyzed_version<version) pending,sum(analyzed_version=0) first_review,coalesce(sum(analyzed_version<version AND deferrals>=?),0) set_aside FROM events WHERE history=0 '
-                                # not what a removed or paused source left unchecked (without accounts, a tool's own store: all of it)
-                                f'AND (analyzed_version>=version OR ? OR {review_wait.CONNECTED})',
-                                (SET_ASIDE_AFTER, not self.accounts, review_wait.connected(self.accounts, coding_chats.ACCOUNT_IDS))).fetchone()
-            result['review_health'] = {**dict(counts), 'last_completed': db.execute("SELECT max(finished_at) FROM analyses WHERE status='complete'").fetchone()[0]}
+            counts = signal_counts(db, not self.accounts, review_wait.connected(self.accounts, coding_chats.ACCOUNT_IDS))
+            result['review_health'] = {**counts, 'last_completed': db.execute("SELECT max(finished_at) FROM analyses WHERE status='complete'").fetchone()[0]}
             if counts['set_aside'] and not lean:  # the list under the count: what each is waiting for (review_last_look.py)
                 result['review_health']['set_aside_list'] = review_last_look.listing(self, db)
             result['review_runs'] = []
@@ -1246,9 +1289,12 @@ class ViewsStore(ConversationStore):
             row = db.execute('SELECT * FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
             cutoff = (dt.datetime.fromisoformat(now()) - dt.timedelta(hours=24)).isoformat()
             # The card's total is everything kept from this source, history included (docs/help/history.md), from
-            # events_account_time alone; last 24h and not checked stay new signals only, from events_signal_counts.
-            counts = db.execute('SELECT (SELECT count(*) FROM events WHERE account_id=?1) total,sum(analyzed_version<version) pending,'
-                                'sum(ingested_at>=?2) signals_24h FROM events WHERE account_id=?1 AND history=0',
+            # events_account_time alone; last 24h and not checked stay new signals only, each from the few rows it counts
+            # (events_signal_counts from the cutoff on, events_unchecked). Both None for a source without new signals.
+            counts = db.execute('SELECT (SELECT count(*) FROM events WHERE account_id=?1) total,'
+                                'CASE WHEN n.any THEN (SELECT count(*) FROM events INDEXED BY events_unchecked WHERE account_id=?1 AND history=0 AND analyzed_version<version) END pending,'
+                                'CASE WHEN n.any THEN (SELECT count(*) FROM events WHERE account_id=?1 AND history=0 AND ingested_at>=?2) END signals_24h '
+                                'FROM (SELECT EXISTS(SELECT 1 FROM events WHERE account_id=?1 AND history=0) any) n',
                                 (account['id'], cutoff)).fetchone()
             state = json.loads(row['state']) if row else {}
             channel_health = {}

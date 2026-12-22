@@ -53,7 +53,7 @@ from machine.store import inbox_areas, inbox_state, list_refs, message_delivery,
 from machine.store.facts import suggestion_scope
 from machine.store.promises import who_named
 from machine.store.inbox_threads import (COLUMNS, EMAIL, KINDS, THREAD_IDS, THREAD_SQL,
-    _key, _latest, _meta, _thread_query, last_word, linked, thread_id)
+    _key, _latest, _meta, _thread_id_query, _thread_query, last_word, linked, thread_id)
 from machine.store.review import intercom_admin_ids, intercom_admin_names, owner_wrote
 
 PAGE = 30          # threads per page
@@ -168,9 +168,10 @@ def _thread_ids(db, row, meta):
     field = check_now.thread_field(row['kind'], meta)
     if not field:
         return [row['id']]
-    found = _thread_query(db, row, field).fetchall()
     if row['kind'] == 'slack.message':
-        found = [r for r in found if slack_thread(_meta(r)) == slack_thread(meta)]
+        found = [r for r in _thread_id_query(db, row, field, 'id,metadata') if slack_thread(_meta(r)) == slack_thread(meta)]
+    else:
+        found = _thread_id_query(db, row, field)
     return [r['id'] for r in found] or [row['id']]
 
 

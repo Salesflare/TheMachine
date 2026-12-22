@@ -715,6 +715,8 @@ class StoreCore:
             # Status counts each connection's signals, pending and new today, and all of them for review health: from
             # the index alone, not a row read per signal.
             db.execute('CREATE INDEX IF NOT EXISTS events_signal_counts ON events(account_id,ingested_at,analyzed_version,version,deferrals) WHERE history=0')
+            # and the few of them not checked yet, which nearly every message changes
+            db.execute('CREATE INDEX IF NOT EXISTS events_unchecked ON events(account_id,analyzed_version,version,deferrals) WHERE history=0 AND analyzed_version<version')
             # A to-do's decisions: the to-do list and the Done list ask each to-do's latest one, a pass over all decisions each
             db.execute('CREATE INDEX IF NOT EXISTS decisions_suggestion ON decisions(suggestion_id,created_at)')
             db.execute("CREATE INDEX IF NOT EXISTS deliveries_active ON deliveries(status,reminder DESC) WHERE status='queued' OR status='sending' OR status='uncertain'")

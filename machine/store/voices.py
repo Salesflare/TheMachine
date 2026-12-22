@@ -164,7 +164,9 @@ def own_text(body):
 
 
 # The owner's own messages in these conversations (their keys are in the clear), in a window: per kind, oldest first.
-ANSWER_SQL = {kind: 'SELECT id,account_id,source_id,title,body,metadata FROM events WHERE deleted=0 AND kind=? AND ('
+# Mail by its thread (+kind: SQLite otherwise walks every mail in the window, a tenth of a second per to-do).
+ANSWER_SQL = {kind: 'SELECT id,account_id,source_id,title,body,metadata FROM events WHERE deleted=0 AND '
+              + ('+' if kind == 'gmail.message' else '') + 'kind=? AND ('
               + own_predicate(kind)[0] + ') AND ('
               + ' OR '.join(f"json_extract(metadata,'$.{key}') IN (SELECT value FROM json_each(?))" for key in keys)
               + ') AND occurred_at>? AND occurred_at<=? AND (occurred_at>? OR ingested_at>?) AND ingested_at>? ORDER BY occurred_at,id LIMIT 400'

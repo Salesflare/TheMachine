@@ -54,6 +54,43 @@ class Stamps(unittest.TestCase):
         self.assertIsNone(stamps.stamp(self.db, ('notes',)))
         self.assertIsNone(stamps.stamp(sqlite3.connect(':memory:'), ('people',)))
 
+    def test_an_answer_whose_own_reads_find_the_same_is_kept_past_a_change(self):
+        """stamps.Reads: a change elsewhere in a busy table keeps the answer; one that any of its reads sees does not."""
+        class Connection(sqlite3.Connection):
+            pass
+        db = sqlite3.connect(Path(self.temp.name) / 'k.sqlite', factory=Connection)
+        self.addCleanup(db.close)
+        db.executemany('INSERT INTO people(id,name) VALUES(?,?)', [(1, 'Ann'), (2, 'Bo'), (3, 'Cy')])
+        db.commit()
+        write = []
+
+        def make():
+            self.made.append(1)
+            with stamps.Reads(('people',)).noted(db) as reads:
+                first = db.execute('SELECT name FROM people WHERE id=?', (1,)).fetchone()[0]
+                after = [r[0] for r in db.execute('SELECT name FROM people WHERE name>? ORDER BY name LIMIT 1', (first,))]
+                db.execute('SELECT text FROM notes').fetchall()
+                for sql in write:
+                    db.execute(sql)
+            return (first, after), reads
+        ask = lambda: self.kept.get('k', stamps.stamp(db, ('people',)), make, lambda at, value: value[1].same(db))[0]
+
+        def change(sql):
+            self.db.execute(sql)  # another connection's
+            self.db.commit()
+            before = len(self.made)
+            return ask(), len(self.made) - before
+        self.assertEqual(ask(), ('Ann', ['Bo']))
+        self.assertNotIn('execute', vars(db))  # only while it is noted
+        self.assertEqual(change("INSERT INTO people(id,name) VALUES(4,'Di')"), (('Ann', ['Bo']), 0))
+        self.assertEqual(change("UPDATE people SET name='Ari' WHERE id=4"), (('Ann', ['Ari']), 1))
+        self.assertEqual(change("UPDATE people SET name='Amy' WHERE id=1"), (('Amy', ['Ari']), 1))
+        self.assertEqual(change('DELETE FROM people WHERE id=3'), (('Amy', ['Ari']), 0))
+        write.append("UPDATE people SET name=name WHERE id=1")  # an answer that writes is never kept past a change, nor written again
+        self.assertEqual(change('DELETE FROM people WHERE id=4'), (('Amy', ['Bo']), 1))
+        db.commit()
+        self.assertEqual(change("INSERT INTO people(id,name) VALUES(5,'Zed')"), (('Amy', ['Bo']), 1))
+
     def test_two_databases_never_share_an_answer(self):
         other = sqlite3.connect(Path(self.temp.name) / 'other.sqlite')
         self.addCleanup(other.close)

@@ -680,9 +680,12 @@ class StatusApp:
         result['team_learnings'] = self.learnings_view()
         result['rules_waiting'] = self.ai_rules_waiting()  # Learning, How to do things: a connected AI's rule, Approve or Dismiss
         result['security'] = self.security_view()
+        choices = {}  # the same few moments on every Work to-do and every Personal one
         for suggestion in result.get('suggestions', []):
             work = self.is_work(suggestion.get('account_ids'))
-            suggestion['snooze_choices'] = snooze_choices(work)
+            if work not in choices:
+                choices[work] = snooze_choices(work)
+            suggestion['snooze_choices'] = choices[work]
             before = suggestion.get('due') and suggestion.get('status') not in todo_states.CLOSED and snooze_due(suggestion['due'], suggestion.get('due_at'), work)
             if before:
                 suggestion['snooze_due'] = before
