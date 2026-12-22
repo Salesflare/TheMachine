@@ -1,6 +1,5 @@
 """The owner's tool servers in our own engine (machine/engine/tools/mcp*.py), against made-up ones: programs and addresses, one
 that never answers, one that lies about its tools, one that ends in the middle of a call."""
-import types
 import contextlib
 import hashlib
 import json
@@ -92,7 +91,7 @@ class Servers(Case):
 
     def test_nothing_starts_until_a_run_needs_it_and_then_all_runs_share_it(self):
         self.servers(tracker=self.program(), other=self.program())
-        listed = mcp.tools('preparation', types.SimpleNamespace(tool_servers=('tracker', 'other')))
+        listed = mcp.tools('preparation', SimpleNamespace(tool_servers=('tracker', 'other')))
         self.assertEqual(['tool_search', 'tool_call'], [t['name'] for t in listed])
         self.assertLess(len(json.dumps(listed)), 1100)
         self.assertEqual([], mcp.tools('preparation'))
