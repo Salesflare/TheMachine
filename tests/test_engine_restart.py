@@ -13,10 +13,13 @@ import time
 import unittest
 import uuid
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+import machine.main as machine_main  # noqa: E402
 import run_record  # noqa: E402
+import timeutil  # noqa: E402
 from machine.engine import host, runner, sessions  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
 import test_own_loop  # noqa: E402
@@ -58,16 +61,40 @@ class App:
         return {'ok': name}
 
 
-def as_program(folder, engine, job, begin):
-    """The app that is killed: starts the run, or asks how one is that it finds, until that has an answer."""
-    runs = runner.Runner(App(folder), host.Host([engine]))
-    if begin:
-        runs.handle({'action': 'start', 'job_id': job, 'message': 'Do it'})
+def whole_app(folder, engine, slow=0.3):
+    """The real app around a run (its store, its worker's step, its actions), each action written to a file."""
+    app = object.__new__(machine_main.App)
+    app.store = machine_main.Store(Path(folder) / 'events.sqlite')
+    app.config = {'accounts': [{'id': 'work', 'kind': 'gmail'}], 'database': str(Path(folder) / 'events.sqlite'), 'own_loop': True, 'engine': engine,
+                  'openclaw_config': str(Path(folder) / 'openclaw.json'), 'openclaw_workspace': str(folder)}
+    real = app.action
+
+    def action(name, args, *more, **named):
+        if name not in ('events', 'prepare', 'remember_fact'):
+            return real(name, args, *more, **named)
+        note(folder, name)
+        time.sleep(slow)
+        result = real(name, args, *more, **named)
+        note(folder, name + '_done')
+        time.sleep(slow)
+        return result
+    app.action = action
+    return app
+
+
+def note(folder, what):
+    with open(Path(folder) / 'done', 'a') as file:
+        file.write(what + '\n')
+
+
+def as_program(folder, engine):
+    """The app that is killed: its worker's steps, until the to-do's work is over."""
+    app = whole_app(folder, engine)
     while True:
-        receipt = runs.handle({'action': 'status', 'job_id': job})
-        if receipt['status'] != 'pending':
-            print(json.dumps(receipt), flush=True)
-            return
+        app.preparation_step(app.preparation_gateway)
+        with app.store.connect() as db:
+            if db.execute("SELECT 1 FROM preparations WHERE status NOT IN ('queued','starting','running') OR retry_at IS NOT NULL").fetchone():
+                return time.sleep(1)  # what is still under way writes its last line
         time.sleep(0.02)
 
 
@@ -122,33 +149,6 @@ class Restart(test_own_loop.Base):
                 self.assertEqual(self.actions(), ['events', 'prepare'])
                 engine.close()
 
-    def test_the_app_is_killed(self):
-        self.model()
-        for point in POINTS * TIMES:
-            with self.subTest(point):
-                self.fresh(point)
-                self.program_app(True)
-                self.reach(point)
-                self.child.send_signal(signal.SIGKILL)
-                self.child.communicate()
-                self.program_app(False)
-                receipt = json.loads(self.child.communicate(timeout=30)[0])
-                done = self.actions()
-                self.assertEqual(done.count('prepare'), 1)
-                if point == 'prepare':  # it may have been done: nobody knows, so it isn't done again
-                    self.assertEqual((receipt['status'], receipt['error']), ('lost', 'runtime_lost'))
-                    again = runner.Runner(App(self.folder), self.engine)
-                    self.assertEqual(again.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})['status'], 'admitted')
-                    self.assertEqual(again.handle({'action': 'status', 'job_id': self.job})['status'], 'lost')
-                    self.assertEqual(self.actions().count('prepare'), 1)
-                else:
-                    self.assertEqual(receipt['status'], 'ok')
-
-    def program_app(self, begin):
-        self.child = subprocess.Popen([sys.executable, __file__, 'app', str(self.folder), self.program, self.job, str(int(begin))], stdout=subprocess.PIPE, text=True)
-        self.addCleanup(self.child.stdout.close)
-        self.addCleanup(self.child.kill)
-
     def test_once_only_and_not_after_a_stop_or_long_ago(self):
         def cut(*items, **row):
             job = uuid.uuid4().hex
@@ -170,11 +170,94 @@ class Restart(test_own_loop.Base):
         self.assertEqual(runs.handle({'action': 'status', 'job_id': old})['status'], 'lost')
         self.assertEqual(fake.asked, [])
 
+    def test_what_cannot_be_kept_ends_the_run(self):
+        self.model()
+        runs = runner.Runner(App(self.folder), self.engine)
+        with mock.patch.object(runtime_items.Record, 'add', side_effect=sqlite3.OperationalError('disk is full')):
+            runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+            self.assertEqual(self.wait(runs)['status'], 'lost')
+        self.assertEqual(self.actions(), [])
+
     def test_an_engine_that_cannot_start_leaves_the_run_to_openclaw(self):
         self.model()
         runs = runner.Runner(App(self.folder), host.Host([str(self.folder / 'none')]))
         self.assertIsNone(runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'}))
         self.assertFalse(runs.takes({'action': 'status', 'job_id': self.job}))  # and OpenClaw is asked about it
+
+
+class AppKilled(Restart):
+    """The real app, killed while the model thinks, in a lookup, and just before and just after its save is there."""
+    test_the_engine_is_killed = test_once_only_and_not_after_a_stop_or_long_ago = None
+    test_what_cannot_be_kept_ends_the_run = test_an_engine_that_cannot_start_leaves_the_run_to_openclaw = None
+
+    def begin(self, point):
+        self.fresh(point)
+        for name in ('events.sqlite', 'events.sqlite-wal', 'events.sqlite-shm'):
+            (self.folder / name).unlink(missing_ok=True)
+        store = machine_main.Store(self.folder / 'events.sqlite')
+        store.commit_page('work', {}, [{'account_id': 'work', 'source_id': 'one', 'kind': 'gmail.message', 'occurred_at': timeutil.now(),
+                                        'title': 'Chairs', 'body': 'Dana asks for fourteen chairs', 'metadata': {}, 'deleted': False}])
+        self.sid = store.suggest('task:chairs', 'Order the chairs', 'I can draft this.', [1])['id']
+        store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        return store
+
+    def brain(self, middle=None):
+        """Looks, saves (again when told it wasn't done) and says so."""
+        def answer(handler, body):
+            outputs = {i['call_id']: i['output'] for i in body['input'] if i['type'] == 'function_call_output'}
+            asked = [(json.loads(i['arguments'])['action'], outputs.get(i['call_id'], '')) for i in body['input'] if i['type'] == 'function_call']
+            if self.at == f'model {len(outputs)}':
+                self.at = None
+                self.thinking.set()
+                time.sleep(0.4)
+            had = [action for action, output in asked if 'Not done' not in output]
+            n = len(asked) + 1
+            if 'events' not in had:
+                return [calls('events', n, event_ids=[1], account_ids=['work'])]
+            if middle and middle not in had:
+                return [calls(middle, n, text='Dana likes walnut', kind='fact')]
+            return [says('Saved.')] if 'prepare' in had else [calls('prepare', n, suggestion_id=self.sid, job_id=self.running(), body='Fourteen walnut chairs, ordered by Friday.', outcome='answered')]
+        fake = FakeModel(*[answer] * 40)
+        self.app(fake)
+
+    def running(self):
+        with contextlib.closing(sqlite3.connect(self.folder / 'events.sqlite')) as db:
+            return db.execute('SELECT job_id FROM preparations').fetchone()[0]
+
+    def child(self):
+        child = subprocess.Popen([sys.executable, __file__, 'app', str(self.folder), self.program], stderr=subprocess.PIPE, text=True)
+        self.addCleanup(child.stderr.close)
+        self.addCleanup(child.kill)
+        return child
+
+    def killed(self, point):
+        """Killed there and started again: the to-do as the owner finds it."""
+        store = self.begin(point)
+        child = self.child()
+        self.reach(point)
+        child.send_signal(signal.SIGKILL)
+        child.communicate()
+        self.child().communicate(timeout=40)
+        with store.connect() as db:
+            return dict(db.execute('SELECT p.status,p.reason,p.retry_at,s.status card,s.body FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id').fetchone())
+
+    def test_the_app_is_killed(self):
+        self.brain()
+        for point in (*POINTS[:4], 'prepare_done') * TIMES:  # a clean save ends the run: no third answer to wait for
+            with self.subTest(point):
+                found = self.killed(point)
+                self.assertEqual((found['status'], found['card']), ('done', 'prepared'), found)
+                self.assertIn('Fourteen walnut chairs', found['body'])
+                self.assertEqual(self.actions().count('prepare_done'), 1)
+
+    def test_a_step_nobody_knows_the_end_of(self):
+        """Not tried again by itself, and the owner is told what to look at."""
+        self.brain('remember_fact')
+        for _ in range(TIMES):
+            found = self.killed('remember_fact')
+            self.assertEqual((found['status'], found['retry_at']), ('blocked', None), found)
+            self.assertIn('Check it before you tap Try again', found['reason'])
+            self.assertEqual(self.actions(), ['events', 'events_done', 'remember_fact'])
 
 
 class BetweenRuntimes(test_own_loop.Base):
@@ -247,6 +330,6 @@ class BetweenRuntimes(test_own_loop.Base):
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['app']:
-        as_program(*sys.argv[2:5], sys.argv[5] == '1')
+        as_program(*sys.argv[2:4])
     else:
         unittest.main()

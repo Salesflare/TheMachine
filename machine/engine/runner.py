@@ -13,14 +13,13 @@ import timeutil
 from machine import feature_flags
 from machine.engine import finish, host, kinds, sessions, tools
 from machine.engine.route import route
-from machine.store import runtime_items
+from machine.store import model_use, runtime_items
 
 LOG = logging.getLogger('personal-assistant')
 FLAG = 'own_loop'
 OWNER_LIMIT = 40_000  # characters of USER.md, as the plugin gives (review-recovery.ts USER_MD_LIMIT)
 ROOT = Path(__file__).resolve().parents[2]
 GO_ON = '(The Machine started again in the middle of this. Go on from the last step above; what is done there is done.)'
-NOT_DONE = '{"error": "Not done: The Machine started again. Ask for it again if it is still needed."}'
 RECENT = dt.timedelta(minutes=30)  # a run cut off longer ago isn't taken up again: what it was looking at has changed
 
 
@@ -130,8 +129,8 @@ class Runner:
             return self.runs.get(job) or self.taken_up(job)
 
     def taken_up(self, job):
-        """Once, and only between steps: every call without a result only looks. What else was under way when the app
-        ended may have been done, so that run is lost, and the person is told so."""
+        """Once, and only when it is known what became of each step: what only looks is asked again, and of the rest
+        The Machine's own record says whether it was done. Where it can't say, the run is lost and the person is told so."""
         with self.app.store.connect() as db:
             row = runtime_items.run(db, job)
         kind = row and kinds.of(row['kind'])
@@ -139,15 +138,29 @@ class Runner:
             return None
         run = self.run(job, row['session'], kind)
         items, waiting, at = run.kept.left()
+        if row['status'] == 'lost':
+            return None
         if row['status']:
             run.end({'status': row['status'], 'error': row['error']})
         elif not waiting and self.answered(run, items):
             self.over(run, self.answered(run, items))
         else:
             run.way = self.route(row)
-            if (row['resumed'] or not items or run.way is None or not all(tools.together(run, i['name'], i['arguments']) for i in waiting)
-                    or self.now() - dt.datetime.fromisoformat(at) > RECENT):
+            ended = {}
+            with self.app.store.connect() as db:
+                for call in waiting:
+                    if not tools.together(run, call['name'], call['arguments']):
+                        ended[call['id']] = sessions.outcome(db, job, call) if kind.name == 'preparation' else None
+                if None in ended.values():
+                    runtime_items.mark(db, job, status='lost', error='cut_off')
+                    return None
+            if 'saved' in ended.values():
+                self.over(run, {'status': 'ok', 'text': ''})
+                self.runs[job] = run
+                return run
+            if row['resumed'] or not items or run.way is None or self.now() - dt.datetime.fromisoformat(at) > RECENT:
                 return None
+            run.kept.add([{'type': 'result', 'call': call, 'output': output} for call, output in ended.items()])
             try:
                 self.again(run)
             except (OSError, RuntimeError):
@@ -185,7 +198,17 @@ class Runner:
         run.lines.put(said)
 
     def follow(self, run):
-        """This run's lines in order: what to keep is kept before a call that comes after it is done."""
+        """This run to its end, whatever breaks here: one nobody follows any more would read as running for good."""
+        try:
+            self.lines(run)
+        except Exception as error:  # noqa: BLE001 - a full disk, a locked database
+            LOG.error('engine run given up error=%s', type(error).__name__)
+            run.stopped = True
+            self.engine.send({'type': 'stop', 'run': run.job})
+            run.end({'status': 'lost'})
+
+    def lines(self, run):
+        """Its lines in order: what to keep is kept before a call that comes after it is done."""
         lookups = []
         while True:
             said = run.lines.get()
@@ -197,6 +220,8 @@ class Runner:
                 run.kept.fold(said['items'])
             elif said['type'] == 'asked':
                 run.asked.append(said)
+                with self.app.store.connect() as db:
+                    model_use.asked(db, run.job, self.now().isoformat(), run.way, said)
             elif said['type'] == 'call':
                 run.times.setdefault('first_call', time.monotonic())
                 call = threading.Thread(target=self.call, args=(run, said), name='engine-call', daemon=True)
@@ -220,7 +245,7 @@ class Runner:
         """The engine ended, not the app: what became of each call is known here, so the run can always go on. Returns
         its end when it had ended, None when it is lost."""
         try:
-            run.kept.add([{'type': 'result', 'call': i['id'], 'output': run.outputs.get(i['id'], NOT_DONE)} for i in run.kept.left()[1]])
+            run.kept.add([{'type': 'result', 'call': i['id'], 'output': run.outputs.get(i['id'], sessions.NOT_DONE)} for i in run.kept.left()[1]])
             ended = self.answered(run, run.kept.left()[0])
             if ended:
                 return {'type': 'done', **ended}
@@ -240,11 +265,15 @@ class Runner:
         """A tool call: decided on and done here. Once the run is stopped or over, nothing of it is."""
         if run.stopped or run.done or run.broke:
             return
+        begun, broke = time.monotonic(), None
         try:
             output = tools.call(run, said['call'], said['name'], said['arguments'])
         except Exception as error:  # noqa: BLE001 - a gate that breaks allows nothing
-            LOG.error('engine call failed error=%s', type(error).__name__)
+            broke = type(error).__name__
+            LOG.error('engine call failed error=%s', broke)
             output = '{"error": "The Machine could not check this step, so it was not done."}'
+        with self.app.store.connect() as db:
+            model_use.called(db, run.job, self.now().isoformat(), said['name'], int((time.monotonic() - begun) * 1000), broke)
         run.outputs[said['call']] = output
         end = finish.ends(run.kind, said['arguments'], output)
         self.engine.send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({} if end is None else {'end': end})})
@@ -255,8 +284,9 @@ class Runner:
 
     def said(self, run, done):
         """What the run said and used, for The Machine's own record (run_record.said), as the plugin reports it."""
-        self.app.action('preparation_run_said', {'job_id': run.job, 'provider': run.way and run.way.provider, 'model': run.way and run.way.model, 'tokens_in': done.get('tokens_in'),
-                                                 'tokens_out': done.get('tokens_out'), 'text': [{'text': done['text']}] if done.get('text') else []})
+        used = [a['usage'] for a in run.asked if a.get('usage')]  # of both engines, for a run that went on in a second one
+        self.app.action('preparation_run_said', {'job_id': run.job, 'provider': run.way and run.way.provider, 'model': run.way and run.way.model, 'tokens_in': sum(u.get('input') or 0 for u in used) if used else done.get('tokens_in'),
+                                                 'tokens_out': sum(u.get('output') or 0 for u in used) if used else done.get('tokens_out'), 'text': [{'text': done['text']}] if done.get('text') else []})
 
     def status(self, request):
         job = request['job_id']

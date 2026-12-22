@@ -13,6 +13,7 @@ import datetime as dt
 import json
 
 import journal_scrub
+from machine.store import model_use
 
 SCHEMA = '''CREATE TABLE IF NOT EXISTS runtime_items(
   id INTEGER PRIMARY KEY,session TEXT NOT NULL,run_id TEXT NOT NULL,item TEXT NOT NULL,folded INTEGER NOT NULL DEFAULT 0,at TEXT NOT NULL);
@@ -29,6 +30,7 @@ LOST = 'Interrupted before its result was known. Check what is there now before 
 def ensure(db):
     for statement in SCHEMA.split(';')[:-1]:
         db.execute(statement)
+    model_use.ensure(db)
 
 
 def open_run(db, run_id, session, kind, provider, model, at):
@@ -168,4 +170,5 @@ def prune(connect, now, closed, days=KEEP_DAYS):
             AND NOT EXISTS(SELECT 1 FROM preparation_runs r JOIN suggestions s ON s.id=r.suggestion_id
                            WHERE coalesce(r.session_job_id,r.job_id)=i.session AND s.status NOT IN ({marks}))""", (cutoff, *closed))
         db.execute('DELETE FROM runtime_runs WHERE datetime(at)<datetime(?) AND session NOT IN (SELECT session FROM runtime_items)', (cutoff,))
+        model_use.nightly(db, now)
         return gone

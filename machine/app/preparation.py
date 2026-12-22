@@ -954,7 +954,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 error={'ok':'run_ended_without_preparation','timed_out':'ai_run_timed_out'}.get(status,'ai_run_failed')
                 refused=result.get('error') if status=='error' and result.get('error') in start_message.REFUSED else None
                 note_failed(db,current,result,error if status=='ok' else {'timed_out':'runtime_timeout','lost':'runtime_lost'}.get(status,'runtime_error'),self.store.code_version)
-                if preparation_state.retry_left(current) and not refused:
+                unsure=status=='lost' and own_sessions.unsure(db,job['job_id'])  # cut off in a step that may have gone through
+                if preparation_state.retry_left(current) and not refused and not unsure:
                     # Continue the retained session once, after a pause (preparation_state.AUTO_RETRY_BACKOFF). Its durable
                     # tool history must be read before further writes, including calls whose result was lost. A run cut
                     # off from outside (a Gateway restart) counts too: a restart never brings more runs than a failure.
@@ -970,6 +971,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 details={'run_ended_without_preparation':'The AI run ended without saving a result or a blocker.',
                          'ai_run_timed_out':'The AI run hit its time limit.'}.get(error,'The AI run failed (often a model timeout or overload).')+(
                          ' The automatic retry ended the same way.' if current['auto_retries'] else ' No more automatic retries until something new comes in.')
+                if unsure:
+                    reason='This was cut off in the middle of its last step, and I can’t see whether that step went through. Check it before you tap Try again.'
                 if refused:  # never a turn: the same start would be refused again, so no automatic retry
                     error,reason,details=refused,start_message.REFUSED_REASON.get(refused,start_message.REFUSED_ELSE),start_message.REFUSED_DETAILS[refused]
                 preparation_blocked(db,job,error,reason,details)

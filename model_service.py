@@ -36,6 +36,7 @@ import model_direct
 import model_key
 from machine import chatgpt_plan
 from machine.engine.kinds import once
+from machine.store import model_use
 from machine.model_usage import node_bin, node_env
 
 LOG = logging.getLogger('personal-assistant')
@@ -360,6 +361,7 @@ def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usag
         said = used[-1] if used else {}
         LOG.info('one-shot purpose=%s status=%s way=%s model=%s/%s input=%s cached=%s output=%s seconds=%.1f', purpose or 'unnamed', status,
                  way[-1] if way else '-', *(said.get(k, '-') for k in ('provider', 'model', 'input', 'cached', 'output')), time.monotonic() - start)
+        model_use.one_shot(config, purpose, way[-1] if way else '', status == 'ok', said, time.monotonic() - start)
         if usage is not None:
             usage.extend(used)
 
