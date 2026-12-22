@@ -1,9 +1,13 @@
 //! The Machine's agent loop, one program for all runs, started and kept by the app (machine/engine). It talks to the app
 //! over its own stdin and stdout, one JSON object a line, and to the model's provider; to nothing else.
 //!
-//! In:  start (run, route, instructions, items, message, tool, ...), result (run, call, output), stop (run).
-//! Out: ready, items and fold (what to keep of a run, in order), call (a tool call, for the app to decide on, do and
-//!      answer), asked (one model call: its times and tokens), done (how a run ended).
+//! In:  hello (protocol), start (run, route, instructions, items, message, tools, ...), result (run, call, output), tell (run,
+//!      text: words into a run that is going on), stop (run).
+//! Out: ready (protocol), items and fold (what to keep of a run, in order), call (a tool call, for the app to decide on, do
+//!      and answer), text (a piece of what the model writes, for a run started with `stream`), asked (one model call: its
+//!      times and tokens), done (how a run ended).
+//! Both begin with the protocol they speak: the app doesn't work with an engine of another one. New lines and new fields
+//! don't change it: either side passes over what it doesn't know.
 //!
 //! It has no tools, reads and writes no files and keeps nothing: the provider's key comes with each start and goes with
 //! the run. Its stdin closed means the app is gone: it stops at once, whatever it was doing.
@@ -11,6 +15,7 @@
 //! Two threads only read and write lines, so neither a slow app nor a run ever holds up another run. All runs are tasks on
 //! one more: they wait for the network, they don't compute.
 mod model;
+mod providers;
 mod run;
 
 use serde_json::{json, Value};
@@ -19,13 +24,15 @@ use std::io::{BufRead, Write};
 use std::sync::mpsc;
 use tokio::sync::{mpsc::UnboundedSender, oneshot};
 
+const PROTOCOL: u32 = 1;
+
 /// Lines for the app, in the order they were said.
 pub type Say = mpsc::Sender<Value>;
 
-/// A run as the reader of stdin sees it: its stop switch, and where the app's answers go.
+/// A run as the reader of stdin sees it: its stop switch, and where the app's answers and words go.
 struct Going {
     stop: Option<oneshot::Sender<()>>,
-    answers: UnboundedSender<(String, String)>,
+    hears: UnboundedSender<run::Told>,
 }
 
 fn write(lines: mpsc::Receiver<Value>) {
@@ -53,10 +60,10 @@ async fn main() {
     let (tell, mut told) = tokio::sync::mpsc::unbounded_channel();
     std::thread::spawn(move || write(lines));
     std::thread::spawn(move || read(tell));
-    let client = model::client();
+    let client = providers::client();
     let (ended, mut over) = tokio::sync::mpsc::unbounded_channel::<String>();
     let mut going: HashMap<String, Going> = HashMap::new();
-    let _ = say.send(json!({"type": "ready", "version": env!("CARGO_PKG_VERSION")}));
+    let _ = say.send(json!({"type": "ready", "protocol": PROTOCOL, "version": env!("CARGO_PKG_VERSION")}));
     loop {
         let told = tokio::select! {
             Some(id) = over.recv() => { going.remove(&id); continue }
@@ -66,9 +73,9 @@ async fn main() {
         match told["type"].as_str() {
             Some("start") if !going.contains_key(&id) => {
                 let (stop, stopped) = oneshot::channel();
-                let (answers, answered) = tokio::sync::mpsc::unbounded_channel();
-                going.insert(id.clone(), Going { stop: Some(stop), answers });
-                let work = tokio::spawn(run::whole(told, id.clone(), stopped, answered, client.clone(), say.clone()));
+                let (hears, heard) = tokio::sync::mpsc::unbounded_channel();
+                going.insert(id.clone(), Going { stop: Some(stop), hears });
+                let work = tokio::spawn(run::whole(told, id.clone(), stopped, heard, client.clone(), say.clone()));
                 let (say, ended) = (say.clone(), ended.clone());
                 tokio::spawn(async move {
                     // A run that broke ends alone
@@ -79,10 +86,10 @@ async fn main() {
                     let _ = ended.send(id);
                 });
             }
-            Some("result") => {
+            Some(kind @ ("result" | "tell")) => {
                 if let Some(run) = going.get(&id) {
                     let text = |key: &str| told[key].as_str().unwrap_or_default().to_string();
-                    let _ = run.answers.send((text("call"), text("output")));
+                    let _ = run.hears.send(if kind == "tell" { run::Told::Words(text("text")) } else { run::Told::Result(text("call"), text("output")) });
                 }
             }
             Some("stop") => {

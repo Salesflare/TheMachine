@@ -19,6 +19,11 @@ class Route:
     provider: str = ''
     window: int = WINDOW
     effort: str | None = None
+    api: str = 'responses'  # which way of engine/src/providers
+
+    def told(self):
+        """As the engine gets it. The key goes over the pipe only."""
+        return {'api': self.api, 'base_url': self.base_url, 'key': self.key, 'model': self.model, 'window': self.window, 'effort': self.effort}
 
 
 def settings(config):

@@ -9,7 +9,6 @@ from pathlib import Path
 import run_stamp
 
 NAME = 'assistant_signals'
-SESSION = 'agent:main:assistant-review-preparation-'
 ACTIONS = ('status', 'events', 'begin_analysis', 'analysis_page', 'finish_analysis', 'suggest', 'prepare', 'preparation_blocked',
            'preparation_history', 'remember_fact', 'looks_handled', 'handoff_on_it', 'meeting_notes', 'promise', 'related', 'graph',
            'profile_evidence', 'save_profile', 'skills_found', 'correction_sources', 'fix_source', 'bug_offer', 'mail_attachment',
@@ -27,7 +26,7 @@ HOST = ('full', '_folder', '_review_session', '_review_read', '_review_run', '_p
 JOURNAL = 22_000  # bytes of one call kept in the to-do's steps
 RESULT = 60_000   # characters of one result the model gets
 
-TOOL = {'type': 'function', 'name': NAME, 'strict': False,
+TOOL = {'name': NAME,
         'description': (Path(__file__).parent / 'assistant_signals.txt').read_text(encoding='utf-8').strip(),
         'parameters': {'type': 'object', 'additionalProperties': True, 'required': ['action'], 'properties': {
             'action': {'type': 'string', 'enum': list(ACTIONS)},
@@ -92,7 +91,7 @@ def parsed(name, arguments):
     return action, {**given, **(nested if isinstance(nested, dict) else {})}
 
 
-def call(app_action, job, session_job, call_id, name, arguments):
+def call(app_action, job, session, call_id, name, arguments):
     """One tool call of the model's: checked, journaled, run, journaled again. Returns the text the model gets."""
     try:
         action, args = parsed(name, arguments)
@@ -105,7 +104,7 @@ def call(app_action, job, session_job, call_id, name, arguments):
         return json.dumps({'error': str(refused)}, ensure_ascii=False)
     error, result = None, None
     try:
-        sent = host_args(action, args, job, SESSION + session_job)
+        sent = host_args(action, args, job, session)
         with run_stamp.bound(sent):
             result = app_action(action, sent)
         text = json.dumps(result, ensure_ascii=False, default=str)

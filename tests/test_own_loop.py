@@ -1,6 +1,7 @@
 """The Machine's own agent loop, whole: the engine (engine/, Rust) driven by the app's half (machine/engine) against a fake
 model server. What it sends, what it lets a run do, how it stops, carries on, folds a long session and fails."""
 import contextlib
+import dataclasses
 import datetime as dt
 import http.server
 import json
@@ -20,7 +21,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import engine_program  # noqa: E402
-from machine.engine import gate, host, runner  # noqa: E402
+from machine.engine import gate, host, kinds, runner  # noqa: E402
 from machine.engine.route import Route, route  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
 
@@ -134,7 +135,8 @@ class Base(unittest.TestCase):
     def go(self, fake, text='Do it', job=None, **more):
         """One run to its end: its receipt with what the engine said of it."""
         runs, job = runner.Runner(self.app(fake), self.engine), job or self.job
-        with mock.patch.multiple(runner, **more) if more else contextlib.nullcontext():
+        kind = dataclasses.replace(kinds.KINDS['preparation'], **more)
+        with mock.patch.dict(kinds.KINDS, preparation=kind) if more else contextlib.nullcontext():
             runs.handle({'action': 'start', 'job_id': job, 'session_job_id': self.job, 'message': text})
         receipt = self.wait(runs, job)
         return types.SimpleNamespace(**{**runs.runs[job].done, 'status': receipt['status'], 'error': receipt.get('error', '')})
@@ -179,7 +181,7 @@ class LoopTest(Base):
         thought = {'type': 'reasoning', 'id': 'rs_1', 'summary': [], 'encrypted_content': 'secret-thought'}
         self.go(FakeModel([thought, calls('prepare', 1, body='Draft')], [says('Saved.')]))
         with self.connect() as db:
-            db.execute("INSERT INTO runtime_items(session,run_id,item,at) VALUES(?,?,?,'')", (self.job, self.job, json.dumps(calls('prepare', 7))))
+            db.execute("INSERT INTO runtime_items(session,run_id,item,at) VALUES(?,?,?,'')", (self.job, self.job, json.dumps({'type': 'call', 'id': 'call_7', 'name': gate.NAME, 'arguments': '{}'})))
         fake = FakeModel([says('Shorter.')])
         self.go(fake, 'Make it shorter', 'c' * 32)
         items = fake.asked[0]['input']
@@ -216,10 +218,10 @@ class LoopTest(Base):
         self.assertEqual(second.asked[0]['input'][0], first.asked[0]['input'][0])
 
     def test_long_session_is_folded(self):
-        big = FakeModel([calls('events', 1)], [says('Dana wants 14 chairs (event 5).')], [says('Saved.')], tokens=lambda b: 30_000 if len(b['input']) < 3 and b['tools'] else 300)
+        big = FakeModel([calls('events', 1)], [says('Dana wants 14 chairs (event 5).')], [says('Saved.')], tokens=lambda b: 30_000 if len(b['input']) < 3 and 'tool_choice' not in b else 300)
         result = self.go(big, 'Do it for Dana')
         self.assertEqual((result.status, result.folds), ('ok', 1))
-        self.assertEqual(big.asked[1]['tools'], [])
+        self.assertEqual((big.asked[1]['tool_choice'], big.asked[1]['tools']), ('none', big.asked[0]['tools']))
         after = big.asked[2]['input']
         self.assertEqual([i['type'] for i in after], ['message', 'message', 'function_call', 'function_call_output'])
         self.assertEqual(after[0]['content'][0]['text'], 'Do it for Dana')
@@ -249,13 +251,31 @@ class LoopTest(Base):
 
     def test_rounds_end_with_a_last_step(self):
         fake = FakeModel(*[[calls('events', n)] for n in range(1, 4)])
-        result = self.go(fake, ROUNDS=2)
+        result = self.go(fake, rounds=2)
         self.assertEqual((result.status, result.rounds), ('ok', 3))
         self.assertEqual(fake.asked[2]['input'][-1]['role'], 'developer')
 
+    def test_words_into_a_running_run(self):
+        """What the owner says meanwhile is in its next model call, also when it was about to end."""
+        def during(handler, body):
+            self.engine.send({'type': 'tell', 'run': self.job, 'text': 'Make it 14 chairs'})
+            time.sleep(0.2)
+            return [says('Saved.')]
+        fake = FakeModel(during, [says('Saved with 14.')])
+        runs = runner.Runner(self.app(fake), self.engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        self.assertEqual(self.wait(runs)['status'], 'ok')
+        self.assertEqual((runs.runs[self.job].done['text'], fake.asked[1]['input'][-1]['content'][0]['text']), ('Saved with 14.', 'Make it 14 chairs'))
+
+    def test_an_engine_of_another_protocol(self):
+        script = self.folder / 'other.py'
+        script.write_text("import sys\nprint('{\"type\": \"ready\", \"protocol\": 99}', flush=True)\nsys.stdin.read()\n")
+        with mock.patch.object(host, 'READY', 1), self.assertLogs('personal-assistant', 'ERROR'), self.assertRaises(RuntimeError):
+            host.Host([sys.executable, str(script)]).running()
+
     def test_time_is_up(self):
         late = lambda handler, body: time.sleep(1.2)
-        self.assertEqual(self.go(FakeModel(late), SECONDS=1).status, 'timed_out')
+        self.assertEqual(self.go(FakeModel(late), seconds=1).status, 'timed_out')
 
     def test_stop_in_the_middle_of_an_answer(self):
         def slow(handler, body):
@@ -319,7 +339,7 @@ class LoopTest(Base):
         self.addCleanup(fake.close)
         proc = subprocess.Popen([self.program], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env={})
         self.addCleanup(proc.stdout.close)
-        told = {'type': 'start', 'run': 'r', 'route': {'base_url': fake.route.base_url, 'key': 'fake-key', 'model': 'm', 'window': 9000}, 'instructions': '', 'items': [], 'message': 'x', 'tool': gate.TOOL}
+        told = {'type': 'start', 'run': 'r', 'route': {'base_url': fake.route.base_url, 'key': 'fake-key', 'model': 'm', 'window': 9000}, 'instructions': '', 'items': [], 'message': 'x', 'tools': [gate.TOOL]}
         proc.stdin.write(json.dumps(told) + '\n')
         proc.stdin.flush()
         while json.loads(proc.stdout.readline())['type'] != 'call':

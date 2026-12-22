@@ -1,162 +1,169 @@
-//! One streamed call of the Responses API: its items and what it used, or why there is no answer.
+//! What the loop and a provider say to each other, in our own shapes: a provider's format stays inside its file in
+//! providers/. A kept conversation is made of these items, so it can go on with another provider or model.
 use serde_json::{json, Value};
-use std::time::{Duration, Instant};
-use tokio::time::timeout;
+use std::future::Future;
+use std::pin::Pin;
+use std::time::Duration;
 
-const MAX_ANSWER: usize = 20_000_000; // bytes of one streamed answer
-const FIRST: Duration = Duration::from_secs(45); // for the first byte: a provider says at once that it has begun, also before long thinking
-const THINKS: Duration = Duration::from_secs(120); // without a byte after that, for a model that may be thinking; else FIRST again
-
-/// Where the model is. No Debug: the key is never printed.
-pub struct Route {
-    pub base_url: String,
-    pub key: String,
-    pub window: u64,
-    pub thinks: bool,
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Role {
+    User,
+    Assistant,
+    Host, // The Machine's own word in between, above the owner's
 }
 
-pub struct Answer {
-    pub items: Vec<Value>,
-    pub usage: Value,
-    pub cut: bool,       // it ran into its length limit
+#[derive(Clone, Debug, PartialEq)]
+pub enum What {
+    Message { role: Role, text: String, phase: Option<String> }, // phase: a provider's word for what a message is (commentary, final_answer)
+    Call { id: String, name: String, arguments: String }, // the arguments as the model wrote them: JSON, or meant to be
+    Result { call: String, output: String },
+    Thought, // reasoning, whole in `own`: given back within the run, never kept
+}
+
+/// One thing in a conversation. `own` is what its provider wants back with it and nobody else reads (encrypted reasoning, a
+/// signature), with in `of` whose it is: another provider or model leaves it out.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Item {
+    pub what: What,
+    pub own: Option<Own>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Own {
+    pub of: String,
+    pub data: Value,
+}
+
+impl From<What> for Item {
+    fn from(what: What) -> Item {
+        Item { what, own: None }
+    }
+}
+
+impl Item {
+    pub fn message(role: Role, text: &str) -> Item {
+        What::Message { role, text: text.to_string(), phase: None }.into()
+    }
+
+    /// What this provider and model gave with it, if it was theirs.
+    pub fn own(&self, of: &str) -> Option<&Value> {
+        self.own.as_ref().filter(|own| own.of == of).map(|own| &own.data)
+    }
+
+    /// As the app keeps it (machine/store/runtime_items.py). Without `own`: the record's scrubber may change a character
+    /// of it, and its provider then refuses the whole session.
+    pub fn json(&self) -> Value {
+        match &self.what {
+            What::Message { role, text, phase } => {
+                let mut value = json!({"type": "message", "role": match role { Role::User => "user", Role::Assistant => "assistant", Role::Host => "host" }, "text": text});
+                if let Some(phase) = phase {
+                    value["phase"] = json!(phase);
+                }
+                value
+            }
+            What::Call { id, name, arguments } => json!({"type": "call", "id": id, "name": name, "arguments": arguments}),
+            What::Result { call, output } => json!({"type": "result", "call": call, "output": output}),
+            What::Thought => json!({"type": "thought"}),
+        }
+    }
+
+    /// Back from the app. None: not an item this version knows.
+    pub fn read(value: &Value) -> Option<Item> {
+        let text = |key: &str| value[key].as_str().map(str::to_string);
+        let what = match value["type"].as_str()? {
+            "message" => {
+                let role = match value["role"].as_str()? {
+                    "user" => Role::User,
+                    "assistant" => Role::Assistant,
+                    "host" => Role::Host,
+                    _ => return None,
+                };
+                What::Message { role, text: text("text")?, phase: text("phase") }
+            }
+            "call" => What::Call { id: text("id")?, name: text("name")?, arguments: text("arguments")? },
+            "result" => What::Result { call: text("call")?, output: text("output")? },
+            _ => return None,
+        };
+        Some(what.into())
+    }
+}
+
+#[derive(Clone)]
+pub struct Tool {
+    pub name: String,
+    pub description: String,
+    pub parameters: Value, // JSON Schema
+}
+
+/// One model call. The instructions and tools are the same in every call of a run and of a day, the items only grow: a
+/// provider sends them in that order and marks them so that its prompt cache holds.
+pub struct Request<'a> {
+    pub instructions: &'a str,
+    pub items: &'a [Item],
+    pub tools: &'a [Tool],
+    pub may_call: bool, // false: words only, the tools stay in for the cache and for providers that want them with old calls
+    pub effort: Option<&'a str>, // "none", "low", "medium", "high" ...; None: the provider's own default
+    pub max_output: u64,
+    pub cache_key: &'a str,
+}
+
+impl Failed {
+    pub fn begun(code: &'static str) -> Failed {
+        Failed { began: true, ..code.into() }
+    }
+}
+
+/// What comes in while the model answers. Nothing is done with an answer before its `End`.
+pub enum Event {
+    Text(String), // the next piece of what it writes, to show; the whole comes as an Item too
+    Item(Item),   // complete: a message, a tool call or a thought, in order
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Why {
+    Done,
+    Cut,      // it ran into its length limit
+    Declined, // the model or its provider won't answer this
+}
+
+/// A whole answer came.
+pub struct End {
+    pub why: Why,
+    pub usage: Option<Usage>, // None: the provider didn't say
     pub first: Duration, // from sending to the first byte back
     pub whole: Duration,
 }
 
+/// Tokens. `input` is all of it, the cached part too.
+#[derive(Clone, Copy, Default, Debug, PartialEq)]
+pub struct Usage {
+    pub input: u64,
+    pub cached: u64,
+    pub written: u64, // to the cache, where a provider bills that
+    pub output: u64,
+}
+
 /// Why something ended without its result: a code, never the provider's words, and how long it asked to wait.
+/// Tried again by the loop: rate_limited, provider_error, connection_error. Folded for: context_overflow. The end: anything
+/// else (auth_failed, usage_limited, refused ...).
+#[derive(Debug)]
 pub struct Failed {
     pub code: &'static str,
     pub wait: Option<u64>,
+    pub began: bool, // the answer had begun: it may have been paid for
 }
 
 impl From<&'static str> for Failed {
     fn from(code: &'static str) -> Failed {
-        Failed { code, wait: None }
+        Failed { code, wait: None, began: false }
     }
 }
 
-/// One for all runs: they share its open connection. HTTP/2 where the provider has it, looked after between runs.
-pub fn client() -> reqwest::Client {
-    reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .connect_timeout(Duration::from_secs(20))
-        .pool_idle_timeout(Duration::from_secs(300))
-        .http2_keep_alive_interval(Duration::from_secs(30))
-        .http2_keep_alive_timeout(Duration::from_secs(10))
-        .http2_adaptive_window(true)
-        .build()
-        .expect("TLS is built in")
-}
+pub type Hear<'a> = &'a mut (dyn FnMut(Event) + Send);
+pub type Asked<'a> = Pin<Box<dyn Future<Output = Result<End, Failed>> + Send + 'a>>;
 
-fn has(text: &str, words: &[&str]) -> bool {
-    words.iter().any(|word| text.contains(word))
-}
-
-/// The provider's words are read here and go no further. Order matters: a rate limit can say "too many tokens" too.
-fn code(status: Option<u16>, text: &str) -> &'static str {
-    let text = &text.to_lowercase();
-    let spent = has(text, &["insufficient_quota", "insufficient quota", "usage limit", "usage_limit", "quota exceeded", "credit balance", "billing"]);
-    let busy = has(text, &["rate_limit", "rate limit", "too many requests"]);
-    let long = has(text, &["context_length_exceeded", "context window", "context length", "too many tokens", "prompt is too long", "request_too_large"]);
-    match status {
-        Some(402) => "usage_limited",
-        Some(429) if spent => "usage_limited",
-        Some(429) => "rate_limited",
-        Some(413) => "context_overflow",
-        _ if long && !busy => "context_overflow",
-        Some(401 | 403) => "auth_failed",
-        Some(408 | 409) => "provider_error",
-        Some(status) if status < 500 => "refused",
-        _ if spent => "usage_limited",
-        _ if busy => "rate_limited",
-        _ => "provider_error",
-    }
-}
-
-/// The body goes out as it was made: the same start every time, for the provider's prompt cache.
-pub async fn ask(client: &reqwest::Client, route: &Route, body: &Value) -> Result<Answer, Failed> {
-    let begun = Instant::now();
-    let sent = client
-        .post(format!("{}/responses", route.base_url.trim_end_matches('/')))
-        .bearer_auth(&route.key)
-        .header("Content-Type", "application/json")
-        .header("Accept", "text/event-stream")
-        .body(body.to_string())
-        .send();
-    let broken = |_| Failed::from("connection_error");
-    let mut response = timeout(FIRST, sent).await.map_err(|_| Failed::from("connection_error"))?.map_err(broken)?;
-    let status = response.status().as_u16();
-    if status != 200 {
-        let wait = response.headers().get("retry-after").and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok());
-        let text = timeout(Duration::from_secs(5), response.text()).await.ok().and_then(Result::ok).unwrap_or_default();
-        return Err(Failed { code: code(Some(status), &text), wait });
-    }
-    let (mut items, mut rest, mut first, mut total) = (Vec::new(), Vec::new(), None, 0);
-    loop {
-        let Some(piece) = timeout(if first.is_some() && route.thinks { THINKS } else { FIRST }, response.chunk()).await.map_err(|_| Failed::from("connection_error"))?.map_err(broken)? else {
-            return Err("connection_error".into()); // an answer says itself that it is complete
-        };
-        first.get_or_insert_with(|| begun.elapsed());
-        total += piece.len();
-        if total > MAX_ANSWER {
-            return Err("provider_error".into());
-        }
-        rest.extend_from_slice(&piece);
-        let Some(end) = rest.iter().rposition(|&b| b == b'\n') else { continue };
-        for line in rest.drain(..=end).collect::<Vec<_>>().split(|&b| b == b'\n') {
-            let Some(mut event) = line.strip_prefix(b"data:").and_then(|data| serde_json::from_slice::<Value>(data).ok()) else { continue };
-            match event["type"].as_str().unwrap_or_default() {
-                "response.output_item.done" => items.push(event["item"].take()),
-                "response.failed" | "error" => return Err(code(None, &event.to_string()).into()),
-                kind @ ("response.completed" | "response.incomplete") => {
-                    let cut = kind == "response.incomplete";
-                    let mut answer = event["response"].take();
-                    if let (true, Some(whole)) = (items.is_empty(), answer["output"].as_array_mut()) {
-                        items.append(whole);
-                    }
-                    return Ok(Answer { items, usage: answer["usage"].take(), cut, first: first.unwrap_or_default(), whole: begun.elapsed() });
-                }
-                _ => {}
-            }
-        }
-    }
-}
-
-/// What the model wrote in these items.
-pub fn said(items: &[Value]) -> String {
-    let texts: Vec<&str> = items
-        .iter()
-        .filter(|item| item["type"] == "message")
-        .flat_map(|item| item["content"].as_array().into_iter().flatten())
-        .filter(|part| part["type"] == "output_text")
-        .filter_map(|part| part["text"].as_str())
-        .collect();
-    texts.join("\n").trim().to_string()
-}
-
-pub fn message(text: &str, role: &str) -> Value {
-    json!({"type": "message", "role": role, "content": [{"type": "input_text", "text": text}]})
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn why_there_is_no_answer() {
-        for (status, text, expected) in [
-            (Some(429), "{\"code\":\"rate_limit_exceeded\"}", "rate_limited"),
-            (Some(429), "Too many tokens, please wait", "rate_limited"),
-            (Some(429), "insufficient_quota", "usage_limited"),
-            (Some(400), "{\"code\":\"context_length_exceeded\"}", "context_overflow"),
-            (Some(413), "", "context_overflow"),
-            (Some(400), "bad", "refused"),
-            (Some(401), "", "auth_failed"),
-            (Some(503), "overloaded", "provider_error"),
-            (None, "{\"code\":\"rate_limit_exceeded\"}", "rate_limited"),
-            (None, "Your input exceeds the context window of this model", "context_overflow"),
-        ] {
-            assert_eq!(code(status, text), expected, "{status:?} {text}");
-        }
-    }
+/// A way to a model: one call, streamed. It never tries again by itself, keeps nothing between calls and logs nothing.
+/// Dropped in the middle of a call, it closes the connection.
+pub trait Provider: Send + Sync {
+    fn ask<'a>(&'a self, request: Request<'a>, hear: Hear<'a>) -> Asked<'a>;
 }

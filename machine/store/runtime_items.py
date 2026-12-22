@@ -1,4 +1,4 @@
-"""What a to-do's session holds, item by item as the model gets it, in The Machine's own database: the next run in the
+"""What a to-do's session holds, item by item in the engine's own shapes (engine/src/model.rs: message, call, result), so it can go on with another model, in The Machine's own database: the next run in the
 same session (the owner's note in its chat, a continued task) continues from here. Not run_record.py, which keeps what
 a person reads of a run and stays for good: this is the working copy, sealed at rest (message_seal.DERIVED), and goes
 KEEP_DAYS after its last turn once its to-do is closed (retention.py). No model reasoning is kept. Items folded into a
@@ -37,12 +37,12 @@ class Record:
         the API refuses a call without."""
         with self.connect() as db:
             items = [json.loads(row[0]) for row in db.execute('SELECT item FROM runtime_items WHERE session=? AND folded=0 ORDER BY id', (self.session,))]
-        answered = {i['call_id'] for i in items if i.get('type') == 'function_call_output'}
+        answered = {i['call'] for i in items if i.get('type') == 'result'}
         out = []
         for item in items:
             out.append(item)
-            if item.get('type') == 'function_call' and item['call_id'] not in answered:
-                out.append({'type': 'function_call_output', 'call_id': item['call_id'], 'output': json.dumps({'error': LOST})})
+            if item.get('type') == 'call' and item['id'] not in answered:
+                out.append({'type': 'result', 'call': item['id'], 'output': json.dumps({'error': LOST})})
         return out
 
     def add(self, items):
@@ -60,8 +60,8 @@ class Record:
             return  # deleted while it ran: what this run still says may repeat it
         self.began = True
         db.executemany('INSERT INTO runtime_items(session,run_id,item,at) VALUES(?,?,?,?)',
-                       [(self.session, self.run_id, journal_scrub.dumps(db, item, keep=('call_id', 'type', 'name'), ensure_ascii=False), self.now())
-                        for item in items if item.get('type') != 'reasoning'])
+                       [(self.session, self.run_id, journal_scrub.dumps(db, item, keep=('id', 'call', 'type', 'name'), ensure_ascii=False), self.now())
+                        for item in items if item.get('type') != 'thought'])
 
 
 def known(db, run_id):
@@ -109,9 +109,7 @@ def _texts(item):
         value = json.loads(item)
     except (TypeError, ValueError):
         return [str(item or '')]
-    content = value.get('content')
-    parts = content if isinstance(content, list) else [{'text': content}]
-    texts = [value.get('output'), value.get('arguments'), *(p.get('text') for p in parts if isinstance(p, dict))]
+    texts = [value.get('text'), value.get('output'), value.get('arguments')]
     for text in [t for t in texts if isinstance(t, str) and t[:1] in '[{']:
         try:
             texts.append(json.dumps(json.loads(text), ensure_ascii=False))

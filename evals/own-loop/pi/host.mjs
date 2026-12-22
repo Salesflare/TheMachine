@@ -29,10 +29,11 @@ async function run(m) {
   const done = (status, text = '', error = '') => say({type: 'done', run: m.run, status: state.stopped ? late ? 'timed_out' : 'aborted' : status, text, error, rounds, folds, retries,
     tokens_in: tokens[0], tokens_cached: tokens[1], tokens_out: tokens[2]});
   try {
-    const tool = {name: m.tool.name, label: m.tool.name, description: m.tool.description, parameters: m.tool.parameters, executionMode: 'sequential',
+    const [given] = m.tools;
+    const tool = {name: given.name, label: given.name, description: given.description, parameters: given.parameters, executionMode: 'sequential',
       execute: (call, args) => new Promise(answer => {
         waiting.set(m.run + call, output => { waiting.delete(m.run + call); answer({content: [{type: 'text', text: output}], details: {}}); });
-        say({type: 'call', run: m.run, call, name: m.tool.name, arguments: JSON.stringify(args)});
+        say({type: 'call', run: m.run, call, name: given.name, arguments: JSON.stringify(args)});
       })};
     const {model, modelRuntime} = await modelOf(m.route);
     const resourceLoader = new DefaultResourceLoader({cwd: folder, agentDir: folder, settingsManager, systemPrompt: m.instructions, noExtensions: true, noSkills: true, noPromptTemplates: true, noThemes: true, noContextFiles: true});
@@ -47,7 +48,7 @@ async function run(m) {
       if (e.type === 'auto_retry_start') retries += 1;
       if (e.type === 'message_end' && e.message.role === 'assistant') {
         const u = e.message.usage || {};
-        say({type: 'asked', run: m.run, usage: {input_tokens: (u.input || 0) + (u.cacheRead || 0), output_tokens: u.output || 0}});
+        say({type: 'asked', run: m.run, usage: {input: (u.input || 0) + (u.cacheRead || 0), output: u.output || 0}});
         rounds += 1; tokens[0] += (u.input || 0) + (u.cacheRead || 0); tokens[1] += u.cacheRead || 0; tokens[2] += u.output || 0;
       }
     });
@@ -60,7 +61,7 @@ async function run(m) {
     done('error', '', 'runtime_error');
   } finally { clearTimeout(clock); session?.dispose(); runs.delete(m.run); }
 }
-say({type: 'ready'});
+say({type: 'ready', protocol: 1});
 for await (const line of createInterface({input: process.stdin})) {
   const m = JSON.parse(line);
   if (m.type === 'start') run(m);

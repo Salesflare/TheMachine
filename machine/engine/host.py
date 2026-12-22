@@ -13,6 +13,7 @@ from machine.config import ROOT
 
 LOG = logging.getLogger('personal-assistant')
 READY = 20  # seconds
+PROTOCOL = 1  # the lines of engine/src/main.rs; an engine of another protocol is not used
 # What of this process's environment it gets: how to reach the internet, nothing of ours
 PASSED = ('PATH', 'LANG', 'SYSTEMROOT', 'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy')
 
@@ -33,6 +34,7 @@ class Host:
             if self.proc is None or self.proc.poll() is not None:
                 self.ready = threading.Event()
                 self.proc = subprocess.Popen(self.command, env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log, text=True, encoding='utf-8', bufsize=1)
+                self.send({'type': 'hello', 'protocol': PROTOCOL})
                 threading.Thread(target=self.read, args=(self.proc, self.ready), name='engine', daemon=True).start()
             proc, ready = self.proc, self.ready
         if not ready.wait(READY):
@@ -59,12 +61,16 @@ class Host:
         for line in proc.stdout:
             said = json.loads(line)
             if said['type'] == 'ready':
+                if said.get('protocol') != PROTOCOL:
+                    LOG.error('engine speaks protocol %s, not %s', said.get('protocol'), PROTOCOL)
+                    proc.kill()
+                    break
                 ready.set()
                 continue
             hear = self.runs.get(said.get('run'))
             if said['type'] == 'done':
                 self.runs.pop(said.get('run'), None)
-            if hear:
+            if hear:  # a line of a kind the runner doesn't know is passed over there
                 try:
                     hear(said)
                 except Exception as error:  # noqa: BLE001 - one run's trouble never deafens the others

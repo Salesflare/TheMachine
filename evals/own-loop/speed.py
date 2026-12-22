@@ -69,7 +69,7 @@ class One:
         self.engine, self.name, self.answered, self.over = engine, name, [], threading.Event()
         self.begun = time.monotonic()
         engine.start(name, {'route': {'base_url': f'http://127.0.0.1:{model.server.server_port}/v1', 'key': 'k', 'model': 'm', 'window': 200000}, 'instructions': INSTRUCTIONS,
-                            'items': [], 'message': f'job={name} ' + 'The to-do and its mails. ' * 1200, 'tool': gate.TOOL, 'cache_key': 'k', 'seconds': 60, 'session': name}, self.hear)
+                            'items': [], 'message': f'job={name} ' + 'The to-do and its mails. ' * 1200, 'tools': [gate.TOOL], 'cache_key': 'k', 'seconds': 60, 'session': name}, self.hear)
 
     def hear(self, said):
         if said['type'] == 'call':
