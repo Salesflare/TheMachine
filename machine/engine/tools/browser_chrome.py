@@ -579,6 +579,9 @@ class Chrome:
         self.call('Page.handleJavaScriptDialog', {'accept': bool(accept), **({'promptText': text} if text is not None else {})}, tab.dialog['session'])
         tab.dialog = None
 
+    def pdf(self, tab):
+        return base64.b64decode(self.call('Page.printToPDF', {'printBackground': True}, tab.session, timeout=30)['data'])
+
     def picture(self, tab, ref=None):
         """The part of the page in view as a JPEG, or the part around one element."""
         if ref is not None:

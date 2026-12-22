@@ -310,6 +310,13 @@ class Pages(unittest.TestCase):
         self.b.place = browser_start.Place(self.place.base)  # as where this computer's own addresses aren't opened
         self.assertIn('private network', self.do('open', ref=link))
 
+    def test_the_page_kept_as_a_pdf_and_a_download_by_name(self):
+        self.open('/files')
+        kept = re.search(r'is kept as (\S+)', self.do('pdf'))[1]
+        self.assertEqual((b'%PDF', self.files), (Path(kept).read_bytes()[:4], Path(kept).parent))
+        self.assertIn('saved as ' + str(self.files / 'report'), self.do('download', ref=self.ref('Get the report')))
+        self.assertIn('No download began.', self.do('download', ref=self.ref('Add a file')))
+
     def test_a_picture(self):
         self.open('/plain')
         self.assertTrue(self.do('screenshot').image.startswith(b'\xff\xd8'))
