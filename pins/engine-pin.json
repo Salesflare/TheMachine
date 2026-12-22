@@ -1,6 +1,8 @@
 {
   "repository": "Salesflare/TheMachine",
-  "tag": "",
-  "source": "",
-  "sha256": {}
+  "tag": "not-published",
+  "source": "trial",
+  "sha256": {
+    "linux_amd64": "ceece669e182f7c937ef0ec1ceda4ff20fe368224670aa31a85e9ded193d7c66"
+  }
 }
