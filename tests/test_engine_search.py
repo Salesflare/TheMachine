@@ -88,7 +88,7 @@ class Search(Case):
 
     def test_one_setting_widens_it(self):
         self.settings({})
-        for way, by in ((OPENAI, 'model'), (ANTHROPIC, 'model'), (AZURE, ''), (MISTRAL, ''), (None, '')):
+        for way, by in ((OPENAI, 'model'), (ANTHROPIC, 'model'), (AZURE, 'model'), (MISTRAL, ''), (None, '')):
             self.assertEqual(owner_settings.of({search.EVERYWHERE: True}, way).search, by)
         self.settings({'tools': {'web': {'search': {'enabled': False}}}})
         self.assertEqual(owner_settings.of({search.EVERYWHERE: True}, CHATGPT).search, '')
