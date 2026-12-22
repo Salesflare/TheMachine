@@ -18,7 +18,6 @@ import i18n
 import memory_use
 import model_service
 import next_actions
-import preparation_state
 from machine import model_reply, owner_name
 from machine.app import one_turn_lookup
 from machine.app.one_turn import PROFILE_CHARS, TURN_SECONDS
@@ -30,6 +29,7 @@ from machine.config import LOG
 from machine.kinds import SENDS
 from machine.owner_error import OwnerError
 from machine.prompts import bias, one_turn_change as prompts
+from machine.store import voices
 from models import openclaw_model
 from timeutil import now
 
@@ -43,7 +43,7 @@ SAME = {'body', 'revision'}  # all else of the new draft has to be as it was
 MESSAGES, MESSAGE_CHARS, NOTE_CHARS = 40, 24000, 2000
 PROMPT_CHARS = 60000
 WAIT = 25           # seconds a start that is ready still waits for the turn
-PENDING = 'one-turn'  # note_kinds.source while what the note teaches isn't kept yet
+PENDING = voices.LESSON_PENDING
 LESSON_DAYS, LESSON_TRIES, LESSON_EVERY = 3, 3, 120
 
 
@@ -217,13 +217,13 @@ class OneTurnChangeApp:
         if [{k: v for k, v in a.items() if k not in SAME} for a in checked] != [{k: v for k, v in draft.items() if k not in SAME}]:
             raise ChangeNotWhole('draft_moved')  # it would go somewhere else than the draft they read
         with self.store.connect() as db:  # before the save: a stop between the two would leave the note as learned from
-            db.execute('INSERT OR IGNORE INTO note_kinds VALUES(?,?,?,?,?)', (job['decision_id'], job['suggestion_id'], kind, PENDING, now()))
+            voices.lesson_pending(db, job['decision_id'], job['suggestion_id'], kind)
         self.one_turn_journaled(job, args, side)
 
     def change_untagged(self, job):
         """The turn saved nothing: the full run says what kind of note it was, and keeps what it teaches."""
         with self.store.connect() as db:
-            db.execute('DELETE FROM note_kinds WHERE decision_id=? AND source=?', (job['decision_id'], PENDING))
+            voices.lesson_dropped(db, job['decision_id'])
 
     # What the note teaches
 
@@ -243,7 +243,7 @@ class OneTurnChangeApp:
             text = prompts.learn(row['feedback'], before if before is not None else '(not kept)', after if after is not None else str(draft.get('body') or ''), row['title'],
                                  channel, str(draft.get('to_name') or ', '.join(draft.get('to') or []) or 'them'), self.store.voices(),
                                  '\n\n'.join(filter(None, (memory.text('facts'), memory.text('rules')))), [e[:300] for e in earlier])
-            for n, lesson in enumerate(prompts.lessons(self.lesson_call(text))):
+            for lesson in prompts.lessons(self.lesson_call(text)):
                 self.lesson_save(text, lesson, decision_id)
         except Exception as error:  # noqa: BLE001 - it stays pending
             LOG.info('change lesson not kept yet error=%s', getattr(error, 'reason', '') or type(error).__name__)
@@ -271,7 +271,7 @@ class OneTurnChangeApp:
 
     def lesson_settled(self, decision_id):
         with self.store.connect() as db:
-            db.execute("UPDATE note_kinds SET source='assistant' WHERE decision_id=? AND source=?", (decision_id, PENDING))
+            voices.lesson_settled(db, decision_id)
 
     def change_lessons(self):
         """The notes whose lesson isn't kept yet: a failed turn, or the service stopped in between. One a round."""

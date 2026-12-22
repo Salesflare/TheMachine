@@ -252,7 +252,7 @@ def run_case(A, case, arm, base, key, model, effort, spend, turn_only=False):
             turns, clock[0] = turns + more, clock[0] + seconds
         return {'key': case['key'], 'result': {**left(app, sid), **({'learned': learned(app)} if case.get('change') else {})}, 'lesson_seconds': round(taught[0], 1), 'turns': turns, 'calls': calls, 'looked': looked, 'seconds': round(clock[0], 1),
                 'path': 'full' if arm == 'old' else 'one turn' if one and not request else 'handed over' if one else 'not asked',
-                'said': one[0][:200] if one and request else '', 'usage': spend.by.get(f"{arm}:{case['key']}")}
+                'said': one[0][:200] if one and request else '', **({'told': one[0].rpartition('END')[2].strip()} if one and case.get('change') else {}), 'usage': spend.by.get(f"{arm}:{case['key']}")}
 
 
 def judged(case, old, new, base, key, model, spend):
