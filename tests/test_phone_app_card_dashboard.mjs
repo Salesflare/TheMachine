@@ -78,7 +78,7 @@ try{
     await card.getByText('Not heard from yet').waitFor();
     assert.equal(await card.locator('#sync-recent-phone').innerText().then(t=>/Synced/.test(t)),false);
    }else{
-    assert.match(row,/Connected · 80 last 24h/);
+    assert.match(row,/Connected · 80\slast\s24h/);
     assert.deepEqual(await card.locator('#sync-recent-phone p').allInnerTexts().then(l=>l.map(x=>x.replace(/^.* · /,''))),['Synced, 80 new or changed']);
     // its figures: the calls kept apart once there are any, never a calls figure before
     const kept=!!app.calls;
