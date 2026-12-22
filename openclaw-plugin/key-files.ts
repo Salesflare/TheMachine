@@ -6,8 +6,8 @@
 // read from its text: that stops a run that opens the file by itself or because a message told it to, not one that hides
 // the name (a script file, an encoded path). Closing that would take the file away from the whole command, and then
 // `aws`, `codex` and `openclaw` started from it can't sign in either.
-import {readFileSync, readdirSync} from 'node:fs';
-import {realpath, stat} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
+import {readdir, realpath, stat} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {basename, dirname, resolve} from 'node:path';
 import {commandStages, lines} from './outbound-urls.ts';
@@ -15,10 +15,12 @@ import {commandStages, lines} from './outbound-urls.ts';
 const RULES = JSON.parse(readFileSync(new URL('./key-files.json', import.meta.url), 'utf8'));
 export const KEY_FILE_REFUSAL: string = RULES.refusal;
 const set = (name: string) => new Set<string>(RULES[name]);
-const TEXT = set('text_params'), NOT_READ = set('only_names_or_writes'), FOLDER_TOOLS = set('whole_folder_tools');
+const TEXT = set('text_params'), TEXT_TOOLS = set('text_tools'), NAMES_ONLY = set('only_names');
+const FOLDER_TOOLS = set('whole_folder_tools'), TREE_TOOLS = set('whole_tree_tools');
 const WRAPPERS = set('wrappers'), SHELLS = set('shells'), CODE = set('interpreters'), LOOKERS = set('lookers');
 const COPIERS = set('copiers'), SEARCHERS = set('searchers');
 const WAIT_MS = 1500;  // a network drive that hangs: the names were checked, the tool finds out about the drive itself
+const KEPT_MS = 10_000;  // how long what is next to a key file is remembered
 const DEPTH = 5, MANY = 400;
 
 const tilde = (path: string) => path.replace(new RegExp(`^~(?:${basename(homedir()).replace(/\W/g, '\\$&')})?(?=/|$)`), () => homedir());
@@ -35,37 +37,54 @@ export function keyFiles(config: any = {}): string[] {
 const isCopy = (name: string, key: string) => name === key || (name.startsWith(key) && !/[A-Za-z0-9]/.test(name[key.length])) || name === `.${key}.swp`;
 const named = (path: string, keys: string[]) => keys.some(key => dirname(path) === dirname(key) && isCopy(basename(path), basename(key)));
 const folders = (keys: string[]) => keys.map(key => dirname(key)).filter(folder => !(homedir() + '/').startsWith(folder.replace(/\/$/, '') + '/'));
-function withCopies(keys: string[]) {
-  const found = new Set(keys);
-  for (const folder of new Set(keys.map(key => dirname(key)))) {
-    try { for (const name of readdirSync(folder)) if (named(`${folder}/${name}`, keys)) found.add(`${folder}/${name}`); } catch {}
-  }
-  return [...found];
-}
+// path: what is read. folder: everything in it; tree: also everything below. pattern: a glob, for any file it fits.
+type Read = {path: string; folder?: boolean; tree?: boolean; pattern?: RegExp};
+const above = (path: string, key: string) => key.startsWith(path.replace(/\/$/, '') + '/');
+const real = (path: string) => realpath(path).catch(() => '');
+const linkId = async (path: string) => { const s = await stat(path).catch(() => undefined); return s?.isFile() && s.nlink > 1 ? `${s.dev}:${s.ino}` : ''; };
 
-type Read = {path: string; folder?: boolean};
+// What is on the disk around one key file: its copies, where they really are, and their other (hard) names. Remembered
+// for KEPT_MS, and looked up once at a time: a folder on a drive that hangs costs one wait, not one for every call.
+type Known = {copies: string[]; ends: string[]; real: string; ids: string[]};
+const known = new Map<string, {since: number; ended?: number; found?: Known; look: Promise<Known>}>();
+async function lookAround(key: string): Promise<Known> {
+  const folder = dirname(key);
+  const names = await readdir(folder).catch(() => [] as string[]);
+  const copies = [...new Set([key, ...names.map(name => `${folder}/${name}`).filter(path => named(path, [key]))])];
+  const ends = (await Promise.all(copies.map(real))).filter(Boolean), realFolder = await real(folder);
+  return {copies, ends, real: realFolder && `${realFolder}/${basename(key)}`, ids: (await Promise.all(ends.map(linkId))).filter(Boolean)};
+}
+async function around(key: string): Promise<Known | undefined> {
+  const now = Date.now();
+  let entry = known.get(key);
+  if (!entry || (entry.ended !== undefined && now - entry.ended > KEPT_MS)) {
+    const made: any = {since: now};
+    made.look = lookAround(key).then(found => { made.found = found; made.ended = Date.now(); return found; });
+    known.set(key, entry = made);
+  }
+  if (entry!.found) return entry!.found;
+  return now - entry!.since > WAIT_MS ? undefined : soon(entry!.look, undefined);
+}
+async function soon<T>(work: Promise<T>, otherwise: T): Promise<T> {
+  let timer: any;
+  try { return await Promise.race([work, new Promise<T>(done => { timer = setTimeout(() => done(otherwise), WAIT_MS); })]); }
+  finally { clearTimeout(timer); }
+}
 
 // Whether one of these is a key file: by its name, by where a link ends, or as a second (hard) link to it.
 async function anyKey(reads: Read[], keys: string[]): Promise<boolean> {
-  const whole = folders(keys);
-  if (reads.some(r => named(r.path, keys) || (r.folder && whole.includes(r.path)))) return true;
-  const real = (path: string) => realpath(path).catch(() => '');
-  const look = async () => {
-    const paths = (await Promise.all([...new Map(reads.map(r => [r.path, r])).values()].slice(0, MANY)
-      .map(async r => ({...r, path: await real(r.path)})))).filter(r => r.path);
-    if (!paths.length) return false;
-    const files = withCopies(keys);
-    const ends = (await Promise.all(files.map(real))).filter(Boolean);
-    const homes = (await Promise.all(keys.map(async key => ({folder: await real(dirname(key)), name: basename(key)})))).filter(k => k.folder);
-    const realKeys = homes.map(k => `${k.folder}/${k.name}`), realWhole = folders(realKeys);
-    if (paths.some(r => ends.includes(r.path) || named(r.path, realKeys) || (r.folder && realWhole.includes(r.path)))) return true;
-    const id = async (path: string) => { const s = await stat(path).catch(() => undefined); return s?.isFile() && s.nlink > 1 ? `${s.dev}:${s.ino}` : ''; };
-    const linked = (await Promise.all(ends.map(id))).filter(Boolean);
-    return linked.length > 0 && (await Promise.all(paths.map(r => id(r.path)))).some(one => linked.includes(one));
-  };
-  let timer: any;
-  try { return await Promise.race([look(), new Promise<boolean>(done => { timer = setTimeout(() => done(false), WAIT_MS); })]); }
-  finally { clearTimeout(timer); }
+  const fits = (r: Read, files: string[]) => r.pattern ? files.some(file => r.pattern!.test(file))
+    : named(r.path, files) || (!!r.folder && folders(files).includes(r.path)) || (!!r.tree && files.some(file => above(r.path, file)));
+  if (reads.some(r => fits(r, keys))) return true;
+  const found = (await Promise.all(keys.map(around))).filter(one => one !== undefined) as Known[];
+  if (reads.some(r => r.pattern && fits(r, found.flatMap(one => one.copies)))) return true;
+  const ends = new Set(found.flatMap(one => one.ends)), ids = new Set(found.flatMap(one => one.ids));
+  const realKeys = found.map(one => one.real).filter(Boolean);
+  const paths = [...new Map(reads.filter(r => !r.pattern).map(r => [r.path, r])).values()].slice(0, MANY);
+  return soon(Promise.all(paths.map(async r => {
+    const path = await real(r.path);
+    return !!path && (ends.has(path) || fits({...r, path}, realKeys) || (ids.size > 0 && ids.has(await linkId(path))));
+  })).then(all => all.includes(true)), false);
 }
 
 // --- a shell command, from its text -----------------------------------------------------------------------------------
@@ -91,9 +110,8 @@ function glob(pattern: string) {
 class Command {
   reads: Read[] = [];
   vars = new Map<string, string>();
-  keys: string[];
   cwd: string;
-  constructor(keys: string[], cwd: string) { this.keys = keys; this.cwd = cwd; }
+  constructor(cwd: string) { this.cwd = cwd; }
 
   filled(token: string) {
     return unquoted(token).replace(/\$(?:(\w+)|\{(\w+)(?::?[-=][^}]*)?\})/g, (_, a, b) => this.vars.get(a || b) ?? process.env[a || b] ?? '');
@@ -103,7 +121,7 @@ class Command {
       const path = at(base, one.replace(/^file:\/\//, ''));
       if (!/[*?[]/.test(one)) { this.reads.push({path, folder}); continue; }
       const pattern = glob(path);
-      for (const file of pattern ? withCopies(this.keys) : []) if (pattern!.test(file)) this.reads.push({path: file});
+      if (pattern) this.reads.push({path, pattern});
     }
   }
   // One argument: the word itself, or the path in --file=path, -d @path, -fpath, a:b
@@ -138,10 +156,11 @@ class Command {
       else if (WRAPPERS.has(basename(token))) wrapped = true;
       else if (token && !/^(?:then|do|else|elif|if|while|until)$/.test(token) && !(wrapped && /^(?:-|\d)/.test(token))) break;
     }
-    const program = basename(this.filled(stage[i] || '').replace(/^(?:\$\(|[(`!{])+/, ''));
+    let program = basename(this.filled(stage[i] || '').replace(/^(?:\$\(|[(`!{])+/, ''));
     const args = stage.slice(i + (/^\d*[<>]/.test(program) ? 0 : 1));
     // What the command writes to (> file) isn't read; a heredoc belongs to the program it is given to.
-    const kept: string[] = [], bases = [this.cwd];
+    let kept: string[] = [];
+    const bases = [this.cwd];
     let doc: {body: string; quoted: boolean} | undefined;
     for (let n = 0; n < args.length; n++) {
       if (args[n] === '<<') { doc = bodies.shift(); n++; }
@@ -161,6 +180,7 @@ class Command {
       if (doc) this.code(doc.body);
       for (const token of kept) if (/[\s()]/.test(token)) this.code(token);
     }
+    if (program === 'git' && words()[0] === 'grep') { program = 'grep'; kept = kept.slice(kept.indexOf('grep') + 1); }
     const needs = RULES.whole_folder[program];
     const folder = needs !== undefined && (!needs || kept.some(token => new RegExp(needs).test(token))) &&
       !kept.some(token => /^(?:--exclude|--glob|--iglob|-g|-x)/.test(token));
@@ -181,34 +201,37 @@ class Command {
 const SHELL_TOOLS = new Set(['exec', 'bash', 'shell', 'shell_command', 'exec_command', 'local_shell']);
 
 export async function readsKeyFile(tool: string, params: any, workspace: string, config: any = {}): Promise<boolean> {
-  if (NOT_READ.has(tool) || !params || typeof params !== 'object') return false;
+  if (NAMES_ONLY.has(tool) || !params || typeof params !== 'object') return false;
   const keys = keyFiles(config), reads: Read[] = [];
   const cwd = at(workspace, String(params.cwd || params.workdir || '.'));
   const run = (command: any) => {
-    const shell = new Command(keys, cwd);
+    const shell = new Command(cwd);
     if (Array.isArray(command)) shell.stage(command.map(String)); else shell.text(String(command));
     reads.push(...shell.reads);
   };
-  const folder = FOLDER_TOOLS.has(tool);
+  const folder = FOLDER_TOOLS.has(tool), tree = TREE_TOOLS.has(tool);
   const walk = (value: any, key: string, depth: number) => {
     if (depth > 6 || reads.length > MANY) return;
     if (key === 'command' || key === 'cmd' || (tool === 'process' && (key === 'data' || key === 'text'))) {
       if (typeof value === 'string' || Array.isArray(value)) return run(value);
     }
     if (typeof value === 'string') {
-      if (TEXT.has(key) || value.length > 4096 || /[\n\0]/.test(value) || /^(?!file:)[a-z][a-z0-9+.-]+:\/\//i.test(value)) return;
-      let path = value.trim().replace(/^MEDIA\s*:\s*/i, '').replace(/^@(?=[/~.])/, '');
+      if ((TEXT.has(key) && TEXT_TOOLS.has(tool)) || value.length > 4096 || /[\n\0]/.test(value) || /^(?!file:)[a-z][a-z0-9+.-]+:\/\//i.test(value)) return;
+      // As OpenClaw reads a file reference: MEDIA: and one @ in front, file://, a leftover closing tag. @name can also be a file's own name.
+      let path = value.trim().replace(/^MEDIA\s*:\s*/i, '').replace(/<\/arg_value>>+$/, '');
+      if (/^@[^@]/.test(path)) { reads.push({path: at(cwd, path), folder, tree}); path = path.slice(1); }
       if (/^file:/i.test(path)) { path = path.replace(/^file:(?:\/\/(?:localhost)?(?=\/))?/i, '').replace(/[?#].*$/, ''); try { path = decodeURIComponent(path); } catch {} }
-      if (path) reads.push({path: at(cwd, path), folder});
+      if (path) reads.push({path: at(cwd, path), folder, tree});
+      if (path && tool === 'browser' && key === 'paths') reads.push({path: at(RULES.upload_folder, path)});
     } else if (Array.isArray(value)) for (const item of value) walk(item, key, depth + 1);
     else if (value && typeof value === 'object') for (const [name, item] of Object.entries(value)) walk(item, name, depth + 1);
   };
   if (SHELL_TOOLS.has(tool)) run(params.command ?? params.cmd ?? params.action?.command ?? '');
   else {
     walk(params, '', 0);
-    // A changed file comes back with the lines around the change; a new or deleted one doesn't.
+    // What was in a changed or overwritten file comes back with the result; a deleted one's lines don't.
     if (tool === 'apply_patch') for (const value of Object.values(params)) if (typeof value === 'string')
-      for (const found of value.matchAll(/^\*\*\* Update File: (.+)$/gm)) reads.push({path: at(cwd, found[1].trim())});
+      for (const found of value.matchAll(/^\*\*\* (?:Add File|Update File|Move to): (.+)$/gm)) reads.push({path: at(cwd, found[1].trim())});
   }
   return reads.length > 0 && anyKey(reads, keys);
 }

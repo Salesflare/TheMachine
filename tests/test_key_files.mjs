@@ -2,7 +2,7 @@
 // made-up files in a made-up home. machine/key_files.py goes through the same cases (test_key_files.py).
 import {FIXTURE} from './test-env.mjs';
 import assert from 'node:assert/strict';
-import {mkdirSync, writeFileSync, symlinkSync, linkSync, readFileSync} from 'node:fs';
+import {mkdirSync, writeFileSync, symlinkSync, linkSync, readFileSync, rmSync} from 'node:fs';
 import {join} from 'node:path';
 
 const H = join(FIXTURE, 'home');
@@ -19,7 +19,8 @@ linkSync(join(H, '.aws/credentials'), join(H, '.openclaw/workspace/hard.json'));
 const {registerReviewRecovery} = await import('../openclaw-plugin/review-recovery.ts');
 const {KEY_FILE_REFUSAL} = await import('../openclaw-plugin/key-files.ts');
 const hooks = {};
-registerReviewRecovery({on(name, fn) { hooks[name] = fn; }}, async () => ({active: true}));
+let workspace;  // the calling agent's own, as OpenClaw tells it
+registerReviewRecovery({on(name, fn) { hooks[name] = fn; }, runtime: {agent: {resolveAgentWorkspaceDir: () => workspace}}}, async () => ({active: true}));
 const flag = on => writeFileSync(process.env.ASSISTANT_CONFIG, JSON.stringify({telegram_owner: '1000001', ...(on === undefined ? {} : {block_key_files: on})}));
 const chat = {agentId: 'main', sessionKey: 'agent:main:main', runId: 'run', toolCallId: 'call'};
 const doIt = {...chat, sessionKey: 'agent:main:assistant-review-preparation-' + 'a'.repeat(32)};
@@ -30,9 +31,19 @@ const cases = JSON.parse(readFileSync(new URL('./key_files_cases.json', import.m
 
 flag(true);
 const wrong = [];
-for (const [tool, params] of cases.refused) if (await said(tool, params) !== KEY_FILE_REFUSAL) wrong.push(['not refused', tool, params]);
-for (const [tool, params] of cases.allowed) { const reason = await said(tool, params); if (reason) wrong.push(['refused', tool, params, reason]); }
+for (const [tool, params, own] of cases.refused) { workspace = own; if (await said(tool, params) !== KEY_FILE_REFUSAL) wrong.push(['not refused', tool, params]); }
+for (const [tool, params, own] of cases.allowed) { workspace = own; const reason = await said(tool, params); if (reason) wrong.push(['refused', tool, params, reason]); }
 assert.deepEqual(wrong, []);
+workspace = undefined;
+
+// A config that can't be read just now: the last good one counts, and no call fails over it.
+for (const broken of ['{"block_key_files": tr', '', 'null', '[]', '5', undefined]) {
+  if (broken === undefined) rmSync(process.env.ASSISTANT_CONFIG); else writeFileSync(process.env.ASSISTANT_CONFIG, broken);
+  assert.equal(await said('read', {path: '~/.codex/auth.json'}), KEY_FILE_REFUSAL, `config ${broken}`);
+  for (const ctx of [chat, doIt, review]) assert.equal(await said('read', {path: 'AGENTS.md'}, ctx), undefined, `config ${broken}`);
+}
+flag(true);
+for (const params of [null, undefined, 'x', {}, {path: null}, {path: 5}, {path: 'a\0b'}, {path: ['x', {y: null}]}]) assert.equal(await said('read', params), undefined);
 
 // The same words in every kind of run, a helper agent's included, and through the names Code Mode uses.
 for (const ctx of [doIt, review, child]) assert.equal(await said('read', {path: '~/.codex/auth.json'}, ctx), KEY_FILE_REFUSAL);

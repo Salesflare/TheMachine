@@ -110,7 +110,7 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
   or in backups. The turn that printed one is not changed, and Codex's own session records are not covered.
 - With `block_key_files` on (off by default), no AI run reads three files that hold sign-in keys: OpenClaw's
   `openclaw.json`, Codex's `auth.json` and `~/.aws/credentials`, with their backup copies. A tool that names the file it
-  opens (read, edit, attachments, uploads, a `file:` address) is refused, also through a link. A shell command is only
+  opens (read, edit, write, attachments, uploads, a `file:` address) is refused, also through a link. A shell command is only
   read from its text, which stops the ordinary ways to open the file, not a script or a command that hides the name.
   Programs a command starts can still sign in with their own file, so this is no sandbox. Claude Code jobs get the same
   files as `Read` deny rules; Codex jobs are not covered ([openclaw-plugin/key-files.ts](openclaw-plugin/key-files.ts)).

@@ -9,7 +9,10 @@ that opens the file by itself or because a message told it to, not one that hide
 import json
 import os
 import re
+import stat
 import threading
+import time
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -19,6 +22,7 @@ RULES = json.loads((Path(__file__).resolve().parent.parent / 'openclaw-plugin/ke
 REFUSAL = RULES['refusal']
 SHELL_TOOLS = frozenset(('exec', 'bash', 'shell', 'shell_command', 'exec_command', 'local_shell'))
 WAIT = 1.5  # seconds: a network drive that hangs, whose names were checked already
+KEPT = 10  # seconds that what is next to a key file is remembered
 DEPTH, MANY = 5, 400
 
 _TOKENS = re.compile(r'''(?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^\s;&|<>])+|&&|\|\||[;&|<>]+''')
@@ -31,7 +35,7 @@ _WORDS = re.compile(r'''[\s'"`,;()\[\]{}<>|=]+''')
 
 
 def on(config):
-    return (config or {}).get('block_key_files') is True
+    return isinstance(config, dict) and config.get('block_key_files') is True
 
 
 def _at(folder, path):
@@ -71,16 +75,6 @@ def _folders(keys):
     return [d for d in map(os.path.dirname, keys) if not home.startswith(d.rstrip('/') + '/')]
 
 
-def _with_copies(keys):
-    found = dict.fromkeys(keys)
-    for folder in dict.fromkeys(map(os.path.dirname, keys)):
-        try:
-            found.update(dict.fromkeys(f'{folder}/{n}' for n in os.listdir(folder) if _named(f'{folder}/{n}', keys)))
-        except OSError:
-            pass
-    return list(found)
-
-
 def _real(path):
     try:
         return os.path.realpath(path, strict=True)
@@ -88,37 +82,86 @@ def _real(path):
         return ''
 
 
-def _second_name(path):
+def _link_id(path):
     try:
         found = os.stat(path)
     except (OSError, ValueError):
         return None
-    return (found.st_dev, found.st_ino) if os.path.isfile(path) and found.st_nlink > 1 else None
+    return (found.st_dev, found.st_ino) if stat.S_ISREG(found.st_mode) and found.st_nlink > 1 else None
 
 
-def _ends_there(reads, keys):
-    paths = [(real, whole) for path, whole in dict(reads[:MANY]).items() if (real := _real(path))]
-    if not paths:
-        return False
-    ends = [real for real in map(_real, _with_copies(keys)) if real]
-    real_keys = [f'{folder}/{os.path.basename(key)}' for key in keys if (folder := _real(os.path.dirname(key)))]
-    whole_folders = _folders(real_keys)
-    if any(path in ends or _named(path, real_keys) or whole and path in whole_folders for path, whole in paths):
-        return True
-    linked = {one for one in map(_second_name, ends) if one}
-    return bool(linked) and any(_second_name(path) in linked for path, _ in paths)
+@dataclass
+class _Read:
+    """path: what is read. whole: everything in it; tree: also everything below. pattern: a glob, for any file it fits."""
+    path: str
+    whole: bool = False
+    tree: bool = False
+    pattern: re.Pattern | None = None
+
+    def fits(self, files, path=''):
+        path = path or self.path
+        if self.pattern:
+            return any(self.pattern.match(file) for file in files)
+        return (_named(path, files) or self.whole and path in _folders(files)
+                or self.tree and any(file.startswith(path.rstrip('/') + '/') for file in files))
+
+
+class _Around:
+    """What is on the disk around one key file: its copies, where they really are, and their other (hard) names. Remembered
+    for KEPT seconds, and looked up once at a time: a folder on a drive that hangs costs one wait, not one for every call."""
+    known, lock = {}, threading.Lock()
+
+    def __init__(self, key):
+        self.key, self.since, self.ended = key, time.monotonic(), None
+        self.copies, self.ends, self.real, self.ids = [], [], '', []
+        self.done = threading.Event()
+        threading.Thread(target=self.look, name='key-files', daemon=True).start()
+
+    def look(self):
+        try:
+            folder = os.path.dirname(self.key)
+            try:
+                names = os.listdir(folder)
+            except OSError:
+                names = []
+            self.copies = list(dict.fromkeys([self.key, *(f'{folder}/{n}' for n in names if _named(f'{folder}/{n}', [self.key]))]))
+            self.ends = [real for real in map(_real, self.copies) if real]
+            self.real = f'{real}/{os.path.basename(self.key)}' if (real := _real(folder)) else ''
+            self.ids = [one for one in map(_link_id, self.ends) if one]
+        finally:
+            self.ended = time.monotonic()
+            self.done.set()
+
+    @classmethod
+    def of(cls, key):
+        """The one for this key file; None while its folder doesn't answer."""
+        with cls.lock:
+            one = cls.known.get(key)
+            if one is None or one.ended is not None and time.monotonic() - one.ended > KEPT:
+                one = cls.known[key] = cls(key)
+        return one if one.done.wait(max(0, one.since + WAIT - time.monotonic())) else None
 
 
 def _any_key(reads, keys):
     """Whether one of these is a key file: by its name, by where a link ends, or as a second (hard) link to it."""
-    whole_folders = _folders(keys)
-    if any(_named(path, keys) or whole and path in whole_folders for path, whole in reads):
+    if any(one.fits(keys) for one in reads):
         return True
-    said = []
-    look = threading.Thread(target=lambda: said.append(_ends_there(reads, keys)), name='key-files', daemon=True)
-    look.start()
-    look.join(WAIT)
-    return bool(said and said[0])
+    found = [one for one in map(_Around.of, keys) if one]
+    if any(one.pattern and one.fits([copy for near in found for copy in near.copies]) for one in reads):
+        return True
+    ends, ids = {end for near in found for end in near.ends}, {one for near in found for one in near.ids}
+    real_keys, said = [near.real for near in found if near.real], []
+
+    def look():
+        for one in list({one.path: one for one in reads if not one.pattern}.values())[:MANY]:
+            path = _real(one.path)
+            if path and (path in ends or one.fits(real_keys, path) or ids and _link_id(path) in ids):
+                said.append(True)
+                return
+    looking = threading.Thread(target=look, name='key-files', daemon=True)
+    looking.start()
+    looking.join(WAIT)
+    return bool(said)
 
 
 # --- a shell command, from its text ------------------------------------------------------------------------------------
@@ -183,8 +226,8 @@ def _glob(pattern):
 
 
 class _Command:
-    def __init__(self, keys, cwd):
-        self.keys, self.cwd, self.reads, self.vars = keys, cwd, [], {}
+    def __init__(self, cwd):
+        self.cwd, self.reads, self.vars = cwd, [], {}
 
     def filled(self, token):
         def value(found):
@@ -203,9 +246,9 @@ class _Command:
             for base in bases:
                 path = _at(base, re.sub('^file://', '', one))
                 if not re.search(r'[*?\[]', one):
-                    self.reads.append((path, whole))
+                    self.reads.append(_Read(path, whole))
                 elif pattern := _glob(path):
-                    self.reads += [(file, False) for file in _with_copies(self.keys) if pattern.match(file)]
+                    self.reads.append(_Read(path, pattern=pattern))
 
     def word(self, token, bases, whole):
         """One argument: the word itself, or the path in --file=path, -d @path, -fpath, a:b"""
@@ -297,6 +340,8 @@ class _Command:
         self.arguments(program, kept, words, bases, xargs)
 
     def arguments(self, program, kept, words, bases, xargs):
+        if program == 'git' and words[:1] == ['grep']:
+            program, kept, words = 'grep', kept[kept.index('grep') + 1:], words[1:]
         needs = RULES['whole_folder'].get(program)
         whole = (needs is not None and (not needs or any(re.search(needs, token) for token in kept))
                  and not any(re.match('--exclude|--glob|--iglob|-g|-x', token) for token in kept))
@@ -306,7 +351,7 @@ class _Command:
         if searches and len(words) > 1 and not any(re.match('-e|-f|--regexp|--file', token) for token in kept):
             read.remove(words[0])  # what it searches for
         if whole and searches and len(words) < 2:
-            self.reads.append((self.cwd, True))
+            self.reads.append(_Read(self.cwd, True))
         if program in RULES['copiers'] and len(words) > 1 and not any(re.match('-t|--target-directory', token) for token in kept):
             read = read[:len(read) - 1 - read[::-1].index(words[-1])]  # where it copies to
         for token in read:
@@ -321,20 +366,20 @@ def refused(tool, params, workspace, config=None):
 
 
 def reads(tool, params, workspace, config=None):
-    if tool in RULES['only_names_or_writes'] or not isinstance(params, dict):
+    if tool in RULES['only_names'] or not isinstance(params, dict):
         return False
     keys, found = files(config), []
     cwd = _at(str(workspace), str(params.get('cwd') or params.get('workdir') or '.'))
 
     def run(command):
-        shell = _Command(keys, cwd)
+        shell = _Command(cwd)
         if isinstance(command, list):
             shell.stage([str(part) for part in command])
         else:
             shell.text(str(command))
         found.extend(shell.reads)
 
-    whole = tool in RULES['whole_folder_tools']
+    whole, tree = tool in RULES['whole_folder_tools'], tool in RULES['whole_tree_tools']
 
     def walk(value, key, depth):
         if depth > 6 or len(found) > MANY:
@@ -342,13 +387,20 @@ def reads(tool, params, workspace, config=None):
         if (key in ('command', 'cmd') or tool == 'process' and key in ('data', 'text')) and isinstance(value, (str, list)):
             run(value)
         elif isinstance(value, str):
-            if key in RULES['text_params'] or len(value) > 4096 or re.search(r'[\n\0]', value) or re.match(r'(?!file:)[a-z][a-z0-9+.-]+://', value, re.I):
+            if (key in RULES['text_params'] and tool in RULES['text_tools'] or len(value) > 4096 or re.search(r'[\n\0]', value)
+                    or re.match(r'(?!file:)[a-z][a-z0-9+.-]+://', value, re.I)):
                 return
-            path = re.sub(r'^@(?=[/~.])', '', re.sub(r'^MEDIA\s*:\s*', '', value.strip(), flags=re.I))
+            # as OpenClaw reads a file reference: MEDIA: and one @ in front, file://, a leftover closing tag; @name can also be a file's own name
+            path = re.sub('</arg_value>>+$', '', re.sub(r'^MEDIA\s*:\s*', '', value.strip(), flags=re.I))
+            if re.match('@[^@]', path):
+                found.append(_Read(_at(cwd, path), whole, tree))
+                path = path[1:]
             if re.match('file:', path, re.I):
                 path = unquote(re.sub(r'[?#].*$', '', re.sub(r'^file:(?://(?:localhost)?(?=/))?', '', path, flags=re.I)))
             if path and '\0' not in path:
-                found.append((_at(cwd, path), whole))
+                found.append(_Read(_at(cwd, path), whole, tree))
+                if tool == 'browser' and key == 'paths':
+                    found.append(_Read(_at(RULES['upload_folder'], path)))
         elif isinstance(value, list):
             for item in value:
                 walk(item, key, depth + 1)
@@ -361,12 +413,16 @@ def reads(tool, params, workspace, config=None):
         run(next((v for v in (params.get('command'), params.get('cmd'), action.get('command') if isinstance(action, dict) else None) if v is not None), ''))
     else:
         walk(params, '', 0)
-        if tool == 'apply_patch':  # a changed file comes back with the lines around the change; a new or deleted one doesn't
-            found += [(_at(cwd, name.strip()), False) for value in params.values() if isinstance(value, str)
-                      for name in re.findall(r'^\*\*\* Update File: (.+)$', value, re.M)]
+        if tool == 'apply_patch':  # what was in a changed or overwritten file comes back; a deleted one's lines don't
+            found += [_Read(_at(cwd, name.strip())) for value in params.values() if isinstance(value, str)
+                      for name in re.findall(r'^\*\*\* (?:Add File|Update File|Move to): (.+)$', value, re.M)]
     return bool(found) and _any_key(found, keys)
 
 
 def claude_deny(config):
-    """Claude Code's own rules for its jobs: its Read tool and the file commands it knows (cat, head, sed) don't open these."""
-    return [f'Read(/{file}{copy})' for file in files(config) for copy in ('', '.*', '~')] if on(config) else []
+    """Claude Code's own rules for its jobs: its Read tool and the file commands it knows (cat, head, sed) don't open these,
+    nor their copies (_copy): the name followed by what a backup's name goes on with."""
+    if not on(config):
+        return []
+    return [f'Read(/{path})' for file in files(config) for path in (
+        file, *(file + mark + '*' for mark in '.-_~+@ '), f'{os.path.dirname(file)}/.{os.path.basename(file)}.swp')]

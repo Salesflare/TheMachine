@@ -3,6 +3,8 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import threading
+import time
 import unittest
 from unittest import mock
 
@@ -36,12 +38,12 @@ class KeyFiles(unittest.TestCase):
     def test_same_calls_as_the_plugin(self):
         cases = json.loads(CASES.read_text().replace('<home>', self.home))
         for kind, said in (('refused', key_files.REFUSAL), ('allowed', '')):
-            for tool, params in cases[kind]:
+            for tool, params, *own in cases[kind]:
                 with self.subTest(kind, tool=tool, params=params):
-                    self.assertEqual(key_files.refused(tool, params, self.workspace, {'block_key_files': True}), said)
+                    self.assertEqual(key_files.refused(tool, params, *(own or [self.workspace]), {'block_key_files': True}), said)
 
     def test_off_unless_true(self):
-        for config in (None, {}, {'block_key_files': False}, {'block_key_files': 'true'}):
+        for config in (None, [], {}, {'block_key_files': False}, {'block_key_files': 'true'}):
             self.assertEqual(key_files.refused('read', {'path': '~/.codex/auth.json'}, self.workspace, config), '')
             self.assertEqual(key_files.claude_deny(config), [])
 
@@ -50,12 +52,28 @@ class KeyFiles(unittest.TestCase):
         for path in ('/elsewhere/oc.json', '/st/openclaw.json'):
             self.assertTrue(key_files.refused('read', {'path': self.home + path}, self.workspace, config))
 
+    def test_a_folder_that_hangs_costs_one_wait(self):
+        config, blocked = {'block_key_files': True, 'openclaw_config': '/slow/oc.json'}, threading.Event()
+        self.addCleanup(blocked.set)
+        listdir = os.listdir
+        with (mock.patch.object(key_files, 'WAIT', 0.2), mock.patch.object(key_files._Around, 'known', {}),
+              mock.patch.object(key_files.os, 'listdir', lambda path: blocked.wait(30) and [] if path == '/slow' else listdir(path))):
+            self.assertEqual(key_files.refused('read', {'path': 'AGENTS.md'}, self.workspace, config), '')
+            began = time.monotonic()
+            for _ in range(20):
+                self.assertEqual(key_files.refused('read', {'path': 'AGENTS.md'}, self.workspace, config), '')
+            self.assertLess(time.monotonic() - began, 2)  # twenty waits would be four seconds
+            self.assertTrue(key_files.refused('read', {'path': 'alias.json'}, self.workspace, config))
+            self.assertTrue(key_files.refused('read', {'path': '/slow/oc.json'}, self.workspace, config))
+
     def test_a_claude_code_job_gets_them_as_its_own_rules(self):
         job = {'id': 'aj_' + '0' * 16, 'tool': 'claude', 'brief': 'x'}
         self.assertNotIn('--settings', agent_jobs.LocalClaude('claude').argv(job, None))
         deny = key_files.claude_deny({'block_key_files': True})
         self.assertIn(f'Read(/{self.home}/.codex/auth.json)', deny)
         self.assertTrue(deny[0].startswith('Read(//'))
+        for copy in ('.*', '-*', '_*', '~*'):
+            self.assertIn(f'Read(/{self.home}/.codex/auth.json{copy})', deny)
         argv = agent_jobs.LocalClaude('claude', deny=deny).argv(job, None)
         self.assertEqual(json.loads(argv[argv.index('--settings') + 1]), {'permissions': {'deny': deny}})
         self.assertEqual(json.loads(agent_jobs.BackgroundClaude('claude').settings), {'remoteControlAtStartup': True})
