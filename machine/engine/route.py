@@ -6,29 +6,30 @@ Adding a provider that speaks a way the engine knows (engine/src/providers/mod.r
 a way of its own is a file there first."""
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import importlib
 import ipaddress
 import json
 import logging
+import re
 import urllib.parse
 from pathlib import Path
 
 import chat_model
 import model_fallback
-import models
 from machine.credentials import openclaw_side
 
 LOG = logging.getLogger('personal-assistant')
 WINDOW = 200_000  # tokens, for a model whose provider entry names none (OpenClaw's own default)
 AT_HOME = 32_768  # the same for Ollama: it takes this much memory for it at once
-PROVIDERS = {  # OpenClaw's name for it: (way, address)
-    'openai': ('responses', 'https://api.openai.com/v1'),
-    'anthropic': ('messages', 'https://api.anthropic.com/v1'),
-    'google': ('gemini', 'https://generativelanguage.googleapis.com/v1beta/openai'),
-    'mistral': ('mistral', 'https://api.mistral.ai/v1'),
-    'openrouter': ('openrouter', 'https://openrouter.ai/api/v1'),
-    'ollama': ('ollama', 'http://127.0.0.1:11434'),
+PROVIDERS = {  # OpenClaw's name for it: (way, address, the variables OpenClaw takes its key from)
+    'openai': ('responses', 'https://api.openai.com/v1', ('OPENAI_API_KEY',)),
+    'anthropic': ('messages', 'https://api.anthropic.com/v1', ('ANTHROPIC_API_KEY',)),
+    'google': ('gemini', 'https://generativelanguage.googleapis.com/v1beta/openai', ('GEMINI_API_KEY', 'GOOGLE_API_KEY')),
+    'mistral': ('mistral', 'https://api.mistral.ai/v1', ('MISTRAL_API_KEY',)),
+    'openrouter': ('openrouter', 'https://openrouter.ai/api/v1', ('OPENROUTER_API_KEY',)),
+    'ollama': ('ollama', 'http://127.0.0.1:11434', ()),
 }
 WAYS = {'openai-responses': 'responses', 'azure-openai-responses': 'responses', 'openai-completions': 'completions',
         'anthropic-messages': 'messages', 'ollama': 'ollama'}  # `api` in a provider entry of openclaw.json
@@ -44,12 +45,12 @@ class Route:
     window: int = WINDOW
     effort: str | None = None
     api: str = 'responses'  # which way of engine/src/providers
-    header: str = ''  # takes the key as it is; '': the way's usual one
+    headers: dict = dataclasses.field(default_factory=dict, repr=False)  # more of them, or the key where a provider wants it elsewhere
     client: str = dataclasses.field(default='', repr=False)  # of the ChatGPT sign-in this token is from
 
     def told(self):
         """As the engine gets it. The key goes over the pipe only."""
-        return {'api': self.api, 'base_url': self.base_url, 'key': self.key, 'header': self.header, 'model': self.model, 'window': self.window, 'effort': self.effort}
+        return {'api': self.api, 'base_url': self.base_url, 'key': self.key, 'headers': self.headers, 'model': self.model, 'window': self.window, 'effort': self.effort}
 
 
 def settings(config):
@@ -61,30 +62,55 @@ def settings(config):
     return found if isinstance(found, dict) else {}
 
 
-def secret(found, key):
-    """A key written in openclaw.json, or in the file it points to. Anything else (an environment variable, a program): ''."""
+def environment(config, found):
+    """Where OpenClaw's own documentation puts keys as variables, the first one that has a name counts: the .env file in its
+    folder, then `env` in openclaw.json. What only its service was started with can't be seen from here."""
+    known = {}
+    for name in ('vars', None):
+        block = (found.get('env') or {}).get(name) if name else found.get('env')
+        known.update({k: v for k, v in (block or {}).items() if isinstance(v, str)} if isinstance(block, dict) else {})
+    with contextlib.suppress(OSError, ValueError):
+        for line in (openclaw_side.state_dir(config) / '.env').read_text(encoding='utf-8').splitlines():
+            name, is_one, value = line.strip().removeprefix('export ').partition('=')
+            value = value.strip()
+            if is_one and name.strip().isidentifier():
+                known[name.strip()] = value[1:-1] if len(value) > 1 and value[0] == value[-1] and value[0] in '"\'' else value.split(' #')[0].strip()
+    return known
+
+
+def secret(config, found, key):
+    """A key written in openclaw.json, in the file it points to, or in a variable of environment(). Anything else (a program): ''."""
     if isinstance(key, dict) and key.get('source') == 'file':
         store = ((found.get('secrets') or {}).get('providers') or {}).get(key.get('provider')) or {}
         if store.get('source') != 'file' or store.get('mode') != 'singleValue':
             return ''
         try:
-            key = Path(store['path']).expanduser().read_text(encoding='utf-8').strip()
+            return Path(store['path']).expanduser().read_text(encoding='utf-8').strip()
         except (OSError, KeyError):
             return ''
-    return key if isinstance(key, str) and not key.startswith('$') else ''
+    if isinstance(key, dict):
+        return environment(config, found).get(key.get('id'), '') if key.get('source') == 'env' else ''
+    if not isinstance(key, str):
+        return ''
+    name = re.fullmatch(r'\$(?:\{(\w+)\}|(\w+))|([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)', key)  # the last: a bare name is a variable to OpenClaw too
+    return environment(config, found).get(name[1] or name[2] or name[3], '') if name else '' if '$' in key or key.startswith('secretref') else key
 
 
-def key_of(found, entry):
-    """(header, key) of a provider entry: its key the usual way, or in a header of its own as Azure wants it. None: it has
-    settings this doesn't know."""
-    heads = entry.get('headers') or {}
-    if not heads:
-        return '', secret(found, entry.get('apiKey'))
-    if entry.get('authHeader') is not False or len(heads) != 1:
-        return None
-    [(name, value)] = heads.items()
-    key = secret(found, value)
-    return (name, key) if key else None
+def stored(config, found, provider, names):
+    """The owner's key for a provider OpenClaw knows itself: from its key store, or a variable when that has nothing for it.
+    '' with a sign-in there: then a key is never billed without the owner's choice."""
+    named = ((found.get('auth') or {}).get('profiles') or {}).values()
+    kinds = {str(p.get('mode')) for p in named if isinstance(p, dict) and p.get('provider') == provider}
+    kinds |= {kind for of, kind, _ in openclaw_side.profile_routes(config) if of == provider}
+    if not kinds:
+        known = environment(config, found)
+        return next((known[name] for name in names if known.get(name)), '')
+    if kinds != {'api_key'}:
+        return ''
+    try:
+        return next((k['key'] for k in openclaw_side.Side(config).read_api_keys() if k['provider'] == provider), '')
+    except openclaw_side.OpenClawError:
+        return ''
 
 
 def safe(address):
@@ -98,22 +124,27 @@ def safe(address):
         return url.hostname == 'localhost'
 
 
-def own_entry(found, entry, provider, model):
+def own_entry(config, found, entry, provider, model):
     """The route of a provider that openclaw.json describes: Included AI, or one the owner added."""
     listed = next((m for m in entry.get('models') or [] if isinstance(m, dict) and m.get('id') == model), {})
     api = listed.get('api') or entry.get('api')
-    way, address, key = WAYS.get(api), entry.get('baseUrl'), key_of(found, entry)
-    if not way or not safe(address) or key is None or not (key[1] or way == 'ollama'):
+    way, address = WAYS.get(api), entry.get('baseUrl')
+    if not way or not safe(address) or entry.get('request'):
         return None
-    header, key = key
+    headers = {name: secret(config, found, value) for name, value in {**(entry.get('headers') or {}), **(listed.get('headers') or {})}.items()}
+    key = '' if entry.get('authHeader') is False else secret(config, found, entry.get('apiKey'))
+    if not all(headers.values()) or not (key or headers or way == 'ollama'):
+        return None
+    if key and api == 'azure-openai-responses':
+        headers, key = {'api-key': key, **headers}, ''
+    if key and way == 'messages' and entry.get('authHeader'):
+        headers, key = {'Authorization': 'Bearer ' + key, **headers}, ''
     if way == 'completions':  # those we know better by their address
         host = urllib.parse.urlsplit(address).hostname
-        way = next((known for known, url in PROVIDERS.values() if urllib.parse.urlsplit(url).hostname == host), way)
-    if api == 'azure-openai-responses' and not header:
-        header = 'api-key'
+        way = next((known for known, url, _ in PROVIDERS.values() if urllib.parse.urlsplit(url).hostname == host), way)
     window = listed.get('contextWindow') or (AT_HOME if way == 'ollama' else WINDOW)
     # As OpenClaw: no thinking for a model whose entry doesn't name it
-    return Route(address, key, model, provider, int(window), None if listed.get('reasoning') else 'none', way, header)
+    return Route(address, key, model, provider, int(window), None if listed.get('reasoning') else 'none', way, headers)
 
 
 def signed_in(config, model, background, refused=None):
@@ -141,17 +172,13 @@ def route(config, provider=None, model=None, background=True):
         return None
     entry = ((found.get('models') or {}).get('providers') or {}).get(provider)
     if isinstance(entry, dict) and entry.get('baseUrl'):
-        return own_entry(found, entry, provider, model)
+        return own_entry(config, found, entry, provider, model)
     if provider == 'ollama' or provider not in PROVIDERS:
         return None
-    if models.key_configured(config, ref):  # a key and no sign-in: never a bill the owner didn't choose
-        try:
-            keys = [k['key'] for k in openclaw_side.Side(config).read_api_keys() if k['provider'] == provider]
-        except openclaw_side.OpenClawError:
-            keys = []
-        way, address = PROVIDERS[provider]
-        return Route(address, keys[0], model, provider, api=way) if keys else None
-    return signed_in(config, model, background) if provider == 'openai' else None
+    own = signed_in(config, model, background) if provider == 'openai' else None
+    way, address, names = PROVIDERS[provider]
+    key = '' if own else stored(config, found, provider, names)
+    return own or (Route(address, key, model, provider, api=way) if key else None)
 
 
 def after(config, tried, error, background=True):

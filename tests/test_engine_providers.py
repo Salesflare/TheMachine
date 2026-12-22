@@ -4,6 +4,7 @@ import base64
 import contextlib
 import http.server
 import json
+import re
 import subprocess
 import sys
 import threading
@@ -132,8 +133,10 @@ class Completions:
         test.assertEqual([m['role'] for m in second['messages']], ['system', 'user', 'assistant', 'tool', 'tool'])
         said = second['messages'][2]
         test.assertIn(SAID, json.dumps(said['content'], ensure_ascii=False))
-        test.assertEqual([(c['id'], c['function']['name'], json.loads(c['function']['arguments'])) for c in said['tool_calls']], CALLS)
-        test.assertEqual([m['tool_call_id'] for m in second['messages'][3:]], ['call_1', 'call_2'])
+        test.assertEqual([(c['function']['name'], json.loads(c['function']['arguments'])) for c in said['tool_calls']], [c[1:] for c in CALLS])
+        ids = [c['id'] for c in said['tool_calls']]
+        test.assertEqual([m['tool_call_id'] for m in second['messages'][3:]], ids)
+        test.assertTrue(all(len(i) == 9 and i.isalnum() for i in ids) if self.api == 'mistral' else ids == ['call_1', 'call_2'])
         self.given_back(test, said, first)
 
     def picture(self, body):
@@ -284,12 +287,16 @@ class Providers(unittest.TestCase):
         self.addCleanup(server.server.shutdown)
         return server
 
+    def engine_starts(self, route, **start):
+        self.runs += 1
+        self.tell(**{'type': 'start', 'run': f'r{self.runs}', 'route': route, 'instructions': 'Be brief.', 'items': [], 'message': 'Hi', 'stream': True, 'tries': 1, 'cache_key': 'todo-1',
+                     'tools': [{'name': n, 'description': 'd', 'parameters': {'type': 'object', 'properties': {}}} for n in ('mail', 'events')], **start})
+        return f'r{self.runs}'
+
     def run_of(self, route, others=(), **start):
         """All lines of one run; its tool calls get 'fine', and a question for another route the next of `others`."""
-        self.runs += 1
-        run, others, said = f'r{self.runs}', list(others), []
-        self.tell(**{'type': 'start', 'run': run, 'route': route, 'instructions': 'Be brief.', 'items': [], 'message': 'Hi', 'stream': True, 'tries': 1, 'cache_key': 'todo-1', 'routes': bool(others),
-                     'tools': [{'name': n, 'description': 'd', 'parameters': {'type': 'object', 'properties': {}}} for n in ('mail', 'events')], **start})
+        others, said = list(others), []
+        run = self.engine_starts(route, routes=bool(others), **start)
         while True:
             line = json.loads(self.engine.stdout.readline())
             if line['type'] == 'ready' or line.get('run') != run:
@@ -396,9 +403,9 @@ class Providers(unittest.TestCase):
                         self.assertIn('skip_thought_signature_validator', sent)
 
     def test_the_key_goes_in_the_header_that_takes_it(self):
-        for speaks, more, name, value in [(Responses(), {}, 'authorization', 'Bearer fake-key'), (Responses(), {'header': 'api-key'}, 'api-key', 'fake-key'),
-                                          (Responses(), {'header': 'Authorization'}, 'authorization', 'fake-key'), (Messages(), {}, 'x-api-key', 'fake-key'), (Ollama(), {'key': ''}, 'authorization', None)]:
-            with self.subTest(api=speaks.api, **more):
+        for speaks, more, name, value in [(Responses(), {}, 'authorization', 'Bearer fake-key'), (Responses(), {'key': '', 'headers': {'api-key': 'other', 'X-Team': 'a'}}, 'api-key', 'other'), (Messages(), {'headers': {'X-Team': 'a'}}, 'x-team', 'a'),
+                                          (Responses(), {'key': '', 'headers': {'Authorization': 'other'}}, 'authorization', 'other'), (Messages(), {}, 'x-api-key', 'fake-key'), (Ollama(), {'key': ''}, 'authorization', None)]:
+            with self.subTest(api=speaks.api, more=more):
                 server = self.server(speaks.answer('Hi'))
                 self.run_of(server.route(speaks, **more))
                 heads = {k.lower(): v for k, v in server.heads[0].items()}
@@ -427,19 +434,43 @@ class Providers(unittest.TestCase):
                     said = self.run_of(self.server(sse(*out, {'choices': [{'delta': {}, 'finish_reason': 'stop'}]}, done=True)).route(speaks))
                     self.assertEqual((said[-1]['text'], ''.join(t['text'] for t in said if t['type'] == 'text')), (expected, expected))
 
-    def test_a_huge_answer(self):
-        """100,000 pieces: no more than a few microseconds each, and the engine doesn't grow with what it has passed on."""
+    def test_a_long_answer_is_fast_and_takes_no_more_memory(self):
+        """200,000 pieces, about 20 MB of stream, each block sent when the one before it was heard: what the engine holds at the
+        end is what it held after the first tenth, but for the words themselves."""
+        blocks, size = 100, 2_000
+        for speaks in SPEAKS:
+            if speaks.api not in ('responses', 'messages', 'completions', 'ollama'):
+                continue  # the others go through the same code
+            with self.subTest(api=speaks.api):
+                whole = speaks.answer('word ' * 40)
+                start = whole.index(b'"wor"')
+                line = whole[whole.rindex(b'\n', 0, start) + 1:whole.index(b'\n', start) + 1] + (b'' if speaks.api == 'ollama' else b'\n')
+                piece = line.replace(json.dumps(('word ' * 40)[:3]).encode(), b'"word "')
+                self.assertNotEqual(piece, line)
+                at = whole.index(line) + len(line)
+                heard, held, peak = threading.Semaphore(0), [], lambda: int(re.search(r'VmHWM:\s+(\d+)', Path(f'/proc/{self.engine.pid}/status').read_text())[1])
+
+                def stream():
+                    yield whole[:at]
+                    for _ in range(blocks):
+                        yield piece * size
+                        heard.acquire(timeout=20)
+                        held.append(peak() if sys.platform == 'linux' else 0)
+                    yield whole[at:]
+                pieces, began = 0, time.monotonic()
+                self.engine_starts(self.server(stream()).route(speaks))
+                while (said := json.loads(self.engine.stdout.readline()))['type'] != 'done':
+                    pieces += said['type'] == 'text'
+                    if said['type'] == 'text' and pieces > 1 and (pieces - 1) % size == 0:
+                        heard.release()
+                took = time.monotonic() - began
+                self.assertEqual((said['status'], pieces), ('ok', blocks * size + 2))
+                self.assertEqual(len(held), blocks)
+                print(f'{speaks.api}: {took * 1e6 / pieces:.1f} microseconds a piece, app side included; peak memory {held[blocks // 10]} kB after a tenth, {held[-1]} kB at the end')
+                self.assertLess(took, 60)
+                self.assertLess(held[-1] - held[blocks // 10], 5_000)  # kB; the words are 1,000
         speaks = Responses()
-        delta = sse({'type': 'response.output_text.delta', 'delta': 'word '})
-        server = self.server(delta * 100_000 + speaks.answer('Done.'))
-        began = time.monotonic()
-        said = self.run_of(server.route(speaks))
-        self.assertEqual((said[-1]['text'], sum(line['type'] == 'text' for line in said)), ('Done.', 100_002))
-        self.assertLess(time.monotonic() - began, 20)
-        if sys.platform == 'linux':
-            peak = next(line for line in Path(f'/proc/{self.engine.pid}/status').read_text().splitlines() if line.startswith('VmHWM'))
-            print('peak memory with 100,000 pieces:', peak, 'seconds:', round(time.monotonic() - began, 2))
-        too_much = (delta * 20_000 for _ in range(100))
+        too_much = (sse({'type': 'response.output_text.delta', 'delta': 'word '}) * 20_000 for _ in range(100))
         self.assertEqual(self.run_of(self.server(too_much).route(speaks), stream=False)[-1]['error'], 'provider_error')
 
     def test_an_unknown_way(self):

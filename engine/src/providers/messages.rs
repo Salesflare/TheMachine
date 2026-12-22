@@ -26,12 +26,8 @@ impl Format for Messages {
     }
 
     fn headers(&self) -> Vec<(&str, String)> {
-        let mut headers = vec![("anthropic-version", VERSION.to_string())];
-        if self.route.header.is_empty() {
-            headers.push(("x-api-key", self.route.key.clone()));
-        } else {
-            headers.extend(self.route.bearer());
-        }
+        let mut headers = self.route.heads("x-api-key", self.route.key.clone());
+        headers.push(("anthropic-version", VERSION.to_string()));
         headers
     }
 

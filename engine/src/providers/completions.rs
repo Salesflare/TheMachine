@@ -92,14 +92,16 @@ impl Completions {
         model.starts_with("gpt-") && !model.starts_with("gpt-oss") || ["o1", "o3", "o4"].iter().any(|name| model.starts_with(name)) || has(&self.route.base_url, &["api.openai.com", ".openai.azure.com"])
     }
 
+    /// Mistral: "Tool call id must be a-z, A-Z, 0-9, with a length of 9" (mistral-common, validator.py) for models before 2025.
+    fn id(&self, id: &str) -> String {
+        if self.at == At::Mistral { super::nine(id) } else { super::id(id) }
+    }
+
     fn messages(&self, items: &[Item], messages: &mut Vec<Value>) {
         for item in items {
             match &item.what {
-                What::Result { call, output } => messages.push(json!({"role": "tool", "tool_call_id": super::id(call), "content": output})),
+                What::Result { call, output } => messages.push(json!({"role": "tool", "tool_call_id": self.id(call), "content": output})),
                 What::Message { role: Role::User | Role::Host, text, images, .. } => {
-                    if self.at == At::Mistral && messages.last().is_some_and(|last| last["role"] == "tool") {
-                        messages.push(json!({"role": "assistant", "content": "Understood."})); // it takes no user's words right after a tool's result
-                    }
                     let content = if images.is_empty() {
                         json!(text)
                     } else {
@@ -132,7 +134,7 @@ impl Completions {
                 empty => *empty = json!(text),
             },
             What::Call { id, name, arguments } => {
-                let mut call = json!({"id": super::id(id), "type": "function", "function": {"name": name, "arguments": arguments}});
+                let mut call = json!({"id": self.id(id), "type": "function", "function": {"name": name, "arguments": arguments}});
                 let first = message.get("tool_calls").is_none();
                 if let Some(own) = item.own(&self.route.of) {
                     call["extra_content"] = own.clone();

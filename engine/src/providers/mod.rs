@@ -22,7 +22,7 @@ use stream::{Format, Streamed};
 pub struct Route {
     base_url: String,
     key: String,
-    header: String, // that takes the key as it is; "": the usual one
+    headers: Vec<(String, String)>, // more of them; without a key, one of these has it
     model: String,
     window: u64,
     of: String, // whose an item's own part is: only the same way and model take it back
@@ -53,7 +53,7 @@ impl Route {
         Route {
             base_url: text("base_url").trim_end_matches('/').to_string(),
             key: text("key"),
-            header: text("header"),
+            headers: route["headers"].as_object().into_iter().flatten().filter_map(|(name, value)| Some((name.clone(), value.as_str()?.to_string()))).collect(),
             model: text("model"),
             window: route["window"].as_u64().unwrap_or(200_000),
             of: format!("{api} {}", text("model")),
@@ -65,12 +65,14 @@ impl Route {
         Route::read(&serde_json::json!({"model": model}), api)
     }
 
+    /// The key in `name` as this way has it, if there is one (a model at home needs none), and the others.
+    fn heads(&self, name: &'static str, key: String) -> Vec<(&str, String)> {
+        let key = (!self.key.is_empty()).then_some((name, key));
+        key.into_iter().chain(self.headers.iter().map(|(name, value)| (name.as_str(), value.clone()))).collect()
+    }
+
     fn bearer(&self) -> Vec<(&str, String)> {
-        match (self.key.as_str(), self.header.as_str()) {
-            ("", _) => vec![], // a model at home needs none
-            (key, "") => vec![("Authorization", format!("Bearer {key}"))],
-            (key, header) => vec![(header, key.to_string())],
-        }
+        self.heads("Authorization", format!("Bearer {}", self.key))
     }
 }
 
@@ -109,6 +111,14 @@ fn fresh(at: usize) -> String {
 /// A call's arguments for a provider that wants them as an object, also when the model wrote something else.
 fn object(arguments: &str) -> Value {
     serde_json::from_str(arguments).ok().filter(Value::is_object).unwrap_or_else(|| Value::Object(serde_json::Map::new()))
+}
+
+/// The same as the nine letters and digits that Mistral's older models want.
+fn nine(id: &str) -> String {
+    if id.len() == 9 && id.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        return id.to_string();
+    }
+    format!("{:09x}", hash(id) & 0xf_ffff_ffff)
 }
 
 /// A picture (`data:image/png;base64,...`) as its kind and its base64.
@@ -234,5 +244,6 @@ mod tests {
         assert_eq!(id("call_1"), "call_1");
         assert_eq!(id("a b"), id("a b"));
         assert!(id(&"x".repeat(200)).len() < 64);
+        assert_eq!((nine("abcdef123"), nine("call_1").len()), ("abcdef123".to_string(), 9));
     }
 }
