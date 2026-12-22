@@ -258,8 +258,8 @@ class Runner:
         except Exception as error:  # noqa: BLE001 - a full disk, a locked database
             LOG.error('engine run given up error=%s', type(error).__name__)
             run.stopped = True
+            run.end({'status': 'lost'})  # before the engine says it stopped, which would read as the owner's own stop
             self.engine.send({'type': 'stop', 'run': run.job})
-            run.end({'status': 'lost'})
         finally:
             run.let_go()
 
