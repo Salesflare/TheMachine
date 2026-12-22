@@ -408,6 +408,29 @@ class LoopTest(Base):
         time.sleep(1)
         self.assertEqual((self.ran(), len(fake.asked)), (['events'], 1))
 
+    def test_its_tools_let_go_once_when_it_is_over(self):
+        """A run stuck on the owner says so (its browser tabs stay); one that is stopped lets go while its tool is still busy."""
+        self.answers = {'prepare': {'status': 'prepared'}, 'preparation_blocked': {'status': 'blocked'}}
+        for action, blocked in (('prepare', False), ('preparation_blocked', True)):
+            with mock.patch.object(runner.tools, 'close') as close:
+                job = uuid.uuid4().hex
+                self.go(FakeModel([calls(action, 1, body='x')]), job=job)
+                time.sleep(0.3)
+            self.assertEqual([(c.args[0].job, c.args[1]) for c in close.call_args_list], [(job, blocked)])
+        self.done, self.slow = [], 2
+        runs = runner.Runner(self.app(FakeModel([calls('graph', 1)])), self.engine)
+        with mock.patch.object(runner.tools, 'close') as close:
+            runs.handle({'action': 'start', 'job_id': uuid.uuid4().hex, 'message': 'Do it'})
+            while not self.ran():
+                time.sleep(0.01)
+            begun, job = time.monotonic(), next(iter(runs.runs))
+            runs.handle({'action': 'stop', 'job_id': job})
+            while not close.called:
+                time.sleep(0.01)
+            self.assertLess(time.monotonic() - begun, 1)
+            time.sleep(2)
+        self.assertEqual(close.call_count, 1)
+
     def test_several_runs_at_once(self):
         def later(handler, body):
             time.sleep(0.5)
