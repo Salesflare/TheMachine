@@ -28,7 +28,9 @@ import json
 import math
 import os
 import re
+import select
 import struct
+import subprocess
 import sys
 import threading
 import time
@@ -103,7 +105,7 @@ _PREPARATION_FAILURE = (None, 0.0)  # (configured endpoint and model, retry time
 def settings(config):
     """The `embeddings` block when the feature is on, else None (absent, empty or `enabled: false`)."""
     block = (config or {}).get('embeddings')
-    if not isinstance(block, dict) or block.get('enabled') is False or not block.get('url'):
+    if not isinstance(block, dict) or block.get('enabled') is False or not (block.get('url') or block.get('program')):
         return None
     return block
 
@@ -314,13 +316,90 @@ def endpoint(settings):
     return url if url.endswith('/embeddings') else url + '/v1/embeddings'
 
 
+PROMPT = re.compile(r'title: (.*?) \| text: ', re.S)
+
+
+def bare(text):
+    """An input without EmbeddingGemma's own prompts (document, QUERY_PREFIX), for a model that was made without any."""
+    if text.startswith(QUERY_PREFIX):
+        return text[len(QUERY_PREFIX):]
+    head = PROMPT.match(text)
+    return text if not head else text[head.end():] if head[1] == 'none' else head[1] + '\n' + text[head.end():]
+
+
+class Helper:
+    """The small program that makes vectors on this computer (search-core): started when there is something to embed, asked
+    and answered in lines of JSON over its own pipes (no port), and ended after IDLE quiet seconds, so at rest it takes no
+    memory. It maps its model file: starting takes some 10 ms."""
+    IDLE = 60
+
+    def __init__(self):
+        self.lock, self.child, self.key, self.quiet = threading.Lock(), None, None, None
+
+    def ask(self, settings, texts, timeout):
+        """The raw vectors. Whatever goes wrong ends the program; the next call starts it again."""
+        key = (settings['program'], settings['file'])
+        with self.lock:
+            if self.quiet:
+                self.quiet.cancel()
+            if self.child is None or self.key != key or self.child.poll() is not None:
+                self.end()
+                try:
+                    self.child = subprocess.Popen([key[0], 'embed', key[1]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+                except OSError:
+                    raise EmbeddingError('unreachable') from None
+                self.key = key
+            try:
+                answer = self.line(json.dumps({'id': 1, 'texts': [bare(t) for t in texts], 'dims': int(settings.get('dims', 256))}).encode() + b'\n', time.monotonic() + timeout)
+            except EmbeddingError:
+                self.end()
+                raise
+            self.quiet = threading.Timer(self.IDLE, self.rest)
+            self.quiet.daemon = True
+            self.quiet.start()
+        try:
+            return json.loads(answer)['vectors']
+        except (ValueError, KeyError):
+            raise EmbeddingError('bad_response') from None
+
+    def line(self, ask, deadline):
+        out, parts = self.child.stdout.fileno(), []
+        try:
+            at = 0
+            while at < len(ask):
+                at += self.child.stdin.write(ask[at:])
+            while not parts or not parts[-1].endswith(b'\n'):
+                if not select.select([out], [], [], max(0, deadline - time.monotonic()))[0]:
+                    raise EmbeddingError('timeout')
+                part = os.read(out, 1 << 20)
+                if not part:
+                    raise EmbeddingError('unreachable')
+                parts.append(part)
+        except OSError:
+            raise EmbeddingError('unreachable') from None
+        return b''.join(parts)
+
+    def rest(self):
+        with self.lock:
+            self.end()
+
+    def end(self):
+        child, self.child = self.child, None
+        if child:
+            child.kill()
+            child.stdin.close(); child.stdout.close(); child.wait()
+
+
+HELPER = Helper()
 SERVED = {}  # url -> (checked at, model ids the server reports)
 
 
 def request(settings, texts, timeout=120):
     """POST to the embedding server; returns the raw vectors in input order. The server must report
     the configured model in /v1/models (llama-server echoes any requested name), so a swap never
-    mixes vectors."""
+    mixes vectors. With `program` instead of `url`, the program on this computer makes them (Helper)."""
+    if settings.get('program'):
+        return HELPER.ask(settings, texts, timeout)
     deadline = time.monotonic() + timeout
 
     def left():
@@ -369,7 +448,7 @@ def preparing():
 
 def preparation_vectors(settings, texts, timeout, foreground):
     global _PREPARATION_FAILURE
-    key = (settings['url'], settings.get('model', ''))
+    key = (settings.get('url') or settings['program'], settings.get('model', ''))
     start = time.monotonic()
     deadline = start + min(timeout, LANE.preparation)
 
@@ -1026,6 +1105,45 @@ def fuse(rankings, similarity):
     return sorted(fused, key=lambda i: (-fused[i], -similarity.get(i, 0)))
 
 
+WORDS_WEIGH = 0.3  # how much having all the words asked adds to a closeness (0 to 1): chosen on evals/meaning-search, dev split
+RUNS = re.compile('[\u3040-\u30ff\u3400-\u9fff]+')
+
+
+def plain_words(text):
+    """The words of a text as the keyword index matches them (no case, no accents); of a run of Japanese or Chinese,
+    written without spaces, its pairs of neighboring signs."""
+    text = ''.join(c for c in unicodedata.normalize('NFKD', text.casefold()) if not unicodedata.combining(c)) if not text.isascii() else text.casefold()
+    out = set()
+    for word in re.findall(r'\w+', text):
+        for run in RUNS.findall(word):
+            out.update(run[i:i + 2] for i in range(max(1, len(run) - 1)))
+        out.update(w for w in RUNS.sub(' ', word).split() if len(w) > 1)
+    return out
+
+
+def words_share(db, query, ids):
+    """{event_id: how much of what was asked it has, 0 to 1}: each word weighs by how rare it is among the messages, so
+    a name or a code counts and "meeting" hardly does."""
+    asked = list(dict.fromkeys(w for word in search_words(query) for w in plain_words(word)))[:16]
+    total = db.execute('SELECT max(rowid) FROM events').fetchone()[0] or 1
+    weigh = {}
+    for w in asked:
+        seen = db.execute('SELECT count(*) FROM event_search WHERE event_search MATCH ?', (message_seal.match(db, [w], ' OR '),)).fetchone()[0]
+        weigh[w] = math.log(1 + (max(total - seen, 0) + .5) / (seen + .5))
+    whole = sum(weigh.values())
+    if not whole:
+        return {}
+    return {r['id']: sum(weigh[w] for w in weigh.keys() & plain_words(f"{r['title']} {r['body']}")) / whole for r in db.execute(
+        'SELECT id,title,body FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),))}
+
+
+def joined(rankings, similarity, share, floor):
+    """What either search found, by closeness plus WORDS_WEIGH times the share of the words asked. Their places in the two
+    lists (fuse) say too little: a question in another language matches many messages on one common word."""
+    found = dict.fromkeys(i for ranking in rankings for i in ranking)
+    return sorted(found, key=lambda i: -(similarity.get(i, floor) + WORDS_WEIGH * share.get(i, 0)))
+
+
 def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=None, exclude=(), timeout=30, query_floor=None,
             signals_only=False, *, kinds=None, only_ids=None, query_vector=None, visible=None, days=None, search_db=None, keyword_visible=None):
     """[Hit: (event_id, similarity or None)] best first, only from `accounts`, never the given/excluded ids. A long
@@ -1145,5 +1263,8 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
     semantic = [i for _, _, i in scored[:keep]]
     if not query.strip():
         return [hit(i) for i in semantic[:limit]]
-    best = fuse((semantic, keyword), similarity)[:limit]
-    return [hit(i) for i in best]
+    if not (asked or probes):
+        return [hit(i) for i in keyword[:limit]]
+    with (contextlib.nullcontext(search_db) if search_db is not None else connect()) as db:
+        share = words_share(db, query, {*semantic, *keyword})
+    return [hit(i) for i in joined((semantic, keyword), similarity, share, query_floor)[:limit]]

@@ -1,0 +1,18 @@
+[package]
+name = "the-machine-search"
+version = "0.0.1"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+description = "Prototype: search by meaning on a small server. Makes vectors from text, and scans stored ones."
+
+[dependencies]
+memmap2 = "0.9"
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
