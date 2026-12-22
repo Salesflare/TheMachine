@@ -15,6 +15,7 @@ from machine import reactions
 from machine.config import LOG
 from machine.sources.exclusions import email_subject_excluded
 from machine.sources.rows import SKIPPED, Skips
+from machine.sources import read_gaps
 from machine.text import QUOTED_HISTORY_KEPT, _address, mail_people, message_body, mime_parts, trim_quoted_history
 import ms_graph
 from sources import MICROSOFT_SERVICES, SourceError, gog_read, transient
@@ -404,6 +405,12 @@ def late_line(config, at):
     return dt.datetime.fromisoformat(str(at).replace('Z', '+00:00')) - dt.timedelta(days=days)
 
 
+def past(events, config, at):
+    """These events, those from before late_line marked `late`: for a stretch read long after it happened, any source."""
+    line = late_line(config, at)
+    return [{**e, 'late': True} if _before(e['occurred_at'], line) else e for e in events]
+
+
 def _before(occurred_at, line):
     try:
         found = dt.datetime.fromisoformat(str(occurred_at).replace('Z', '+00:00'))
@@ -507,7 +514,9 @@ def _sync_mail(store, config, account, microsoft):
 
     def resync():
         # An expired Gmail cursor or a cursor from another mail provider: replay the retained window,
-        # never infer deletions from a partial mailbox scan.
+        # never infer deletions from a partial mailbox scan. After longer than that window without a good read, the mail
+        # from before it is read behind it (read_gaps).
+        read_gaps.outage(store, config, account['id'], timeutil.clock())
         after = max(int(state['after']), int(time.time()) - config.get('bootstrap_days', 7) * 86400)
         store.commit_page(account['id'], {'mode': 'resync', 'base_history': str(profile['historyId']),
                                           'after': after, 'resync_reason': 'expired_history',

@@ -60,7 +60,7 @@ def _names(text):
 # Every table The Machine creates (CREATE TABLE in the code), by part. An index (search, similarity) is exported too:
 # rebuilding it would cost hours on a big mailbox.
 _BY_PART = {
-    'messages': _names('''events event_versions source_deletions private_gone checkpoints sync_activity sync_daily coverage_spans coverage_span_counts history_backfill android_inbox browser_inbox obsidian_notes imessage_receipts
+    'messages': _names('''events event_versions source_deletions private_gone checkpoints sync_activity sync_daily coverage_spans coverage_span_counts history_backfill read_gaps android_inbox browser_inbox obsidian_notes imessage_receipts
         android_receipts android_feed_health chats messages state outbox signal_state signal_chats signal_messages signal_outbox signal_receipts photo_asks group_asks chat_groups email_bounce_events email_bounce_scan email_bounce_cc email_bounce_cc_scan
         email_bounces email_bounce_backfill own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
@@ -277,6 +277,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     handoff_mails todo:card_id
     hidden_domains message:event_id- account:account_id
     history_backfill account:account_id
+    read_gaps account:account_id
     identity_names person:identifier
     leaddelta_people account:account_id person:node
     learned_drafts todo:suggestion_id
