@@ -670,6 +670,8 @@ class ActionRunsApp:
                 WHERE r.finished_at IS NULL AND (p.job_id IS NULL OR p.status NOT IN ('starting','running'))
                 AND (r.retry_at IS NULL OR r.retry_at<=?) ORDER BY r.started_at LIMIT ?""",(now(),limit)).fetchall()
         for run in stale:
+            if run['job_id'] in self.prep_in_hand():
+                continue  # its start is on its way to the Gateway (prep_starts.py): stopped once that is settled
             # Its own result or blocker is saved (not replaced, canceled or timed out): the run normally ends by itself
             # seconds later. Read how it ended; stop it only when it is still going after PREPARATION_SETTLE_SECONDS.
             # Also one whose preparation was canceled after its blocker was saved (reason kept: settle_ahead before it kept

@@ -28,6 +28,7 @@ class StoreConnection(Connection):
 
     _writer = None
     write_caller = None
+    queued_run = False  # this transaction queued a run: the preparation worker is woken once it is in (Store.connect)
 
     def _write_released(self):
         if self._writer and not self.in_transaction:

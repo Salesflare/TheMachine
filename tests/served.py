@@ -18,7 +18,7 @@ import machine.main as machine_main
 import machine.web.loopback as machine_web_loopback
 
 # What serve() starts besides the web server (machine/app/serve.py)
-BACKGROUND = ('collector', 'ability_checker', 'delivery_worker', 'preparation_worker', 'whatsapp_photo_worker',
+BACKGROUND = ('collector', 'ability_checker', 'delivery_worker', 'preparation_worker', 'preparation_press_worker', 'whatsapp_photo_worker',
               'voice_warm_worker', 'action_worker', 'follow_worker', 'reply_worker', 'review_worker', 'graph_worker', 'model_usage_worker', 'retention_worker',
               'plain_keys_worker', 'run_import_worker', 'history_worker', 'embedding_worker', 'enrichment_worker', 'linkedin_connections_worker',
               'recurring_worker', 'routines_worker', 'protection_waiter', 'routine_templates_start', 'meeting_write_resume',
