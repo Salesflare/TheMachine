@@ -60,7 +60,11 @@ try{
   assert.equal(await page.locator('#tab-pages').isHidden(),true);assert.equal(await page.locator('#pages').isHidden(),true);assert.equal(posts.length,0);
   // on: the list, then the page
   enabled=true;await page.reload();await page.locator('.pg-list a').waitFor();assert.equal(await page.locator('#tab-pages').getAttribute('aria-current'),'page');await shot('list');
-  await page.locator('.pg-list a').click();await page.locator('.pg-plot svg').waitFor();
+  // opened from far down the list, a page starts at its top; back, the list is where it was
+  await page.evaluate(()=>{document.querySelector('#pages').style.paddingTop='1500px'});await page.locator('.pg-list a').click();
+  await page.locator('.pg-plot svg').waitFor({state:'attached'});await page.waitForFunction(()=>scrollY===0);
+  await page.evaluate(()=>{location.hash='pages'});await page.locator('.pg-list a').waitFor();await page.waitForFunction(()=>scrollY>500);
+  await page.locator('.pg-list a').click();await page.locator('.pg-plot svg').waitFor();await page.evaluate(()=>{document.querySelector('#pages').style.paddingTop=''});
   assert.equal(await page.locator('[data-pg-title]').inputValue(),'AI visibility');assert.match(await page.locator('.pg-src>summary').innerText(),/^Rankshift, Your messages · /);
   assert.equal(await page.locator('.pg-lead').innerText(),'↑Up from 20.0% to 26.1% in 30 days');assert.equal(await page.locator('.pg-plot path.line').count(),1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth)<=width);await shot('page');

@@ -2,7 +2,7 @@
 // (both pages-change.js). Its blocks (pages-blocks.js) say what to show; their numbers come with the page and are never typed
 // over. Every change goes through pgDo and comes back as the whole page, with Undo. Those two parts load with this one.
 // Drawn with the Graph's part in (lazyPeer): its times (sinceTime, closeDay) and its ⋯ menus (.fact-menu).
-const pgView=$('#pages');let pagesShown=null,pagesList=null,pgAsk=0,pgBusy=0,pgSaid='',pgSay=null,pgStarts=[],pgLate=false,pgTimer=0,pgRead=0;
+const pgView=$('#pages');let pagesShown=null,pagesList=null,pgAsk=0,pgBusy=0,pgSaid='',pgSay=null,pgStarts=[],pgLate=false,pgTimer=0,pgRead=0,pgPlace=0;
 const pgParts=()=>Promise.all([lazyPart('pageblocks'),lazyPart('pagechange')]);
 const pgPost=a=>sharePost('living_page',a);
 const PG_DAYS=()=>[[7,t('Last 7 days')],[30,t('Last 30 days')],[90,t('Last 90 days')],[365,t('Last 12 months')]];
@@ -12,7 +12,8 @@ const pgBlock=key=>pagesShown.blocks.find(b=>b.key===key);
 const pgOops=e=>{errCaught(e);toast(e.message,true)};
 async function pagesDraw(again){const v=pgView,id=/^#pages\/(\d+)$/.exec(location.hash)?.[1],ask=++pgAsk;if(!again){pgSay=null;pgSaid=''}
  try{const [got]=await Promise.all([pgPost(id?{op:'read',id:'note:'+id}:{op:'list'}),pgParts()]);if(ask!==pgAsk)return;
-  if(id)pgTake(got);else{pagesShown=null;pagesList=got;setHTML(v,pagesIndex(got))}}
+  if(id)pgTake(got);else{pagesShown=null;pagesList=got;setHTML(v,pagesIndex(got))}
+  if(!again){scrollTo(0,id?0:pgPlace);if(!id)pgPlace=0}}  // a page opens at its top, the list where it was left
  catch(e){if(ask!==pgAsk||again)return;errCaught(e);pagesShown=null;setHTML(v,html`<div class="empty graph-load-failed" role="alert"><div><strong>${t('Couldn’t load this page.')}</strong></div><button data-pg="again">${t('Try again')}</button></div>`)}
  pageHead();pgFit()}
 // A page as the Machine gave it, on screen. One that waits for a service looks again by itself
@@ -44,7 +45,7 @@ const PG_ACT={new:pagesNew,again:()=>pagesDraw(),resend:()=>pgAskSend(),
  undo:async()=>{const r=await pgPost({op:'undo',id:pagesShown.id});pgSay=t('Undone');pgTake(r);pgFit()},
  start:el=>{$('#pg-ask').value=el.textContent;pgAskSend()},
  drop:async()=>{const id=pagesShown.id;await pgPost({op:'drop',id});location.hash='pages';toast(t('Page deleted'));const u=make('button',{type:'button'},t('Undo'));u.onclick=()=>pgPost({op:'back',id}).then(()=>{location.hash='pages/'+id.slice(5)},pgOops);$('#toast').append(' ',u);toastFor(8000)}};
-document.addEventListener('click',async e=>{const el=e.target.closest('[data-pg]');if(!el||pgView.hidden)return;const a=el.dataset.pg;el.closest('.fact-menu')?.removeAttribute('open');
+document.addEventListener('click',async e=>{if(e.target.closest('.pg-list a'))pgPlace=scrollY;const el=e.target.closest('[data-pg]');if(!el||pgView.hidden)return;const a=el.dataset.pg;el.closest('.fact-menu')?.removeAttribute('open');
  try{PG_ACT[a]?await PG_ACT[a](el):await pgTapped(a,el)}catch(x){pgOops(x)}});
 document.addEventListener('input',e=>{if(e.target.closest?.('#pages,.pg-name'))pgFit()});
 document.addEventListener('keydown',e=>{if(e.target.id==='pg-ask'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();pgAskSend()}});
