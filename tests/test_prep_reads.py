@@ -183,8 +183,9 @@ class ReadLess(unittest.TestCase):
         self.assertIn('- and 13 more between the first and the newest ones', message)
         self.assertIn(f'same thread and people as event {ids[0]}', message)
         self.assertIn(prep_reads.INLINE_NEWEST.format(ids=f'[{ids[-1]}]'), message)
-        self.assertIn('So don\'t read them all', message)
-        self.assertIn(f'{ids[-1]}]}}', message[message.index('its sources are events args'):][:400])  # the newest is in that call too
+        self.assertIn('so don\'t read them all', message)
+        self.assertNotIn(prep_reads.READ_BUDGET, message)
+        self.assertNotIn('its sources are events args', message)  # no call that reads them all
         self.assertEqual(self.events(job, event_ids=[ids[-1]])['already_read'], [ids[-1]])
 
     def test_a_few_long_messages_are_still_read(self):
@@ -192,6 +193,7 @@ class ReadLess(unittest.TestCase):
         message, _ = self.started(sid)
         self.assertIn('How high is the handrail?', message)
         self.assertIn(prep_reads.INLINE_REST.format(ids=json.dumps(ids[:-1])), message)
+        self.assertIn(prep_reads.READ_BUDGET, message)
 
     def test_a_search_goes_on_when_only_the_question_itself_has_every_word(self):
         sid, ids = self.thread(3, 250)

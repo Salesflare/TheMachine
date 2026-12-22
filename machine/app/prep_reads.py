@@ -54,10 +54,7 @@ INLINE_HEAD = ('Read for you already, as events returns them now, every body who
 INLINE_NEWEST = ('Read for you already, as events returns them now, every body whole (none clipped): messages {ids}, the newest of '
                  'the messages this to-do came from. Don\'t read these again.')
 INLINE_REST = ('The older ones ({ids}) you read yourself, once, all in one events call.')
-INLINE_SEARCH = ('The older ones ({ids}) are about {chars} characters together, and events shows only the first 1,600 or so of each. '
-                 'So don\'t read them all, whatever the line above says: for each thing you need from them, search with events semantic:true, '
-                 'account_ids and the few words that would stand beside the answer, all those searches side by side in one turn. '
-                 'A search shows the part of each message that matches. A later message can correct an earlier one: use the latest.')
+INLINE_SEARCH = ('The older ones ({ids}) you search, as said above.')
 INLINE_NEWER = ('Messages {ids} are the newer ones listed above, whole too: weigh them before you draft. If they show it is done or '
                 'answered already, save outcome:\'already_done\' with who did it and when.')
 INLINE_NEWER_HEAD = ('Read for you already, as events returns them now, every body whole (none clipped). Don\'t read these again. The messages '
@@ -75,6 +72,13 @@ READ_BUDGET = ('Start from this and from the blocks below: look up only what is 
                'anything else you already know you need: side by side, not one per turn. Search further only for a specific gap (an earlier '
                'thread, a fact the draft needs). No status check before saving: a save that newer feedback replaced is '
                'refused. A message read again in this run comes back as "already read above".')
+READ_BUDGET_LONG = ('Start from this and from the blocks below: look up only what is still missing. The to-do\'s own messages are about {chars} '
+                    'characters together and events shows only the first 1,600 or so of each, so don\'t read them all. For each thing you '
+                    'need from them, search with events semantic:true, account_ids and the few words that would stand beside the answer: '
+                    'all those searches side by side in one turn, with a skill\'s file or anything else you already know you need. A search '
+                    'shows the part of each message that matches; read one further only when that part isn\'t enough. A later message can '
+                    'correct an earlier one: use the latest. No status check before saving: a save that newer feedback replaced is '
+                    'refused. A message read again in this run comes back as "already read above".')
 ALREADY_READ = ('Already read above in this run, so left out here: work from the text you have. Only when it is no longer '
                 'in front of you, read those ids again with again:true.')
 
@@ -125,6 +129,14 @@ def newest(db, ids, most):
     return [i for i in ids if i == ids[0] or i in late]
 
 
+def thread_chars(db, ids):
+    """About how many characters these messages have together, when that is too much for a run to read them all; else 0."""
+    if len(ids) < 2:
+        return 0
+    chars = sum(len(r[0] or '') for r in db.execute('SELECT body FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)))
+    return chars if chars > READ_ALL else 0
+
+
 def source_ids(db, row):
     """A to-do's own messages as its brief lists them: its event ids, never the owner's browsing (browsing_refs.kept)."""
     try:
@@ -163,7 +175,7 @@ def review_brief(db, suggestion_id):
     text = '\n'.join(lines)
     if len(text) > BRIEF_CHARS:
         text = text[:BRIEF_CHARS].rsplit('\n', 1)[0]
-    return ('\n\nWhat the review found when it made this to-do (no need to look it up again):\n' + text + '\n' + READ_BUDGET
+    return ('\n\nWhat the review found when it made this to-do (no need to look it up again):\n' + text + '\n' + (READ_BUDGET_LONG.format(chars=f'{long:,}') if (long := thread_chars(db, own)) else READ_BUDGET)
             + ('\n' + WEB_FIND if web else ''))
 
 
@@ -188,7 +200,7 @@ def inline_accounts(config, row):
 
 
 def newest_whole(app, suggestion_id, chars=NEWEST_CHARS):
-    """(the views of a to-do's newest messages that fit whole, the ids of the older ones, the characters of those) when they
+    """(the events result for a to-do's newest messages that fit whole, the ids of the older ones) when they
     don't all fit, or None. The same read gates and view as inline_events."""
     from machine.app.review import event_page  # review.py reads RunReads from here
     with app.store.connect() as db:
@@ -208,7 +220,7 @@ def newest_whole(app, suggestion_id, chars=NEWEST_CHARS):
     if not held:
         return None
     result, n = held
-    return result, [i for i in own if i not in {r['id'] for r in rows[:n]}], sum(len(r['body'] or '') for r in rows[n:])
+    return result, [i for i in own if i not in {r['id'] for r in rows[:n]}]
 
 
 def newest_block(app, suggestion_id):
@@ -216,8 +228,10 @@ def newest_block(app, suggestion_id):
     found = newest_whole(app, suggestion_id)
     if not found:
         return '', []
-    result, older, chars = found
-    rest = INLINE_REST.format(ids=json.dumps(older)) if chars <= READ_ALL else INLINE_SEARCH.format(ids=json.dumps(older), chars=f'{chars:,}')
+    result, older = found
+    with app.store.connect() as db:
+        long = thread_chars(db, [*older, *(v['id'] for v in result['events'])])
+    rest = INLINE_REST.format(ids=json.dumps(older)) if not long else INLINE_SEARCH.format(ids=json.dumps(older))
     return ('\n\n' + INLINE_NEWEST.format(ids=json.dumps([v['id'] for v in result['events']])) + ' ' + rest + '\n' + INLINE_OTHERS + ' '
             + message_reads.UNTRUSTED + '\n' + ai_access.untrusted(encoded(result), 'messages')), result['events']
 
