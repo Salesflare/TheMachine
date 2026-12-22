@@ -120,7 +120,9 @@ def parse(reply):
     if not found or not found[1].strip():
         raise model_reply.Unreadable()
     details = model_reply.read(found[2])
-    if not isinstance(details.get('reply_to'), int) or not str(details.get('body') or '').strip():
+    if re.fullmatch(r'[0-9]{1,18}', str(details.get('reply_to'))):  # some models write the id as "8"
+        details['reply_to'] = int(details['reply_to'])
+    if type(details.get('reply_to')) is not int or not str(details.get('body') or '').strip():
         raise model_reply.Unreadable()
     return 'draft', found[1].strip(), details
 

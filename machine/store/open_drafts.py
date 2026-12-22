@@ -12,8 +12,12 @@ from machine import todo_states
 from machine.store import ahead_hold, ahead_rank, cards
 
 PREFIX = ahead_hold.OPENED  # quiet: its to-do was sent already, and the owner is looking at it
+TRIES = 3          # for one state of a to-do, when the ones before failed
 DAILY = 8          # at most this many in 24 hours, inside the day's room for drafts ahead
 WAIT_SECONDS = 20  # one that couldn't start by then isn't waited for: Do it works as always
+
+
+FAILED = 'error'   # how a try's run ends when it failed: it wasn't the turn's own answer (one_turn.ANSWERED)
 
 
 def mine(decision_id):
@@ -36,8 +40,18 @@ def decision(db, sid, now):
         AND NOT EXISTS(SELECT 1 FROM skill_clusters WHERE suggestion_id=s.id)""", (sid, todo_states.PENDING, now)).fetchone()
     if not card or meeting_prep.is_briefing(card['dedupe_key']):
         return None
-    ranked = ahead_rank.decision(db, sid, card['event_ids'])
-    return ranked and ahead_rank.decision(db, sid, card['event_ids'], prefix=PREFIX)
+    if not ahead_rank.decision(db, sid, card['event_ids']):
+        return None
+    for n in range(1, TRIES + 1):  # the first has the plain key, a later one its number
+        key = ahead_rank.decision(db, sid, card['event_ids'], prefix=PREFIX if n == 1 else f'{PREFIX}{n}:')
+        if key:
+            return key
+        last = db.execute('SELECT created_at FROM decisions WHERE id LIKE ? ORDER BY rowid DESC LIMIT 1', (f"{PREFIX}{'' if n == 1 else f'{n}:'}{sid}:%",)).fetchone()
+        run = last and db.execute('SELECT status FROM preparation_runs WHERE suggestion_id=? AND started_at>=? ORDER BY rowid DESC LIMIT 1',
+                                  (sid, last['created_at'])).fetchone()
+        if not last or run and run['status'] != FAILED:
+            return None  # it answered, or a draft of theirs came of it
+    return None
 
 
 def newest(db, sid):
@@ -47,7 +61,7 @@ def newest(db, sid):
         'ORDER BY occurred_at DESC,id DESC', (sid,))]
 
 
-def put_back(db, job_id, stamp):
+def put_back(db, job_id, stamp, failed=False):
     """This draft came to nothing (it needs the full run, or couldn't start): the to-do is as it was before it was opened.
     'back'; the owner's press when they pressed Do it meanwhile: the run starts over as theirs, under its new job id;
     None when the to-do moved on by itself (snoozed, done, a note of theirs)."""
@@ -59,14 +73,14 @@ def put_back(db, job_id, stamp):
     if not job['early']:
         press = db.execute("SELECT id FROM decisions WHERE suggestion_id=? AND choice='accept' ORDER BY rowid DESC LIMIT 1", (sid,)).fetchone()
         return press and preparation_state.start_over(db, job_id, stamp, press['id'])
-    preparation_state.forget(db, job_id, stamp)
+    preparation_state.forget(db, job_id, stamp, FAILED if failed else 'aborted')
     cards.ahead_dropped(db, sid, stamp)
     return 'back'
 
 
 def settle(db, before, stamp):
     """Drafts on opening that ended without a result, wait for a second try, or couldn't start since `before`."""
-    for row in db.execute("SELECT p.job_id FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE s.early=1 AND s.status=? "
+    for row in db.execute("SELECT p.job_id,p.error FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE s.early=1 AND s.status=? "
                           "AND p.decision_id LIKE ? AND (p.status='blocked' OR p.status='queued' AND (p.attempts>0 OR p.created_at<?))",
                           (todo_states.ACCEPTED, PREFIX + '%', before)).fetchall():
-        put_back(db, row['job_id'], stamp)
+        put_back(db, row['job_id'], stamp, failed=row['error'] != 'stopped')
