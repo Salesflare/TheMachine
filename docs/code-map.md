@@ -322,8 +322,8 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   - `machine/app/retained_facts.py`: the `retained` block of the review, preparation and chat recalls: ended
     or replaced facts as history, that bear on the to-do or the waiting signals, in a small slice.
   - `machine/app/prep_reads.py`: a to-do's run reads less. `review_brief` is the preparation's "What the review
-    found" block (the to-do as saved and a header line per message it came from, no text); `inline_block` adds what
-    `events` returns for the messages it came from (newer ones are read as before) when they come whole within
+    found" block (the to-do as saved and a header line per message it came from, no text); `inline_block` (with the newer messages in its conversations when they fit) adds what
+    `events` returns for the messages it came from when they come whole within
     `INLINE_CHARS`: one read through the run's own read gates, its own accounts in its own area only, Slack members by
     name as a run gets them, marked untrusted. Added last and dropped first when the start runs out of room; the start
     that is sent marks them read (`preparation_gateway`). `RunReads` keeps

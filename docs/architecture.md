@@ -330,7 +330,8 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   sleeping or waiting and asking again. Reads that never came, after 2 hours, carry it on told so; from then on, or after
   3 carry-ons for the same conversation since the owner's last word, its runs carry on without that conversation and
   say so. A conversation the to-do never asked for still gets its wait. A tool call resends
-  the whole session, so each call saved is a large share of a run. A message or handoff saved while
+  the whole session, so each call saved is a large share of a run. Slack is asked for the resting conversations with the
+  to-do's people as the run starts, so they are usually in by the time it saves. A message or handoff saved while
   Slack still reads the people's conversations doesn't wait at all: the save is held on the Machine
   (`preparation_runs.held`, sealed) and the run ends its turn. It lands by itself once those reads are in, at most 15
   minutes later, through the same checks as the run's own save. If the people wrote since, one short background turn

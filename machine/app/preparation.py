@@ -768,6 +768,7 @@ class PreparationApp:
             request['probe']=(dt.datetime.fromisoformat(now())-dt.datetime.fromisoformat(job['started_at'])).total_seconds()>=PREPARATION_PROBE_SECONDS
         begun=time.monotonic()
         if action=='start':
+            self.handled_ask(job['suggestion_id'],job['job_id'])  # Slack reads what rests while the run works, not once it saves
             with self.store.connect() as db:
                 chosen=db.execute("SELECT payload,source FROM action_jobs WHERE suggestion_id=? AND id=? AND status='local_preparation'",(job['suggestion_id'],job.get('action_id'))).fetchone()
             if not chosen:  # carrying on after a doc the owner approved (settle_doc_write): that step is the next one
@@ -1098,10 +1099,12 @@ class PreparationApp:
         if not job.get('finish'):
             try:  # short messages come whole, as events returns them: the run's first evidence read, done (prep_reads.inline_block).
                 # Last, so nothing above (the owner's skill) is sized around it; left out for its size, the run reads as before.
-                text,views=inline_block(self,job['suggestion_id'])
+                newer=request.get('_newer_reads') or ()
+                text,views=inline_block(self,job['suggestion_id'],newer)
                 if text:  # what it holds goes with the request: the start that is sent marks them read
                     request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
-                    start.add('inline',text,start_message.INLINE,lambda:request.pop('_inline_reads',None))
+                    request['_newer_whole']=[v['id'] for v in views if v['id'] in set(newer)]
+                    start.add('inline',text,start_message.INLINE,lambda:(request.pop('_inline_reads',None),request.pop('_newer_whole',None)))
             except Exception as error:LOG.error('inline reads error=%s',type(error).__name__)
             start.mark('inline')
             request['_browsing_for'] = {k: job.get(k) for k in ('suggestion_id', 'decision_id')}
@@ -1205,6 +1208,7 @@ class PreparationApp:
                       request.get('kind') or 'preparation')
         if sent.get('action')=='start' and receipt.get('status')=='admitted' and getattr(self,'run_reads',None):
             self.run_reads.mark(sent['job_id'],sent.get('_inline_reads') or ())  # what the start that went holds (prep_reads.inline_block)
+            self.handled_told(sent['job_id'],sent.get('_newer_whole') or ())
         if receipt.get('status')=='admitted' or receipt.get('status') in preparation_state.TERMINAL:
             with self.store.connect() as db:
                 preparation_state.start_settled(db,request['job_id'])
