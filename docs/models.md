@@ -213,6 +213,11 @@ out what came from the provider's prompt cache (`cached`). A dash is a count nob
 their own record (`run_attempts`); a run in our own engine also has each model call and tool call with its time
 (`runtime_calls`, 90 days).
 
+With `own_loop` on, a review of new signals that runs with tools goes to our own engine too, with the tools our plugin lets a
+review have. It stays with OpenClaw while GBrain is on, and the review after one of ours that failed goes there once.
+`own_loop_kinds` in the config (a list, such as `["once", "review"]`) keeps every kind it doesn't name with OpenClaw; without it
+all kinds run in ours. `own_loop` turns them all off.
+
 ## Model and thinking for chats
 
 **Settings → Model → Chats** sets the model and thinking level for the owner's to-do chats (their Do it turns too) and Help; the pill under a chat's message box changes it for that chat only. The choices come from the running Gateway's `models.list` (the `configured` view, read every ten minutes, no model call): models whose provider is signed in (`available`) and that `agents.defaults.models` or `agents.defaults.modelPolicy.allow` allow, each with the thinking levels OpenClaw lists for it.
