@@ -5,7 +5,7 @@
 /*@lazy*/
 .graph-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 /* Same person? / Same organization? ends with room before the list's tabs, which sat right on its last pair */
-.graph-list[data-pairs]{margin-bottom:24px}
+.graph-list:is([data-pairs],.contacts-in){margin-bottom:24px}
 .graph-list article{margin:0;padding:12px 16px;min-width:0}
 .graph-row{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
 /*@eager*/
@@ -25,7 +25,7 @@
 .pic-pick{display:flex;justify-content:center}.pic-pick .crm-file{justify-content:center;min-width:12em}.pic-pick .crm-file input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .pic-found{margin-top:12px}.pic-grid{display:flex;flex-wrap:wrap;gap:8px}.pic-option{width:60px;height:60px;padding:2px;margin:0;min-height:0;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:none;cursor:pointer}.pic-option:hover{border-color:var(--text)}.pic-option img{display:block;width:54px;height:54px;object-fit:cover;border-radius:8px}
 /*@eager*/
-.ed-actions .danger{color:var(--orange)}
+.ed-actions .danger,.skill-form .actions .ghost.danger{color:var(--orange)}
 /*@lazy*/
 .field-val{margin:0;padding:2px 6px;margin-left:-6px;min-height:0;border:0;border-radius:var(--r-sm);background:none;box-shadow:none;color:inherit;font:inherit;text-align:left;cursor:text}.field-val:hover,.field-val:focus-visible{background:var(--tile)}
 .fields-foot{display:flex;flex-wrap:wrap;gap:4px 16px}.bday-age{white-space:nowrap}.bday-row.editing{grid-template-columns:5.2rem minmax(0,1fr)}.kv .bday-edit{flex-direction:column;align-items:stretch;max-width:24rem}.bday-fields,.bday-btns{display:flex;gap:6px;align-items:center}
@@ -118,7 +118,7 @@ button.node:hover{text-decoration:underline;background:none}
 .graph-links{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
 .graph-links button.node{font-weight:550;font-size:.86rem;border:1px solid var(--border);border-radius:999px;padding:3px 10px;color:var(--muted)}
 .graph-links button.node:hover{color:var(--text);text-decoration:none;border-color:var(--border-strong)}
-.graph-detail h3{font-size:1.2rem}
+.graph-detail h3:not(:where(.ge-day)){font-size:1.2rem}
 .graph-detail .event{margin:0}
 /*@eager*/
 /* Rows that open something: the whole row is the target, with a chevron to say so. */
