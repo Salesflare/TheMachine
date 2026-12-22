@@ -101,7 +101,7 @@ class HelpArticles(unittest.TestCase):
 
     def test_code_changed_without_its_article_gets_a_note(self):
         found = {'gmail': help_check.front(GOOD.replace('code: onboarding.py', 'code: onboarding.py, google_api.py')),
-                 'slack': help_check.front(GOOD.replace('code: onboarding.py', 'code: onboarding.py, slack_api.py'))}
+                 'slack': help_check.front(GOOD.replace('code: onboarding.py', 'code: onboarding.py, machine/sources/slack_api.py'))}
         seen = help_check.changed_without_article
         self.assertEqual(seen(['google_api.py', 'README.md'], found), {'gmail': ['google_api.py']})
         self.assertEqual(seen(['google_api.py', 'docs/help/gmail.md'], found), {}, 'the article changed with it')

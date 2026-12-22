@@ -3,7 +3,7 @@ title: iMessage
 area: connections
 summary: Your iMessage and SMS chats from Messages on your Mac. Replies only after you approve.
 covers: connector:imessage
-code: machine/sources/imessage.py, machine/app/imessage.py, imessage_send.py, desktop/src/imessage.rs
+code: machine/sources/imessage.py, machine/app/imessage.py, machine/sending/imessage_send.py, desktop/src/imessage.rs
 keywords: iMessage, Messages, SMS, Mac, Full Disk Access, Apple
 ---
 ## What it reads

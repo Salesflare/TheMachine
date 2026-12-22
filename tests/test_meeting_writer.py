@@ -15,7 +15,7 @@ import unittest
 spec = importlib.util.spec_from_file_location('writer_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
-import meeting_mail  # noqa: E402
+from machine.meetings import meeting_mail  # noqa: E402
 import meeting_notes  # noqa: E402
 import meeting_writer  # noqa: E402
 import passages  # noqa: E402

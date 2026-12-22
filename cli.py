@@ -31,7 +31,7 @@ onboarding._assistant = assistant
 from machine.ai import reach as ai_reach  # noqa: E402
 import google_pair  # noqa: E402
 import notify  # noqa: E402
-import office_files  # noqa: E402
+from machine.sources import office_files  # noqa: E402
 from machine.fleet import pairing  # noqa: E402
 import service  # noqa: E402
 import support  # noqa: E402

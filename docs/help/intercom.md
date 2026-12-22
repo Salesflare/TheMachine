@@ -3,7 +3,7 @@ title: Intercom
 area: connections
 summary: Customer conversations in your Intercom workspace. It replies only after you send, as you.
 covers: connector:intercom
-code: connectors/intercom.py, intercom_send.py, onboarding.py
+code: connectors/intercom.py, machine/sending/intercom_send.py, onboarding.py
 site: Sign in with Intercom, More sources, Remove
 ---
 ## What it reads

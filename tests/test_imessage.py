@@ -1,4 +1,4 @@
-"""iMessage from Messages on a Mac (machine/sources/imessage.py, imessage_send.py, machine/app/imessage.py,
+"""iMessage from Messages on a Mac (machine/sources/imessage.py, machine/sending/imessage_send.py, machine/app/imessage.py,
 desktop/src/imessage.rs): chat.db rows into events (text and attributedBody, groups and private chats, tapbacks,
 attachments as metadata, system rows and one-time codes left out), names from Contacts, incremental reads and delivery,
 taking over from an own connector without a second import, the desktop app's check-ins and sends, a Mac that went quiet,
@@ -14,7 +14,7 @@ import types
 import unittest
 from unittest import mock
 
-import imessage_send
+from machine.sending import imessage_send
 import machine.main as machine_main
 import next_actions
 from machine import kinds, reactions, services

@@ -33,7 +33,7 @@ import re
 from urllib.parse import unquote, urlsplit
 
 import abilities
-import ical
+from machine.sources import ical
 import ms_graph
 import task_sync
 from machine import kinds

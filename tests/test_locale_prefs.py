@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import unittest
 
-import calendar_writes
+from machine.sending import calendar_writes
 from machine.fleet import family
 from machine.fleet import requests as fleet_requests
 import installer

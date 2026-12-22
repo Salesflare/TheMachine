@@ -1,4 +1,4 @@
-// Google Docs on a hosted Machine: its card offers Allow Sheets and Slides once (google_files.py), in one quiet line; the
+// Google Docs on a hosted Machine: its card offers Allow Sheets and Slides once (machine/sources/google_files.py), in one quiet line; the
 // button opens that sign-in for its own address, without a Work or Personal question, and comes back to it. Both allowed:
 // the line says so and asks nothing. Not offered (the control plane's flag is off): the card is as before.
 // Synthetic data, a local fixture server, nothing signed in. SHOTS=<folder> saves screenshots.

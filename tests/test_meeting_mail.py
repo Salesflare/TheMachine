@@ -1,4 +1,4 @@
-"""One meeting, one record (meeting_mail.py): a meeting's notes by mail from the meeting app, its Zoom summary and its
+"""One meeting, one record (machine/meetings/meeting_mail.py): a meeting's notes by mail from the meeting app, its Zoom summary and its
 calendar event edited after it began are the same meeting's notes. They make one to-do per next step, with the meeting
 as its source ("notes from Board meeting Q4"), and the same notes coming another way join that to-do quietly. Matching
 a mail to its meeting is plain code (the Zoom ID, the title, the time), never a model. No live calls, made-up people."""
@@ -12,7 +12,7 @@ import unittest
 spec = importlib.util.spec_from_file_location('meeting_mail_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
-import meeting_mail  # noqa: E402
+from machine.meetings import meeting_mail  # noqa: E402
 from seams import patch_everywhere  # noqa: E402
 
 WORK = {'id': 'cal', 'email': 'owner@example.com', 'service': 'calendar', 'boundary': 'work:Example'}

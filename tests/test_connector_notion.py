@@ -319,7 +319,7 @@ class NotionTests(unittest.TestCase):
 
     def test_a_notes_apps_transcript_row_in_a_meeting_database_comes_in_as_that_meetings_notes_with_its_boxes(self):
         # A team's meeting database: each row a page a transcription integration made, its action items as boxes in it
-        import meeting_mail
+        from machine.meetings import meeting_mail
         import meeting_notes
         self.sync()
         row, app = 'ad' * 16, 'ae' * 16
@@ -410,7 +410,7 @@ class NotionTests(unittest.TestCase):
                                   'children': {'summary_block_id': notion.dashed(summary)}}}
 
     def test_a_transcript_page_with_only_its_creation_time_attaches_only_to_the_one_meeting_going_on_then(self):
-        import meeting_mail
+        from machine.meetings import meeting_mail
         self.sync()
         rows = {'a1' * 16: '2026-11-16T10:30:00.000Z', 'a2' * 16: '2026-11-16T11:20:00.000Z'}
         for pid, at in rows.items():
@@ -432,7 +432,7 @@ class NotionTests(unittest.TestCase):
         self.assertEqual(found, {'a1' * 16: call, 'a2' * 16: None})  # the one that just ended; two at once: left unattached
 
     def test_two_meeting_blocks_on_one_page_are_two_meetings_records(self):
-        import meeting_mail
+        from machine.meetings import meeting_mail
         self.api.blocks[MINE] = [self.meeting_block('b1' * 16, 'Morning sync', '2026-11-15T08:00:00.000Z', '2026-11-15T08:30:00.000Z', 'b3' * 16),
                                  self.meeting_block('b2' * 16, 'Afternoon review', '2026-11-15T14:00:00.000Z', '2026-11-15T14:30:00.000Z', 'b4' * 16)]
         self.api.blocks['b3' * 16] = [self.para('b5' * 16, 'Morning decisions')]

@@ -4,7 +4,7 @@ events.list), so its meetings flow through the same sync, history, meeting prep 
 
 Python only, nothing to install. Reads only: PROPFIND and REPORT, never a PUT or DELETE. Every calendar of the account
 that holds events is read, or only the one named in Server settings (calendar_name). Recurring events are expanded
-here (ical.py), within the window asked for.
+here (machine/sources/ical.py), within the window asked for.
 
 Incremental: each calendar's sync-token (RFC 6578), else its ctag, else its objects' etags, make one change marker. An
 unchanged marker answers "nothing new" with one PROPFIND; a changed one answers 410, Google's word for an expired sync
@@ -24,7 +24,7 @@ import time
 import urllib.parse
 import xml.etree.ElementTree as ET
 
-import ical
+from machine.sources import ical
 
 TIMEOUT = 30
 MAX_ANSWER = 20_000_000  # bytes read from one answer

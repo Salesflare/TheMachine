@@ -18,13 +18,13 @@ import sys
 import threading
 import time
 
-import caldav_calendar
-import ews_calendar
+from machine.sources import caldav_calendar
+from machine.sources import ews_calendar
 import google_api
-import ics_feed
+from machine.sources import ics_feed
 import imap_mail
 import ms_graph
-import smtp_mail
+from machine.sending import smtp_mail
 from machine import services
 
 # The service's "busy, try again" statuses (5xx it recovers from by itself, 429): one quick retry, then the normal wait
@@ -290,10 +290,10 @@ def gog_call(config, account, api, version, method, params, scope):
 # messages are stored with the same 'gmail.message' kind (it means "an email" everywhere in the app).
 MICROSOFT_SERVICES = services.of(signin='microsoft')
 # Any other mailbox over IMAP ('imap', imap_mail.py) flows through the same sync the same way, and sends through its own
-# SMTP server (smtp_mail.py).
+# SMTP server (machine/sending/smtp_mail.py).
 MAIL_SERVICES = services.of(group=services.MAIL)
-# Calendars beyond Google and Outlook, read only: iCloud and any other CalDAV server (caldav_calendar.py), Proton
-# Calendar and any calendar link (ics_feed.py), Exchange Server (ews_calendar.py). They answer Google's calendar reads.
+# Calendars beyond Google and Outlook, read only: iCloud and any other CalDAV server (machine/sources/caldav_calendar.py), Proton
+# Calendar and any calendar link (machine/sources/ics_feed.py), Exchange Server (machine/sources/ews_calendar.py). They answer Google's calendar reads.
 OTHER_CALENDARS = ('icloud_calendar', 'caldav', 'proton_calendar', 'ics', 'exchange')
 CALENDAR_SERVICES = services.of(group=services.CALENDAR)  # Google, Outlook and OTHER_CALENDARS
 OTHER_CALENDAR_READERS = {'caldav': caldav_calendar, 'ics': ics_feed, 'ews': ews_calendar}

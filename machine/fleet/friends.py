@@ -15,7 +15,7 @@ import datetime as dt
 import json
 import re
 
-import calendar_busy
+from machine.meetings import calendar_busy
 import timeutil
 from machine.owner_error import OwnerError
 
@@ -73,7 +73,7 @@ def window(question):
 
 def free_busy(db, config, question, current=None):
     """The owner's busy blocks for the days asked, from their own calendars, and the times those don't tell (unknown,
-    calendar_busy.py): start and end only. Events that are Free, all-day ones not marked Busy, canceled ones, ones they
+    machine/meetings/calendar_busy.py): start and end only. Events that are Free, all-day ones not marked Busy, canceled ones, ones they
     declined, and calendars shared with them by someone else don't count. Overlaps merge."""
     start, end = window(question)
     busy, unknown = calendar_busy.read(db, config, start, end, current or timeutil.clock())

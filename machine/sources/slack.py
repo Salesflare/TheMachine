@@ -206,9 +206,9 @@ class Slack:
 
     def request(self, method, values, fresh=False):
         """The GET for one Web API method: straight to Slack with the owner's own sign-in (Sign in with Slack,
-        slack_api.py), or through Maton for an account connected there before."""
+        machine/sources/slack_api.py), or through Maton for an account connected there before."""
         if self.account.get('transport') == 'broker':
-            import slack_api
+            from machine.sources import slack_api
             try:
                 token = slack_api.broker_token(self.config, self.account, fresh=fresh)[0]
             except slack_api.TokenError as error:

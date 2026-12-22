@@ -13,11 +13,11 @@ import uuid
 import activity_log
 import ai_access
 import agent_jobs
-import calendar_writes
+from machine.sending import calendar_writes
 import doc_writes
 import follow_ups
 import i18n
-import linear_writes
+from machine.sending import linear_writes
 from machine.cards import ACTION_WORKING, deadline_of, hide_until, PREPARATION_WORKING, wait_return
 from machine.app import ai_send, ai_signin
 from machine.config import LOG
@@ -36,13 +36,13 @@ from machine.timing import rounds
 import next_actions
 import parked_fixes
 import preparation_state
-import imessage_send
-import intercom_send
-import signal_send
+from machine.sending import imessage_send
+from machine.sending import intercom_send
+from machine.sending import signal_send
 from sources import credential, gog_read, mailbox_name
 from timeutil import now
 from machine import action_basis, services, todo_states
-from whatsapp_send import SEND_TIMEOUT as WHATSAPP_SEND_TIMEOUT
+from machine.sending.whatsapp_send import SEND_TIMEOUT as WHATSAPP_SEND_TIMEOUT
 
 
 # A run that saved its result or blocker usually still writes its last reply: it gets this long to end by itself

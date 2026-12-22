@@ -77,7 +77,7 @@ import json
 import re
 import unicodedata
 
-import calendar_busy
+from machine.meetings import calendar_busy
 import earlier_notes
 import graph
 import mail_senders

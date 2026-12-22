@@ -36,7 +36,7 @@ const lineNamed=v=>{const w=v.toLowerCase().replace(/^(microsoft|google) /,'').s
  return w==='doc'||w==='suggested'?'gdocs':w==='meet'?'google_meet':/^(slack|whatsapp|telegram|signal|linkedin|x|intercom|teams|zoom|github|stripe|salesflare|salesforce|trello|shortcut|notion|linear)$/.test(w)?w:''};
 // A card the owner added has their own words as its only signal until the review links an email: nothing to open yet.
 const hasOriginal=s=>Boolean(s.source_line||(!['owner','machine'].includes(s.origin)&&eventIds(s).length)||(s.original_urls||[]).length);  // machine: an update's note, no thread
-// A meeting's notes lead ("Source: notes from Board meeting", meeting_mail.py): not an email, even with its notes mail among the originals
+// A meeting's notes lead ("Source: notes from Board meeting", machine/meetings/meeting_mail.py): not an email, even with its notes mail among the originals
 // and the message the line names decides: a WhatsApp line with an email among the rest is not one
 const isEmail=s=>s.source_mark?.kind?/^(gmail|email)\./.test(s.source_mark.kind):/^Source: email/.test(s.source_line||'')||!/^Source: notes from /.test(s.source_line||'')&&!lineNamed(srcHead(s))&&(s.original_urls||[]).some(u=>/^https:\/\/(mail\.google\.com|outlook\.(office|office365|live)\.com)\//.test(u));
 const originalsFor=id=>{if(!originals.has(id)){const read=request('api/originals?id='+id).then(r=>{around.set(id,r.around||null);return r.originals}).catch(e=>{originals.delete(id);throw e});

@@ -10,7 +10,7 @@ import sqlite3
 import urllib.parse
 from zoneinfo import ZoneInfo
 
-import calendar_writes
+from machine.sending import calendar_writes
 import google_api
 import google_links
 import graph
@@ -125,7 +125,7 @@ def calendar_event(account, raw, timezone):
         metadata['video'] = str(raw['hangoutLink'])[:300]
     if attachments := event_attachments(raw):  # the files on the invite, as links (Google's; Outlook's need a call per event)
         metadata['attachments'] = attachments
-    if raw.get('transparency') == 'transparent':  # shown as free: never a clash (calendar_clashes.py)
+    if raw.get('transparency') == 'transparent':  # shown as free: never a clash (machine/meetings/calendar_clashes.py)
         metadata['transparency'] = 'transparent'
     elif 'date' in start and raw.get('busy', raw.get('eventType') not in ('birthday', 'workingLocation')):
         # all day and Busy, as its calendar says (busy: not Google's, whose events are Busy unless they say Free)

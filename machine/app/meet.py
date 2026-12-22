@@ -10,7 +10,7 @@ import logging
 import re
 import threading
 
-import calendar_writes
+from machine.sending import calendar_writes
 import graph
 import i18n
 import meet

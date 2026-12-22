@@ -13,7 +13,7 @@ import timeutil
 friends = fleet.friends
 FR = 'fr_' + 'a' * 16
 WORK_ID = 'fl_' + 'b' * 16
-# The owner's own calendar, read from a week back to 30 days ahead (calendar_busy.py)
+# The owner's own calendar, read from a week back to 30 days ahead (machine/meetings/calendar_busy.py)
 CONFIG = {**tf.CONFIG, 'accounts': [*tf.CONFIG['accounts'], {'id': 'homecal', 'service': 'calendar', 'email': 'owner@gmail.com', 'boundary': 'personal:Home'}]}
 READ = {'mode': 'incremental', 'read_from': (NOW - dt.timedelta(days=7)).isoformat(), 'read_until': (NOW + dt.timedelta(days=30)).isoformat()}
 

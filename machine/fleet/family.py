@@ -367,7 +367,7 @@ class Family:
         ref = self.family_ref()
         if not ref:
             return None
-        import calendar_busy
+        from machine.meetings import calendar_busy
         from machine.fleet import friends
         tz = self.local_now().tzinfo
         since = (timeutil.clock() - dt.timedelta(days=SHOWN_DAYS)).isoformat(timespec='seconds')

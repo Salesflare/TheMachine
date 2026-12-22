@@ -8,7 +8,7 @@ import re
 import time
 import urllib.parse
 
-import bookings
+from machine.meetings import bookings
 import bounces
 import google_api
 from machine import reactions
@@ -246,7 +246,7 @@ def message_event(account, raw, config=None, *, filtered_bounces=False):
     if emoji:  # an emoji reaction: a badge on the mail it reacts to, never a mail of its own (machine/reactions.py)
         metadata[reactions.KEY] = reactions.mark(headers.get('in-reply-to'), emoji)
     notes = zoom_notes_link(headers.get('from', ''), bodies['text/html'])
-    if notes:  # a Zoom notes mail's link to the notes: the meeting shows it when the mail has no summary in it (meeting_mail.py)
+    if notes:  # a Zoom notes mail's link to the notes: the meeting shows it when the mail has no summary in it (machine/meetings/meeting_mail.py)
         metadata['notes_url'] = notes
     metadata.update(thread_id=raw.get('threadId'), labels=sorted(raw.get('labelIds', [])),
                     source_url=raw.get('webLink') if account.get('service') in ('outlook', 'imap') else

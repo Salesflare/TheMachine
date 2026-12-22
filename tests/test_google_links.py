@@ -10,7 +10,7 @@ import urllib.error
 import urllib.parse
 
 from connectors import docs, intercom, teams
-import google_files
+from machine.sources import google_files
 import google_links
 import test_google_files as files
 from machine import text as machine_text

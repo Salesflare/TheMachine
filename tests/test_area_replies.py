@@ -6,10 +6,10 @@ import tempfile
 import types
 import unittest
 from pathlib import Path
-import linear_writes
+from machine.sending import linear_writes
 import machine.main as machine_main
 import next_actions as n
-import teams_send
+from machine.sending import teams_send
 import todo_areas
 
 OTHER_LI = {'id': 'other-li', 'service': 'linkedin', 'boundary': 'work:linkedin'}

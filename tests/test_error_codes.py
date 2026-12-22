@@ -38,7 +38,7 @@ OPEN = {
     ('sources.py', 'api + NOT_INSTALLED'): ('gmail:not_installed', 'calendar:not_installed'),
     ('machine/app/sync.py', "account.get('service', 'gmail') + NOT_SET_UP"): (),  # shown on its card, never reported (Store.failed)
     ('sources.py', "api + ':google_signin_expired_run_gog_auth_add'"): ('gmail:google_signin_expired_run_gog_auth_add', 'calendar:google_signin_expired_run_gog_auth_add'),
-    ('ics_feed.py', "error.category.replace('caldav', 'ics')"): CARRIED,
+    ('machine/sources/ics_feed.py', "error.category.replace('caldav', 'ics')"): CARRIED,
     ('machine/sources/calendar.py', "str(raw['unreadable'])"): ('outlook_invalid_event', 'calendar_invalid_event'),
     ('machine/sources/rows.py', 'self.most_common(1)[0][0]'): CARRIED,  # a row's SourceError, or the label Skips was given
     ('connectors/rss.py', 'skipped.most_common(1)[0][0]'): CARRIED,

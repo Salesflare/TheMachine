@@ -1,4 +1,4 @@
-"""Teams replies from a to-do (teams_send.py): drafted into the Teams chat the to-do came from, seen, Send, then one post
+"""Teams replies from a to-do (machine/sending/teams_send.py): drafted into the Teams chat the to-do came from, seen, Send, then one post
 as the owner. A connection without ChatMessage.Send says it needs a Reconnect and sends nothing; a channel thread is not
 a chat reply. No live calls: the connector's Sender is a fake that records what it would post."""
 from pathlib import Path
@@ -10,7 +10,7 @@ import machine.main as machine_main
 from machine.sources.connectors import CONNECTOR_HELPERS
 import ms_graph
 import next_actions as n
-import teams_send
+from machine.sending import teams_send
 import test_ux as ux
 
 CHAT, CHANNEL = '19:a1b2c3_d4e5@unq.gbl.spaces', '19:general@thread.tacv2'

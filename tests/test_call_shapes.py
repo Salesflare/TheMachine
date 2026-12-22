@@ -7,9 +7,9 @@ import re
 import unittest
 from pathlib import Path
 from unittest import mock
-import calendar_writes
+from machine.sending import calendar_writes
 import doc_writes
-import linear_writes
+from machine.sending import linear_writes
 import next_actions as n
 import test_doc_writes
 from machine.app import preparation

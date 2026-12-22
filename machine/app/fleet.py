@@ -64,7 +64,7 @@ def signin_key(config, account):
     team and user, else the address; None for one that has no such sign-in. Its transport is not looked at: a
     connection of that service and address keeps the sign-in, as it always did. config: the accounts a Docs
     connection's provider is told from (connectors/docs.provider)."""
-    import slack_api
+    from machine.sources import slack_api
     if account.get('service') == 'docs':
         # Docs reads with its address's Google or Microsoft sign-in (connectors/docs.signin); Google Docs' own one is
         # kept apart (google_docs) and not swept
@@ -608,7 +608,7 @@ class FleetApp:
                 self.tell_grant_forget(provider, email, service='ms_todo')
             return
         if provider == 'slack':
-            import slack_api
+            from machine.sources import slack_api
             slack_api.forget_token(account)
         elif provider in ('google', 'google_meet', 'google_tasks'):
             import google_api

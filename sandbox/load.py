@@ -663,7 +663,7 @@ def load_trips(db, base):
     when, day = stamp(2 * 24 * 60, base), lambda days: (base + dt.timedelta(days=days)).date().isoformat()
     work = 'work:Lumen Labs'
     # A trip from booking mail (trip_notes.py): the flights', the hotel's, the train's and the taxi's confirmations, with
-    # the structured data the mail source reads or the model reads (bookings.py), and a show's tickets during it, made
+    # the structured data the mail source reads or the model reads (machine/meetings/bookings.py), and a show's tickets during it, made
     # into one trip under Trips as the Machine's ten-minute step does; nothing is booked from the airport to the hotel
     import trip_notes
     air = lambda number, dep, arr, at, until: {'type': 'flight', 'code': 'K7PQ2M', 'status': 'confirmed', 'start': at, 'end': until,

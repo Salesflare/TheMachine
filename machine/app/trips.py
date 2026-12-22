@@ -5,7 +5,7 @@ import datetime as dt
 import threading
 import time
 
-import bookings
+from machine.meetings import bookings
 import portable
 import trip_notes
 from machine.config import LOG
