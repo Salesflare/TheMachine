@@ -524,11 +524,13 @@ STORE_PARTS = {'machine/store/cards.py', 'machine/store/core.py', 'machine/store
                'machine/store/done_checks.py', 'machine/store/result_checks.py', 'machine/store/decision_rows.py', 'machine/store/row_sides.py', 'machine/main.py'}  # Store and App themselves, out of assistant.py
 
 
-# Tables in another program's own database, never The Machine's: the one module that may write each (and no module
-# creates them). OpenClaw's auth store cells (machine/credentials/openclaw_side.py CELL_SQL).
+# Tables another program makes, never The Machine: the one module that may write each (and no module creates them).
+# OpenClaw's auth store cells (machine/credentials/openclaw_side.py CELL_SQL), and SQLite's own list of row ids, which
+# the Store's connection writes nothing to, to take the write lock (machine/timing.py SCHEMA_CHECK).
 OTHER_PROGRAM_TABLES = {
     'auth_profile_store': 'machine/credentials/openclaw_side.py',
     'config_machine_state': 'machine/credentials/openclaw_side.py',
+    'sqlite_sequence': 'machine/timing.py',
 }
 
 
