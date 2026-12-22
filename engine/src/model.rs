@@ -14,7 +14,8 @@ pub enum Role {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum What {
-    Message { role: Role, text: String, phase: Option<String> }, // phase: a provider's word for what a message is (commentary, final_answer)
+    /// phase: a provider's word for what a message is (commentary, final_answer). images: `data:image/png;base64,...`
+    Message { role: Role, text: String, phase: Option<String>, images: Vec<String> },
     Call { id: String, name: String, arguments: String }, // the arguments as the model wrote them: JSON, or meant to be
     Result { call: String, output: String },
     Thought, // reasoning, whole in `own`: given back within the run, never kept
@@ -42,7 +43,7 @@ impl From<What> for Item {
 
 impl Item {
     pub fn message(role: Role, text: &str) -> Item {
-        What::Message { role, text: text.to_string(), phase: None }.into()
+        What::Message { role, text: text.to_string(), phase: None, images: vec![] }.into()
     }
 
     /// What this provider and model gave with it, if it was theirs.
@@ -51,13 +52,16 @@ impl Item {
     }
 
     /// As the app keeps it (machine/store/runtime_items.py). Without `own`: the record's scrubber may change a character
-    /// of it, and its provider then refuses the whole session.
+    /// of it, and its provider then refuses the whole session. Of pictures only how many there were.
     pub fn json(&self) -> Value {
         match &self.what {
-            What::Message { role, text, phase } => {
+            What::Message { role, text, phase, images } => {
                 let mut value = json!({"type": "message", "role": match role { Role::User => "user", Role::Assistant => "assistant", Role::Host => "host" }, "text": text});
                 if let Some(phase) = phase {
                     value["phase"] = json!(phase);
+                }
+                if !images.is_empty() {
+                    value["images"] = json!(images.len());
                 }
                 value
             }
@@ -78,7 +82,7 @@ impl Item {
                     "host" => Role::Host,
                     _ => return None,
                 };
-                What::Message { role, text: text("text")?, phase: text("phase") }
+                What::Message { role, text: text("text")?, phase: text("phase"), images: vec![] }
             }
             "call" => What::Call { id: text("id")?, name: text("name")?, arguments: text("arguments")? },
             "result" => What::Result { call: text("call")?, output: text("output")? },
@@ -103,6 +107,7 @@ pub struct Request<'a> {
     pub tools: &'a [Tool],
     pub may_call: bool, // false: words only, the tools stay in for the cache and for providers that want them with old calls
     pub effort: Option<&'a str>, // "none", "low", "medium", "high" ...; None: the provider's own default
+    pub shape: Option<&'a Value>, // JSON Schema of the answer, closed (additionalProperties false, all required), where the provider can hold it to that
     pub max_output: u64,
     pub cache_key: &'a str,
 }
@@ -145,7 +150,7 @@ pub struct Usage {
 
 /// Why something ended without its result: a code, never the provider's words, and how long it asked to wait.
 /// Tried again by the loop: rate_limited, provider_error, connection_error. Folded for: context_overflow. The end: anything
-/// else (auth_failed, usage_limited, refused ...).
+/// else (auth_failed, usage_limited, not_eligible, no_model, refused ...).
 #[derive(Debug)]
 pub struct Failed {
     pub code: &'static str,
