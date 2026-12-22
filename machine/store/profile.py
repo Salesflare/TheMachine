@@ -657,20 +657,20 @@ class ProfileStore:
                 'since_rules': {'at': rules_at, 'as_written': after.count(False), 'edited': after.count(True)} if rules_at and len(after) < len(sent) else None,
                 'snoozed_again': [(r[0], r[1]) for r in snoozed], 'quick_dismissed': quick}
 
-    def quality(self, days=30, until=None, since=None):
+    def quality(self, days=30, until=None, since=None, rows=None):
         """How good the cards were, so changes to the rules can be judged by results.
 
         Worth it: the owner tapped Do it or Send, or marked it done. Not needed: dismissed. Cards that closed
         themselves (a follow-up that arrived) don't count there. Done: of the Do it to-dos that settled, the ones that
         ended done (outcomes, do_it_outcome); open ones count once they settle. First try: of those done, no
-        correction after the first Do it."""
+        correction after the first Do it. rows: _quality_rows of a longer period around it, read already."""
         end = until or now()
         since = since or (dt.datetime.fromisoformat(end) - dt.timedelta(days=days)).isoformat()
-        return self._quality_of(self._quality_rows(since, end), days, since, end)
+        return self._quality_of(rows or self._quality_rows(since, end), days, since, end)
 
     def _quality_rows(self, since, end):
         """The to-dos made from since until end, and the owner's decisions from since on (quality reads both): one read
-        for every period inside, as quality_trend counts 22 of them."""
+        for every period inside, as quality_trend counts 22 of them and quality_report two more."""
         with self.connect() as db:
             # by_itself: closed by itself as a follow-up or past its moment (not in Worth it); closed_by: the source of the
             # decision that closed it; stepped: a step of it went out (a sent message, a verified receipt)
@@ -692,21 +692,33 @@ class ProfileStore:
     def quality_report(self, days=30):
         """This period and the one before, for the dashboard and recap. Every status poll sends it: kept for the minute
         until a to-do, a decision, a send or a rule changes (QUALITY_TABLES), as working it out reads the to-dos and
-        decisions of the last two months three times."""
+        decisions of the last two months."""
         with self.connect() as db:
             at = stamps.stamp(db, QUALITY_TABLES)
         return copy.deepcopy(QUALITY.get((days, now()[:16], str(local_tz())), at, lambda: self._quality_report(days)))
 
     def _quality_report(self, days):
-        current = self.quality(days)
-        before = self.quality(days, (dt.datetime.fromisoformat(now()) - dt.timedelta(days=days)).isoformat())
+        end = now()
+        back = [(dt.datetime.fromisoformat(end) - dt.timedelta(days=days * n)).isoformat() for n in (1, 2)]
+        first, last = self._trend_span()
+        rows = self._quality_rows(min(back[1], first), max(end, last))  # one read: this period, the one before, the trend
+        current, before = self.quality(days, end, rows=rows), self.quality(days, back[0], rows=rows)
         b = self.behaviour(days)
         current['by_source'] = {TODO_SOURCE_SHOWN.get(k, k): n for k, n in current['by_source'].items()}
         return {**current, 'previous': {k: before[k] for k in ('hit_rate', 'done_rate', 'first_time_rate', 'cards')},
-                'sent_as_written': b['sent_as_written'], 'sent_edited': b['sent_edited'], 'trend': self.quality_trend(),
+                'sent_as_written': b['sent_as_written'], 'sent_edited': b['sent_edited'], 'trend': self.quality_trend(rows=rows),
                 'notes': self.note_kind_counts(days), 'enough': QUALITY_ENOUGH}
 
-    def quality_trend(self, days=14, weeks=8):
+    def _trend_span(self, days=14, weeks=8):
+        """The start and end of everything quality_trend counts: the earliest day or week to tomorrow or next Monday."""
+        zone = local_tz()
+        today = dt.datetime.fromisoformat(now()).astimezone(zone).date()
+        monday = today - dt.timedelta(days=today.weekday())
+        utc = lambda d: dt.datetime.combine(d, dt.time(), zone).astimezone(dt.timezone.utc).isoformat()
+        return (utc(min(today - dt.timedelta(days=days - 1), monday - dt.timedelta(weeks=weeks - 1))),
+                utc(max(today + dt.timedelta(days=1), monday + dt.timedelta(weeks=1))))
+
+    def quality_trend(self, days=14, weeks=8, rows=None):
         """Hit rate per local day and per week (from Monday), oldest first, so progress shows.
         A card counts in the day it was made, with how it was decided since. `first` is the local day of the first
         decided to-do (None before any), so the chart starts there and never with empty weeks from before the Machine.
@@ -715,9 +727,7 @@ class ProfileStore:
         today = dt.datetime.fromisoformat(now()).astimezone(zone).date()
         utc = lambda d: dt.datetime.combine(d, dt.time(), zone).astimezone(dt.timezone.utc).isoformat()
         monday = today - dt.timedelta(days=today.weekday())
-        # every period read at once: the earliest start (a day or a week back) to the latest end (tomorrow)
-        rows = self._quality_rows(utc(min(today - dt.timedelta(days=days - 1), monday - dt.timedelta(weeks=weeks - 1))),
-                                  utc(max(today + dt.timedelta(days=1), monday + dt.timedelta(weeks=1))))
+        rows = rows or self._quality_rows(*self._trend_span(days, weeks))  # every period read at once
         def bucket(start, end):
             q = self._quality_of(rows, 30, utc(start), utc(end))
             return {'start': start.isoformat(), **{k: q[k] for k in ('worth_it', 'dismissed', 'open', 'hit_rate', 'do_it', 'done_rate', 'first_time_rate')}}
