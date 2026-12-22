@@ -1,4 +1,4 @@
-// The Import birthdays from Facebook to-do (birthdays_facebook_app.py, lazy). Import, then Save (birthdays and pictures,
+// The Import birthdays from Facebook to-do (machine/app/birthdays_facebook.py, lazy). Import, then Save (birthdays and pictures,
 // marks it done; saved people link to their pages). Signed out: the sign-in dialog, then a read.
 const fbDay=v=>{const m=/^(?:(\d{4})|-)-(\d{2})-(\d{2})$/.exec(v||'');if(!m)return v||'';const d=new Date(Date.UTC(+(m[1]||2000),+m[2]-1,+m[3]));
  return new Intl.DateTimeFormat(DL,{month:'long',day:'numeric',...(m[1]?{year:'numeric'}:{}),timeZone:'UTC'}).format(d)};

@@ -53,7 +53,7 @@ const sourceDay=d=>{const m=/^[\p{L}.]+,?\s+(?:([\p{L}]+)\.?\s+(\d{1,2})|(\d{1,2
 const sourceParts=v=>/^(?:Source:\s*)?(.*?)(?: · ((?:(?! · ).)*?))?(?: \(\+(\d+) more\))?$/is.exec(v||'');
 const sourceText=v=>{const [,head,day,more]=sourceParts(v),rt=/^your routine (.+)$/.exec(head),m=/^(.+?) (from|to) (.+)$/.exec(head),dm=/^Slack DM with (.+)$/.exec(head);
  const up=x=>x&&!/^i[A-Z]/.test(x)?x[0].toUpperCase()+x.slice(1):x;return up(rt?t('From your routine {}',rt[1]):head==='your Fleet'?t('From your Fleet'):dm?t('Slack DM with {} (a source)',dm[1]):m?m[2]==='to'?t('{} to {} (a message)',t(up(m[1])),m[3]):t('{} from {} (a source)',t(up(m[1])),m[3]):t(up(head)))+(day?' · '+sourceDay(day):'')+(more?' '+t('(+{} more) (a source)',more):'')};
-// A routine's to-do (its draft, routines_app.py): "From your routine Check what shipped", the name a link to that routine on
+// A routine's to-do (its draft, machine/app/routines.py): "From your routine Check what shipped", the name a link to that routine on
 // the Routines page (#routines/<id>, routines-page.js openRoutineLink) while it is there. Its draft is the to-do's own text,
 // so there is no original to read.
 const routineSource=s=>{const r=s.routine,day=sourceDay(sourceParts(s.source_line)[2]||'');

@@ -130,25 +130,25 @@ import portable
 import service
 import dashboard_parts
 import ai_access
-from agents_app import AgentsApp
-from ai_app import AiApp
+from machine.app.agents import AgentsApp
+from machine.app.ai_access import AiApp
 from calendar_app import CALENDAR_BACK_DAYS, CalendarApp
-from corrections_app import CorrectionsApp
-from bring_in_app import BringInApp
+from machine.app.corrections import CorrectionsApp
+from machine.app.bring_in import BringInApp
 from missed_work_app import MissedWorkApp
-from gbrain_app import GBrainApp
-from meet_app import MeetApp
-from recurring_app import RecurringApp
-from routines_app import RoutinesApp
+from machine.app.gbrain import GBrainApp
+from machine.app.meet import MeetApp
+from machine.app.recurring import RecurringApp
+from machine.app.routines import RoutinesApp
 from mail_cleanup_app import CleanupTemplate  # noqa: F401  (listed in machine/main.py)
-from reading_digest_app import DigestTemplate  # noqa: F401  (listed in machine/main.py)
-from subscriptions_app import SubscriptionsTemplate  # noqa: F401  (listed in machine/main.py)
-from birthdays_app import Birthdays  # noqa: F401  (composed in machine/main.py)
-from birthdays_facebook_app import BirthdaysFacebook  # noqa: F401  (composed in machine/main.py)
+from machine.app.reading_digest import DigestTemplate  # noqa: F401  (listed in machine/main.py)
+from machine.app.subscriptions import SubscriptionsTemplate  # noqa: F401  (listed in machine/main.py)
+from machine.app.birthdays import Birthdays  # noqa: F401  (composed in machine/main.py)
+from machine.app.birthdays_facebook import BirthdaysFacebook  # noqa: F401  (composed in machine/main.py)
 from shared_graph_app import SharedGraphApp
-from skills_app import SkillsApp
+from machine.app.skills import SkillsApp
 from whatsapp_images_app import WhatsAppImagesApp
-from support_app import SupportApp
+from machine.app.support import SupportApp
 from machine import names as display_names
 from machine.sources.rows import SKIPPED, Skips
 from machine.app.check_now import CheckNowApp
@@ -1081,7 +1081,7 @@ from machine.app.status import (
     needs_you,
     sign_in_help,
 )
-from skills_app import (
+from machine.app.skills import (
     SKILL_NOTES_MIN,
     SKILL_REGROW,
 )

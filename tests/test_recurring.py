@@ -1,4 +1,4 @@
-"""Recurring to-dos (recurring.py, recurring_app.py): rhythms and their dates, plain words, one open occurrence at a
+"""Recurring to-dos (recurring.py, machine/app/recurring.py): rhythms and their dates, plain words, one open occurrence at a
 time that comes on its date in the owner's timezone, missed ones that don't stack, Skip this one, change and stop, the
 previous occurrence's result in the next preparation, the one-time offer, and a database from before this change."""
 import datetime as dt

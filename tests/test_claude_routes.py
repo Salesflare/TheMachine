@@ -1,5 +1,5 @@
 """Model calls that had no Claude route (claude_print.py): the weekly missed-work audit (missed_work.model_run), a
-WhatsApp photo's read (whatsapp_images.describe) and a second-hand listing's photo check (secondhand_app). On a Claude
+WhatsApp photo's read (whatsapp_images.describe) and a second-hand listing's photo check (machine.app.secondhand). On a Claude
 sign-in OpenClaw's `infer model run` and `infer image describe` never take Claude Code's route, so each failed there.
 Each test runs both routes: a ChatGPT or API Machine keeps the exact OpenClaw call it had. A stand-in Claude Code and
 OpenClaw only: nothing is sent."""
@@ -24,7 +24,7 @@ import machine.main as machine_main
 import machine.sources.whatsapp as machine_sources_whatsapp
 from machine import claude_signin, openclaw_cli
 from machine.store.first_look import note_model_check
-from secondhand_app import SecondhandTemplate
+from machine.app.secondhand import SecondhandTemplate
 from seams import patch_everywhere
 
 CLAUDE, OPENAI = 'claude-cli/claude-sonnet-5-5', 'openai/gpt-6.1-sol'

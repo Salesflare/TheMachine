@@ -204,7 +204,7 @@ class Passkey(unittest.TestCase):
             self.assertNotIn('ProxyHandler', [type(h).__name__ for h in cli.DIRECT.handlers])
         source = Path(cli.__file__).read_text()
         self.assertEqual(source.split('def cmd_passkey')[1].split('\ndef ')[0].count('urlopen'), 0)
-        self.assertIn('passkey.of(self).reset()', (Path(cli.__file__).parent / 'ai_app.py').read_text().split('def ai_unpair')[1].split('\n    def ')[0])
+        self.assertIn('passkey.of(self).reset()', (Path(cli.__file__).parent / 'machine/app/ai_access.py').read_text().split('def ai_unpair')[1].split('\n    def ')[0])
         self.assertEqual(passkey.http(passkey.of(app), 'POST', passkey.OPTIONS, ORIGIN, json.dumps({'secret': made['secret']}).encode(), HOST)[0], 403)
 
     def test_the_owner_is_told_on_phones_computers_and_telegram(self):

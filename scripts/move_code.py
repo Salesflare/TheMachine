@@ -2,7 +2,7 @@
 """Move code from one module to another with its text unchanged (docs/code-map.md).
 
     python3 scripts/move_code.py assistant.py machine/text.py message_body QUOTED seal_copy
-    python3 scripts/move_code.py assistant.py support_app.py:SupportApp App.bug_queue_worker App.REPORT_BUDGET
+    python3 scripts/move_code.py assistant.py machine/app/support.py:SupportApp App.bug_queue_worker App.REPORT_BUDGET
     python3 scripts/move_code.py --export assistant.py machine/text.py message_body QUOTED
 
 A NAME is a top-level function, class or constant (an assignment to that name) of the source module. Class.NAME is a

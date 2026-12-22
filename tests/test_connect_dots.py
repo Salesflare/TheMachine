@@ -1,4 +1,4 @@
-"""The Connect the dots template (connect_dots_app.py, routine_templates.py, docs/help/routines.md "Templates"): the
+"""The Connect the dots template (machine/app/connect_dots.py, routine_templates.py, docs/help/routines.md "Templates"): the
 weekly pass across threads (opportunities.py) as an opt-in routine. One runner: the old weekly worker never runs once
 the routine exists, an owner who had the old config gets the routine once, and what either judged or made is never
 proposed again. Pause, schedule, Run now and Try it work like any routine; Work and Personal stay apart; weak evidence

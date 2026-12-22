@@ -1,5 +1,5 @@
 """Birthdays from Facebook, the App's part: the Birthdays template's Import birthdays from Facebook to-do, part of its
-routine template (machine/main.py composes it with birthdays_app.Birthdays into BirthdaysTemplate; docs/code-map.md).
+routine template (machine/main.py composes it with machine.app.birthdays.Birthdays into BirthdaysTemplate; docs/code-map.md).
 
 When the Birthdays template runs on a Machine with a browser (the shared one the LinkedIn and X readers use), it
 offers one to-do, once: Import birthdays from Facebook. Nothing happens until the owner taps Import there. Then, in a
