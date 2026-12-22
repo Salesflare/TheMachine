@@ -4,7 +4,7 @@
 here=$(dirname "$(readlink -f "$0")")
 rm -f "$3"
 for n in $(seq "$4"); do
-  for version in today onepass days days:rust; do
+  for version in today onepass live live:0 days:rust; do
     rm -rf "${2:?}/worst"
     cp -r "$1" "$2/worst"
     python3 "$here/profile_build.py" "$2/worst" --with=$version | sed 's/^{/{"what": "full", /' >> "$3"
