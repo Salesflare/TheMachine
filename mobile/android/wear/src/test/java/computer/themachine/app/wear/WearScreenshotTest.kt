@@ -15,6 +15,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
@@ -31,6 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.hypot
 
 /**
  * Robolectric + Compose UI tests for the Wear OS screens on round and square watch displays.
@@ -435,6 +437,89 @@ class WearScreenshotTest {
         }
         rule.onNodeWithText("Reconnecting…").assertIsDisplayed()
         rule.onNodeWithContentDescription("End").assertIsDisplayed()
+    }
+
+    /** A Talk screen without a call going on: its message and its action buttons. */
+    private fun renderTalk(file: String, state: LiveTalkUiState) = renderRound(file) {
+        LiveTalkScreen(
+            state = state,
+            onMuteToggle = {},
+            onEnd = {},
+            onUndo = {},
+            onStartAgain = { _, _, _ -> },
+            onRequestMic = { _, _, _ -> },
+            onDone = {},
+        )
+    }
+
+    /** The text's box, corners and all, is inside the round screen: Play's Wear review rejected one that wasn't. */
+    private fun assertInsideTheRound(text: String) {
+        val screen = rule.onRoot().fetchSemanticsNode().size
+        val radius = screen.width / 2f
+        val box = rule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        for (x in listOf(box.left, box.right)) for (y in listOf(box.top, box.bottom)) {
+            assertTrue("$text at $box", hypot(x - radius, y - radius) <= radius)
+        }
+    }
+
+    @Test
+    fun talkNotReadyErrorStaysInsideTheRoundAndCaptures() {
+        val message = "Talk live isn’t ready on your Machine. Check Settings, General, Voice input."
+        renderTalk("wear-talk-not-ready.png", LiveTalkUiState.Error(message))
+        for (text in listOf(message, "Try again", "Done")) assertInsideTheRound(text)
+    }
+
+    @Test
+    fun talkNeedsTheMicrophoneAndCaptures() {
+        renderTalk("wear-talk-mic.png", LiveTalkUiState.Error("Talk needs the microphone.", needsMicPermission = true))
+        rule.onNodeWithText("Allow mic").assertIsDisplayed()
+        assertInsideTheRound("Allow mic")
+    }
+
+    @Test
+    fun talkEndedOffersToStartAgainAndCaptures() {
+        renderTalk("wear-talk-ended.png", LiveTalkUiState.Ended(main = true, reason = "limit", message = "Talk ended after 10 minutes."))
+        rule.onNodeWithText("Done").assertIsDisplayed()
+        assertInsideTheRound("Done")
+    }
+
+    @Test
+    fun talkIdleAndCaptures() {
+        renderTalk("wear-talk-idle.png", LiveTalkUiState.Idle)
+        assertInsideTheRound("Talk")
+    }
+
+    private fun renderRecord(file: String, state: RecordingUiState) = renderRound(file) {
+        RecordScreen(
+            recordingState = state,
+            phoneConnected = true,
+            micGranted = true,
+            nowElapsedMsProvider = { 0L },
+            onStartRecording = {},
+            onStopRecording = {},
+            onDone = {},
+        )
+    }
+
+    @Test
+    fun recordingSavedAndCaptures() {
+        renderRecord(
+            "wear-record-saved.png",
+            RecordingUiState.Completed("wear_demo1234", matched = true, title = "Budget review", writingNotes = true, empty = false),
+        )
+        assertInsideTheRound("Done")
+    }
+
+    @Test
+    fun recordingWaitsForThePhoneAndCaptures() {
+        renderRecord("wear-record-waiting.png", RecordingUiState.Finalizing("wear_demo1234", totalChunks = 9, chunksAcked = 4, waitingForPhone = true))
+        rule.onNodeWithText("Done").assertIsDisplayed()
+    }
+
+    @Test
+    fun recordingFailedAndCaptures() {
+        renderRecord("wear-record-error.png", RecordingUiState.Error("The microphone is in use by another app."))
+        assertInsideTheRound("Done")
     }
 
     @Test
