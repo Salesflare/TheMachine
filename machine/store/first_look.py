@@ -184,6 +184,13 @@ def note_ai_signin_told(db, name, at, lapse, mailed=None):
     db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, json.dumps({'lapse': lapse, 'mailed': mailed})))
 
 
+def note_ai_signin_reminder(db, name, **found):
+    """The reminder about that lapse: the day it was last tried, and the lapse it was sent for. When it was told stays,
+    and telling the next lapse starts over (note_ai_signin_told)."""
+    for key, value in found.items():
+        db.execute("UPDATE milestones SET detail=json_set(detail,'$.'||?,?) WHERE name=?", (key, value, name))
+
+
 def first_magic_done(db):
     """The first look has done its job, so the rest of onboarding (profile, voices, roles, organizations, drafts
     beyond the first) may start: the first card was shown, or a review finished a while ago (one that found no card,
