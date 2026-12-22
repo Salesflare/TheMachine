@@ -4,11 +4,13 @@ Repeats in New to-do (card_new with repeat, or a rhythm in the words), More > Re
 this one (card_repeat_skip), a custom rhythm read from words (repeat_read), the one-time "Make this a recurring
 to-do?" (recurring_offer), Edit and Undo on the chat line of its way of doing it (recurring_method_*), and the worker that brings each series' next to-do on its date (recurring.py)."""
 import datetime as dt
+import hashlib
 import json
 import logging
 import os
 import re
 import secrets
+import sqlite3
 import threading
 
 import crm_fixes
@@ -75,7 +77,13 @@ class RecurringApp:
     def card_new_repeating(self, args):
         """New to-do, repeating: a Repeats choice (repeat: a preset or a rule), or a rhythm in the words themselves
         ("every first Monday do payroll"; also from Talk and the voice New to-do, which make to-dos the same way).
-        repeat: false keeps the words as they are."""
+        repeat: false keeps the words as they are. draft: the form's own key; the to-do's id comes from it and what the
+        form says, so the same Add asked again after a lost answer gives the to-do it made (one changed since is new)."""
+        key, sid = str(args.get('draft') or ''), None
+        if re.fullmatch(r'[0-9a-f]{16}', key):
+            sid = hashlib.sha256(('card-new:' + json.dumps(args, sort_keys=True)).encode()).hexdigest()[:16]
+            if made := self.card_new_made(sid):
+                return made
         rule, anchor, args = None, None, dict(args)
         today = self.recurring_today()
         due = args.get('due')
@@ -96,7 +104,12 @@ class RecurringApp:
                     args['due'], args['due_at'] = anchor.isoformat(), None
                 elif due:
                     anchor = dt.date.fromisoformat(str(due))
-        saved = self.new_card(args)
+        try:
+            saved = self.new_card(args, suggestion_id=sid)
+        except sqlite3.IntegrityError:  # the same Add, asked twice at once: the first one made it
+            if made := sid and self.card_new_made(sid):
+                return made
+            raise
         if rule:
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
@@ -104,6 +117,12 @@ class RecurringApp:
                 recurring.start(db, card, rule, anchor, card['owner_words'] or card['title'], self.recurring_stamp(), self.recurring_work(card))
             saved['repeats'] = {'rule': rule, 'anchor': anchor.isoformat()}
         return saved
+
+    def card_new_made(self, sid):
+        """The to-do New to-do already made under this id, as card_new answered it, or None."""
+        with self.store.connect() as db:
+            row, series = db.execute('SELECT id,status,title FROM suggestions WHERE id=?', (sid,)).fetchone(), recurring.series_of(db, sid)
+        return row and {**dict(row), **({'repeats': {'rule': json.loads(series['rule']), 'anchor': series['anchor']}} if series else {})}
 
     def card_repeat_action(self, name, args, owner_dashboard):
         """More > Repeat on a to-do: start repeating, change the rhythm, or stop (repeat: none). words: a rhythm in the

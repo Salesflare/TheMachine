@@ -22,6 +22,7 @@ It keeps the text of PDF, Word, Excel and PowerPoint files attached to your emai
 
 - An email from a to-do, only after you approve it. It goes out from the mailbox's own address, not an alias.
 - A reply goes into the Outlook conversation of the email it answers.
+- Files go along, up to 18 MB together. If one can’t be added, nothing is sent.
 - After Outlook confirms the reply, the thread's Inbox messages move to a Snoozed folder for a few days (3 unless the to-do says otherwise). They come back then or when someone answers, and never stay away past the deadline.
 - The to-do stays in **For you** and shows **Sending…** while Outlook checks. The reply can’t be edited then. If Outlook can’t confirm, the thread stays put and the warning stays in **For you**. Check Outlook before sending again. When the reply is handled, press **Mark done**.
 

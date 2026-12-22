@@ -7,7 +7,6 @@ import json
 import shlex
 import shutil
 import subprocess
-import sys
 import threading
 import time
 from contextlib import closing
@@ -30,7 +29,7 @@ def base(config):
 def command(config, account, what):
     """The mirror's command line for this account: signal-cli from config `signal_cli` (a hosted Machine's own), else the
     pinned build under <data>/signal-cli."""
-    parts = [sys.executable, str(ROOT / 'signal_mirror.py'), '--store', str(account['store']), '--base', str(base(config) / 'signal-cli')]
+    parts = [_ob().service.python(), str(ROOT / 'signal_mirror.py'), '--store', str(account['store']), '--base', str(base(config) / 'signal-cli')]
     if config.get('signal_cli'):
         parts += ['--cli', str(config['signal_cli'])]
     if config.get('database'):

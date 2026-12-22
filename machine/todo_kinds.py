@@ -86,8 +86,7 @@ KINDS = (
              refused=lambda: i18n.t('Answer it on the to-do.')),
     # An experiment on a goal (machine/experiments/ledger.py): what would change and how it is judged, read live, and the
     # one button that starts exactly that. No agent works on it: what it says comes from a model.
-    # The page draws both as `goal` (goalBox): the same small part, and nothing more in every first load.
-    TodoKind('goal', 'machine.experiments.ledger', test='is_experiment', view='todo_view', metas=False, table='experiments', close_only=True,
+    TodoKind('experiment', 'machine.experiments.ledger', test='is_experiment', view='todo_view', metas=False, table='experiments', close_only=True,
              hands_off=True, refused=lambda: i18n.t('Start it or set it aside on the to-do.')),
     # A Notion heads-up (notion_heads_up.py): a page the owner asked to have changed was changed. Quiet, never a buzz.
     TodoKind('notion_heads_up', 'notion_heads_up', test='is_heads_up', table='events', quiet=True),
@@ -128,9 +127,9 @@ def own_key(dedupe_key):
 NAMES_A_TODO = ('suggestion_id', 'card_id', 'todo_id', 'id', 'suggestion', 'todo')  # an agent's call says which to-do it is for
 
 
-def agents_call(db, args):
-    """Raises when an agent's call names a to-do agents leave alone, whatever the call is for (App.action)."""
-    hands_off(db, *[args[k] for k in NAMES_A_TODO if isinstance(args.get(k), str)])
+def named(args):
+    """The ids of the to-dos a call may name (App.action asks hands_off about them)."""
+    return [args[k] for k in NAMES_A_TODO if isinstance(args.get(k), str)] if isinstance(args, dict) else []
 
 
 def moving(db, suggestion_id, to):

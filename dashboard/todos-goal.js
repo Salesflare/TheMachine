@@ -3,7 +3,7 @@
 // words, then Yes) or Not a goal; how important it is; what success would look like. Each answer is goal_answer, as on
 // What I've learned; once the questions are over the to-do closes by itself.
 let goalTodoEdit=null;  // the to-do whose goal's words are being edited
-function goalBox(s){const g=s.goal;if(g.test)return xpBox(s,g);const b=(v,label,cls='ghost')=>html`<button type="button" class="${cls}" data-gt="${s.id}" data-gt-v="${v}">${t(label)}</button>`,
+function goalBox(s){if(s.experiment)return xpBox(s,s.experiment);const g=s.goal,b=(v,label,cls='ghost')=>html`<button type="button" class="${cls}" data-gt="${s.id}" data-gt-v="${v}">${t(label)}</button>`,
  form=(input,skip)=>html`<form class="actions" data-gt-form="${s.id}"${skip?html` data-gt-success`:''}>${input}${skip?b('','Skip'):html`<button type="button" class="ghost" data-gt-cancel>${t('Cancel')}</button>`}<button type="submit" class="primary">${t('Save')}</button></form>`;
  if(closed(s)||!g.step||!['proposed','active'].includes(g.status))return ['active','done'].includes(g.status)?html`<p class="note">${t('Added to your goals.')}</p>`:'';
  const head=html`<p><strong translate="no">${g.text}</strong></p>`;

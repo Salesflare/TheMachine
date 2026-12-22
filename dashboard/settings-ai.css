@@ -11,8 +11,8 @@
 [data-app-desk] .dl{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ai-url{display:block;margin-top:6px;overflow-wrap:anywhere;font-size:var(--fs-sm)}
 #ai-official .ai-later strong{color:var(--muted)}
-/* Each AI's mark, one color and thin, as the source icons */
-.ai-mark{flex:none;width:20px;height:20px;color:var(--muted);fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.ai-mark .fill{fill:currentColor;stroke:none}
+/* Each AI's mark: the brand's one-color mark (a .via-ico), in the muted text color */
+.ai-mark.via-ico{width:20px;height:20px;color:var(--muted);opacity:1}
 /* The AI rows share one set of columns, so the three Add buttons are one width (the widest) and line up */
 #ai-official:has(.ai-mark){display:grid;grid-template-columns:auto minmax(0,1fr) max-content;column-gap:12px}
 #ai-official>:has(>.ai-mark){display:grid;grid-column:1/-1;grid-template-columns:subgrid}

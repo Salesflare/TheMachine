@@ -110,12 +110,12 @@ class Routing(Base):
         with self.store.connect() as db:
             chosen = notify.prefs(db)['digest']
         digest = {'push': {'title': 'Good morning', 'body': '2 to-dos', 'url': './#digest=morning', 'tag': 'digest'}, 'text': 'x', 'subject': 'x'}
-        self.assertEqual(self.app.digest_send(digest, {**chosen, 'email': False}, 'digest'), ['push'])
+        self.assertEqual(self.app.digest_send(digest, {**chosen, 'email': False}, 'digest', '2026-11-12'), (['push'], 'sent'))
         self.assertEqual(self.went(), ([LAPTOP], 0))
         self.switch('digest', 'desktop', False)
         with self.store.connect() as db:
             chosen = notify.prefs(db)['digest']
-        self.assertEqual(self.app.digest_send(digest, {**chosen, 'email': False}, 'digest'), [])
+        self.assertEqual(self.app.digest_send(digest, {**chosen, 'email': False}, 'digest', '2026-11-12'), ([], 'not_sent'))
 
     def test_a_fleet_question_pings_only_where_results_are_on(self):
         self.assertTrue(self.app.fleet_pings())

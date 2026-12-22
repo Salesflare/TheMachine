@@ -572,7 +572,6 @@ OWNER_ACTIONS |= ROUTINE_ACTIONS
 # test_dashboard_actions checks that every action dashboard.html posts is here.
 DASHBOARD_ACTIONS = frozenset({
     *AGENT_ACTIONS,
-    *EXPERIMENT_ACTIONS,
     *AI_ACTIONS,
     *BACKUP_ACTIONS,
     *CARD_ACTIONS,
@@ -580,6 +579,7 @@ DASHBOARD_ACTIONS = frozenset({
     *CONNECT_ACTIONS,
     *CONTACT_ACTIONS,
     *CRM_ACTIONS,
+    *EXPERIMENT_ACTIONS,
     *EXPORT_ACTIONS,
     *FAMILY_ACTIONS,
     *FLEET_REQUEST_ACTIONS,

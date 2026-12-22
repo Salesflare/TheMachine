@@ -20,7 +20,9 @@ dashboard release reaches the app at once, with no store update. The app itself 
   filled in, for the owner to check and add. On Android, Open with The Machine on a PDF, an image or a text file does
   the same (a `VIEW` of a `content://` file). A name without its extension gets the one of its type (`ShareName`), since
   the Machine takes files by extension. The file goes from the phone to the owner's Machine only, when New to-do
-  uploads it.
+  uploads it. On iOS each share waits in the app group on its own until the app opened the Machine's page
+  (`ios/App/Shared/ShareBox.swift`): several shares in a row open together in one New to-do, in order, as far as it takes
+  them (5 files, 10 MB, 2,000 characters), and the rest the next time the app comes to the front.
 - **The phone's own questions**: the microphone (Talk, dictation) and notifications are asked by the phone itself when
   the owner taps the mic or Turn on. Only once the phone won't ask again does the dashboard show one line with
   Open settings, the app's page in the phone's settings (`machinePhone` in `www/inject.js`).

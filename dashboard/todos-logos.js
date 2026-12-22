@@ -5,7 +5,7 @@
 // .via-ico. A new connector ships with its mark here: tests/test_source_icons.py fails on one without.
 const MONO=['airbnb','android','bol','booking','calendar','claude','discord','docs','dropbox','duolingo','etsy','exchange','facebook','fitbit','gateway',
  'gbrain','github','gmail','google_docs','google_doc_page','google_meet','googlechrome','googledrive','googlekeep','googlemaps','googlemessages','googlephotos','handoff',
- 'googleplay','googletasks','granola','fireflies','hubspot','icloud_calendar','imessage','instagram','intercom','komoot','lastpass','leaddelta','linear','linkedin','medium','messenger','netflix',
+ 'googleplay','googletasks','granola','fireflies','hubspot','icloud_calendar','imessage','instagram','intercom','komoot','lastpass','leaddelta','linear','linkedin','medium','messenger','mistral','netflix',
  'notion','obsidian','openai','outlook','outlook_calendar','paypal','phone','pinterest','podcastaddict','producthunt','proton_calendar','rankshift','reddit','revolut','rss',
  'salesflare','salesforce','shop','shopify','shortcut','signal','slack','snapchat','source','spotify','strava','stremio','stripe','tailscale','teams',
  'telegram','ticktick','tiktok','ms_todo','todoist','trakkr','trello','uber','vinted','waze','web_page','whatsapp','word_page','wise','x','youtube','zoom'];
@@ -24,8 +24,8 @@ const MONO_APPS={'com.google.android.gm':'gmail','com.google.android.apps.tasks'
  'com.bambuna.podcastaddict':'podcastaddict','com.producthuntmobile':'producthunt'};
 const appMark=a=>{const w=String(a||'').split('.')[1];return MONO_APPS[a]||(MONO.includes(w)?w:'android')};
 const monoKey=k=>MONO.includes(k)?k:MONO_ALIAS[k]||'';
-{const st=document.createElement('style'),url=k=>`url("brand/logos/mono/${k}.svg")`;
- st.textContent=MONO.map(k=>`.via-${k}{--ico:${url(k)}}`).join('')+Object.entries(MONO_ALIAS).map(([a,k])=>`.via-${a}{--ico:${MONO.includes(k)?url(k):`var(--i-${k})`}}`).join('');
+{const st=document.createElement('style');
+ st.textContent=[...MONO.map(k=>[k,k]),...Object.entries(MONO_ALIAS)].map(([a,k])=>`.via-${a}{--ico:${MONO.includes(k)?`url("brand/logos/mono/${k}.svg")`:`var(--i-${k})`}}`).join('');
  document.head.append(st)}
 // A connected account's mark: its service, Docs by its provider (Google Docs, else Microsoft's)
 const accountMark=id=>{const c=(state?.connectors||[]).find(c=>c.id===id);return !c?'':c.service==='docs'&&c.docs_provider==='google'?'google_docs':c.service||''};

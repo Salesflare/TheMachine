@@ -51,11 +51,10 @@ CREATE INDEX IF NOT EXISTS experiments_todo ON experiments(suggestion_id);
 # an experiment's to-do. Sealing the words it has (message_seal: a blob) is not a change of them.
 _OURS, _STOP = "OLD.dedupe_key>='experiment:' AND OLD.dedupe_key<'experiment;'", "BEGIN SELECT RAISE(ABORT,'an experiment''s to-do is only its own code''s to write'); END"
 TRIGGERS = {
-    'experiment_todo_words': "CREATE TRIGGER experiment_todo_words BEFORE UPDATE OF title,body ON suggestions WHEN " + _OURS + " AND (NEW.title IS NOT OLD.title "
-                             "AND typeof(NEW.title)<>'blob' OR NEW.body IS NOT OLD.body AND typeof(NEW.body)<>'blob') "
+    'experiment_todo_words': "CREATE TRIGGER experiment_todo_words BEFORE UPDATE OF title,body ON suggestions WHEN " + _OURS + " AND (typeof(NEW.title)<>'blob' OR typeof(NEW.body)<>'blob') "
                              'AND EXISTS(SELECT 1 FROM experiments e WHERE e.suggestion_id=OLD.id) ' + _STOP,
     'experiment_todo_work': 'CREATE TRIGGER experiment_todo_work BEFORE UPDATE ON suggestions WHEN ' + _OURS + ' AND (NEW.next_action IS NOT NULL OR NEW.outcome IS NOT NULL '
-                            "OR NEW.done_when IS NOT NULL OR NEW.awaiting IS NOT NULL OR NEW.status IN ('accepted','prepared','instructions')) " + _STOP,
+                            "OR NEW.done_when IS NOT NULL OR NEW.awaiting IS NOT NULL OR NEW.status IN " + todo_states.sql(todo_states.TAKEN_ON) + ') ' + _STOP,
 }
 TODO_KEY = 'experiment:'  # + its id: the dedupe key of its to-do
 READY, RUNNING, FINISHED, STOPPED = 'ready', 'running', 'finished', 'stopped'
@@ -122,6 +121,8 @@ def get(db, experiment_id):
 def of_todo(db, suggestion_id):
     """The experiment a to-do (its proposal, or its result: a key ending in ':result') is about, or None. By the to-do's own
     key, so it holds whatever state the row is in."""
+    if not has(db):
+        return None
     row = db.execute('SELECT dedupe_key FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     key = str(row['dedupe_key'] or '') if row else ''
     return key[len(TODO_KEY):].partition(':')[0] if key.startswith(TODO_KEY) else None
@@ -141,8 +142,8 @@ def todo_view(db, suggestion_id):
     except OwnerError:
         return None
     if row['suggestion_id'] != suggestion_id:  # its result's to-do: the words are the to-do's own text
-        return {'id': row['id'], 'goal_id': row['goal_id'], 'state': row['state'], 'test': True, 'result': True}
-    return {'test': True, **{k: row[k] for k in ('id', 'goal_id', 'state', 'design', 'digest', 'starts_at', 'ends_at')}}
+        return {'id': row['id'], 'goal_id': row['goal_id'], 'state': row['state'], 'result': True}
+    return {k: row[k] for k in ('id', 'goal_id', 'state', 'design', 'digest', 'starts_at', 'ends_at')}
 
 
 # On a goal ---------------------------------------------------------------------------------------------------------------
@@ -242,7 +243,7 @@ def follow(db, goal_id):
     if not goal or goal['status'] == 'removed':
         todos = [r[0] for r in db.execute('SELECT suggestion_id FROM experiments WHERE goal_id=?', (goal_id,))]
         db.execute('DELETE FROM experiments WHERE goal_id=?', (goal_id,))
-        db.executemany('UPDATE suggestions SET title=? WHERE id=?', [(i18n.t('A test for a removed goal'), t) for t in todos])
+        machine_cards.reword_gone(db, todos, i18n.t('A test for a removed goal'))
 
 
 # One experiment --------------------------------------------------------------------------------------------------------
@@ -368,7 +369,7 @@ def _todo(store, db, account, goal, key, title, body, at):
     machine_cards.machine_signal(db, account, 'goal.proposal', key, at, i18n.t('A test for one of your goals'), '', {})
     event = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account, key)).fetchone()[0]
     todo = store.suggest(key, title, body, [event], owner_step=True, _db=db, work=goal['area'] == 'work', personal=goal['area'] == 'personal')
-    db.execute("UPDATE suggestions SET origin='machine' WHERE id=?", (todo['id'],))
+    machine_cards.make_own(db, todo['id'])
     return todo['id']
 
 

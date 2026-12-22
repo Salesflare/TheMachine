@@ -10,9 +10,9 @@ const dashboard=await dashboardPage(),now=new Date().toISOString(),digest='d'.re
 const design={title:'2 pages to get named by AI',hypothesis:'HYPOTHESIS',evidence:[{topic:'TOPIC-A',share:.04,rivals:['RIVAL'],cited:['cited.example']},{topic:'TOPIC-B',share:.1,rivals:['OTHER'],cited:[]}],
  change:[{topic:'TOPIC-A',where:'',title:'PAGE-ONE',text:'TEXT-ONE <b>x</b>',questions:['QUESTION-ONE?']},{topic:'TOPIC-B',where:'https://acme.example/plan',title:'PAGE-TWO',text:'TEXT-TWO',questions:['QUESTION-TWO?']}],
  baseline:{brand:'BRAND',share:.15,smallest:.12,topics:{a:'TOPIC-A',b:'TOPIC-B',c:'UNTOUCHED'},changed:['TOPIC-A','TOPIC-B']},kind:'randomized',days:42,guardrails:['GUARDRAIL'],stop:'STOPPING',risks:'RISKS',steps:['start']};
-const card=(id,title,goal)=>({id,title,body:'Nothing happens until you start it.',status:'pending',scope:'work',created_at:now,event_ids:[1],goal});
-const proposal=card('f1e2d3c4b5a69788',design.title,{test:true,id:'ex_1',goal_id:1,state:'ready',design,digest});
-const told=card('abcabcabcabcabc1','Result: 2 pages',{test:true,id:'ex_0',goal_id:1,state:'finished',result:true});
+const card=(id,title,experiment)=>({id,title,body:'Nothing happens until you start it.',status:'pending',scope:'work',created_at:now,event_ids:[1],experiment});
+const proposal=card('f1e2d3c4b5a69788',design.title,{id:'ex_1',goal_id:1,state:'ready',design,digest});
+const told=card('abcabcabcabcabc1','Result: 2 pages',{id:'ex_0',goal_id:1,state:'finished',result:true});
 told.body='It worked. RESULT-SENTENCE';
 const goal=()=>({id:1,text:'Get named by AI',area:'work',status:'active',success:'',experiments:{state:'on',budget:'low',line:'',waiting:{id:proposal.id,title:'WAITING'},running:[{id:'ex_2',title:'RUNNING',line:'Day 3 of 42'}],learned:[{title:'x',line:'LEARNED',topics:['TOPIC-C']}],more:['TRACK-THIS?']}});
 let goals,posted,suggestions;

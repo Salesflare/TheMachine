@@ -19,6 +19,7 @@
  "email-composer": "compose, compose window, mailto, sender, switch accounts, change sender, formatting, unsent, send failed, discard, lost text, external client, default client",
  "error-reports": "crash reports, bug reports, diagnostics, telemetry, error logging, exception tracking, automatic reporting, diagnostic sharing, data collection, opt out, redaction",
  "exchange": "on-premises, on-prem exchange, self-hosted exchange, corporate calendar, outlook server, exchange login, exchange credentials, exchange unavailable, domain login, server hostname, mailbox migration",
+ "experiments": "ab test, a/b test, hypothesis, ai visibility test, get named by chatgpt, answer engine optimization, landing page test, randomized, test result, stop a test",
  "family": "group scheduling, availability overlap, chore assignments, shared tasks, household coordination, rsvp, automatic replies, pending replies, duplicate tasks, task handoff, invitation prompts",
  "fireflies": "fireflies.ai, fred, meeting summaries, call notes, action items, ai notetaker, api key, invalid key, missing notes, rate limit, unlink integration",
  "fleet": "workspace, household, collaboration, admin console, member roster, join approval, domain login, ownership transfer, audit trail, access revocation, team digest, team insights",

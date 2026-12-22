@@ -24,12 +24,13 @@ import machine.sources.connectors as machine_sources_connectors
 class FakeSmtp(socketserver.ThreadingTCPServer):
     """A small ESMTP server: EHLO, STARTTLS, AUTH PLAIN, MAIL, RCPT, DATA, RSET, NOOP, QUIT.
     mode: 'ssl', 'starttls' or 'plain' (no STARTTLS on offer). refuse: 'mail', 'rcpt', 'data451', 'data554' or 'drop'
-    (the connection goes while the message is coming in). files_into: a Folder the server files sent mail in itself."""
+    (the connection goes while the message is coming in); refuse_to: an address refused on its own, with its answer. files_into: a Folder the server files sent mail in itself."""
     daemon_threads = allow_reuse_address = True
 
     def __init__(self, mode, cert, users):
         super().__init__(('127.0.0.1', 0), SmtpHandler)
         self.mode, self.users, self.refuse, self.files_into = mode, users, None, None
+        self.refuse_to = {}
         self.received, self.greetings, self.commands = [], [], []
         self.auth, self.auths = ['PLAIN'], []  # the AUTH methods it offers; each sign-in tried, by method
         self.context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -103,7 +104,11 @@ class SmtpHandler(socketserver.StreamRequestHandler):
                 if self.server.refuse == 'rcpt':
                     self.send('550 5.1.1 no such user\r\n')
                     continue
-                self.recipients.append(re.search(r'<([^>]*)>', rest)[1])
+                address = re.search(r'<([^>]*)>', rest)[1]
+                if address in self.server.refuse_to:
+                    self.send(self.server.refuse_to[address] + '\r\n')
+                    continue
+                self.recipients.append(address)
                 self.send('250 ok\r\n')
             elif verb == 'DATA':
                 self.send('354 go on\r\n')
@@ -192,12 +197,28 @@ class Sending(SmtpBase):
         self.assertEqual((out['In-Reply-To'], out['References']), ('<q1@client.test>', '<q1@client.test>'))
 
     def test_refusals_say_nothing_was_sent_and_file_nothing(self):
-        for refuse, result in [('mail', {'rejected': 550}), ('rcpt', {'rejected': 550}), ('data554', {'rejected': 554}),
+        for refuse, result in [('mail', {'rejected': 550}), ('rcpt', {'rejected': 550, 'refused': ['sam@client.test', 'ana@acme.test']}), ('data554', {'rejected': 554}),
                                ('data451', {'not_sent': True})]:
             with self.subTest(refuse=refuse):
                 self.smtp.refuse = refuse
                 self.assertEqual(self.send(), result)
                 self.assertEqual((self.smtp.received, self.server.folders['Sent'].messages), ([], {}))
+
+    def test_one_refused_recipient_stops_it_for_everyone_and_is_named(self):
+        action = self.action(cc=['kim@client.test'])
+        for answers, result in (({'ana@acme.test': '550 5.1.1 no such user'}, {'rejected': 550, 'refused': ['ana@acme.test']}),
+                                ({'kim@client.test': '450 4.2.1 later', 'sam@client.test': '553 5.1.3 bad'}, {'rejected': 553, 'refused': ['sam@client.test']}),
+                                ({'kim@client.test': '450 4.2.1 later'}, {'not_sent': True, 'refused': ['kim@client.test']})):
+            with self.subTest(answers=answers):
+                self.smtp.refuse_to, self.smtp.commands = answers, []
+                self.assertEqual(self.send(action), result)
+                self.assertEqual((self.smtp.received, self.server.folders['Sent'].messages), ([], {}))
+                verbs = [verb for verb, _ in self.smtp.commands]
+                self.assertIn('RSET', verbs)
+                self.assertNotIn('DATA', verbs)
+        self.smtp.refuse_to = {}
+        self.send(action)  # corrected: it goes once, to everyone
+        self.assertEqual([r for _, r, _ in self.smtp.received], [['sam@client.test', 'kim@client.test', 'ana@acme.test']])
 
     def test_a_connection_lost_while_the_message_goes_is_unknown_never_resent(self):
         self.smtp.refuse = 'drop'

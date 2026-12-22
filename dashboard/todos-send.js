@@ -195,6 +195,10 @@ function replyRestore(box,s){for(const o of s.recent||[]){
  box.pend.push(o);replyTrack(o);lazyRun('replysent',()=>replyGo(o,s,box,true))
 }}
 function replyKeep(k,b,missing){ktWrite(k,x=>missing&&x||(b.trim()?{k,id:'reply',rev:'',at:Date.now(),by:ktTab,open:false,v:{b},o:[]}:null))}
+// A reply kept before 2026-12-22 was kept under the chat's name: it moves to its conversation when no other one has
+// that name; otherwise it stays out, as it could be the other's
+async function replyOld(s){const e=ktGet(s.named);if(!e||ktGet(s.key))return;
+ try{if((await sharePost('message_reply',{event:s.event,named:true})).alone){ktWrite(s.key,()=>({...e,k:s.key}));ktWrite(s.named,()=>null)}}catch(x){errCaught(x)}}
 async function sendGo(later){const d=$('#send-dialog'),b=$('#send-confirm');let s=sendDraft;
 if(!d.open||b.disabled||sendPending)return;
 b.disabled=true;const label=b.textContent,go=s.button,busy=!later&&SENDS.includes(s.kind)&&label!==t('Next')&&t('Sending…');

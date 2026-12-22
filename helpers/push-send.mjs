@@ -3,7 +3,8 @@
 // stdin {"action":"key"}  -> {"key": <VAPID public key, base64url>}, creating the key pair once.
 // stdin {"action":"send","subscriptions":[{endpoint,p256dh,auth,shown}],"payload":{...}}
 // shown goes in that device's payload: what it answers with once it showed it (sw.js).
-//   -> {"results":[{endpoint,status}]}; status 0 means the push service was unreachable.
+//   -> {"results":[{endpoint,status}]}; status 0 means the push service was unreachable, 504 that it didn't answer in time
+//   (it may have the message).
 import crypto from 'node:crypto';
 import {readFileSync, writeFileSync, existsSync} from 'node:fs';
 import {homedir} from 'node:os';
@@ -52,7 +53,7 @@ export async function send(subscription, payload, keys, fetcher = fetch) {
       'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high',
       Authorization: vapidHeader(subscription.endpoint, keys)}, body: encrypt(JSON.stringify(subscription.shown ? {...payload, shown: subscription.shown} : payload), subscription.p256dh, subscription.auth)});
     return response.status;
-  } catch { return 0; }
+  } catch (error) { return error?.name === 'TimeoutError' ? 504 : 0; }
 }
 
 if (basename(process.argv[1] || '') === 'push-send.mjs') {

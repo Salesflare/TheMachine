@@ -152,26 +152,27 @@ $('#suggestions').addEventListener('paste',e=>{if(e.target.id!=='chat-input')ret
 // Ctrl+Enter (it clicks the nearest primary button) never reaches the card's Do it under the box.
 $('#suggestions').addEventListener('keydown',e=>{if(e.target.id!=='chat-input'||e.key!=='Enter'||e.isComposing||e.keyCode===229||e.altKey)return;const mod=e.ctrlKey||e.metaKey;
  if(!mod&&(e.shiftKey||matchMedia('(pointer: coarse)').matches))return;e.preventDefault();chatSubmit()});
-// Sends what's in the message box (and its files). A message sent while the one before it is still being saved goes
-// right after it (the box is free again at once, so a quick second message is never lost or sent twice).
-let chatSaving=null;
-async function chatSubmit(){while(chatSaving)await chatSaving.catch(()=>{});const run=chatSubmitNow();chatSaving=run;try{await run}finally{if(chatSaving===run)chatSaving=null}}
-async function chatSubmitNow(){const b=$('[data-chat-send]'),input=$('#chat-input');if(!b||b.disabled)return;const s=chatOpen(),text=input?.value.trim(),sending=chatPending.filter(f=>f.state==='ok'&&f.sid===s?.id);
- if(!s||!text&&!sending.length||chatPending.some(f=>f.state==='up')){input?.focus();return}b.disabled=true;
- // "repeat this every month", "stop repeating": set at once (todos-repeat.js), not a turn of the chat
- if(!sending.length){const rp=await repeatFromChat(s,text);if(rp){b.disabled=false;if(rp===true){input.value='';chatGrow(input);chatDraftKeep(s.id,'')}chatSendState();return}}
- const decide=args=>decidePost(s.id,args);
+// Sends what's in the message box (and its files). The to-do, the text and the files are taken at the press, and the
+// message shows in the chat at once: one sent while the one before it is still being saved goes right after it, to the
+// to-do it was written on, whatever chat is open by then. Should the Machine not take it, it goes back in its own draft.
+let chatSaving=Promise.resolve();
+function chatSubmit(){const s=chatOpen(),input=$('#chat-input'),text=input?.value.trim(),sending=chatPending;
+ if(!s||!text&&!sending.length||sending.some(f=>f.state==='up')){input?.focus();return}
+ const mine={kind:'you',text,at:Date.now(),...(sending.length?{files:sending.map(f=>({id:f.id,name:f.name,type:f.type,size:f.size}))}:{})};
+ input.value='';chatDropFiles();chatTray();chatFileError('');chatGrow(input);chatDraftKeep(s.id,'');
+ chatSaves.set(mine,s.id);chat={...chat,items:[...(chat?.items||[]),mine]};paintChat();chatToEnd();
+ return chatSaving=chatSaving.then(()=>chatSend(s.id,text,sending,mine))}
+async function chatSend(id,text,sending,mine){const s=cardOf(id),open=()=>chatId===id,
+ drop=()=>{chatSaves.delete(mine);if(open()&&chat?.items){chat={...chat,items:chat.items.filter(i=>i!==mine)};paintChat()}};
  // Without files a message can wait on the device while offline (decideOrWait); with files it needs the Machine now
- const steps=[...(s.status==='completed'?[{choice:'reopen',feedback:'',decision_id:crypto.randomUUID()}]:[]),{choice:'other',feedback:text,decision_id:'chat-'+crypto.randomUUID()}];
- // A message without files shows in the chat at once, while the Machine saves it; should it not take it, the message
- // goes back in the box
- const mine={kind:'you',text,at:Date.now()},drop=()=>{chatSaves.delete(mine);if(chat?.items?.includes(mine))chat={...chat,items:chat.items.filter(i=>i!==mine)}};
- if(!sending.length){input.value='';chatGrow(input);chatDraftKeep(s.id,'');chatSaves.set(mine,s.id);chat={...(chat||{}),items:[...(chat?.items||[]),mine]};paintChat();chatToEnd()}
- try{if(!sending.length){const r=await decideOrWait(s.id,steps,'other');if(r?.waiting){drop();b.disabled=false;chatSendState();paintChat();chatToEnd();return}}
-  else{for(const a of steps.slice(0,-1))await decide(a);await decide({...steps.at(-1),files:sending.map(f=>f.id)})}
-  const files=sending.map(f=>({id:f.id,name:f.name,type:f.type,size:f.size}));chatDropFiles();chatTray();chatFileError('');
-  if(sending.length){input.value='';chatGrow(input);chatDraftKeep(s.id,'')}drop();chat={...(chat||{}),items:[...(chat?.items||[]),{...mine,...(files.length?{files}:{})}],active:true,cursor:null};changing.delete(s.id);await refresh();paintChat();chatToEnd();chatPoll()}
- catch(err){errCaught(err);if(!sending.length){drop();const box=$('#chat-input');if(box&&!box.value){box.value=text;chatGrow(box);chatDraftKeep(s.id,text)}paintChat()}toast(err.message,true);b.disabled=false}}
+ const steps=[...(s?.status==='completed'?[{choice:'reopen',feedback:'',decision_id:crypto.randomUUID()}]:[]),{choice:'other',feedback:text,decision_id:'chat-'+crypto.randomUUID()}];
+ try{
+  // "repeat this every month", "stop repeating": set at once (todos-repeat.js), not a turn of the chat
+  const rp=!sending.length&&s&&await repeatFromChat(s,text);if(rp){drop();if(rp!==true)await chatDraftReturn(id,text);return}
+  if(!sending.length){if((await decideOrWait(id,steps,'other'))?.waiting){drop();return}}
+  else{for(const a of steps.slice(0,-1))await decidePost(id,a);await decidePost(id,{...steps.at(-1),files:sending.map(f=>f.id)})}
+  chatSaves.delete(mine);if(open()&&chat)chat={...chat,active:true,cursor:null};changing.delete(id);await refresh();if(open()){paintChat();chatToEnd();chatPoll()}}
+ catch(err){errCaught(err);drop();await chatDraftReturn(id,text);if(open()){chatPending=[...sending,...chatPending];chatTray()}toast(err.message,true)}}
 $('#suggestions').addEventListener('click',async e=>{if(!chatId)return;
  const layout=e.target.closest('.chat-layout');if(e.target===layout&&chatDrawer){chatDrawer=false;layout.classList.remove('drawer');return}
  if(e.target.closest('[data-chat-drawer]')){e.target.closest('details')?.removeAttribute('open');drawerOpen();return}
@@ -184,7 +185,7 @@ $('#suggestions').addEventListener('click',async e=>{if(!chatId)return;
  const un=e.target.closest('[data-unclamp]');if(un){e.stopPropagation();const k=un.dataset.unclamp;chatOpenSet.has(k)?chatOpenSet.delete(k):chatOpenSet.add(k);paintChat();return}
  const b=e.target.closest('button');const input=$('#chat-input');
  // A suggestion fills the message box. A quick pick answers its question in the Needs you block (askLine), as on the to-do.
- if(b&&b.dataset.chatSay!=null&&input){e.stopPropagation();input.value=b.dataset.chatSay;chatGrow(input);input.focus();return}
+ if(b&&b.dataset.chatSay!=null&&input){e.stopPropagation();input.value=b.dataset.chatSay;chatGrow(input);chatDraftKeep(chatId,input.value);input.focus();return}
  const remove=e.target.closest('[data-private-remove]');
  if(remove||e.target.closest('[data-private-add]')){
   e.stopPropagation();const suggestion_id=chatId;

@@ -6,6 +6,7 @@ from unittest.mock import patch
 import ai_records
 import graph
 import project_duplicates
+import shared_graph
 import project_next
 import test_graph
 import timeutil
@@ -166,13 +167,18 @@ class BoardTruth(unittest.TestCase):
         with self.store.connect() as db:
             project_duplicates.decide(db, left, right, False, WHEN)
             self.assertFalse(self.tile(db, right).get('same'))
+            shared_graph.ensure(db)
+            shared_graph.keep_private(db, left)
             merged = project_duplicates.decide(db, left, right, True, WHEN)
+            kept = lambda: {r[0] for r in db.execute('SELECT node_id FROM share_private')}  # noqa: E731
+            self.assertEqual(kept(), {left, right})  # what was kept from the team stays kept in the one that stays
             item = self.tile(db, right)
             self.assertEqual((item['stage'], item['next'], item['todos']), ('Agreed', 'Share the link', 1))
             self.assertEqual(len(graph.boards(db, WHEN)[0]['projects']), 1)
             self.assertEqual({e['id'] for e in graph.project_events(db, int(right[8:]), 20)}, {old, mid, later})
             self.assertGreaterEqual(len(graph.project_moves(db, right)['moves']), 3)
             project_duplicates.undo(db, merged['undo'], WHEN)
+            self.assertEqual(kept(), {left})
             self.assertEqual(self.tile(db, left)['todos'], 1)
             self.assertEqual(self.tile(db, right)['stage'], 'Live')
             self.assertEqual(db.execute('SELECT project FROM suggestions WHERE id=?', (card,)).fetchone()[0], 'First')

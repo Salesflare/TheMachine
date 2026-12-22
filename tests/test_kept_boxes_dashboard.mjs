@@ -63,6 +63,8 @@ try{
   // A failed Add keeps it, Add ends it
   fail='card_new';await p.locator('#nc-add').click();await p.locator('#nc-error',{hasText:/./}).waitFor();fail='';await stored(p,1);
   await p.locator('#nc-add').click();await p.locator('#new-card[open]').waitFor({state:'hidden'});await stored(p,0);assert.equal(sent('card_new').at(-1).about[0],'person:1');
+  // the same form's Add again, as it is: the Machine knows it by its key and keeps one to-do (test_new_card.py)
+  assert.match(sent('card_new').at(-1).draft,/^[0-9a-f]{16}$/);assert.deepEqual(sent('card_new').at(-1),sent('card_new').at(-2));
   await p.evaluate(()=>newTodo());assert.equal(await p.locator('#nc-text').inputValue(),'');await p.keyboard.press('Escape');
 
   // Ask for changes on a to-do: after another page and a reload its box is open with the text

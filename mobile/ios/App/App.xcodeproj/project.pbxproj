@@ -24,6 +24,8 @@
 		7B1100000000000000000006 /* NotificationService.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 7B1100000000000000000003 /* NotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		7B1100000000000000000008 /* MachineNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1100000000000000000007 /* MachineNotice.swift */; };
 		7B1100000000000000000009 /* MachineNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1100000000000000000007 /* MachineNotice.swift */; };
+		7D1100000000000000000002 /* ShareBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1100000000000000000001 /* ShareBox.swift */; };
+		7D1100000000000000000003 /* ShareBox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1100000000000000000001 /* ShareBox.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -82,6 +84,7 @@
 		7B1100000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		7B1100000000000000000005 /* NotificationService.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NotificationService.entitlements; sourceTree = "<group>"; };
 		7B1100000000000000000007 /* MachineNotice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MachineNotice.swift; sourceTree = "<group>"; };
+		7D1100000000000000000001 /* ShareBox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareBox.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -175,6 +178,7 @@
 			isa = PBXGroup;
 			children = (
 				7B1100000000000000000007 /* MachineNotice.swift */,
+				7D1100000000000000000001 /* ShareBox.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -332,6 +336,7 @@
 				7A1100000000000000000001 /* MachineShellPlugin.swift in Sources */,
 				7C1100000000000000000001 /* MachineSiri.swift in Sources */,
 				7B1100000000000000000008 /* MachineNotice.swift in Sources */,
+				7D1100000000000000000002 /* ShareBox.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -340,6 +345,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7A1100000000000000000008 /* ShareViewController.swift in Sources */,
+				7D1100000000000000000003 /* ShareBox.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

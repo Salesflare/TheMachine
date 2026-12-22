@@ -21,6 +21,7 @@ async function ibFresh(){const v=$('#conversations');if(self.ibSearching?.()||ib
   while(r.next&&items.length<p.items.length&&ibKey()===key&&rows.isConnected){r=await ibLoad(r.next);items.push(...r.items)}
  }catch{return}finally{ibFreshBusy=false}
  if(gen!==ibFreshGen)return ibFresh();
+ items=items.filter(x=>!self.ibBusy?.[x.id]);
  if(self.ibSearching?.()||ibKey()!==key||v.hidden||!rows.isConnected||p.busy||JSON.stringify(items)===JSON.stringify(p.items)&&p.next===r.next)return;
  const sc=ibScroller(rows),list=[...rows.querySelectorAll(IB_IN.item)],top=Math.max(0,sc===document.scrollingElement?0:sc.getBoundingClientRect().top),
   anchor=sc.scrollTop>0&&list.find(x=>x.getBoundingClientRect().bottom>top),was=anchor&&[anchor.dataset.ibThread,anchor.getBoundingClientRect().top];

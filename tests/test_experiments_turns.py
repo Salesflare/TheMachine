@@ -113,9 +113,9 @@ class Routes(unittest.TestCase):
     def test_an_openclaw_not_shown_is_refused(self):
         with mock.patch.object(turns.claude_print, 'ref', return_value=None), mock.patch.object(turns.model_service, 'run', return_value='hi') as run:
             for version in (None, '2026.12.1', '2025.1.1'):
-                with mock.patch.object(turns.openclaw_update, 'version', return_value=version), self.assertRaises(turns.NotShown):
+                with mock.patch('machine.openclaw_update.version', return_value=version), self.assertRaises(turns.NotShown):
                     turns.shown({})
-            with mock.patch.object(turns.openclaw_update, 'version', return_value='2026.11.33'):
+            with mock.patch('machine.openclaw_update.version', return_value='2026.11.33'):
                 turns.shown({})
             self.assertEqual(turns.ask({}, 'x'), 'hi')
         self.assertEqual(run.call_count, 1)

@@ -349,7 +349,7 @@ class EveryPath(Case):
         self.untouched('approval')
 
     def test_the_kind_is_the_only_one_kept_apart(self):
-        self.assertEqual([k.module for k in todo_kinds.KINDS if k.hands_off], ['machine.experiments.ledger'])
+        self.assertEqual([k.key for k in todo_kinds.KINDS if k.hands_off], ['experiment'])
 
     def test_an_ordinary_to_do_still_runs(self):
         with self.store.connect() as db:

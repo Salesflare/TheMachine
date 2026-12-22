@@ -145,7 +145,7 @@ class Thinking(Brand):
         self.assertEqual(self.choice()['why'], 'other_goal')
 
     def test_what_can_not_be_told_is_said_before_any_page_is_written(self):
-        for why, world in (('history', {'days': 15}), ('topics', {'topics': 5}), ('noise', {'topics': 9, 'drift': .9}), ('no_room', {'rivals': ()}), ('no_room', {'named': .9})):
+        for why, world in (('history', {'days': 15}), ('topics', {'topics': 5}), ('noise', {'topics': 16, 'drift': .9}), ('no_room', {'rivals': ()}), ('no_room', {'named': .9})):
             with self.subTest(why, **{k: str(v) for k, v in world.items()}):
                 self.turn('stop') if self.choice() else None
                 self.turn('on')

@@ -544,6 +544,19 @@ class XInboxSend(unittest.TestCase):
         self.assertEqual((code, self.calls), (2, []))
         self.assertIn('damaged', err)
 
+    def test_a_refused_send_goes_again_and_an_unknown_second_try_is_checked_on_x(self):
+        again = lambda: self.send('--conversation', CONV, '--text', 'Hi', '--send-id', 'assistant-J9', '--yes', '--json')
+        self.answers['dm'] = {'sent': 'failed', 'status': 429}
+        self.assertEqual(json.loads(again()[1])['sent'], 'failed')
+        self.answers['dm'] = {'error': 'wrong-account'}  # stopped after its intent, before writing
+        self.assertEqual(json.loads(again()[1])['sent'], 'not-sent')
+        self.answers['dm'] = RuntimeError('tab crashed')
+        self.assertEqual(json.loads(again()[1])['sent'], 'uncertain')
+        self.assertEqual(again()[0], 2)  # it may have gone: never again
+        self.answers['verify-dm'] = {'found': ['1979000000000000009']}
+        code, out, _ = self.main('verify', '--send-id', 'assistant-J9')
+        self.assertEqual((code, json.loads(out)['id']), (0, '1979000000000000009'))  # an earlier refusal doesn't answer for this try
+
     def test_uncertain_and_refused_outcomes(self):
         self.answers['dm'] = RuntimeError('tab crashed')
         code, out, _ = self.send('--conversation', CONV, '--text', 'Hi', '--send-id', 'assistant-J5', '--yes', '--json')

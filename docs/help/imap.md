@@ -45,6 +45,8 @@ Typed an address on Microsoft 365? The form says so and shows **Sign in with Mic
 
 - **The mail server refused the password**: you changed it, or the app password was removed. Connect it again with the new one.
 - **The mail server refused the password for sending**: nothing was sent. Connect it again; if it keeps refusing, check the SMTP server in Server settings. Until then it only reads.
+- A send that failed names an address: your mail server refused it, so nothing was sent, to anyone. Correct or remove that address, then send it again.
+- **The mail server isn’t taking it right now**: it tried for an hour and nothing was sent. Tap **Send again** later.
 - **Couldn’t reach the mail server**: it retries by itself. If it keeps failing, check the server name in Server settings.
 - **The mail server’s certificate is for** another name: shared hosting often answers with its own server name. Type the name shown in Server settings. The Machine never skips the certificate check.
 

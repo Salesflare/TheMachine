@@ -31,8 +31,10 @@ Telegram uses OpenClaw's existing bot and message route, never a second poller.
 
 - The outbox records intent before sending. A send with an unknown outcome is held as `uncertain` and checked against the chat. It is never resent blindly.
 - After 30 minutes with no sign of it, the to-do says so and you may tap Send again yourself (`SEND_RETRY_AFTER`).
-- A refused send says "Last attempt failed" with the reason, and can be retried at once.
+- A refused send says "Last attempt failed" with the reason, and can be retried at once. Your new Send queues it again with its current text, on every channel; the same approval never goes twice.
+- LinkedIn and X messages share one browser and go one at a time. A follow-up that waits (spaced in its batch, or paused) lets messages in other conversations go first; those in its own conversation stay in order behind it.
 - Only a draft's own attempts lock it. When a to-do reopens with a new draft after an earlier reply went out, you can edit and send the new one. Send sends exactly the edited text.
+- A send that isn't taken for now (a mail server that asks to try later, a busy browser) is tried again by itself for an hour. Then it stops, the to-do says nothing was sent, and you get one notice. Send again starts over.
 - While another draft of the to-do is going out (at most 90 seconds), an edit waits.
 
 **When to-dos go out**

@@ -1410,7 +1410,7 @@ class GraphActionsApp:
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             renamed = graph.rename(db, args.get('node_id'), args.get('name'), now())
-            graph_show.show_rename(db, args.get('node_id'), renamed)  # on its page at once; the rest of the Graph in the worker
+            graph_show.show_rename(db, args.get('node_id'))  # on its page at once; the rest of the Graph in the worker
         self.graph_later()
         return renamed
 

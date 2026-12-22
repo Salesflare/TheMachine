@@ -2492,8 +2492,8 @@ def stale_roles(db, now, limit=3, days=RECHECK_DAYS):
 
 
 def rename(db, node_id, name, now):
-    """The owner's name for a person, organization or project. A project renamed to another project's
-    name joins it; an empty name gives a person or organization back the name from their messages."""
+    """The owner's name for a person, organization or project. Another project's name is refused; an empty name gives a
+    person or organization back the name from their messages."""
     node_id, name = str(node_id or ''), ' '.join(str(name or '').split())
     if node_id.startswith('project:'):
         row = db.execute('SELECT id,name FROM projects WHERE id=?', (node_id.split(':', 1)[1],)).fetchone()
@@ -2501,22 +2501,18 @@ def rename(db, node_id, name, now):
             raise ValueError('Unknown project')
         if not name or len(name) > 60:
             raise OwnerError('A project name is a short label (up to 60 characters), like "Acme VAT" or "Q4 board deck"')
-        other = db.execute('SELECT id,name FROM projects WHERE name=? COLLATE NOCASE AND id!=?', (name, row['id'])).fetchone()
+        # In any case, also of letters SQLite's NOCASE doesn't know. Never joined here: that is Merge's, with Undo
+        other = next((p for p in db.execute('SELECT id,name,closed_at,outcome FROM projects') if p['id'] != row['id'] and p['name'].casefold() == name.casefold()), None)
+        if other and (other['closed_at'] or other['outcome']):
+            raise OwnerError(f'A finished project is called “{other["name"]}” already. Pick another name')
+        if other:
+            raise OwnerError(f'Another project is called “{other["name"]}” already. Pick another name')
         try:  # cards keep their project by name
-            db.execute('UPDATE suggestions SET project=? WHERE project=? COLLATE NOCASE', (other['name'] if other else name, row['name']))
+            db.execute('UPDATE suggestions SET project=? WHERE project=? COLLATE NOCASE', (name, row['name']))
         except sqlite3.OperationalError:
             pass
-        if not other:
-            db.execute('UPDATE projects SET name=? WHERE id=?', (name, row['id']))
-            return {'node_id': node_id, 'name': name}
-        db.execute('UPDATE OR IGNORE event_projects SET project_id=? WHERE project_id=?', (other['id'], row['id']))
-        db.execute('DELETE FROM event_projects WHERE project_id=?', (row['id'],))
-        # Its place on a board goes along when the other has none; its moves join the other's.
-        cols = ','.join(f'{c.split()[0]}=(SELECT {c.split()[0]} FROM projects WHERE id=:old)' for c in PROJECT_STAGE_COLUMNS)
-        db.execute(f'UPDATE projects SET {cols} WHERE id=:new AND board_id IS NULL', {'old': row['id'], 'new': other['id']})
-        db.execute('UPDATE project_moves SET project_id=? WHERE project_id=?', (other['id'], row['id']))
-        db.execute('DELETE FROM projects WHERE id=?', (row['id'],))
-        return {'node_id': 'project:' + str(other['id']), 'name': other['name'], 'merged': True}
+        db.execute('UPDATE projects SET name=? WHERE id=?', (name, row['id']))
+        return {'node_id': node_id, 'name': name}
     if not db.execute("SELECT 1 FROM graph_nodes WHERE id=? AND kind IN ('person','org')", (node_id,)).fetchone():
         raise OwnerError('Rename a person, organization or project from graph results')
     if len(name) > 100:

@@ -559,6 +559,16 @@ class ThreadSnoozes(unittest.TestCase):
         self.assertEqual(self.row()['status'],'completed')
         self.assertEqual(self.row()['action_status']['snooze_status'],'send_unconfirmed')
 
+    def test_an_unknown_send_names_its_own_channel(self):
+        self.ready(**self.reply);self.confirm()
+        class T:
+            def reconcile(self,action,job):return {}
+        for kind,name in (('imessage','this iMessage'),('teams','this Teams message'),('email','this email')):
+            with self.store.connect() as db:
+                db.execute("UPDATE action_jobs SET status='uncertain',retry_at=NULL,error=NULL,payload=json_set(payload,'$.kind',?)",(kind,))
+            self.app().action_step(T())
+            self.assertIn(name+' was sent',self.action_job()['error'])
+
     def test_missing_permission_and_errors_are_reported_not_hidden(self):
         self.ready(**self.reply);self.confirm();self.app().action_step(self.transport())
         class Gmail:
@@ -606,6 +616,44 @@ class ThreadSnoozes(unittest.TestCase):
             def snooze(self,*_):return n.OutlookSnooze({},None).folder({'id':'work'})
         with patch.object(n.ms_graph,'call',bad_gateway),self.assertLogs(machine_config.LOG,'ERROR'):self.app().thread_snooze_step(Snooze())
         self.assertEqual(self.snoozes()[0]['status'],'failed')
+
+    def test_a_send_nobody_takes_ends_after_an_hour_with_one_notice_and_send_again_works(self):
+        self.ready();self.confirm()
+        with self.store.connect() as db:
+            db.execute("UPDATE deliveries SET status='sent',message_id='123',needs_edit=0,reminder=0 WHERE suggestion_id=?",(self.sid,))
+        start=dt.datetime.fromisoformat(timeutil.now());tries=[]
+        def put_off(action,job):tries.append(job['id']);return {'not_sent':True}
+        def at(minutes,send=put_off):
+            with patch_everywhere(timeutil,'now',return_value=(start+dt.timedelta(minutes=minutes)).isoformat()):return self.app().action_step(self.transport(send=send))
+        def notices():
+            with self.store.connect() as db:return db.execute("SELECT count(*) FROM deliveries WHERE suggestion_id=? AND status='queued' AND reminder=1",(self.sid,)).fetchone()[0]
+        self.assertEqual([at(m) for m in range(1,60,3)],['waiting']*20)
+        self.assertEqual((self.action_job()['status'],notices()),('queued',0))
+        self.assertEqual(at(62),'blocked')
+        self.assertEqual((self.action_job()['status'],notices()),('blocked',1))
+        self.assertEqual(self.action_job()['error'],'Gmail isn’t taking it right now. Nothing was sent; tap Send again later.')
+        count=len(tries);self.assertIsNone(at(70));self.assertEqual(len(tries),count)
+        with patch_everywhere(timeutil,'now',return_value=(start+dt.timedelta(hours=5)).isoformat()):self.confirm(key='second-tap')
+        self.assertEqual(at(301),'waiting')  # a new Send gets its own hour
+        self.assertEqual(at(304,lambda *_:{'message_id':'accepted'}),'sent')
+
+    def test_a_refused_recipient_is_named_on_the_to_do(self):
+        self.ready();self.confirm()
+        self.app().action_step(self.transport(send=lambda *_:{'rejected':550,'refused':['recipient@example.com']}))
+        self.assertEqual((self.action_job()['status'],self.action_job()['error']),
+                         ('failed','Last attempt failed: your mail server refused recipient@example.com. Nothing was sent; change the recipients or try again.'))
+
+    def test_the_message_id_a_send_goes_out_with_is_on_the_job_before_it_goes(self):
+        self.ready();self.confirm()
+        class Outlook(n.EmailTransport):
+            def preflight(self,action,**_):pass
+            def send(self,action,job,keep_id=None):keep_id('<own@outlook.test>');raise TimeoutError
+            def reconcile(self,action,job):return {'message_id':'found'} if job['rfc_message_id']=='<own@outlook.test>' else {}
+        transport=n.ActionTransport(Outlook({},None,None),None)
+        self.assertEqual(self.app().action_step(transport),'uncertain')
+        with self.store.connect() as db:db.execute('UPDATE action_jobs SET retry_at=NULL')
+        self.app().action_step(transport)
+        self.assertEqual((self.action_job()['status'],self.action_job()['message_id']),('sent','found'))
 
     def test_gmail_wake_respects_a_reply_or_owner_move(self):
         config={'accounts':[{'id':'work','email':'owner@example.com','client':'existing'}],'gog':'gog'}

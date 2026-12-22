@@ -1209,7 +1209,7 @@ class InstallerTest(unittest.TestCase):
             self.assertEqual(self.mode(self.data / name), 0o600, name)
         self.assertEqual(len((self.data / 'api-token').read_text()), 64)
         unit = (self.home / '.config/systemd/user/personal-assistant.service').read_text()
-        self.assertIn(f'ExecStart={sys.executable} {ROOT}/assistant.py serve', unit)
+        self.assertIn(f'ExecStart={installer.service.python()} {ROOT}/assistant.py serve', unit)
         self.assertIn(f'WorkingDirectory={ROOT}', unit)
         self.assertEqual((self.home / '.local/bin/assistant').resolve(), ROOT / 'cli.py')
         cli = subprocess.run([sys.executable, str(self.home / '.local/bin/assistant'), '--help'], capture_output=True, text=True)
@@ -1762,6 +1762,91 @@ exit 0
         for unit in ('the-machine-wacli-x.service', 'cdp-relay.service', 'the-machine-update.service'):
             self.assertFalse([c for c in calls if c.endswith(' ' + unit)], unit)
         self.assertFalse([c for c in calls if 'openclaw-gateway' in c and re.search(r'\b(is-active|restart|try-restart|start|stop|kill)\b', c)], calls)
+
+    def pythons(self, *names):
+        """A made-up /usr/bin: the first name is the program, the others point at it."""
+        folder = self.home / 'usr-bin'
+        folder.mkdir()
+        (folder / names[0]).write_text('#!/bin/sh\n')
+        for name in names[1:]:
+            (folder / name).symlink_to(names[0])
+        return folder
+
+    def write_unit(self, text):
+        path = self.home / ('unit.plist' if text.startswith('<?xml') else 'unit.service')
+        path.write_text(text)
+        return path
+
+    def test_every_unit_starts_a_python_that_a_system_upgrade_does_not_remove(self):
+        folder = self.pythons('python3.12', 'python3')
+        with mock.patch.object(sys, 'executable', str(folder / 'python3.12')):  # how install.sh starts the installer
+            paths, facts = installer.Paths(self.home), {}
+            texts = [installer.unit_text({}, facts, paths.config), installer.update_texts({}, facts, paths)[0],
+                     installer.credentials_unit_text(facts, paths), installer.agent_text({}, facts, paths.config, paths),
+                     installer.update_agent_text(facts, paths)]
+            mirror = installer.onboarding.telegram_command({}, {'id': 'telegram', 'store': '/tmp/t'}, 'follow')
+        for text in texts:
+            self.assertIn(str(folder / 'python3'), text)
+            self.assertNotIn('python3.12', text)
+        self.assertEqual(mirror[0], str(folder / 'python3'))
+        # the upgrade: the versioned program goes, python3 is the newer one, and every unit still starts
+        for name in ('python3.12', 'python3'):
+            (folder / name).unlink()
+        (folder / 'python3').symlink_to(sys.executable)
+        for program in (installer.service.unit_program(self.write_unit(text)) for text in texts):
+            self.assertEqual(subprocess.run([program[0], '-c', ''], timeout=60).returncode, 0, program)
+
+    def test_a_python_apart_from_python3_keeps_its_own_name(self):
+        folder = self.pythons('python3.12')
+        old = self.home / 'old'
+        old.mkdir()
+        (old / 'python3').write_text('#!/bin/sh\n')  # the system's own, too old for the app
+        (old / 'python3').chmod(0o755)
+        with mock.patch.dict(os.environ, {'PATH': str(old)}):
+            self.assertEqual(installer.service.python(str(folder / 'python3.12')), str(folder / 'python3.12'))
+            self.assertEqual(installer.service.python('/opt/venv/bin/python'), '/opt/venv/bin/python')
+            # somebody's virtual environment on the PATH leads to the same program, but is theirs
+            (old / 'venv/bin').mkdir(parents=True)
+            (old / 'venv/pyvenv.cfg').write_text('')
+            (old / 'venv/bin/python3').symlink_to(folder / 'python3.12')
+            (folder / 'python3.12').chmod(0o755)
+            with mock.patch.dict(os.environ, {'PATH': str(old / 'venv/bin')}):
+                self.assertEqual(installer.service.python(str(folder / 'python3.12')), str(folder / 'python3.12'))
+
+    def test_an_update_rewrites_the_python_of_units_already_there(self):
+        folder = self.pythons('python3.12', 'python3')
+        units = self.home / '.config/systemd/user'
+        units.mkdir(parents=True, exist_ok=True)
+        body = f'[Unit]\nDescription=x\n\n[Service]\nExecStart={{}} {ROOT}/signal_mirror.py --store "/tmp/a b" follow\nMemoryMax=768M\n'
+        with mock.patch.object(installer.service, 'manager', return_value='systemd'), mock.patch.object(installer, 'run') as run, \
+                mock.patch.object(installer.service, 'active', side_effect=lambda unit, run: 'running' in unit), \
+                mock.patch.object(sys, 'executable', str(folder / 'python3.12')):
+            run.return_value = subprocess.CompletedProcess([], 0, '', '')
+            for unit, program in (('the-machine-running.service', folder / 'python3.12'), ('the-machine-stopped.service', folder / 'python3.12'),
+                                  ('the-machine-gone.service', folder / 'python3.11'), ('the-machine-fine.service', folder / 'python3')):
+                (units / unit).write_text(body.format(program))
+            self.assertEqual(installer.restart_machine_units(installer.Paths(self.home)), [])
+            for unit in ('running', 'stopped', 'gone', 'fine'):
+                self.assertEqual((units / f'the-machine-{unit}.service').read_text(), body.format(folder / 'python3'), unit)
+            calls = [call.args[0] for call in run.call_args_list]
+            self.assertLess(calls.index(['systemctl', '--user', 'daemon-reload']),
+                            calls.index(['systemctl', '--user', 'restart', 'the-machine-running.service']))
+            self.assertFalse([c for c in calls if 'restart' in c and 'the-machine-running.service' not in c])
+
+    def test_a_mac_loads_a_renewed_agent_again(self):
+        folder = self.pythons('python3.12', 'python3')
+        with mock.patch.object(installer.service, 'manager', return_value='launchd'), mock.patch.object(installer, 'run') as run, \
+                mock.patch.object(installer.service, 'active', return_value=True), mock.patch.object(installer.service, 'home', return_value=self.home):
+            run.return_value = subprocess.CompletedProcess([], 0, '', '')
+            path = installer.service.definition_path('the-machine-telegram.service', self.home)
+            path.parent.mkdir(parents=True)
+            path.write_text(installer.service.plist_text([folder / 'python3.12', ROOT / 'telegram_mirror.py', 'follow'],
+                                                         unit='the-machine-telegram.service', base=self.home, throttle=120))
+            self.assertEqual(installer.restart_machine_units(installer.Paths(self.home)), [])
+            job = plistlib.loads(path.read_bytes())
+            self.assertEqual((job['ProgramArguments'], job['ThrottleInterval']),
+                             ([str(folder / 'python3'), str(ROOT / 'telegram_mirror.py'), 'follow'], 120))
+            self.assertIn('bootstrap', [call.args[0][1] for call in run.call_args_list])
 
     def test_a_machine_unit_that_does_not_restart_shows_in_the_health_lines(self):
         self.assertEqual(self.install('--no-start').returncode, 0)
