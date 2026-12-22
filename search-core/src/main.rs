@@ -4,6 +4,8 @@
 //! It ends when stdin closes. The app starts it when there is something to embed and closes it when it is quiet, so at
 //! rest it takes nothing. No network, no port, no files but the model.
 mod file;
+mod four;
+mod gemma;
 mod math;
 mod model;
 mod scan;
@@ -42,7 +44,8 @@ fn scan_file(path: &str, width: &str) -> Result<(), String> {
 
 fn embed(path: &str) -> Result<(), String> {
     let file = file::ModelFile::open(path)?;
-    let (tokenizer, model) = (token::Tokenizer::new(&file), model::Model::new(&file));
+    let tokenizer = token::Tokenizer::new(&file);
+    let (small, gemma) = if file.header["shape"] == "gemma" { (None, Some(gemma::Gemma::new(&file))) } else { (Some(model::Model::new(&file)), None) };
     let mut room = model::Room::default();
     let mut out = std::io::stdout().lock();
     for line in std::io::stdin().lock().lines() {
@@ -57,7 +60,11 @@ fn embed(path: &str) -> Result<(), String> {
                 let vectors: Vec<Vec<f32>> = ask["texts"].as_array().map(|v| &v[..]).unwrap_or(&[]).iter().map(|text| {
                     let tokens = tokenizer.encode(text.as_str().unwrap_or(""), most);
                     counts.push(tokens.len());
-                    model.embed(&tokens, dims, &mut room)
+                    match (&small, &gemma) {
+                        (Some(model), _) => model.embed(&tokens, dims, &mut room),
+                        (_, Some(model)) => model.embed(&tokens, dims, &mut room),
+                        _ => Vec::new(),
+                    }
                 }).collect();
                 json!({"id": ask["id"], "vectors": vectors, "tokens": counts})
             }

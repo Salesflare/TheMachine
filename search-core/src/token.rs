@@ -11,6 +11,7 @@ pub struct Tokenizer<'a> {
     starts: Vec<char>,
     bos: u32,
     eos: u32,
+    whole: bool, // merges run over the whole text (Gemma), not over each word with a mark before the first
 }
 
 const MARK: char = '\u{2581}'; // a word's start
@@ -27,7 +28,7 @@ impl<'a> Tokenizer<'a> {
         starts.dedup();
         Tokenizer {
             chars: file.slice("chars"), bytes: file.slice("bytes"), heads: file.slice("heads"), pairs: file.slice("pairs"),
-            added, starts, bos: file.number("bos") as u32, eos: file.number("eos") as u32,
+            added, starts, bos: file.number("bos") as u32, eos: file.number("eos") as u32, whole: file.header["whole"] == true,
         }
     }
 
@@ -64,6 +65,12 @@ impl<'a> Tokenizer<'a> {
             return;
         }
         let mut word = Vec::with_capacity(32);
+        if self.whole {
+            for &c in text {
+                self.push(if c == ' ' { MARK } else { c }, &mut word);
+            }
+            return self.merge(&mut word, out);
+        }
         if text[0] != ' ' && text[0] != MARK {
             self.push(MARK, &mut word);
         }

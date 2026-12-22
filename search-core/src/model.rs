@@ -21,11 +21,11 @@ pub struct Model<'a> {
 
 #[derive(Default)]
 pub struct Room {
-    x: Vec<f32>,
-    y: Vec<f32>,
-    a: Vec<f32>,
-    b: Vec<f32>,
-    c: Vec<f32>,
+    pub x: Vec<f32>,
+    pub y: Vec<f32>,
+    pub a: Vec<f32>,
+    pub b: Vec<f32>,
+    pub c: Vec<f32>,
 }
 
 impl<'a> Model<'a> {
