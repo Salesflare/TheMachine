@@ -1,0 +1,4 @@
+99122 rows, 749 days: 749 the same, 0 differ
+{"store": "kernels", "gc": false, "python_ms": 6557, "rust_ms": 1966, "rust_parts_ms": {"open": 255, "read": 54, "rules_with_python_asked": 403, "write": 137}, "python_reads_answer_ms": 279, "python_asked": 23765, "unusual_days": 0}
+99122 rows, 749 days: 749 the same, 0 differ
+{"store": "kernels", "gc": false, "python_ms": 6546, "rust_ms": 1967, "rust_parts_ms": {"open": 255, "read": 54, "rules_with_python_asked": 407, "write": 136}, "python_reads_answer_ms": 279, "python_asked": 23765, "unusual_days": 0}

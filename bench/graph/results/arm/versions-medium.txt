@@ -1,0 +1,24 @@
+cold today: equal
+mail today: equal
+merge today: equal
+cold onepass: equal
+mail onepass: equal
+merge onepass: equal
+cold days: equal
+mail days: equal
+merge days: equal
+cold days:rust: equal
+mail days:rust: equal
+merge days:rust: equal
+cold     today        cpu   11681 (11631-11779) wall   11687 peak  200 MB | setup=3943 identities=3187 joins=949 strength=931 people=786 publish=625 | {}
+mail     today        cpu   11704 (11316-11750) wall   11712 peak  201 MB | setup=3964 identities=3153 joins=934 strength=909 people=783 publish=631 | {}
+merge    today        cpu   11600 (11297-11894) wall   11608 peak  200 MB | setup=3946 identities=3175 joins=945 strength=931 people=794 publish=619 | {}
+cold     onepass      cpu    7062 (6927-7363) wall    7065 peak  220 MB | setup=2359 identities=1509 joins=623 publish=600 people=500 strength=496 | {}
+mail     onepass      cpu    6991 (6845-7092) wall    6998 peak  221 MB | setup=2287 identities=1516 joins=619 publish=611 strength=495 people=490 | {}
+merge    onepass      cpu    6953 (6880-7051) wall    6958 peak  221 MB | setup=2300 identities=1525 joins=619 publish=595 strength=493 people=491 | {}
+cold     days         cpu    8743 (8423-8882) wall    8776 peak  244 MB | identities=4384 joins=987 publish=962 setup=803 people=506 strength=389 | {'rows_ms': 1449, 'sums_ms': 2535, 'signals_ms': 276, 'merge_ms': 123, 'materialized': 2, 'publish_ms': 621, 'open_mb': 10, 'days': 341, 'again': 341, 'linked': 341}
+mail     days         cpu    4335 (4245-4356) wall    4343 peak  253 MB | joins=978 identities=762 setup=648 people=548 strength=349 publish=343 | {'rows_ms': 35, 'sums_ms': 326, 'signals_ms': 303, 'merge_ms': 97, 'materialized': 2, 'publish_ms': 34, 'open_mb': 10, 'days': 341, 'again': 0, 'linked': 0}
+merge    days         cpu    4528 (4271-4765) wall    4538 peak  253 MB | joins=966 identities=751 setup=652 publish=569 people=549 strength=343 | {'rows_ms': 34, 'sums_ms': 327, 'signals_ms': 303, 'merge_ms': 96, 'materialized': 2, 'publish_ms': 364, 'open_mb': 10, 'days': 341, 'again': 0, 'linked': 205}
+cold     days:rust    cpu    6562 (6241-6689) wall    6600 peak  342 MB | identities=2149 joins=990 publish=978 setup=801 people=539 strength=357 | {'rows_ms': 771, 'sums_ms': 1074, 'signals_ms': 297, 'merge_ms': 103, 'materialized': 2, 'publish_ms': 645, 'open_mb': 10, 'days': 341, 'again': 341, 'linked': 341}
+mail     days:rust    cpu    4356 (4260-4477) wall    4362 peak  253 MB | joins=981 identities=761 setup=660 people=556 strength=356 publish=346 | {'rows_ms': 35, 'sums_ms': 321, 'signals_ms': 302, 'merge_ms': 94, 'materialized': 2, 'publish_ms': 35, 'open_mb': 10, 'days': 341, 'again': 0, 'linked': 0}
+merge    days:rust    cpu    4540 (4326-4662) wall    4545 peak  253 MB | joins=980 identities=762 setup=659 publish=563 people=559 strength=341 | {'rows_ms': 36, 'sums_ms': 322, 'signals_ms': 304, 'merge_ms': 98, 'materialized': 2, 'publish_ms': 358, 'open_mb': 10, 'days': 341, 'again': 0, 'linked': 205}

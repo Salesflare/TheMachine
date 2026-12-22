@@ -1,0 +1,24 @@
+cold today: equal
+mail today: equal
+merge today: equal
+cold onepass: equal
+mail onepass: equal
+merge onepass: equal
+cold live: equal
+mail live: equal
+merge live: equal
+cold live:0: equal
+mail live:0: equal
+merge live:0: equal
+cold     today        cpu   58190 (57964-60975) wall   61434 peak  866 MB | joins=16677 setup=14178 identities=9695 publish=4844 strength=3156 people=2479 | {}
+mail     today        cpu   55890 (55873-56915) wall   56860 peak  867 MB | joins=16455 setup=14240 identities=9724 strength=3278 publish=2530 people=2526 | {}
+merge    today        cpu   56174 (55718-56854) wall   57029 peak  867 MB | joins=16650 setup=14185 identities=9855 strength=3229 publish=2525 people=2474 | {}
+cold     onepass      cpu   32104 (31242-32802) wall   34544 peak  558 MB | setup=7410 joins=6450 identities=5172 publish=4748 people=2221 lookalikes=1815 | {}
+mail     onepass      cpu   29305 (29140-29665) wall   29612 peak  558 MB | setup=7315 joins=6213 identities=5240 publish=2371 people=2161 lookalikes=1857 | {}
+merge    onepass      cpu   28968 (28654-29555) wall   29086 peak  558 MB | setup=7245 joins=6165 identities=5135 publish=2356 people=2149 lookalikes=1833 | {}
+cold     live         cpu   52313 (51862-53015) wall   63507 peak  602 MB | identities=19199 setup=8456 joins=8018 publish=6982 people=2278 strength=2187 | {'rows_ms': 6032, 'sums_ms': 11211, 'signals_ms': 222, 'merge_ms': 1189, 'publish_ms': 823, 'open_mb': 32, 'days': 422, 'again': 422, 'linked': 422}
+mail     live         cpu   21431 (21222-21808) wall   21708 peak  577 MB | joins=7501 identities=2760 people=2469 strength=2027 lookalikes=1742 projects=1672 | {'rows_ms': 140, 'sums_ms': 1327, 'signals_ms': 206, 'merge_ms': 1042, 'publish_ms': 11, 'open_mb': 32, 'days': 422, 'again': 23, 'linked': 23}
+merge    live         cpu   23942 (23917-23965) wall   23948 peak  576 MB | joins=7517 publish=3603 identities=2692 people=2514 strength=1994 lookalikes=1769 | {'rows_ms': 118, 'sums_ms': 1320, 'signals_ms': 213, 'merge_ms': 1008, 'publish_ms': 63, 'open_mb': 32, 'days': 422, 'again': 22, 'linked': 422}
+cold     live:0       cpu   64325 (64294-64617) wall   75735 peak  591 MB | identities=24260 joins=11195 setup=8559 publish=6933 strength=3698 projects=3551 | {'rows_ms': 6107, 'sums_ms': 12880, 'signals_ms': 1202, 'merge_ms': 4085, 'publish_ms': 813, 'open_mb': 0, 'days': 422, 'again': 422, 'linked': 422}
+mail     live:0       cpu   32620 (31919-32798) wall   32895 peak  360 MB | joins=10013 identities=6971 strength=4048 projects=3295 people=2605 lookalikes=1783 | {'rows_ms': 144, 'sums_ms': 2381, 'signals_ms': 1151, 'merge_ms': 3294, 'publish_ms': 11, 'open_mb': 0, 'days': 422, 'again': 23, 'linked': 23}
+merge    live:0       cpu   34688 (33794-35116) wall   34740 peak  360 MB | joins=10284 identities=7018 strength=3904 publish=3693 projects=3028 people=2588 | {'rows_ms': 123, 'sums_ms': 2399, 'signals_ms': 1188, 'merge_ms': 3307, 'publish_ms': 62, 'open_mb': 0, 'days': 422, 'again': 22, 'linked': 422}

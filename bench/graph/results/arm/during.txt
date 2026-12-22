@@ -1,0 +1,4 @@
+none       build      0 ms | Graph page n=90 median 36 p95 41 slowest 44 | search n=90 median 21 p95 23 slowest 31 | Done n=85 median 24 p95 27 slowest 32
+today      build  11513 ms | Graph page n=87 median 36 p95 40 slowest 66 | search n=85 median 21 p95 24 slowest 39 | Done n=85 median 19 p95 149 slowest 452
+days       build   4308 ms | Graph page n=40 median 36 p95 69 slowest 85 | search n=35 median 20 p95 22 slowest 25 | Done n=35 median 19 p95 24 slowest 76
+days:rust  build   4376 ms | Graph page n=40 median 36 p95 92 slowest 94 | search n=35 median 21 p95 24 slowest 25 | Done n=35 median 20 p95 73 slowest 122

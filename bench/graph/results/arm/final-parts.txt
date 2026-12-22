@@ -1,0 +1,10 @@
+none                                 cpu  13162 (13139-14034) peak 301 MB
+once                                 cpu  13415 (12964-13438) peak 301 MB
+header                               cpu  12862 (12641-13005) peak 300 MB
+known                                cpu  12605 (12489-12708) peak 303 MB
+gc                                   cpu  11224 (11110-11248) peak 301 MB
+pairs                                cpu  12042 (11755-12371) peak 301 MB
+compact                              cpu  10679 (10397-10946) peak 198 MB
+once,compact                         cpu  10611 (10469-10886) peak 198 MB
+once,header,known,gc,pairs           cpu   8938 (8844-9066) peak 304 MB
+once,header,known,gc,pairs,compact   cpu   7162 (7123-7256) peak 200 MB
