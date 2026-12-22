@@ -90,6 +90,18 @@ class SearchByWords(unittest.TestCase):
         self.assertIn('1.10 m', day(11)[at:at + 1200])
         self.assertEqual(embeddings.word_passages([{'id': 1, 'title': '', 'body': 'short handrail'}], 'handrail'), [(1, 0)])
 
+    def test_a_sentence_that_returns_in_every_mail_does_not_hide_the_one_that_answers(self):
+        """Quoted history, a signature or a fixed line holds the words asked in every mail; the answer holds them once, and
+        stands near the start of the part shown."""
+        fixed = 'Tomorrow we go on with the window seats, weather permitting. '
+        filler = lambda n: ''.join(f'Crew {n} carried {i} boards up. ' for i in range(40))
+        fact = 'Lien counted the window seats again: there are seven. '
+        rows = [{'id': n, 'title': 'Site log', 'body': (fixed + filler(n)) * 3 + (fact if n == 4 else '') + (filler(n) + fixed) * 3} for n in range(8)]
+        order = embeddings.word_passages(rows, 'how many window seats')
+        self.assertEqual(order[0][0], 4)
+        shown = rows[4]['body'][order[0][1]:]
+        self.assertLess(shown.index(fact), 400)
+
 
 if __name__ == '__main__':
     unittest.main()
