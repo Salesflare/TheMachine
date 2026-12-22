@@ -106,14 +106,33 @@ def advance(db, horizon, at, step=STEP):
     return True
 
 
-def publish(db, history_rows):
-    """The node -> history row links of a build, in place of the last build's: only what changed is written, as most
-    builds (an owner edit) change few of them. The rows go to a temporary table (the first for a node and row counts)
-    and the difference is taken in SQL: a year of them is never held as two dictionaries at once."""
+def stage(db, history_rows):
+    """The build's node -> history row links in a temporary table (the first for a node and row counts): a year of them
+    is never held as two dictionaries at once."""
     db.execute('CREATE TEMP TABLE IF NOT EXISTS staged_history_events(node_id TEXT NOT NULL,event_id INTEGER NOT NULL,'
                'at TEXT NOT NULL,direct INTEGER NOT NULL,PRIMARY KEY(node_id,event_id))')
     db.execute('DELETE FROM temp.staged_history_events')
     db.executemany('INSERT OR IGNORE INTO temp.staged_history_events(node_id,event_id,at,direct) VALUES(?,?,?,?)', history_rows)
+
+
+def compare(db):
+    """What publish would write for the staged links, in temporary tables: found before the write lock (graph_publish.compare)."""
+    db.execute('CREATE TEMP TABLE gone_history_events AS SELECT node_id,event_id FROM graph_history_events g WHERE NOT EXISTS '
+               '(SELECT 1 FROM temp.staged_history_events s WHERE s.node_id=g.node_id AND s.event_id=g.event_id)')
+    db.execute('CREATE TEMP TABLE new_history_events AS SELECT node_id,event_id,at,direct FROM temp.staged_history_events s WHERE NOT EXISTS '
+               '(SELECT 1 FROM graph_history_events g WHERE g.node_id=s.node_id AND g.event_id=s.event_id AND g.at IS s.at AND g.direct IS s.direct)')
+
+
+def publish(db, history_rows, compared=False):
+    """The node -> history row links of a build, in place of the last build's: only what changed is written, as most
+    builds (an owner edit) change few of them. history_rows: None when they are staged already; compared: what compare
+    found still holds (graph_publish.holds)."""
+    if compared:
+        db.execute('DELETE FROM graph_history_events WHERE (node_id,event_id) IN (SELECT node_id,event_id FROM temp.gone_history_events)')
+        db.execute('INSERT OR REPLACE INTO graph_history_events(node_id,event_id,at,direct) SELECT node_id,event_id,at,direct FROM temp.new_history_events')
+        return
+    if history_rows is not None:
+        stage(db, history_rows)
     db.execute('DELETE FROM graph_history_events WHERE NOT EXISTS (SELECT 1 FROM temp.staged_history_events s '
                'WHERE s.node_id=graph_history_events.node_id AND s.event_id=graph_history_events.event_id)')
     db.execute('INSERT OR REPLACE INTO graph_history_events(node_id,event_id,at,direct) SELECT node_id,event_id,at,direct '
