@@ -207,6 +207,14 @@ def way_to(config, provider=None, model=None, background=True):
     return own or (Route(address, key, model, provider, api=way) if key else None)
 
 
+def more_there(config, background=True):
+    """Whether OpenClaw has a fallback model that doesn't run here: then a run that ended here because its model gave no
+    answer is better tried again there."""
+    main, refs = model_fallback.configured(config)
+    refs = model_fallback.separate(main, refs, config) if background else refs
+    return any(route(config, *ref.split('/', 1), background) is None for ref in refs)
+
+
 def after(config, tried, error, background=True):
     """How a run goes on after its model gave no answer (the engine's `route` line): a fresh token for the same model, else
     the owner's next fallback model. None: it ends here. tried: the routes it had, the failed one last. In the background

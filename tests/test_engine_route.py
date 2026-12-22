@@ -104,6 +104,12 @@ class Checked(Settings):
         self.openclaw('anthropic/claude-haiku-5-5', ['google/gemini-3-pro', 'openai/gpt-6-luna'], profiles={p: (p, 'api_key') for p in self.ALL})
         self.assertEqual(after(self.config, [route(self.config)], 'usage_limited').provider, 'openai')
 
+    def test_whether_openclaw_has_a_fallback_that_does_not_run_here(self):
+        for fallbacks, there in [([], False), (['openai/gpt-6-luna'], False), (['openai/gpt-6-luna', 'google/gemini-3-pro'], True), (['claude-cli/claude-opus-5-6'], True)]:
+            with self.subTest(fallbacks=fallbacks):
+                self.openclaw('included/m', fallbacks, profiles={p: (p, 'api_key') for p in self.ALL})
+                self.assertEqual([routes.more_there(self.config, background) for background in (True, False)], [there, there])
+
     def test_who_looks_on_the_web(self):
         self.openclaw('openai/gpt-6-luna', profiles={p: (p, 'api_key') for p in self.ALL})
         self.assertEqual({p for p, model in self.ALL.items() if routes.way_to(self.config, p, model).searches()}, {'anthropic'})
