@@ -39,10 +39,10 @@ class State:
         (self.folder / 'bodies').mkdir(parents=True, exist_ok=True)
         self.log = self.folder / 'calls.jsonl'
         rows = [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
-        self.used, self.n, self.label, self.stopped, self.last = sum(r.get(unit) or 0 for r in rows), len(rows), ('none', 0.0), '', 0.0
+        self.used, self.n, self.labels, self.stopped, self.last = sum(r.get(unit) or 0 for r in rows), len(rows), {}, '', 0.0
         self.under_way = 0
 
-    def admit(self, size):
+    def admit(self, size, side=''):
         with self.lock:
             if self.used + self.under_way + size > self.cap:
                 self.stopped = self.stopped or 'cap'
@@ -52,7 +52,7 @@ class State:
             self.last = time.monotonic() + max(0, wait)
             self.n += 1
             self.under_way += size
-            n, label = self.n, self.label
+            n, label = self.n, self.labels.get(side, ('none', 0.0))
         time.sleep(max(0, wait))
         return n, label
 
@@ -86,8 +86,9 @@ def handler(state, base, key, claude=False):
 
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-            if self.path == '/label':
-                state.label = (str(body['label']), time.time())  # the press: a run's times count from here
+            side = self.path.partition('/v1/')[0].removesuffix('/label')  # runs side by side each have their own: --relay http://127.0.0.1:18080/a
+            if self.path == side + '/label':
+                state.labels[side] = (str(body['label']), time.time())  # the press: a run's times count from here
                 return self.reply(200, {})
             path = '/messages' if claude else '/responses'
             if not self.path.endswith(path) or claude != str(body.get('model')).startswith('claude-') or state.unit == 'dollars' and body.get('model') not in PRICES:
@@ -95,7 +96,7 @@ def handler(state, base, key, claude=False):
             size = len(json.dumps([body.get('instructions'), body.get('tools'), body.get('input')], ensure_ascii=False)) * 2 // 7  # tokens, never less than it turned out in the pilot
             if state.unit == 'dollars':  # the longest answer: what it may give, or for a model without that limit far more than any so far
                 size = dollars(body['model'], 0, size * (1.75 if claude else 1), 0, body.get('max_tokens') or body.get('max_output_tokens') or 16000)
-            admitted = state.admit(size)
+            admitted = state.admit(size, side)
             if not admitted:
                 return self.reply(403, {'error': {'message': 'eval stopped: ' + state.stopped}})
             n, (label, pressed) = admitted

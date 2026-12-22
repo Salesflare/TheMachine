@@ -144,6 +144,13 @@ class Repeats(unittest.TestCase):
             state.done(dict(row), .6)
             self.assertAlmostEqual(relay.State(folder, 1.0, 0, 'dollars').used, .3)
 
+    def test_runs_side_by_side_keep_their_own_label(self):
+        import relay
+        with tempfile.TemporaryDirectory() as folder:
+            state = relay.State(folder, 100, 0)
+            state.labels.update({'/a': ('own:c01:0', 1.0), '/b': ('openclaw:c01:0', 2.0)})
+            self.assertEqual([state.admit(1, side)[1][0] for side in ('/a', '/b', '')], ['own:c01:0', 'openclaw:c01:0', 'none'])
+
     def test_fresh_cases_are_not_the_ones_that_ran_and_their_threads_look_real(self):
         ran = {c['key'] for c in json.loads((ROOT / 'evals/own-loop/cases.json').read_text())} - set(self.fresh.UNSEEN)
         fresh = json.loads((ROOT / 'evals/own-loop/cases2.json').read_text())
