@@ -504,7 +504,7 @@ class VoiceTests(Voice):
         self.turn_on()
         self.sync(WORK, raw())
         app = self.app()
-        app._wa_voice_ready = (float('inf'), True)  # an audio provider is known
+        app._wa_voice_ready = (float('inf'), 'openclaw')  # an audio provider is known
         gate = threading.BoundedSemaphore(1)
         gate.acquire()  # another command holds the only slot
         with mock.patch.object(openclaw_cli, '_free', gate), self.assertLogs(whatsapp_images_app.LOG, 'INFO'):
