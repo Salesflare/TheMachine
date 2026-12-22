@@ -335,7 +335,8 @@ class WeeklyRecap(unittest.TestCase):
         self.assertEqual((subject, delivery), ('Your week with The Machine', machine_app_recap.recap_delivery('2026-W43')))
         self.assertNotIn(subject, text)  # the headline
         self.assertIn('Needs you\n• Promised Alex: [send the Q3 deck](https://m.example/assistant/#promise/', text)
-        self.assertIn('\nOpen The Machine: https://m.example/assistant/\nBehind the scenes: ', text)  # its button, and the small print
+        self.assertTrue(text.endswith('\n\nOpen The Machine: https://m.example/assistant/'), text)  # its button
+        self.assertNotIn('Behind the scenes', text)  # Telegram's and the push's only: nothing to act on
         self.assertNotIn('**', text)
         self.assertNotIn('Choices follow', text)
 
@@ -347,6 +348,7 @@ class WeeklyRecap(unittest.TestCase):
 
     def test_the_email_counts_when_telegram_did_not_take_it(self):
         mails = []
+        self.promise('mine', 'Alex', 'send the Q3 deck', due='2026-10-26')
         self.app.config['recap_email'] = True
         self.app.notify_mail_target = lambda: ('https://cloud.example/api', 'token')
         with patch_everywhere(machine_delivery_telegram, 'telegram_request', side_effect=machine_delivery_telegram.DeliveryNotSent('delivery_not_admitted')):
@@ -357,7 +359,7 @@ class WeeklyRecap(unittest.TestCase):
     def test_mail_text_keeps_what_the_owner_wrote(self):
         from machine.app.recap import recap_mail_text
         self.assertEqual(recap_mail_text('**Needs you**\n• ' + machine_app_recap.recap_escape('snake_case *x* [y]') + ': [open](https://m.example/#chat=1)\n_Behind the scenes._'),
-                         'Needs you\n• snake_case *x* [y]: [open](https://m.example/#chat=1)\n\nBehind the scenes.')
+                         'Needs you\n• snake_case *x* [y]: [open](https://m.example/#chat=1)')
         self.assertEqual(recap_mail_text('• [' + machine_app_recap.recap_escape('Fix [urgent] a_b') + '](https://m.example/#card=1)', 'https://m.example/'),
                          '• [Fix (urgent) a_b](https://m.example/#card=1)\n\nOpen The Machine: https://m.example/')
 
@@ -365,7 +367,7 @@ class WeeklyRecap(unittest.TestCase):
         text = '**Needs you**\n' + '\n'.join(f'• [{"x" * 60}](https://m.example/#card={i:016x})' for i in range(60)) + '\n\n**What changed**\n• One\n\n_Behind the scenes: 5._'
         mail = machine_app_recap.recap_mail_text(text, 'https://m.example/')
         self.assertLessEqual(len(mail), notify.MAIL_TEXT)
-        self.assertTrue(mail.endswith(')\n\nOpen The Machine: https://m.example/\nBehind the scenes: 5.'), mail[-200:])
+        self.assertTrue(mail.endswith(')\n\nOpen The Machine: https://m.example/'), mail[-200:])
         self.assertNotIn('What changed', mail)
 
     def test_the_mailer_takes_its_id_and_one_week_has_one(self):
@@ -384,6 +386,7 @@ class WeeklyRecap(unittest.TestCase):
         self.assertFalse(self.app.recap_mail('**Your week**', '2026-W43', mail=lambda *args, **kw: self.fail('off by default')))
 
     def test_one_email_a_week_also_when_the_mailer_refused_the_first_try(self):
+        self.promise('mine', 'Alex', 'send the Q3 deck', due='2026-10-26')
         self.app.config['recap_email'] = True
         self.app.notify_mail_target = lambda: ('https://cloud.example/api', 'token')
         ids, answers = [], [False, True]
@@ -392,13 +395,19 @@ class WeeklyRecap(unittest.TestCase):
             self.assertEqual([step(), step(), step()], ['not_sent', 'sent', None])
         self.assertEqual(ids, [machine_app_recap.recap_delivery('2026-W43')] * 2)
 
+    def test_no_email_for_a_week_with_nothing_to_tell(self):
+        self.app.config['recap_email'] = True
+        self.app.notify_mail_target = lambda: ('https://cloud.example/api', 'token')
+        self.assertFalse(self.app.recap_mail('**Your week with The Machine** · Oct 16–23\n\n_Behind the scenes: 5 signals checked this week._', '2026-W43',
+                                             mail=lambda *args, **kw: self.fail('only a date and a button')))
+
     def test_a_refused_email_says_why_in_the_log(self):
         self.app.config['recap_email'] = True
         self.app.notify_mail_target = lambda: ('https://cloud.example/api', 'token')
         refused = urllib.error.HTTPError('https://cloud.example/api/notify-mail', 400, 'Bad Request', {}, io.BytesIO(b'{"error":"delivery is not valid"}'))
         with patch.object(notify.urllib.request, 'urlopen', side_effect=refused) as opened, self.assertLogs('personal-assistant', 'WARNING') as log:
             post = lambda *args, **kw: notify.mail(*args, **kw, opener=opened)
-            self.assertFalse(self.app.recap_mail('**Needs you**', '2026-W43', mail=post))
+            self.assertFalse(self.app.recap_mail('**Needs you**\n• One', '2026-W43', mail=post))
         self.assertIn('notify mail status=400 reason=delivery_is_not_valid', '\n'.join(log.output))
         self.assertIn('recap email not sent week=2026-W43', '\n'.join(log.output))
 

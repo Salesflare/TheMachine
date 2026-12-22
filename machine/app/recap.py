@@ -407,11 +407,13 @@ RECAP_MAIL_FLAG = 'recap_email'  # config.json, off by default (machine/feature_
 
 def recap_mail_text(text, root=''):
     """The recap as the control plane's mailer lays it out (its notify_mail.py), like the digest's: the subject is its
-    headline, a section's name the title of its list, a link stays [words](address), and the Open line is its button, with
-    what was read as the small print under it. Bold and italics are dropped, and what the owner wrote stays as written.
+    headline, a section's name the title of its list, a link stays [words](address), and the Open line is its button. The
+    closing Behind the scenes line stays out. Bold and italics are dropped, and what the owner wrote stays as written.
     Too long, it loses its last lines, never the button: without it the mailer shows every address in full."""
-    out = []
-    for line in str(text or '').split('\n'):
+    out, lines = [], str(text or '').split('\n')
+    if re.fullmatch(r'_.*_', lines[-1]):  # Behind the scenes: nothing to act on
+        lines.pop()
+    for line in lines:
         kept = []  # what recap_escape escaped is the owner's own text: kept as written; so is each link
 
         def keep(value):
@@ -426,9 +428,8 @@ def recap_mail_text(text, root=''):
         out.append(back(line).rstrip())
     if out[0].startswith(i18n.t(RECAP_MAIL_SUBJECT) + ' · '):
         out[0] = out[0].split(' · ', 1)[1]  # the headline says the rest
-    last = [out.pop()] if len(out) > 1 and not out[-1].startswith('•') else []
-    tail = ([i18n.t('Open The Machine: {}', root)] if root else []) + last
-    whole = lambda: '\n'.join(['\n'.join(out).strip(), '', *tail]).strip()  # noqa: E731
+    button = i18n.t('Open The Machine: {}', root) if root else ''
+    whole = lambda: ('\n'.join(out).strip() + '\n\n' + button).strip()  # noqa: E731
     while len(whole()) > notify.MAIL_TEXT and out:
         out.pop()
         while out and not out[-1].startswith('•'):
@@ -487,6 +488,9 @@ class RecapApp:
         if not target:
             if on:
                 LOG.info('recap email skipped reason=%s', 'careful' if not show else 'not_paired')
+            return False
+        if '\n• ' not in text:  # a week with nothing to tell: an email of only a date and a button is no use
+            LOG.info('recap email skipped reason=nothing_to_tell')
             return False
         took = bool((mail or notify.mail)(target[0], target[1], i18n.t(RECAP_MAIL_SUBJECT), recap_mail_text(text, dashboard_link(self.config)),
                                           delivery=recap_delivery(week)))
