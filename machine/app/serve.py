@@ -129,6 +129,7 @@ class ServeApp:
         # made elsewhere (tests, tools) runs the program for each check, as before.
         self.status_helper = True
         self.prep_apart = True  # each start on its own thread, a press looked at right away (prep_starts.py)
+        self.ready_ahead = True  # what an opened to-do's Do it needs is read ahead (prep_context.py)
         threading.Thread(target=self.preparation_worker, daemon=True).start()
         threading.Thread(target=self.preparation_press_worker, name='preparation-press', daemon=True).start()
         threading.Thread(target=self.whatsapp_photo_worker, name='whatsapp-photos', daemon=True).start()

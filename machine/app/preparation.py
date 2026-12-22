@@ -26,7 +26,7 @@ import models
 from machine.app.graph_actions import account_services
 from machine.app.prep_reads import browsing_block, history_once, inline_block, review_brief
 from machine.app.recall import recall
-from machine.app import start_message
+from machine.app import prep_context, start_message
 from machine.app.prep_starts import PrepStartsApp, owner_limit
 from machine.browser import (
     browser_lease_script,
@@ -1030,16 +1030,17 @@ class PreparationApp(PrepStartsApp):
         return memory
 
     @embeddings.preparing()
-    def full_start(self, job, request, start, changing):
+    @prep_context.side_by_side
+    def full_start(self, job, request, start, changing, pool):
         """A preparation's full context in `start` (the instructions, then its blocks by rank); returns what it read of
         what was learned."""
         self.store.note_rule_files(RULE_FILES)
         self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this run gets it (note_history.py)
-        try:style=self.store.style_text(job['suggestion_id'])
+        memory=self.start_memory(job['suggestion_id'],PROMPT_LIMIT,pool)  # what was learned that this card needs, not all of it
+        try:style=self.store.style_text(job['suggestion_id'])  # here, while the pool reads the others
         except Exception as error:  # a draft without the owner's voice beats no preparation
             LOG.error('style context error=%s',type(error).__name__);style=''
         start.mark('style')
-        memory=recall(self,'preparation',{'todo':job['suggestion_id']},PROMPT_LIMIT)  # what was learned that this card needs, not all of it
         rules=memory.text('rules')
         start.mark('rules')
         try:gaps=self.gap_lines(job['suggestion_id'])  # what isn't known about the people on it (gap_note.py)
