@@ -140,6 +140,20 @@ def memory(roots):
     return round(total / 1024, 1)
 
 
+def cpu_used(roots):
+    """CPU seconds so far of these processes, all under them, and all that ended under them."""
+    stats = {}
+    for stat in Path('/proc').glob('[0-9]*/stat'):
+        try:
+            stats[int(stat.parent.name)] = [int(x) for x in stat.read_text().rsplit(')', 1)[1].split()[1:15]]
+        except (OSError, ValueError):
+            pass
+    group = set(roots)
+    while more := {p for p, s in stats.items() if s[0] in group} - group:
+        group |= more
+    return sum(sum(stats[p][10:14]) for p in group if p in stats) / os.sysconf('SC_CLK_TCK')
+
+
 def one_run(app, sid, seen, say):
     """Follow the to-do's next run to its end through the app's own rounds. What came of it, with times. `seconds` holds
     the app's own wait between two status checks (up to 10 s); a run's real end is its last model answer, in the relay's calls.jsonl."""
@@ -197,7 +211,9 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
                 app.store.decide(sid, 'other', said, f"chat-{case['key']}{'0' * 28}", 'dashboard')
             else:
                 app.store.decide(sid, 'accept', '', 'eval-doit-' + case['key'], 'dashboard')
+            cpu = cpu_used(roots())
             out.append(one_run(app, sid, seen, said))
+            out[-1]['cpu'] = round(cpu_used(roots()) - cpu, 2)  # app, engine or Gateway, helpers; the watcher's own share is the same on both sides
             if engine:
                 last = list(app._own_loop.runs.values())[-1]
                 out[-1]['asked'], out[-1]['handed'] = last.asked, round(last.times['handed'] - last.times['request'], 4)

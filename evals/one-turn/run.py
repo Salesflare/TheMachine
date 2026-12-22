@@ -125,7 +125,7 @@ def seed(A, case, folder):
         gaps = random.Random(case['key'] + rows[0]['source_id'])
         for page in [[r] for r in rows] if case.get('thread') else [[r for r in rows if r['account_id'] == account] for account in {r['account_id'] for r in rows}]:
             store.commit_page(page[0]['account_id'], CALENDAR if page[0]['account_id'] == 'calendar' else {}, page)
-            if case.get('thread'):  # ids with gaps, as on a real Machine: nobody finds a message by guessing its neighbour's
+            if case.get('thread'):  # ids with gaps, as on a real Machine: nobody finds a message by guessing the next one's
                 with store.connect() as db:
                     db.execute("UPDATE sqlite_sequence SET seq=seq+? WHERE name='events'", (gaps.randint(3, 400),))
         with store.connect() as db:
