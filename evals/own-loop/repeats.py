@@ -3,7 +3,8 @@
     python3 with-evals-key.py run python3 evals/own-loop/repeats.py --runs own.json openclaw.json --third MODEL --out alone.json
 
 Each result is judged by itself, in an order drawn by hash, by two models that see neither the side nor another result. When
-only one of them names a serious mistake, a third decides. Nobody who knows the sides decides anything. Then the verdict."""
+only one of them names a serious mistake, a third decides. Nobody who knows the sides decides anything. Then the verdict:
+after each round of all cases, by a rule fixed before the first run. Until it says stop, only that is read, never an answer."""
 import argparse
 import hashlib
 import json
@@ -20,6 +21,8 @@ ALONE = judge.PROMPT.replace('You compare what several versions of it left on th
              '{"score": <0-5, halves allowed>, "serious": ["..."], "why": "<one or two sentences>"}')
 WORSE_ALLOWED = 0.10  # ours may make a serious mistake in at most this much more of its runs
 CONFIDENCE = 0.90
+ROUNDS = 3
+CLEARLY_WORSE = 0.97  # how sure the rounds before the last have to be to end the test; they never end it with a pass
 
 
 def serious(votes):
@@ -36,17 +39,26 @@ def t_value(df, share=CONFIDENCE):
     return z + (z ** 3 + z) / (4 * df) + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * df ** 2)
 
 
-def verdict(own, openclaw):
+def verdict(own, openclaw, sure=CONFIDENCE):
     """{case: [serious or not, per run]} of both sides. The case is what counts as one observation, not the run: runs of one
     case look alike. passed: even the high end of the difference stays within WORSE_ALLOWED."""
     keys = sorted(own)
     if keys != sorted(openclaw) or len(keys) < 10 or len({len(v) for side in (own, openclaw) for v in side.values()}) != 1:
         raise ValueError('both sides need the same cases, at least ten, and the same number of runs')
     gaps = [statistics.fmean(own[k]) - statistics.fmean(openclaw[k]) for k in keys]
-    gap, half = statistics.fmean(gaps), t_value(len(keys) - 1) * statistics.stdev(gaps) / math.sqrt(len(keys))
+    gap, half = statistics.fmean(gaps), t_value(len(keys) - 1, sure) * statistics.stdev(gaps) / math.sqrt(len(keys))
     return {'own': statistics.fmean(statistics.fmean(v) for v in own.values()), 'openclaw': statistics.fmean(statistics.fmean(v) for v in openclaw.values()),
             'gap': gap, 'low': gap - half, 'high': gap + half,
             'says': 'worse' if gap - half > 0 else 'passed' if gap + half <= WORSE_ALLOWED else 'undecided'}
+
+
+def look(own, openclaw):
+    """After as many whole rounds as there are: only a clear "worse" ends the test early, so the time goes to the fix."""
+    rounds = min(len(v) for side in (own, openclaw) for v in side.values())
+    if rounds < ROUNDS:
+        worse = verdict(own, openclaw, CLEARLY_WORSE)['says'] == 'worse'
+        return {'rounds': rounds, 'says': 'worse' if worse else 'go on', 'stop': worse}
+    return {'rounds': rounds, **verdict(own, openclaw), 'stop': True}
 
 
 def main():
@@ -75,7 +87,7 @@ def main():
     sides = {'own': {}, 'openclaw': {}}
     for r in rows:
         sides[r['arm']].setdefault(r['key'], []).append(r['serious'])
-    print(json.dumps(verdict(sides['own'], sides['openclaw']), indent=1))
+    print(json.dumps(look(sides['own'], sides['openclaw']), indent=1))
 
 
 if __name__ == '__main__':

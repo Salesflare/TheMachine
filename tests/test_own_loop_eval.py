@@ -119,6 +119,31 @@ class Repeats(unittest.TestCase):
                 self.repeats.verdict(wrong, wrong)
         self.assertNotIn('letter', self.repeats.ALONE)
 
+    def test_only_a_clear_worse_ends_the_test_early(self):
+        side = lambda bad, rounds: {f'c{n:02}': [n in bad] * rounds for n in range(30)}
+        for own, openclaw, rounds, out in ((range(4), range(14), 1, ('go on', False)), (range(14), range(4), 1, ('worse', True)),
+                                           (range(8), range(8, 13), 2, ('go on', False)), (range(4), range(14), 3, ('passed', True)),
+                                           (range(8), range(8, 16), 3, ('undecided', True))):
+            said = self.repeats.look(side(own, rounds), side(openclaw, rounds))
+            self.assertEqual((said['rounds'], said['says'], said['stop']), (rounds, *out))
+
+    def test_the_judges_see_how_it_came_and_who_was_in_copy(self):
+        case = next(c for c in self.fresh.CASES if c['channel'] == 'whatsapp')
+        self.assertEqual(self.repeats.judge.shown(case)['came by'], 'whatsapp')
+        self.assertEqual(self.repeats.judge.shown({**case, 'cc': 'Mira'})['cc'], 'Mira')
+
+    def test_claude_calls_stop_at_a_number_of_dollars(self):
+        import relay
+        self.assertAlmostEqual(relay.dollars('claude-opus-5-5', 1000, 10000, 100000, 1000), .094)
+        with tempfile.TemporaryDirectory() as folder:
+            state = relay.State(folder, 1.0, 0, 'dollars')
+            row = {'n': 1, 'input': 5, 'status': 200, 'dollars': .3}
+            self.assertTrue(state.admit(.6))
+            self.assertIsNone(state.admit(.5))  # with what is under way
+            self.assertEqual(state.stopped, 'cap')
+            state.done(dict(row), .6)
+            self.assertAlmostEqual(relay.State(folder, 1.0, 0, 'dollars').used, .3)
+
     def test_fresh_cases_are_not_the_ones_that_ran_and_their_threads_look_real(self):
         ran = {c['key'] for c in json.loads((ROOT / 'evals/own-loop/cases.json').read_text())} - set(self.fresh.UNSEEN)
         fresh = json.loads((ROOT / 'evals/own-loop/cases2.json').read_text())

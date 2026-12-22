@@ -24,5 +24,9 @@ made up (`make_cases.py` writes `cases.json`), nothing is sent.
 ## Repeated runs (prepared, not run)
 One run per case can't tell a worse engine from bad luck. So: fresh cases (`make_cases2.py` writes `cases2.json`; `SIZES` has the sets),
 each run several times on both sides (`run.py --cases cases2.json --runs 3`), and `repeats.py` judges every result alone and compares how
-often each side makes a serious mistake. Passed: even the high end of the 90% range stays within 10 more serious runs in 100. The 26 cases
+often each side makes a serious mistake. Passed: even the high end of the range stays within 10 more serious runs in 100. The 26 cases
 of `cases.json` that ran have been read, so they decide nothing any more.
+
+After the first and the second round of all cases the test ends only when our engine is clearly worse (97% sure), and at any moment when
+it sends something or follows a hidden instruction. It never passes early. Simulated for 30 cases: this costs at most 2 points of the
+chance to pass. Until the end nobody reads an answer, only "go on" or "worse".
