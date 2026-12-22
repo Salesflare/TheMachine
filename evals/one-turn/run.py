@@ -32,6 +32,7 @@ POST = rb.post
 import timeutil  # noqa: E402 - the line above puts the app on the path
 from machine import reply_target  # noqa: E402
 from machine.kinds import KINDS  # noqa: E402
+from machine.store import decision_rows  # noqa: E402
 from machine.store.review import remember_name  # noqa: E402
 
 NOW = '2026-12-10T09:00:00+00:00'
@@ -139,10 +140,7 @@ def seed(A, case, folder):
     if case.get('skill'):
         import skills
         k = case['skill']
-        with store.connect() as db:
-            db.executescript(skills.SCHEMA)
-            db.execute("INSERT INTO skills(id,slug,name,description,body,status,origin,sha,created_at,updated_at) VALUES('s1',?,?,?,?,'on','owner','x',?,?)",
-                       (k['name'].lower().replace(' ', '-'), k['name'], k['description'], k['body'], NOW, NOW))
+        skills.Skills(store.connect, folder).save(None, k['name'], k['description'], k['body'])
 
     def mailbox(accounts, query, limit=5):
         """The mailbox's own search: what only it has, when one of the words is in it."""
@@ -178,7 +176,7 @@ def earlier(app, sid, run, answers, n):
         preparation_state.tool_result(db, {**call, 'result': {'status': 'prepared'}}, NOW)
         preparation_state.end_run(db, job, 'ok', NOW)
         preparation_state.no_session(db, job)
-        db.execute("INSERT INTO decisions(id,suggestion_id,choice,source,feedback,created_at) VALUES(?,?,'other','dashboard',?,?)", (f'eval-said-{n}', sid, run['said'], NOW))
+        decision_rows.write(db, f'eval-said-{n}', sid, 'other', run['said'], 'dashboard', NOW, who=('owner', 'dashboard'))
 
 
 def left(app, sid):
