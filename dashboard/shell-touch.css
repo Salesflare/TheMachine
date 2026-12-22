@@ -1,11 +1,11 @@
 /*@lazy*/
 /* Room for a finger (shell-touch.js): a small control keeps its look and takes a tap over 44px of height, never wider, so
-   a neighbor keeps its own. Another one joins by its selector in both lists. Every rule waits for m-touch. */
-.m-touch :is(.ib-actions button,.ib-tools button,#ib-bar .scope-filter>button,.ib-more>summary,.to-chip [data-rm],.cal-step,.cal-today,.cal-mode button,.cal-note .cal-v-retry){position:relative}
-.m-touch :is(.ib-actions button,.ib-tools button,#ib-bar .scope-filter>button,.to-chip [data-rm],.cal-step,.cal-today,.cal-mode button,.cal-note .cal-v-retry,.cal-tg-more)::before{content:"";position:absolute;inset:min(0px,50% - 22px) 0}
+   a neighbor keeps its own. Another one joins by its selector in both lists. Every rule waits for on-touch. */
+.on-touch :is(.ib-actions button,.ib-tools button,#ib-bar .scope-filter>button,.ib-more>summary,.to-chip [data-rm],.cal-step,.cal-today,.cal-mode button,.cal-note .cal-v-retry){position:relative}
+.on-touch :is(.ib-actions button,.ib-tools button,#ib-bar .scope-filter>button,.to-chip [data-rm],.cal-step,.cal-today,.cal-mode button,.cal-note .cal-v-retry,.cal-tg-more)::before{content:"";position:absolute;inset:min(0px,50% - 22px) 0}
 /* ⋮ and a summary draw in their ::before; a select has none; "to me" cuts what is outside it */
-.m-touch :is(.reply-kebab,.ib-more>summary)::after{content:"";position:absolute;inset:min(0px,50% - 22px) 0}
-.m-touch #ib-bar .ib-channel{height:44px;margin:-6px 0;border:solid transparent;border-width:6px 0;border-radius:16px/22px;background-clip:padding-box}
-.m-touch .mg-to{margin:-6px 0 -16px;padding:6px 0 16px}
+.on-touch :is(.reply-kebab,.ib-more>summary)::after{content:"";position:absolute;inset:min(0px,50% - 22px) 0}
+.on-touch #ib-bar .ib-channel{height:44px;margin:-6px 0;border:solid transparent;border-width:6px 0;border-radius:16px/22px;background-clip:padding-box}
+.on-touch .mg-to{margin:-6px 0 -16px;padding:6px 0 16px}
 /* A conversation's head: Mark done stands 14px clear of Snooze and ⋮, so it isn't hit by mistake */
-.m-touch .snooze-heading .ib-actions{gap:14px;margin-inline-end:10px}
+.on-touch .snooze-heading .ib-actions{gap:14px;margin-inline-end:10px}
