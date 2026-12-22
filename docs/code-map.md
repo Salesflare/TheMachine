@@ -246,7 +246,8 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     page mark hides the floating info pane while the dock is visible. While a conversation opens, its side shows the
     row's photo and name over Loading…, or why it didn't open with Try again (`dashboard/inbox-wait.js`), never the
     reply window's bare box. On a touch screen a row swipes (`dashboard/inbox-swipe.js`): right for Mark done, left
-    for Snooze (or Unsnooze, Reopen), the row's own buttons; a mouse and a keyboard keep the buttons.
+    for Snooze (or Unsnooze, Reopen), the row's own buttons; a mouse and a keyboard keep the buttons. Small controls
+    get 44px to press there (`dashboard/shell-touch.css`, also for a conversation's head and the Calendar's).
     It stays live (`dashboard/inbox-fresh.js`): new messages merge in on their own, and at once when a check ends.
     Search (`GET /api/inbox?q=…`, `machine/app/inbox_search.py`, lazy `dashboard/inbox-search.js`) covers every view:
     conversation names and subjects first, then the most recent indexed message match per conversation.

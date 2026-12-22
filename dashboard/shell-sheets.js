@@ -59,7 +59,7 @@ dialog:not(#palette):not(#new-card)[data-line] .snooze-heading h2{flex:1;min-wid
 // A reply window's head (replyHead, events-reply-chat.js) stays whole as a chat app's: photo, name and the line under
 // it on one middle line with Back and ⋮, never one smaller line.
 function headLine(d){const h=d.matches?.('dialog')&&d.querySelector('.snooze-heading');if(!h)return;
- if(h.querySelector('#send-title>[role=button]')){d.removeAttribute('data-line');d.style.removeProperty('--head-h');return}
+ if(h.querySelector('h2>[role=button]')){d.removeAttribute('data-line');d.style.removeProperty('--head-h');return}
  if(d.headW!==d.clientWidth)d.removeAttribute('data-line');
  if(!d.hasAttribute('data-line')){d.headW=d.clientWidth;d.style.setProperty('--head-h',h.getBoundingClientRect().height+'px')}
  const c=getComputedStyle(h);d.toggleAttribute('data-line',c.position==='sticky'&&d.scrollTop>-parseFloat(c.top))}

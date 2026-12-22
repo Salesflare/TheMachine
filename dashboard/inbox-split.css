@@ -1,5 +1,5 @@
 /*@lazy*/
-.ib-wide{scrollbar-gutter:auto;overflow:hidden}.ib-wide main{max-width:none;padding:0}.ib-wide #page-head{display:none}
+.ib-wide{scrollbar-gutter:auto;overflow:hidden}.ib-wide main{max-width:none;padding:0}.ib-wide #page-head{display:none}.ib-wide :is(.banner-stack:has(>:not([hidden])),.offline-bar){margin:16px 20px}
 #conversations.ib-split{display:grid;grid-template-columns:minmax(320px,min(400px,36%)) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);height:calc(100dvh - var(--ib-top))}
 .ib-split>#ib-head{height:60px;margin:0;padding:0 20px;font:var(--fw-heading) var(--fs-xl)/1 var(--serif)}
 .ib-sel .ib-what{color:var(--text)}.ib-split .ib-item:hover{background:var(--c-hover)}.ib-split .ib-item.ib-sel{background:var(--c-line)}
