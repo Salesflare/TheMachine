@@ -252,7 +252,7 @@ button.stat[aria-expanded="true"]::after{content:"";position:absolute;bottom:0;b
 @keyframes poke-hint{0%{opacity:0;transform:translateY(6px) scale(.9)}12%,85%{opacity:1;transform:none}100%{opacity:0}}
 .all-clear strong{font-size:var(--fs-md);margin-bottom:2px}
 :is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list)[open]>summary{margin:0;border-radius:0}
-:is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list)>:not(summary,article.card,.pager,.merge-offer){margin-left:12px;margin-right:12px}
+:is(#later-list,#promises-list,#waiting-list,#older-list,#finished-list)>:not(summary,article.card,.pager,.merge-offer){margin-left:var(--head-text);margin-right:12px}
 #later-list>.day-head:first-of-type{margin-top:12px}#later-list>article:last-child,#waiting-list>article:last-child,#older-list>article:last-child,#finished-list>:last-child{margin-bottom:12px}
 .graph-open{padding:4px 16px}#people-view .graph-open .promise:first-child{border-top:0}
 /*@lazy*/

@@ -82,7 +82,7 @@ input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:v
 /* a steady height: the global textarea:focus grows it, which moved the panel under a click */
 #help-panel #bug-what,#help-panel #bug-what:focus,#help-panel #bug-what.filled{height:104px;min-height:0;margin:0;resize:none}
 /* The thread and the composer are the card chat's (.chat-msg, .bubble, .typing, .chat-box, .chat-send) */
-.help-log{--chat-meta:.75rem;--chat-quiet:color-mix(in srgb,var(--text) 55%,var(--bg));display:flex;flex-direction:column;gap:18px;min-height:0;max-height:min(52dvh,460px);overflow:auto;padding:2px 2px 4px;line-height:1.5}
+.help-log{--chat-meta:.75rem;--chat-quiet:var(--c-text-3);display:flex;flex-direction:column;gap:18px;min-height:0;max-height:min(52dvh,460px);overflow:auto;padding:2px 2px 4px;line-height:1.5}
 .help-log:empty{display:none}.help-log .chat-msg.you .bubble{white-space:pre-wrap;background:color-mix(in srgb,var(--text) 9%,var(--surface-2,var(--surface)))}  /* the card chat's pill, on the sheet's own color */
 .help-log .chat-msg.err .bubble{color:var(--muted)}.help-log .chat-files{margin-top:10px}
 /* A help article read here, in the app's language (help_chat.article): the site's page, plainly */

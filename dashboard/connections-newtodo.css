@@ -134,7 +134,7 @@ body.m-browser :is(#page-head,#needs-you,#notice,#limit-banner,#fixed-notice){di
 .merge-offer>span{flex:1 1 220px;min-width:0}
 .merge-offer button{min-height:30px;margin:0;padding:4px 12px}
 .chat-panel .merge-offer{margin:12px 0}
-.still-needed small{color:var(--muted);font-size:.8rem}.merge-offer>.still-acts{display:flex;gap:8px;flex:0 0 auto}
+.still-needed small{color:var(--muted);font-size:.8rem}.merge-offer>.still-acts{margin-left:-13px;display:flex;gap:8px;flex:0 0 auto}
 /* Already did this (Family): one quiet line, no box */
 .done-elsewhere{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 8px;color:var(--muted);font-size:.86rem}
 .done-elsewhere>span:first-child{flex:1 1 180px;min-width:0}
