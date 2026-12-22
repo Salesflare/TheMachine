@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import engine_program  # noqa: E402
 from machine.engine import gate, host, kinds, runner  # noqa: E402
+from machine.engine.kinds import rules  # noqa: E402
 from machine.engine.route import Route, route  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
 
@@ -435,6 +436,22 @@ class StartMessage(unittest.TestCase):
             self.assertIn(f'suggestion_id={own * 16}, job_id={own * 32}', text)
             self.assertNotIn('assistant_browser_step', text)
         self.assertIn('assistant_browser_step', preparation.preparation_prompt({'job_id': 'a' * 32, 'suggestion_id': 'a' * 16}, '', {}))
+
+
+    def test_rules_only_for_tools_it_has(self):
+        whole = (runner.ROOT / 'PREPARATION.md').read_text()
+        lines = whole.split('\n')
+        for part in rules.PARTS:
+            self.assertEqual(lines.count(part), 1, part)
+        for begin in rules.LINES:
+            self.assertEqual(sum(line.startswith(begin) for line in lines), 1, begin)
+        self.assertEqual(rules.fitting(whole, {'browser', 'exec'}), whole)
+        less = rules.fitting(whole, {'assistant_signals'})
+        self.assertLess(len(less), len(whole) - 5000)
+        left_out = [line for line in lines if line and line not in less.split('\n')]
+        self.assertFalse([line for line in left_out if line.startswith('## ') and line != '## Browser'], left_out)
+        for stays in ('## Authority', '## Get it right the first time', '### The last step: Submit, Pay, Book…', '- When the step posts a message', '## Saving'):
+            self.assertIn('\n' + stays, less)
 
 
 class RunnerTest(Base):

@@ -12,6 +12,7 @@ from pathlib import Path
 import timeutil
 from machine import feature_flags
 from machine.engine import finish, host, kinds, tools
+from machine.engine.kinds import rules
 from machine.engine.route import route
 from machine.store import runtime_items
 
@@ -33,7 +34,8 @@ def instructions(config, now, kind=kinds.KINDS['preparation']):
         return f'\n\n## {heading}\n' + (text if len(text) <= limit else text[:limit] + '\n[…shortened]')
     workspace = Path((config or {}).get('openclaw_workspace') or Path.home() / '.openclaw' / 'workspace').expanduser()
     parts = {'PREPARATION.md': (ROOT / 'PREPARATION.md', 'Preparation rules', 30_000), 'USER.md': (workspace / 'USER.md', 'About the owner (USER.md)', OWNER_LIMIT)}
-    return kind.who + ''.join(part(*parts[name]) for name in kind.parts) + f'\n\nToday is {now:%A %Y-%m-%d} ({now.tzname()}).'
+    has = {tool['name'] for tool in tools.tools_for(kind)}
+    return kind.who + ''.join(rules.fitting(part(*parts[name]), has) if name == 'PREPARATION.md' else part(*parts[name]) for name in kind.parts) + f'\n\nToday is {now:%A %Y-%m-%d} ({now.tzname()}).'
 
 
 class Run:
