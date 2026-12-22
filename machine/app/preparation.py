@@ -1258,10 +1258,14 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
 
     def run_purpose(self, job, changing=''):
         """What a to-do's run is for, one word, counted with its model calls on Included AI (openclaw-plugin/purpose.ts): `draft`
-        (prepared ahead), `change` (the owner's words on a to-do with a draft), `chat` (their words on another), else `do_it`."""
+        (prepared ahead), `change` (the owner's words on a to-do with a draft), `chat` (their words on another), else `do_it`. One that carries on (after a wait, a snooze or Try again) is for what it carries on."""
         if job['ahead']:return 'draft'
         with self.store.connect() as db:
-            words=db.execute("SELECT 1 FROM decisions WHERE id=? AND choice='other'",(job.get('decision_id'),)).fetchone()
+            own=db.execute('SELECT rowid,choice,created_at FROM decisions WHERE id=?',(job.get('decision_id'),)).fetchone()
+            if own and (own['choice'] in ('continue','retry') or str(job['decision_id']).startswith(action_basis.SNOOZE_RESUMED)):
+                own=db.execute("""SELECT choice FROM decisions WHERE suggestion_id=? AND choice IN ('accept','other','prepare_ahead') AND (created_at,rowid)<(?,?)
+                    ORDER BY created_at DESC,rowid DESC LIMIT 1""",(job['suggestion_id'],own['created_at'],own['rowid'])).fetchone()
+            words=own and own['choice']=='other'
             row=db.execute('SELECT next_action FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
         if not (words or changing):return 'do_it'
         drafted=next_actions.actions(row['next_action']) if row and row['next_action'] else []

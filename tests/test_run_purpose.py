@@ -35,6 +35,26 @@ class Purpose(unittest.TestCase):
         self.no_draft()
         self.assertEqual(self.app.run_purpose(self.job(), 'a follow-up review wants it changed'), 'change')
 
+    def test_one_that_carries_on_is_for_what_it_carries_on(self):
+        self.app.config['one_turn_changes'] = None
+        for words in (False, True):
+            with self.subTest(words=words):
+                if words:
+                    self.assertEqual([r['purpose'] for r in self.change()], ['change'])
+                expected = 'change' if words else 'do_it'
+                for n, choice in enumerate(('continue', 'retry', 'continue')):  # Slack's reads, Try again, a tool server
+                    with self.store.connect() as db:
+                        db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',
+                                   (f'on:{words}{n}', self.sid, choice, '', 'assistant', preparation.now()))
+                    self.assertEqual(self.app.run_purpose(self.job(decision_id=f'on:{words}{n}')), expected)
+        with self.store.connect() as db:
+            before = db.execute('SELECT job_id,decision_id FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone()
+            db.execute("UPDATE preparations SET job_id=?,status='queued',retry_at=NULL,started_at=NULL,auto_retries=1 WHERE suggestion_id=?", ('c' * 32, self.sid))
+        sent = []
+        self.app.preparation_step(lambda request: sent.append(request) or {'status': 'admitted'})  # the automatic retry
+        self.assertEqual([(r['job_id'], r['purpose']) for r in sent if r.get('message')], [('c' * 32, 'change')])
+        self.assertNotEqual(before['job_id'], 'c' * 32)
+
     def test_the_plugin_gets_it_by_the_runs_id(self):
         sent = []
 
