@@ -24,9 +24,9 @@ from machine.engine.tools import policy, signals  # noqa: E402
 FORGED = {'_review_session': 'x', '_run': 'x', '_prep_run': 'x', '_owner_chat': True, 'full': True, '_released_ids': [1], 'job_id': 'x'}
 
 
-def run_of(kind='preparation', number=0, act=None, told=(), config=None, **more):
+def run_of(kind='preparation', number=0, act=None, told=(), config=None, tools=('assistant_signals',), **more):
     given = f'{number:032x}'
-    return SimpleNamespace(job='f' + given[1:], session=given, kind=SimpleNamespace(name=kind, session=run_record.SESSIONS[kind], tools=('assistant_signals',)),
+    return SimpleNamespace(job='f' + given[1:], session=given, kind=SimpleNamespace(name=kind, session=run_record.SESSIONS[kind], tools=tools),
                            act=act or (lambda name, args: {'active': True}), told=told, config=config or {}, config_path='', stopped=False, **more)
 
 
