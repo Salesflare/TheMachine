@@ -54,7 +54,7 @@ class Runner:
 
     def __init__(self, app, engine=None, now=timeutil.clock):
         self.app, self.now, self.lock, self.runs = app, now, threading.Lock(), {}
-        self.engine = engine or host.Host([str(host.program(app.config))])
+        self.engine = engine or host.of(app.config)
 
     def takes(self, request):
         """Whether this request is ours: a to-do's start while the flag is on, and whatever is about a run we started."""
