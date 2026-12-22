@@ -97,10 +97,11 @@ class Base(unittest.TestCase):
         with self.connect() as db:
             runtime_items.ensure(db)
 
+    @contextlib.contextmanager
     def connect(self):
-        db = sqlite3.connect(self.folder / 'x.sqlite', check_same_thread=False)
-        self.addCleanup(db.close)
-        return db
+        """Closed by the thread that opened it, as the app's: a run's thread may still write its last line when a test ends."""
+        with contextlib.closing(sqlite3.connect(self.folder / 'x.sqlite')) as db, db:
+            yield db
 
     def act(self, name, args):
         self.done.append((name, dict(args)))
@@ -372,18 +373,19 @@ class LoopTest(Base):
         self.assertLess(time.monotonic() - begun, 1.7)
 
     def test_the_engine_gone(self):
-        """Killed in the middle: the run is lost, nothing more of it is done, and the next start brings the program back."""
+        """Killed in the middle: the program is brought back and the run goes on from its record, and so does the next start."""
         engine = host.Host([self.program])
         self.addCleanup(engine.close)
-        fake = FakeModel(lambda handler, body: time.sleep(3), [says('Done.')])
+        fake = FakeModel(lambda handler, body: time.sleep(3), [says('Done.')], [says('Done.')])
         runs = runner.Runner(self.app(fake), engine)
         runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
         time.sleep(0.3)
         engine.proc.kill()
-        self.assertEqual(self.wait(runs)['status'], 'lost')
+        self.assertEqual(self.wait(runs)['status'], 'ok')
         job = uuid.uuid4().hex
         runs.handle({'action': 'start', 'job_id': job, 'message': 'Again'})
         self.assertEqual(self.wait(runs, job)['status'], 'ok')
+        self.assertEqual(len(fake.asked), 3)
 
     def test_the_app_gone(self):
         """Its stdin closed: the engine ends at once, also with a call waiting for an answer."""
@@ -468,7 +470,7 @@ class RunnerTest(Base):
         self.assertIn('# Preparation rules', fake.asked[0]['instructions'])
         again = runner.Runner(self.app(fake), self.engine)
         self.assertTrue(again.takes({'action': 'status', 'job_id': self.job}))
-        self.assertEqual(again.handle({'action': 'status', 'job_id': self.job})['status'], 'lost')
+        self.assertEqual(again.handle({'action': 'status', 'job_id': self.job})['status'], 'ok')  # as its record says, after a restart
 
     def test_what_stays_with_openclaw(self):
         fake = FakeModel()
@@ -482,9 +484,10 @@ class RunnerTest(Base):
         self.assertIsNone(route({'openclaw_config': str(self.folder / 'none.json')}))
 
     def test_no_program(self):
-        """Not there: nothing ran, so the app tries again later, as with a Gateway that is away."""
+        """Not there: nothing ran and nothing is kept of it, so the run goes to OpenClaw."""
         runs = runner.Runner(self.app(FakeModel()), host.Host([str(self.folder / 'none')]))
-        self.assertEqual(runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})['status'], 'unavailable')
+        self.assertIsNone(runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'}))
+        self.assertFalse(runs.takes({'action': 'status', 'job_id': self.job}))
 
 
 if __name__ == '__main__':

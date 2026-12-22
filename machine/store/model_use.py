@@ -12,6 +12,8 @@ import logging
 import sqlite3
 from pathlib import Path
 
+import timeutil
+
 LOG = logging.getLogger('personal-assistant')
 KEEP_DAYS = 90
 SCHEMA = '''CREATE TABLE IF NOT EXISTS runtime_calls(
@@ -53,7 +55,7 @@ def one_shot(config, purpose, way, ok, used, seconds):
         with contextlib.closing(sqlite3.connect(Path(path).expanduser(), timeout=1)) as db, db:
             db.execute('INSERT INTO model_use VALUES(?,?,?,?,?,1,?,?,?,?,?) ON CONFLICT DO UPDATE SET calls=calls+1,failed=failed+excluded.failed,'
                        'input=input+excluded.input,cached=cached+excluded.cached,output=output+excluded.output,whole_ms=whole_ms+excluded.whole_ms',
-                       (dt.datetime.now(dt.timezone.utc).date().isoformat(), purpose or 'unnamed', way or '-', used.get('provider') or '-', used.get('model') or '-',
+                       (timeutil.clock().date().isoformat(), purpose or 'unnamed', way or '-', used.get('provider') or '-', used.get('model') or '-',
                         int(not ok), *(used.get(k) or 0 for k in ('input', 'cached', 'output')), int(seconds * 1000)))
     except sqlite3.Error as error:
         LOG.info('one-shot not counted error=%s', type(error).__name__)
