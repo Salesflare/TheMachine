@@ -7,7 +7,7 @@ import re
 import mail_senders
 import next_actions
 from shared_connectors import received
-from graph import SOMEONE_ON_SLACK
+from machine.slack_names import SOMEONE_ON_SLACK
 from machine.kinds import KINDS
 
 LAYER = 1  # where a reply to a message goes (plain code over a message's metadata and the owner's accounts)
