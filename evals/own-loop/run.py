@@ -198,11 +198,12 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
                 raise
         app.action = action
         service.app = app
-        most, stop = [0.0], threading.Event()
+        most, watcher, stop = [0.0], [0.0], threading.Event()
 
         def watch():
             while not stop.wait(0.5):
                 most[0] = max(most[0], memory(roots()))
+                watcher[0] = time.thread_time()
         threading.Thread(target=watch, daemon=True).start()
         out, results = [], []
         for n, said in enumerate(['', case['then']] if case['then'] else ['']):
@@ -211,9 +212,12 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
                 app.store.decide(sid, 'other', said, f"chat-{case['key']}{'0' * 28}", 'dashboard')
             else:
                 app.store.decide(sid, 'accept', '', 'eval-doit-' + case['key'], 'dashboard')
-            cpu = cpu_used(roots())
+            beside, app_cpu, watched = cpu_used(roots()), time.process_time(), watcher[0]
             out.append(one_run(app, sid, seen, said))
-            out[-1]['cpu'] = round(cpu_used(roots()) - cpu, 2)  # app, engine or Gateway, helpers; the watcher's own share is the same on both sides
+            app_cpu = time.process_time() - app_cpu
+            # The app's own (with this file's ten looks a second, without its memory watcher), and all it started: the
+            # engine, or the Gateway and the helpers that ask it
+            out[-1].update(cpu_app=round(app_cpu - (watcher[0] - watched), 2), cpu_beside=round(cpu_used(roots()) - beside - app_cpu, 2))
             if engine:
                 last = list(app._own_loop.runs.values())[-1]
                 out[-1]['asked'], out[-1]['handed'] = last.asked, round(last.times['handed'] - last.times['request'], 4)
