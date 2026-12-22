@@ -372,10 +372,10 @@ HANDOFF = re.compile(r"(?i)\b(?:sign(?:ed)?[ -]?in|log(?:ged)?[ -]?in|signed out
 
 
 # The same buttons as the owner's dashboard names them ("tik daarna op Doorgaan"): a blocker in their language.
-LOCAL_CONTINUE = re.compile(r'\b(?:' + '|'.join(sorted({re.escape(i18n.t('Continue', lang=l)) for l in locale_prefs.LANGUAGES if l != 'en'}, key=len, reverse=True)) + r')\b')
+LOCAL_CONTINUE = re.compile(r'\b(?:' + '|'.join(sorted({re.escape(name) for l, name in i18n.t_everywhere('Continue').items() if l != 'en'}, key=len, reverse=True)) + r')\b')
 
 
-LOCAL_TRY_AGAIN = tuple({i18n.t('Try again', lang=l).lower() for l in locale_prefs.LANGUAGES})
+LOCAL_TRY_AGAIN = tuple({name.lower() for name in i18n.t_everywhere('Try again').values()})
 
 
 def retry_label(reason):
