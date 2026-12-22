@@ -16,7 +16,7 @@ const chart=b=>({key:'b2',type:'chart',title:'',name:'AI visibility',metric:'m',
 const whole=()=>({id:'note:1',title:'AI visibility',days:30,timed:true,undo:false,wants:null,read_at:at,gone:[],
  services:[{id:'rankshift',service:'rankshift',name:'Rankshift',state:'ok',updated:at,since:null,first:days[0],last:days[29]}],messages:[{id:7,title:'Quote for the garden',kind:'gmail.message',occurred_at:at}],
  blocks:[{key:'b1',type:'numbers',title:'',name:'Latest numbers',tiles:[{name:'AI visibility',unit:'%',value:26.1,good:'up',change:[20,26.1,30],rank:[3,5]},{name:'Average rank',unit:'',value:2.4,good:'down',change:null,rank:null}]},chart({with:[]}),
-  {key:'b3',type:'table',find:true,title:'',name:'Quotes',columns:['Firm','Fee'],rows:[['Oak Studio','$3,200'],['Fern Works','$3,850']],at},
+  {key:'b3',type:'table',find:true,title:'',name:'Quotes',columns:['Firm','Fee'],rows:[['Oak Studio','$3,200'],['Fern Works','Due 2026-11-14'],['2026-12-31 10:00','$1']],keys:['Oak Studio','Fern Works','2026-12-31 10:00'],at},
   {key:'b4',type:'list',title:'Before choosing',name:'',items:[{text:'Confirm the budget'},{text:'Ask for references',done:true}]},{key:'b5',type:'text',text:'Decide before January.'}]});
 let enabled=false,page1=whole(),made=null,past=[],posts=[],next=null;
 const blank=()=>({...whole(),id:'note:2',title:'',timed:false,services:[],messages:[],blocks:[]});
@@ -81,6 +81,7 @@ try{
   await menu('b2','Rename');await card('b2').locator('h3 textarea').fill('How visible');await card('b2').locator('h3 textarea').press('Enter');await card('b2').locator('h3').filter({hasText:'How visible'}).waitFor();
   await menu('b1','Remove');await card('b1').waitFor({state:'detached'});await shot('undo');await note.getByRole('button',{name:'Undo'}).click();await card('b1').waitFor();
   // a cell of a table read from messages, the owner's words, an item
+  const cells=(await card('b3').locator('td').allTextContents()).join('|');assert.ok(!/\d{4}-\d\d/.test(cells)&&/Due 14\u00a0Nov|Due Nov\u00a014/.test(cells),cells);
   await card('b3').locator('.pg-cell').first().click();await card('b3').locator('td textarea').fill('$2,950');await card('b3').locator('td textarea').press('Enter');await card('b3').getByText('$2,950').waitFor();
   assert.deepEqual(last().ops,[{op:'set',key:'b3',cell:['Oak Studio','Fee'],value:'$2,950'}]);
   await page.locator('[data-pg-write]').fill('- Script\n- Pick a date');await page.locator('[data-pg-write]').blur();await page.waitForFunction(()=>document.querySelectorAll('.pg-items').length===2);assert.deepEqual(last().ops[0].items,['Script','Pick a date']);

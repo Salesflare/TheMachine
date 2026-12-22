@@ -244,7 +244,8 @@ def load_pages(store, config, base):
     import living_pages
     import page_shape
     from connectors import rankshift
-    config.update(living_pages=True, ai_visibility=True)
+    from machine.experiments import questions
+    config.update(living_pages=True, ai_visibility=True, goal_experiments=True)
     account = dict(rankshift.SETUP['account'], boundary='work:Lumen Labs')
     config['accounts'].append(account)
     own, brands = 'Lumen Labs', {'Lumen Labs': (24, 9), 'Harbor Desk': (37, 46), 'Finch CRM': (31, 26), 'Tidewell': (11, 17), 'Marlow': (10, 8)}
@@ -262,6 +263,10 @@ def load_pages(store, config, base):
                        reviewed=True, metadata={'brand': own, 'from': day(30), 'to': day(1)},
                        body='Most cited sources: reviews.example (1,246 answers), guides.example (812 answers), forum.example (377 answers), lumenlabs.example (294 answers), videos.example (156 answers)'))
     store.commit_page(account['id'], {'through': day(1), 'older': True, 'coverage_complete': True, 'account_name': own}, events)
+    asked = [('What is the best CRM for a small team?', 0), ('Which CRM works with Outlook?', .04), ('How do I stop typing data into a CRM?', .31), ('Best sales tools for agencies', .12), ('What are good alternatives to Finch CRM?', .46)]
+    with store.connect() as db:
+        questions.keep(db, account['id'], own, [dict(id=f'q{n}', text=text, rivals=['Harbor Desk', 'Finch CRM'][n % 2:]) for n, (text, _) in enumerate(asked)],
+                       [(f'q{n}', day(back), share, 40) for n, (_, share) in enumerate(asked) for back in range(1, 60)])
     quotes = [('Oak Studio', '$3,200', '2 site visits are included.', '2027-05-08'), ('Fern Works', '$3,850', '4 site visits and the planting plan are included.', '2027-05-16'),
               ('Birch & Co', '$4,100', '3 site visits are included.', '2027-05-12')]
     store.commit_page('work-gmail', dict(store.checkpoint('work-gmail') or {}), [

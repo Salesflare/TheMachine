@@ -1,5 +1,6 @@
 """The Pages tab (living_pages.py, page_shape.py): a page the owner shapes by a sentence or by hand, its tables read from
 their messages, and the pages made before. A real sealed store; the model is made up, and so is all data."""
+import datetime as dt
 import json
 import tempfile
 import time
@@ -7,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import embeddings
 import living_pages
 import machine.main as main
 from machine import actions
@@ -236,7 +238,89 @@ class Living(unittest.TestCase):
         got = self.say(self.new(), 'mijn mail', dict(ops=[dict(FIND, terms=[], language='Dutch', **{'from': ['gmail', 'browser']})]))
         self.assertIn('Are you in on Friday', self.asked[1])
         self.assertIn('your own words in Dutch', self.asked[1])
-        self.assertEqual([r[0] for r in got['page']['blocks'][0]['rows']], ['Oak', 'Oak (2)', 'Oak (3)'])
+        [table] = got['page']['blocks']
+        self.assertEqual(table['rows'], [['Oak', 'a'], ['Oak', 'b'], ['Oak', 'c']])  # what tells them apart is never shown
+        self.assertEqual(len(set(table['keys'])), 3)
+        self.act('shape', id=got['page']['id'], ops=[dict(op='set', key=table['key'], cell=[table['keys'][1], 'What'], value='mine')])
+        self.assertEqual(self.blocks(got['page']['id'])[0]['rows'], [['Oak', 'a'], ['Oak', 'mine'], ['Oak', 'c']])
+
+    def test_sorted_in_code_newest_first_or_soonest_first(self):
+        self.mail(1)
+        self.found = dict(title='Open', columns=['What', 'Date', 'Price'], sources=[1],
+                          rows=[['a', '2026-11-02', '$900'], ['b', '', ''], ['c', 'Sent 2026-11-09 10:00', '$1,200'], ['d', '2026-11-14', '$80']])
+        node = self.new()
+        self.say(node, 'everything open', dict(ops=[dict(FIND, title='Open')]))
+        key, order = self.blocks(node)[0]['key'], lambda: ''.join(r[0] for r in self.blocks(node)[0]['rows'])
+        self.asked.clear()
+        back = dict(ops=[], cannot=dict(why='unclear', what='Newest first or oldest first?'))
+        got = self.say(node, 'sort by date', [back, dict(ops=[dict(op='set', key=key, sort='date')], cannot=back['cannot'])])
+        self.assertIn('Do not ask back', self.asked[1])
+        self.assertEqual((got['cannot'], order(), len(self.asked)), (None, 'dcab', 2))  # and nothing is looked up again
+        for op, want in ((dict(sort='Date', order='up'), 'acdb'), (dict(sort='price'), 'cadb'), (dict(sort='What', order='down'), 'dcba')):
+            self.act('shape', id=node, ops=[dict(op='set', key=key, **op)])
+            self.assertEqual(order(), want)
+        self.act('undo', id=node)
+        self.assertEqual(order(), 'cadb')
+        with self.assertRaises(OwnerError):
+            self.act('shape', id=node, ops=[dict(op='set', key=key, sort='Colour')])
+        self.clock.move(days=-20)  # all still to come
+        self.act('shape', id=node, ops=[dict(op='set', key=key, sort='date')])
+        self.assertEqual(order(), 'acdb')
+
+    def test_narrowed_in_place_when_it_was_sorted_by_a_date_it_no_longer_has(self):
+        node, key = self.quotes()
+        self.act('shape', id=node, ops=[dict(op='set', key=key, sort='First plan')])
+        self.found = dict(title='Cheap', columns=['Firm', 'Due'], rows=[['Oak', '']], sources=[1])
+        got = self.say(node, 'only the cheap one', dict(ops=[dict(op='set', key=key, find='the cheapest garden quote')]))
+        self.assertEqual((got['done'], got['page']['blocks'][0]['rows']), ([['set', key]], [['Oak', '']]))
+
+    def test_the_meetings_ahead_with_who_is_in_them(self):
+        self.app.config['accounts'].append(dict(id='cal', service='calendar', boundary='work:Example'))
+        start = self.clock.at
+        self.app.store.commit_page('cal', {}, [dict(account_id='cal', source_id=f'e{i}', kind='calendar.event', deleted=False, reviewed=True, title=f'Call {i}', body='',
+            occurred_at=(start + dt.timedelta(hours=6 * i + 1)).isoformat(), metadata={'attendees': [{'email': 'me@example.com', 'self': True}, {'displayName': f'Guest {i}', 'email': 'g@example.com'}]}) for i in range(30)])
+        messages, _ = living_pages.evidence(self.app, dict(find='my meetings next week', terms=[], **{'from': ['calendar']}))
+        self.assertEqual({m['title']: m['sender'] for m in messages}, {f'Call {i}': f'Guest {i}' for i in range(30)})
+
+    def test_what_is_said_after_nothing_was_found_goes_on_with_it(self):
+        node = self.new()
+        self.say(node, 'customers who complained', dict(ops=[FIND]))
+        self.say(node, 'with name and date', dict(ops=[FIND]))
+        self.assertIn('BEFORE [{"said": "customers who complained"', self.asked[1])
+
+    def test_a_table_that_finds_nothing_leaves_the_one_it_was_to_replace(self):
+        node, key = self.quotes()
+        self.found = dict(missing=True)
+        got = self.say(node, 'only the cheap ones', dict(ops=[dict(op='remove', key=key), FIND]))
+        self.assertEqual((got['done'], got['cannot']['why'], len(self.blocks(node))), ([], 'data', 1))
+
+    def test_titles_in_sentence_case_with_names_as_they_are(self):
+        self.mail(1, 'Customer Complaints', 'We met Kestrel Energy and they were unhappy')
+        self.found = dict(QUOTES, columns=['Customer Name', 'First Plan', 'Seen By AI'])
+        got = self.say(self.new(), 'complaints from Oak Studio', dict(language='English', ops=[
+            dict(op='rename', title='Customer Complaints'), dict(FIND, title='Complaints About Kestrel Energy And Oak Studio', terms=['unhappy'])]))
+        self.assertEqual((got['page']['title'], got['page']['blocks'][0]['name']), ('Customer complaints', 'Complaints about Kestrel Energy and Oak Studio'))
+        self.assertEqual(got['page']['blocks'][0]['columns'], ['Customer name', 'First plan', 'Seen by AI'])
+        for title, language, want in (('Invoice To-Dos', 'English', 'Invoice to-dos'), ('Offene Rechnungen Dezember', 'German', 'Offene Rechnungen Dezember'),
+                                      ('Quotes in December', 'English', 'Quotes in December'), ('Meetings Next Week', '', 'Meetings next week')):
+            self.assertEqual(page_shape.sentence(title, language, page_shape.name_words(())), want)
+
+    def test_found_by_meaning_too_and_by_words_alone_when_that_is_down(self):
+        self.mail(1, 'Invoice 12', 'You charged us twice')
+        self.mail(2, 'Quote', 'A quote')
+        self.found = dict(QUOTES, sources=[1])
+        self.app.config['embeddings'] = dict(url='http://127.0.0.1:9', model='x')
+        with patch.object(embeddings, 'related', return_value=[embeddings.Hit(1, .3)]) as related:
+            self.say(self.new(), 'who is unhappy', dict(ops=[dict(FIND, find='unhappy customers', terms=['quote'])]))
+        self.assertIn('charged us twice', self.asked[1])
+        self.assertEqual((related.call_args.args[2], related.call_args.kwargs['timeout']), (['work'], 3))
+        self.asked.clear()
+        with patch.object(embeddings, 'related', side_effect=AssertionError):
+            self.app.living_tick('')  # the clock never asks for a vector
+        self.assertEqual(self.asked, [])
+        with patch.object(embeddings, 'related', side_effect=embeddings.EmbeddingError('timeout')):
+            self.say(self.new(), 'who is unhappy', dict(ops=[dict(FIND, find='unhappy customers', terms=['quote'])]))
+        self.assertNotIn('charged us twice', self.asked[1])
 
     def quotes(self):
         self.mail(1)

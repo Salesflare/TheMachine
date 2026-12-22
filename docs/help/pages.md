@@ -25,11 +25,16 @@ Say what to change in the same field: "last 90 days", "put the table first", "dr
 - **⋯** on a block: drag it to move the block, or tap it to move, rename or remove it, or to show a chart as a table.
 - **Your own words**: type below the last block. Lines that start with a dash become a list. **Add open ones to To-dos** in the list's ⋯ menu makes to-dos of it.
 - **Tables**: tap a cell in one made from your messages to correct it. Your version stays.
+- **Order**: say "sort by date". Newest comes first, or soonest first when everything is still to come. Say "oldest first" to turn it around.
 
 Every change has **Undo**. If something takes too long or fails, nothing changes and your sentence stays in the field, so you can try again.
 
 ## Where it comes from
 
-Numbers come from the services you connected, like Rankshift, Trakkr, Stripe or Salesforce, and are read each time you open the page. Tables are made from your messages and read again when those messages change. Tap the line under the page's name to see its sources and how fresh they are. Your browser history is never used.
+Numbers come from the services you connected, like Rankshift, Trakkr, Stripe or Salesforce, and are read each time you open the page. Tables are made from your messages and meetings, found by their words and by meaning, and read again when those messages change.
+
+Tap the line under the page's name to see its sources and how fresh they are. Your browser history is never used.
+
+While a goal runs [experiments](experiments.md), a page can also show the questions your AI visibility service asks, with the ones that name you least first.
 
 If a page needs a service you haven't connected, it says which one. Connect it there, and the page fills in by itself once the first read is done.

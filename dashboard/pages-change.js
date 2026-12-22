@@ -47,7 +47,7 @@ const PG_ON={up:(b,i)=>({op:'move',to:i-1}),down:(b,i)=>({op:'move',to:i+1}),rem
  with:(b,i,el)=>({op:'set',with:[...b.with,el.dataset.brand]}),without:(b,i,el)=>({op:'set',with:b.with.filter(x=>x!==el.dataset.brand)})};
 async function pgTapped(a,el){const card=el.closest('[data-key]'),b=pgBlock(card.dataset.key);
  if(a==='name')return pgField(card.querySelector('h3'),b.title||(b.type==='list'?'':b.name),t('Name'),100,title=>({op:'set',key:b.key,title}));
- if(a==='cell'){const [i,j]=el.dataset.at.split(',');return pgField(el.parentNode,b.rows[i][j],b.columns[j],300,value=>({op:'set',key:b.key,cell:[b.rows[i][0],b.columns[j]],value}))}
+ if(a==='cell'){const [i,j]=el.dataset.at.split(',');return pgField(el.parentNode,b.rows[i][j],b.columns[j],300,value=>({op:'set',key:b.key,cell:[b.keys[i],b.columns[j]],value}))}
  if(a==='todos'){const r=await pgPost({op:'todos',id:pagesShown.id,key:b.key});pgSay=r.made===1?t('1 to-do added'):t('{} to-dos added',r.made);pgTake(r);return pgFit()}
  return pgDo({ops:[{key:b.key,...PG_ON[a](b,pagesShown.blocks.indexOf(b),el)}]})}
 // One value typed in its place: Enter or leaving keeps it, Escape doesn't

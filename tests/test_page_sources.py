@@ -9,8 +9,10 @@ import living_pages
 import machine.main as main
 import note_pages
 import page_figures
+import page_shape
 import timeutil
 from connectors import rankshift, trakkr
+from machine.experiments import questions
 from machine import kinds, services
 from pinned import pinned
 import sources
@@ -148,6 +150,19 @@ class Numbers(unittest.TestCase):
         self.assertEqual((found['name'], found['last']), ('Trakkr', '2026-11-15'))
         self.assertGreater(len(found['metrics']['trakkr/Example Tools/visibility_score']['series']['Example Tools']), 300)
         self.assertEqual(found['tables']['trakkr/Example Tools/models']['rows'](30), [['Perplexity', '51.5'], ['ChatGPT', '38']])
+
+        # The questions it asks, kept while experiments are on: the ones that name the brand least first
+        table, brand = 'trakkr/Example Tools/questions', 'Example Tools'
+        self.assertNotIn(table, found['tables'])
+        account = self.app.config['accounts'][-1]['id']
+        with self.app.store.connect() as db:
+            questions.keep(db, account, brand, [dict(id='1', text='Best tool?', rivals=['Rival One', 'Rival Two']), dict(id='2', text='Which one is cheap?'), dict(id='3', text='Not measured yet')],
+                           [('1', '2026-11-14', .2, 10), ('1', '2026-11-13', .4, 10), ('1', '2026-09-01', 1, 10), ('2', '2026-11-14', 0, 10)])
+            self.app.config['goal_experiments'] = True
+            data, _ = living_pages.sources(self.app, db)
+            rows = data['services']['trakkr/Example Tools']['tables'][table]['rows'](30)
+        self.assertEqual(rows, [['Which one is cheap?', '0.0%', ''], ['Best tool?', '30.0%', 'Rival One, Rival Two']])
+        self.assertIn('Which one is cheap? 0.0%', page_shape.outline(dict(title='', days=30, blocks=[]), dict(data, records={}, not_connected={})))
 
     def test_records_of_stripe_come_before_messages(self):
         self.connect(dict(id='billing', service='stripe', boundary='work:Example'))

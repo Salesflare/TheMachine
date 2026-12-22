@@ -3,12 +3,14 @@ as reference numbers (machine/kinds.py `figures`: 'summary') says them in lines:
 Claude 26.1%, Gemini 13.0%", "Competitors: Oak 24.1%". Plain code reads those lines into a series per brand and number
 and the tables that go with them (`connected`), each time a page is shown, so a page's numbers are the service's own."""
 import datetime as dt
+import collections
 import json
 import re
 
 from i18n import t
 from machine import feature_flags, kinds, names, services
 from machine.app import connection_state
+from machine.experiments import questions
 
 ITEM = re.compile(r'(.+?) \(?(-?\d[\d,]*(?:\.\d+)?)(%?)(?: ([^()]*))?\)?')  # "Oak 12.3%", "oak.example (6,246 answers)"
 ONE = re.compile(r'(-?\d[\d,]*(?:\.\d+)?)(%?)(?: .*)?')  # "12.3% (mentioned in 14 of 138 AI answers)", "42.3 of 100"
@@ -77,7 +79,7 @@ def stored(app, db, account, withheld):
     return sorted((r for r in rows if not withheld(r)), key=lambda r: (r['occurred_at'], r['id']))
 
 
-def brand_source(service, account, brand, rows, several):
+def brand_source(service, account, brand, rows, several, asked=None):
     """What one brand of a service has: its numbers by day, next to the competitors', and its tables."""
     prefix, metrics, first, models, cited = f'{service}/{brand}/', {}, None, None, None
     for row in rows:
@@ -107,15 +109,38 @@ def brand_source(service, account, brand, rows, several):
     if len(main['series']) > 1:
         tables[prefix + 'brands'] = dict(name=t('Brands in AI answers'), columns=[t('Brand'), main['name'], t('Change')], rows=lambda days: against(main, brand, days))
     if models:
-        tables[prefix + 'models'] = dict(name=t('By AI model'), columns=[t('AI model'), main['name']], rows=lambda days: [[n, shown(v, u)] for n, v, u in models[:MOST]], fixed=True)
+        tables[prefix + 'models'] = dict(name=t('By AI model'), columns=[t('AI model'), main['name']], rows=lambda days: [[n, shown(v, u)] for n, v, u in models[:MOST]], fixed=True, top=8)
     if cited:
         days = (dt.date.fromisoformat(last[1]) - dt.date.fromisoformat(last[0])).days + 1
         count = t('Answers citing it, last {} days', days) if 'answer' in cited[1] else t('Citations, last {} days', days)
-        tables[prefix + 'sources'] = dict(name=t('Most cited sources'), columns=[t('Site'), count], rows=lambda _: [[n, shown(v, u)] for n, v, u in cited[0][:MOST]], fixed=True)
+        tables[prefix + 'sources'] = dict(name=t('Most cited sources'), columns=[t('Site'), count], rows=lambda _: [[n, shown(v, u)] for n, v, u in cited[0][:MOST]], fixed=True, top=8)
+    if asked:
+        tables[prefix + 'questions'] = dict(name=t('Questions where AI names you least'), columns=[t('Question'), t('Names you, all AI models'), t('Names instead')],
+                                            rows=lambda days: weakest(*asked, days), top=3)
     title = names.service_name(service)
     own = main['series'][brand]
     return dict(id=f'{service}/{brand}', service=service, name=f'{title}, {brand}' if several else title, own=brand, metrics=metrics, tables=tables,
                 first=own[0][0], last=own[-1][0])
+
+
+def weakest(listed, readings, days):
+    """The questions a service asks AI, the ones whose answers name the brand least first: [question, share of its answers over
+    the days, the competitors they name]."""
+    first = (dt.date.fromisoformat(max(day for _, day, _ in readings)) - dt.timedelta(days=days - 1)).isoformat()
+    shares = collections.defaultdict(list)
+    for question, day, share in readings:
+        if day >= first:
+            shares[question].append(100 * share)
+    found = [(sum(shares[q['id']]) / len(shares[q['id']]), q) for q in listed if q['id'] in shares]
+    return [[q['text'], shown(share, '%'), ', '.join(q['rivals'][:3])] for share, q in sorted(found, key=lambda f: (f[0], f[1]['text']))][:MOST]
+
+
+def questions_of(app, db, account, brand):
+    """(the questions, their days) of a brand, kept while experiments are on (machine/experiments/questions.py); None without."""
+    if not questions.on(app.config) or not questions.has(db):
+        return None
+    listed, readings = questions.of(db, account['id'], brand), questions.readings(db, account['id'], brand)
+    return (listed, readings) if listed and readings else None
 
 
 def against(metric, own, days):
@@ -146,7 +171,7 @@ def connected(app, db, withheld):
         if state == 'reading' and not groups:
             reading[service] = names.service_name(service)
     for service, account, brand, rows, state, since in brands:
-        found = brand_source(service, account, brand, rows, sum(b[0] == service for b in brands) > 1)
+        found = brand_source(service, account, brand, rows, sum(b[0] == service for b in brands) > 1, questions_of(app, db, account, brand))
         if found:
             out.setdefault(found['id'], dict(found, state=state, updated=since, since=since))
     offered = {s: dict(name=names.service_name(s), what=services.SWITCHES[s][0]) for s in SERVICES if feature_flags.service_on(app.config, s)}
