@@ -393,6 +393,7 @@
  "company: one of the owner's companies: {}",
  "connect: the source to connect, as Connections names it (slack, gmail, outlook, whatsapp…)",
  "connect: {} is connected already. Read it through that connection{}, never the browser.",
+ "corpus is one of {}.",
  "couldn’t check",
  "couldn’t reach it",
  "day is YYYY-MM-DD",

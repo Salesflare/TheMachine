@@ -1,5 +1,5 @@
 """memory_search and memory_get in our own engine: what they find, what they may reach (never more than OpenClaw's own settings
-allow), and that what the owner deleted is gone at the next search. TIMES=1 also prints how long a large record takes."""
+allow), that a search only reads, and that what the owner deleted is gone. TIMES=1 also prints how long a large record takes."""
 import json
 import os
 import sqlite3
@@ -9,17 +9,29 @@ import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT)]
+import run_record  # noqa: E402
+import talk_live  # noqa: E402
 from machine.engine import tools  # noqa: E402
 from machine.engine.tools import memory  # noqa: E402
+from machine.search import embeddings, recall_index  # noqa: E402
 
 OPEN = {'memory': {'search': {'sources': ['memory', 'sessions'], 'rememberAcrossConversations': True}}}
+MODEL = {'url': 'http://127.0.0.1:1', 'model': 'made-up', 'dims': 3}
 
 
 def resident():
     return int(Path('/proc/self/statm').read_text(encoding='utf-8').split()[1]) * os.sysconf('SC_PAGE_SIZE')
+
+
+def meaning(settings, texts, timeout=120):
+    """A made-up model of three meanings."""
+    kinds = (('dentist', 'teeth', 'molar'), ('train', 'rail'), ('paint', 'tiles'))
+    raw = [[float(any(w in text.casefold() for w in words)) for words in kinds] for text in texts]
+    return [[x / (sum(v) ** 0.5 or 1) for x in v] for v in raw]
 
 
 class Memory(unittest.TestCase):
@@ -31,14 +43,16 @@ class Memory(unittest.TestCase):
         (self.workspace / 'memory').mkdir(parents=True)
         self.database = str(self.home / 'app.db')
         with self.connect() as db:
-            db.execute('CREATE TABLE run_turns(id INTEGER PRIMARY KEY,run_id TEXT,role TEXT,text TEXT,at TEXT)')
-            db.execute('CREATE TABLE talk_lines(id INTEGER PRIMARY KEY,talk_id TEXT,role TEXT,text TEXT,at TEXT)')
-        self.run_ = SimpleNamespace(connect=self.connect, config={'openclaw_workspace': str(self.workspace), 'database': self.database,
-                                                                  'openclaw_config': str(self.home / 'openclaw.json')})
+            db.execute('PRAGMA journal_mode=WAL')
+            run_record.ensure(db)
+            talk_live.initialize(db)
+            recall_index.ensure(db)
+        self.config = {'openclaw_workspace': str(self.workspace), 'database': self.database, 'openclaw_config': str(self.home / 'openclaw.json')}
+        self.run_ = SimpleNamespace(connect=self.connect, config=self.config)
         self.allow(OPEN)
 
     def connect(self):
-        return sqlite3.connect(self.database)
+        return sqlite3.connect(self.database, timeout=1)
 
     def allow(self, settings):
         (self.home / 'openclaw.json').write_text(json.dumps(settings), encoding='utf-8')
@@ -48,10 +62,22 @@ class Memory(unittest.TestCase):
 
     def said(self, text, role='owner', run='r1'):
         with self.connect() as db:
-            db.execute("INSERT INTO run_turns(run_id,role,text,at) VALUES(?,?,?,'2026-12-01T10:00:00+00:00')", (run, role, text))
+            number = db.execute('SELECT count(*) FROM run_turns').fetchone()[0]
+            db.execute("INSERT INTO run_turns(run_id,n,role,text,at,ref) VALUES(?,1,?,?,'2026-12-01T10:00:00+00:00',?)", (run, role, text, f'ref{number}'))
+
+    def fill(self, conversations=True, settings=None):
+        rounds = 0
+        while recall_index.step(self.connect, self.workspace, conversations, settings):
+            rounds += 1
+            self.assertLess(rounds, 1000)
+        return rounds
+
+    def answer(self, query, **more):
+        return json.loads(memory.do(self.run_, 'memory_search', {'query': query, **more}))
 
     def ask(self, query, **more):
-        return json.loads(memory.do(self.run_, 'memory_search', {'query': query, **more}))['results']
+        self.fill()
+        return self.answer(query, **more)['results']
 
     def test_finds_a_note_where_it_is_and_reads_it(self):
         self.note('MEMORY.md', '# Home\nThe spare key is with the neighbor.\n\n# Travel\nPrefers the window seat on trains.\n')
@@ -64,20 +90,49 @@ class Memory(unittest.TestCase):
     def test_finds_what_was_said_and_says_who_said_it(self):
         self.said('We picked the blue tiles for the kitchen.')
         self.said('The start message about tiles', role='start')
+        with self.connect() as db:
+            db.execute("INSERT INTO talk_lines(suggestion_id,talk_id,role,text,at) VALUES('','t1','assistant','The tiles arrive on Monday.',1796000000)")
         hits = self.ask('kitchen tiles', corpus='sessions')
-        self.assertEqual([(h['said_by'], h['source']) for h in hits], [('the owner', 'sessions')])
+        self.assertEqual([(h['said_by'], h['at'][:4]) for h in hits], [('the owner', '2026'), ('The Machine', '2026')])
 
-    def test_a_changed_or_deleted_text_is_gone_at_the_next_search(self):
+    def test_a_deleted_line_leaves_the_index_at_once_and_a_file_at_the_next_step(self):
         self.note('memory/2026-12-01.md', 'The gardener comes on Tuesday.')
         self.said('The gardener was paid.')
-        self.assertEqual(len(self.ask('gardener')), 2)
+        self.said('The gardener was thanked.')
+        self.assertEqual(len(self.ask('gardener', maxResults=9)), 3)
         with self.connect() as db:
-            db.execute('UPDATE run_turns SET text=NULL')
-        self.note('memory/2026-12-01.md', 'The plumber comes on Friday, early.')
+            db.execute("UPDATE run_turns SET text=NULL WHERE text LIKE '%paid%'")
+            db.execute("DELETE FROM run_turns WHERE text LIKE '%thanked%'")
+            self.assertEqual(db.execute("SELECT count(*) FROM recall_passages WHERE source='turn'").fetchone()[0], 0)
+        (self.workspace / 'memory/2026-12-01.md').write_text('The plumber comes on Friday, early.', encoding='utf-8')
+        self.assertNotIn('gardener', json.dumps(self.answer('gardener')))  # found by its old words, read as it is now
         self.assertEqual(self.ask('gardener'), [])
         self.assertEqual(len(self.ask('plumber')), 1)
         (self.workspace / 'memory/2026-12-01.md').unlink()
-        self.assertEqual(self.ask('plumber'), [])
+        self.assertEqual(self.answer('plumber')['results'], [])
+        self.fill()
+        with self.connect() as db:
+            self.assertEqual([db.execute(f'SELECT count(*) FROM {t}').fetchone()[0] for t in ('recall_files', 'recall_passages', 'recall_vectors')], [0, 0, 0])
+            self.assertEqual(db.execute("SELECT count(*) FROM recall_search WHERE recall_search MATCH 'plumber OR gardener'").fetchone()[0], 0)
+
+    def test_finds_by_meaning_what_words_miss_and_by_words_when_the_model_is_away(self):
+        self.config['embeddings'] = MODEL
+        self.note('MEMORY.md', '# Health\nMolar checked, next visit in May.\n\n# Travel\nTakes the train to work.\n')
+        with mock.patch.object(embeddings, 'embed', meaning):
+            self.fill(settings=MODEL)
+            hits = self.answer('dentist')['results']
+            self.assertEqual([h['startLine'] for h in hits], [1])
+            self.assertEqual(self.answer('train')['results'][0]['startLine'], 4)
+        with mock.patch.object(embeddings, 'embed', side_effect=embeddings.EmbeddingError('unreachable')):
+            self.assertEqual(self.answer('dentist')['results'], [])
+            self.assertEqual(self.answer('train')['results'][0]['startLine'], 4)
+
+    def test_a_part_the_model_refuses_is_not_asked_again(self):
+        self.note('MEMORY.md', 'Takes the train to work.')
+        with mock.patch.object(embeddings, 'embed', side_effect=embeddings.EmbeddingError('http_400')) as asked:
+            self.fill(settings=MODEL)
+            self.fill(settings=MODEL)
+            self.assertEqual(asked.call_count, 1)
 
     def test_conversations_only_where_openclaw_searches_them_too(self):
         self.said('We picked the blue tiles.')
@@ -113,33 +168,88 @@ class Memory(unittest.TestCase):
         hits = self.ask('painter invoice', maxResults=6)
         self.assertEqual(sorted(h['source'] for h in hits), ['memory'] * 3 + ['sessions'] * 3)
 
-    def test_a_search_writes_nothing_and_needs_no_write_lock(self):
+    def test_a_search_only_reads_and_says_when_not_all_is_in_yet(self):
         self.said('We picked the blue tiles.')
+        self.assertIn('incomplete', self.answer('blue tiles'))
+        self.fill()
         held = sqlite3.connect(self.database, isolation_level=None)
         self.addCleanup(held.close)
-        held.execute('PRAGMA journal_mode=WAL')
-        held.execute('BEGIN IMMEDIATE')
-        began = time.monotonic()
-        self.assertEqual(len(self.ask('blue tiles')), 1)
-        self.assertLess(time.monotonic() - began, 2)
+        held.execute('BEGIN IMMEDIATE')  # another write goes on meanwhile
+        found = self.answer('blue tiles')
+        self.assertEqual((len(found['results']), 'incomplete' in found), (1, False))
 
     def test_a_kind_has_them_only_when_it_names_them(self):
         kind = SimpleNamespace(name='review', tools=('memory_search',))
         self.assertEqual([t['name'] for t in tools.tools_for(kind)], ['memory_search'])
+
+    def test_with_message_protection_the_words_and_names_are_not_on_disk(self):
+        import machine.main as machine_main
+        self.note('memory/zanzibar.md', 'The zeppelin leaves at noon.')
+        for protect, clear in ((True, False), (False, True), (True, False)):  # turned off and on again: made anew each time
+            store = machine_main.Store(str(self.home / 'store.sqlite'), protect=protect)
+            self.run_.connect = store.connect
+            recall_index.step(store.connect, self.workspace, True)
+            self.assertEqual(self.answer('zeppelin')['results'][0]['path'], 'memory/zanzibar.md')
+            raw = sqlite3.connect(store.path)
+            kept = json.dumps([[str(v) for v in r] for t in ('recall_files', 'recall_passages') for r in raw.execute(f'SELECT * FROM {t}')])
+            raw.close()
+            self.assertEqual('zeppelin' in kept and 'zanzibar' in kept, clear)
+            if protect:
+                self.assertNotRegex(kept, 'zeppelin|zanzibar')
 
     @unittest.skipUnless(os.environ.get('TIMES'), 'a measurement, by hand')
     def test_how_long_it_takes(self):
         words = [f'word{n}' for n in range(4000)]
         for number in range(400):
             self.note(f'memory/{number}.md', '\n'.join(' '.join(words[(number * 31 + line * 7 + n * 13) % 4000] for n in range(25)) for line in range(60)))
+        self.note('MEMORY.md', '\n'.join(' '.join(words[(line * 7 + n * 13) % 4000] for n in range(25)) for line in range(15_000)))  # a very long one
         with self.connect() as db:
-            db.executemany("INSERT INTO run_turns(run_id,role,text,at) VALUES(?,'reply',?,'2026-12-01')",
-                           [(f'r{n // 6}', ' '.join(words[(n * 17 + k * 11) % 4000] for k in range(60))) for n in range(20_000)])
-        before = resident()
+            db.executemany("INSERT INTO run_turns(run_id,n,role,text,at,ref) VALUES(?,1,'reply',?,'2026-12-01',?)",
+                           [(f'r{n // 6}', ' '.join(words[(n * 17 + k * 11) % 4000] for k in range(60)), str(n)) for n in range(20_000)])
+        made = lambda settings, texts, timeout=120: [[((hash(t) >> (k % 48)) & 15) / 128 for k in range(256)] for t in texts]  # noqa: E731
+        longest, before = [0.0], resident()
+
+        class Timed(sqlite3.Connection):
+            def execute(self, sql, *args):
+                if sql == 'BEGIN IMMEDIATE':
+                    self.began = time.monotonic()
+                return super().execute(sql, *args)
+
+            def __exit__(self, *args):
+                out = super().__exit__(*args)
+                longest[0] = max(longest[0], time.monotonic() - getattr(self, 'began', time.monotonic()))
+                self.close()
+                return out
+        connect = lambda: sqlite3.connect(self.database, factory=Timed)  # noqa: E731
+        size = os.path.getsize(self.database)
+        began, rounds, steps = time.monotonic(), 0, []
+        model = {**MODEL, 'dims': 256, 'query_floor': 0}
+        while True:
+            step = time.monotonic()
+            more = recall_index.step(connect, self.workspace, True)
+            steps.append(time.monotonic() - step)
+            if not more:
+                break
+        print(f'filling: {time.monotonic() - began:.1f} s in {len(steps)} steps, longest step {max(steps):.2f} s, longest write {longest[0] * 1000:.0f} ms, {(resident() - before) / 1e6:.0f} MB more')
+        with self.connect() as db:
+            print(db.execute('SELECT count(*) FROM recall_passages').fetchone()[0], 'parts')
         for label in ('first', 'second', 'third'):
             began = time.monotonic()
-            self.ask('word17 word230 word999')
-            print(f'{label}: {time.monotonic() - began:.3f} s, {(resident() - before) / 1e6:.0f} MB more')
+            self.answer('word17 word230 word999')
+            print(f'{label} by words: {time.monotonic() - began:.3f} s, {(resident() - before) / 1e6:.0f} MB more')
+        print(f'on disk, words: {(os.path.getsize(self.database) - size) / 1e6:.0f} MB more')
+        with mock.patch.object(embeddings, 'embed', made):
+            with self.connect() as db:
+                db.execute("INSERT INTO recall_vectors SELECT id,'made-up',256,? FROM recall_passages", (embeddings.pack([1 / 16] * 256),))
+            self.config['embeddings'] = model
+            for label in ('first', 'second'):
+                began = time.monotonic()
+                self.answer('word17 word230 word999')
+                print(f'{label} with meaning: {time.monotonic() - began:.3f} s, {(resident() - before) / 1e6:.0f} MB more')
+        print(f'on disk, all: {(os.path.getsize(self.database) - size) / 1e6:.0f} MB more')
+        began = time.monotonic()
+        recall_index.step(connect, self.workspace, True)
+        print(f'a step with nothing new: {time.monotonic() - began:.3f} s')
 
 
 if __name__ == '__main__':
