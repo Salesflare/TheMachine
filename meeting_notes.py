@@ -213,6 +213,11 @@ def added(db, event, kind=NOTES):
                       (event['account_id'], PREFIX[kind] + str(event['id']), kind)).fetchone()
 
 
+def recorded(row):
+    """The ids of the recordings a transcript (a row of `added`, or None) was joined from."""
+    return list(json.loads(row['metadata'] or '{}').get('pieces') or []) if row else []
+
+
 def added_for(db, event_ids):
     """{meeting event id: {'notes': {by, at, chars}, 'transcript': {...}}} for those of these meetings that have notes
     or a transcript added (each key only when it has that): the Calendar's marker."""
@@ -244,14 +249,15 @@ def _people_meta(em):
             'attendees': [people(a) for a in em.get('attendees') or [] if isinstance(a, dict)][:200]}
 
 
-def plan(db, event_id, text, by, at, append=False, field='notes', written_from=None, via=None, heard=False):
+def plan(db, event_id, text, by, at, append=False, field='notes', written_from=None, via=None, heard=False, recording=None):
     """What saving a meeting's notes (or its transcript: field) changes: (result, write). Adds it, or replaces the one it
     has (append: below it); empty text removes it. Only that field: the other is never touched, whatever the text
     looks like. by: 'owner' or 'machine'; written_from: 'transcript' when The Machine wrote the notes from the
     meeting's transcript (meeting_writer.py), shown as such. via: one of OWN_RECORDINGS for a recording the owner made
     on their watch or the desktop app (machine/app/wear.py), kept with it; heard: Listen all day heard it in passing
     (not a recording the owner chose), so the meeting app's own transcript, when it has one, comes first
-    (meeting_writer.source). write is None (nothing changes), ('remove', id), ('update', id, row) or
+    (meeting_writer.source); recording: its own id, kept in the transcript's `pieces`, so a finish asked again is known
+    (recorded). write is None (nothing changes), ('remove', id), ('update', id, row) or
     ('insert', row): Store.save_meeting_notes makes it, as only assistant.py writes events (sealed). It becomes a new
     version of its signal, so the next review reads it."""
     kind = field_kind(field)
@@ -271,10 +277,11 @@ def plan(db, event_id, text, by, at, append=False, field='notes', written_from=N
     if not text:
         return {**result, 'removed': bool(old)}, ('remove', old['id']) if old else None
     em = json.loads(event['metadata'] or '{}')
+    pieces = [*(recorded(old) if append else []), *([recording] if recording else [])]
     meta = {'event_id': event['id'], 'start_at': event['occurred_at'], 'end_at': em.get('end_at'), 'format': 'markdown', 'field': result['field'],
             'added_by': 'owner' if by == 'owner' else 'machine', 'added_at': at,
             **({'written_from': 'transcript'} if written_from == 'transcript' and by != 'owner' else {}),
-            **({'via': via} if via else {}), **({'heard': True} if heard else {}), **_people_meta(em)}  # the meeting's people, so sharing judges it by the same people as the meeting
+            **({'via': via} if via else {}), **({'heard': True} if heard else {}), **({'pieces': pieces} if pieces else {}), **_people_meta(em)}  # the meeting's people, so sharing judges it by the same people as the meeting
     digest = hashlib.sha256(text.encode()).hexdigest()
     row = db.execute('SELECT id,content_hash,deleted FROM events WHERE account_id=? AND source_id=?', (event['account_id'], source_id)).fetchone()
     result['chars'] = len(text)
