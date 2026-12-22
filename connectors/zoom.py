@@ -539,7 +539,7 @@ def zoom_meetings(store, start, end):
     """The owner's calendar meetings that ended in the window and name a Zoom meeting ID (their join link), oldest
     first: [(event, start, end, ids, its people, covered)]. covered: a meeting summary of the owner's own is its record
     already (a meeting they hosted: meeting_notes.for_event)."""
-    import meeting_mail
+    from machine.meetings import meeting_mail
     import meeting_notes  # the app's own matching, loaded when needed
     out, have = [], set()
     with store.connect() as db:

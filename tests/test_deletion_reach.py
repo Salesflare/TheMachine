@@ -161,7 +161,8 @@ BODY = 'Here are the numbers for the Globex renewal we went over on Monday, with
 
 def make_tables(db):
     """The tables a module makes when it first needs them, as their own code makes them."""
-    import agent_jobs, calendar_clashes, contact_share, discovery, doc_links, enrichment  # noqa: E401
+    import agent_jobs, contact_share, discovery, doc_links, enrichment  # noqa: E401
+    from machine.meetings import calendar_clashes
     from machine.routines import birthdays_facebook
     from machine.fleet import family_invites
     import gbrain, meet, meeting_prep, meeting_writer, missed_work  # noqa: E401

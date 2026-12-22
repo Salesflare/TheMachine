@@ -1,4 +1,4 @@
-"""Free/busy (calendar_busy.py, friends.free_busy): what takes time, and the times this Machine doesn't know, which are
+"""Free/busy (machine/meetings/calendar_busy.py, friends.free_busy): what takes time, and the times this Machine doesn't know, which are
 never free and never busy. Made-up events, a pinned clock."""
 import datetime as dt
 import json
@@ -8,12 +8,12 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-import calendar_busy
-import calendar_clashes
-import calendar_writes
-import ews_calendar
+from machine.meetings import calendar_busy
+from machine.meetings import calendar_clashes
+from machine.sending import calendar_writes
+from machine.sources import ews_calendar
 from machine.fleet import friends
-import ical
+from machine.sources import ical
 import machine.main as machine_main
 import machine.sources.calendar as machine_sources_calendar
 import machine.sources.connectors as machine_sources_connectors

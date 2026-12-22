@@ -14,7 +14,7 @@ from unittest.mock import Mock, patch
 import follow_ups
 import ms_graph
 import next_actions
-import signal_send
+from machine.sending import signal_send
 from machine import kinds, reaction_send, reactions
 import machine.main as machine_main
 from machine.app import inbox
@@ -146,7 +146,7 @@ class Send(unittest.TestCase):
     def test_slack_reactions_use_only_the_granted_owner_token_and_exact_message(self):
         account = {'id': 'slack', 'service': 'slack', 'transport': 'broker', 'user_id': 'U0123456', 'team_id': 'T0123456'}
         self.assertEqual(reaction_send.mode(account, 'slack.message'), 'none')
-        with patch('slack_api.cached_scopes', return_value={'reactions:write'}):
+        with patch('machine.sources.slack_api.cached_scopes', return_value={'reactions:write'}):
             self.assertEqual(reaction_send.mode(account, 'slack.message'), 'multiple')
         sender = next_actions.SlackTransport({'accounts': [account]}, Mock())
         action = {'account_id': 'slack', 'channel_id': 'D0123456', 'message_id': '12345678.123456'}
@@ -164,13 +164,13 @@ class Send(unittest.TestCase):
     def test_an_older_slack_sign_in_has_no_react_button_and_its_card_asks_to_reconnect(self):
         account = {'id': 'slack', 'service': 'slack', 'transport': 'broker', 'user_id': 'U0123456', 'team_id': 'T0123456'}
         self.assertFalse(reaction_send.slack_reconnect(account))  # scopes not known yet: nothing said
-        with patch('slack_api.cached_scopes', return_value={'chat:write', 'im:write'}):
+        with patch('machine.sources.slack_api.cached_scopes', return_value={'chat:write', 'im:write'}):
             self.assertEqual(reaction_send.mode(account, 'slack.message'), 'none')
             self.assertTrue(reaction_send.slack_reconnect(account))
             self.assertFalse(reaction_send.slack_reconnect({**account, 'transport': 'maton'}))
             with patch.object(reaction_send, 'received', return_value=True):  # someone else's sign-in, shared with a Fleet
                 self.assertFalse(reaction_send.slack_reconnect(account))
-        with patch('slack_api.cached_scopes', return_value={'chat:write', 'reactions:write'}):
+        with patch('machine.sources.slack_api.cached_scopes', return_value={'chat:write', 'reactions:write'}):
             self.assertFalse(reaction_send.slack_reconnect(account))
 
     def test_teams_reacts_only_to_a_chat_message_with_the_existing_grant(self):
@@ -188,7 +188,7 @@ class Send(unittest.TestCase):
 
     def test_mirrors_get_existing_outbox_operations_and_whatsapp_uses_pinned_cli(self):
         import subprocess
-        from whatsapp_send import WhatsAppTransport
+        from machine.sending.whatsapp_send import WhatsAppTransport
         wa = WhatsAppTransport({})
         with patch.object(wa, 'run', return_value=subprocess.CompletedProcess([], 0, '{"success":true,"data":{"sent":true,"id":"R1"}}', '')) as run:
             wa.react({'chat_id': '1203@g.us', 'message_id': 'W2', 'sender_id': '202@s.whatsapp.net', 'own': False}, {}, '', '👍')

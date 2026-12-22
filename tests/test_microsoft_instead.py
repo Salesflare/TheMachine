@@ -9,8 +9,8 @@ import unittest
 from unittest import mock
 
 import assistant
-import ews_calendar
-import imap_presets
+from machine.sources import ews_calendar
+from machine.sources import imap_presets
 from machine.app import connect
 from machine.owner_error import OwnerError
 

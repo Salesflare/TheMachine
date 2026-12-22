@@ -12,7 +12,7 @@ import uuid
 import abilities
 import agent_jobs
 import bug_gate
-import calendar_clashes
+from machine.meetings import calendar_clashes
 import chat_files
 import doc_writes
 from machine.fleet import core as fleet

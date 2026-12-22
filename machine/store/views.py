@@ -13,7 +13,7 @@ import urllib.request
 import agent_jobs
 import bounces
 import browser_login
-import calendar_clashes
+from machine.meetings import calendar_clashes
 import chat_files
 import clear_pace
 import doc_writes
@@ -1056,7 +1056,7 @@ class ViewsStore(ConversationStore):
             for sid, photos in whatsapp_images.of_cards(db, {'database': str(self.path)}, cards).items():
                 next(c for c in cards if c['id'] == sid)['photos'] = photos  # a WhatsApp photo it came from (whatsapp_images.py)
             recurring.annotate(db, cards, timeutil.clock(local_tz()).date())  # "Repeats monthly" (recurring.py)
-            calendar_clashes.annotate(db, cards)  # the other side of a calendar clash, for the owner only (calendar_clashes.py)
+            calendar_clashes.annotate(db, cards)  # the other side of a calendar clash, for the owner only (machine/meetings/calendar_clashes.py)
             still_needed.annotate(db, cards, now(), local_tz())  # "Still needed?" on a to-do untouched for a week (still_needed.py)
             stamp = now()
             known = priority.annotate(db, cards, stamp, local_tz())  # which open ones come ahead (priority.py), after their weight above

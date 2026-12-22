@@ -22,7 +22,7 @@ from machine.config import LOG
 from machine.faults import db_busy
 from machine.mail_quotes import sends_on
 import mail_senders
-import meeting_mail
+from machine.meetings import meeting_mail
 import next_actions
 from machine.store.graph_history import live
 from machine.sources.calendar import all_day_span, calendar_owned, calendar_owner_name

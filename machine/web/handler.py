@@ -19,7 +19,7 @@ import urllib.request
 
 import ai_access
 import browser_viewer
-import calendar_writes
+from machine.sending import calendar_writes
 import chat_files
 import chat_groups
 import crm

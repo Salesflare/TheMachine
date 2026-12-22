@@ -8,7 +8,7 @@ const {chromium}=await import('./browser.mjs');
 // What we don't know (gap_note.py): a to-do about someone shows one quiet line when the last word with them is old or
 // was the owner's own with no reply, and the channels they may have answered on that aren't synced. The service sends
 // `gap` only when it helps; a to-do without it, a snoozed or done one, or one waiting on a handoff shows no line.
-// A calendar clash (calendar_clashes.py) shows the other side in the same lines: two, then how many more.
+// A calendar clash (machine/meetings/calendar_clashes.py) shows the other side in the same lines: two, then how many more.
 // Also in Dutch. SHOTS=<folder> saves screenshots at 1440x900 and 390x844.
 const dashboard=await dashboardPage();
 const cats={};for(const l of ['en','nl'])cats[l]=await readFile(new URL(`../i18n/${l}.json`,import.meta.url),'utf8');

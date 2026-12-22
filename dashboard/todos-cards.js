@@ -85,7 +85,7 @@ if(/microsoft_signin_pending|microsoft_broker_busy/.test(v))return 'Microsoft is
 if(/microsoft_signin_expired/.test(what))return name?t('Microsoft sign-in for {} expired',name):t('Microsoft sign-in for this account expired');
 // Any other mailbox over IMAP (imap_mail.py): what its mail server answered, in words
 if(/^imap_auth_failed/.test(v))return 'The mail server refused the password';
-// Calendars over CalDAV, a calendar link or Exchange Server (caldav_calendar.py, ics_feed.py, ews_calendar.py)
+// Calendars over CalDAV, a calendar link or Exchange Server (machine/sources/caldav_calendar.py, machine/sources/ics_feed.py, machine/sources/ews_calendar.py)
 if(/^(caldav|ews)_auth_failed/.test(v))return 'The calendar server refused the password';
 if(/^(caldav|ics|ews)_tls_failed/.test(v))return 'No secure connection to the calendar server';
 if(/^(caldav|ics|ews)_unreachable/.test(v))return 'Couldn’t reach the calendar server';
@@ -191,7 +191,7 @@ const gapLine=(s,hint)=>{const g=s.gap;let w={};try{w=JSON.parse(s.awaiting||'{}
  const conn=g.unsynced?.length&&SENDS.find(k=>SOURCE_KINDS.sends[k].name===g.unsynced[0]);
  return html`<p class="note gap-line">${(g.wrote_last?t('Your last message: {} days ago by {}; no reply since.',g.days,via):t('Last contact {} days ago by {}; nothing since.',g.days,via))+more}${conn?html` <button type="button" class="link gap-connect" data-connect-open="${conn}">${t('Connect {}',g.unsynced[0])}</button>`:''}</p>`};
 // A calendar clash: the other events in full (two, then how many more), for the owner only. The to-do itself names only
-// its own side, so a Fleet never sees the personal one (calendar_clashes.py).
+// its own side, so a Fleet never sees the personal one (machine/meetings/calendar_clashes.py).
 const ownHM=v=>fmtHM(v,{timeZone:state?.hours?.timezone||undefined});
 // Why it sits ahead: the goal of its own area it moves forward (goals.helps), on the owner's own dashboard only
 const helpsLine=s=>closed(s)?'':s.care_goal?html`<p class="note gap-line care-of"><button type="button" class="link" data-goal-show="${s.care_goal.id}">${t('Part of: {}',s.care_goal.text)}</button></p>`:s.helps?html`<p class="note gap-line">${t('Helps: {}',s.helps)}</p>`:'';
@@ -237,7 +237,7 @@ const day=localDay(target)===today?t('Today'):localDay(target)===localDay(tomorr
 const when=day+' · '+fmtHM(target);
 return tg&&push?t('Telegram and notification {}',when):tg?t('Telegram {}',when):t('Notification {}',when);
 }
-// A Linear change (linear_writes.py): what it does, and to which issue
+// A Linear change (machine/sending/linear_writes.py): what it does, and to which issue
 const LIN_LABEL={comment:'Review and post',state:'Change status',assign:'Reassign',create:'Create issue'};
 const LIN_DO={comment:'Comment on {} in Linear',state:'Move {} in Linear',assign:'Reassign {} in Linear',create:'New issue in {}'};
 const linearWhere=a=>a.op==='create'?a.team:a.identifier||a.issue_title||'';

@@ -30,8 +30,8 @@ import re
 import urllib.parse
 import uuid
 
-import google_files
-from google_files import A1, SHEETS, SLIDES, letters, number
+from machine.sources import google_files
+from machine.sources.google_files import A1, SHEETS, SLIDES, letters, number
 
 KINDS = (SHEETS, SLIDES)
 EDIT_SCOPE = {SHEETS: 'https://www.googleapis.com/auth/spreadsheets',  # only sign-ins from before hold these

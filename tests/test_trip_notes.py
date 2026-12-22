@@ -1,4 +1,4 @@
-"""Trip notes from booking mail (bookings.py, trip_notes.py, NotesApp.trip_notes_step): a confirmation's structured data
+"""Trip notes from booking mail (machine/meetings/bookings.py, trip_notes.py, NotesApp.trip_notes_step): a confirmation's structured data
 read at sync, bookings grouped into one trip per journey, updates and cancellations, and the owner's edits that stay.
 Made-up mail only; nothing is sent, no Gateway, no model."""
 import base64
@@ -13,7 +13,7 @@ import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
 import sources
 
-import bookings  # noqa: E402
+from machine.meetings import bookings  # noqa: E402
 from machine.knowledge import note_pages  # noqa: E402
 from machine.app import note_pages as note_pages_app  # noqa: E402
 import trip_notes  # noqa: E402
@@ -338,7 +338,7 @@ class HeldMail(unittest.TestCase):
         HeldMail.Reader.reads = []
         self.assertFalse(self.app.history_step())  # done for this version: nothing read again
         self.assertEqual(HeldMail.Reader.reads, [])
-        with mock.patch.object(trip_notes, 'WALK_VERSION', trip_notes.WALK_VERSION + 1):  # bookings.py reads more: again,
+        with mock.patch.object(trip_notes, 'WALK_VERSION', trip_notes.WALK_VERSION + 1):  # machine/meetings/bookings.py reads more: again,
             self.assertTrue(self.app.history_step())
         self.assertEqual(HeldMail.Reader.reads, ['messages'])  # but mail whose bookings are in isn't read twice
 

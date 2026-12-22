@@ -1,4 +1,4 @@
-"""Calendars beyond Google and Outlook (caldav_calendar.py, ics_feed.py, ews_calendar.py, ical.py,
+"""Calendars beyond Google and Outlook (machine/sources/caldav_calendar.py, machine/sources/ics_feed.py, machine/sources/ews_calendar.py, machine/sources/ical.py,
 machine/sources/calendar_setup.py): read-only, in Google Calendar's shapes, through the same sync. Fake servers on this
 computer (https with a throwaway certificate, trusted only inside these tests) hold made-up meetings: a CalDAV server,
 a calendar link and an Exchange Server with NTLM. Every other address is refused, so no real server is reached. The
@@ -25,13 +25,13 @@ from unittest import mock
 from xml.sax.saxutils import escape
 from zoneinfo import ZoneInfo
 
-import caldav_calendar
-import ews_calendar
-import ical
-import ics_feed
+from machine.sources import caldav_calendar
+from machine.sources import ews_calendar
+from machine.sources import ical
+from machine.sources import ics_feed
 import onboarding
 import sources
-from caldav_calendar import CalendarError
+from machine.sources.caldav_calendar import CalendarError
 from machine.sources import calendar_setup
 import machine.main as machine_main
 import machine.sources.calendar as machine_sources_calendar

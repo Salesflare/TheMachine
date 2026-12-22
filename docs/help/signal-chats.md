@@ -3,7 +3,7 @@ title: Signal chats
 area: connections
 summary: Your Signal chats and groups, read as a linked device of your phone. Replies only after you approve.
 covers: connector:signal
-code: onboarding.py, machine/setup/signal_setup.py, signal_mirror.py, signal_store.py, signal_send.py
+code: onboarding.py, machine/setup/signal_setup.py, signal_mirror.py, signal_store.py, machine/sending/signal_send.py
 keywords: Signal, linked device, QR code
 ---
 ## What it reads

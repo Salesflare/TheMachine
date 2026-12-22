@@ -4,7 +4,7 @@ as is. A mixin of assistant.App (APP_MIXINS)."""
 import ms_graph
 import next_actions
 import signatures
-import smtp_mail
+from machine.sending import smtp_mail
 from sources import credential, gog_read
 from machine.owner_error import OwnerError
 

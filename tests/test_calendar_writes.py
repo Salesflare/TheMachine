@@ -1,4 +1,4 @@
-"""Owner-approved calendar changes (calendar_writes.py): only on the owner's own calendars and shared ones marked
+"""Owner-approved calendar changes (machine/sending/calendar_writes.py): only on the owner's own calendars and shared ones marked
 writable, never with guests, and only after the owner saw the change and tapped it (a card's Add, or the Calendar
 form). Synthetic data only: no Google call is made and no real event is created."""
 import json
@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import test_preparation as p
-import calendar_writes
+from machine.sending import calendar_writes
 import machine.app.preparation as machine_app_preparation
 import machine.config as machine_config
 import machine.main as machine_main

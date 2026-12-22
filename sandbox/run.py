@@ -89,7 +89,7 @@ def quiet_workers(app, sent):
     transport = FakeTransport(sent)
     original = app.action_step
     app.action_step = lambda transport_=None, **args: original(transport, **args)
-    import slack_api
+    from machine.sources import slack_api
     from machine import reaction_send
     # Give the demo Slack connection a made-up user grant. Provider writes never leave this process.
     slack_api.cached_scopes = lambda account: {reaction_send.SLACK_SCOPE} if account['id'] == 'work-slack' else set()
