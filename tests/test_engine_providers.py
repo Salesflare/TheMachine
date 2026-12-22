@@ -319,7 +319,8 @@ class Providers(unittest.TestCase):
                     # What was sent before is sent again as it was, or no provider's prompt cache holds
                     plain = [json.dumps({**{k: v for k, v in body.items() if k not in ('messages', 'input')}}).replace(', "cache_control": {"type": "ephemeral"}', '') for body in server.asked]
                     self.assertEqual(*plain)
-                    self.assertEqual(len(server.links), 1)  # over the same connection
+                    if not piece:  # its last bytes, one by one, may still be coming when the next call goes out
+                        self.assertEqual(len(server.links), 1)  # over the same connection
 
     def test_recorded_answers(self):
         """What OpenAI's GPT-6 on Azure really sent, with made-up mail: thoughts and two calls, then the answer."""

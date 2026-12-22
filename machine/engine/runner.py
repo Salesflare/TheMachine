@@ -88,12 +88,14 @@ class Runner:
 
     def start(self, request):
         job, session, kind = request['job_id'], request.get('session_job_id') or request['job_id'], kinds.of(request.get('kind'))
+        way = self.route(request)
+        if way is None:  # its sign-in ended since takes()
+            return {'run_id': job, 'status': 'unavailable', 'reason': 'runner_failed'}
         with self.lock:
             if job in self.runs:  # the same start twice is one run
                 return {'run_id': job, 'status': 'admitted'}
             run = self.runs[job] = Run(job, session, kind, self.act, self.app.config, getattr(self.app, 'config_path', '') or '',
                                        (request['message'], request.get('browsing_context') or ''))
-        way = self.route(request)
         kept = runtime_items.Record(self.app.store.connect, session, job, lambda: self.now().isoformat())
         before = run.before = kept.items()
         lost = LOST_SESSION if session != job and not before else None
