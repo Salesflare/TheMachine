@@ -393,6 +393,50 @@ class MailHistory(Base):
         self.assertTrue(found['done_at'])
         self.assertEqual(found['state']['skipped_rows'], {'invalid_message': 1})  # counted, never the message itself
 
+    def imap_history(self, state, kept):
+        self.first_look_over()
+        account = {**MAIL, 'service': 'imap'}
+        self.app.config['accounts'] = [account]
+        with self.store.connect() as db:
+            db.execute('INSERT INTO checkpoints(account_id,state) VALUES(?,?)', ('work', json.dumps({'mode': 'incremental', 'after': 1793350800})))
+            history.save(db, 'work', state, NOW, kept, '2026-09-01T00:00:00+00:00', state.get('token') is None, 365)
+        FakeGmail.messages = {'m1': mail(1, '2026-10-20T10:00:00+00:00'), 'm3': mail(3, '2026-02-01T10:00:00+00:00')}
+        FakeGmail.pages = {None: {'messages': [{'id': 'm1'}], 'nextPageToken': 'p2'}, 'p2': {'messages': [{'id': 'm3'}]}}
+
+    def test_an_imap_history_cut_at_the_newest_messages_is_walked_once_more(self):
+        done = {'upper': '2026-10-30T09:00:00+00:00', 'target': '2025-11-06T09:00:00+00:00', 'token': None, 'bookings': {'version': 1, 'done': True}}
+        self.imap_history(done, 5200)
+        self.store.commit_page('work', None, [a.message_event(MAIL, mail(1, '2026-10-20T10:00:00+00:00'))], record_sync=False, history=True)
+        with mock.patch.object(self.app, 'history_bookings', return_value=False):
+            self.assertTrue(self.app.history_step())
+            self.assertTrue(self.app.history_step())
+            self.assertFalse(self.app.history_step())  # once
+        self.assertEqual([r for r, _ in FakeGmail.reads], ['messages', 'messages', 'messages/m3'])  # what is here is only listed
+        with self.store.connect() as db:
+            found = history.get(db, 'work')
+        self.assertTrue(found['done_at'])
+        self.assertEqual(found['state']['bookings'], done['bookings'])
+
+    def test_a_small_imap_history_stays_done(self):
+        self.imap_history({'upper': '2026-10-30T09:00:00+00:00', 'target': '2025-11-06T09:00:00+00:00', 'token': None}, 40)
+        with mock.patch.object(self.app, 'history_bookings', return_value=False):
+            self.assertFalse(self.app.history_step())
+        self.assertEqual(FakeGmail.reads, [])
+
+    def test_a_refused_page_token_starts_from_the_top(self):
+        self.imap_history({'upper': '2026-10-30T09:00:00+00:00', 'target': '2025-11-06T09:00:00+00:00', 'token': 'gone'}, 3)
+        get = FakeGmail.get
+
+        def refusing(source, resource, params=None):
+            if (params or {}).get('pageToken') == 'gone':
+                raise a.SourceError('imap_uidvalidity_reset', 400)
+            return get(source, resource, params)
+        with mock.patch.object(FakeGmail, 'get', refusing), mock.patch.object(self.app, 'history_bookings', return_value=False):
+            for _ in range(3):
+                self.assertTrue(self.app.history_step())
+            self.assertFalse(self.app.history_step())
+        self.assertEqual(self.rows('SELECT source_id FROM events ORDER BY source_id'), [('m1',), ('m3',)])
+
     def test_outlook_reads_the_same_window(self):
         calls = []
         with mock.patch.object(ms_graph, 'call', side_effect=lambda *x, **k: calls.append(x[4]) or {'value': []}):

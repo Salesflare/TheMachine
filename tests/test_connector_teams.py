@@ -59,6 +59,7 @@ class FakeGraph:
         self.vtt = b'WEBVTT\n\n00:00:01.000 --> 00:00:04.000\n<v Robin Reviewer>We ship Friday.</v>\n\n00:00:05.000 --> 00:00:07.000\n<v Robin Reviewer>Sam sends the quote.</v>\n'
         self.insights = []
         self.joined, self.channels, self.channel_pages = [], {}, {}
+        self.page_size = None  # a chat's messages in one answer
 
     def scopes(self, config, credential, signin):
         return sorted(self.granted)
@@ -97,11 +98,22 @@ class FakeGraph:
             rows = self.messages.get(p['chat'], [])
             flt = p.get('$filter', '')
             if flt.startswith('lastModifiedDateTime gt '):
-                since = flt.split(' gt ')[1]
+                since, _, until = flt.removeprefix('lastModifiedDateTime gt ').partition(' and lastModifiedDateTime lt ')
                 rows = [r for r in rows if r['lastModifiedDateTime'] > since.replace('.000Z', 'Z')]
+                rows = [r for r in rows if not until or teams.stamp(r['lastModifiedDateTime']) < teams.stamp(until)]
             if flt.startswith('createdDateTime lt '):
                 upper = flt.split(' lt ')[1]
                 rows = [r for r in rows if r['createdDateTime'] < upper.replace('.000Z', 'Z')]
+            if self.page_size and flt.startswith('lastModified'):  # as Graph pages: 50 at a time and a next link
+                self.listed = rows
+            if self.page_size and p.get('$link'):
+                rows = self.listed
+            if self.page_size:
+                n = int(p['$link'].rsplit('=', 1)[1]) if p.get('$link') else 0
+                out = {'value': copy.deepcopy(rows[n:n + self.page_size])}
+                if n + self.page_size < len(rows):
+                    out['@odata.nextLink'] = f"https://graph.microsoft.com/v1.0/chats/{p['chat']}/messages?$skiptoken={n + self.page_size}"
+                return out
             return {'value': copy.deepcopy(rows)}
         if method == 'teams.meetings':
             assert p['$filter'] == f"JoinWebUrl eq '{JOIN}'"
@@ -258,6 +270,61 @@ class TeamsTests(unittest.TestCase):
         self.now = '2026-11-08T12:00:00+00:00'  # past MEETING_DAYS: the meeting chat is what there is
         self.sync()
         self.assertEqual(self.store.state['meetings'], [])
+
+    def run_until_caught_up(self):
+        for n in range(60):
+            if not self.sync()['more']:
+                return n + 1
+        self.fail('never caught up')
+
+    def test_a_chat_with_more_than_a_run_reads_is_read_to_its_end_newest_first(self):
+        start = dt.datetime.fromisoformat(NOW)
+        self.fake.page_size = 50
+        self.fake.messages[CHAT_1] = [message(f'n{n}', teams.zulu(start - dt.timedelta(minutes=20 * n)), user(SAM, 'Sam Sender'), f'Line {n}')
+                                      for n in range(1, 451)]
+        self.fake.messages[CHAT_1][300]['lastModifiedDateTime'] = self.fake.messages[CHAT_1][299]['lastModifiedDateTime']  # two of one moment
+        self.assertTrue(self.sync()['more'])
+        lines = lambda: {e['metadata']['message_id'] for e in self.store.events if e['metadata'].get('chat_id') == CHAT_1}
+        self.assertIn('n1', lines())
+        self.assertNotIn('n450', lines())
+        self.assertFalse(self.store.state['coverage_complete'])
+        self.assertEqual(self.store.state['coverage'], 'Teams chats are still being read.')
+        self.now = teams.zulu(start + dt.timedelta(minutes=6))
+        self.fake.messages[CHAT_1].insert(0, message('new', teams.zulu(start + dt.timedelta(minutes=5)), user(SAM, 'Sam Sender'), 'Just now'))
+        self.sync()
+        self.assertIn('new', lines())  # what is new doesn't wait for the rest
+        self.assertLessEqual(self.run_until_caught_up(), 3)
+        self.assertEqual(lines(), {f'n{n}' for n in range(1, 451)} | {'new'})
+        self.assertEqual(self.store.state['coverage'], 'Teams chats caught up.')
+        self.assertNotIn('rest', self.store.state)
+
+    def test_a_channel_with_more_than_a_run_reads_is_read_on_also_after_its_link_ran_out(self):
+        self.fake.granted = ALL_SCOPES
+        self.fake.joined = [{'id': 'team-1', 'displayName': 'Acme'}]
+        self.fake.channels = {'team-1': [{'id': '19:general@thread.tacv2', 'displayName': 'General'}]}
+        start = dt.datetime.fromisoformat(NOW)
+        self.fake.channel_pages['19:general@thread.tacv2'] = [
+            [{**message(f'p{n}', teams.zulu(start - dt.timedelta(hours=1 + n)), user(SAM, 'Sam Sender'), f'Post {n}'), 'replies': []}] for n in range(7)]
+        posts = lambda: {e['body'] for e in self.store.events if e['metadata'].get('chat_kind') == 'channel'}
+        self.assertTrue(self.sync()['more'])
+        self.assertEqual(posts(), {'Post 0', 'Post 1'})
+        self.fake.fail[('teams.channel.messages', '19:general@thread.tacv2')] = 410  # its next link ran out
+        self.sync()
+        self.fake.fail.clear()
+        self.assertTrue(self.store.state['rest'])
+        self.run_until_caught_up()
+        self.assertEqual(posts(), {f'Post {n}' for n in range(7)})
+        self.assertNotIn('rest', self.store.state)
+
+    def test_weeks_without_a_read_come_in_and_the_oldest_as_history(self):
+        self.sync()
+        self.store.events = []
+        self.now = '2027-01-10T12:00:00+00:00'  # 66 days later
+        self.fake.messages[CHAT_1] = [message(mid, at, user(SAM, 'Sam Sender'), mid) for mid, at in
+                                      (('near', '2027-01-09T10:00:00Z'), ('weeks', '2026-12-20T10:00:00Z'), ('months', '2026-11-20T10:00:00Z'))]
+        self.fake.chats[CHAT_1]['lastMessagePreview'] = {'createdDateTime': '2027-01-09T10:00:00Z'}
+        self.sync()
+        self.assertEqual({e['body']: e.get('late') for e in self.store.events}, {'near': None, 'weeks': None, 'months': True})
 
     def test_one_refused_chat_is_set_aside_and_the_rest_read(self):
         self.fake.fail[('teams.chat.messages', CHAT_1)] = 403  # Graph refuses this one chat, not the sign-in

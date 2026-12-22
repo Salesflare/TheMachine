@@ -29,6 +29,9 @@ What reads what, and how often (Graph throttles Teams per app and tenant; every 
   Without them the meeting chat is what there is (it is read as a chat either way). The connection's card says what
   is missing and why (state["missing"]).
 
+A chat or channel with more changes than a run reads is read on in the next runs, newest first (state["rest"]); until
+then the connection doesn't say it is caught up.
+
 Bots, apps and Teams' system messages are left out. The first import reads the last `bootstrap_days` (7); older chat
 messages come in as history only (machine/app/history.py), after the first look, one page at a time.
 
@@ -72,7 +75,11 @@ TEAMS_HOSTS = ('teams.microsoft.com', 'teams.cloud.microsoft', 'teams.live.com')
 OVERLAP = dt.timedelta(hours=2)  # each pass rereads this far back: a message edited or sent during the last one
 MAX_CHATS = 25          # chats read per run; the rest the next run (a few minutes later)
 CHAT_PAGES = 10         # chat list pages per pass (50 each)
-MESSAGE_PAGES = 4       # message pages per chat per run (50 each)
+MESSAGE_PAGES = 4       # message pages per chat per run (50 each); the rest waits in state['rest'], read on in the next runs
+REST_READS = 5          # of those, how many a run reads on, once the chats with new messages are read
+REST_FOR = dt.timedelta(minutes=5)  # runs that only read on what is left, before new messages are looked for again
+GAP_DAYS = 90           # after a time without a good read, how far back the first one goes at most
+LATE_DAYS = 30          # a message that old by the time it comes in is history, never a to-do (as late mail)
 MAX_CHANNELS = 10       # channels read per run, in turn
 CHANNEL_PAGES = 2
 MAX_MEETINGS = 5        # meetings looked at per run
@@ -219,7 +226,7 @@ class Source:
         self.signin = signin(config, account, helpers)
         if ms_graph.personal(self.signin):
             raise helpers.SourceError('teams_work_only')
-        self.members, self.me, self.calls = {}, None, 0
+        self.members, self.me, self.calls, self.left = {}, None, 0, None
 
     def call(self, method, params=None, raw=False):
         self.calls += 1
@@ -247,7 +254,8 @@ class Source:
     def pages(self, method, params, most):
         """Up to `most` pages of a list: (items, whether more were left). A next link Graph no longer serves (410: its
         page token expired) reads the list again from its first page, once, without giving an item twice: at most
-        2 * `most` + 1 calls."""
+        2 * `most` + 1 calls. self.left is then the next link when `most` ended it, None when the list did."""
+        self.left = None
         seen, given, first, again, n = set(), set(), params, True, 0
         while n < most:
             n += 1
@@ -270,6 +278,7 @@ class Source:
                 raise self.helpers.SourceError('teams_invalid_page')
             seen.add(link)
             params = {k: v for k, v in params.items() if '{' + k + '}' in self.api.READ[method][1]} | {'$link': link}
+        self.left = params['$link']
 
     def granted(self):
         try:
@@ -398,12 +407,19 @@ def chat_info(source, chat):
             'join_url': teams_link(meeting.get('joinWebUrl')), 'organizer': str(organizer.get('id') or '') or None}
 
 
-def read_chat(source, account, chat, since, state):
-    """A chat's messages changed since `since`, newest first: (events, newest change seen, meetings it ended)."""
+def late(events, config, now):
+    """The page with what happened over LATE_DAYS ago marked `late`: kept as history, never a to-do (Store.commit_page)."""
+    line = (now - dt.timedelta(days=max(LATE_DAYS, int(config.get('bootstrap_days', 7) or 7)))).isoformat()
+    return [{**e, 'late': True} if e['kind'] == 'teams.message' and not e['deleted'] and e['occurred_at'] < line else e for e in events]
+
+
+def read_chat(source, account, chat, since, state, before=None):
+    """A chat's messages changed since `since` (and until `before`), newest first: (events, newest change seen, meetings
+    it ended, and when it ran out of pages before `since`, the moment to read on back from, else None)."""
     info = chat_info(source, chat)
-    events, newest, meetings = [], since, []
+    events, newest, oldest, meetings = [], since, None, []
     params = {'chat': info['id'], '$top': 50, '$orderby': 'lastModifiedDateTime desc',
-              '$filter': f'lastModifiedDateTime gt {zulu(since)}'}
+              '$filter': f'lastModifiedDateTime gt {zulu(since)}' + (f' and lastModifiedDateTime lt {zulu(before)}' if before else '')}
     skipped = source.helpers.Skips('teams_invalid_message')
     done = False
     for items in source.pages('teams.chat.messages', params, MESSAGE_PAGES):
@@ -413,6 +429,7 @@ def read_chat(source, account, chat, since, state):
                 done = True
                 break
             newest = max(newest, changed) if changed else newest
+            oldest = min(oldest or changed, changed) if changed else oldest
             detail = (raw.get('eventDetail') or {}).get('@odata.type') if isinstance(raw.get('eventDetail'), dict) else None
             if info['kind'] == 'meeting' and detail in MEETING_EVENTS and info['join_url']:
                 meetings.append({'chat': info['id'], 'url': info['join_url'], 'organizer': info['organizer'],
@@ -425,7 +442,9 @@ def read_chat(source, account, chat, since, state):
         if done:
             break
     skipped.note(state)
-    return events, newest, meetings
+    # a millisecond over the oldest one read: others of that same moment are read again, never passed over
+    rest = oldest + dt.timedelta(milliseconds=2) if source.left and not done and oldest else None
+    return events, newest, meetings, rest
 
 
 def active_chats(source, floor):
@@ -476,13 +495,14 @@ def thread_activity(root):
     return max(times) if times else None
 
 
-def read_channel(source, account, team, channel, name, since, state):
-    """A channel's threads with activity since `since`: the root and its replies, each thread its own conversation."""
+def read_channel(source, account, team, channel, name, since, state, link=None):
+    """A channel's threads with activity since `since`, from Graph's next link on when given: the root and its replies,
+    each thread its own conversation. (events, newest activity, the next link when more of them are left, else None)."""
     events, newest = [], since
     skipped = source.helpers.Skips('teams_invalid_message')
-    me = source.whoami()
-    for items in source.pages('teams.channel.messages', {'team': team, 'channel': channel, '$top': 50, '$expand': 'replies'}, CHANNEL_PAGES):
-        stop = False
+    me, stop = source.whoami(), False
+    params = {'team': team, 'channel': channel, **({'$link': link} if link else {'$top': 50, '$expand': 'replies'})}
+    for items in source.pages('teams.channel.messages', params, CHANNEL_PAGES):
         for root in items:
             active = thread_activity(root)
             if not active or active <= since:
@@ -500,7 +520,28 @@ def read_channel(source, account, team, channel, name, since, state):
         if stop:
             break
     skipped.note(state)
-    return events, newest
+    return events, newest, None if stop else source.left
+
+
+def read_rest(source, account, item, state):
+    """The next pages of what one chat or channel had more of than a run reads (state['rest']): (events, meetings it
+    ended, what is still left of it or None). One Graph refuses is set aside, as in a regular turn; a channel's next
+    link that ran out starts from its first page, once."""
+    since = stamp(item['since'])
+    try:
+        if item.get('chat'):
+            chat = source.call('teams.chat', {'chat': item['chat']})
+            events, _, ended, rest = read_chat(source, account, chat, since, state, stamp(item['before']))
+            return events, ended, {**item, 'before': rest.isoformat()} if rest else None
+        events, _, link = read_channel(source, account, item['team'], item['channel'], item['name'], since, state, item.get('link'))
+        return events, [], {**item, 'link': link} if link else None
+    except source.helpers.SourceError as error:
+        if not refused(error):
+            raise
+        if item.get('link') and not item.get('again'):
+            return [], [], {**item, 'link': None, 'again': True}
+        set_aside(state, item.get('chat') or item['channel'], True)
+        return [], [], None
 
 
 # ------------------------------------------------------------------------------------------------ meetings
@@ -649,12 +690,21 @@ def _sync(store, config, account, helpers):
     source.whoami()
     days = max(1, min(30, int(config.get('bootstrap_days', 7) or 7)))
     first = not state.get('since')
-    floor = (stamp(state['since']) - OVERLAP) if state.get('since') else now - dt.timedelta(days=days)
+    floor = max(stamp(state['since']) - OVERLAP, now - dt.timedelta(days=GAP_DAYS)) if state.get('since') else now - dt.timedelta(days=days)
     cursors = dict(state.get('cursors') or {})
     missing = missing_by_scope(granted, dict(state.get('missing') or {}), bool(account.get('shared')))
     meetings = list(state.get('meetings') or [])
     count = 0
-    if 'queue' not in state:
+
+    def note_ended(ended):
+        for item in ended:
+            if not any(m['chat'] == item['chat'] and m['url'] == item['url'] for m in meetings):
+                meetings.append(item)
+    # what is left of a long chat is read on right away, without listing every chat and channel again for each few pages
+    reading_on = bool(state.get('rest')) and 'queue' not in state and not first and now - stamp(state['since']) < REST_FOR
+    if reading_on:
+        state['queue'], cache = [], {}
+    elif 'queue' not in state:
         listed = active_chats(source, floor)
         state.update(queue=[c['id'] for c, _ in listed], pass_at=now.isoformat())
         cache = {c['id']: c for c, _ in listed}
@@ -665,8 +715,10 @@ def _sync(store, config, account, helpers):
         since = max(floor, stamp(cursors.get(chat_id)) - OVERLAP) if stamp(cursors.get(chat_id)) else floor
         try:
             chat = cache.get(chat_id) or source.call('teams.chat', {'chat': chat_id})
-            events, newest, ended = read_chat(source, account, chat, since, state)
+            events, newest, ended, rest = read_chat(source, account, chat, since, state)
             cursors[chat_id] = newest.isoformat()
+            if rest:  # more than a run reads of one chat: read on from there, newest first, before it is caught up
+                state['rest'] = [{'chat': chat_id, 'since': since.isoformat(), 'before': rest.isoformat()}, *(state.get('rest') or [])]
             set_aside(state, chat_id, False)
         except helpers.SourceError as error:
             if not refused(error):
@@ -674,31 +726,40 @@ def _sync(store, config, account, helpers):
             # this one chat: set aside, its cursor kept; the chat list brings it back with its next message
             events, ended = [], []
             set_aside(state, chat_id, True)
-        for item in ended:
-            if not any(m['chat'] == item['chat'] and m['url'] == item['url'] for m in meetings):
-                meetings.append(item)
+        note_ended(ended)
         queue.remove(chat_id)
         if len(cursors) > CURSORS_KEEP:
             cursors = dict(sorted(cursors.items(), key=lambda kv: kv[1])[-CURSORS_KEEP:])
         state.update(queue=queue, cursors=cursors, meetings=meetings[-50:])
-        store.commit_page(account['id'], state, events)
+        store.commit_page(account['id'], state, late(events, config, now))
         count += len(events)
     more = bool(queue)
     if not more:
-        state['since'] = state.pop('pass_at', now.isoformat())
+        if not reading_on:
+            state['since'] = state.pop('pass_at', now.isoformat())
         state.pop('queue', None)
+        for item in list(state.get('rest') or [])[:REST_READS]:
+            events, ended, left = read_rest(source, account, item, state)
+            note_ended(ended)
+            # done, or to the back: a long one never holds up the others
+            state.update(rest=[r for r in state['rest'] if r != item] + ([left] if left else []), meetings=meetings[-50:])
+            store.commit_page(account['id'], state, late(events, config, now))
+            count += len(events)
         # channels, with the admin's OK: in turn, a few a run
-        if 'channels' not in missing:
+        if 'channels' not in missing and not reading_on:
             try:
                 channels = channel_list(source, state, now)
                 ccursors, turn = dict(state.get('channel_cursors') or {}), int(state.get('channel_turn') or 0)
                 for n in range(min(MAX_CHANNELS, len(channels))):
                     team, channel, name = channels[(turn + n) % len(channels)]
-                    since = max(now - dt.timedelta(days=days), stamp(ccursors.get(channel)) - OVERLAP) if stamp(ccursors.get(channel)) \
+                    since = max(now - dt.timedelta(days=GAP_DAYS), stamp(ccursors.get(channel)) - OVERLAP) if stamp(ccursors.get(channel)) \
                         else now - dt.timedelta(days=days)
                     try:
-                        events, newest = read_channel(source, account, team, channel, name, since, state)
+                        events, newest, link = read_channel(source, account, team, channel, name, since, state)
                         ccursors[channel] = newest.isoformat()
+                        if link:
+                            state['rest'] = [*(state.get('rest') or []), {'team': team, 'channel': channel, 'name': name,
+                                                                         'since': since.isoformat(), 'link': link}]
                         set_aside(state, channel, False)
                     except helpers.SourceError as error:
                         if not refused(error):
@@ -706,7 +767,7 @@ def _sync(store, config, account, helpers):
                         events = []  # this one channel (a private one the owner left, say): its turn passes, the rest read
                         set_aside(state, channel, True)
                     state.update(channel_cursors=ccursors, channel_turn=(turn + n + 1) % max(1, len(channels)))
-                    store.commit_page(account['id'], state, events)
+                    store.commit_page(account['id'], state, late(events, config, now))
                     count += len(events)
                 # More than a run's channels: the rest take their turn on the next regular runs. Only a channel never
                 # read yet (just connected, or newly joined) brings the next run sooner; a refused one waits its turn.
@@ -735,6 +796,10 @@ def _sync(store, config, account, helpers):
                 state.update(meetings=kept + meetings[n + 1:], missing=missing)
                 store.commit_page(account['id'], state, events)
             meetings = kept
+    if state.get('rest'):
+        more = True
+    else:
+        state.pop('rest', None)
     state.update(meetings=meetings[-50:], missing=missing, mode='incremental', coverage_complete=not more,
                  coverage='Teams chats caught up.' if not more else 'Teams chats are still being read.')
     store.commit_page(account['id'], state, [])
