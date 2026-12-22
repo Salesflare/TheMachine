@@ -57,7 +57,8 @@ lowest goes in; when others are within 3 of it, the simplest of them (the `next`
 
 - missed: fewer with the fix, and the 90% range of the difference stays under zero;
 - needless to-dos (one where nothing was needed; 61 items): at most 5 in 100 more, and the high end of the range at most 10 in 100.
-  With 16 mailboxes a range much narrower than that can't be had.
+  With 16 mailboxes a range much narrower than that can't be had;
+- promises missed: at most 5 in 100 more as measured, with its range beside it. On 32 items in 16 mailboxes this is only a rough look.
 
 Needless to-dos have their own line for every side. Every line also comes with the range by mailbox, because items of one mailbox look
 alike. A separate look at our engine on GPT-6.2 Sol at low effort (6 mailboxes, once) only describes; it has no mark and is the first to
@@ -65,5 +66,9 @@ go when the money (5 dollars, tuning included) runs short.
 
 **What the rule chose** (read after it was written): missed plus needless per 18 reviews were 37 for the sentence alone, 33 for the
 field alone (29 and 37 in its two runs), 29 for both, and 29 for both with promises named in the sentence. The field alone is more
-than 3 behind. Of the two at 29 the simplest goes in: the field and the sentence, without the words on promises. One variant's two runs
+than 3 behind. Of the two at 29 the rule takes the simplest: the field and the sentence, without the words on promises. One variant's two runs
 lie as far apart as the variants do, so the round, not the tuning, says whether it helps.
+
+**What went in instead, decided by the engine's lead before the round (2026-12-23, 01:00), not by the rule:** the version that names
+promises. The two were level, the rule said nothing about promises, and that version missed 15 of them against 24. The mark on promises
+in (b) was added at the same time.

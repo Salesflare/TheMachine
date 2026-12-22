@@ -136,6 +136,7 @@ def by_mailbox(rows, value):
 
 
 MISSED = lambda r: [(i['item'], i['missed']) for i in r['items'] if i['want'] != 'none']
+PROMISES = lambda r: [(i['item'], i['promise_missed']) for i in r['items'] if i['promise']]
 NEEDLESS = lambda r: [(i['item'], needless(i)) for i in r['items'] if i['want'] == 'none']
 
 
@@ -149,9 +150,9 @@ def fixed(given, without):
         sys.exit('both need the same reviews')
     for key, value in total(given).items():
         print(f'{key:16} with {value:>7}   without {total(without)[key]:>7}')
-    missed, more = (repeats.verdict(by_mailbox(given, v), by_mailbox(without, v)) for v in (MISSED, NEEDLESS))
-    print(line('missed', missed, 'without'), '\n' + line('needless', more, 'without'))
-    print('GOOD' if missed['high'] < 0 and more['gap'] <= 0.05 and more['high'] <= 0.10 else 'NOT SHOWN')
+    missed, more, promised = (repeats.verdict(by_mailbox(given, v), by_mailbox(without, v)) for v in (MISSED, NEEDLESS, PROMISES))
+    print(line('missed', missed, 'without'), '\n' + line('needless', more, 'without'), '\n' + line('promises missed', promised, 'without'))
+    print('GOOD' if missed['high'] < 0 and more['gap'] <= 0.05 and more['high'] <= 0.10 and promised['gap'] <= 0.05 else 'NOT SHOWN')
 
 
 def total(rows):
