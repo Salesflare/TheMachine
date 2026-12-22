@@ -38,7 +38,7 @@ X의 공식 API를 사용하지 않아요. 내용을 읽고 가끔 승인한 답
 
 터미널에서 `assistant connect x`을 실행해도 돼요.
 
-X에서 내 Machine의 로그아웃이 해제되면 [사이트에서 로그아웃됐어요](signed-out.md)을 참고하세요.
+X에서 내 Machine의 로그아웃이 해제되면 [사이트에서 로그아웃됨](signed-out.md)을 참고하세요.
 
 ## 연결 해제하기
 

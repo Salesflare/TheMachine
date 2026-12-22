@@ -1,28 +1,41 @@
 ---
 title: Pagina’s
 area: graph
-summary: Privépagina’s die je Machine op basis van je berichten en gekoppelde services up-to-date houdt, zoals een vergelijking van offertes of een projectoverzicht.
+summary: Privépagina’s die je zelf vormgeeft, met cijfers uit je gekoppelde diensten, tabellen uit je berichten en je eigen woorden.
 covers: tab:pages
-code: living_pages.py, living_watch.py, page_figures.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-edit.js
+code: living_pages.py, page_shape.py, page_figures.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: 86a67b043e87bdd9
+translated: 3135b079da768a7c
 ---
-**Pagina’s** is een experiment. Als je deze functie aanzet voor je Machine, verschijnt hij in de zijbalk.
+**Pagina’s** is een experiment. Als je het inschakelt voor je Machine, verschijnt het in de zijbalk. Pagina’s blijven privé.
 
 ## Een pagina maken
 
-Kies **Nieuwe pagina** en beschrijf in je eigen woorden, in welke taal dan ook, wat je wilt bijhouden. Bijvoorbeeld een vergelijking van de landschapsarchitecten die offertes hebben gestuurd, een projectoverzicht of de cijfers uit een maandrapport. Je kunt ook in de chat van een to-do om een pagina vragen. Een pagina krijgt de naam van wat hij bijhoudt. Pagina’s zijn privé.
+Kies **Nieuwe pagina**. Typ in het veld onderaan, in welke taal dan ook, wat de pagina moet tonen, bijvoorbeeld ‘onze AI-zichtbaarheid ten opzichte van twee concurrenten’ of ‘een tabel met de offertes voor de tuin’. Je kunt ook meteen beginnen met schrijven. Je kunt ook in de chat van een to-do om een pagina vragen.
 
-## Waar een pagina op is gebaseerd
+Je Machine maakt op basis daarvan de best mogelijke pagina. Daarna kun je die aanpassen. ‘Onze twee grootste concurrenten’ wordt opgezocht in de cijfers. Als hij iets terugvraagt, antwoord je in hetzelfde veld.
 
-The Machine gebruikt de beste bron voor het onderwerp. Cijfers van een service die je hebt gekoppeld, zoals Rankshift, Trakkr, Stripe of Salesforce, krijgen voorrang. Daarna komen je berichten, notities, afspraken en gekoppelde records. Een pagina met cijfers toont de nieuwste cijfers en hoe die zich hebben ontwikkeld, gevolgd door grafieken en tabellen, elk met de bijbehorende bron. Pagina’s uit je browsergeschiedenis worden nooit gebruikt.
+In het veld kun je alleen de pagina aanpassen. Voor advies of iets om te doen, zoals ‘stuur dit elke maandag per e-mail’, stelt hij **Openen in chat** voor. Dat maakt een nieuwe to-do met je zin ingevuld. Die doet niets totdat je hem toevoegt.
 
-Als er nog niets te zien is, staat er op de pagina waar hij op wacht, bijvoorbeeld **Koppel Rankshift om dit te bekijken.** Koppel de service daar. De pagina wordt vanzelf ingevuld zodra de eerste gegevens zijn opgehaald.
+## De pagina aanpassen
 
-## Alles actueel houden
+Typ in hetzelfde veld wat je wilt veranderen: ‘afgelopen 90 dagen’, ‘zet de tabel bovenaan’ of ‘verwijder de bronnen’. Je kunt de pagina ook zelf aanpassen:
 
-Open de bron onder een blok om die te controleren. Kies **Bewerken** bij een blok en daarna **Opslaan en vastzetten** om jouw versie te bewaren, inclusief elke cel in dat blok. Als je een item controleert, wordt het blok ook vastgezet. Met **To-do toevoegen** zet je een item op je lijst. Open de to-do voor de gebruikelijke stappen **Doe het** en **Versturen**.
+- **Periode**: kies de periode onder de naam van de pagina. Een grafiek kan een eigen periode hebben in het menu ⋯.
+- **Vergelijken**: voeg maximaal drie concurrenten toe aan een grafiek. Met × verwijder je er een.
+- **⋯** op een blok: sleep het blok om het te verplaatsen, of tik erop om het te verplaatsen, een andere naam te geven of te verwijderen. Je kunt een grafiek ook als tabel weergeven.
+- **Je eigen woorden**: typ onder het laatste blok. Regels die met een streepje beginnen, worden een lijst. Met **Voeg openstaande items toe aan To-do's** in het menu ⋯ van de lijst maak je er to-do’s van.
+- **Tabellen**: tik op een cel in een tabel die is gemaakt op basis van je berichten om die aan te passen. Jouw versie blijft bewaard.
+- **Volgorde**: zeg ‘sorteren op datum’. De nieuwste items staan bovenaan, of de eerstvolgende als alles nog moet gebeuren. Zeg ‘oudste eerst’ om de volgorde om te draaien.
 
-## Updates
+Bij elke wijziging kun je **Ongedaan maken**. Als iets te lang duurt of mislukt, verandert er niets en blijft je zin in het veld staan, zodat je het opnieuw kunt proberen.
 
-The Machine controleert op wijzigingen na tien minuten zonder activiteit, tot maximaal vier automatische updates per dag per pagina. Een pagina die op een service wacht, wordt ingevuld zodra de cijfers beschikbaar zijn. Vastgezette blokken blijven zoals je ze hebt achtergelaten. Controleer **Laatst vernieuwd** bovenaan en de updatetijd van elk blok. Maximaal één keer per week kan hier een paginasuggestie verschijnen voor een project met meerdere actieve gesprekken.
+## Waar de gegevens vandaan komen
+
+Cijfers komen uit de diensten die je hebt gekoppeld, zoals Rankshift, Trakkr, Stripe of Salesforce. Ze worden elke keer opgehaald als je de pagina opent. Tabellen worden gemaakt op basis van je berichten en meetings. Die worden gevonden op basis van woorden en betekenis, en opnieuw ingelezen als die berichten veranderen.
+
+Tik op de regel onder de naam van de pagina om de bronnen te bekijken en te zien hoe recent ze zijn. Je browsergeschiedenis wordt nooit gebruikt.
+
+Terwijl er [experimenten](experiments.md) voor een doel lopen, kan een pagina ook de vragen tonen die je AI-zichtbaarheidsdienst stelt, met de vragen waarin je het minst genoemd wordt bovenaan.
+
+Als een pagina een dienst nodig heeft die je nog niet hebt gekoppeld, staat erbij welke dienst dat is. Koppel die daar. De pagina wordt vanzelf ingevuld zodra de eerste keer inlezen klaar is.

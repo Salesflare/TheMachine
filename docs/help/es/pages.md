@@ -1,28 +1,41 @@
 ---
 title: Páginas
 area: graph
-summary: Páginas privadas que tu Machine mantiene al día a partir de tus mensajes y servicios conectados, como una comparación de presupuestos o el resumen de un proyecto.
+summary: Páginas privadas que diseñas a tu manera, con datos de tus servicios conectados, tablas de tus mensajes y tus propias palabras.
 covers: tab:pages
-code: living_pages.py, living_watch.py, page_figures.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-edit.js
+code: living_pages.py, page_shape.py, page_figures.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: 86a67b043e87bdd9
+translated: 3135b079da768a7c
 ---
-**Páginas** es un experimento. Cuando está activada en tu Machine, aparece en la barra lateral.
+**Páginas** es un experimento. Cuando está activado para tu Machine, aparece en la barra lateral. Las páginas son privadas.
 
-## Crea una página
+## Crear una página
 
-Elige **Nueva página** y describe con tus propias palabras qué quieres seguir, en el idioma que quieras. Por ejemplo: una comparación de los arquitectos paisajistas que enviaron presupuestos, un resumen de un proyecto o las cifras de un informe mensual. También puedes pedir una página en el chat de una tarea. La página recibe el nombre de lo que sigue. Las páginas son privadas.
+Elige **Nueva página**. En el campo de abajo, indica qué quieres que muestre, en cualquier idioma, por ejemplo: «nuestra visibilidad en IA frente a dos competidores» o «una tabla de los presupuestos del jardín». También puedes empezar a escribir. Puedes pedir una página en el chat de una tarea.
 
-## De qué se compone una página
+Tu Machine crea la mejor página que puede con esa información y luego puedes corregirla. «Nuestros dos mayores competidores» se busca en los datos. Si te hace una pregunta, responde en el mismo campo.
 
-The Machine usa la mejor fuente para cada tema. Primero van las cifras de los servicios que has conectado, como Rankshift, Trakkr, Stripe o Salesforce. Después, tus mensajes, notas, citas y registros vinculados. Una página sobre cifras muestra las más recientes y su evolución, además de gráficos y tablas, cada uno con su fuente. Nunca se usan las páginas de tu historial de navegación.
+El campo solo modifica la página. Si pides consejo o algo que haya que hacer, como «envía esto por correo todos los lunes», te ofrece **Abrir en el chat**: una tarea nueva con tu frase ya escrita, que no se crea hasta que la añadas.
 
-Si todavía no hay nada que mostrar, la página indica qué está esperando, por ejemplo **Conecta Rankshift para verlo.** Conéctalo desde ahí. La página se completa automáticamente en cuanto termina la primera lectura.
+## Cambiarla
 
-## Mantenla al día
+Indica qué quieres cambiar en el mismo campo: «últimos 90 días», «pon la tabla primero», «quita las fuentes». También puedes hacerlo a mano:
 
-Abre la fuente que aparece debajo de un bloque para comprobar la información. **Editar** un bloque y elige **Guardar y fijar** para conservar tu versión, incluidas todas las celdas de ese bloque. Marcar un elemento también fija el bloque. **Añadir tarea** añade un elemento a tu lista. Abre la tarea para seguir los pasos habituales de **Hazlo** y **Enviar**.
+- **Periodo**: elígelo debajo del nombre de la página. Un gráfico puede tener su propio periodo, en el menú ⋯.
+- **Comparar**: añade hasta tres competidores a un gráfico. La × quita uno.
+- **⋯** en un bloque: arrástralo para moverlo o tócalo para moverlo, cambiarle el nombre, eliminarlo o mostrar un gráfico como tabla.
+- **Tus propias palabras**: escribe debajo del último bloque. Las líneas que empiezan con un guion forman una lista. **Añadir las pendientes a Tareas**, en el menú ⋯ de la lista, crea tareas a partir de ella.
+- **Tablas**: toca una celda de una tabla creada a partir de tus mensajes para corregirla. Tu versión se mantiene.
+- **Orden**: di «ordenar por fecha». Lo más reciente aparece primero, o lo más próximo si aún está todo por llegar. Di «primero lo más antiguo» para invertir el orden.
 
-## Actualizaciones
+Puedes **Deshacer** cualquier cambio. Si algo tarda demasiado o falla, no cambia nada y tu frase se queda en el campo para que puedas intentarlo de nuevo.
 
-The Machine busca cambios cuando han pasado diez minutos sin actividad, hasta cuatro actualizaciones automáticas al día por página. Si una página está esperando datos de un servicio, se completa en cuanto llegan sus cifras. Los bloques fijados se mantienen como los dejaste. Consulta **Última actualización** en la parte superior y la hora de actualización de cada bloque. Como máximo una vez por semana, un proyecto con varias conversaciones activas puede recibir aquí una sugerencia de página.
+## De dónde salen los datos
+
+Los datos proceden de los servicios que has conectado, como Rankshift, Trakkr, Stripe o Salesforce, y se consultan cada vez que abres la página. Las tablas se crean a partir de tus mensajes y reuniones, que se encuentran por sus palabras y por su significado. Se vuelven a consultar cuando esos mensajes cambian.
+
+Toca la línea debajo del nombre de la página para ver sus fuentes y cuándo se actualizaron. El historial del navegador nunca se usa.
+
+Mientras un objetivo ejecuta [experimentos](experiments.md), una página también puede mostrar las preguntas que hace tu servicio de visibilidad en IA, empezando por las que menos te mencionan.
+
+Si una página necesita un servicio que no has conectado, te indica cuál. Conéctalo desde ahí y la página se completa sola en cuanto termina la primera consulta.

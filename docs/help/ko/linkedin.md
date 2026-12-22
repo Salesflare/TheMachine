@@ -133,7 +133,7 @@ Zapier, Make 또는 직접 작성한 스크립트로 읽기 및 수정 키를 �
 
 호스팅된 Machine에서는 app.themachine.computer/setup의 설정 페이지에서도 연결할 수 있어요. **다른 소스**로 이동해 LinkedIn을 열고, 요청이 표시되면 로그인한 다음 **연결**을 눌러요. 내 컴퓨터에서는 터미널에서 `assistant connect linkedin`을 실행해도 같은 작업을 할 수 있어요.
 
-두 번째 LinkedIn 계정에는 별도의 브라우저가 제공돼요. LinkedIn에서 내 Machine을 로그아웃시키면 [사이트에서 로그아웃됐어요](signed-out.md)를 확인해요.
+두 번째 LinkedIn 계정에는 별도의 브라우저가 제공돼요. LinkedIn에서 내 Machine을 로그아웃시키면 [사이트에서 로그아웃됨](signed-out.md)를 확인해요.
 
 ## LinkedIn에서 코드를 요청하는 경우
 
