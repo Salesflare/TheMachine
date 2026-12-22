@@ -1,6 +1,8 @@
 //! Two real pieces of the app, the same on every platform: `fold` is machine/folding.py's fold (names compared without
 //! case or accents), `Vectors` is the scoring under embeddings.py's Index.lanes (8 bits a value, whole-number sums, so
 //! every platform gives exactly the same answer).
+pub mod scan;
+
 use icu_casemap::CaseMapper;
 use icu_normalizer::{ComposingNormalizerBorrowed, DecomposingNormalizerBorrowed};
 
@@ -68,6 +70,22 @@ impl Vectors {
     }
 }
 
+impl Vectors {
+    /// The `most` highest sums, (place, sum), the highest first and the earliest first among equals: what a caller across
+    /// a border wants, instead of a number for every vector. By the whole-number sums only: search weighs each by its
+    /// vector's own step too, which is stream S's to add.
+    pub fn best(&self, probe: &[i8], most: usize) -> Option<Vec<(u32, i32)>> {
+        let mut order: Vec<(u32, i32)> = self.scores(probe)?.into_iter().enumerate().map(|(i, s)| (i as u32, s)).collect();
+        let first = |a: &(u32, i32), b: &(u32, i32)| b.1.cmp(&a.1).then(a.0.cmp(&b.0));
+        if most < order.len() {
+            order.select_nth_unstable_by(most, first);
+            order.truncate(most);
+        }
+        order.sort_unstable_by(first);
+        Some(order)
+    }
+}
+
 fn dot(row: &[u8], probe: &[i16]) -> i32 {
     row.iter().zip(probe).map(|(s, q)| i32::from(i16::from(*s) - 128) * i32::from(*q)).sum()
 }
@@ -90,5 +108,7 @@ mod tests {
         assert!(!v.add(&[1]));
         assert_eq!(v.scores(&[1, 2, 3]).unwrap(), vec![-1, 127 - 254]);
         assert!(v.scores(&[1]).is_none());
+        assert_eq!(v.best(&[1, 2, 3], 1).unwrap(), vec![(0, -1)]);
+        assert_eq!(v.best(&[1, 2, 3], 9).unwrap(), vec![(0, -1), (1, -127)]);
     }
 }

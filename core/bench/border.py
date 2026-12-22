@@ -117,7 +117,17 @@ def scoring(core, program, count):
     today = [v - off for v in values]
     same = today == list(memoryview(inside.scores(q)).cast('i')) == list(memoryview(program.ask(b's', q)).cast('i'))
     return {'vectors': count, 'the_same_numbers': same, 'today_us': timed(lambda: kept.lanes(probe)), 'inside_python_us': timed(lambda: inside.scores(q)),
-            'program_us': timed(lambda: program.ask(b's', q)), 'program_rss_mb': program.rss_mb()}
+            'program_us': timed(lambda: program.ask(b's', q)), 'best_20_inside_us': timed(lambda: inside.best(q, 20)),
+            'best_20_the_same': inside.best(q, 20) == sorted(enumerate(today), key=lambda p: (-p[1], p[0]))[:20], 'program_rss_mb': program.rss_mb()}
+
+
+def nearest(core, count, width=32):
+    """The closest by one bit a number, against plain Python, and its time over `count` vectors."""
+    rng = random.Random(3)
+    codes, probe = rng.randbytes(width * count), rng.randbytes(width)
+    small = codes[:width * 2000]
+    want = sorted((sum((a ^ b).bit_count() for a, b in zip(small[width * i:width * i + width], probe)), i) for i in range(2000))[:300]
+    return {'vectors': count, 'bytes_each': width, 'the_same': core.nearest(small, probe, b'', 300) == want, 'best_300_us': timed(lambda: core.nearest(codes, probe, b'', 300))}
 
 
 def folding_times(core, program):
@@ -157,13 +167,14 @@ def main():
              'load_ms': round(loaded, 2), 'program_start_us': timed(lambda: starts(args[1])), 'program_empty_rss_mb': program.rss_mb(),
              'bytes': {Path(a).name: Path(a).stat().st_size for a in args}, 'breaks': breaks(core),
              'fold': fold_parity(core, quick), 'fold_times': folding_times(core, program), 'round_trip_us': timed(lambda: [program.ask(b'v') for _ in range(1000)], 1000),
+             'nearest': [nearest(core, 100000), nearest(core, 1000000)],
              'scores': [scoring(core, program, n) for n in ((5000,) if quick else (20000, 100000))]}
     program.close()
     text = json.dumps(found, indent=1, ensure_ascii=False)
     print(text)
     if out:
         Path(out).write_text(text + '\n', encoding='utf-8')
-    return not (all(s['the_same_numbers'] for s in found['scores']))
+    return not (all(s['the_same_numbers'] and s['best_20_the_same'] for s in found['scores']) and all(n['the_same'] for n in found['nearest']))
 
 
 if __name__ == '__main__':

@@ -28,11 +28,21 @@ impl Vectors {
         let bytes: Vec<u8> = found.iter().flat_map(|s| s.to_le_bytes()).collect();
         Ok(PyBytes::new(py, &bytes))
     }
+
+    fn best(&self, py: Python<'_>, probe: &[u8], most: usize) -> PyResult<Vec<(u32, i32)>> {
+        let probe: Vec<i8> = probe.iter().map(|b| *b as i8).collect();
+        py.detach(|| self.0.best(&probe, most)).ok_or_else(|| PyValueError::new_err("dims"))
+    }
 }
 
 #[pyfunction]
 fn fold(text: &str) -> String {
     machine_core::fold(text)
+}
+
+#[pyfunction]
+fn nearest(py: Python<'_>, codes: &[u8], probe: &[u8], skip: &[u8], keep: usize) -> Vec<(u32, u32)> {
+    py.detach(|| machine_core::scan::nearest(codes, probe, skip, keep))
 }
 
 #[pyfunction]
@@ -51,6 +61,7 @@ fn everything(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Vectors>()?;
     m.add_function(wrap_pyfunction!(fold, m)?)?;
     m.add_function(wrap_pyfunction!(fold_all, m)?)?;
+    m.add_function(wrap_pyfunction!(nearest, m)?)?;
     m.add_function(wrap_pyfunction!(broken, m)?)?;
     m.add("__version__", env!("CARGO_PKG_VERSION"))
 }

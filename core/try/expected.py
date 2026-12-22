@@ -24,3 +24,6 @@ for at in range(0, len(rows), 256):
     total = (total * 31 + score) % 2 ** 32
 print([folding.fold(t) for t in ('Café', 'РОМАШКА', 'さくら商事', 'Ørsted', 'Straße', 'Nguyễn Ánh')])
 print(total)
+codes, near = data[:256000], data[-32:]
+closest = sorted((sum((a ^ b).bit_count() for a, b in zip(codes[32 * i:32 * i + 32], near)), i) for i in range(8000))[:20]
+print([list(pair) for pair in closest[:3]], sum((n + 1) * (bits * 10000 + place) for n, (bits, place) in enumerate(closest)))
