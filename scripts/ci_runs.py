@@ -16,11 +16,20 @@ selection says the changes since then can break passed on this one. A release ne
 passed tested-full run on its exact commit, since a dependency the selection missed must never reach one. A run from
 before these names ran every test, so a run without one counts as full.
 
+A merge group whose content a pull request's run just tested doesn't test it again (reuse). The pull request's plan job
+names an artifact after the exact content (git's hash of its merge commit's whole tree and of main's under it) and the
+test files it ran; the merge group looks for that name. Anything that isn't certain runs the tests. It proves nothing
+for a release: a pull request's run never counts as a full run on main.
+
 scripts/ci_runs.py base SHA   the newest commit under SHA (or SHA itself) whose full run passed; nothing when none
+scripts/ci_runs.py content BASE SPLIT FULL            the artifact's name for HEAD on BASE, with the test files in SPLIT
+scripts/ci_runs.py reuse BASE SPLIT FULL BOX CHANGED  the passed pull request run that tested the same; nothing when none
 scripts/ci_runs.py gate PLAN TESTS SHARDS   the one check main's rules require: exit 0 when the plan job and every shard
                                             passed (each job's result as GitHub's API names it)"""
 from __future__ import annotations
 
+import datetime as dt
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -96,6 +105,91 @@ def base(head, api=_default_api, ancestor=is_ancestor, pages=3):
     return None
 
 
+# What decides which tests run, how, and what a run says it tested. A merge group that changes any of it tests everything
+# it picked itself: the pull request's run used the changed version.
+MACHINERY = ('.github/', 'scripts/ci_runs.py', 'scripts/test.py', 'scripts/test_shards.py', 'scripts/test_select.py',
+             'scripts/test_impact.py', 'scripts/test_impact_js.mjs')
+REUSE_FOR = 24 * 3600  # seconds: some tests depend on the day
+REQUIRED = 'tests (3.12, 24.22.1, 2026.11.2)'  # the gate job's name (ci.yml)
+SHARD = re.compile(r'tests \([\w., ]+, shard (\d+)\)')
+
+
+def content(tree, base_tree, split, full):
+    """The name of the artifact that says: these test files, on exactly this content, on exactly this main. tree,
+    base_tree: git's hashes of everything in the commit and in main under it. split: {shard: its files}."""
+    if not all(re.fullmatch(r'[0-9a-f]{40}', t) for t in (tree, base_tree)):
+        raise ValueError('not a tree hash')
+    files = sorted(name for shard in split.values() for name in shard.split())
+    if not files:
+        raise ValueError('no test files')
+    return f'tested-tree-{tree}-{base_tree}-' + ('full' if full else hashlib.sha256('\n'.join(files).encode()).hexdigest())
+
+
+def when(stamp):
+    return dt.datetime.fromisoformat(stamp.replace('Z', '+00:00')).timestamp()
+
+
+def same_tests(run, jobs, box, named_at, now):
+    """Why this run of a pull request does not prove its content, or None when it does: every shard and the required
+    check passed, on our own runners. jobs: GitHub's answer with the latest attempt of each job. named_at: when the
+    artifact was made. That must be during the plan job that counts now: a run started again may pick other tests, and
+    the artifact of its first attempt stays."""
+    listed = jobs['jobs']
+    if (run['event'], run['path'], run['status'], run['conclusion']) != ('pull_request', '.github/workflows/ci.yml', 'completed', 'success'):
+        return f'it is a {run["event"]} run of {run["path"]}, {run["status"]}, {run["conclusion"]}'
+    if run['repository']['full_name'] != REPO or run['head_repository']['full_name'] != REPO or run['head_branch'].startswith('contrib/'):
+        return 'its branch is not one of ours'
+    if jobs['total_count'] != len(listed):
+        return 'not every job is listed'
+    by_name = {}
+    for job in listed:
+        by_name.setdefault(job['name'], []).append(job)
+    others = ('plan', REQUIRED, 'box', 'impact', 'nightly-alert')
+    shards = [job for job in listed if job['name'] not in others and not job['name'].startswith('portable (')]
+    numbers = [SHARD.fullmatch(job['name']) for job in shards]
+    if not shards or None in numbers or sorted(int(n[1]) for n in numbers) != list(range(1, len(shards) + 1)):
+        return 'its shards are not all there'
+    for name in ('plan', REQUIRED):
+        if len(by_name.get(name, [])) != 1:
+            return f'no single {name} job'
+    for job in [*by_name['plan'], *by_name[REQUIRED], *shards]:
+        if (job['status'], job['conclusion']) != ('completed', 'success'):
+            return f'{job["name"]}: {job["conclusion"]}'
+        if 'self-hosted' not in job['labels'] or job['runner_group_name'] != 'themachine-ci':
+            return f'{job["name"]} did not run on our runners'
+    plan = by_name['plan'][0]
+    if not when(plan['started_at']) <= when(named_at) <= when(plan['completed_at']):
+        return 'its name is from another attempt'
+    if not 0 <= now - when(plan['started_at']) <= REUSE_FOR:
+        return 'it is over a day old'
+    if box and [job['conclusion'] for job in by_name.get('box', [])] != ['success']:
+        return 'the box has no pass'
+    return None
+
+
+def reuse(tree, base_tree, split, full, box, changed, api=_default_api, now=None, say=lambda line: None):
+    """The page of a passed pull request run that ran at least these test files on exactly this content, or None. A
+    full run holds every test file; a run of a selection counts only for the very same one."""
+    if found := next((path for path in changed if path.startswith(MACHINERY)), None):
+        return say(f'{found} changed: how tests run is part of this change')
+    now = now or dt.datetime.now(dt.timezone.utc).timestamp()
+    for name in dict.fromkeys((content(tree, base_tree, split, True), content(tree, base_tree, split, full))):
+        for artifact in api(f'repos/{REPO}/actions/artifacts?name={name}&per_page=30')['artifacts']:
+            if artifact['name'] != name or artifact['expired']:
+                continue
+            run = api(f'repos/{REPO}/actions/runs/{artifact["workflow_run"]["id"]}')
+            jobs = api(f'repos/{REPO}/actions/runs/{run["id"]}/jobs?filter=latest&per_page=100')
+            why = same_tests(run, jobs, box, artifact['created_at'], now)
+            if why is None:
+                return run['html_url']
+            say(f'{run["html_url"]} does not count: {why}')
+    return say('no passed run of the same tests on the same content')
+
+
+def tree_of(commit):
+    return subprocess.run(['git', 'rev-parse', '--verify', f'{commit}^{{tree}}'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+
 def gate(plan, tests, shards):
     """(passed, why) for a run's tests: the plan job passed and so did every shard (GitHub sums a matrix's results:
     success only when each one succeeded). Skipped shards pass only when the plan picked no tests (shards '[]')."""
@@ -113,6 +207,22 @@ def main(argv):
         passed, why = gate(*argv[1:])
         print(why)
         return 0 if passed else 1
+    if (argv[:1], len(argv)) in ((['content'], 4), (['reuse'], 6)):
+        command, base_commit, split, full = argv[:4]
+        here = tree_of('HEAD'), tree_of(base_commit), json.loads(Path(split).read_text(encoding='utf-8')), full == 'true'
+        if command == 'content':
+            print(content(*here))
+            return 0
+        try:
+            changed = Path(argv[5]).read_text(encoding='utf-8').splitlines()
+            if not changed:
+                raise ValueError('no list of changed files')
+            found = reuse(*here, argv[4] == 'true', changed, say=lambda line: print(line, file=sys.stderr))
+        except Exception as error:  # anything that goes wrong: the tests run
+            print(f'nothing to reuse: {type(error).__name__}: {error}', file=sys.stderr)
+            found = None
+        print(found or '')
+        return 0
     if argv[:1] == ['base'] and len(argv) == 2:
         head = subprocess.run(['git', 'rev-parse', argv[1]], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
         try:

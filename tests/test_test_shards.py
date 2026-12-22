@@ -190,6 +190,113 @@ class Gate(unittest.TestCase):
         self.assertIn('"python":"3.12","node":"24.22.1","openclaw":"2026.11.33"', text)
 
 
+class Reuse(unittest.TestCase):
+    """A merge group tests again unless a pull request's run passed the same tests on the very same content."""
+    TREE, MAIN, NOW = 'a' * 40, 'b' * 40, 1_800_000_000
+    SPLIT = {'1': 'test_a.py test_c.mjs', '2': 'test_b.py'}
+
+    def job(self, name, **other):
+        return {'name': name, 'status': 'completed', 'conclusion': 'success', 'labels': ['self-hosted', 'linux', 'themachine-ci'],
+                'runner_group_name': 'themachine-ci', **other}
+
+    def ago(self, seconds):
+        return ci.dt.datetime.fromtimestamp(self.NOW - seconds, ci.dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+    def setUp(self):
+        self.named_at = self.ago(1790)
+        self.run_ = {'id': 7, 'event': 'pull_request', 'path': '.github/workflows/ci.yml', 'status': 'completed', 'conclusion': 'success',
+                     'repository': {'full_name': ci.REPO}, 'head_repository': {'full_name': ci.REPO}, 'head_branch': 'topic',
+                     'html_url': 'https://example.invalid/7'}
+        self.jobs = [self.job('plan', started_at=self.ago(1800), completed_at=self.ago(1780)), self.job('tests (3.12, 24.22.1, 2026.11.33, shard 1)'), self.job('tests (3.12, 24.22.1, 2026.11.33, shard 2)'),
+                     self.job(ci.REQUIRED), self.job('box', conclusion='skipped', labels=['ubuntu-24.04'], runner_group_name='GitHub Actions')]
+        self.named = ci.content(self.TREE, self.MAIN, self.SPLIT, False)
+        self.expired, self.total = False, None
+
+    def reuse(self, tree=None, main=None, split=None, full=False, box=False, changed=('machine/app.py',)):
+        def api(path):
+            if '/artifacts?name=' in path:
+                asked = path.split('name=')[1].split('&')[0]
+                return {'artifacts': [{'name': self.named, 'expired': self.expired, 'created_at': self.named_at, 'workflow_run': {'id': 7}}] if asked == self.named else []}
+            if '/jobs' in path:
+                return {'total_count': len(self.jobs) if self.total is None else self.total, 'jobs': self.jobs}
+            self.assertTrue(path.endswith('/runs/7'), path)
+            return self.run_
+        return ci.reuse(tree or self.TREE, main or self.MAIN, split or self.SPLIT, full, box, changed, api=api, now=self.NOW)
+
+    def test_the_same_tests_on_the_same_content_count(self):
+        self.assertEqual(self.reuse(), self.run_['html_url'])
+        self.assertEqual(self.reuse(split={'1': 'test_b.py test_a.py', '2': 'test_c.mjs'}), self.run_['html_url'])  # split another way
+        self.named = ci.content(self.TREE, self.MAIN, self.SPLIT, True)
+        self.assertEqual(self.reuse(full=True), self.run_['html_url'])
+        self.assertEqual(self.reuse(split={'1': 'test_z.py'}), self.run_['html_url'])  # every file ran: any selection is in it
+
+    def test_other_content_another_main_or_other_tests_do_not(self):
+        self.assertIsNone(self.reuse(tree='c' * 40))
+        self.assertIsNone(self.reuse(main='c' * 40))
+        self.assertIsNone(self.reuse(full=True))
+        for split in ({'1': 'test_a.py test_b.py'}, {'1': 'test_a.py test_b.py test_c.mjs test_d.py'}):
+            self.assertIsNone(self.reuse(split=split))
+
+    def test_a_run_that_did_not_pass_or_is_not_ours_does_not(self):
+        for change in ({'conclusion': 'failure'}, {'conclusion': 'cancelled'}, {'conclusion': None, 'status': 'in_progress'}, {'event': 'workflow_dispatch'},
+                       {'path': '.github/workflows/other.yml'}, {'head_repository': {'full_name': 'someone/TheMachine'}}, {'head_branch': 'contrib/new'}):
+            with self.subTest(change=change):
+                kept, self.run_ = self.run_, {**self.run_, **change}
+                self.assertIsNone(self.reuse())
+                self.run_ = kept
+        self.expired = True
+        self.assertIsNone(self.reuse())
+
+    def test_every_job_must_have_passed_on_our_runners(self):
+        for at in range(4):
+            for change in ({'conclusion': 'failure'}, {'conclusion': 'skipped'}, {'labels': ['ubuntu-24.04']}, {'runner_group_name': 'GitHub Actions'}, {'name': 'other'}):
+                with self.subTest(job=self.jobs[at]['name'], change=change):
+                    kept, self.jobs[at] = self.jobs[at], {**self.jobs[at], **change}
+                    self.assertIsNone(self.reuse())
+                    self.jobs[at] = kept
+        self.total = 6  # a page of jobs that wasn't read
+        self.assertIsNone(self.reuse())
+
+    def test_a_name_from_another_attempt_or_an_old_run_does_not(self):
+        for named_at in (self.ago(4000), self.ago(1000)):  # run again: the plan job that counts is not the one that named it
+            self.named_at = named_at
+            self.assertIsNone(self.reuse())
+        self.named_at = self.ago(90_000)
+        self.jobs[0].update(started_at=self.ago(90_010), completed_at=self.ago(89_990))
+        self.assertIsNone(self.reuse())
+
+    def test_a_missing_shard_or_box_does_not(self):
+        self.assertIsNone(self.reuse(box=True))
+        self.jobs[4]['conclusion'] = 'success'
+        self.assertEqual(self.reuse(box=True), self.run_['html_url'])
+        del self.jobs[1]  # shard 2 alone
+        self.assertIsNone(self.reuse())
+
+    def test_a_change_to_how_tests_run_is_always_tested(self):
+        for path in ('.github/workflows/ci.yml', '.github/workflows/new.yml', 'scripts/ci_runs.py', 'scripts/test.py', 'scripts/test_select.py'):
+            self.assertIsNone(self.reuse(changed=('machine/app.py', path)), path)
+
+    def test_the_command_reuses_nothing_when_anything_goes_wrong(self):
+        with tempfile.TemporaryDirectory() as folder:
+            split, changed = Path(folder, 'split'), Path(folder, 'changed')
+            split.write_text(json.dumps(self.SPLIT))
+            changed.write_text('')
+            out = subprocess.run([sys.executable, str(ROOT / 'scripts' / 'ci_runs.py'), 'reuse', 'HEAD', str(split), 'false', 'false', str(changed)],
+                                 capture_output=True, text=True)
+            self.assertEqual((out.returncode, out.stdout.strip()), (0, ''), out.stderr)
+            self.assertIn('no list of changed files', out.stderr)
+        for bad in (('x', self.MAIN, self.SPLIT), (self.TREE, self.MAIN, {})):
+            with self.assertRaises(ValueError):
+                ci.content(*bad, False)
+
+    def test_it_never_counts_for_main_or_a_release(self):
+        self.assertIsNone(ci.SINCE.fullmatch(self.named))
+        self.assertNotIn('pull_request', ci.MAIN_RUN)
+        workflow = Workflow.WORKFLOW
+        self.assertEqual(workflow.count('scripts/ci_runs.py reuse "'), 1)
+        self.assertIn('elif [ "$EVENT" = merge_group ]; then\n            passed=', workflow)
+
+
 class Workflow(unittest.TestCase):
     """Evaluate the workflow expressions that choose concurrency groups, jobs, and runners."""
 

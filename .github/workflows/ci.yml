@@ -8,6 +8,8 @@ on:
   # opens an issue). The full matrix, Windows and macOS run weekly and on demand.
   # The merge queue tests the pull requests together, on top of main as it will be, before they land: the tests every
   # repository-wide check needs (ALWAYS in scripts/test_select.py) and the ones the group's changes need, one Linux run.
+  # When a pull request's own run passed the same tests on the very same content (one pull request, main unmoved since),
+  # the group doesn't repeat them (scripts/ci_runs.py reuse).
   # A pull request labeled `hold` waits for something else (a batch, the owner's word), so it runs nothing: its gate stays
   # red until the label goes, and that starts its run. Pick tests on the way there with the "Try tests on a branch" workflow.
   pull_request:
@@ -109,6 +111,7 @@ jobs:
           SHARDS: ${{ (github.event.schedule == '17 5 * * 1' || github.event_name == 'workflow_dispatch' && (!inputs.own_runner || (inputs.portable_only || 'none') != 'none')) && '4' || vars.CI_SHARDS || '12' }}
           PORTABLE_ONLY: ${{ inputs.portable_only || 'none' }}
         run: |
+          full=false box=false
           changed="$RUNNER_TEMP/changed" picked="$RUNNER_TEMP/picked" map="$RUNNER_TEMP/test-impact.json.gz" split="$RUNNER_TEMP/shards.json"
           python3 scripts/test_impact.py fetch "$map" || true
           echo ALL > "$picked"
@@ -133,21 +136,33 @@ jobs:
           # the box goal experiments build code in: its own job, when it changed and in main's full runs
           if grep -qE '^(machine/experiments/(box|build|__init__)\.py|tests/test_experiments_(box|build)\.py|\.github/workflows/ci\.yml)$' "$changed" 2>/dev/null \
               || { [ "$(head -n1 "$picked")" = ALL ] && [ "$EVENT" != pull_request ] && [ "$EVENT" != merge_group ]; }; then
-            echo "box=true" >> "$GITHUB_OUTPUT"
+            box=true
           fi
           if [ "$(head -n1 "$picked")" = ALL ]; then
             echo "Every test file"
-            echo "full=true" >> "$GITHUB_OUTPUT"
+            full=true
             marker=tested-full
           else
             echo "$(wc -l < "$picked") test files for:" && { cat "$changed" 2>/dev/null || true; }
-            echo "full=false" >> "$GITHUB_OUTPUT"
           fi
           # a manual macOS or Windows run alone: every file, but no Linux tests, so it proves no commit of main
           [ "$PORTABLE_ONLY" = none ] || marker=tested-portable
           echo "$marker" > "$RUNNER_TEMP/tested"
           echo "marker=$marker" >> "$GITHUB_OUTPUT"
           python3 scripts/test_shards.py --shards "$SHARDS" --target 900 --impact "$map" "$picked" > "$split"
+          if [ "$EVENT" = pull_request ] && [ "$(cat "$split")" != '{}' ]; then
+            # the exact content and test files, for the merge group of this pull request
+            echo "content=$(python3 scripts/ci_runs.py content "$CHANGE_BASE" "$split" "$full")" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = merge_group ]; then
+            passed="$(timeout 60 python3 scripts/ci_runs.py reuse "$CHANGE_BASE" "$split" "$full" "$box" "$changed")" || passed=
+            if [ -n "$passed" ]; then
+              echo "::notice::The same tests passed on the very same content: $passed"
+              echo '{}' > "$split"
+              full=false box=false
+            fi
+          fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "box=$box" >> "$GITHUB_OUTPUT"
           echo "files=$(cat "$split")" >> "$GITHUB_OUTPUT"
           echo "shards=$(python3 -c 'import json, sys; print(json.dumps(list(json.load(open(sys.argv[1])))))' "$split")" >> "$GITHUB_OUTPUT"
           python3 -c 'import json, sys; [print(f"shard {k}: {len(v.split())} files") for k, v in json.load(open(sys.argv[1])).items()]' "$split"
@@ -165,6 +180,16 @@ jobs:
         # the individual PR author, which is not in a merge-group payload.
         if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'github-actions[bot]'
         run: python3 scripts/help_check.py --stamps HEAD^1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        # the content and tests of a pull request's run, in the artifact's name (scripts/ci_runs.py content). It counts
+        # only once the whole run passed
+        if: steps.split.outputs.content != ''
+        with:
+          name: ${{ steps.split.outputs.content }}
+          path: ${{ runner.temp }}/tested
+          retention-days: 2
+          overwrite: true  # a run started again
+          if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         # what this run tests, in the artifact's name (scripts/ci_runs.py); a pull request's or merge group's run proves
         # no commit of main
