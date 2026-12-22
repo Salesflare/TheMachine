@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import meet
+from machine.fleet import meet
 import meet_link
 import task_invites
 import test_meet as tm

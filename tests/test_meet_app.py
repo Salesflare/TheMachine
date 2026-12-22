@@ -8,7 +8,7 @@ import tempfile
 import threading
 import unittest
 
-import meet
+from machine.fleet import meet
 import test_preparation as p
 import machine.main as machine_main
 
@@ -19,7 +19,7 @@ CONFIG = {'accounts': [MAIL, OWN], 'gog': '/bin/false', 'credentials': {}}
 
 
 class StandInFleet:
-    """Records what the app asks of meet.py."""
+    """Records what the app asks of machine/fleet/meet.py."""
     meet_on = True
 
     def __init__(self):
