@@ -62,12 +62,20 @@ import mail_senders
 import openclaw_records
 from mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 import person_summary
-from machine import folding, services as service_registry, stamps, todo_states
+from machine import services as service_registry, stamps, todo_states
 from machine.kinds import BROWSING, KINDS, of
 from machine.store import browsing_refs
 from machine.names import SERVICES
 from machine.owner_error import OwnerError
+from machine.people_names import (  # noqa: F401 (handed out as graph.<name> too)
+    address_shown, DOMAIN_NAME, folded_words, FREEMAIL, GENERIC_NAMES, HANDLE_NAME, handle_shown, incomplete_name,
+    name_words, named_org, person_name, plain_name, ROLE, room_like, shown_id, shown_name,
+)
 from machine.relation_words import personal_relation
+from machine.slack_names import (  # noqa: F401 (handed out as graph.<name> too)
+    _mention, FORMER_SLACK_USER, slack_dm_user, slack_ids_in, SLACK_MEMBER, slack_members_on, SLACK_MENTION,
+    slack_text_named, slack_title, slack_title_lost, slack_title_shown, slack_title_unnamed, SOMEONE_ON_SLACK,
+)
 from machine.store import entities, graph_history, graph_identifiers, graph_promises, list_refs, review_whys, row_sides, todo_context
 from machine.text import name_match, said_in
 
@@ -148,11 +156,6 @@ EVENTS_PER_NODE = 40
 NEW = "signals<=3 AND last_at>=? AND json_extract(info,'$.history') IS NULL"  # New this week: never someone history knows
 BULK_LABELS = {'CATEGORY_PROMOTIONS', 'CATEGORY_SOCIAL', 'CATEGORY_FORUMS', 'CATEGORY_UPDATES'}
 
-FREEMAIL = {'gmail.com', 'googlemail.com', 'hotmail.com', 'hotmail.be', 'outlook.com', 'outlook.be', 'live.com', 'live.be', 'msn.com',
-            'yahoo.com', 'yahoo.fr', 'icloud.com', 'me.com', 'mac.com', 'proton.me', 'protonmail.com', 'telenet.be', 'skynet.be',
-            'gmx.com', 'gmx.de', 'web.de', 'aol.com', 'pandora.be', 'scarlet.be', 'proximus.be', 'yandex.com', 'zoho.com'}
-ROLE = re.compile(r'^(?:info|support|hello|hi|team|sales|billing|admin|office|contact|help|accounts?|finance|jobs|hr|press|legal|security|privacy|feedback)@')
-GENERIC_NAMES = {'you', 'linkedin member', 'x conversation', 'linkedin conversation', 'unknown', 'unknown sender', 'unknown caller'}
 WEIGHTS = {'owner': 0.6, 'them': 0.3, 'met': 0.5}
 UNDATED = frozenset({'owner.card'})  # a record the owner made about someone: when it was made is no contact with them
 # A person's identifiers, one per channel (touches) plus someone added by hand (manual_nodes): the ids Merge takes.
@@ -317,74 +320,6 @@ class Owner:
                 or (address.rsplit('@', 1)[-1] in self.domains and bool(ROLE.match(address))))
 
 
-DOMAIN_NAME = re.compile(r'[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}')  # "HelloTV.nl": a sender's domain, not a person's name
-SUFFIX = re.compile(r'\s+(?:[|/\-–—•·:@]|via|from|at|for)\s+.*$')
-DEGREE = re.compile(r'^(?:[A-Z]{2,6}|Ph\.?D\.?|MSc|BSc|Jr\.?|Sr\.?)$')
-
-
-def person_name(name):
-    """Only the name, without what people or their tools add to it: "Kim Lee (Initech)", "Ann Bell | Acme",
-    "Sam at Globex", "(second) Pat Lee", "Doe EXT, Sam" and "Smith, PhD". "Doe, Jane" is
-    turned around. Left as it was when nothing that looks like a name is left."""
-    return _person_name(str(name or ''))
-
-
-@functools.lru_cache(maxsize=32768)
-def _person_name(name):
-    raw = ' '.join(name.replace('"', ' ').split())
-    text = re.sub(r'[\(\[\{<][^)\]}>]*[\)\]}>]', ' ', raw)  # (Initech), [Acme], (@handle), <note>
-    text = SUFFIX.sub('', ' '.join(text.split()))  # "| Acme", "- Acme", "at Acme", "via LinkedIn"
-    text = ''.join(c for c in text if not unicodedata.category(c).startswith('S'))  # emoji and symbols
-    text = re.sub(r'\b(?:EXT|Ext|ext|EXTERNAL|External)\b\.?', ' ', text)
-    parts = [p.strip() for p in text.split(',')]
-    while len(parts) > 1 and (DEGREE.match(parts[-1]) or not parts[-1]):
-        parts.pop()  # ", PhD", ", DBA, MPA"
-    text = ', '.join(parts)
-    if len(parts) == 2:
-        before, after = parts
-        if before and 1 <= len(after.split()) <= 3 and len(before.split()) <= 3 and not re.search(r'\d', after):
-            text = f'{after} {before}'  # "Last, First"
-    text = ' '.join(text.strip(' ,;:-–—|/').split())
-    return text if re.search(r'[^\W\d_]{2}', text) else raw
-
-
-HANDLE_NAME = re.compile(r"[a-z][a-z'.-]{0,30}(?: [a-z][a-z'.-]{0,30}){0,2}")  # "razvan", "steven pyck": a chat handle
-
-
-def shown_name(counts):
-    """The name a person goes by, from {name: how often it was seen}: the most seen, except that a lower-case chat
-    handle ("razvan", from a Slack profile) gives way to their name as written elsewhere ("Razvan-Ionut Mitrica"),
-    the full one when one begins with it. A handle alone stays as it is (incomplete_name: a Fleet may know better);
-    handle_shown writes it as a name where it is shown."""
-    ranked = [n for n, _ in counts.most_common()]
-    proper = [n for n in ranked if not HANDLE_NAME.fullmatch(n)]
-    name = proper[0] if proper else ranked[0]
-    first = name.split()[0].casefold() if name.split() else ''
-    fuller = [n for n in proper if len(n.split()) > 1 and n.split()[0].split('-')[0].casefold() == first]
-    if len(name.split()) == 1 and fuller:
-        name = fuller[0]  # "Razvan" from a profile, "Razvan Mitrica" from mail
-    return name
-
-
-def handle_shown(name):
-    """A lower-case handle ("razvan") as a name on a chip ("Razvan")."""
-    return name.title() if isinstance(name, str) and HANDLE_NAME.fullmatch(name) else name
-
-
-def address_shown(identifier):
-    """A readable name for someone known only by their address: kim.lv@ is "Kim", jane.doe@ is "Jane Doe".
-    None for a team address (info@, sales@) or a local part that doesn't read as a name."""
-    if not str(identifier or '').startswith('email:') or ROLE.match(identifier[6:]):
-        return None
-    parts = [p for p in re.split(r'[._-]+', identifier[6:].split('@', 1)[0].split('+', 1)[0]) if p]
-    if not parts or not all(re.fullmatch(r'[^\W\d_]+', p) for p in parts) or len(parts[0]) < 2 or len(parts) > 3:
-        return None
-    words = [parts[0]] + ([parts[-1]] if len(parts) > 1 and len(parts[-1]) >= 3 else [])
-    if len(parts) == 1 and not 3 <= len(parts[0]) <= 12:
-        return None
-    return ' '.join(w[:1].upper() + w[1:].lower() for w in words)
-
-
 EMAIL_ONLY = re.compile(r'[^\s@]+@[^\s@]+\.[^\s@]+')
 ORG_SAID = re.compile(r'\s+(?:[|/\-–—•·:@]|from|at)\s+(.+)$|\(([^)]+)\)\s*$')  # "Robin from Blue Harbor", "Kim (Initech)"
 ORG_LEGAL = re.compile(r'(?i)[\s,]+(?:inc|ltd|llc|bv|nv|gmbh|sa|sas|srl|ag|corp|co|plc|hq)\.?$')
@@ -412,22 +347,6 @@ def _org_from_name(name, domain):
         return None
     fits = label == letters or any(label == p + letters for p in DOMAIN_PREFIXES) or any(label == letters + s for s in DOMAIN_SUFFIXES)
     return said if fits else None
-
-
-def plain_name(name):
-    """Comparable full name: accents, case, punctuation and extra spaces removed; None unless it
-    looks like a person's full name (two or more words, no address)."""
-    return _plain_name(str(name or ''))
-
-
-@functools.lru_cache(maxsize=32768)
-def _plain_name(name):
-    """Once per name: a build compares the same names thousands of times."""
-    name = person_name(name)
-    if not name or '@' in name or name.casefold() in GENERIC_NAMES or DOMAIN_NAME.fullmatch(name):
-        return None
-    words = folding.letters(name)
-    return ' '.join(words) if len(words) >= 2 and all(len(w) > 1 for w in words[:2]) else None
 
 
 def their_name(m, mine):
@@ -601,24 +520,6 @@ def _touches(kind, m, owner, wrote_to):
     return []
 
 
-# A Slack member id ("U02AB3CD4"): a message carries only this. People never see it: titles, lists and what goes to the
-# team name the person (slack_names), and sharing decides on who they are, not on the id (shared_graph.visibility).
-SLACK_MEMBER = re.compile(r'\b[UW](?=[A-Z0-9]*\d)[A-Z0-9]{8,11}\b')
-SLACK_MENTION = re.compile(r'<@([UW][A-Z0-9]{8,11})(?:\|([^>]*))?>')
-
-
-def slack_dm_user(m):
-    """A Slack direct message's other person (the channel is named "DM <their id>" when it is read)."""
-    found = re.fullmatch(r'DM ([UW][A-Z0-9]+)', str((m or {}).get('channel_name') or ''))
-    return found[1] if found else None
-
-
-def slack_members_on(m):
-    """The Slack members on a message: whoever wrote it and, in a direct message, the other person."""
-    found = {str((m or {}).get('user_id') or ''), slack_dm_user(m) or ''}
-    return sorted(u for u in found if re.fullmatch(r'[UW][A-Z0-9]{8,11}', u))
-
-
 def slack_members_known(db, ids):
     """The Slack members among these that Slack was asked about: their place (the company's own Slack, or outside it)
     and a name to show are known. One looked up before names were kept for those who are no person (an app, the owner)
@@ -634,12 +535,6 @@ def remember_slack_member(db, user_id, outside, at, label=None):
     person in the graph (an app or bot, the owner themselves, someone whose account is gone)."""
     db.execute('INSERT OR REPLACE INTO slack_members(user_id,outside,checked_at,label) VALUES(?,?,?,?)',
                (user_id, int(bool(outside)), at, (str(label).strip()[:200] or None) if label else None))
-
-
-# What a Slack member is called when Slack has no name for them at all: their account is gone (FORMER_SLACK_USER), or
-# they were not looked up yet (SOMEONE_ON_SLACK). Never their id, and never left blank.
-FORMER_SLACK_USER = 'a former Slack user'
-SOMEONE_ON_SLACK = 'someone on Slack'
 
 
 # Never a person's name: each kind's ("Slack", "GitHub", machine/kinds.py) and each service's ("Stripe", machine/names.py)
@@ -674,65 +569,6 @@ def slack_names(db, ids):
         if name and name not in SOURCE_NAMES and not SLACK_MEMBER.fullmatch(name):
             names.update({i: name for i in ids if 'slack:' + i in found or ('email:' + emails[i] if i in emails else None) in found})
     return {**{i: label for i, label in labels.items() if label}, **names}
-
-
-def _mention(names, match):
-    return '@' + (names.get(match[1]) or (match[2] or '').strip() or SOMEONE_ON_SLACK)
-
-
-def slack_text_named(text, names, unknown=None, mention=None):
-    """Text a model or a person reads with Slack members by name, never by id: a mention ("<@U02AB3CD4>") as "@Sam Lee",
-    "DM U02AB3CD4" as "DM Sam Lee", "Slack teammate U02AB3CD4" as "Sam Lee", and any other member id with a known name. A member no
-    name is known for: SOMEONE_ON_SLACK in a mention or after "DM"; a bare one is replaced only when `unknown` is
-    given (a code that merely looks like an id stays)."""
-    text = str(text or '')
-    if not text or not ('<@' in text or SLACK_MEMBER.search(text)):
-        return text
-    text = SLACK_MENTION.sub(lambda m: mention(m[1], _mention(names, m)) if mention else _mention(names, m), text)
-    text = re.sub(r'\b(DM|Slack (?:teammate|user|member|colleague|contact)) ([UW][A-Z0-9]{8,11})\b',
-                  lambda m: ('DM ' if m[1] == 'DM' else '') + (names.get(m[2]) or SOMEONE_ON_SLACK), text)
-    return SLACK_MEMBER.sub(lambda m: names.get(m[0]) or (unknown if unknown is not None else m[0]), text)
-
-
-def slack_ids_in(text):
-    """The Slack member ids a text names."""
-    return {m[1] for m in SLACK_MENTION.finditer(str(text or ''))} | set(SLACK_MEMBER.findall(str(text or '')))
-
-
-def slack_title(channel_name, text, names):
-    """A Slack message's title: "#channel: first line", a direct message as "#DM <their name>: first line", mentions
-    ("<@U02AB3CD4>") as "@name". A member no name is known for yet is "someone on Slack", never an id or a blank: the
-    title is written again once their name is known (Store.name_slack_titles)."""
-    channel_name = str(channel_name or '')
-    partner = slack_dm_user({'channel_name': channel_name})
-    head = '#DM ' + (names.get(partner) or SOMEONE_ON_SLACK) if partner else '#' + channel_name
-    line = str(text or '').splitlines()[0] if str(text or '').strip() else '(message)'
-    line = re.sub(r'^(?:> ?)+(?=\S)', '', line)  # a forward's first line is a quote (machine/sources/slack_text.py): its words alone
-    line = SLACK_MENTION.sub(lambda m: _mention(names, m), line)
-    line = SLACK_MEMBER.sub(lambda m: names.get(m[0], SOMEONE_ON_SLACK), line)
-    return (head + ': ' + line)[:1000]
-
-
-def slack_title_unnamed(title):
-    """A stored Slack title still waiting for a name: an id in it, or "someone on Slack", or a blank DM from before."""
-    title = str(title or '')
-    return bool(SLACK_MEMBER.search(title)) or SOMEONE_ON_SLACK in title or title.startswith('#DM:') or '@…' in title
-
-
-def slack_title_lost(title):
-    """A stored Slack title that left a member out (no name was known when it was made): only the message can tell who."""
-    title = str(title or '')
-    return SOMEONE_ON_SLACK in title or title.startswith('#DM:') or '@…' in title
-
-
-def slack_title_shown(title, names):
-    """A stored Slack title as people see it: "#DM <id>" and mentions by name; an id no name is known for is "someone on
-    Slack", never shown."""
-    title = str(title or '')
-    title = re.sub(r'^#DM ([UW][A-Z0-9]{8,11})\b', lambda m: '#DM ' + (names.get(m[1]) or SOMEONE_ON_SLACK), title)
-    title = re.sub(r'^#DM:', '#DM ' + SOMEONE_ON_SLACK + ':', title)
-    title = SLACK_MENTION.sub(lambda m: _mention(names, m), title)
-    return SLACK_MEMBER.sub(lambda m: names.get(m[0], SOMEONE_ON_SLACK), title)
 
 
 def thread_key(kind, m):
@@ -853,20 +689,6 @@ QUOTED = re.compile(r'^(?:>|On .{4,200} wrote:\s*$|-{2,} ?(?:Original|Forwarded)
 SIGNATURE_MAILS = 12     # recent mails read per address for a phone number in its own text
 
 
-def name_words(name, identifier=None):
-    """Folded words of a person's name; for an address with no name, of its local part when that reads as a full name
-    (jane.doe@ → jane doe). Empty when there is no name."""
-    name = person_name(name) if name else ''
-    if name and '@' not in name and not DOMAIN_NAME.fullmatch(name) and name.casefold() not in GENERIC_NAMES and name != shown_id(identifier or '', {}):
-        return folding.letters(name)
-    if identifier and identifier.startswith('email:'):
-        local = identifier[6:].split('@', 1)[0]
-        parts = re.split(r'[._-]', local.casefold())
-        if len(parts) >= 2 and all(re.fullmatch(r'[a-z]{2,}', p) for p in parts) and not ROLE.match(local + '@'):
-            return parts
-    return []
-
-
 def linkedin_key(url):
     found = re.search(r'linkedin\.com/in/([^/?#\s]+)', str(url or ''), re.I)
     return found[1].casefold() if found else None
@@ -950,12 +772,6 @@ def parse_time(value):
 
 def fade(weight, age_days, half_life):
     return weight * 0.5 ** (max(0.0, age_days) / half_life)
-
-
-def shown_id(identifier, x_names):
-    space, _, value = identifier.partition(':')
-    return {'email': value, 'wa': '+' + value if value.isdigit() else 'WhatsApp', 'tg': 'Telegram', 'slack': 'Slack', 'li': 'LinkedIn',
-            'x': '@' + x_names[identifier] if x_names.get(identifier) else 'X', 'gh': 'GitHub ' + value}.get(space, identifier)
 
 
 def load_vectors(db, event_ids, settings=None):
@@ -1954,12 +1770,6 @@ def network_marks(db, marks, fleets=None, people=None):
     return marks
 
 
-def incomplete_name(name):
-    """A name from the messages that is only part of one: a single word ("sam"), all lower case, or an address."""
-    name = str(name or '').strip()
-    return not name or '@' in name or plain_name(name) is None or name == name.lower()
-
-
 def with_bounces(db, result):
     """Marks a person's email addresses that bounced (bounces.py) in a graph view: each email row gets bounced_at,
     bounce_kind and bounce_event, and 'bounced' {address: when} says it for the list's addresses. A working address
@@ -2320,23 +2130,6 @@ def hide_warmup(db, node_id, warmup, source, now, event_id=None):
     return {'warmup': bool(warmup), 'domain': domain}
 
 
-# A meeting room by its address or its name on the invite, for one an outside organization's calendar booked (Google and
-# Outlook flag their own rooms as resources, another organization's room comes as a plain guest): "boardroom@",
-# "falconheavy_room@", "Room 2.14", "Falcon Heavy Meeting Room", "Vergaderzaal Noord". Rooms on Google Workspace use
-# addresses at resource.calendar.google.com.
-ROOM_ADDRESS = re.compile(r'(?:^|[._+-])(?:rooms?|(?:meeting|conference|conf|board|huddle)[._-]?rooms?|vergader(?:zaal|ruimte|lokaal)|'
-                          r'(?:besprechungs|konferenz|sitzungs)raum)(?:[._+-]|\d|@)|@(?:[\w-]+\.)*resource\.calendar\.google\.com$', re.I)
-ROOM_NAME = re.compile(r'\b(?:meeting|conference|conf|board|huddle)[\s-]*rooms?\b|^\s*rooms?\s+\S|\brooms?\s*[\d.]+\s*$|\bvergader(?:zaal|ruimte|lokaal)\b|'
-                       r'\bsalle\s+de\s+(?:r[ée]union|conf[ée]rence)s?\b|\bsala\s+(?:de\s+)?(?:reuni[oó]n(?:es)?|reuni[ãa]o|riunioni|conferencias?)\b|'
-                       r'\b(?:besprechungs|konferenz|sitzungs)raum\b', re.I)
-
-
-def room_like(address, name=None):
-    """Whether an invite's guest is a meeting room by its address or name (see ROOM_ADDRESS): never a person."""
-    address = str(address or '').strip().lower()
-    return bool(('@' in address and ROOM_ADDRESS.search(address)) or (name and '@' not in str(name) and ROOM_NAME.search(str(name))))
-
-
 def not_resources(db):
     """Identifiers the owner said are no meeting room (graph resource false): a room-like address or name stays a person."""
     try:
@@ -2382,16 +2175,6 @@ def mark_resource(db, node_id, resource, source, now, event_id=None):
         db.execute('INSERT OR REPLACE INTO graph_resources(identifier,resource,source,event_id,name,created_at) VALUES(?,?,?,?,?,?)',
                    (identifier, int(bool(resource)), source, event_id if source != 'owner' else None, name, now))
     return {'resource': bool(resource), 'node_id': node_id}
-
-
-def folded_words(text):
-    return ' '.join(folding.words(text))
-
-
-def named_org(name):
-    """The id of an organization known only by its name, or '' when the name has no letter or digit."""
-    words = folding.ascii_words(name)
-    return 'org:named:' + '-'.join(words)[:80] if words else ''
 
 
 def relate(db, a, b, relation, source, now, event_id=None):

@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-import skills
+from machine.skills import core as skills
 from test_voices import mail
 import machine.delivery.push as machine_delivery_push
 import machine.main as machine_main

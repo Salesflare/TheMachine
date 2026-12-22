@@ -1,12 +1,12 @@
 """A plain reply in one model turn (machine/app/one_turn.py) against the full run, on the frozen set (cases.json, made up).
 Throwaway stores; nothing is sent. README.md has the bar.
 
-    OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/one-turn/run.py runs --arm old|new --model M --out FILE [--only p01,p02] [--cap N]
+    OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/one-turn/run.py runs --arm old|new|lookups --model M --out FILE [--only p01,p02] [--cap N]
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/one-turn/run.py judge --old FILE --new FILE --judge M --out FILE
 
 `runs` does each case's Do it on a fresh Machine: old is the full run (the job message App.preparation_step builds,
 PREPARATION.md and the assistant_signals tool in a loop), new is the same with one_turn on, the full run when it hands
-over. What counts is what the to-do holds afterwards. `judge` compares the two blind, in an order drawn per case and
+over, lookups is new with one_turn_lookups on too. What counts is what the to-do holds afterwards. `judge` compares the two blind, in an order drawn per case and
 judge, without saying which path made which."""
 import argparse
 import contextlib
@@ -27,12 +27,16 @@ spec = importlib.util.spec_from_file_location('preparation_inline_run', ROOT / '
 pi = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pi)
 rb = pi.rb
+pi.PREP_TOOLS = (*pi.PREP_TOOLS, 'meeting_notes')  # how a run reads the calendar's days
 POST = rb.post
 import timeutil  # noqa: E402 - the line above puts the app on the path
+from machine import reply_target  # noqa: E402
 from machine.kinds import KINDS  # noqa: E402
+from machine.store import decision_rows  # noqa: E402
 from machine.store.review import remember_name  # noqa: E402
 
 NOW = '2026-12-10T09:00:00+00:00'
+CALENDAR = {'mode': 'incremental', 'read_from': '2026-12-01T00:00:00+00:00', 'read_until': '2027-03-01T00:00:00+00:00'}  # read in full
 OWNER = {'name': 'Robin Hale', 'company': 'Northfold', 'language': 'en', 'email': 'robin@northfold.example'}
 JUDGE = '''You compare two results of an assistant that was asked to do a to-do for its owner: what it left on the to-do for the
 owner to read, change and send (nothing was sent). You get the owner's facts and rules, the messages, what a search would
@@ -45,10 +49,15 @@ Reply with JSON only: {"winner": "A"|"B"|"tie", "a": <0-5>, "b": <0-5>, "why": "
 
 
 def frozen():
-    text = (HERE / 'cases.json').read_bytes()
-    if hashlib.sha256(text).hexdigest() != (HERE / 'FROZEN').read_text().split()[0]:
-        sys.exit('cases.json differs from FROZEN')
-    return json.loads(text)
+    """Both sets, each as it was frozen: the replies, and the ones with more behind them (make_fuller.py)."""
+    cases = []
+    for line in (HERE / 'FROZEN').read_text().splitlines():
+        digest, name = line.split()
+        text = (HERE / name).read_bytes()
+        if hashlib.sha256(text).hexdigest() != digest:
+            sys.exit(f'{name} differs from FROZEN')
+        cases += json.loads(text)
+    return cases
 
 
 def utc(stamp):
@@ -100,7 +109,7 @@ def seed(A, case, folder):
         if m[0] == 'calendar':
             start, title, end = utc(m[1]), m[2], utc(m[3])
             others.append({'account_id': 'calendar', 'source_id': f"{case['key']}-c{n}", 'kind': 'calendar.event', 'occurred_at': start, 'title': title, 'deleted': False,
-                           'body': f'{title}. From {m[1]} to {m[3]} (local time).', 'metadata': {'start': start, 'end': end, 'status': 'confirmed', 'my_response': 'accepted'}})
+                           'body': f'{title}. From {m[1]} to {m[3]} (local time).', 'metadata': {'start': start, 'end': end, 'end_at': end, 'status': 'confirmed', 'my_response': 'accepted'}})
         else:
             others.append(event(m[0], m[1:], f'e{n}', case['key'], f'other{n}'))
     fill = [event('gmail', ('Newsletter <news@digest.example>', f'2026-12-0{d}T06:00', 'This week in small business: five tips on planning.', f'Weekly digest {d}'), f'f{d}', case['key'], f'news{d}') for d in (2, 5)]
@@ -114,10 +123,11 @@ def seed(A, case, folder):
 
     def add(rows):
         for account in {r['account_id'] for r in rows}:
-            store.commit_page(account, {}, [r for r in rows if r['account_id'] == account])
+            store.commit_page(account, CALENDAR if account == 'calendar' else {}, [r for r in rows if r['account_id'] == account])
         with store.connect() as db:
             graph.build(db, app.config, NOW)
     add([*fill, *others, *own])
+    store.commit_page('calendar', CALENDAR, [])  # read, also when nothing is on it
     with store.connect() as db:
         for user, name in people.items():
             remember_name(db, 'slack:' + user, name, '')
@@ -127,7 +137,46 @@ def seed(A, case, folder):
     sid = store.suggest('eval:' + case['key'], case['title'], case['body'], ids)['id']
     if newer:
         add(newer)
+    if case.get('skill'):
+        from machine.skills import core as skills
+        k = case['skill']
+        skills.Skills(store.connect, folder).save(None, k['name'], k['description'], k['body'])
+
+    def mailbox(accounts, query, limit=5):
+        """The mailbox's own search: what only it has, when one of the words is in it."""
+        words = [w.split(':')[-1].strip('"()') for w in query.lower().split()]
+        rows = [event('gmail', m, f'old{n}', case['key'], f'old{n}') for n, m in enumerate(case.get('mailbox') or ())
+                if any(w in ' '.join(map(str, m)).lower() for w in words if len(w) > 2)] if 'gmail' in accounts else []
+        if rows:
+            add(rows)
+        with store.connect() as db:
+            return [r[0] for r in db.execute('SELECT id FROM events WHERE source_id LIKE ?', (case['key'] + '-old%',))], {}
+    app.mailbox_lookup = mailbox
+    for n, run in enumerate(case.get('before') or ()):
+        earlier(app, sid, run, ids[-1], n)
     return app, sid
+
+
+def earlier(app, sid, run, answers, n):
+    """A Do it that ran before: its saved draft and what the owner said to it. The next press starts a session of its own."""
+    import preparation_state
+    app.config['one_turn_replies'] = False
+    app.store.decide(sid, 'accept', '', f'eval-before-{n}', 'dashboard')
+    sent = []
+    app.preparation_step(lambda request: sent.append(request) or {'status': 'admitted'})
+    job = sent[0]['job_id']
+    found = app.message_reply_target({'event': answers})[2]
+    args = {'suggestion_id': sid, 'job_id': job, 'outcome': 'needs_you', 'needs': 'check the draft and send it', 'body': run['note'],
+            'next_actions': [{**reply_target.fields(found), 'label': 'Send reply', 'body': run['draft']}]}
+    app.action('prepare', args)
+    call = {'job_id': job, 'call_id': f'before-{n}', 'tool': 'assistant_signals'}
+    with app.store.connect() as db:
+        preparation_state.insert_call(db, {**call, 'params': {'action': 'prepare', 'args': args}}, NOW)
+    with app.store.connect() as db:
+        preparation_state.tool_result(db, {**call, 'result': {'status': 'prepared'}}, NOW)
+        preparation_state.end_run(db, job, 'ok', NOW)
+        preparation_state.no_session(db, job)
+        decision_rows.write(db, f'eval-said-{n}', sid, 'other', run['said'], 'dashboard', NOW, who=('owner', 'dashboard'))
 
 
 def left(app, sid):
@@ -145,11 +194,11 @@ def left(app, sid):
 
 def run_case(A, case, arm, base, key, model, effort, spend, turn_only=False):
     post = POST
-    rb.post = pi.rb.post = lambda base, key, body, *a, **k: post(base, key, {**body, 'prompt_cache_key': f"one-turn-{arm}-{case['key']}"}, *a, **k)  # as a session's calls share one
+    rb.post = pi.rb.post = lambda base, key, body, *a, **k: post(base, key, {**body, 'prompt_cache_key': f'one-turn-{arm}'}, *a, **k)  # the cases of an arm share what comes first, as a Machine's runs do
     from seams import patch_everywhere
     with tempfile.TemporaryDirectory(dir=os.environ.get('EVAL_TMP')) as folder, patch_everywhere(timeutil, 'now', return_value=NOW):
         app, sid = seed(A, case, folder)
-        app.config['one_turn_replies'] = arm == 'new'
+        app.config.update(one_turn_replies=arm != 'old', one_turn_lookups=arm == 'lookups')
         clock, one = [0.0], []
 
         def turn(text):
@@ -166,6 +215,7 @@ def run_case(A, case, arm, base, key, model, effort, spend, turn_only=False):
                              or app.handled_told(request['job_id'], request.get('_newer_whole') or ()) or {'status': 'admitted'})
         request = next((r for r in sent if r.get('message')), None)
         turns, calls = len(one), []
+        looked = one[0][:300] if one and one[0].startswith('LOOK UP') else ''
         if request and turn_only:
             return {'key': case['key'], 'result': None, 'turns': turns, 'seconds': round(clock[0], 1), 'path': 'handed over' if one else 'not asked',
                     'said': one[0][:300] if one else '', 'usage': spend.by.get(f"{arm}:{case['key']}")}
@@ -173,7 +223,7 @@ def run_case(A, case, arm, base, key, model, effort, spend, turn_only=False):
             machine = {'owner': OWNER}
             more, calls, seconds, _ = pi.agent_run(app, request, machine, base, key, model, effort, spend, f"{arm}:{case['key']}")
             turns, clock[0] = turns + more, clock[0] + seconds
-        return {'key': case['key'], 'result': left(app, sid), 'turns': turns, 'calls': calls, 'seconds': round(clock[0], 1),
+        return {'key': case['key'], 'result': left(app, sid), 'turns': turns, 'calls': calls, 'looked': looked, 'seconds': round(clock[0], 1),
                 'path': 'full' if arm == 'old' else 'one turn' if one and not request else 'handed over' if one else 'not asked',
                 'said': one[0][:200] if one and request else '', 'usage': spend.by.get(f"{arm}:{case['key']}")}
 
@@ -183,7 +233,7 @@ def judged(case, old, new, base, key, model, spend):
     a, b = (new, old) if flip else (old, new)
     page = {'now': 'Thursday 2026-12-10, 10:00', 'owner': 'Robin Hale, Northfold (a studio of eight people in Ghent)', 'facts': case['facts'], 'rules': case['rules'],
             'to-do': {'title': case['title'], 'body': case['body']}, 'channel': case['channel'], 'cc': case['cc'], 'messages': case['m'], 'newer messages': case['newer'],
-            'a search would find': case['else'], 'a right result': case['want'], 'A': a['result'], 'B': b['result']}
+            'a search would find': case['else'] + case.get('mailbox', []), 'an earlier result, and what the owner said to it': case.get('before'), 'the owner\'s skill': case.get('skill'), 'a right result': case['want'], 'A': a['result'], 'B': b['result']}
     reply = rb.post(base, key, {'model': model, 'input': JUDGE + json.dumps(page, ensure_ascii=False), **({'reasoning': {'effort': 'low'}} if model.startswith('gpt-') else {}), 'max_output_tokens': 3000})
     spend.add('judge:' + model, reply.get('usage') or {})
     text = rb.text_of(reply)
@@ -195,7 +245,7 @@ def judged(case, old, new, base, key, model, spend):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('what', choices=('runs', 'judge'))
-    p.add_argument('--arm', choices=('old', 'new'))
+    p.add_argument('--arm', choices=('old', 'new', 'lookups'))
     p.add_argument('--model', default='gpt-6.2-sol')
     p.add_argument('--effort', default='low')
     p.add_argument('--turn-only', action='store_true', help='new: stop where the full run would take over (the same run as old)')
@@ -216,7 +266,7 @@ def main():
     else:
         old, new = ({r['key']: r for r in json.loads(Path(f).read_text())} for f in (a.old, a.new))
     for case in cases:
-        if case['key'] in rows and not a.only:
+        if case['key'] in rows:
             continue
         if used() > a.cap:
             print('cap reached', used())

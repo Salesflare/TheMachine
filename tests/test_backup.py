@@ -4,6 +4,7 @@ those deletions and revocations applied before it starts. restic is played by Fa
 RealRestic runs the same with restic itself when it is installed. Made-up data and keys only, in a temporary folder."""
 import base64
 import datetime as dt
+import errno
 import hashlib
 import json
 import os
@@ -541,6 +542,138 @@ class Nightly(Machine):
         self.assertTrue((inside / 'export/workspace/USER.md').is_file())
         self.assertNotIn('closed', json.dumps(backup.load_state(self.db)))  # the state names no file
 
+    def test_a_file_that_goes_while_it_is_packed_is_skipped_too(self):
+        self.setup_backup()
+        gone = self.space / 'memory/page.html'
+        reachable, real_link = moving.reachable, os.link
+
+        def seen(kind, path, entry, unreadable):  # there when it is looked at, gone right after
+            found = reachable(kind, path, entry, unreadable)
+            if path == gone:
+                gone.unlink()
+            return found
+
+        def link(source, target, **extra):  # the workspace on another file system
+            if str(source).startswith(str(self.space)):
+                raise OSError(errno.EXDEV, 'Invalid cross-device link')
+            return real_link(source, target, **extra)
+        for name, links in (('linked', real_link), ('copied', link)):
+            gone.write_text('a page the agent rewrites\n')
+            with self.subTest(name), patch.object(moving, 'reachable', seen), patch.object(backup.os, 'link', links):
+                run = self.nightly()
+                self.assertTrue(run['ok'], run.get('error'))
+                inside = self.inside(self.snapshots()[-1])
+                self.assertEqual([p for p in inside.rglob('page.html')], [])
+                self.assertTrue(list(inside.rglob('USER.md')))
+
+    def inside(self, snapshot):
+        return self.repo / 'snaps' / snapshot['id'] / snapshot['paths'][0].lstrip('/')
+
+    def test_a_copy_made_before_a_change_that_goes_while_they_are_listed_is_skipped(self):
+        import retention
+        self.setup_backup()
+        gone = self.data / 'events-before-update-20261001.sqlite'
+        with patch.object(retention, 'backup_copies', lambda *a, **k: [gone]):
+            run = self.nightly()
+        self.assertTrue(run['ok'], run.get('error'))
+        self.assertEqual(run['before_change'], 0)
+
+    def other_file_system(self):
+        """The workspace on another file system than the backup's folder: no hard links from it."""
+        real, space = os.link, str(self.space)
+
+        def link(source, target, **extra):
+            if str(source).startswith(space):
+                raise OSError(errno.EXDEV, 'Invalid cross-device link')
+            return real(source, target, **extra)
+        return patch.object(backup.os, 'link', link)
+
+    def test_a_sparse_file_on_another_file_system_is_staged_with_its_holes(self):
+        self.setup_backup()
+        big = self.space / 'disk.img'
+        big.write_bytes(b'')
+        os.truncate(big, 1 << 30)
+        place, staged = backup.folder(self.db) / 'snapshot', {}
+        real = FakeRestic.backup
+
+        def look(restic, paths, tags, cwd=None):  # looked at, not copied into the made-up repository
+            copy = place / 'copies/workspace/disk.img'
+            found = copy.stat()
+            staged.update(size=found.st_size, blocks=found.st_blocks)
+            copy.unlink()
+            return real(restic, paths, tags, cwd)
+        with self.other_file_system(), patch.object(FakeRestic, 'backup', look):
+            run = self.nightly()
+        self.assertTrue(run['ok'], run.get('error'))
+        self.assertEqual(staged['size'], 1 << 30)
+        self.assertLess(staged['blocks'] * 512, 1 << 20)
+
+    def test_what_does_not_fit_on_the_disk_stops_before_anything_is_copied(self):
+        self.setup_backup()
+        disk = shutil.disk_usage(self.tmp)._replace(free=1 << 20)
+        with patch.object(backup.shutil, 'disk_usage', return_value=disk), patch.object(backup, '_farm_entry') as copied:
+            run = self.nightly()
+        copied.assert_not_called()
+        self.assertFalse(run['ok'])
+        self.assertRegex(run['needs'], r'^0\.[23] GB$')
+        self.assertEqual(run['error'], f'Not enough free disk space for this backup. It needs about {run["needs"]} free.')
+        self.assertFalse((backup.folder(self.db) / 'snapshot').exists())
+        failure = backup.status(self.config, self.db)['last_failure']
+        self.assertEqual((failure['error'], failure['needs']), (run['error'], run['needs']))
+        found = {'status': 'needs', 'key': 'x', 'error': run['error'], 'needs': run['needs']}
+        self.assertIn(run['error'], backup_watch.card(found)[1])
+
+    def test_only_what_is_really_written_counts_toward_the_room_it_needs(self):
+        other = self.space / 'disk.img'
+        other.write_bytes(b'')
+        os.truncate(other, 1 << 40)
+        full = self.space / 'full.bin'
+        full.write_bytes(b'x' * (1 << 20))
+        items = [('file', other, 'workspace/disk.img'), ('file', full, 'workspace/full.bin')]
+        self.assertEqual(backup.to_copy(items, self.tmp), 0)  # linked: nothing is written
+        self.assertEqual(backup.to_copy([('db', full, 'data/full.sqlite')], self.tmp), 1 << 20)  # a database is always copied
+        if Path('/dev').is_dir():  # another file system: the holes cost nothing
+            self.assertGreaterEqual(backup.to_copy(items, '/dev'), 1 << 20)
+            self.assertLess(backup.to_copy(items, '/dev'), 2 << 20)
+
+    def leftover(self):
+        """What a run killed half way leaves: links to live files, copies and meta."""
+        place = backup.folder(self.db) / 'snapshot'
+        for name in ('export/workspace', 'copies/data', 'meta'):
+            (place / name).mkdir(parents=True)
+        os.link(self.space / 'USER.md', place / 'export/workspace/USER.md')
+        shutil.copyfile(self.db, place / 'copies/data/events.sqlite')
+        (place / 'meta/journal.json').write_text('{}')
+        return place
+
+    def test_what_a_killed_run_left_goes_at_the_next_start_and_live_files_stay(self):
+        self.setup_backup()
+        place, before = self.leftover(), (self.space / 'USER.md').read_bytes()
+        checked = place.with_name('check-abc') / 'copies'
+        checked.mkdir(parents=True)
+        self.assertTrue(backup.clear_leftover(self.config))
+        self.assertFalse(place.exists() or checked.parent.exists())
+        self.assertEqual((self.space / 'USER.md').read_bytes(), before)
+        self.assertEqual((self.space / 'USER.md').stat().st_nlink, 1)
+        self.assertFalse(backup.clear_leftover(self.config))  # nothing left
+        self.assertFalse(backup.clear_leftover({}))  # never raises
+
+    def test_a_backup_that_runs_is_never_cleared_away(self):
+        self.setup_backup()
+        place = self.leftover()
+        with backup._alone(self.db, backup.restic_for(self.db, self.config)):
+            self.assertFalse(backup.clear_leftover(self.config))
+            self.assertTrue((place / 'copies/data/events.sqlite').is_file())
+        self.assertTrue(backup.clear_leftover(self.config))
+
+    def test_two_keys_with_one_name_never_write_over_each_other(self):
+        first, second, target = self.space / 'a.token', self.space / 'b.token', self.tmp / 'farm/token'
+        first.write_text('first')
+        second.write_text('second')
+        self.assertFalse(backup._farm_entry(first, target))
+        self.assertTrue(backup._farm_entry(second, target))
+        self.assertEqual((first.read_text(), target.read_text()), ('first', 'second'))
+
     def test_a_missing_database_still_fails(self):
         self.setup_backup()
         extra = self.data / 'extra.sqlite'
@@ -677,13 +810,15 @@ class RealRestic(Machine):
         big.write_bytes(os.urandom(64 * 1024 * 1024))
         proc = subprocess.Popen(['restic', '--limit-upload', '512', 'backup', str(big)], env=restic.env(), stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL)
+        def locked():  # restic writes a lock under a '-tmp-' name first, which holds nobody back
+            return any('-tmp-' not in p.name for p in (self.repo / 'locks').iterdir())
         for _ in range(600):
-            if any((self.repo / 'locks').iterdir()):
+            if locked():
                 break
             time.sleep(.05)
         proc.send_signal(signal.SIGKILL)
         proc.wait()
-        self.assertTrue(any((self.repo / 'locks').iterdir()))
+        self.assertTrue(locked())
         with self.assertRaises(backup.BackupError):
             restic.forget('nightly', '--keep-last', '9')
         night = NOW.replace(hour=3) + dt.timedelta(days=2)

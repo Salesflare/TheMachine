@@ -3,7 +3,7 @@ title: Team Graph
 area: fleet
 summary: Experimental. Share client work with your Work Fleet, like a CRM. What goes, what never does, and how to keep something private.
 covers: team-graph
-code: shared_graph.py, machine/fleet/trust.py, dashboard.html
+code: shared_graph.py, machine/fleet/trust.py, machine/app/teammate_line.py, dashboard.html
 order: 2
 ---
 In a Work Fleet, your Machine can share client work with your teammates' Machines, like a shared CRM. It's **Experimental** and starts off.
@@ -36,6 +36,16 @@ An admin can require everyone's **Work email** and **Work calendar** at the Flee
 - Counts and dates for a teammate's [team brief](fleet.md#brief-requests).
 - Answers when a teammate asks who knows someone or wants meeting context. See [Fleets](fleet.md#answered-by-itself-in-a-work-fleet).
 - [Team learnings](fleet.md#team-learnings): how the team works, with no names or customer details.
+
+## Before you write to someone
+
+When you write to a client a teammate was just in touch with, a quiet line above the message box says so, like "Ada emailed them yesterday". It shows on a reply in your [Inbox](inbox.md), a to-do's draft and a [new email](email-composer.md). Tap it to read what they shared. It never holds up your message.
+
+It shows when a teammate was the last of you to email or meet them, in the past 7 days, in a conversation you're not in. Once you've written to them or met them since, it's gone.
+
+A meeting counts only when the whole team can read the meeting itself, like one on a shared board, and your teammate was invited.
+
+It uses only what the whole team already gets, on Work accounts of the Fleet's company. A conversation you moved to Personal gives no line. If two Fleets use the same email domain, it shows only on accounts you placed in that Fleet's company. A thread that is private, personal, sensitive or shared by name gives no line. Neither does a teammate who left or stopped sharing, or a Fleet with sharing off.
 
 ## Kept out of automatic sharing
 

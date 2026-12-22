@@ -269,12 +269,22 @@ class FormTest(unittest.TestCase):
             self.assertIsNone(onboarding.organization_of({}, {'service': 'calendar', 'email': 'a@b.dev'}))
         import google_api
         self.assertEqual(google_api.url_for('oauth2.userinfo.get', {}), ('GET', 'https://www.googleapis.com/oauth2/v2/userinfo'))
-        import ms_graph, base64
-        def jwt(claims):
-            return 'x.' + base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip('=') + '.y'
-        self.assertEqual(ms_graph.tenant_of(jwt({'tid': work.upper()})), work)
-        for token in (jwt({'tid': 'nope'}), 'EwB0opaque', jwt([1])):
-            self.assertIsNone(ms_graph.tenant_of(token))
+        import ms_graph, io, urllib.error
+        asked = []
+        def answers(body):
+            def urlopen(request, timeout=None):
+                asked.append(request.full_url)
+                if isinstance(body, Exception):
+                    raise body
+                return io.BytesIO(json.dumps(body).encode())
+            return patch.object(ms_graph.urllib.request, 'urlopen', urlopen)
+        with answers({'value': [{'id': work.upper()}]}):
+            self.assertEqual(ms_graph.organization_id('opaque'), work)
+        self.assertEqual(asked, ['https://graph.microsoft.com/v1.0/organization?$select=id'])
+        # a personal account has none, and nothing here depends on it
+        for body in ({'value': []}, {'value': [{'id': 'nope'}]}, [1], urllib.error.HTTPError('u', 400, 'no', {}, io.BytesIO(b'{}')), TimeoutError()):
+            with answers(body):
+                self.assertIsNone(ms_graph.organization_id('opaque'))
 
     def test_every_mail_provider_enrichment_knows_is_no_company(self):
         import re

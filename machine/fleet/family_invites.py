@@ -215,7 +215,7 @@ def person_invite(db, page, fleets=None, account_url=None, owner_emails=(), own_
         return None
     if {str(e).strip().lower() for e in owner_emails or ()} & set(found['emails']):
         return None
-    from graph import ROLE  # a shared address (info@, sales@): not one to invite a person at
+    from machine.people_names import ROLE  # a shared address (info@, sales@): not one to invite a person at
     emails = [e for e in found['emails'] if not ROLE.match(e)]
     family = None
     able, entry = can_invite(fleets, account_url)

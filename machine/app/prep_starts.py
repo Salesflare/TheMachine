@@ -8,6 +8,7 @@ import threading
 
 from machine.config import LOG
 from machine.faults import loop_failed
+from machine.timing import round_connections
 
 OWNER_EXTRA = 2        # runs the owner asked for may go this far over preparation_concurrency; background work never
 RESEND_PAUSES = (0, 5)  # seconds before a start whose call timed out is sent again, under the same key
@@ -53,7 +54,8 @@ class PrepStartsApp:
 
     def _prep_run(self, job, runner):
         try:
-            self.preparation_run_step(job, runner)
+            with round_connections():  # a start reads some 45 times on this thread: one connection, not one each
+                self.preparation_run_step(job, runner)
         except Exception as error:  # noqa: BLE001 - one to-do's failure never stops the others
             loop_failed(LOG, 'preparation', error)
 

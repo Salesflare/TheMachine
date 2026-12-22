@@ -28,6 +28,7 @@ from machine.app.recall import recall
 from machine.config import LOG
 from machine import todo_states
 from machine.owner_error import OwnerError
+from machine.timing import round_connections
 
 SIDE_BY_SIDE = ('rules', 'facts', 'retained', 'related', 'notes', 'files')  # and the Fleet's lines, read fresh each time
 READY = SIDE_BY_SIDE
@@ -60,7 +61,9 @@ class PrepContextApp:
 
     @staticmethod
     def _read_part(memory, block):
-        with embeddings.preparing():  # this thread's own share of the wait for the embedding server
+        # its reads share one connection (opening one reads the whole schema), and it has its own share of the wait for
+        # the embedding server
+        with round_connections(), embeddings.preparing():
             return memory.pick(block)
 
     # Ready before the press
@@ -125,7 +128,7 @@ class PrepContextApp:
             while len(ready['kept']) > READY_KEPT:
                 ready['kept'].popitem(last=False)
         memory = recall(self, 'preparation', {'todo': suggestion_id})
-        with embeddings.background():  # any search someone waits on goes first
+        with round_connections(), embeddings.background():  # any search someone waits on goes first
             for block in READY:
                 if getattr(self, 'stop', None) and self.stop.is_set():
                     break

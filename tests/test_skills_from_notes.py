@@ -13,7 +13,7 @@ import unittest
 import sqlite3
 from unittest.mock import patch
 
-import skills
+from machine.skills import core as skills
 from test_voices import mail
 import machine.cards as machine_cards
 import machine.main as machine_main

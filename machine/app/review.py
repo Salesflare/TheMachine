@@ -68,6 +68,7 @@ from machine import todo_states
 from machine.app import review_loop, review_status
 from timeutil import now
 from machine.owner_error import OwnerError
+from machine.timing import StepCpu
 import timeutil
 
 
@@ -1159,38 +1160,51 @@ class ReviewApp:
         return self.stop.is_set()
 
     def review_worker(self):
-        others = 0.0
+        others, cpu = 0.0, StepCpu('review')
         while not self.review_wait(self.review_tick()):
-            try:self.follow_config()
+            cpu.begin()
+            try:
+                with cpu.step('follow_config'):self.follow_config()
             except Exception as error:LOG.error('config follow error=%s',type(error).__name__)
-            try:self.model_check_kick()  # the AI's real check when one is due (model_check.py), in a thread of its own
+            try:  # the AI's real check when one is due (model_check.py), in a thread of its own
+                with cpu.step('model_check_kick'):self.model_check_kick()
             except Exception as error:LOG.error('model check error=%s',type(error).__name__)
-            try:self.first_pass_step()  # automated signals sorted by a small model before a review reads them (first_pass.py)
+            try:  # automated signals sorted by a small model before a review reads them (first_pass.py)
+                with cpu.step('first_pass'):self.first_pass_step()
             except Exception as error:LOG.error('first pass error=%s',type(error).__name__)
             try:
                 # The first look's next batch as soon as one ended, not a tick later (review_tick)
-                if self.review_step() in REVIEW_TERMINAL and self.review_tick() < REVIEW_TICK_SECONDS:
+                with cpu.step('review'):ended = self.review_step() in REVIEW_TERMINAL
+                if ended and self.review_tick() < REVIEW_TICK_SECONDS:
                     self.fresh_usage()  # by what the batch that just ended used (ModelPacingApp.fresh_usage)
-                    self.review_step()
+                    with cpu.step('review'):self.review_step()
             except Exception as error:loop_failed(LOG,'review worker',error)
             if time.monotonic() - others < REVIEW_TICK_SECONDS:
                 continue  # the rest keeps its own pace while the first look is checked more often
             others = time.monotonic()
-            try:self.profile_step()
+            try:
+                with cpu.step('profile'):self.profile_step()
             except Exception as error:LOG.error('profile worker error=%s',type(error).__name__)
-            try:self.first_profile_step()
+            try:
+                with cpu.step('first_profile'):self.first_profile_step()
             except Exception as error:LOG.error('first profile error=%s',type(error).__name__)
-            try:self.orgs_backfill_step()
+            try:
+                with cpu.step('orgs_backfill'):self.orgs_backfill_step()
             except Exception as error:LOG.error('orgs backfill error=%s',type(error).__name__)
-            try:self.share_history_step()
+            try:
+                with cpu.step('share_history'):self.share_history_step()
             except Exception as error:LOG.error('share history error=%s',type(error).__name__)
-            try:self.roles_backlog_step()  # after the other background profile turns, which go first when due
+            try:  # after the other background profile turns, which go first when due
+                with cpu.step('roles_backlog'):self.roles_backlog_step()
             except Exception as error:LOG.error('roles backlog error=%s',type(error).__name__)
-            try:self.recap_step()
+            try:
+                with cpu.step('recap'):self.recap_step()
             except Exception as error:LOG.error('recap error=%s',type(error).__name__)
-            try:self.still_needed_step()
+            try:
+                with cpu.step('still_needed'):self.still_needed_step()
             except Exception as error:LOG.error('still needed error=%s',type(error).__name__)
-            try:self.blockers_step()
+            try:
+                with cpu.step('blockers'):self.blockers_step()
             except Exception as error:LOG.error('daily blockers error=%s',type(error).__name__)
 
     def blockers_step(self):
@@ -1288,7 +1302,7 @@ class ReviewApp:
         # reading signals (events, related) and starting a review (begin_analysis), on explicit accounts only; never
         # Browser history stays out of the general events and related tools (browser_history.readable).
         if name == 'events' and args.get('skill_reads') is not None and not owner_dashboard:
-            return self.skill_reads_action(args)  # a skill's one-call reads, each made through this same path (skill_reads.py)
+            return self.skill_reads_action(args)  # a skill's one-call reads, each made through this same path (machine/skills/reads.py)
         if name in ('events', 'related'):
             args = read_args(args)
         accounts = browser_history.readable(self.config['accounts'])

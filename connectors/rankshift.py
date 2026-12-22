@@ -22,7 +22,8 @@ a daily fact per question with those counts: nothing is guessed, and a failure t
 Both are reference numbers, never news: they come in as already reviewed, so they never make a to-do. Pages and chat
 find them by the brand's name and cite them like any message.
 
-The first run reads bootstrap_days (default 30) back; later runs read on from the last day read. The card is named
+The first run reads bootstrap_days (default 30) back; later runs read on from the last day read. With Pages on (config
+`living_pages`) the days before those come in once too, up to a year back (read_older). The card is named
 after the brand (state account_name).
 """
 import datetime as dt
@@ -75,6 +76,7 @@ QUESTION_FIELDS = {'term': ('tracked_term_id',), 'question': ('prompt_id',), 'da
 SITE_FIELDS = ('domain', 'website', 'url')  # a tracked brand's own site, where the list of fields has it
 REREAD_DAYS = 3      # Rankshift may still add answers to the last days
 TREND_DAYS = 30
+OLDER_DAYS = 365     # with Pages on, once: the days before the first run's, so a page can show a longer period
 COMPETITORS = 8      # competitors named on a day and in the trend
 DOMAINS = 10         # most cited sources in the trend
 WAIT_TRIES = 8       # the semantic layer may answer "Continue wait" while it computes: ask again, about 2 s apart
@@ -364,6 +366,34 @@ def read(source, first, start, last):
     return terms, models, facts
 
 
+def day_events(account, own, days, terms, models, facts):
+    out = []
+    for brand in own:
+        for day in days:
+            body = day_text(brand, day, terms, models, facts)
+            if body:  # none: Rankshift asked nothing that day
+                out.append({'account_id': account['id'], 'source_id': 'day:' + key(brand[0], day), 'kind': 'rankshift.day',
+                            'occurred_at': day + 'T00:00:00+00:00', 'title': f'{brand[1]} AI visibility, {day}', 'body': body,
+                            'metadata': {'brand': brand[1], 'day': day, 'source_url': SITE}, 'deleted': False, 'reviewed': True})
+    return out
+
+
+def read_older(source, store, account, state, today, before):
+    """The days before `before`, up to OLDER_DAYS back, a quarter at a time (one answer holds at most ROWS rows), newest first,
+    until a quarter has none. Read once: state `older` says so."""
+    end, first = dt.date.fromisoformat(before) - dt.timedelta(days=1), today - dt.timedelta(days=OLDER_DAYS)
+    while end >= first:
+        since = max(first, end - dt.timedelta(days=90)).isoformat()
+        terms, models, facts = read(source, since, since, end.isoformat())
+        found = day_events(account, [t for t in terms if t[2]], dates(since, end.isoformat()), terms, models, facts)
+        if not found:
+            break
+        store.commit_page(account['id'], state, found)
+        end = dt.date.fromisoformat(since) - dt.timedelta(days=1)
+    state['older'] = True
+    store.commit_page(account['id'], state, [])
+
+
 def sync(store, config, account, helpers):
     source = Source(config, account, helpers)
     state = dict(store.checkpoint(account['id']) or {})
@@ -378,15 +408,8 @@ def sync(store, config, account, helpers):
     terms, models, facts = read(source, min(start, window), start, last)
     domains = source.domains(window, last)
     own = [t for t in terms if t[2]]
-    events = []
+    events = day_events(account, own, dates(start, last), terms, models, facts)
     for brand in own:
-        for day in dates(start, last):
-            body = day_text(brand, day, terms, models, facts)
-            if not body:
-                continue  # Rankshift asked nothing that day
-            events.append({'account_id': account['id'], 'source_id': 'day:' + key(brand[0], day), 'kind': 'rankshift.day',
-                           'occurred_at': day + 'T00:00:00+00:00', 'title': f'{brand[1]} AI visibility, {day}', 'body': body,
-                           'metadata': {'brand': brand[1], 'day': day, 'source_url': SITE}, 'deleted': False, 'reviewed': True})
         body = trend_text(brand, dates(window, last), terms, facts, domains)
         if body:
             events.append({'account_id': account['id'], 'source_id': 'trend:' + key(brand[0]), 'kind': 'rankshift.trend',
@@ -402,6 +425,11 @@ def sync(store, config, account, helpers):
     state.update(through=last, mode='incremental', coverage_complete=True, page_token=None,
                  account_name=names[0] if len(names) == 1 else ', '.join(names[:3]))
     count = store.commit_page(account['id'], state, events)
+    if config.get('living_pages') is True and not state.get('older'):
+        try:
+            read_older(source, store, account, state, today, start)
+        except helpers.SourceError as error:  # the next run tries again
+            LOG.warning('rankshift older days error=%s', error.category)
     if questions.on(config):
         try:
             keep_questions(source, store, account, terms, start, last)

@@ -19,7 +19,7 @@ OpenClaw main agent, isolated review turns started by the service → to-dos
 Telegram bot (via OpenClaw) ⇄ owner decisions ⇄ dashboard on your tailnet · `assistant` CLI
                 │
                 ▼
-Do it → one model turn when it is a plain reply with everything at hand (`one_turn_replies`, off by default), else an isolated preparation turn of the same agent → result, draft + Send, or blocker
+Do it → one model turn when it is a plain reply with everything at hand (`one_turn_replies`, off by default; with `one_turn_lookups` also after a few fixed lookups and a second turn), else an isolated preparation turn of the same agent → result, draft + Send, or blocker
 ```
 
 | Path | Role |
@@ -28,19 +28,19 @@ Do it → one model turn when it is a plain reply with everything at hand (`one_
 | `dashboard.html` (its main script in parts in `dashboard/`, served as one page), `sw.js`, `manifest.webmanifest`, `brand/` | Owner dashboard and installable web app |
 | `cli.py` | The `assistant` command line |
 | `next_actions.py` | Approved sends: email (Gmail through `gog` or the token broker, Outlook through Microsoft Graph, other mailboxes through their SMTP server with `smtp_mail.py`), Slack direct messages (Sign in with Slack, or Maton), Intercom replies, Teams chat replies (Microsoft Graph, through `teams_send.py`), LinkedIn messages and X replies and DMs (OpenClaw browser), WhatsApp messages and files (`wacli`, through `whatsapp_send.py`), and Telegram and Signal messages (the outboxes of `telegram_mirror.py` and `signal_mirror.py`); calendar changes and doc writes go through `calendar_writes.py` and `doc_writes.py` |
-| `preparation_state.py`, `rollout_health.py` | Preparation bookkeeping and health checks |
+| `preparation_state.py`, `machine/setup/rollout_health.py` | Preparation bookkeeping and health checks |
 | `retention.py` | Nightly housekeeping: old sync history and preparation logs go, free space goes back to the disk, local database copies rotate |
 | `openclaw-plugin/` | `personal-assistant-bridge`: the `assistant_signals` tool (and `assistant_bug_report`, which only writes up a bug report, for main chats on other channels; `assistant_memory`, which reads back what was learned, and `assistant_forget`, which forgets one fact the owner asks it to, and `assistant_page_watch`, which watches a web page for them, for the owner's own main chat; `assistant_browser_step`, fast browser steps for Do it unless `fast_browser` is off, `fast-browser.ts`), Telegram buttons and replies, Android feed capture, review/preparation guards |
 | `helpers/` | Small Node helpers the service runs, most of them calls to the OpenClaw Gateway (`helpers/openclaw-root.mjs` finds the installed package). The same names at the root only start the moved helper, for a service still on the release before an update; they go on 2027-02-01. `preparation-status-service.mjs` stays running and answers status checks with `preparation-run.mjs`'s own code (`machine/run_status.py`) |
-| `pins/` | What The Machine pins outside its own code: OpenClaw's npm checksum (`openclaw-pin.json`, `openclaw_pin.py`), the wacli, signal-cli and Telethon builds with their sha256 (`wacli-pin.json`, `signal-pin.json`, `telegram-pin.json`, `telegram-requirements.txt`) and the voice packages (`voice-requirements.txt`). Data only, no code. The hosted service reads `pins/openclaw-pin.json`, and the root path for releases from before this folder |
+| `pins/` | What The Machine pins outside its own code: OpenClaw's npm checksum (`openclaw-pin.json`, `machine/setup/openclaw_pin.py`), the wacli, signal-cli and Telethon builds with their sha256 (`wacli-pin.json`, `signal-pin.json`, `telegram-pin.json`, `telegram-requirements.txt`) and the voice packages (`voice-requirements.txt`). Data only, no code. The hosted service reads `pins/openclaw-pin.json`, and the root path for releases from before this folder |
 | `extension/` | The Machine for Chrome (Chrome and Edge, a Firefox manifest beside it): the owner's Machine browses in their own Chrome, in tabs the extension opens for it (`control.js`, `chrome.debugger`; the Machine's side is `machine/browser_control.py`), and, if they turn it on, it sends their browsing history to Browser history (`machine/sources/browser_history.py`); its store listing in `extension/STORE.md`; `extension/tasks/` is The Machine: Tasks, a separate extension that puts The Machine's buttons on tasks in Todoist, Microsoft To Do and Google Tasks on the web (`POST /api/tasks/extension`, its listing in `extension/tasks/STORE.md`) |
-| `integrations/browser-lease.py` | Shares the OpenClaw browser between concurrent Do it runs |
+| `integrations/browser-lease.py` | Shares the OpenClaw browser between concurrent Do it runs; the service claims and releases it for them (`hold_browser_lease` in `machine/app/browser.py`) |
 | `browser_viewer.py`, `deploy/browser/` | Optional: a browser of its own on a virtual display that you watch and use from yours (noVNC, 127.0.0.1 only), and bringing a tab to the front on a desktop |
 | `mail_attachments.py` | Email attachments a preparation saves: encrypted on disk with the message key, a private readable copy for the run, encrypted in place after runs that saved them with `gog` |
 | `browser_login.py` | The sign-in dialog: fills a sign-in page in the assistant's browser with what you type on the dashboard, and keeps saved sign-ins encrypted, several accounts per site, each bound to its exact origins |
-| `login_import.py` | Import sign-ins from a password manager: reads a CSV export (1Password, LastPass, Bitwarden, Chrome), the download from a manager's export page in the Machine's browser (read once, then deleted) or a signed-in `op` or `lpass`, then keeps only what the owner ticks |
-| `login_export_mail.py` | The link in a password manager's "verify export" mail, for an export the Machine is running: only mail since its click, from the manager's own domain, its https link on the manager's own hosts |
-| `login_export_guide.py` | Clicks a password manager's export page on to its export step once the owner signed in, with a fixed script (never the model); sign-in, 2FA and the master password stay the owner's, and nothing from the page leaves it |
+| `machine/setup/login_import.py` | Import sign-ins from a password manager: reads a CSV export (1Password, LastPass, Bitwarden, Chrome), the download from a manager's export page in the Machine's browser (read once, then deleted) or a signed-in `op` or `lpass`, then keeps only what the owner ticks |
+| `machine/setup/login_export_mail.py` | The link in a password manager's "verify export" mail, for an export the Machine is running: only mail since its click, from the manager's own domain, its https link on the manager's own hosts |
+| `machine/setup/login_export_guide.py` | Clicks a password manager's export page on to its export step once the owner signed in, with a fixed script (never the model); sign-in, 2FA and the master password stay the owner's, and nothing from the page leaves it |
 | `integrations/browser_cdp.py` | Talks to a browser's DevTools address directly, for the LinkedIn and X readers when one is set |
 | `deploy/cdp-relay.mjs` | Optional: one shared DevTools connection to your desktop Chrome, so its Allow prompt comes once per Chrome start ([sources](sources.md#your-own-chrome-one-allow-prompt)) |
 | `AGENTS.md`, `PREPARATION.md` | Instructions the plugin gives the agent for reviews and for Do it runs (templates; see below) |
@@ -380,6 +380,9 @@ A new signal about something that already has a to-do updates that to-do instead
 
 A preparation can snooze its to-do and schedule a check. The snooze wake queues a new run in the same session with
 the earlier request for context, without treating it as a fresh approval. The normal result delivery follows the run.
+A draft prepared ahead leaves a long, old session (100,000 characters of earlier calls, an hour since its last run)
+and starts one of its own, so the model doesn't read all of it again. Its start holds the earlier results and calls,
+each readable in full. A run you ask for, a retry, a confirmed step and a to-do you chatted in keep their session.
 Waits on others use the review's return schedule unless a run supplies a time or the owner asks for no reminder.
 Old waits without a time are spread over local mornings, at most two per day, overdue first. Return times are read
 in Python on both plain and sealed Machines.

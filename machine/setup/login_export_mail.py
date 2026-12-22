@@ -18,7 +18,7 @@ import html.parser
 import re
 import urllib.parse
 
-import login_export_guide
+from machine.setup import login_export_guide
 import own_addresses
 import sources
 

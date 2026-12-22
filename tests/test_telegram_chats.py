@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import next_actions as n  # noqa: E402
 import telegram_mirror as tm  # noqa: E402
-import telegram_release as tr  # noqa: E402
+from machine.setup import telegram_release as tr  # noqa: E402
 import telegram_store as ts  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('assistant_tg', ROOT / 'assistant.py')
@@ -1071,7 +1071,7 @@ class Setup(unittest.TestCase):
             store = Path(home) / 'tg'
             account = {**ACCOUNT, 'store': str(store)}
             with patch.object(onboarding, 'telegram_app'), patch.object(onboarding, 'telegram_base', return_value=Path(home)), \
-                    patch('telegram_release.install'), patch.object(onboarding, 'telegram_state', return_value={}), \
+                    patch('machine.setup.telegram_release.install'), patch.object(onboarding, 'telegram_state', return_value={}), \
                     patch.object(onboarding, 'telegram_login', return_value={'identity': 'x', 'name': 'Ada Lovelace'}), \
                     patch.object(onboarding, 'telegram_follow', return_value=True):
                 onboarding.step_telegram({}, account, ui)

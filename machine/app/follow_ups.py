@@ -19,7 +19,7 @@ from machine.config import WORKSPACE
 from machine.store import action_outcomes, ahead_budget
 from machine.sources.calendar import company_domains
 from machine.sources.gmail import Gmail, MAIL_KINDS
-from machine.store import cards as waiting_cards, decision_rows
+from machine.store import cards as waiting_cards, decision_rows, thread_rows
 from machine.store.evidence_moments import Moments, conversation_of
 from machine.store.review import own_message
 from machine.text import _address
@@ -28,7 +28,7 @@ import model_budget
 import models
 import next_actions
 import own_addresses
-import skills
+from machine.skills import core as skills
 from sources import MICROSOFT_SERVICES, SourceError
 from timeutil import WORK_HOURS, in_hours, local_tz, now
 from machine import todo_states
@@ -70,7 +70,8 @@ def newer_activity(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
             continue  # a channel message outside a thread: the channel holds many other matters
         field = 'thread_id' if row['kind'] == 'gmail.message' else 'channel_id' if row['kind'] == 'slack.message' else 'chat_id' if m.get('chat_id') else 'conversation_id'
         latest, found_here = max(moments.of(row['account_id'], row['kind'], m), after), []
-        for e in db.execute(f"SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM events e WHERE e.account_id=? AND e.kind=? AND e.deleted=0 "
+        plus = thread_rows.plus(db, field, key)
+        for e in db.execute(f"SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM events e WHERE {plus}e.account_id=? AND {plus}e.kind=? AND e.deleted=0 "
                             f"AND e.occurred_at>? AND e.occurred_at<=? AND json_extract(e.metadata,'$.{field}')=? {narrow[0]} ORDER BY e.occurred_at DESC LIMIT ?",
                             (row['account_id'], row['kind'], latest, until, key, *narrow[1], 50 if keep is None else WINDOW_ROWS)):
             if e['id'] in seen:
@@ -529,11 +530,27 @@ class FollowUpsApp:
         with self.store.connect() as db:
             if lines or db.execute("SELECT 1 FROM follow_up_cards WHERE suggestion_id=? AND state='open'", (suggestion_id,)).fetchone():
                 return lines
+        found = self.prep_skills(suggestion_id, rules)
+        if not found:
+            return ''
+        fitting, others = found
+        text = follow_ups.prep_skill_note(fitting, others, room)
+        if text and memory_use.collecting():  # which skills it holds, for the use log (memory_use.py)
+            for k in fitting:  # in full, or as a line that says to read it first
+                memory_use.note('skill', k['slug'], str(k.get('body') or '').strip() if '\n<<<\n' in text else k['path'], 'match', source='owner')
+            for k in others:  # the others that are on, as a short index
+                if f"\n- {k['name']}: " in text:
+                    memory_use.note('skill', k['slug'], ' '.join(str(k.get('description') or '').split())[:160], 'always', source='owner')
+        return text
+
+    def prep_skills(self, suggestion_id, rules=''):
+        """(the owner's skills that fit this to-do, the others that are on), each with the path of its SKILL.md; None without skills."""
+        with self.store.connect() as db:
             if not db.execute("SELECT 1 FROM sqlite_master WHERE name='skills'").fetchone():
-                return ''
+                return None
             row = db.execute('SELECT title,project,event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             if not row:
-                return ''
+                return None
             names = [row['project'] or '']
             ids = [i for i in json.loads(row['event_ids'] or '[]') if isinstance(i, int)][:200]
             if ids and db.execute("SELECT 1 FROM sqlite_master WHERE name='event_projects'").fetchone():
@@ -544,14 +561,7 @@ class FollowUpsApp:
         on = [{**k, 'path': str(root / k['slug'] / 'SKILL.md')} for k in on]
         fitting = follow_ups.fitting_skills(on, names, rules, row['title'])
         picked = {k['slug'] for k in fitting}
-        text = follow_ups.prep_skill_note(fitting, [k for k in on if k['slug'] not in picked], room)
-        if text and memory_use.collecting():  # which skills it holds, for the use log (memory_use.py)
-            for k in fitting:  # in full, or as a line that says to read it first
-                memory_use.note('skill', k['slug'], str(k.get('body') or '').strip() if '\n<<<\n' in text else k['path'], 'match', source='owner')
-            for k in on:  # the others that are on, as a short index
-                if k['slug'] not in picked and f"\n- {k['name']}: " in text:
-                    memory_use.note('skill', k['slug'], ' '.join(str(k.get('description') or '').split())[:160], 'always', source='owner')
-        return text
+        return fitting, [k for k in on if k['slug'] not in picked]
 
     def follow_up_change_note(self, job):
         """What a rewrite from the follow-up review's Change adds to its turn (follow_ups.change_note), else '': the

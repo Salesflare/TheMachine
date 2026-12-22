@@ -1,4 +1,4 @@
-"""Importing skills from Claude and ChatGPT (skills.py Importer): what is found on this computer and how it is grouped,
+"""Importing skills from Claude and ChatGPT (machine/skills/core.py Importer): what is found on this computer and how it is grouped,
 what comes in (only instructions, with the reference files they point to; never scripts), license limits, dedupe,
 uploads read in memory, installing a skill with its scripts as OpenClaw's own only exactly as read, and the Find my
 skills turn's report. A fake home and a fake OpenClaw stand in; nothing runs and nothing is fetched."""
@@ -14,7 +14,7 @@ import zipfile
 from pathlib import Path
 
 import browser_login
-import skills
+from machine.skills import core as skills
 import time
 import machine.app.profile as machine_app_profile
 import machine.main as machine_main

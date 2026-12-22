@@ -62,6 +62,18 @@ try{
   const args=async(action,button)=>(await callAfter(page,c=>(c.action||c.name)===action,()=>button.click())).args;
   assert.deepEqual(await args('experiment_approve',live),{id:'ex_1',digest});
   assert.deepEqual(await args('experiment_change',box.locator('[data-xp-op=another]')),{op:'another',id:'ex_1'});
+  // with its code: every line of it, and the one press says it merges; then on its way, and live only by the owner's word
+  const code={repo:'acme/site',into:'main',base:'b'.repeat(40),patch:'diff --git a/x.md b/x.md\n+ADDED <b>LINE</b>\n'},withCode=more=>[{...proposal,experiment:{...proposal.experiment,design:{...proposal.experiment.design,code},...more}},told];
+  suggestions=withCode();await page.evaluate(()=>refresh());await live.getByText('Merge and start').waitFor();
+  const all=await box.evaluate(e=>e.textContent);for(const word of ['acme/site','+ADDED <b>LINE</b>','Your OK merges exactly this code.','on top of your website’s newest version','If the same files changed since, I merge nothing','Merging also publishes it'])assert.ok(all.includes(word),word);
+  assert.deepEqual(await args('experiment_approve',live),{id:'ex_1',digest});
+  suggestions=withCode({state:'landing',receipts:{open:{url:'https://github.com/acme/site/pull/7'}}});await page.evaluate(()=>refresh());
+  await box.locator('a[href="https://github.com/acme/site/pull/7"]').waitFor();assert.equal(await box.locator('[data-xp-live],[data-xp-op=live]').count(),0);
+  assert.ok((await box.innerText()).includes('Working…'));assert.deepEqual(await args('experiment_change',box.locator('[data-xp-op=end]')),{op:'end',id:'ex_1'});
+  suggestions=withCode({state:'landing',receipts:{open:{url:'https://github.com/acme/site/pull/7'},yours:{}}});await page.evaluate(()=>refresh());
+  await box.getByText('merge this one yourself').waitFor();assert.ok(!(await box.innerText()).includes('Working…'));assert.equal(await box.locator('a[href="https://github.com/acme/site/pull/7"]').count(),1);
+  suggestions=withCode({state:'landing',receipts:{open:{url:'https://github.com/acme/site/pull/7'},landed:{}}});await page.evaluate(()=>refresh());
+  await box.getByText('Merged.').waitFor();assert.deepEqual(await args('experiment_change',box.locator('[data-xp-op=live]')),{op:'live',id:'ex_1'});
   const result=page.locator('#task-'+told.id);
   assert.ok((await result.innerText()).includes('RESULT-SENTENCE'));
   assert.deepEqual(await args('experiment_change',result.locator('[data-xp-op=seen]')),{op:'seen',id:'ex_0'});
@@ -88,6 +100,7 @@ try{
   await edit();
   assert.ok(await form.locator('[name=experiments]').isChecked());
   assert.equal(await form.locator('[name=budget]').inputValue(),'low');
+  assert.equal(await form.locator('[name=repo]').count(),0);  // only where a change can be built
   await form.locator('[name=budget]').selectOption('high');
   await form.locator('[type=submit]').click();await form.waitFor({state:'detached'});
   assert.equal(posted.shift()[1].experiments,'high');
@@ -96,6 +109,11 @@ try{
   assert.ok(await form.locator('.xp-ai').isHidden());
   await form.locator('[type=submit]').click();await form.waitFor({state:'detached'});
   assert.equal(posted.shift()[1].experiments,'');
+
+  // where a change can be built: the website's repository
+  goals.builds=true;await page.evaluate(()=>refresh());await edit();await form.locator('[name=experiments]').check();
+  await form.locator('[name=repo]').fill(' acme/site ');await form.locator('[type=submit]').click();await form.waitFor({state:'detached'});
+  assert.equal(posted.shift()[1].repo,'acme/site');
 
   // off on this Machine: nothing of it, and a save says nothing about it
   goals={items:[{...goal(),experiments:undefined}],sides:['work']};suggestions=[];

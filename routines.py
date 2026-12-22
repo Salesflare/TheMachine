@@ -10,7 +10,7 @@ Each routine runs once per period: a run's key is (routine, period), so a restar
 makes a second result. A scheduled period is its date (its hour when hourly); Run now is 'now:<stamp>'. Periods
 missed while the Machine was off don't stack: only the newest missed one runs. A run reads with the review's read-only tools and ends with one
 routine_result (machine/app/routines.py): Ready (a result), Nothing new, or Didn't work. A run that ends without one didn't work.
-A run may follow the owner's skills that are on (instructions only, skills.py); its result names them (used).
+A run may follow the owner's skills that are on (instructions only, machine/skills/core.py); its result names them (used).
 
 Script steps (the owner's, `steps`): Get data runs a command on the owner's Machine first, and its output (capped,
 token-like strings removed) goes to the run as evidence; with no words, that output is the result and no model runs.

@@ -123,7 +123,7 @@ def squash(text):
 def _parts(address):
     """(local part, the name in its domain), both plain; that name is '' for a mail provider's domain, both for what is
     no address (an X account's "@samrivera" is their own handle, never a company's domain)."""
-    from graph import FREEMAIL
+    from machine.people_names import FREEMAIL
     local, _, domain = str(address or '').strip().lower().partition('@')
     if not local or '.' not in domain:
         return '', ''
@@ -172,7 +172,8 @@ def listed_name(db, account_id, address):
 def sent_name(db, account_id, address):
     """The name the owner's newest sent mail in this mailbox goes out under from this address, the most common one, as
     the stored messages say it: their From and labels are never sealed, nothing is asked of a provider."""
-    from graph import addresses, person_name
+    from mail_senders import addresses
+    from machine.people_names import person_name
     names = collections.Counter()
     for r in db.execute("SELECT json_extract(metadata,'$.from') FROM (SELECT metadata FROM events WHERE account_id=? AND kind='gmail.message' AND "
                         "deleted=0 ORDER BY occurred_at DESC LIMIT ?) WHERE instr(metadata,'\"SENT\"')>0 LIMIT ?", (account_id, MAIL_LOOKED_AT, SENT_LOOKED_AT)):

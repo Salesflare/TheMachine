@@ -1,6 +1,6 @@
 # One-call reads for a skill
 
-Does a Do it run that gets its skill's usual reads in one call (`skill_reads.py`, flag `skill_reads`) get a repeated
+Does a Do it run that gets its skill's usual reads in one call (`machine/skills/reads.py`, flag `skill_reads`) get a repeated
 task as right as the run that reads for itself, for fewer turns and tokens?
 
 ## The set

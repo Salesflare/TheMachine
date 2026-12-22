@@ -75,7 +75,7 @@ _BY_PART = {
         follow_up_sends merge_effects edits_offered linkedin_sequences linkedin_limits linkedin_welcome_people linkedin_welcome_steps'''),
     'decisions': _names('decisions decision_annotations inbox_areas inbox_state tool_approval_proposals'),
     'promises': _names('promises promise_log'),
-    'memories': _names('''facts fact_about fact_overturns goals goal_evidence goal_runs experiments ai_questions ai_question_days bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
+    'memories': _names('''facts fact_about fact_overturns goals goal_evidence goal_runs experiments experiment_steps ai_questions ai_question_days bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
         note_kinds memory_use note_versions'''),
     'preferences': _names('''learned_fixes learning_changes learning_signals learning_claims learning_change_signals learning_outdated learning_state rule_changes voices voice_merges voice_prefs
         pacing_prefs pacing_starts security_prefs enrich_prefs notify_prefs error_feed_prefs handoff_mail_prefs
@@ -462,6 +462,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     entities: an id and a kind; who it is sits in entity_identifiers
     entity_assertions: joins and splits between ids, with the run that made them
     entity_returns: keyed hashes, never an identifier
+    experiment_steps: which step of an approved code change went out and when, with its repository and pull request; it goes with its experiment
     error_feed: the code's own error messages and places
     error_feed_prefs: settings
     fault_versions: counts per fault

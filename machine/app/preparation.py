@@ -36,6 +36,7 @@ from machine.browser import (
     PEEK_WIDTH,
     preparation_steps,
     PREPARING_DRAFT,
+    PREPARING_THINKING,
     preparing_now,
     signin_handoff,
     task_page,
@@ -56,7 +57,7 @@ from machine.store.cards import pressing_cutoff
 from machine.store.machine_cards import parked_redo
 from machine.text import encoded
 from machine.timing import rounds
-import learned_skills
+from machine.skills import learned as learned_skills
 import meeting_prep
 import memory_use
 import note_history
@@ -186,9 +187,18 @@ def fast_browser_prompt(config):
     main = chat_model.main(config or {})[0]
     if (config or {}).get('fast_browser') is False or (main and main.split('/')[0] not in models.SMALL_MODELS):
         return ''
-    return ("\n- Fast browser steps: for filling in a form, picking options or going through a wizard on a tab you opened, hand the step "
-            "to assistant_browser_step with that tab's target_id and a goal that gives every value word for word and where to stop. "
-            "Check the page it returns; finish sign-ins, final submits and whatever it hands back with the browser tool.")
+    # In OpenClaw's Code Mode a run never sees the tool's description, so what it is for, and how a
+    # script calls it, has to stand here
+    return ("\n- Browser work goes through assistant_browser_step, not one browser call per click: searching a site, clicking through, "
+            "reading pages for facts, comparing results, filling in forms, picking options, wizards. One call does many clicks and pages in seconds. "
+            "Open your own tab and start it in the same script (no tab list or snapshot first): "
+            "const t = await browser({action:'open',profile:'openclaw',url:'<address>'}); "
+            "const r = await assistant_browser_step({target_id:t.targetId,goal:'<the whole browser part of the task>'}); "
+            "if (r.status==='done') await browser({action:'close',profile:'openclaw',targetId:t.targetId}); return r; "
+            "(leave out the close when the page has to stay open: a filled-in form, a last step for the owner); without scripts, call by call. "
+            "The goal gives every value word for word, every fact to bring back, and where to stop. It answers with notes (the facts, with the page each stood on) "
+            "and the page now: check them against the task, and don't read the same pages again when they answer it. "
+            "Finish sign-ins, uploads, final submits and whatever it hands back with the browser tool, then give it the rest.")
 
 
 def card_sources(db, suggestion_id):
@@ -199,15 +209,21 @@ def card_sources(db, suggestion_id):
     return [(i, where[i]) for i in ids if i in where]
 
 
+def note_rules():
+    """What a run does with the owner's own note on a to-do: its kind, what it teaches, and fixing what it says is wrong.
+    In every chat turn, and in a start only when the to-do has a note (full_start): most Do its have none."""
+    return f'''- A Change note in latest_feedback needs note_kind: style (how it was written), fact (something you didn't know), continue (keep going or finish the job) or new_ask (something else to do). A style note that holds beyond this card (how they write on a channel or with this kind of person: length, tone, greeting, sign-off, language, capitals, punctuation, links, formatting; "always…", "next time…", or what they asked on an earlier card) updates that channel's voice: assistant_signals remember_fact args kind=voice, channel=<the channel it is about: Email, Slack, WhatsApp, Telegram, LinkedIn, X DM, another channel's name, or All when it holds everywhere>, text=<that channel's whole voice block (up to {VOICE_LINES} short lines, at most {VOICE_CHARS} characters): the current block with the note worked in, everything else kept, only what it contradicts dropped>, decision_id=<that note's decision>. {VOICE_PRECISE} How a kind of task is done (what to include, where things go) is a draft rule instead: remember_fact kind=draft, text=<the rule, general>, decision_id, {FACT_QUOTE_HINT}. A fact note that holds beyond this card goes in remember_fact as a fact, with decision_id, {FACT_QUOTE_HINT}, {FACT_KIND_HINT}; when it is about one person, organization or project (not about the owner), add about=[their address or exact name]. {FACT_FROM_WORDS} A note about how to do a kind of task next time ("next time keep it open for me") is a draft rule, also when it is not about writing. The card's chat shows what remember_fact saved, with Undo: the body never says you noted, saved or will remember something, and never claims it when nothing was saved.
+- {corrections.PROMPT}'''
+
+
 def chat_prompt(job, config=None):
     """The next turn of a card's chat, in the session that already has the card's full context: a short message, so
     a long chat doesn't resend that context with every reply. Only the job's own handles change from turn to turn."""
     j, sid = job['job_id'], job['suggestion_id']
     return f'''The owner wrote to you in the chat of suggestion {sid}. Their message is the latest Change note (latest_feedback, source dashboard), and it is their authorization as before. When latest_feedback has asked, it is their answer to those questions of yours. {i18n.prompt_rule()} {owner_time_line()} This is a preparation task: answer it, or do what it asks, under the preparation rules and the instructions earlier in this session (if they are no longer in context, read tools/personal-assistant/PREPARATION.md). A question about the thread, the people or the context is answered from the evidence (events, preparation_history, memory), and the card's current draft and next_actions stay as they are unless the message asks to change them. Whether a message of this card went out is answered from status's sends, The Machine's own outbox: when it says sent, say so plainly with when and to whom; a mailbox search that doesn't show the copy never makes it unconfirmed, in the reply or the body. When you change a draft, the body says concretely what changed. Use send_now only when this message approves sending a draft they already saw on the card, unchanged; a draft you write or change now is saved without it, for them to read and Send. When this message asks for a step that reaches nobody (an edit to a doc, a cleanup, a change in an app), their message is the OK: do_now:true beside next_actions runs it now, never as a Confirm; only what goes further than they asked (other people, sharing or permissions, publishing) waits for their Confirm. When this message says something you made still looks wrong or bad, it asks you to fix it now: look at it as it is (assistant doc-draft for a doc), compare it with what it should match (the page it goes on, the other entries there), change what differs, and say what you changed; a critique or an offer alone leaves it as it was. Preparation job ID: {j}.
-- Browser lease owner: assistant-{j[:8]} (python3 {browser_lease_script(config)} claim --owner assistant-{j[:8]} --minutes 30 --wait 10).
 - Attachments folder: {WORKSPACE}/data/assistant-attachments/{j}/{calendar_prompt(config)}{doc_write_prompt(config)}{linear_prompt(config)}{github_route.prompt(config or {})}{calendars_prompt(config)}{meeting_notes_prompt(config)}{slack_prompt(config)}{fast_browser_prompt(config)}{pages_prompt(config)}
 - Save with assistant_signals prepare args suggestion_id={sid}, job_id={j}, reply=<your answer to their message, short; the chat shows it, and stays above the draft: it doesn't say that a draft it leaves wasn't sent or waits for their OK, which the draft shows and which stops being true when they tap Send>, body=<the card's status after this: where the task stands and what is ready, about the task, never a reply to them; leave it out when only answered and the status didn't change>, next_actions=[...] (the current ones again when you only answered), outcome and note_kind as the earlier instructions say (outcome answered when you only answered and no draft is waiting); or record a blocker with assistant_signals preparation_blocked args suggestion_id={sid}, job_id={j}, reason, details, and questions when only the owner can unblock it. When they say they talk to this person on another channel (WhatsApp, Telegram), switch the draft to it as PREPARATION.md says; a limit of The Machine is never a question for them. When they say the person doesn't know about it yet, the message first says what it is about.
-- {corrections.PROMPT}''' + shop_todos.PROMPT
+{note_rules()}''' + shop_todos.PROMPT
 
 
 def activity_lines(found):
@@ -227,6 +243,8 @@ def newer_activity_lines(found):
 
 # The end of a start that carries on in a session with earlier work.
 SAME_SESSION = '\nThis continues the SAME session, with earlier work in context. Before changing anything in an app, read assistant_signals preparation_history (offset 0, then any next_offset): a compact list of earlier calls. Summaries are shortened: when reconciling a call, request preparation_history with its call_ref, offset 0 and any next_offset for exact saved parameters and receipts. If detail_complete=false, check the retained transcript or original app for the missing suffix. Do not repeat an external step that already happened; check uncertain ones against the app first. If the owner\'s latest note asks for something different (a rewrite, another approach), do that. Saving your result or a blocker is always allowed.'
+RAN_LONG = ('\nThe run before this one was stopped at its time limit. Go on from what it already found instead of starting over. Save the result as soon as it is '
+            'usable. If a page or tool keeps failing, stop trying it, save the rest and say what is missing.')
 
 
 # Without a confirmed completion by then, a preparation stops: 25 minutes plus 10 for connection outages.
@@ -476,7 +494,6 @@ If what you are about to submit differs from what they reviewed (another amount,
     return opening + f'''
 Follow the preparation rules above (tools/personal-assistant/PREPARATION.md; read that file if they are missing). {authorization}
 For this job:
-- Browser lease owner: assistant-{j[:8]} (python3 {browser_lease_script(config)} claim --owner assistant-{j[:8]} --minutes 30 --wait 10).
 - Attachments folder: {WORKSPACE}/data/assistant-attachments/{j}/{calendar_prompt(config)}{doc_write_prompt(config)}{linear_prompt(config)}{github_route.prompt(config or {})}{calendars_prompt(config)}{meeting_notes_prompt(config)}{fast_browser_prompt(config)}
 - Save the result with assistant_signals prepare args suggestion_id={sid}, job_id={j}, body=<short result>, next_actions=[...], outcome, note_kind (for a Change note), based_on=<the event id of someone else's message the draft or decision follows, such as a teammate's suggestion in Slack or another thread, never the to-do's own source, nor a message you only read to answer the owner (another matter it settles stays that matter's); the to-do links to it> when there is one, and send_now:true only when the owner's latest message approves sending a draft they already saw on the card, unchanged (the service refuses any other). A draft you write or change in this turn is saved without send_now and shown to them: they read it and tap Send (outcome:'needs_you', needs:'check the draft and send it'), also when their note only says what to do ("email Sam now"). A step that reaches nobody (a doc edit, a final step with no message, invite or sharing) that the owner's latest message asks for gets do_now:true beside next_actions: it runs now, no Confirm; anything beyond what they asked still waits.
 - outcome:'done' only when what the source asks for is done and nothing is left for the owner but to check it (advice or a look counts only when that is all it asks: a decision still to be taken or carried out is not done); outcome:'answered' when you only answered their question, explained or planned, and the task itself is still to do (the card then offers Do it again); outcome:'already_done' with no next_actions when it turns out to be done already or no longer needed, and nothing is left for anyone; outcome:'waiting' with waiting_on:<the step and who> while a step is still open on someone else's side (a review, merge, deploy, a reply); add done_when:<that result, one line> when a result someone else delivers (a signature, a payment), not the send, finishes the task ('' clears it): after the send it waits for that; with it, done_check:{{url,expect}} when a public page whose address the task's messages or the owner give will show that result (expect: 1 to 3 short words or names it must show), so it is read before the owner is asked to chase; outcome:'your_step' with step:'submit' (or pay, book, sign, confirm, order, apply) when everything is ready but that final click is left for them, e.g. a form you filled in and didn't submit (the card says so and links to the page in this Machine's browser by itself; no link of your own needed); outcome:'needs_you' with needs:<the one thing they have to do, in a few words> otherwise (approve the send, sign in, choose); when that is a question for them, write needs as the question itself, ending in "?" (the card then leads with Answer); with anything you made next to that (a draft, a step, a file), also needs_first:true only when something is missing from it that their answer gives, so it can't be used yet (a proposal without its price, blanks left to fill in; their OK to send, check or sign is never that: the card reads Needs you and leads with Answer, what you made stays on it), or needs_first:false when it can go as it is and their answer would only change or improve it (a draft of the likelier choice, a point to check: it stays ready to send); owner_step:true when only they can do it, elsewhere or offline, and you have nothing to carry on with after (a payment in their bank, a call, something to buy; the card then leads with Mark done). needs and waiting_on are each at most 200 characters: when several things are missing, name them together in needs and list them in the body. The card shows that status line itself, so the body doesn't repeat it. Finish what you can first: don't stop to ask about steps the rules already let you do.
@@ -491,9 +508,7 @@ For this job:
 - When the task needs messages from a source that isn't connected (Slack, a mailbox, WhatsApp), record the blocker with connect=<that source as Connections names it: slack, gmail, outlook, whatsapp…>: the to-do offers Connect <it> and carries on by itself once it is connected. Its reason says what you'd read there, e.g. "Slack isn't connected, so I can't read Leo's reply. Connect it and I'll pick this up."{slack_prompt(config)}{chats_prompt(config)}
 - The title says what needs doing. Only when that changed after this result (a new ask or next step, not just the wording), add title=<a new short title, under 90 characters>; never to say it is done, sent or handled (the status line says that); otherwise leave title out. When the owner's latest message asks to rename the to-do, add title=<their name for it, under 90 characters> and rename:true. Say it was renamed only when the saved result's title is the new one; with a title_note, say it wasn't.
 - Tell the owner only the changes the saved result's applied lists (snoozed and until when, sent, run now, a new doc, done); never one it doesn't list, such as a moved due date. Each not_applied line is something that did not change: say so plainly.
-- A Change note in latest_feedback needs note_kind: style (how it was written), fact (something you didn't know), continue (keep going or finish the job) or new_ask (something else to do). A style note that holds beyond this card (how they write on a channel or with this kind of person: length, tone, greeting, sign-off, language, capitals, punctuation, links, formatting; "always…", "next time…", or what they asked on an earlier card) updates that channel's voice: assistant_signals remember_fact args kind=voice, channel=<the channel it is about: Email, Slack, WhatsApp, Telegram, LinkedIn, X DM, another channel's name, or All when it holds everywhere>, text=<that channel's whole voice block (up to {VOICE_LINES} short lines, at most {VOICE_CHARS} characters): the current block with the note worked in, everything else kept, only what it contradicts dropped>, decision_id=<that note's decision>. {VOICE_PRECISE} How a kind of task is done (what to include, where things go) is a draft rule instead: remember_fact kind=draft, text=<the rule, general>, decision_id, {FACT_QUOTE_HINT}. A fact note that holds beyond this card goes in remember_fact as a fact, with decision_id, {FACT_QUOTE_HINT}, {FACT_KIND_HINT}; when it is about one person, organization or project (not about the owner), add about=[their address or exact name]. {FACT_FROM_WORDS} A note about how to do a kind of task next time ("next time keep it open for me") is a draft rule, also when it is not about writing. The card's chat shows what remember_fact saved, with Undo: the body never says you noted, saved or will remember something, and never claims it when nothing was saved.
-- {corrections.PROMPT}
-- A to-do waiting for a date or dated event, or one the owner wants back later, goes to Later: outcome:'snoozed', snooze_until (local date and time, or a date for their morning). Add recheck:true to resume this work and show its result then. Do not also add an automation. When someone else owes a step, use outcome:'waiting' with optional wait_until (same format) for when it comes back, or no_reminder:true only at the owner's request. Only promise what the save schedules. Their time zone is {getattr(local_tz(),'key','UTC')}; it is now {dt.datetime.fromisoformat(now()).astimezone(local_tz()).strftime('%a %Y-%m-%d %H:%M')} there.
+{note_rules()+chr(10) if job.get('noted',True) else ''}- A to-do waiting for a date or dated event, or one the owner wants back later, goes to Later: outcome:'snoozed', snooze_until (local date and time, or a date for their morning). Add recheck:true to resume this work and show its result then. Do not also add an automation. When someone else owes a step, use outcome:'waiting' with optional wait_until (same format) for when it comes back, or no_reminder:true only at the owner's request. Only promise what the save schedules. Their time zone is {getattr(local_tz(),'key','UTC')}; it is now {dt.datetime.fromisoformat(now()).astimezone(local_tz()).strftime('%a %Y-%m-%d %H:%M')} there.
 - A first message to someone who doesn't know about it yet says what it is about before it asks.
 - Or record a blocker with assistant_signals preparation_blocked args suggestion_id={sid}, job_id={j}, reason=<one plain sentence>, details=<technical specifics>. Block only on what you truly can't know (their first-hand notes, a fact only they have, a call with no sensible default); a minor judgment call with an obvious sensible default you make yourself and name in one line of the result. When only the owner can unblock it, also give questions=[{{question:<one short plain question>, options:[<2-4 short choices, only when it is a clear choice>]}}] (at most 3), one entry per thing you need, each with its own options, never two questions in one entry; an open question can give suggestion:<a likely answer you know, e.g. last time's value> instead of options. Each question must make sense on its own to someone who hasn't seen your work: plain words, what it is about and why it matters, no jargon or internal terms, e.g. {{question:'What did you notice when you tried OnePageCRM? A few lines on what you tried and what stood out are enough.'}}. The card shows each with its quick picks or a field, and their answers come back together, each line the question and its answer. No paths, IDs or tool names in reason or questions.''' + owner_details(config) + (f'''
 
@@ -759,6 +774,9 @@ class PreparationApp(PrepStartsApp):
                             if not wait['fallback']:
                                 wait['step'] = wait.get('step',0)+1
                             job['provider_wait'] = json.dumps(wait)
+                        # only where the chat keeps showing what its earlier runs said, from The Machine's own record
+                        if preparation_state.leaves_session(db,job,now()) and run_record.reads(self.config) and run_record.covered(db,job['suggestion_id']):
+                            preparation_state.own_session(db,job)
                         db.execute("UPDATE preparations SET status='starting',updated_at=?,started_at=coalesce(started_at,?),retry_at=NULL,"
                                    "provider_wait=?,attempts=attempts+1 WHERE job_id=?",(now(),now(),job['provider_wait'],job['job_id']))
                         # Why it starts, kept from its first moment (also for a run that never makes a tool call)
@@ -778,7 +796,13 @@ class PreparationApp(PrepStartsApp):
             # Old enough that it can't still be waiting in the queue: the runner also checks the run is still in its session.
             request['probe']=(dt.datetime.fromisoformat(now())-dt.datetime.fromisoformat(job['started_at'])).total_seconds()>=PREPARATION_PROBE_SECONDS
         begun=time.monotonic()
+        kept=None
         if action=='start':
+            if getattr(self,'status_helper',False):run_status.warm(self.config)  # what sends it gets ready meanwhile
+            with self.store.connect() as db:kept=preparation_state.kept_start(db,request)
+        if kept and not start_message.too_long(kept['message'],PROMPT_LIMIT):request=kept
+        elif action=='start':
+            kept=None
             self.handled_ask(job['suggestion_id'],job['job_id'])  # Slack reads what rests while the run works, not once it saves
             with self.store.connect() as db:
                 chosen=db.execute("SELECT payload,source FROM action_jobs WHERE suggestion_id=? AND id=? AND status='local_preparation'",(job['suggestion_id'],job.get('action_id'))).fetchone()
@@ -871,11 +895,12 @@ class PreparationApp(PrepStartsApp):
             if self.one_turn(job,request,start,card,time.monotonic()-begun):return  # a plain reply: done, saved and on record already
         built=time.monotonic()
         result=self.resend(request,runner,lambda:self.still_starting(job)) if action=='start' else runner(request)
+        if result.get('status')=='error' and result.get('error')=='runtime_timeout':result={**result,'status':'timed_out'}  # OpenClaw can end a run at its time limit as an error
         if action=='start':
             # Where a start's time went, before the AI sees it: putting its message together (by part) and the runner's
             # call to the Gateway. Part names and seconds only (docs/operations.md).
             LOG.info('preparation start timing job=%s context=%s build=%.1fs runner=%.1fs status=%s parts=%s',job['job_id'],
-                     'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),start.slowest())
+                     'kept' if kept else 'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),'-' if kept else start.slowest())
             if result.get('status')=='admitted':self.run_admitted(job['job_id'],built-begun,time.monotonic()-built)
         if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (result_files.py)
             with self.store.connect() as db:  # not while its save is held: that save keeps them once it lands (handled_check.py)
@@ -997,11 +1022,20 @@ class PreparationApp(PrepStartsApp):
             tail=SAME_SESSION
         try:
             with self.store.connect() as db:
+                if tail and preparation_state.ran_long(db,job):tail+=RAN_LONG;job['told_more']=True
                 images,lines=chat_files.for_run(db,self.config,job.get('decision_id'),job['job_id'],job['suggestion_id'],request['session_job_id']==job['job_id'])
             if images:request['attachments']=images
             tail+=lines
+            if lines:job['told_more']=True  # files of the owner's, or a run to finish: never one turn (one_turn.py)
         except OSError as error:LOG.error('chat files error=%s',type(error).__name__)
         return tail
+
+    def has_note(self, job):
+        """Whether the owner said something about this to-do, so its run gets the rules for their notes (note_rules)."""
+        if str(job.get('decision_id') or '').startswith(('chat-','talk')):
+            return True
+        with self.store.connect() as db:
+            return bool(db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND (feedback!='' OR choice='other') LIMIT 1",(job['suggestion_id'],)).fetchone())
 
     def briefing_rule(self, job):
         """What a run on a meeting briefing is told on top (meeting_prep.chat_rule), else ''."""
@@ -1030,6 +1064,7 @@ class PreparationApp(PrepStartsApp):
             start.add('evidence',evidence_line(self.config,row['account_ids'] if row else '[]',sources),start_message.HOW_TO_READ)
         except Exception as error:LOG.error('area line error=%s',type(error).__name__)
         start.add('routine',self.routine_change_lines(job),start_message.OWNER)
+        start.add('draft',self.one_turn_left(job),start_message.OWNER)  # what one turn saved since: the session doesn't have it
         return memory
 
     @embeddings.preparing()
@@ -1037,6 +1072,7 @@ class PreparationApp(PrepStartsApp):
     def full_start(self, job, request, start, changing, pool):
         """A preparation's full context in `start` (the instructions, then its blocks by rank); returns what it read of
         what was learned."""
+        with self.store.connect() as db:start.side=self.lookup_area(db,job['suggestion_id'])  # all below is for this side (one_turn.py)
         self.store.note_rule_files(RULE_FILES)
         self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this run gets it (note_history.py)
         memory=self.start_memory(job['suggestion_id'],PROMPT_LIMIT,pool)  # what was learned that this card needs, not all of it
@@ -1053,6 +1089,7 @@ class PreparationApp(PrepStartsApp):
         parts={'facts':memory.text('facts'),'retained':memory.text('retained'),  # with the history that bears on it (retained_facts.py)
                'rules':rules,'style':style,'gaps':gaps,'edits':'' if style else self.store.draft_edits_text()}
         start.mark('facts')
+        job['noted']=self.has_note(job)
         briefing=self.briefing_rule(job)
         explain = card_explanations.PROMPT if not (job.get('finish') or briefing) else ''
         build=lambda p:preparation_prompt(job,'\n\n'.join(filter(None,(p['facts'],p['retained']))),self.config,p['edits'],p['rules'],p['style'],p['gaps'],model)+briefing+explain
@@ -1094,7 +1131,7 @@ class PreparationApp(PrepStartsApp):
                 # with the people its title names too, and the group DMs with them (handled_check.py)
                 found=self.handled_since(db,ids,self.handled_people(db,ids,row['title'] if row else ''))
             if found:
-                request['_newer_reads']=[r['id'] for r in found]
+                request['_newer_reads']=start.newer=[r['id'] for r in found]  # start.newer: one_turn_ask looks at it after they went to the run's inputs
                 start.add('newer',newer_activity_lines(found),start_message.NEWER,lambda:request.pop('_newer_reads',None))
         except Exception as error:LOG.error('newer activity error=%s',type(error).__name__)
         start.mark('newer')
@@ -1110,9 +1147,9 @@ class PreparationApp(PrepStartsApp):
         try:  # the owner's skill that fits this to-do (or follow-up): its instructions, ranked above the defaults
             start.add('skills',memory.text('skills',rules,start.room()),start_message.SKILLS,lambda:memory.drop('skills'))
         except Exception as error:LOG.error('skill lines error=%s',type(error).__name__)
-        try:start.add('skill_reads',self.skill_reads_lines(),start_message.SKILLS)  # skills whose usual reads run in one call (skill_reads.py; off)
+        try:start.add('skill_reads',self.skill_reads_lines(),start_message.SKILLS)  # skills whose usual reads run in one call (machine/skills/reads.py; off)
         except Exception as error:LOG.error('skill reads error=%s',type(error).__name__)
-        if not job['ahead']:start.add('learn',learned_skills.LEARN,start_message.LEARN)  # a run the owner started may teach a skill (learned_skills.py)
+        if not job['ahead']:start.add('learn',learned_skills.LEARN,start_message.LEARN)  # a run the owner started may teach a skill (machine/skills/learned.py)
         if getattr(self, 'fleet', None):
             try:start.add('team',memory.text('team'),start_message.TEAM,lambda:memory.drop('team'))
             except Exception as error:LOG.error('fleet lines error=%s',type(error).__name__)
@@ -1157,6 +1194,8 @@ class PreparationApp(PrepStartsApp):
         draft = self.one_turn_draft(job['job_id']) if running else ''
         if draft:
             steps = [{'title': PREPARING_DRAFT, 'at': None}]
+        elif running and job['job_id'] in self.one_turn_shown and steps:  # its start is ready and the turn is thinking (one_turn.py)
+            steps[-1] = {'title': PREPARING_THINKING, 'at': None}
         return {'status': job['status'], 'started_at': job['started_at'], 'steps': steps,
                 **({'draft': draft} if draft else {}),  # a plain reply while it is written (one_turn.py)
                 'browser': {**waiting, 'link': browser_link(self.config)} if waiting else None,
@@ -1207,7 +1246,7 @@ class PreparationApp(PrepStartsApp):
     def preparation_gateway(self, request):
         """One call to preparation-run.mjs. A start sends exactly what the first start under its run id sent
         (preparation_state.same_start), with fresh, private browsing context outside its stored message."""
-        browsing_for = request.pop('_browsing_for', None)
+        browsing_for = request.get('_browsing_for')
         sent=request
         if request.get('action')=='start':
             # a first look already on a fallback (App.first_look_model) keeps it
@@ -1238,8 +1277,8 @@ class PreparationApp(PrepStartsApp):
                 return json.loads(result.stdout) if result.returncode==0 else {'status':'unavailable','reason':'runner_failed'}
             except ValueError:return {'status':'unavailable','reason':'runner_failed'}
             except subprocess.TimeoutExpired:return {'status':'unavailable','reason':'runner_timeout'}
-        # In the running service (App.serve), a status check goes to one long-running helper with the same handler
-        # (run_status.py); when it can't answer, and for every start and stop, the program runs as before.
+        # In the running service (App.serve), a status check and a Do it's start go to one long-running helper with the
+        # same handler (run_status.py); when it can't answer, and for everything else, the program runs as before.
         receipt=run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program()
         self.observe_fallback(receipt)
         self.note_unavailable(request,receipt)
@@ -1324,6 +1363,10 @@ class PreparationApp(PrepStartsApp):
             return (task_page(db, suggestion_id) or {}).get('url')
 
     def preparation_tool_action(self, name, args, owner_dashboard=False):
+        if name == 'preparation_tool_intent':
+            busy = self.hold_browser_lease(args)
+            if busy:
+                return {'active': True, 'refused': busy}
         with self.store.connect() as db:
             if name == 'preparation_tool_intent': return preparation_state.tool_intent(db,args,now())
             if name == 'preparation_tool_result':

@@ -40,7 +40,7 @@ first, hold for every follow-up too.
 Every other preparation gets the same. A skill that fits the to-do (its name matches the board's or the project's, every
 word of its name is in the to-do's title, like "CRM updates" for "Update the CRM for Acme", or your draft rules for that
 to-do name it) goes into the prompt in full, at most two. Your other skills that are on follow as a short index (name,
-when to use it, its `SKILL.md`), so the agent reads and follows the one for this kind of work, like a reply in a known
+when to use it, its `SKILL.md`'s folder), so the agent reads and follows the one for this kind of work, like a reply in a known
 kind of thread, judged by what it is for rather than shared words. Without room in the prompt for the full text, it
 names the `SKILL.md` to read first. This lives in the prompt code, not in `PREPARATION.md`.
 

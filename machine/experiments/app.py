@@ -3,16 +3,18 @@ owner's presses, from their dashboard only, and the notice every approval gives.
 import datetime as dt
 import logging
 import sqlite3
+import sys
 import threading
 
 import activity_log
+import claude_print
 import help_chat
 import i18n
 import timeutil
 from machine import todo_kinds
 from machine.actions import OWNER_ACTIONS
 from machine.dashboard_link import dashboard_link
-from machine.experiments import ledger, questions, results, think, turns
+from machine.experiments import build, ledger, questions, repository, results, think, turns
 from machine.model_reply import Unreadable
 from machine.owner_error import OwnerError
 from models import background_model, has_model
@@ -33,31 +35,37 @@ class ExperimentsApp:
                 todo_kinds.hands_off(db, *named)
 
     def experiment_action(self, name, args, owner_dashboard):
-        """experiment_approve: {id, digest}. experiment_change: {op: 'on', 'pause', 'resume' or 'stop', goal} for a goal, or
-        {op: 'end', 'another' or 'seen' (its result), id} for one experiment. A goal is turned on in its own form too (GoalsApp.goal_action)."""
+        """experiment_approve: {id, digest}. experiment_change: {op: 'on', 'pause', 'resume', 'stop' or 'repo', goal} for a goal, or
+        {op: 'end', 'another', 'live' (its merged change is online) or 'seen' (its result), id} for one experiment. A goal is turned on in its own form too (GoalsApp.goal_action)."""
         if not owner_dashboard:
             raise OwnerError('Only the owner starts or changes experiments, on the dashboard')
         if not ledger.on(self.config):
             raise OwnerError('Experiments are off on this Machine')
+        if args.get('op') == 'repo' and args.get('repo'):
+            self.experiment_repo(args['repo'])
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            going = ledger.going_live(db, *(('id', args.get('id')) if args.get('op') == 'end' else ('goal_id', args.get('goal')))) if args.get('op') in ('end', 'stop', 'pause') else None
             if name == 'experiment_approve':
                 started = ledger.approve(db, self.config, args.get('id'), args.get('digest'))
             elif args.get('op') == 'end':
                 row, started = ledger.get(db, args.get('id')), None
-                ledger.end(db, row['id'], ledger.STOPPED if row['state'] == ledger.RUNNING else ledger.DECLINED)
+                ledger.end(db, row['id'], ledger.STOPPED if row['state'] in ledger.GOING else ledger.DECLINED)
             elif args.get('op') == 'seen':
                 started = None
                 ledger.read_result(db, args.get('id'))
+            elif args.get('op') == 'live':
+                started = None
+                ledger.begin(db, args.get('id'))
             elif args.get('op') == 'another':
                 started = None
                 ledger.another(db, args.get('id'))
             else:
                 started = None
-                ledger.change(db, args.get('goal'), args.get('op'), args.get('budget'))
+                ledger.change(db, args.get('goal'), args.get('op'), args.get('budget'), args.get('repo'))
         if started:
             self.experiment_notice(started)
-        return {'status': 'started' if started else 'saved', 'goals': self.goals_view()}
+        return {'status': 'started' if started else 'saved', 'goals': {**(self.goals_view() or {}), **({'going': going} if going else {})}}
 
     def experiment_notice(self, row):
         """Tell the owner on their phone and Telegram that a test started, as for a result, also while a dashboard is open:
@@ -89,6 +97,7 @@ class ExperimentsApp:
         if not ledger.on(self.config):
             return None
         self.experiment_results()
+        self.experiments_landing()
         running = self.__dict__.get('_experiments_thread')
         if running and running.is_alive():
             return None
@@ -107,6 +116,98 @@ class ExperimentsApp:
         self._experiments_thread.start()
         return job['goal']['id']
 
+    def experiment_repo(self, repo):
+        """The repository the owner names for a goal: one the GitHub sign-in here may push to."""
+        if not repository.REPO.fullmatch(str(repo)):
+            raise OwnerError('Name it as GitHub does: owner/repository.')
+        try:
+            may = (repository.here(self.experiment_hub(repo)).get('permissions') or {}).get('push')
+        except repository.Halt:
+            raise OwnerError('GitHub doesn’t have that repository under this name. Copy its name from its page there.') from None
+        except repository.Wait:
+            raise OwnerError('I can’t reach GitHub from here. Sign in with GitHub’s own tool (gh) first.') from None
+        if not may:
+            raise OwnerError('The GitHub sign-in here can’t change that repository.')
+
+    def experiment_builds(self):
+        """Whether a proposal can bring its website change here: GitHub connected, and Claude Code as the AI (build.hands)."""
+        swap = background_model(self.config)
+        return sys.platform.startswith('linux') and any(a.get('service') == 'github' for a in self.config.get('accounts') or ()) \
+            and bool(claude_print.ref(self.config, '/'.join(swap) if swap else None))
+
+    def experiment_code(self, job, found):
+        """The proposal with its change to the repository on the goal, when one was built; and the tokens that took."""
+        repo = job['choice'].get('repo')
+        if not repo or not self.experiment_builds():
+            return found, 0
+        try:
+            hub = self.experiment_hub(repo)
+            into = repository.here(hub).get('default_branch') or 'main'
+        except (repository.Wait, repository.Halt):
+            return found, 0
+        swap = background_model(self.config)
+        code, used = build.build(self.config, hub, into, found['change'], claude_print.ref(self.config, '/'.join(swap) if swap else None), self.__dict__.get('experiments_work'))
+        return ({**found, 'code': code, 'steps': ['merge', 'start']} if code else found), used
+
+    def experiment_hub(self, repo):
+        return (self.__dict__.get('experiments_hub') or repository.Hub)(self.config, repo)
+
+    def experiments_landing(self):
+        """Approved changes on their way into the owner's repository, in a thread of its own: each as far as it can go now."""
+        with self.store.connect() as db:
+            busy = ledger.landing(db) or ledger.left_open(db)
+        thread = self.__dict__.get('_landing_thread')
+        if busy and not (thread and thread.is_alive()):
+            self._landing_thread = threading.Thread(target=self.experiments_land, name='experiments-landing', daemon=True)
+            self._landing_thread.start()
+
+    def experiments_land(self):
+        with self.store.connect() as db:
+            rows, over = ledger.landing(db), ledger.left_open(db)
+        for row in rows:
+            try:
+                self.experiment_land(row)
+            except repository.Wait as wait:
+                LOG.info('experiment landing waits for=%s', wait)
+            except repository.Halt as halt:
+                LOG.info('experiment landing halted why=%s', halt)
+                ledger.halt(self.store, self.config, row['id'], str(halt))
+            except Exception as error:  # noqa: BLE001 - one that fails never keeps another waiting
+                LOG.warning('experiment landing error=%s', type(error).__name__)
+        for experiment_id, repo, number in over:
+            try:
+                repository.close(self.experiment_hub(repo), number)
+            except repository.Wait:
+                continue
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                ledger.closed(db, experiment_id)
+
+    def experiment_land(self, row):
+        hub = self.experiment_hub(row['design']['code']['repo'])
+
+        def claim(step):
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                ledger.claim(db, self.config, row['id'], step)
+
+        def receipt(step, **said):
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                ledger.receipt(db, row['id'], step, **said)
+
+        def free(now=False):
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                ledger.free(db, row['id'], now)
+        with self.store.connect() as db:
+            have = ledger.receipts(db, row['id'])
+        if repository.deployed(hub, repository.land(hub, row, claim, receipt, have, free)):
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                if ledger.get(db, row['id'])['state'] == ledger.LANDING:
+                    ledger.begin(db, row['id'])
+
     def experiment_results(self):
         """Once a day: what a running experiment told, when its days are over, or that it does harm."""
         today = timeutil.clock().astimezone(timeutil.local_tz()).date()
@@ -123,6 +224,7 @@ class ExperimentsApp:
         """What each goal shows of its experiments, on goals_view's answer; `experiments` on the whole says they are on here."""
         if ledger.on(self.config):
             view['experiments'] = True
+            view['builds'] = self.experiment_builds()
             for item in view['items']:
                 found = results.goal_view(db, db.execute('SELECT * FROM goals WHERE id=?', (item['id'],)).fetchone())
                 if found:
@@ -226,6 +328,12 @@ class ExperimentsApp:
             ledger.note(db, goal['id'], looked=at, used=used, why='error' if found else why, facts=facts, **kept, **({} if found or why in ('error', 'budget', 'off', 'model') else {'seen': job['seen']}))
         made = None
         if found:
+            found, used = self.experiment_code(job, found)
+            if used:
+                with self.store.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    now = ledger.option(db.execute('SELECT * FROM goals WHERE id=?', (goal['id'],)).fetchone() or {}) or {}
+                    ledger.note(db, goal['id'], used=[*(now.get('used') or ()), [timeutil.stamp(), used]])
             try:
                 made = ledger.propose(self.store, self.config, goal['id'], found)
             except ValueError as error:  # OwnerError too

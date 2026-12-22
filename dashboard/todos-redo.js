@@ -17,7 +17,7 @@ suggestionCard=(s,section)=>{const live=redoCardWas(s,section);
  const wait=holdNote(s.preparation_hold),since=!wait&&['starting','running'].includes(s.preparation_status)&&s.preparation_started_at,was=htmlNodes(live).querySelector('article');
  // A message from the chat may be a question as well as a change, and which it is is only known once the run answers:
  // it is said neutrally. Ask for changes is a change.
- const said=s.latest_feedback?.asked?.length?'Carrying on with your answer…':String(s.latest_feedback?.id||'').startsWith('chat-')&&!kept?'Working on it…':'Making your change…';
+ const said=s.preparation_ran_long?'This is taking longer than usual. Trying once more.':s.latest_feedback?.asked?.length?'Carrying on with your answer…':String(s.latest_feedback?.id||'').startsWith('chat-')&&!kept?'Working on it…':'Making your change…';
  const head=failed?preparationNote(s,'',true):html`<label>${wait||said}${since?html` <span class="elapsed" data-since="${since}">${elapsed(since)}</span>`:''}</label>`;
  const box=htmlNodes(html`<div class="change-editor redo-box" role="status">${head}${asked?html`<p class="redo-asked" translate="no">${t('You asked: “{}”',asked)}</p>`:''}</div>`);
  return htmlEdit(redoCardWas({...s,status:'prepared',preparation_status:''},section),f=>{const a=f.querySelector('article');if(!a)return;a.dataset.status=s.status;

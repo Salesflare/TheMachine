@@ -46,6 +46,7 @@ class Lines(unittest.TestCase):
             (('browser', {'action': 'navigate', 'url': 'https://example.com/'}), 'Opening a page'),
             (('browser', {'action': 'snapshot'}), 'Reading the page'),
             (('browser', {'action': 'act', 'request': {'kind': 'click', 'ref': 'e1'}}), 'Working on the page'),
+            (('assistant_browser_step', {'target_id': 'T1', 'goal': 'Find the price'}), 'Working on the page'),
             (signals('graph', query='Sam'), 'Looking up people and projects'),
             (signals('status', suggestion_id='s1'), 'Checking the to-do'),
             (signals('preparation_history', offset=0), 'Reading earlier work on this to-do'),

@@ -125,7 +125,7 @@ try{
    await page.evaluate(p=>graphKeep(p,'sort','closest'),pane)}
   await page.evaluate(()=>document.querySelector('[data-graph-sub="people"]').click());await page.locator('#people-view [data-graph-panel="people"]').waitFor();
   await page.evaluate(()=>crmFilterOpen('people'));await page.locator('#crm-dialog[open]').waitFor();
-  assert.deepEqual(await page.locator('#crm-form .ed-field').evaluateAll(ls=>ls.map(l=>l.firstChild.textContent.trim())),['Closeness','Last contact','Organization','Owner']);
+  assert.deepEqual(await page.locator('#crm-form .ed-field').evaluateAll(ls=>ls.map(l=>l.firstChild.textContent.trim())),['Job title','What they are to you','Organization','Industry','Country','City','Closeness','Last contact','In touch since','No contact since','Owner']);
   assert.equal(await page.locator('#crm-form [name=board],#crm-form [name=value_min],#crm-form [name=close_from]').count(),0);
   assert.equal(await page.locator('#crm-form .ed-note:not([data-crm-error])').count(),0);
   assert.deepEqual(await page.locator('#crm-form select[name=last_contact] option').allTextContents(),['Any','In the last 30 days','30 to 90 days ago','Over 90 days ago']);
@@ -137,7 +137,7 @@ try{
   assert.deepEqual(await page.evaluate(()=>[...new DOMParser().parseFromString(String(crmChips('people')),'text/html').querySelectorAll('.chip')].map(c=>c.textContent)),['Closeness: Close','Last contact: in the last 30 days','Has an open project']);
   await page.evaluate(()=>document.querySelector('[data-graph-sub="orgs"]').click());await page.locator('#people-view [data-graph-panel="orgs"]').waitFor();
   await page.evaluate(()=>crmFilterOpen('orgs'));await page.locator('#crm-dialog[open]').waitFor();
-  assert.deepEqual(await page.locator('#crm-form .ed-field').evaluateAll(ls=>ls.map(l=>l.firstChild.textContent.trim())),['Industry','Specialty','Size','Last contact','Country','Owner']);
+  assert.deepEqual(await page.locator('#crm-form .ed-field').evaluateAll(ls=>ls.map(l=>l.firstChild.textContent.trim())),['Industry','Specialty','What they are to you','Size','Country','City','Last contact','In touch since','No contact since','Owner']);
   assert.equal(await page.locator('#crm-form [name=industry]').getAttribute('placeholder'),'Any industry');
   assert.equal(await page.locator('#crm-form [name=specialty]').getAttribute('placeholder'),'Any specialty');
   assert.deepEqual(await page.locator('#crm-form select[name=country] option').allTextContents(),['Any','Belgium','United States']);

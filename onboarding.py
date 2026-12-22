@@ -35,7 +35,7 @@ import google_api, grant_history  # noqa: E401
 import message_seal
 import portable
 import service
-import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
+from machine.setup import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from connectors import shop
 from machine import feature_flags, openclaw_cli
 from machine import services as service_registry
@@ -89,7 +89,7 @@ IDENTITY = {'id', 'email', 'signin', 'owner_emails', 'display_name', 'connection
             'scope_check', 'workspace', 'member_name'} | imap_setup.IDENTITY | calendar_setup.IDENTITY
 # The source is set up but can't serve right now (shared browser in use, rate limit): saved anyway, and the
 # collector's own retry reads it, instead of failing setup over a moment's contention.
-BUSY = ('x_browser_busy', 'linkedin_browser_busy', 'x_rate_limited', 'outlook:microsoft_signin_pending', 'microsoft_broker_busy')
+BUSY = ('x_browser_busy', 'linkedin_browser_busy', 'x_rate_limited', 'outlook:microsoft_signin_pending', 'microsoft_broker_busy', 'microsoft_signin_blocked')
 # Redacted sync error labels -> what to do about them (first matching prefix wins).
 HINTS = (
     ('account_identity_mismatch', 'the sign-in belongs to a different account than config.json says'),
@@ -98,6 +98,7 @@ HINTS = (
     ('calendar:HTTP_403', 'enable the Google Calendar API in your Google Cloud project, or authorize again'),
     ('outlook:microsoft_signin_pending', 'Microsoft is still taking the new sign-in; it retries by itself'),
     ('microsoft_broker_busy', 'Microsoft is still taking the new sign-in; it retries by itself'),
+    ('microsoft_signin_blocked', 'your organization’s Microsoft rules don’t let The Machine in: ask your admin to allow it; it retries by itself'),
     ('outlook:microsoft_signin_expired', 'the Microsoft sign-in expired or was revoked: connect the account again'),
     ('outlook:not_signed_in', 'sign in to Microsoft: assistant connect outlook'),
     ('microsoft_graph_not_configured', 'set your app registration: assistant connect outlook'),
@@ -1611,7 +1612,7 @@ def step_telegram(config, account, ui):
     """Telegram chats: the pinned libraries, the app ID, a login (a QR code to scan in Telegram, Settings, Devices,
     Link Desktop Device, or a code by phone), then the mirror as a user service. The cloud password goes straight
     to the login and is never kept."""
-    import telegram_release
+    from machine.setup import telegram_release
     import telegram_store
     account['store'] = str(Path(account.get('store') or telegram_base(config) / 'telegram' / slug(account['id'])).expanduser())
     telegram_app(config, ui, own=Path(account['store'], telegram_store.DB_NAME).exists() and telegram_state(account).get('error') == 'app_blocked')
@@ -2067,7 +2068,8 @@ def step_microsoft(config, account, ui):
         seen = {}
         refresh, granted, signed_in = ms_graph.device_signin(app, sorted(wanted - ({'Mail.Read'} if send else set())), ui.say, seen=seen)
     except ms_graph.GraphError as error:
-        raise SetupError('Microsoft sign-in failed', 'rerun: assistant connect outlook', code=error)
+        blocked = ('Your organization’s Microsoft rules don’t let this app in', 'ask your admin to allow it, then connect again')
+        raise SetupError(*(blocked if error.category == 'microsoft_signin_blocked' else ('Microsoft sign-in failed', 'rerun: assistant connect outlook')), code=error)
     if signed_in != email:
         raise SetupError(f'You signed in as {signed_in}, not {email}', 'rerun and sign in with ' + email)
     ms_graph.save_signin(path, refresh, granted)

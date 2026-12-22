@@ -7,6 +7,7 @@ import contextlib
 import datetime as dt
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import sqlite3
@@ -70,7 +71,26 @@ CONNECTOR_HELPERS = types.SimpleNamespace(
 _connectors = {}
 
 
+_services = {}  # {the connectors folder: (when it last changed, its services)}: a to-do's source line asks per message
+
+
 def connector_services():
+    """The services with a connector here. The folder is listed again once it changed (a connector added or removed
+    changes its time); a change of the last two seconds is always read, as another in the same instant shows no newer time."""
+    try:
+        changed = os.stat(CONNECTORS).st_mtime_ns
+    except OSError:
+        changed = None
+    kept = _services.get(CONNECTORS)
+    if kept and changed is not None and kept[0] == changed:
+        return list(kept[1])
+    found = _connector_services()
+    if changed is not None and time.time_ns() - changed > 2_000_000_000:
+        _services[CONNECTORS] = (changed, found)
+    return list(found)
+
+
+def _connector_services():
     found = {p.stem for p in CONNECTORS.glob('*.py') if re.fullmatch(r'[a-z][a-z0-9_]{0,30}', p.stem)}
     return sorted(found - {old for old, new in CONNECTOR_REPLACEMENTS.items() if new in found})
 

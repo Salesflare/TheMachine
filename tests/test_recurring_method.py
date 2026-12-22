@@ -10,7 +10,7 @@ from unittest.mock import patch
 import machine.main as machine_main
 
 import recurring as r  # noqa: E402
-import skills  # noqa: E402
+from machine.skills import core as skills  # noqa: E402
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS  # noqa: E402
 
 D = dt.date

@@ -148,7 +148,7 @@ class Defaults(unittest.TestCase):
         import model_check
         import model_fallback
         import models
-        import skills
+        from machine.skills import core as skills
         import voice_input
         import whatsapp_images
         import whatsapp_images_app

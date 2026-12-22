@@ -50,7 +50,7 @@ import next_actions
 import preparation_state
 from machine.store import action_effects, action_outcomes, decision_rows, done_tally, outcomes
 from machine.store.review import intercom_handled
-import skills
+from machine.skills import core as skills
 import task_sync
 from timeutil import local_tz, now
 import todo_areas
@@ -1859,7 +1859,7 @@ class DecisionsStore:
         if len(body) > 1000:
             raise OwnerError('Keep the preparation short: at most 1000 characters. Put longer drafts in a local document, not a wall of Telegram text.')
 
-    def prepare(self, suggestion_id, body, job_id=None, next_action=None, outcome=None, note_kind=None, require_note=False, finish_state=None, title=None, send_now=False, rename=False, held_seq=None, explanation=None):
+    def prepare(self, suggestion_id, body, job_id=None, next_action=None, outcome=None, note_kind=None, require_note=False, finish_state=None, title=None, send_now=False, rename=False, held_seq=None, explanation=None, guard=None):
         """rename: the owner's own message in this turn asked for `title` (card_actions checks that): it becomes their
         own title, as the dashboard's Rename would, and stays over later generated ones. The result always says which
         title the to-do shows now (title_note when the given one didn't apply), so the reply never claims a rename that
@@ -1891,6 +1891,8 @@ class DecisionsStore:
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             todo_kinds.hands_off(db, suggestion_id)
+            if guard:
+                guard(db)  # what the caller rests this save on, checked where nothing can change it anymore
             if held_seq is not None and not preparation_state.holds(db,job_id,held_seq):
                 raise HoldSuperseded(job_id)  # the run held a newer save meanwhile: that one goes, never this older one
             job=db.execute('SELECT * FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()

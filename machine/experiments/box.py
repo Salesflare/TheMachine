@@ -54,14 +54,15 @@ START_SECONDS, EMPTY_SECONDS = 60, 15
 LAUNCH = r'''
 import ctypes, os, platform, resource, struct, sys
 size, command = int(sys.argv[1]), sys.argv[2:]
-# This processor's own system calls: its name for the filter, then keyctl, add_key and request_key
-arch, keyctl, *others = {'x86_64': (0xC000003E, 250, 248, 249), 'aarch64': (0xC00000B7, 219, 217, 218)}[platform.machine()]
+# This processor's own system calls: its name for the filter, then keyctl, socket, add_key and request_key
+arch, keyctl, socket, *others = {'x86_64': (0xC000003E, 250, 41, 248, 249), 'aarch64': (0xC00000B7, 219, 198, 217, 218)}[platform.machine()]
 if ctypes.CDLL(None, use_errno=True).syscall(keyctl, 1, 0) < 0:
     sys.exit('no keyring of its own')
 LOAD, EQUAL, OVER, RETURN = 0x20, 0x15, 0x35, 0x06
 KILL, REFUSE, ALLOW = 0x80000000, 0x00050001, 0x7FFF0000  # end the process; "not permitted"; go on
 calls = (keyctl, *others)
 rules = [(LOAD, 0, 0, 4), (EQUAL, 1, 0, arch), (RETURN, 0, 0, KILL), (LOAD, 0, 0, 0), (OVER, 0, 1, 0x40000000), (RETURN, 0, 0, KILL)]
+rules += [(EQUAL, 0, 4, socket), (LOAD, 0, 0, 16), (EQUAL, 1, 0, 40), (RETURN, 0, 0, ALLOW), (RETURN, 0, 0, REFUSE)]  # 40: AF_VSOCK, a virtual machine's line to its host
 rules += [(EQUAL, len(calls) - n, 0, call) for n, call in enumerate(calls)] + [(RETURN, 0, 0, ALLOW), (RETURN, 0, 0, REFUSE)]
 filtered = os.memfd_create('filter', 0)
 os.write(filtered, b''.join(struct.pack('=HBBI', *rule) for rule in rules))
@@ -127,6 +128,7 @@ held('localhost', lambda: connect(socket.AF_INET, ('127.0.0.1', given['port'])),
 held('interfaces', lambda: [n for _, n in socket.if_nameindex()] != ['lo'])
 held('socket', lambda: connect(socket.AF_UNIX, given['socket']), errno.ENOENT)
 held('abstract socket', lambda: connect(socket.AF_UNIX, '\0' + given['abstract']), errno.ECONNREFUSED)
+held('vm socket', lambda: socket.socket(40, socket.SOCK_STREAM), errno.EPERM)
 held('runtime folder', lambda: os.listdir('/run') or True, errno.ENOENT)
 held('environment', environments)
 held('arguments', lambda: given['dollars'] != [chr(36) + 'MACHINE_BOX_CANARY', chr(36) + '{MACHINE_BOX_CANARY}'])  # chr(36): this text is an argument too
@@ -142,7 +144,7 @@ try:
 except OSError as error:
     sys.exit(f'{command[0]}: {os.strerror(error.errno)}')
 '''
-CHECKS = frozenset({'namespaces', 'file', 'home', 'write', 'system', 'localhost', 'interfaces', 'socket', 'abstract socket', 'runtime folder',
+CHECKS = frozenset({'namespaces', 'file', 'home', 'write', 'system', 'localhost', 'interfaces', 'socket', 'abstract socket', 'vm socket', 'runtime folder',
                     'environment', 'arguments', 'keyring', 'privileges', 'own folder'})
 SPACES = ('user', 'pid', 'net', 'ipc', 'mnt', 'uts')
 

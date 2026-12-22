@@ -3,6 +3,7 @@ import datetime
 import json
 import hashlib
 import re
+import uuid
 import i18n
 import journal_scrub
 import message_seal
@@ -179,14 +180,73 @@ def same_start(db, request, stamp, usable=lambda kept: True):
     return request
 
 
+def kept_start(db, request):
+    """The start already sent under this run id, waiting to be sent again (same_start), or None. Its message is the one
+    that goes whatever a new one would say, so none is put together: 15 to 30 seconds of reading each time, every minute
+    while the Gateway is down. Work prepared ahead is put together again: it makes way for the owner's then."""
+    row = db.execute('SELECT request FROM gateway_starts WHERE job_id=?', (request['job_id'],)).fetchone()
+    kept = json.loads(row[0]) if row else {}
+    return kept if (kept.get('message') and kept.get('action') == 'start' and not kept.get('background')
+                    and kept.get('session_job_id') == request['session_job_id']) else None
+
+
+def ran_long(db, job):
+    """Whether this is the automatic second try of a run that was stopped at its time limit."""
+    if not job['auto_retries']:
+        return False
+    last = db.execute('SELECT status FROM preparation_runs WHERE suggestion_id=? AND job_id!=? ORDER BY rowid DESC LIMIT 1',
+                      (job['suggestion_id'], job['job_id'])).fetchone()
+    return bool(last) and last['status'] == 'timed_out'
+
+
 def start_settled(db, job_id):
     db.execute('DELETE FROM gateway_starts WHERE job_id=?', (job_id,))
 
 
+def start_over(db, job_id, stamp):
+    """This start is dropped before anything ran and the to-do starts again under a new job id, which it returns: what the
+    old one read isn't the new one's (machine/app/one_turn.py: the to-do moved to another area meanwhile)."""
+    again = uuid.uuid4().hex
+    end_run(db, job_id, 'aborted', stamp)
+    db.execute("UPDATE preparations SET session_job_id=CASE WHEN session_job_id=job_id THEN '' ELSE session_job_id END,job_id=?,status='queued',started_at=NULL,retry_at=NULL,error=NULL,updated_at=? WHERE job_id=?",
+               (again, stamp, job_id))
+    return again
+
+
 def no_session(db, job_id):
-    """The preparation ended with no session to carry on (machine/app/one_turn.py): the next run starts its own. '' says
-    so: NULL is filled in as the service starts."""
-    db.execute("UPDATE preparations SET session_job_id='' WHERE job_id=?", (job_id,))
+    """The preparation ended with no session of its own (machine/app/one_turn.py): the next run starts one. '' says so:
+    NULL is filled in as the service starts. An earlier session the to-do has stays: its chat goes on in that."""
+    db.execute("UPDATE preparations SET session_job_id='' WHERE job_id=? AND session_job_id=job_id", (job_id,))
+
+
+LONG_SESSION = 100_000  # characters its earlier runs' calls take in a session before carrying on costs more than a new start
+COLD_SESSION = 3600     # seconds after its last run: by then the provider's prompt cache has let it go
+
+
+def leaves_session(db, job, stamp):
+    """Whether this run starts a session of its own instead of carrying on in the to-do's: a draft prepared ahead on a
+    to-do whose earlier runs read a lot, a while ago. The model would read all of that again, uncached, before anything
+    else. The new start holds the to-do as it is now with its earlier results and calls, each readable in full
+    (preparation_history). Never a run the owner asked for, a retry, a confirmed step, or a to-do they chatted in: what
+    was said there stays in one conversation."""
+    session = job.get('session_job_id')
+    if not session or session == job['job_id'] or not job['early'] or job.get('action_id') or job.get('auto_retries'):
+        return False
+    basis = json.loads(run_basis(db, job))
+    if basis.get('kind') != 'ahead' or basis.get('resumed') or basis.get('retry'):
+        return False
+    if db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND (choice='other' OR id LIKE 'chat-%' OR id LIKE 'talk-%') LIMIT 1", (job['suggestion_id'],)).fetchone():
+        return False
+    chars, last = db.execute("""SELECT coalesce(sum(length(c.params)+length(coalesce(c.result,''))),0),max(coalesce(r.finished_at,r.started_at))
+        FROM preparation_runs r LEFT JOIN preparation_calls c USING(job_id) WHERE r.session_job_id=?""", (session,)).fetchone()
+    return bool(last) and chars >= LONG_SESSION and \
+        (datetime.datetime.fromisoformat(stamp) - datetime.datetime.fromisoformat(last)).total_seconds() >= COLD_SESSION
+
+
+def own_session(db, job):
+    """This run, about to start, gets a session of its own (leaves_session)."""
+    db.execute('UPDATE preparations SET session_job_id=job_id WHERE job_id=?', (job['job_id'],))
+    job['session_job_id'] = job['job_id']
 
 
 def event_ids(values):
@@ -481,9 +541,13 @@ def note_route(db, job_id, to, stamp):
 # A browser step that can change something on a page (a click, typing, an upload, a dialog's answer): Activity lists a
 # run with one under Steps on the web (activity_log), with what allowed it
 OUTWARD_BROWSER = ('act', 'upload', 'dialog')
+FAST_STEP = 'assistant_browser_step'  # many clicks and reads on one tab in one call (openclaw-plugin/fast-browser.ts)
+BROWSER_TOOLS = ('browser', FAST_STEP)
 
 
 def outward(tool, params):
+    if tool == FAST_STEP:
+        return True
     if tool != 'browser' or not isinstance(params, dict) or params.get('action') not in OUTWARD_BROWSER:
         return False
     request = params.get('request') if isinstance(params.get('request'), dict) else params

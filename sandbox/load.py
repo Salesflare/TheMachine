@@ -47,7 +47,7 @@ import guard  # noqa: E402
 
 DEMO_MEETING_DAYS = 365
 
-STATES = ('fresh', 'reviews-off', 'busy', 'fleet', 'friends', 'family', 'expired', 'notes', 'goals', 'experiments', 'all')
+STATES = ('fresh', 'reviews-off', 'busy', 'fleet', 'friends', 'family', 'expired', 'notes', 'goals', 'experiments', 'pages', 'all')
 HOST = 'machine.sandbox.example'  # the dashboard's host name; run.py's proxy sends it
 EXPIRED = 'google_signin_expired_run_gog_auth_add'
 
@@ -233,7 +233,56 @@ def load(directory, states, port=8870, network_port=8871, fixture_path=HERE / 'f
             load_goals(store, base)
         if 'experiments' in states:
             load_experiments(store, config, base)
+        if 'pages' in states:  # never part of `all` either: behind its flag
+            load_pages(store, config, base)
     return config, config_path
+
+
+def load_pages(store, config, base):
+    """Pages (living_pages.py): Rankshift connected with a year of made-up days, three quotes in the mail, and two pages."""
+    import math
+    import living_pages
+    import page_shape
+    from connectors import rankshift
+    from machine.experiments import questions
+    config.update(living_pages=True, ai_visibility=True, goal_experiments=True)
+    account = dict(rankshift.SETUP['account'], boundary='work:Lumen Labs')
+    config['accounts'].append(account)
+    own, brands = 'Lumen Labs', {'Lumen Labs': (24, 9), 'Harbor Desk': (37, 46), 'Finch CRM': (31, 26), 'Tidewell': (11, 17), 'Marlow': (10, 8)}
+    day = lambda back: (base.date() - dt.timedelta(days=back)).isoformat()
+    wave = lambda i, n: 2.6 * math.sin(i / 3.1 + 2 * n) + 1.9 * math.sin(i / 1.3 + 5 * n)
+    events = []
+    for back in range(365, 0, -1):
+        at = {name: max(.4, a + (b - a) * (365 - back) / 364 + wave(back, n)) for n, (name, (a, b)) in enumerate(brands.items())}
+        body = '\n'.join([f'Visibility: {at[own]:.1f}% (mentioned in {at[own] * 11:.0f} of 1,100 AI answers)', f'Share of voice: {at[own] / 3:.1f}%',
+                          f'Citation rate: {7 + (365 - back) / 73 + wave(back, 9) / 4:.1f}%', f'By AI model: Perplexity {at[own] + 4:.1f}%, ChatGPT {at[own]:.1f}%, Gemini {at[own] * .7:.1f}%',
+                          'Competitors: ' + ', '.join(f'{name} {v:.1f}%' for name, v in sorted(at.items(), key=lambda x: -x[1]) if name != own)])
+        events.append(dict(account_id=account['id'], source_id=f'day:{back}', kind='rankshift.day', occurred_at=day(back) + 'T00:00:00+00:00', title=f'{own} AI visibility, {day(back)}',
+                           body=body, metadata={'brand': own, 'day': day(back)}, deleted=False, reviewed=True))
+    events.append(dict(account_id=account['id'], source_id='trend', kind='rankshift.trend', occurred_at=day(1) + 'T00:00:00+00:00', title=f'{own} AI visibility, last 30 days', deleted=False,
+                       reviewed=True, metadata={'brand': own, 'from': day(30), 'to': day(1)},
+                       body='Most cited sources: reviews.example (1,246 answers), guides.example (812 answers), forum.example (377 answers), lumenlabs.example (294 answers), videos.example (156 answers)'))
+    store.commit_page(account['id'], {'through': day(1), 'older': True, 'coverage_complete': True, 'account_name': own}, events)
+    asked = [('What is the best CRM for a small team?', 0), ('Which CRM works with Outlook?', .04), ('How do I stop typing data into a CRM?', .31), ('Best sales tools for agencies', .12), ('What are good alternatives to Finch CRM?', .46)]
+    with store.connect() as db:
+        questions.keep(db, account['id'], own, [dict(id=f'q{n}', text=text, rivals=['Harbor Desk', 'Finch CRM'][n % 2:]) for n, (text, _) in enumerate(asked)],
+                       [(f'q{n}', day(back), share, 40) for n, (_, share) in enumerate(asked) for back in range(1, 60)])
+    quotes = [('Oak Studio', '$3,200', '2 site visits are included.', '2027-05-08'), ('Fern Works', '$3,850', '4 site visits and the planting plan are included.', '2027-05-16'),
+              ('Birch & Co', '$4,100', '3 site visits are included.', '2027-05-12')]
+    store.commit_page('work-gmail', dict(store.checkpoint('work-gmail') or {}), [
+        dict(account_id='work-gmail', source_id=f'quote:{n}', kind='gmail.message', occurred_at=stamp(3000 - 400 * n, base), title=f'Quote for the office garden, {firm}', deleted=False, reviewed=True,
+             body=f'Hi Alex, thanks for showing us around. Our quote for the garden design is {price}. {more} The first plan would be ready on {when}.',
+             metadata={'from': f'{firm} <hello@{firm.split()[0].lower()}.example>', 'thread_id': f'quote-{n}'}) for n, (firm, price, more, when) in enumerate(quotes)])
+    app = type('App', (), {'config': config, 'store': store})()
+    prefix = f'rankshift/{own}/'
+    with store.connect() as db:
+        data, _ = living_pages.sources(app, db)
+        for title, ops in (('Office garden', [dict(op='add', type='text', text='Decide before the end of January. The hedge on the north side stays.'),
+                                              dict(op='add', type='list', title='Before choosing', items=['Confirm the planting budget', 'Ask Birch & Co for references'])]),
+                           (f'{own} AI visibility', [dict(op='add', type='numbers', metrics=[prefix + k for k in ('visibility', 'share_of_voice', 'citation_rate')]), dict(op='add', type='chart', metric=prefix + 'visibility'),
+                                                     dict(op='add', type='table', table=prefix + 'brands'), dict(op='add', type='table', table=prefix + 'sources')])):
+            page = living_pages.read(db, living_pages.new(db, title), data)
+            living_pages.save(db, dict(page_shape.apply(page, ops, data)[0], past=[]))
 
 
 def load_goals(store, base):
@@ -959,8 +1008,8 @@ def load_notes(store, config, workspace):
 
 def load_skills(db, states, fixture, base):
     """Learning > Skills: the example as the owner's own, one the Machine proposes, one it learned from a Do it task
-(learned_skills.py), and in a Fleet one a teammate shared."""
-    import skills
+(machine/skills/learned.py), and in a Fleet one a teammate shared."""
+    from machine.skills import core as skills
     skills.ensure(db)
     example = skills.EXAMPLES['customer-inquiries']
     rows = [('sk_sandbox_mine', example, 'on', 'mine', None, None, None),
@@ -1012,18 +1061,20 @@ def load_briefing(db, base):
 
 def send_later_card(db, card, card_id, at, base):
     """Approved, and waiting for a time someone picked, on the hour (machine/store/send_later.py)."""
+    from machine import action_basis
     from machine.store import send_later
     import next_actions
     revision = card['next_action']['revision']
     action = next_actions.selected(json.dumps(card['next_action']), revision)
     send_at = dt.datetime.fromisoformat(stamp(-card['snooze_hours'] * 60, base)).replace(minute=0, second=0, microsecond=0).isoformat()
-    send_later.schedule(db, {'id': card_id}, revision, action, 'later-' + card_id, 'dashboard', None, send_at, at)
+    basis = json.dumps(action_basis.for_outbox('dashboard', 'later-' + card_id))
+    send_later.schedule(db, {'id': card_id}, revision, action, 'later-' + card_id, 'dashboard', basis, send_at, at)
 
 
 def load_cards(db, fixture, ids, base):
     import graph
     import preparation_state
-    from machine import todo_states
+    from machine import action_basis, todo_states
     from machine.store import card_explanations, decision_rows, decisions, row_sides
     for name in fixture['projects']:
         db.execute('INSERT OR IGNORE INTO projects(name,created_at) VALUES(?,?)', (name, stamp(30 * 24 * 60, base)))
@@ -1081,8 +1132,9 @@ def load_cards(db, fixture, ids, base):
         if card['key'] in one_click:
             at, job, action = stamp(max(card['minutes_ago'] - 30, 1), base), 'job-' + card_id, card.get('next_action') or {}
             decision_rows.write(db, 'a' + card_id, card_id, 'send', '', 'dashboard', at, who=decision_rows.AS_NAMED)
-            db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id) "
-                       "VALUES(?,?,?,?,'sent',?,?,?,'dashboard','')", (job, card_id, str(action.get('revision') or '1'), json.dumps(action), at, at, 'a' + card_id))
+            db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id,basis) "
+                       "VALUES(?,?,?,?,'sent',?,?,?,'dashboard','',?)", (job, card_id, str(action.get('revision') or '1'), json.dumps(action), at, at, 'a' + card_id,
+                                                                         json.dumps(action_basis.for_outbox('dashboard', 'a' + card_id))))
             decision_rows.write(db, 'sent:' + job, card_id, 'complete', '', 'assistant', at, who=decision_rows.BY_MACHINE)
             db.execute('UPDATE suggestions SET closed_decision_id=? WHERE id=?', ('sent:' + job, card_id))
         elif card.get('choice'):

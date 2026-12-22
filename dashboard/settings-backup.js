@@ -14,7 +14,7 @@ function backupLine(b){if(!b)return t('Checking…');
  if(!b.on)return b.restic?'':t('Needs restic on this computer first.');
  if(b.running)return t('Backing up…');
  const last=b.nightly,failed=b.last_failure;
- if(failed&&(!last?.ok||failed.at>last.at))return t('The last backup didn’t finish. It tries again tonight.');
+ if(failed&&(!last?.ok||failed.at>last.at))return failed.needs?t('Not enough free disk space for this backup. It needs about {} free.',failed.needs):t('The last backup didn’t finish. It tries again tonight.');
  const at=last?.ok&&exportWhen(last.at);
  return at?last.unreadable?t('Last backup {}. {} unreadable files left out.',at,last.unreadable):t('Last backup {}.',at):t('On. The first backup runs tonight.')}
 const backupText=()=>[t('The Machine recovery key'),'',bk.key,'',t('It opens your backup. Keep it somewhere safe, away from this computer.'),t('Made {}.',exportWhen(bk.at))].join('\n');

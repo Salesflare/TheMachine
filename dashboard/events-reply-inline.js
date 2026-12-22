@@ -95,7 +95,7 @@ function gmBox(d,s,box,head,rich,put,on){const P=s.people,subject=$('#send-subje
   if(s.forward){s.unforward?.();s.people=P;p.to=[...P.to];subject.value=S;setHTML(box,mailQuote([...box.mails].reverse()))}
   p.cc=m==='1'?[...new Set([...p.cc,...P.cc])]:p.cc.filter(x=>!P.cc.includes(x));draw()};
  s.mode=pick;s.modeNow=mode;s.redraw=()=>draw();s.boxReset=()=>{more=false;edit=subj=0;draw()};
- sendHeader=draw;draw();s.sendTo=()=>{for(const x of head.querySelectorAll('[data-add]'))add(x);return {...p,account_id:s.account}};
+ s.toNow=()=>p.to;sendHeader=draw;draw();s.sendTo=()=>{for(const x of head.querySelectorAll('[data-add]'))add(x);return {...p,account_id:s.account}};
  on(head,'click',e=>{const b=e.target.closest('button');if(!b)return;const f=b.closest('[data-f]')?.dataset.f,v=b.dataset;
   if(v.rm!=null){p[f].splice(+v.rm,1);draw(f)}else if(v.more!=null){more=!more;draw()}else if(v.edit!=null){edit=1;draw('to')}
   else if(v.chip!=null)b.parentNode.classList.toggle('mg-addr');

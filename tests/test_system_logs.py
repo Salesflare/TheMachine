@@ -514,7 +514,7 @@ class ToDos(unittest.TestCase):
     def test_a_source_of_the_machines_own_is_named_as_the_owner_knows_it_never_by_its_unit(self):
         import onboarding
         import service
-        import signal_setup
+        from machine.setup import signal_setup
         from machine import services
         signal = {'id': 'personal-signal', 'service': 'signal'}
         self.assertEqual(signal_setup.unit(signal), onboarding.telegram_unit(signal))  # one unit name for both mirrors

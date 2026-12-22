@@ -41,7 +41,7 @@ from machine.store.core import checkpoint as core_checkpoint
 import own_addresses
 import recurring
 import routine_changes
-import skills
+from machine.skills import core as skills
 import task_invites
 import journal_scrub
 from timeutil import local_tz, now
@@ -445,7 +445,7 @@ class CardActionsApp:
             method=recurring.clean_method(args['method'])
             with self.store.connect() as db:
                 if not recurring.method_series(db,args['suggestion_id']):raise ValueError('method is only for a to-do that repeats; leave it out')
-        procedure,procedure_note=self.learned_check(args,outcome,early)  # how a site or workflow is done: a skill for later tasks (learned_skills.py)
+        procedure,procedure_note=self.learned_check(args,outcome,early)  # how a site or workflow is done: a skill for later tasks (machine/skills/learned.py)
         if args.get('routine_change') is not None:  # a lasting change to the to-do's routine, from the owner's note: offered, not saved
             with self.store.connect() as db:routine_change=routine_changes.check(db,args['suggestion_id'],args.get('job_id'),args['routine_change'])
         done_when=outcomes.clean(args['done_when']) if args.get('done_when') is not None else None  # checked before anything is saved
@@ -462,7 +462,8 @@ class CardActionsApp:
         if (outcome or {}).get('state') == 'needs_you' and not (outcome.get('needs_first') or outcome.get('owner_step')
                 or args.get('send_now') or args.get('do_now') or args.get('finish_state')):
             action = next_actions.with_response_options(action, args.get('response_options'))
-        saved=self.store.prepare(args['suggestion_id'], args['body'],args.get('job_id'),action,outcome,args.get('note_kind'),require_note=True,finish_state=args.get('finish_state'),title=args.get('title'),send_now=args.get('send_now') is True,rename=args.get('rename') is True,held_seq=held.seq if held else None,explanation=args.get('explanation'))
+        saved=self.store.prepare(args['suggestion_id'], args['body'],args.get('job_id'),action,outcome,args.get('note_kind'),require_note=True,finish_state=args.get('finish_state'),title=args.get('title'),send_now=args.get('send_now') is True,rename=args.get('rename') is True,held_seq=held.seq if held else None,explanation=args.get('explanation'),
+                                 guard=(lambda db:self.lookup_guard(db,args['suggestion_id'],args['_side'])) if args.get('_side') else None)
         if done_when is not None and not saved.get('replayed'):
             # The result that counts as done ('' clears it): after the send it waits for that, not done (outcomes.py)
             with self.store.connect() as db:

@@ -1,4 +1,4 @@
-"""One-call reads (skill_reads.py): the reads a skill's runs made on PROMOTE to-dos that worked out, the same once each
+"""One-call reads (machine/skills/reads.py): the reads a skill's runs made on PROMOTE to-dos that worked out, the same once each
 to-do's own details are put back as inputs, are done by the Machine in one call for a later run of that skill. Each is
 tested on the to-dos it came from first; it only reads, through the same events path and gates as the run's own call;
 an input the to-do lacks, a failing read or the flag off leaves the run to read as usual; runs that read again anyway
@@ -13,8 +13,8 @@ from unittest.mock import patch
 
 import machine.main as machine_main
 import memory_use
-import skill_reads as sr
-import skills
+from machine.skills import reads as sr
+from machine.skills import core as skills
 import timeutil
 
 ACCOUNTS = [{'id': 'w', 'boundary': 'work:acme.example', 'email': 'owner@acme.example'},

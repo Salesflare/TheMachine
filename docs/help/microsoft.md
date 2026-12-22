@@ -50,6 +50,18 @@ On your own computer, once it's [paired with your account](friends.md#a-machine-
 
 For IT teams with their own Microsoft Entra app: open **Use your own app** there, or run `assistant connect outlook`.
 
+## If your organization blocks it
+
+**Blocked by your organization** on Connections means your company's Microsoft rules keep The Machine out. Connecting again doesn't help. Ask your admin to allow it. Your Machine tries again every 15 minutes and catches up by itself.
+
+For the admin, in Microsoft Entra:
+
+1. Open the person's sign-in logs, and look under non-interactive sign-ins for the app **The Machine**.
+2. The failed sign-in names the Conditional Access policy that stopped it. Allow the app or the person there.
+3. No policy named? Check under Enterprise applications that The Machine is turned on and the person may use it.
+
+The Machine reads your mail from its own computer or server, not from your work computer. A policy that asks for a company device or your office network stops it.
+
 ## Remove it
 
 - On a hosted Machine: press **Disconnect** next to the account on your setup page. **Disconnect ↗** on Connections takes you there.

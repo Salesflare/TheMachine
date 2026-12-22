@@ -36,7 +36,7 @@ from pinned import pinned  # noqa: E402
 import knowledge as brain  # noqa: E402
 import person_summary  # noqa: E402
 import shared_graph  # noqa: E402
-import skills  # noqa: E402
+from machine.skills import core as skills  # noqa: E402
 from machine.export import coverage  # noqa: E402
 from machine.export import knowledge  # noqa: E402
 

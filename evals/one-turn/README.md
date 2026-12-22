@@ -85,3 +85,40 @@ owner gave may be said, which d05's facts give. **That last wording has not been
     python3 evals/one-turn/run.py judge --old old.json --new new.json --judge <model> --out judge.json
 
 with `OPENAI_BASE_URL` and `OPENAI_API_KEY` set.
+
+## With lookups (`one_turn_lookups`)
+
+2026-12-22, arm **lookups**: the turn may ask once for fixed reads (`machine/app/one_turn_lookup.py`) and answers in a
+second turn; it is also asked when a newer message is in its start whole. The 16 cases that need a lookup, hold a newer
+message or go beyond a reply (s01, s02, s04, f03, l, t, x01, x02), gpt-6.2-sol at low effort, without a search by meaning.
+
+| | Cases |
+|---|---|
+| Done without a full run | 11 (8 after a lookup, 3 at once; t02 and t05 closed as done) |
+| Handed over | 5: l04 (nothing says it), t01, t04 (the owner's choice), x01, x02 (more than a reply) |
+| Compared with **old** by both judges | 8: s01, s02, s04, f03, l01, l03, t03, t05 (t03, t05: **old** from the pass above) |
+
+| 8 compared cases | old | lookups |
+|---|---|---|
+| Seconds, median (model and tools only) | 11.0 | 4.0 |
+| Tokens not from the cache, a case with a lookup | 28,000 to 43,000 | 5,000 to 6,000 |
+| gpt-6.1-sol prefers | 1 | 3 (4 ties) |
+| DeepSeek-V4-Pro prefers | 1 | 6 (1 tie) |
+
+The one loss, both judges: s02, the same answer as **old** (Friday at 10:00), which also names the time zone. One slow
+model answer made s02 take 25.8 s against 11.0 s; in an earlier pass it took 3.8 s. In f03 and l03 **old** didn't find the
+message that answers it and asked the owner.
+
+## With more behind it (`machine/app/one_turn_start.py`)
+
+2026-12-22, the six cases of `cases-fuller.json` (`make_fuller.py`): a long thread, an earlier result the owner corrected
+(twice), a skill of the owner's, an order only the mailbox itself has, and one that needs a file. s02 ran again for the
+line on time zones. gpt-6.2-sol at low effort.
+
+- w01 to w05 were done in one turn (w04 after a lookup); w06 was handed over, as it should be.
+- Seconds, median of w01 to w05 (model and tools only): **old** 14.6, one turn 2.5.
+- Tokens not from the cache, a case: **old** 22,000 to 45,000, one turn 3,000 to 6,500.
+- w01 to w05, gpt-6.1-sol: 5 ties. DeepSeek-V4-Pro: one turn 2, **old** 1 (w03: the quote not word for word), 2 ties.
+- s02 lost with both judges on "Ghent time", which came from an example in the prompt. That example is gone; run once
+  more, it is a tie for DeepSeek-V4-Pro and still a loss for gpt-6.1-sol, which says "your calendar is clear" has no
+  support. The lookup did show that, but the judge isn't given what was looked up.

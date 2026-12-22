@@ -15,7 +15,7 @@ import json
 
 from timeutil import local_tz
 from machine.owner_error import OwnerError
-from machine.store import message_delivery, phone_previews
+from machine.store import message_delivery, phone_previews, thread_rows
 
 # kind -> the plain (unsealed, message_seal.PLAIN_METADATA) metadata key its conversation is matched on in SQL
 CONTEXT_KEYS = {'slack.message': 'channel_id', 'whatsapp.message': 'chat_id', 'telegram.message': 'chat_id',
@@ -26,13 +26,12 @@ COMPANION = {'whatsapp.message': 'whatsapp.call'}
 BEFORE_MAX, BEFORE_MIN, AFTER_MAX, EARLIER_PAGE = 10, 3, 20, 20
 THREAD_MAX = 20  # a Slack thread reply: its thread's earlier messages shown at once (more come with Show earlier)
 SCAN = 400  # candidate rows read on each side; a busy channel's threads are filtered out in Python
-# One fixed query per side; the metadata key goes in as a bound JSON path, never into the SQL text
-_SIDE_SQL = {
-    'before': 'SELECT id,occurred_at,metadata FROM events WHERE account_id=? AND kind IN (?,?) AND deleted=0 AND json_extract(metadata,?)=? '
-              'AND (occurred_at < ? OR (occurred_at=? AND id < ?)) ORDER BY occurred_at DESC,id DESC LIMIT ?',
-    'after': 'SELECT id,occurred_at,metadata FROM events WHERE account_id=? AND kind IN (?,?) AND deleted=0 AND json_extract(metadata,?)=? '
-             'AND (occurred_at > ? OR (occurred_at=? AND id > ?)) ORDER BY occurred_at ASC,id ASC LIMIT ?',
-}
+# One fixed query per side, key and way to find them (thread_rows: by the key's index, or a walk of the account in time order)
+_SIDES = {'before': ('<', 'DESC'), 'after': ('>', 'ASC')}
+_SIDE_SQL = {(side, key, by_key): 'SELECT id,occurred_at,metadata FROM events WHERE ' + ('+account_id=? AND +kind' if by_key else 'account_id=? AND kind') + ' IN (?,?) '
+             "AND deleted=0 AND " + ('' if by_key else '+') + f"json_extract(metadata,'$.{key}')=? "
+             f'AND (occurred_at {than} ? OR (occurred_at=? AND id {than} ?)) ORDER BY occurred_at {order},id {order} LIMIT ?'
+             for side, (than, order) in _SIDES.items() for key in thread_rows.KEYS for by_key in (True, False)}
 
 
 def _meta(row):
@@ -132,10 +131,10 @@ def conversation_ids(db, anchor, side, cursor=None):
     """Event ids of the anchor's conversation on one side ('before': newest first; 'after': oldest first), up to SCAN
     read. cursor: an event of that conversation to page from instead of the anchor."""
     kind, key = anchor['kind'], CONTEXT_KEYS[anchor['kind']]
-    start = cursor or anchor
+    start, value = cursor or anchor, str(_meta(anchor)[key])
     rows = db.execute(
-        _SIDE_SQL['before' if side == 'before' else 'after'],
-        (anchor['account_id'], kind, COMPANION.get(kind, kind), '$.' + key, str(_meta(anchor)[key]), start['occurred_at'], start['occurred_at'], start['id'], SCAN)).fetchall()
+        _SIDE_SQL['before' if side == 'before' else 'after', key, thread_rows.short(db, key, value)],
+        (anchor['account_id'], kind, COMPANION.get(kind, kind), value, start['occurred_at'], start['occurred_at'], start['id'], SCAN)).fetchall()
     if kind == 'slack.message':
         m = _meta(anchor)
         rows = [r for r in rows if slack_member(m, _meta(r))]

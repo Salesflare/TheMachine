@@ -149,6 +149,8 @@ await page.screenshot({path:'/tmp/261012-blocked-details-due.png',fullPage:true}
 Object.assign(suggestions[1],{preparation_status:'running',preparation_started_at:new Date(Date.now()-75000).toISOString(),preparation_retried:true});await page.evaluate(()=>refresh());
 const running=page.locator('#task-'+ids[1]);assert.match(await running.locator('.elapsed').textContent(),/^1:1\d$/);
 await running.locator('.steps li').getByText('Collect retention settings').waitFor({timeout:8000});await running.getByText('second try',{exact:false}).waitFor();
+suggestions[1].preparation_ran_long=true;await page.evaluate(()=>refresh());await running.getByText('This is taking longer than usual. Trying once more.').waitFor();  // its first try hit the time limit
+assert.equal(await running.getByText('second try',{exact:false}).count(),0);delete suggestions[1].preparation_ran_long;await page.evaluate(()=>refresh());
 // Waiting on the browser: without a viewer the tab comes to the front here, with one the link opens it.
 suggestions[1].preparation_browser={since:new Date(Date.now()-60000).toISOString(),page:'https://www.linkedin.com/feed/',link:null};await page.evaluate(()=>refresh());
 await running.getByRole('button',{name:'Open the browser'}).click();await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('browser'));assert.deepEqual(posts.at(-1),{suggestion_id:ids[1]});  // the task's own page, opened again when its tab is gone

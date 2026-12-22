@@ -54,7 +54,7 @@ import routine_patterns
 import routine_templates
 import routine_triggers
 import routines
-import skills
+from machine.skills import core as skills
 import todo_areas
 from machine.owner_error import OwnerError
 import timeutil
@@ -551,7 +551,7 @@ class RoutinesApp:
     def routine_skill_lines(self, run):
         """The owner's skills for a routine's run, picked as Do it picks them (machine/app/follow_ups.py
         prep_skill_lines): one whose name its name or words match, in full while there is room; the others that are on as
-        a short index to judge by what they are for. Skills are instructions only (skills.py: no scripts), and a routine
+        a short index to judge by what they are for. Skills are instructions only (machine/skills/core.py: no scripts), and a routine
         still only reads: its session's tools never act (openclaw-plugin/review-recovery.ts). '' for none."""
         with self.store.connect() as db:
             on = self.routine_skills_on(db, run.get('routine_skill') if routines.is_test(run) else None)
@@ -1051,7 +1051,7 @@ class RoutinesApp:
         if started:
             self.routines_wake().set()
 
-    def routine_trigger_ask(self, prompt, watch):
+    def routine_trigger_ask(self, prompt, watch, timeout=TRIGGER_TIMEOUT):
         """One small model call for a trigger (the background model without one): its reply, its tokens counted on the
         routine's day (watch). Raises nothing: a call that fails is no answer."""
         ask = self.__dict__.get('routine_trigger_model')  # tests, evals and the sandbox: (prompt) -> reply
@@ -1063,7 +1063,7 @@ class RoutinesApp:
                 small = small_model(self.config)
                 big = background_model(self.config)
                 model, thinking = small if small else ('/'.join(big) if big else None, 'low')
-                reply = model_service.run(self.config, prompt, model, thinking, timeout=TRIGGER_TIMEOUT, usage=used, purpose='routine_trigger')
+                reply = model_service.run(self.config, prompt, model, thinking, timeout=timeout, usage=used, purpose='routine_trigger')
         except Exception as error:
             LOG.warning('routine trigger model error=%s', type(error).__name__)
             return ''

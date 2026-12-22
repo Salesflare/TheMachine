@@ -14,8 +14,10 @@ sys.path.insert(0, str(ROOT / 'sandbox'))
 import check_fixture  # noqa: E402
 
 import abilities  # noqa: E402
+import activity_log  # noqa: E402
 import ai_access  # noqa: E402
 import assistant  # noqa: E402
+from machine.store import send_later  # noqa: E402
 
 
 class FixtureTest(unittest.TestCase):
@@ -279,6 +281,23 @@ class DemoMachineTest(unittest.TestCase):
             skills = app.ai_tool_list_skills(reader, {})[0]['skills']
             self.assertEqual({s['id'] for s in skills}, {'sk_sandbox_mine', 'sk_sandbox_learned'})
             self.assertTrue(app.store.events(['work-gmail']))
+
+    def test_its_made_up_sends_say_what_allowed_them_also_once_the_scheduled_ones_time_comes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'config.json'
+            path.write_text(json.dumps({'database': str(Path(folder) / 'events.sqlite'), 'owner_name': 'App review',
+                                        'accounts': [{'id': 'openclaw-gateway', 'service': 'gateway'}]}))
+            done = subprocess.run([sys.executable, 'sandbox/load.py', '--machine', str(path)], cwd=ROOT,
+                                  capture_output=True, text=True, timeout=120, env={'HOME': folder, 'PATH': '/usr/bin:/bin'})
+            self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+            with assistant.Store(json.loads(path.read_text())['database']).connect() as db:
+                [row] = db.execute("SELECT * FROM scheduled_sends WHERE state='waiting'").fetchall()
+                send_later.ask_late(db, row, (dt.datetime.fromisoformat(row['send_at']) + dt.timedelta(hours=2)).isoformat())
+                lines = [x['by'] for x in activity_log.page(db, kind='messages')['items']]
+                self.assertEqual(lines, ['Approved in the to-do'] * 2)  # when it was scheduled, and when it didn't go
+                kinds = [json.loads(r[0] or '{}').get('kind') for r in db.execute('SELECT basis FROM action_jobs')]
+                self.assertEqual(kinds, ['todo'] * len(kinds))
+                self.assertFalse(db.execute("SELECT 1 FROM error_feed WHERE kind='NoApprovalRecorded'").fetchall())
 
     def test_one_loaded_without_accounts_gets_them_later_with_its_day_kept(self):
         with tempfile.TemporaryDirectory() as folder:

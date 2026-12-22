@@ -1,8 +1,9 @@
-// Status checks on running Machine turns (a preparation, a review, a profile draft, Find my skills, a routine's run) from
+// Starts of a preparation, and status checks on running Machine turns (a preparation, a review, a profile draft, Find my
+// skills, a routine's run), from
 // one long-running process, instead of a new `node preparation-run.mjs` per check: each of those loaded OpenClaw again
 // (about 0.9 CPU-seconds and 175 MB), every few seconds while work ran. This process loads it once and answers each
-// check with the same handle() the program runs, so the Gateway calls and receipts are the same. Starts and stops still
-// go through the program (machine/run_status.py).
+// request with the same handle() the program runs, so the Gateway calls and receipts are the same. Stops, the other
+// kinds' starts and a start with images still go through the program (machine/run_status.py).
 //
 // The service writes requests as JSON lines on stdin: {id, request}. Each answer is one JSON line on stdout:
 // {id, receipt}, {id, failed: true} (an invalid request: the program would have exited non-zero), or {id, program: true}
@@ -23,6 +24,9 @@ export const IDLE_MS = 2 * 60 * 1000;
 export const MAX_AGE_MS = 30 * 60 * 1000;
 export const MAX_RSS = 250 * 1024 * 1024;  // a little over its steady size; never below its own start plus 50 MB
 const ID = /^[A-Za-z0-9-]{1,64}$/;
+// What is taken here. A start with images is not: up to 20 MB of them doesn't fit the small heap.
+const taken = request => request?.action === 'status' ||
+  (request?.action === 'start' && (request.kind ?? 'preparation') === 'preparation' && !request.attachments?.length);
 
 // What says which OpenClaw is installed: its package.json, by inode, size and time (a reinstall replaces it).
 export function installed(root = OPENCLAW) {
@@ -51,8 +55,8 @@ export async function serve({runtime = gatewayRuntime, run = handle, input = pro
     try { given = JSON.parse(line); } catch { return; }
     if (typeof given?.id !== 'string' || !ID.test(given.id)) return;
     if (!retiring && (clock() - started > maxAgeMs || rss() > cap || version() !== loaded)) retiring = true;
-    // Only status checks; anything else, and anything once it is on its way out, goes back to the program.
-    if (retiring || given.request?.action !== 'status') { write({id: given.id, program: true}); settle(); return; }
+    // Anything else, and anything once it is on its way out, goes back to the program.
+    if (retiring || !taken(given.request)) { write({id: given.id, program: true}); settle(); return; }
     inFlight += 1;
     try { write({id: given.id, receipt: await run(given.request, callGatewayFromCli)}); }
     catch { write({id: given.id, failed: true}); }

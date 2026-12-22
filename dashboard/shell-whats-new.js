@@ -40,6 +40,9 @@ const WN_ART={
  stop:()=>wnChat()+wnR('f',320,130,20,20,4),
  rxpick:()=>wnChat()+wnR('f',146,43,148,33,16)+wnTick(220,60),
  inbox:()=>wnChat()+wnR('c',14,10,70,160,12),
+ // A sentence in the search, the filters it became, and the two people they keep
+ describe:()=>wnR('c',60,14,320,38,19)+'<circle class="l" cx="82" cy="31" r="6"/><path class="l" d="m87 36 5 5"/>'+wnBar(104,30,196,'s')+wnR('t',60,64,92,24,12)+wnBar(74,73,50,'m')+wnR('t',160,64,76,24,12)+wnBar(174,73,34,'m')+wnR('t',244,64,108,24,12)+wnBar(258,73,66,'m')
+  +[104,140].map((y,i)=>wnR('c',60,y,320,30,10)+wnC('m',80,y+15,8)+wnBar(98,y+12,i?84:110,'s')+wnBar(i?200:226,y+12,i?90:70)).join(''),
  inboxwide:()=>WN_ART.inbox()+wnR('f',356,10,70,160,12),
  // A done mark between messages, beside a new dot and a linked promise.
  inboxhistory:()=>wnChat(true)+wnR('c',14,10,70,160,12)+wnC('m',29,36,4)+wnBar(40,33,32,'s')
@@ -109,6 +112,10 @@ const WN_ART={
    +wnR('t',x,y+10,w,24,12)+wnBar(x+12,y+19,w-24,'m')
    +[0,1].map(j=>wnC(j?'t':'f',356+j*14,y+22,8)).join('')}).join(''),
  chats:()=>wnChat(),
+ // An email being written, with the line over its box lit up: a teammate and what they did
+ teammate:()=>wnR('c',70,12,300,156,12)+wnBar(90,30,20,'b')+wnBar(118,30,96,'s')+'<path class="e" d="M70 48h300"/>'
+  +wnR('f',84,58,190,32,10)+wnC('m',102,74,9)+wnBar(119,71,138,'m')
+  +wnBar(90,106,210)+wnBar(90,120,176)+wnR('m',290,136,64,20,10)+wnBar(307,143,30,'t'),
  // A person's page with their address lit up, and the small composer it opens: To, subject, the message and Send
  compose:()=>wnR('c',30,38,160,104,12)+wnC('m',58,66,14)+wnBar(80,58,84,'s')+wnBar(80,72,56)
   +wnR('t',44,96,132,28,8)+wnIcon('gmail','l',52,101,.75)+wnBar(76,107,88,'m')

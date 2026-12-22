@@ -3,7 +3,7 @@
 import json
 import unittest
 
-import openclaw_pin
+from machine.setup import openclaw_pin
 
 GOOD = 'sha512-' + 'A' * 86 + '=='
 OTHER = 'sha512-' + 'B' * 86 + '=='

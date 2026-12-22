@@ -176,7 +176,7 @@ class WearScreenshotTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Stop listening"))
         // on to the end of the list, so the chip sits whole inside the round as the owner sees it after a scroll
         rule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
-        rule.onNodeWithText("2.0% an hour\nBattery 92% → 84%").assertIsDisplayed()
+        rule.onNodeWithText("2.0% an hour\nBattery 92%\u00A0→\u00A084%").assertIsDisplayed()
         capture("wear-listen-battery.png")
     }
 
@@ -689,6 +689,43 @@ class WearScreenshotTest {
     }
 
     @Test
+    fun recordWithoutThePhoneOpensWithItsButtonWhole() {
+        renderRound("wear-record-no-phone.png") {
+            RecordScreen(
+                recordingState = RecordingUiState.Idle,
+                phoneConnected = false,
+                micGranted = true,
+                nowElapsedMsProvider = { 0L },
+                onStartRecording = {},
+                onStopRecording = {},
+                onDone = {},
+            )
+        }
+        assertInsideTheRound("Start recording")
+    }
+
+    /** The Play listing's to-do list. */
+    @Test
+    fun todosListForTheStoreCaptures() {
+        val tomorrow = java.time.LocalDate.now().plusDays(1).toString()
+        renderRound("wear-todos-store.png") {
+            TodosListScreen(
+                todosState = SampleWatchTodos.copy(
+                    todos = listOf(
+                        WatchTodo("todo_1", "Reply to Sam about Friday", "Draft ready", tomorrow),
+                        WatchTodo("todo_2", "Book the dentist", ""),
+                        WatchTodo("todo_3", "Review Q4 budget notes", ""),
+                    ),
+                ),
+                phoneConnected = true,
+                queuedCount = 0,
+                onTodoClick = {},
+            )
+        }
+        rule.onNodeWithText("Book the dentist").assertIsDisplayed()
+    }
+
+    @Test
     fun activeRecordingScreenShowsLiveTimerAndStopButton() {
         val fakeStart = 10_000L
         val fakeNow = fakeStart + (14 * 60 + 28) * 1000L
@@ -757,7 +794,7 @@ class WearScreenshotTest {
             )
         }
         rule.onNodeWithText("Phone not connected").assertIsDisplayed()
-        rule.onNodeWithText("Talk").assertIsDisplayed()
+        rule.onNodeWithText("Add a to-do").assertIsDisplayed()
     }
 
     @Test

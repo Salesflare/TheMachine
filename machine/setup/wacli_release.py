@@ -12,7 +12,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-PIN_FILE = Path(__file__).resolve().parent / 'pins' / 'wacli-pin.json'
+PIN_FILE = Path(__file__).resolve().parents[2] / 'pins' / 'wacli-pin.json'
 PICTURE_FLAG = '--profile-picture-budget'
 PICTURES_PER_DAY = 50  # the mirror's own cap; enrichment asks at most this many a day too
 

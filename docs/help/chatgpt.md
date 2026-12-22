@@ -3,7 +3,7 @@ title: ChatGPT
 area: connections
 summary: Sign in with ChatGPT to run your Machine on your ChatGPT plan, and import your ChatGPT skills.
 covers: chatgpt
-code: docs/models.md, docs/skills.md, skills.py
+code: docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
 ---
 ## What it is for

@@ -1,4 +1,4 @@
-"""Status checks on running Machine turns (App.preparation_gateway) through one long-running helper
+"""Status checks on running Machine turns, and the starts of Do its (App.preparation_gateway), through one long-running helper
 (preparation-status-service.mjs), not a new `node preparation-run.mjs` per check. Each of those loaded OpenClaw again,
 about 0.9 CPU-seconds and 175 MB, every 4 to 15 seconds while a review or preparation ran.
 
@@ -7,8 +7,13 @@ It starts on the first check and exits after two idle minutes, after half an hou
 updated. A check gets 30 seconds in all, as before: the helper 10 at most, the program the rest. The
 program still runs a check whenever the helper can't answer it (it won't start, stopped mid-check, is on its way out)
 and whenever the helper says the Gateway is unavailable: only a fresh process's word counts for that, and a helper
-that a fresh process contradicts is stopped. Starts and stops always go through the program. Config
-`status_service: false` turns the helper off."""
+that a fresh process contradicts is stopped. Config `status_service: false` turns the helper off.
+
+A Do it's start goes to the helper too, readied while its message is put together (`warm`), so handing it to the Gateway
+no longer waits for a new process that loads OpenClaw. A start never becomes two runs, whatever the helper does: every
+try carries the run's one key (its job id), and the Gateway answers a key it has, also one it is still admitting, with
+that same run. So a helper that took a start and died, or can't say, leaves it to the program under the same key and
+content. Stops, the other kinds' starts and a start with images always go through the program."""
 from __future__ import annotations
 
 import json
@@ -29,6 +34,7 @@ NODE_FLAGS = ('--max-semi-space-size=1', '--max-old-space-size=160')
 BUDGET_SECONDS = 30  # one check, helper and program together: what the program alone had (preparation_gateway)
 HELPER_SECONDS = 10  # the helper's share: it answers in about 0.05 s (2 to 3 s when it first loads OpenClaw), so
 #                      one that takes this long hangs, and the program still gets 20 s or more
+START_SECONDS = 30  # a start through the helper: what the program has for one
 FAILS_BEFORE_PAUSE, PAUSE_SECONDS = 3, 600  # a helper that keeps failing is left alone for a while: the program runs
 BLAMED_KEPT = 8
 
@@ -196,6 +202,29 @@ class Helper:
             self.fails = 0
         return receipt
 
+    def start(self, request, program):
+        """The receipt of a Do it's start: the helper's, else the program's under the same key (the module's note)."""
+        deadline = time.monotonic() + START_SECONDS
+        receipt, proc = self.answer(request, deadline)
+        if receipt is None:
+            if time.monotonic() >= deadline:  # no time left for the program: tried again in a minute, as after a slow one
+                return {'status': 'unavailable', 'reason': 'runner_timeout'}
+            return program()
+        if receipt.get('status') == 'unavailable' and receipt.get('reason') != 'timeout':  # a busy Gateway is resent (prep_starts.resend)
+            direct = program()
+            if direct.get('status') != 'unavailable':
+                self.failed('contradicted reason=%s' % receipt.get('reason'), proc)
+            return direct
+        return receipt
+
+    def warm(self):
+        """The helper started now if it isn't running, without waiting for it."""
+        if time.monotonic() >= self.paused_until:
+            try:
+                self.service.start()
+            except Down:  # the start itself finds out, and goes through the program
+                pass
+
 
 _helpers = {}
 _helpers_lock = threading.Lock()
@@ -211,8 +240,19 @@ def helper(config):
 
 
 def check(config, request, program):
-    """A call's receipt: a status check through the helper where it can answer, else (and for every start and stop)
-    `program(timeout)`, the call through preparation-run.mjs."""
-    if request.get('action') != 'status' or (config or {}).get('status_service') is False:
+    """A call's receipt: a status check or a Do it's start through the helper where it can answer, else `program(timeout)`,
+    the call through preparation-run.mjs."""
+    action = request.get('action')
+    if (config or {}).get('status_service') is False:
         return program()
-    return helper(config).check(request, program)
+    if action == 'status':
+        return helper(config).check(request, program)
+    if action == 'start' and request.get('kind', 'preparation') == 'preparation' and not request.get('attachments'):
+        return helper(config).start(request, program)
+    return program()
+
+
+def warm(config):
+    """A start is being put together: the helper that will send it gets ready meanwhile."""
+    if (config or {}).get('status_service') is not False:
+        helper(config).warm()

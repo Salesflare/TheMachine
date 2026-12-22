@@ -139,6 +139,43 @@ class Preparation(unittest.TestCase):
         self.assertEqual([c['action'] for c in calls],['start'])
         self.paced();self.assertNotIn('held',self.tap(self.ahead('other')['id'],'tap-free'))
 
+    def test_a_draft_prepared_ahead_leaves_a_long_old_session_and_nothing_else_does(self):
+        from machine.store.decisions import queue_preparation
+        import preparation_state
+
+        def again(chars=120_000, hours=2, choice='prepare_ahead', source='assistant', said=False, covered=True):
+            """A to-do whose first run read `chars`, `hours` ago, and the next run on it: (its first session, that run's request)."""
+            sid=self.ahead(f'long-{chars}-{hours}-{choice}-{said}-{covered}')['id']
+            first=self.q('SELECT job_id FROM preparations WHERE suggestion_id=?',sid)['job_id']
+            self.app.preparation_step(lambda r:{'status':'admitted' if r['action']=='start' else 'pending'})
+            ended=(dt.datetime.now(dt.timezone.utc)-dt.timedelta(hours=hours)).isoformat()
+            with self.store.connect() as db:
+                call={'job_id':first,'call_id':'c1','tool':'assistant_signals'}
+                preparation_state.insert_call(db,{**call,'params':{'action':'events'}},ended)
+                db.execute('UPDATE preparation_calls SET result=? WHERE job_id=?',(json.dumps('x'*chars),first))
+                db.execute("UPDATE preparation_runs SET status='ok',finished_at=? WHERE job_id=?",(ended,first))
+                db.execute("INSERT OR IGNORE INTO runs(id,kind,suggestion_id,code_version,started_at) VALUES(?,'preparation',?,'r',?)",(first,sid,ended))
+                db.execute("UPDATE runs SET steps=? WHERE id=?",(json.dumps({'count':0}) if covered else None,first))
+                db.execute("UPDATE preparations SET status='prepared' WHERE suggestion_id=?",(sid,))
+                for name,what,who in (('chat-said-'+sid,'other','dashboard'),)*said+(('next-'+sid,choice,source),):
+                    db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',(name,sid,what,'',who,timeutil.now()))
+                queue_preparation(db,sid,'next-'+sid)
+            seen=[]
+            self.app.preparation_step(lambda r:seen.append(r) or {'status':'admitted' if r['action']=='start' else 'pending'})
+            start=next(r for r in seen if r['action']=='start')
+            with self.store.connect() as db:  # out of the way of the next one
+                db.execute("UPDATE preparations SET status='prepared'");db.execute("UPDATE preparation_runs SET status='ok',finished_at=?",(timeutil.now(),))
+            return first,start
+        first,start=again()
+        self.assertEqual(start['session_job_id'],start['job_id'])
+        self.assertNotIn('SAME session',start['message'])
+        self.assertEqual(self.q('SELECT session_job_id FROM preparation_runs WHERE job_id=?',start['job_id'])['session_job_id'],start['job_id'])
+        for kept in ({'chars':50_000},{'hours':0.5},{'choice':'accept','source':'dashboard'},{'said':True},{'covered':False}):
+            with self.subTest(kept):
+                first,start=again(**kept)
+                self.assertEqual(start['session_job_id'],first)
+                self.assertIn('SAME session',start['message'])
+
     def test_a_start_the_gateway_declares_over_is_retried_once_under_a_new_run_id(self):
         sid=self.ahead()['id']
         first=self.q('SELECT job_id FROM preparations WHERE suggestion_id=?',sid)['job_id']
@@ -476,9 +513,35 @@ class Preparation(unittest.TestCase):
         self.assertEqual(run.call_args.args[0][-3:],['release','--owner',owner])
         self.assertTrue(run.call_args.args[0][1].endswith('integrations/browser-lease.py'))
 
-    def test_prompt_names_the_runs_own_browser_lease(self):
-        self.accept();job=self.job()
-        self.assertIn('--owner assistant-'+job['job_id'][:8],machine_app_preparation.preparation_prompt(job))
+    def test_a_runs_first_browser_step_claims_the_lease_for_it(self):
+        lease=Path(self.temp.name)/'workspace/data/browser-lease/lease.json';lease.parent.mkdir(parents=True)
+        self.accept();job=self.job()['job_id'];owner='assistant-'+job[:8]
+        self.assertNotIn('browser-lease.py',machine_app_preparation.preparation_prompt(self.job()))  # no turns on it
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET status='running'")
+            db.execute("INSERT OR REPLACE INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) SELECT job_id,suggestion_id,job_id,'running',created_at FROM preparations")
+        done=lambda code,out='':subprocess.CompletedProcess([],code,out,'')
+        with patch.object(subprocess,'run',return_value=done(0)) as run:
+            self.assertIsNone(self.app.hold_browser_lease({'job_id':job,'tool':'exec'},lease))
+            self.assertEqual(run.call_count,0)
+            for tool in ('browser','assistant_browser_step'):
+                self.assertIsNone(self.app.hold_browser_lease({'job_id':job,'tool':tool},lease))
+            self.assertEqual(run.call_args.args[0][-5:],['claim','--owner',owner,'--minutes','30'])
+            soon,later=((timeutil.clock()+dt.timedelta(minutes=m)).isoformat() for m in (5,25))
+            lease.write_text(json.dumps({'holders':{owner:{'expiresAt':later}}}))
+            self.app.hold_browser_lease({'job_id':job,'tool':'browser'},lease);self.assertEqual(run.call_count,2)  # held
+            lease.write_text(json.dumps({'holders':{owner:{'expiresAt':soon}}}))
+            self.app.hold_browser_lease({'job_id':job,'tool':'browser'},lease);self.assertEqual(run.call_count,3)  # renewed
+        # Another job has the browser to itself: the step is refused with how to wait for it, and nothing is recorded
+        with patch.object(subprocess,'run',return_value=done(3,'busy: held by desktop-work (exclusive)')):
+            answer=self.app.action('preparation_tool_intent',{'job_id':job,'call_id':'b1','tool':'browser','params':{'action':'open'},'read_only':True})
+        self.assertIn('desktop-work',answer['refused']);self.assertIn('--wait 10',answer['refused'])
+        with self.store.connect() as db:self.assertEqual(db.execute("SELECT count(*) FROM preparation_calls WHERE tool='browser'").fetchone()[0],0)
+        with patch.object(subprocess,'run',side_effect=subprocess.TimeoutExpired('x',8)):
+            self.assertIsNone(self.app.hold_browser_lease({'job_id':job,'tool':'browser'},lease))  # never stands in the way
+        with self.store.connect() as db:db.execute("UPDATE preparation_runs SET finished_at='2026-01-01'")
+        with patch.object(subprocess,'run') as run:
+            self.app.hold_browser_lease({'job_id':job,'tool':'browser'},lease);self.assertEqual(run.call_count,0)  # a run that ended takes none
 
     def test_prepared_ahead_drafts_the_step_that_can_go_before_it_blocks(self):
         # A run prepared ahead that lacks something only the owner has (the original proposal, a price) used to stop at a
@@ -573,6 +636,28 @@ class Preparation(unittest.TestCase):
         self.app.preparation_step(lambda req:(calls.append(req) or {'status':'admitted'}))
         self.assertEqual(calls[0]['job_id'],first)
 
+    def test_the_second_try_of_a_run_that_ran_too_long_says_so(self):
+        self.accept();first=self.job();sent=[]
+        def view():
+            return next(x for x in self.store.snapshot([])['suggestions'] if x['id']==first['suggestion_id'])
+        def step(*answers):
+            answers=list(answers)
+            def runner(request):
+                sent.append(request);return {'run_id':request['job_id'],**answers.pop(0)}
+            with self.store.connect() as db:db.execute('UPDATE preparations SET retry_at=NULL')
+            self.app.preparation_step(runner)
+        step({'status':'admitted'});self.assertFalse(view()['preparation_ran_long'])
+        self.assertNotIn(machine_app_preparation.RAN_LONG,sent[-1]['message'])
+        with self.store.connect() as db:queued=db.execute('SELECT count(*) FROM deliveries').fetchone()[0],db.execute('SELECT count(*) FROM suggestions').fetchone()[0]
+        step({'status':'error','error':'runtime_timeout','error_phase':'runtime'})  # as OpenClaw 2026.11.10 ends one at its limit
+        self.assertEqual((self.job()['status'],self.job()['error']),('queued','ai_run_timed_out'));self.assertTrue(view()['preparation_ran_long'])
+        with self.store.connect() as db:  # said on the to-do only: no new one, nothing to notify
+            self.assertEqual((db.execute('SELECT count(*) FROM deliveries').fetchone()[0],db.execute('SELECT count(*) FROM suggestions').fetchone()[0]),queued)
+        step({'status':'admitted'});self.assertEqual(self.job()['status'],'running')
+        self.assertIn(machine_app_preparation.RAN_LONG,sent[-1]['message']);self.assertTrue(view()['preparation_ran_long'])
+        step({'status':'timed_out','error':'runtime_timeout','error_phase':'runtime'})
+        self.assertEqual(self.job()['status'],'blocked');self.assertFalse(view()['preparation_ran_long'])  # no third try: its reason says it
+
     def test_a_retried_start_resends_the_same_message_under_its_key(self):
         # 2026-11-09 (OpenClaw 2026.11.2): after a Gateway restart a to-do sat 44 minutes in starting. Each retry built its
         # message again (new agent work lines), and the Gateway refuses its run id with other content for good.
@@ -594,7 +679,7 @@ class Preparation(unittest.TestCase):
                 db.execute('UPDATE preparations SET retry_at=NULL')
                 self.assertIsNone(db.execute('SELECT 1 FROM gateway_starts WHERE job_id=?',(first,)).fetchone())
             self.app.preparation_step(self.app.preparation_gateway)
-        self.assertEqual(sent[2]['job_id'],job['job_id']);self.assertIn('Agent work: three.',sent[2]['message'])
+        self.assertEqual(sent[2]['job_id'],job['job_id']);self.assertIn('Agent work: two.',sent[2]['message'])  # the resend put none together
         self.assertEqual(self.job()['status'],'running')
         with self.store.connect() as db:self.assertEqual(db.execute('SELECT count(*) FROM gateway_starts').fetchone()[0],0)  # admitted: not kept
 

@@ -14,7 +14,7 @@ On a buying to-do, **Do it** can [find products with Shop](shop.md). You choose 
 
 The button says what it writes: **Write reply** for a reply to an email or chat message, **Write email** or **Write message** for a new one, and **Write it** for a doc. Anything else, like a booking, a payment or a form, says **Do it**. Each only prepares: you check it before anything is sent.
 
-Filling in a form or going through a wizard goes quicker: a fast model clicks and types the values, and your Machine checks the result. That model never types a password or code and stops before a click that sends, pays or deletes.
+Work in the browser goes quickly: a fast model searches, clicks, reads pages and fills in forms, and your Machine checks what comes back. That model never types a password or code and stops before a click that sends, pays or deletes.
 
 While it works in its browser, the to-do and its chat show that page live, also between steps, until it’s done there. Click the picture to open the browser. In the to-do it opens larger, with **Stop**: one press ends that run at once.
 
@@ -66,6 +66,7 @@ It can send an email, a Slack direct message, or a WhatsApp, Telegram, LinkedIn 
 - Someone asked you for information or files? It drafts the answer with what it found and asks you only for the rest.
 - Missing something only you have? It asks you for it and drafts only what can go without it, like a reply confirming a date. It doesn't draft a reply that only says it's coming.
 - **Try again** runs it once more. **Ask for changes** asks for something else. On a stuck to-do, **Try again** leads, and **Details** shows what it tried.
+- **This is taking longer than usual. Trying once more.** means the first try ran out of time. The second goes on from what the first found. If that doesn't finish either, the to-do says so and waits for you.
 - Stuck because the run itself failed? After your Machine updates, it tries that to-do once more by itself.
 - It retries a failed run at most twice by itself. After that it waits for something new, like a new message or your words in its chat, or for **Try again**.
 - If the AI service is overloaded or briefly stops responding, the to-do says so and carries on with a working fallback you configured. Without one, it tries again within seconds, then at longer intervals for up to six hours without using its usual retries. If it still can't carry on, use **Try again**.

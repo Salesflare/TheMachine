@@ -64,6 +64,12 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
   do. It does not cover an ordinary Do it, chat or coding handoff on a self-hosted Machine: those run as the owner's own
   account, can read this service's token and so could press for them, as they could already change files or push code
   themselves. Every start gives a line in Activity and a notice, so one the owner didn't give can be seen.
+  A website change is written by Claude Code with a sealed box as its only tool: the repository's files go in, which its
+  model then reads, without the ones that hold keys or sign-ins (`build.private`); no network, sign-ins or other files do, and only a
+  checked patch comes out. The press covers that patch, branch and repository (by GitHub's number) only, on files as they were at
+  the approved commit; when only others changed it lands on top. It holds page files only, nothing a build or a computer runs. It is
+  merged as the repository's own rules allow, never past a check, a review or branch protection. What the repository's
+  automation does after a merge is the repository's own.
 - With `meeting_prep_signin_search` on (the default; the owner's `false` turns it off) and no search provider set up, a first meeting's briefing searches
   the web on the owner's own ChatGPT or Claude account (OpenAI or Anthropic, which may use their own search partners):
   only the person's name, their organization's name and its website go out, never messages or email addresses. What
@@ -88,7 +94,9 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
   are not checked: the owner asked for that work. The check covers `web_fetch`, the browser's open and navigate
   addresses, and shell commands that reach the network (curl, wget, HTTPie, nc, inline Python or Node code). From
   the shell, a body, header or cookie goes only to this computer, the owner's sites or those services, and an address
-  the command builds while it runs (a variable, joined text) is refused. The Machine's own service, localhost, `gog`,
+  the command builds while it runs (a variable, joined text) is refused. A fast browser step opens no address of its
+  own, only links the page it is on shows, never one whose label or address signs out, confirms, deletes or
+  unsubscribes, and it searches a site only with words from its task. The Machine's own service, localhost, `gog`,
   `gh` and `assistant` stay open. Typing and scripts on a page, and a script file a command runs, are not checked
   ([openclaw-plugin/outbound-urls.ts](openclaw-plugin/outbound-urls.ts)).
 - Text a model wrote never loads anything by itself. The dashboard shows it escaped, with links only to tap (no

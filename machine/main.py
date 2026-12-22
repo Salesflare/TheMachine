@@ -51,6 +51,7 @@ from machine.app.message_reply import MessageReplyApp
 from machine.app.knowledge_export import KnowledgeExportApp
 from machine.app.linkedin_sequences import LinkedInSequencesApp
 from machine.app.linkedin_welcome import LinkedInWelcomeApp
+from machine.app.teammate_line import TeammateLineApp
 from machine.app.mail import MailApp
 from machine.app.meeting_writes import MeetingWritesApp
 from machine.app.model_pacing import ModelPacingApp
@@ -67,6 +68,8 @@ from machine.app.message_reads import MessageReadsApp
 from machine.app.done_checks import DoneChecksApp
 from machine.app.result_checks import ResultChecksApp
 from machine.app.one_turn import OneTurnApp
+from machine.app.one_turn_lookup import OneTurnLookupApp
+from machine.app.one_turn_start import OneTurnStartApp
 from machine.app.prep_context import PrepContextApp
 from machine.app.preparation import PreparationApp
 from machine.app.presses import PressesApp
@@ -144,7 +147,7 @@ from machine.app.recurring import RecurringApp
 import routine_templates
 from machine.app.routines import RoutinesApp
 from shared_graph_app import SharedGraphApp
-import skills
+from machine.skills import core as skills
 from machine.app.skills import SkillsApp
 from sources import credential, owner_credential
 from machine.app.support import SupportApp
@@ -169,7 +172,7 @@ APP_MIXINS += (CardChatApp, ConversationApp, ExportApp, FirstLookApp, FleetApp, 
 APP_MIXINS += (RunTimingApp,)
 APP_MIXINS += (StartStatusApp,)
 APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp, PressesApp)
-APP_MIXINS += (PrepContextApp, OneTurnApp)
+APP_MIXINS += (PrepContextApp, OneTurnApp, OneTurnLookupApp, OneTurnStartApp)
 APP_MIXINS += (ServeApp,)
 APP_MIXINS += (NewCardsApp,)
 APP_MIXINS += (MailApp,)
@@ -208,6 +211,7 @@ APP_MIXINS += (MessageReadsApp,)
 APP_MIXINS += (TaskSyncApp,)
 APP_MIXINS += (WearApp,)
 APP_MIXINS += (LinkedInWelcomeApp,)
+APP_MIXINS += (TeammateLineApp,)
 APP_MIXINS += (LinkedInSequencesApp,)
 APP_MIXINS += (BotApp,)
 APP_MIXINS += (TryNextApp,)
@@ -321,7 +325,7 @@ class App(*APP_MIXINS):
         self.chat_catalog = chat_model.Catalog()  # the models a chat can pick, from the Gateway (chat_model.py)
         # The Fleet (machine/fleet/core.py): only when the control plane put this Machine in one.
         self.fleet_attach()
-        # Skills (skills.py): the owner's how-tos, written to the OpenClaw workspace; shared ones come in through the Fleet.
+        # Skills (machine/skills/core.py): the owner's how-tos, written to the OpenClaw workspace; shared ones come in through the Fleet.
         self.skills = skills.Skills(self.store.connect, config.get('openclaw_workspace') or WORKSPACE, self.fleet, config=config)
         self.skills.finder = self.skills_find_start
         # Hand to Claude Code / Hand to Codex on a card (agent_jobs.py): only where the tool is there to hand to.

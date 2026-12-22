@@ -254,13 +254,29 @@ def _post_form(url, form, timeout=30):
         return json.loads(response.read(200_000))
 
 
-def _error_code(error):
+def _error_body(error):
     try:
-        return json.loads(error.read(20_000) or b'{}').get('error')
+        body = json.loads(error.read(20_000) or b'{}')
     except (ValueError, OSError, AttributeError):
-        return None
+        return {}
     finally:
         error.close()
+    return body if isinstance(body, dict) else {}
+
+
+def _error_code(error):
+    return _error_body(error).get('error')
+
+
+# Microsoft's error codes (AADSTS...) for an organization's own rules keeping the app out: Conditional Access, a device
+# or place it wants, an app its admin turned off or lets only some people use. The same list as the token broker's.
+COMPANY_RULES = frozenset({50005, 50105, 50131, 53000, 53001, 53002, 53003, 53011, 530032, 530034, 530035, 7000112})
+BLOCKED_RETRY = 900  # seconds: connecting again can't help, so it only looks whether the admin allows it by now
+
+
+def _by_company_rules(body):
+    codes = body.get('error_codes')
+    return isinstance(codes, list) and any(code in COMPANY_RULES for code in codes if isinstance(code, int))
 
 
 # ------------------------------------------------------------------------------------------- tokens
@@ -272,7 +288,9 @@ def _broker(config, credential, payload, timeout=20):
     try:
         return _post_json(url, payload, {'Authorization': 'Bearer ' + credential(config, 'microsoft-broker')}, timeout)
     except urllib.error.HTTPError as error:
-        error.close()
+        reason = _error_body(error).get('reason')
+        if reason == 'company_rules':
+            raise GraphError('microsoft_signin_blocked', retry_after=BLOCKED_RETRY) from None
         if error.code == 401 and payload.get('scope'):
             raise GraphError('outlook:microsoft_signin_expired', 401, retry_after=3600) from None
         if error.code in (429, 503):  # the broker says when to ask again (a grant Microsoft is still settling, say)
@@ -388,8 +406,10 @@ def _direct(config, account, scope):
                 'client_id': app['client_id'], 'grant_type': 'refresh_token', 'refresh_token': saved.get('refresh_token', ''),
                 'scope': ' '.join('https://graph.microsoft.com/' + s for s in sorted(granted)) + ' offline_access'})
         except urllib.error.HTTPError as error:
-            code = _error_code(error)
-            if code in ('invalid_grant', 'interaction_required'):
+            body = _error_body(error)
+            if _by_company_rules(body):
+                raise GraphError('microsoft_signin_blocked', retry_after=BLOCKED_RETRY) from None
+            if body.get('error') in ('invalid_grant', 'interaction_required'):
                 raise GraphError('outlook:microsoft_signin_expired', error.code, retry_after=3600) from None
             raise GraphError('microsoft_signin', error.code) from None
         except (urllib.error.URLError, TimeoutError, OSError, ValueError, http.client.HTTPException):
@@ -557,16 +577,20 @@ def upload(address, data, timeout=120):
             raise GraphError('timeout', route=route) from None
 
 
-def tenant_of(access_token):
-    """The tenant an access token was issued in (its "tid" claim), or None: read for a hint only (Work or Personal at
-    sign-in, onboarding.organization_of), never trusted for access; Microsoft checks the token itself. A token that
-    isn't a readable JWT (some personal accounts get those) names none."""
+def organization_id(access_token):
+    """The organization (tenant) an account belongs to, or None: asked of Graph with the User.Read it already has, for a
+    hint only (Work or Personal at sign-in, onboarding.organization_of). Never read from the access token, which
+    Microsoft may change or encrypt. A personal account has none: Graph refuses the question."""
+    request = urllib.request.Request(GRAPH + '/organization?$select=id',
+                                     headers={'Authorization': 'Bearer ' + access_token, 'Accept': 'application/json'})
     try:
-        part = str(access_token).split('.')[1]
-        claims = json.loads(base64.urlsafe_b64decode(part + '=' * (-len(part) % 4)))
-    except (IndexError, ValueError, TypeError):
+        with urllib.request.urlopen(request, timeout=30) as response:
+            tid = str(json.loads(response.read(200_000))['value'][0]['id']).lower()
+    except urllib.error.HTTPError as error:
+        error.close()
         return None
-    tid = str(claims.get('tid') or '').lower() if isinstance(claims, dict) else ''
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, LookupError, TypeError, http.client.HTTPException):
+        return None
     return tid if re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', tid) else None
 
 
@@ -1261,7 +1285,7 @@ def _calendar_view(config, credential, account, owner, calendar_id, params):
 def device_signin(app, scopes_wanted, say, wait=900, poll=None, seen=None):
     """Sign in with a device code against the owner's own app: shows where to go and the code, waits for it, and
     returns (refresh token, granted short scopes, signed-in address). Nothing is stored here. seen: a dict that gets
-    the account's tenant ("tid", tenant_of) when the access token names it."""
+    the account's organization ("tid", organization_id) when it has one."""
     tenant = urllib.parse.quote(app.get('tenant') or 'common')
     scope = ' '.join(['offline_access', *('https://graph.microsoft.com/' + s for s in scopes_wanted)])
     try:
@@ -1281,7 +1305,10 @@ def device_signin(app, scopes_wanted, say, wait=900, poll=None, seen=None):
                 'grant_type': 'urn:ietf:params:oauth:grant-type:device_code', 'client_id': app['client_id'],
                 'device_code': start.get('device_code', '')})
         except urllib.error.HTTPError as error:
-            code = _error_code(error)
+            body = _error_body(error)
+            code = body.get('error')
+            if _by_company_rules(body):
+                raise GraphError('microsoft_signin_blocked') from None
             if code == 'authorization_pending':
                 continue
             if code == 'slow_down':
@@ -1299,7 +1326,7 @@ def device_signin(app, scopes_wanted, say, wait=900, poll=None, seen=None):
                 me = json.loads(response.read(200_000))
         except (urllib.error.URLError, TimeoutError, OSError, ValueError, http.client.HTTPException):
             raise GraphError('microsoft_signin:profile') from None
-        if isinstance(seen, dict) and tenant_of(answer['access_token']):
-            seen['tid'] = tenant_of(answer['access_token'])
+        if isinstance(seen, dict) and (tid := organization_id(answer['access_token'])):
+            seen['tid'] = tid
         return answer['refresh_token'], short_scopes(answer.get('scope')), identity(me)
     raise GraphError('microsoft_signin:timed_out')

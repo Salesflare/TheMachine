@@ -21,7 +21,8 @@ once per question its history. A failure there never stops the rest.
 Both are reference numbers, never news: they come in as already reviewed, so they never make a to-do. Pages and chat
 find them by the brand's name and cite them like any message.
 
-The first run reads bootstrap_days (default 30) back; later runs read on from the last day read. The card is named
+The first run reads bootstrap_days (default 30) back; later runs read on from the last day read. With Pages on (config
+`living_pages`) the days before those come in once too, up to a year back. The card is named
 after the brand (state account_name).
 """
 import datetime as dt
@@ -67,6 +68,7 @@ PATHS = ('get-brands', 'get-scores', 'get-competitor-data', 'get-citations', 'ge
 TOKEN = re.compile(r'[\x21-\x7e]{8,4000}')  # opaque: any printable text without spaces
 BRANDS = 5           # brands read per account
 REREAD_DAYS = 3      # Trakkr may restate the last days
+OLDER_DAYS = 365     # with Pages on, once: the days before the first run's, so a page can show a longer period
 TREND_DAYS = 30      # also one of the competitor views' windows (7, 14, 30, 90)
 COMPETITORS = 8      # competitors named on a day and in the trend
 DOMAINS = 10         # most cited sources in the trend
@@ -181,9 +183,9 @@ class Source:
                for m in (found if isinstance(found, list) else ()) if isinstance(m, dict)]
         return sorted([m for m in out if m[0] and m[1] is not None], key=lambda m: -m[1])
 
-    def rivals(self, brand_id):
-        """[(name, visibility over the window, {day: visibility})] of the competitors, not the brand itself."""
-        found = self.get('get-competitor-data', brand_id=brand_id, view='over_time', days=TREND_DAYS, granularity='day').get('brands')
+    def rivals(self, brand_id, days=TREND_DAYS):
+        """[(name, visibility over the window, {day: visibility})] of the competitors, not the brand itself. days: 7, 14, 30 or 90."""
+        found = self.get('get-competitor-data', brand_id=brand_id, view='over_time', days=days, granularity='day').get('brands')
         out = []
         for row in found if isinstance(found, list) else ():
             if not isinstance(row, dict) or row.get('is_you') or not text(row.get('name')):
@@ -295,6 +297,17 @@ def trend_text(points, models, rivals, sources):
     return '\n'.join(lines)
 
 
+def day_events(account, brand_id, name, points, rivals):
+    out = []
+    for day in sorted(points):
+        body = day_text(points[day], day, rivals)
+        if body:
+            out.append({'account_id': account['id'], 'source_id': 'day:' + key(brand_id, day), 'kind': 'trakkr.day',
+                        'occurred_at': day + 'T00:00:00+00:00', 'title': f'{name} AI visibility, {day}', 'body': body,
+                        'metadata': {'brand': name, 'day': day, 'source_url': SITE}, 'deleted': False, 'reviewed': True})
+    return out
+
+
 def sync(store, config, account, helpers):
     source = Source(config, account, helpers)
     state = dict(store.checkpoint(account['id']) or {})
@@ -314,14 +327,7 @@ def sync(store, config, account, helpers):
         reach = (today - min(dt.date.fromisoformat(start), dt.date.fromisoformat(window))).days
         points = series[brand_id] = source.days(brand_id, reach)
         models, rivals, cited = source.models(brand_id), source.rivals(brand_id), source.sources(brand_id)
-        for day in sorted(points):
-            if not start <= day <= last:
-                continue
-            body = day_text(points[day], day, rivals)
-            if body:
-                events.append({'account_id': account['id'], 'source_id': 'day:' + key(brand_id, day), 'kind': 'trakkr.day',
-                               'occurred_at': day + 'T00:00:00+00:00', 'title': f'{name} AI visibility, {day}', 'body': body,
-                               'metadata': {'brand': name, 'day': day, 'source_url': SITE}, 'deleted': False, 'reviewed': True})
+        events += day_events(account, brand_id, name, {d: p for d, p in points.items() if start <= d <= last}, rivals)
         body = trend_text({d: p for d, p in points.items() if window <= d <= last}, models, rivals, cited)
         if body:
             events.append({'account_id': account['id'], 'source_id': 'trend:' + key(brand_id), 'kind': 'trakkr.trend',
@@ -334,6 +340,14 @@ def sync(store, config, account, helpers):
     state.update(through=last, mode='incremental', coverage_complete=True, page_token=None,
                  account_name=names[0] if len(names) == 1 else ', '.join(names[:3]))
     count = store.commit_page(account['id'], state, events)
+    if config.get('living_pages') is True and not state.get('older'):
+        try:  # once: the days before these, their competitors as far back as Trakkr gives them
+            older = [e for brand_id, name in brands for e in day_events(
+                account, brand_id, name, {d: p for d, p in source.days(brand_id, OLDER_DAYS).items() if d < start}, source.rivals(brand_id, 90))]
+            state['older'] = True
+            store.commit_page(account['id'], state, older)
+        except helpers.SourceError as error:  # the next run tries again
+            LOG.warning('trakkr older days error=%s', error.category)
     if questions.on(config):
         for brand_id, name in brands:
             try:

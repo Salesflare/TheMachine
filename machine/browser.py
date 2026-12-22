@@ -141,6 +141,18 @@ BROWSER_WAIT = 45  # seconds on the browser before a card offers it to the owner
 SIGNIN_WATCH = 20  # seconds between looks at the browser while a task waits on the owner's sign-in
 
 
+def step_params(call):
+    """What a run's browser step was given, {} for any other call. A fast step (preparation_state.FAST_STEP) reads as
+    work on its tab: it clicks and types there like the browser tool's act."""
+    try:
+        found = json.loads(call['params'] or '{}') if call['tool'] in preparation_state.BROWSER_TOOLS else {}
+    except (ValueError, TypeError):
+        return {}
+    if not isinstance(found, dict):
+        return {}
+    return {'action': 'act', 'targetId': found.get('target_id')} if call['tool'] == preparation_state.FAST_STEP else found
+
+
 def browser_wait(db, job_id, status, at=None, reason=None):
     """The browser a preparation waits on, as {since, page, sign_in}: it has been on the browser for BROWSER_WAIT seconds or
     more (a sign-in, a captcha, a code or a page that does not load), or it stopped right after a browser step and
@@ -160,12 +172,12 @@ def browser_wait(db, job_id, status, at=None, reason=None):
         calls = [c for c in calls if c['tool'] != 'assistant_signals']
     streak = []
     for call in calls:
-        if call['tool'] != 'browser':
+        if call['tool'] not in preparation_state.BROWSER_TOOLS:
             break
         streak.append(call)
     sign_in = status == 'blocked' and signin_handoff(reason)
     if not streak and sign_in:
-        streak = [c for c in calls if c['tool'] == 'browser'][:1]
+        streak = [c for c in calls if c['tool'] in preparation_state.BROWSER_TOOLS][:1]
     if not streak:
         return None
     since = streak[-1]['started_at']
@@ -179,21 +191,14 @@ def run_page(db, job_id, calls):
     step used (OpenClaw's targetId, the tab's label), else the last one it opened. A run that only reused a tab an earlier
     run of the same task opened (a retry, or after a Change) looks in those runs, in that tab only. None when unknown:
     never another task's tab."""
-    def params(call):
-        try:
-            found = json.loads(call['params']) if call['tool'] == 'browser' else {}
-        except ValueError:
-            return {}
-        return found if isinstance(found, dict) else {}
-
     def address(call, tab):
-        given = params(call)
+        given = step_params(call)
         found = given.get('url') or given.get('targetUrl')
         if not isinstance(found, str) or urllib.parse.urlsplit(found).scheme not in ('http', 'https'):
             return None
         return found if tab is None or tab in (given.get('targetId'), given.get('label')) else None
 
-    tab = next((params(c).get('targetId') or params(c).get('label') for c in calls if c['tool'] == 'browser'), None)
+    tab = next((step_params(c).get('targetId') or step_params(c).get('label') for c in calls if c['tool'] in preparation_state.BROWSER_TOOLS), None)
     tab = tab if isinstance(tab, str) and tab else None
     for call in calls:
         found = address(call, tab)
@@ -314,7 +319,14 @@ PEEK_WIDTH = 800  # pixels across: enough for a thumbnail and its larger view, s
 
 
 def browser_result(call):
-    """The JSON a browser step answered with (OpenClaw wraps it as text between markers), or {}."""
+    """The JSON a browser step answered with (OpenClaw wraps it as text between markers), or {}. A fast step's: its tab
+    and the address it ended on."""
+    if call['tool'] == preparation_state.FAST_STEP:
+        try:
+            page = json.loads(call['result'] or '{}')['details']['page']
+            return {'targetId': step_params(call).get('targetId'), 'url': page['url']}
+        except (ValueError, TypeError, KeyError):
+            return {}
     try:
         content = json.loads(call['result'] or '{}').get('content') or []
         text = next(c['text'] for c in content if isinstance(c, dict) and isinstance(c.get('text'), str) and '---\n' in c['text'])
@@ -360,11 +372,8 @@ def run_tab(db, job_id):
     except sqlite3.OperationalError:
         return None
     for call in calls:
-        try:
-            last = json.loads(call['params'] or '{}') if call['tool'] == 'browser' else None
-        except ValueError:
-            continue
-        if isinstance(last, dict):
+        last = step_params(call)
+        if last:
             return None if last.get('action') == 'close' else own_tab(db, job_id, calls, last.get('targetId') or last.get('label'))
     return None
 
@@ -485,19 +494,13 @@ def task_page(db, suggestion_id):
         current = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
         if current and current[0] not in jobs:
             jobs.insert(0, current[0])
-        used = {r[0] for r in db.execute("SELECT DISTINCT job_id FROM preparation_calls WHERE tool='browser' AND job_id IN (%s)" % ','.join('?' * len(jobs)), jobs)} if jobs else set()
+        used = {r[0] for r in db.execute(f"SELECT DISTINCT job_id FROM preparation_calls WHERE tool IN {preparation_state.BROWSER_TOOLS} AND job_id IN ({','.join('?' * len(jobs))})", jobs)} if jobs else set()
         job = next((j for j in jobs if j in used), None)
         calls = db.execute('SELECT tool,params,result FROM preparation_calls WHERE job_id=? ORDER BY started_at DESC,rowid DESC LIMIT 200',
                            (job,)).fetchall() if job else []
     except sqlite3.OperationalError:
         return None
-    def params(call):
-        try:
-            found = json.loads(call['params'] or '{}')
-        except (ValueError, TypeError):
-            return {}
-        return found if isinstance(found, dict) else {}
-    steps = [(params(c), c) for c in calls if c['tool'] == 'browser']
+    steps = [(step_params(c), c) for c in calls if c['tool'] in preparation_state.BROWSER_TOOLS]
     if not steps:
         return None
     want = next((p.get('targetId') or p.get('label') for p, _ in steps if p.get('targetId') or p.get('label')), None)
@@ -597,13 +600,13 @@ PREPARING_BROWSER = {'open': 'Opening a page', 'navigate': 'Opening a page', 'sn
                      'screenshot': 'Reading the page', 'pdf': 'Reading the page', 'console': 'Reading the page',
                      'act': 'Working on the page', 'upload': 'Working on the page', 'dialog': 'Working on the page',
                      'status': None, 'start': None, 'stop': None, 'profiles': None, 'tabs': None, 'focus': None, 'close': None}
+PREPARING_CALENDAR = 'Checking the calendar'
 PREPARING_ACTIONS = {'events': 'Reading the messages', 'read_around': 'Reading the messages', 'filter_messages': 'Reading the messages',
                      'slack_read': 'Reading the messages', 'mail_attachment': 'Reading the attachment',
-                     'graph': 'Looking up people and projects', 'status': 'Checking the to-do', 'related': 'Looking for related to-dos',
+                     'meeting_notes': PREPARING_CALENDAR, 'graph': 'Looking up people and projects', 'status': 'Checking the to-do', 'related': 'Looking for related to-dos',
                      'preparation_history': 'Reading earlier work on this to-do', 'remember_fact': 'Noting something to remember',
                      'promise': 'Noting a promise', 'prepare': 'Saving the result', 'preparation_blocked': 'Noting what is needed'}
 PREPARING_MAIL = 'Reading the mail'
-PREPARING_CALENDAR = 'Checking the calendar'
 PREPARING_DRAFT = 'Writing the draft'
 PREPARING_PDF = 'Reading the PDF'
 PREPARING_START = 'Reading the messages'  # its start is being put together: the messages, notes and files that bear on it
@@ -638,6 +641,8 @@ def preparing_line(tool, params, event_kinds=None):
     params = params if isinstance(params, dict) else {}
     if tool == 'exec':
         return preparing_command(params.get('command'))
+    if tool == preparation_state.FAST_STEP:
+        return PREPARING_BROWSER['act']
     if tool == 'browser':
         request = {**params, **(params['request'] if isinstance(params.get('request'), dict) else {})}
         if params.get('action') == 'act' and request.get('kind') == 'wait':

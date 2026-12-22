@@ -3,39 +3,13 @@
 .page-back{display:flex;align-items:center;gap:6px;width:max-content;margin:0 0 2px;color:var(--muted);font-size:var(--fs-sm);font-weight:var(--fw-medium);text-decoration:none}
 .page-back::before{content:'‹';content:'‹'/'';font-size:1.5em;line-height:1;margin-top:-2px}
 @media(max-width:560px){.page-back{min-height:44px;margin-left:-6px;padding:18px 14px 0 6px;font-size:var(--fs-md)}}
-.lp-page,.lp-list{overflow-wrap:anywhere;min-width:0}
-.lp-list{display:block;padding:0;overflow:hidden}
-.lp-list>a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:10px 20px;color:var(--text);text-decoration:none;font-weight:var(--fw-medium)}
-.lp-list>a+a{border-top:1px solid var(--border)}.lp-list>a:hover{background:var(--tile)}
-.lp-list small{flex:none;color:var(--muted);font-size:var(--fs-xs);font-weight:400}
-.lp-empty{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}.lp-empty[hidden]{display:none}
-.lp-offer{margin:0 0 var(--sp-3)}
-.lp-head,.lp-check,.lp-step,.lp-scale,.lp-page footer{display:flex;align-items:center;gap:12px;justify-content:space-between}
-.lp-page h3,.lp-page p{margin:0}
-.lp-block{padding:16px 20px;margin:0 0 14px;min-width:0;font-size:var(--fs-sm);line-height:1.5}
-.lp-head{margin-bottom:10px}
-.lp-head button.link,.lp-check input:checked+span+button,.lp-page footer strong{position:relative;top:1px}
-.lp-check input:not(:checked){position:relative;top:-1px}
-.lp-head h3{font-size:var(--fs-md);font-weight:var(--fw-strong)}
-.lp-head button.link,.lp-check button{font-size:var(--fs-xs);min-height:30px;flex:none}
-.lp-scroll{overflow:auto}
-.lp-page table{width:100%;border-collapse:collapse;text-align:left;line-height:1.4;font-variant-numeric:tabular-nums}
-.lp-block th,.lp-block td{padding:9px 8px;vertical-align:top;border-bottom:1px solid var(--border);min-width:80px}
-.lp-block th{color:var(--muted);font-weight:var(--fw-medium);background:var(--sunken)}
-.lp-block .lp-own td,.lp-block.lp-comparison td:first-child{font-weight:var(--fw-strong)}
-.lp-metrics .lp-body>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px}
-.lp-metrics .lp-body>div>div{padding:10px;background:var(--sunken);border-radius:12px;color:var(--muted);font-size:var(--fs-xs)}
-.lp-metrics .lp-body small{font-size:inherit}.lp-metrics strong{display:block;color:var(--text);font-size:var(--fs-xl);font-variant-numeric:tabular-nums}
-.lp-scale span{flex:1;text-align:center}.lp-scale b{display:block;color:var(--text);font-size:var(--fs-sm);font-variant-numeric:tabular-nums}.lp-chart{width:100%;max-height:190px;display:block;color:var(--mint);fill:currentColor}
-/* The chart keeps its shape (320 by 116), so it and its labels share one width: each label sits under its point or bar */
-.lp-chart,.lp-chart+.lp-scale{max-width:524px;margin-inline:auto}
-.lp-scale,.lp-page footer{flex-wrap:wrap;font-size:var(--fs-xs);color:var(--muted);gap:4px 12px}
-.lp-page .lp-scale{column-gap:0}.lp-ends span:first-child{text-align:left}.lp-ends span:last-child{text-align:right}.lp-page footer{margin-top:12px;justify-content:flex-start}
-.lp-page footer .note-src{font-size:inherit}
-.lp-check,.lp-step{padding:6px 0}
-.lp-check input{margin:0;width:17px;height:17px;flex:none}
-.lp-check span,.lp-step span{flex:1}
-/* Add to-do is a quiet text button: its text ends on the Edit button's edge, the hover tint reaches past it */
-.lp-check button.ghost{margin-right:-15px}
-.lp-step strong{width:24%;color:var(--muted)}
-@media(max-width:560px){.lp-metrics .lp-body>div:has(>:nth-child(4):last-child){grid-template-columns:1fr 1fr}.lp-block{padding:12px}.lp-list>a{padding:10px 12px}.lp-block th,.lp-block td{padding:7px 5px}.lp-check{gap:8px}}
+.pg-list{display:block;padding:0;overflow:hidden}
+.pg-list>a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:10px 20px;color:var(--text);text-decoration:none;font-weight:var(--fw-medium);overflow-wrap:anywhere}
+.pg-list>a+a{border-top:1px solid var(--border)}.pg-list>a:hover{background:var(--tile)}.pg-list small{flex:none;color:var(--muted);font-size:var(--fs-xs);font-weight:400}
+.pg-none{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+/* The page's name is its own field; what it shows and when it was read is one quiet line under it */
+.pg-top{flex:1;min-width:0;max-width:var(--measure)}.pg-name{display:flex;align-items:center;gap:8px}
+.pg-name textarea:is(textarea,:hover,:focus){display:block;width:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;resize:none;overflow:hidden;color:inherit;transition:none}
+.pg-name textarea{font:inherit;font-family:var(--serif);font-size:clamp(26px,4vw,32px);line-height:1.25;flex:1}.pg-name textarea::placeholder{color:var(--faint)}
+.pg-sub{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;min-height:32px}.pg-sub:empty{display:none}.pg-sub .page-sub{margin:0;flex:1 1 auto}
+@media(max-width:560px){.pg-list>a{padding:10px 14px}.pg-name .fact-menu>summary{width:36px;height:40px}}

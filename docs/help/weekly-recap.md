@@ -20,7 +20,7 @@ If you stop checking a mail system's sender, its delivery reports stay out of yo
 
 ## When and where
 
-Once a week, on Friday after 16:00 in your time zone by default. It comes on [Telegram](telegram.md), or as a notification titled "Your week" from the [phone app](phone-app.md) and the dashboard app. It also comes by email when email is on for **Morning digest** in Settings › Notifications. With [Careful](security-levels.md), or with **Text in notifications** off, it doesn't come by email.
+Once a week, on Friday after 16:00 in your time zone by default. It comes on [Telegram](telegram.md), or as a notification titled "Your week" from the [phone app](phone-app.md) and the dashboard app.
 
 ## Turn it off
 

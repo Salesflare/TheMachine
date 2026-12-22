@@ -113,7 +113,6 @@ SINCE = 'history_notes_since'  # learning_state: SINCE + ':' + account id, where
 CHANNELS = 'history_notes_channels'  # config: true reads every channel and keeps learning (later passes); off by default
 MAIL_ONLY = ('gmail',)  # without it: the connections read, one pass each, as before every channel was
 READS = tuple(k for k, row in EVENT_KINDS.items() if row['family'] in (MAIL, CHAT) and row['service'] not in (None, 'salesflare', 'intercom'))
-CHATS = tuple(k for k in READS if EVENT_KINDS[k]['family'] == CHAT)
 WINDOW = 2000  # a later pass: at most this many new rows after the cursor, oldest arrival first
 MIN_NEW = 20  # a later pass waits for this many new messages of the owner's, or for the oldest to wait WAIT_DAYS
 WAIT_DAYS = 7
@@ -866,7 +865,7 @@ def since(db, account_id):
         record = {}
     record = record if isinstance(record, dict) else {}
     if first and not record.get(EVERY_CHANNEL) and (record.get('read') == 0 or db.execute(
-            f"SELECT 1 FROM events WHERE account_id=? AND kind IN ({','.join('?' for _ in CHATS)}) LIMIT 1", [account_id, *CHATS]).fetchone()):
+            f'SELECT 1 FROM events WHERE account_id=? AND {history_store.CHAT_ROWS} LIMIT 1', (account_id,)).fetchone()):
         return None
     row = db.execute('SELECT value FROM learning_state WHERE key=?', (SINCE + ':' + account_id,)).fetchone()
     if row:

@@ -85,6 +85,7 @@ OWNER_ACTIONS = {
     'follow_up_stop',
     'forget_fact',
     'forget_learned',
+    'graph_describe',
     'graph_fact_add',
     'graph_fact_unlink',
     'graph_new',
@@ -349,7 +350,7 @@ LINKEDIN_SEQUENCE_ACTIONS = {
     'linkedin_sequences_view',
 }
 OWNER_ACTIONS |= LINKEDIN_SEQUENCE_ACTIONS
-# Skills (skills.py): writing, sharing and installing them is the owner's own, from the dashboard. The agent can only
+# Skills (machine/skills/core.py): writing, sharing and installing them is the owner's own, from the dashboard. The agent can only
 # propose one (skill_propose), which waits for the owner's Approve.
 # Everything else OpenClaw has (skill_installed*, skill_hub_*): shown read-only; OpenClaw's own on/off and ClawHub install, on the owner's tap.
 # Importing from Claude and ChatGPT (skill_import_*): listed for the owner to tick; a skill with scripts only as OpenClaw's own, after reading.
@@ -513,6 +514,7 @@ REPLY_ACTIONS = {
     'message_reply',
     'message_reply_send',
     'message_reply_status',
+    'teammate_line',
 }
 OWNER_ACTIONS |= REPLY_ACTIONS
 # Send later (SendLaterApp): change the time of a message the owner scheduled, cancel it, or send it now. Scheduling one is
@@ -664,6 +666,7 @@ DASHBOARD_ACTIONS = frozenset({
     'follow_up_settings',
     'follow_up_stop',
     'forget_fact',
+    'graph_describe',
     'graph_fact_add',
     'graph_fact_unlink',
     'graph_new',

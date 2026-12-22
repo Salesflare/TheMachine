@@ -49,6 +49,7 @@ class TeamsTransport:
     REFUSED = {'teams_send_not_granted': RECONNECT, 'teams_not_granted': RECONNECT,
                'teams_send_shared': 'A Teams sign-in shared through your Fleet only reads. Nothing was sent.',
                'teams_signin_expired': 'Microsoft Teams needs you to sign in again. Reconnect it. Nothing was sent.',
+               'microsoft_signin_blocked': 'Your organization’s Microsoft rules don’t let The Machine in. Ask your admin to allow The Machine. Nothing was sent.',
                'teams_not_connected': 'Microsoft Teams isn’t connected anymore. Nothing was sent.',
                'teams_work_only': 'Teams needs a work or school account. Nothing was sent.',
                'account_identity_mismatch': 'Teams is signed in as someone else now. Nothing was sent.'}

@@ -1,6 +1,6 @@
 """The parts that differ per operating system: file locks, the service manager (systemd, launchd) and the
 support bundle. Runs on Linux, macOS and Windows."""
-import json, os, plistlib, subprocess, sys, tarfile, tempfile, unittest
+import errno, filecmp, json, os, plistlib, subprocess, sys, tarfile, tempfile, unittest
 from pathlib import Path
 from unittest import mock
 
@@ -195,6 +195,70 @@ class SupportBundleTest(unittest.TestCase):
                 self.assertEqual(path.stat().st_mode & 0o777, 0o600)
 
 
+GAP = 256 << 20
+
+
+def sparse(path):
+    """A file of twice GAP that holds data only at its start and half way."""
+    with open(path, 'wb') as out:
+        out.write(b'head')
+        out.seek(GAP)
+        out.write(b'private bytes')
+    os.truncate(path, 2 * GAP)
+    return path
+
+
+class CopyTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.dir = Path(temp.name)
+
+    def same(self, source):
+        target = source.with_name('copy')
+        portable.copy_file(source, target)
+        was, now = source.stat(), target.stat()
+        self.assertEqual((now.st_size, now.st_mode, now.st_mtime_ns), (was.st_size, was.st_mode, was.st_mtime_ns))
+        self.assertTrue(filecmp.cmp(source, target, shallow=False))
+        target.unlink()
+        return now
+
+    @unittest.skipUnless(hasattr(os, 'SEEK_DATA'), 'no holes here')
+    def test_a_sparse_copy_keeps_its_holes_and_its_bytes(self):
+        path = sparse(self.dir / 'disk.img')
+        path.chmod(0o640)
+        os.utime(path, (1_700_000_000, 1_700_000_000))
+        empty = self.dir / 'empty.img'
+        empty.write_bytes(b'')
+        os.truncate(empty, GAP)
+        for shares in (True, False):  # with the file system's own shared copy where there is one, and without
+            with self.subTest(shares), mock.patch.object(portable, '_reflink', portable._reflink if shares else lambda *a: False):
+                self.assertLess(self.same(path).st_blocks * 512, 4 << 20)
+                self.assertLess(self.same(empty).st_blocks * 512, 1 << 20)
+
+    @unittest.skipUnless(hasattr(os, 'SEEK_DATA'), 'no holes here')
+    def test_a_file_system_that_cannot_tell_gets_a_whole_copy(self):
+        path = self.dir / 'disk.img'
+        path.write_bytes(b'head')
+        os.truncate(path, 4 << 20)
+        with mock.patch.object(portable, '_reflink', lambda *a: False), \
+                mock.patch.object(portable.os, 'lseek', side_effect=OSError(errno.EINVAL, 'Invalid argument')):
+            self.same(path)
+
+    def test_an_ordinary_and_an_empty_file(self):
+        path = self.dir / 'note'
+        for data in (b'', b'a note\n', os.urandom(3 << 20)):
+            path.write_bytes(data)
+            self.same(path)
+
+    def test_a_copy_never_writes_over_a_file(self):
+        path = self.dir / 'note'
+        path.write_bytes(b'a note')
+        with self.assertRaises(FileExistsError):
+            portable.copy_file(path, path)
+        self.assertEqual(path.read_bytes(), b'a note')
+
+
 class ShredTest(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -212,6 +276,23 @@ class ShredTest(unittest.TestCase):
         with mock.patch('portable.os.unlink', look_then_unlink):
             portable.shred(path)
         self.assertEqual(seen, [b'\0' * len(b'private bytes')])
+        self.assertFalse(path.exists())
+
+    @unittest.skipUnless(hasattr(os, 'SEEK_DATA'), 'no holes here')
+    def test_a_sparse_file_is_overwritten_only_where_it_holds_data(self):
+        path = sparse(self.dir / 'disk.img')
+        seen, unlink = [], os.unlink
+
+        def look_then_unlink(name):
+            seen.append(os.stat(name))
+            with open(name, 'rb') as handle:
+                handle.seek(GAP)
+                seen.append(handle.read(len(b'private bytes')))
+            unlink(name)
+        with mock.patch('portable.os.unlink', look_then_unlink):
+            portable.shred(path)
+        self.assertEqual((seen[0].st_size, seen[1]), (2 * GAP, b'\0' * len(b'private bytes')))
+        self.assertLess(seen[0].st_blocks * 512, 4 << 20)
         self.assertFalse(path.exists())
 
     def test_a_file_with_another_link_is_only_unlinked(self):

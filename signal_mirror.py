@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Signal mirror: the one process that runs signal-cli (signal_release.py) for the owner's Signal account, as a
+"""The Signal mirror: the one process that runs signal-cli (machine/setup/signal_release.py) for the owner's Signal account, as a
 linked device of their phone, like Signal Desktop. signal-cli keeps the device's keys in the store's `signal-keys/` folder on
 this Machine; the mirror talks to it over JSON-RPC on stdin and stdout and keeps what arrives in signal_store.py.
 
@@ -421,7 +421,7 @@ def program(args):
     """signal-cli: --cli, else this pin's build under --base (unpacked once; a new pin unpacks the new one)."""
     if args.cli:
         return args.cli
-    import signal_release
+    from machine.setup import signal_release
     base = Path(args.base).expanduser()
     return str(signal_release.installed(base) or signal_release.install(base))
 

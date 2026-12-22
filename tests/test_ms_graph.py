@@ -57,7 +57,7 @@ class FakeGraph:
     def __init__(self):
         self.granted = {'User.Read', 'Mail.Read', 'Calendars.Read'}
         self.calls, self.issued, self.fail = [], 0, {}
-        self.broker_fail = None  # (status, headers) for every token ask
+        self.broker_fail = None  # (status, headers[, body]) for every token ask
         self.folders = {'inbox': INBOX, 'sentitems': SENT, 'drafts': 'f-drafts', 'outbox': OUTBOX, 'deleteditems': 'f-trash', 'junkemail': 'f-junk'}
         self.snoozed = False
         self.messages = {}
@@ -96,7 +96,8 @@ class FakeGraph:
             if 'scope' not in body:
                 return Response(json.dumps({'scopes': sorted(self.granted)}).encode())
             if self.broker_fail:
-                raise urllib.error.HTTPError(url, self.broker_fail[0], 'no', self.broker_fail[1], io.BytesIO(b'{}'))
+                raise urllib.error.HTTPError(url, self.broker_fail[0], 'no', self.broker_fail[1],
+                                             io.BytesIO(json.dumps(self.broker_fail[2] if len(self.broker_fail) > 2 else {}).encode()))
             if body['scope'] not in self.granted and not ms_graph.ANSWERS[body['scope']] & self.granted:
                 raise http_error(url, 403)
             self.issued += 1
@@ -338,6 +339,21 @@ class Calls(Base):
         self.fake.broker_fail = (503, {'Retry-After': '30'})
         self.assertEqual(refused(self.mail), ('microsoft_broker_busy', 30))
         self.assertTrue(onboarding.check(self.config, self.mail).startswith(onboarding.BUSY))
+
+    def test_an_organization_s_rules_are_never_an_expired_sign_in(self):
+        self.fake.broker_fail = (503, {'Retry-After': '900'}, {'error': 'refused', 'reason': 'company_rules'})
+        just_now = {**self.mail, 'connected_at': dt.datetime.now(dt.timezone.utc).isoformat()}
+        for account in (self.mail, just_now):
+            ms_graph._tokens.clear()
+            with self.assertRaises(ms_graph.GraphError) as caught:
+                ms_graph.token(self.config, sources.credential, account, 'User.Read')
+            self.assertEqual((caught.exception.category, caught.exception.status, caught.exception.retry_after), ('microsoft_signin_blocked', None, 900))
+        error = onboarding.check(self.config, self.mail)
+        self.assertEqual(error, 'microsoft_signin_blocked')
+        self.assertTrue(error.startswith(onboarding.BUSY))  # the account is saved: it reads once the admin allows it
+        self.assertIn('ask your admin', onboarding.hint(error))
+        self.fake.broker_fail = None  # allowed now: the next read just works, nothing to connect again
+        self.assertIsNone(onboarding.check(self.config, self.mail))
 
     def test_connecting_again_ends_the_wait(self):
         app = object.__new__(machine_main.App)
@@ -1217,6 +1233,18 @@ class OwnApp(unittest.TestCase):
                 ms_graph.token(self.config, sources.credential, self.account, 'Mail.Read')
         self.assertTrue(caught.exception.category.startswith('outlook:microsoft_signin_expired'))
         self.assertEqual(caught.exception.retry_after, 3600)
+
+    def test_an_organization_s_rules_on_an_own_app(self):
+        ms_graph.save_signin(self.path, 'r1', ['User.Read'])
+        blocked = (400, {'error': 'invalid_grant', 'suberror': 'message_only', 'error_codes': [53003]})
+        with self.login([blocked]), self.assertRaises(ms_graph.GraphError) as caught:
+            ms_graph.token(self.config, sources.credential, self.account, 'User.Read')
+        self.assertEqual((caught.exception.category, caught.exception.retry_after), ('microsoft_signin_blocked', 900))
+        self.assertEqual(ms_graph._saved(self.path)['refresh_token'], 'r1')  # kept: it works again once allowed
+        with self.login([(200, {'device_code': 'dc', 'user_code': 'ABCD', 'interval': 1, 'expires_in': 60}), blocked]), \
+                self.assertRaises(ms_graph.GraphError) as caught:
+            ms_graph.device_signin(self.config['microsoft_graph'], ['User.Read'], lambda line: None, poll=lambda s: None)
+        self.assertEqual(caught.exception.category, 'microsoft_signin_blocked')
 
     def test_owner_reconnect_wins_over_inflight_refresh(self):
         ms_graph.save_signin(self.path, 'old-refresh', ['User.Read'])

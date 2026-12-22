@@ -34,7 +34,7 @@ from machine.sources.slack import slack_evidence_threads, slack_threads_fresh, s
 from models import background_model, openclaw_model
 from timeutil import now
 from machine import model_reply, todo_states
-from machine.store import decision_rows, evidence_moments, judged_words, sent_echo
+from machine.store import decision_rows, evidence_moments, judged_words, sent_echo, thread_rows
 from machine.store.promises import sent_job_id
 from machine.store.decisions import HANDED_BACK, HoldSuperseded
 from machine.kinds import TO_PERSON
@@ -337,7 +337,8 @@ class HandledCheckApp:
             theirs = f"AND json_extract(e.metadata,'$.user_id') IN ({','.join('?' * len(members))}) " if channel else ''
             if channel and not members:
                 continue
-            for e in db.execute("SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM events e WHERE e.account_id=? AND e.kind='slack.message' "
+            plus = thread_rows.plus(db, 'channel_id', channel_id)
+            for e in db.execute(f"SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM events e WHERE {plus}e.account_id=? AND {plus}e.kind='slack.message' "
                                 f"AND e.deleted=0 AND e.occurred_at>? AND e.occurred_at<=? AND json_extract(e.metadata,'$.channel_id')=? {theirs}{narrow[0]} "
                                 'ORDER BY e.occurred_at DESC LIMIT ?', (account_id, latest, until or now(), channel_id, *(members if channel else ()), *narrow[1],
                                                                         limit if keep is None else WINDOW_ROWS)):
