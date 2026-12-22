@@ -26,7 +26,7 @@ from machine.app.recall import recall
 from machine.app.start_status import OWNER_SOURCES
 from machine.chat import owner_time_line
 from machine.config import LOG
-from machine.kinds import SENDS
+from machine.kinds import DRAFT_TAKES, SENDS
 from machine.owner_error import OwnerError
 from machine.prompts import bias, one_turn_change as prompts
 from machine.store import voices
@@ -34,10 +34,6 @@ from models import openclaw_model
 from timeutil import now
 
 CONFIG = 'one_turn_changes'
-# What a save takes of each kind of draft (next_actions.validate); the rest of a saved draft the service fills in again
-TAKES = {'email': ('to', 'cc', 'bcc', 'subject', 'thread_id', 'in_reply_to', 'references', 'signature', 'snooze_days', 'by_email'),
-         'linkedin': ('conversation_id', 'profile', 'to_name'), 'x': ('conversation_id', 'reply_to'), 'slack': ('user_id', 'to_email', 'to_name'),
-         'telegram': ('chat_id', 'to_name'), 'whatsapp': ('chat_id', 'to_name'), 'intercom': ('conversation_id',)}
 MORE_TO_IT = ('attachments', 'delegate', 'wait_days', 'still_owed', 'files')  # parts that may have to change with the text
 ITS_OWN = {'body', 'revision', 'response_options'}  # the old text's; all else of the new draft has to be as it was (its suggested changes go: they were about the old one)
 MESSAGES, MESSAGE_CHARS, NOTE_CHARS = 40, 24000, 2000
@@ -123,7 +119,7 @@ class OneTurnChangeApp:
                 return 'owner_files'
             row = db.execute('SELECT next_action FROM suggestions WHERE id=?', (sid,)).fetchone()
         actions = next_actions.actions(row['next_action']) if row and row['next_action'] else []
-        if len(actions) != 1 or actions[0].get('kind') not in TAKES or not str(actions[0].get('body') or '').strip():
+        if len(actions) != 1 or actions[0].get('kind') not in DRAFT_TAKES or not str(actions[0].get('body') or '').strip():
             return 'no_draft'
         if any(actions[0].get(k) for k in MORE_TO_IT) or actions[0]['kind'] == 'email' and actions[0].get('quote'):
             return 'draft_with_more'
@@ -220,7 +216,7 @@ class OneTurnChangeApp:
         with self.store.connect() as db:
             row = db.execute('SELECT account_ids,event_ids,body,outcome FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()
         needs = json.loads(row['outcome'] or '{}').get('needs') or 'check the draft and send it'
-        action = {**{k: draft[k] for k in ('kind', 'label', 'account_id', *TAKES[draft['kind']]) if k in draft}, 'body': body}
+        action = {**{k: draft[k] for k in ('kind', 'label', 'account_id', *DRAFT_TAKES[draft['kind']]) if k in draft}, 'body': body}
         args = {'suggestion_id': job['suggestion_id'], 'job_id': job['job_id'], 'outcome': 'needs_you', 'needs': needs, 'needs_first': False,
                 'body': row['body'] or said, 'reply': said, 'note_kind': kind, 'next_actions': [action]}
         checked = next_actions.actions(self.draft_checked(row, args)[1])
