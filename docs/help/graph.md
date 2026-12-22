@@ -24,7 +24,7 @@ The page of a person, organization, project or promise has one back link, on a c
 
 The search field on People, Organizations or Projects looks through your whole Graph. What the page lists comes first, the rest under **Elsewhere in your Graph**.
 
-You can also describe who or what you're looking for, in your own language: *software founders in Belgium I haven't spoken to since summer*. When nothing has that name, press Enter or **Filter people by “…”**, and your Machine sets the filters for you. They show above the list like any filter, so you see what it understood.
+Or describe who or what you're looking for, in your own language: *software founders in Belgium I haven't spoken to since summer*. When nothing has that name, press Enter or **Filter people by “…”**, and your Machine sets the filters for you. They show above the list like any filter, so you see what it understood.
 
 What it can't filter on, or what nothing in your Graph matches, it says in one line, and the rest is applied. A new description replaces the filters you had. On **Team**, and without a model, the field only searches.
 
@@ -36,7 +36,11 @@ A quiet line on top of each list says what your Machine updated today, like **Up
 
 ## Filter and sort
 
-**Filter**, next to the tabs, narrows the list. Each list has its own filters. People: job title, what they are to you, organization, industry, country, city, closeness, last contact, owner, tag and **Has an open project**. Organizations: industry, specialty, what they are to you, size, country, city, last contact, owner, tag and **Has an open project**. Projects: owner, board, stage, tag, organization, value, expected close date and **No reply in 10+ days**.
+**Filter**, next to the tabs, narrows the list. Each list has its own filters.
+
+- People: job title, what they are to you, organization, industry, country, city, closeness, last contact, owner, tag and **Has an open project**.
+- Organizations: industry, specialty, what they are to you, size, country, city, last contact, owner, tag and **Has an open project**.
+- Projects: owner, board, stage, tag, organization, value, expected close date and **No reply in 10+ days**.
 
 **Job title**, **What they are to you** and **City** take several words with commas, like *founder, CEO*. A person's industry is their organization's, and so are their country and city when their own aren't known. **In touch since** and **No contact since** take a date.
 

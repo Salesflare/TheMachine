@@ -54,7 +54,7 @@
   {"kind": "project", "say": "Projekte mit Oakmoor Labs, die bis Ende Januar abgeschlossen werden", "want": {"org": "Oakmoor Labs", "close_to": ["2027-01-31", "2027-01-31"]}},
   {"kind": "project", "say": "projets terminés", "want": {"tab": "projects_done"}}
  ],
- "held_out": [
+ "more": [
   {"kind": "person", "say": "designers in Ghent", "want": {"title~": "design", "city~": "ghent"}},
   {"kind": "person", "say": "French consultants I met since November", "want": {"title~": "consult", "country": "fr", "last_from": ["2026-11-01", "2026-11-01"]}},
   {"kind": "person", "say": "sales directors at software companies", "want": {"title~": "sales", "industry": "software"}},
@@ -80,5 +80,25 @@
   {"kind": "project", "say": "deals between 5k and 20k", "want": {"value_min": 5000, "value_max": 20000}, "may": ["board"]},
   {"kind": "project", "say": "projecten van Kim die nog op antwoord wachten", "want": {"owner": "m0", "waiting": 1}},
   {"kind": "project", "say": "candidats en entretien", "want": {"stage": "Interview"}, "may": ["board"]}
+ ],
+ "fresh": [
+  {"kind": "person", "say": "product designers in Belgium", "want": {"title~": "design", "country": "be"}},
+  {"kind": "person", "say": "my suppliers in France", "want": {"owner": "me", "role~": "supplier", "country": "fr"}},
+  {"kind": "person", "say": "people I haven't heard from since October 1", "want": {"last_to": ["2026-09-30", "2026-10-01"]}},
+  {"kind": "person", "say": "married lawyers", "want": {"title|role~": "lawyer"}, "cant~": "married"},
+  {"kind": "person", "say": "CTO in Nederland", "want": {"title~": "cto", "country": "nl"}},
+  {"kind": "person", "say": "mensen bij Oakmoor Labs die ik deze week sprak", "want": {"org": "Oakmoor Labs", "last_from": ["2026-12-15", "2026-12-22"]}},
+  {"kind": "person", "say": "klanten met een lopend project, langst niet gesproken eerst", "want": {"role~": "customer", "open_project": 1, "sort": "last_old"}},
+  {"kind": "person", "say": "les clients à Berlin", "want": {"role~": "customer", "city~": "berlin"}},
+  {"kind": "person", "say": "avocats au Royaume-Uni", "want": {"title|role~": "lawyer", "country": "gb"}},
+  {"kind": "person", "say": "Gründer in Belgien", "want": {"title~": "founder", "country": "be"}},
+  {"kind": "person", "say": "Greta Lindholz", "want": {}},
+  {"kind": "person", "say": "please write an email to all customers saying hello", "want": {}},
+  {"kind": "org", "say": "consulting firms in Paris", "want": {"industry~": "consult", "city~": "paris"}},
+  {"kind": "org", "say": "leveranciers in Amerika", "want": {"role~": "supplier", "country": "us"}},
+  {"kind": "org", "say": "Softwarefirmen mit weniger als 200 Mitarbeitern", "want": {"industry": "software", "size": "1-10,11-50,51-200"}},
+  {"kind": "project", "say": "open deals above 25k that should close in January", "want": {"value_min": 25000, "close_from": "2027-01-01", "close_to": "2027-01-31"}, "may": ["board"]},
+  {"kind": "project", "say": "my interviews", "want": {"owner": "me", "stage": "Interview"}, "may": ["board"]},
+  {"kind": "project", "say": "projets avec Tallow Bank, les plus gros d’abord", "want": {"org": "Tallow Bank", "sort": "value"}}
  ]
 }

@@ -112,6 +112,8 @@ def checked(db, kind, answer, sentence, owners=(), counts=None):
             none.append({'key': key, 'value': value})
     if 'last_from' in filters and 'last_to' in filters and filters['last_from'] > filters['last_to']:
         del filters['last_from']
+    if filters.get('size', '').count(',') == len(crm.SIZES) - 1:
+        del filters['size']  # any size at all
     if 'org' in filters:
         filters.pop('industry', None)  # the company says it already
     # a word read two ways ("resellers": a role and a tag) counts as found when one of them has it

@@ -81,7 +81,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--model', default='gpt-6-luna')
     parser.add_argument('--effort', default='none')
-    parser.add_argument('--set', default='cases', choices=['cases', 'held_out'])
+    parser.add_argument('--set', default='cases', choices=['cases', 'more', 'fresh'])
     parser.add_argument('--show', action='store_true', help='each answer and the first prompt')
     args = parser.parse_args()
     world = json.loads((HERE / 'cases.json').read_text())

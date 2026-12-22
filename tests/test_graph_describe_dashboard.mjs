@@ -16,7 +16,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/action'){const b=JSON.parse(body);if(b.action==='graph_describe'){asked.push(b.args);if(reply===500){res.statusCode=500;return out({error:'down'})}return out(reply)}return out({ok:true})}
  if(url.pathname==='/api/graph/list'){const p=Object.fromEntries(url.searchParams);lists.push(p);const items=p.title?[all[1]]:all;return out({items,next:null,sort:p.sort,total:items.length})}
  if(url.pathname==='/api/graph'){const q=(url.searchParams.get('q')||'').toLowerCase(),n=url.searchParams.get('node');
-  if(q)return out({found:all.filter(x=>JSON.stringify(x).toLowerCase().includes(q))});
+  if(q)return out({found:all.filter(x=>q.split(' ').every(w=>JSON.stringify(x).toLowerCase().includes(w)))});
   if(n)return out(all.find(x=>x.id===n));
   return out({describe,list_counts:{people:2,quiet:1,new:0,work:1,personal:0,orgs:0,warmup:0,projects:0,projects_done:0},counts:{},people:all,orgs:[],projects:[],boards:[],owners:[],org_countries:['gb'],person_names:[],project_names:[]})}
  res.statusCode=url.pathname.startsWith('/brand/')||url.pathname.startsWith('/assets/')?404:200;res.end('{}')});
@@ -30,7 +30,7 @@ try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/u
   const box=page.locator('#people-query'),row=page.locator('#people-view .describe-row'),chips=page.locator('#people-view [data-crm-edit]'),press=l=>mobile?l.tap():l.click();
   await page.locator('#people-view .graph-list article').nth(1).waitFor();assert.equal(await box.getAttribute('placeholder'),'Find or describe people');
   // A name, or an address: found at once, no row, and Enter asks no model
-  for(const name of ['ada','lovelace ada','ada@globex']){await box.fill(name);await box.press('Enter');if(name!=='lovelace ada')await page.locator('#people-view .graph-found article').waitFor()}
+  for(const name of ['ada','lovelace ada','ada@globex']){await box.fill(name);await box.press('Enter');await page.locator('#people-view .graph-found article').waitFor()}
   assert.equal(await row.count(),0);assert.deepEqual(asked,[]);
   // A sentence: typing alone asks nothing, the row says what a press does, Enter does it
   const say='lawyers in London with a big salary';await box.fill(say);await row.waitFor();assert.equal(await row.textContent(),`Filter people by “${say}”`);assert.deepEqual(asked,[]);

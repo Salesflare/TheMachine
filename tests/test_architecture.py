@@ -399,7 +399,7 @@ OTHER_WRITERS = {
     'chats': {'telegram_mirror.py'},
     'checkpoints': {'machine/app/sync.py', 'sandbox/load.py'},
     'crm_fields': {'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: its own CRM fields
-    'crm_tags': {'crm_import.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: tags as a build leaves them
+    'crm_tags': {'crm_import.py', 'evals/marketplace-skills/run.py', 'evals/graph-filters/run.py'},  # the evals' made-up Machine: tags as a build leaves them
     'decisions': {'graph.py', 'work_removal.py'},  # they delete and scrub; every row is written by machine/store/decision_rows.py (DecisionRows)
     'deliveries': {'machine/fleet/core.py', 'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/browser.py',
                    'machine/app/card_actions.py', 'machine/app/follow_ups.py', 'machine/app/preparation.py',
@@ -436,6 +436,7 @@ OTHER_WRITERS = {
     'graph_names': {'crm.py', 'crm_import.py'},
     'graph_nodes': {'crm.py', 'crm_fields.py', 'graph_publish.py', 'graph_show.py',
                     'evals/learning-channels/run.py',  # the eval's made-up Machine: the people its owner knows
+                    'evals/graph-filters/run.py',  # a made-up Graph to filter
                     'evals/skill-reads/run.py',  # and the organizations its made-up to-dos are about
                     'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: the people its owner knows
     'graph_offers': {'assistant.py'},
