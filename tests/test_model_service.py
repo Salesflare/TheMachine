@@ -120,7 +120,7 @@ class ModelService(unittest.TestCase):
         return self.starts.read_text().count('start') if self.starts.exists() else 0
 
     def test_one_line_in_the_log_says_what_a_turn_was_for_and_used(self):
-        def turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked, way):
+        def turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked, way, work):
             way.append('key')
             usage.append({'provider': 'included', 'model': 'luna', 'input': 1200, 'cached': 800, 'output': 40})
             return 'the reply'

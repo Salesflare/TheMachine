@@ -1259,7 +1259,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
     def run_purpose(self, job, changing=''):
         """What a to-do's run is for, one word, counted with its model calls on Included AI (openclaw-plugin/purpose.ts): `draft`
         (prepared ahead), `change` (the owner's words on a to-do with a draft), `chat` (their words on another), else `do_it`. One that carries on (after a wait, a snooze or Try again) is for what it carries on."""
-        if job['ahead']:return 'draft'
+        if job.get('ahead'):return 'draft'
         with self.store.connect() as db:
             ref=str(job.get('decision_id') or '')
             own=db.execute('SELECT rowid,choice,created_at FROM decisions WHERE id=?',(ref,)).fetchone()
