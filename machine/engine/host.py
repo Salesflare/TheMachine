@@ -60,13 +60,15 @@ class Host:
         if not ready.wait(READY):
             proc.kill()
             raise RuntimeError('the engine did not start')
+        if self.proc is not proc:
+            raise RuntimeError('the engine ended')
         return proc
 
     def start(self, run, told, hear):
         """`hear` gets every line about this run, in order, the last one its `done`."""
         proc = self.running()
         with self.lock:
-            if self.proc is not proc:  # it ended meanwhile, and nobody would tell this run
+            if self.proc is not proc:  # nobody would tell this run
                 raise RuntimeError('the engine ended')
             self.runs[run] = hear
             self.send({'type': 'start', 'run': run, **told})

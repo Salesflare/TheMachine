@@ -69,7 +69,7 @@ _BY_PART = {
         recurring_cards recurring_offers recurring_series routines routine_offers offers offers_shown try_log try_state routine_runs routine_changes openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
         follow_up_changes follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
         missed_audits missed_audit_items missed_audit_calibration review_misses project_success project_success_checks project_stall_runs project_stall_items opportunity_runs opportunity_items opportunity_facts opportunity_asked calendar_clashes meeting_preps meeting_prep_web gateway_starts
-        runs run_attempts run_inputs run_turns runtime_items run_imports prompt_parts result_files
+        runs run_attempts run_inputs run_turns runtime_items runtime_runs run_imports prompt_parts result_files
         ref_suggestion_events ref_suggestion_accounts ref_analysis_events ref_card_use_events'''),
     'drafts': _names('''draft_edits draft_saves draft_seen proposal_revisions proposal_evidence deliveries action_jobs action_states outcomes outcome_links outcome_reply_scan done_elsewhere_judged done_elsewhere_turns action_effects scheduled_sends scheduled_send_log calendar_writes meeting_writes handoff_mails
         follow_up_sends merge_effects edits_offered linkedin_sequences linkedin_limits linkedin_welcome_people linkedin_welcome_steps'''),
@@ -345,6 +345,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     run_turns todo:suggestion_id decision:decision_id
     runs todo:suggestion_id decision:decision_id
     runtime_items job:session job:run_id
+    runtime_runs job:id job:session
     scheduled_send_log todo:suggestion_id
     scheduled_sends todo:suggestion_id
     secondhand_todos todo:suggestion_id

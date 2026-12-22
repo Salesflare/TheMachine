@@ -17,7 +17,11 @@ import journal_scrub
 SCHEMA = '''CREATE TABLE IF NOT EXISTS runtime_items(
   id INTEGER PRIMARY KEY,session TEXT NOT NULL,run_id TEXT NOT NULL,item TEXT NOT NULL,folded INTEGER NOT NULL DEFAULT 0,at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS runtime_items_session ON runtime_items(session,folded);
-CREATE INDEX IF NOT EXISTS runtime_items_run ON runtime_items(run_id);'''
+CREATE INDEX IF NOT EXISTS runtime_items_run ON runtime_items(run_id);
+CREATE TABLE IF NOT EXISTS runtime_runs(
+  id TEXT PRIMARY KEY,session TEXT NOT NULL,kind TEXT NOT NULL,provider TEXT,model TEXT,at TEXT NOT NULL,resumed INTEGER NOT NULL DEFAULT 0,
+  status TEXT,error TEXT);
+CREATE INDEX IF NOT EXISTS runtime_runs_session ON runtime_runs(session);'''
 KEEP_DAYS = 30
 LOST = 'Interrupted before its result was known. Check what is there now before doing it again.'
 
@@ -25,6 +29,22 @@ LOST = 'Interrupted before its result was known. Check what is there now before 
 def ensure(db):
     for statement in SCHEMA.split(';')[:-1]:
         db.execute(statement)
+
+
+def open_run(db, run_id, session, kind, provider, model, at):
+    """A run our engine takes. Its row says so for good (known), what became of it (status), and that it went on once."""
+    db.execute('INSERT OR REPLACE INTO runtime_runs(id,session,kind,provider,model,at) VALUES(?,?,?,?,?,?)', (run_id, session, kind, provider, model, at))
+
+
+def run(db, run_id):
+    row = db.execute('SELECT session,kind,provider,model,resumed,status,error FROM runtime_runs WHERE id=?', (run_id,)).fetchone()
+    return dict(zip(('session', 'kind', 'provider', 'model', 'resumed', 'status', 'error'), row)) if row else None
+
+
+def mark(db, run_id, **values):
+    for name in values:
+        assert name in ('resumed', 'status', 'error')
+        db.execute(f'UPDATE runtime_runs SET {name}=? WHERE id=?', (values[name], run_id))
 
 
 class Record:
@@ -45,6 +65,14 @@ class Record:
                 out.append({'type': 'result', 'call': item['id'], 'output': json.dumps({'error': LOST})})
         return out
 
+    def left(self):
+        """Of this run, still in view: (its items, the calls among them without a result, when the last was kept)."""
+        with self.connect() as db:
+            rows = db.execute('SELECT item,at FROM runtime_items WHERE run_id=? AND folded=0 ORDER BY id', (self.run_id,)).fetchall()
+        items = [json.loads(row[0]) for row in rows]
+        answered = {i['call'] for i in items if i.get('type') == 'result'}
+        return items, [i for i in items if i.get('type') == 'call' and i['id'] not in answered], rows[-1][1] if rows else None
+
     def add(self, items):
         with self.connect() as db:
             self._write(db, items)
@@ -56,7 +84,7 @@ class Record:
             self._write(db, items)
 
     def _write(self, db, items):
-        if self.began and not known(db, self.run_id):
+        if self.began and not db.execute('SELECT 1 FROM runtime_items WHERE run_id=? LIMIT 1', (self.run_id,)).fetchone():
             return  # deleted while it ran: what this run still says may repeat it
         self.began = True
         db.executemany('INSERT INTO runtime_items(session,run_id,item,at) VALUES(?,?,?,?)',
@@ -65,8 +93,18 @@ class Record:
 
 
 def known(db, run_id):
-    """Whether this loop ever ran this run: after a restart, one that is no longer running is lost."""
-    return db.execute('SELECT 1 FROM runtime_items WHERE run_id=? LIMIT 1', (run_id,)).fetchone() is not None
+    """Whether our engine had this run."""
+    return db.execute('SELECT 1 FROM runtime_runs WHERE id=?', (run_id,)).fetchone() is not None
+
+
+def had(db, session):
+    """Whether our engine had a run of this session."""
+    return db.execute('SELECT 1 FROM runtime_runs WHERE session=? LIMIT 1', (session,)).fetchone() is not None
+
+
+def forget_run(db, run_id):
+    """Our engine never began this run."""
+    db.execute('DELETE FROM runtime_runs WHERE id=?', (run_id,))
 
 
 def _there(db):
@@ -124,6 +162,10 @@ def prune(connect, now, closed, days=KEEP_DAYS):
     cutoff = (now.astimezone(dt.timezone.utc) - dt.timedelta(days=days)).isoformat()
     marks = ','.join('?' * len(closed))
     with connect() as db:
-        return _go(db, f"""SELECT i.session FROM runtime_items i GROUP BY i.session HAVING max(datetime(i.at))<datetime(?)
+        if not _there(db):
+            return 0
+        gone = _go(db, f"""SELECT i.session FROM runtime_items i GROUP BY i.session HAVING max(datetime(i.at))<datetime(?)
             AND NOT EXISTS(SELECT 1 FROM preparation_runs r JOIN suggestions s ON s.id=r.suggestion_id
-                           WHERE coalesce(r.session_job_id,r.job_id)=i.session AND s.status NOT IN ({marks}))""", (cutoff, *closed)) if _there(db) else 0
+                           WHERE coalesce(r.session_job_id,r.job_id)=i.session AND s.status NOT IN ({marks}))""", (cutoff, *closed))
+        db.execute('DELETE FROM runtime_runs WHERE datetime(at)<datetime(?) AND session NOT IN (SELECT session FROM runtime_items)', (cutoff,))
+        return gone
