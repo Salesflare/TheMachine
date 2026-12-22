@@ -14,7 +14,7 @@ import machine.store.facts as machine_store_facts
 
 ROOT = Path(__file__).parent.parent
 from machine.fleet import requests as fleet_requests  # noqa: E402
-import knowledge  # noqa: E402
+from machine.knowledge import core as knowledge  # noqa: E402
 import todo_areas  # noqa: E402
 
 WORK_ONLY = [{'id': 'work-mail', 'service': 'gmail', 'transport': 'gog', 'email': 'robin@acme.example', 'boundary': 'work:Acme'},

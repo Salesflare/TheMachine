@@ -694,7 +694,7 @@ def keep(made):
 # The pass ----------------------------------------------------------------------------------------------------------------
 
 def aimed(p, aims):
-    """1 when a proposal shares two words with one of its area's confirmed goals (goals.py), else 0. In code only: a
+    """1 when a proposal shares two words with one of its area's confirmed goals (machine/routines/goals.py), else 0. In code only: a
     goal's words never go in a prompt, so they can't reach a to-do, a draft or anything shared."""
     said = set(terms(p.get('title', '') + ' ' + p.get('why', '')))
     return int(any(len(said & set(terms(g))) >= 2 for g in aims or ()))
@@ -703,7 +703,7 @@ def aimed(p, aims):
 def run_pass(connect, accounts, current, ask, language='English', dropped=None, dry=False, goals=None):
     """(proposals to make, threads read). connect(): a store connection; ask(prompt) -> the model's answer. No connection
     is held while the model works. dry (a routine's test run): the groups judged are not kept as asked, so a real run
-    still judges them. goals: {area: [its confirmed goals]} (goals.py), only to order what was proposed (aimed)."""
+    still judges them. goals: {area: [its confirmed goals]} (machine/routines/goals.py), only to order what was proposed (aimed)."""
     goals = goals or {}
     dropped = {} if dropped is None else dropped
     with connect() as db:

@@ -1572,7 +1572,7 @@ def make_handler(app):
                         request['args']['automated'] = bool(AUTOMATED_AGENT.search(self.headers.get('User-Agent') or ''))
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
-                marks_status = dashboard and request['action'] not in ('notify_active', 'todo_ready', 'draft_on_open')  # neither is an owner's change
+                marks_status = dashboard and request['action'] not in ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched')  # neither is an owner's change
                 if marks_status:  # the status asked after the owner's action shows it (status_written), as it starts and ends
                     app.status_written()
                 try:

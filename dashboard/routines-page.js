@@ -1,4 +1,4 @@
-// Routines (routines.py): work The Machine does on its own, on a rhythm; it only reads. Not a recurring to-do.
+// Routines (machine/routines/core.py): work The Machine does on its own, on a rhythm; it only reads. Not a recurring to-do.
 // Suggested: old OpenClaw jobs that fit, or patterns in what the owner does (machine/routines/patterns.py, with
 // why: what was seen, on the rhythm line), each with the result of one real run; Add or No thanks, Run again, Edit.
 // A new one shows a test run first (routine_try, dry: nothing sent or kept): Add, Change or Cancel. Edit's Try it, too.
@@ -51,7 +51,7 @@ const RT_SEEN={ask:['Asked {} times in a row'],sent:['Sent {} times in a row'],m
  forward:['Forwarded {} mails to {} in {} weeks','n','to','weeks'],reply:['Answered the same request from {} {} times in a row','to','n']};
 const rtSeen=w=>{const [k,...a]=w&&RT_SEEN[w.kind]||[];return k?html` · <span class="rt-seen">${t(k,...(a[0]?a:['n']).map(x=>w[x]))}</span>`:''};
 // Before Add it edits like a routine (Edit, Change when in its ⋯ menu) and Run again runs its words now: a test run
-// (routines.py run_now), one per press, shown in place of the preview; the button waits while it runs
+// (machine/routines/core.py run_now), one per press, shown in place of the preview; the button waits while it runs
 function rtSuggestedPreview(r,x,fold){return html`<h3>${r.name}</h3><p class="rt-when">${rtWhen(r)}${rtSeen(r.why)}</p>${r.instructions?html`<p class="rt-what${fold?' rt-short':''}">${r.instructions}</p>`:''}${rtStepLine(r)}${x?(fold?rtBody(r,rtRun(x),0,x.state!=='running'):rtRun(x)):''}`}
 function rtSuggested(r){const x=r.test||r.runs[0],busy=x?.state==='running';
  return html`<article class="rt rt-s" data-rt="${r.id}">${rtSuggestedPreview(r,x,true)}

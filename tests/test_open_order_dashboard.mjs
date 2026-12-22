@@ -7,7 +7,7 @@ const {chromium}=await import('./browser.mjs');
 // The open lists' order (openOrder): a to-do overdue or due by tomorrow first, then the rest newest first by the time
 // each one shows (created_at), whatever its people weight or a deadline weeks away. Same-moment to-dos (one review)
 // go by weight. Its priority tier (priority.py: 2 ahead, 1, 0 behind, worked out by the service) comes right after
-// due soon; one that helps a confirmed goal of its area (helps, goals.py) is ahead and says so in one line. For you
+// due soon; one that helps a confirmed goal of its area (helps, machine/routines/goals.py) is ahead and says so in one line. For you
 // mixes prepared and needs-you to-dos: what is due soon first whichever it is, then the rest newest first, whatever
 // each one's chip says (so a run that starts or ends never moves one). The sidebar lists them in the same order.
 // Made-up data.
@@ -27,7 +27,7 @@ const cards=[
  card('h','Pick a date for the board call','pending',h(24*6),{weight:20}),
  card('i','Approve the new logo','pending',h(1),{weight:0}),
  card('j','Sign the lease renewal','pending',h(48),{due:day(-1),weight:0}),                 // overdue, needs a decision: with e and a
- card('k','Send the deck to two funds','prepared',h(24*4),{weight:0,helps:'Close the seed round',priority:2}), // helps a goal (goals.py): ahead (priority.lift)
+ card('k','Send the deck to two funds','prepared',h(24*4),{weight:0,helps:'Close the seed round',priority:2}), // helps a goal (machine/routines/goals.py): ahead (priority.lift)
  card('l','Renew the client retainer','pending',h(24*10),{weight:0,priority:2}),           // important, rising or promised: ahead whatever its age (priority.py)
  card('m','Answer the meetup invite','pending',h(3),{weight:0,priority:0})];                // fading: behind the rest, however new
 const state=()=>({suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}});

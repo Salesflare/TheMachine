@@ -14,7 +14,7 @@ import machine.sources.gmail as machine_sources_gmail
 import sources
 
 import bookings  # noqa: E402
-import note_pages  # noqa: E402
+from machine.knowledge import note_pages  # noqa: E402
 from machine.app import note_pages as note_pages_app  # noqa: E402
 import trip_notes  # noqa: E402
 

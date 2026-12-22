@@ -17,7 +17,7 @@ import model_key
 import model_service
 from model_direct import Down
 
-KEY = 'thistle-key-0123456789'
+KEY = 'test-key-test-key'
 
 
 def event(kind, **more):

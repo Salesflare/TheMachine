@@ -1,4 +1,4 @@
-// The to-do app (ai_apps.py APPS['todos']): list_todos, get_todo and do_todo's results as The Machine shows them,
+// The to-do app (machine/ai/apps.py APPS['todos']): list_todos, get_todo and do_todo's results as The Machine shows them,
 // with the buttons controls() gives each to-do (machine/cards.py, as on Telegram), each calling the tool that does the
 // same through the host (apps/bridge.js): the same checks, limits, Activity line and Undo as the AI's own call.
 // Drawn with the dashboard's own html`` (escapes by construction) and t(); a title or draft can quote anyone, so text

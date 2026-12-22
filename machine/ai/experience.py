@@ -20,7 +20,7 @@ import json
 import sqlite3
 
 import journal_scrub
-import knowledge
+from machine.knowledge import core as knowledge
 import meeting_notes
 import missed_work
 from machine.export import experience_records

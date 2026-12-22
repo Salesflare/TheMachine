@@ -1,6 +1,6 @@
 # Discoveries eval
 
-Made-up owners for the Discoveries template (`discoveries.py`). `run.py` puts each case through the template's two
+Made-up owners for the Discoveries template (`machine/routines/discoveries.py`). `run.py` puts each case through the template's two
 model steps with a real model, as a run does: the judge over that case's search results next to what the owner works
 on, and the plan over owner contexts that hold other people's names, an email address and an invoice number. No search
 goes out and nothing is stored. Every person, page and address is made up.

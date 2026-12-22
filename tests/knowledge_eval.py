@@ -1,4 +1,4 @@
-"""The standing eval for "one brain behind every surface" (knowledge.py): realistic questions with the records that
+"""The standing eval for "one brain behind every surface" (machine/knowledge/core.py): realistic questions with the records that
 must come back, asked through every surface's own tool path without a model. The chat's tools (graph, events), Talk's
 (search, open_record), a connected AI's (search_graph, get_graph_record, search_messages) and the dashboard's (the
 Graph page and its timeline, Ctrl/Cmd K search).
@@ -31,7 +31,7 @@ from contextlib import closing
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# search: Ctrl/Cmd K and the Graph's search box (api/graph?q=); layer: knowledge.py itself, as the owner asks it
+# search: Ctrl/Cmd K and the Graph's search box (api/graph?q=); layer: machine/knowledge/core.py itself, as the owner asks it
 SURFACES = ('chat', 'talk', 'mcp', 'page', 'search', 'layer')
 MESSAGES = ('gmail.message', 'salesflare.email', 'linkedin.message', 'slack.message', 'whatsapp.message', 'telegram.message',
             'intercom.conversation', 'x.dm', 'ms_graph.message', 'outlook.message')
@@ -174,7 +174,7 @@ class Surfaces:
 
     def __init__(self, app, assistant, area=None):
         import ai_access
-        import knowledge
+        from machine.knowledge import core as knowledge
         self.app, self.a = app, assistant
         with app.store.connect() as db:
             made = ai_access.new_key(db, 'Knowledge eval', 'read', area or 'both', '1d')

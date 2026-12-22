@@ -1,5 +1,5 @@
 // A lazy part (dashboard_parts.LAZY 'care'): Take care of this from a to-do's or a project's ⋯, a sheet over that page.
-// It hands the whole outcome over as a goal (goals.py), whose progress shows on What I've learned; the owner stays where
+// It hands the whole outcome over as a goal (machine/routines/goals.py), whose progress shows on What I've learned; the owner stays where
 // they were. A goal's own editor there (learning-goals.js) has the same fields.
 function careOpen(text,area){let d=$('#goal-care');
  if(!d){d=make('dialog',{id:'goal-care','aria-labelledby':'goal-care-title'});document.body.append(d);d.addEventListener('submit',careSave);

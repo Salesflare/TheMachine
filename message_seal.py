@@ -114,7 +114,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'runs': ('steps',),  # a to-do run's step lines: the sites it was on, its own titles for steps (run_record.ran)
            'note_versions': ('text',),  # earlier versions of the owner's USER.md and MEMORY.md (note_history.py)
            'result_files': ('path', 'text'),  # a Do it result file a to-do linked, and its name (result_files.py)
-           'note_pages': ('title', 'owner_title', 'data'), 'note_page_lines': ('text', 'owner_text', 'links', 'data'),  # trips and events (note_pages.py), and the kept notes of the Notes feature that is gone
+           'note_pages': ('title', 'owner_title', 'data'), 'note_page_lines': ('text', 'owner_text', 'links', 'data'),  # trips and events (machine/knowledge/note_pages.py), and the kept notes of the Notes feature that is gone
            'trip_bookings': ('rows',),  # the bookings a mail held, for its trip (trip_notes.py)
            # kept from the Notes feature that is gone, unread by any code: still sealed, and the full export opens them
            'section_topics': ('note',), 'note_writeups': ('page',), 'folder_overviews': ('page',), 'topic_routes': ('note', 'title'),
@@ -127,15 +127,15 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'experiments': ('design', 'result'),  # an experiment on a goal: its texts and evidence, and what came of it
            'experiment_steps': ('receipt',),  # what GitHub said of a step of its change: the repository and its pull request
            'ai_questions': ('text', 'rivals', 'pages'),  # what an AI visibility service asks for the owner's brand, who it names and cites
-           'goal_evidence': ('quote',),  # the owner's own words a goal was found in (goals.py); the goal itself is learned, in the clear
-           'routines': ('name', 'instructions', 'steps', 'recipe', 'trigger'),  # a routine's words, what its run read, and when it runs (routines.py)
+           'goal_evidence': ('quote',),  # the owner's own words a goal was found in (machine/routines/goals.py); the goal itself is learned, in the clear
+           'routines': ('name', 'instructions', 'steps', 'recipe', 'trigger'),  # a routine's words, what its run read, and when it runs (machine/routines/core.py)
            'routine_runs': ('result', 'why', 'trial', 'steps', 'recipe', 'data'),
            'routine_changes': ('instructions',),  # a routine's new words, offered on one of its to-dos (routine_changes.py)
            'purchases': ('title', 'variant', 'link', 'status_link'), 'reorder_todos': ('shown',),  # an item bought, as its order mail names it (machine/routines/reorder.py); matched in SQL by its plain key, item
            'mail_cleanup_items': ('link',),  # a list's unsubscribe page, left for the owner to open (mail_cleanup.py)
            'trip_pending': ('text',),  # a booking mail's text the history walk read, waiting for the model (trip_notes.py)
-           'digest_items': ('feedback', 'topic'),  # More or Less like this on a Daily digest's pick, and what the pick is about (reading_digest.py)
-           'discover_topics': ('topic',), 'discover_finds': ('title',),  # what Discoveries looked up, from the owner's to-dos and projects, and its finds (discoveries.py)
+           'digest_items': ('feedback', 'topic'),  # More or Less like this on a Daily digest's pick, and what the pick is about (machine/routines/reading_digest.py)
+           'discover_topics': ('topic',), 'discover_finds': ('title',),  # what Discoveries looked up, from the owner's to-dos and projects, and its finds (machine/routines/discoveries.py)
            'follow_up_advice': ('why',),  # why a run would stop following up (follow_ups.py)
            'skill_hints': ('why',),  # why a run wants a skill, in its own words (machine/skills/core.py)
            # a review a teammate was asked for: the draft, their answer and its steps (machine/fleet/reviews.py); the retired follow-up splits
@@ -156,8 +156,8 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'team_mail': ('body',), 'team_records': ('body',), 'team_files': ('name', 'data'), 'team_blobs': ('dk',), 'share_lines': ('line',),
            'agent_jobs': ('brief', 'asks', 'progress', 'summary', 'diff', 'files', 'error', 'answers'),
            'ai_activity': ('detail',),  # what a connected AI asked for and got, in short (ai_access.py)
-           'ai_event_outbox': ('body',),  # an event for a connected AI: to-do titles, why, promise text (ai_events.py)
-           'ai_event_subs': ('secret', 'old_secret'),  # the AI's key that signs what it is sent (ai_events.py)
+           'ai_event_outbox': ('body',),  # an event for a connected AI: to-do titles, why, promise text (machine/ai/events.py)
+           'ai_event_subs': ('secret', 'old_secret'),  # the AI's key that signs what it is sent (machine/ai/events.py)
            'ai_writes': ('changes',),  # a connected AI's Graph change, before and after, for its Undo (ai_access.py)
            # a to-do's title while its push, email line or handoff email waits to go, and the line a woken phone shows (notify.py)
            'notify_queue': ('title', 'payload'), 'notify_app_lines': ('line', 'body'),

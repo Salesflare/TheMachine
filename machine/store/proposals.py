@@ -28,7 +28,7 @@ and messages that leave with a Work Fleet all reach it. Nothing here is pruned b
 Nothing reads these tables but this module (a test checks that): no search and no sharing. The knowledge export asks
 history() for the to-dos it carries (machine/export/experience_records.py), with private evidence left out. The
 owner's connected AIs read them only through that module's history() and resting_on(), which apply today's rules
-(ai_experience.py: get_todo's history, why_not). The owner's own full export has them, as it has every table.
+(machine/ai/experience.py: get_todo's history, why_not). The owner's own full export has them, as it has every table.
 
 Off with "keep_proposals": false in config.json: nothing new is logged; rows already kept stay, and deletion still
 reaches them."""

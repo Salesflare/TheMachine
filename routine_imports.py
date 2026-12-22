@@ -6,7 +6,7 @@ suggestion with a real preview run (machine/app/routines.py). Only jobs that are
 once a day qualify; OpenClaw's own upkeep (jobs a plugin manages, the heartbeat) never does. What a job's prompt says,
 including corrections added to it later, is the run's to read and fold into one definition.
 
-A job that runs a script comes with it as the routine's Get data step (routines.py steps): one whose prompt says to run
+A job that runs a script comes with it as the routine's Get data step (machine/routines/core.py steps): one whose prompt says to run
 exactly a command ("Run exactly: python3 …"), or one that reads what a separate command job collected before it (a
 collector and model pair: its prompt names the command job by id or name). A command with a token-like argument never
 comes along.

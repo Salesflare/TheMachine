@@ -1276,7 +1276,7 @@ class ProposalLog(unittest.TestCase):
         users = {name for name, text in self.sources({'.py'}) if re.search(r'proposals\.history\(|proposals\.resting_on\(|talk_live\.showings\(', text)}
         # experience_records.py: the knowledge export's proposals.jsonl (schema 2), private evidence left out; and its
         # privacy-safe history() and resting_on() for any other reader (today's rules applied, withheld words never returned):
-        # the experience reader and a connected AI's get_todo history and why_not (ai_experience.py) use those
+        # the experience reader and a connected AI's get_todo history and why_not (machine/ai/experience.py) use those
         self.assertEqual(users - {'machine/store/proposals.py', 'machine/export/experience_records.py'}, set(),
                          'history() feeds no prompt, search or share yet: say in the pull request what reads it and why')
 
@@ -1381,7 +1381,7 @@ MODEL_RUN_SITES = {
     'machine/experiments/turns.py': 1,
     'machine/app/ai_drafts.py': 1, 'machine/app/batch_review.py': 1, 'machine/app/bot.py': 1, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1,
     'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 3, 'machine/app/one_turn.py': 1,
-    'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/message_reply.py': 1,
+    'machine/app/draft_first.py': 1, 'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/message_reply.py': 1,
     'machine/app/promise_checks.py': 3, 'machine/app/result_checks.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2,
     'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/workers.py': 1,
     'machine/app/shop_todos.py': 1,

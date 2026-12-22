@@ -71,8 +71,8 @@ KINDS = (
     # plan to drop or a cancel the merchant only takes on their site is asked for there, as in any to-do's chat.
     TodoKind('subs', 'machine.routines.subscriptions', test='is_subs', table='subs_items', quiet=True, close_only=True, chat=True,
              refused=lambda: i18n.t('Pick Keep or Cancel it for each one on the to-do.')),
-    # The Daily digest (reading_digest.py): why each one matters, More or Less like this. Reading, never urgent.
-    TodoKind('digest', 'reading_digest', test='is_digest', table='digest_items', quiet=True, reading=True, close_only=True,
+    # The Daily digest (machine/routines/reading_digest.py): why each one matters, More or Less like this. Reading, never urgent.
+    TodoKind('digest', 'machine.routines.reading_digest', test='is_digest', table='digest_items', quiet=True, reading=True, close_only=True,
              refused=lambda: i18n.t('A digest is only for reading.'),
              reads='SELECT suggestion_id,item,feedback FROM digest_items WHERE suggestion_id IN (SELECT value FROM json_each(?))', read_as='rows'),
     # Birthdays' import from Facebook (machine/routines/birthdays_facebook.py): Import, the preview, Save. Only its view is its own.
@@ -84,9 +84,9 @@ KINDS = (
     # Reorders: Do it on the dashboard only (reorder_checkout), so the owner reviews and pays at the store.
     TodoKind('reorder', 'machine.routines.reorder', test='is_reorder', metas=False, table='reorder_todos', quiet=True, close_only=True,
              refused=lambda: i18n.t('Open it at the store from the to-do.')),
-    # A goal proposal (goals.py): Yes, Edit or Not a goal, then how important and what success looks like, on the to-do.
+    # A goal proposal (machine/routines/goals.py): Yes, Edit or Not a goal, then how important and what success looks like, on the to-do.
     # Quiet: it waits in the list. It closes by itself once the goal is answered (goals_app.goal_action).
-    TodoKind('goal', 'goals', test='is_goal', view='todo_view', metas=False, table='goals', quiet=True, close_only=True, keyed=True,
+    TodoKind('goal', 'machine.routines.goals', test='is_goal', view='todo_view', metas=False, table='goals', quiet=True, close_only=True, keyed=True,
              refused=lambda: i18n.t('Answer it on the to-do.')),
     # An experiment on a goal (machine/experiments/ledger.py): what would change and how it is judged, read live, and the
     # one button that starts exactly that. No agent works on it: what it says comes from a model.

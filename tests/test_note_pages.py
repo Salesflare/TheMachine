@@ -1,4 +1,4 @@
-"""Trips and events (note_pages.py, machine/app/note_pages.py): how sync keeps them under Trips with what an owner changed
+"""Trips and events (machine/knowledge/note_pages.py, machine/app/note_pages.py): how sync keeps them under Trips with what an owner changed
 before on top, their Calendar bands and their page; and the notes of the Notes feature that is gone, which stay in
 the database untouched and show nowhere. Made-up data only."""
 import json
@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 import machine.main as machine_main
-import note_pages  # noqa: E402
+from machine.knowledge import note_pages  # noqa: E402
 from machine import actions  # noqa: E402
 from machine.owner_error import OwnerError  # noqa: E402
 from pinned import pinned  # noqa: E402

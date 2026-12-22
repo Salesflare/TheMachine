@@ -2,7 +2,7 @@
 open with X", "when did I last talk to X", "what did we say about Y" and "what did I decide about Z before" with the same records,
 under the same rules.
 
-GAPS lists the answers a surface still gets wrong until it moves onto knowledge.py; each move removes its lines. A gap
+GAPS lists the answers a surface still gets wrong until it moves onto machine/knowledge/core.py; each move removes its lines. A gap
 that starts passing fails here too, so the list only ever shrinks."""
 import sys
 import tempfile

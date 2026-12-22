@@ -18,7 +18,7 @@ import model_service
 import i18n
 from machine.routines import reorder
 from machine.routines import templates as routine_templates
-import routines
+from machine.routines import core as routines
 import todo_areas
 from connectors import shop
 from machine import todo_states

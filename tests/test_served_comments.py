@@ -3,7 +3,7 @@ lines keep their numbers, and that a file it isn't sure of goes out as it was. t
 app's own files with a real parser."""
 import unittest
 
-import ai_apps
+from machine.ai import apps as ai_apps
 import dashboard_parts
 from machine.web import comments, serving
 

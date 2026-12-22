@@ -17,6 +17,7 @@ Callers treat it as "not checked yet, try again soon", never as a failure, a pro
 Claude Code's own print mode (claude_print.py) is not an `openclaw` command and never takes a slot: ungated() hands it
 plain subprocess.run. tests/test_architecture.py checks that app code uses the gate."""
 import contextlib
+import logging
 import os
 import subprocess
 import sys
@@ -27,9 +28,11 @@ from pathlib import Path
 from machine import child_oom
 
 LAYER = 0
+LOG = logging.getLogger('personal-assistant')
 
 GB4 = 3_900_000_000  # a "4 GB" server reports a little less
 MAX_SLOTS = 4
+KILLED = (-9, 137)  # stopped by the kernel at the service's memory ceiling: the command, or the process it waits for
 
 
 class SlotBusy(subprocess.TimeoutExpired):
@@ -114,7 +117,10 @@ def try_run(args, *, timeout=None, **kwargs):
 def _run(args, **kwargs):
     if sys.platform == 'linux':
         # Exec in the same child so its workers inherit the score. Python preexec_fn can deadlock a threaded server.
-        args = [sys.executable, '-IS', child_oom.__file__, *args]
+        done = subprocess.run([sys.executable, '-IS', child_oom.__file__, *args], **kwargs)
+        if done.returncode in KILLED:  # which command, for a support report: its two words or its file, never what it was given
+            LOG.warning('openclaw command killed command=%s code=%s', '-'.join(Path(a).name for a in args[1:3]), done.returncode)
+        return done
     return subprocess.run(args, **kwargs)
 
 

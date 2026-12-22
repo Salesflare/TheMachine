@@ -3,7 +3,7 @@ import json
 
 import ai_access
 import graph
-import knowledge
+from machine.knowledge import core as knowledge
 import security_levels
 from machine.skills import core as skills
 from machine.export.knowledge import scrub, skill_slug

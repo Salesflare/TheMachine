@@ -1,4 +1,4 @@
-"""Connected AIs and meeting notes (ai_meetings.py; docs/ai-connections.md, Messages): with Messages on, list_events names
+"""Connected AIs and meeting notes (machine/ai/meetings.py; docs/ai-connections.md, Messages): with Messages on, list_events names
 a meeting's notes, search_messages finds them and read_thread reads them, marked and in Activity. Without Messages
 nothing of them goes out, and never: a transcript (its own kind, or pasted into the notes), the notes of a meeting kept
 private, outside the area, on someone else's calendar or gone."""

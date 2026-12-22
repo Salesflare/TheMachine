@@ -1,4 +1,4 @@
-"""The Pages tab (living_pages.py, page_shape.py): a page the owner shapes by a sentence or by hand, its tables read from
+"""The Pages tab (living_pages.py, machine/knowledge/page_shape.py): a page the owner shapes by a sentence or by hand, its tables read from
 their messages, and the pages made before. A real sealed store; the model is made up, and so is all data."""
 import datetime as dt
 import json
@@ -14,8 +14,8 @@ import machine.main as main
 from machine import actions
 from machine.app import preparation
 from machine.owner_error import OwnerError
-import note_pages
-import page_shape
+from machine.knowledge import note_pages
+from machine.knowledge import page_shape
 import timeutil
 from pinned import pinned
 

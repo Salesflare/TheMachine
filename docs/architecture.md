@@ -49,7 +49,7 @@ Do it → one model turn when it is a plain reply with everything at hand (`one_
 | `config.example.json` | Every configuration key with example values |
 | `embeddings.py` | Optional related signals by meaning, through a local embedding server |
 | `graph.py` | People and projects: a living graph rebuilt from signals, to-do decisions, project labels and merges |
-| `knowledge.py` | One brain behind every surface: who someone is, their latest messages, what is open with them and when you last talked, the same for the chat, Talk, connected AIs and the Graph pages, under each caller's rules (see below) |
+| `machine/knowledge/core.py` | One brain behind every surface: who someone is, their latest messages, what is open with them and when you last talked, the same for the chat, Talk, connected AIs and the Graph pages, under each caller's rules (see below) |
 | `crm.py`, `machine/people/crm_import.py`, `crm_fixes.py` | The Graph as a CRM: owners, change history, filters and sorts done on the Machine, merged organizations with several websites, and CSV import with undo, easy fixes shown before and after, and a check by the owner's model (an `import` agent run that sees headers, a few values and unclear cells) |
 | `voice_input.py`, `voice_worker.py`, `pins/voice-requirements.txt` | [Voice input](voice.md): the mic in the dashboard's message boxes; speech to text with OpenAI when the Machine has it, else on the Machine (faster-whisper in its own virtualenv, without its media decoder, prepared ahead of time once the Machine is live and quiet) |
 | `voice_labels.py`, `voice_labels_worker.py` | [Voice labels](voice.md#voice-labels-listen-all-day), an owner-only experiment: who said what in Listen all day's transcripts, told apart by voice on the Machine, in Voice input's virtualenv |
@@ -69,7 +69,7 @@ Python's standard library and SQLite are enough: no database server, queue, web 
 - Each source page commits its events and next cursor in one transaction, so a crash replays the page instead of losing or duplicating it.
 
 **One brain.** The chat's tools, Talk, connected AIs (MCP) and the dashboard ask the same questions about people,
-organizations and projects. `knowledge.py` answers them once:
+organizations and projects. `machine/knowledge/core.py` answers them once:
 
 - `find` and `record`: a name, address, handle or phone number, however it is written;
 - `latest_messages`: what the record's Graph page timeline shows (every merged identity, an organization's people,
@@ -345,7 +345,12 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   say so. A conversation the to-do never asked for still gets its wait. A tool call resends
   the whole session, so each call saved is a large share of a run. Slack is asked for the resting conversations with the
   to-do's people as the run starts, so they are usually in by the time it saves. A message or handoff saved while
-  Slack still reads the people's conversations doesn't wait at all: the save is held on the Machine
+  Slack still reads the people's conversations doesn't wait at all. On the owner's own Do it the draft shows at once, with the line
+  "Still checking Slack" (`machine/app/draft_first.py`; state in `preparation_runs.held_end`, `shown`). Once the reads
+  are in, only if something came, one short turn (`machine/prompts/draft_since.py`) says whether the draft stands,
+  changes (rewritten in place, in one transaction with the check that nobody took it in hand) or is done already (it
+  looks done, never closed under them). A draft they edited, have open to send or sent stays, with a short line in the
+  chat. For a draft made ahead, or with `draft_before_slack: false`, the save is held on the Machine
   (`preparation_runs.held`, sealed) and the run ends its turn. It lands by itself once those reads are in, at most 15
   minutes later, through the same checks as the run's own save. If the people wrote since, one short background turn
   judges it: done already closes it by itself; otherwise the run's session carries on with those messages to read

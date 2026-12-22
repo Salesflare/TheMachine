@@ -52,7 +52,7 @@ try{
   assert.equal(await edit.locator('select').count(),3);
   assert.equal((await edit.locator('.ai-msg-note').first().innerText()).trim(),`Messages ${messagesNote}`);
   assert.deepEqual(await edit.locator('button:not([data-ai-event])').allInnerTexts(),['Activity','Turn off now','Remove']);
-  // Events (ai_events.py): one switch per event, all off to start; a click saves the ones on, and only for this AI
+  // Events (machine/ai/events.py): one switch per event, all off to start; a click saves the ones on, and only for this AI
   const events=edit.locator('[data-ai-event]');
   assert.deepEqual(await events.evaluateAll(b=>b.map(x=>[x.dataset.aiEvent,x.getAttribute('aria-checked'),x.labels[0]?.textContent])),
    [['send_when_asked','false','Send when I say so'],['todo.created','false','New to-dos'],['meeting.briefing_ready','false','Meeting briefings'],['promise.due','false','Promises due']]);

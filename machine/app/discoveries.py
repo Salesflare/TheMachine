@@ -1,5 +1,5 @@
 """Discoveries, the App's part: its routine template (routine_templates.Template), listed in machine/main.py's
-ROUTINE_TEMPLATES (docs/code-map.md). discoveries.py has the rules.
+ROUTINE_TEMPLATES (docs/code-map.md). machine/routines/discoveries.py has the rules.
 
 Its run (run, from machine.app.routines.routine_template_run, also once the owner edited its words: routine_templates.BOUND):
 plain code reads what the owner works on; nothing there ends the run as nothing new, without a model. Else, in a
@@ -15,10 +15,10 @@ import logging
 import help_chat
 import i18n
 import model_service
-import discoveries
+from machine.routines import discoveries
 import graph
 from machine.routines import templates as routine_templates
-import routines
+from machine.routines import core as routines
 from machine import model_reply, openclaw_cli, signin_search
 from models import background_model
 import timeutil
@@ -107,7 +107,7 @@ class DiscoverTemplate(routine_templates.Template):
             self.discover_end(run, error='runtime_error')
 
     def discover_run(self, run):
-        """Plan, search, judge, keep (discoveries.py), each area on its own with only its own lines, topics and finds."""
+        """Plan, search, judge, keep (machine/routines/discoveries.py), each area on its own with only its own lines, topics and finds."""
         now, test = timeutil.clock(), routines.is_test(run)
         accounts = self.config.get('accounts', [])
         with self.store.connect() as db:

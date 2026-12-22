@@ -12,7 +12,7 @@ import subprocess
 import threading
 
 import bounces
-import goals
+from machine.routines import goals
 import graph
 import i18n
 import locale_prefs

@@ -1,4 +1,4 @@
-/* Every app's frame (ai_apps.py): the dashboard's design tokens come first, as they are; the host's own look wins
+/* Every app's frame (machine/ai/apps.py): the dashboard's design tokens come first, as they are; the host's own look wins
    where it sends one (apps/bridge.js puts its variables on the page). Fluid from 320px, no scroll inside the card. */
 :root{color-scheme:light dark;--inset-top:0px;--inset-right:0px;--inset-bottom:0px;--inset-left:0px;
   --app-bg:var(--color-background-primary,var(--c-surface));--app-text:var(--color-text-primary,var(--c-text));

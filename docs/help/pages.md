@@ -3,7 +3,7 @@ title: Pages
 area: graph
 summary: Private pages you shape yourself, with the numbers of your connected services, tables from your messages and your own words.
 covers: tab:pages
-code: living_pages.py, page_shape.py, page_figures.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: living_pages.py, machine/knowledge/page_shape.py, page_figures.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
 ---
 **Pages** is an experiment. When it's on for your Machine, it shows in the sidebar. Pages stay private.

@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-import ai_experience
+from machine.ai import experience as ai_experience
 import deletion_reach
 import machine.main as machine_main
 from machine.app import ask_memory, recall

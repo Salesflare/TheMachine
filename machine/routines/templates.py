@@ -9,7 +9,7 @@ hour (HOURLY): plain code lists the mail by unknown senders that is new since it
 does one small model call (no tools, no agent) read just those. Each ends in at most one to-do with a
 choice per item (mail_cleanup.py), and nothing changes until the owner confirms there. Birthdays is plain code too
 (machine/routines/birthdays.py, machine/app/birthdays.py): a to-do per close contact with a birthday today, its greeting drafted on their usual
-channel and sent only when the owner says so. Daily digest (reading_digest.py, machine/app/reading_digest.py): plain code lists
+channel and sent only when the owner says so. Daily digest (machine/routines/reading_digest.py, machine/app/reading_digest.py): plain code lists
 the new unread newsletters, and only when there are any does one small model call pick the few worth reading, for the
 interests the owner sees and edits on its card. Subscriptions and trials runs every month (MONTHLY;
 machine/routines/subscriptions.py, machine/app/subscriptions.py): plain code finds recurring charges and trial, renewal and price notices in the
@@ -29,7 +29,7 @@ Connect the dots runs every week (WEEKLY; machine/app/connect_dots.py): the week
 unchanged, with its checks, its dedup and Work and Personal apart, at most four to-dos. An owner who had config
 `opportunities` on gets it once, as a routine of this template (ConnectDots.start), and the old weekly worker never
 runs while one exists (ever).
-Discoveries runs every week (WEEKLY; discoveries.py, machine/app/discoveries.py): plain code reads what the owner works on, and
+Discoveries runs every week (WEEKLY; machine/routines/discoveries.py, machine/app/discoveries.py): plain code reads what the owner works on, and
 only when there is any does one small model call pick what to look up; a few web searches with code-checked queries,
 then, only when they found pages not read before, one more small call keeps what could change what the owner does,
 each an ordinary quiet to-do with its pages as sources. A rename alone keeps this cheap path.
@@ -184,7 +184,7 @@ def rule(key):
 def hourly_spam(db, stamp, ids=None):
     """A Spam cleanup added while it ran daily, still on the template's time (the owner never changed when): hourly
     from now on, its first hourly run right away. Changed when: left as the owner set it."""
-    import routines  # routines.py owns the table
+    from machine.routines import core as routines  # machine/routines/core.py owns the table
     return routines.rerule(db, 'template:spam', {'unit': 'day', 'n': 1}, AT, routines.HOURLY, stamp, ids)
 
 

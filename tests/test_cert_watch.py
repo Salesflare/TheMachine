@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from machine.app import ai_access as ai_app
-import ai_reach
+from machine.ai import reach as ai_reach
 import test_ai_reach as reach_tests
 from machine.app import cert_watch
 from machine.config import STAYS_HERE

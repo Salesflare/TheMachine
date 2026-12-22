@@ -17,7 +17,7 @@ import logging
 import i18n
 from machine.routines import opportunities
 from machine.routines import templates as routine_templates
-import routines
+from machine.routines import core as routines
 from machine.owner_error import OwnerError
 
 LOG = logging.getLogger('personal-assistant')

@@ -351,14 +351,15 @@ class HandledCheckApp:
                     found.append({'id': e['id'], 'at': e['occurred_at'], 'channel': 'slack', 'where': 'elsewhere', 'who': who})
         return newest_since(found, limit)
 
-    def handled_gate(self, suggestion_id, job_id, actions, held=False):
+    def handled_gate(self, suggestion_id, job_id, actions, held=False, first=False):
         """Before a run's message or handoff for someone is saved for the owner: None to save, else what comes first.
         While Slack still reads the conversations with its people that rest: Hold, and the save is held on the Machine
         (save_prepared, held_release) instead of the run waiting for those reads. Then the messages with them that came
         after its evidence are named once, to read: done already is outcome already_done, and it closes by itself
         (handled_close). held: a Release, the held save's own turn (held_release): nobody reads a text, so those messages
         get one short background judgment (handled_judge): Done when it shows the to-do done, Newer when not, Unjudged
-        when there is none now. Once handed back (held.spent) or past its hold (held.land), only Done stops it."""
+        when there is none now. Once handed back (held.spent) or past its hold (held.land), only Done stops it.
+        first: the draft shows before those reads (draft_first.py): what is here already is still named first, then Hold."""
         if not job_id or not any(a.get('kind') in REACHES for a in actions):
             return None
         key = 'job:' + str(job_id)
@@ -372,7 +373,7 @@ class HandledCheckApp:
                 return None
             names = plain_names(db, people)
             pending = self.handled_wait(db, key, ids, row['title'], actions)
-        if pending:
+        if pending and not first:
             return Hold(names, pending)
         with self.store.connect() as db:
             found = self.handled_since(db, ids, people)
@@ -384,7 +385,7 @@ class HandledCheckApp:
             shown.update(x['id'] for x in found if reads.has(job_id, x['id']))
         new = [x for x in found if x['id'] not in shown]
         if not new:
-            return None
+            return Hold(names, pending) if pending else None
         if held:
             verdict = None if held.land else self.handled_judge(
                 {'id': suggestion_id, 'title': row['title'], 'next_action': json.dumps({'kind': 'menu', 'actions': actions})}, new)
@@ -443,10 +444,14 @@ class HandledCheckApp:
         if thread and thread.is_alive():
             return
         with self.store.connect() as db:
-            if not db.execute('SELECT 1 FROM preparation_runs WHERE held IS NOT NULL LIMIT 1').fetchone():
+            if not db.execute('SELECT 1 FROM preparation_runs WHERE held IS NOT NULL LIMIT 1').fetchone() and not preparation_state.checking(db):
                 return
-        self._held_thread = threading.Thread(target=self.held_run, name='held-saves', daemon=True)
+        self._held_thread = threading.Thread(target=self.held_and_shown, name='held-saves', daemon=True)
         self._held_thread.start()
+
+    def held_and_shown(self):
+        self.held_run()
+        self.draft_checks()  # drafts shown while Slack was still read (draft_first.py)
 
     def held_run(self):
         """Each held save, oldest first. One that fails is tried again on the next pass, at most HELD_TRIES times
@@ -599,6 +604,9 @@ class HandledCheckApp:
                     break
                 if row['id'] in linked or wait.spent(row['id']):
                     continue
+                first = preparation_state.shown_first(db, row['id'])
+                if first in (preparation_state.SHOWN, preparation_state.TOUCHED):
+                    continue  # its own check is under way (draft_first.py)
                 try:
                     actions = next_actions.actions(row['next_action']) if row['next_action'] else []
                 except (ValueError, TypeError, AttributeError):
@@ -616,7 +624,7 @@ class HandledCheckApp:
                 if found:
                     found = self.without_linked_replies(db, row['id'], found)
                     if found:
-                        pages.append((dict(row), found))
+                        pages.append(({**dict(row), 'shown_first': bool(first)}, found))
                 if len(pages) >= CHECKS_PER_TURN:
                     break
         if not pages:
@@ -728,7 +736,9 @@ class HandledCheckApp:
                 continue
             done = self.handled_answer(card, found, answers)
             job = card.get('reply_job')
-            if done and self.store.close_handled(card['id'], done.reason, [done.event_id], seen=card.get('seen'), reply_job=job):
+            if done and card.get('shown_first'):  # its draft showed before Slack was read: never closed under them (draft_first.py)
+                self.store.mark_looks_handled(card['id'], done.reason, [done.event_id])
+            elif done and self.store.close_handled(card['id'], done.reason, [done.event_id], seen=card.get('seen'), reply_job=job):
                 closed += 1
             elif job:
                 with self.store.connect() as db:
