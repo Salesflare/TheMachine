@@ -40,6 +40,7 @@ class Settings:
     """off(name): switched off there. keeps(names): the settings that keep a run with these tools on OpenClaw, by their name only."""
 
     def __init__(self):
+        self.tool_servers = []  # the names of those that are on, for tools/mcp.py
         self.rules, self.closed, self.unmapped = [], set(), {}  # unmapped: {setting: the tools it is about, None for all}
 
     def off(self, name):
@@ -100,6 +101,7 @@ def _read(out, found):
         if len(more) > 1:  # which of the two counts is OpenClaw's to say
             out.unmapped['tools.alsoAllow'] = None
         out.rules.append(_one_of([*PROFILES[profile], *(more[0] if more else ())]))
+    out.tool_servers = sorted(name for name, server in _part(_part(found, 'mcp'), 'servers').items() if isinstance(server, dict) and server.get('enabled') is not False)
     if _part(found, 'browser').get('enabled') is False:
         out.closed.add('browser')
 
