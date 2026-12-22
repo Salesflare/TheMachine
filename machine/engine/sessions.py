@@ -43,19 +43,17 @@ SAVES = ('prepare', 'preparation_blocked')  # what ends a to-do's work: one tran
 def outcome(db, job, call):
     """What became of a to-do run's call that was under way when the app ended, from what was written down around it
     (gate.call): the text the model gets, 'saved' when its result is on the to-do, or None: it began, and nobody knows."""
-    if call['name'] != gate.NAME:
-        return None
     row = db.execute('SELECT result,error,finished_at FROM preparation_calls WHERE job_id=? AND call_id=?', (job, preparation_state.journal_id(db, call['id']))).fetchone()
     if row is None:
-        return NOT_DONE  # written down before it is done, so it never began
+        return NOT_DONE  # the gate writes it down before it is done, whatever the tool: it never began
     if row[2]:
         if row[1]:
             return json.dumps({'error': row[1]}, ensure_ascii=False)
         said = preparation_state.decoded(row[0])
         parts = said.get('content') if isinstance(said, dict) else None
         return parts[0]['text'] if parts else '{"note": "This was done. What it answered was too long to keep: read it again if you need it."}'
-    action, args = gate.parsed(call['name'], call['arguments'])
-    if action not in SAVES or args.get('send_now'):
+    given = gate.parsed(call['arguments'])
+    if call['name'] != gate.NAME or given.get('action') not in SAVES or given.get('send_now') or (given.get('args') or {}).get('send_now'):
         return None
     now = db.execute('SELECT status FROM preparations WHERE job_id=?', (job,)).fetchone()
     return NOT_DONE if now and now[0] in ('starting', 'running') and not preparation_state.held(db, job) else 'saved'

@@ -15,6 +15,7 @@ from machine import feature_flags
 from machine.engine import finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
 from machine.engine.route import route
+from machine.engine.tools import policy
 from machine.store import model_use, runtime_items
 
 LOG = logging.getLogger('personal-assistant')
@@ -156,7 +157,7 @@ class Runner:
             with self.app.store.connect() as db:
                 for call in waiting:
                     if not tools.together(run, call['name'], call['arguments']):
-                        ended[call['id']] = sessions.outcome(db, job, call) if kind.name == 'preparation' else None
+                        ended[call['id']] = sessions.outcome(db, job, call) if policy.RULES[kind.name].journal else None
                 if None in ended.values():
                     runtime_items.mark(db, job, status='lost', error='cut_off')
                     return None
