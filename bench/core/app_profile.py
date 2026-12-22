@@ -163,23 +163,47 @@ def on_thread(call, wait=300):
     return time.monotonic() - began, found.get('cpu', -1.0), found.get('error', 'still running')
 
 
+OPENED = [0, 0]  # database connections opened, and Store.connect blocks asked for
+
+
+def count_connections():
+    """Count what Store._connect opens, and how often a step asks for one (a round's kept one is asked for, not opened)."""
+    from machine.store import core
+    real, asked = core.sqlite3.connect, core.StoreCore._connect
+
+    class Counting:
+        def __getattr__(self, name):
+            return getattr(__import__('sqlite3'), name)
+
+        def connect(self, *args, **kwargs):
+            OPENED[0] += 1
+            return real(*args, **kwargs)
+
+    def ask(self, *args, **kwargs):
+        OPENED[1] += 1
+        return asked(self, *args, **kwargs)
+    core.sqlite3, core.StoreCore._connect = Counting(), ask
+
+
 def steps(folder, rounds=3):
     app, table = app_of(folder), {}
+    count_connections()
     first = memory()
     for turn in range(rounds):
         for name, call in background(app).items():
             fresh_peak()
-            before, io = memory(), read_bytes()
+            before, io, opened = memory(), read_bytes(), list(OPENED)
             took, cpu, error = on_thread(call)
             now = read_bytes()
             table.setdefault(name, []).append({'s': took, 'cpu': cpu, 'grew': memory() - before, 'peak': memory('VmHWM') - before,
-                                               'read': (now['rchar'] - io['rchar']) / 1e6, 'wrote': (now['wchar'] - io['wchar']) / 1e6, 'error': error})
+                                               'read': (now['rchar'] - io['rchar']) / 1e6, 'wrote': (now['wchar'] - io['wchar']) / 1e6, 'error': error,
+                                               'opened': OPENED[0] - opened[0], 'asked': OPENED[1] - opened[1]})
     out = []
     for name, runs in table.items():
         middle = lambda key: round(statistics.median(r[key] for r in runs), 3)
         out.append({'step': name, 'first_ms': round(runs[0]['s'] * 1000), 'ms': round(middle('s') * 1000), 'cpu_ms': round(middle('cpu') * 1000),
                     'least_ms': round(min(r['s'] for r in runs) * 1000), 'most_ms': round(max(r['s'] for r in runs) * 1000), 'peak_mb': round(max(r['peak'] for r in runs), 1),
-                    'read_mb': round(middle('read'), 1), 'wrote_mb': round(middle('wrote'), 2), **({'error': runs[-1]['error']} if runs[-1]['error'] else {})})
+                    'read_mb': round(middle('read'), 1), 'wrote_mb': round(middle('wrote'), 2), 'opened': middle('opened'), 'asked': middle('asked'), **({'error': runs[-1]['error']} if runs[-1]['error'] else {})})
     say(part='steps', rounds=rounds, start_mb=first, end_mb=memory(), steps=sorted(out, key=lambda r: -r['ms']))
     sys.stdout.flush()
     os._exit(0)
