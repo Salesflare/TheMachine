@@ -1,5 +1,5 @@
 // preparation-status-service.mjs: status checks answered from one process with the runner's own handle(), several at
-// once, each by its id; anything but a status check, and every check once it is on its way out (too old, too big, OpenClaw
+// once, each by its id, and a Do it's start; anything else, and every request once it is on its way out (too old, too big, OpenClaw
 // updated), goes back to the program; it exits when its input closes, when idle, or once retired and nothing is in
 // flight, saying bye first. The Gateway is stubbed.
 import assert from 'node:assert/strict';
@@ -68,18 +68,19 @@ function harness({runs = {}, ...options} = {}) {
   assert.equal(h.exited(), 0, 'it exits when the service closes its input');
 }
 
-// Starts and stops go back to the program; an invalid check fails as the program's non-zero exit; garbage is ignored
+// Stops, other kinds' starts and a start with images go back to the program; an invalid check fails as the program's non-zero exit; garbage is ignored
 {
   const h = harness();
   await h.started;
-  h.send('s1', {action: 'start', job_id: id(1), message: 'hi'});
+  h.send('s0', {action: 'start', kind: 'routine', job_id: id(1), message: 'hi'});
+  h.send('s1', {action: 'start', job_id: id(1), message: 'hi', attachments: [{type: 'image'}]});
   h.send('s2', {action: 'stop', job_id: id(1)});
   h.send('s3', {action: 'status', kind: 'other', job_id: id(1)});
   h.send('s4', {action: 'status', job_id: 'not-an-id'});
   h.input.write('not json\n');
   h.input.write(JSON.stringify({id: 'has space', request: {action: 'status', job_id: id(1)}}) + '\n');
   await wait(30);
-  assert.deepEqual(h.by(), {s1: {id: 's1', program: true}, s2: {id: 's2', program: true}, s3: {id: 's3', failed: true}, s4: {id: 's4', failed: true}});
+  assert.deepEqual(h.by(), {s0: {id: 's0', program: true}, s1: {id: 's1', program: true}, s2: {id: 's2', program: true}, s3: {id: 's3', failed: true}, s4: {id: 's4', failed: true}});
   assert.equal(h.calls.length, 0, 'nothing reached the Gateway');
   h.input.end();
 }
