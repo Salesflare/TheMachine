@@ -1,5 +1,6 @@
 """A to-do session as our own engine keeps it (machine/store/runtime_items.py): sealed on disk and opened for the next run,
 its month after a closed to-do, and what a delete takes. Every owner delete against it: tests/test_kept_experience.py."""
+import contextlib
 import datetime as dt
 import json
 import sqlite3
@@ -7,8 +8,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import journal_scrub
 import message_seal
 import retention
+import test_journal_scrub as scrub_cases
 from machine.main import Store
 from machine.store import runtime_items
 
@@ -56,6 +59,75 @@ class RuntimeItems(unittest.TestCase):
         with self.store.connect() as db:
             runtime_items.forget_mentions(db, lambda text: 'Zoë Parker' in text)
         self.assertEqual(self.left(), {'s-1'})
+
+    def test_a_delete_takes_a_kept_link(self):
+        link = 'https://shop.example.com/confirm?token=' + 'Ab3' * 14
+        self.keep('s-1', ago(1), text=f'Dana wrote: {link}')
+        self.keep('s-2', ago(1), text='Nothing')
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM runtime_items WHERE item LIKE '%token=Ab3%'").fetchone()[0], 1)
+            runtime_items.forget(db, ['s-1'])
+        self.assertEqual(self.left(), {'s-2'})
+        self.assertNotIn(b'token=Ab3', self.path.read_bytes())
+
+
+class Cleaned(unittest.TestCase):
+    """What a next turn can still read of an earlier one: links whole, no keys, no one-time codes."""
+    LONG = 'Ab3' * 14
+
+    def output(self, text):
+        return runtime_items.cleaned({'type': 'result', 'call': 'c', 'output': text})['output']
+
+    def test_links_stay_whole(self):
+        for link in ('https://shop.example.com/confirm?token=' + self.LONG, 'https://files.example.com/a.pdf?X-Amz-Credential=k&X-Amz-Signature=' + self.LONG,
+                     'https://example.com/cb?state=1&code=' + self.LONG, 'https://example.com/login?otp=482913&sig=' + self.LONG):
+            for text in (link, f'Your order: {link}, or call us.', f'<a href="{link}">open</a>', json.dumps({'items': [{'text': f'See {link}'}]}),
+                         json.dumps({'url': link, 'password': 'hunter2hunter2'}).replace('&', '\\u0026')):
+                kept = self.output(text)
+                self.assertIn(link, kept.replace('\\u0026', '&'))
+                self.assertNotIn('hunter2', kept)
+
+    def test_what_openclaw_takes_out_of_a_link_goes_here_too(self):
+        for link in ('https://example.com/?access_token=' + self.LONG, 'https://example.com/?a=1&api_key=' + self.LONG, 'https://robin:' + self.LONG + '@example.com/',
+                     'https://example.com/?t=gh' + 'p_' + self.LONG):
+            self.assertNotIn(self.LONG, self.output(f'See {link} now'), link)
+
+    def test_outside_a_link_all_goes_that_the_journal_drops(self):
+        """journal_scrub's own examples: the same result as there, but for links and the words that stand for a code."""
+        same = 0
+        for value, part in (*scrub_cases.SECRETS, *scrub_cases.CODES):
+            links = runtime_items.LINK.findall(value)
+            if not links:
+                want = journal_scrub.scrub(value, 'output', 1).replace(journal_scrub.mark(journal_scrub.CODE), runtime_items.CODE_GONE)
+                self.assertEqual(self.output(value), want, value)
+                self.assertNotIn(part, self.output(value), value)
+                same += 1
+            elif not any(part in link for link in links):
+                self.assertNotIn(part, self.output(value), value)
+        self.assertGreater(same, 40)
+        for value in scrub_cases.ORDINARY:
+            self.assertEqual(self.output(value), value)
+
+    def test_a_code_goes_and_says_where_to_look(self):
+        for text in ('Your verification code is 482913', json.dumps({'text': 'Your verification code is 482913. https://example.com/a?token=' + self.LONG})):
+            kept = self.output(text)
+            self.assertNotIn('482913', kept)
+            self.assertIn(runtime_items.CODE_GONE, kept)
+            self.assertEqual(self.output(kept), kept)
+
+    def test_always_on(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        store = Store(Path(temp.name) / 'events.sqlite')
+
+        @contextlib.contextmanager
+        def off():
+            with store.connect() as db:
+                db.journal_scrub = False
+                yield db
+        kept = runtime_items.Record(off, 's', 's', lambda: ago(1))
+        kept.add([{'type': 'call', 'id': 'c', 'name': 'exec', 'arguments': '{"command":"login --password hunter2hunter2"}'}])
+        self.assertNotIn('hunter2', json.dumps(kept.items()))
 
 
 class Sealed(unittest.TestCase):
