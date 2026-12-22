@@ -37,7 +37,7 @@ def words(app, db, o, tiles, have, level='read'):
         entry = next(x for x in have if x['id'] == o['account'])
         return f"{entry['name']} ({entry['service']}) stopped: {entry['says']}.", f"connect_source with account {o['account']}"
     if o['kind'] in ('cleanup', 'routine'):
-        import routine_offers
+        from machine.routines import offers as routine_offers
         if o['kind'] == 'cleanup':
             offer = routine_offers.view(db)
             why = f"{offer['name']}: {offer['what']} " + (f"{o['n']} older messages are in." if offer['key'] == 'revisit' else f"There are {o['n']} for it now.")

@@ -14,7 +14,7 @@ from machine.export import knowledge
 import machine.main as machine_main
 import notify
 import own_addresses
-import subscriptions
+from machine.routines import subscriptions
 from machine.app.subscriptions import SubscriptionsTemplate
 
 NOW = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)

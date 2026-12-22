@@ -1,4 +1,4 @@
-"""A routine's recipe (routine_recipe.py, docs/help/routines.md): the Machine writes the reading part of a routine
+"""A routine's recipe (machine/routines/recipe.py, docs/help/routines.md): the Machine writes the reading part of a routine
 itself, from a run's own report; the next runs read it in plain code before the turn, which only judges and writes.
 Only reads pass (the Machine's events, and gh or git commands that only read), checked again each run; dates are
 filled in by the Machine; a recipe that fails hands the reading back to the turn, which repairs it, and goes after
@@ -13,7 +13,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 import machine.main as machine_main
 
-import routine_recipe as rr  # noqa: E402
+from machine.routines import recipe as rr  # noqa: E402
 import timeutil  # noqa: E402
 from pinned import pinned  # noqa: E402
 

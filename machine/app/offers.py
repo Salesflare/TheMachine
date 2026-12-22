@@ -6,7 +6,7 @@ What can be picked, strongest first:
 - after the first look: a connection that stopped, no calendar, a source with evidence, and else WhatsApp, once, when
   the first look found to-dos or promises;
 - in use: a source the request needed and that isn't connected (`wanted`), a setup that didn't finish, a source with
-  evidence, then a mail cleanup (routine_offers.py) or a routine with its preview ready (routine_patterns.py).
+  evidence, then a mail cleanup (machine/routines/offers.py) or a routine with its preview ready (machine/routines/patterns.py).
 Never Stay in touch (NEVER), and nothing without a reason.
 
 When:
@@ -30,7 +30,7 @@ import datetime as dt
 import hashlib
 
 import own_addresses
-import routine_offers
+from machine.routines import offers as routine_offers
 import routines
 from machine import services
 from machine.app import setup_nudge

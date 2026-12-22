@@ -16,8 +16,8 @@ import logging
 import help_chat
 import model_service
 import i18n
-import reorder
-import routine_templates
+from machine.routines import reorder
+from machine.routines import templates as routine_templates
 import routines
 import todo_areas
 from connectors import shop

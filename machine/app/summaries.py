@@ -14,11 +14,11 @@ import graph
 import locale_prefs
 from machine import model_reply
 from models import background_model, openclaw_model
-import opportunities
+from machine.routines import opportunities
 import person_summary
 import project_about
 import project_stall
-import routine_templates
+from machine.routines import templates as routine_templates
 import run_stamp
 import timeutil
 from timeutil import now
@@ -274,7 +274,7 @@ class SummariesApp:
 
     def opportunity_step(self):
         """Once a week, on a work day in the owner's hours, with config opportunities on: work nobody asked for that only
-        shows across separate threads (opportunities.py). In a thread of its own, within the usage budget like every
+        shows across separate threads (machine/routines/opportunities.py). In a thread of its own, within the usage budget like every
         background turn. None when not started, and always once the Connect the dots routine exists (in any state): then
         the routine is its one runner (machine/app/connect_dots.py)."""
         if not opportunities.on(self.config) or not (self.config.get('review_worker') or {}).get('enabled'):
@@ -332,7 +332,7 @@ class SummariesApp:
                         aims = {area: [g['text'] for g in goals.confirmed(db, area)] for area in goals.AREAS}
                 except (sqlite3.Error, ValueError, KeyError, TypeError) as failure:
                     LOG.warning('goals opportunity error=%s', type(failure).__name__)
-            import what_changed
+            from machine.routines import what_changed
             run = what_changed.run_pass if revisit else opportunities.run_pass
             kept, read = run(self.store.connect, accounts, current, ask,
                              person_summary._language(locale_prefs.language_of(self.config)), dropped, dry, aims)

@@ -1,5 +1,5 @@
 """A person's birthday (docs/help/graph.md, "Birthday"): one value per person, the one their page shows and the
-Birthdays template reads (birthdays.py). Plain code, no model.
+Birthdays template reads (machine/routines/birthdays.py). Plain code, no model.
 
 It is kept as a fact (enrichment.person_facts, field birthday) on one of the person's identities: from a Google contact,
 a Facebook import, the owner's notes (notes_people.py, source notes) or the owner's own word (source owner). The owner's wins over every other and stays when a source
@@ -33,7 +33,7 @@ FIRST_YEAR = 1900
 
 def is_name(name):
     """Whether a field name means a birthday, in the languages the app speaks."""
-    import birthdays
+    from machine.routines import birthdays
     return birthdays.fold(name) in birthdays.FIELD_NAMES
 
 
@@ -82,7 +82,7 @@ def known(db, people, code=None):
     """{node id: {value, month, day, year, source, at}} for these people ({node id: {'info': ...}}, as
     birthdays.close_people), each the one birthday that counts; none for someone without one or whose birthday the
     owner removed. code: the owner's calling code, for a number kept without its own."""
-    import birthdays
+    from machine.routines import birthdays
     fold_fields(db)
     rows = _facts(db)
     if not rows or not people:
@@ -103,7 +103,7 @@ def known(db, people, code=None):
 
 def for_person(db, row, code=None):
     """The birthday on one person's page (a graph_nodes row), or None."""
-    import birthdays
+    from machine.routines import birthdays
     info = json.loads(row['info'] or '{}')
     if not _facts(db, birthdays.person_ids(row['id'], info, code)) and not _legacy(db):
         return None  # nothing under any of their identities: no need to look at everyone else's
@@ -142,7 +142,7 @@ def set_birthday(db, node_id, args, now, code=None):
     row = crm.node_row(db, node_id)
     if row['kind'] != 'person':
         raise OwnerError('A birthday is for a person')
-    import birthdays
+    from machine.routines import birthdays
     import enrichment
     ids = birthdays.person_ids(row['id'], json.loads(row['info'] or '{}'), code)
     if args.get('remove'):

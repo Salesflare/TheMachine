@@ -32,7 +32,7 @@ import hashlib
 import json
 import re
 
-import birthdays
+from machine.routines import birthdays
 import graph
 import person_summary
 import timeutil

@@ -1,4 +1,4 @@
-"""Runs the made-up friends in cases.json through the real Stay in touch template (stay_in_touch.py, machine/app/stay_in_touch.py)
+"""Runs the made-up friends in cases.json through the real Stay in touch template (machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py)
 day by day with a real model: a throwaway store, the routine run each morning, the messages, facts and page summaries
 arriving on their own day, and a model judging each nudge against what really happened. No message is sent.
 
@@ -61,7 +61,7 @@ def simulate(case, spec):
     import graph
     import machine.main as main
     import person_summary
-    import routine_templates
+    from machine.routines import templates as routine_templates
     from pinned import pinned
     folder = tempfile.TemporaryDirectory()
     store = main.Store(Path(folder.name) / 'e.sqlite')

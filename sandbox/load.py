@@ -550,7 +550,7 @@ def load_routines(store, base):
     """Routines (routines.py): two that ran a few times, as the Routines page shows them after a couple of weeks; one
     from an old OpenClaw job that ran well for a week (Turn off the old job?), two suggestions from OpenClaw jobs and one
     from mail the owner forwards by hand."""
-    import routine_triggers
+    from machine.routines import triggers as routine_triggers
     import routines
     now = base.replace(tzinfo=None)
     today = now.date()
@@ -580,7 +580,7 @@ def load_routines(store, base):
                     run_id = routines.begin(db, rid, (today - dt.timedelta(days=days)).isoformat(), stamp(days * 24 * 60, base))
                     routines.finish(db, run_id, 'ready' if days == 2 else 'nothing', stamp(days * 24 * 60 - 3, base),
                                     result=result if days == 2 else None, why=None if days == 2 else 'Nothing new this week')
-        # one from what the owner does by hand (routine_patterns.py): school and club mails forwarded to Robin one by one
+        # one from what the owner does by hand (machine/routines/patterns.py): school and club mails forwarded to Robin one by one
         friday = today + dt.timedelta(days=(4 - today.weekday()) % 7)
         why = {'kind': 'forward', 'n': 6, 'weeks': 3, 'to': 'Robin'}
         rid = routines.create(db, 'Sort a pattern: Forwards to Robin', {'unit': 'week', 'n': 1}, friday, '08:00', now, stamp(3 * 24 * 60, base),
@@ -590,7 +590,7 @@ def load_routines(store, base):
                            instructions='Every Friday, sum up the week’s school and swim club mails for Robin',
                            text='**School trip** on Thursday: packed lunch and a rain jacket.\n- Swim club: no training next Tuesday\n'
                                 '- Parent evening sign-up closes Monday')
-        # one that runs when something happens (routine_triggers.py): a run a bug report started, then a test against history
+        # one that runs when something happens (machine/routines/triggers.py): a run a bug report started, then a test against history
         got = routine_triggers.read('Whenever a customer reports a bug, check GitHub for existing reports and prepare a follow-up')
         bugs = routines.create(db, got['instructions'], None, today, None, now, stamp(6 * 24 * 60, base), name='Bug reports',
                                trigger=got['trigger'])

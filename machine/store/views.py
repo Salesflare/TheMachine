@@ -88,7 +88,7 @@ import priority
 import recurring
 import result_files
 import routine_changes
-import routine_offers
+from machine.routines import offers as routine_offers
 import shared_connectors
 from machine.skills import core as skills
 from sources import CALENDAR_SERVICES, short_outage
@@ -1251,7 +1251,7 @@ class ViewsStore(ConversationStore):
             # Follow-ups going out spaced, per board: "Sending 3 of 8…", then "Sent 8" (follow_ups.progress)
             result['follow_up_progress'] = follow_ups.progress(db, now())
             result['recurring_offer'] = recurring.offer_view(db)  # "Make this a recurring to-do?", once (recurring.py)
-            result['routine_offer'] = routine_offers.view(db)  # "Turn on Newsletter cleanup?", once (routine_offers.py)
+            result['routine_offer'] = routine_offers.view(db)  # "Turn on Newsletter cleanup?", once (machine/routines/offers.py)
             counts = signal_counts(db, not self.accounts, review_wait.connected(self.accounts, coding_chats.ACCOUNT_IDS))
             result['review_health'] = {**counts, 'last_completed': db.execute("SELECT max(finished_at) FROM analyses WHERE status='complete'").fetchone()[0]}
             if counts['set_aside'] and not lean:  # the list under the count: what each is waiting for (review_last_look.py)

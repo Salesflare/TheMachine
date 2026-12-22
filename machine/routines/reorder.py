@@ -31,8 +31,8 @@ import i18n
 import locale_prefs
 import mail_cleanup
 import refunds
-import reorder_checkout
-import subscriptions
+from machine.routines import reorder_checkout
+from machine.routines import subscriptions
 import todo_areas
 from connectors import shop as shop_mcp
 from machine import todo_states

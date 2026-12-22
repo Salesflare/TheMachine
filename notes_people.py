@@ -194,7 +194,7 @@ def parse(reply, facts):
         picks = None
     if not isinstance(picks, dict):
         return None
-    import birthdays
+    from machine.routines import birthdays
     out = {}
     for fact_id, fact in facts.items():
         pick = picks.get(str(fact_id))

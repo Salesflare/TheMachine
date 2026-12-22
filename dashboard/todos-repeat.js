@@ -59,7 +59,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-rp-o
  try{const got=await repeatPost('recurring_offer',{key:o.key,choice:b.dataset.rpOffer,scope:scopeFilter==='work'||scopeFilter==='personal'?scopeFilter:null});state.recurring_offer=null;
   if(got.made){toast(repeatText(o.rule,o.anchor)+'.');await refresh()}else render()}
  catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
-// "Turn on Newsletter cleanup?" (routine_offers.py): once, in the same place, when a lot of newsletters came in this week
+// "Turn on Newsletter cleanup?" (machine/routines/offers.py): once, in the same place, when a lot of newsletters came in this week
 // (or a lot of mail went to spam by hand, or older mail finished coming in for What changed?) and that template is off. Its count, what the template does, Turn it on or No
 // thanks. Only one offer at a time: a recurring one goes first.
 const RT_OFFER={newsletters:['Turn on Newsletter cleanup?',['{} newsletter this week.','{} newsletters this week.']],

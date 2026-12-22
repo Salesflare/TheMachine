@@ -65,24 +65,24 @@ KINDS = (
     TodoKind('cleanup', 'mail_cleanup', test='is_cleanup', table='mail_cleanup_items', quiet=True, reading=True, close_only=True,
              refused=lambda: i18n.t('Pick for each one on the to-do, then confirm.'),
              reads='SELECT * FROM mail_cleanup_items WHERE suggestion_id IN (SELECT value FROM json_each(?))', read_as='have', read_dict=True),
-    # Subscriptions and trials (subscriptions.py): Keep or Cancel per subscription. Cancel only drafts; the owner sends it.
+    # Subscriptions and trials (machine/routines/subscriptions.py): Keep or Cancel per subscription. Cancel only drafts; the owner sends it.
     # Keep and Cancel live on the dashboard's rows, so its Telegram card has only Mark done, Snooze and Not needed. Unlike
     # the other two, an area's digest keeps it (reading no): a trial about to charge needs the owner. Its chat works: a
     # plan to drop or a cancel the merchant only takes on their site is asked for there, as in any to-do's chat.
-    TodoKind('subs', 'subscriptions', test='is_subs', table='subs_items', quiet=True, close_only=True, chat=True,
+    TodoKind('subs', 'machine.routines.subscriptions', test='is_subs', table='subs_items', quiet=True, close_only=True, chat=True,
              refused=lambda: i18n.t('Pick Keep or Cancel it for each one on the to-do.')),
     # The Daily digest (reading_digest.py): why each one matters, More or Less like this. Reading, never urgent.
     TodoKind('digest', 'reading_digest', test='is_digest', table='digest_items', quiet=True, reading=True, close_only=True,
              refused=lambda: i18n.t('A digest is only for reading.'),
              reads='SELECT suggestion_id,item,feedback FROM digest_items WHERE suggestion_id IN (SELECT value FROM json_each(?))', read_as='rows'),
-    # Birthdays' import from Facebook (birthdays_facebook.py): Import, the preview, Save. Only its view is its own.
-    TodoKind('facebook_birthdays', 'birthdays_facebook', metas=False, table='facebook_birthdays'),
-    # Second-hand finds (secondhand.py): new listings, each with its verdict, photo and link, or a search a site stopped.
+    # Birthdays' import from Facebook (machine/routines/birthdays_facebook.py): Import, the preview, Save. Only its view is its own.
+    TodoKind('facebook_birthdays', 'machine.routines.birthdays_facebook', metas=False, table='facebook_birthdays'),
+    # Second-hand finds (machine/routines/secondhand.py): new listings, each with its verdict, photo and link, or a search a site stopped.
     # It buzzes like any to-do (a good listing goes fast); the listings open on the site, so no Do it.
-    TodoKind('secondhand', 'secondhand', test='is_secondhand', table='secondhand_todos', close_only=True,
+    TodoKind('secondhand', 'machine.routines.secondhand', test='is_secondhand', table='secondhand_todos', close_only=True,
              refused=lambda: i18n.t('Open it on the site from the to-do. The Machine never contacts a seller or buys.')),
     # Reorders: Do it on the dashboard only (reorder_checkout), so the owner reviews and pays at the store.
-    TodoKind('reorder', 'reorder', test='is_reorder', metas=False, table='reorder_todos', quiet=True, close_only=True,
+    TodoKind('reorder', 'machine.routines.reorder', test='is_reorder', metas=False, table='reorder_todos', quiet=True, close_only=True,
              refused=lambda: i18n.t('Open it at the store from the to-do.')),
     # A goal proposal (goals.py): Yes, Edit or Not a goal, then how important and what success looks like, on the to-do.
     # Quiet: it waits in the list. It closes by itself once the goal is answered (goals_app.goal_action).

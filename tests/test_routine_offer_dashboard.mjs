@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// "Turn on Newsletter cleanup?" above the to-dos (dashboard/todos-repeat.js, routine_offers.py): this week's count and
+// "Turn on Newsletter cleanup?" above the to-dos (dashboard/todos-repeat.js, machine/routines/offers.py): this week's count and
 // what the template does, Turn it on or No thanks; only one offer at a time, a recurring one first. Made-up data; nothing is sent.
 // SHOTS=<dir>: also saves the line at each size, light and dark.
 const dashboard=await dashboardPage();

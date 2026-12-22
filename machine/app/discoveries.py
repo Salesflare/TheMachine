@@ -17,7 +17,7 @@ import i18n
 import model_service
 import discoveries
 import graph
-import routine_templates
+from machine.routines import templates as routine_templates
 import routines
 from machine import model_reply, openclaw_cli, signin_search
 from models import background_model

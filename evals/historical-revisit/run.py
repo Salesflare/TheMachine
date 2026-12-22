@@ -1,4 +1,4 @@
-"""What changed? (what_changed.py): does the weekly pass surface the planted matters, and nothing from the traps?
+"""What changed? (machine/routines/what_changed.py): does the weekly pass surface the planted matters, and nothing from the traps?
 A made-up Machine (cases.json), a real model, graded in code against the key. Nothing is sent; a throwaway store.
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/historical-revisit/run.py --model <model> [--runs 2] [--cap 400000]
@@ -119,7 +119,7 @@ class Machine:
             db.commit()
 
     def run(self, current, turn):
-        import opportunities
+        from machine.routines import opportunities
         self.timeutil.pin(current)
         self.app.opportunity_model = lambda config, text: turn(text)
         with self.store.connect() as db:
@@ -155,7 +155,7 @@ def main():
     a = p.parse_args()
     base, key = os.environ['OPENAI_BASE_URL'].rstrip('/'), os.environ['OPENAI_API_KEY']
     import machine.main as main_module
-    import opportunities
+    from machine.routines import opportunities
     case = json.loads((HERE / 'cases.json').read_text())
     spent, results = [0, 0], []
     for n in range(a.runs):

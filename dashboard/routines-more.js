@@ -1,5 +1,5 @@
 // A lazy part (dashboard_parts.LAZY 'rtmore'), drawn by routines-page.js once lazyIn('rtmore'): a routine that runs when
-// something happens (routine_triggers.py): its runs a day and Change when's Runs a day; and Stay in touch's Someone else.
+// something happens (machine/routines/triggers.py): its runs a day and Change when's Runs a day; and Stay in touch's Someone else.
 // A trigger routine's runs a day (routine_triggers.cap_of; 0: no limit), and once they are used up today, the messages
 // left out since and a way to raise it (Change when, its Runs a day)
 const rtCap=r=>{const g=r.trigger;if(!g)return'';if(g.full==null)return html`<p class="rt-cap">${g.cap?t('Up to {} runs a day',g.cap):t('No daily limit')}</p>`;

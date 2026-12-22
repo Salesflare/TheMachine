@@ -54,7 +54,7 @@ def season(today):
 
 
 def near_birthday(db, emails, today):
-    import birthdays
+    from machine.routines import birthdays
     import person_birthday
     for email in emails:
         born = person_birthday.get(db, 'email:' + email)

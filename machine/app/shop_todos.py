@@ -16,8 +16,8 @@ import i18n
 import model_service
 import next_actions
 import preparation_state
-import reorder
-import reorder_checkout
+from machine.routines import reorder
+from machine.routines import reorder_checkout
 import todo_areas
 from connectors import shop
 from machine import owner_name, todo_states

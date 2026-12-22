@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// A template's routine (routine_templates.py) on the Routines page: its card shows its words, and Edit and Advanced are in
+// A template's routine (machine/routines/templates.py) on the Routines page: its card shows its words, and Edit and Advanced are in
 // its ⋯ menu like any routine's, with its name in the title's place. Once its words changed, Edit offers Back to the
 // template, which puts them back in one tap. A new one on trial names itself in Change, like Edit.
 //   SHOTS=<folder> also saves each step at 390 and 1440, light and dark.

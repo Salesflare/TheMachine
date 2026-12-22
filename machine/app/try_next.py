@@ -10,7 +10,7 @@ What can be suggested:
   (applies). An entry with `feature` is left out where that catalog feature is used. Every new entry joins by itself.
 Never Included AI, never keep-in-touch, and never a source to connect: Connections' Suggested for you
 (machine/sources/suggest.py), setup_nudge and a connected AI's suggestion (ai_suggest.py) have those (LEADS_TO_SOURCE).
-Never a routine either while Routines' Suggested or the cleanup offer (routine_offers.py) has one: the routines tip
+Never a routine either while Routines' Suggested or the cleanup offer (machine/routines/offers.py) has one: the routines tip
 only fits an owner with no routine at all and none waiting. On the dashboard it shows only when no other offer line
 (Repeat?, the cleanup offer, a usage reset) is at the top of To-dos.
 

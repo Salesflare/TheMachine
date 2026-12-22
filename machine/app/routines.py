@@ -7,14 +7,14 @@ worker that starts each due run and settles it (routines.py). A run is one backg
 anything. One runs at a time, when the usage budget allows, like every background turn. A test run (routine_try) is
 the same read-only turn, dry: what it gives is shown, never kept until Add or Save (routines.py). The owner's script
 steps (Get data, Check) run on this Machine in a thread of their own, never under the routines lock. So does a
-routine's recipe (routine_recipe.py): the reading part the Machine wrote itself after a run, read before the next turn.
+routine's recipe (machine/routines/recipe.py): the reading part the Machine wrote itself after a run, read before the next turn.
 
 Old OpenClaw jobs (routine_imports.py) are sorted one at a time, while fewer than three suggestions wait: a sorting run
 reads the job and either runs it once as a routine (the suggestion's preview) or says it is a recurring to-do (an offer
 on To-dos, recurring_offers 'openclaw:<job id>') or that it doesn't fit. routine_accept adds a suggestion;
 routine_old_job turns the old OpenClaw job off, or keeps it, on the owner's tap only (openclaw-cron-off.mjs).
 
-With no OpenClaw job left to sort, patterns in the owner's own activity (routine_patterns.py) come next: at most one a
+With no OpenClaw job left to sort, patterns in the owner's own activity (machine/routines/patterns.py) come next: at most one a
 day (PATTERN_GAP) and at most one new suggestion a week (OFFER_GAP), the strongest new one, sorted by the same kind of
 run (routine_pattern_prompt). A pattern from one account (forwards, replies) stays on its side: the routine is Work
 only for a Work account's, and its run reads that account. It never notifies: it waits on Routines. That one turn judges
@@ -49,10 +49,10 @@ from models import background_model, openclaw_model, small_model
 import recurring
 import routine_changes
 import routine_imports
-import routine_recipe
-import routine_patterns
-import routine_templates
-import routine_triggers
+from machine.routines import recipe as routine_recipe
+from machine.routines import patterns as routine_patterns
+from machine.routines import templates as routine_templates
+from machine.routines import triggers as routine_triggers
 import routines
 from machine.skills import core as skills
 import todo_areas
@@ -218,7 +218,7 @@ class RoutinesApp:
 
     def routine_edit_action(self, name, args, owner_dashboard):
         """Edit: what it does, in new words, its script steps (steps; left out: as they are) and its name (name; left
-        out: as it is). When it runs and what it found so far stay. A template's routine (routine_templates.py) saved
+        out: as it is). When it runs and what it found so far stay. A template's routine (machine/routines/templates.py) saved
         with the words it showed keeps them as the template's own, so its own code still runs it; back: Back to the
         template, its words again and no script steps (its name stays). A suggestion edits before Add: its result stays
         until Run again."""
@@ -967,7 +967,7 @@ class RoutinesApp:
                 with self.store.connect() as db:
                     routines.finish(db, run['id'], 'failed', self.routines_stamp(), error=receipt['error'])
 
-    # --- routines that run when something happens (routine_triggers.py) ---------------------------------------------
+    # --- routines that run when something happens (machine/routines/triggers.py) ---------------------------------------------
 
     def routine_trigger_read(self, words, alone=False):
         """A trigger in the owner's words, or None for a routine on a rhythm (routine_triggers.read)."""
@@ -1244,7 +1244,7 @@ class RoutinesApp:
             self.routine_check(run_id)
         self.routines_wake().set()
 
-    # --- the recipe (the Machine's own reads, routine_recipe.py) --------------------------------------------------------
+    # --- the recipe (the Machine's own reads, machine/routines/recipe.py) --------------------------------------------------------
 
     @staticmethod
     def routine_recipe_due(run):
@@ -1355,7 +1355,7 @@ class RoutinesApp:
             else:
                 routines.finish(db, run_id, 'failed', self.routines_stamp(), result=run['result'], why=said or None, error='check', used=used)
 
-    # --- routine templates (routine_templates.py) ---------------------------------------------------------------------
+    # --- routine templates (machine/routines/templates.py) ---------------------------------------------------------------------
 
     def routine_template_action(self, name, args, owner_dashboard):
         """Add a template's routine (key) and run it once now; one that is there already stays as it is."""

@@ -1,4 +1,4 @@
-"""Newsletter cleanup's unsubscribe page (unsubscribe_page.py, docs/help/routines.md "Templates"): after the owner's
+"""Newsletter cleanup's unsubscribe page (machine/routines/unsubscribe_page.py, docs/help/routines.md "Templates"): after the owner's
 confirm, a list with only a page is unsubscribed there in the Machine's own browser: one confirm step at most, never a
 login, a captcha or a choice, and only when the page then says it worked. Made-up pages on this computer only: no real
 unsubscribe link is ever opened."""
@@ -22,7 +22,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import mail_cleanup_app  # noqa: E402
-import unsubscribe_page as up  # noqa: E402
+from machine.routines import unsubscribe_page as up  # noqa: E402
 
 CHROME = os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome-stable') or shutil.which('chromium-browser')
 

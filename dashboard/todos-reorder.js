@@ -1,4 +1,4 @@
-// A lazy part (dashboard_parts.LAZY 'reorder'): a Reorders to-do (reorder.py, machine/app/reorder.py), through lazyIn('reorder')
+// A lazy part (dashboard_parts.LAZY 'reorder'): a Reorders to-do (machine/routines/reorder.py, machine/app/reorder.py), through lazyIn('reorder')
 // in todos-cards.js: the item, its store, the last price, when it was last bought and how often. Its lead button
 // (roGo, todos-shop.js) asks for a verified checkout, else the store's page, and opens it for the owner to review and pay.
 const roEvery=n=>n>=14?t('Every {} weeks',Math.round(n/7)):t('Every {} days',n);

@@ -1,4 +1,4 @@
-"""Discoveries (routine_templates.py, discoveries.py, machine/app/discoveries.py; the Routines help, "Templates"): a weekly
+"""Discoveries (machine/routines/templates.py, discoveries.py, machine/app/discoveries.py; the Routines help, "Templates"): a weekly
 look outside, from what the owner works on, for what could change what they do. Plain code reads the context and
 puts every query together, deny by default; per area one small call plans, one judges; a find is a quiet to-do in its
 area with its pages as sources, marked as web text in later prompts. Nothing repeats, a run stays in its budget and
@@ -14,7 +14,7 @@ import machine.main as machine_main
 import discoveries  # noqa: E402
 from machine.app import discoveries as discoveries_app  # noqa: E402
 import graph  # noqa: E402
-import routine_templates  # noqa: E402
+from machine.routines import templates as routine_templates  # noqa: E402
 import shared_graph  # noqa: E402
 from machine import openclaw_cli, todo_states  # noqa: E402
 from machine.app import prep_reads  # noqa: E402

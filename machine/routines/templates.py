@@ -8,24 +8,24 @@ turn on its words (machine.app.routines.routine_template_run): Newsletter cleanu
 hour (HOURLY): plain code lists the mail by unknown senders that is new since its last run, and only when there is any
 does one small model call (no tools, no agent) read just those. Each ends in at most one to-do with a
 choice per item (mail_cleanup.py), and nothing changes until the owner confirms there. Birthdays is plain code too
-(birthdays.py, machine/app/birthdays.py): a to-do per close contact with a birthday today, its greeting drafted on their usual
+(machine/routines/birthdays.py, machine/app/birthdays.py): a to-do per close contact with a birthday today, its greeting drafted on their usual
 channel and sent only when the owner says so. Daily digest (reading_digest.py, machine/app/reading_digest.py): plain code lists
 the new unread newsletters, and only when there are any does one small model call pick the few worth reading, for the
 interests the owner sees and edits on its card. Subscriptions and trials runs every month (MONTHLY;
-subscriptions.py, machine/app/subscriptions.py): plain code finds recurring charges and trial, renewal and price notices in the
+machine/routines/subscriptions.py, machine/app/subscriptions.py): plain code finds recurring charges and trial, renewal and price notices in the
 mail, and only when there are any does one small model call confirm them; a daily plain-code check between runs warns
-about a charge within 7 days. Stay in touch (stay_in_touch.py, machine/app/stay_in_touch.py): plain code shortlists the people
+about a charge within 7 days. Stay in touch (machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py): plain code shortlists the people
 the owner picked on its card who are due a nudge (a long gap and something concrete to say, at most two a week), and
 only when there are any does one small model call name a specific reason per person, or none. A rename alone keeps
 this cheap path.
-Second-hand finds (secondhand.py, machine/app/secondhand.py) is the one template added many times,
+Second-hand finds (machine/routines/secondhand.py, machine/app/secondhand.py) is the one template added many times,
 each routine with its own search page and filters (`many`): every 3 hours it reads the search in The Machine's own
 browser, filters the new listings in plain code, and only then has a small model call per listing judge its photo and
 seller, under a daily cap. A rename alone keeps this cheap path.
-Reorders (reorder.py, machine/app/reorder.py): every morning plain code lists the Shopify stores' order mail not read yet, and
+Reorders (machine/routines/reorder.py, machine/app/reorder.py): every morning plain code lists the Shopify stores' order mail not read yet, and
 only when there is any does one small model call read just those; plain code then makes a quiet to-do per item bought
 at a steady pace that is nearly due again, with a link to the store.
-Connect the dots runs every week (WEEKLY; machine/app/connect_dots.py): the weekly pass across threads (opportunities.py)
+Connect the dots runs every week (WEEKLY; machine/app/connect_dots.py): the weekly pass across threads (machine/routines/opportunities.py)
 unchanged, with its checks, its dedup and Work and Personal apart, at most four to-dos. An owner who had config
 `opportunities` on gets it once, as a routine of this template (ConnectDots.start), and the old weekly worker never
 runs while one exists (ever).

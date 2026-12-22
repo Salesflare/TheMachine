@@ -1676,7 +1676,7 @@ FACT_FIELDS = {'title': 120, 'company': 120, 'headline': 220, 'bio': 400, 'locat
                'timezone': 64, 'phone': 32, 'x': 15, 'linkedin_url': 200, 'birthday': 10, 'linkedin_since': 10}
 STATED, RECORD = 2, 1  # their own words; a record about them. A look-up counts 0.
 VIEW_FACTS = ('headline', 'bio')  # their own longer words: read at view time, never copied into the graph
-KEPT_FACTS = ('birthday',)  # kept for what reads them (birthdays.py), not shown on the person's profile
+KEPT_FACTS = ('birthday',)  # kept for what reads them (machine/routines/birthdays.py), not shown on the person's profile
 FACT_SOURCES = {'slack': 'Slack', 'x': 'X', 'linkedin': 'LinkedIn', 'google': 'Google', 'salesflare': 'Salesflare', 'leaddelta': 'LeadDelta'}
 IMPORTED = {'LeadDelta': 'leaddelta'}  # a list someone else keeps, imported as it is: its text is marked for a model (marked)
 
@@ -1725,7 +1725,7 @@ def clean_fact(field, value):
     elif field == 'phone':
         text = text if re.fullmatch(r'\+?[0-9][0-9 ().-]{5,30}', text) and 6 <= len(re.sub(r'\D', '', text)) <= 15 else ''
     elif field == 'birthday':  # YYYY-MM-DD, or --MM-DD without the year
-        import birthdays
+        from machine.routines import birthdays
         text = text if birthdays.birthday_value(text) else ''
     elif field == 'linkedin_since':  # the day they connected on LinkedIn (linkedin_connections.py), YYYY-MM-DD
         text = text if re.fullmatch(r'20\d\d-[01]\d-[0-3]\d', text) else ''

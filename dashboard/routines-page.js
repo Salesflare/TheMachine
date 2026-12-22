@@ -1,9 +1,9 @@
 // Routines (routines.py): work The Machine does on its own, on a rhythm; it only reads. Not a recurring to-do.
-// Suggested: old OpenClaw jobs that fit, or patterns in what the owner does (routine_patterns.py, with
+// Suggested: old OpenClaw jobs that fit, or patterns in what the owner does (machine/routines/patterns.py, with
 // why: what was seen, on the rhythm line), each with the result of one real run; Add or No thanks, Run again, Edit.
 // A new one shows a test run first (routine_try, dry: nothing sent or kept): Add, Change or Cancel. Edit's Try it, too.
 // Advanced (the card's ...): script steps. Get data's output goes to the run; Check gets the result.
-// One that runs when something happens ("Whenever ...", routine_triggers.py): Run now is Test against history, its result on the card.
+// One that runs when something happens ("Whenever ...", machine/routines/triggers.py): Run now is Test against history, its result on the card.
 let routinesData=null,routinesAt=0,rtForm=null,rtTimer=0,rtStale=false,rtMissed=0,rtFrame='',rtShown=new Map(),rtSetup='';
 // rtFrame, rtShown: the page around the cards and each card's markup as last drawn (Show more redraws its entry)
 // Opened Earlier and ⋯ menus, by routine ("<id> <class>"): a refresh, or a rebuilt card, opens them again
@@ -14,7 +14,7 @@ const rtDay=v=>localeDate(v,DL,{weekday:'short',day:'numeric',month:'short'});
 function rtRhythm(r){const u=r.rule.unit,d=rpDate(r.anchor),wd=rpWeekday(d);if(u==='hour')return (r.rule.n||1)>1?t(['Every {} hour','Every {} hours'],r.rule.n):t('Every hour');if((r.rule.n||1)>1)return repeatText(r.rule,r.anchor);
  return u==='day'?t('Daily'):u==='weekday'?t('Weekdays'):u==='week'?t('Weekly on {}',wd):u==='year'?t('Yearly on {}',rpMonthDay(d)):r.rule.workday!=null?(REPEAT_WORKDAY_OPTION[r.rule.workday]?t(REPEAT_WORKDAY_OPTION[r.rule.workday]):t('Monthly on workday {}',r.rule.workday)):r.rule.nth!=null?rpNthLine('Monthly',r.rule.nth,d):t('Monthly on day {}',d.getDate())}
 // an hourly one (Spam cleanup; Second-hand finds every 3 hours): no time of day or next date, only Every hour
-// one that runs when something happens (routine_triggers.py): what happens and its condition, no rhythm or next date
+// one that runs when something happens (machine/routines/triggers.py): what happens and its condition, no rhythm or next date
 const rtWhen=r=>r.trigger?[t('When {}',r.trigger.when),r.trigger.if,r.state==='paused'?t('Paused'):''].filter(Boolean).join(' · '):r.rule.unit==='hour'?[rtRhythm(r),r.state==='paused'?t('Paused'):''].filter(Boolean).join(' · '):[rtRhythm(r),rtTime(r.at),r.state==='paused'?t('Paused'):r.next_due?t('Next {}',rtDay(rpDate(r.next_due))):''].filter(Boolean).join(' · ');
 // A test run wears its own chip and says nothing was sent or saved; a result is Markdown, as in the chat (lists, bold, headings), its ISO dates as the owner reads dates; Used: the owner's skills it followed
 const rtDates=v=>String(v||'').replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,(m,y,mo,d)=>localeDate(new Date(+y,mo-1,+d),DL,{day:'numeric',month:'short'}));
@@ -36,7 +36,7 @@ function rtCard(r){const [last,...older]=r.runs,paused=r.state==='paused',what=r
  return html`<article class="rt${paused?html` paused`:''}" data-rt="${r.id}"><h3>${r.name}</h3><p class="rt-when">${rtWhen(r)}</p>${r.trigger?lazyIn('rtmore')?rtCap(r):(lazyRun('rtmore',routinesRender),''):''}${what?html`<p class="rt-what rt-short">${what}</p>`:''}${rtSkill(r)}${r.interests?lazyIn('digest')?digestInterests(r):(lazyRun('digest',routinesRender),''):''}${r.touch?rtTouch(r.touch):''}${r.search?rtSearch(r):''}${rtStepLine(r)}${rtBody(r,html`${r.trigger&&r.test?rtRun(r.test,1):''}${last?rtRun(last):r.trigger&&r.test?'':html`<p class="rt-why">${t('No result yet.')}</p>`}${older.length?html`<details class="rt-earlier"><summary>${t('Earlier')}</summary>${older.map(x=>rtRun(x))}</details>`:''}`,last?1+rtRows(last.result||last.why):1,paused&&rtRows(last?.result||last?.why)>1)}
   ${r.old_job?html`<div class="rt-old"><p>${t('Turn off the old OpenClaw job?')}</p><button type="button" class="ghost" data-rt-old="off">${t('Turn it off')}</button><button type="button" class="quiet" data-rt-old="keep">${t('Keep it')}</button></div>`:''}
   <div class="actions">${r.waiting?rtFix(r):''}${paused?html`<button type="button" class="ghost" data-rt-do="resume">${t('Resume')}</button>`:r.trigger?html`<button type="button" class="ghost" data-rt-do="now"${r.test?.state==='running'?html` disabled`:''}>${t('Test against history')}</button>${rtMore(r)}`:html`<button type="button" class="ghost" data-rt-do="now"${last?.state==='running'?html` disabled`:''}>${t('Run now')}</button>`}<details class="more-actions"><summary aria-label="${t('More actions')}" title="${t('More actions')}">${DOTS}</summary><div class="more-menu" role="group" aria-label="${t('More actions')}"><button type="button" data-rt-do="edit">${t('Edit')}</button><button type="button" data-rt-do="when">${t('Change when')}</button>${paused?'':html`<button type="button" data-rt-do="pause">${t('Pause')}</button>`}<button type="button" data-rt-do="steps">${t('Advanced: script steps')}</button><button type="button" class="danger" data-rt-do="stop">${t('Stop')}</button></div></details></div></article>`}
-// Stay in touch (stay_in_touch.py): who is in it, each with its remove, a few of the owner's close people to add, one
+// Stay in touch (machine/routines/stay_in_touch.py): who is in it, each with its remove, a few of the owner's close people to add, one
 // tap each, and Someone else: the Graph's own search (pickerFind, as a new to-do's Person) in the card, rtFind while open
 function rtTouch(x){const ppl=x.people||[],sg=x.suggested||[];
  return html`<div class="rt-touch">${ppl.length?html`<p class="rt-touch-line"><span>${t('People')}</span>${ppl.map(p=>html`<span class="rt-chip" translate="no">${p.name}<button type="button" data-touch-drop="${p.id}" aria-label="${t('Remove {}',p.name)}">×</button></span>`)}</p>`:''}${
@@ -46,7 +46,7 @@ async function rtTouchSet(args,b){const r=(routinesData?.routines||[]).find(x=>x
  try{const res=await rtPost('touch_people',args);if(args.add)rtFind=null;if(r){r.touch=res.touch;routinesRender()}return true}catch(e){errCaught(e);toast(e.message,true);b.disabled=false;return false}}
 // rtFind: {q, hits, seq, wait (a look still coming), enter, timer}, while Someone else is open (routines-more.js)
 let rtFind=null;
-// What a suggestion from the owner's activity saw (routine_patterns.py), at the end of its rhythm line
+// What a suggestion from the owner's activity saw (machine/routines/patterns.py), at the end of its rhythm line
 const RT_SEEN={ask:['Asked {} times in a row'],sent:['Sent {} times in a row'],mail:['{} senders every week'],slack:['About {} messages a week'],
  forward:['Forwarded {} mails to {} in {} weeks','n','to','weeks'],reply:['Answered the same request from {} {} times in a row','to','n']};
 const rtSeen=w=>{const [k,...a]=w&&RT_SEEN[w.kind]||[];return k?html` · <span class="rt-seen">${t(k,...(a[0]?a:['n']).map(x=>w[x]))}</span>`:''};
@@ -58,7 +58,7 @@ function rtSuggested(r){const x=r.test||r.runs[0],busy=x?.state==='running';
  <div class="actions"><button type="button" class="primary" data-rt-do="accept">${t('Add')}</button><button type="button" class="ghost" data-rt-do="now"${busy?html` disabled`:''}>${t('Run again')}</button><button type="button" class="quiet" data-rt-do="no">${t('No thanks')}</button><details class="more-actions"><summary aria-label="${t('More actions')}" title="${t('More actions')}">${DOTS}</summary><div class="more-menu" role="group" aria-label="${t('More actions')}"><button type="button" data-rt-do="edit">${t('Edit')}</button><button type="button" data-rt-do="when">${t('Change when')}</button></div></details></div></article>`}
 const rtTrying=r=>html`<article class="rt rt-s rt-try" data-rt="${r.id}"><h3>${r.name}</h3><p class="rt-when">${rtWhen(r)}</p>${r.instructions?html`<p class="rt-what">${r.instructions}</p>`:''}${rtSkill(r)}${rtStepLine(r)}${r.test?rtBody(r,rtRun(r.test,1),1+rtRows(r.test.result||r.test.why)):''}${r.trigger&&r.test?.state==='nothing'?html`<p class="rt-what">${t('Add it anyway, or change the words.')}</p>`:''}
  <div class="actions"><button type="button" class="primary" data-rt-do="accept">${t(rtSkillOff(r)?'Turn it on and add':'Add')}</button>${rtMore(r)}<button type="button" class="quiet" data-rt-do="change">${t('Change')}</button><button type="button" class="quiet" data-rt-do="no">${t('Cancel')}</button></div></article>`;
-// Templates (routine_templates.py): ready-made routines, one tap to add; an added one leaves the list. Every one has an
+// Templates (machine/routines/templates.py): ready-made routines, one tap to add; an added one leaves the list. Every one has an
 // action: one this Machine can't run yet (Spam cleanup with no mail account) says why, and Connect mail opens Connections
 // One added many times, each with its own setup (setup: Second-hand finds), opens its fields in the card on Add
 // (rtSetup: its key) and adds it with them.
@@ -146,14 +146,14 @@ async function rtDo(action,args,b,done){if(b)b.disabled=true;try{routinesData={.
 // Script steps: shown when set or opened from Advanced (rtForm.open), no placeholders; typed text stays (rtForm.steps)
 const rtStepsFlat=s=>({get:s?.get?.command||'',cwd:s?.get?.cwd||'',timeout:s?.get?.timeout?String(s.get.timeout):'',check:s?.check?.command||''});
 const rtField=(k,label,v,more='')=>html`<label class="rt-field${more}">${label}<input data-step="${k}" value="${v}" autocomplete="off" autocapitalize="off" spellcheck="false"${k==='timeout'?html` inputmode="numeric"`:''}></label>`;
-// The Machine's own recipe (routine_recipe.py), read-only
+// The Machine's own recipe (machine/routines/recipe.py), read-only
 const rtRecipe=l=>l?.length?html`<p class="rt-note">${t('Your Machine wrote these reads itself. It runs them before each run; they only read.')}</p><ul class="rt-recipe">${l.map(x=>html`<li><code>${x}</code>`)}</ul>`:'';
 const rtStepsForm=(s,recipe)=>html`<fieldset class="rt-steps"><legend>${t('Advanced: script steps')}</legend><p class="rt-note">${t('Runs on this Machine. Get data feeds the routine; Check tests the result.')}</p>
  ${rtField('get',t('Get data'),s.get)}<div class="rt-step-row">${rtField('cwd',t('Folder'),s.cwd)}${rtField('timeout',t('Seconds'),s.timeout,' rt-secs')}</div>${rtField('check',t('Check'),s.check)}${rtRecipe(recipe)}</fieldset>`;
 function rtStepsOf(f){const d=f.querySelector('.rt-steps');if(!d)return;const v=k=>d.querySelector(`[data-step="${k}"]`).value.trim(),s={};
  if(v('get'))s.get={command:v('get'),cwd:v('cwd'),...(v('timeout')?{timeout:v('timeout')}:{})};if(v('check'))s.check={command:v('check')};return s}
 // Edit's name (rtForm.name) sits in the title's place (routines-page.css), Change's too on a new one; the words are the form's own field.
-// A template's routine (routine_templates.py) edits like any; once its words changed, Back to the template puts them back
+// A template's routine (machine/routines/templates.py) edits like any; once its words changed, Back to the template puts them back
 const rtWordsIn=f=>[...f.elements].find(x=>x.matches('textarea,input:not(.rt-name):not([data-step])'));
 function rtOpen(card,kind,words,focus=true){const adv=kind==='steps';if(adv){kind='edit';focus='get'}const id=card.dataset.rt,r=[...routinesData.routines,...routinesData.suggested||[],...routinesData.trying||[]].find(x=>x.id===id),same=rtForm?.id===id&&rtForm.kind===kind,tried=rtForm?.id===id&&rtForm.tried,busy=r?.test?.state==='running';
  const steps=same&&rtForm.steps||rtStepsFlat(r?.steps),open=adv||(same?rtForm.open:!!(steps.get||steps.check));

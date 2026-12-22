@@ -40,8 +40,8 @@ import time
 import unicodedata
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / 'integrations'))
-import birthdays  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'integrations'))
+from machine.routines import birthdays  # noqa: E402
 import browser_cdp  # noqa: E402
 import crm_import  # noqa: E402
 import enrichment  # noqa: E402

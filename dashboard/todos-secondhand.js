@@ -1,4 +1,4 @@
-// A lazy part (dashboard_parts.LAZY 'secondhand'): a Second-hand finds to-do (secondhand.py, machine/app/secondhand.py), through
+// A lazy part (dashboard_parts.LAZY 'secondhand'): a Second-hand finds to-do (machine/routines/secondhand.py, machine/app/secondhand.py), through
 // lazyIn('secondhand') in todos-cards.js: the listings found so far, newest on top, each with its photo, title, price and
 // verdict; or a search the site stopped (its Open leads the to-do's buttons, todos-cards.js). Its setup and search on the
 // Routines page are routines-page.js's. The Machine never contacts a seller, bids or buys: a listing opens for the owner.

@@ -76,7 +76,7 @@ class TodoKindsTest(unittest.TestCase):
     def test_reads_and_views_agree_with_one_by_one(self):
         import mail_cleanup
         import reading_digest
-        import subscriptions
+        from machine.routines import subscriptions
         db = sqlite3.connect(':memory:')
         db.row_factory = sqlite3.Row
         db.execute('CREATE TABLE events(id INTEGER PRIMARY KEY,deleted INTEGER)')

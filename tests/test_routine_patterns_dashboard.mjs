@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// A routine suggested from what the owner does (routine_patterns.py) says what was seen at the end of its rhythm line
+// A routine suggested from what the owner does (machine/routines/patterns.py) says what was seen at the end of its rhythm line
 // ("Weekly on Monday · 8:00 AM · Asked 4 times in a row"), in the owner's language; a suggestion from an OpenClaw job has none.
 // Its preview renders as Markdown, a real list.
 // The section's line names OpenClaw only when every suggestion came from it. A repeat the owner does by hand says what

@@ -9,7 +9,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import ai_access
 import notify
-import routine_offers
+from machine.routines import offers as routine_offers
 import routines
 import timeutil
 from machine.app import ai_propose

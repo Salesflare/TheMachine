@@ -56,7 +56,7 @@ import timeutil
 
 # Contact photos from the owner's Google contacts and Workspace directory, with the scopes the gog sign-in already has
 # (a hosted sign-in through the broker has no Contacts scope, so it is never asked). Read only, once a day per account.
-# The owner's contacts bring their birthdays along (the same scope), for the Birthdays template (birthdays.py).
+# The owner's contacts bring their birthdays along (the same scope), for the Birthdays template (machine/routines/birthdays.py).
 GOOGLE_PHOTO_LISTS = (
     ('people.connections.list', {'resourceName': 'people/me', 'pageSize': 1000, 'personFields': 'emailAddresses,phoneNumbers,photos,organizations,birthdays'},
      'https://www.googleapis.com/auth/contacts', 'connections'),
@@ -763,7 +763,7 @@ class WorkersApp:
         self.summary_step()  # people's summaries, when their evidence changed (person_summary.py)
         self.about_step()  # project descriptions, when their evidence changed (project_about.py)
         self.stall_step()  # once a week: a next step for a few projects that went quiet with nothing on them (project_stall.py)
-        self.opportunity_step()  # once a week, when turned on: work that only shows across separate threads (opportunities.py)
+        self.opportunity_step()  # once a week, when turned on: work that only shows across separate threads (machine/routines/opportunities.py)
         try:
             self.goals_step()  # a weekly goal from the owner's own words (goals.py)
         except Exception as error:

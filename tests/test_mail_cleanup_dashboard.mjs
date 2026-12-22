@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Routine templates (routine_templates.py, mail_cleanup.py): under Templates on the Routines page, Add turns one on and it
+// Routine templates (machine/routines/templates.py, mail_cleanup.py): under Templates on the Routines page, Add turns one on and it
 // leaves the list. Its to-do has a row per newsletter with Keep or Unsubscribe; nothing is sent until the one confirm, which
 // names how many go, and then each row says how it went. A cleanup to-do has no Do it. Spam in read-only Gmail links to
 // the mail in Gmail after the confirm, for the owner to mark there.
@@ -26,7 +26,7 @@ const news=()=>({id:'cl1',title:'5 newsletters: keep or unsubscribe?',status:'pe
   // came through a group with no unsubscribe of the sender's own: the owner's from the start, no pick (mail_cleanup.record);
   // Unsubscribe by hand opens its mail, for its own footer
   {n:5,from:'Lee Lamps via Info',address:'news@lamps.example',title:'Lamp news',event:15,count:1,state:'yours',how:'group',plan:'hand'}]}});
-// what the Machine's browser made of each unsubscribe page (unsubscribe_page.py): Parcelly's needs a login, Lumen's it finished
+// what the Machine's browser made of each unsubscribe page (machine/routines/unsubscribe_page.py): Parcelly's needs a login, Lumen's it finished
 const PAGES={3:{state:'yours',how:'login',link:'https://parcelly.example/unsubscribe'},4:{state:'done',how:'page'}};
 const spam=()=>({id:'cl2',title:'2 emails look like spam',status:'pending',scope:'work',created_at:now,event_ids:[2],
  body:'Pick Spam or Not spam for each one, then confirm. Nothing changes before that.',

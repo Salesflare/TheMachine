@@ -1,6 +1,6 @@
 # What changed?
 
-Does the weekly What changed? pass ([what_changed.py](../../what_changed.py)) bring back older matters that new
+Does the weekly What changed? pass ([machine/routines/what_changed.py](../../what_changed.py)) bring back older matters that new
 messages changed, on any channel, and stay quiet on everything else? `cases.json` is one made-up Machine (work and
 personal mailboxes, a work Slack and a personal WhatsApp, every domain `.example`) with everyday filler threads, 9
 planted matters and 14 traps:

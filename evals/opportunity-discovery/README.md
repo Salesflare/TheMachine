@@ -1,6 +1,6 @@
 # Work across threads eval
 
-Does the weekly pass across threads ([opportunities.py](../../opportunities.py), config `opportunities`, off by default)
+Does the weekly pass across threads ([machine/routines/opportunities.py](../../opportunities.py), config `opportunities`, off by default)
 find work nobody asked for that the existing checks don't? For example, three customers report one bug and another
 thread has the fix, or a family date clashes with a booking.
 

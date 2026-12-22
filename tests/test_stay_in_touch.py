@@ -1,4 +1,4 @@
-"""The Stay in touch template (stay_in_touch.py, machine/app/stay_in_touch.py, docs/help/routines.md "Templates"): the owner
+"""The Stay in touch template (machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, docs/help/routines.md "Templates"): the owner
 picks people from a short list of their actual close people; a nudge comes only with a long gap past that person's
 own rhythm and something concrete to say, at most two a week and one per person a month, backing off after the owner
 passes on one. Plain code shortlists; the model reads only the shortlisted. Made-up people only."""
@@ -11,11 +11,11 @@ from pathlib import Path
 from unittest.mock import patch
 import machine.main as machine_main
 
-import birthdays  # noqa: E402
+from machine.routines import birthdays  # noqa: E402
 import graph  # noqa: E402
 import person_summary  # noqa: E402
-import routine_templates  # noqa: E402
-import stay_in_touch  # noqa: E402
+from machine.routines import templates as routine_templates  # noqa: E402
+from machine.routines import stay_in_touch  # noqa: E402
 from machine import todo_states  # noqa: E402
 from machine.owner_error import OwnerError  # noqa: E402
 from pinned import pinned  # noqa: E402

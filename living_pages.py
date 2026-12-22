@@ -15,7 +15,7 @@ import note_pages
 import page_figures as figures
 import page_shape as shape
 import passages
-import routine_triggers
+from machine.routines import triggers as routine_triggers
 import timeutil
 from i18n import t
 from machine import kinds, names, todo_states

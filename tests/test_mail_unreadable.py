@@ -7,7 +7,7 @@ from pathlib import Path
 
 import embeddings
 import ms_graph
-import routine_patterns
+from machine.routines import patterns as routine_patterns
 from machine.main import Store
 from machine.sources.gmail import message_event
 from machine.store.judged_words import judged

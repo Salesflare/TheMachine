@@ -2,7 +2,7 @@
 ROUTINE_TEMPLATES (docs/code-map.md).
 
 Its run (run, from machine.app.routines.routine_template_run), every week or on Run now: the weekly pass across threads as it
-was (opportunities.py through App.opportunity_pass), unchanged: the ledger of checked facts, candidate groups in code,
+was (machine/routines/opportunities.py through App.opportunity_pass), unchanged: the ledger of checked facts, candidate groups in code,
 two judging turns per area that must agree, never across Work and Personal, every quote, date and earlier join checked
 in code, at most opportunities.CAP to-dos. The same tables keep what was read, judged and made, so nothing the old
 weekly worker proposed or judged is proposed again. Weak evidence: nothing new, no to-do. A test run (Try it) makes no
@@ -15,8 +15,8 @@ import datetime as dt
 import logging
 
 import i18n
-import opportunities
-import routine_templates
+from machine.routines import opportunities
+from machine.routines import templates as routine_templates
 import routines
 from machine.owner_error import OwnerError
 

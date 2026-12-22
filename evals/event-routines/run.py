@@ -1,4 +1,4 @@
-"""Runs the made-up messages in development.json or held-out.json through the real trigger code (routine_triggers.py:
+"""Runs the made-up messages in development.json or held-out.json through the real trigger code (machine/routines/triggers.py:
 read, the plain-code filter, then the small model in batches) for four triggers, and scores which messages would have
 started each routine against the labels. A throwaway store; no routine runs, nothing is sent.
 
@@ -90,7 +90,7 @@ def main():
     args = parser.parse_args()
     sys.path[:0] = [args.root]
     import machine.main as main
-    import routine_triggers as tr
+    from machine.routines import triggers as tr
     from machine.store import events as event_store
     base, key = os.environ['OPENAI_BASE_URL'].rstrip('/'), os.environ['OPENAI_API_KEY']
     messages = json.loads((HERE / f'{args.set}.json').read_text())

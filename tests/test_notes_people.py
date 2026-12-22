@@ -14,7 +14,7 @@ from seams import patch_everywhere
 ROOT = Path(__file__).parent.parent
 spec = importlib.util.spec_from_file_location('notes_people_assistant', ROOT / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
-import birthdays  # noqa: E402
+from machine.routines import birthdays  # noqa: E402
 import notes_people  # noqa: E402
 import team_learnings  # noqa: E402
 

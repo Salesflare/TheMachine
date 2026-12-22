@@ -3,7 +3,7 @@ routine template (machine/main.py composes it with machine.app.birthdays.Birthda
 
 When the Birthdays template runs on a Machine with a browser (the shared one the LinkedIn and X readers use), it
 offers one to-do, once: Import birthdays from Facebook. Nothing happens until the owner taps Import there. Then, in a
-thread of its own: the page in a tab of its own, scrolled and read, the tab closed (birthdays_facebook.py), and the to-do
+thread of its own: the page in a tab of its own, scrolled and read, the tab closed (machine/routines/birthdays_facebook.py), and the to-do
 shows what was found and who it matched. Only the owner's Save keeps them. Another import is the owner's tap again (Import
 again on the to-do, also after Reopen).
 
@@ -24,7 +24,7 @@ import threading
 import time
 import urllib.request
 
-import birthdays_facebook
+from machine.routines import birthdays_facebook
 import browser_login
 import enrichment
 import i18n

@@ -26,9 +26,9 @@ import graph
 import help_chat
 import model_service
 import i18n
-import routine_templates
+from machine.routines import templates as routine_templates
 import routines
-import subscriptions
+from machine.routines import subscriptions
 import todo_areas
 from machine import owner_name
 from machine import todo_states

@@ -7,7 +7,7 @@ any, one small model call reads just that list (cleanup_spam_pass: no agent, no 
 for the usage budget like any background turn). Either ends in at most one to-do per area with a choice per item
 (mail_cleanup.py), quiet: no buzz or push.
 
-An edited Newsletter or Spam cleanup runs as a normal routine on its new words (routine_templates.py). Its turn still
+An edited Newsletter or Spam cleanup runs as a normal routine on its new words (machine/routines/templates.py). Its turn still
 sees the mail its template would list (routine_cleanup_lines) and may pick from it (routine_result cleanup): its picks,
 only from that list, become the same to-do with a choice per item (routine_cleanup_picked, routine_cleanup_todos).
 
@@ -15,7 +15,7 @@ routine_cleanup is the owner's confirm on that to-do: their picks, all at once. 
 of its own, each item with what this Machine may already do and never with more permission:
 - unsubscribe: the list's one-click link (RFC 8058: an HTTPS POST to a public address, pinned, no redirects), else its
   unsubscribe address from the owner's mailbox when sending is on for it (a send whose outcome is unknown is never sent
-  again), else the list's page, done in this Machine's own browser (unsubscribe_page.py: one confirm step at most,
+  again), else the list's page, done in this Machine's own browser (machine/routines/unsubscribe_page.py: one confirm step at most,
   never a login, a captcha or a choice), else that page for the owner to open, with why. Mail a list relayed (a Google Group like info@) uses only its
   original sender's own ways, never the list's: that would take the owner, or the team, off the list
   (mail_cleanup.relay_ways);
@@ -48,11 +48,11 @@ import i18n
 import mail_cleanup
 import ms_graph
 import next_actions
-import routine_offers
-import routine_templates
+from machine.routines import offers as routine_offers
+from machine.routines import templates as routine_templates
 import routines
 import todo_areas
-import unsubscribe_page
+from machine.routines import unsubscribe_page
 from enrichment import _Pinned
 from machine.browser import browser_lease_script
 from machine.sources.gmail import Gmail
@@ -136,7 +136,7 @@ class CleanupTemplate(routine_templates.Template):
     def step(self):
         self.routine_offers_step()  # a few times a day: offer a mail cleanup template
 
-    # --- offering a template (routine_offers.py) -----------------------------------------------------------------------
+    # --- offering a template (machine/routines/offers.py) -----------------------------------------------------------------------
 
     def routine_offers_step(self):
         """This week's newsletter and hand-marked spam counts, every LOOK_EVERY: plain code over mail already synced. The
@@ -615,7 +615,7 @@ class CleanupTemplate(routine_templates.Template):
 
     def cleanup_page(self, url, sender=''):
         """The list's unsubscribe page, done in this Machine's own browser under the shared browser lease
-        (unsubscribe_page.py): ('done', 'page'), or ('yours', why) for the owner to finish with the link."""
+        (machine/routines/unsubscribe_page.py): ('done', 'page'), or ('yours', why) for the owner to finish with the link."""
         base = (browser_login.endpoints(self.config) or [None])[0]
         if not base:
             return 'yours', 'browser'

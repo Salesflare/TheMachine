@@ -613,7 +613,7 @@ Tables: `project_stall_runs` (counts only), `project_stall_items` (which to-do w
 
 ### What changed?
 
-The separate weekly **What changed?** template (`what_changed.py`) waits behind history holds and the first
+The separate weekly **What changed?** template (`machine/routines/what_changed.py`) waits behind history holds and the first
 import. It reads every mail and chat channel (`what_changed.KINDS`: mailboxes, Slack, Teams, WhatsApp, Telegram,
 Signal, iMessage, LinkedIn, X messages, Intercom; also a mailbox from before connections named their service), never
 a CRM's or a teammate's copy, and pairs across them, each side on its own: both messages must have the same side
@@ -632,7 +632,7 @@ Only a message the owner sent (Sent mail, a chat message the source marks as the
 and to-do controls apply; a finding over the cap is judged again the next week. A dismissed finding excludes the
 threads even after the ordinary repeat window. Off by default: config `what_changed` shows the template, and
 `what_changed_offer` too lets a line above the to-dos offer it once, after the history walks are done with at least
-200 older emails (`routine_offers.py`; [Configuration](configuration.md)). With the flag off, a routine of it from
+200 older emails (`machine/routines/offers.py`; [Configuration](configuration.md)). With the flag off, a routine of it from
 before makes no to-do. A to-do's why starts with what changed against what, naming the older message's month and
 channel ("Acme now says ...; their March email said ...", "your March WhatsApp message"; a month after "in" would read as a missed date to the timing check), with no feature name. Eval: `evals/historical-revisit`.
 Learning keeps lasting decisions with the owner's stated reasons, alternatives and assumptions as editable
@@ -640,7 +640,7 @@ facts in the existing notes pass. No new memory store or connector quota.
 
 ### Work across threads
 
-`opportunities.py` looks for work nobody asked for that only shows when separate threads are put together. For
+`machine/routines/opportunities.py` looks for work nobody asked for that only shows when separate threads are put together. For
 example, three customers report one bug and another thread has the fix, or a family date clashes with a booking. The
 review reads each message on its own, and the check above moves one project along. Its eval
 ([evals/opportunity-discovery](../evals/opportunity-discovery/README.md)) clears its bar.

@@ -68,7 +68,7 @@ def own(cls):
 
 def template_parts(cls):
     """The classes a template is made of (its own and what it is composed from), not the Template base."""
-    import routine_templates
+    from machine.routines import templates as routine_templates
     return [part for part in cls.__mro__ if part not in (routine_templates.Template, object)]
 
 
@@ -187,7 +187,7 @@ class AppMixins(unittest.TestCase):
         # each Template (ROUTINE_TEMPLATES) runs catalog keys no other one runs, every catalog key has one, each names a
         # to-do kind the registry has (or none, when its to-dos are ordinary ones) and maps its actions to its own methods, none of them a mixin's too
         from machine import todo_kinds
-        import routine_templates
+        from machine.routines import templates as routine_templates
         keys = [key for cls in a.ROUTINE_TEMPLATES for key in cls.KEYS]
         self.assertEqual(len(keys), len(set(keys)))
         self.assertEqual(set(keys), set(routine_templates.TEMPLATES))

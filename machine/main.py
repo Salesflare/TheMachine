@@ -144,7 +144,7 @@ from machine.app.learned_skills import LearnedSkillsApp
 from machine.app.note_pages import NotesApp
 import notify
 from machine.app.recurring import RecurringApp
-import routine_templates
+from machine.routines import templates as routine_templates
 from machine.app.routines import RoutinesApp
 from shared_graph_app import SharedGraphApp
 from machine.skills import core as skills

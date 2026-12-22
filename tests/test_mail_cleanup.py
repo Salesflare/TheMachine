@@ -1,4 +1,4 @@
-"""Routine templates and mail cleanup (routine_templates.py, mail_cleanup.py, mail_cleanup_app.py, docs/help/routines.md
+"""Routine templates and mail cleanup (machine/routines/templates.py, mail_cleanup.py, mail_cleanup_app.py, docs/help/routines.md
 "Templates"): Newsletter cleanup and Spam cleanup are added with one tap, run without a turn when there is nothing to
 read, make at most one quiet to-do with a choice per item, and change nothing until the owner confirms there. Each
 item is done only with what the Machine may already do: never a new permission. Made-up mail only; nothing is sent."""
@@ -14,7 +14,7 @@ spec = importlib.util.spec_from_file_location('cleanup_assistant', Path(__file__
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 import mail_cleanup as mc  # noqa: E402
 import mail_cleanup_app  # noqa: E402
-import routine_templates  # noqa: E402
+from machine.routines import templates as routine_templates  # noqa: E402
 import routines  # noqa: E402
 from machine.store import event_versions  # noqa: E402
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS  # noqa: E402

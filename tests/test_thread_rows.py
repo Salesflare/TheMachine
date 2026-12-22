@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 import machine.main as machine_main
-import routine_triggers
+from machine.routines import triggers as routine_triggers
 from machine import timing
 from machine.app.follow_ups import newer_activity
 from machine.store import conversation, thread_rows
