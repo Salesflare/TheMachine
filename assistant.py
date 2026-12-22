@@ -57,11 +57,11 @@ import graph
 import knowledge
 import own_addresses
 import parked_fixes
-import project_success
+from machine.projects import success as project_success
 import crm
-import crm_fields
+from machine.people import crm_fields
 import crm_fixes
-import crm_import
+from machine.people import crm_import
 import i18n
 import locale_prefs
 import notify
@@ -109,7 +109,7 @@ import doc_writes
 import meeting_notes
 import meeting_writer
 import meet_link
-import places
+from machine.people import places
 import qr
 from sources import (CALENDAR_SERVICES, MAIL_SERVICES, MICROSOFT_SERVICES, SourceError, credential, gog_read,  # noqa: F401
                      gog_signed_in_since, gog_signin_command, gog_token_path, mail_account, mailbox_name, owner_credential,

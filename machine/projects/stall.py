@@ -34,8 +34,8 @@ import uuid
 
 import graph
 import person_summary
-import project_about
-import project_success
+from machine.projects import about as project_about
+from machine.projects import success as project_success
 import timeutil
 
 SCHEMA = '''

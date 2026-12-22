@@ -38,7 +38,7 @@ No seu computador:
 
 Ou execute `assistant connect x` em um terminal.
 
-Se o X desconectar sua Machine, consulte [Um site desconectou sua Machine](signed-out.md).
+Se o X desconectar sua Machine, consulte [Sessão encerrada em um site](signed-out.md).
 
 ## Remover
 

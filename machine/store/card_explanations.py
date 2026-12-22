@@ -4,7 +4,7 @@ import json
 import sqlite3
 import unicodedata
 
-import fact_links
+from machine.people import fact_links
 import follow_ups
 import graph
 import preparation_state

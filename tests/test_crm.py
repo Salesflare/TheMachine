@@ -8,7 +8,7 @@ import test_graph as tg
 
 graph = tg.graph
 import crm  # noqa: E402
-import crm_import  # noqa: E402
+from machine.people import crm_import  # noqa: E402
 import shared_graph  # noqa: E402
 from seams import patch_everywhere  # noqa: E402
 import enrichment

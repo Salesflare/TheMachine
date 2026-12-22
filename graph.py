@@ -53,7 +53,7 @@ import timeutil
 import deletion_reach
 import enrichment
 import experience
-import forgotten_people
+from machine.people import forgotten_people
 import graph_joins
 import graph_publish
 import help_search
@@ -182,7 +182,7 @@ SORT_RESET = 'sort_run=NULL,sort_tries=0,sort_note=NULL'
 # What the owner keeps on a project like in a CRM (2026-10-24): a value, notes, who made it (the owner's own stays without
 # messages), and how it ended (won or lost, with why)
 PROJECT_CRM_COLUMNS = ('value REAL', 'notes TEXT', 'made_by TEXT', 'outcome TEXT', 'outcome_reason TEXT', 'close_date TEXT')
-# A project's description (2026-11-10, project_about.py): its text, the ids it stands on, who wrote it (the owner's stays),
+# A project's description (2026-11-10, machine/projects/about.py): its text, the ids it stands on, who wrote it (the owner's stays),
 # when, and what it was written from (a hash: unchanged means nothing new to say)
 PROJECT_ABOUT_COLUMNS = ('about TEXT', 'about_sources TEXT', 'about_by TEXT', 'about_at TEXT', 'about_basis TEXT', 'about_tried_at TEXT')
 BOARD_EXTRA_COLUMNS = ('is_default INTEGER NOT NULL DEFAULT 0',)
@@ -254,7 +254,7 @@ def ensure(db):
     crm.ensure(db)
     import own_addresses  # the owner's own addresses, where each came from, and their word on them (2026-10-24)
     own_addresses.ensure(db)
-    import project_success  # a project's success condition, its proof and what stands in its way (2026-11-02)
+    from machine.projects import success as project_success  # a project's success condition, its proof and what stands in its way (2026-11-02)
     project_success.ensure(db)
     graph_identifiers.ensure(db)  # who has an identifier, kept from graph_nodes (2026-11-08)
     change_log.ensure(db)  # what a write on a role, organization, name or details replaced (2026-11-29): a new table, empty
@@ -1309,7 +1309,7 @@ def page(db, name, sort='', cursor=0, limit=30, filters=None):
                 crm = db.execute('SELECT p.*,b.name board FROM projects p LEFT JOIN boards b ON b.id=p.board_id WHERE p.id=?',
                                  (int(pid) if pid.isdigit() else -1,)).fetchone()
                 if crm:
-                    from project_next import displayed
+                    from machine.projects.next import displayed
                     if crm['board']:
                         project.pop('next_meeting', None)  # on boards the source, not an old Graph build, decides
                     org = project_org(db, crm['org'])
@@ -1427,20 +1427,20 @@ def detail(db, node_id, events=12):
             view['org_quote'] = said_org['quote'] if said_org else None
     if row['kind'] == 'project':
         view['board'] = project_moves(db, node_id)
-        if not view['board']:  # on no board: its done when, proof and blocker on their own (project_success.py)
-            view['success'] = __import__('project_success').page(db, node_id)
+        if not view['board']:  # on no board: its done when, proof and blocker on their own (machine/projects/success.py)
+            view['success'] = __import__('machine.projects.success', fromlist=['x']).page(db, node_id)
         try:
             view['project'] = project_card(db, node_id)
         except ValueError:
             view['project'] = None
         view['todos'] = project_todos(db, node_id)  # its own To-dos section, so not again under Open between you
-        import project_about, project_split  # its description (project_about.py); a split while Undo holds (project_split.py)
+        from machine.projects import about as project_about, split as project_split  # its description (machine/projects/about.py); a split while Undo holds (machine/projects/split.py)
         view['about'], view['split'] = project_about.view(db, pid := int(node_id.split(':', 1)[1])), project_split.page_line(db, pid)
         if view['todos']:
             view['open'].pop('cards', None)
     import crm
     view['changes'] = crm.changes(db, row)  # owner changes, organizations merged in or split off
-    import crm_fields
+    from machine.people import crm_fields
     view['fields'] = crm_fields.values_for(db, row)  # the owner's own fields, and the tags on it
     view['tags'] = crm_fields.tags_for(db, row)
     if row['kind'] == 'org':
@@ -2885,7 +2885,7 @@ def set_stage(db, project, stage, source, now, board=None, stages=None, reason=N
             raise ValueError('reason: what happened, one short clause (up to 160 characters), like "Sam signed the order form"')
         at, event_id = found['occurred_at'], int(event_id)
         if not row or row['board_id'] != target['id']:
-            import project_duplicates
+            from machine.projects import duplicates as project_duplicates
             import crm
             ids = list(dict.fromkeys([event_id, *(int(e) for e in list(events)[:120])]))
             duplicates, inferred = project_duplicates.candidates(db, target['id'], row, ids,
@@ -2923,7 +2923,7 @@ def set_stage(db, project, stage, source, now, board=None, stages=None, reason=N
         if owner:  # a move by hand reopens a won or lost one; Won or Lost sets it again after its own move
             db.execute('UPDATE projects SET outcome=NULL,outcome_reason=NULL WHERE id=?', (row['id'],))
     if not owner and next_step is not None:
-        from project_next import write
+        from machine.projects.next import write
         write(db, row, next_step, event_id, at, now, source)
     if org and not kept:
         domain = re.sub(r'^(?:https?://)?(?:www\.)?', '', str(org).strip().lower()).split('/')[0]
@@ -3477,8 +3477,8 @@ def save_project(db, args, now):
         except ValueError:
             raise OwnerError('Expected close: a date, like 2026-12-15') from None
         db.execute('UPDATE projects SET close_date=? WHERE id=?', (close, pid))
-    if 'condition' in args:  # done when (project_success.py): the owner's word stays
-        import project_success
+    if 'condition' in args:  # done when (machine/projects/success.py): the owner's word stays
+        from machine.projects import success as project_success
         project_success.set_condition(db, pid, args.get('condition'), args.get('proof'), 'owner', now)
     if 'notes' in args:
         notes = str(args.get('notes') or '').strip()
@@ -3516,7 +3516,7 @@ def set_outcome(db, node_id, outcome, reason, now):
             db.execute('UPDATE projects SET stage_reason=? WHERE id=?', (reason or None, row['id']))
             db.execute('UPDATE project_moves SET reason=? WHERE id=(SELECT max(id) FROM project_moves WHERE project_id=?)', (reason or None, row['id']))
     db.execute('UPDATE projects SET outcome=?,outcome_reason=? WHERE id=?', (outcome, (reason or None) if outcome else None, row['id']))
-    deal = __import__('project_success').outcome_set(db, row, outcome, now)  # the owner's word stands over a proof's
+    deal = __import__('machine.projects.success', fromlist=['x']).outcome_set(db, row, outcome, now)  # the owner's word stands over a proof's
     return {'node_id': 'project:' + str(row['id']), 'outcome': outcome, 'stage': stage or row['stage'], 'deal': deal}
 
 
@@ -3535,7 +3535,7 @@ def delete_project(db, node_id):
     """Gone for good: the project, its moves, labels and links. Its messages and people stay."""
     row = project_row(db, node_id)
     node = 'project:' + str(row['id'])
-    import project_success
+    from machine.projects import success as project_success
     project_success.forget(db, row['id'])
     for sql in ('DELETE FROM event_projects WHERE project_id=?', 'DELETE FROM project_moves WHERE project_id=?', 'DELETE FROM project_people WHERE project_id=?',
                 'DELETE FROM board_fits WHERE project_id=?', 'DELETE FROM projects WHERE id=?'):
@@ -3564,7 +3564,7 @@ def project_card(db, node_id):
     return {'node_id': 'project:' + str(row['id']), 'name': row['name'], 'board_id': row['board_id'], 'stage': row['stage'], 'org': row['org'],
             'org_node': {**org, 'by': row['org_by']} if org else None,
             'value': row['value'], 'close_date': row['close_date'], 'notes': row['notes'], 'people': people, 'archived': bool(row['closed_at']), 'outcome': row['outcome'],
-            'outcome_reason': row['outcome_reason'], **__import__('project_success').card(db, row)}
+            'outcome_reason': row['outcome_reason'], **__import__('machine.projects.success', fromlist=['x']).card(db, row)}
 
 
 MESSAGE_KINDS = ('gmail.message', 'salesflare.email', 'linkedin.message', 'slack.message', 'teams.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message', 'intercom.conversation', 'x.dm',
@@ -3676,7 +3676,7 @@ def merge_all(db, pairs, now):
 
 
 def unmerge(db, a, b, at):
-    """Undo one merge the owner's word made at this time (a contact detail's, contact_facts.py); any other decision stays."""
+    """Undo one merge the owner's word made at this time (a contact detail's, machine/people/contact_facts.py); any other decision stays."""
     change_log.keep_rows(db, 'graph_merges', db.execute("SELECT * FROM graph_merges WHERE a=? AND b=? AND same=1 AND source='owner' AND created_at=?",
                                                         (*sorted((a, b)), at)), timeutil.stamp(), 'owner', 'undo')
     db.execute("DELETE FROM graph_merges WHERE a=? AND b=? AND same=1 AND source='owner' AND created_at=?", (*sorted((a, b)), at))
@@ -3695,7 +3695,7 @@ class _Everyone:
         return True
 
 
-_salt, forgotten_digest = forgotten_people.salt, forgotten_people.digest  # the tables are forgotten_people.py's
+_salt, forgotten_digest = forgotten_people.salt, forgotten_people.digest  # the tables are machine/people/forgotten_people.py's
 
 
 def name_keys(name):

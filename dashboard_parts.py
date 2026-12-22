@@ -199,7 +199,7 @@ LAZY = {
     'backup': ('settings-backup.css', 'settings-backup.js'),  # Settings, Export, Backup; not in 'settings', which is at its budget  # lessons that wait after leaving a Work Fleet (kept_lessons.py); not in 'learning', which is at its budget
     'restored': ('settings-backup-review.js',),  # what a restore left to confirm; not in 'backup', which is at its budget
     'aisource': ('settings-ai-source.js',),
-    'chatgptown': ('settings-chatgpt.css', 'settings-chatgpt.js'),  # Settings, Model's own ChatGPT sign-in, only where the Machine offers it
+    'chatgptown': ('settings-chatgpt.js',),  # Settings, Model's own ChatGPT sign-in, only where the Machine offers it
     'standin': ('shell-standin.js',),  # the limit banner's Use Included AI line; not in 'aisource', which is at its budget  # Settings, Model's Included AI or your own; not in 'settings', which is at its budget
     'desk': ('settings-desk-link.js',),
     'repeatpick': ('todos-repeat-pick.js',),  # a to-do's Repeat box (repeat chip, Repeat…, Skip this one)

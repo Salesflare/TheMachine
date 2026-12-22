@@ -1267,7 +1267,7 @@ class Boards(unittest.TestCase):
             self.assertTrue(db.execute("SELECT 1 FROM sqlite_master WHERE name IN ('boards','project_moves')").fetchone())
 
     def test_a_review_naming_a_deal_anew_joins_its_card_and_every_tile_has_its_last_contact(self):
-        import project_spread
+        from machine.projects import spread as project_spread
         asked, agreed, later = self.mails()
         with self.store.connect() as db:
             node = graph.set_stage(db, 'Listing: Partner', 'Contacted', 'review', NOW.isoformat(), board='Listings', reason='asked', event_id=asked)['node_id']

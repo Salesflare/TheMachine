@@ -113,7 +113,7 @@ class MemoryReach(unittest.TestCase):
             ids = [db.execute('INSERT INTO bring_in_items(file,key,text,kind,created_at) VALUES(?,?,?,?,?)', (file, f'k{n}', text, kind, NOW.isoformat())).lastrowid
                    for n, (file, text, kind) in enumerate((('MEMORY.md', NOTE, 'preference'), ('MEMORY.md', NOTE_RULE, 'rule'), ('USER.md', NOTE_ANN, 'fact')))]
         self.assertEqual(bring_in.decide(self.store, keep=ids)['saved'], 3)
-        with self.store.connect() as db:  # its own words name her (fact_links); notes_people.py ties the ones that don't
+        with self.store.connect() as db:  # its own words name her (fact_links); machine/people/notes_people.py ties the ones that don't
             self.assertEqual([tuple(r) for r in db.execute('SELECT f.text,a.node_id FROM fact_about a JOIN facts f ON f.id=a.fact_id')], [(NOTE_ANN, ANN)])
 
     def learned(self):

@@ -7,7 +7,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-import logo_image
+from machine.people import logo_image
 from machine.fleet import network_crypto as nc
 import shared_graph as sg
 import shared_graph_logos as sgl

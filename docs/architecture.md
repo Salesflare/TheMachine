@@ -50,11 +50,11 @@ Do it → one model turn when it is a plain reply with everything at hand (`one_
 | `embeddings.py` | Optional related signals by meaning, through a local embedding server |
 | `graph.py` | People and projects: a living graph rebuilt from signals, to-do decisions, project labels and merges |
 | `knowledge.py` | One brain behind every surface: who someone is, their latest messages, what is open with them and when you last talked, the same for the chat, Talk, connected AIs and the Graph pages, under each caller's rules (see below) |
-| `crm.py`, `crm_import.py`, `crm_fixes.py` | The Graph as a CRM: owners, change history, filters and sorts done on the Machine, merged organizations with several websites, and CSV import with undo, easy fixes shown before and after, and a check by the owner's model (an `import` agent run that sees headers, a few values and unclear cells) |
+| `crm.py`, `machine/people/crm_import.py`, `crm_fixes.py` | The Graph as a CRM: owners, change history, filters and sorts done on the Machine, merged organizations with several websites, and CSV import with undo, easy fixes shown before and after, and a check by the owner's model (an `import` agent run that sees headers, a few values and unclear cells) |
 | `voice_input.py`, `voice_worker.py`, `pins/voice-requirements.txt` | [Voice input](voice.md): the mic in the dashboard's message boxes; speech to text with OpenAI when the Machine has it, else on the Machine (faster-whisper in its own virtualenv, without its media decoder, prepared ahead of time once the Machine is live and quiet) |
 | `voice_labels.py`, `voice_labels_worker.py` | [Voice labels](voice.md#voice-labels-listen-all-day), an owner-only experiment: who said what in Listen all day's transcripts, told apart by voice on the Machine, in Voice input's virtualenv |
 | `talk_live.py`, `helpers/talk-live-run.mjs` | [Talk](talk-live.md): a spoken conversation in a to-do's chat with OpenAI's Realtime voice, started by the Gateway (ChatGPT sign-in or API key); read-only tools, requests to the to-do's chat, a send only after a confirm question and a clear yes (with Undo), the transcript kept in the chat |
-| `crm_fields.py` | Custom fields per record type (text, number, date, choice; values sealed at rest) and tags, kept through rebuilds and merges |
+| `machine/people/crm_fields.py` | Custom fields per record type (text, number, date, choice; values sealed at rest) and tags, kept through rebuilds and merges |
 | `meet.py`, `machine/app/meet.py` | [Scheduling between Machines](scheduling-between-machines.md): a meeting request asks the other person's Machine, and **Book it** writes the owner's own calendar |
 | `deploy/` | Example systemd units (the service, an optional local embedding server) and Caddyfile |
 | `tests/` | Offline tests (`test_*.py`, `test_*.mjs`), run by `scripts/test.py` from the repository root |
@@ -632,7 +632,7 @@ remove them.
 - Each fact has a sort (event, commitment, preference or fact, given by the review that saves it) and can have an end
   day (`until`). An event without one ends after 30 days.
 - A review can also call one a contact (it only says how to reach one person). Plain code then checks it
-  (`contact_facts.py`): one phone or email in it, and one certain person (the record with that number already, or the
+  (`machine/people/contact_facts.py`): one phone or email in it, and one certain person (the record with that number already, or the
   one its words name). It goes on that record as the owner's, merged with the one other record of the same name, and
   not into facts; one change under Learning, Changes with Undo. Otherwise it stays a fact.
 - A preparation weighs facts by how fresh they are: half-lives of 7 days for events, 90 for commitments and

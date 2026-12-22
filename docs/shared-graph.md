@@ -128,7 +128,7 @@ Work records are shared by default:
 
 - **The record's owner** is the one picked by hand (`owner_pick`, a Work Fleet member id; `crm.py`), else whoever in the
   team is closest. It travels only with a record that is shared anyway, and so do its own fields and tags
-  (`crm_fields.py`). For a record several members share, the closest one's field values win and the tags add up.
+  (`machine/people/crm_fields.py`). For a record several members share, the closest one's field values win and the tags add up.
 - **Keep private** on a person, organization or project shares nothing about it: no record, no timeline, none of their
   threads. It needs nobody's OK. Someone kept private on any message of a conversation keeps all of it with the owner,
   also the replies they are no longer on. A reply that went before this rule is taken back at the next share.
@@ -155,7 +155,7 @@ are judged.
 - Never one of a personal account or another company's, with someone of the owner's own life, called personal or
   automated, kept private, of an Only you project, or with only colleagues on it.
 - A why or next step that came from a signal that never goes doesn't go either.
-- Its description (`project_about.py`) goes only when The Machine wrote it and every message, to-do, promise or fact
+- Its description (`machine/projects/about.py`) goes only when The Machine wrote it and every message, to-do, promise or fact
   it cites went to the team, and each cited fact is Work by the one rule for a fact's side (`facts.in_area`: one also
   about a family member stays here, whatever to-do it was told on). The owner's own edit never goes.
 - Its organization (`projects.org`) goes as a name and hashed domain only when that organization could go itself: one
@@ -169,7 +169,7 @@ are judged.
 
 ### Logos from an organization's own site
 
-Only for an organization record that goes anyway, by the rules above (`shared_graph_logos.py`, `logo_image.py`).
+Only for an organization record that goes anyway, by the rules above (`shared_graph_logos.py`, `machine/people/logo_image.py`).
 
 - **Pixels only.** The saved logo (PNG, or an `.ico` with PNG or BMP pictures) is decoded and drawn again as a new PNG of
   at most 64 by 64 pixels and 8 KB, so no metadata, text or anything hidden in the file goes. JPEG and WebP logos
@@ -204,7 +204,7 @@ arrival (`shared_graph_photos.py`).
   the job title, company, phone and birthday read there (`person_facts`, which no shared record carries).
 - **The owner's choice stays theirs.** When the owner took a person's picture off, or set one of their own, no photo
   of that person goes, neither theirs nor a found one.
-- **JPEG and PNG.** A JPEG is read by a small decoder of its own (`jpeg_image.py`: baseline and progressive, standard
+- **JPEG and PNG.** A JPEG is read by a small decoder of its own (`machine/people/jpeg_image.py`: baseline and progressive, standard
   library only), at a reduced size straight away; pictures over 800 by 800 pixels are skipped. WebP doesn't go.
   Reading pictures has a time budget per round; one that waits goes in a later round without changing its record
   (the hash names the saved photo, keyed with the graph secret).

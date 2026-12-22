@@ -1,6 +1,6 @@
 # Catch-all projects eval
 
-Does the guard in `project_spread.py` keep a review from piling separate people into one project, and leave genuine
+Does the guard in `machine/projects/spread.py` keep a review from piling separate people into one project, and leave genuine
 projects whole? Each case is made-up mail about one project, replayed a day at a time into a fresh database: each day's
 messages are labeled onto the project the way a review would, before the change (`graph.label`) and after it
 (`project_spread.label`). Plain code, no model, so no tokens and no runs to average.

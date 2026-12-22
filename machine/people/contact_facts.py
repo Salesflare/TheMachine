@@ -26,7 +26,7 @@ from __future__ import annotations
 import json
 import re
 
-import fact_links
+from machine.people import fact_links
 import graph
 import learning_loop
 from machine.owner_error import OwnerError

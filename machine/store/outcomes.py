@@ -2,7 +2,7 @@
 
 A sent ask, a reply or an accepted handoff is the owner's part; the result is often someone else's (the contract signed,
 the quote in, the listing live). A to-do can carry that result in one plain line, its done when (suggestions.done_when,
-sealed), like a project's success condition (project_success.py):
+sealed), like a project's success condition (machine/projects/success.py):
 
 - who sets it: a review (suggest done_when), the to-do's run (save done_when, also from what the owner said in its chat;
   '' clears it), a promise of someone else's that became a to-do (what they promised), and a project's blocker to-do

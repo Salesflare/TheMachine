@@ -163,7 +163,7 @@ class Replay:
 
 def stall_week(replay, turn):
     """The stalled-project check, as App.stall_run does it, on this week's state: [{'title', 'why', 'sources'}]."""
-    import project_stall
+    from machine.projects import stall as project_stall
     with replay.store.connect() as db:
         run_id = project_stall.begin(db)
         items = project_stall.candidates(db)

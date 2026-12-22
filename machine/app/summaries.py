@@ -1,7 +1,7 @@
 """Person summaries in the service (person_summary.py has the summaries): now and then one background turn rewrites the
 lines of a few people whose evidence changed, and the owner's own change to a line. Moved out of assistant.App as is.
-Project descriptions the same way (project_about.py): one turn for a few projects whose evidence changed. And once a
-week a next step for a few projects that went quiet (project_stall.py). A mixin of assistant.App (APP_MIXINS)."""
+Project descriptions the same way (machine/projects/about.py): one turn for a few projects whose evidence changed. And once a
+week a next step for a few projects that went quiet (machine/projects/stall.py). A mixin of assistant.App (APP_MIXINS)."""
 import datetime as dt
 import json
 import logging
@@ -16,8 +16,8 @@ from machine import model_reply
 from models import background_model, openclaw_model
 from machine.routines import opportunities
 import person_summary
-import project_about
-import project_stall
+from machine.projects import about as project_about
+from machine.projects import stall as project_stall
 from machine.routines import templates as routine_templates
 import run_stamp
 import timeutil
@@ -129,7 +129,7 @@ class SummariesApp:
     ABOUT_IDLE_SECONDS = 600  # nothing was due: look again after this
 
     def about_step(self):
-        """Now and then: one background turn describes a few projects whose evidence changed (project_about.py), in a
+        """Now and then: one background turn describes a few projects whose evidence changed (machine/projects/about.py), in a
         thread of its own, within the usage budget like every background turn. Never in a request."""
         if not (self.config.get('review_worker') or {}).get('enabled'):
             return None
@@ -186,7 +186,7 @@ class SummariesApp:
 
     def stall_step(self):
         """Once a week, on a work day in the owner's hours: projects that went quiet with nothing on them, plain code
-        first, then one background turn for a few of them only when there are any (project_stall.py). In a thread of
+        first, then one background turn for a few of them only when there are any (machine/projects/stall.py). In a thread of
         its own, within the usage budget like every background turn. None when not started."""
         if not (self.config.get('review_worker') or {}).get('enabled'):
             return None

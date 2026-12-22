@@ -13,15 +13,15 @@ from pathlib import Path
 
 import chat_groups
 import crm
-import crm_fields
+from machine.people import crm_fields
 import crm_fixes
-import crm_import
+from machine.people import crm_import
 import doc_links
 import embeddings
 from machine.kinds import KINDS
 import enrichment
 from machine.fleet import core as fleet
-import forgotten_people
+from machine.people import forgotten_people
 import gap_note
 import gbrain
 import graph
@@ -55,11 +55,11 @@ import meeting_notes
 import memory_use
 from machine.store import browsing_refs, proposals
 import own_addresses
-import person_birthday
-import project_split
+from machine.people import person_birthday
+from machine.projects import split as project_split
 import result_files
-import project_spread
-import project_success
+from machine.projects import spread as project_spread
+from machine.projects import success as project_success
 from sources import gog_read, SourceError
 from timeutil import local_day, local_tz, now
 import work_removal
@@ -408,7 +408,7 @@ class GraphActionsApp:
                               [int(i) for i in args['event_ids']]).fetchone()[0] != len(set(args['event_ids'])):
                     raise OwnerError('Every event must exist and be live')
                 browsing_refs.refuse(db, args['event_ids'])
-                if args.get('_review_session'):  # a review's: through the catch-all guard (project_spread.py); the chat's is the owner's word
+                if args.get('_review_session'):  # a review's: through the catch-all guard (machine/projects/spread.py); the chat's is the owner's word
                     project_spread.label(db, {args['project']: args['event_ids']}, graph.Owner(self.config, db), now(), 'agent')
                 else:
                     graph.label(db, args['event_ids'], args['project'], 'agent', now())
@@ -1206,7 +1206,7 @@ class GraphActionsApp:
         else:
             done = self.store.remember_fact(args.get('text'), args.get('decision_id'), args.get('kind') or None, args.get('replaces'), args.get('about'),
                                             args.get('until') or args.get('valid_until'), quote=args.get('quote'))
-        if done.get('record'):  # a contact detail went on someone's record (contact_facts.py): their page follows
+        if done.get('record'):  # a contact detail went on someone's record (machine/people/contact_facts.py): their page follows
             self.graph_later()
         return done
 
@@ -1295,8 +1295,8 @@ class GraphActionsApp:
         return self.about_change(args)
 
     def project_split_action(self, name, args, owner_dashboard=False):
-        """Split up a project (project_split.py): op propose (one model turn, or none on a catch-all; nothing changes),
-        apply (the owner's parts, confirmed), undo, or keep (a catch-all kept as one, project_spread.py)."""
+        """Split up a project (machine/projects/split.py): op propose (one model turn, or none on a catch-all; nothing changes),
+        apply (the owner's parts, confirmed), undo, or keep (a catch-all kept as one, machine/projects/spread.py)."""
         if not owner_dashboard:
             raise OwnerError('Only the owner splits up a project, on the dashboard')
         op = args.get('op')
@@ -1575,7 +1575,7 @@ class GraphActionsApp:
             raise OwnerError('Only the owner merges people here, on the dashboard; reviews use graph with merge or different')
         pair = [str(args.get('a') or ''), str(args.get('b') or '')]
         if all(n.startswith('project:') for n in pair):
-            import project_duplicates
+            from machine.projects import duplicates as project_duplicates
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 said = project_duplicates.decide(db, *pair, args.get('same') is True, now())
@@ -1589,7 +1589,7 @@ class GraphActionsApp:
             raise OwnerError('Only the owner merges people here, on the dashboard; reviews use graph with merge or different')
         with self.store.connect() as db:
             if str(args.get('undo') or '').startswith('project:'):
-                import project_duplicates
+                from machine.projects import duplicates as project_duplicates
                 db.execute('BEGIN IMMEDIATE')
                 said = project_duplicates.undo(db, str(args['undo']), now())
             elif args.get('undo'):

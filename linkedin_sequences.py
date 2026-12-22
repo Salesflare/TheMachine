@@ -872,7 +872,7 @@ def _known(db, slug):
 
 
 def connected_in_graph(db, slug):
-    """The Graph already knows them as a LinkedIn connection (linkedin_connections.py keeps since when)."""
+    """The Graph already knows them as a LinkedIn connection (machine/people/linkedin_connections.py keeps since when)."""
     return any(f.get('linkedin_since') for f in _known(db, slug).values())
 
 

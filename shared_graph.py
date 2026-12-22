@@ -32,7 +32,7 @@ import secrets
 import sqlite3
 import time
 
-import crm_fields
+from machine.people import crm_fields
 from machine.fleet import companies
 from machine.fleet import learnings as fleet_learnings
 from machine.fleet import trust as ft
@@ -46,7 +46,7 @@ from shared_graph_private import (ADDRESS, AUTOMATED_LABELS, ITEM_KINDS, MAIL_KI
 from machine.timing import _REQUEST_TIMING
 from machine.fleet import network_crypto as nc
 import own_addresses
-import project_about
+from machine.projects import about as project_about
 import shared_graph_kept
 import shared_graph_lines
 import shared_graph_copies
@@ -455,7 +455,7 @@ def set_hand(db, event_id, choice):
 
 
 def keep_private(db, node_id, on=True):
-    node = str(node_id)  # a project made a moment ago (project_split.py) counts before the next build puts it in the graph
+    node = str(node_id)  # a project made a moment ago (machine/projects/split.py) counts before the next build puts it in the graph
     if not (node[:8] == 'project:' and node[8:].isdigit() and db.execute('SELECT 1 FROM projects WHERE id=?', (int(node[8:]),)).fetchone()) \
             and not db.execute('SELECT 1 FROM graph_nodes WHERE id=?', (node,)).fetchone():
         raise OwnerError('Not in the graph')

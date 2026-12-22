@@ -1,50 +1,50 @@
 ---
 title: ChatGPT
 area: connections
-summary: Melde dich mit ChatGPT an, um deine Machine mit deinem ChatGPT-Abo zu nutzen und deine ChatGPT-Skills zu importieren.
+summary: Melde dich mit ChatGPT an, damit deine Machine mit deinem ChatGPT-Tarif läuft. Importiere außerdem deine ChatGPT-Skills.
 covers: chatgpt
-code: docs/models.md, docs/skills.md, skills.py
+code: docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: a56db07b587304f6
+translated: 2bd53fab3adffa4c
 ---
 ## Wofür es gedacht ist
 
-Melde dich mit ChatGPT an. Deine Machine liest und entwirft dann Texte damit, und zwar über dein eigenes ChatGPT-Abo. Wir trainieren keine KI-Modelle. Anfragen gehen direkt an OpenAI und unterliegen deinem Konto und den Nutzungsbedingungen von OpenAI.
+Melde dich mit ChatGPT an. Deine Machine liest dann damit deine Mails und erstellt Entwürfe, alles über deinen eigenen ChatGPT-Tarif. Wir trainieren keine KI-Modelle: Anfragen gehen direkt an OpenAI, über dein Konto und gemäß den Nutzungsbedingungen von OpenAI.
 
 ## Anmelden
 
-Wähle auf einer gehosteten Machine auf der Einrichtungsseite **Mit ChatGPT anmelden**. Wenn du dich später abmeldest, wähle **ChatGPT erneut verbinden**.
+Auf einer gehosteten Machine drückst du auf der Einrichtungsseite **„Mit ChatGPT anmelden“**. Später abgemeldet? Drücke auf **„ChatGPT erneut verbinden“**.
 
-**Schritt 1.** Öffne die [Sicherheitseinstellungen von ChatGPT](https://chatgpt.com/settings/security). Aktiviere ganz unten „Gerätecode-Anmeldung für Codex, Excel, PowerPoint und Word aktivieren“. Ist die Option bereits aktiviert, fahre mit Schritt 2 fort. Wird sie nicht angezeigt? Dann nutzt du einen Arbeitsplan. Weiter unten erfährst du mehr.
+**Schritt 1.** Öffne die [Sicherheitseinstellungen von ChatGPT](https://chatgpt.com/settings/security). Aktiviere ganz unten „Enable device code sign-in for Codex, Excel, PowerPoint, and Word“. Ist die Option bereits aktiviert, fahre mit Schritt 2 fort. Wird sie nicht angezeigt? Dann nutzt du einen Geschäftstarif. Weiter unten erfährst du mehr.
 
-**Schritt 2.** Wähle **Code kopieren und OpenAI öffnen** und füge den Code dort ein. Möchtest du ChatGPT doch nicht verwenden? Wähle **Etwas anderes verwenden**.
+**Schritt 2.** Drücke auf **„Code kopieren und OpenAI öffnen“** und füge den Code dort ein. Möchtest du ChatGPT doch nicht verwenden? Drücke auf **„Etwas anderes verwenden“**.
 
-Wartest du nach etwa einer Minute immer noch? Überprüfe den Schalter noch einmal in den [Sicherheitseinstellungen von ChatGPT](https://chatgpt.com/settings/security). Ist der Code abgelaufen, wähle **Neuen Code erstellen**.
+Wartest du nach etwa einer Minute immer noch? Überprüfe den Schalter noch einmal in den [Sicherheitseinstellungen von ChatGPT](https://chatgpt.com/settings/security). Ist der Code abgelaufen, drücke auf **„Neuer Code“**.
 
-Wenn die Seite **Included AI verwenden** anbietet, wähle die Option, um ohne Anmeldung loszulegen. Included AI läuft in der EU auf Microsoft Azure OpenAI. Der Code bleibt unter **Auch ChatGPT verbinden** verfügbar. Bestätige ihn, dann übernimmt ChatGPT. Läuft der Code ab, läuft Included AI weiter und du kannst einen neuen Code anfordern.
+Wenn die Seite **Included AI verwenden** anbietet, drücke darauf, um ohne Anmeldung loszulegen. Included AI läuft in der EU über Microsoft Azure OpenAI. Die Code-Seite bleibt unter **„Auch ChatGPT verbinden“** geöffnet: Bestätige den Code, und ChatGPT übernimmt. Läuft der Code ab, läuft Included AI weiter und du kannst einen neuen Code anfordern.
 
 Führe auf deinem eigenen Computer `openclaw models auth login` in einem Terminal aus.
 
-## Arbeitspläne
+## Geschäftstarife
 
-Bei ChatGPT Business, Enterprise oder Edu entscheidet der Arbeitsbereich, ob Mitglieder sich mit einem Code anmelden können. Solange das nicht erlaubt ist, fordert die OpenAI-Seite dich auf, dich an die Verwaltung deines Arbeitsbereichs zu wenden. Außerdem läuft der Code auf deiner Einrichtungsseite ab.
+Bei ChatGPT Business, Enterprise oder Edu entscheidet der Arbeitsbereich, ob sich Mitglieder mit einem Code anmelden dürfen. Bis das erlaubt ist, fordert dich die OpenAI-Seite auf, dich an den Admin deines Arbeitsbereichs zu wenden. Der Code auf deiner Einrichtungsseite läuft in der Zwischenzeit ab.
 
-Der Inhaber oder ein Administrator des Arbeitsbereichs aktiviert die Option in ChatGPT:
+Ein Inhaber oder Admin des Arbeitsbereichs kann die Option in ChatGPT aktivieren:
 
 1. Öffne [Arbeitsbereichseinstellungen, Berechtigungen und Rollen](https://chatgpt.com/admin/permissions).
 2. Suche nach „Codex Local“ (in manchen Arbeitsbereichen „Codex and Work Local“).
-3. Aktiviere „Mitgliedern die lokale Verwendung von Codex erlauben“ (oder „Mitgliedern die lokale Verwendung von Codex und Work erlauben“) und „Gerätecode-Authentifizierung für Codex CLI aktivieren“.
+3. Aktiviere „Allow members to use Codex locally“ (oder „Allow members to use Codex and Work Locally“) und „Enable device code authentication for Codex CLI“.
 
-Gib anschließend den Code ein oder wähle **Neuen Code erstellen**, wenn er abgelaufen ist. Bist du kein Administrator? Schick der zuständigen Person diese Schritte. In der Zwischenzeit kannst du mit **Included AI verwenden** ohne Anmeldung loslegen, sofern die Option auf deiner Einrichtungsseite angeboten wird.
+Gib dann den Code ein oder drücke auf **„Neuer Code“**, falls er abgelaufen ist. Bist du kein Admin? Schick dem Admin diese Schritte. Bis dahin kannst du mit **Included AI verwenden** ohne Anmeldung loslegen, sofern die Option auf deiner Einrichtungsseite angeboten wird.
 
 ## Nutzungslimits
 
-Bei einem ChatGPT-Abo gibt es ein Limit für fünf Stunden und ein Wochenlimit. Unter **Einstellungen** > **Modell** siehst du, wie viel du von beiden Limits verbraucht hast und wann sie zurückgesetzt werden. Aufgaben im Hintergrund werden deutlich vor Erreichen eines Limits angehalten, damit genug Spielraum für deine eigenen Chats bleibt. Wenn du ein Limit erreichst, wird oben im Dashboard angezeigt, wann es zurückgesetzt wird. Weitere Informationen findest du unter [Modell](model.md).
+Ein ChatGPT-Tarif hat ein 5-Stunden-Limit und ein Wochenlimit. Unter **Einstellungen** und **Modell** siehst du, wie viel davon verbraucht ist und wann die Limits zurückgesetzt werden. Hintergrundaufgaben pausieren lange vor Erreichen eines Limits, damit genug Spielraum für deine eigenen Chats bleibt. Wird ein Limit erreicht, steht oben im Dashboard, wann es zurückgesetzt wird. Weitere Infos findest du unter [Modell](model.md).
 
 ## ChatGPT-Skills importieren
 
-Wähle unter **Lernen** > **Skills** die Option **Importieren**, dann **Aus ChatGPT** und anschließend **Meine Skills finden**. Importiert werden nur die Anweisungen der Skills. Weitere Informationen findest du unter [Skills](skills.md).
+Drücke unter **Lernen** und **Skills** auf **Importieren**, wähle **Aus ChatGPT** und drücke auf **Meine Skills finden**. Importiert werden nur die Anweisungen. Weitere Infos findest du unter [Skills](skills.md).
 
 ## Entfernen
 
-Wähle auf deiner Einrichtungsseite ein anderes Modell. Auf deinem eigenen Computer kannst du dich stattdessen auf dieselbe Weise bei einem anderen Anbieter anmelden. Um den Zugriff aufseiten von OpenAI zu widerrufen, melde dich in den Sicherheitseinstellungen von ChatGPT von der Sitzung ab.
+Wähle auf deiner Einrichtungsseite ein anderes Modell aus. Auf deinem eigenen Computer kannst du dich stattdessen genauso bei einem anderen Anbieter anmelden. Wenn du den Zugriff aufseiten von OpenAI beenden möchtest, melde dich in den Sicherheitseinstellungen von ChatGPT von der Sitzung ab.

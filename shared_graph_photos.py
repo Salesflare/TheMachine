@@ -2,7 +2,7 @@
 
 A person's record goes to the team only under the Team Graph's own rules (Work, never Personal). With it may go a
 thumbnail of their photo, the way an organization's logo goes (shared_graph_logos.py): pixels only, drawn again as a
-new PNG of at most 64 by 64 pixels (logo_image.draw; JPEG read by jpeg_image.py), its hash in the record (photo_h),
+new PNG of at most 64 by 64 pixels (logo_image.draw; JPEG read by machine/people/jpeg_image.py), its hash in the record (photo_h),
 the picture itself (photo_img) only in the blob that first brings it or after it changed, and all again weekly.
 
 Only a photo from a work source goes: a work contact's look-up (person_profiles), or a contact photo from Slack,
@@ -26,8 +26,8 @@ import sqlite3
 import struct
 import time
 
-import jpeg_image
-import logo_image
+from machine.people import jpeg_image
+from machine.people import logo_image
 import shared_graph_logos as logos
 
 # contact_photo_links.source of a work source (Microsoft's contact photos come as 'microsoft' or 'outlook'); never

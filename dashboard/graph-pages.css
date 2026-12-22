@@ -312,7 +312,7 @@ button.inline-node{display:inline;min-height:0;box-shadow:none;border-radius:0;p
 /*@eager*/
 .proj-new{display:none;margin:0 0 10px}
 /*@lazy*/
-/* A project's description (project_about.py): a short paragraph under the name line, when it was updated quietly under it */
+/* A project's description (machine/projects/about.py): a short paragraph under the name line, when it was updated quietly under it */
 .proj-about-text{margin:10px 0 0;max-width:68ch;line-height:1.5;overflow-wrap:anywhere}.proj-about .about-meta{margin:2px 0 0;color:var(--faint);font-size:var(--fs-xs)}
 :is(.proj-about,.pj-about-note) button.link{border:0;background:none;box-shadow:none;padding:0;min-height:0;color:var(--faint);font:inherit;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px;cursor:pointer}:is(.proj-about,.pj-about-note) button.link:hover{color:var(--text)}
 .pj-about-note{display:block;margin-top:4px;color:var(--faint);font-size:var(--fs-xs)}

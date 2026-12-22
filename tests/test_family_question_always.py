@@ -697,7 +697,7 @@ class Parts(Base):
         patch.stopall()
         for day, gift in (('2026-12-01', True), ('2026-11-15', True), ('2027-01-03', True), ('2026-02-10', True), ('2026-05-09', True), ('2026-09-01', False), ('2026-03-01', False)):
             self.assertEqual(always.season(dt.date.fromisoformat(day)), gift, day)
-        with self.store.connect() as db, patch('person_birthday.get', lambda d, n, code=None: {'month': NOW.month, 'day': NOW.day}):
+        with self.store.connect() as db, patch('machine.people.person_birthday.get', lambda d, n, code=None: {'month': NOW.month, 'day': NOW.day}):
             self.assertTrue(always.near_birthday(db, ['robin@home.example'], NOW.date() - dt.timedelta(days=20)))
             self.assertFalse(always.near_birthday(db, ['robin@home.example'], NOW.date() - dt.timedelta(days=40)))
 

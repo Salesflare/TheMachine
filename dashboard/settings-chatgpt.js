@@ -20,7 +20,7 @@ ${c.welcome?html`<div><span class="grow"><strong>${t('You’re using your ChatGP
  clearTimeout(cgTimer);if(c.waiting)cgTimer=setTimeout(()=>refresh().catch(()=>{}),3000)}
 $('#settings-model').addEventListener('click',async e=>{const b=e.target.closest('[data-cg]');if(!b||cgBusy)return;const c=state.chatgpt_own,another=b.dataset.cg==='another',what=another?'sign_in':b.dataset.cg;
  if(what==='choose'){cgBack=!cgBack;chatgptOwnDraw();return}
- if(what==='sign_out'&&!confirm(t('Sign out of ChatGPT here? What you ask goes through OpenClaw again.')))return;
+ if(what==='sign_out'&&!confirm(t('Sign out of ChatGPT here? Your Machine keeps working, with answers a little slower.')))return;
  // opened in the press itself, so the browser allows it
  const tab=what==='sign_in'&&!DEV.phoneApp?window.open('about:blank','_blank'):null;if(tab)tab.opener=null;
  cgBusy=true;chatgptOwnDraw();

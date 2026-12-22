@@ -1,4 +1,4 @@
-"""The one-time pass that ties loose facts to who they are about (fact_ties.py): only facts with real candidates reach
+"""The one-time pass that ties loose facts to who they are about (machine/people/fact_ties.py): only facts with real candidates reach
 a model, a pick outside a fact's own candidates is never written, the owner and their own organization are never
 candidates, and one entry under Learning, Changes undoes it. And a fact a model says is about the owner stays general."""
 import datetime as dt
@@ -11,7 +11,7 @@ from unittest.mock import patch
 from seams import patch_everywhere
 
 ROOT = Path(__file__).parent.parent
-import fact_ties  # noqa: E402
+from machine.people import fact_ties  # noqa: E402
 import machine.main as machine_main
 import timeutil
 

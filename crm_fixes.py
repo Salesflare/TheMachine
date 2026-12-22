@@ -1,4 +1,4 @@
-"""Easy fixes a CSV import suggests in its preview (crm_import.py), each shown as before and after, and applied only
+"""Easy fixes a CSV import suggests in its preview (machine/people/crm_import.py), each shown as before and after, and applied only
 when the owner leaves it ticked: spaces, capitals, phone numbers (in international form, the country inferred from
 the file and the Machine's time zone), email addresses (mailto:, a mistyped gmail.com), websites as their domain,
 dates in any common format, values with a currency or k/M ("€12k" is 12000), several tags in one cell, a stage

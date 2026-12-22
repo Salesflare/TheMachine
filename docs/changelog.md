@@ -4,12 +4,22 @@ What changed in The Machine, by week: new features, improvements and fixes in th
 
 ## Week of December 21, 2026
 
+Replies show what they answer; Desktop Zoom recording can capture meetings hosted by someone else.
+
+**Highlights**
+
+- **Replies show what they answer.** A chat reply that quotes a message now shows it on top, as in WhatsApp. ([#3434](https://github.com/Salesflare/TheMachine/pull/3434), [Help](help/inbox.md))
+- **Desktop Zoom recording.** Record Zoom meetings hosted by someone else from the desktop app. ([#3440](https://github.com/Salesflare/TheMachine/pull/3440), [Help](help/zoom.md))
+- **Calendar meeting rows.** Open meeting details from a calendar meeting row, or open its to-do from the to-do pill. ([#3433](https://github.com/Salesflare/TheMachine/pull/3433), [Help](help/calendar.md))
+
 ### December 21, 2026
+
+Released in [release-20261222-0545](https://github.com/Salesflare/TheMachine/releases/tag/release-20261222-0545).
 
 **Added**
 
 - Chat replies show the message they quote above the reply ([#3434](https://github.com/Salesflare/TheMachine/pull/3434))
-- Desktop recording offers to record Zoom meetings hosted by someone else ([#3440](https://github.com/Salesflare/TheMachine/pull/3440))
+- Desktop recording offers to record Zoom meetings hosted by someone else ([#3440](https://github.com/Salesflare/TheMachine/pull/3440), [Help](help/zoom.md))
 - Sort and move Inbox conversations by Work or Personal, with the active filter shown ([#3422](https://github.com/Salesflare/TheMachine/pull/3422), [#3415](https://github.com/Salesflare/TheMachine/pull/3415))
 - Rankshift data can appear in Pages and chat; AI visibility is off by default ([#3404](https://github.com/Salesflare/TheMachine/pull/3404))
 - Trakkr visibility scores can appear in Pages and chat; AI visibility is off by default ([#3410](https://github.com/Salesflare/TheMachine/pull/3410))
@@ -20,7 +30,7 @@ What changed in The Machine, by week: new features, improvements and fixes in th
 
 **Improved**
 
-- Calendar meeting rows open meeting details, while their to-do pills open the to-do ([#3433](https://github.com/Salesflare/TheMachine/pull/3433))
+- Calendar meeting rows open meeting details, while their to-do pills open the to-do ([#3433](https://github.com/Salesflare/TheMachine/pull/3433), [Help](help/calendar.md))
 - Chat sends recover from refusals, unblock other chats, and explain when the Mac was offline ([#3449](https://github.com/Salesflare/TheMachine/pull/3449))
 - Dashboard actions respond faster after updates on larger Machines ([#3441](https://github.com/Salesflare/TheMachine/pull/3441))
 - ChatGPT, Claude, and Le Chat use their official marks in settings ([#3446](https://github.com/Salesflare/TheMachine/pull/3446))

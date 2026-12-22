@@ -22,3 +22,5 @@
 .settings-list>.ai-conn{flex-wrap:nowrap;gap:12px;align-items:center}.settings-list>.ai-conn .grow{flex:1 1 auto;min-width:0}
 .ai-end{display:flex;gap:10px;align-items:center;flex:0 0 auto}.ai-msg-label{font-size:var(--fs-sm);color:var(--muted)}
 .settings-list>.ai-edit{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding-top:0;border-top:0}@media(max-width:560px){.settings-list>.ai-conn{flex-wrap:wrap}.ai-end{flex-basis:100%;justify-content:flex-end}}
+/* Settings, Model: Continue with ChatGPT (settings-chatgpt.js), dark with the logo as OpenAI asks. */
+#chatgpt-own .cg-go{display:inline-flex;align-items:center;gap:8px;background:var(--text);color:var(--bg);border-color:transparent;white-space:nowrap}#chatgpt-own .cg-go .ai-mark{width:16px;height:16px;color:inherit}#chatgpt-own .settings-list>div{flex-wrap:wrap}#chatgpt-own .settings-list>div>.grow{flex:1 1 200px}#chatgpt-own{margin-top:var(--sp-3)}#chatgpt-own a{white-space:nowrap}#chatgpt-own a.primary{padding:8px 14px;border-radius:var(--r-sm);background:var(--mint);color:var(--charcoal);text-decoration:none}

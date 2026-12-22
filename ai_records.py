@@ -19,16 +19,16 @@ import json
 
 import ai_access
 import ai_learnings
-import crm_fields
+from machine.people import crm_fields
 import doc_links
-import forgotten_people
+from machine.people import forgotten_people
 import graph
 import graph_show
 import history_untie
 import i18n
 import knowledge
 import person_summary
-import project_about
+from machine.projects import about as project_about
 from machine import todo_states
 from machine.store import action_outcomes, decision_rows, graph_promises
 from machine.store import facts as fact_store
@@ -427,7 +427,7 @@ def _project(db, node_id, rules=None):
         return {}
     out = {'board': row['board'], 'stage': row['stage'] if row['board'] else None, 'outcome': row['outcome'], **({'archived': True} if row['closed_at'] else {})}
     if rules and rules.messages:
-        from project_next import displayed
+        from machine.projects.next import displayed
         step, event = displayed(db, row)
         if step and event and any('id' in ref for ref in _evidence(db, rules, {event}) or ()):
             out['next'] = rules.text(step, 'messages', 120)

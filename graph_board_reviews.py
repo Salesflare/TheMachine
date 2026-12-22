@@ -446,7 +446,7 @@ def undo_fit(db, token):
         elif kind == 'unlabels':
             db.executemany('INSERT OR IGNORE INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,?,?)', [tuple(r) for r in step[1]])
         elif kind == 'project':
-            from project_next import update
+            from machine.projects.next import update
             update(db, step[1], {c: step[2][c] for c in UNDO_COLUMNS if c in step[2]})
         elif kind == 'fit':
             db.execute('UPDATE board_fits SET state=?,decided_at=? WHERE board_id=? AND project_id=?', (step[3], step[4], step[1], step[2]))

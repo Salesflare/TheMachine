@@ -277,7 +277,7 @@ class OtherGraphRounds(t.Base):
 
     def test_photos_and_birthdays_read_inside_a_round(self):
         from machine.app import birthdays as birthdays_app
-        import ms_photos
+        from machine.people import ms_photos
         rounds = []
 
         def call(*args, **kwargs):
