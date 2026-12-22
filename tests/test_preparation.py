@@ -576,7 +576,7 @@ class Preparation(unittest.TestCase):
     def test_the_second_try_of_a_run_that_ran_too_long_says_so(self):
         self.accept();first=self.job();sent=[]
         def view():
-            return next(x for x in self.store.status()['suggestions'] if x['id']==first['suggestion_id'])
+            return next(x for x in self.store.snapshot([])['suggestions'] if x['id']==first['suggestion_id'])
         def step(*answers):
             answers=list(answers)
             def runner(request):
