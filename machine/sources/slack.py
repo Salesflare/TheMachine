@@ -560,8 +560,8 @@ def slack_evidence_threads(db, event_ids):
     (its parent may be days old). oldest: the evidence's message, what matters came after it; bare: no reply known yet."""
     found = {}
     ids = [i for i in event_ids or () if isinstance(i, int)]
-    for row in db.execute("SELECT account_id,metadata FROM events WHERE kind='slack.message' AND deleted=0 AND id IN "
-                          f"({','.join('?' * len(ids))}) ORDER BY occurred_at DESC", ids) if ids else ():
+    for row in db.execute("SELECT account_id,metadata FROM events WHERE +kind='slack.message' AND deleted=0 AND id IN "
+                          f"({','.join('?' * len(ids))}) ORDER BY +occurred_at DESC", ids) if ids else ():
         m = json.loads(row['metadata'] or '{}')
         ts, thread = str(m.get('message_ts') or ''), str(m.get('thread_ts') or m.get('message_ts') or '')
         if ts and m.get('channel_id'):

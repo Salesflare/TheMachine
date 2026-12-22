@@ -2811,8 +2811,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         ids = json.loads(card['event_ids'] or '[]')
         if not ids:
             return None
-        for event in db.execute(f"SELECT metadata FROM events WHERE kind='gmail.message' AND deleted=0 AND id IN ({','.join('?' * len(ids))}) "
-                                'ORDER BY occurred_at DESC', ids):
+        for event in db.execute(f"SELECT metadata FROM events WHERE +kind='gmail.message' AND deleted=0 AND id IN ({','.join('?' * len(ids))}) "
+                                'ORDER BY +occurred_at DESC', ids):
             m = json.loads(event['metadata'] or '{}')
             message_id = str(m.get('message-id') or '').strip().strip('<>').lower()
             people = {a for _, a in graph.addresses(m.get('to')) + graph.addresses(m.get('cc')) + graph.addresses(m.get('from'))}
@@ -2828,8 +2828,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         if not ids or not accounts or card['area'] == 'personal':
             return None
         team = {e for m, _, _ in members for e in m.get('emails', [])}
-        for event in db.execute(f"SELECT metadata FROM events WHERE kind='gmail.message' AND deleted=0 AND id IN ({','.join('?' * len(ids))}) "
-                                f"AND account_id IN ({','.join('?' * len(accounts))}) ORDER BY occurred_at DESC", (*ids, *accounts)):
+        for event in db.execute(f"SELECT metadata FROM events WHERE +kind='gmail.message' AND deleted=0 AND id IN ({','.join('?' * len(ids))}) "
+                                f"AND +account_id IN ({','.join('?' * len(accounts))}) ORDER BY +occurred_at DESC", (*ids, *accounts)):
             meta = json.loads(event['metadata'] or '{}')
             message_id = str(meta.get('message-id') or '').strip().strip('<>').lower()
             people = {a for _, a in graph.addresses(meta.get('to')) + graph.addresses(meta.get('cc')) + graph.addresses(meta.get('from'))}
@@ -2938,8 +2938,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         team = {e.lower() for m in self.teammates(ref) for e in m.get('emails', [])}
         domains = {e.rsplit('@', 1)[1] for e in team if '@' in e} - graph.FREEMAIL
         mine, found = self.my_emails(), []
-        for event in db.execute(f"SELECT metadata FROM events WHERE kind='gmail.message' AND deleted=0 AND id IN ({','.join('?' * len(ids))}) "
-                                f"AND account_id IN ({','.join('?' * len(accounts))}) ORDER BY occurred_at DESC", (*ids, *accounts)):
+        for event in db.execute(f"SELECT metadata FROM events WHERE +kind='gmail.message' AND deleted=0 AND id IN ({','.join('?' * len(ids))}) "
+                                f"AND +account_id IN ({','.join('?' * len(accounts))}) ORDER BY +occurred_at DESC", (*ids, *accounts)):
             meta = json.loads(event['metadata'] or '{}')
             message_id = str(meta.get('message-id') or '').strip().strip('<>').lower()
             people = {a for _, a in graph.addresses(meta.get('to')) + graph.addresses(meta.get('cc')) + graph.addresses(meta.get('from'))}
