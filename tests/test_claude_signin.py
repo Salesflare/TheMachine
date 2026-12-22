@@ -11,11 +11,13 @@ import unittest
 from unittest import mock
 
 import assistant
+import i18n
 from machine import claude_signin
 from machine.app import ai_signin
 from machine.app import status as machine_app_status
 
 NOW = time.time()
+OFF = '[Turn these emails off in Settings, Notifications](https://app.example.com/open#settings/resultmail)'
 
 
 def iso(seconds):
@@ -230,7 +232,7 @@ class ToldOnce(unittest.TestCase):
         self.assertEqual(self.telegrams[0]['buttons'], [[{'text': 'Sign in again', 'url': 'https://app.example.com/setup#model'}]])
         (url, token, subject, text), kw = self.mails[0]
         self.assertEqual((url, token, subject), ('https://cp.example/api/fleet', 'token', 'Claude is signed out'))
-        self.assertEqual(text.split('\n\n'), ['Claude is signed out', body, 'Sign in again: https://app.example.com/setup#model'])
+        self.assertEqual(text.split('\n\n'), ['Claude is signed out', body, 'Sign in again: https://app.example.com/setup#model', OFF])
         self.assertRegex(kw['delivery'], r'^[0-9a-f]{32}$')  # the control plane sends it once, whatever happens to its answer
         self.assertEqual(self.step(), [])
         self.assertEqual((len(self.pushes), len(self.telegrams), len(self.mails)), (1, 1, 1))
@@ -243,7 +245,7 @@ class ToldOnce(unittest.TestCase):
         self.assertEqual(subject, 'Your Claude sign-in ends tomorrow.')
         self.assertEqual(text.split('\n\n'), ['Your Claude sign-in ends tomorrow.',
                                              'Background work will pause when your sign-in ends.',
-                                             'Sign in again: https://app.example.com/setup#model'])
+                                             'Sign in again: https://app.example.com/setup#model', OFF])
         self.assertEqual(self.step(), [])
         claude_signin.reset()
         with mock.patch.object(claude_signin.time, 'time', return_value=NOW + noon + 30 * 3600 + 60):  # the same sign-in, past its end
@@ -282,7 +284,7 @@ class ToldOnce(unittest.TestCase):
         (_, _, subject, text), kw = self.mails[0]
         self.assertEqual(subject, 'Claude is still signed out')
         self.assertEqual(text.split('\n\n'), ['Claude is still signed out', '435 messages are waiting to be checked.',
-                                             'Sign in again: https://app.example.com/setup#model'])
+                                             'Sign in again: https://app.example.com/setup#model', OFF])
         self.assertEqual(kw['kind'], 'signin-reminder')
         for days in (0, 1, 14, 60):
             claude_signin.reset()  # as after a restart
@@ -293,9 +295,19 @@ class ToldOnce(unittest.TestCase):
         self.assertEqual(self.step(self.lapsed(waiting=1)), ['email'])
         self.assertIn('\n\n1 message is waiting to be checked.\n\n', self.mails[0][0][3])
 
+    def test_a_large_number_reads_as_the_owners_language_writes_it(self):
+        due = self.lapsed(waiting=3884)
+        with mock.patch.object(i18n.locale_prefs, 'language', return_value='en'):
+            self.assertEqual(self.step(due), ['email'])
+        self.assertIn('\n\n3,884 messages are waiting to be checked.\n\n', self.mails[0][0][3])
+        for lang, small, large in (('nl', '3.884', '53.884'), ('de', '3.884', '53.884'), ('fr', '3\u202f884', '53\u202f884'), ('ru', '3\u00a0884', '53\u00a0884'),
+                                   ('es', '3884', '53.884'), ('it', '3884', '53.884'), ('pt-BR', '3.884', '53.884'), ('ja', '3,884', '53,884')):
+            with mock.patch.object(i18n.locale_prefs, 'language', return_value=lang):
+                self.assertEqual((str(i18n.Number(3884)), str(i18n.Number(53884)), str(i18n.Number(435))), (small, large, '435'), lang)
+
     def test_nothing_waiting_leaves_the_line_out(self):
         self.assertEqual(self.step(self.lapsed(waiting=0)), ['email'])
-        self.assertEqual(self.mails[0][0][3], 'Claude is still signed out\n\nSign in again: https://app.example.com/setup#model')
+        self.assertEqual(self.mails[0][0][3], 'Claude is still signed out\n\nSign in again: https://app.example.com/setup#model\n\n' + OFF)
 
     def test_no_reminder_once_signed_in_again_on_another_ai_or_with_these_emails_off(self):
         due = self.lapsed()
@@ -357,7 +369,7 @@ class ToldOnce(unittest.TestCase):
         self.app.config.update(manage_url='', dashboard_host='machine.example.com')
         claude_signin.read(self.app.config, status_run(ends=-60))
         self.step()
-        self.assertTrue(self.mails[0][0][3].endswith('\n\nSign in again: https://machine.example.com/'))
+        self.assertTrue(self.mails[0][0][3].endswith('\n\nSign in again: https://machine.example.com/\n\n' + OFF.replace('app.example.com/open', 'machine.example.com/')))
 
     def test_nothing_while_signed_in_and_a_lapse_waits_for_work_hours(self):
         claude_signin.read(self.app.config, status_run())

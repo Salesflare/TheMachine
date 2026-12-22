@@ -70,6 +70,17 @@ def plural_form(lang, n):
     return 'one' if n == 1 else 'other'
 
 
+# Between the thousands, as each language writes them (CLDR): Spanish and Italian from five digits on
+THOUSANDS = {**dict.fromkeys(('en', 'zh-CN', 'ja', 'ko'), ','), **dict.fromkeys(('nl', 'de', 'pt-BR', 'es', 'it'), '.'), 'fr': '\u202f', 'ru': '\u00a0'}
+
+
+class Number(int):
+    """A whole number that reads as the owner's language writes it (3,884 or 3.884), also as t's value."""
+    def __str__(self):
+        lang = locale_prefs.language()
+        return f'{int(self):{"" if lang in ("es", "it") and abs(self) < 10000 else ","}}'.replace(',', THOUSANDS.get(lang, ','))
+
+
 def fill(text, args):
     """{} in order, {0} {1} by position."""
     count = iter(range(len(args)))
