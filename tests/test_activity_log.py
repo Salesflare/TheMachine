@@ -125,6 +125,18 @@ class Activity(unittest.TestCase):
         self.assertEqual([(x['what'], x['status']) for x in lines], [('Connection removed', 'Removed'), ('Connection added', 'Added')])
         self.assertIn('sam@acme.example', lines[0]['where'])
 
+    def test_a_read_writes_a_connection_only_when_it_changed(self):
+        """Opening Activity waited for whoever was writing (a sync round, the Graph), to write the same names again."""
+        with self.store.connect() as db:
+            activity_log.note_accounts(db, [GMAIL], '2026-10-30T09:00:00+00:00')
+        with self.store.connect() as db:
+            activity_log.note_accounts(db, [GMAIL], '2026-10-30T10:00:00+00:00')
+            activity_log.page(db, self.config)
+            self.assertFalse(db.in_transaction, 'nothing changed: nothing written')
+            activity_log.note_accounts(db, [{**GMAIL, 'email': 'sam@globex.example'}], '2026-10-30T11:00:00+00:00')
+            self.assertTrue(db.in_transaction)
+            self.assertIn('sam@globex.example', db.execute('SELECT label FROM activity_accounts').fetchone()[0], 'its new name is kept')
+
     def test_lines_name_the_service_never_the_tool_underneath(self):
         """Settings, Activity read "21:17 · Gog · sam@… · Follow-up, sent by itself": an account with no service of
         its own, only transport gog, showed its tool's name. A message line names its channel already, so it shows
