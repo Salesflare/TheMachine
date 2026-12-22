@@ -2,6 +2,7 @@
 left to the other ways, what is never asked twice, and an engine that isn't there or keeps ending."""
 import base64
 import json
+import subprocess
 import sys
 import threading
 import time
@@ -14,11 +15,14 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import help_chat  # noqa: E402
 import model_key  # noqa: E402
 import model_service  # noqa: E402
+import whatsapp_images  # noqa: E402
 from machine.engine import host, kinds, route  # noqa: E402
 from machine.engine.kinds import once  # noqa: E402
 from model_direct import Down  # noqa: E402
 import test_own_loop  # noqa: E402
 from test_own_loop import FakeModel, says  # noqa: E402
+
+PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==')
 
 
 class OnceTest(test_own_loop.Base):
@@ -73,6 +77,35 @@ class OnceTest(test_own_loop.Base):
             self.assertEqual(self.ask(fake, search=True), 'Found.')
             self.assertEqual(once.run(self.config, 'And?', engine=self.engine), 'Yes.')
         self.assertEqual([sent.get('tools') for sent in fake.asked], [[{'type': 'web_search'}], None])
+
+    def photo(self, fake, model='included/fake-model', run=None, sees=True, **config):
+        path = self.folder / 'photo.png'
+        path.write_bytes(PNG)
+        config, seen = {**self.app(fake).config, **config}, {}
+        with mock.patch.object(host, 'of', lambda config: self.engine), mock.patch.object(once.models, 'takes_images', lambda config, ref: sees):
+            return whatsapp_images.describe(config, path, model, run or mock.Mock(side_effect=AssertionError('OpenClaw asked')), seen), seen
+
+    def test_a_photo(self):
+        fake = FakeModel([says('Description: A made-up receipt.\nText: Total 7.40')])
+        said, seen = self.photo(fake)
+        self.assertEqual(said, ('A made-up receipt.', 'Total 7.40'))
+        self.assertEqual(seen, {'provider': 'included', 'model': 'fake-model', 'tokens_in': 100, 'tokens_out': 5})
+        words, picture = fake.asked[0]['input'][0]['content']
+        self.assertEqual((words['text'], picture['image_url']), (whatsapp_images.PROMPT, 'data:image/png;base64,' + base64.b64encode(PNG).decode()))
+
+    def test_a_photo_our_engine_does_not_take_goes_as_before(self):
+        openclaw = lambda: mock.Mock(return_value=subprocess.CompletedProcess([], 0, json.dumps({'ok': True, 'outputs': [{'text': 'Description: By OpenClaw'}]}), ''))  # noqa: E731
+        for script, more in (([], {'own_loop': False}), ([], {'model': None}), ([], {'model': 'openai/gpt-6'}), ([], {'sees': False}), ([503], {})):
+            run, fake = openclaw(), FakeModel(*script)
+            self.assertEqual(self.photo(fake, run=run, **more)[0][0], 'By OpenClaw')
+            self.assertEqual((run.call_count, len(fake.asked)), (1, len(script)))
+
+    def test_a_photo_whose_answer_broke_off_is_not_asked_again(self):
+        def half(handler, body):
+            handler.send_response(200)
+            handler.end_headers()
+            handler.wfile.write(b'data: {"type":"response.output_text.delta","delta":"The sec"}\n\n')
+        self.assertIsNone(self.photo(FakeModel(half))[0])
 
     def test_a_refusal_goes_on_elsewhere_and_a_limit_rests(self):
         fake = FakeModel(503, [says('x')])
