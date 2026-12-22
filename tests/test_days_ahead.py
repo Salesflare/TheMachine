@@ -61,13 +61,43 @@ class DaysAhead(unittest.TestCase):
         self.assertEqual(self.block(10), '')
 
     def test_which_days_a_message_is_about(self):
-        sent, today = dt.date(2026, 12, 9), dt.date(2026, 12, 10)  # sent on a Wednesday, read on Thursday
+        sent, today = dt.datetime(2026, 12, 9, 15), dt.date(2026, 12, 10)  # sent on a Wednesday, read on Thursday
         for words, days in (('Can we meet Tuesday at 14:00?', [15]), ('Past vrijdag of maandag?', [11, 14]), ('Mardi 15 décembre ou jeudi ?', [10, 15]),
                             ('Passt Ihnen Mittwoch?', [16]), ('Am 17. Dezember um 14 Uhr?', [17]), ('Donnerstag, der 17. Dezember, passt', [17]), ('Friday the 18th?', [18]), ('Dinsdag 14 uur?', [15]), ('Dinsdag 22, 10:00?', [22]), ('水曜日はいかがですか', [16]), ('周五下午可以吗？', [11]), ('수요일에 만날까요?', [16]),
-                            ('Wednesday, December 16 works', [16]), ('On December 3 we spoke; thanks!', []), ('Mon ami, merci. Tu as le set ?', []), ('How are you?', []),
+                            ('Wednesday, December 16 works', [16]), ('On December 3 we spoke; thanks!', []), ('Mon ami, merci. Tu as le set ?', []), ('How are you?', []), ('Tomorrow at 10?', [10]), ('Overmorgen dan?', [11]),
                             ('Monday, Tuesday, Wednesday, Thursday or Friday?', [])):
             with self.subTest(words):
-                self.assertEqual([d.day for d in days_ahead.about([(words, sent)], today)], days)
+                self.assertEqual([d.day for d in days_ahead.about([(words, sent, 1)], today)], days)
+
+    def test_tomorrow_in_an_older_message(self):
+        sent, today = dt.datetime(2026, 12, 8, 22, 10), dt.date(2026, 12, 10)
+        said = lambda words, at=sent: days_ahead.meant([(words, at, 7)], today)  # noqa: E731
+        self.assertEqual(said('Mag ik de ladder morgen lenen?'), '\n\nCounted from the day it was sent: "morgen" in event 7 (sent Tue 2026-12-08) is Wed 2026-12-09, already past.')
+        self.assertIn('is Thu 2026-12-10, today', said('See you the day after tomorrow!'))
+        for words in ('Ich komme morgen.', 'On vient demain matin', 'Nos vemos mañana por la mañana', 'Arrivo domani', 'Chego amanhã', 'Приеду завтра', '明天见', '明日伺います', '내일 갈게요', 'tot morgenvroeg'):
+            with self.subTest(words):
+                self.assertIn('is Wed 2026-12-09', said(words))
+        for words in ('Guten Morgen Robin', 'Morgen! Hoe gaat het?', 'Goede morgen', 'Maandag morgen past', 'Am Morgen geht es', 'Llega por la mañana', 'After lunch', 'Lendemain'):
+            with self.subTest(words):
+                self.assertEqual(said(words), '')
+        self.assertEqual(said('Tomorrow?', dt.datetime(2026, 12, 10, 8)), '')  # from today: as it says
+        self.assertEqual(said('Tomorrow?', dt.datetime(2026, 12, 9, 0, 30)), '')  # after midnight: which day can't be told
+
+    def test_the_lines_for_a_run_only_with_the_flag_and_without_quoted_words(self):
+        self.calendars([meeting('c1', 'work-cal', '2026-12-10T13:00:00+00:00', '2026-12-10T14:00:00+00:00', 'Budget round')])
+        self.store.commit_page('work-mail', {}, [{'account_id': 'work-mail', 'source_id': 'tm1', 'kind': 'gmail.message', 'occurred_at': '2026-12-09T09:00:00+00:00', 'title': 'Re: Visit', 'deleted': False,
+                                                  'body': 'Can I come by tomorrow?\n\nOn Tue, Dec 1, 2026 at 9:00 AM Ann <ann@acme.example> wrote:\n> The day after tomorrow is fine.', 'metadata': {'from': 'Ann <ann@acme.example>', 'to': 'me@acme.example'}}])
+        with self.store.connect() as db:
+            shown = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id='tm1'")]
+        read = lambda ours=False: days_ahead.lines(self.app, shown, ('work', ['work-mail', 'work-cal'], 'work'), NOW, BRUSSELS, ours)  # noqa: E731
+        self.assertEqual(read(), '')
+        self.assertIn('Budget round', read(ours=True))
+        self.app.config = {**self.app.config, 'days_ahead': True}
+        self.assertIn('is Thu 2026-12-10, today.', read())
+        self.assertIn('- Thu 2026-12-10: 14:00-15:00 Budget round', read())
+        self.assertNotIn('after', read())
+        self.app.config = {**self.app.config, 'days_ahead': False}
+        self.assertEqual(read(ours=True), '')
 
 
 if __name__ == '__main__':
