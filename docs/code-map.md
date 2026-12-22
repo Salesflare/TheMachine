@@ -324,6 +324,8 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     vectors), and a turn for the one a review saw longest ago.
   - `machine/app/retained_facts.py`: the `retained` block of the review, preparation and chat recalls: ended
     or replaced facts as history, that bear on the to-do or the waiting signals, in a small slice.
+  - `machine/app/start_status.py`: a run's `status` and `preparation_history` in its start message (`status_text`,
+    `history_text`), and marking the history read once that start is admitted (`start_history_read`).
   - `machine/app/prep_reads.py`: a to-do's run reads less. `review_brief` is the preparation's "What the review
     found" block (the to-do as saved and a header line per message it came from, no text); `inline_block` (with the newer messages in its conversations when they fit) adds what
     `events` returns for the messages it came from when they come whole within

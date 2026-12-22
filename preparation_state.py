@@ -623,7 +623,7 @@ def summary(call):
             'params': short(params, 300), 'outcome': outcome, 'detail_complete': complete_details(call)}
 
 
-def history(db, job_id, offset=0, ref=None):
+def history(db, job_id, offset=0, ref=None, *, mark=True):
     run = db.execute('SELECT suggestion_id FROM preparation_runs WHERE job_id=?',(job_id,)).fetchone()
     if not run:
         raise ValueError('Unknown execution')
@@ -642,8 +642,9 @@ def history(db, job_id, offset=0, ref=None):
         text = json.dumps([x for x in map(summary, calls) if x], ensure_ascii=False)
         instruction = 'Earlier calls on this task, oldest first (known reads left out). Summaries are shortened: use preparation_history with a call_ref and offset 0, then its next_offset, for exact parameters and receipts when reconciling a call. "done" calls may have changed an app; "uncertain" ones may or may not have. Check the current state before repeating a write. Continue only unfinished work.'
     offset=max(0,int(offset)); end=offset+PAGE
-    # Only the page that actually ends the history counts as having read it.
-    if ref is None and end>=len(text) and offset<max(len(text),1):
+    # Only the page that actually ends the history counts as having read it; mark=False: a start's own copy, which
+    # counts once that start went (machine/app/start_status.py).
+    if mark and ref is None and end>=len(text) and offset<max(len(text),1):
         db.execute('UPDATE preparation_runs SET history_read=1 WHERE job_id=?',(job_id,))
     return {'history':text[offset:end], 'next_offset':end if end<len(text) else None,
             **({'call_ref': ref, 'detail_complete': complete_details(selected)} if ref is not None else {}),

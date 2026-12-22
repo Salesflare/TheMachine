@@ -109,8 +109,7 @@ class ReadLess(unittest.TestCase):
         self.assertIn(prep_reads.INLINE_HEAD.format(ids='[1]'), message)
         self.assertIn('The board meets Monday', message)
         self.assertNotIn('The slides are attached', message)  # another to-do's message
-        self.assertNotIn('"suggestion":', message)  # its status: read by the run, as the rules say
-        self.assertIn('status you still read as the rules say', message)
+        self.assertIn('what assistant_signals status {suggestion_id} returns', message)  # its status too (start_status.py)
         self.assertLess(message.index(prep_reads.READ_BUDGET), message.index(self.HEAD))
         # the run has them: a read of them again is a note, the other message reads whole; again:true reads anew
         again = self.events(job, event_ids=[1, 2])

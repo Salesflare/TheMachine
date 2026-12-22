@@ -24,9 +24,9 @@ import github_route
 import i18n
 import models
 from machine.app.graph_actions import account_services
-from machine.app.prep_reads import browsing_block, history_once, inline_block, review_brief
+from machine.app.prep_reads import browsing_block, inline_block, review_brief
 from machine.app.recall import recall
-from machine.app import prep_context, start_message
+from machine.app import prep_context, start_message, start_status
 from machine.app.prep_starts import PrepStartsApp, owner_limit
 from machine.browser import (
     browser_lease_script,
@@ -1076,6 +1076,14 @@ class PreparationApp(PrepStartsApp):
                 with self.store.connect() as db:start.add('brief',review_brief(db,job['suggestion_id']),start_message.BRIEF)
             except Exception as error:LOG.error('review brief error=%s',type(error).__name__)
             start.add('draft',self.one_turn_left(job),start_message.BRIEF)
+        try:start.add('status',self.start_status(job),start_message.NEWER)  # what most runs asked for first (start_status.py)
+        except Exception as error:LOG.error('start status error=%s',type(error).__name__)
+        try:  # the calls of its earlier runs, short: read once the start that holds them went (preparation_gateway)
+            text=self.start_history(job)
+            if text:
+                request['_history_read']=True
+                start.add('no_history' if text.strip()==start_status.NO_HISTORY else 'history',text,start_message.NEWER,lambda:request.pop('_history_read',None))
+        except Exception as error:LOG.error('start history error=%s',type(error).__name__)
         start.add('routine',self.routine_change_lines(job),start_message.OWNER)
         try:start.add('records',memory.text('records'),start_message.RECORDS,lambda:memory.drop('records'))
         except Exception as error:LOG.error('graph lines error=%s',type(error).__name__)
@@ -1241,6 +1249,7 @@ class PreparationApp(PrepStartsApp):
         if sent.get('action')=='start' and receipt.get('status')=='admitted' and getattr(self,'run_reads',None):
             self.run_reads.mark(sent['job_id'],sent.get('_inline_reads') or ())  # what the start that went holds (prep_reads.inline_block)
             self.handled_told(sent['job_id'],sent.get('_newer_whole') or ())
+            if sent.get('_history_read'):self.start_history_read(sent['job_id'])
         if receipt.get('status')=='admitted' or receipt.get('status') in preparation_state.TERMINAL:
             with self.store.connect() as db:
                 preparation_state.start_settled(db,request['job_id'])
@@ -1322,12 +1331,7 @@ class PreparationApp(PrepStartsApp):
                 run_record.journaled(db,self.config,args,now())  # a saved result is the run's reply
                 return saved
             if name == 'preparation_run_said': return run_record.said(db,self.config,args,now())  # the plugin's llm_output: model, effort, tokens, reply
-            found=preparation_state.history(db,args['job_id'],args.get('offset',0),args.get('call_ref'))
-            if found['history'] not in ('', '[]'):
-                sid=db.execute('SELECT suggestion_id FROM preparation_runs WHERE job_id=?',(args['job_id'],)).fetchone()[0]
-                evidence=preparation_state.input_evidence(db,args['job_id'],sid,history=True)
-                preparation_state.record_reads(db,args['job_id'],json.loads(evidence) if evidence is not None else None)
-        return history_once(self.run_reads,args['job_id'],args,found)  # a page read before in this run: a short note
+        return self.history_page(args['job_id'],args)  # start_status.py
 
     def tool_approval_proposal_action(self, name, args, owner_dashboard=False):
         host = self.config.get('dashboard_host')

@@ -78,6 +78,7 @@ from machine.app.recap import RecapApp
 from machine.app.recap_settings import RecapSettingsApp
 from machine.app.review import ReviewApp
 from machine.app.run_timing import RunTimingApp
+from machine.app.start_status import StartStatusApp
 from machine.app.review_saves import ReviewSavesApp
 from machine.app.search_ask import SearchAskApp
 from machine.app.serve import ServeApp
@@ -165,6 +166,7 @@ APP_MIXINS += (FollowUpsApp, GraphActionsApp, KnowledgeExportApp, MeetingWritesA
                VoiceApp)
 APP_MIXINS += (CardChatApp, ConversationApp, ExportApp, FirstLookApp, FleetApp, PreparationApp, RecapApp, ReviewApp, TalkApp)
 APP_MIXINS += (RunTimingApp,)
+APP_MIXINS += (StartStatusApp,)
 APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp, PressesApp)
 APP_MIXINS += (PrepContextApp, OneTurnApp)
 APP_MIXINS += (ServeApp,)

@@ -1095,6 +1095,25 @@ class ViewsStore(ConversationStore):
                     card['scope'] = closed[card['id']]['scope']
         return {'cards': cards, 'next': str(offset + limit) if len(rows) > offset + limit else None, 'total': len(rows)}
 
+    def card_snapshot(self, suggestion_id):
+        """What a to-do's own status reads (card_status): that card as the status shows it and its decisions, newest
+        first, without the rest of the Machine's (snapshot). None for no such to-do."""
+        with self.connect() as db:
+            row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+            if not row:
+                return None
+            card = dict(row)
+            decisions = [dict(r) for r in db.execute(
+                'SELECT d.id,d.suggestion_id,d.choice,CASE WHEN a.decision_id IS NULL THEN d.feedback ELSE \'\' END feedback,d.source,d.created_at '
+                'FROM decisions d LEFT JOIN decision_annotations a ON a.decision_id=d.id WHERE d.suggestion_id=? '
+                'ORDER BY d.created_at DESC,d.rowid DESC LIMIT 30', (suggestion_id,))]
+            if card['status'] in todo_states.CLOSED:
+                card['closed_at'] = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND choice IN ('complete','reject')",
+                                               (suggestion_id,)).fetchone()[0] or card['created_at']
+            for jobs in (False, True):
+                self.card_views(db, [card], jobs=jobs)
+            return {'suggestions': [card], 'decisions': decisions}
+
     def snapshot(self, accounts, done=100, lean=False, connectors=True):
         """The status. lean: without the dashboard's heaviest parts (promises, recent review runs, the quality report,
         the missed-work audit), for an agent's compact status (compact_status), which never reads them: a review asks
