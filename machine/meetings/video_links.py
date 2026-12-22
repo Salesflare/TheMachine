@@ -1,5 +1,5 @@
 """Which video call service a link belongs to (Zoom, Google Meet, Teams), and the link in a text that joins a call.
-Plain functions, no database: the sources use them too, and meet.py hands them out."""
+Plain functions, no database: the sources use them too, and machine/fleet/meet.py hands them out."""
 from __future__ import annotations
 
 import re
