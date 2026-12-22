@@ -26,7 +26,7 @@ const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],...(machine.manage_url?{manage_url:MANAGE}:{})}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);calls.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);if(action!=='todo_ready')calls.push({action,args});
   res.end(JSON.stringify(action==='connect_sources'?{saveable:true,...machine}:{}));return}
  if(url.pathname.startsWith('/_machine/'))calls.push({action:url.pathname});
  res.end('{}');

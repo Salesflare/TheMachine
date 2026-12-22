@@ -46,7 +46,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/calendar'){res.end(JSON.stringify({meetings:writable?meetings:meetings.map(({edit,...m})=>m),calendars:writable?calendars:[]}));return}
  if(url.pathname==='/api/places'){lookups.push(['places',url.searchParams.get('q')]);const q=url.searchParams.get('q').toLowerCase();res.end(JSON.stringify({places:placesFound.filter(p=>q.split(/\s+/).every(w=>p.value.toLowerCase().includes(w)))}));return}
  if(url.pathname==='/api/invitees'){lookups.push(['people',url.searchParams.get('q')]);const q=url.searchParams.get('q').toLowerCase();res.end(JSON.stringify({people:people.filter(p=>(p.name+' '+p.email).toLowerCase().includes(q))}));return}
- if(url.pathname==='/api/action'){const r=JSON.parse(body||'{}');calls.push(r);res.end(JSON.stringify(r.action==='calendar_write'?answer:r.action==='card_chat'?{session:true,status:'ok',active:false,items:[]}:{status:'queued'}));return}
+ if(url.pathname==='/api/action'){const r=JSON.parse(body||'{}');if(r.action!=='todo_ready')calls.push(r);res.end(JSON.stringify(r.action==='calendar_write'?answer:r.action==='card_chat'?{session:true,status:'ok',active:false,items:[]}:{status:'queued'}));return}
  res.statusCode=url.pathname.startsWith('/api/')?200:404;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/',shots=process.env.SHOT_DIR;if(shots)await mkdir(shots,{recursive:true});

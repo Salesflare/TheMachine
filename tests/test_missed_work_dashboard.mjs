@@ -30,7 +30,7 @@ const server=createServer(async(req,res)=>{
  if(asset){res.setHeader('Content-Type',asset.endsWith('png')?'image/png':'font/woff2');res.end(await readFile(new URL('../'+asset,import.meta.url)));return}
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
- if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);posts.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='missed_work_label'){const was=missed.misses.find(m=>m.event_id===args.event_id)?.label;missed={...missed,misses:missed.misses.map(m=>m.event_id===args.event_id?{...m,label:args.label||null}:m)};
    // Real miss adds the to-do (missed_work_app.py); taking the label back takes it away
    if(args.label==='real')missed={...missed,misses:missed.misses.map(m=>m.event_id===args.event_id?{...m,card:'c'+args.event_id}:m)};

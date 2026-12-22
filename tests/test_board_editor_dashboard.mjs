@@ -27,7 +27,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify({projects:[],people:[],quiet:[],new:[],orgs:[],boards:data.boards,board_suggestions:data.suggestions,project_names:names}));return}
- if(url.pathname==='/api/action'){const c=JSON.parse(body||'{}');calls.push(c);const a=c.args;
+ if(url.pathname==='/api/action'){const c=JSON.parse(body||'{}');if(c.action!=='todo_ready')calls.push(c);const a=c.args;
   if(c.action==='board_save'){data.suggestions=data.suggestions.filter(s=>s.id!==a.suggestion_id);const b={id:a.board_id||data.boards.length+1,name:a.name,about:a.about,side:a.side,visibility:a.visibility,stuck:0,
     stages:a.stages.map(s=>({name:s.name})).concat(a.side?[{name:'Stalled or declined',side:true}]:[]),projects:a.projects.map(id=>({...tile(+id.split(':')[1],names.find(n=>n.id===id).name,a.stages[0].name),by:null,sorting:true}))};
    data.boards=data.boards.filter(x=>x.id!==b.id).concat(b);res.end(JSON.stringify({board_id:b.id,name:a.name,added:a.projects.length,removed:0,moved:a.board_id?[{from:'Agreed',to:'Contacted',count:2}]:[]}));return}

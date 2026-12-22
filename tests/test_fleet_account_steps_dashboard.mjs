@@ -28,7 +28,7 @@ const status=()=>({suggestions:[card],promises:[],suggestion_counts:{},decisions
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
- if(url.pathname==='/api/action'){calls.push(JSON.parse(body||'{}'));res.end('{"ok":true}');return}
+ if(url.pathname==='/api/action'){if(!body.includes('"todo_ready"'))calls.push(JSON.parse(body||'{}'));res.end('{"ok":true}');return}
  if(url.pathname==='/_machine/account-hop'){hops.push(Object.fromEntries(new URLSearchParams(body)));res.setHeader('Content-Type','text/html');res.end('<p>hop</p>');return}
  if(url.pathname.startsWith('/api/fleet')){res.end(JSON.stringify(view));return}
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});

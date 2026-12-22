@@ -45,7 +45,7 @@ let enabled=false,pages=[],posts=[];
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({living_pages:enabled,suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
- if(url.pathname==='/api/action'){let raw='';for await(const chunk of req)raw+=chunk;const p=JSON.parse(raw);posts.push(p);
+ if(url.pathname==='/api/action'){let raw='';for await(const chunk of req)raw+=chunk;const p=JSON.parse(raw);if(p.action!=='todo_ready')posts.push(p);
   if(p.args.op==='create')pages=examples;
   res.end(JSON.stringify(p.args.op==='list'?{items:pages.map(x=>({id:x.id,name:x.name,updated_at:x.updated_at})),offer:null}:{id:'note:1'}));return}
  if(url.pathname==='/api/graph'&&url.searchParams.has('node')){res.end(JSON.stringify([...examples,numbers,...waits.map(w=>w.page)].find(x=>x.id===url.searchParams.get('node'))));return}

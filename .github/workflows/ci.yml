@@ -84,6 +84,7 @@ jobs:
       full: ${{ steps.split.outputs.full }}
       shards: ${{ steps.split.outputs.shards }}
       files: ${{ steps.split.outputs.files }}
+      box: ${{ steps.split.outputs.box }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -122,6 +123,11 @@ jobs:
             else
               echo ALL > "$picked"
             fi
+          fi
+          # the box goal experiments build code in: its own job, when it changed and in main's full runs
+          if grep -qE '^(machine/experiments/(box|__init__)\.py|tests/test_experiments_box\.py|\.github/workflows/ci\.yml)$' "$changed" 2>/dev/null \
+              || { [ "$(head -n1 "$picked")" = ALL ] && [ "$EVENT" != pull_request ] && [ "$EVENT" != merge_group ]; }; then
+            echo "box=true" >> "$GITHUB_OUTPUT"
           fi
           if [ "$(head -n1 "$picked")" = ALL ]; then
             echo "Every test file"
@@ -372,13 +378,40 @@ jobs:
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/claude" @anthropic-ai/claude-code@2.1.347
           for what in claude-plugin .; do "$RUNNER_TEMP/claude/node_modules/.bin/claude" plugin validate "$what" --strict; done
 
+  box:
+    # The box a goal experiment's code is built in (machine/experiments/box.py), for real: its hostile commands and the
+    # holes cut one at a time. Our own runner's hardening refuses Bubblewrap, on purpose, so there these tests skip and
+    # this one small job on GitHub's runner proves them. It fails when the box can't be proven, never skips.
+    needs: plan
+    if: needs.plan.outputs.box == 'true' && (inputs.portable_only || 'none') == 'none'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Bubblewrap, allowed the user namespaces Ubuntu 24.04 keeps from programs without a profile
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends bubblewrap
+          printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' 'profile bwrap /usr/bin/bwrap flags=(unconfined) {' '  userns,' '}' | sudo tee /etc/apparmor.d/bwrap > /dev/null
+          sudo apparmor_parser -r /etc/apparmor.d/bwrap
+          sudo loginctl enable-linger "$USER"  # this user's own systemd, for the box's scope and its limits
+          for _ in $(seq 50); do [ -S "/run/user/$(id -u)/bus" ] && break; sleep .2; done
+      - name: The box holds
+        env:
+          THE_MACHINE_BOX_REQUIRED: '1'
+          PYTHONPATH: ${{ github.workspace }}
+        run: XDG_RUNTIME_DIR="/run/user/$(id -u)" /usr/bin/python3 -m unittest -v tests/test_experiments_box.py
+
   gate:
     # The check main's rules require, under the name it had before the shards: green only when the plan and every
     # shard passed (scripts/ci_runs.py gate). No shards, as when the plan picked no tests, passes; a failed or canceled
     # plan doesn't. The name stays when the OpenClaw pin moves: the ruleset requires exactly this one.
     # A manual macOS or Windows run alone (portable_only) has no Linux shards to judge. It still runs, under another
     # name: skipped, this job would report the required check as passed on the commit, a pull request's head too.
-    needs: [plan, tests]
+    needs: [plan, tests, box]
     if: always()
     name: ${{ (inputs.portable_only || 'none') == 'none' && 'tests (3.12, 24.22.1, 2026.11.2)' || 'portable only (no Linux tests)' }}
     runs-on: *linux-runner
@@ -399,6 +432,9 @@ jobs:
           TESTS: ${{ needs.tests.result }}
           SHARDS: ${{ needs.plan.outputs.shards }}
         run: python3 scripts/ci_runs.py gate "$PLAN" "$TESTS" "$SHARDS"
+      - name: The box's own job passed, when it ran
+        if: needs.box.result == 'failure' || needs.box.result == 'cancelled'
+        run: exit 1
 
   impact:
     # The shards' parts in one test-impact map, the one the pull requests read (scripts/test_impact.py fetch). A map

@@ -460,6 +460,7 @@ object WatchStore {
                 todos = items,
                 updatedAt = obj.optString("updated_at", ""),
                 pairing = obj.optString("pairing", ""),
+                preparing = obj.optInt("preparing", 0),
                 listen = obj.optBoolean("listen", false),
                 meetings = obj.optJSONArray("meetings")?.let { parseMeetings(it.toString()) },
             )
@@ -493,6 +494,7 @@ object WatchStore {
                 .put("todos", arr)
                 .put("updated_at", state.updatedAt)
                 .put("pairing", state.pairing)
+                .put("preparing", state.preparing)
                 .put("listen", state.listen)
             state.meetings?.let { meetings ->
                 obj.put("meetings", JSONArray().also { list ->

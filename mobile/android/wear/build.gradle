@@ -10,7 +10,7 @@ android {
         applicationId "computer.themachine.app"
         minSdk = 33 // Wear OS 4
         targetSdk = rootProject.ext.targetSdkVersion
-        versionCode 100014
+        versionCode rootProject.ext.wearVersionCode
         versionName "1.0"
     }
 
@@ -41,8 +41,82 @@ android {
     }
 }
 
+// The Machine watch face (the :watchface module) rides along as this app's default watch face: Wear OS 6 adds it to
+// the face picker at install. Each build takes the release face, runs Google's Watch Face Push validator on it and
+// stores the face plus the validator's token (assets/default_watchface.apk, @string/default_wf_token).
+configurations {
+    watchFaceValidator
+}
+
+abstract class BundleWatchFace extends DefaultTask {
+    @InputFile @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getFaceApk()
+
+    @Classpath
+    abstract ConfigurableFileCollection getValidator()
+
+    @Input
+    abstract Property<String> getAppPackage()
+
+    @OutputDirectory
+    abstract DirectoryProperty getAssetsDir()
+
+    @OutputDirectory
+    abstract DirectoryProperty getResDir()
+
+    @Inject
+    abstract ExecOperations getExec()
+
+    @TaskAction
+    void bundle() {
+        def apk = faceApk.get().asFile
+        def assets = assetsDir.get().asFile
+        assets.deleteDir()
+        assets.mkdirs()
+        java.nio.file.Files.copy(apk.toPath(), new File(assets, 'default_watchface.apk').toPath())
+
+        def out = new ByteArrayOutputStream()
+        exec.javaexec {
+            it.classpath = validator
+            it.mainClass.set('com.google.android.wearable.watchface.validator.cli.DwfValidation')
+            it.jvmArgs('-Djava.awt.headless=true')
+            it.args("--apk_path=${apk.absolutePath}", "--package_name=${appPackage.get()}")
+            it.standardOutput = out
+            it.errorOutput = out
+        }
+        def m = out.toString('UTF-8') =~ /generated token: (\S+)/
+        if (!m.find()) {
+            throw new GradleException('The Machine watch face did not pass Watch Face Push validation:\n' + out.toString('UTF-8'))
+        }
+        def values = new File(resDir.get().asFile, 'values')
+        values.mkdirs()
+        new File(values, 'default_watchface.xml').text = """<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="default_wf_token" translatable="false">${m.group(1)}</string>
+</resources>
+"""
+    }
+}
+
+def bundleWatchFace = tasks.register('bundleWatchFace', BundleWatchFace) {
+    dependsOn ':watchface:assembleRelease'
+    faceApk.set(rootProject.layout.projectDirectory.file('watchface/build/outputs/apk/release/watchface-release.apk'))
+    validator.from(configurations.watchFaceValidator)
+    appPackage.set('computer.themachine.app')
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(bundleWatchFace) { it.assetsDir }
+        variant.sources.res.addGeneratedSourceDirectory(bundleWatchFace) { it.resDir }
+    }
+}
+
 dependencies {
+    watchFaceValidator "com.google.android.wearable.watchface.validator:validator-push-cli:1.1.0-alpha01"
+    implementation "androidx.wear.watchfacepush:watchfacepush:$wearWatchFacePushVersion"
     implementation "androidx.activity:activity-compose:$androidxActivityVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     // Horologist and the Wear libraries pull Fragment 1.2.4; the permission request needs 1.3.0+ (release lint stops otherwise).
     implementation "androidx.fragment:fragment:$androidxFragmentVersion"
     implementation "androidx.core:core-ktx:$androidxCoreVersion"

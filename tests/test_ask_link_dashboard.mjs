@@ -37,7 +37,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/_machine/connect'){let body='';for await(const b of req)body+=b;went.push(Object.fromEntries(new URLSearchParams(body)));res.setHeader('Content-Type','text/html');res.end('<p>The provider</p>');return}
  if(url.pathname==='/_machine/connect-state'){res.end(JSON.stringify({state:'done'}));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({...(hosted?{manage_url:'https://account.example/'}:{}),suggestions:[],promises:[],connectors,suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);calls.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);if(action!=='todo_ready')calls.push({action,args});
   const live=ASKS[args.id]&&!used.has(args.id),gone=args.ask&&used.has(args.ask);let out={};
   if(action==='connect_sources')out={saveable:true,manage_url:hosted?'https://account.example/':null,paired:true,sources:hosted?SOURCES.map(s=>s.signin?{...s,hosted_signin:s.signin}:s):SOURCES};
   else if(action==='ai_ask')out=live?ASKS[args.id]:{gone:true};

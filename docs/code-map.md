@@ -368,6 +368,9 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     pass only reads with it. A new small turn that keeps a verdict uses it too.
     Native structured output was measured in its place and not used (`evals/structured-output`): OpenClaw's one-shot
     turn takes no schema, and on Claude Code it doubled the input with no unreadable reply to save.
+  - `machine/experiments/box.py`: the box a goal experiment's code is built and tested in (Bubblewrap: no network, home,
+    credentials or other processes, one folder of its own). Every `Box.run` proves its own box first and
+    refuses otherwise; nothing calls it yet. No table.
   - `machine/upkeep/agent_workspaces.py`: the nightly cleanup of Claude Code and Codex job folders nothing needs any
     more (retention.py runs it; it only reads `agent_jobs`, `suggestions` and `agent_relayed`).
   - `machine/upkeep/memory_rebuild.py`: an OpenClaw memory index rebuild that never ends by itself (the installer

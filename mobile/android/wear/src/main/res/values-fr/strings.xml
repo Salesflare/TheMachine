@@ -167,6 +167,17 @@
     <string name="tile_todos_label">Tâches</string>
     <string name="tile_todos_desc">Vos 3 premières tâches dans The Machine</string>
     <string name="complication_label">Tâches</string>
+    <string name="tile_robot_desc">Votre Machine en un coup d\'œil</string>
+    <string name="robot_all_done">Tout est fait</string>
+    <string name="watch_face_use">Utiliser le cadran The Machine</string>
+    <string name="watch_face_set">The Machine est maintenant votre cadran.</string>
+    <string name="watch_face_pick_hint">Appuyez longuement sur le cadran, puis choisissez The Machine.</string>
+    <string name="robot_preparing">Préparation…</string>
+    <plurals name="robot_need_you">
+        <item quantity="one">%d a besoin de vous</item>
+        <item quantity="many">%d ont besoin de vous</item>
+        <item quantity="other">%d ont besoin de vous</item>
+    </plurals>
     <string name="complication_empty">Tout est à jour</string>
     <string name="talk_reconnecting">Reconnexion…</string>
     <string name="talk_open_elsewhere">Talk est ouvert sur un autre appareil.</string>

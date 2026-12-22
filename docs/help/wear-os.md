@@ -5,7 +5,7 @@ summary: Add to-dos by voice, get instant answers, talk to The Machine, record m
 covers: wear-os
 code: machine/app/wear.py, voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
-keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day
+keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
 ---
 The Wear OS companion app ships with [The Machine for Android](mobile-app.md) on Google Play (Wear OS 4 and up). It works through your paired Android phone's existing sign-in, with no separate pairing or login on the watch.
 
@@ -16,7 +16,7 @@ The watch never holds your Machine's address, cookies or credentials. Every requ
 1. Install The Machine on your Android phone from Google Play and sign in.
 2. Open Google Play on your Wear OS watch and install The Machine under Apps on your phone.
 3. Your to-dos arrive from your phone by themselves, without opening the phone app. Until the first ones come, the watch says **Updating…**.
-4. Optional: add the **Add a to-do** tile, the **Talk** tile, the **To-dos** tile, and the **To-dos** watch face complication.
+4. Optional: add the **Add a to-do** tile, the **Talk** tile, the **To-dos** tile, the **To-dos** watch face complication, and **The Machine** tile (the little Machine, below).
 
 ## Add a to-do by voice
 
@@ -59,6 +59,24 @@ Add the **To-dos** complication to your watch face to see how many to-dos wait i
 Tap any to-do to read its title, one-line summary and when it's due ("Due tomorrow", "Due Thu"), then tap **Talk**, **Mark done**, or **Snooze**. There is no direct Send button on the watch; sending happens only through Talk's readback and confirmation, or on your phone or computer.
 
 To save battery, the watch never polls on a timer. The phone pushes fresh to-dos when your Machine sends an update, after an action, and every 15 minutes while a watch is paired, even when the phone app is closed. Opening the watch app, the tile or the complication on to-dos older than that asks your phone for fresh ones.
+
+## The little Machine
+
+Add **The Machine** tile to see your Machine's robot on your wrist. Its LED face shows how things are: calm with a count of what needs you, busy while it prepares to-dos you pressed **Do it** on, happy when all is done, asleep until your phone has signed in. Tap it to open the watch app.
+
+On other watch faces, our complication is **To-dos**: the count of what needs you, which works on any face.
+
+### The Machine watch face
+
+On Wear OS 6 the watch app brings its own watch face. It shows up in your watch face list when the app installs, but your face never changes unless you choose it. To use it, press **Use The Machine watch face** at the bottom of the watch app, or touch and hold your watch face and pick **The Machine**. Wear OS asks once whether the app may change your face; if you said no, pick it from the list instead.
+
+The button only shows while the face isn't yours yet.
+
+The face shows the time and date, the little Machine in the middle with a badge for what needs you, and your battery along the bottom. The Machine is part of the face, not a complication you can swap; tap it to open the watch app. The Machine waves when you raise your wrist, gets busy while it prepares to-dos, and cheers when all is done, then rests after about 15 seconds to save battery.
+
+The two rings on the sides are yours to choose: they start with weather (or steps when there is no weather) and heart rate. Touch and hold the face and press **Customize** to change them. Tap a ring to open its app; the heart rate ring opens your watch's heart rate app.
+
+On an always-on screen the face turns gray and dim: no glow, no color and no movement. The time, battery, rings and your to-do count keep updating.
 
 ## Record meeting notes
 

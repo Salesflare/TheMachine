@@ -19,7 +19,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/merge-diff'){assert.equal(url.searchParams.get('id'),sid);assert.equal(url.searchParams.get('revision'),revision);res.setHeader('Content-Type','text/plain');res.end(fullDiff);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;calls.push(JSON.parse(body));res.end('{"status":"queued"}');return}
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;if(!body.includes('"todo_ready"'))calls.push(JSON.parse(body));res.end('{"status":"queued"}');return}
  if(url.pathname.startsWith('/brand/')||url.pathname.startsWith('/assets/')){res.statusCode=404;res.end();return}
  res.end('{}');
 });

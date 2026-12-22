@@ -27,7 +27,7 @@ const firstCall=async()=>{for(let i=0;i<100&&!calls.length;i++)await new Promise
 const server=createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url==='/api/status'){res.end(JSON.stringify({suggestions:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],fleet:{on:true,waiting:0}}));return}
- if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;calls.push(JSON.parse(body));res.end(answer);return}
+ if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;if(!body.includes('"todo_ready"'))calls.push(JSON.parse(body));res.end(answer);return}
  if(req.url.startsWith('/api/fleet')){res.end(JSON.stringify(shown));return}
  res.statusCode=404;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));

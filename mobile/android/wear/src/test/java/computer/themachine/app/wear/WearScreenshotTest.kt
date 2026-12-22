@@ -13,9 +13,12 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.TimeSource
 import androidx.wear.compose.material3.TimeText
@@ -71,7 +74,7 @@ class WearScreenshotTest {
         val raw = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         rule.runOnIdle {
             val canvas = Canvas(raw)
-            canvas.drawColor(0xFF131518.toInt())
+            canvas.drawColor(0xFF000000.toInt())
             val sx = size.toFloat() / root.width.coerceAtLeast(1)
             val sy = size.toFloat() / root.height.coerceAtLeast(1)
             canvas.save()
@@ -165,11 +168,13 @@ class WearScreenshotTest {
                 onTodosClick = {},
                 onRecordClick = {},
                 listenState = ListenState.LISTENING,
-                listenBattery = "Battery 92% → 84% · 2.0% an hour",
+                listenBattery = "2.0% an hour\nBattery 92% → 84%",
             )
         }
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Stop listening"))
-        rule.onNodeWithText("Battery 92% → 84% · 2.0% an hour").assertIsDisplayed()
+        // on to the end of the list, so the chip sits whole inside the round as the owner sees it after a scroll
+        rule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        rule.onNodeWithText("2.0% an hour\nBattery 92% → 84%").assertIsDisplayed()
         capture("wear-listen-battery.png")
     }
 
@@ -323,8 +328,8 @@ class WearScreenshotTest {
         rule.onNodeWithText("Live").assertIsDisplayed()
         rule.onNodeWithText("4:12").assertIsDisplayed()
         rule.onNodeWithText("Reply to Sam about Friday").assertIsDisplayed()
-        rule.onNodeWithText("Mute").assertIsDisplayed()
-        rule.onNodeWithText("End").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Mute").assertIsDisplayed()
+        rule.onNodeWithContentDescription("End").assertIsDisplayed()
     }
 
     @Test
@@ -351,8 +356,8 @@ class WearScreenshotTest {
         rule.onNodeWithText("Live").assertIsDisplayed()
         rule.onNodeWithText("0:42 left").assertIsDisplayed()
         rule.onNodeWithText("Review Q4 budget notes").assertIsDisplayed()
-        rule.onNodeWithText("Mute").assertIsDisplayed()
-        rule.onNodeWithText("End").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Mute").assertIsDisplayed()
+        rule.onNodeWithContentDescription("End").assertIsDisplayed()
     }
 
     @Test
@@ -385,7 +390,8 @@ class WearScreenshotTest {
         }
         rule.onNodeWithText("Sending to Sam in 8 s").assertIsDisplayed()
         rule.onNodeWithText("Undo").assertIsDisplayed()
-        rule.onNodeWithText("End").assertIsDisplayed()
+        // Undo is the one action while it counts down; Mute and End come back after
+        rule.onNodeWithContentDescription("End").assertDoesNotExist()
     }
 
     @Test
@@ -428,7 +434,7 @@ class WearScreenshotTest {
             )
         }
         rule.onNodeWithText("Reconnecting…").assertIsDisplayed()
-        rule.onNodeWithText("End").assertIsDisplayed()
+        rule.onNodeWithContentDescription("End").assertIsDisplayed()
     }
 
     @Test
@@ -698,7 +704,7 @@ class WearScreenshotTest {
         rule.waitForIdle()
         rule.onNodeWithText("Live").assertIsDisplayed()
         rule.onNodeWithText("Reply to Sam about Friday").assertIsDisplayed()
-        rule.onNodeWithText("Mute").assertIsDisplayed()
-        rule.onNodeWithText("End").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Mute").assertIsDisplayed()
+        rule.onNodeWithContentDescription("End").assertIsDisplayed()
     }
 }
