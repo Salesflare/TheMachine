@@ -173,12 +173,8 @@ class Command:
         self.unit = f'the-machine-command-{self.id}.service' if owner else None
         shell = _shell()
         if owner:
-            _limit()
-            line = ['systemd-run', '--user', '--quiet', '--collect', '--pipe', '--wait', f'--unit={self.unit}', f'--description=The Machine: command {self.id} of a task',
-                    '--service-type=exec', f'--slice={SLICE}', f'--working-directory={folder}', *(f'--property={p}' for p in (
-                        f'BindsTo={owner}', f'After={owner}', 'KillMode=control-group', 'TimeoutStopSec=5', 'LimitCORE=0', 'OOMScoreAdjust=800',
-                        *(['ExitType=cgroup'] if _systemd() >= 250 else []))),
-                    *(f'--setenv={k}' for k in env), '--', shutil.which('bash') or '/bin/bash', '-c', WRAP, 'machine', shell, str(self.status)]
+            line = [*unit_line(self.unit, owner, folder, f'The Machine: command {self.id} of a task'), *(f'--setenv={k}' for k in env), '--',
+                    shutil.which('bash') or '/bin/bash', '-c', WRAP, 'machine', shell, str(self.status)]
             order = text.encode() + b'\0'
         else:
             line = [sys.executable, '-I', str(Path(__file__).with_name('leash.py'))]
@@ -339,6 +335,15 @@ class Command:
 def _owner():
     """The app's own service, for a command to end with; None where systemd can't hold it."""
     return agent_jobs.own_unit() if agent_jobs.can_detach() else None
+
+
+def unit_line(unit, owner, folder, about='The Machine: a file of a task'):
+    """systemd-run's part: a unit of its own that ends with the app's service, in the memory all commands share."""
+    _limit()
+    return ['systemd-run', '--user', '--quiet', '--collect', '--pipe', '--wait', f'--unit={unit}', f'--description={about}', '--service-type=exec',
+            f'--slice={SLICE}', f'--working-directory={folder}', *(f'--property={p}' for p in (
+                f'BindsTo={owner}', f'After={owner}', 'KillMode=control-group', 'TimeoutStopSec=5', 'LimitCORE=0', 'OOMScoreAdjust=800',
+                *(['ExitType=cgroup'] if _systemd() >= 250 else [])))]
 
 
 def _shell():

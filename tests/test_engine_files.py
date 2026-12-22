@@ -1,10 +1,14 @@
-"""read and ls in our own engine: pages, very long lines, what isn't there, what isn't text, a drive that hangs, and the
+"""read, ls, write and edit in our own engine: pages, very long lines, what isn't there, what isn't text, a drive that hangs, and the
 gate's refusals on the very path that is opened."""
 import contextlib
 import json
 import os
+import secrets
+import shutil
 import sqlite3
+import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unittest
@@ -15,8 +19,9 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 from machine.engine import tools  # noqa: E402
-from machine.engine.tools import files  # noqa: E402
+from machine.engine.tools import commands, files  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
+from test_engine_commands import manager  # noqa: E402
 from test_engine_gate import Case, run_of  # noqa: E402
 
 
@@ -123,6 +128,53 @@ class Files(Case):
             self.assertNotIn('made up', self.ask('read', **params))
         self.assertEqual(self.ask('read', file_path='a'), 'fine')
 
+    def test_write(self):
+        old = os.umask(0o077)  # as in the app's service
+        self.addCleanup(os.umask, old)
+        self.assertIn('Made', self.ask('write', 'preparation', path='new/deep/a.txt', content='één\n'))
+        made = self.work / 'new/deep/a.txt'
+        self.assertEqual((made.read_text(), made.stat().st_mode & 0o777, made.parent.stat().st_mode & 0o777, made.parent.parent.stat().st_mode & 0o777),
+                         ('één\n', 0o644, 0o755, 0o755))
+        made.chmod(0o750)
+        (self.work / 'link').symlink_to(made)
+        self.assertIn('Replaced', self.ask('write', 'preparation', path='link', content='two'))
+        self.assertEqual((made.read_text(), made.stat().st_mode & 0o777, (self.work / 'link').is_symlink()), ('two', 0o750, True))
+        self.assertIn('is a folder', self.ask('write', 'preparation', path='new', content='x'))
+        self.assertIn('Give content', self.ask('write', 'preparation', path='x'))
+        made.chmod(0o444)
+        self.assertIn('may not be written', self.ask('write', 'preparation', path='link', content='three'))
+        self.assertEqual((made.read_text(), sorted(p.name for p in made.parent.iterdir())), ('two', ['a.txt']))
+
+    def test_edit(self):
+        self.put('a.txt', 'one\ntwo  words\nthree\nthree\n')
+        ask = lambda **params: self.ask('edit', 'preparation', path='a.txt', **params)  # noqa: E731
+        self.assertIn('1 place (line 1)', ask(oldText='one', newText='1'))
+        self.assertIn('2 times (lines 3, 4)', ask(oldText='three', newText='3'))
+        self.assertIn('2 places', ask(oldText='three', newText='3', replaceAll=True))
+        self.assertIn("at line 2: 'two  words'", ask(oldText='two words', newText='x'))
+        self.assertIn('its longest line is there, at line 1', ask(oldText='1\nno', newText='x') + ask(oldText='zz\ntwo  words', newText='x').replace('line 2', 'line 1'))
+        self.assertIn('read the file and copy', ask(oldText='absent', newText='x'))
+        self.assertIn('word for word', ask(oldText='', newText='x'))
+        self.assertIn('Nothing was changed', ask(edits=[{'oldText': '1', 'newText': 'one'}, {'oldText': 'absent', 'newText': 'x'}]))
+        self.assertEqual((self.work / 'a.txt').read_text(), '1\ntwo  words\n3\n3\n')
+        self.assertIn('lines 1, 2', ask(edits=[{'old_string': '1', 'new_string': 'one'}, {'oldText': 'two', 'newText': ''}]))
+        self.assertEqual((self.work / 'a.txt').read_text(), 'one\n  words\n3\n3\n')
+        self.put('a.txt', b'one\r\ntwo\r\n')
+        self.assertIn('1 place', ask(oldText='one\ntwo', newText='1\n2\n3'))
+        self.assertEqual((self.work / 'a.txt').read_bytes(), b'1\r\n2\r\n3\r\n')
+        self.put('a.txt', b'caf\xe9')
+        self.assertIn('not UTF-8', ask(oldText='caf', newText='x'))
+        self.assertIn('There is no', self.ask('edit', 'preparation', path='gone', oldText='a', newText='b'))
+
+    def test_what_the_gate_keeps_from_writing(self):
+        for name, more in (('write', {'content': 'x'}), ('edit', {'oldText': 'a', 'newText': 'b'})):
+            for path in ('~/.ssh/config', '~/.openclaw/openclaw.json', 'tools/personal-assistant/a.py'):
+                self.ask(name, 'preparation', path=path, **more)
+                self.assertFalse(Path(self.home, path.replace('~/', '')).exists() or (self.work / path).exists(), path)
+            for kind in ('review', 'profile', 'routine', 'skills'):
+                self.ask(name, kind, path='made', **more)
+                self.assertFalse((self.work / 'made').exists(), kind)
+
     def test_a_drive_that_hangs(self):
         hangs = threading.Event()
         self.addCleanup(hangs.set)
@@ -142,6 +194,27 @@ class Files(Case):
         self.assertEqual([t['name'] for t in tools.tools_for(kind)], ['assistant_signals', 'read', 'ls'])
         with mock.patch.object(files, 'do', side_effect=OSError):
             self.assertIn('OSError', self.ask('read', path='a'))
+
+
+@unittest.skipUnless(manager(), 'no systemd user manager here')
+class RealTmp(Case):
+    """In /tmp a file is the one a command sees, not one in the app service's own /tmp."""
+
+    def test_a_file_there(self):
+        owner = f'the-machine-test-{secrets.token_hex(3)}.service'
+        subprocess.run(['systemd-run', '--user', '--quiet', '--collect', f'--unit={owner}', 'sleep', '120'], check=True, timeout=30)
+        self.addCleanup(subprocess.run, ['systemctl', '--user', 'stop', owner], capture_output=True, timeout=30)
+        slice_ = f'app-machinetest{secrets.token_hex(3)}.slice'
+        self.addCleanup(subprocess.run, ['systemctl', '--user', 'stop', slice_], capture_output=True, timeout=30)
+        folder = tempfile.mkdtemp(dir='/tmp')
+        self.addCleanup(shutil.rmtree, folder)
+        run, path = run_of('preparation'), folder + '/a.txt'
+        with mock.patch.object(commands, '_owner', lambda: owner), mock.patch.object(commands, 'SLICE', slice_), mock.patch.dict(commands._known, limit=True):
+            with mock.patch.object(files, '_within', side_effect=AssertionError('done in the app')):
+                self.assertIn('Made', tools.call(run, 'c', 'write', json.dumps({'path': path, 'content': 'één'})))
+                self.assertEqual(tools.call(run, 'c', 'read', json.dumps({'path': path})), 'één')
+                self.assertIn('There is no', tools.call(run, 'c', 'read', json.dumps({'path': folder + '/b'})))
+        self.assertEqual(Path(path).read_text(), 'één')
 
 
 if __name__ == '__main__':
