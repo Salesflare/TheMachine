@@ -20,6 +20,7 @@ so it never blocks the others."""
 from __future__ import annotations
 
 import array
+import collections
 import contextlib
 import heapq
 import http.client
@@ -954,6 +955,25 @@ def best_word_hits(db, accounts, query, n, pool=30):
                for r in db.execute('SELECT id,title,body FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)}
         ids = sorted(ids, key=lambda i: -len(has.get(i, ())))
     return (titled + [i for i in ids if i not in titled])[:n]
+
+
+def word_passages(rows, query, width=1200):
+    """[(event_id, offset)] of these signals, best first, each with the part of its body that answers the query best by its
+    words: a word counts for as much as it is rare in all of these texts, so what every mail of a long thread repeats
+    weighs next to nothing. offset is 0 at a body's start; offsets as review_view reads a body (`starts`)."""
+    asked = {w.casefold() for w in search_words(query)}
+    places = {r['id']: [(m.start(), m.group().casefold()) for m in re.finditer(r'\w+', re.sub(r'\s+', ' ', r['body'] or '').strip()) if m.group().casefold() in asked] for r in rows}
+    often = collections.Counter(word for found in places.values() for _, word in found)
+    ranked = []
+    for n, r in enumerate(rows):
+        found, best, start = places[r['id']], sum(1 / (1 + often[w]) for w in asked & {w.casefold() for w in re.findall(r'\w+', r['title'] or '')}), 0
+        titled = best
+        for i, (at, _) in enumerate(found):
+            words = {word for place, word in itertools.takewhile(lambda x: x[0] < at + width, found[i:])}
+            if (worth := titled + sum(1 / often[w] for w in words)) >= best - 1e-9 and words:  # the latest start that has as much
+                best, start = worth, at - 300 if at > 600 else 0
+        ranked.append((-best, n, r['id'], start))
+    return [(event_id, start) for _, _, event_id, start in sorted(ranked)]
 
 
 def words_lead(order, word_hits, room):

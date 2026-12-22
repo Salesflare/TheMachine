@@ -1023,7 +1023,9 @@ differently, the same topic in another source, an answer that already came in.
   nears its 2-minute timeout while the server also serves OpenClaw.
 - **Queries.** `assistant_signals related` takes explicit `account_ids` and `event_ids` and/or a `query`, `limit` up to
   20 and optional `exclude_event_ids`, and returns the `events` shape plus a `similarity`. With a query, the meaning
-  ranking is fused with full-text ranking; `events` with `semantic:true` uses the same. `account_ids:["all"]` searches
+  ranking is fused with full-text ranking; `events` with `semantic:true` uses the same. Without embeddings
+  it searches by words: messages with every word, or, when none has them all, up to 12 with most of the rarer ones,
+  each shown where they are (`embeddings.word_passages`). `account_ids:["all"]` searches
   every account (for `events` and `related` only).
 - **Around a message, and by structure.** `assistant_signals read_around` (`account_ids`, `event_id`, `before` and
   `after` up to 10) gives the messages just before and after one in its conversation (a mail thread, a chat, a Slack
