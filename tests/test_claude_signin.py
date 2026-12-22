@@ -285,7 +285,7 @@ class ToldOnce(unittest.TestCase):
         self.assertEqual(subject, 'Claude is still signed out')
         self.assertEqual(text.split('\n\n'), ['Claude is still signed out', '435 messages are waiting to be checked.',
                                              'Sign in again: https://app.example.com/setup#model', OFF])
-        self.assertEqual(kw['kind'], 'signin-reminder')
+        self.assertRegex(kw['delivery'], r'^signin-reminder-[0-9a-f]{32}$')  # one without the reminder's checks refuses this id
         for days in (0, 1, 14, 60):
             claude_signin.reset()  # as after a restart
             self.assertEqual(self.step(due + dt.timedelta(days=days)), [])
@@ -343,6 +343,24 @@ class ToldOnce(unittest.TestCase):
         self.assertEqual(len(tries), 2)
         self.assertEqual(self.step(due + dt.timedelta(days=4)), ['email'])
         self.assertEqual({*tries, self.mails[0][1]['delivery']}, {tries[0]})  # so the control plane never sends it twice
+
+    def test_never_the_first_notice_and_the_reminder_on_one_day(self):
+        due = self.lapsed()
+        path = Path(self.app.config['openclaw_config'])
+        claude, chatgpt = path.read_text(), json.dumps({'agents': {'defaults': {'model': 'openai-codex/gpt-6-astra'}}})
+        out = mock.patch.object(ai_signin, 'oauth_lapse', return_value=('chatgpt', 'e1'))
+        out.start()
+        self.addCleanup(out.stop)
+        path.write_text(chatgpt)
+        self.assertEqual(self.step(due), ['push', 'telegram', 'email'])  # the first notice about another AI
+        path.write_text(claude)
+        self.assertEqual(self.step(due + dt.timedelta(hours=1)), [])
+        self.assertEqual(self.step(due + dt.timedelta(days=3)), ['email'])  # Monday: the reminder
+        self.ends = -30  # signed in again, and that one ended too, the same day
+        claude_signin.reset()
+        self.assertEqual(self.step(due + dt.timedelta(days=3, hours=1)), [])
+        self.assertEqual(self.step(due + dt.timedelta(days=4)), ['push', 'telegram', 'email'])
+        self.assertEqual([m[0][2] for m in self.mails], ['ChatGPT is signed out', 'Claude is still signed out', 'Claude is signed out'])
 
     def test_the_next_sign_in_that_ends_starts_over(self):
         due = self.lapsed()

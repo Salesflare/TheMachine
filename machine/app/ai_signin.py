@@ -49,6 +49,12 @@ def told(db, name):
     return {**detail, 'at': row[1]} if isinstance(detail, dict) else {}
 
 
+def told_today(db, day):
+    """(a first notice, a reminder) went out on this day, about any AI: never both on one."""
+    rows = [(at, json.loads(detail or '{}')) for at, detail in db.execute("SELECT at,detail FROM milestones WHERE name LIKE '%_signin_told'")]
+    return any(at[:10] == day for at, _ in rows), any(d.get('reminded') and d.get('remind_tried') == day for _, d in rows)
+
+
 def signout_text(provider):
     if provider == 'chatgpt':
         return 'ChatGPT is signed out', CHATGPT_TEXT
@@ -127,13 +133,16 @@ def remind(app, provider, key, prior, local, mail=None):
         return []
     name = f'{provider}_signin_told'
     with app.store.connect() as db:
+        if told_today(db, local.date().isoformat())[0]:
+            return []
         waiting = app.review_waiting(db)[0] if (config.get('review_worker') or {}).get('enabled') else 0
         note_ai_signin_reminder(db, name, remind_tried=local.date().isoformat())
     subject = i18n.t(still_text(provider))
     body = i18n.t('{} messages are waiting to be checked.', i18n.Number(waiting)) if waiting else ''
-    delivery = hashlib.sha256(f'{provider}-signin-reminder\n{key}'.encode()).hexdigest()[:32]
+    # A control plane from before the reminder refuses an id with this word, so none goes out without its checks
+    delivery = 'signin-reminder-' + hashlib.sha256(f'{provider}-signin-reminder\n{key}'.encode()).hexdigest()[:32]
     went = bool((mail or notify.mail)(*target, subject, mail_text(subject, body, signin_url(config), off_url(config)),
-                                        delivery=delivery, kind='signin-reminder'))
+                                        delivery=delivery))
     if went:
         with app.store.connect() as db:
             note_ai_signin_reminder(db, name, reminded=key)
@@ -174,6 +183,8 @@ def step(app, current=None, push=push_send, telegram=fleet_telegram, mail=None):
         prior = told(db, name)
         tell = key and prior.get('lapse') != key
         email = target and prior.get('mailed') != mailed
+        if (tell or email) and told_today(db, local.date().isoformat())[1]:
+            return []  # the reminder said so today: this one tomorrow
         if tell or email:
             note_ai_signin_told(db, name, local.isoformat(), key if tell else prior.get('lapse'), mailed if email else prior.get('mailed'))
     if not tell and not email:
