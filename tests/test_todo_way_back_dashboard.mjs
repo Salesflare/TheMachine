@@ -7,13 +7,14 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
+import {quiet} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 const [first,parts]=JSON.parse(execFileSync('python3',['-c','import sys,json;sys.path.insert(0,sys.argv[1]);import dashboard_parts as d;'+
  'print(json.dumps(d.assemble_split()))',fileURLToPath(new URL('..',import.meta.url))],{encoding:'utf8',maxBuffer:1<<26}));
 const names=Object.fromEntries(Object.keys(parts).map(g=>[g,`lazy-${g}.js`])),cut=first.lastIndexOf('<script>\n');
 const page=(first.slice(0,cut)+`<script>self.LAZY_FILES=${JSON.stringify(names)}</script>\n`+first.slice(cut))
- .replaceAll('__BASE__','/').replaceAll('__CSRF__','').replaceAll('__UI_VERSION__','v1').replaceAll('__CACHE_SCOPE__','');
+ .replaceAll('__BASE__','/').replaceAll('__CSRF__','c'.repeat(64)).replaceAll('__UI_VERSION__','v1').replaceAll('__CACHE_SCOPE__','');
 const now=new Date().toISOString(),id=n=>String(n).padStart(16,'0'),OLD=id(99),SIGNAL=id(5),rev='1234567890ab';
 const draft={kind:'signal',label:'Send reply',revision:rev,to_name:'Dana',body:'Yes, I can water them.'};
 const list=[...Array.from({length:14},(_,i)=>({id:id(i+1),title:'To-do number '+(i+1),body:'Someone asked about this one on Monday, and again today.',status:'pending',scope:'work',created_at:now,event_ids:[i+1]})),
@@ -36,7 +37,8 @@ try{
   await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());p.on('pageerror',e=>errors.push(e.message+at));
   // Older's part still on its way as its link is followed
   held='older';gate=new Promise(r=>release=r);
-  await p.goto(base);await p.locator('#task-'+id(1)).waitFor();await p.evaluate(h=>{location.hash=h},'#card='+OLD);await p.waitForTimeout(300);
+  await p.goto(base);await p.locator('#task-'+id(1)).waitFor();await p.evaluate(h=>{location.hash=h},'#card='+OLD);
+  assert.equal(await p.waitForFunction(i=>linkedCardId===i&&!lazyIn('older'),OLD).then(h=>h.jsonValue()),true,'followed, Older still coming'+at);
   assert.equal(await p.locator('#toast.show').count(),0,'not gone'+at);release();
   await p.locator('#older-list[open] #task-'+OLD).waitFor();assert.equal(await p.locator('#toast.show').count(),0);
   // Back: the to-do where it stood
@@ -46,9 +48,9 @@ try{
   await card.locator('.card-chat-link').click();await p.locator('#chat-log .chat-msg').first().waitFor();
   // the chat's own menu
   await p.locator('#chat-menu>summary').click();const menu=await p.locator('.chat-menu-list>*:visible').evaluateAll(l=>l.map(x=>x.matches('hr')?'-':x.textContent.trim()));
-  assert.deepEqual(menu.slice(-2),['-','Not needed'],menu.join()+at);assert.equal(menu.includes('All to-dos'),phone);await p.keyboard.press('Escape');await p.locator('#chat-menu').evaluate(d=>{d.open=false});
+  assert.deepEqual(menu.slice(-2),['-','Not needed'],menu.join()+at);assert.equal(menu.includes('All to-dos'),phone);await p.keyboard.press('Escape');assert.equal(await p.locator('#chat-menu').evaluate(d=>d.open),false,'Escape closes the menu, not the chat'+at);
   if(phone)await p.goBack();else await p.locator('[data-chat-back]').click();
-  await card.waitFor();await p.waitForTimeout(400);assert.ok(Math.abs(await top()-was)<1.5,`back at ${await top()}, was ${was}`+at);
+  await card.waitFor();await quiet(p);assert.ok(Math.abs(await top()-was)<1.5,`back at ${await top()}, was ${was}`+at);
   // Read result: the app it goes through, one main button
   const signal=p.locator('#task-'+SIGNAL);await signal.locator('[data-result="read"]').click();const d=p.locator('#result-dialog[open]');await d.waitFor();
   assert.equal(await d.locator('.result-draft h3').textContent(),'Signal draft');

@@ -542,8 +542,8 @@ document.addEventListener('click',e=>{const x=e.target.closest?.('[data-clamp].c
 // The … menu's Hand off… opens its sheet in place (Back returns); a click outside, Escape or a choice closes the menu.
 document.addEventListener('click',e=>{const o=e.target.closest('[data-mm-open],[data-mm-back]');if(!o)return;e.preventDefault();const m=o.closest('.more-menu,.chat-menu-list'),sub=m.querySelector('.mm-sub'),go=o.dataset.mmOpen!=null;
  m.classList.toggle('mm-in',go);if(sub)sub.hidden=!go;(go?sub?.querySelector('button:not([data-mm-back])'):m.querySelector('[data-mm-open]'))?.focus()});
-document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('details:is(.more-actions,.chat-menu)')||d.open)return;const m=d.lastElementChild;m?.classList.remove('mm-in');const sub=m?.querySelector('.mm-sub');if(sub)sub.hidden=true},true);
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const d=document.activeElement?.closest?.('details.more-actions[open]');if(!d)return;e.preventDefault();d.open=false;d.querySelector('summary')?.focus()});
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('.more-actions,.chat-menu')||d.open)return;const m=d.lastElementChild;m?.classList.remove('mm-in');const sub=m?.querySelector('.mm-sub');if(sub)sub.hidden=true},true);
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const d=document.activeElement?.closest?.('.more-actions[open],.chat-menu[open]');if(!d)return;e.preventDefault();d.open=false;d.querySelector('summary')?.focus()});
 // A Needs you line ends with one mark: a question keeps its "?" instead of getting ".".
 const sentence=t=>{t=String(t).trim();return /[.?!…]$/.test(t)?t:t+'.'};
 // A card waiting on the owner's answer: Answer leads and opens the Change editor under the question; Hand off steps back,
