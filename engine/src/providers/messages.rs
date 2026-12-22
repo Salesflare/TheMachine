@@ -46,6 +46,9 @@ impl Format for Messages {
         } else if let Some(last) = tools.last_mut() {
             last["cache_control"] = mark.clone();
         }
+        if request.search {
+            tools.push(json!({"type": "web_search_20250305", "name": "web_search", "max_uses": 3})); // the later ones also run code
+        }
         if !tools.is_empty() {
             body["tools"] = json!(tools);
             if !request.may_call {

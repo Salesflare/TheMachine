@@ -330,17 +330,21 @@ class Providers(unittest.TestCase):
                         self.assertEqual(len(server.links), 1)  # over the same connection
 
     def test_recorded_answers(self):
-        """What OpenAI's GPT-6 on Azure really sent, with made-up mail: thoughts and two calls, then the answer."""
-        for speaks, model, tokens in [(Responses(), 'gpt-6.1-terra', (247, 100)), (Completions(), 'gpt-6-luna', (377, 58))]:
+        """What GPT-6 on Azure and Claude really sent, with made-up mail: thoughts and two calls, then the answer."""
+        for speaks, model, tokens in [(Responses(), 'gpt-6.1-terra', (247, 100)), (Completions(), 'gpt-6-luna', (377, 58)), (Messages(), 'claude-haiku-5-5', (2029, 1049))]:
             with self.subTest(api=speaks.api):
                 server = self.server(*((ROOT / f'tests/fixtures/engine/{speaks.api}-{part}.sse').read_bytes() for part in ('one', 'two')), piece=100)
                 said = self.run_of(server.route(speaks, model=model))
                 self.assertEqual((said[-1]['status'], said[-1]['tokens_in'], said[-1]['tokens_out']), ('ok', *tokens))
-                self.assertEqual([c['name'] for c in said if c['type'] == 'call'], ['mail', 'mail'])
-                self.assertEqual(''.join(t['text'] for t in said if t['type'] == 'text'), said[-1]['text'])
+                self.assertEqual([c['name'] for c in said if c['type'] == 'call'], ['mail', 'events' if speaks.api == 'messages' else 'mail'])
+                self.assertTrue(''.join(t['text'] for t in said if t['type'] == 'text').endswith(said[-1]['text']))
                 self.assertTrue(said[-1]['text'])
                 if speaks.api == 'responses':
                     self.assertTrue(server.asked[1]['input'][1]['encrypted_content'])
+                if speaks.api == 'messages':
+                    thought = server.asked[1]['messages'][1]['content'][0]
+                    self.assertEqual((thought['type'], sorted(thought)), ('thinking', ['signature', 'thinking', 'type']))
+                    self.assertGreater(len(thought['signature']), 100)
 
     def test_picture_and_shape(self):
         for speaks in SPEAKS:
@@ -351,6 +355,21 @@ class Providers(unittest.TestCase):
                 self.assertEqual(said[-1]['text'], '{"ok":true}')
                 self.assertEqual((speaks.picture(server.asked[0]), speaks.shape(server.asked[0])), (picture, SHAPE))
                 self.assertEqual(said[0]['items'][0]['images'], 1)  # the app's record gets no picture
+
+    def test_a_look_on_the_web(self):
+        """The provider's own search: asked for as each names it, and what comes of it before the answer is not ours to run."""
+        looked = [{'type': 'content_block_start', 'index': 0, 'content_block': {'type': 'server_tool_use', 'id': 'srvtoolu_1', 'name': 'web_search', 'input': {}}},
+                  {'type': 'content_block_delta', 'index': 0, 'delta': {'type': 'input_json_delta', 'partial_json': '{"query":"chairs"}'}}, {'type': 'content_block_stop', 'index': 0},
+                  {'type': 'content_block_start', 'index': 1, 'content_block': {'type': 'web_search_tool_result', 'tool_use_id': 'srvtoolu_1', 'content': [{'type': 'web_search_result', 'url': 'https://example.com'}]}}, {'type': 'content_block_stop', 'index': 1}]
+        for speaks, tool, before in [(Responses(), 'web_search', [{'type': 'response.output_item.done', 'item': {'type': 'web_search_call', 'id': 'ws_1', 'status': 'completed'}}]), (Plan(), 'web_search', []),
+                                     (Messages(), 'web_search_20250305', looked), (OpenRouter(), 'openrouter:web_search', [])]:
+            with self.subTest(api=speaks.api):
+                start, _, rest = speaks.answer('Found.').partition(b'\n\n')
+                server = self.server(start + b'\n\n' + sse(*before) + rest)
+                said = self.run_of(server.route(speaks), tools=[], search=True)
+                self.assertEqual((said[-1]['status'], said[-1]['text']), ('ok', 'Found.'))
+                self.assertFalse([line for line in said if line['type'] == 'call'])
+                self.assertEqual([t['type'] for t in server.asked[0]['tools']], [tool])
 
     def test_an_answer_cut_off_does_nothing(self):
         for speaks in SPEAKS:
@@ -378,7 +397,7 @@ class Providers(unittest.TestCase):
         for speaks in SPEAKS:
             for status, heads, text, expected in [
                     (429, {'Retry-After': '900'}, 'slow down', 'rate_limited'), (429, {}, 'insufficient_quota', 'usage_limited'), (401, {}, 'PRIVATE', 'auth_failed'), (404, {}, 'no such model', 'no_model'),
-                    (400, {}, 'context_length_exceeded', 'context_overflow'), (400, {}, 'PRIVATE', 'refused'), (529, {}, 'overloaded', 'provider_error'), (503, {}, 'x' * 500_000, 'provider_error')]:
+                    (400, {}, 'context_length_exceeded', 'context_overflow'), (400, {}, 'PRIVATE', 'refused'), (400, {}, 'model_not_allowed', 'no_model'), (429, {}, 'included_ai_cap', 'usage_limited'), (529, {}, 'overloaded', 'provider_error'), (503, {}, 'x' * 500_000, 'provider_error')]:
                 with self.subTest(api=speaks.api, status=status, expected=expected):
                     said = self.run_of(self.server((status, heads, text)).route(speaks), others=[None])
                     self.assertEqual(said[-1]['error'], expected)

@@ -33,6 +33,7 @@ PROVIDERS = {  # OpenClaw's name for it: (way, address, the variables OpenClaw t
 }
 WAYS = {'openai-responses': 'responses', 'azure-openai-responses': 'responses', 'openai-completions': 'completions',
         'anthropic-messages': 'messages', 'ollama': 'ollama'}  # `api` in a provider entry of openclaw.json
+SEARCHES = {'responses', 'chatgpt', 'messages', 'openrouter'}  # these look on the web themselves when a start says `search`; Included AI's proxy doesn't
 SAME_ACCOUNT = {'auth_failed', 'usage_limited', 'not_eligible'}  # another model of the same provider fails on it too
 
 
@@ -47,6 +48,9 @@ class Route:
     api: str = 'responses'  # which way of engine/src/providers
     headers: dict = dataclasses.field(default_factory=dict, repr=False)  # more of them, or the key where a provider wants it elsewhere
     client: str = dataclasses.field(default='', repr=False)  # of the ChatGPT sign-in this token is from
+
+    def searches(self):
+        return self.api in SEARCHES and self.provider in PROVIDERS
 
     def told(self):
         """As the engine gets it. The key goes over the pipe only."""

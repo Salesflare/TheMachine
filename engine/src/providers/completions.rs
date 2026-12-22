@@ -41,8 +41,12 @@ impl Format for Completions {
         self.messages(request.items, &mut messages);
         let mut body = json!({"model": self.route.model, "messages": messages, "stream": true});
         body[if self.at == At::Other && self.openais() { "max_completion_tokens" } else { "max_tokens" }] = json!(request.max_output);
-        if !request.tools.is_empty() {
-            body["tools"] = request.tools.iter().map(|t| json!({"type": "function", "function": {"name": t.name, "description": t.description, "parameters": t.parameters}})).collect();
+        let mut tools: Vec<Value> = request.tools.iter().map(|t| json!({"type": "function", "function": {"name": t.name, "description": t.description, "parameters": t.parameters}})).collect();
+        if request.search && self.at == At::OpenRouter {
+            tools.push(json!({"type": "openrouter:web_search"}));
+        }
+        if !tools.is_empty() {
+            body["tools"] = json!(tools);
             if !request.may_call {
                 body["tool_choice"] = json!("none");
             }

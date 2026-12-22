@@ -145,10 +145,10 @@ fn failed(error: &Value) -> Failed {
 /// "check your plan and billing details" is what Gemini says of its limit per minute.
 fn code(status: Option<u16>, text: &str) -> &'static str {
     let text = &text.to_lowercase();
-    let spent = has(text, &["insufficient_quota", "insufficient quota", "usage limit", "usage_limit", "spend_limit", "credit balance", "billing_error", "budget exceeded", "budget_exceeded", "key limit exceeded", "perday"]);
+    let spent = has(text, &["insufficient_quota", "insufficient quota", "usage limit", "usage_limit", "spend_limit", "credit balance", "billing_error", "budget exceeded", "budget_exceeded", "key limit exceeded", "perday", "included_ai_cap"]);
     let busy = has(text, &["rate_limit", "rate limit", "too many requests", "resource_exhausted"]);
     let long = has(text, &["context_length", "context window", "context length", "too many tokens", "maximum number of tokens", "prompt is too long", "request_too_large"]);
-    let gone = has(text, &["model_not_found", "model not found", "not_found_error", "no endpoints found"]) || (text.contains("model") && text.contains("does not exist"));
+    let gone = has(text, &["model_not_found", "model_not_allowed", "model not found", "not_found_error", "no endpoints found"]) || (text.contains("model") && text.contains("does not exist"));
     match status {
         Some(402) => "usage_limited",
         Some(429) if spent => "usage_limited",

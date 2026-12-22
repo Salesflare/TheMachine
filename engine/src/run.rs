@@ -60,6 +60,7 @@ struct Run {
     tools: Vec<Tool>,
     effort: Option<String>,
     shape: Option<Value>, // of its answer, for a run that must give one
+    search: bool,
     max_output: u64,
     cache_key: String,
     last: String, // said with the last round it may take
@@ -151,6 +152,7 @@ impl Run {
             tools: told["tools"].as_array().into_iter().flatten().map(tool).collect(),
             effort: route["effort"].as_str().map(str::to_string),
             shape: told.get("shape").filter(|shape| shape.is_object()).cloned(),
+            search: told["search"] == true,
             max_output: told["max_output"].as_u64().unwrap_or(16_000),
             cache_key: text(&told["cache_key"]),
             last: text(&told["last"]),
@@ -295,6 +297,7 @@ impl Run {
                 may_call,
                 effort: self.effort.as_deref(),
                 shape: self.shape.as_ref().filter(|_| may_call),
+                search: self.search && may_call,
                 max_output: self.max_output,
                 cache_key: &self.cache_key,
             };
