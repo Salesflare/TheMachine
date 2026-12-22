@@ -8,7 +8,7 @@ import json
 
 import i18n
 import timeutil
-from machine.experiments import judge, ledger, questions
+from machine.experiments import judge, ledger, questions, repository
 
 RESTATE_DAYS = 3  # a service may still add to its last days
 
@@ -36,10 +36,29 @@ def read(db, row, today):
     return judge.judge_modest(rows, others, topics, changed, live.isoformat())
 
 
+def halted(why):
+    """Why an approved change never got into the repository."""
+    return {
+        'patch': i18n.t('The change no longer fits your website’s code. Nothing was merged.'),
+        'files': i18n.t('The change touched files I may not change. Nothing was merged.'),
+        'checks': i18n.t('A check failed on the pull request. Nothing was merged.'),
+        'conflict': i18n.t('Your website’s code changed in the same place. Nothing was merged.'),
+        'behind': i18n.t('Your repository only merges a branch with its newest code, and that isn’t the change you approved. Nothing was merged.'),
+        'changed': i18n.t('Somebody changed the pull request. Nothing was merged.'),
+        'closed': i18n.t('Somebody closed the pull request. Nothing was merged.'),
+        'rebase': i18n.t('Your repository only takes rebased changes, so I can’t prove what lands. Nothing was merged.'),
+        'repo': i18n.t('You chose another repository on the goal. Nothing was merged.'),
+        'slow': i18n.t('It wasn’t merged within {} days, so I stopped waiting.', repository.PATIENCE.days),
+        'other': i18n.t('What was merged isn’t exactly what you approved, so I don’t measure it. Look at the pull request.'),
+    }.get(why) or i18n.t('Nothing was merged.')
+
+
 def sentence(design, result):
     """What came of it, in one or two sentences."""
     if not result:
         return ''
+    if result['result'] == 'halted':
+        return halted(result.get('why'))
     kind, brand = result['result'], design['baseline']['brand']
     if kind in ('win', 'loss'):
         low, high = sorted((_points(result['low']), _points(result['high'])))
@@ -96,6 +115,8 @@ def goal_view(db, goal):
         elif row['state'] == ledger.RUNNING:
             day = max(1, min(design['days'], (now - dt.datetime.fromisoformat(row['starts_at'])).days + 1))
             out['running'].append({'id': row['id'], 'title': design['title'], 'line': i18n.t('Day {} of {}', day, design['days'])})
+        elif row['state'] == ledger.LANDING:
+            out['running'].append({'id': row['id'], 'title': design['title'], 'line': i18n.t('Merged. Waiting until it’s live.') if 'landed' in ledger.receipts(db, row['id']) else i18n.t('On its way into your website’s code')})
         else:
             out['learned'].append({'title': design['title'], 'line': sentence(design, row['result']) or i18n.t('Stopped before it told anything.'),
                                    'topics': [p['topic'] for p in design['change']]})
