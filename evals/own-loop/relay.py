@@ -4,7 +4,8 @@ the tokens against a hard cap and writes what was asked down. The server under t
     python3 with-evals-key.py run python3 evals/own-loop/relay.py --port 18080 --folder DIR --cap 5000000
 
 It listens on 127.0.0.1 only (reach it from a server with ssh -R). Every request goes in DIR/calls.jsonl (label, tokens,
-times since the press) and its body in DIR/bodies/. Past the cap, or after one 429 from the model, it refuses everything: 403."""
+times since the press) and its body in DIR/bodies/. A call that could pass the cap, by the size of its text with what is still
+under way, and everything after one 429 from the model, is refused: 403. A call whose usage never came counts by its size."""
 import argparse
 import http.client
 import http.server
@@ -25,22 +26,27 @@ class State:
         self.log = self.folder / 'calls.jsonl'
         rows = [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
         self.used, self.n, self.label, self.stopped, self.last = sum(r['input'] for r in rows), len(rows), ('none', 0.0), '', 0.0
+        self.under_way = 0
 
-    def admit(self):
+    def admit(self, size):
         with self.lock:
-            if self.used >= self.cap:
+            if self.used + self.under_way + size > self.cap:
                 self.stopped = self.stopped or 'cap'
             if self.stopped:
                 return None
             wait = self.last + self.gap - time.monotonic()
             self.last = time.monotonic() + max(0, wait)
             self.n += 1
+            self.under_way += size
             n, label = self.n, self.label
         time.sleep(max(0, wait))
         return n, label
 
-    def done(self, row):
+    def done(self, row, size):
         with self.lock:
+            self.under_way -= size
+            if not row['input'] and row['status'] != 429:
+                row.update(input=size, estimated=True)
             self.used += row['input']
             with self.log.open('a') as handle:
                 handle.write(json.dumps(row) + '\n')
@@ -62,7 +68,7 @@ def handler(state, base, key):
             self.wfile.write(data)
 
         def do_GET(self):
-            self.reply(200, {'used': state.used, 'calls': state.n, 'stopped': state.stopped})
+            self.reply(200, {'used': state.used, 'left': state.cap - state.used - state.under_way, 'calls': state.n, 'stopped': state.stopped})
 
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
@@ -71,7 +77,8 @@ def handler(state, base, key):
                 return self.reply(200, {})
             if not self.path.endswith('/responses'):
                 return self.reply(404, {'error': {'message': 'not here'}})
-            admitted = state.admit()
+            size = len(json.dumps([body.get('instructions'), body.get('tools'), body.get('input')], ensure_ascii=False)) * 2 // 7  # tokens, never less than it turned out in the pilot
+            admitted = state.admit(size)
             if not admitted:
                 return self.reply(403, {'error': {'message': 'eval stopped: ' + state.stopped}})
             n, (label, pressed) = admitted
@@ -119,7 +126,7 @@ def handler(state, base, key):
                 upstream.close()
                 self.close_connection = True
                 state.done({'n': n, 'label': label, 'model': body.get('model'), 'began': begun - pressed, 'ended': time.time() - pressed, 'first': first, 'seconds': time.time() - begun, 'status': status, 'failed': failed,
-                            'input': usage.get('input_tokens') or 0, 'cached': (usage.get('input_tokens_details') or {}).get('cached_tokens') or 0, 'output': usage.get('output_tokens') or 0})
+                            'input': usage.get('input_tokens') or 0, 'cached': (usage.get('input_tokens_details') or {}).get('cached_tokens') or 0, 'output': usage.get('output_tokens') or 0}, size)
     return Handler
 
 

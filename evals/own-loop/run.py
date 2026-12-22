@@ -192,7 +192,7 @@ def run_case(A, a, case, work, service, roots, engine):
         threading.Thread(target=watch, daemon=True).start()
         out, results = [], []
         for n, said in enumerate(['', case['then']] if case['then'] else ['']):
-            post(a.relay + '/label', {'label': f"{a.arm}:{case['key']}:{n}"})
+            post(a.relay + '/label', {'label': f"{a.arm + ('-' + a.tools if a.tools != 'same' else '')}:{case['key']}:{n}"})
             if n:
                 app.store.decide(sid, 'other', said, f"chat-{case['key']}{'0' * 28}", 'dashboard')
             else:
@@ -222,6 +222,7 @@ def main():
     p.add_argument('--tools', choices=('same', 'full', 'direct'), default='same',
                    help='openclaw: only assistant_signals, every tool as in production, or that with ours given directly')
     p.add_argument('--only', default='')
+    p.add_argument('--reserve', type=int, default=0, help='tokens that must be left under the cap to begin a case')
     p.add_argument('--out', required=True)
     a = p.parse_args()
     if os.environ.get('FAKETIME'):  # libfaketime 0.9.10 breaks Python's own sleep, not a wait
@@ -253,6 +254,10 @@ def main():
         for case in json.loads((HERE / 'cases.json').read_text()):
             if case['key'] in done or (a.only and case['key'] not in a.only.split(',')):
                 continue
+            left = json.loads(urllib.request.urlopen(a.relay, timeout=20).read())
+            if left['stopped'] or left['left'] < a.reserve:  # never a case that could be cut off in the middle
+                print('stopped before', case['key'], left, flush=True)
+                break
             row = run_case(A, a, case, work, service, roots, engine)
             rows.append({**row, 'engine_start': round(started, 3)})
             out.write_text(json.dumps(rows, ensure_ascii=False, indent=1))

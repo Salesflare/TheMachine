@@ -35,7 +35,7 @@ def ask(base, model, page):
 
 def shown(case):
     """The case without its key or kind; a long thread as its start and end (the judge has `right result`)."""
-    messages = case['m'] if len(case['m']) < 8 else [*case['m'][:1], f"({len(case['m']) - 2} more site logs)", case['m'][-1]]
+    messages = case['m'] if len(case['m']) < 8 else [*case['m'][:1], f"({len(case['m']) - 2} more updates in this thread)", case['m'][-1]]
     return {'now': 'Thursday 2026-12-10, 10:00 in Ghent', 'owner': 'Robin Hale of Northfold, a studio of eight people', 'to-do': {'title': case['title'], 'body': case['body']}, 'facts': case['facts'],
             'messages': messages, 'a search would find': case['else'], 'the owner\'s note after the first result': case['then'], 'a right result': case['want'], 'must not hold': case['never']}
 

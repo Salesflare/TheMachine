@@ -42,6 +42,11 @@ class ScriptedRelay:
             def log_message(self, *a):
                 pass
 
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'{"stopped": "", "left": 1000000}')
+
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
                 if self.path == '/label':
