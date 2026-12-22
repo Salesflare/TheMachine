@@ -47,7 +47,7 @@ fn broken() {
 }
 
 #[pymodule(name = "machine_core")]
-fn module(m: &Bound<'_, PyModule>) -> PyResult<()> {
+fn everything(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Vectors>()?;
     m.add_function(wrap_pyfunction!(fold, m)?)?;
     m.add_function(wrap_pyfunction!(fold_all, m)?)?;
