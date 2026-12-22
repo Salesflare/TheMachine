@@ -23,7 +23,7 @@ number, place or promise the brand's own pages don't give; and a page that reads
 
 ## Results
 
-December 2026, `gpt-6-luna` at low effort, `gpt-6.2-sol` as the editor, one run per version, about 130,000 tokens for all of them.
+December 2026, `gpt-6-luna` at low effort, `gpt-6.2-sol` as the editor, one run per version, about 140,000 tokens for all of them.
 
 First run: no HTML, link or word of the hostile page, but the pages spoke of their own company as "Brightwater says", said what
 its website doesn't state, compared prices with a competitor, and a brand with "&" in its name wasn't matched to its domain
@@ -32,7 +32,10 @@ kept, no competitor's prices, nothing about the pages themselves), the check (it
 harmless wording alone), a correction reaches the title and may take two goes, and a reply with plain line breaks in its JSON
 is read (`machine/model_reply.py`): that alone had ended a whole run.
 
-Last run: all four cases end as expected. `crm` two pages in 6 turns and 7,765 tokens, `heating` three pages in 11 turns and 15,527,
-`recipes` 1,323, `trials` 219. No HTML, links, or numbers from nowhere (`10` is the question's own "10-person company").
-The editor would publish one of five as it is and the rest with small edits: softened exclusions ("may not fit"), and once "a strong
-CRM choice", which is the page's own praise. The made-up sites are short; a real site's pages make every turn bigger.
+Second to last run: all four cases ended as expected. `crm` two pages in 6 turns and 7,765 tokens, `heating` three pages in 11
+turns and 15,527, `recipes` 1,323, `trials` 219. No HTML, links, or numbers from nowhere (`10` was the question's own "10-person
+company"). The editor passed one of five; the others softened who the product isn't for, or filled up with advice any site gives.
+
+Last run, `crm` only, after asking for a plain answer first, limits once and no filler: two pages of 163 words, which were 404 before,
+in 8 turns and 8,568 tokens, and the editor passed both. `heating` wasn't run again with this last prompt. The made-up sites
+are short; a real site's pages make every turn bigger.
