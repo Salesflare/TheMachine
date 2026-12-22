@@ -20,7 +20,7 @@ from machine.sending import imessage_send, intercom_send, signal_send, smtp_mail
 from machine.sending.intercom_send import IntercomTransport  # noqa: F401 (its callers name it here, with the other transports)
 from outlook_snooze import OutlookSnooze, SNOOZE_LABEL, outlook, snooze_send_status as snooze_send_status
 from machine.sending.whatsapp_send import WhatsAppTransport  # noqa: F401  (next_actions.WhatsAppTransport, as callers use it)
-from slack_send import SLACK_BROADCAST, SlackTransport, names_agree, slack_text
+from slack_send import SLACK_BROADCAST, SlackTransport, names_agree, slack_person, slack_text
 import signatures
 import html
 import i18n
@@ -547,6 +547,9 @@ def fill_reply(value, replied):
     a recipient; with a thread_id, the email of that thread. Its Message-ID becomes In-Reply-To and References, so the
     reply never goes out as a new email with a Re: subject. validate adds the thread and says when it can't."""
     def fix(item):
+        named = str(item.get('in_reply_to') or '') if isinstance(item, dict) and item.get('kind') == 'email' else ''
+        if named and named not in (replied or {}) and not (MESSAGE_ID.fullmatch(named) and '@' in named):  # "<missing>", a thread id: as if it named none
+            item = {k: v for k, v in item.items() if k not in ('in_reply_to', 'references')}
         if not isinstance(item, dict) or item.get('kind') != 'email' or item.get('in_reply_to') or not (
                 reads_as_reply(item) or item.get('thread_id')):
             return item
@@ -561,6 +564,7 @@ def fill_reply(value, replied):
         if not found:
             return item
         refs = [r for r in str(replied[found].get('in_reply_to') or '').split() if MESSAGE_ID.fullmatch(r) and r != found]
+        item = {k: v for k, v in item.items() if k != 'thread_id' or not replied[found].get('thread_id')}  # the found email's thread: reply_origin
         return {**item, 'in_reply_to': found, 'references': ' '.join([*refs[-1:], found])}
     if isinstance(value, list):
         return [fix(x) for x in value]
@@ -789,10 +793,10 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
                 # A Gmail thread ID is hex; an Outlook conversation ID is base64
                 pattern = (r'[A-Za-z0-9+/=_-]{1,400}' if outlook(account) else r't[a-f0-9]{24}' if account.get('service') == 'imap' else r'[a-fA-F0-9]{1,64}') if field == 'thread_id' else r'<[^\s<>\r\n]+>' if field == 'in_reply_to' else r'<[^\s<>\r\n]+>(?: <[^\s<>\r\n]+>)*'
                 if not isinstance(text, str) or len(text) > 1000 or not re.fullmatch(pattern, text):
-                    raise ValueError('Invalid email thread header')
+                    raise ValueError(f'{field} is not one of an email here. Save again without thread_id, in_reply_to and references: a reply finds its thread by its recipient and subject')
                 result[field] = text
         if result.get('thread_id') and not result.get('in_reply_to'):
-            raise OwnerError('Thread replies need the original RFC Message-ID, not only a Gmail thread ID')
+            raise ValueError('No email of this to-do is in that thread. Save again without thread_id, as a new email with no Re: in its subject')
         reply_origin(result, account, config, replied)
         # From: the mailbox address, or an alias of the owner's that Gmail confirms this mailbox sends as (senders,
         # own_addresses.senders). The service picks it, never the draft; the owner can change it in the review.
@@ -899,8 +903,8 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             if value['label'] != 'Send' and not value['label'].startswith('Send '):
                 raise OwnerError('Slack button labels must say Send, such as Send to Sam')
             result['label'] = value['label']
-        if bool(value.get('user_id')) == bool(value.get('to_email')):
-            raise ValueError('A Slack message needs either the person’s Slack user_id (from a Slack signal) or their work email as to_email')
+        if bool((value := slack_person(value, reply_spots)).get('user_id')) == bool(value.get('to_email')):
+            raise ValueError('A Slack message needs either the person’s Slack user_id (from a Slack signal) or their work email as to_email (graph with query:<their name> gives it)')
         if value.get('user_id'):
             if not isinstance(value['user_id'], str) or not re.fullmatch(r'[UW][A-Z0-9]{6,20}', value['user_id']):
                 raise ValueError('user_id is a Slack user ID such as U012ABC34')

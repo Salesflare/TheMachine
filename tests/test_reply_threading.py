@@ -75,6 +75,19 @@ class SameGmailMailbox(unittest.TestCase):
         action = save(draft(subject='Re: the duplicate order'), [SHOP, older])
         self.assertEqual(action['in_reply_to'], ORIGINAL)
 
+    def test_a_header_the_model_made_up_never_stops_a_reply_to_a_known_email(self):
+        for made_up in ({'thread_id': 'samshop'}, {'thread_id': 'samshop', 'in_reply_to': None}, {'in_reply_to': '<missing>'},
+                        {'in_reply_to': '1a181709054ad026', 'references': 'none'}):
+            with self.subTest(made_up):
+                action = save(draft(**made_up), [SHOP])
+                self.assertEqual((action['in_reply_to'], action['thread_id']), (ORIGINAL, '1a181709054ad026'))
+        real = save(draft(in_reply_to='<other@shop.test>'), [SHOP])  # a real one stays, also when it isn't among these
+        self.assertEqual(real['in_reply_to'], '<other@shop.test>')
+        with self.assertRaisesRegex(ValueError, 'Save again without thread_id'):  # nobody here to answer: what to do now
+            save(draft(to=['new@else.test'], subject='A question', label='Send', thread_id='samshop'), [SHOP])
+        with self.assertRaisesRegex(ValueError, 'as a new email with no Re:'):
+            save(draft(to=['new@else.test'], subject='A question', label='Send', thread_id='beef01'), [SHOP])
+
     def test_a_new_email_stays_new(self):
         action = save(draft(label='Send', subject='Quote for four speakers'), [SHOP])
         self.assertNotIn('in_reply_to', action)

@@ -1,19 +1,19 @@
 ---
 title: Salesforce
 area: connections
-summary: Deals, taken en activiteit uit Salesforce bij je mensen en projecten. Je Machine kan contactgegevens daar actueel houden als je dat aanzet.
+summary: Deals, taken en activiteiten uit Salesforce bij je personen en projecten. Als je dat aanzet, kan The Machine daar ook contactgegevens bijwerken.
 covers: connector:salesforce
-code: connectors/salesforce.py, crm_sync.py, onboarding.py
+code: connectors/salesforce.py, machine/people/crm_sync.py, onboarding.py
 site: Connect Salesforce, More sources, Remove, Sign in with Salesforce
-translated: c278286d0e0e73a5
+translated: 1df4c098db540112
 ---
-## Wat het leest
+## Wat The Machine leest
 
-Nieuwe deals en deals die naar een andere fase gaan of waarvan het bedrag verandert. Je openstaande taken, telefoongesprekken en andere taken die als Gedaan zijn geregistreerd, met notities, en meetings met een beschrijving. De afgelopen 7 dagen aan gegevens wanneer je koppelt, daarna elke 15 minuten nieuwe gegevens.
+Nieuwe deals en deals die naar een andere fase gaan of waarvan het bedrag verandert. Je openstaande taken, gesprekken en andere taken die als voltooid zijn geregistreerd, met notities, en meetings met een beschrijving. De laatste 7 dagen op het moment dat je koppelt, daarna elke 15 minuten nieuwe items.
 
-Elke deal wordt een project in je Graph. De contactpersonen erop verschijnen bij hun mensen als Salesforce-contactpersoon bij hun account.
+Elke deal wordt een project in je Graph. De contacten bij de deal verschijnen bij de bijbehorende personen, als Salesforce-contact bij hun account.
 
-## Wat het kan wijzigen
+## Wat The Machine kan wijzigen
 
 Niets, totdat je **Contactgegevens bijwerken** aanzet. Je Salesforce-login blijft op je Machine.
 
@@ -21,35 +21,35 @@ Niets, totdat je **Contactgegevens bijwerken** aanzet. Je Salesforce-login blijf
 
 Op een gehoste Machine:
 
-1. Open je installatiepagina op app.themachine.computer/setup en ga naar **Meer bronnen**.
-2. Open Salesforce en druk op **Salesforce koppelen**.
+1. Open je installatiepagina via app.themachine.computer/setup en ga naar **Meer bronnen**.
+2. Open Salesforce en klik op **Salesforce koppelen**.
 3. Log in bij Salesforce en geef The Machine (gemaakt door Salesflare) toestemming.
 
-Of open in het dashboard **Koppelingen**, **Klanten**, kies Salesforce en druk op **Inloggen met Salesforce**. Op je eigen computer moet je eerst je Machine aan je account koppelen.
+Of open in het dashboard **Koppelingen**, kies **Klanten**, selecteer Salesforce en klik op **Inloggen met Salesforce**. Op je eigen computer moet je eerst je account koppelen.
 
-Je Salesforce-gebruiker heeft API-toegang nodig. De meeste edities hebben die.
+Je Salesforce-gebruiker heeft API-toegang nodig. Die is bij de meeste edities inbegrepen.
 
 ## Contactgegevens bijwerken
 
-Als je Machine nieuwere gegevens heeft over een van je Salesforce-contactpersonen, kan hij die contactpersoon daar bijwerken: functietitel, telefoonnummer en de LinkedIn-link, als je organisatie een LinkedIn-veld bij contactpersonen heeft.
+Als je Machine nieuwere gegevens heeft over een van je Salesforce-contacten, kan hij die contactgegevens daar bijwerken: functietitel, telefoonnummer en de LinkedIn-link als je organisatie een LinkedIn-veld voor contacten heeft.
 
-1. Open Salesforce in **Koppelingen**. Open daarna **Contactgegevens bijwerken** op de kaart en druk op **Toon wat er zou veranderen**.
-2. Controleer de lijst en druk op **Aanzetten** of **Niet nu**.
+1. Open Salesforce onder **Koppelingen**, kies **Contactgegevens bijwerken** op de kaart en klik op **Toon wat er zou veranderen**.
+2. Controleer de lijst en klik op **Aanzetten** of **Niet nu**.
 
-Wat het volgt:
+Hierbij gelden deze regels:
 
-- Alleen gegevens die de persoon zelf heeft opgegeven, zoals op diens LinkedIn- of Slack-profiel, of die je op diens pagina hebt gezet. Het doet nooit een gok.
-- Alleen als de gegevens nieuwer zijn dan de laatste wijziging van de contactpersoon in Salesforce. Een wijziging daar heeft voorrang.
-- Alleen velden waarvan de gegevens verschillen, nooit lege velden. Het wijzigt nooit het e-mailadres of de account.
-- Elke wijziging verschijnt als een regel met datum op de pagina van de persoon.
+- Alleen gegevens die de persoon zelf heeft opgegeven, zoals op diens LinkedIn- of Slack-profiel, of gegevens die je op de pagina van die persoon hebt ingesteld. Nooit een gok.
+- Alleen als de gegevens nieuwer zijn dan de laatste wijziging van het contact in Salesforce. Een wijziging in Salesforce gaat voor.
+- Alleen velden waarvan de gegevens verschillen, en nooit een leeg veld. Het e-mailadres en de account worden nooit gewijzigd.
+- Elke wijziging verschijnt als regel met datum op de pagina van de persoon.
 
-Druk op **Uitzetten** om te stoppen. Een koppeling die je Fleet deelt, kan alleen lezen.
+Klik op **Uitzetten** om te stoppen. Een koppeling die je Fleet deelt, kan alleen lezen.
 
-## Verwijderen
+## Salesforce verwijderen
 
-- In het dashboard: open Salesforce via **Koppelingen**, ga naar **Details** en druk op **Ontkoppelen**. Wat al is geïmporteerd, blijft staan.
-- Op een gehoste Machine opent **Ontkoppelen ↗** daar je installatiepagina. Druk naast Salesforce op **Verwijderen**.
+- In het dashboard: open Salesforce onder **Koppelingen**, kies **Details** en klik op **Ontkoppelen**. De gegevens die al zijn opgehaald, blijven staan.
+- Op een gehoste Machine opent **Ontkoppelen ↗** je installatiepagina. Klik daar naast Salesforce op **Verwijderen**.
 
-## De toegang intrekken in Salesforce
+## Toegang intrekken in Salesforce
 
-Open in Salesforce je persoonlijke instellingen en ga naar Connected Apps OAuth Usage, of vraag het aan je beheerder. Trek daar de toegang van The Machine in. Hij kan dan niets meer lezen of wijzigen.
+Open in Salesforce je persoonlijke instellingen en ga naar Connected Apps OAuth Usage. Je kunt ook je beheerder vragen The Machine daar in te trekken. Daarna kan The Machine niets meer lezen of wijzigen.

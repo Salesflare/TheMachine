@@ -254,6 +254,12 @@ def local_day(value, metadata=None, tz=None):
     return stamp.astimezone(tz or LOCAL_TZ).date()
 
 
+def days_since(value, current, tz=None):
+    """How many of the owner's calendar days `value` is before `current`, never under 0: what "yesterday" and "3 days ago"
+    count. Not blocks of 24 hours: 23:00 on Tuesday is two days before 10:00 on Thursday."""
+    return max(0, (local_day(current, tz=tz) - local_day(value, tz=tz)).days)
+
+
 def local_day_text(value, metadata=None, tz=None):
     """local_day as ISO text ('2026-12-05'), or '' without a time."""
     day = local_day(value, metadata, tz)

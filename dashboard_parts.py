@@ -191,7 +191,7 @@ LAZY = {
     'buy': ('todos-shop.css', 'todos-shop.js'),
     'older': ('todos-older.css', 'todos-older.js'),
     'areadigest': ('todos-area-digest.css', 'todos-area-digest.js'),
-    'talk': ('todos-chat-talk-view.js', 'todos-chat-talk-live.js'),
+    'talk': ('todos-chat-talk-view.js', 'todos-chat-talk-live.js', 'todos-chat-talk-gpt.js'),
     'compact': ('todos-compact.css', 'todos-compact.js'),
     'whatsnew': ('shell-whats-new.css', 'shell-whats-new.js'),
     'trynext': ('try-next.css', 'try-next.js'),  # Try next's row (machine/app/try_next.py): only on a day with a suggestion

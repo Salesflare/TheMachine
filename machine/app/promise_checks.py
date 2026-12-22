@@ -531,7 +531,7 @@ class PromiseChecksApp:
                 reply = stand_in(self.config, text)
             else:
                 swap = background_model(self.config)
-                reply = model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.PROMISE_CHECK_SECONDS)
+                reply = model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.PROMISE_CHECK_SECONDS, purpose='promise_twins')
             start, end = reply.find('['), reply.rfind(']')
             parsed = json.loads(reply[start:end + 1]) if start >= 0 and end > start else None
             if not isinstance(parsed, list):
@@ -574,7 +574,7 @@ class PromiseChecksApp:
             if stand_in:
                 return stand_in(self.config, text)
             swap = background_model(self.config)
-            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.PROMISE_CHECK_SECONDS)
+            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.PROMISE_CHECK_SECONDS, purpose='promise_check')
         try:
             with self.store.connect() as db:
                 text = self.promise_check_text(db, pages)

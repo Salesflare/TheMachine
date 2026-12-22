@@ -240,7 +240,7 @@ def shortlist(db, now, owner_slack=(), room=None, work=()):
         if not node or not found:
             continue
         usual = node['gap_days'] or USUAL_GAP
-        days = (now - found['last']).days
+        days = timeutil.days_since(found['last'], now)
         if days < max(MIN_GAP, GAP_TIMES * usual):
             continue  # talked recently, or still within their own rhythm
         wait = next_ok(nudges(db, person['id']))

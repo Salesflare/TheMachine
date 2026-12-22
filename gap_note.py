@@ -18,11 +18,11 @@ owner wrote last, nothing came back for WAITING_DAYS and they may have answered 
 waiting alone is often what the to-do says already). Fresh conversations get no line."""
 from __future__ import annotations
 
-import datetime as dt
 import json
 import sqlite3
 
 import graph
+import timeutil
 from machine import todo_states
 
 # Message signals that count as contact, and the channel each is on (the words the card and the prompt use).
@@ -40,15 +40,6 @@ ELSEWHERE = (('WhatsApp', ('whatsapp',), ('wa:',), ('phone',)),
 WAITING_DAYS = 3  # the owner wrote last: the card says so after this many days without an answer
 STALE_DAYS = 14  # the last contact either way: the card says so after this many days
 OPEN_STATUSES = todo_states.OPEN_NOT_SNOOZED
-
-
-def _time(value):
-    at = dt.datetime.fromisoformat(str(value).replace('Z', '+00:00'))
-    return at if at.tzinfo else at.replace(tzinfo=dt.timezone.utc)
-
-
-def _days(at, now):
-    return max(0, (_time(now) - _time(at)).days)
 
 
 def _identifiers(db, node_id):
@@ -92,9 +83,9 @@ def person(db, node_id, name, services, mine, now, skip_card=None, sides=None, a
     for r in rows:
         own = bool(mine(dict(r)))
         if out['last'] is None:
-            out['last'] = {'at': r['occurred_at'], 'channel': CHANNELS[r['kind']], 'mine': own, 'days': _days(r['occurred_at'], now)}
+            out['last'] = {'at': r['occurred_at'], 'channel': CHANNELS[r['kind']], 'mine': own, 'days': timeutil.days_since(r['occurred_at'], now)}
         if not own:
-            out['theirs'] = {'at': r['occurred_at'], 'channel': CHANNELS[r['kind']], 'days': _days(r['occurred_at'], now)}
+            out['theirs'] = {'at': r['occurred_at'], 'channel': CHANNELS[r['kind']], 'days': timeutil.days_since(r['occurred_at'], now)}
             break
     opened = graph.open_in_sides(db, node_id, 2, skip_card, sides, account_sides, promises_only=True)
     out['you_promised'], out['they_promised'] = opened.get('you_promised', []), opened.get('they_promised', [])

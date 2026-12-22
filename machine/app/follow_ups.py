@@ -30,7 +30,7 @@ import next_actions
 import own_addresses
 from machine.skills import core as skills
 from sources import MICROSOFT_SERVICES, SourceError
-from timeutil import WORK_HOURS, in_hours, local_tz, now
+from timeutil import WORK_HOURS, days_since, in_hours, local_tz, now
 from machine import todo_states
 from machine.kinds import TO_PERSON
 from machine.owner_error import OwnerError
@@ -488,7 +488,7 @@ class FollowUpsApp:
         name = p['name']
         title = i18n.t('Follow up with {}', follow_ups.short_name(name, board['name'] if board else ''))[:90]  # the board names the rest
         # Since the round's first unanswered message (earlier sends from another app count too)
-        days = (dt.datetime.fromisoformat(now()) - follow_ups.parse(item.get('round_at') or item['after_at'])).days
+        days = days_since(item.get('round_at') or item['after_at'], now())
         body = i18n.t('No reply for {} days. Follow-up {} of at most {}.', days, item['n'], settings['max'])[:700]
         try:
             saved = self.store.suggest(f"follow-up:{p['id']}:{item['after']}", title, body, evidence, 'now', self.config.get('digest_at', '08:30'),

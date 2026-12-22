@@ -561,7 +561,7 @@ class Preparation(unittest.TestCase):
         self.assertIn("say plainly what is missing",prompt)
         self.assertNotIn("still draft the step that can go now",prompt)
         rules=(machine_config.ROOT/'PREPARATION.md').read_text()
-        line=next(x for x in rules.splitlines() if x.startswith('- When nothing of what is owed could be found or made'))
+        line=next(x for x in rules.splitlines() if x.startswith('  - All of it (a file, a number'))
         self.assertIn("a reply that only acknowledges or says it will follow delivers nothing: don't draft one",line)
         self.assertIn("outcome:'needs_you' with needs:<exactly that, as a question> and no next action",line)
         self.assertIn("the owner asked for one, or the other side asked for a date or confirmation the evidence gives",line)  # the honest short reply stays
