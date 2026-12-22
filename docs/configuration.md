@@ -47,6 +47,7 @@
 | `openclaw`, `node` | `openclaw` / next to it | CLI paths for the Node helpers |
 | `status_service` | `true` | Status checks on a running review or preparation, and Do it starts, go through one long-lived Node helper, not a new process each. `false`: a new process each, as before ([Operations](operations.md#operations)) |
 | `openclaw_package_dir` | `<node prefix>/lib/node_modules/openclaw` | Installed OpenClaw package (Gateway SDK) |
+| `own_loop` | `false` | `true`: The Machine's own engine does the work instead of OpenClaw, for the kinds of runs that were moved over and only with [the providers that were checked](models.md#which-providers-run-in-our-own-engine) |
 | `engine` | the one installed with this release, else `engine/target/release/the-machine-engine` | The Machine's own engine program (used only for the kinds of runs switched over to it) |
 | `openclaw_state`, `agent_db` | OpenClaw defaults | OpenClaw state and agent transcript databases (read-only: Telegram receipts, progress steps) |
 | `gog`, `wacli` | `gog`, `wacli` | Binaries for Google and WhatsApp |

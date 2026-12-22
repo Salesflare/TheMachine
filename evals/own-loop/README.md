@@ -7,6 +7,7 @@ made up (`make_cases.py` writes `cases.json`), nothing is sent.
 - `relay.py`: between the sides and the model. Holds the key, forces the effort, counts tokens, stops at the cap or the first 429.
 - `judge.py`: two different models judge each case blind, in an order drawn per case and judge, with reasons.
 - `speed.py`: an engine's own time, with a model that answers at once.
+- `check_provider.py`: a few real calls to one provider, before it may run in our engine (`CHECKED` in `machine/engine/route.py`).
 - `pi/host.mjs`: pi behind the engine's lines.
 
 ## Rules
