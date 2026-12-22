@@ -44,6 +44,7 @@ from machine.kinds import TO_PERSON
 REACHES = (*TO_PERSON, 'handoff')
 HOLD_SECONDS = 900   # how long a to-do or a promise waits for those reads at most; after that it goes on as it is
 FRESH_SECONDS = 300  # a read this recent counts as read
+START_SECONDS = 600  # a read since the run's own start counts too, for a run no longer than this (handled_ask)
 CONVERSATIONS = 3    # Slack conversations read first, at most (one read every few minutes)
 DAYS = 14            # how far back a conversation with them counts as recent
 CHECKS_PER_TURN = 6
@@ -250,9 +251,12 @@ class HandledCheckApp:
         (slack_next_due)."""
         waits = self.__dict__.setdefault('_handled_waits', {})
         stamp = time.time()
-        for old in [k for k, at in waits.items() if stamp - at > 4 * HOLD_SECONDS]:
-            waits.pop(old)
+        for old in [k for k, at in list(waits.items()) if stamp - at > 4 * HOLD_SECONDS]:
+            waits.pop(old, None)
         first = waits.get(key)
+        asked, early = first if first is not None else stamp, waits.get('start:' + key)
+        if early is not None and asked - early <= START_SECONDS:  # its reads were asked for as the run started
+            asked = early
         if first is not None and stamp - first > HOLD_SECONDS:
             return []
         pending = []
@@ -260,7 +264,7 @@ class HandledCheckApp:
             channel = next((c for c in (self.store.checkpoint(account_id) or {}).get('channels') or () if c.get('id') == channel_id), None)
             if not channel or channel.get('error'):
                 continue
-            own, since = (threads or {}).get((account_id, channel_id)), (first if first is not None else stamp) - FRESH_SECONDS
+            own, since = (threads or {}).get((account_id, channel_id)), asked - FRESH_SECONDS
             if channel.get('type') == 'dm' and slack_threads_fresh({}, own, since):
                 continue
             if float(channel.get('last_scan') or 0) >= since and slack_threads_fresh(channel, own, since):
@@ -291,6 +295,24 @@ class HandledCheckApp:
         others = [x for x in shared_conversations(db, people, channels) if x[:2] not in [o[:2] for o in own]]
         conversations = (own + others)[:CONVERSATIONS]
         return self.handled_reads(key, conversations, threads) if conversations else []
+
+    def handled_ask(self, suggestion_id, job_id):
+        """As a run starts: ask Slack for the conversations with its people that rest, so they are in by the time it
+        saves instead of its save being held for them (handled_gate). Plain lookups; waits for nothing."""
+        try:
+            with self.store.connect() as db:
+                row = db.execute('SELECT title,event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+                if row:
+                    ids = [i for i in json.loads(row['event_ids'] or '[]') if isinstance(i, int)]
+                    self.handled_wait(db, 'start:job:' + str(job_id), ids, row['title'])
+                    self.__dict__.setdefault('_handled_waits', {})['start:job:' + str(job_id)] = time.time()  # also when nothing rested
+        except (sqlite3.Error, ValueError) as error:
+            LOG.warning('slack reads at start error=%s', type(error).__name__)
+
+    def handled_told(self, job_id, event_ids):
+        """Newer messages the run's start held whole: it has them, so its save isn't sent back to read them."""
+        if event_ids:
+            self.__dict__.setdefault('_handled_shown', {}).setdefault('job:' + str(job_id), set()).update(event_ids)
 
     def handled_since(self, db, event_ids, people, limit=8, after='', until=None, keep=None, narrow=('', ())):
         """What came after a to-do's evidence with its people (activity_since), and in the Slack conversations it
@@ -356,6 +378,9 @@ class HandledCheckApp:
             accounts = sorted({r[0] for r in db.execute(f"SELECT DISTINCT account_id FROM events WHERE id IN ({','.join('?' * len(found))})",
                                                          [x['id'] for x in found])}) if found else []
         shown = self.__dict__.setdefault('_handled_shown', {}).setdefault(key, set())
+        reads = getattr(self, 'run_reads', None)
+        if reads and not held:  # read whole in this run already, in its start or by itself: never sent back for those
+            shown.update(x['id'] for x in found if reads.has(job_id, x['id']))
         new = [x for x in found if x['id'] not in shown]
         if not new:
             return None

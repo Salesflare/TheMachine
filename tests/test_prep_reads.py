@@ -123,13 +123,25 @@ class ReadLess(unittest.TestCase):
         with self.store.connect() as db:
             return db.execute('SELECT id FROM events WHERE source_id=?', (source_id,)).fetchone()[0]
 
-    def test_newer_messages_are_read_as_before(self):
+    def test_newer_messages_come_whole_too(self):
         sid = self.suggest()
         newer = self.newer()
         message, job = self.started(sid)
-        self.assertEqual([e['id'] for e in self.inlined(message)['events']], [1])  # the messages it came from only
+        self.assertEqual([e['id'] for e in self.inlined(message)['events']], [1, newer])
         self.assertIn(f'event {newer}:', message)  # listed as newer, as before
-        self.assertNotIn('Never mind, Mia sent it already.', message)
+        self.assertIn(prep_reads.INLINE_NEWER.format(ids=f'[{newer}]'), message)
+        self.assertIn(prep_reads.INLINE_HEAD.format(ids='[1]'), message)
+        self.assertEqual(self.events(job, event_ids=[newer])['already_read'], [newer])
+        self.assertEqual(self.app._handled_shown['job:' + job], {newer})  # its save isn't sent back to read it
+
+    def test_a_long_newer_message_is_read_as_before(self):
+        sid = self.suggest()
+        newer = self.newer(body='Details follow. ' * 600)
+        message, job = self.started(sid)
+        self.assertEqual([e['id'] for e in self.inlined(message)['events']], [1])
+        self.assertIn(f'event {newer}:', message)
+        self.assertNotIn('Details follow.', message)
+        self.assertNotIn('job:' + job, self.app.__dict__.get('_handled_shown', {}))
         self.assertEqual([e['id'] for e in self.events(job, event_ids=[newer])['events']], [newer])
 
     def test_slack_members_show_by_name_as_the_tool_gives_them_to_a_run(self):
