@@ -288,6 +288,19 @@ class DashboardParts(unittest.TestCase):
                                  text=True, check=True, timeout=60).stdout
         self.assertEqual(bad, '', 'a part (or the main script around the include lines) does not parse on its own')
 
+    def test_no_two_parts_declare_the_same_name(self):
+        # The parts share one page, the ones that load later too: a const, let or class two of them declare at the top
+        # stops the second one, and each still parses on its own. The whole page as one script says so.
+        if not node():
+            self.skipTest('no node')
+        page = dashboard_parts.assemble(ROOT)
+        whole = page[page.rindex('<script>\n') + len('<script>\n'):page.rindex('</script>')]
+        script = ("import vm from 'node:vm';import {readFileSync} from 'node:fs';"
+                  "try{new vm.Script(readFileSync(0,'utf8'))}catch(e){process.stdout.write(e.message)}")
+        said = subprocess.run([node(), '--input-type=module', '-e', script], input=whole, capture_output=True, text=True,
+                              encoding='utf-8', check=True, timeout=60).stdout
+        self.assertEqual(said, '')
+
     def test_the_css_and_html_cuts_lose_nothing(self):
         # split-css and split-html cut only their own kind: cutting what dashboard.html holds now (its other parts as
         # include lines) and putting it back gives the same page.
