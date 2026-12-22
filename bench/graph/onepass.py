@@ -14,6 +14,7 @@ import os
 import re
 import sys
 
+import compact
 import graph
 import mail_senders
 import message_seal
@@ -78,7 +79,8 @@ def stream(db, horizon):
                     elif k == 'labels' and type(v) is list and all(type(x) is str for x in v):
                         v = same(tuple(v), tuple(v))
                     small[k] = v
-            m = small
+            m = [(tuple(small), tuple(small.values()))]  # as a dict only while it is read (_taken)
+            m[0] = (same(m[0][0], m[0][0]), m[0][1])
         yield event_id, same(account, account), same(kind, kind), graph.parse_time(at), m
 
 
@@ -136,7 +138,7 @@ def signature_pairs(db, senders, best, known):
     return pairs
 
 
-PARTS = ('pairs', 'gc', 'header', 'known', 'once')  # ONEPASS=header,known: only these (each one's own gain, parts.sh)
+PARTS = ('pairs', 'gc', 'header', 'known', 'once', 'compact')  # ONEPASS=header,known: only these (each one's own gain, parts.sh)
 
 
 def install():
@@ -156,15 +158,20 @@ def install():
         swap(header, lambda value: known(value) if type(value) is str else header(value))
         for f in (mail_senders.bulk, mail_senders.relay, people_names.room_like):
             swap(f, memo(f))
+    if 'compact' in parts:
+        compact.install(swap, MAIL, opener)
     if 'once' not in parts:
         return
-    today = identities.history_rows
 
     def rows(db, horizon):
-        return [(*r[:3], r[3], r[4]) for r in stream(db, horizon)]
+        return stream(db, horizon)
 
     def history_rows(found, owner, opened):
-        return today(found, owner, lambda m: m)
+        out = []
+        for event_id, account, kind, at, m in found:
+            now = dict(zip(*m[0])) if type(m) is list else m
+            out.append((event_id, account, kind, at, m, mail_senders.unsubscribe_like(kind, now, owner), identities.sent_to(kind, now, owner)))
+        return out
     # graph._build_in parses each row's time and passes graph._metadata as the opener: both take what is opened already
     swap(graph.parse_time, _time(graph.parse_time))
     swap(graph._metadata, _taken(graph._metadata))
@@ -177,4 +184,8 @@ def _time(inner):
 
 
 def _taken(inner):
-    return lambda value: value if type(value) is dict else inner(value)
+    def taken(value):
+        if type(value) is list:
+            return dict(zip(*value.pop()))  # the main loop is its last reader: gone from the rows as it is read
+        return value if type(value) is dict else inner(value)
+    return taken
