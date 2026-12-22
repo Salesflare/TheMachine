@@ -489,7 +489,7 @@ def model_run(config, prompt, model=None, run=None):
         import help_chat
         import model_service
         try:
-            return model_service.run(config, prompt, model, timeout=TIMEOUT)
+            return model_service.run(config, prompt, model, timeout=TIMEOUT, purpose='missed_work')
         except help_chat.Unavailable:
             return None
     args =[str((config or {}).get('openclaw') or 'openclaw'), 'infer', 'model', 'run', '--gateway', '--json', '--prompt', prompt]

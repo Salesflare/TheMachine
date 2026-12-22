@@ -7,6 +7,7 @@ use tokio::sync::{mpsc::UnboundedReceiver, oneshot};
 use tokio::time::{sleep, timeout};
 
 const PATIENCE: u64 = 300; // seconds: a provider that asks for a longer wait has said no
+const RECENT: u64 = 20_000; // tokens of its last steps that stay word for word then, at most an eighth of the context
 const FULL: f64 = 0.7; // of the model's context: past this the session is folded into notes
 const TOOL_KEPT: usize = 750; // characters kept of each end of an older tool result, for making the notes
 const ROUTES: u32 = 8; // other ways to a model tried in one run at most
@@ -113,12 +114,23 @@ fn shortened(item: &Item) -> Item {
     item
 }
 
-/// The last tool call with its result, when the session ends in one.
-fn last_step(items: &[Item]) -> Vec<Item> {
-    let Some(result) = items.last() else { return vec![] };
-    let What::Result { call, .. } = &result.what else { return vec![] };
-    let asked = items.iter().find(|item| matches!(&item.what, What::Call { id, .. } if id == call));
-    asked.map(|asked| vec![asked.clone(), result.clone()]).unwrap_or_default()
+/// The end of the session that stays word for word when the rest is folded: as many whole steps (an answer with its calls
+/// and all their results) as fit in `most` tokens, and always the last one.
+fn recent(items: &[Item], most: u64) -> &[Item] {
+    let begins = |at: usize| {
+        !matches!(items[at].what, What::Result { .. }) && (at == 0 || matches!(items[at - 1].what, What::Result { .. } | What::Message { role: Role::User, .. }))
+    };
+    let (mut from, mut tokens) = (items.len(), 0);
+    for at in (0..items.len()).rev() {
+        tokens += size(&items[at..=at]);
+        if tokens > most && from < items.len() {
+            break;
+        }
+        if begins(at) {
+            from = at;
+        }
+    }
+    &items[from..]
 }
 
 impl Run {
@@ -311,7 +323,7 @@ impl Run {
         }
     }
 
-    /// The session goes on with this run's start as it was, the model's own notes of everything else, and its last step whole.
+    /// The session goes on with this run's start as it was, the model's own notes of everything else, and its last steps whole.
     async fn fold(&mut self) -> Result<(), Failed> {
         if self.fold.is_empty() {
             return Err("context_overflow".into()); // a run of one answer: nothing to go on with
@@ -323,9 +335,10 @@ impl Run {
             return Err("context_overflow".into()); // no notes, or half of them: going on would lose the rest unseen
         }
         self.folds += 1;
-        let step = last_step(&self.items);
+        let after = self.items.iter().rposition(|item| *item == self.start).map_or(0, |at| at + 1); // the start stands first anyway
+        let steps = recent(&self.items[after..], RECENT.min(self.window / 8)).to_vec();
         self.items = vec![self.start.clone(), Item::message(Role::User, &format!("Your notes of the work so far:\n\n{notes}"))];
-        self.items.extend(step);
+        self.items.extend(steps);
         self.keep("fold", &self.items);
         Ok(())
     }

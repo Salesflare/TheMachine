@@ -117,7 +117,7 @@ class MeetingWritesApp:
         import help_chat
         import model_service
         try:
-            return model_service.run(self.config, prompt, '/'.join(swap) if swap else None, timeout=self.MEETING_WRITE_SECONDS, usage=usage)
+            return model_service.run(self.config, prompt, '/'.join(swap) if swap else None, timeout=self.MEETING_WRITE_SECONDS, purpose='meeting_notes', usage=usage)
         except help_chat.Unavailable:
             raise OSError from None
 

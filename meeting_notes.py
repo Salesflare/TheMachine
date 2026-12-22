@@ -25,7 +25,9 @@ import json
 import re
 import i18n
 from machine import kinds as kind_rows
+from machine.meetings.calendar_busy import LONGEST
 from machine.owner_error import OwnerError
+from machine.sources.calendar import shown_times
 
 NOTES, TRANSCRIPT = 'meeting.notes', 'meeting.transcript'
 ADDED = NOTES
@@ -534,26 +536,28 @@ def transcript_moves(db):
 
 def meetings_on(db, account_ids, day, tz, query=''):
     """The meetings on one day (YYYY-MM-DD, in the owner's time zone tz), for finding the one notes belong to:
-    [{event_id, title, start, end, has_notes, has_transcript}], optionally only those whose title has `query`."""
+    [{event_id, title, start, end, has_notes, has_transcript}], optionally only those whose title has `query`. start and
+    end are in the owner's own time (calendar.shown_times). One that began days ago and still runs is on it too."""
     first = dt.datetime.combine(dt.date.fromisoformat(str(day)), dt.time(), tz)
     last = first + dt.timedelta(days=1)
+    utc = lambda at: at.astimezone(dt.timezone.utc).isoformat()  # noqa: E731
     if not account_ids:
         return []
     rows = db.execute("SELECT id,account_id,title,occurred_at,metadata FROM events WHERE kind='calendar.event' AND deleted=0 "
-                      'AND account_id IN (SELECT value FROM json_each(?)) AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at,id LIMIT 200',
-                      (json.dumps(sorted(account_ids)), (first - dt.timedelta(days=1)).astimezone(dt.timezone.utc).isoformat(),
-                       last.astimezone(dt.timezone.utc).isoformat())).fetchall()
+                      'AND +account_id IN (SELECT value FROM json_each(?)) AND occurred_at>=? AND occurred_at<? '
+                      "AND (occurred_at>=? OR CAST(json_extract(metadata,'$.end_at') AS TEXT)>?) ORDER BY occurred_at,id LIMIT 200",
+                      (json.dumps(sorted(account_ids)), utc(first - LONGEST), utc(last), utc(first), utc(first))).fetchall()
     words = str(query or '').casefold().split()
     out = []
     for r in rows:
         start = stamp(r['occurred_at'])
         m = json.loads(r['metadata'] or '{}')
         end = stamp(m.get('end_at')) or start
-        if not start or not (start < last and end >= first) or m.get('status') == 'cancelled':
+        if not start or not (start < last and (end > first or start >= first)) or m.get('status') == 'cancelled':
             continue
         if words and not all(w in str(r['title'] or '').casefold() for w in words):
             continue
-        out.append({'event_id': r['id'], 'title': r['title'], 'start': r['occurred_at'], 'end': m.get('end_at') or r['occurred_at']})
+        out.append({'event_id': r['id'], 'title': r['title'], **shown_times(r['occurred_at'], m)})
     have = added_for(db, [o['event_id'] for o in out])
     for o in out:
         o['has_notes'] = 'notes' in have.get(o['event_id'], {})

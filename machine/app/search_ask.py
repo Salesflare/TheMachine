@@ -602,8 +602,8 @@ class SearchAskApp:
         else:
             model, thinking = self.search_ask_model()
             # one long-running helper, not a new OpenClaw process per turn (model_service.py)
-            run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.TIMEOUT, asked=True)
-            plan_run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.PLAN_TIMEOUT, asked=True)
+            run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.TIMEOUT, purpose='search_answer', asked=True)
+            plan_run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.PLAN_TIMEOUT, purpose='search_plan', asked=True)
         lang = locale_prefs.language_of(self.config)
         today = self.search_ask_today()
         read = search_ask.given_plan(plan, today)

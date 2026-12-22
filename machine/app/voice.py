@@ -6,7 +6,7 @@ from pathlib import Path
 import threading
 import time
 
-from machine import openclaw_cli
+from machine import gpt_live, openclaw_cli
 from machine.actions import VOICE_ACTIONS
 from machine.config import ROOT
 from machine.model_usage import node_bin
@@ -101,6 +101,8 @@ class VoiceApp:
     def voice_action(self, name, args):
         """Settings, Voice input, and the mic in the dashboard's message boxes. A clip is only ever in memory here, and the
         log has only its length (voice_input.py)."""
+        if 'talk_voice' in args and gpt_live.settings(self.config):   # Settings shows GPT-Live's voices then (talk_view): kept apart
+            args = {**{k: v for k, v in args.items() if k != 'talk_voice'}, 'talk_voice_live': args['talk_voice']}
         with self.store.connect() as db:
             prefs = (voice_input.set_prefs(db, args, (self.voice_openai() or self.voice_openai(True, wait=True, owner=True)) if args.get('engine') == 'openai' else False)
                      if name == 'voice_prefs' else voice_input.prefs(db))
@@ -112,7 +114,10 @@ class VoiceApp:
                 elif view['use'] == 'local':
                     self.dictation.warm(prefs['model'])
             # Settings (its own status, and a change saved there) shows Talk live's rows from this too
-            return {**view, 'talk': self.talk_view(check=bool(args.get('settings')))} if args.get('settings') or name == 'voice_prefs' else view
+            if not args.get('settings') and name != 'voice_prefs':
+                return view
+            talk = self.talk_view(check=bool(args.get('settings')))
+            return {**view, 'talk': talk, 'talk_voice': talk.get('voice') or view['talk_voice']}
         if name == 'voice_forget':
             self.voice_labels.forget()
             return self.voice_view(prefs)
