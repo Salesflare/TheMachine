@@ -5,7 +5,7 @@
 const MEDIA_LABEL={photo:['convo-m-photo',()=>t('Photo')],video:['convo-m-video',()=>t('Video')],audio:['convo-m-audio',()=>t('Audio')],
  voice:['convo-m-voice',()=>t('Voice message')],sticker:['convo-m-sticker',()=>t('Sticker')],file:['convo-m-file',()=>t('File')]};
 // secs: a voice note the Machine wrote down, with how long it is (views.py)
-const mediaChip=(m,secs)=>{const [ico,label]=MEDIA_LABEL[m]||MEDIA_LABEL.file;return html`<span class="convo-media"><i class="convo-media-ico ${ico}" aria-hidden="true"></i>${label()}${secs?` · ${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')} · ${t('Transcript')}`:''}</span>`};
+const mediaChip=(m,secs)=>{const [ico,label]=MEDIA_LABEL[m]||MEDIA_LABEL.file;return html`<span class="convo-media"><i class="convo-media-ico ${ico}" aria-hidden="true"></i>${label()}${secs?` · ${secs/60|0}:${`0${secs%60}`.slice(-2)} · `+t('Transcript'):''}</span>`};
 const attachmentName=a=>a.kind==='post'?t('Shared post: {}',a.name):a.kind==='profile'?t('Shared profile: {}',a.name):a.kind==='forwarded'?t('Forwarded message: {}',a.name):a.name??MEDIA_LABEL[a.kind]?.[1]();
 const attachmentChips=(files,href)=>files?.length?html`<div class="attachments">${fileLinks(files,href)}</div>`:'';
 self.threadAttachments=o=>o.attachments&&safeURL(o.url)?attachmentChips(o.attachments.map(a=>({...a,name:attachmentName(a)})),()=>o.url):'';
