@@ -10,6 +10,7 @@ import argparse
 import json
 import queue
 import sys
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -29,8 +30,9 @@ SECONDS = 180
 
 def run(engine, way, message, **more):
     """(its last line, the names of its calls in each round, whether each answer said its tokens)"""
+    name = uuid.uuid4().hex  # its own each time: the engine drops a start under the name of a run it is still clearing away
     lines, rounds, counted = queue.SimpleQueue(), [[]], []
-    engine.start('check', {'route': way.told(), 'instructions': 'You help with mail and the calendar. Be brief.', 'items': [], 'message': message, 'tools': [],
+    engine.start(name, {'route': way.told(), 'instructions': 'You help with mail and the calendar. Be brief.', 'items': [], 'message': message, 'tools': [],
                            'cache_key': 'check', 'max_output': 4000, 'seconds': SECONDS, 'stream': True, **more}, lines.put)
     while True:
         said = lines.get(timeout=SECONDS + 10)
@@ -39,7 +41,7 @@ def run(engine, way, message, **more):
             rounds.append([])
         elif said['type'] == 'call':
             rounds[-1].append(said['name'])
-            engine.send({'type': 'result', 'run': 'check', 'call': said['call'], 'output': FOUND.get(said['name'], '')})
+            engine.send({'type': 'result', 'run': name, 'call': said['call'], 'output': FOUND.get(said['name'], '')})
         elif said['type'] == 'done':
             return said, [sorted(names) for names in rounds if names], all(counted)
 
