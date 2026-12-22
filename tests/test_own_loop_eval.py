@@ -63,7 +63,7 @@ class ScriptedRelay:
                         'job_id': job_id(items), 'outcome': 'needs_you', 'needs': 'read this', 'note_kind': 'continue', 'body': 'Made up result ' + relay.label})}
                     item = {'type': 'function_call', 'id': f'fc_{len(relay.calls)}', 'call_id': f'call_{len(relay.calls)}', 'status': 'completed', 'name': 'assistant_signals',
                             'arguments': json.dumps({'action': 'status' if done == 0 else 'prepare', 'args': args})}
-                    if 'dispatch_action' in relay.calls[-1]['names']:  # behind OpenClaw's tool search
+                    if 'assistant_signals' not in relay.calls[-1]['names']:  # behind OpenClaw's tool search
                         item.update(name='dispatch_action', arguments=json.dumps({'id': 'assistant_signals', 'args': json.loads(item['arguments'])}))
                 else:
                     item = {'type': 'message', 'id': f'msg_{len(relay.calls)}', 'status': 'completed', 'role': 'assistant', 'content': [{'type': 'output_text', 'text': 'Saved.', 'annotations': []}]}
@@ -151,7 +151,13 @@ class CompareTest(unittest.TestCase):
 
     @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
     def test_openclaw_with_every_tool(self):
-        self.arm('openclaw', '--tools', 'full')
+        _, calls = self.arm('openclaw', '--tools', 'full')
+        self.assertNotIn('assistant_signals', calls[0]['names'])
+
+    @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
+    def test_openclaw_with_every_tool_and_ours_in_view(self):
+        _, calls = self.arm('openclaw', '--tools', 'direct')
+        self.assertIn('assistant_signals', calls[0]['names'])
 
 
 if __name__ == '__main__':
