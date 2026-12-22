@@ -4,13 +4,13 @@
 // What I've learned; once the questions are over the to-do closes by itself.
 let goalTodoEdit=null;  // the to-do whose goal's words are being edited
 function goalBox(s){if(s.experiment)return xpBox(s,s.experiment);const g=s.goal,b=(v,label,cls='ghost')=>html`<button type="button" class="${cls}" data-gt="${s.id}" data-gt-v="${v}">${t(label)}</button>`,
- form=(input,skip)=>html`<form class="actions" data-gt-form="${s.id}"${skip?html` data-gt-success`:''}>${input}${skip?b('','Skip'):html`<button type="button" class="ghost" data-gt-cancel>${t('Cancel')}</button>`}<button type="submit" class="primary">${t('Save')}</button></form>`;
+ form=(input,skip)=>html`<form data-gt-form="${s.id}"${skip?html` data-gt-success`:''}>${input}<div class="actions">${skip?b('','Skip'):html`<button type="button" class="ghost" data-gt-cancel>${t('Cancel')}</button>`}<button type="submit" class="primary">${t('Save')}</button></div></form>`;
  if(closed(s)||!g.step||!['proposed','active'].includes(g.status))return ['active','done'].includes(g.status)?html`<p class="note">${t('Added to your goals.')}</p>`:'';
  const head=html`<p><strong translate="no">${g.text}</strong></p>`;
- if(g.step==='active'&&goalTodoEdit===s.id)return html`${form(html`<input name="text" maxlength="180" value="${g.text}" aria-label="${t('Goal')}">`)}`;
+ if(g.step==='active'&&goalTodoEdit===s.id)return html`${form(html`<input style="width:100%" name="text" maxlength="180" value="${g.text}" aria-label="${t('Goal')}">`)}`;
  if(g.step==='active')return html`${head}${g.quotes?.length?html`<p class="note" translate="no">${t('From your messages: {}',g.quotes.map(q=>'“'+q+'”').join(' · '))}</p>`:''}<div class="actions">${b('yes','Yes','primary')}<button type="button" class="ghost" data-gt-edit="${s.id}">${t('Edit')}</button>${b('no','Not a goal')}</div>`;
  if(g.step==='importance')return html`${head}<p>${t('How important is it to you?')}</p><div class="actions">${b('low','Not much')}${b('medium','Somewhat')}${b('high','Very')}</div>`;
- return html`${head}${form(html`<input name="text" maxlength="240" placeholder="${t('What would success look like?')}" aria-label="${t('What would success look like?')}">`,1)}`}
+ return html`${head}${form(html`<input style="width:100%" name="text" maxlength="240" placeholder="${t('What would success look like?')}" aria-label="${t('What would success look like?')}">`,1)}`}
 async function goalTodoPost(s,value,btn,text){if(btn)btn.disabled=true;const args={id:s.goal.id,step:s.goal.step,value};if(text)args.text=text;
  try{const r=await sharePost('goal_answer',args);state.goals=r.goals;goalTodoEdit=null;await refresh()}catch(err){errCaught(err);if(btn)btn.disabled=false;toast(err.message,true)}}
 const goalTodo=el=>(state.suggestions||[]).find(x=>x.id===el.dataset.gt||x.id===el.dataset.gtEdit||x.id===el.dataset.gtForm);

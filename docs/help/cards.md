@@ -150,7 +150,7 @@ Under **…**:
 
 - **Hand off…**: give it to a teammate, [Claude Code or Codex](hand-to-agent.md), or [ask someone to review](ask-to-review.md).
 - **Repeat…**: it [comes back on a rhythm](recurring.md).
-- **Take care of this**: hand over the whole outcome, not just this step. Say what success looks like and your limits; your Machine plans, prepares to-dos and follows up until it is met or you stop it. You still approve each send. See [Goals](dashboard.md).
+- **Take care of this**: hand over the whole outcome, not just this step. It opens over the to-do: say what success looks like, how long, and your limits. Your Machine plans, prepares to-dos and follows up until it is met or you stop it. You still approve each send. See [Goals](dashboard.md).
 - **Not needed**: it goes away. Optionally pick why: **Not relevant**, **Wrong facts** or **Already handled**. Your Machine learns from it.
 
 Tap the title, or **Name** under **Details**, to rename it, or ask in its chat, like "Rename it to …". Your title stays.

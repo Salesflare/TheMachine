@@ -30,7 +30,10 @@ folded.delete('foryou');
 // a link to this to-do (Open draft from a notification) shows it whole: its summary and its draft, never behind Show more
 expandedBodies.add(target.id);for(const a of target.next_actions||(target.next_action?.kind==='menu'?target.next_action.actions:target.next_action?[target.next_action]:[]))expandedBodies.add('draft-'+target.id+'-'+a.revision);
 render();document.querySelector('nav [data-tab="inbox"]').click();
-const c=document.getElementById('task-'+target.id)||fuEl();if(!c){gone();return}
+const c=document.getElementById('task-'+target.id)||fuEl();
+// Older's rows come with their part: once it's in, the link is followed again
+if(!c&&!lazyIn('older')){lazyRun('older',openCardLink);return}
+if(!c){gone();return}
 for(let parent=c.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
 history.replaceState(null,'',location.pathname+location.search);cardLanding={id:target.id,status:target.status,at:Date.now()};if(shownCached||Date.now()-shownAt>5e3)refresh();
 // a tall card (a draft in full) from its top, under the header, so its title shows too. A glide to where it was a moment
@@ -103,8 +106,8 @@ const chatSendEdit=(s,x)=>s.status==='prepared'&&chatSendOn()?todoSendEdit(s,x):
 const chatPeek=s=>{const via=s.preparation_browser||{link:state.browser_link||'',page:'',quiet:true};
  return html`<div class="note peek chat-peek" data-peek="${s.id}" data-peek-via="${JSON.stringify(via)}">${peekHTML(s.id,via)}</div>`};
 function chatParts(s){const card=htmlNodes(suggestionCard(s,'Chat')).querySelector('article');
- // The card's … menu, flat: Hand off…'s sheet gives its choices by their whole names (Hand to Codex, not Codex)
- const acts=[...(card?.querySelector(':scope>.actions')?.children||[])].flatMap(n=>n.matches('details.more-actions')?[...n.querySelectorAll('.more-menu>button,.more-menu>a,.mm-sub>button:not([data-mm-back]),.mm-sub>a:not([data-mm-back])')].filter(x=>x.dataset.mmOpen==null).map(x=>{if(x.dataset.full){x.textContent=x.dataset.full;delete x.dataset.full}return x}):[n]).map(n=>{n.removeAttribute('hidden');return n})  // a choice kept out of sight on the card is in the chat's menu
+ // The card's … menu as it is there, Hand off…'s sheet with it
+ const acts=[...(card?.querySelector(':scope>.actions')?.children||[])].flatMap(n=>n.matches('details.more-actions')?[...n.querySelectorAll('.more-menu>:not(hr)')]:[n]).map(n=>{if(!n.matches('.mm-sub'))n.removeAttribute('hidden');return n})  // a choice kept out of sight on the card is in the chat's menu
   .filter(n=>!['change','answer','cancel-change'].includes(n.dataset.choice)&&(n.dataset.handoffCheckin==null||s.status==='snoozed')&&n.dataset.rowFoldMenu==null);  // in the chat already: a nudge is asked for in words (a snoozed one's way back stays); Snooze once (the …'s copy is for a full row)
  // A snoozed card's way back is Unsnooze; a closed one's is Reopen or Undo: a text button on the status line
  // A to-do that looks done is one in Done, like the list draws it (lookDoneCard): Reopen puts it back on the list (not_done)
@@ -125,7 +128,7 @@ function chatParts(s){const card=htmlNodes(suggestionCard(s,'Chat')).querySelect
  // On the card the title, project and area change with a tap on each; here they are in the menu too.
  const edits=document.createElement('template');setHTML(edits,closed(s)||ld?'':html`<button type="button" class="ghost" data-rename="${s.id}">${window.t('Rename')}</button>${s.project_node?html`<button type="button" class="ghost" data-card-project="${s.id}">${window.t('Change project')}</button>`:''}${moveTargets(s).length?html`<button type="button" class="ghost" data-card-area="${s.id}">${window.t('Change area')}</button>`:''}`);
  // Looks done: Done's menu (Reopen), and Mark done to say it is
- const rest=ld?[]:[...acts.filter(n=>n!==lead&&n!==back&&!later.includes(n)),...edits.content.children];
+ const rest=ld?[]:[...acts.filter(n=>n!==lead&&n!==back&&!later.includes(n)),...edits.content.children],no=rest.find(n=>n.dataset.choice==='reject');
  const decide=rest.filter(n=>['complete','snooze','reject','accept','retry'].includes(n.dataset.choice)||n.dataset.smart!=null);
  if(backItem)rest.unshift(backItem);
  const status=card?.querySelector('.status-line:not(.ask-line):not(.done-line)')?.textContent.trim()||card?.querySelector('.card-badges .chip')?.textContent.trim()||'';
@@ -134,7 +137,7 @@ function chatParts(s){const card=htmlNodes(suggestionCard(s,'Chat')).querySelect
  // Never the card's "change on its way" box (todos-redo.js): the message is the bubble above and the dots say it runs
  const panel=html`${[...(card?.querySelectorAll('.merge-offer,.change-editor:not([class*="answer"]):not(.redo-box),.fleet-handoff-form')||[])].filter(n=>!n.querySelector('[id^="feedback-"],[data-rt-change]')).map(n=>nodeHTML(n))}${s.preparation_status==='blocked'?(s.preparation_browser?html`<p class="note">${browserLink(s.id,s.preparation_browser)}</p>`:''):['running','starting'].includes(s.preparation_status)?chatPeek(s):''}`;
  const outer=n=>n?nodeHTML(n):'';
- return {sends,single:taskActions(s).filter(a=>SENDS.includes(a.kind)).length<2,going,sheet:outer(card?.querySelector('.agent-form')),lead:outer(lead),send:!!lead?.dataset.smart,copy:lead?.dataset.result==='copy',back:later.length?html`${later.map((n,i)=>{n.className='link chat-inline';return html`${i?html`<span aria-hidden="true">·</span>`:''}${outer(n)}`})}`:outer(back),rest:orEmpty(html`${rest.map(outer)}`),options:orEmpty(html`${[lead,...decide].filter(Boolean).slice(0,3).map(n=>{n.classList.remove('ghost','primary');n.classList.add(n===lead?'primary':'ghost');return nodeHTML(n)})}`),
+ return {sends,single:taskActions(s).filter(a=>SENDS.includes(a.kind)).length<2,going,sheet:outer(card?.querySelector('.agent-form')),lead:outer(lead),send:!!lead?.dataset.smart,copy:lead?.dataset.result==='copy',back:later.length?html`${later.map((n,i)=>{n.className='link chat-inline';return html`${i?html`<span aria-hidden="true">·</span>`:''}${outer(n)}`})}`:outer(back),rest:orEmpty(html`${rest.filter(n=>n!==no).map(outer)}`),no:no?html`<hr class="mm-sep">${outer(no)}`:'',options:orEmpty(html`${[lead,...decide].filter(Boolean).slice(0,3).map(n=>{n.classList.remove('ghost','primary');n.classList.add(n===lead?'primary':'ghost');return nodeHTML(n)})}`),
   status,intro:orEmpty(body?.matches('.kind-box')?nodeHTML(body):nodeHTML(...body?.childNodes||[])),ask:outer(card?.querySelector('.ask-line')),agent:outer(card?.querySelector('.agent-job')),
   links:orEmpty(nodeHTML(...card?.querySelector('.foot-links')?.childNodes||[])),panel:orEmpty(panel)}}
 // What the card asks of the owner, in one plain line, when its text doesn't already ask: the question its run wrote,
@@ -341,11 +344,11 @@ function chatStatus(s,p=chatParts(s)){const text=chat?.active?'':s.send_later?la
  return text?html`<span>${text}</span>${p.back&&!chat?.active?html`<span aria-hidden="true">·</span>${p.back}`:''}`:''}
 // Adding a private file is for a to-do still open: not on a done one, nor on one that looks done (the same ⋯ as done)
 const fileOn=s=>!closed(s)&&!looksDone(s);
-const chatDrawerButton=()=>html`${fileOn(chatOpen())?html`<button type="button" class="ghost" data-private-add>Add private file</button>`:''}<button type="button" class="ghost" data-chat-drawer aria-expanded="${chatDrawer}">All tasks</button>`;
+const chatDrawerButton=()=>html`${fileOn(chatOpen())?html`<button type="button" class="ghost" data-private-add>Add private file</button>`:''}<button type="button" class="ghost" data-chat-drawer aria-expanded="${chatDrawer}">All to-dos</button>`,chatMenuIn=p=>html`${p.rest}${chatDrawerButton()}${p.no}`;
 function chatView(s,groups){const p=chatParts(s);
  const side=html`<aside class="chat-side" aria-label="Tasks">${scopeGroup()}${groups.map(([items,title,key])=>{const cut=sideList(items,key);return cut.count?html`<h3>${title}<span>${cut.count}</span></h3>${cut.list.map(x=>sideRow(x,s.id))}${cut.more?sideMoreRow(key):''}`:''})}</aside>`;
  return html`<div class="chat-layout${chatDrawer?html` drawer`:''}" data-chat="${s.id}">${side}<div class="chat-main"><header class="chat-head"><a class="chat-back" href="#card=${s.id}" data-chat-back aria-label="Back to the to-do" title="Back to the to-do">${BACK}</a><h2 class="chat-title" title="${codeText(s.title)}" translate="no">${codeText(s.title)}</h2>
-  <details class="chat-menu" id="chat-menu"${p.rest||fileOn(s)?'':html` data-empty`}><summary aria-label="More actions" title="More actions"></summary><div class="chat-menu-list" role="group" aria-label="More actions">${p.rest}${chatDrawerButton()}</div></details></header>
+  <details class="chat-menu" id="chat-menu"${p.rest||p.no||fileOn(s)?'':html` data-empty`}><summary aria-label="More actions" title="More actions"></summary><div class="chat-menu-list" role="group" aria-label="More actions">${chatMenuIn(p)}</div></details></header>
  <article id="task-${s.id}" class="chat-panel">${p.panel}</article><div class="chat-log" id="chat-log" aria-live="polite">${chatLog(s)}</div>
  <div class="chat-compose"><div class="notice-card offline-bar chat-offline" id="chat-offline" role="status"${netShown()?'':html` hidden`}>${netShown()?netHtml():''}</div><div class="chat-sheet" id="chat-sheet">${p.sheet}</div><div class="chat-status" id="chat-status">${chatStatus(s,p)}</div><div class="chat-picks" id="chat-picks"${chatPicksShown()?'':html` hidden`}>${chatPicks(s)}</div><p class="chat-drop-hint">Drop to add to your message</p><p class="chat-file-error" id="chat-file-error" role="alert" hidden></p><div class="chat-tray" id="chat-tray"${chatPending.length?'':html` hidden`}>${chatTrayHTML()}</div><div class="chat-box"><button type="button" class="chat-attach" data-chat-attach aria-label="Add files" title="Add files">${CLIP}</button><input type="file" id="chat-file" multiple hidden accept="${CHAT_ACCEPT}"><textarea id="chat-input" spellcheck="true" autocapitalize="sentences" rows="1" aria-label="Message" placeholder="${window.t('Ask or change something')}" enterkeyhint="send"></textarea><div class="chat-tools"><span class="grow"></span>${micBtn()}${talkBtn()}<button type="button" class="chat-send chat-stop" data-chat-stop aria-label="Stop" title="Stop"${chat?.active?'':html` hidden`}>${STOP}</button><button type="button" class="chat-send" data-chat-send aria-label="Send" title="Send"${chat?.active?html` hidden`:''} disabled>${SEND}</button></div></div><div class="chat-model" id="chat-model">${cmPill('chat')}</div></div></div></div>`}
 function chatGrow(t){if(!t)return;t.style.height='34px';t.style.height=Math.min(160,Math.max(34,t.scrollHeight))+'px';chatSendState()}
