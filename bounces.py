@@ -396,7 +396,8 @@ def copied_due(db, open_flags, own, limit):
     if since:
         own = sorted({str(o).lower() for o in own if o})
         mine = ''.join(" OR instr(lower(json_extract(metadata,'$.from')),?)>0" for _ in own)
-        rows = db.execute("SELECT id,occurred_at,version,metadata FROM events WHERE id>? AND kind='gmail.message' AND deleted=0 AND occurred_at>? "
+        by = '+' if last else ''  # after the first look: by id, only the new ones
+        rows = db.execute(f"SELECT id,occurred_at,version,metadata FROM events WHERE id>? AND {by}kind='gmail.message' AND deleted=0 AND {by}occurred_at>? "
                           f"AND (instr(metadata,'\"SENT\"')>0{mine}) ORDER BY id LIMIT ?", (last, min(since.values()), *own, limit)).fetchall()
         for r in rows:
             m = json.loads(r['metadata']) if isinstance(r['metadata'], str) else r['metadata'] or {}
@@ -490,8 +491,7 @@ def _mail_about(db, flags, pending_copies, seen):
         seen.update(since=since, last=0, mail={})
     top = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
     # from and to are kept in the clear; a mail that only copied the address comes from email_bounce_cc (copied)
-    # + on kind and time after the first look: by id, only the new ones
-    by = '+' if seen['last'] else ''
+    by = '+' if seen['last'] else ''  # as in copied_due
     for event_id, sender, to in db.execute("SELECT id,lower(json_extract(metadata,'$.from')),lower(json_extract(metadata,'$.to')) FROM events "
                                            f"WHERE {by}kind='gmail.message' AND deleted=0 AND {by}occurred_at>? AND id>?",
                                            (min(since.values()), seen['last'])):
