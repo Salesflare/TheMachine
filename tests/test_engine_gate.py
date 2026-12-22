@@ -17,6 +17,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import run_record  # noqa: E402
+from machine import key_files  # noqa: E402
 from machine.engine import gate, tools  # noqa: E402
 from machine.engine.tools import policy, signals  # noqa: E402
 
@@ -117,6 +118,21 @@ class Gate(Case):
         with mock.patch.object(policy.Policy, 'decide', side_effect=RuntimeError), self.assertRaises(RuntimeError):  # the runner tells the model (runner.Runner.call)
             tools.call(run_of(act=lambda name, args: done.append(name)), 'call', 'assistant_signals', '{"action": "prepare"}')
         self.assertEqual(done, [])
+
+    def test_a_key_file_is_not_read_in_any_way(self):
+        key = Path(self.home, '.codex/auth.json')
+        key.parent.mkdir()
+        key.write_text('a made-up key')
+        Path(self.home, '.openclaw/workspace').mkdir(parents=True)
+        calls = (('read', {'path': '~/.codex/auth.json'}), ('exec', {'command': 'cat ~/.codex/auth.json'}), ('exec', {'command': 'cd ~/.codex && head -c 99 auth.json'}),
+                 ('tool_call', {'name': 'files__read', 'arguments': {'path': '~/.codex/auth.json'}}), ('tool_call', {'name': 'files__read', 'arguments': '{"path": "~/.codex/auth.json"}'}))
+        for name, params in calls:
+            with self.subTest(name, params=params):
+                act = mock.Mock(return_value={'active': True})
+                run = run_of(act=act, config={'block_key_files': True}, tools=('read', 'exec', 'tool_search', 'tool_call', '*__*'))
+                self.assertEqual(self.call(run, params, name), {'error': key_files.REFUSAL})
+                act.assert_not_called()
+        self.assertIn('a made-up key', tools.call(run_of(tools=('read',)), 'call', 'read', json.dumps(calls[0][1])))  # off, as it is by default
 
     def test_a_run_stopped_while_it_was_decided(self):
         done, run = [], None

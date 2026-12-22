@@ -12,10 +12,12 @@ import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import run_record  # noqa: E402
+from machine import key_files  # noqa: E402
 from machine.engine.tools import addresses, js, policy  # noqa: E402
 
 READ = 'https://read.example/a?token=abc123'  # an address every case's run has read
@@ -127,11 +129,12 @@ class SameAsToday(unittest.TestCase):
             skill.parent.mkdir(parents=True)
             skill.write_text(text)
         self.config = Path(self.home, '.local/share/personal-assistant/config.json')
+        self.env = {}
 
     def both(self, cases, config, web_search):
         """[(case, today's answer, ours)]"""
         self.config.write_text(config if isinstance(config, str) else json.dumps(config))
-        env = {'PATH': os.environ['PATH'], 'HOME': self.home, 'OPENCLAW_WORKSPACE': self.workspace, 'ASSISTANT_CONFIG': str(self.config)}
+        env = {'PATH': os.environ['PATH'], 'HOME': self.home, 'OPENCLAW_WORKSPACE': self.workspace, 'ASSISTANT_CONFIG': str(self.config), **self.env}
         done = subprocess.run(['node', '--disable-warning=ExperimentalWarning', str(ROOT / 'tests/engine_policy_today.mjs')], env=env, capture_output=True, text=True, timeout=300,
                               input=json.dumps({'cases': cases, 'sessions': run_record.SESSIONS, 'webSearch': web_search}))
         self.assertEqual(done.returncode, 0, done.stderr[-2000:])
@@ -173,6 +176,32 @@ class SameAsToday(unittest.TestCase):
         cases = [{'kind': 'preparation', 'tool': tool, 'params': params, 'ahead': True} for tool, params in made]
         self.same(cases, {'app_dir': '~/app', 'database': '~/data/events.sqlite', 'credentials': {'a': 'bare.env'}})
         self.same(cases, 'not json')
+
+    def test_key_files(self):
+        """The cases of the key files' own check, in every kind: with `block_key_files` on, and off as it is by default."""
+        for name in ('.openclaw/openclaw.json', '.openclaw/openclaw.json.bak', '.codex/auth.json', '.aws/credentials', '.aws/config', 'other-codex/auth.json', 'settings/claw.json'):
+            path = Path(self.home, name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('made up')
+        Path(self.workspace, 'alias.json').symlink_to(self.home + '/.codex/auth.json')
+        Path(self.workspace, 'Codex-link').symlink_to(self.home + '/.codex')
+        os.link(self.home + '/.aws/credentials', self.workspace + '/hard.json')
+        listed = json.loads((ROOT / 'tests/key_files_cases.json').read_text().replace('<home>', self.home))
+        given = [(refused, *one) for refused in ('refused', 'allowed') for one in listed[refused] if len(one) == 2]  # a third: another workspace
+        made = [(tool, params) for _, tool, params in given]
+        made += [('tool_call', {'name': 'files__read', 'arguments': {'path': '~/.codex/auth.json'}})]  # the tool in it is asked about by its own name
+        cases = [{'kind': kind, 'tool': tool, 'params': params} for kind in policy.RULES for tool, params in made]
+        self.env = {'CODEX_HOME': self.home + '/other-codex', 'OPENCLAW_CONFIG_PATH': self.home + '/settings/claw.json'}
+        with mock.patch.dict(os.environ, HOME=self.home, OPENCLAW_STATE_DIR='', **self.env):
+            on = self.same(cases, {'block_key_files': True})
+            off = self.same(cases, {})
+        for number, (one, today, ours) in enumerate(on):
+            at = number % len(made)
+            if at < len(given) and given[at][0] == 'refused':
+                self.assertEqual(ours['refused'], key_files.REFUSAL, one)
+            else:
+                self.assertEqual(ours, off[number][2], one)  # nothing else changes
+        self.assertNotIn(key_files.REFUSAL, [ours['refused'] for *_, ours in off])
 
     def test_what_counts_as_read(self):
         page = {'content': [{'type': 'text', 'text': 'see [it](/deep?x=1) or <a href="b?y=2">b</a>, https:\\/\\/other.example\\/?z=3&amp;q=1.'}], 'details': {'finalUrl': 'https://site.example/dir/'}}
