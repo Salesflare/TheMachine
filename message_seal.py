@@ -231,8 +231,11 @@ def problems(database):
     """What the owner has to fix about the key, as [(id, text, fix)] (assistant doctor and the dashboard's Needs you).
     Without the key the messages are lost for good, so it goes in every backup of the database."""
     path = Path(database).expanduser()
-    sealed, has_key = state(path)
     key, out = key_path(path), []
+    has_key = key.is_file()
+    # Whether the messages are sealed says something only without a plain key file. Each status poll asks, and reading it
+    # opens the database anew: its whole schema, then every trigger.
+    sealed = state(path)[0] if not has_key or in_keyring(path) else None
     if in_keyring(path):
         out += _keyring_problems(path, sealed, has_key)
     elif sealed and not has_key and held_elsewhere(path):
