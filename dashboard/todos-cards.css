@@ -23,6 +23,7 @@ article h3{font-weight:650}
 .card-source .rt-link{color:var(--muted);font-weight:var(--fw-medium);text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px}.card-source .rt-link:hover{color:var(--text)}
 :is(.card-foot,.card-source) .read-original{margin:0;padding:0;border:0;font-size:inherit}
 .back-on{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:4px 10px;border-radius:8px;font-size:.85rem}
+.card .card-foot button.more{font-weight:600}
 .chip{display:inline-flex;align-items:center;white-space:nowrap}
 .chip::before{content:"";border-radius:50%;background:var(--c)}
 /* Still at work (chip.busy, busyDot): a small olive dot that pulses gently beside the word; still with reduced motion */
