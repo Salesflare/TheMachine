@@ -402,7 +402,8 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   where they happened, their scrubbed message, the code version and release, the fault log), `machine/system_logs.py`
   (the computer's own logs: journald and crash dumps read only, the real problems in them and their to-dos),
   `machine/update_watch.py` (whether a self-hosted Machine's nightly update goes in: a failed or late one, its to-do and
-  its error report signature),
+  its error report signature), `machine/backup_watch.py` (whether a self-hosted Machine's built-in backup keeps failing, and
+  its to-do),
   `machine/sources/exclusions.py`, `salesflare.py` and `telegram.py` (the exclusion rules and the Salesflare and
   Telegram sources), `machine/sources/gmail.py` and `calendar.py` (the Gmail and Calendar sources with their sync,
   rooms, guests, owners and write helpers), `machine/model_usage.py` (the model's usage and resets, the Codex app

@@ -1,7 +1,7 @@
 """The Machine's own to-dos, a Store mixin: changes an update set aside (parked_fixes.py) and problems in the
-computer's own logs (machine/system_logs.py), and a changed bridge the nightly update could not put in
-(machine/bridge_wait.py). Each goes through machine_card, which writes it; one about something that is over closes
-itself (close_by_itself). Do it on one from the logs runs only its one safe fix (machine_fix), never an AI run. Redo it on a fix an update set aside (parked_redo)
+computer's own logs (machine/system_logs.py), a changed bridge the nightly update could not put in
+(machine/bridge_wait.py) and a backup that keeps failing (machine/backup_watch.py). Each goes through machine_card, which
+writes it; one about something that is over closes itself (close_by_itself). Do it on one from the logs runs only its one safe fix (machine_fix), never an AI run. Redo it on a fix an update set aside (parked_redo)
 starts the usual self-fix run from that commit, merged only through the usual Merge fix checks."""
 import datetime as dt
 import hashlib
@@ -9,7 +9,7 @@ import json
 
 import ms_graph
 import parked_fixes
-from machine import bridge_wait
+from machine import backup_watch, bridge_wait
 from machine import system_logs
 from machine import update_watch
 from machine.sources.gateway import reply_evidence, telegram_request_key
@@ -25,6 +25,8 @@ BRIDGE_KIND, BRIDGE_SOURCE = 'machine.parked_fix', 'bridge-wait:'
 # The nightly update failed or the Machine is behind (machine/update_watch.py): an update's note too, one per stretch,
 # keyed by when it was last current
 UPDATE_KIND, UPDATE_SOURCE = 'machine.parked_fix', 'update:'
+# The built-in backup made nothing for days (machine/backup_watch.py): the same kind of note, one per stretch
+BACKUP_KIND, BACKUP_SOURCE = 'machine.parked_fix', 'backup:'
 RECONNECT_SOURCES = {'microsoft': 'outlook'}  # a sign-in's source under + Add, which a self-hosted Machine's Reconnect redoes
 
 
@@ -267,6 +269,27 @@ class MachineCardsStore:
                     close_by_itself(db, row['id'], 'The nightly update finished it.', stamp)
         return False
 
+    def _close_notes(self, kind, source, why):
+        """Close every open note of The Machine's own whose source_id starts with `source`, saying why."""
+        stamp = now()
+        with self.connect() as db:
+            for (sid,) in db.execute(
+                    "SELECT s.id FROM suggestions s JOIN events e ON e.id=json_extract(s.event_ids,'$[0]') "
+                    f"WHERE s.origin='machine' AND e.kind=? AND substr(e.source_id,1,?)=? AND s.status IN {todo_states.sql(todo_states.OPEN_UNPREPARED)}",
+                    (kind, len(source), source)).fetchall():
+                close_by_itself(db, sid, why, stamp)
+
+    def backup_card(self, account_id, found):
+        """The owner's one to-do when the built-in backup keeps failing (machine/backup_watch.py check: `found`), once per stretch
+        without a snapshot. The next snapshot closes it, or turning the backup off. Returns whether one was made now."""
+        status = (found or {}).get('status')
+        why = {'current': 'A backup was made.', 'off': 'The backup is turned off.'}.get(status)
+        if why:
+            self._close_notes(BACKUP_KIND, BACKUP_SOURCE, why)
+        if status != 'needs':
+            return False
+        return self.machine_card(account_id, BACKUP_KIND, BACKUP_SOURCE + found['key'], *backup_watch.card(found), {'error': found['error']})
+
     def update_watch_card(self, account_id, found):
         """The owner's one to-do when the nightly update failed or the Machine is behind (machine/update_watch.py check:
         `found`), once per stretch without a current update. It closes itself only when a run went in ('current') or the
@@ -274,13 +297,7 @@ class MachineCardsStore:
         status = (found or {}).get('status')
         why = {'current': 'The nightly update is in.', 'off': 'The nightly update is turned off.'}.get(status)
         if why:
-            stamp = now()
-            with self.connect() as db:
-                for (sid,) in db.execute(
-                        "SELECT s.id FROM suggestions s JOIN events e ON e.id=json_extract(s.event_ids,'$[0]') "
-                        f"WHERE s.origin='machine' AND e.kind=? AND substr(e.source_id,1,?)=? AND s.status IN {todo_states.sql(todo_states.OPEN_UNPREPARED)}",
-                        (UPDATE_KIND, len(UPDATE_SOURCE), UPDATE_SOURCE)).fetchall():
-                    close_by_itself(db, sid, why, stamp)
+            self._close_notes(UPDATE_KIND, UPDATE_SOURCE, why)
         if status != 'needs':
             return False
         return self.machine_card(account_id, UPDATE_KIND, UPDATE_SOURCE + found['key'], *update_watch.card(found),

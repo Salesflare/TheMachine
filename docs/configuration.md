@@ -340,7 +340,10 @@ backup, and a fresh snapshot follows. A snapshot from before the change also nee
 **What a snapshot holds** is what a full export holds ([Export and import](moving.md)): the databases with their
 messages still sealed, settings, keys and tokens, the workspace and OpenClaw's settings and conversations. The
 message key is never in it, only its copy sealed with the recovery key. Copies of a database made before a change
-go in as snapshots of their own, and only the newest of each kind stays on the disk.
+go in as snapshots of their own, and only the newest of each kind stays on the disk. A file that is gone by the time it
+is packed is skipped. One that can't be read (a container left it as another user's) is left out, and Settings and
+`assistant backup status` say how many there are; an export names each one. A database or config.json that can't be read
+fails the run.
 
 **A journal it can't use stops the restore:** when the newest journal is missing, can't be read, comes from a newer
 version, is incomplete (a list missing, or deletions without the key to match them), is older than the snapshot,
@@ -366,6 +369,12 @@ Network, Work in the second brain, What other Machines may ask, Looks up work co
 off too. Nothing is deleted: a teammate's own rule stays as it was, and what Help would share waits. Do it, its tools,
 coding agents and self-fixes keep what you set. Settings, General, Export, Backup lists each one by name with its value
 before, to keep as it is or put back to exactly that value.
+
+**When a night fails** it is tried again after 2 hours, then 4, 8 and 12, not all day long, and still only at the quiet
+hour until three days went by without a snapshot. Then you also get one to-do, **Your backup needs a look**, with the
+reason; it closes by itself after the next snapshot. A snapshot counts once it is made: when only the clean-up of older
+ones fails, that waits for the next night. A restic that was cut off (a power cut, a crash) leaves a lock in the
+repository, which each run removes first, only when it is stale (`restic unlock`) and with no other run of ours going.
 
 **When:** every night at the quiet hour, plus a small journal within ten minutes of a deletion or a permission
 taken back. The journal holds no content: digests of the people and messages deleted, ids of facts removed, and
