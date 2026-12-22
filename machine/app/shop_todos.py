@@ -124,7 +124,7 @@ def todo_names(db, config, row):
 
 def rank_turn(config, prompt):
     """One model turn without tools (model_service): it sees merchant text and can only answer."""
-    return model_service.run(config, prompt, timeout=RANK_SECONDS)
+    return model_service.run(config, prompt, timeout=RANK_SECONDS, purpose='shop_rank')
 
 
 def rank(config, todo, found):

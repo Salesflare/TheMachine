@@ -58,7 +58,7 @@ class MemoryImportApp:
             return ask(text)
         model = background_model(self.config)
         try:
-            return model_service.run(self.config, text, '/'.join(model) if model else None, timeout=memory_import.TIMEOUT)
+            return model_service.run(self.config, text, '/'.join(model) if model else None, timeout=memory_import.TIMEOUT, purpose='memory_import')
         except help_chat.Unavailable:
             return None
 

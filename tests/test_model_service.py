@@ -119,6 +119,21 @@ class ModelService(unittest.TestCase):
     def started(self):
         return self.starts.read_text().count('start') if self.starts.exists() else 0
 
+    def test_one_line_in_the_log_says_what_a_turn_was_for_and_used(self):
+        def turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked, way):
+            way.append('key')
+            usage.append({'provider': 'included', 'model': 'luna', 'input': 1200, 'cached': 800, 'output': 40})
+            return 'the reply'
+        used = []
+        with mock.patch.object(model_service, '_turn', turn), self.assertLogs('personal-assistant', 'INFO') as log:
+            model_service.run({}, 'a private question', purpose='first_pass', usage=used)
+        self.assertRegex(log.output[0], r'one-shot purpose=first_pass status=ok way=key model=included/luna input=1200 cached=800 output=40 seconds=0\.\d$')
+        self.assertNotIn('private', log.output[0])
+        self.assertEqual([u['input'] for u in used], [1200])
+        with mock.patch.object(model_service, '_turn', side_effect=OSError), self.assertLogs('personal-assistant', 'INFO') as log, self.assertRaises(OSError):
+            model_service.run({}, 'x')
+        self.assertIn('purpose=unnamed status=error way=- model=-/- input=- cached=- output=-', log.output[0])
+
     def test_one_process_answers_turn_after_turn(self):
         with mock.patch.object(help_chat, 'openclaw_model_run', side_effect=AssertionError('no CLI')):
             self.assertEqual(model_service.run({}, 'hello'), 'Said: hello')

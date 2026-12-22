@@ -208,7 +208,7 @@ class CleanupTemplate(routine_templates.Template):
                 reply = ask(prompt)
             else:
                 model = background_model(self.config)
-                reply = model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=SPAM_TIMEOUT)
+                reply = model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=SPAM_TIMEOUT, purpose='spam_pass')
         except help_chat.Unavailable:
             reply = None
         picks = mail_cleanup.spam_reply(reply)
@@ -645,7 +645,7 @@ class CleanupTemplate(routine_templates.Template):
             return ask(prompt)
         model = background_model(self.config)
         try:
-            return model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=PAGE_TIMEOUT)
+            return model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=PAGE_TIMEOUT, purpose='unsubscribe_page')
         except help_chat.Unavailable:
             return None
 
