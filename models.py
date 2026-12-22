@@ -167,14 +167,17 @@ def model_ready(config=None, run=openclaw_cli.run, wait=True):
     return hit[1] if hit else None
 
 
-def _gateway_has(config, provider):
+def _gateway_has(config, provider, run):
     """Whether the running Gateway has a working sign-in or key for this provider (helpers/model-auth-run.mjs, about
-    100 MB for a second or two). False when it has none, doesn't know or can't be asked: `models status` decides then."""
+    100 MB for a second or two). False when it has none, doesn't know or can't be asked: `models status` decides then.
+    Through the same gate: at the memory ceiling the kernel then stops this program, never the service."""
     from machine.model_usage import node_bin, node_env  # it imports this module
     try:
-        result = subprocess.run([node_bin(config or {}), str(AUTH_HELPER)], env=node_env(config or {}), stdin=subprocess.DEVNULL,
-                                capture_output=True, text=True, timeout=30)
+        result = run([node_bin(config or {}), str(AUTH_HELPER)], env=node_env(config or {}), stdin=subprocess.DEVNULL,
+                     capture_output=True, text=True, timeout=30)
         return provider in json.loads(result.stdout).get('providers', ())
+    except openclaw_cli.SlotBusy:
+        raise
     except (OSError, ValueError, AttributeError, TypeError, subprocess.TimeoutExpired):
         return False
 
@@ -182,10 +185,10 @@ def _gateway_has(config, provider):
 def _read_model_ready(model, config, run):
     if openclaw_gateway.starting(config):  # its startup cleanup would make a starting Gateway exit (openclaw_gateway.py): the next poll reads
         return None
-    if run in (openclaw_cli.run, openclaw_cli.try_run) and _gateway_has(config, model.split('/')[0]):
-        _model_ready[model] = (time.monotonic() + MODEL_READY_SECONDS[True], True)
-        return True
     try:
+        if run in (openclaw_cli.run, openclaw_cli.try_run) and _gateway_has(config, model.split('/')[0], run):
+            _model_ready[model] = (time.monotonic() + MODEL_READY_SECONDS[True], True)
+            return True
         result = run([str((config or {}).get('openclaw') or 'openclaw'), 'models', 'status', '--json'],
                      capture_output=True, text=True, timeout=90)
         data = json.loads(result.stdout)

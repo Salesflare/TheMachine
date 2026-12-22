@@ -118,8 +118,8 @@ def _run(args, **kwargs):
     if sys.platform == 'linux':
         # Exec in the same child so its workers inherit the score. Python preexec_fn can deadlock a threaded server.
         done = subprocess.run([sys.executable, '-IS', child_oom.__file__, *args], **kwargs)
-        if done.returncode in KILLED:  # which command, for a support report: its two words, never what it was given
-            LOG.warning('openclaw command killed command=%s code=%s', '-'.join(map(str, args[1:3])), done.returncode)
+        if done.returncode in KILLED:  # which command, for a support report: its two words or its file, never what it was given
+            LOG.warning('openclaw command killed command=%s code=%s', '-'.join(Path(a).name for a in args[1:3]), done.returncode)
         return done
     return subprocess.run(args, **kwargs)
 

@@ -370,6 +370,8 @@ class ModelReadyNeverWaits(unittest.TestCase):
                 self.assertEqual(len(started), commands)
                 self.assertIs(models.model_ready({}), ready)  # kept
                 self.assertEqual(len(started), commands)
+                if models.openclaw_cli.sys.platform == 'linux':  # the kernel's first choice, before the service
+                    self.assertTrue(all(models.openclaw_cli.child_oom.__file__ in args for args in started))
 
     def test_needs_you_asks_without_waiting(self):
         with patch_everywhere(a, 'model_ready', return_value=None) as ready, patch_everywhere(a, 'main_model', return_value='openai/gpt-6-astra'):

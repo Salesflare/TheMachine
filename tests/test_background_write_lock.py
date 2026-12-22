@@ -287,21 +287,21 @@ class AnsweredElsewhere(PressDuringStep, unittest.TestCase):
         self.assertTrue(self.snoozed())
         self.assertEqual((closed, holds), ([], []))
 
-    def test_an_answer_taken_back_between_the_look_and_the_write_stands(self):
+    def test_a_to_do_closed_between_the_look_and_the_write_stays_as_the_owner_left_it(self):
         self.answer()
         look, looks = self.store._answered, []
 
-        def then_dismissed(db, only=None):
+        def then_rejected(db, only=None):
             found = look(db, only)
             if only is None:
                 looks.append([row['id'] for row, _, _ in found])
-                self.store.decide(self.reply, 'dismiss', '', 'dismiss-1', 'dashboard')
+                self.store.decide(self.reply, 'reject', '', 'reject-1', 'dashboard')
             return found
-        with mock.patch.object(self.store, '_answered', then_dismissed):
+        with mock.patch.object(self.store, '_answered', then_rejected):
             self.assertEqual(self.store.answered_elsewhere(), [])
         self.assertEqual(looks, [[self.reply]])
         with self.store.connect() as db:
-            self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (self.reply,)).fetchone()[0], 'dismissed')
+            self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (self.reply,)).fetchone()[0], 'rejected')
 
 
 class PassagePass(unittest.TestCase):

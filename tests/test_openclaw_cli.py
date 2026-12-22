@@ -189,7 +189,7 @@ class GraphSlots(unittest.TestCase):
             popen.assert_not_called()
 
     def test_no_graph_child_starts_during_an_openclaw_command(self):
-        with patch.object(subprocess, 'run', side_effect=lambda *_a, **_kw: self.assert_builders_busy()):
+        with patch.object(subprocess, 'run', side_effect=lambda *_a, **_kw: self.assert_builders_busy() or subprocess.CompletedProcess([], 0)):
             openclaw_cli.try_run(['openclaw', 'models', 'status'], timeout=5)
         self.assertTrue(openclaw_cli.free())
 
