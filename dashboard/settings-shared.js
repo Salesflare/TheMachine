@@ -6,7 +6,7 @@
 // Each part of Settings goes to a tab by its id; a part without one goes with the part before it (a heading with what
 // follows it). A tab with nothing to show is left out. Links: #settings, #settings/apps (or #settings=apps); the last tab is kept.
 const SETTINGS_TABS=[['account','Account'],['general','General'],['security','Security'],['activity','Activity'],['notify','Notifications'],['writing','Writing'],['apps','Apps'],['model','Model']];
-const SETTINGS_OF={'settings-notify':'notify','settings-acct':'account','settings-addresses':'account','settings-domains':'account','settings-acct-end':'account',hours:'notify','settings-signatures':'writing','settings-voices':'writing','settings-model':'model','agents-settings':'model','settings-browser':'general','settings-setup':'general','settings-try':'general','settings-fleet':'general','settings-account-block':'general','settings-locale':'general','settings-dictation':'general','settings-security':'security','settings-lookups':'security','settings-share':'security','settings-apps':'apps','settings-ai':'apps','ai-key-form':'apps','settings-export':'general'};
+const SETTINGS_OF={'settings-notify':'notify','settings-acct':'account','settings-addresses':'account','settings-domains':'account','settings-acct-end':'account',hours:'notify','notify-result-email':'notify','settings-signatures':'writing','settings-voices':'writing','settings-model':'model','agents-settings':'model','settings-browser':'general','settings-setup':'general','settings-try':'general','settings-fleet':'general','settings-account-block':'general','settings-locale':'general','settings-dictation':'general','settings-security':'security','settings-lookups':'security','settings-share':'security','settings-apps':'apps','settings-ai':'apps','ai-key-form':'apps','settings-export':'general'};
 // Apps was AIs (#settings/ai) until 2026-11: an old link or a kept tab opens Apps
 // Skills moved to Learning (2026-12): an old link (#settings/skills) opens Learning, Skills (showSettings)
 const SETTINGS_OLD={hours:'notify',ai:'apps',ais:'apps'};
@@ -28,7 +28,9 @@ function settingsOpen(tab){tab=SETTINGS_OLD[tab]||tab;if(SETTINGS_TABS.some(t=>t
  for(const b of document.querySelectorAll('nav button[data-tab]')){b.classList.remove('active');b.setAttribute('aria-current','false')}for(const x of document.querySelectorAll('main>section'))x.hidden=x.id!=='settings';tabsDue();$('#open-settings').setAttribute('aria-current','page');
  settingsSync();if(settingsNow==='apps'&&aiView)aiLoad();settingsHash();if(!was)scrollTo(0,0);requestAnimationFrame(()=>{tabsShow($('#settings-tabs'));if(!was)kbLand()})}
 // Settings' panels load when first needed: Settings opens once they're in (and a Writing link's voice gets the focus)
-function showSettings(tab){if(tab==='skills')return showTab('feedback','skills');if(lazyIn('settings'))return settingsOpen(tab);lazyRun('settings',()=>{settingsOpen(tab);voiceEditShow()})}
+// An email's "Turn these emails off" (#settings/resultmail, ai_signin.py): Notifications, at that switch once it is drawn
+let settingsMail=false;const settingsMailShow=()=>{if(settingsMail&&$('#notify-result-email')){settingsMail=false;settingsAt('notify-result-email')}};
+function showSettings(tab){if(tab==='resultmail'){settingsMail=true;tab='notify'}if(tab==='skills')return showTab('feedback','skills');if(lazyIn('settings')){settingsOpen(tab);settingsMailShow();return}lazyRun('settings',()=>{settingsOpen(tab);voiceEditShow();settingsMailShow()})}
 $('#open-settings').onclick=()=>showSettings();
 // A link to one setting (toastSettings): settingsAt, in Settings' own part
 document.addEventListener('click',e=>{const a=e.target.closest('[data-settings-at]');if(!a)return;e.preventDefault();$('#toast').classList.remove('show');lazyRun('settings',()=>settingsAt(a.dataset.settingsAt))});

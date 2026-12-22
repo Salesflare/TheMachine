@@ -2,7 +2,7 @@
 
 import collections
 
-from graph import DAY_CAP, HALF_LIFE, UNDATED, fade
+from machine.graph.core import DAY_CAP, HALF_LIFE, UNDATED, fade
 from machine.graph.units import FIXED, PAIR_UNIT, UNIT, day_age, units
 
 

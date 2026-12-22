@@ -17,7 +17,7 @@ import uuid
 import bounces
 import error_feed
 from machine.search import embeddings
-import graph
+from machine.graph import core as graph
 from machine.config import LOG
 from machine.sources import browser_history
 from machine import quotes, telegram_cache
@@ -41,7 +41,7 @@ from machine.sources.phone_calls import KIND as CALL_KIND
 from machine.sources.slack import slack_named, slack_raw_title
 from machine.store import coverage_spans, event_versions, history as history_store, list_refs, mail_spacing, row_sides, sent_echo
 from machine import kinds as event_kinds, reactions
-from machine.text import encoded, in_order, same_text
+from machine.text import encoded, in_order, same_text, storable
 import meeting_notes
 import message_seal
 from machine.search import passages
@@ -712,6 +712,7 @@ class EventsStore:
         # guard(db): checked first, in the page's own write transaction (BEGIN IMMEDIATE); False stores nothing of the
         # page (what guard wrote itself still commits). after(db, rules, left): in the same transaction, once the page is
         # written; rules are the exclusions it was judged by, left the source ids the rules or a forgotten person left out.
+        events = [storable(e) for e in events]  # one half emoji failed the whole page, on every try
         rules = self.exclusions.get(account)
         left = set()
         subjects = [e for e in events if e.get('subject_filtered')]

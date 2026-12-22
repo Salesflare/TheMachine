@@ -17,7 +17,7 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent))
 
-import graph  # noqa: E402
+from machine.graph import core as graph  # noqa: E402
 import machine.main as machine_main  # noqa: E402
 import timeutil  # noqa: E402
 

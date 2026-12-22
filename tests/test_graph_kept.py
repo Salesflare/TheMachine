@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import test_graph as tg
-import graph
+from machine.graph import core as graph
 from machine.graph import kept, projects
 
 TABLES = {'graph_nodes': 'id,kind,name,strength,last_at,signals,gap_days,quiet,trend,info', 'graph_links': 'a,b,kind,strength,last_at',

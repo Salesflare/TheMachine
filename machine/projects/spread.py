@@ -24,7 +24,7 @@ from __future__ import annotations
 import json
 import re
 
-import graph
+from machine.graph import core as graph
 from machine import stamps
 
 ONE_WAY = 3      # one-way groups a project may hold before a new one is refused

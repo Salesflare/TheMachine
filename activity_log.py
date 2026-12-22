@@ -129,9 +129,10 @@ def _stored_label(service, label):
 
 def note_accounts(db, accounts, at):
     """Remember the connections there are now; one that is new or gone since the last look is a line under
-    Connections. The very first look only remembers (what was there before isn't news)."""
+    Connections. The very first look only remembers (what was there before isn't news). It writes only what changed: each
+    read of Activity comes here, and a write waits for whoever is writing."""
     ensure(db)
-    known = {r[0]: r for r in db.execute('SELECT account_id,removed_at FROM activity_accounts')}
+    known = {r[0]: r for r in db.execute('SELECT account_id,removed_at,label FROM activity_accounts')}
     first = not known
     now_ids = set()
     for account in accounts or []:
@@ -144,7 +145,7 @@ def note_accounts(db, accounts, at):
                        (aid, names.account_service(account), account_label(account), None if first else at))
         elif known[aid][1]:  # back after it was removed
             db.execute('UPDATE activity_accounts SET added_at=?,removed_at=NULL,label=? WHERE account_id=?', (at, account_label(account), aid))
-        else:
+        elif known[aid][2] != account_label(account):
             db.execute('UPDATE activity_accounts SET label=? WHERE account_id=?', (account_label(account), aid))
     for aid, row in known.items():
         if aid not in now_ids and not row[1]:

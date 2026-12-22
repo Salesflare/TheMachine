@@ -140,6 +140,7 @@ def signals(db, config, current):
         'routine_offer': _count(db, "SELECT count(*) FROM routine_offers WHERE status='open'"),  # Turn on Newsletter cleanup?
         'chrome': _count(db, 'SELECT count(*) FROM browser_devices WHERE paired_at IS NOT NULL AND ended_at IS NULL'),
         'slack_bot': (config.get('slack_bot') is True),
+        'slack_asked': _count(db, 'SELECT count(*) FROM bot_jobs'),  # what they asked it there: a question leaves no decision
     }
 
 
@@ -180,7 +181,7 @@ CATALOG = [
      'fit': lambda s: s['surfaces'].get('phone_app', 0) if s['surfaces'].get('phone_app', 0) >= 5 else 0,
      'title': lambda s: i18n.t('Ask Siri what’s on your list? It works with the app already.')},
     {'id': 'slack-bot', 'icon': 'chat', 'run': 'go-connections-chat', 'focus': '.conn-bot',
-     'used': lambda s: s['surfaces'].get('slack', 0) > 0,
+     'used': lambda s: s['surfaces'].get('slack', 0) > 0 or s['slack_asked'] > 0,
      'needs': lambda s: s['slack_bot'] and 'slack' in s['services'],
      'fit': lambda s: s['slack'] if s['slack'] >= 30 else s['slack_mail'] if s['slack_mail'] >= 10 else 0,
      'title': lambda s: (i18n.t('Ask The Machine in Slack? {} Slack messages this week.', s['slack']) if s['slack'] >= 30

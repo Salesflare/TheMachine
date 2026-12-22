@@ -28,7 +28,7 @@ from __future__ import annotations
 import json
 import re
 
-import graph
+from machine.graph import core as graph
 import i18n
 import learning_loop
 import next_actions

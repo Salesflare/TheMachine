@@ -13,7 +13,7 @@ met them, set their role, added or edited them by hand, or they pay through Stri
 wrote in. Within the same standing, the one that showed up first comes first. Never the order alone: an imitation can
 arrive before the real contact first writes in the window read, and it never outranks the one the owner deals with.
 A review never sets a project's organization to a lookalike domain either (of_domain: graph.set_stage,
-graph_board_reviews.counterpart_org). The Graph build marks each person at a lookalike domain (`lookalike` on their node: the domain it imitates, and the
+machine.graph.board_reviews.counterpart_org). The Graph build marks each person at a lookalike domain (`lookalike` on their node: the domain it imitates, and the
 person on record there with the same name, when there is one). What follows from it:
 
 - a review never gives them a role (graph.set_role), and a role a review gave them before is not shown;

@@ -17,7 +17,7 @@ from machine.fleet import core as fleet
 from machine.fleet import brief_todos as fleet_brief_todos
 from machine.fleet import learnings as fleet_learnings
 import google_api
-import graph
+from machine.graph import core as graph
 import handoff_mail
 import i18n
 import locale_prefs

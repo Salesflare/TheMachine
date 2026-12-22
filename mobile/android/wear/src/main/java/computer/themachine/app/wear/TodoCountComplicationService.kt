@@ -15,6 +15,8 @@ import androidx.wear.watchface.complications.data.SmallImageComplicationData
 import androidx.wear.watchface.complications.data.SmallImageType
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Watch face complication displaying the count of "For you" to-dos from the Machine. A tap opens the app's Home.
@@ -27,7 +29,11 @@ class TodoCountComplicationService : SuspendingComplicationDataSourceService() {
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
         WatchStore.init(applicationContext)
         PhoneBridge.refreshIfStale(applicationContext) // the watch face asks: fresh ones from the phone when these are stale
+        if (RobotFace.mood(WatchStore.currentTodos(applicationContext)) == RobotFace.Mood.ASLEEP) {
+            withContext(Dispatchers.IO) { PhoneBridge.readCachedDataItem(applicationContext, timeoutSec = 3) }
+        }
         val state = WatchStore.currentTodos(applicationContext)
+        PhoneBridge.retryWhileAsleep(applicationContext, RobotFace.mood(state) == RobotFace.Mood.ASLEEP)
         return buildData(request.complicationType, state.count, state.signedIn, RobotFace.mood(state), state.updating)
     }
 

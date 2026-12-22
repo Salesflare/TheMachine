@@ -8,8 +8,8 @@ and a booking mail's text waiting for the model is not read any more.
 QUOTES: table -> (column naming the message, columns holding its words). Add a table here when a learning starts
 keeping a quote of the message it came from. KEYS: a table whose message id is part of another column."""
 QUOTES = {
-    'person_roles': ('event_id', ('quote',)),  # the line a role was read from (graph.py)
-    'person_orgs': ('event_id', ('quote',)),  # the line an organization was read from (graph.py)
+    'person_roles': ('event_id', ('quote',)),  # the line a role was read from (machine/graph/core.py)
+    'person_orgs': ('event_id', ('quote',)),  # the line an organization was read from (machine/graph/core.py)
     'trip_pending': ('event_id', ('text',)),  # a booking mail's text waiting for the model (trip_notes.py)
     'facts': ('decision_id', ('quote',)),  # the owner's words a note from their older mail was read from (facts.history_fact)
 }

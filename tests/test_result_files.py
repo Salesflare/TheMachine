@@ -11,7 +11,7 @@ import unittest
 from unittest import mock
 
 import deletion_reach
-import graph
+from machine.graph import core as graph
 import machine.config as machine_config
 import machine.main as machine_main
 from machine.app import graph_actions

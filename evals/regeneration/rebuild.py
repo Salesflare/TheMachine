@@ -624,7 +624,7 @@ def inside(run_id, route):
     counts = {}
     run = Run(run_id)
     _audit(run, route, counts)
-    import graph
+    from machine.graph import core as graph
     import person_summary
     import run_stamp
     from machine import model_reply

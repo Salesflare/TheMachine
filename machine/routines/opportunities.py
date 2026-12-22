@@ -149,7 +149,7 @@ def _people(text):
     """[(name, address)] of a From/To/Cc header."""
     out = []
     for part in re.split(r',(?![^<]*>)', str(text or '')):
-        address = re.search(r'[\w.+-]+@[\w.-]+', part)
+        address = re.search(r'(?<![\w.+-])[\w.+-]+@[\w.-]+', part)
         if address:
             name = re.sub(r'<[^>]*>|"', '', part).strip()
             out.append((name if '@' not in name else '', address.group(0).lower()))

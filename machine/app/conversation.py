@@ -6,7 +6,7 @@ import json
 import sqlite3
 import time
 
-import graph
+from machine.graph import core as graph
 import mail_senders
 import own_addresses
 import timeutil

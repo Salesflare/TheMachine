@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 import ai_learnings
-import graph
+from machine.graph import core as graph
 import learning_loop
 import machine.main as machine_main
 import timeutil

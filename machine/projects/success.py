@@ -29,7 +29,7 @@ import re
 import sqlite3
 
 import change_log
-import graph
+from machine.graph import core as graph
 import timeutil
 from machine.owner_error import OwnerError
 from machine.store import browsing_refs

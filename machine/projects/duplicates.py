@@ -3,7 +3,7 @@ import collections
 import json
 
 import crm
-import graph
+from machine.graph import core as graph
 from machine.projects import next as project_next
 from machine.owner_error import OwnerError
 

@@ -9,7 +9,7 @@ from machine.shared_graph.lines import event_key
 
 
 def page(items, source, cursor, limit, now, most=100):
-    from graph import parse_time
+    from machine.graph.core import parse_time
 
     counts = collections.Counter(i['source'] for i in items)
     if source and source != 'all':
@@ -74,7 +74,7 @@ def grouped(rows, local=None):
 
 def combine(db, items, accounts, section, fleet, team_view):
     """Deduplicate local messages first, then prefer them over shared copies in the same Work Fleet."""
-    import graph
+    from machine.graph import core as graph
     from machine.shared_graph.core import keyed
 
     by_account = {a['id']: a for a in accounts}

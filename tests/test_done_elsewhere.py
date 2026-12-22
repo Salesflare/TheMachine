@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import graph
+from machine.graph import core as graph
 import onboarding
 import machine.main as machine_main
 import model_service

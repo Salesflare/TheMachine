@@ -7,7 +7,7 @@ it sees, and `available` is the same list for everyone. Never an error code, a p
 import datetime as dt
 
 import ai_access
-import graph
+from machine.graph import core as graph
 import i18n
 import own_addresses
 import timeutil

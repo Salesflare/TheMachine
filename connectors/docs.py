@@ -56,6 +56,7 @@ from xml.parsers import expat
 import doc_pages
 import google_links
 from machine.search import passages
+from machine.text import without_tags
 
 KINDS = {'docs.comment': 'Doc comment', 'docs.mention': 'Doc mention', 'docs.suggestion': 'Suggested edit',
          'docs.shared': 'Shared doc', doc_pages.KIND: 'Document'}
@@ -511,7 +512,7 @@ def sender(name, email):
 
 
 def plain(text):
-    return ' '.join(re.sub(r'<[^>]+>', ' ', str(text or '')).split())
+    return ' '.join(without_tags(text).split())
 
 
 def mentions(owner, comment):

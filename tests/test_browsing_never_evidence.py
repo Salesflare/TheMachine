@@ -3,11 +3,12 @@ a result's, a project's message, a stage move's, a relation's or a Graph link. O
 place holds it (machine/store/browsing_refs.py): readers drop it by the event's kind, writers are refused, and triggers
 keep it out of the tables that hold one event id. All data is made up."""
 import json
+import re
 import sqlite3
 import urllib.parse
 from unittest.mock import patch
 
-import graph
+from machine.graph import core as graph
 from machine.projects import success as project_success
 from machine.app import prep_reads, preparation
 from machine.kinds import BROWSING_REFUSED
@@ -143,6 +144,20 @@ class KeptBefore(Browsing):
             left = browsing_refs.legacy(db)
         self.assertEqual(left, 2 + 2 + 2 + 1 + 1)  # the to-do's list ("12" and 12.0), links, graph events, kept version, the project
         self.assertEqual([c.args[:3] for c in self.recorded], [('service', 'OwnerError', f'legacy browsing references: {left}')])
+
+    def test_the_count_at_each_start_never_reads_all_messages(self):
+        plans, texts = [], []
+        with self.db() as db:
+            db.set_trace_callback(texts.append)
+            browsing_refs.legacy(db)
+            db.set_trace_callback(None)
+            counts = [sql for sql in texts if 'count(*)' in sql]
+            for sql in counts:
+                plans += [r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql)]
+        self.assertEqual(len(counts), len(browsing_refs.LEGACY) + 1)
+        reads = [p for p in plans if re.match(r'(SCAN|SEARCH) events\b', p)]
+        self.assertGreaterEqual(len(reads), len(counts))
+        self.assertEqual([p for p in reads if 'events_browsing' not in p and 'PRIMARY KEY' not in p], [])
 
     def test_a_later_update_drops_it_and_still_refuses_a_new_one(self):
         self.store.suggest('w:again', 'Send the contract', 'Sam asked again.', [self.mail], when='now', work=True, match=True, card_id=self.work_card)

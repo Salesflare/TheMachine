@@ -53,7 +53,7 @@ from machine.search import embeddings
 import gbrain
 import gap_note
 import github_route
-import graph
+from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 import own_addresses
 import parked_fixes
@@ -1150,7 +1150,7 @@ from machine.main import (  # noqa: F401 - the service and its mixins (machine/m
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
-    parser.add_argument('command', choices=['serve', 'status', 'call', 'sync-once', 'embed-backfill'])
+    parser.add_argument('command', choices=['serve', 'status', 'call', 'sync-once', 'embed-backfill', 'search-orders'])
     parser.add_argument('--input', type=Path, help='JSON action request file; use - for stdin')
     parser.add_argument('--batch', type=int, default=16, help='embed-backfill: events per embedding call')
     args = parser.parse_args()
@@ -1160,6 +1160,11 @@ def main():
         if not embeddings.settings(config):
             raise SystemExit('Set "embeddings" in the config first (see README, Related signals).')
         embeddings.backfill(Store(config['database']).connect, embeddings.settings(config), max(1, args.batch), out=lambda line: print(line, flush=True))
+        return
+    if args.command == 'search-orders':
+        from machine.search import compare_orders
+        with Store(config['database']).connect() as db:
+            print(compare_orders.report(db))
         return
     if args.command == 'call':
         import sys

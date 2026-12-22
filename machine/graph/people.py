@@ -5,7 +5,7 @@ import collections
 import json
 
 import enrichment
-from graph import (
+from machine.graph.core import (
     FLOOR, FREEMAIL, JOINED_WHY, auto_side, linkedin_key, name_words, org_from_name, parse_time, person_shown, personal_relation,
     plain_name, shown_id, shown_name,
 )

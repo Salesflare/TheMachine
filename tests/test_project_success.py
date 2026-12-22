@@ -14,7 +14,7 @@ from seams import patch_everywhere  # noqa: E402
 spec = importlib.util.spec_from_file_location('project_success_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 graph, ps = a.graph, a.project_success
-import graph_updates  # noqa: E402
+from machine.graph import updates as graph_updates  # noqa: E402
 from machine.people import record_log
 from machine.app import claim_reply  # noqa: E402
 NOW = dt.datetime(2026, 10, 28, 20, 0, tzinfo=dt.timezone.utc)

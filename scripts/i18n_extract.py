@@ -434,14 +434,14 @@ SERVER_TEXT = {
     'abilities.py': ['OWN_READS'],  # the switch's words for a connector the owner added
     'machine/app/status.py': ['claude_signin_item'],  # Needs you's line for a Claude sign-in that ended or ends soon
     'machine/app/profile.py': ['PROFILE_LINES', 'PROFILE_ITEMS'],  # Your profile's labels, under What I've learned
-    'machine/app/ai_signin.py': ['TEXT', 'CHATGPT_TEXT', 'OTHER_TEXT', 'LAPSE_BODY', 'SOON', 'signout_text'],  # sign-in notices
+    'machine/app/ai_signin.py': ['TEXT', 'CHATGPT_TEXT', 'OTHER_TEXT', 'LAPSE_BODY', 'SOON', 'signout_text', 'still_text'],  # sign-in notices
     # + Add's calendars beyond Google and Outlook: their names, lines, form notes and fields, and what setup says
     'machine/sources/calendar_setup.py': ['LABELS', 'WHAT', 'NOTES', 'SECRETS', 'ASKS', 'FIELDS', 'REFUSED', 'MISSING', 'TOKEN_LABELS'],
     'machine/shared_graph/core.py': ['why'],          # why a thread is shared or not, under Sharing
     'machine/graph/same_person.py': ['likely_same'],  # why two people look like one
     'machine/graph/chat_proof.py': ['ASKS'],
     'linkedin_sequences.py': ['WHY', 'PRESETS'],  # why someone stopped or a sequence paused; what a new one starts from
-    'graph.py': ['JOINED_WHY'],          # why two identities are one person, under Joined from
+    'machine/graph/core.py': ['JOINED_WHY'],          # why two identities are one person, under Joined from
     'crm.py': ['org_doubles'],           # why two organizations look like one
     'machine/fleet/core.py': ['KIND_LABEL'],          # what a Fleet asks about, in a sentence and (capitalized) as a row's name
     'machine/fleet/family.py': ['LABELS'],

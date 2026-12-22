@@ -81,7 +81,7 @@ def own(db, config, rows):
     """The ids among rows (graph_nodes) that are the owner's own: a person record at one of their addresses or under
     their name, and their own organization (their mail domain's, the one their colleagues are at, and an
     organization or project called like their own domain: "Acme" for acme.example, whatever id it has)."""
-    import graph
+    from machine.graph import core as graph
     owner = graph.Owner(config or {}, db)
     name = graph.plain_name((config or {}).get('owner_name'))
     orgs, identifiers = graph.colleagues(db)  # as graph.own_domain tells the owner's own company

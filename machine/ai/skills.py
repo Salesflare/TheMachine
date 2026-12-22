@@ -2,7 +2,7 @@
 import json
 
 import ai_access
-import graph
+from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 import security_levels
 from machine.skills import core as skills

@@ -10,7 +10,7 @@ import unittest
 from unittest import mock
 
 import crm_fixes
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 from machine import kinds
 from machine.services import SERVICES

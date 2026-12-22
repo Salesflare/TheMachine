@@ -203,7 +203,7 @@ A row in Messages follows the same rules (`message_view.list_row`): who it's fro
 
 [`tests/test_message_view.py`](../tests/test_message_view.py) fails a connector without `VIEWS` and `APP`, and a kind without a made-up message in its `SAMPLES`, which it then checks against these rules, in the viewer and as a Messages row; [`tests/test_message_view_dashboard.mjs`](../tests/test_message_view_dashboard.mjs) opens each one in the viewer and checks what shows.
 - To tell reviews how to read your source (what is noise, when it needs the owner, how a reply goes out), add `source-notes/<service>.md`: one bullet like the others there. Reviews and Do it runs get it only on Machines that have that source connected; `AGENTS.md` keeps the rules for every source.
-- To put the people in your events on the Graph tab, add a branch for your `kind` to `touches()` in [`graph.py`](../graph.py): it returns who took part, with a stable identifier (`email:`, `wa:`, or your own prefix), a name and their role (you wrote to them, they wrote to you, a meeting, or just present). Without it the source works as before; it just adds no people.
+- To put the people in your events on the Graph tab, add a branch for your `kind` to `touches()` in [`machine/graph/core.py`](../graph.py): it returns who took part, with a stable identifier (`email:`, `wa:`, or your own prefix), a name and their role (you wrote to them, they wrote to you, a meeting, or just present). Without it the source works as before; it just adds no people.
 
 ## 6. Tests
 

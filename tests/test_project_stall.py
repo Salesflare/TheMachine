@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 import machine.main as machine_main
 
-import graph
+from machine.graph import core as graph
 from machine.projects import stall as project_stall
 import timeutil
 

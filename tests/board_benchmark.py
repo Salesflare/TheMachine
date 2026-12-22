@@ -14,8 +14,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import graph
-import graph_boards
+from machine.graph import core as graph
+from machine.graph import boards as graph_boards
 from machine.main import Store
 
 
@@ -50,7 +50,7 @@ def fixture(db):
 
 def main(revision):
     old = types.ModuleType('baseline')
-    exec(subprocess.check_output(['git', 'show', revision + ':graph_boards.py']), old.__dict__)
+    exec(subprocess.check_output(['git', 'show', revision + ':machine/graph/boards.py']), old.__dict__)
     with tempfile.TemporaryDirectory() as temp:
         store = Store(Path(temp) / 'board.sqlite')
         with store.connect() as db:

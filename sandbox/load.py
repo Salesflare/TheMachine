@@ -159,7 +159,7 @@ def load(directory, states, port=8870, network_port=8871, fixture_path=HERE / 'f
     os.environ['THE_MACHINE_SANDBOX'] = '1'  # machine.config refuses the real workspace from here on
     sys.path.insert(0, str(ROOT))
     import assistant
-    import graph
+    from machine.graph import core as graph
     from machine import config as machine_config
     if guard.owners(machine_config.WORKSPACE):  # imported before HOME moved: the app would use the real workspace
         raise SystemExit('sandbox: machine.config was imported before the sandbox set HOME; import it after load.load()')
@@ -433,7 +433,7 @@ def fill_machine(config, fixture_path=HERE / 'fixture.json', base=None, accounts
     fixture's accounts added. accounts: also what its demo_accounts need (the caller adds them to the config): meetings
     ahead and skills with their sources. Returns how many signals, to-dos and promises it holds."""
     import assistant
-    import graph
+    from machine.graph import core as graph
 
     no_accounts(config)
     fixture = json.loads(Path(fixture_path).read_text())
@@ -753,10 +753,10 @@ def load_trips(db, base):
 def load_home_facts(store, base):
     """A few things the owner said in their chat about the house, their health and their daughter Isla, kept the way
     the chat keeps them (Store.remember_fact)."""
-    import graph
+    from machine.graph import core as graph
     with store.connect() as db:  # Isla, added by hand as Personal (as on a person's page), and what she is to the owner (To you)
         from machine.people import crm_import
-        import graph_show
+        from machine.graph import show as graph_show
         at, personal = stamp(3 * 24 * 60, base), {'side': 'personal'}
         done = graph.create_record(db, 'person', {'name': 'Isla Morgan', 'email': 'isla.morgan@mail.example'}, at)  # an address: the same node id each load
         if done.get('created'):
@@ -888,7 +888,7 @@ def load_logins(directory, fixture):
 
 def load_roles(db, base):
     """Roles a review read for the four closest people, on their pages and in their Recent changes."""
-    import graph
+    from machine.graph import core as graph
     roles = [('head of operations', 'I run operations here, so send the rollout plan my way.'), ('finance lead', 'Looping in finance; I sign off on the invoice.'),
              ('product manager', 'As PM for the mobile app I own the beta list.'), ('customer success', 'I look after your account from our side.')]
     people = db.execute("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC LIMIT 4").fetchall()
@@ -899,7 +899,7 @@ def load_roles(db, base):
 def load_learned(db, base):
     """A person's Recent changes (machine/people/record_log.py): where they work, read in a signature; how they relate to a colleague;
     and a fact from the owner's note on a to-do that a newer note updated (the older one condensed into it)."""
-    import graph
+    from machine.graph import core as graph
     from machine.store import decision_rows
 
     def person(address):
@@ -1072,7 +1072,7 @@ def send_later_card(db, card, card_id, at, base):
 
 
 def load_cards(db, fixture, ids, base):
-    import graph
+    from machine.graph import core as graph
     import preparation_state
     from machine import action_basis, todo_states
     from machine.store import card_explanations, decision_rows, decisions, row_sides
@@ -1195,7 +1195,7 @@ def load_companies(db, fixture, base):
 def load_boards(db, fixture, ids, base):
     """Graph > Projects > Board: each project labeled with its messages and moved through its stages by them, as a review
     would (graph.set_stage), one dragged by hand; their organizations' names as an enrichment service would give them."""
-    import graph
+    from machine.graph import core as graph
     booked = False
     for board in fixture.get('boards') or ():
         if board.get('suggestion'):  # projects on no board yet, and a review's suggestion of a board for them

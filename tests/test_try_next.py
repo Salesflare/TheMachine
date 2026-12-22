@@ -12,6 +12,7 @@ from unittest import mock
 import assistant as a
 import machine.actions as machine_actions
 import machine.main as machine_main
+from machine.bot import jobs as bot_jobs
 from machine.routines import core as routines
 from machine.app import try_next
 from machine.owner_error import OwnerError
@@ -146,6 +147,14 @@ class TryNext(unittest.TestCase):
         self.assertEqual(self.pick(), 'slack-bot')
         self.assertEqual(self.view()['title'], 'Ask The Machine in Slack? 12 emails from Slack this week.')
 
+    def test_never_the_slack_bot_to_someone_who_asked_it_something(self):
+        self.config = {**self.config, 'slack_bot': True, 'accounts': [*self.config['accounts'], {'id': 's', 'service': 'slack'}]}
+        self.mail(12, 'Slack <notification@slack.com>')
+        with self.store.connect() as db:  # a question there is no decision on a to-do
+            bot_jobs.ensure(db)
+            db.execute("INSERT INTO bot_jobs(id,fleet,conversation,kind,state,body,created_at,expires_at) VALUES('j','f','c','ask','done','{}','2026-12-18T14:28:25+00:00','2026-12-18T15:28:25+00:00')")
+        self.assertNotEqual(self.pick(), 'slack-bot')
+
     def test_never_a_source_to_connect(self):
         # Connections' Suggested for you has video calls without their notes source: Try next leaves them to it
         self.event('calendar.event', 6, location='https://meet.google.com/abc-defg-hij')
@@ -153,7 +162,7 @@ class TryNext(unittest.TestCase):
         sig = {'phones': {'fcm': 1, 'apns': 1}, 'surfaces': {'phone_app': 9}, 'ais': set(), 'services': {'slack'}, 'chats': 50,
                'slack': 60, 'watch': 1, 'visits': dict.fromkeys(try_next.AIS, 9), 'receipts': dict.fromkeys(try_next.AIS, 9),
                'slack_mail': 20, 'watch_mail': 1, 'todos': 30, 'desktop': False, 'routines': 0, 'routine_offer': 0,
-               'chrome': 0, 'slack_bot': True}
+               'chrome': 0, 'slack_bot': True, 'slack_asked': 0}
         for f in try_next.CATALOG:
             go = f.get('href')
             self.assertFalse(try_next.leads_to_source(go(sig) if callable(go) else go, f.get('run')), f['id'])

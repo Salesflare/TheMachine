@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import graph
+from machine.graph import core as graph
 import journal_scrub
 import machine.main as machine_main
 from machine.app import graph_actions

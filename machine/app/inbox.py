@@ -38,7 +38,7 @@ import uuid
 
 import chat_groups
 import check_now
-import graph
+from machine.graph import core as graph
 import i18n
 import mail_senders
 import own_addresses

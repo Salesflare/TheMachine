@@ -5,7 +5,7 @@ what the project is about (finish_analysis orgs); that also goes over the ones s
 review set is never asked about. A drop is logged here and undo_org_checks puts it back."""
 import datetime as dt
 
-import graph
+from machine.graph import core as graph
 import timeutil
 
 SCHEMA = ('CREATE TABLE IF NOT EXISTS project_org_checks(project_id INTEGER PRIMARY KEY,org TEXT NOT NULL,before_by TEXT NOT NULL,run_id TEXT,'

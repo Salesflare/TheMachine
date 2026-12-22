@@ -13,8 +13,8 @@ import bounces
 import chat_files
 import enrichment
 import experience
-import graph
-import graph_board_reviews
+from machine.graph import core as graph
+from machine.graph import board_reviews as graph_board_reviews
 from machine.projects import org_checks as project_org_checks
 from machine.projects import next as project_next
 from machine.projects import spread as project_spread
@@ -760,12 +760,12 @@ def owner_wrote_in(db, account_id, metadata):
 
 
 def fit_text(db, run_id):
-    """Open projects on no board, for this review to check against the boards (graph_board_reviews.fit_brief)."""
+    """Open projects on no board, for this review to check against the boards (machine.graph.board_reviews.fit_brief)."""
     return graph_board_reviews.fit_brief(db, run_id, now())
 
 
 def sort_text(db, run_id):
-    """Projects the owner put on a board and no review placed yet, for this review to sort first (graph_board_reviews.sort_brief)."""
+    """Projects the owner put on a board and no review placed yet, for this review to sort first (machine.graph.board_reviews.sort_brief)."""
     return graph_board_reviews.sort_brief(db, run_id)
 
 
@@ -810,6 +810,10 @@ def interrupted_claims(db, since, limit):
             per[account] = per.get(account, 0) + 1
     rows = review_catch_up.full(db, first)
     return [{'review_id': review_id, **rows[event_id]} for event_id, review_id in first.items() if event_id in rows]
+
+
+CLAIM_TRIES = 2  # claims read without the write lock whose signals changed meanwhile, before one is read under it
+CHANGED, SETTLED = object(), object()  # Store.claim_once: read again, or an earlier claim was closed first
 
 
 def begin_review_write(db):
@@ -872,6 +876,23 @@ class ReviewStore:
             remember_name(db, identifier, name, address)
 
     def begin_analysis(self, accounts, limit=40, owner_session=None, owner_run=None):
+        """The next signals for a review, claimed for it, or the claim it goes on with. Choosing and reading them takes
+        seconds on a large database, so it runs without the write lock; the claim itself is one short write that first
+        looks whether everything is still as it was read (claim_once), and starts over when it isn't: the last try
+        reads under the lock too, so a busy database never keeps a review from its claim."""
+        changed = 0
+        while True:
+            found = self.claim_once(accounts, limit, owner_session, owner_run, held=changed >= CLAIM_TRIES)
+            if found is CHANGED:
+                changed += 1
+            elif found is not SETTLED:
+                return found
+
+    def claim_once(self, accounts, limit, owner_session, owner_run, held=False):
+        """begin_analysis, once: its answer, CHANGED when what it read moved on before the claim was written (nothing
+        was), or SETTLED when it closed an earlier claim, committed, and the choice starts from there. held: under the
+        write lock from the start. Stopped anywhere before its one write, nothing is claimed and every signal waits as
+        before; after it, the claim is a running one like any other (retryable, or stale after an hour)."""
         from machine.sources.coding_chats import ACCOUNT_IDS
         accounts = list(dict.fromkeys(accounts))
         coding = [a for a in accounts if a in ACCOUNT_IDS]
@@ -888,7 +909,8 @@ class ReviewStore:
                 claimed, elapsed = self.review_budget_used(db, owner_session, owner_run)
                 if claimed < budget and elapsed < 900 and live:
                     quick_rows = self.most_promising(db, live, since, min(max(int(limit), 1), budget - claimed))
-            begin_review_write(db)
+            if held:
+                begin_review_write(db)
             # A retry resumes its own claim, not an unrelated task in the main transcript.
             active = db.execute("SELECT * FROM analyses WHERE status IN ('running','retryable') ORDER BY started_at LIMIT 1").fetchone()
             same_owner = active and owner_session and active['owner_session'] == owner_session
@@ -913,25 +935,33 @@ class ReviewStore:
                 if active['status'] == 'retryable':
                     rows, set_aside = review_split.resume(db, active, rows)
                 if set_aside:
+                    if not self.claim_lock(db, held, active, [set_aside]):
+                        return CHANGED
                     db.execute('UPDATE events SET deferrals=? WHERE id=? AND version=?',
                                (review_split.aside(set_aside['deferrals']), set_aside['id'], set_aside['version']))
                     db.execute("UPDATE analyses SET status='abandoned',finished_at=? WHERE id=?", (now(), active['id']))
                     LOG.warning('review set aside a signal its runs kept failing on failures=%s', active['failures'])
+                    return SETTLED
                 else:
                     items, pages = self.review_claim(rows)
+                    if not self.claim_lock(db, held, active, rows):
+                        return CHANGED
                     db.execute("UPDATE analyses SET status='running',owner_session=?,owner_run=?,resumed_at=?,attempts=attempts+1,items=? WHERE id=?",
                                (owner_session, owner_run, now(), encoded(items), active['id']))
                     return self.review_result(active['id'], pages, resumed=True, last_error=active['last_error'])
-            # Legacy/abruptly killed claims still have a conservative one-hour expiry.
-            db.execute("UPDATE analyses SET status='abandoned',finished_at=? WHERE status='running' AND coalesce(resumed_at,started_at)<? AND NOT EXISTS(SELECT 1 FROM review_runs r WHERE r.run_id=analyses.owner_run AND analyses.owner_session=?||r.run_id AND r.status IN ('starting','running','recovering'))",
-                       (now(), (timeutil.clock() - dt.timedelta(hours=1)).isoformat(), REVIEW_SESSION_PREFIX))
-            if db.execute("SELECT 1 FROM analyses WHERE status='running'").fetchone():
-                return {'busy': True}
-            # Retryable claims from another session remain protected until stale.
-            db.execute("UPDATE analyses SET status='abandoned',finished_at=? WHERE status='retryable' AND coalesce(resumed_at,started_at)<? AND NOT EXISTS(SELECT 1 FROM review_runs r WHERE r.run_id=analyses.owner_run AND analyses.owner_session=?||r.run_id AND r.status IN ('starting','running','recovering'))",
-                       (now(), (timeutil.clock() - dt.timedelta(hours=1)).isoformat(), REVIEW_SESSION_PREFIX))
-            if db.execute("SELECT 1 FROM analyses WHERE status='retryable'").fetchone():
-                return {'busy': True}
+            # Legacy/abruptly killed claims still have a conservative one-hour expiry; one from another session stays
+            # protected until then.
+            for status in ('running', 'retryable'):
+                stale = ("status=? AND coalesce(resumed_at,started_at)<? AND NOT EXISTS(SELECT 1 FROM review_runs r WHERE r.run_id=analyses.owner_run "
+                         "AND analyses.owner_session=?||r.run_id AND r.status IN ('starting','running','recovering'))")
+                asked = (status, (timeutil.clock() - dt.timedelta(hours=1)).isoformat(), REVIEW_SESSION_PREFIX)
+                if db.execute('SELECT 1 FROM analyses WHERE ' + stale, asked).fetchone():
+                    if not held:
+                        begin_review_write(db)
+                    db.execute("UPDATE analyses SET status='abandoned',finished_at=? WHERE " + stale, (now(), *asked))
+                    return SETTLED
+                if db.execute('SELECT 1 FROM analyses WHERE status=?', (status,)).fetchone():
+                    return {'busy': True}
             if owner_run:
                 claimed, elapsed = self.review_budget_used(db, owner_session, owner_run)
                 if claimed >= budget or elapsed >= 900:
@@ -976,6 +1006,8 @@ class ReviewStore:
                 return {'events': [], 'analysis_id': None}
             analysis_id = uuid.uuid4().hex
             items, pages = self.review_claim(rows)
+            if not self.claim_lock(db, held, None, rows):
+                return CHANGED
             db.execute('INSERT INTO analyses(id,started_at,items,status,owner_session,owner_run,resumed_from) VALUES(?,?,?,?,?,?,?)',
                        (analysis_id, now(), encoded(items), 'running', owner_session, owner_run, recovered_from))
             # Work ready on arrival: before the first draft prepared ahead, the quick first look's first signal is the
@@ -984,6 +1016,21 @@ class ReviewStore:
             if quick and rows and not db.execute("SELECT 1 FROM milestones WHERE name='first_ahead_started'").fetchone() and self.waiting_since(db, rows[:1]):
                 first = {'waiting_longest': rows[0]['id'], 'first_look': FIRST_LOOK_NOTE}
             return self.review_result(analysis_id, pages, resumed_from=recovered_from, **first)
+
+    @staticmethod
+    def claim_lock(db, held, active, rows):
+        """The write lock for a claim whose signals were read without it (held: read under it already): whether they, and
+        the claim being resumed (active; None: no claim may be open), are still as they were read. A message changed,
+        left out, removed or sorted by the first pass meanwhile is read again, never claimed as it was."""
+        if held:
+            return True
+        begin_review_write(db)
+        open_ = [dict(r) for r in db.execute("SELECT * FROM analyses WHERE status IN ('running','retryable') ORDER BY started_at LIMIT 1")]
+        if open_ != ([dict(active)] if active else []):
+            return False
+        here = {r['id']: tuple(r) for r in db.execute('SELECT id,version,analyzed_version,deferrals,deleted FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                                                      (encoded([r['id'] for r in rows]),))}
+        return all(here.get(r['id']) == tuple(r[k] for k in ('id', 'version', 'analyzed_version', 'deferrals', 'deleted')) for r in rows)
 
     @staticmethod
     def review_budget_used(db, owner_session, owner_run):
@@ -1149,7 +1196,7 @@ class ReviewStore:
         if mail_senders.owner_sent(m, own_addresses.mail_primaries(self.accounts)):
             return 3
         sender = _address(m.get('from'))
-        to = {x.lower() for x in re.findall(r'[^\s<>"\',;]+@[^\s<>"\',;]+', mail_senders.to_text(m))}
+        to = {x.lower() for x in re.findall(r'(?<![^\s<>"\',;])[^\s<>"\',;]+@[^\s<>"\',;]+', mail_senders.to_text(m))}
         if not sender or ROBOT_SENDER.match(sender) or labels & AUTOMATED_LABELS:
             return 3
         if own and (not own & to or len(to) > 2):

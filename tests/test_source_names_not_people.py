@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import graph
+from machine.graph import core as graph
 from machine import names
 from machine.kinds import KINDS
 from machine.store import message_view, views

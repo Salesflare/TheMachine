@@ -34,5 +34,5 @@ def words(body):
 
 def spacing_only(old, new):
     """The same reading with more room between paragraphs; never replace words, even at the clipping limit."""
-    gaps = lambda body: len(re.findall(r'\n(?:[ \t]*>*[ \t]*\n)+', body))
+    gaps = lambda body: len(re.findall(r'\n(?:[ \t]*(?:>+[ \t]*)?\n)+', body))
     return old != new and gaps(new) > gaps(old) and words(old) == words(new)

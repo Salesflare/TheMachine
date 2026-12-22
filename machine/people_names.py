@@ -1,6 +1,6 @@
 """People's and organizations' names as messages give them: cleaned to show, folded to compare, and what is no person's
 name (a team address, a meeting room). Plain functions: no database, nothing from the Graph, so anything may use them.
-graph.py hands them out too."""
+machine/graph/core.py hands them out too."""
 from __future__ import annotations
 
 import functools

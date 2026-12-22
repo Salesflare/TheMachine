@@ -3,7 +3,7 @@
 import collections
 import json
 
-from graph import DECISION_WEIGHT, FLOOR, HALF_LIFE, fade, parse_time
+from machine.graph.core import DECISION_WEIGHT, FLOOR, HALF_LIFE, fade, parse_time
 
 
 def weigh_decisions(db, current, projects, direct_people, age, heat_day, strength, live, manual_people, union):
