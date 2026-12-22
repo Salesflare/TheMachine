@@ -720,19 +720,13 @@ class StatusApp:
     def agent_status(self, suggestion_id=None):
         """The agent's compact status, built from a lean snapshot without the dashboard's views: the whole status took
         longer than the tool's 30 seconds on a busy Machine, while an agent reads only this. suggestion_id: only that
-        to-do and the decisions on it (card_status)."""
-        result = self.store.snapshot(self.config['accounts'], lean=True)
-        if suggestion_id and not any(s.get('id') == suggestion_id for s in result['suggestions']):
-            try:  # an older done to-do, past the last 100 the snapshot keeps
-                with self.store.connect() as db:
-                    row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-                    if row:
-                        result['suggestions'].append(dict(row))
-                        self.store.card_views(db, result['suggestions'][-1:], jobs=False)
-            except (sqlite3.Error, ValueError) as error:
-                LOG.error('card status error=%s', type(error).__name__)
-        result['connectors'] = [c for c in result['connectors'] if not docs_unset(c)]
-        self.heartbeat_health(result['review_health'])
+        to-do and the decisions on it (card_status), read by themselves: a to-do's run waits for this one."""
+        if suggestion_id:
+            result = self.store.card_snapshot(suggestion_id) or {'suggestions': [], 'decisions': []}
+        else:
+            result = self.store.snapshot(self.config['accounts'], lean=True)
+            result['connectors'] = [c for c in result['connectors'] if not docs_unset(c)]
+            self.heartbeat_health(result['review_health'])
         if getattr(self, 'agents', None):
             try:
                 with self.store.connect() as db:

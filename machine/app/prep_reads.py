@@ -46,7 +46,7 @@ RUN_SECONDS = 4 * 3600
 
 INLINE_HEAD = ('Read for you already, as events returns them now, every body whole (none clipped): messages {ids}, the '
                'messages this to-do came from. Don\'t read these again. This replaces the line above about reading the '
-               'to-do\'s own messages in one events call; status you still read as the rules say.')
+               'to-do\'s own messages in one events call; status is as this message holds it, else read it as the rules say.')
 INLINE_NEWER = ('Messages {ids} are the newer ones listed above, whole too: weigh them before you draft. If they show it is done or '
                 'answered already, save outcome:\'already_done\' with who did it and when.')
 INLINE_NEWER_HEAD = ('Read for you already, as events returns them now, every body whole (none clipped). Don\'t read these again. The messages '
