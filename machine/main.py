@@ -74,6 +74,7 @@ from machine.app.promise_checks import PromiseChecksApp
 from machine.app.recap import RecapApp
 from machine.app.recap_settings import RecapSettingsApp
 from machine.app.review import ReviewApp
+from machine.app.run_timing import RunTimingApp
 from machine.app.review_saves import ReviewSavesApp
 from machine.app.search_ask import SearchAskApp
 from machine.app.serve import ServeApp
@@ -160,6 +161,7 @@ APP_MIXINS = (SupportApp, CalendarApp, SkillsApp, AgentsApp, GBrainApp, SharedGr
 APP_MIXINS += (FollowUpsApp, GraphActionsApp, KnowledgeExportApp, MeetingWritesApp, ModelPacingApp, PromiseChecksApp, SignaturesApp, SummariesApp,
                VoiceApp)
 APP_MIXINS += (CardChatApp, ConversationApp, ExportApp, FirstLookApp, FleetApp, PreparationApp, RecapApp, ReviewApp, TalkApp)
+APP_MIXINS += (RunTimingApp,)
 APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp)
 APP_MIXINS += (ServeApp,)
 APP_MIXINS += (NewCardsApp,)
