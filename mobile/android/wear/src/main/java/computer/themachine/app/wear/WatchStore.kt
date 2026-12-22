@@ -3,6 +3,7 @@ package computer.themachine.app.wear
 import android.content.Context
 import java.io.File
 import java.nio.charset.StandardCharsets
+import java.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +24,8 @@ object WatchStore {
     private const val QUEUE_FILE = "watch-queue.json"
     private const val AUDIO_DIR = "watch-audio"
     private const val PAIRING_FILE = "pairing"
+    private const val FINISH_FILE = "finish.json"
+    private const val PROGRESS_FILE = "progress.json"
 
     @Volatile
     private var appContext: Context? = null
@@ -297,26 +300,61 @@ object WatchStore {
     }
 
     @Synchronized
-    fun savePendingMeetingFinish(context: Context, sessionId: String, startedAt: String, endedAt: String, totalChunks: Int) {
+    fun savePendingMeetingFinish(context: Context, sessionId: String, startedAt: String, endedAt: String, totalChunks: Int) =
+        saveMeetingEnd(context, sessionId, FINISH_FILE, startedAt, endedAt, totalChunks)
+
+    /** How far the recording going on got, with each chunk: what finishLeftRecordings ends it with should it be cut off. */
+    @Synchronized
+    fun saveMeetingProgress(context: Context, sessionId: String, startedAt: String, endedAt: String, chunks: Int) =
+        saveMeetingEnd(context, sessionId, PROGRESS_FILE, startedAt, endedAt, chunks)
+
+    private fun saveMeetingEnd(context: Context, sessionId: String, name: String, startedAt: String, endedAt: String, chunks: Int) {
         init(context)
         val dir = sessionDir(context, sessionId)
         dir.mkdirs()
         val obj = JSONObject()
             .put("started_at", startedAt)
             .put("ended_at", endedAt)
-            .put("chunks", totalChunks)
-        val tmp = File(dir, "finish.json.tmp")
+            .put("chunks", chunks)
+        val tmp = File(dir, "$name.tmp")
         tmp.writeText(obj.toString(), StandardCharsets.UTF_8)
-        tmp.renameTo(File(dir, "finish.json"))
+        tmp.renameTo(File(dir, name))
+    }
+
+    /**
+     * End the meeting recordings that were cut off (an empty battery, a restart, an update, the system closing the app):
+     * the chunks they kept are the whole recording, and it goes on like one that was stopped. Not [active], those
+     * recorded or saved now, and not Listen all day's pieces, which end their own way.
+     */
+    @Synchronized
+    fun finishLeftRecordings(context: Context, active: Set<String>) {
+        init(context)
+        for (sid in pendingAudioSessions(context)) {
+            if (sid in active || sid.startsWith(WatchProtocol.LISTEN_PREFIX) || File(sessionDir(context, sid), FINISH_FILE).isFile) continue
+            val end = readMeetingEnd(context, sid, PROGRESS_FILE) ?: endOfFiles(context, sid)
+            savePendingMeetingFinish(context, sid, end.startedAt, end.endedAt, end.totalChunks)
+        }
+        refreshPendingRecordings(context)
+    }
+
+    /** One made before its progress was kept: from when its first file (the pairing) was written to its last chunk here. */
+    private fun endOfFiles(context: Context, sessionId: String): PendingMeetingFinish {
+        val dir = sessionDir(context, sessionId)
+        val chunks = pendingAudioChunks(context, sessionId)
+        val ended = dir.listFiles().orEmpty().maxOfOrNull { it.lastModified() } ?: dir.lastModified()
+        val started = File(dir, PAIRING_FILE).lastModified().takeIf { it > 0L } ?: ended
+        return PendingMeetingFinish(sessionId, Instant.ofEpochMilli(started).toString(), Instant.ofEpochMilli(ended).toString(), (chunks.lastOrNull() ?: -1) + 1)
     }
 
     data class PendingMeetingFinish(val sessionId: String, val startedAt: String, val endedAt: String, val totalChunks: Int)
 
     @Synchronized
-    fun readPendingMeetingFinish(context: Context, sessionId: String): PendingMeetingFinish? {
+    fun readPendingMeetingFinish(context: Context, sessionId: String): PendingMeetingFinish? = readMeetingEnd(context, sessionId, FINISH_FILE)
+
+    private fun readMeetingEnd(context: Context, sessionId: String, name: String): PendingMeetingFinish? {
         init(context)
         if (!WatchProtocol.SESSION_ID.matches(sessionId)) return null
-        val f = File(sessionDir(context, sessionId), "finish.json")
+        val f = File(sessionDir(context, sessionId), name)
         if (!f.isFile) return null
         return runCatching {
             val o = JSONObject(f.readText(StandardCharsets.UTF_8))

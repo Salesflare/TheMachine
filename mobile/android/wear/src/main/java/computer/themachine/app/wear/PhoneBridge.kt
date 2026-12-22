@@ -256,6 +256,7 @@ object PhoneBridge {
     }
 
     private fun flushPendingRecordings(app: Context, node: String, skipSent: Boolean = false) {
+        WatchStore.finishLeftRecordings(app, MeetingRecorderService.activeSessions)
         val sessions = WatchStore.pendingAudioSessions(app)
         sent.removeAll { key -> key.substringBefore('/') !in sessions }
         for (sid in sessions) {
