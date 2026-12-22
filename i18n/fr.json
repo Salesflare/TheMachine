@@ -2646,7 +2646,7 @@
  "Give it a title.": "Donnez-lui un titre.",
  "Give me a to-do": "Donnez-moi une tâche",
  "Give start and end as a date and time with its offset, like 2026-10-27T16:00:00+01:00": "Donnez le début et la fin sous forme de date et heure avec leur décalage, comme 2026-10-27T16:00:00+01:00",
- "Give start and end with a time zone offset, like 2026-10-27T16:00:00+01:00": "Donnez le début et la fin avec un décalage horaire, comme 2026-10-27T16:00:00+01:00",
+ "Give start and end with a time zone offset, like {}": "Donnez le début et la fin avec un décalage horaire, comme {}",
  "Give the attachment a plain file name": "Donnez à la pièce jointe un nom de fichier simple",
  "Give the board a name (up to 60 characters)": "Donnez un nom au tableau (60 caractères au plus)",
  "Give the board a name.": "Donnez un nom au tableau.",

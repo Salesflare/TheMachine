@@ -24,6 +24,7 @@ import time
 
 import locale_prefs
 from machine.owner_error import OwnerError
+from timeutil import local_tz
 
 WRITE_SCOPES = {'https://www.googleapis.com/auth/calendar', 'https://www.googleapis.com/auth/calendar.events'}
 SCOPE = 'https://www.googleapis.com/auth/calendar.events'
@@ -33,6 +34,7 @@ TEXT = {'title': 200, 'location': 300, 'notes': 2000}
 KEYS = {'kind', 'op', 'calendar', 'event', 'title', 'start', 'end', 'all_day', 'busy', 'location', 'notes', 'label'}
 MAX_DAYS = 60  # one event, not a season
 MAX_GUESTS = 50
+SHOWN = re.compile(r'(?P<day>[A-Z][a-z]{2}) (?P<at>\d{4}-\d\d-\d\d \d\d:\d\d)(?: (?P<offset>[+-]\d\d:\d\d))?')
 EMAIL = re.compile(r'[^@\s<>(),;:"\[\]]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+')
 
 
@@ -127,12 +129,19 @@ def _day(value):
 
 
 def _moment(value):
+    """A moment with its offset, as ISO or as an AI reads an event's times ("Thu 2026-12-10 14:00 +01:00",
+    calendar.shown_times). Without one it is never guessed: the refusal gives the same time in the owner's own zone."""
+    text = str(value).strip()
+    if shown := SHOWN.fullmatch(text):
+        text = shown['at'] + (shown['offset'] or '')
     try:
-        stamp = dt.datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+        stamp = dt.datetime.fromisoformat(text.replace('Z', '+00:00'))
     except ValueError:
         raise OwnerError('Give start and end as a date and time with its offset, like 2026-10-27T16:00:00+01:00') from None
+    if shown and f'{stamp:%a}' != shown['day']:
+        raise ValueError(f'{stamp.date()} is a {stamp:%A}, not {shown["day"]}: which day is meant?')
     if stamp.tzinfo is None:
-        raise OwnerError('Give start and end with a time zone offset, like 2026-10-27T16:00:00+01:00')
+        raise OwnerError(f'Give start and end with a time zone offset, like {stamp.replace(tzinfo=local_tz()).isoformat()}')
     return stamp
 
 

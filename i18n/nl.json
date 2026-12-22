@@ -2646,7 +2646,7 @@
  "Give it a title.": "Geef een titel.",
  "Give me a to-do": "Geef me een to-do",
  "Give start and end as a date and time with its offset, like 2026-10-27T16:00:00+01:00": "Geef begin en einde als datum en tijd met het tijdverschil, zoals 2026-10-27T16:00:00+01:00",
- "Give start and end with a time zone offset, like 2026-10-27T16:00:00+01:00": "Geef begin en einde met een tijdzoneverschil, zoals 2026-10-27T16:00:00+01:00",
+ "Give start and end with a time zone offset, like {}": "Geef begin en einde met een tijdzoneverschil, zoals {}",
  "Give the attachment a plain file name": "Geef de bijlage een gewone bestandsnaam",
  "Give the board a name (up to 60 characters)": "Geef het bord een naam (tot 60 tekens)",
  "Give the board a name.": "Geef het bord een naam.",

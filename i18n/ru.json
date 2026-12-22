@@ -2718,7 +2718,7 @@
  "Give it a title.": "Укажите название.",
  "Give me a to-do": "Укажите задачу",
  "Give start and end as a date and time with its offset, like 2026-10-27T16:00:00+01:00": "Укажите начало и конец в формате даты и времени с часовым смещением, например 2026-10-27T16:00:00+01:00",
- "Give start and end with a time zone offset, like 2026-10-27T16:00:00+01:00": "Укажите начало и конец с часовым смещением, например 2026-10-27T16:00:00+01:00",
+ "Give start and end with a time zone offset, like {}": "Укажите начало и конец с часовым смещением, например {}",
  "Give the attachment a plain file name": "Укажите простое имя файла для вложения",
  "Give the board a name (up to 60 characters)": "Укажите название доски (не более 60 символов)",
  "Give the board a name.": "Укажите название доски.",
