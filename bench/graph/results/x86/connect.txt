@@ -1,0 +1,1 @@
+{"store": "kernels", "rows": 99122, "megabytes": 60.3, "module": {"total": 1055, "python_reads_sqlite": 412, "work": 341, "crossing": 312}, "pipe": {"total": 1059, "python_reads_sqlite": 261, "work": 496, "crossing": 328}, "sqlite": {"total": 790, "work": 444, "reading_and_crossing": 346}}

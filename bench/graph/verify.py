@@ -98,6 +98,30 @@ def main():
         with store.connect() as db:
             db.execute('DELETE FROM mail_shown')
 
+    def forgotten(store, rows):
+        """Somebody others copy in mails too, deleted permanently; undone, the owner adds them back by hand: those mails count again."""
+        import graph
+        with store.connect() as db:
+            copied = [r[0] for r in db.execute("SELECT json_extract(metadata,'$.cc') FROM events WHERE deleted=0 AND kind='gmail.message' AND json_extract(metadata,'$.cc')>''")]
+            known = {r[0] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person'")}
+            some = sorted({(part.partition(' <')[0].strip(), part.partition('<')[2].rstrip('> ').lower()) for c in copied for part in c.split(', ') if '<' in part})
+            some = [(name, address) for name, address in some if name and 'email:' + address in known]
+            if not some:
+                return None
+            name, address = rnd.choice(some)
+            graph.delete_person(db, 'email:' + address, h.CONFIG, h.NOW.isoformat())
+            forgot.append(address)
+            return name, address
+
+    def added_back(store, kept):
+        import graph
+        if kept:
+            with store.connect() as db:
+                graph.create_record(db, 'person', {'name': kept[0], 'email': kept[1]}, h.NOW.isoformat())
+            returned.append(kept[1])
+
+    forgot, returned = [], []
+
     def rows_now(store):
         with store.connect() as db:
             raw = db.cursor()
@@ -135,7 +159,8 @@ def main():
     assert len(harness_cases) == len(h.CASES) - 1
     ROWS = ('edited', 'new', 'deleted', 'mailbox', 'first time', 'removed', 'moved', *(() if kind[0] == 'L' else ('leaving',)))  # cases that must change stored rows
     cases = [('history rows edited at their source, live', edited, edited_back), ('history rows moved to another day', moved, edited_back), *harness_cases, ('the owner writes to them for the first time', writes_first, h._drop), ('a second mailbox, then removed', second_mailbox, account_removed),
-             ('a warm-up domain', warmup, not_warmup), ('a hidden sender shown', shown, not_shown)]
+             ('a warm-up domain', warmup, not_warmup), ('a hidden sender shown', shown, not_shown),
+             *[('somebody deleted permanently, and added back by hand', forgotten, added_back)] * 3]
 
     alive, kind = kind.startswith('L'), kind.removeprefix('L')  # Lc, Lh, Lg, Lp: four in five rows came in live, none is only a test of history
     if alive:
@@ -329,6 +354,7 @@ def main():
             print('   ', t, 'only here:', a[:2], 'only from scratch:', b[:2])
     if alive:
         print('  reached:', reached)
+    print('  deleted permanently:', len(forgot), 'added back:', len(returned))
     print(f'{"L" if alive else ""}{kind} {n} {version} seed {seed}: {steps - bad} of {steps} equal, {empty} empty cases')
     raise SystemExit(1 if bad or empty else 0)
 

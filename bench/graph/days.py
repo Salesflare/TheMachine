@@ -65,7 +65,8 @@ def triggers():
         'graph_day_delete': f"AFTER DELETE ON events WHEN old.kind NOT IN ({never}) BEGIN {_drops('old')}END",
         'graph_day_update': f"AFTER UPDATE OF account_id,kind,occurred_at,title,metadata,deleted,history ON events WHEN {CHANGED} "
                             f"BEGIN {_drops('old')}{_drops('new')}END",
-        'graph_day_forget': 'AFTER INSERT ON forgotten_people BEGIN DELETE FROM graph_day_parts; DELETE FROM graph_day_own; END'}
+        'graph_day_forget': 'AFTER INSERT ON forgotten_people BEGIN DELETE FROM graph_day_parts; DELETE FROM graph_day_own; END',
+        'graph_day_return': 'AFTER DELETE ON forgotten_people BEGIN DELETE FROM graph_day_parts; DELETE FROM graph_day_own; END'}  # added back by hand
 
 
 TRIGGERS = {
@@ -73,7 +74,8 @@ TRIGGERS = {
     'graph_day_delete': f"AFTER DELETE ON events WHEN old.history=1 BEGIN {_drops('old')}END",
     'graph_day_update': f"AFTER UPDATE OF account_id,kind,occurred_at,title,metadata,deleted,history ON events WHEN (old.history=1 OR new.history=1) "
                         f"AND ({CHANGED}) BEGIN {_drops('old')}{_drops('new')}END",
-    'graph_day_forget': 'AFTER INSERT ON forgotten_people BEGIN DELETE FROM graph_day_parts; END'}
+    'graph_day_forget': 'AFTER INSERT ON forgotten_people BEGIN DELETE FROM graph_day_parts; END',
+    'graph_day_return': 'AFTER DELETE ON forgotten_people BEGIN DELETE FROM graph_day_parts; END'}
 STATS = {}
 OPEN = int(os.environ.get('DAYS_OPEN', 32_000_000))  # (DAYS_OPEN=0: tests read every one again) bytes of summaries, as stored, kept open as Python objects (5 to 6 times that); the others are read again, a day at a time
 KERNEL = 'python'
