@@ -41,7 +41,7 @@ def instructions(config, now, kind=kinds.KINDS['preparation'], switched=None):
     parts = {'PREPARATION.md': (ROOT / 'PREPARATION.md', 'Preparation rules', 30_000),
              'AGENTS.md': (ROOT / 'AGENTS.md', 'Assistant instructions (AGENTS.md, the parts for reviews)', 50_000, rules.for_reviews), 'USER.md': (workspace / 'USER.md', 'About the owner (USER.md)', OWNER_LIMIT)}
     has = {tool['name'] for tool in tools.tools_for(kind, switched)}
-    offered = getattr(switched, 'skills', '') if 'read' in has and kind.name != 'review' else ''  # a review needs none (review-recovery.ts READ_ONLY_RUN)
+    offered = getattr(switched, 'skills', '') if 'read' in has else ''
     return kind.who + ''.join(rules.fitting(part(*parts[name]), has) if name == 'PREPARATION.md' else part(*parts[name]) for name in kind.parts) + (f'\n\n## Skills\n{offered}' if offered else '') + f'\n\nToday is {now:%A %Y-%m-%d} ({now.tzname()}).'
 
 
@@ -94,7 +94,7 @@ class Runner:
             return False
         if not kinds.on(self.app.config, kind.name) or kind.name == 'review' and not self.reviews(request):
             return False
-        kept = owner_settings.of(self.app.config, way).keeps(kind.tools)
+        kept = owner_settings.of(self.app.config, way, kind.skills).keeps(kind.tools)
         if kept:
             LOG.info('run stays with OpenClaw settings=%s', ', '.join(kept))
         return not kept and not self.better_there(request)
@@ -119,7 +119,8 @@ class Runner:
             return not last or last[1] == 'ok' or not runtime_items.known(db, last[0])
 
     def tool_names(self, request):
-        return {tool['name'] for tool in tools.tools_for(kinds.of(request.get('kind')), owner_settings.of(self.app.config, self.route(request)))}
+        kind = kinds.of(request.get('kind'))
+        return {tool['name'] for tool in tools.tools_for(kind, owner_settings.of(self.app.config, self.route(request), kind.skills))}
 
     def ran(self, job):
         with self.app.store.connect() as db:
@@ -177,7 +178,7 @@ class Runner:
     def ask(self, run, message):
         """The engine goes on with what is kept of this run's session, and this message."""
         way, kind, session = run.way, run.kind, run.session
-        run.switched = run.switched or owner_settings.of(self.app.config, run.way)
+        run.switched = run.switched or owner_settings.of(self.app.config, run.way, kind.skills)
         told = {'route': way.told(), 'session': session,
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
                 'message': message,

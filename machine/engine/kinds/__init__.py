@@ -52,12 +52,13 @@ class Kind:
     fold: str = FOLD                  # asks for the notes of a session that gets too long
     ends_with: tuple[str, ...] = ()   # its last action: one of these, saved cleanly, ends the run (machine/engine/finish.py)
     stream: bool = False              # its words are shown as they come
+    skills: bool = True               # offered the owner's skills, when it can read their files
 
 
 KINDS = {kind.name: kind for kind in (
     Kind('preparation', 'agent:main:assistant-review-preparation-', ('assistant_signals',), WHO, ('PREPARATION.md', 'USER.md'), ends_with=('prepare', 'preparation_blocked')),
     Kind('review', 'agent:main:assistant-review-signals-', READS, REVIEWER, ('USER.md', 'AGENTS.md'), rounds=60, last=REVIEW_LAST, fold=REVIEW_FOLD,
-         ends_with=('finish_analysis',)),
+         ends_with=('finish_analysis',), skills=False),  # needs none (review-recovery.ts READ_ONLY_RUN)
     # A question with its whole context in it (once.py): no session, no gate, one call, never folded
     Kind('once', '', (), 'Current model identity: {ref}. If asked what model you are, answer with this value for the current run.', rounds=1, last='', fold=''),
 )}
