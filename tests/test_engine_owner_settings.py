@@ -5,6 +5,8 @@ import sqlite3
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
@@ -94,6 +96,17 @@ class OwnerSettings(Case):
         self.of({})  # changed while it runs: the next run's
         self.assertIn('There is no tool read', tools.call(run, 'c', 'read', '{"path": "a"}'))
         self.assertNotIn('There is no tool read', tools.call(run_of(tools=('read',)), 'c', 'read', '{"path": "a"}'))
+
+    def test_a_tool_found_by_search_is_off_under_its_own_name(self):
+        done = []
+        servers = SimpleNamespace(has=lambda name: '__' in name, looks=lambda *_: True, do=lambda run, name, params: done.append(name) or 'done', tools=lambda *_: [],
+                                  unwrapped=lambda name, given: (json.loads(given)['name'], '{}') if name == 'tool_call' else (name, given))
+        self.of({'tools': {'deny': ['linear__delete*']}})
+        with mock.patch.object(tools, 'MODULES', [servers]):
+            for name in ('linear__delete_issue', 'linear__issues'):
+                said = tools.call(run_of(tools=('linear__*',)), 'c', 'tool_call', json.dumps({'name': name}))
+                self.assertEqual('There is no tool' in said, name == 'linear__delete_issue', said)
+        self.assertEqual(done, ['linear__issues'])
 
 
 if __name__ == '__main__':
