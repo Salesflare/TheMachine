@@ -39,6 +39,7 @@ import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and 
 from connectors import shop
 from machine import feature_flags, openclaw_cli
 from machine import services as service_registry
+from machine.fleet import left_accounts
 from machine.owner_error import OwnerError
 from machine.sources import calendar_setup, groups, imap_setup, imessage, phone_words, teams_setup
 from machine.dashboard_link import dashboard_address
@@ -743,6 +744,7 @@ def save(path, config, by='owner'):
     before = path.read_text() if path.exists() else None
     if before is not None:
         write_private(path.with_name(path.name + '.bak'), before)
+    left_accounts.saving(before, config, by)
     write_private(path, json.dumps(config, indent=2) + '\n')
     grant_history.config_saved(before, config, by, 'onboarding.save')
 
@@ -1091,7 +1093,7 @@ def new_account(config, service, account_id=None, ui=None):
         account['credential'] = account['id']
     if account.get('credential'):
         config.setdefault('credentials', {}).setdefault(account['credential'], str(data_dir(config) / f'{account["credential"]}.env'))
-    return account
+    return account if account_id else {**account, left_accounts.NEW: True}
 
 
 def saved_keys(config, family):
@@ -1133,10 +1135,10 @@ def store_secret(config, account, ui, prompt, family=None, transform=None):
     return True
 
 
+@left_accounts.settles
 def check(config, account):
     """Read the source once as the service would. Returns None when it works, else a redacted error label."""
-    a = assistant()
-    service = account.get('service', 'gmail')
+    a, service = assistant(), account.get('service', 'gmail')
     try:
         if service in ('gmail', 'outlook', 'imap'):
             a.Gmail(config, account).profile()
@@ -1788,11 +1790,6 @@ def telegram_unit(account):
     return service.source_unit(account)
 
 
-def telegram_old_units(account):
-    """The unit name before it followed the account id alone (the-machine-telegram-<id>), stopped when found."""
-    return [f"the-machine-telegram-{re.sub(r'[^A-Za-z0-9_-]', '-', account['id'])}.service"]
-
-
 def telegram_follow(config, account, ui):
     """The mirror only reads while it runs: one per account as a user service (systemd on Linux, launchd on macOS),
     the store's single writer, which also sends what the owner approved. It never restarts after Telegram ends the
@@ -1825,7 +1822,7 @@ def telegram_follow(config, account, ui):
 
 def telegram_stop_old(account):
     """Stop and remove a mirror unit under its old name: the store has one writer."""
-    for name in telegram_old_units(account):
+    for name in [f"the-machine-telegram-{re.sub(r'[^A-Za-z0-9_-]', '-', account['id'])}.service"]:  # its unit's name before this one, stopped when found
         unit = service.definition_path(name, home())
         if name == telegram_unit(account) or not unit.exists():
             continue
