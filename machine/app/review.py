@@ -1405,7 +1405,7 @@ class ReviewApp:
                     raise ValueError('Read metadata with one explicit, available event_id')
                 return metadata_page(rows[0], int(args['metadata_offset']))
             shown, known = read_once(self.run_reads, args, rows, starts)  # a to-do's run: what it read whole already is a note
-            result = event_page(shown, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), room, starts=starts,
+            result = event_page(shown, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), budget=room, starts=starts,
                                 owner_ids=self.store.owner_user_ids)
             if by_id:  # not for a search: that would name ids this reader can't see
                 result['unavailable_event_ids'] = sorted(set(args['event_ids']) - {r['id'] for r in rows})

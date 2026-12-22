@@ -26,7 +26,7 @@ def checker(config):
             return None
         try:
             used = []  # what the turn used (model_service.counted), logged as counts
-            reply = model_service.run(config(), same_item_prompt(kind, removed, new), model[0], model[1], timeout=TIMEOUT, usage=used)
+            reply = model_service.run(config(), same_item_prompt(kind, removed, new), model[0], model[1], timeout=TIMEOUT, purpose='same_item', usage=used)
             LOG.info('same item check model=%s tokens_in=%s tokens_out=%s', model[0], sum(u.get('input', 0) for u in used),
                      sum(u.get('output', 0) for u in used))
         except Exception as error:  # no answer: only the same words are held back

@@ -105,7 +105,7 @@ class ReorderTemplate(routine_templates.Template):
             if ask:
                 return ask(prompt)
             model = background_model(self.config)
-            return model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=REORDER_TIMEOUT)
+            return model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=REORDER_TIMEOUT, purpose='reorder')
         except help_chat.Unavailable:
             return None
 

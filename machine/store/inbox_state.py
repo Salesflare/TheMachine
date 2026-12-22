@@ -30,6 +30,12 @@ def get(db, thread):
     return db.execute('SELECT * FROM inbox_state WHERE thread=? AND ended_at IS NULL', (thread,)).fetchone()
 
 
+def active(db, threads):
+    """{thread: its row (get)} for many threads, in one read."""
+    return {r['thread']: r for r in db.execute(
+        'SELECT * FROM inbox_state WHERE ended_at IS NULL AND thread IN (SELECT value FROM json_each(?))', (json.dumps(list(threads)),))}
+
+
 def status(row, stamp):
     if row is None or row['state'] == 'snoozed' and row['until'] <= stamp:
         return 'open'

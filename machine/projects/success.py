@@ -30,6 +30,7 @@ import sqlite3
 
 import change_log
 import graph
+import timeutil
 from machine.owner_error import OwnerError
 from machine.store import browsing_refs
 
@@ -463,7 +464,7 @@ def blocker(db, row, board, now):
                 'due': p['due'][:10], 'promise_id': p['id'], 'event_id': p['event_id']}
     waiting = _waiting(db, row['id'])
     if waiting:
-        days = (graph.parse_time(now) - graph.parse_time(waiting[1])).days
+        days = timeutil.days_since(waiting[1], now)
         if days >= NO_REPLY_DAYS:
             return {'kind': 'no_reply', 'days': days, 'event_id': waiting[0], 'follow_ups': _follow_ups_on(db, row, board)}
     return None

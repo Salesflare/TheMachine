@@ -76,6 +76,16 @@ class ReplyPlace(unittest.TestCase):
         self.assertEqual(action['thread'], {'channel_id': DM, 'ts': '1793302239.457159', 'dm': True})
         self.assertIn('Slack message to Sam Peeters (sam@example.com), in thread', n.preview(action))
 
+    def test_a_name_alone_goes_to_who_wrote_the_message_and_to_nobody_else(self):
+        self.card('slack', [slack('s1', '2026-11-05T09:00:00+00:00', 'U0SAM1234', '1793869200.000100')])
+        action = self.slack_action()
+        action.pop('to_email')
+        self.assertEqual(self.ready(action)['user_id'], 'U0SAM1234')
+        for who in ('Kim Peeters', 'Robin Vale'):
+            with self.assertRaisesRegex(ValueError, 'graph with query'):
+                self.app().action('prepare', {'suggestion_id': self.sid, 'body': 'Reply ready.', 'next_action': {**action, 'to_name': who},
+                                              'outcome': 'needs_you', 'needs': 'approve the send'})
+
     def test_the_last_message_of_a_dm_gets_a_plain_reply(self):
         self.card('slack', [slack('s1', '2026-11-05T09:00:00+00:00', 'U0SAM1234', '1793869200.000100')])
         action = self.ready(self.slack_action())

@@ -524,12 +524,13 @@ STORE_PARTS = {'machine/store/cards.py', 'machine/store/core.py', 'machine/store
                'machine/store/done_checks.py', 'machine/store/result_checks.py', 'machine/store/decision_rows.py', 'machine/store/row_sides.py', 'machine/main.py'}  # Store and App themselves, out of assistant.py
 
 
-# Tables in another program's own database, never The Machine's: the one module that may write each (and no module
-# creates them). OpenClaw's auth store cells (machine/credentials/openclaw_side.py CELL_SQL), and SQLite's own.
+# Tables another program makes, never The Machine: the module that may write each, or the ones (and no module creates them).
+# OpenClaw's auth store cells (machine/credentials/openclaw_side.py CELL_SQL), and SQLite's own list of row ids, which
+# the Store's connection writes nothing to, to take the write lock (machine/timing.py SCHEMA_CHECK).
 OTHER_PROGRAM_TABLES = {
     'auth_profile_store': 'machine/credentials/openclaw_side.py',
     'config_machine_state': 'machine/credentials/openclaw_side.py',
-    'sqlite_sequence': 'evals/one-turn/run.py',  # SQLite's own count of ids: the eval's made-up Machine has gaps in them
+    'sqlite_sequence': ('evals/one-turn/run.py', 'machine/timing.py'),  # the eval: its made-up Machine has gaps in its ids
 }
 
 
@@ -808,10 +809,10 @@ class Architecture(unittest.TestCase):
 
     def test_another_programs_tables_have_one_writer_and_no_creator(self):
         creates, writes = schema_and_writes(other_programs=True)
-        for table, module in sorted(OTHER_PROGRAM_TABLES.items()):
+        for table, modules in sorted(OTHER_PROGRAM_TABLES.items()):
             with self.subTest(table=table):
                 self.assertNotIn(table, creates, f'{table} is another program\'s table: The Machine never creates it')
-                self.assertEqual(sorted(writes.get(table, {})), [module], f'only {module} writes {table}')
+                self.assertEqual(sorted(writes.get(table, {})), [modules] if isinstance(modules, str) else sorted(modules), f'only {modules} write {table}')
 
     def test_listed_other_writers_still_write(self):
         creates, writes = schema_and_writes()
@@ -1463,6 +1464,18 @@ class OneShotModelTurns(unittest.TestCase):
             if n and path.name != 'model_service.py':
                 found[path.relative_to(ROOT).as_posix()] = n
         self.assertEqual(found, MODEL_RUN_SITES)
+
+    def test_every_one_shot_says_what_it_is_for(self):
+        """A fixed word, never one made at run time: the service log counts tokens by it (model_service.run)."""
+        unnamed = []
+        for rel in MODEL_RUN_SITES:
+            for node in ast.walk(ast.parse((ROOT / rel).read_text(encoding='utf-8'))):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'run' \
+                        and getattr(node.func.value, 'id', '') == 'model_service':
+                    word = next((k.value for k in node.keywords if k.arg == 'purpose'), None)
+                    if not isinstance(word, ast.Constant) or not re.fullmatch(r'[a-z_]{3,30}', str(word.value)):
+                        unnamed.append(f'{rel}:{node.lineno}')
+        self.assertEqual(unnamed, [], "give the call purpose='a_fixed_word'")
 
     def test_no_place_starts_the_cli_itself(self):
         """A new one-shot turn that reaches help_chat.openclaw_model_run (called, imported or looked up by name), or
