@@ -136,8 +136,9 @@ LAZY = {
     'faminvite': ('family-invite.js',),  # the invite line on a family to-do and its switch in Settings: seldom drawn
     'game': ('todos-game.css', 'todos-game.js'),  # Catch the Zzz: its scene is drawn and styled only as it opens
     'followups': ('graph-followups-review.css', 'graph-followups-review.js'),
-    'pages': ('pages.css', 'pages.js'),  # Pages (the living_pages experiment): drawn only on its own tab
-    'pagesedit': ('pages-edit.css', 'pages-edit.js'),  # its forms, on New page and Edit; not in 'pages', which is at its budget
+    'pages': ('pages.css', 'pages.js'),  # Pages (the living_pages experiment): drawn only on its own tab, with the next two
+    'pageblocks': ('pages-blocks.css', 'pages-blocks.js'),  # what is on a page, charts too
+    'pagechange': ('pages-change.css', 'pages-change.js'),  # a page changed, by saying it or by hand
     'graph': ('graph-pages.css', 'graph-crm.css', 'graph-notes.css', 'graph-lists.js', 'graph-boards.js',
               'graph-followups-settings.js', 'graph-record.js', 'graph-tabs.js', 'graph-crm.js', 'graph-describe.js', 'graph-notes.js'),
     'fudialog': ('graph-followups-dialog.js',),
@@ -220,8 +221,8 @@ LAZY_WITH = {
     # (a to-do's kind box isn't here: todos-cards.js reads it as self[box+'Box'] once lazyIn(box))
     '': ('talk', 'voice', 'followups', 'settings', 'help'),
     # drawn or opened only by that part
-    'aiedit': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',), 'pagesedit': ('pages',),
-    'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'pages': ('graph',),
+    'aiedit': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',),
+    'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks'),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia', 'replychat'),  # replychat: only viewHead, which the viewer runs after its menu's
     'reactpick': ('rx',),  # lazyPart('rx') waits for both before drawing a message
     'teamline': ('compose',),  # only the send dialog's editSend runs it

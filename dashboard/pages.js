@@ -1,83 +1,53 @@
-// Pages (living_pages, its own sidebar item): private note pages of typed blocks the Machine keeps up to date. Only
-// native controls and text from a validated block reach the document. Drawn with the Graph's part in (shell-page-head.js
-// pagesView): its times (sinceTime) and sources (noteSource).
-const lpView=$('#pages');let pagesShown=null,pagesList=null,pagesAsk=0,pagesWant=false,pagesTimer=0;
-// Every date on a page the owner's way (Nov 16), also in titles and in what the model wrote; never one inside a link
-const lpDates=n=>JSON.parse(JSON.stringify(n).replace(/(^|[^\w/-])(\d{4}-\d\d-\d\d)(?![\w/-])/g,(_,a,d)=>a+closeDay(d)));
-async function pagesDraw(){const v=lpView,id=/^#pages\/(\d+)$/.exec(location.hash)?.[1],ask=++pagesAsk;
- try{const got=id?await request('api/graph?node=note:'+id):await sharePost('living_page',{op:'list'});if(ask!==pagesAsk)return;
-  if(id){pagesShown=lpDates(got);setHTML(v,pageBlocks(pagesShown))}else{pagesShown=null;pagesList=got;setHTML(v,pagesIndex(got));if(pagesWant){pagesWant=false;pagesNew()}}}
- catch(e){if(ask!==pagesAsk)return;errCaught(e);pagesShown=null;setHTML(v,html`<div class="empty graph-load-failed" role="alert"><div><strong>${t('Couldn’t load this page.')}</strong></div></div>`)}
- pageHead();if(pagesShown)document.title='The Machine · '+pagesShown.name;
- // one that waits for its source fills in by itself
- clearTimeout(pagesTimer);if(pagesShown?.wait)pagesTimer=setTimeout(()=>{if(!v.hidden&&pagesShown)pagesDraw()},15000)}
-// The head: Pages with New page above the list; a page's own name, with Pages to go back, above its blocks
+// Pages (living_pages.py, its own sidebar item): a page the owner shapes by saying it (the field at the bottom) or by hand
+// (both pages-change.js). Its blocks (pages-blocks.js) say what to show; their numbers come with the page and are never typed
+// over. Every change goes through pgDo and comes back as the whole page, with Undo. Those two parts load with this one.
+// Drawn with the Graph's part in (lazyPeer): its times (sinceTime, closeDay) and its ⋯ menus (.fact-menu).
+const pgView=$('#pages');let pagesShown=null,pagesList=null,pgAsk=0,pgBusy=0,pgSaid='',pgSay=null,pgStarts=[],pgLate=false,pgTimer=0,pgRead=0,pgPlace=0;
+const pgParts=()=>Promise.all([lazyPart('pageblocks'),lazyPart('pagechange')]);
+const pgPost=a=>sharePost('living_page',a);
+const PG_DAYS=()=>[[7,t('Last 7 days')],[30,t('Last 30 days')],[90,t('Last 90 days')],[365,t('Last 12 months')]];
+const pgDays=n=>PG_DAYS().find(([d])=>d===n)?.[1]||t('Last {} days',n);
+const pgNum=(v,u)=>Number(v).toLocaleString(DL,u==='%'?{minimumFractionDigits:1,maximumFractionDigits:1}:{maximumFractionDigits:1})+u;
+const pgBlock=key=>pagesShown.blocks.find(b=>b.key===key);
+const pgOops=e=>{errCaught(e);toast(e.message,true)};
+async function pagesDraw(again){const v=pgView,id=/^#pages\/(\d+)$/.exec(location.hash)?.[1],ask=++pgAsk;if(!again){pgSay=null;pgSaid=''}
+ try{const [got]=await Promise.all([pgPost(id?{op:'read',id:'note:'+id}:{op:'list'}),pgParts()]);if(ask!==pgAsk)return;
+  if(id)pgTake(got);else{pagesShown=null;pagesList=got;setHTML(v,pagesIndex(got))}
+  if(!again){scrollTo(0,id?0:pgPlace);if(!id)pgPlace=0}}  // a page opens at its top, the list where it was left
+ catch(e){if(ask!==pgAsk||again)return;errCaught(e);pagesShown=null;setHTML(v,html`<div class="empty graph-load-failed" role="alert"><div><strong>${t('Couldn’t load this page.')}</strong></div><button data-pg="again">${t('Try again')}</button></div>`)}
+ pageHead();pgFit()}
+// A page as the Machine gave it, on screen. One that waits for a service looks again by itself
+function pgTake(got){pagesShown=got.page;pgStarts=got.starts||[];pgRead=Date.now();const w=pagesShown.wants;if(w?.why==='data'&&!pgSay)pgSaid=w.say;pgPaint();pageHead();clearTimeout(pgTimer);if(['connect','reading','working'].includes(w?.why)||pagesShown.services.some(s=>s.state==='reading'))pgTimer=setTimeout(pgAgain,15000)}
+const pgAgain=()=>{if(!pgView.hidden&&pagesShown&&!pgBusy&&!pgEditing())pagesDraw(true)};
+addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-pgRead>60000)pgAgain()});
+const pgEditing=()=>document.activeElement?.matches('#pages textarea,.pg-name textarea')&&(document.activeElement.id!=='pg-ask'||document.activeElement.value);
+// The list, and a new page: a blank one, at once
+const pagesIndex=p=>p.items.length?html`<div class="list pg-list">${p.items.map(x=>html`<a href="#pages/${x.id.slice(5)}"><span>${x.name||t('New page')}</span><small>${htmlT('Changed {}',sinceTime(x.changed))}</small></a>`)}</div>`
+ :html`<div class="empty all-clear pg-none"><img class="sticker" src="brand/thinking.webp" alt=""><div><strong>${t('No pages yet.')}</strong>${t('Your numbers and your own words on one page. You say what it shows.')}</div><button class="primary" data-pg="new">${t('New page')}</button></div>`;
 function pagesHead(){const n=pagesShown;
- if(n)return html`<div><a class="page-back" href="#pages">${t('Pages')}</a><h2 class="page-title">${n.name}</h2>${n.wait?'':html`<p class="page-sub">${htmlT('Last refreshed {}',sinceTime(n.updated_at))}</p>`}</div>`;
- return html`<div><h2 class="page-title">${t('Pages')}</h2><p class="page-sub">${t('Kept up to date from your messages and connected services. Only you see them.')}</p></div>
- ${pagesList?.items.length?html`<div class="head-modes"><button class="ghost head-new" data-lp-new>+ ${t('New page')}</button></div>`:''}`}
-function pagesIndex(p){
- const offer=p.offer?html`<p class="lp-offer"><button class="link" data-lp-new="${p.offer}">${t('Track decisions and next steps for {} on one page?',p.offer)}</button></p>`:'';
- if(!p.items.length)return html`<div data-lp-form></div><div class="empty all-clear lp-empty"><img class="sticker" src="brand/thinking.webp" alt=""><div><strong>${t('No pages yet.')}</strong>${t('Ask for one in your own words. The Machine keeps it up to date.')}</div>
- <button class="primary" data-lp-new>${t('New page')}</button></div>${offer}`;
- return html`<div data-lp-form></div>${offer}<div class="list lp-list">${p.items.map(x=>html`<a href="#pages/${x.id.slice(5)}"><span>${x.name}</span><small>${htmlT('Updated {}',sinceTime(x.updated_at))}</small></a>`)}</div>`}
-function lpLink(n,id,label){
- if(!id)return label;
- if(id.startsWith('event:')){const s=n.sources[id.slice(6)];return s?html`<span class="note-src"><button class="link" data-note-src="${s.id}" data-kind="${s.kind}" data-title="${s.title}">${label}</button></span>`:label}
- if(!id.startsWith('todo:'))return html`<a href="${graphHash(id)}">${label}</a>`;
- const sid=id.slice(5),status=n.statuses[sid];
- return status?html`<a href="#chat=${encodeURIComponent(sid)}">${label} · ${status}</a>`:label}
-function lpChart(b){
- // a long series has a dot and a label at its ends only
- const long=b.type==='line'&&b.rows.length>8,ends=(x,i)=>!long||!i||i===b.rows.length-1;
- const vs=b.rows.map(r=>Number(r[1])),low=Math.min(0,...vs),high=Math.max(0,...vs),step=320/vs.length;
- const y=v=>104-92*(v-low)/(high-low||1),x=i=>(i+.5)*step;
- return html`<svg viewBox="0 0 320 116" class="lp-chart" aria-hidden="true">
- <path d="M0 ${y(0)}H320" stroke="currentColor" opacity=".4"/>
- ${b.type==='bar'?vs.map((v,i)=>html`<rect x="${x(i)-step*.31}" y="${y(Math.max(0,v))}" width="${step*.62}" height="${Math.abs(y(v)-y(0))}" rx="3"/>`):
- html`<polyline points="${vs.map((v,i)=>[x(i),y(v)].join(',')).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.5"/>
- ${vs.map((v,i)=>ends(v,i)?html`<circle cx="${x(i)}" cy="${y(v)}" r="4"/>`:'')}`}</svg>
- <div class="lp-scale${long?' lp-ends':''}">${b.rows.filter(ends).map(([k,v])=>html`<span><b>${lpValue(b,v)}</b>${k}</span>`)}</div>`}
-// A value with the unit its title names last, "Share of answers (%)": 32%, "Spend (EUR)": 32 EUR
-function lpValue(b,v){const u=/\(([^()]{1,8})\)\s*$/.exec(b.title)?.[1].trim();return u?v+(u=='%'?'':' ')+u:v}
-const lpMoved=m=>m?html`<small>${m[0]?t(m[0]<0?'down {} in {} days':'up {} in {} days',Math.abs(m[0]),m[1]):t('no change in {} days',m[1])}</small>`:'';
-function lpBody(n,b){
- const link=(i,label)=>lpLink(n,b.refs?.[i],label);
- if(b.columns?.length)return html`<div class="lp-scroll"><table><thead><tr>${b.columns.map(c=>html`<th>${c}</th>`)}</tr></thead>
- <tbody>${b.rows.map((r,i)=>html`<tr${i===b.own?html` class="lp-own"`:''}>${r.map((c,j)=>html`<td>${j?c:link(i,c)}</td>`)}</tr>`)}</tbody></table></div>`;
- if(['bar','line'].includes(b.type))return lpChart(b);
- if(b.type==='metrics')return html`<div class="lp-metrics">${b.rows.map(([k,v],i)=>html`<div>${link(i,k)}<strong>${v}</strong>${lpMoved(b.moved?.[i])}</div>`)}</div>`;
- return html`${b.rows.map(([a,c],i)=>{
-  if(b.type==='timeline')return html`<div class="lp-step"><strong>${a}</strong><span>${link(i,c)}</span></div>`;
-  if(b.type==='heading')return html`<h3>${link(i,a)}</h3>`;
-  if(b.type==='checklist')return html`<div class="lp-check"><input type="checkbox" aria-label="${a}" data-lp-check="${i}"${b.checked?.includes(i)?html` checked`:''}><span>${link(i,a)}</span>
-  ${b.refs?.[i]?.startsWith('todo:')?'':html`<button class="ghost" data-lp-todo="${i}">${t('Add to-do')}</button>`}</div>`;
-  return html`<p>${link(i,a)}</p>`})}`}
-// No content yet: what it waits for in one line, and the one thing to do
-function lpWaiting({state,service,name}){
- const say={connect:()=>t('Connect {} to see this.',name),reading:()=>t('{} is still reading. This page fills in when it’s done.',name),
-  stuck:()=>t('{} can’t be read right now. This page fills in when it’s back.',name),nothing:()=>t('Nothing about this yet. This page fills in when something comes in.')};
- const go=state==='connect'?[t('Connect {}',name),'connect='+service]:state==='reading'?null:[t('Open Connections'),'connections'];
- return html`<div class="empty all-clear lp-empty"><img class="sticker" src="brand/thinking.webp" alt=""><div>${say[state]()}</div>
- ${go?html`<button${state==='connect'?html` class="primary"`:''} data-lp-go="${go[1]}">${go[0]}</button>`:''}</div>`}
-function pageBlocks(n){
- if(n.wait)return lpWaiting(n.wait);
- return html`<section class="lp-page">${n.blocks.map((b,i)=>html`<article data-lp-block="${i}" class="lp-block lp-${b.type}">
- <div class="lp-head"><h3>${b.title}</h3><button class="link" data-lp-edit>${t('Edit')}</button></div>
- <div class="lp-body">${lpBody(n,b)}</div>
- <footer>${b.pinned?html`<strong>${t('Pinned')}</strong>`:''}<span>${htmlT('Updated {}',sinceTime(b.updated))}</span>
- ${b.sources.length?b.sources.map(id=>noteSource({source:n.sources[id]||{gone:true}})):t('From your request')}</footer></article>`)}</section>`}
-// New page: from the head, the empty list or a suggested project (its words filled in), the form above the list
-function pagesNew(open=true,project=''){const box=$('[data-lp-form]'),empty=$('.lp-empty');if(!box){pagesWant=open;location.hash='pages';return}
- if(!open){setHTML(box,'');if(empty)empty.hidden=false;return}
- lazyRun('pagesedit',()=>{setHTML(box,lpForm(project));if(empty)empty.hidden=true;box.querySelector('textarea').focus()})}
-document.addEventListener('click',e=>{const el=e.target.closest('[data-lp-new],[data-lp-close]');if(!el||$('#pages').hidden)return;
- pagesNew('lpNew' in el.dataset,el.dataset.lpNew)});
-lpView.addEventListener('click',async e=>{const src=e.target.closest('[data-note-src]');
- if(src){e.preventDefault();const d=src.dataset;msgOpen({id:Number(d.noteSrc),kind:d.kind,title:d.title});return}
- const el=e.target.closest('button,input');if(!el)return;if(el.dataset.lpGo){location.hash=el.dataset.lpGo;return}
- const card=el.closest('[data-lp-block]');if(!card)return;
- const b=pagesShown.blocks[card.dataset.lpBlock];
- if('lpEdit' in el.dataset){lazyRun('pagesedit',()=>{setHTML(card.querySelector('.lp-body'),lpEditor(b));el.hidden=true});return}
- if('lpCancel' in el.dataset){setHTML(card.querySelector('.lp-body'),lpBody(pagesShown,b));card.querySelector('[data-lp-edit]').hidden=false;return}
- if(el.dataset.lpCheck!=null||el.dataset.lpTodo!=null)lazyRun('pagesedit',()=>lpAct(b,card,el))});
+ if(!n)return html`<div><h2 class="page-title">${t('Pages')}</h2></div>${pagesList?.items.length?html`<div class="head-modes"><button class="ghost head-new" data-pg="new">+ ${t('New page')}</button></div>`:''}`;
+ document.title='The Machine · '+(n.title||t('New page'));
+ return html`<div class="pg-top"><a class="page-back" href="#pages">${t('Pages')}</a>
+ <div class="pg-name"><textarea class="page-title" rows="1" data-pg-title maxlength="120" aria-label="${t('Page name')}" placeholder="${t('New page')}">${n.title}</textarea>
+ <details class="fact-menu"><summary aria-label="${t('Page actions')}" title="${t('Actions')}">⋯</summary><div class="fact-menu-list" role="menu">
+ ${n.undo?html`<button type="button" role="menuitem" data-pg="undo">${t('Undo last change')}</button>`:''}<button type="button" role="menuitem" class="danger" data-pg="drop">${t('Delete page')}</button></div></details></div>
+ <div class="pg-sub">${pgSources(n)}${n.timed?pgPeriod(n.days):''}</div></div>`}
+// Never redrawn under the owner's hands: while they type in it, the page waits until they leave the field (pgLate)
+function pgPaint(){const n=pagesShown,on=document.activeElement,keep=on?.id==='pg-ask'&&!pgBusy;
+ if(pgView.contains(on)&&on.matches('textarea:not(#pg-ask)')){pgLate=true;return pgTell()}pgLate=false;
+ setHTML(pgView,html`${pgBody(n)}${pgSayForm(n,keep?on.value:pgSaid)}`);
+ pgTell();pgFit();pgView.querySelectorAll('.pg-plot').forEach(pgPlot);if(keep)$('#pg-ask').focus()}
+const pgFit=()=>{pgView.style.setProperty('--pg-top',Math.round(pgView.getBoundingClientRect().top+scrollY)+'px');for(const x of document.querySelectorAll('#pages textarea,.pg-name textarea')){x.style.height='0';x.style.height=x.scrollHeight+'px'}
+ const b=pgView.querySelector('.chat-send');if(b)b.disabled=!!pgBusy||!$('#pg-ask').value.trim()};
+const pagesNew=self.pagesNew=()=>pgPost({op:'new'}).then(p=>{location.hash='pages/'+p.id.slice(5)},pgOops);  // the phone's + menu too (new-todo.js)
+const PG_ACT={new:pagesNew,again:()=>pagesDraw(),resend:()=>pgAskSend(),
+ go:el=>{location.hash=el.dataset.to},source:el=>{const m=pagesShown.messages.find(m=>m.id===+el.dataset.id);msgOpen({id:m.id,kind:m.kind,title:m.title})},
+ undo:async()=>{const r=await pgPost({op:'undo',id:pagesShown.id});pgSay=t('Undone');pgTake(r);pgFit()},
+ start:el=>{$('#pg-ask').value=el.textContent;pgAskSend()},
+ drop:async()=>{const id=pagesShown.id;await pgPost({op:'drop',id});location.hash='pages';toast(t('Page deleted'));const u=make('button',{type:'button'},t('Undo'));u.onclick=()=>pgPost({op:'back',id}).then(()=>{location.hash='pages/'+id.slice(5)},pgOops);$('#toast').append(' ',u);toastFor(8000)}};
+document.addEventListener('click',async e=>{if(e.target.closest('.pg-list a'))pgPlace=scrollY;const el=e.target.closest('[data-pg]');if(!el||pgView.hidden)return;const a=el.dataset.pg;el.closest('.fact-menu')?.removeAttribute('open');
+ try{PG_ACT[a]?await PG_ACT[a](el):await pgTapped(a,el)}catch(x){pgOops(x)}});
+document.addEventListener('input',e=>{if(e.target.closest?.('#pages,.pg-name'))pgFit()});
+document.addEventListener('keydown',e=>{if(e.target.id==='pg-ask'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();pgAskSend()}});
+pgView.addEventListener('submit',e=>{e.preventDefault();pgAskSend()});
+let pgWide=0;new ResizeObserver(()=>{if(pgView.clientWidth===pgWide||pgView.hidden||!pagesShown)return;pgWide=pgView.clientWidth;pgView.querySelectorAll('.pg-plot').forEach(pgPlot);pgFit()}).observe(pgView);

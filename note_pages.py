@@ -364,40 +364,29 @@ def sync(db, kind, drafts, at, keep=None):
     return touched
 
 
+# The owner's pages (living_pages.py), kind 'living': the whole page in `data`. The lines are of pages made before.
+
 def living_lines(db, number):
     return list(db.execute('SELECT * FROM note_page_lines WHERE note_id=? AND removed_at IS NULL ORDER BY pos', (number,)))
 
 
-def save_living(db, number, page, recipe, stamp):
-    if not number:
-        number = db.execute("INSERT INTO note_pages(kind,title,area,by,created_at,updated_at) VALUES('living',?,'personal','owner',?,?)",
-                            (page['title'], stamp, stamp)).lastrowid
-    # Re-read pins after inference: the owner may have edited, or the model may have dropped a block.
-    blocks = {b['key']: b for b in page['blocks']}
-    for pos, line in enumerate(living_lines(db, number)):
-        if line['owner_text']:
-            blocks.pop(line['key'], None)
-            ordered = list(blocks.items())
-            ordered.insert(pos, (line['key'], json.loads(line['data'])))
-            blocks = dict(ordered)
-    drafts = [dict(key=b['key'], text=b['title'], item=b['type'], data=b, event_id=next(iter(b['sources']), None)) for b in blocks.values()]
-    _sync_lines(db, number, drafts, stamp)
-    db.execute('UPDATE note_pages SET data=?,updated_at=? WHERE id=?', (json.dumps(recipe), stamp, number))
-    return node_id(number)
+def living_all(db):
+    return list(db.execute("SELECT * FROM note_pages WHERE kind='living' AND removed_at IS NULL ORDER BY updated_at DESC,id DESC"))
 
 
-def pin_living(db, number, block, stamp):
-    db.execute('UPDATE note_page_lines SET data=?,owner_text=?,updated_at=? WHERE note_id=? AND key=?',
-               (json.dumps(block, sort_keys=True), block['title'], stamp, number, block['key']))
+def living(db, number):
+    return db.execute("SELECT * FROM note_pages WHERE kind='living' AND id=? AND removed_at IS NULL", (number,)).fetchone()
 
 
+def save_living(db, number, title, page, stamp):
+    """A page as it is now; a new one without a number. Its number."""
+    if number:
+        db.execute("UPDATE note_pages SET title=?,data=?,updated_at=? WHERE kind='living' AND id=?", (title, json.dumps(page), stamp, number))
+        return number
+    return db.execute("INSERT INTO note_pages(kind,title,area,by,data,created_at,updated_at) VALUES('living',?,'personal','owner',?,?,?)",
+                      (title, json.dumps(page), stamp, stamp)).lastrowid
 
-def save_watch(db, number, recipe):
-    db.execute('UPDATE note_pages SET data=? WHERE id=?', (json.dumps(recipe), number))
 
-
-
-def save_offer(db, r, now):
-    db.execute("INSERT OR IGNORE INTO note_pages(kind,key,title,area,by,created_at,updated_at) "
-               "VALUES('living_offer',?,?,'personal','machine',?,?)",
-               ('offer:' + str(r['id']), r['name'], now.isoformat(), now.isoformat()))
+def remove_living(db, number, stamp):
+    """Deleted, or with no stamp back again (Undo)."""
+    db.execute("UPDATE note_pages SET removed_at=? WHERE kind='living' AND id=?", (stamp, number))

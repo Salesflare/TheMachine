@@ -1051,7 +1051,7 @@ class RoutinesApp:
         if started:
             self.routines_wake().set()
 
-    def routine_trigger_ask(self, prompt, watch):
+    def routine_trigger_ask(self, prompt, watch, timeout=TRIGGER_TIMEOUT):
         """One small model call for a trigger (the background model without one): its reply, its tokens counted on the
         routine's day (watch). Raises nothing: a call that fails is no answer."""
         ask = self.__dict__.get('routine_trigger_model')  # tests, evals and the sandbox: (prompt) -> reply
@@ -1063,7 +1063,7 @@ class RoutinesApp:
                 small = small_model(self.config)
                 big = background_model(self.config)
                 model, thinking = small if small else ('/'.join(big) if big else None, 'low')
-                reply = model_service.run(self.config, prompt, model, thinking, timeout=TRIGGER_TIMEOUT, usage=used, purpose='routine_trigger')
+                reply = model_service.run(self.config, prompt, model, thinking, timeout=timeout, usage=used, purpose='routine_trigger')
         except Exception as error:
             LOG.warning('routine trigger model error=%s', type(error).__name__)
             return ''

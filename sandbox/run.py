@@ -23,6 +23,7 @@ import socket
 import sys
 import threading
 import time
+import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -578,6 +579,8 @@ def main():
     seed_summaries(app)
     seed_export(app)
     seed_ai(app)
+    if os.environ.get('SANDBOX_MODEL'):  # http://127.0.0.1:<port>: a small model for Pages' sentences, a prompt in and its reply out
+        app.routine_trigger_model = lambda prompt: urllib.request.urlopen(os.environ['SANDBOX_MODEL'], prompt.encode(), timeout=60).read().decode()
     fixture = json.loads((HERE / 'fixture.json').read_text())
     net = None
     if load.groups(states):

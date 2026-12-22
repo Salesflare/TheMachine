@@ -13,7 +13,6 @@ from time import monotonic
 
 import event_notes
 import living_pages
-import living_watch
 import note_pages
 from machine.owner_error import OwnerError
 import todo_areas
@@ -42,30 +41,24 @@ class NotesApp:
 
     def page_request_action(self, name, args, owner_dashboard):
         """assistant page-new: the to-do chat's agent read a request for a page in the owner's message, in any language.
-        The page is private and only reads, so it is built at once, in the background (one model call or two)."""
+        The page is private and only reads, so it is made at once, in the background."""
         if self.config.get('living_pages') is not True:
             raise OwnerError('Pages are off on this Machine.')
-        try:
-            request = living_pages.words(args.get('request'), 500)
-        except ValueError:
-            raise ValueError('Give --request: what the page should keep track of, in the owner\'s words.') from None
-        self.routine_spawn(lambda key: living_watch.create(self, request), 'page:' + request)
-        return {'said': 'The page is being built and shows under Pages in a minute.'}
+        request = ' '.join(str(args.get('request') or '').split())[:500]
+        if not request:
+            raise ValueError('Give --request: what the page should show, in the owner\'s words.')
+        with self.store.connect() as db:  # kept with its sentence first: one that fails now is tried again (living_pages.tick)
+            node = living_pages.new(db, wants={'say': request, 'why': 'working', 'service': None})
+        self.routine_spawn(lambda key: living_pages.say(self, node, request, waited=True), 'page:' + node)
+        return {'said': 'The page is being made and shows under Pages in a minute.'}
 
     def living_action(self, name, args, owner_dashboard):
         if not owner_dashboard or self.config.get('living_pages') is not True:
             raise OwnerError('Pages are off on this Machine.')
-        if args.get('op') == 'create':
-            return {'id': living_watch.create(self, args.get('request'))}
-        with self.store.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            if args.get('op') == 'edit':
-                living_pages.edit(db, args, now())
-                return {'id': args['id']}
-            return living_watch.index(db)
+        return living_pages.act(self, args)
 
     def living_tick(self, key):
-        living_watch.tick(self, key)
+        living_pages.tick(self)
 
     def trip_notes_step(self):
         """Every ten minutes, plain code: new booking mail kept (trip_notes.collect), then the trips and events
@@ -110,14 +103,6 @@ class NotesApp:
         """A trip's or an event's page, opened from its band in Calendar: each line with the message it came from (what
         and when), so it opens from there. Any other kind is not found (ValueError, a 404)."""
         with self.store.connect() as db:
-            if self.config.get('living_pages') is True and (page := living_pages.read(db, node)):
-                ids = {i for b in page['blocks'] for i in b['sources']}
-                ids.update(int(i[6:]) for b in page['blocks'] for i in b.get('refs', []) if i.startswith('event:'))
-                rows = self.store.events([a['id'] for a in self.config['accounts']], event_ids=list(ids), search_db=db)
-                recipe = page.pop('recipe')
-                page['wait'] = None if page['blocks'] else living_watch.waiting(db, self.config, recipe)
-                page['sources'] = {r['id']: {k: r[k] for k in ('id', 'title', 'kind', 'occurred_at')} for r in rows}
-                return page
             found = note_pages.page(db, node)
         todos = sorted({str(x['data']['todo']) for x in found['lines'] if isinstance(x.get('data'), dict) and x['data'].get('todo')})
         if todos:  # a ticket's line opens its to-do, while it is there
