@@ -19,7 +19,7 @@
     "keys": 2840,
     "clearlive": 1400,
     "compact": 2800,
-    "compose": 9600,
+    "compose": 9650,
     "connections": 32350,
     "connlink": 1300,
     "asklink": 2000,
@@ -75,6 +75,7 @@
     "quote": 975,
     "reactpick": 3400,
     "mention": 3690,
+    "teamline": 1700,
     "msgcall": 750,
     "msgticks": 1250,
     "receiptart": 1900,
@@ -155,7 +156,7 @@
     "talk": 16100,
     "voice": 5700,
     "practice": 3150,
-    "whatsnew": 6480,
+    "whatsnew": 6600,
     "trynext": 2150
   },
   "apps": {

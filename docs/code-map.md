@@ -281,6 +281,9 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     its connected account's send path in `machine/reaction_send.py`.
     A quoted reply (`machine/quotes.py`, resolved by `message_view.quoted_messages` in `Store.event_views`) is drawn on
     top of its bubble by `dashboard/events-quote.js` (`quote`), loaded wherever `rx` is.
+  - `machine/app/teammate_line.py` (`TeammateLineApp`): the line over the send dialog's box when a teammate was just in
+    touch with who it goes to, from the Team Graph's shared copies only (`teammate_line`, the owner's dashboard only;
+    `dashboard/events-teammate.js`, run by `editSend`); no table;
   - `machine/app/history.py` (`HistoryApp`): the history backfill's worker, when it may run and one step per source;
     after a mailbox's walk, `history_bookings` reads its held mail once more per `trip_notes.WALK_VERSION` for bookings,
     Personal mailboxes first, and queues booking-like mail without structured data for the model (`trip_notes.queue`);

@@ -93,12 +93,13 @@ def shared(key):
         project(key, rid(), 'Marigold Travel', 'Enterprise pipeline', PIPELINE, 'Qualified', 2, 'Rosalind asked for a demo', 'Book the demo',
                 'Marigold Travel', 'marigoldtravel.example', 2.4),
     ]
-    priya_threads = {rollout: {'tag': rollout, 'subject': 'Rollout timeline', 'at': ago(1), 'messages': [
-        {'at': ago(2), 'from': 'Priya Okonedo <priya@lumenlabs.example>', 'to': 'mila@northwindanalytics.example', 'cc': '',
+    # after the owner's own last email to Mila (fixture pricing), so writing to her says Priya was in touch (teammate_line)
+    priya_threads = {rollout: {'tag': rollout, 'subject': 'Rollout timeline', 'at': ago(0, 18), 'messages': [
+        {'at': ago(0, 20), 'from': 'Priya Okonedo <priya@lumenlabs.example>', 'to': 'mila@northwindanalytics.example', 'cc': '',
          'body': 'Hi Mila,\n\nHere is the plan we discussed: training for the Ghent team on Monday, Antwerp the week after. SSO will be on before the first session.\n\nPriya',
          'attachments': [{'name': 'rollout-plan.pdf', 'size': len(PLAN), 'mime': 'application/pdf', 'file': PLAN_TAG},
                          {'name': 'training-recording.mp4', 'size': 48_000_000, 'mime': 'video/mp4', 'too_large': True}]},
-        {'at': ago(1), 'from': 'Mila Underhay <mila@northwindanalytics.example>', 'to': 'priya@lumenlabs.example', 'cc': '',
+        {'at': ago(0, 18), 'from': 'Mila Underhay <mila@northwindanalytics.example>', 'to': 'priya@lumenlabs.example', 'cc': '',
          'body': 'Thanks Priya, that works. Ghent first is confirmed. Could you send the calendar invites?\n\nMila', 'attachments': []}]}}
     private_tag = secrets.token_hex(16)
     tomasz = [

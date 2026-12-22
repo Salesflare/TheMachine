@@ -289,6 +289,7 @@
  "About GBrain ↗": "About GBrain ↗",
  "About as busy as two weeks ago": "About as busy as two weeks ago",
  "About how you work. Their source is removed. Gone on {} unless you keep them.": "About how you work. Their source is removed. Gone on {} unless you keep them.",
+ "About to write to a client a teammate emailed or met this week? A line over the message box says so. Tap it to read what they shared.": "About to write to a client a teammate emailed or met this week? A line over the message box says so. Tap it to read what they shared.",
  "About you": "About you",
  "About you and how you work.": "About you and how you work.",
  "About {}": "About {}",
@@ -6460,6 +6461,7 @@
  "See what's shared": "See what's shared",
  "See what’s next on your boards": "See what’s next on your boards",
  "See when WhatsApp messages are read": "See when WhatsApp messages are read",
+ "See when a teammate just wrote": "See when a teammate just wrote",
  "See when your chat messages are read": "See when your chat messages are read",
  "See which of your contacts have a Machine, and let people who know you find you. Your address book is never revealed.": "See which of your contacts have a Machine, and let people who know you find you. Your address book is never revealed.",
  "See your to-do’s status in Todoist, Microsoft To Do and Google Tasks. Open it to read a result, review a draft or snooze without leaving your list.": "See your to-do’s status in Todoist, Microsoft To Do and Google Tasks. Open it to read a result, review a draft or snooze without leaving your list.",
@@ -10353,6 +10355,12 @@
   "one": "{} edit to the drafting guide",
   "other": "{} edits to the drafting guide"
  },
+ "{} emailed them on {}": "{} emailed them on {}",
+ "{} emailed them today": "{} emailed them today",
+ "{} emailed them yesterday": "{} emailed them yesterday",
+ "{} emailed {} on {}": "{} emailed {} on {}",
+ "{} emailed {} today": "{} emailed {} today",
+ "{} emailed {} yesterday": "{} emailed {} yesterday",
  "{} emails": {
   "one": "{} email",
   "other": "{} emails"
@@ -10651,6 +10659,12 @@
   "one": "{} message waiting for its first check",
   "other": "{} messages waiting for their first check"
  },
+ "{} met them on {}": "{} met them on {}",
+ "{} met them today": "{} met them today",
+ "{} met them yesterday": "{} met them yesterday",
+ "{} met {} on {}": "{} met {} on {}",
+ "{} met {} today": "{} met {} today",
+ "{} met {} yesterday": "{} met {} yesterday",
  "{} min": "{} min",
  "{} months": {
   "one": "{} month",

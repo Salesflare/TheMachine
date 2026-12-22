@@ -12,6 +12,8 @@ Click an email address, on a person's page in Graph or as a link in a to-do or a
 
 **From** starts on the mailbox for that person: your Work mailbox for a work contact, your Personal one for family and friends. Click it to pick another of your mailboxes, or a confirmed alias.
 
+In a Work Fleet, a line above the message can say [a teammate was just in touch](team-graph.md#before-you-write-to-someone) with them.
+
 ## Send it
 
 Write the subject and the message, with bold, lists and links if you like. Nothing goes out until you press **Send now**. Or press **Send later** and pick when it goes: see [Send later](send-later.md).
