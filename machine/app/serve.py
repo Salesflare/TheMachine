@@ -131,6 +131,7 @@ class ServeApp:
         threading.Thread(target=self.whatsapp_photo_worker, name='whatsapp-photos', daemon=True).start()
         threading.Thread(target=self.voice_warm_worker, name='voice-warm', daemon=True).start()
         threading.Thread(target=self.action_worker, daemon=True).start()
+        threading.Thread(target=self.follow_worker, name='follow', daemon=True).start()
         for lane in self.reply_wakes:
             name = 'approved-replies' if lane is True else 'approved-' + lane
             worker = threading.Thread(target=self.reply_worker, args=(lane,), daemon=True, name=name)

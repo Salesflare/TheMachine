@@ -425,11 +425,12 @@ def _clear_proof(db, b, r, settled, own):
     return None
 
 
-def clear_due(db, now, own=()):
+def clear_due(db, now, own=(), seen=None):
+    """The flags a later mail clears, and the next CC page. seen: what the caller's last look read (_mail_about)."""
     flags = db.execute('SELECT address,bounced_at,event_id FROM email_bounces WHERE cleared_at IS NULL').fetchall()
     cc = copied_due(db, flags, own, PER_PASS)
     settled = (parse_time(now) - dt.timedelta(hours=CLEAR_HOURS)).isoformat()
-    later = _mail_about(db, flags, cc[3] if cc else ())
+    later = _mail_about(db, flags, cc[3] if cc else (), {} if seen is None else seen)
     proofs = []
     for b in flags:
         for r in later.get(b['address'], ()):
@@ -470,10 +471,12 @@ def clear(db, now, own=(), plan=None):
     return cleared
 
 
-def _mail_about(db, flags, pending_copies=()):
+def _mail_about(db, flags, pending_copies, seen):
     """{address: [mail rows]} for the open flags: each mail since its bounce that comes from it, goes to it, or copied it
     (email_bounce_cc), oldest first. One read of the mailbox for all of them: one read per flag held the write lock
-    of bounce_step for seconds with a few dozen flags, and every writer waited behind it."""
+    of bounce_step for seconds with a few dozen flags, and every writer waited behind it. seen: a dict the caller keeps
+    between looks; with it only the first look after an address was flagged or cleared reads the mailbox, the others
+    what came in since."""
     if not flags:
         return {}
     since = {b['address']: b['bounced_at'] for b in flags}
@@ -483,23 +486,27 @@ def _mail_about(db, flags, pending_copies=()):
             copies.setdefault(event_id, set()).add(address)
     for address, event_id in pending_copies:
         copies.setdefault(event_id, set()).add(address)
-    found, wanted = {}, []
+    if seen.get('since') != since:
+        seen.update(since=since, last=0, mail={})
+    top = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
     # from and to are kept in the clear; a mail that only copied the address comes from email_bounce_cc (copied)
-    for event_id, at, sender, to in db.execute("SELECT id,occurred_at,lower(json_extract(metadata,'$.from')),lower(json_extract(metadata,'$.to')) "
-                                               "FROM events WHERE kind='gmail.message' AND deleted=0 AND occurred_at>? ORDER BY occurred_at",
-                                               (min(since.values()),)):
-        about = {a for a in since if (sender and a in sender) or (to and a in to)} | copies.get(event_id, set())
-        about = sorted(a for a in about if at > since[a])
-        if about:
-            wanted.append((event_id, about))
-    rows = {}
+    # + on kind and time after the first look: by id, only the new ones
+    by = '+' if seen['last'] else ''
+    for event_id, sender, to in db.execute("SELECT id,lower(json_extract(metadata,'$.from')),lower(json_extract(metadata,'$.to')) FROM events "
+                                           f"WHERE {by}kind='gmail.message' AND deleted=0 AND {by}occurred_at>? AND id>?",
+                                           (min(since.values()), seen['last'])):
+        if about := {a for a in since if (sender and a in sender) or (to and a in to)}:
+            seen['mail'][event_id] = about
+    seen['last'] = top
+    found, wanted, rows = {}, sorted({*seen['mail'], *copies}), []
     for i in range(0, len(wanted), 500):
-        part = [event_id for event_id, _ in wanted[i:i + 500]]
-        rows.update((r['id'], r) for r in db.execute(f"SELECT id,occurred_at,metadata FROM events WHERE id IN ({','.join('?' * len(part))})", part))
-    for event_id, about in wanted:
-        for address in about:
-            if event_id in rows:
-                found.setdefault(address, []).append(rows[event_id])
+        part = wanted[i:i + 500]
+        rows += db.execute("SELECT id,occurred_at,metadata FROM events WHERE +kind='gmail.message' AND deleted=0 AND id IN "
+                           f"({','.join('?' * len(part))})", part).fetchall()
+    for r in sorted(rows, key=lambda r: r['occurred_at']):
+        for address in sorted(seen['mail'].get(r['id'], set()) | copies.get(r['id'], set())):
+            if address in since and r['occurred_at'] > since[address]:
+                found.setdefault(address, []).append(r)
     return found
 
 
