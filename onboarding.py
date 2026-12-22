@@ -349,9 +349,7 @@ WEB_NOTES = {
     'notion': 'Replies, new pages and edits wait for your OK.',
     'linear': 'Comments and changes wait for your OK.',
     'todoist': 'Shared projects stay out. Your to-dos go to Todoist too, and Done syncs both ways.'}  # Get your token (SETUP token_url) opens the page
-# Where a built-in source's key is made, and what the button there says (a connector's own: SETUP token_url)
-WEB_TOKENS = {'icloud_calendar': 'https://appleid.apple.com'}
-WEB_TOKEN_LABELS = {'key': 'Get your API key', 'token': 'Get your token', 'telegram': 'Get your app ID', 'icloud_calendar': 'Get your password'}
+WEB_TOKEN_LABELS = {'key': 'Get your API key', 'token': 'Get your token', 'telegram': 'Get your app ID', **calendar_setup.TOKEN_LABELS}  # the button to where a key is made
 WEB_LEARN = {'telegram': 'telegram-chats', 'signal': 'signal-chats', 'imap': 'imap', **calendar_setup.LEARN}
 WEB_SECRETS = {'salesflare': 'Salesflare API key', 'imap': 'Password', **calendar_setup.SECRETS}
 WEB_ASKS = {'whatsapp': [['phone', 'Your WhatsApp phone number, with its country code (+32 470 12 34 56)']], 'gmail': [['email', 'Google account']], 'calendar': [['email', 'Google account']], 'imap': [['email', 'Email address']], **calendar_setup.ASKS}
@@ -364,7 +362,7 @@ def web_form(config, service):
     leaves out a question with its own default (X's usual handle) or one found on the Machine (GitHub's login).
     `company`: the one to prefill for Work, from the boundaries this source would offer first."""
     setup = setup_of(service) or {}
-    note, token_url = WEB_NOTES.get(service) or setup.get('note') or '', WEB_TOKENS.get(service) or setup.get('token_url')
+    note, token_url = WEB_NOTES.get(service) or setup.get('note') or '', calendar_setup.TOKEN_URLS.get(service) or setup.get('token_url')
     if service == 'salesflare':
         app = (salesflare_preset(config) or {}).get('app_base') or salesflare_app_base(SALESFLARE_API)
         note, token_url = 'In Salesflare, create an API key under Settings, API keys.', f'{app}/#/settings/apikeys'

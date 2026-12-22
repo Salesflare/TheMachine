@@ -37,6 +37,8 @@ LEARN = {'icloud_calendar': 'other-calendars', 'caldav': 'other-calendars', 'pro
          'ics': 'calendar-link', 'exchange': 'exchange'}
 SECRETS = {'icloud_calendar': 'App-specific password', 'caldav': 'Password', 'proton_calendar': 'Share link',
            'ics': 'Calendar link', 'exchange': 'Password'}
+TOKEN_URLS = {'icloud_calendar': 'https://appleid.apple.com'}  # where its password is made
+TOKEN_LABELS = {'icloud_calendar': 'Get your password'}  # and what the button there says
 ASKS = {'icloud_calendar': [['email', 'Apple ID']], 'caldav': [['email', 'Email address']],
         'exchange': [['email', 'Email address']]}
 FIELDS = {'icloud_calendar': [['calendar_name', 'Only this calendar']],
