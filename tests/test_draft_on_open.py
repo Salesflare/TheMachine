@@ -184,6 +184,7 @@ class DraftOnOpen(unittest.TestCase):
                 return draft()
             self.reply = writing
             self.open(sid)
+            self.assertTrue(chat()['opened'])  # the page keeps Do it, also before its list has caught up
             said.append(chat()['step']['title'])  # before its run has begun
             self.step()
         self.assertEqual(said, ['Writing the draft'] * 3)

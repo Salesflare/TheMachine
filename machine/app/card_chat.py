@@ -136,7 +136,7 @@ class CardChatApp:
             return {**result, 'items': chat_items([], owner, results), 'cursor': None}
         if active and open_drafts.mine(job['decision_id']) and job['session_job_id'] in (None, '', job['job_id']):
             # Written as they opened it (draft_on_open.py), with no session to read: said at once, before any Gateway answer
-            return {**result, 'items': chat_items([], owner, results), 'cursor': None, 'live': None, 'step': {'title': PREPARING_DRAFT, 'at': None}}
+            return {**result, 'items': chat_items([], owner, results), 'cursor': None, 'live': None, 'opened': True, 'step': {'title': PREPARING_DRAFT, 'at': None}}
         own_record = None
         if not active and run_record.reads(self.config):  # own_transcript_reads: ended runs from The Machine's own record
             with self.store.connect() as db:

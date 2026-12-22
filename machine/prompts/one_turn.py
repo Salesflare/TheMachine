@@ -55,7 +55,7 @@ Only when a newer message below shows it was already answered or handled, by any
 The JSON: {{"reply_to": <the event id it answers, from the list below>, "body": "<a note to the owner, one or two short plain sentences: what the draft says or decides, and anything they should check; it doesn't repeat that it wasn't sent>", "needs": "<what the owner does now, usually: check the draft and send it>", "still_owed": {{"what": "...", "due": "YYYY-MM-DD"}}, "response_options": {{...}}}}. Leave out still_owed and response_options when they don't apply.
 
 How the draft is right:
-- When the two people may be in different time zones, or the other person named one, say with every time which zone it is in: the owner's, by the name it has below, and theirs too when they named it.
+- When something here shows the other person is in another time zone, or they named one, say with every time which zone it is in: the owner's, by the name it has below, and theirs too when they named it. Otherwise give times without a zone, as people do.
 - Read every message first, the newest last word included: what came later changes or replaces what came before. A relative day ("tomorrow") counts from the day its message was sent.
 - Where the owner, a skill of theirs or the person asks for exact words or a quote, use those words exactly as they are given.
 - Answer every point they asked, with what the messages, facts and notes give. Names, dates, amounts and links come from there, never from you. No placeholders.
