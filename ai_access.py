@@ -3,7 +3,7 @@
 This module owns the connections and everything that signs them in: OAuth 2.1 with dynamic client registration and
 PKCE (S256 only), per-connection keys, the tokens, and the activity log. It also frames MCP (Streamable HTTP, JSON
 replies, no sessions) and checks each call against its connection: level, expiry, rate. What a tool reads or makes is
-the App's (ai_app.py), which hands it the connection.
+the App's (machine/app/ai_access.py), which hands it the connection.
 
 Secrets (codes, tokens, keys, client secrets) are 32 random bytes, kept only as their SHA-256, never logged. A
 connection's level is read at every call, so a change in Settings counts at once; Turn off now also revokes its
@@ -170,12 +170,12 @@ COLUMNS = (('ai_connections', 'messages', 'INTEGER NOT NULL DEFAULT 0'), ('ai_wr
 # a sign-in approved on its connection. Carried to each refreshed pair (_issue) and kept by every later expiry change
 # ai_activity.card: 1 for a press in The Machine's card (a valid press token, PRESSABLE), 0 for the AI's own call
 
-# The tools: name -> (level it needs, description, input schema). The App answers them (ai_app.AiApp.ai_tool).
+# The tools: name -> (level it needs, description, input schema). The App answers them (machine.app.ai_access.AiApp.ai_tool).
 _AREA = {'type': 'string', 'enum': ['work', 'personal'], 'description': 'Only Work or only Personal; left out: whatever this connection may see.'}
 _NODE = {'type': 'string', 'description': 'A person or organization id from search_graph'}
 _DIRECTIONS = {k: {'type': 'integer', 'description': f'The returned {k} cursor. Keep the original id.'} for k in ('before', 'after')}
 _OFFSET = {'type': 'integer', 'minimum': 0, 'description': 'How many to skip, for the next ones'}
-CHANNELS = ('email', 'slack', 'whatsapp', 'telegram', 'signal', 'linkedin', 'intercom', 'x', 'meeting')  # search_messages' channel (ai_app.CHANNEL_KINDS)
+CHANNELS = ('email', 'slack', 'whatsapp', 'telegram', 'signal', 'linkedin', 'intercom', 'x', 'meeting')  # search_messages' channel (machine.app.ai_access.CHANNEL_KINDS)
 # Tools a connected AI gets only while their config flag is on (flags_on): until then tools/list,
 # tools/call and initialize's instructions are exactly as without them. Each such tool adds itself below TOOLS:
 # FLAGGED[name] = its config flag, and FLAGGED_WORDS[name] = (old, new) for what the instructions say once it is on.
@@ -529,8 +529,8 @@ IDEMPOTENT = ('answer_todo_question', 'decline_suggestion', 'do_todo', 'mark_don
 TODO_CHANGES = ('answer_todo_question', 'do_todo', 'ask_for_changes', 'add_todo_context', 'handoff_todo', 'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo')
 # The same for promises and routines: the owner's own Promises list and Routines page, each with Undo and its own count
 OWNER_CHANGES = (*TODO_CHANGES, 'close_promise', 'move_promise_due', 'pause_routine', 'resume_routine')
-LOGGED = 'logged'  # a tool's answer whose Activity line went in with what it did (ai_app.ai_done_line): _call adds none
-MESSAGE_TOOLS = ('search_messages', 'read_thread', 'why_not')  # only with the connection's Messages on (ai_app.ai_tool_search_messages)
+LOGGED = 'logged'  # a tool's answer whose Activity line went in with what it did (machine.app.ai_access.ai_done_line): _call adds none
+MESSAGE_TOOLS = ('search_messages', 'read_thread', 'why_not')  # only with the connection's Messages on (machine.app.ai_access.ai_tool_search_messages)
 FLAGGED['get_spoken_brief'] = 'ai_spoken_brief'
 FLAGGED.update(dict.fromkeys(('list_connections', 'connect_source', 'decline_suggestion', 'propose_routine', 'propose_setting'), 'ai_setup'))
 # At Read, though not read-only: one only leads to the owner's own press (ai_asks.py), the other only makes The Machine quieter
@@ -1429,7 +1429,7 @@ def bearer(db, header):
 
 
 def held(db, connection, level='draft'):
-    """The connection as it stands now, read in the caller's own write transaction (ai_app.ai_tool_mark_done), so a
+    """The connection as it stands now, read in the caller's own write transaction (machine.app.ai_access.ai_tool_mark_done), so a
     sign-out, a revoked token or key, Off, a move to Read or a narrower area that committed after the call began
     holds for the write: its row as it is now, or Refused, said and logged as the call's own refusal would be. The
     owner's own surfaces (machine/owner_tools.py: Slack, Siri, Android) hold no credential: theirs is the owner's grant,
@@ -1748,7 +1748,7 @@ def note_write(db, connection_id, tool, node_id, changes, waiting=False):
     """A Graph change an AI made, with what each part was before and after it (changes: [{'part', 'before', 'after',
     ...}], the owner module's own state of that part), for its Undo in Activity. Sealed at rest (message_seal.DERIVED):
     it holds the owner's notes. Returns its id; handle() ties it to the call's activity line. waiting: not applied, it
-    waits for the owner's OK (changes is then {'args': what the AI asked}, ai_app.ai_apply)."""
+    waits for the owner's OK (changes is then {'args': what the AI asked}, machine.app.ai_access.ai_apply)."""
     return db.execute('INSERT INTO ai_writes(connection_id,at,tool,node_id,changes,waiting) VALUES(?,?,?,?,?,?)',
                       (connection_id, stamp(), tool, node_id, json.dumps(changes, ensure_ascii=False, sort_keys=True),
                        1 if waiting else 0)).lastrowid
@@ -1773,7 +1773,7 @@ def set_waiting(db, write_id, to, was=None):
 
 
 def settle(db, asked, write_id, detail):
-    """A waiting change once applied (ai_app.ai_apply): the change it made (write_id, None when there was nothing to
+    """A waiting change once applied (machine.app.ai_access.ai_apply): the change it made (write_id, None when there was nothing to
     change) takes its place on its activity line, which now says what was done."""
     if write_id:
         db.execute('UPDATE ai_writes SET activity_id=? WHERE id=?', (asked['activity_id'], write_id))
@@ -2407,7 +2407,7 @@ def _call(db_open, ident, connection, name, args, answer, resources=(), card=Fal
     try:
         result, summary, *more = answer(connection, name, args, again['todo_id']) if again else answer(connection, name, args)
         write_id = more[0] if more else None
-        logged = more[1:] == [LOGGED]  # its line went in with what it did (mark_done: ai_app.ai_done_line)
+        logged = more[1:] == [LOGGED]  # its line went in with what it did (mark_done: machine.app.ai_access.ai_done_line)
         outcome, summary = ('again', again['detail']) if again else ('ok', summary)
         if name in PEOPLE_TOOLS and result.get('already'):  # in it before: nobody was added, so it takes none of the day's
             outcome = 'again'

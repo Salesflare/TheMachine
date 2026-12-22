@@ -927,7 +927,7 @@ def compose(meetings, due, overnight, root='', show_text=True, clock=lambda iso:
             'text': '\n'.join(lines).strip(), 'subject': head, 'read': read, 'blocks': blocks, 'sections': []}
 
 
-# -- the morning digest said aloud: a connected AI's spoken brief (ai_app, get_spoken_brief)
+# -- the morning digest said aloud: a connected AI's spoken brief (machine.app.ai_access, get_spoken_brief)
 SPOKEN_LISTED, SPOKEN_TITLE = 3, 80  # titles said per part, and how long each may be; the rest is a count
 _SPOKEN_DROP = re.compile(r'https?://\S+|\[([^\]]*)\]\([^)]*\)|[*`#>|~]|(?<!\w)_+|_+(?!\w)')  # an underscore inside a word stays
 

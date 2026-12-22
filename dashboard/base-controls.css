@@ -24,7 +24,7 @@ button:disabled{opacity:.5;cursor:default}
    neighbor keeps its own). Another small button joins by its selector here; one with a ::before of its own can't. --tap:
    the room a scrolling row of pills keeps for it, taken back from its margin. */
 :root{--tap:0px}
-@media(pointer:coarse){:root{--tap:4px}:where(:is(.fleet-tabs,.sub-tabs,.actions) button,.lookup-switch,button.ghost,button.quiet,.head-link,.btn-link){position:relative}:where(:is(.fleet-tabs,.sub-tabs,.actions) button,.lookup-switch,button.ghost,button.quiet,.head-link,.btn-link)::before{content:"";position:absolute;inset:min(0px,50% - 22px) 0}.seg input{top:min(0px,50% - 22px);height:max(100%,44px)}}
+@media(pointer:coarse){:root{--tap:4px}:where(:is(.fleet-tabs,.sub-tabs,.actions) button,.lookup-switch,button.ghost,button.quiet,.head-link,.btn-link,.card-foot button,.card-chat-link,.chat-more,.model-pick){position:relative}:where(:is(.fleet-tabs,.sub-tabs,.actions) button,.lookup-switch,button.ghost,button.quiet,.head-link,.btn-link,.card-foot button,.card-chat-link,.chat-more,.model-pick)::before{content:"";position:absolute;inset:min(0px,50% - 22px) 0}.seg input{top:min(0px,50% - 22px);height:max(100%,44px)}}
 .talk-sample{flex:none;width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:50%;color:var(--text)}button.quiet.talk-sample{border-color:var(--border);background:var(--surface,transparent)}.talk-sample svg{width:15px;height:15px;fill:currentColor}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline-offset:2px}
 input::placeholder,textarea::placeholder{color:var(--faint)}

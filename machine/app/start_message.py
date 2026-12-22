@@ -29,6 +29,8 @@ HOW_TO_READ, OWNER, NEWER, BRIEF, RECORDS, SKILLS, LEARN, TEAM, RELATED, HINT, I
 
 # Blocks a run can read itself: (what it was, the assistant_signals call that reads it)
 READS = {'agent': ('Claude Code or Codex work on this to-do', 'status'),
+         'status': ('this to-do as it is now, with the owner\'s latest words', 'status'),
+         'history': ('the calls of its earlier runs', 'preparation_history'),
          'newer': ('the newer messages in its conversations', 'events'),
          'follow_up': ('earlier follow-ups', 'events'),
          'brief': ('what its review found', 'status and events'),

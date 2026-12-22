@@ -1,5 +1,5 @@
 """The owner's consent page for a connecting AI (GET /oauth/authorize): on the dashboard behind the owner's sign-in
-(ai_app.ai_consent_page) and at the address for AIs with a passkey (passkey_consent.py). Out of ai_access.py, which
+(machine.app.ai_access.ai_consent_page) and at the address for AIs with a passkey (passkey_consent.py). Out of ai_access.py, which
 keeps the request, the grant and the refusal pages."""
 import html
 
@@ -45,7 +45,7 @@ def page(req, issuer, csrf, areas, lang=None, script=''):
         area = (f'<fieldset><legend>{t("What it can see")}</legend>'
                 + ''.join(f'<label class="pick"><input type="radio" name="area" value="{k}"{" checked" if k == picked else ""}><span>{t(ai_access.AREA_WORDS[k])}</span></label>'
                           for k in ai_access.AREAS) + '</fieldset>')
-    elif not only:  # accounts in one area only: it sees both, also what comes later (ai_app.ai_area_given), so that is said and sent
+    elif not only:  # accounts in one area only: it sees both, also what comes later (machine.app.ai_access.ai_area_given), so that is said and sent
         area = (f'<fieldset><legend>{t("What it can see")}</legend><input type="hidden" name="area" value="both">'
                 f'<p class="only">{t(ai_access.AREA_WORDS["both"])}</p></fieldset>')
     who = (t('{} wants to connect to your Machine', name) if verified else t('An AI that calls itself “{}” wants to connect to your Machine', name))

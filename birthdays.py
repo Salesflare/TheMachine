@@ -1,14 +1,14 @@
 """Birthdays (docs/help/routines.md, "Templates"): whose birthday it is today among the people the owner is close to,
-for the Birthdays template's morning to-dos (birthdays_app.py). Plain code, no model, no table.
+for the Birthdays template's morning to-dos (machine/app/birthdays.py). Plain code, no model, no table.
 
 Where a birthday comes from, with the reads each Machine already has (never a wider scope):
 - the owner's calendars: Google's birthday events (eventType birthday, a contact's birthday on the main calendar, or the
   Birthdays calendar when it is connected) and an all-day event named like one ("Sam Lee's birthday");
 - Google's birthday events and its contacts' Birthdays calendar, read by the app each run with calendar.readonly
-  (birthdays_app.py), also when the calendar's sync leaves them out (google_birthdays here); one that is a close
+  (machine/app/birthdays.py), also when the calendar's sync leaves them out (google_birthdays here); one that is a close
   person's (google_people) is saved as their Birthday (person_birthday.offer, source google_calendar), so their page
   shows it, and never over the owner's;
-- Outlook's Birthdays calendar, read by the app at run time with Calendars.Read (birthdays_app.py), its titles here;
+- Outlook's Birthdays calendar, read by the app at run time with Calendars.Read (machine/app/birthdays.py), its titles here;
 - the Birthday on a person's page (person_birthday.py): their Google contact's, an import's, or the one the owner set
   there, which wins. The routine reads exactly what the page shows.
 
@@ -269,13 +269,13 @@ def google_people(db, people, google, code=None):
 
 
 def outlook_names(subjects):
-    """[(name, source)] from the events on an Outlook Birthdays calendar today (birthdays_app reads them)."""
+    """[(name, source)] from the events on an Outlook Birthdays calendar today (machine.app.birthdays reads them)."""
     return [(name, 'outlook') for name in (name_in_title(s, True) for s in subjects) if name]
 
 
 def known(db):
     """Whether any source on this Machine holds a birthday at all, on any day: a contact's kept birthday, a Birthday
-    field with a date, or a birthday event on a calendar. A quiet day without one says so (birthdays_app)."""
+    field with a date, or a birthday event on a calendar. A quiet day without one says so (machine.app.birthdays)."""
     try:
         if db.execute("SELECT 1 FROM person_facts WHERE field='birthday' LIMIT 1").fetchone():
             return True

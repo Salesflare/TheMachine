@@ -1,4 +1,4 @@
-"""The Birthdays template (birthdays.py, birthdays_app.py, docs/help/routines.md "Templates"): each morning a to-do per
+"""The Birthdays template (birthdays.py, machine/app/birthdays.py, docs/help/routines.md "Templates"): each morning a to-do per
 close contact whose birthday it is, from the calendars (Google's birthday events, Outlook's Birthdays calendar), Google
 contacts and Birthday fields in the Graph, once per person however many sources say so. Strangers and lists get none,
 a day without birthdays makes nothing, the greeting is drafted on the channel the owner usually uses with them and
@@ -281,7 +281,7 @@ class Birthdays(unittest.TestCase):
             # the contacts' calendar names Sam by another name, and by the address the owner writes to
             return {'items': [{**on_day, 'summary': "Sammy R's birthday", 'gadget': {'preferences': {
                 'goo.contactsEventType': 'BIRTHDAY', 'goo.contactsFullName': 'Sammy R', 'goo.contactsEmail': 'Sam@mail.example'}}}]}
-        with patch('birthdays_app.gog_read', read):
+        with patch('machine.app.birthdays.gog_read', read):
             todos, run = self.morning()
         self.assertEqual([t['title'] for t in todos], ['Wish Kim Park a happy birthday', 'Wish Sam Rivera a happy birthday'])
         read_only = 'https://www.googleapis.com/auth/calendar.readonly'
@@ -297,12 +297,12 @@ class Birthdays(unittest.TestCase):
             kim = person_birthday.get(db, 'wa:15550102')
             person_birthday.set_birthday(db, 'wa:15550102', {'month': self.today.month, 'day': self.today.day, 'year': 1990}, ago(0))
         self.assertEqual(kim['source'], 'google_calendar')
-        with patch('birthdays_app.gog_read', read):  # the next run doesn't save the same day again
+        with patch('machine.app.birthdays.gog_read', read):  # the next run doesn't save the same day again
             self.assertEqual(self.app.template('birthdays').birthdays_save(self.app.template('birthdays').birthdays_google(self.today, local_tz()), '32'), 0)
 
         def fails(*args):
             raise sources.SourceError('calendar', 403)
-        with patch('birthdays_app.gog_read', fails):  # a read that fails is skipped, the run still ends
+        with patch('machine.app.birthdays.gog_read', fails):  # a read that fails is skipped, the run still ends
             self.assertEqual(self.app.template('birthdays').birthdays_google(self.today, local_tz()), [])
 
     def test_a_contact_birthday_finds_its_person_by_any_address_or_number_never_a_shared_one(self):

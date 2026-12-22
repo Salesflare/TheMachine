@@ -276,7 +276,7 @@ class SummariesApp:
         """Once a week, on a work day in the owner's hours, with config opportunities on: work nobody asked for that only
         shows across separate threads (opportunities.py). In a thread of its own, within the usage budget like every
         background turn. None when not started, and always once the Connect the dots routine exists (in any state): then
-        the routine is its one runner (connect_dots_app.py)."""
+        the routine is its one runner (machine/app/connect_dots.py)."""
         if not opportunities.on(self.config) or not (self.config.get('review_worker') or {}).get('enabled'):
             return None
         thread = getattr(self, '_opportunity_thread', None)

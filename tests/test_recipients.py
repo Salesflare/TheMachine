@@ -202,7 +202,7 @@ class Stored(unittest.TestCase):
 
 # str() of a message's `to` or `cc` prints a list with its brackets. Read it with mail_senders.recipients, to_text or addresses.
 PRINTS = re.compile(r'''str\(\s*[\w.\[\]'"]*\.get\(['"](?:to|cc)['"]\)|getaddresses\(\[str\(\w+\.get\(|metadata['"]?\]?\.get\(['"](?:to|cc)['"]\) or \'\'''')
-NOT_MESSAGES = {'machine/fleet/network.py', 'onboarding.py', 'routines_app.py'}  # a request's own "to": a member, a step, a state
+NOT_MESSAGES = {'machine/fleet/network.py', 'onboarding.py', 'machine/app/routines.py'}  # a request's own "to": a member, a step, a state
 
 
 class Guard(unittest.TestCase):

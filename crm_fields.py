@@ -243,7 +243,7 @@ def tags_for(db, row):
 
 
 def state(db, node_id):
-    """A record's custom field values and tags as kept now, for an exact Undo of a connected AI's change (ai_app.py)."""
+    """A record's custom field values and tags as kept now, for an exact Undo of a connected AI's change (machine/app/ai_access.py)."""
     import crm
     row = crm.node_row(db, node_id)
     within = json.dumps(_ids(db, row))

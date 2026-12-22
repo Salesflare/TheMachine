@@ -1,7 +1,7 @@
 """Newsletter cleanup and Spam cleanup, the App's part: their routine template (routine_templates.Template), listed in
 machine/main.py's ROUTINE_TEMPLATES (docs/code-map.md).
 
-Their routine's run is the template's own (run, from routines_app.routine_template_run): Newsletter cleanup in plain
+Their routine's run is the template's own (run, from machine.app.routines.routine_template_run): Newsletter cleanup in plain
 code. Spam cleanup runs every hour: plain code lists the mail by unknown senders that is new since its last run (no model), and only when there is
 any, one small model call reads just that list (cleanup_spam_pass: no agent, no tools, the background model; it waits
 for the usage budget like any background turn). Either ends in at most one to-do per area with a choice per item
@@ -320,7 +320,7 @@ class CleanupTemplate(routine_templates.Template):
         return mail_cleanup.spam_candidates(db, ids, since, mail_cleanup.own_sites(db, self.config)) if ids else []
 
     def routine_cleanup_lines(self, run):
-        """An edited Newsletter or Spam cleanup's turn (routines_app.routine_prompt): the mail its template would list,
+        """An edited Newsletter or Spam cleanup's turn (machine.app.routines.routine_prompt): the mail its template would list,
         to pick from with cleanup. '' for any other routine or run."""
         key = routine_templates.key_of(run.get('origin'))
         if key not in routine_templates.CLEANUP or routine_templates.own(run['origin'], self.routine_words(run), routines.steps_of(run)):

@@ -1,7 +1,7 @@
 """Reorders, the App's part: its routine template (routine_templates.Template), listed in machine/main.py's
 ROUTINE_TEMPLATES (docs/code-map.md).
 
-Its run (run, from routines_app.routine_template_run), every morning: plain code lists the Shopify stores' order mail
+Its run (run, from machine.app.routines.routine_template_run), every morning: plain code lists the Shopify stores' order mail
 not read yet (reorder.candidates). Only when there is any does one small model call (reorder_pass: the background
 model, no agent, no tools) read it, once the usage budget allows like any background turn; what holds up against the
 mail is kept as purchases. Then plain code finds the items due again (reorder.due) and makes one quiet to-do per item:

@@ -64,7 +64,7 @@ try{
   await shot(page,'#settings-version',`version-hosted-failed-${tag}`);
   // Hosted, Search by meaning off on 4 GB: the switch turns it on (Turning on… until the Machine reports it)
   await open('hosted','model');const m=page.locator('#settings-meaning');await m.locator('#meaning-switch').waitFor();
-  assert.equal(await m.locator('h3').innerText(),'Search by meaning');
+  assert.equal(await m.locator('h2').innerText(),'Search by meaning');
   assert.equal(await m.locator('#meaning-switch').getAttribute('aria-checked'),'false');
   assert.ok((await m.innerText()).includes('A small AI on your own Machine does it. Nothing is sent anywhere.'));
   assert.ok((await m.innerText()).includes('It uses about half a gigabyte of your 4 GB, so a busy Machine can slow down.'));

@@ -345,6 +345,8 @@ def select(changed, repo=None, why=None, impact=None, base=None):
                 return None  # nothing names it, and it isn't plainly inert: not clear what it touches
             for other in users:
                 if path.startswith('docs/') and is_test(other):
+                    if not reads_doc(repo.text.get(other, ''), path):
+                        continue  # another doc, or a web address with /docs/ in it
                     add(other, f'names {path}')  # it reads the doc: it runs, what imports it doesn't change
                     continue
                 if path.startswith('docs/') and not names_file(python_strings(other, repo.text.get(other, '')), path):
@@ -1249,6 +1251,13 @@ def names_exactly(text, path):
     if any(folder in text and folder_named(text, folder, rest) for folder, rest in folders):
         return True
     return any(form in text for folder, rest in folders if '/' in folder for form in ("' / '".join(folder.split('/')), '" / "'.join(folder.split('/'))))
+
+
+def reads_doc(text, path):
+    """A test's text names this doc (names_exactly), the folder of docs/ it's in, or docs itself as a folder to look
+    through ('docs'). Not another doc ('docs/development.md'), nor a page's address ('https://…/docs/start')."""
+    folder = str(Path(path).parent)
+    return names_exactly(text, path) or folder != 'docs' and mentions_folder(text, folder) or bool(re.search(r"""['"]docs/?['"]""", text))
 
 
 def names_file(text, path):

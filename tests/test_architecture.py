@@ -132,6 +132,12 @@ def assistant_bindings():
     return bound | own, own
 
 
+# App's parts that were <domain>_app.py at the root and moved into machine/app/
+APP_PARTS = {f'machine.app.{name}' for name in (
+    'agents', 'ai_access', 'birthdays', 'birthdays_facebook', 'bring_in', 'connect_dots',
+    'corrections', 'discoveries', 'gbrain', 'history_notes', 'learned_skills', 'meet',
+    'memory_import', 'note_pages', 'reading_digest', 'recurring', 'reorder', 'routines',
+    'secondhand', 'skills', 'stay_in_touch', 'subscriptions', 'support')}
 STAND_IN = re.compile(r"^sys\.modules\[__name__\] = importlib\.import_module\('machine\.", re.M)
 
 
@@ -144,7 +150,7 @@ def loads_module(found, wanted):
         if isinstance(node, ast.Import):
             names = [alias.name for alias in node.names]
         elif isinstance(node, ast.ImportFrom) and not node.level:
-            names = [node.module or '']
+            names = [node.module or '', *(f'{node.module}.{alias.name}' for alias in node.names)]
         elif isinstance(node, ast.Call):
             func = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, 'id', '')
             if func in LOADERS:
@@ -398,7 +404,7 @@ OTHER_WRITERS = {
     'deliveries': {'machine/fleet/core.py', 'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/browser.py',
                    'machine/app/card_actions.py', 'machine/app/follow_ups.py', 'machine/app/preparation.py',
                    'machine/delivery/deliver.py', 'machine/export/hold.py', 'machine/store/faults.py',
-                   'sandbox/load.py', 'skills_app.py'},
+                   'sandbox/load.py', 'machine/app/skills.py'},
     'draft_edits': {'graph.py'},
     'edits_offered': {'machine/app/review.py'},
     'enrich_prefs': {'security_levels.py'},
@@ -408,7 +414,7 @@ OTHER_WRITERS = {
     'experiments': {'sandbox/load.py'},  # the sandbox's running test: started eleven days ago
     # kept_lessons: detaches a lesson inside the removal's own transaction and deletes unkept ones, also on a plain
     # connection at service start (work_removal.prune), where there is no Store to ask
-    'facts': {'kept_lessons.py', 'learning_loop.py', 'skills_app.py',
+    'facts': {'kept_lessons.py', 'learning_loop.py', 'machine/app/skills.py',
               'evals/review-contradictions/run.py',  # the eval's made-up Machine: a year of saved facts, each from its own day
               'evals/marketplace-skills/run.py'},  # and rules other AIs saved, dated in the past
     'fault_versions': {'machine/store/faults.py'},
@@ -462,7 +468,7 @@ OTHER_WRITERS = {
     'preparations': {'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
                      'preparation_state.py'},
     'profile_runs': {'machine/fleet/learnings.py', 'learning_loop.py', 'machine/app/card_actions.py', 'machine/app/fleet.py',
-                     'machine/app/profile.py', 'retention.py', 'skills_app.py', 'team_learnings.py'},
+                     'machine/app/profile.py', 'retention.py', 'machine/app/skills.py', 'team_learnings.py'},
     'project_moves': {'crm_import.py', 'follow_ups.py'},
     'project_people': {'project_split.py'},  # Split up moves people between projects (graph.py is at its line budget)
     'projects': {'crm.py', 'crm_import.py', 'follow_ups.py', 'graph_board_reviews.py', 'machine/app/graph_actions.py', 'project_about.py', 'project_next.py', 'project_org_checks.py', 'project_split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (graph.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
@@ -475,12 +481,12 @@ OTHER_WRITERS = {
     'review_runs': {'machine/app/review.py', 'sandbox/load.py'},
     # kept_lessons: only deletes the 'Draft rule' line of a held rule that is removed or expires (it holds the rule's
     # text), also on a plain connection at service start (work_removal.prune), where there is no Store to ask
-    'rule_changes': {'kept_lessons.py', 'learning_loop.py', 'machine/app/recap.py', 'skills_app.py'},
-    'skill_clusters': {'skills_app.py'},
+    'rule_changes': {'kept_lessons.py', 'learning_loop.py', 'machine/app/recap.py', 'machine/app/skills.py'},
+    'skill_clusters': {'machine/app/skills.py'},
     'skills': {'sandbox/load.py'},
     'suggestions': {'machine/fleet/core.py', 'follow_ups.py', 'graph.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
                     'machine/app/mail.py', 'machine/app/new_cards.py', 'machine/app/promise_checks.py',
-                    'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'skills_app.py',
+                    'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'machine/app/skills.py',
                     'work_removal.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: ready drafts on its to-dos
     'sync_activity': {'retention.py', 'sandbox/load.py'},
     'team_learning_prefs': {'security_levels.py'},
@@ -734,9 +740,9 @@ class Architecture(unittest.TestCase):
         for name in python_files(tests=False):
             if name in ('assistant.py', 'machine/main.py'):  # main.py composes App; assistant.py re-exports the mixins
                 continue
-            lines = loads_module(nodes(name), lambda m: m.endswith('_app'))
+            lines = loads_module(nodes(name), lambda m: m in APP_PARTS or ('.' not in m and m.endswith('_app')))
             with self.subTest(module=name):
-                self.assertEqual(lines, [], f'{name} imports a *_app module (App methods); only machine/main.py composes them')
+                self.assertEqual(lines, [], f'{name} imports a part of App (*_app.py, APP_PARTS); only machine/main.py composes them')
 
     def test_each_table_is_created_by_one_module(self):
         creates, _ = schema_and_writes()
@@ -1255,7 +1261,7 @@ class ProposalLog(unittest.TestCase):
     # logged, before the next overwrite, decision, approval or showing (proposals.keep), without who and when. This
     # list only gets shorter: new code calls proposals.note after its write.
     NO_HOOK = {'follow_ups.py', 'graph.py', 'machine/app/action_runs.py', 'machine/main.py', 'machine/store/machine_cards.py', 'machine/store/outcomes.py',
-               'machine/store/promises.py', 'skills_app.py'}
+               'machine/store/promises.py', 'machine/app/skills.py'}
     SKIP = {'.git', 'node_modules', 'tests', 'docs', '__pycache__', 'sandbox'}
 
     def sources(self, suffixes):
@@ -1367,13 +1373,13 @@ class JournalScrub(unittest.TestCase):
 # Every place that makes a one-shot model turn on OpenClaw, and so goes through model_service.run (tests/
 # test_model_service.py tests the helper itself). A new place adds itself here; one that starts the CLI fails below.
 MODEL_RUN_SITES = {
-    'bring_in_app.py': 2, 'bug_gate.py': 1, 'discoveries_app.py': 1, 'goals_app.py': 1, 'history_notes_app.py': 1, 'kept_lessons.py': 1,
-    'learned_skills_app.py': 1,
-    'mail_cleanup_app.py': 2, 'memory_import_app.py': 1, 'missed_work.py': 1, 'reading_digest_app.py': 1,
-    'recurring_app.py': 1, 'reorder_app.py': 1, 'routines_app.py': 1, 'secondhand_app.py': 1, 'stay_in_touch_app.py': 1, 'subscriptions_app.py': 1,
+    'machine/app/bring_in.py': 2, 'bug_gate.py': 1, 'machine/app/discoveries.py': 1, 'goals_app.py': 1, 'machine/app/history_notes.py': 1, 'kept_lessons.py': 1,
+    'machine/app/learned_skills.py': 1,
+    'mail_cleanup_app.py': 2, 'machine/app/memory_import.py': 1, 'missed_work.py': 1, 'machine/app/reading_digest.py': 1,
+    'machine/app/recurring.py': 1, 'machine/app/reorder.py': 1, 'machine/app/routines.py': 1, 'machine/app/secondhand.py': 1, 'machine/app/stay_in_touch.py': 1, 'machine/app/subscriptions.py': 1,
     'machine/experiments/turns.py': 1,
     'machine/app/ai_drafts.py': 1, 'machine/app/batch_review.py': 1, 'machine/app/bot.py': 1, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1,
-    'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 2,
+    'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 2, 'machine/app/one_turn.py': 1,
     'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/message_reply.py': 1,
     'machine/app/promise_checks.py': 3, 'machine/app/result_checks.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2,
     'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/workers.py': 1,

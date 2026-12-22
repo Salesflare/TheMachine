@@ -151,7 +151,7 @@ const scopeNote=empty=>{if(scopeFilter==='all')return '';const work=scopeFilter=
  return html`<p class="scope-note" role="status"><span>${work?(empty?'No work to-dos':'Work only'):(empty?'No personal to-dos':'Personal only')}</span> · <button type="button" class="link" data-scope="${work?'personal':'work'}" aria-label="${work?t('Switch to Personal'):t('Switch to Work')}">${work?'Personal':'Work'}</button> · <button type="button" class="link" data-scope="all">Show all</button></p>`};
 $('#suggestions').addEventListener('click',e=>{const b=e.target.closest('.scope-note [data-scope]');if(b){e.stopPropagation();scopeSet(b.dataset.scope)}});
 // Digest row atop the list (state.digest_row, notify.digest_row): the last digest sent, by when, with its counts for the
-// filter's areas, else today's so far. Opening it or its × sets it aside on every device until the next digest.
+// filter's areas, else today's so far, its open ones the number beside To-dos. Opening it or its × sets it aside on every device until the next digest.
 // on its way to the Machine: a status read from before doesn't bring the row back
 let digestHiding=false;
 const digestDays=at=>{const d=new Date(at),n=new Date();return Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5)};
@@ -162,7 +162,7 @@ const digestCounted=(done,open)=>done&&open?t('{} done, {} open',done,open):done
 const digestToday=(s,f)=>/^(work|personal)$/.test(s.scope)&&(f==='all'||s.scope===f)&&!s.digest&&!s.cleanup;
 const digestEntry=()=>{const f=scopeFilter,day=new Date().toDateString(),hide=t('Hide until the next digest'),row=state?.digest_row===undefined?{kind:'today'}:state.digest_row;
  if(!row||digestHiding||firstLookInfo(state?.review_live||{}))return '';let done=0,open=0;
- if(row.kind==='today'){for(const s of state?.suggestions||[])if(digestToday(s,f))if(/^(pending|accepted|prepared|instructions)$/.test(s.status))open++;else if(s.status==='completed'&&new Date(closedAt(s)).toDateString()===day)done++;
+ if(row.kind==='today'){for(const s of state?.suggestions||[])if(digestToday(s,f))if(/^(pending|accepted|prepared|instructions)$/.test(s.status))open=+$('#badge-inbox').textContent;else if(s.status==='completed'&&new Date(closedAt(s)).toDateString()===day)done++;
   if(!done&&!open)return '';if(f==='all'&&state?.done_tally?.week)done=0}  // the counters over the list show today's done already
  else for(const a of f==='all'?['work','personal']:[f]){done+=Number(row.counts?.[a]?.done)||0;open+=Number(row.counts?.[a]?.open)||0}
  return html`<p class="ad-entry"><button type="button" data-area-digest="${row.kind}"><span class="ad-name"><b>${digestName(row.kind,row.at)}</b><span class="ad-count">${digestCounted(done,open)}</span></span>›</button><button type="button" class="ad-x" data-digest-hide aria-label="${hide}" title="${hide}">×</button></p>`};

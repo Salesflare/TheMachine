@@ -115,7 +115,7 @@ export async function openApp(browser, html, options = {}) {
   };
 }
 
-// Made-up to-dos as list_todos, get_todo and the change tools answer them with the ai_apps flag on (ai_app.ai_apps_meta):
+// Made-up to-dos as list_todos, get_todo and the change tools answer them with the ai_apps flag on (machine.app.ai_access.ai_apps_meta):
 // for the fake host's tests and the screenshots. lang/cat: the page's words in another language.
 export function todoFixtures({lang = 'en', cat = null} = {}) {
   const root = 'https://machine.example';

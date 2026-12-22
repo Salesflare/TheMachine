@@ -225,7 +225,7 @@ class NotificationsApp:
 
     def digest_parts(self, current=None, keep=None):
         """What the morning digest is made of as of `current`, for the digest (digest) and the spoken brief a connected AI
-        reads (ai_app, get_spoken_brief): the day's meetings still to come, what is due, what came in overnight, the
+        reads (machine.app.ai_access, get_spoken_brief): the day's meetings still to come, what is due, what came in overnight, the
         waiting to-dos in the dashboard's order (top), the ready ones, the owner's promises due today, and how many wait.
         Each meeting has its account and each to-do its account_ids and area. keep(kind, row) -> bool narrows them to one
         area ('meeting', 'todo' or 'promise' rows; None: all), before the promises are matched to their to-dos; total

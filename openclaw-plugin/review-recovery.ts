@@ -76,7 +76,7 @@ const profileSession = (key: string) => /^agent:main:assistant-review-profile-/.
 // browser and reports them with assistant_signals skills_found. The browser and read-only tools; no shell, no writes.
 const skillsSession = (key: string) => /^agent:main:assistant-review-skills-/.test(key || '');
 export const SKILLS_TOOLS = new Set([...REVIEW_TOOLS, 'browser']);
-// A routine's run (routines_app.py): one read-only turn that reads (assistant_signals, memory lookups, and routineRead's
+// A routine's run (machine/app/routines.py): one read-only turn that reads (assistant_signals, memory lookups, and routineRead's
 // web, browser and gh or git reads) and reports with routine_result. Only these assistant_signals actions: it never
 // suggests, prepares, saves or sends anything; a post or message its job ends in is a draft in its result.
 const routineSession = (key: string) => /^agent:main:assistant-review-routine-/.test(key || '');

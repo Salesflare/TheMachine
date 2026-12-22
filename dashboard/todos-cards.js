@@ -53,7 +53,7 @@ const sourceDay=d=>{const m=/^[\p{L}.]+,?\s+(?:([\p{L}]+)\.?\s+(\d{1,2})|(\d{1,2
 const sourceParts=v=>/^(?:Source:\s*)?(.*?)(?: · ((?:(?! · ).)*?))?(?: \(\+(\d+) more\))?$/is.exec(v||'');
 const sourceText=v=>{const [,head,day,more]=sourceParts(v),rt=/^your routine (.+)$/.exec(head),m=/^(.+?) (from|to) (.+)$/.exec(head),dm=/^Slack DM with (.+)$/.exec(head);
  const up=x=>x&&!/^i[A-Z]/.test(x)?x[0].toUpperCase()+x.slice(1):x;return up(rt?t('From your routine {}',rt[1]):head==='your Fleet'?t('From your Fleet'):dm?t('Slack DM with {} (a source)',dm[1]):m?m[2]==='to'?t('{} to {} (a message)',t(up(m[1])),m[3]):t('{} from {} (a source)',t(up(m[1])),m[3]):t(up(head)))+(day?' · '+sourceDay(day):'')+(more?' '+t('(+{} more) (a source)',more):'')};
-// A routine's to-do (its draft, routines_app.py): "From your routine Check what shipped", the name a link to that routine on
+// A routine's to-do (its draft, machine/app/routines.py): "From your routine Check what shipped", the name a link to that routine on
 // the Routines page (#routines/<id>, routines-page.js openRoutineLink) while it is there. Its draft is the to-do's own text,
 // so there is no original to read.
 const routineSource=s=>{const r=s.routine,day=sourceDay(sourceParts(s.source_line)[2]||'');
@@ -542,8 +542,8 @@ document.addEventListener('click',e=>{const x=e.target.closest?.('[data-clamp].c
 // The … menu's Hand off… opens its sheet in place (Back returns); a click outside, Escape or a choice closes the menu.
 document.addEventListener('click',e=>{const o=e.target.closest('[data-mm-open],[data-mm-back]');if(!o)return;e.preventDefault();const m=o.closest('.more-menu,.chat-menu-list'),sub=m.querySelector('.mm-sub'),go=o.dataset.mmOpen!=null;
  m.classList.toggle('mm-in',go);if(sub)sub.hidden=!go;(go?sub?.querySelector('button:not([data-mm-back])'):m.querySelector('[data-mm-open]'))?.focus()});
-document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('details:is(.more-actions,.chat-menu)')||d.open)return;const m=d.lastElementChild;m?.classList.remove('mm-in');const sub=m?.querySelector('.mm-sub');if(sub)sub.hidden=true},true);
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const d=document.activeElement?.closest?.('details.more-actions[open]');if(!d)return;e.preventDefault();d.open=false;d.querySelector('summary')?.focus()});
+document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('.more-actions,.chat-menu')||d.open)return;const m=d.lastElementChild;m?.classList.remove('mm-in');const sub=m?.querySelector('.mm-sub');if(sub)sub.hidden=true},true);
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const d=document.activeElement?.closest?.('.more-actions[open],.chat-menu[open]');if(!d)return;e.preventDefault();d.open=false;d.querySelector('summary')?.focus()});
 // A Needs you line ends with one mark: a question keeps its "?" instead of getting ".".
 const sentence=t=>{t=String(t).trim();return /[.?!…]$/.test(t)?t:t+'.'};
 // A card waiting on the owner's answer: Answer leads and opens the Change editor under the question; Hand off steps back,
@@ -776,7 +776,7 @@ return html`<article id="task-${s.id}" class="card todo t-${tn}${closed(s)?html`
 // Success notices clear themselves after a few seconds; errors stay until the next notice.
 let noticeTimer;const notice=(text,error=false)=>{const n=$('#notice');n.textContent=text;n.className=error?'error':'';clearTimeout(noticeTimer);if(text&&!error)noticeTimer=setTimeout(()=>{if(n.textContent===text)n.textContent=''},4500)};
 // Preparing shows a live clock and the latest steps the AI run took; Needs your help keeps the technical details folded away.
-const steps=new Map(),openTech=new Set();
+const steps=new Map(),liveDrafts=new Map(),openTech=new Set();
 const elapsed=v=>{const t=Math.max(0,Math.floor((Date.now()-new Date(v))/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 // A preparation that waits on the browser (a sign-in, a captcha, a code) offers it: the viewer when this install has one
 // (with the task's tab brought to the front there too), otherwise its tab brought to the front on this computer.
@@ -805,6 +805,8 @@ const plainDetails=t=>String(t||'').replace(/(?:~|\/home|\/tmp|\/var|\/Users|mem
 // A run's latest three steps, one line each, in a box that keeps its height from the start: the to-do doesn't grow
 // line by line while it works.
 const stepItems=list=>html`${(list||[]).slice(-1).map(x=>html`<li title="${x.title}">${x.title}</li>`)}`;
+// A plain reply while it is written (machine/app/one_turn.py), where its draft lands.
+const liveDraft=id=>liveDrafts.get(id)?html`<div class="draft"><div class="db">${liveDrafts.get(id)}</div></div>`:'';
 // Why a queued run waits (s.preparation_hold from the dispatcher: why, until): said on its to-do instead of "I'll start
 // shortly." for minutes. No hold: it starts within seconds. ai: its start waits for the Gateway to come back (a reboot,
 // a restart), shown instead of a live "Preparing…" timer; it carries on by itself (assistant.py PREPARATION_WAITING).
@@ -820,7 +822,7 @@ if(s.preparation_status==='starting'&&s.preparation_error==='openclaw_unavailabl
 if(s.preparation_status==='queued')return html`<p class="note">${holdNote(s.preparation_hold)||(s.preparation_retried?'That attempt didn’t finish, so I’m trying once more…':s.preparation_signed_in?'Signed in. I’ll start shortly.':'I’ll start shortly.')}</p>`;
 // A blocker that asks the owner already leads as the Needs you line: not said twice.
 if(s.preparation_status==='blocked')return html`${ask?(s.preparation_browser?html`<p class="note">${browserLink(s.id,s.preparation_browser)}</p>`:''):html`<p class="note">${format(s.preparation_reason||'I couldn’t finish this. You can try again or change the request.')} ${browserLink(s.id,s.preparation_browser)}</p>`}${s.preparation_details&&!folded?html`<details class="tech" data-tech="${s.id}" ${openTech.has(s.id)?'open':''}><summary>${ask?'Technical details':'Details'}</summary><pre>${linkText(ask?plainDetails(s.preparation_details):s.preparation_details)}</pre></details>`:''}`;
-return html`<div class="prep"><div class="prep-main"><p class="note">Preparing… ${s.preparation_started_at?html`<span class="elapsed" data-since="${s.preparation_started_at}">${elapsed(s.preparation_started_at)}</span>`:''}${s.preparation_retried?' · second try':''} <span data-browser="${s.id}">${browserLink(s.id,s.preparation_browser)}</span></p><ul class="steps" data-steps="${s.id}" aria-live="polite">${stepItems(steps.get(s.id))}</ul></div><div class="peek" data-peek="${s.id}">${peekHTML(s.id)}</div></div>`}
+return html`<div class="prep"><div class="prep-main"><p class="note">Preparing… ${s.preparation_started_at?html`<span class="elapsed" data-since="${s.preparation_started_at}">${elapsed(s.preparation_started_at)}</span>`:''}${s.preparation_retried?' · second try':''} <span data-browser="${s.id}">${browserLink(s.id,s.preparation_browser)}</span></p><ul class="steps" data-steps="${s.id}" aria-live="polite">${stepItems(steps.get(s.id))}</ul></div><div class="peek" data-peek="${s.id}">${peekHTML(s.id)}</div></div><div class="live-draft" data-live-draft="${s.id}">${liveDraft(s.id)}</div>`}
 // While a preparation works in the browser, its card shows that tab live: a small picture every few seconds (right of
 // the steps; below them on a phone), larger on a click. Only the tab the run opened itself. It stays, with its last
 // picture, between browser steps (the model thinking, a command in between: run_tab) and goes once the run is done

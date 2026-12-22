@@ -1,4 +1,4 @@
-// Scheduling between Machines (meet.py, meet_app.py): a time two Machines agreed shows on the to-do with Book it,
+// Scheduling between Machines (meet.py, machine/app/meet.py): a time two Machines agreed shows on the to-do with Book it,
 // Other time and Not needed; the invite goes out only once both owners tapped Book it. The setting sits in the Network pane.
 // No Machine there (meet_link.py): the email draft carries a booking link, and a time picked on it is a to-do with
 // Book it and Not needed (role link, state picked).

@@ -1,0 +1,203 @@
+"""A Do it that is a plain reply, in one model turn: no Gateway session, no tools, no reading what the start already holds.
+
+Off unless `one_turn_replies` is true. Only when code can tell that the turn has what it needs (one_turn_ask): a first run on a to-do whose messages all came
+whole in its start (prep_reads.inline_block), with nothing newer in their conversations, without files on them, that a reply can answer
+(machine/reply_target.py), and with nothing special about the job: no confirmed step, scheduled check, earlier session,
+routine, skill, follow-up, automation or agent work. The turn itself then says so when a right result needs more (a
+calendar, a lookup, another recipient): the full run takes over with the start that was already put together, so a
+handover costs only that turn.
+
+The result goes through the same save as a run's (card_actions.prepare_action): every check on a draft, the newer
+messages and Slack's reads (handled_check), the hold, the proposal log. A save that is refused goes to the full run too.
+Nothing is ever sent from here. It works on every model route (model_service)."""
+import json
+import sqlite3
+import time
+
+import ai_access
+import help_chat
+import i18n
+import mail_senders
+import model_service
+import next_actions
+import preparation_state
+import run_record
+import run_stamp
+from machine import model_reply, owner_name, reply_target
+from machine.chat import owner_time_line
+from machine.config import LOG
+from machine.kinds import KINDS, SENDS
+from machine.owner_error import OwnerError
+from machine.prompts import bias, one_turn as prompts
+from models import openclaw_model
+from timeutil import now
+
+TURN_SECONDS = 60
+PROFILE_CHARS = 12000
+# The start's blocks the turn reads as they are; one it has no place for sends the to-do to the full run
+READS = ('sources', 'brief', 'records', 'newer', 'team', 'related', 'notes', 'files', 'results', 'inline', 'private_context')
+IGNORES = ('area', 'evidence', 'learn', 'hint', 'skill_reads',  # how to use tools it doesn't have
+           'status', 'no_history')  # its own card and no feedback, which it checks itself (one_turn_ask)
+CONFIG = 'one_turn_replies'
+
+
+class OneTurnApp:
+    ACTIONS = {}
+
+    def one_turn_ask(self, job, request, start, card):
+        """(prompt, targets, facts of the ask) for a to-do one turn can do, or None: the full run."""
+        if self.config.get(CONFIG) is not True or request['session_job_id'] != job['job_id'] or request.get('attachments') or \
+                any(job.get(k) for k in ('finish', 'next_step', 'scheduled_check', 'ai_answer', 'redo', 'redo_fix', 'chase', 'owner_step', 'done_when')) or \
+                str(job.get('decision_id') or '').startswith(('chat-', 'talk')) or start.tail:
+            return None
+        names = {name for name, *_ in start.blocks}
+        parts = getattr(start, 'parts', None)
+        if not parts or 'inline' not in names or names - {*READS, *IGNORES}:
+            return None
+        whole = {v['id'] for v in request.get('_inline_reads') or ()}
+        own = set(json.loads(card['event_ids'] or '[]'))
+        if not own or not own <= whole or request.get('_newer_reads') or request.get('_newer_whole'):
+            return None  # something came after it: what changed is weighed by the full run (evals/one-turn, t04)
+        with self.store.connect() as db:
+            if db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND feedback!='' LIMIT 1", (job['suggestion_id'],)).fetchone():
+                return None  # the owner said something about it: the full run reads and answers that
+            todo = db.execute('SELECT title,body FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()
+            rows = db.execute('SELECT id,kind,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC',
+                              (json.dumps(sorted(whole)),)).fetchall()
+        targets = {}
+        for row in rows:
+            meta = json.loads(row['metadata'] or '{}')
+            if meta.get('attachments') or not (KINDS.get(row['kind']) or {}).get('send'):
+                return None
+            try:
+                _, view, found = self.message_reply_target({'event': row['id']})
+            except (OwnerError, ValueError):
+                continue
+            if view['reply'] == 'reply':
+                targets[row['id']] = found
+        if not targets:
+            return None
+        model = '/'.join(x for x in (request.get('provider'), request.get('model')) if x) or None
+        profile = self.batch_owner_md() if hasattr(self, 'batch_owner_md') else ''
+        text = prompts.prompt(
+            owner_name.full_name(self.config), todo['title'], todo['body'],
+            [(i, SENDS[found['kind']]['name'] if found['kind'] != 'email' else 'email', found['name'] or 'them') for i, found in targets.items()],
+            [f'(Part: {name})\n{block}' if name == 'records' else block for name, block, *_ in start.blocks if name in READS],
+            facts=parts['facts'], rules=parts['rules'], style=parts['style'], plain=bias.plain_writing(model or openclaw_model(self.config)),
+            options=prompts.options_rule(start.options), languages=i18n.prompt_rule(), clock=owner_time_line(), profile=profile[:PROFILE_CHARS])
+        return text, targets, model
+
+    def one_turn_left(self, job):
+        """For the first full run after a one-turn reply: what that turn left on the to-do. It has no session to have it from."""
+        with self.store.connect() as db:
+            if not db.execute("SELECT 1 FROM preparation_calls c JOIN preparation_runs r ON r.job_id=c.job_id WHERE r.suggestion_id=? AND c.call_id='one-turn'",
+                              (job['suggestion_id'],)).fetchone():
+                return ''
+            row = db.execute('SELECT next_action FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()
+        left = [{k: v for k, v in a.items() if k != 'revision'} for a in next_actions.actions(row['next_action'])] if row['next_action'] else []
+        return ('\n\nThe draft on the to-do now, written earlier (its saved next_actions; save them again with what you change):\n'
+                + ai_access.untrusted(json.dumps(left, ensure_ascii=False), 'messages')) if left else ''
+
+    def one_turn(self, job, request, start, card, build=None):
+        """True when this to-do's Do it was done in one turn, its result saved (or it was stopped); False: the full run goes, as always."""
+        begun = time.monotonic()
+        try:
+            ask = self.one_turn_ask(job, request, start, card)
+        except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
+            LOG.warning('one turn not asked error=%s', type(error).__name__)
+            return False
+        if not ask:
+            return False
+        text, targets, model = ask
+        usage, why = [], ''
+        timed = self._timed(job['job_id'])  # the run's timing line says which way it went (run_timing.py)
+        timed.update(path='handed_over', **({'build': build} if build is not None else {}))
+        try:
+            reply = self.one_turn_call(job, text, model, request.get('thinking'), usage)
+            took = timed['one_turn'] = time.monotonic() - begun
+            answer = prompts.parse(reply)
+            if answer[0] == 'more':
+                why = 'needs_more'
+            elif not self.still_starting(job):
+                why = 'stopped'
+            else:
+                saved = self.one_turn_save(job, request, answer, targets)
+                timed.update(path='one_turn', turns=1, model=took)
+                self.one_turn_end(job, request, model, usage)
+                LOG.info('one turn reply job=%s result=%s turn=%.1fs all=%.1fs', job['job_id'], saved.get('status'), took, time.monotonic() - begun)
+                return True
+        except help_chat.Unavailable:
+            why = 'no_answer'
+        except model_reply.Unreadable:
+            why = 'unreadable'
+        except (OwnerError, ValueError, KeyError, TypeError) as error:
+            why = 'save_refused' if isinstance(error, ValueError) else type(error).__name__
+        finally:
+            self.one_turn_shown.pop(job['job_id'], None)
+        LOG.info('one turn handed over job=%s why=%s after=%.1fs', job['job_id'], why, time.monotonic() - begun)
+        return why == 'stopped'  # nothing is wanted anymore: no full run either
+
+    def one_turn_call(self, job, text, model, thinking, usage):
+        """The turn, on whatever route the owner's model has (model_service). A stand-in in tests: self.one_turn_model."""
+        stand_in = getattr(self, 'one_turn_model', None)
+        if stand_in:
+            return stand_in(text)
+        return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, usage=usage, purpose='one_turn',
+                                 on_text=lambda so_far: self.one_turn_shown.__setitem__(job['job_id'], so_far))
+
+    @property
+    def one_turn_shown(self):
+        """{job id: the turn's reply so far}, in memory only and while the turn runs."""
+        return self.__dict__.setdefault('_one_turn_text', {})
+
+    def one_turn_draft(self, job_id):
+        """The draft as far as it is written, for the to-do's page (preparation_progress); '' when there is none."""
+        return prompts.so_far(self.one_turn_shown.get(job_id))
+
+    @staticmethod
+    def one_turn_result(answer, targets):
+        """The save's arguments for the turn's answer: where the draft goes comes from the message it answers, never from the turn."""
+        if answer[0] == 'done':
+            return {'outcome': 'already_done', 'body': answer[1]}
+        _, draft, details = answer
+        found = targets.get(details['reply_to'])
+        if not found:
+            raise ValueError('reply_to_unlisted')
+        action = {**reply_target.fields(found), 'label': 'Send reply' if found.get('in_reply_to') or found['kind'] != 'email' else 'Send', 'body': draft}
+        if found['kind'] == 'email' and (found.get('people') or {}).get('all'):
+            action['cc'] = [a for _, a in mail_senders.addresses(found['people']['cc'])]
+        options = details.get('response_options')
+        owed = details.get('still_owed')
+        if isinstance(owed, dict) and owed.get('what'):
+            action['still_owed'] = {k: str(owed[k]) for k in ('what', 'due') if owed.get(k)}
+        needs = ' '.join(str(details.get('needs') or '').split()) or 'check the draft and send it'
+        return {'outcome': 'needs_you', 'needs': needs, 'needs_first': False, 'body': ' '.join(str(details['body']).split()), 'next_actions': [action],
+                **({'response_options': options} if isinstance(options, dict) and options else {})}
+
+    def one_turn_save(self, job, request, answer, targets):
+        """Admit the run as the Gateway's would be, then save as its prepare call does, journaled."""
+        args = {'suggestion_id': job['suggestion_id'], 'job_id': job['job_id'], **self.one_turn_result(answer, targets)}
+        self.run_reads.mark(job['job_id'], request.get('_inline_reads') or ())
+        self.handled_told(job['job_id'], request.get('_newer_whole') or ())
+        saved = self.action('prepare', args)
+        call = {'job_id': job['job_id'], 'call_id': 'one-turn', 'tool': 'assistant_signals'}
+        with self.store.connect() as db:
+            preparation_state.insert_call(db, {**call, 'params': {'action': 'prepare', 'args': args}}, now())
+        with self.store.connect() as db:
+            preparation_state.tool_result(db, {**call, 'result': saved}, now())
+        return saved
+
+    def one_turn_end(self, job, request, model, usage):
+        """The run on record: its start, its result, what it ran on. The to-do has no session with it: the owner's next word
+        on it starts one with everything in it (preparations.session_job_id '': none; NULL is filled in as the service starts)."""
+        stamp, spent = now(), usage[0] if usage else {}
+        provider, _, name = (model or openclaw_model(self.config) or '').partition('/')
+        with self.store.connect() as db:
+            preparation_state.start_settled(db, job['job_id'])
+            run_record.capture(db, self.config, request, {'status': 'admitted'}, self.store.code_version, stamp)
+            run_stamp.started(db, request, {'status': 'admitted'}, stamp)
+            run_record.report(db, job['job_id'], stamp, spent.get('provider') or provider, spent.get('model') or name, spent.get('input'), spent.get('output'))
+            preparation_state.end_run(db, job['job_id'], 'ok', stamp)
+            run_record.capture(db, self.config, request, {'status': 'ok'}, self.store.code_version, stamp)
+            preparation_state.no_session(db, job['job_id'])
+        self.run_timed(job['job_id'], 'ok')

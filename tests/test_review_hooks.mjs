@@ -78,7 +78,7 @@ const skillsCtx={...ctx,sessionKey:'agent:main:assistant-review-skills-'+'c'.rep
 assert.notEqual((await hooks.before_tool_call({toolName:'browser',params:{action:'open'}},skillsCtx))?.block,true);
 assert.notEqual((await hooks.before_tool_call({toolName:'assistant_signals',params:{action:'skills_found',args:{}}},skillsCtx))?.block,true);
 for(const toolName of ['exec','write','message'])assert.equal((await hooks.before_tool_call({toolName,params:{command:'ls'}},skillsCtx)).block,true);
-// A routine's run (routines_app.py) only reads, then reports with routine_result: no browser, shell, writes, or any
+// A routine's run (machine/app/routines.py) only reads, then reports with routine_result: no browser, shell, writes, or any
 // assistant_signals action that suggests, prepares or saves.
 {const routineCtx={...ctx,sessionKey:'agent:main:assistant-review-routine-'+'e'.repeat(32),runId:'routine-run'};
  for(const action of ['events','status','related','graph','routine_result'])assert.notEqual((await hooks.before_tool_call({toolName:'assistant_signals',params:{action}},routineCtx))?.block,true,action);

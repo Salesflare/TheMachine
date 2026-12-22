@@ -3,7 +3,7 @@ title: Pages
 area: graph
 summary: Private pages your Machine keeps up to date from your messages and connected services, like a comparison of quotes or a project overview.
 covers: tab:pages
-code: living_pages.py, living_watch.py, page_figures.py, note_pages_app.py, dashboard/pages.js, dashboard/pages-edit.js
+code: living_pages.py, living_watch.py, page_figures.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-edit.js
 order: 8
 ---
 **Pages** is an experiment. When it's on for your Machine, it shows in the sidebar.

@@ -19,7 +19,7 @@ OpenClaw main agent, isolated review turns started by the service → to-dos
 Telegram bot (via OpenClaw) ⇄ owner decisions ⇄ dashboard on your tailnet · `assistant` CLI
                 │
                 ▼
-Do it → isolated preparation turn of the same agent → result, draft + Send, or blocker
+Do it → one model turn when it is a plain reply with everything at hand (`one_turn_replies`, off by default), else an isolated preparation turn of the same agent → result, draft + Send, or blocker
 ```
 
 | Path | Role |
@@ -55,7 +55,7 @@ Do it → isolated preparation turn of the same agent → result, draft + Send, 
 | `voice_labels.py`, `voice_labels_worker.py` | [Voice labels](voice.md#voice-labels-listen-all-day), an owner-only experiment: who said what in Listen all day's transcripts, told apart by voice on the Machine, in Voice input's virtualenv |
 | `talk_live.py`, `helpers/talk-live-run.mjs` | [Talk](talk-live.md): a spoken conversation in a to-do's chat with OpenAI's Realtime voice, started by the Gateway (ChatGPT sign-in or API key); read-only tools, requests to the to-do's chat, a send only after a confirm question and a clear yes (with Undo), the transcript kept in the chat |
 | `crm_fields.py` | Custom fields per record type (text, number, date, choice; values sealed at rest) and tags, kept through rebuilds and merges |
-| `meet.py`, `meet_app.py` | [Scheduling between Machines](scheduling-between-machines.md): a meeting request asks the other person's Machine, and **Book it** writes the owner's own calendar |
+| `meet.py`, `machine/app/meet.py` | [Scheduling between Machines](scheduling-between-machines.md): a meeting request asks the other person's Machine, and **Book it** writes the owner's own calendar |
 | `deploy/` | Example systemd units (the service, an optional local embedding server) and Caddyfile |
 | `tests/` | Offline tests (`test_*.py`, `test_*.mjs`), run by `scripts/test.py` from the repository root |
 
@@ -322,7 +322,9 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   rows are the only state (`machine/store/ahead_hold.py`, `machine/app/ahead_hold.py`).
 - **Handed on.** A to-do's preparation starts from what its review found: the job message lists the to-do as saved
   and each message it came from with who wrote it, to whom, the subject, the thread and the time (never the text), and
-  asks the run to look up only what is still missing. Within one run, a message it already read whole comes back from
+  asks the run to look up only what is still missing. It also holds what most runs asked for first: the to-do's own
+  `status` with the owner's latest words, and the calls of its earlier runs when they are short, which then count as read
+  (`machine/app/start_status.py`). Within one run, a message it already read whole comes back from
   `events` or `related` as its id under `already_read` with a short note, instead of the whole text again;
   `again: true` reads it anew. A `preparation_history` page it already got comes back as `unchanged`, and `slack_read`
   lists only the messages new since the run's last read of that conversation. A run that asked `slack_read` for a

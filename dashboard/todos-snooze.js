@@ -20,7 +20,7 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 .month-nav strong{color:var(--cream)}
 .month-nav button{padding:4px 12px;background:transparent}
 .month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.month-grid>span{text-align:center;font:.72rem var(--mono);color:var(--faint);padding:4px 0}
+.month-grid>span{text-align:center;font:500 .75rem var(--sans);color:var(--faint);padding:4px 0}
 .month-grid>button{padding:5px 0;border-radius:8px;min-width:0;min-height:36px;background:transparent;border-color:transparent;font-variant-numeric:tabular-nums}
 .month-grid>button:hover{background:var(--surface-2);border-color:var(--border-strong)}
 .month-grid>button.today{border-color:var(--amber)}

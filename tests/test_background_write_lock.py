@@ -1,5 +1,5 @@
 """A press on a to-do never fails behind background work: the review step (machine/app/review.py review_step), the
-recurring step (recurring_app.py recurring_step), the Intercom redraft (Store.redraft_intercom_emails), the preparation
+recurring step (machine/app/recurring.py recurring_step), the Intercom redraft (Store.redraft_intercom_emails), the preparation
 step (machine/app/preparation.py preparation_step) and a task app's write pass (connectors/<app>.py write) read what
 they need outside a write transaction and take the write lock only briefly to write, so a snooze waits a moment, never
 past its busy timeout. Like test_history_write_lock.py: every source is faked, and the slowness of a large, busy database is

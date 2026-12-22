@@ -187,7 +187,7 @@ class Experience(Base):
 
     def queries(self):
         """The statements and the messages read for one history, called as get_todo calls it."""
-        import ai_app
+        from machine.app import ai_access as ai_app
         read = []
         readings = ai_experience.event_store.readings
         with self.db() as db:

@@ -112,7 +112,7 @@ bears on as "Historical, not current". No model call.
 A routine's run got no voice block, so a draft it left didn't follow how the owner writes on that channel. A run that
 leaves a draft now gets the owner's voice for its channel (the `voice` block of the `routine` recall): All and the block
 of the account the draft goes out from, whole blocks only, up to 800 characters. Never judged from the run's words: a
-routine that left a draft before gets it in its turn's message (`routines_app.routine_draft_channels`); a run that
+routine that left a draft before gets it in its turn's message (`machine.app.routines.routine_draft_channels`); a run that
 hands in its first draft gets it back once, nothing saved, to follow it (`routine_draft_voice`). A service its words
 or the draft's title name (Slack, LinkedIn) only goes first. A run that hands in no draft gets nothing. Logged as
 `voice` (by channel) under `routine` in `memory_use`.

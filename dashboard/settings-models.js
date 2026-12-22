@@ -41,7 +41,7 @@ function cmSwap(box,h){if(cmOpen?.box===box||box.dataset.html===String(h))return
 function cmPaint(kind){const box=$(kind==='help'?'#help-model':'#chat-model');if(box)cmSwap(box,cmPill(kind))}
 function renderChatModel(){const cm=state.chat_model,box=$('#model-chats');if(!box||cmOpen?.box===box)return;box.hidden=!cm?.known||!cm.models.length;if(box.hidden)return;
  const cur=cm.default||{},levels=cmEntry(cur.model)?.levels||[];
- cmSwap(box,html`${html`<div class="section-head"><h3>Chats</h3><p>What to-do chats and Help use. Each chat can pick its own under its message box.</p></div><div class="list settings-list"><div><span class="grow"><strong>Model</strong><small>Only models your sign-in offers.</small></span>${cmTrigger('default','model',modelName(cur.model),'select-like',html` translate="no"`)}</div>`}${levels.length>1?html`<div><span class="grow"><strong>Thinking</strong><small>More thinking is slower and uses more of your plan.</small></span>${cmTrigger('default','think',THINKING[cur.thinking]||cur.thinking||'','select-like')}</div>`:''}</div>`)}
+ cmSwap(box,html`${html`<div class="section-head"><h2>Chats</h2><p>What to-do chats and Help use. Each chat can pick its own under its message box.</p></div><div class="list settings-list"><div><span class="grow"><strong>Model</strong><small>Only models your sign-in offers.</small></span>${cmTrigger('default','model',modelName(cur.model),'select-like',html` translate="no"`)}</div>`}${levels.length>1?html`<div><span class="grow"><strong>Thinking</strong><small>More thinking is slower and uses more of your plan.</small></span>${cmTrigger('default','think',THINKING[cur.thinking]||cur.thinking||'','select-like')}</div>`:''}</div>`)}
 // Saves a pick: Settings' default, Help's own (for this Help chat only) or the open to-do chat's own
 async function cmSave(kind,which,value){const cur=cmCurrent(kind)||{};
  const next=which==='model'?{model:value,thinking:cmNearest(cur.thinking,cmEntry(value)?.levels)}:{model:cur.model,thinking:value};
@@ -108,8 +108,8 @@ if(lazyIn('settings'))renderModelPanel();renderChatModel();cmPaint('chat');rende
 return html`<div class="usage"><span>${t('{}: {}% used',p.name+' '+label(w.label),+w.used|0)}${when}</span><progress max="100" value="${+w.used|0}">${+w.used|0}%</progress></div>`})}`)}`)}
 const RELATIVE_FMT=new Map(),relativeFmt=loc=>{let f=RELATIVE_FMT.get(loc);if(!f)RELATIVE_FMT.set(loc,f=new Intl.RelativeTimeFormat(loc,{numeric:'auto'}));return f};  // one per locale, as localeFmt
 const ago=v=>{if(!v)return t('Not yet');const s=(new Date(v)-Date.now())/1000,a=Math.abs(s),f=relativeFmt(DL);for(const[u,n]of[['day',86400],['hour',3600],['minute',60]])if(a>=n)return f.format(Math.round(s/n),u);return a<45?t('just now'):f.format(Math.round(s/60),'minute')};
-const time=(v,plain)=>html`<time class="${plain?'':'mono '}muted" datetime="${v||''}" title="${date(v)}">${ago(v)}</time>`;
-const timeNode=(v,plain)=>make('time',{class:(plain?'':'mono ')+'muted',datetime:v||'',title:date(v)},ago(v));
+const time=v=>html`<time class="muted" datetime="${v||''}" title="${date(v)}">${ago(v)}</time>`;
+const timeNode=v=>make('time',{class:'muted',datetime:v||'',title:date(v)},ago(v));
 // A signal's time as people say it: Today 08:46, Yesterday 17:20, Wed, Oct 21 09:00 (the year only when it isn't this
 // one), no seconds; a meeting as a range, Tomorrow 10:46 to 11:46
 const humanDay=d=>{const t=new Date(),k=localDay(d),off=n=>{const x=new Date(t);x.setDate(t.getDate()+n);return localDay(x)};return k===off(0)?'Today':k===off(-1)?'Yesterday':k===off(1)?'Tomorrow':localeDate(d,DL,{weekday:'short',day:'numeric',month:'short',...(d.getFullYear()!==t.getFullYear()?{year:'numeric'}:{})})};

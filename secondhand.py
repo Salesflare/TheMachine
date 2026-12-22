@@ -1,5 +1,5 @@
 """Second-hand finds (docs/help/routines.md, "Templates"): new listings on a second-hand search the owner set, each
-judged on its condition and seller, on one open to-do per search when any pass. The plain-code part; secondhand_app.py runs it.
+judged on its condition and seller, on one open to-do per search when any pass. The plain-code part; machine/app/secondhand.py runs it.
 
 A routine per search (routine_templates 'many'): the owner pastes a search page from any second-hand site (Marktplaats,
 2dehands, Vinted, eBay, Facebook Marketplace, Kleinanzeigen, Leboncoin, ...) and, optionally, filters in plain words

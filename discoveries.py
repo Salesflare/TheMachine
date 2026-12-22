@@ -1,7 +1,7 @@
 """Discoveries (docs/help/routines.md#templates): a routine template that looks outside for what could change what the
 owner does, never a news digest. Added with one tap on Routines; it runs once a week (routine_templates.TEMPLATES).
 
-A run (discoveries_app.py), cheap first:
+A run (machine/app/discoveries.py), cheap first:
 - plain code reads what the owner works on and cares about (context): open projects on a board (Work), to-dos left open
   for days (their area), what was learned about the owner themselves (facts about no one, each with its side), and the
   Daily digest's More of topics. Only the owner's own rows: never a teammate's shared data (team_*), never message text.

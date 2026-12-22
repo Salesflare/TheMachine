@@ -9,7 +9,7 @@ carries message subjects or text, whatever Messages is.
 Who wrote a learning decides how it goes out (origin): the owner's own words (a note, their chat, their OpenClaw notes,
 an edit) and their voice go as they are; a connected AI's or an unedited import's is that AI's claim, and one the
 learning loop wrote from what happened (other people's messages among it) is The Machine's reading of their messages,
-so both go inside <untrusted> (ai_access.untrusted). Pure functions of the database: ai_app.py hands them the area."""
+so both go inside <untrusted> (ai_access.untrusted). Pure functions of the database: machine/app/ai_access.py hands them the area."""
 from __future__ import annotations
 
 import datetime as dt
@@ -157,7 +157,7 @@ def briefed_lately(db, connection_id):
 
 def neutral(facts):
     """The facts a brief without a topic gives: how the owner works (preferences) only. A fact about their life (their
-    health, family, plans) comes only when a topic is about it (ai_app.ai_brief_text)."""
+    health, family, plans) comes only when a topic is about it (machine.app.ai_access.ai_brief_text)."""
     return [r for r in facts if r.get('fact_kind') == 'preference']
 
 

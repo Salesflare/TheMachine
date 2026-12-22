@@ -225,11 +225,12 @@ def spent(event):
     return found
 
 
-def _answer(response, deadline, said=None):
+def _answer(response, deadline, said=None, on_text=None):
     """The text of a streamed Codex answer (server-sent events): the deltas, else the completed response's text. Only
     a stream that reached response.completed is an answer: one that ends or breaks before it raises (never part of
     an answer). A failure before any text raises _Refused (OpenClaw's path may take it), after some text ValueError.
-    What the completed response says it used goes into `said` (a dict), when given."""
+    What the completed response says it used goes into `said` (a dict), when given. on_text gets the text so far with
+    every piece, to show while it is written: never an answer itself."""
     parts, read = [], 0
     for raw in response:
         read += len(raw)
@@ -245,6 +246,8 @@ def _answer(response, deadline, said=None):
         kind = event.get('type') if isinstance(event, dict) else None
         if kind == 'response.output_text.delta' and isinstance(event.get('delta'), str):
             parts.append(event['delta'])
+            if on_text:
+                on_text(''.join(parts))
         elif kind in ('response.failed', 'error'):
             if not parts:
                 raise _Refused(kind)
@@ -262,10 +265,10 @@ def _answer(response, deadline, said=None):
 
 
 def run(config, text, model=None, thinking=None, timeout=120, opener=urllib.request.urlopen, url=None, now=time.time, usage=None,
-        purpose=None):
+        purpose=None, on_text=None):
     """One turn's reply text. Raises Down (not sent, or not answered: OpenClaw's path) or help_chat's Unavailable
     (sent, no whole answer). What an answered turn used goes into the `usage` list (model_service.counted). `purpose`
-    (batch_review, first_pass, ...) picks the turn's prompt_cache_key (cache_key); its session is a new one each turn."""
+    (batch_review, first_pass, ...) picks the turn's prompt_cache_key (cache_key); its session is a new one each turn. `on_text`: see _answer."""
     body, headers = request(config, text, model, thinking)
     body['prompt_cache_key'] = cache_key(_token(config), purpose, f"{PROVIDER}/{body['model']}")
     found = credential(config, now)
@@ -290,7 +293,7 @@ def run(config, text, model=None, thinking=None, timeout=120, opener=urllib.requ
     said = {}
     try:
         with response:
-            answer = _answer(response, deadline, said)
+            answer = _answer(response, deadline, said, on_text)
     except _Refused as refused:
         raise Down(f'refused_{refused}') from None  # failed before any of the answer: OpenClaw's path takes it
     except (socket.timeout, TimeoutError):

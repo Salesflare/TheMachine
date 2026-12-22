@@ -54,7 +54,7 @@ SERVICE_LISTS = {
     'machine/store/message_view.py': 1,
     'mail_grants.py': 1,
     'onboarding.py': 11,
-    'routines_app.py': 1,
+    'machine/app/routines.py': 1,
     'sandbox/check_fixture.py': 1,
     'sandbox/derive_profile.py': 1,
     'scripts/test.py': 1,

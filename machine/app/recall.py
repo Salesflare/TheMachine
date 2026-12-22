@@ -54,8 +54,8 @@ def recall(app, purpose, about=None, budget=0):
       only for the channels its drafts go out on; up to ROUTINE_FACTS and ROUTINE_RULES characters), so a
       run and the draft it may leave follow them; voice(channels):
       the owner's voice for the channels a draft of the run may go out on (Store.voice_text, up to ROUTINE_VOICE
-      characters), read for a routine that left a draft before (routines_app.routine_draft_channels) or when a run
-      hands its first one in (routines_app.routine_draft_voice); results(room): earlier Do it results that share its
+      characters), read for a routine that left a draft before (machine.app.routines.routine_draft_channels) or when a run
+      hands its first one in (machine.app.routines.routine_draft_voice); results(room): earlier Do it results that share its
       name and words, of the companies it works in when a message started it, else of Work, in what its facts left of
       ROUTINE_FACTS (result_search.routine_lines).
     - talk: facts(words) for its recall tool: the owner's own facts and rules that share the words in their plain
