@@ -1023,7 +1023,10 @@ differently, the same topic in another source, an answer that already came in.
   nears its 2-minute timeout while the server also serves OpenClaw.
 - **Queries.** `assistant_signals related` takes explicit `account_ids` and `event_ids` and/or a `query`, `limit` up to
   20 and optional `exclude_event_ids`, and returns the `events` shape plus a `similarity`. With a query, the meaning
-  ranking is fused with full-text ranking; `events` with `semantic:true` uses the same. Without embeddings
+  ranking is fused with full-text ranking; `events` with `semantic:true` uses the same. With `closeness_ranking: true` in
+  the `embeddings` block (off by default) what either one finds is ordered by its closeness plus 0.3 times the share of
+  the words asked that it has, rare words counting more, instead of by its places in the two lists: on made-up questions
+  in eight languages the answer was in the first 3 for 84% instead of 71% ([evals/meaning-search](../evals/meaning-search/README.md)). Without embeddings
   it searches by words: messages with every word, or, when none has them all, up to 12 with most of the rarer ones,
   each shown where they are (`embeddings.word_passages`). `account_ids:["all"]` searches
   every account (for `events` and `related` only).
