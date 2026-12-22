@@ -443,6 +443,8 @@ Nothing is sent, submitted, paid or changed before you confirm. Reviews can requ
 
 The default is 24 drafts in 24 hours, including up to six started by rank. The last quarter is kept for urgent work or work due within two days. The rest goes mostly to kinds of to-dos whose drafts you use and direct asks. Included AI paces drafts and automated follow-ups together against 40% of the remaining monthly budget, spread over the days left. See `prepare_ahead`, `prepare_ahead_per_day` and `prepare_ahead_top` in [Configuration](configuration.md).
 
+<a id="draft-on-open"></a>**When you open a to-do.** With `draft_on_open` on (off by default), a to-do that waits for your reply and has no draft gets one when you open it and stay on it for a moment. Only a plain reply is written this way, in one model turn: nothing is sent, no page opens and no tool runs. **Do it** pressed meanwhile joins the draft already being written. If the reply needs more than that, the to-do stays as it was and **Do it** works as always. Leaving the to-do doesn't stop it. It happens once until something new comes in, and counts toward the same 24 drafts.
+
 **Far behind on reviews** (after a usage limit or a long pause), an AI plan's room goes to the reviews first. New to-dos still arrive at once, with **Do it**, but their drafts wait: until the Machine has caught up (newest first), or 15 hours at most (oldest first), one after another and as the usage budget allows. Urgent work, work due or closing within 2 days and a to-do you open don't wait. One you close, snooze, hand off or start yourself is no longer drafted ahead. With an API key, Azure, a local model or a working backup model nothing waits, nor in a new Machine's first day.
 
 ## The Machine fixes itself

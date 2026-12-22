@@ -41,6 +41,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'draft-on-open', 'date': '2026-12-23', 'weight': 2, 'flag': 'draft_on_open', 'title': 'The draft is there when you open it',
+     'text': 'Open a to-do that waits for your reply and I write the draft right away. You read it, change it and send it yourself.',
+     'art': 'opened'},
     {'id': 'graph-describe', 'date': '2026-12-22', 'weight': 2, 'title': 'Find people by describing them',
      'text': 'Type “customers in London I haven’t spoken to since summer” in the Graph’s search, and I set the filters. Works for organizations and projects too.',
      'action': {'label': 'Open People', 'run': 'go-people'}, 'art': 'describe'},

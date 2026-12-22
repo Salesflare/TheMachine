@@ -58,7 +58,7 @@ from machine.config import WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
 from machine.sources import browser_history, coding_chats, groups
-from machine.store import message_delivery
+from machine.store import message_delivery, open_drafts
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
 from machine.sources.slack import slack_first_import_progress, SLACK_ID, slack_name_table, slack_named
@@ -1089,6 +1089,7 @@ class ViewsStore(ConversationStore):
                                       preparation_questions=blocker_questions(job.get('questions')) if asks else [],
                                       preparation_no_questions=asks and job.get('questions')=='[]',
                                       preparation_cause=job.get('cause'),preparation_signed_in=str(job['decision_id']).startswith('signed-in:'),
+                                      preparation_opened=open_drafts.mine(job['decision_id']) and job['status'] in ('queued','starting','running'),
                                       preparation_move_to=job.get('move_to') if job['status']=='blocked' else None,
                                       preparation_use=use_view(db,job.get('use_events')) if job['status']=='blocked' else None,
                                       preparation_connect=job.get('connect') if job['status']=='blocked' and not job['error'] else None,

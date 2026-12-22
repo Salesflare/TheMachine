@@ -63,6 +63,7 @@ OWNER_ACTIONS = {
     'detect_signature',
     'digest_row_hide',
     'done_milestone_seen',
+    'draft_on_open',
     'edit_fact',
     'feedback_reply',
     'fleet_ask',
@@ -289,6 +290,7 @@ VOICE_ACTIONS = {
 OWNER_ACTIONS |= VOICE_ACTIONS
 # What a to-do's Do it needs, read before the press (machine/app/prep_context.py): reads only, from the dashboard only
 OWNER_ACTIONS |= {'todo_ready'}
+OWNER_ACTIONS |= {'draft_on_open'}  # the draft of a to-do they opened (machine/app/draft_on_open.py): never sent, once per state
 # Talk live (talk_live.py): a spoken conversation about a to-do, from the owner's dashboard only. It reads, asks the
 # to-do's chat as a typed message would, and sends one draft on screen only after a confirm question and a clear yes.
 TALK_ACTIONS = {

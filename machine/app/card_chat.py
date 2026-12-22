@@ -25,7 +25,7 @@ import i18n
 import meeting_prep
 from preparation_state import provider_wait_note
 from machine import action_basis, names as display_names
-from machine.browser import preparation_steps, run_tab, same_browser
+from machine.browser import PREPARING_DRAFT, PREPARING_THINKING, preparation_steps, run_tab, same_browser
 from machine.cards import CHAT_HANDLE, blocker_questions
 from machine.delivery.push import NOTICE_DECISION
 from machine.chat import (
@@ -146,6 +146,8 @@ class CardChatApp:
         if job['status'] in ('starting', 'running'):
             with self.store.connect() as db:
                 step = (preparation_steps(db, job['job_id'], 1) or [None])[-1]
+            if job['job_id'] in self.one_turn_shown:  # a plain reply in one turn (one_turn.py) has no steps of its own
+                step = {'title': PREPARING_DRAFT if self.one_turn_draft(job['job_id']) else PREPARING_THINKING, 'at': None}
         found = self.card_chat_gateway({'session_key': 'agent:main:assistant-review-preparation-' + (job['session_job_id'] or job['job_id']),
                                         'cursor': gateway_cursor, 'limit': CHAT_HISTORY_LIMIT})
         if not isinstance(found, dict) or found.get('error') or not isinstance(found.get('messages', []), list):

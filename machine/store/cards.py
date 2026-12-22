@@ -617,6 +617,12 @@ def offer_merge(db, own, other_id):
                     'Other signals in this call were not saved; suggest them again without the owner\'s signal.'}
 
 
+def ahead_dropped(db, sid, stamp):
+    """A draft ahead that came to nothing and leaves nothing to tell (open_drafts.put_back): the to-do waits as before."""
+    db.execute('UPDATE suggestions SET early=0 WHERE id=?', (sid,))
+    todo_moves.transition(db, sid, todo_states.PENDING, 'draft_not_ready', at=stamp)
+
+
 def settle_ahead(db):
     """A prepared-ahead card whose run got stuck goes to the owner as a new to-do instead. Its blocker stays
     (preparation blocked): the to-do shows "Needs your help" with the reason and questions, and Answer or Try

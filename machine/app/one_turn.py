@@ -154,6 +154,8 @@ class OneTurnApp:
                 why = 'needs_more'
             elif not self.still_starting(job):
                 why = 'stopped'
+            elif answer[0] == 'done' and self.open_draft_alone(job):  # opening a to-do never says it is done
+                why = 'looks_done'
             elif answer[0] == 'look':  # a lookup that failed, was too slow or found too much, or a second one
                 why = 'needs_lookup'
             else:
@@ -177,6 +179,10 @@ class OneTurnApp:
             return True  # nothing is wanted anymore: no full run either
         return self.one_turn_handed(job, request, start, found, why)
 
+    def one_turn_never(self, job_id):
+        """This run goes the full way (one_turn_ask leaves it alone)."""
+        self.__dict__.setdefault('_one_turn_not', set()).add(job_id)
+
     def one_turn_same_side(self, job, start):
         with self.store.connect() as db:
             self.lookup_guard(db, job['suggestion_id'], start.side)
@@ -198,7 +204,7 @@ class OneTurnApp:
             moved = why == 'moved' or start.side is not None and self.lookup_area(db, job['suggestion_id']) != start.side
             if moved:
                 again = preparation_state.start_over(db, job['job_id'], now())
-                self.__dict__.setdefault('_one_turn_not', set()).add(again)
+                self.one_turn_never(again)
         if moved:
             LOG.info('one turn starts over job=%s why=moved', job['job_id'])
             return True

@@ -68,7 +68,7 @@ def candidates(db, current, lift=None):
     return ranked(rows, db, current, lift)
 
 
-def decision(db, sid, event_ids):
+def decision(db, sid, event_ids, prefix=PREFIX):
     """A ranked run only on live evidence it hasn't already tried. Earlier runs use their recorded input versions;
     if an older run has no versions, leave its result in place. No new table or guessed version for old results."""
     card = db.execute(f"""SELECT s.status,s.event_ids,s.next_action,p.status prep_status,p.job_id,p.updated_at,p.decision_id
@@ -84,7 +84,7 @@ def decision(db, sid, event_ids):
     if not versions:
         return
     basis = hashlib.sha256(json.dumps(sorted(versions.items())).encode()).hexdigest()
-    key = f'{PREFIX}{sid}:{basis}'
+    key = f'{prefix}{sid}:{basis}'
     if db.execute('SELECT 1 FROM decisions WHERE id=?', (key,)).fetchone():
         return
     if card['job_id']:

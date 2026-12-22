@@ -16,7 +16,7 @@ is most likely to use, read from what is already on this Machine, with no model 
 Nothing is kept: each count reads the to-dos and decisions as they are."""
 import datetime as dt
 
-from machine.store import todo_likely
+from machine.store import ahead_hold, todo_likely
 from timeutil import now
 
 PER_DAY = 24      # drafts ahead in 24 hours, the default of prepare_ahead_per_day
@@ -87,7 +87,7 @@ def cap(per_day, pressing=False, share=None, asked=False):
 
 def share(db, kind):
     """Of the drafts ahead made from this kind of signal (the to-do's first one) in WINDOW_DAYS, the part the owner
-    used (Do it or Send); None under SEEN of them."""
+    used (Do it or Send); None under SEEN of them. One written on opening is no guess of what they would use: left out."""
     if not kind:
         return None
     current = dt.datetime.fromisoformat(now())
@@ -95,8 +95,8 @@ def share(db, kind):
     seen, used = db.execute(
         "SELECT count(*),coalesce(sum(EXISTS(SELECT 1 FROM decisions u WHERE u.suggestion_id=s.id AND u.choice IN ('accept','send'))),0) "
         "FROM suggestions s JOIN events e ON e.id=json_extract(s.event_ids,'$[0]') WHERE e.kind=? AND s.id IN "
-        "(SELECT suggestion_id FROM decisions WHERE choice='prepare_ahead' AND created_at>=? AND created_at<?) "
-        'AND s.id NOT IN (SELECT suggestion_id FROM follow_up_cards)', (kind, since, until)).fetchone()
+        "(SELECT suggestion_id FROM decisions WHERE choice='prepare_ahead' AND created_at>=? AND created_at<? AND id NOT LIKE ?) "
+        'AND s.id NOT IN (SELECT suggestion_id FROM follow_up_cards)', (kind, since, until, ahead_hold.OPENED + '%')).fetchone()
     return used / seen if seen >= SEEN else None
 
 

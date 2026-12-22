@@ -112,6 +112,12 @@ const WN_ART={
    +wnR('t',x,y+10,w,24,12)+wnBar(x+12,y+19,w-24,'m')
    +[0,1].map(j=>wnC(j?'t':'f',356+j*14,y+22,8)).join('')}).join(''),
  chats:()=>wnChat(),
+ // A to-do being opened (its row pressed) and the draft that is there: the message it answers, the reply lit up, Send
+ opened:()=>wnR('c',24,44,140,92,12)+wnC('m',48,68,9)+wnBar(66,60,80,'s')+wnBar(66,72,56)+wnR('f',34,92,120,32,8)+wnBar(46,105,72,'m')
+  +wnGo(176,90,14,2)
+  +wnR('c',208,14,180,152,12)+wnBar(224,30,104,'s')+wnBar(224,44,76)
+  +wnR('f',222,62,152,68,10)+wnStar(238,80,7.5)+wnBar(254,76,104,'m')+wnBar(234,94,126,'m')+wnBar(234,108,88,'m')
+  +wnR('m',314,138,60,20,10)+wnBar(330,145,28,'t'),
  // An email being written, with the line over its box lit up: a teammate and what they did
  teammate:()=>wnR('c',70,12,300,156,12)+wnBar(90,30,20,'b')+wnBar(118,30,96,'s')+'<path class="e" d="M70 48h300"/>'
   +wnR('f',84,58,190,32,10)+wnC('m',102,74,9)+wnBar(119,71,138,'m')
