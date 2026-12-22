@@ -88,7 +88,7 @@ class DocsApp:
                 if doc_pages.refused(error):  # gone or closed to the owner (doc_pages.refused, as sync and history): its kept copy goes too
                     doc_pages.purge(self.store, account, [file_id], timeutil.now())
                 first = first or error
-                if error.category not in ('docs_no_access', 'docs_gone', 'docs_signin_expired', 'docs_no_signin', 'docs_not_connected'):
+                if error.category not in ('docs_no_access', 'docs_gone', 'docs_signin_expired', 'docs_no_signin', 'docs_not_connected', 'microsoft_signin_blocked'):
                     break  # this sign-in opened it, or Google is the one failing
         raise self.doc_read_error(first) from None
 
@@ -326,5 +326,6 @@ class DocsApp:
                            'docs_drive_kind': 'That Drive file is not a Google Doc, Sheet or Slides file that can be read here (it may be a PDF or a photo). Download it and attach it in the chat',
                            'docs_range_unknown': 'That part is not in the file: give a tab and cells from the list of tabs, or slide numbers',
                            'docs_signin_expired': 'Google asks to sign in again (Reconnect under Connections)',
+                           'microsoft_signin_blocked': 'Your organization’s Microsoft rules don’t let The Machine in. Ask your admin to allow The Machine.',
                            'docs_text_unsupported': 'That file has no text to read here (open it in the browser instead)'}.get(
                                error.category, f'The doc could not be read ({error.category})'))

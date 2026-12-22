@@ -88,7 +88,8 @@ IDENTITY = {'id', 'email', 'signin', 'owner_emails', 'display_name', 'connection
             'scope_check', 'workspace', 'member_name'} | imap_setup.IDENTITY | calendar_setup.IDENTITY
 # The source is set up but can't serve right now (shared browser in use, rate limit): saved anyway, and the
 # collector's own retry reads it, instead of failing setup over a moment's contention.
-BUSY = ('x_browser_busy', 'linkedin_browser_busy', 'x_rate_limited', 'outlook:microsoft_signin_pending', 'microsoft_broker_busy')
+BUSY = ('x_browser_busy', 'linkedin_browser_busy', 'x_rate_limited', 'outlook:microsoft_signin_pending', 'microsoft_broker_busy',
+        'microsoft_signin_blocked')
 # Redacted sync error labels -> what to do about them (first matching prefix wins).
 HINTS = (
     ('account_identity_mismatch', 'the sign-in belongs to a different account than config.json says'),
@@ -97,6 +98,7 @@ HINTS = (
     ('calendar:HTTP_403', 'enable the Google Calendar API in your Google Cloud project, or authorize again'),
     ('outlook:microsoft_signin_pending', 'Microsoft is still taking the new sign-in; it retries by itself'),
     ('microsoft_broker_busy', 'Microsoft is still taking the new sign-in; it retries by itself'),
+    ('microsoft_signin_blocked', 'your organization’s Microsoft rules don’t let The Machine in: ask your admin to allow it; it retries by itself'),
     ('outlook:microsoft_signin_expired', 'the Microsoft sign-in expired or was revoked: connect the account again'),
     ('outlook:not_signed_in', 'sign in to Microsoft: assistant connect outlook'),
     ('microsoft_graph_not_configured', 'set your app registration: assistant connect outlook'),
@@ -2068,6 +2070,8 @@ def step_microsoft(config, account, ui):
         seen = {}
         refresh, granted, signed_in = ms_graph.device_signin(app, sorted(wanted - ({'Mail.Read'} if send else set())), ui.say, seen=seen)
     except ms_graph.GraphError as error:
+        if error.category == ms_graph.BLOCKED:
+            raise SetupError('Your organization’s Microsoft rules don’t let this app in', 'ask your admin to allow it, then connect again', code=error)
         raise SetupError('Microsoft sign-in failed', 'rerun: assistant connect outlook', code=error)
     if signed_in != email:
         raise SetupError(f'You signed in as {signed_in}, not {email}', 'rerun and sign in with ' + email)

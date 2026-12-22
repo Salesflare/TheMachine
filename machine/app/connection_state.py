@@ -27,10 +27,11 @@ READY, READING, WAITING, BEHIND = 'ready', 'reading', 'waiting', 'behind'
 NEEDS_OWNER, SIGNED_OUT, AWAY, PAUSED = 'needs_owner', 'signed_out', 'away', 'paused'
 CODES = (READY, READING, WAITING, BEHIND, NEEDS_OWNER, SIGNED_OUT, AWAY, PAUSED)
 HELP = re.compile(r'(auth|unauthor|forbidden|permission|invalid_grant|signin_expired|not_installed|HTTP_40[13])')
-# what a chat app's own stop says (dashboard/todos-cards.js TELEGRAM_STOP)
+# what a chat app's own stop says, and an organization's (dashboard/todos-cards.js TELEGRAM_STOP)
 STOPS = {'telegram_logged_out': lambda t: t('Logged out of Telegram'), 'telegram_app_blocked': lambda t: t('Telegram stopped accepting the app ID'),
          'signal_unlinked': lambda t: t('Signal unlinked this Machine'), 'whatsapp_unlinked': lambda t: t('WhatsApp unlinked this Machine'),
-         'signal_outdated': lambda t: t('Update The Machine for Signal'), 'imessage_no_access': lambda t: t('Needs Full Disk Access on the Mac')}
+         'signal_outdated': lambda t: t('Update The Machine for Signal'), 'imessage_no_access': lambda t: t('Needs Full Disk Access on the Mac'),
+         'microsoft_signin_blocked': lambda t: t('Blocked by your organization')}
 LINK_AGAIN = frozenset(('telegram_logged_out', 'signal_unlinked', 'whatsapp_unlinked'))  # of those, the ones signing in again fixes
 FLAKY_FAILURES, FLAKY_HOURS = 6, 3
 UNREAD = 'so anything newer is not known'
@@ -97,6 +98,8 @@ def _state(view, account, t, tz):
         return NEEDS_OWNER, t('Waiting for your OK to read docs'), fix
     if error.endswith('_signed_out'):
         return SIGNED_OUT, f'{t("Signed out of")} {short}', fix
+    if error == 'microsoft_signin_blocked':  # not theirs to fix, and connecting again changes nothing
+        return NEEDS_OWNER, STOPS[error](t), f'their organization’s Microsoft rules keep it out until its admin allows The Machine, {UNREAD}'
     if error in STOPS:
         return SIGNED_OUT if error in LINK_AGAIN else NEEDS_OWNER, STOPS[error](t), fix
     if error == 'android_offline':

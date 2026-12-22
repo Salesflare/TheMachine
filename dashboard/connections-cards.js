@@ -603,12 +603,14 @@ function syncPlain(c){let st={};try{st=JSON.parse(c.state||'{}')||{}}catch{}cons
  const until=c.salesflare?.synced_until||(/^\d{4}-\d\d-\d\dT/.test(st.watermark||'')?st.watermark:'');if(until)out.push(t('Read up to {}',date(until)));
  if(c.service==='slack'&&c.conversations)out.push(t('{} of {} conversations read at least once',c.conversations_collected||0,c.conversations));
  return out}
-// Why a chat stopped, the way back: said once on its card, in place of the general error
+// Why a chat stopped, the way back: said once on its card, in place of the general error. An organization's rules: no
+// Reconnect, which can't help; the help says what its admin does
 const chatStop=c=>({telegram_app_blocked:t('Telegram stopped accepting this Machine’s app ID. Nothing is read or sent. Reconnect with your own app ID from my.telegram.org.'),
  telegram_logged_out:t('Telegram logged this Machine out. Reconnect to keep reading.'),signal_unlinked:t('Signal unlinked this Machine. Link it again to keep reading.'),
  whatsapp_unlinked:t('WhatsApp unlinked this Machine. Link it again to keep reading.'),
- signal_outdated:t('Signal no longer accepts this Machine’s Signal client. Update The Machine.')}[c.error]);
-function chatNote(c){const stop=chatStop(c);return stop?html`<p class="alert">${stop} ${reconnectButton(c)}</p>`:c.service==='signal'?html`<p class="note">${t('Signal gives a new linked device no older messages, so this reads from when you linked it.')}</p>`:''}
+ signal_outdated:t('Signal no longer accepts this Machine’s Signal client. Update The Machine.'),
+ microsoft_signin_blocked:t('Your organization’s Microsoft rules don’t let The Machine in. Ask your admin to allow The Machine. It starts again by itself.')}[c.error]);
+function chatNote(c){const stop=chatStop(c);return stop?html`<p class="alert">${stop} ${c.error==='microsoft_signin_blocked'?html`<a class="learn" href="${HELP}microsoft#if-your-organization-blocks-it" target="_blank" rel="noopener">${t('Learn more')}</a>`:reconnectButton(c)}</p>`:c.service==='signal'?html`<p class="note">${t('Signal gives a new linked device no older messages, so this reads from when you linked it.')}</p>`:''}
 // Under Connected, on every card: what it brings in (c.what, the line + Add shows for it) and what it can do, each only
 // after the owner's OK (c.acts, assistant.py connector_says). Docs says its own, with Allow edits; who Intercom replies
 // as is under Details. One or two short lines, so the cards line up.

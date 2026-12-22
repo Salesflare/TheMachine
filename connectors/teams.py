@@ -240,6 +240,8 @@ class Source:
         SourceError = self.helpers.SourceError
         if error.category == 'microsoft_scope_not_granted':
             return SourceError('teams_not_granted', 403)
+        if error.category == self.api.BLOCKED:
+            return SourceError(self.api.BLOCKED, retry_after=error.retry_after)
         if 'signin_expired' in error.category or 'signin_pending' in error.category:
             return SourceError('teams_signin_expired', error.status, retry_after=error.retry_after)
         if error.category in ('microsoft_broker_not_configured', 'microsoft_signin_unreadable') or \
