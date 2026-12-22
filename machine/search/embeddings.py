@@ -20,8 +20,9 @@ so it never blocks the others."""
 from __future__ import annotations
 
 import array
+import collections
 import contextlib
-import heapq
+import functools
 import http.client
 import itertools
 import json
@@ -316,17 +317,6 @@ def endpoint(settings):
     return url if url.endswith('/embeddings') else url + '/v1/embeddings'
 
 
-PROMPT = re.compile(r'title: (.*?) \| text: ', re.S)
-
-
-def bare(text):
-    """An input without EmbeddingGemma's own prompts (document, QUERY_PREFIX), for a model that was made without any."""
-    if text.startswith(QUERY_PREFIX):
-        return text[len(QUERY_PREFIX):]
-    head = PROMPT.match(text)
-    return text if not head else text[head.end():] if head[1] == 'none' else head[1] + '\n' + text[head.end():]
-
-
 class Helper:
     """The small program that makes vectors on this computer (search-core): started when there is something to embed, asked
     and answered in lines of JSON over its own pipes (no port), and ended after IDLE quiet seconds, so at rest it takes no
@@ -350,7 +340,7 @@ class Helper:
                     raise EmbeddingError('unreachable') from None
                 self.key = key
             try:
-                answer = self.line(json.dumps({'id': 1, 'texts': [bare(t) for t in texts], 'dims': int(settings.get('dims', 256))}).encode() + b'\n', time.monotonic() + timeout)
+                answer = self.line(json.dumps({'id': 1, 'texts': texts, 'dims': int(settings.get('dims', 256)), 'most': limits(settings)[0]}).encode() + b'\n', time.monotonic() + timeout)
             except EmbeddingError:
                 self.end()
                 raise
@@ -535,17 +525,31 @@ def _embed(settings, texts, timeout):
 
 
 def pack(vector):
-    return struct.pack('<%df' % len(vector), *vector)
+    """How a vector is stored: 8 bits a value, in steps of its largest value / 127. The step (float32), a signed byte a
+    value, and one byte more, so its length is odd: what was stored before (a float32 a value) has an even one."""
+    step = max(map(abs, vector), default=0.0) / 127 or 1.0
+    return struct.pack('<f', step) + bytes(round(v / step) & 255 for v in vector) + b'\x08'
+
+
+def dims_of(blob):
+    """How many values a stored vector has."""
+    return len(blob) - 5 if len(blob) % 2 else len(blob) // 4
 
 
 def unpack(blob):
+    if len(blob) % 2:
+        step = struct.unpack_from('<f', blob)[0]
+        return tuple(step * v for v in memoryview(blob)[4:-1].cast('b'))
     return struct.unpack('<%df' % (len(blob) // 4), blob)
 
 
-def floats(blob):
-    """A blob's vector as one float32 array where floats are stored little-endian, as pack writes them, else unpack. For
-    a vector compared once: a copy of its bytes, not a tuple of floats, about 20% quicker to read and score."""
-    return array.array('f', blob) if sys.byteorder == 'little' and len(blob) % 4 == 0 else unpack(blob)
+def closeness(vector, blob):
+    """Cosine of a normalized vector and a stored one, without unpacking it (math.sumprod runs in C)."""
+    if len(vector) != dims_of(blob):
+        return cosine(vector, unpack(blob))
+    if len(blob) % 2:
+        return math.sumprod(vector, memoryview(blob)[4:-1].cast('b')) * struct.unpack_from('<f', blob)[0]
+    return math.sumprod(vector, array.array('f', blob) if sys.byteorder == 'little' else unpack(blob))
 
 
 # Browser history and raw Gateway logs stay in the local word index; neither goes to an embedding model.
@@ -722,48 +726,74 @@ def cosine(a, b):
 
 class Unindexed(Exception):
     """What the in-memory index can't hold (a vector of another length, a passage number past KEY): search reads every
-    stored vector, as before."""
+    stored vector."""
 
 
 SHIFT = 12  # Index keys: event_id << SHIFT, plus seq + 1 for a passage
 INDEXES, INDEX_LOCK, INDEXES_KEPT = {}, threading.Lock(), 2  # (database file, model, dims) -> Index, the newest used last
 RELOAD_AT = 5000  # more changed signals than this (or a quarter of the index) since the last search: read it all again
-# Reading every vector into the index takes some 40 us each in plain Python: up to INLINE vectors a search does it on
-# the spot, more are read by a thread of their own while searches read every vector, as before, until it is done.
+# Up to INLINE vectors a search reads into the index on the spot; more are read by a thread of their own while searches
+# read every vector, until it is done.
 INLINE, BUILDING, FAILED, RETRY_S = 20000, set(), {}, 600  # FAILED: key -> when an index couldn't be read (Unindexed)
 AMONG = ' AND {}.event_id IN (SELECT value FROM json_each(?))'  # a search's read narrowed to some signals, by the vector's key
-SLACK = 1e-6  # on each error bound, for float rounding in the estimate (far below what a ranking shows)
-DISTANCE = bytes(abs(b - 128) for b in range(256))  # a stored byte's |value| (bytes.translate)
+FIRST, TAIL = 400, 50  # vectors a search scores exactly at first (99% of the true ten best are among them), and those it judges the rest by
+LEVELS = (-1.5, -0.5, 0.5, 1.5)
+
+
+@functools.lru_cache(None)
+def level_table(edge):
+    """A signed byte to its level: below -edge, below 0, below edge, the rest."""
+    return bytes((0 if s < -edge else 1 if s < 0 else 2 if s < edge else 3) for s in (b - 256 if b > 127 else b for b in range(256)))
+
+
+def code(blob):
+    """A stored vector in two bits a value, four to a byte, the first in the lowest bits. The middle level is one typical
+    value wide (1 / square root of the size), the same for every model and value."""
+    if not len(blob) % 2:
+        blob = pack(unpack(blob))
+    n = len(blob) - 5
+    edge = min(127, max(1, round(n ** -0.5 / struct.unpack_from('<f', blob)[0])))
+    levels, out = blob[4:-1].translate(level_table(edge)), 0
+    for i in range(4):
+        out |= int.from_bytes(levels[i::4], 'little') << 2 * i
+    return out.to_bytes((n + 3) // 4, 'little')
+
+
+def code_tables(vector):
+    """Per byte of a code, what each of its 256 values adds to a score, as whole numbers 0 to 255 in one scale for all."""
+    raw = []
+    vector = [*vector, *(0.0,) * (-len(vector) % 4)]
+    for at in range(0, len(vector), 4):
+        a, b, c, d = ([q * level for level in LEVELS] for q in vector[at:at + 4])
+        raw.append([w + x + y + z for z in d for y in c for x in b for w in a])
+    span = max(max(r) - min(r) for r in raw) or 1.0
+    return [bytes(int((v - low) * 255 / span + 0.5) for v in r) for r in raw for low in (min(r),)]
 
 
 class Index:
-    """One model and size's stored vectors (signals' and their passages') in memory, for search to score them all at
-    once instead of reading each from the database: 8 bits per value (each vector in steps of its largest value / 127,
-    stored + 128), kept by dimension: one run of bytes per dimension, a byte per slot. Per vector D bytes plus 16: 27 MB
-    per 100k vectors at 256 dims.
+    """One model and size's stored vectors (signals' and their passages') in memory in two bits a value (code), for search
+    to find the close ones without reading each from the database: 72 bytes per vector at 256 dims, 7 MB per 100k.
 
-    lanes scores a probe against every vector in one pass of big-integer arithmetic (a lane of a few bytes per vector, a
-    multiply-add per dimension), and each score has a bound on its error, so search reads and scores exactly only the
-    vectors that could still rank (close). Kept by dimension, a dimension's values spread to their lanes in one copy
-    (one vector after another, gathering them took half of a search's scoring)."""
+    A search scores every code against the question's own full values: a table lookup per byte (bytes.translate) and one
+    sum in whole numbers over all vectors at once, so C does the work. The codes are kept by column for that: byte j of
+    every slot next to each other. The best of them are then scored exactly from the database (related)."""
 
     def __init__(self, ident, dims):
         self.ident, self.dims, self.seq = ident, dims, -1
         self.keys, self.free = array.array('q'), []  # per slot: its key, or -1 when free
-        self.scales, self.sizes = array.array('f'), array.array('f')  # per slot: its step, and step * sum of |stored values|
-        # per dimension: every slot's stored value; new slots wait in `added`, one vector after another, until a search
-        # (or a change) moves them over a dimension at a time (a byte at a time took seconds for a big index)
-        self.columns, self.added = [bytearray() for _ in range(dims)], bytearray()
+        self.width = (dims + 3) // 4
+        # new slots wait in `added`, one code after another, until a search (or a change) moves them over a column at a time
+        self.columns, self.added = [bytearray() for _ in range(self.width)], bytearray()
 
     def settle(self):
-        """The added vectors moved over to their dimensions' runs."""
+        """The added codes moved over to their columns."""
         if self.added:
             for j, column in enumerate(self.columns):
-                column += self.added[j::self.dims]
+                column += self.added[j::self.width]
             self.added = bytearray()
 
     def held(self):
-        """Bytes of stored values kept."""
+        """Bytes of codes kept."""
         return sum(map(len, self.columns)) + len(self.added)
 
     def refresh(self, db, model, whole=True):
@@ -789,12 +819,14 @@ class Index:
         if changed is not None:
             if not changed:
                 return
-            self.settle()  # a freed slot is rewritten in its dimensions' runs
+            self.settle()  # a freed slot is rewritten in its columns
             gone = set(changed)
             for slot, key in enumerate(self.keys):
                 if key >> SHIFT in gone:
                     self.keys[slot] = -1
                     self.free.append(slot)
+                    for column in self.columns:  # nothing of a deleted message's vector stays
+                        column[slot] = 0
         within = '' if changed is None else ' AND event_id IN (SELECT value FROM json_each(?))'
         args = (model, self.dims) + (() if changed is None else (json.dumps(changed),))
         for event_id, blob in db.execute('SELECT event_id,vector FROM event_vectors WHERE model=? AND dims=?' + within, args):
@@ -805,114 +837,59 @@ class Index:
             self.put((event_id << SHIFT) + seq + 1, blob)
 
     def put(self, key, blob):
-        if len(blob) != 4 * self.dims:
+        if dims_of(blob) != self.dims:
             raise Unindexed('dims')
-        vector = floats(blob)
-        top = max(map(abs, vector))
-        step = array.array('f', [top / 127 * (1 + 1e-6)])[0]  # as kept: every |value| / step stays under 127
-        # value / step + 128, rounded to the nearest (all positive, so int() of it + 0.5), without a Python loop
-        row = bytes(map(int, map((128.5).__add__, map((1 / step).__mul__, vector)))) if step else bytes([128]) * self.dims
-        size = step * sum(row.translate(DISTANCE)) * (1 + 1e-6)  # rounded up as kept
+        row = code(blob)
         if self.free:
             slot = self.free.pop()
-            self.keys[slot], self.scales[slot], self.sizes[slot] = key, step, size
+            self.keys[slot] = key
             self.settle()
             for column, value in zip(self.columns, row):
                 column[slot] = value
         else:
-            self.keys.append(key); self.scales.append(step); self.sizes.append(size)
+            self.keys.append(key)
             self.added += row
 
-    def lanes(self, probe):
-        """(per slot: sum(q * stored) + off, off, step, |probe|_1 / 2) for the probe in steps of its own, q = probe / step
-        rounded. A score is then step * scale * (lane - off), within scale * |probe|_1 / 2 + step / 2 * size: each value's
-        rounding times the other's. All slots at once: per dimension, every slot's stored value spread to a lane of
-        `width` bytes in one integer, times q, summed; a lane holds |sum| <= 127 * 255 * D with its sign. Dimensions with
-        the same q are summed first and multiplied once."""
-        dims, n = self.dims, len(self.keys)
-        step = max(map(abs, probe), default=0.0) / 127
-        if not step or not n:
-            return None
-        q = [round(x / step) for x in probe]
-        width = ((127 * 255 * dims).bit_length() + 8) // 8
+    def scores(self, vector):
+        """Per slot a whole number, higher for a closer vector."""
         self.settle()
-        alike = {}
-        for column, w in zip(self.columns, q):
-            if w:
-                alike.setdefault(w, []).append(column)
-        buf, total = bytearray(width * n), 0
-        for w, columns in alike.items():
-            part = 0
-            for column in columns:
-                buf[::width] = column
-                part += int.from_bytes(buf, 'little')
-            total += w * part
-        half = 1 << (8 * width - 1)
-        raw = (total + int.from_bytes((bytes(width - 1) + b'\x80') * n, 'little')).to_bytes(width * n, 'little')  # each lane + half
-        wide = 4 if width <= 4 else 8
-        out = bytearray(wide * n)
-        for b in range(width):
-            out[b::wide] = raw[b::width]
-        return memoryview(out).cast('I' if wide == 4 else 'Q'), half + 128 * sum(q), step, math.fsum(map(abs, probe)) / 2
-
-    def bounds(self, probes, skip):
-        """An independent snapshot of slot bounds for the probes, in margin above their floors. Use each vector's
-        own quantization error. The lock only protects the mutable columns and slot arrays, not any row reads."""
-        if any(len(vector) != self.dims for vector, _ in probes):
+        n = len(self.keys)
+        if not n or len(vector) != self.dims:
             return None
-        bounds = {}
-        for vector, floor in probes:
-            lanes = self.lanes(vector)
-            if lanes is None:  # a probe of zeros: every cosine is 0
-                scores = ((key, -floor, -floor) for key in self.keys) if floor <= 0 else ()
-            else:
-                values, off, step, spread = lanes
-                scores = ((key, middle - error, middle + error)
-                          for key, scale, size, lane in zip(self.keys, self.scales, self.sizes, values)
-                          for middle in ((lane - off) * step * scale - floor,)
-                          for error in (scale * spread + step / 2 * size + SLACK,))
-            for key, low, high in scores:
-                if high >= 0 and key >= 0 and key >> SHIFT not in skip:
-                    old = bounds.get(key)
-                    bounds[key] = (max(low, old[0]), max(high, old[1])) if old else (low, high)
-        return bounds
+        parts = [column.translate(table) for column, table in zip(self.columns, code_tables(vector))]
+        parts += [bytes(n)] * (len(parts) % 2)
+        lane = 2 if self.width <= 257 else 4  # bytes a slot: at most width * 255
+        low, total, buf = int.from_bytes((b'\xff' + bytes(lane - 1)) * n, 'little'), 0, bytearray(lane * n)
+        for at in range(0, len(parts), 2):  # two columns share one turn into a whole number
+            buf[::lane], buf[1::lane] = parts[at], parts[at + 1]
+            both = int.from_bytes(buf, 'little')
+            total += (both & low) + ((both >> 8) & low)
+        return array.array('H' if lane == 2 else 'I', total.to_bytes(lane * n, 'little'))
 
-    @staticmethod
-    def close(db, vectors_sql, passages_sql, args, bounds, keep, visible=None):
-        """Keep every event whose upper bound reaches the keep-th *visible* lower bound (or zero when fewer).
-        Check the highest upper bounds first: neither a hidden nor an out of scope event may raise the bar."""
-        if bounds is None:
-            return None
-        events = sorted({key >> SHIFT for key in bounds})
-        if not events:
-            return set()
-        within = (*args, json.dumps(events))
-        seen = itertools.chain((r[0] << SHIFT for r in db.execute(vectors_sql + AMONG.format('v'), within)),
-                               ((r[0] << SHIFT) + r[1] + 1 for r in db.execute(passages_sql + AMONG.format('p'), within)))
-        best = {}
-        for key in seen:
-            if key in bounds:
-                event_id = key >> SHIFT
-                low, high = bounds[key]
-                old = best.get(event_id)
-                best[event_id] = (max(low, old[0]), max(high, old[1])) if old else (low, high)
-        order = sorted(best, key=lambda i: best[i][1], reverse=True)
-        top, allowed, bar = [], set(), 0
-        for start in range(0, len(order), 64):
-            ids = [i for i in order[start:start + 64] if best[i][1] >= bar]
-            if not ids:
-                break
-            shown = visible_ids(db, ids, visible) if visible is not None else ids
-            allowed.update(shown)
-            for i in shown:
-                low = best[i][0]
-                if len(top) < keep:
-                    heapq.heappush(top, low)
-                elif low > top[0]:
-                    heapq.heapreplace(top, low)
-            if len(top) == keep:
-                bar = max(0, top[0])
-        return {i for i in allowed if best[i][1] >= bar}
+    def ranks(self, vectors):
+        """A Ranks of this moment for the vectors, or None. Nothing of it changes with the index later on."""
+        scores = [self.scores(v) for v in vectors]
+        return Ranks(array.array('q', self.keys), scores) if all(s is not None for s in scores) else None
+
+
+class Ranks:
+    """Every vector's rough score against each question vector, and the best so many of them as keys."""
+
+    def __init__(self, keys, scores):
+        self.keys, self.scores, self.counts = keys, scores, [collections.Counter(s) for s in scores]
+
+    def best(self, most):
+        """[keys, best first] per question vector: its `most` best (and what ties with the last)."""
+        out = []
+        for scores, counts in zip(self.scores, self.counts):
+            left, cut = most, 0
+            for score in sorted(counts, reverse=True):
+                cut, left = score, left - counts[score]
+                if left <= 0:
+                    break
+            near = sorted(((-s, k) for k, s in zip(self.keys, scores) if s >= cut and k >= 0))
+            out.append([k for _, k in near])
+        return out
 
 
 def keep_index(key, index):
@@ -1137,11 +1114,11 @@ def words_share(db, query, ids):
         'SELECT id,title,body FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),))}
 
 
-def joined(rankings, similarity, share, floor):
-    """What either search found, by closeness plus WORDS_WEIGH times the share of the words asked. Their places in the two
-    lists (fuse) say too little: a question in another language matches many messages on one common word."""
+def joined(rankings, best, share):
+    """What either search found, by closeness (over its floor) plus WORDS_WEIGH times the share of the words asked. Their
+    places in the two lists (fuse) say too little: a question in another language matches many messages on one common word."""
     found = dict.fromkeys(i for ranking in rankings for i in ranking)
-    return sorted(found, key=lambda i: -(similarity.get(i, floor) + WORDS_WEIGH * share.get(i, 0)))
+    return sorted(found, key=lambda i: -(best.get(i, (0,))[0] + WORDS_WEIGH * share.get(i, 0)))
 
 
 def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=None, exclude=(), timeout=30, query_floor=None,
@@ -1151,7 +1128,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
     never history (what a preparation reads: no model reads history). `kinds` and `only_ids` narrow candidates in both rankings.
     Probes are the given events' own vectors (each candidate scores its best match, against `floor`)
     and the query (against the lower `query_floor`). With a query the meaning and keyword rankings
-    are fused (reciprocal rank). `query_vector` lets a caller do the embedding before checking access.
+    are joined (joined). `query_vector` lets a caller do the embedding before checking access.
     `visible(db)` supplies a row predicate for both rankings, before any rank cutoff."""
     if not accounts:
         raise ValueError('Explicit account_ids are required')
@@ -1178,8 +1155,8 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                 save(db, settings, missing, vectors[:len(missing)])
         probes += [(r['id'], r['version'], v) for r, v in zip(missing, vectors)]
     asked = vectors[len(missing)] if vector_needed else query_vector
-    scored, part = [], {}  # (margin over its floor, similarity, event_id); event_id -> (margin, similarity, start, chars) of its best later passage
-    keep = max(limit * 3, 30)
+    best, part = {}, {}  # event_id -> (margin over its floor, similarity) of its best comparison; (.., start, chars) of its best later passage
+    keep, semantic, share = max(limit * 3, 30), [], {}
 
     with (contextlib.nullcontext(search_db) if search_db is not None else connect()) as db:
         if not db.in_transaction:
@@ -1202,7 +1179,6 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
             live_probes = [vector for event_id, version, vector in probes if versions.get(event_id) == version]
             # CROSS JOIN: each vector, then its event by id. A plain join walked every event of the accounts (most have no
             # vector) by events_account_time and looked each vector up: a search took twice as long.
-            alone, size = bool(asked) and not live_probes, len(asked) if asked else 0
             history = ' AND e.history=0' if signals_only else ''
             scope, scope_args = _candidate_scope(kinds, only_ids, days)
             vectors_from = ('FROM event_vectors v CROSS JOIN events e ON e.id=v.event_id WHERE e.account_id IN (SELECT value FROM json_each(?)) '
@@ -1210,61 +1186,63 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
             passages_from = ('FROM event_passages p CROSS JOIN events e ON e.id=p.event_id WHERE e.account_id IN (SELECT value FROM json_each(?)) '
                              'AND e.deleted=0 AND p.version=e.version AND p.model=? AND p.dims=?' + history + scope)
             args = (json.dumps(list(accounts)), model, dims, *scope_args)
-            # The in-memory index's estimates leave out what can't rank; those that can (and the keyword matches, whose
-            # similarity is shown) are read and scored exactly below. Without an index every vector is.
-            with held_index(db, connect, model, dims) as index:
-                bounds = index and index.bounds([(vector, floor) for vector in live_probes] +
-                                                ([(asked, query_floor)] if asked else []), skip)
-            within = Index.close(db, 'SELECT v.event_id ' + vectors_from, 'SELECT p.event_id,p.seq ' + passages_from,
-                                 args, bounds, keep, shown)
-            narrow = ('', '') if within is None else (AMONG.format('v'), AMONG.format('p'))
-            if within is not None:
-                args = (*args, json.dumps(sorted(within | set(keyword or ()))))
-
-            def compare(blob):
-                """(margin over its floor, similarity) of the vector's best comparison, None without any. A search by its
-                query alone (Messages, the palette) compares each vector once: read as an array (floats), one sumprod, no
-                lists."""
-                if alone:
-                    vector = floats(blob)
-                    c = math.sumprod(asked, vector) if len(vector) == size else cosine(asked, vector)
-                    return c - query_floor, c
-                vector = unpack(blob)
-                return max([(c - floor, c) for c in (cosine(p, vector) for p in live_probes)] + [(c - query_floor, c) for c in ([cosine(asked, vector)] if asked else [])], default=None)
-            for event_id, blob in db.execute('SELECT v.event_id,v.vector ' + vectors_from + narrow[0], args):
-                if event_id in skip:
-                    continue
-                best = compare(blob)
-                if best and best[0] >= 0:
-                    scored.append((*best, event_id))
-            # In stored order either way: of a signal's equally close passages (the same words twice) the first stays.
-            for event_id, start, chars, blob in db.execute('SELECT p.event_id,p.start,p.chars,p.vector ' + passages_from + narrow[1] + ' ORDER BY p.rowid', args):
-                if event_id in skip:
-                    continue
-                best = compare(blob)
-                if best and best[0] >= 0 and best > part.get(event_id, (-1, 0))[:2]:
-                    part[event_id] = (*best, start, chars)
-            if shown is not None and within is None:
-                # If the index was unavailable, check exact hits in score order until the same semantic cutoff.
-                exact = {i: (m, s) for m, s, i in scored}
-                for i, p in part.items():
-                    exact[i] = max(exact.get(i, (-1, 0)), p[:2])
-                order = sorted(exact, key=lambda i: (*exact[i], i), reverse=True)
-                allowed = set(itertools.islice(iter_visible(db, order, shown), keep)) | set(keyword)
-                scored = [s for s in scored if s[2] in allowed]
-                part = {i: p for i, p in part.items() if i in allowed}
-    if part:  # one line per signal: its best part
-        whole = {i: (m, s) for m, s, i in scored}
-        part = {i: p for i, p in part.items() if p[:2] > whole.get(i, (-1, 0))}
-        scored = [(m, s, i) for m, s, i in scored if i not in part] + [(p[0], p[1], i) for i, p in part.items()]
-    scored.sort(reverse=True)
-    similarity = {i: s for _, s, i in scored}
-    hit = lambda i: Hit(i, round(similarity[i], 3) if i in similarity else None, *part.get(i, (0, 0, None, 0))[2:])
-    semantic = [i for _, _, i in scored[:keep]]
+            questions = [(vector, floor) for vector in live_probes] + ([(asked, query_floor)] if asked else [])
+            # The in-memory index says which vectors are close; those (and the keyword matches, whose similarity is shown)
+            # are read and scored exactly. Without an index, or among a few named signals, every one in scope is.
+            ranks = None
+            if only_ids is None and questions:
+                with held_index(db, connect, model, dims) as index:
+                    ranks = index and index.ranks([vector for vector, _ in questions])
+            most = FIRST
+            while questions:
+                near = ranks.best(most) if ranks else []
+                within = {key >> SHIFT for keys in near for key in keys} | set(keyword) if ranks else only_ids
+                best, part = exact_scores(db, vectors_from, passages_from, args, within, questions, skip)
+                order = sorted((i for i in best if best[i][0] >= 0), key=lambda i: (*best[i], i), reverse=True)
+                if shown is not None:
+                    order = list(itertools.islice(iter_visible(db, order, shown), keep))
+                # Too few, for they are hidden, of another kind or in another account? Further down there may be more,
+                # until what is found there is no longer close to what was asked.
+                if len(order) >= keep or not ranks or most >= len(ranks.keys) or not any(
+                        still_close(db, keys[-TAIL:], *question) for keys, question in zip(near, questions)):
+                    break
+                most *= 4
+            semantic = order[:keep] if questions else []
+        if query.strip() and semantic:
+            share = words_share(db, query, {*semantic, *keyword})
+    hit = lambda i: Hit(i, round(best[i][1], 3) if i in best and best[i][0] >= 0 else None, *part.get(i, (0, 0, None, 0))[2:])
     if not query.strip():
         return [hit(i) for i in semantic[:limit]]
-    if not (asked or probes):
+    if not semantic:
         return [hit(i) for i in keyword[:limit]]
-    with (contextlib.nullcontext(search_db) if search_db is not None else connect()) as db:
-        share = words_share(db, query, {*semantic, *keyword})
-    return [hit(i) for i in joined((semantic, keyword), similarity, share, query_floor)[:limit]]
+    return [hit(i) for i in joined((semantic, keyword), best, share)[:limit]]
+
+
+def exact_scores(db, vectors_from, passages_from, args, within, questions, skip):
+    """({event_id: (margin over its floor, similarity)} of each signal's best comparison, {event_id: (margin, similarity,
+    start, chars)} of its best later passage where that is closer than its start) for the signals `within` (None: all)."""
+    narrow = ('', '') if within is None else (AMONG.format('v'), AMONG.format('p'))
+    args = args if within is None else (*args, json.dumps(sorted(within)))
+    compare = lambda blob: max((c - floor, c) for vector, floor in questions for c in (closeness(vector, blob),))
+    best, part = {}, {}
+    for event_id, blob in db.execute('SELECT v.event_id,v.vector ' + vectors_from + narrow[0], args):
+        if event_id not in skip:
+            best[event_id] = compare(blob)
+    # In stored order either way: of a signal's equally close passages (the same words twice) the first stays.
+    for event_id, start, chars, blob in db.execute('SELECT p.event_id,p.start,p.chars,p.vector ' + passages_from + narrow[1] + ' ORDER BY p.rowid', args):
+        if event_id not in skip:
+            score = compare(blob)
+            if score > best.get(event_id, (-9, 0)):
+                best[event_id], part[event_id] = score, (*score, start, chars)
+    return best, part
+
+
+def still_close(db, keys, vector, floor):
+    """Whether any of these stored vectors is over the floor."""
+    for key in keys:
+        event_id, seq = key >> SHIFT, key & (1 << SHIFT) - 1
+        row = db.execute('SELECT vector FROM event_passages WHERE event_id=? AND seq=?', (event_id, seq - 1)).fetchone() if seq else \
+            db.execute('SELECT vector FROM event_vectors WHERE event_id=?', (event_id,)).fetchone()
+        if row and closeness(vector, row[0]) >= floor:
+            return True
+    return False
