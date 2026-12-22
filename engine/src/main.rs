@@ -1,7 +1,8 @@
 //! The Machine's agent loop, one program for all runs, started and kept by the app (machine/engine). It talks to the app
 //! over its own stdin and stdout, one JSON object a line, and to the model's provider; to nothing else.
 //!
-//! In:  hello (protocol), start (run, route, instructions, items, message, tools, ...), result (run, call, output), tell (run,
+//! In:  hello (protocol), start (run, route, instructions, items, message, tools, ...), result (run, call, output, end: true when
+//!      the run is finished with it, false when the model must go on), tell (run,
 //!      text: words into a run that is going on), route (run, route or null: the answer to ours), stop (run).
 //! Out: ready (protocol), items and fold (what to keep of a run, in order), call (a tool call, for the app to decide on, do
 //!      and answer), text (a piece of what the model writes, for a run started with `stream`), asked (one model call: its
@@ -92,7 +93,7 @@ async fn main() {
                     let _ = run.hears.send(match kind {
                         "tell" => run::Told::Words(text("text")),
                         "route" => run::Told::Route(told["route"].is_object().then(|| told["route"].clone())),
-                        _ => run::Told::Result(text("call"), text("output")),
+                        _ => run::Told::Result(text("call"), text("output"), match told["end"].as_bool() { Some(true) => run::Ends::Yes, Some(false) => run::Ends::No, None => run::Ends::Free }),
                     });
                 }
             }

@@ -90,7 +90,7 @@ class Base(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
-        self.done, self.refuse, self.slow = [], {}, 0
+        self.done, self.refuse, self.slow, self.answers = [], {}, 0, {}
         self.job = uuid.uuid4().hex
         with self.connect() as db:
             runtime_items.ensure(db)
@@ -107,7 +107,7 @@ class Base(unittest.TestCase):
         time.sleep(self.slow)
         if name == 'events' and args.get('fail'):
             raise ValueError('No event 9')
-        return {'ok': name}
+        return self.answers.get(name, {'ok': name})
 
     def ran(self):
         return [name for name, _ in self.done if name not in ('preparation_tool_intent', 'preparation_tool_result', 'preparation_run_said')]
@@ -254,6 +254,24 @@ class LoopTest(Base):
         result = self.go(fake, rounds=2)
         self.assertEqual((result.status, result.rounds), ('ok', 3))
         self.assertEqual(fake.asked[2]['input'][-1]['role'], 'developer')
+
+    def test_a_clean_save_ends_the_run(self):
+        """No further model call for a "saved". Anything the model must react to or say still goes to it."""
+        saved = {'status': 'prepared', 'note': 'Result saved. The service itself executed nothing.', 'title': 'Chairs'}
+        self.answers['prepare'] = saved
+        fake = FakeModel([calls('graph', 1, node_id='x'), calls('prepare', 2, body='Draft')])
+        result = self.go(fake)
+        self.assertEqual((result.status, len(fake.asked), self.ran()), ('ok', 1, ['graph', 'prepare']))
+        for n, more in enumerate(({**saved, 'title_note': 'Title not changed'}, {**saved, 'not_applied': ['due']}, {**saved, 'note': saved['note'] + ' Tell them how it comes back'},
+                                  {**saved, 'status': 'held'}, {'something': 'new'})):
+            self.answers['prepare'] = more
+            fake = FakeModel([calls('prepare', 1, body='Draft')], [says('Saved.')])
+            self.go(fake, job=f'{n}' * 32)
+            self.assertEqual(len(fake.asked), 2, more)
+        self.answers['prepare'] = saved
+        fake = FakeModel([calls('events', 1, fail=True), calls('prepare', 2, body='Draft')], [says('Saved.')])
+        self.go(fake, job='a' * 32)
+        self.assertEqual(len(fake.asked), 2)  # a step beside it failed: the model sees that
 
     def test_words_into_a_running_run(self):
         """What the owner says meanwhile is in its next model call, also when it was about to end."""

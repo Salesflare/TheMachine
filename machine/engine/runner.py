@@ -10,7 +10,7 @@ from pathlib import Path
 
 import timeutil
 from machine import feature_flags
-from machine.engine import host, kinds, tools
+from machine.engine import finish, host, kinds, tools
 from machine.engine.route import route
 from machine.store import runtime_items
 
@@ -36,10 +36,12 @@ def instructions(config, now, kind=kinds.KINDS['preparation']):
 
 
 class Run:
-    """One run as the app sees it (and machine/engine/tools: job, session, kind, act)."""
+    """One run as the app sees it (and machine/engine/tools: all of the first two lines). told: what the app wrote to it."""
 
-    def __init__(self, job, session, kind, act):
+    def __init__(self, job, session, kind, act, config=None, config_path='', told=()):
         self.job, self.session, self.kind, self.act = job, session, kind, act
+        self.config, self.config_path, self.told = config, config_path, told
+        self.before = ()  # the session's items from before this run
         self.stopped, self.done, self.over, self.lines = False, None, threading.Event(), queue.SimpleQueue()
         self.asked = []  # each model call: its times and tokens (engine/src/run.rs `asked`)
         self.times = {'request': time.monotonic()}  # and when it went to the engine, and its first call came back
@@ -78,10 +80,11 @@ class Runner:
         with self.lock:
             if job in self.runs:  # the same start twice is one run
                 return {'run_id': job, 'status': 'admitted'}
-            run = self.runs[job] = Run(job, session, kind, self.act)
+            run = self.runs[job] = Run(job, session, kind, self.act, self.app.config, getattr(self.app, 'config_path', '') or '',
+                                       (request['message'], request.get('browsing_context') or ''))
         way = self.route(request)
         kept = runtime_items.Record(self.app.store.connect, session, job, lambda: self.now().isoformat())
-        before = kept.items()
+        before = run.before = kept.items()
         lost = LOST_SESSION if session != job and not before else None
         told = {'route': way.told(), 'session': session,
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind), 'items': before, 'tools': tools.tools_for(kind),
@@ -140,7 +143,8 @@ class Runner:
         except Exception as error:  # noqa: BLE001 - a gate that breaks allows nothing
             LOG.error('engine call failed error=%s', type(error).__name__)
             output = '{"error": "The Machine could not check this step, so it was not done."}'
-        self.engine.send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output})
+        end = finish.ends(run.kind, said['arguments'], output)
+        self.engine.send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({} if end is None else {'end': end})})
 
     def act(self, name, args):
         """An action as an agent's call gets it: Slack members by name, never their ids (machine/web/handler.py)."""
