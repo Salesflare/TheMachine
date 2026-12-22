@@ -50,6 +50,8 @@ def halted(why):
         'rebase': i18n.t('Your repository only takes rebased changes, so I can’t prove what lands. Nothing was merged.'),
         'repo': i18n.t('You chose another repository on the goal. Nothing was merged.'),
         'slow': i18n.t('It wasn’t merged within {} days, so I stopped waiting.', repository.PATIENCE.days),
+        'reset': i18n.t('Your website’s code was set back since. Nothing was merged. I prepare a new proposal.'),
+        'gone': i18n.t('That repository was renamed or replaced on GitHub. Nothing was merged. Choose it again on the goal.'),
         'raced': i18n.t('It was merged, but the same files changed on your website at that very moment. Look at the pull request. I don’t measure it.'),
         'other': i18n.t('What was merged isn’t exactly what you approved, so I don’t measure it. Look at the pull request.'),
     }.get(why) or i18n.t('Nothing was merged.')
@@ -118,7 +120,8 @@ def goal_view(db, goal):
             day = max(1, min(design['days'], (now - dt.datetime.fromisoformat(row['starts_at'])).days + 1))
             out['running'].append({'id': row['id'], 'title': design['title'], 'line': i18n.t('Day {} of {}', day, design['days'])})
         elif row['state'] == ledger.LANDING:
-            out['running'].append({'id': row['id'], 'title': design['title'], 'line': i18n.t('Merged. Waiting until it’s live.') if 'landed' in ledger.receipts(db, row['id']) else i18n.t('On its way into your website’s code')})
+            out['running'].append({'id': row['id'], 'title': design['title'], 'line': i18n.t('Merged. Waiting until it’s live.') if 'landed' in ledger.receipts(db, row['id']) else
+                                   i18n.t('Merge its pull request yourself') if 'yours' in ledger.receipts(db, row['id']) else i18n.t('On its way into your website’s code')})
         else:
             out['learned'].append({'title': design['title'], 'line': sentence(design, row['result']) or i18n.t('Stopped before it told anything.'),
                                    'topics': [p['topic'] for p in design['change']]})

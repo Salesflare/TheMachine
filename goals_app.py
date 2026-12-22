@@ -36,6 +36,7 @@ class GoalsApp:
             raise OwnerError('Goals are off on this Machine')
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            going = ledger.going_live(db, 'goal_id', args.get('id'))
             if name == 'goal_answer':
                 goal_id = goals.answer(db, args.get('id'), args.get('step'), args.get('value'), text=args.get('text'))['id']
             elif args.get('op') in ('delegate', 'pause', 'resume', 'stop'):
@@ -53,7 +54,9 @@ class GoalsApp:
                     ledger.change(db, goal_id, 'on', args['experiments'])
                 elif was:
                     ledger.change(db, goal_id, 'stop')
-            return {'goals': self.experiment_goals(db, responsibilities.view(db, self.config))}
+            if going and (ledger.option(goals._row(db, goal_id)) or {}).get('state') == 'on':
+                going = None  # nothing was stopped
+            return {'goals': {**self.experiment_goals(db, responsibilities.view(db, self.config)), **({'going': going} if going else {})}}
 
     def goals_todos(self):
         """One quiet to-do per proposal without one (goals.make_todos); how many were made."""

@@ -43,6 +43,7 @@ class ExperimentsApp:
             self.experiment_repo(args['repo'])
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            going = ledger.going_live(db, *(('id', args.get('id')) if args.get('op') == 'end' else ('goal_id', args.get('goal')))) if args.get('op') in ('end', 'stop', 'pause') else None
             if name == 'experiment_approve':
                 started = ledger.approve(db, self.config, args.get('id'), args.get('digest'))
             elif args.get('op') == 'end':
@@ -62,7 +63,7 @@ class ExperimentsApp:
                 ledger.change(db, args.get('goal'), args.get('op'), args.get('budget'), args.get('repo'))
         if started:
             self.experiment_notice(started)
-        return {'status': 'started' if started else 'saved', 'goals': self.goals_view()}
+        return {'status': 'started' if started else 'saved', 'goals': {**(self.goals_view() or {}), **({'going': going} if going else {})}}
 
     def experiment_notice(self, row):
         """Tell the owner on their phone and Telegram that a test started, as for a result, also while a dashboard is open:
@@ -118,7 +119,9 @@ class ExperimentsApp:
         if not repository.REPO.fullmatch(str(repo)):
             raise OwnerError('Name it as GitHub does: owner/repository.')
         try:
-            may = (self.experiment_hub(repo).of('', missing={}).get('permissions') or {}).get('push')
+            may = (repository.here(self.experiment_hub(repo)).get('permissions') or {}).get('push')
+        except repository.Halt:
+            raise OwnerError('GitHub doesn’t have that repository under this name. Copy its name from its page there.') from None
         except repository.Wait:
             raise OwnerError('I can’t reach GitHub from here. Sign in with GitHub’s own tool (gh) first.') from None
         if not may:
@@ -170,9 +173,14 @@ class ExperimentsApp:
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 ledger.receipt(db, row['id'], step, **said)
+
+        def free(now=False):
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                ledger.free(db, row['id'], now)
         with self.store.connect() as db:
             have = ledger.receipts(db, row['id'])
-        if repository.deployed(hub, repository.land(hub, row, claim, receipt, have)):
+        if repository.deployed(hub, repository.land(hub, row, claim, receipt, have, free)):
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 if ledger.get(db, row['id'])['state'] == ledger.LANDING:

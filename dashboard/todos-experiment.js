@@ -31,5 +31,5 @@ document.addEventListener('click',async e=>{const c=e.target.closest('[data-xp-c
   catch(err){errCaught(err);toast(t('Couldn’t copy automatically. Select the text to copy it.'),true)}return}
  const live=e.target.closest('[data-xp-live]'),b=live||e.target.closest('[data-xp-op]');if(!b)return;b.disabled=true;
  try{const r=await sharePost(live?'experiment_approve':'experiment_change',live?{id:live.dataset.xpLive,digest:live.dataset.digest}:{op:b.dataset.xpOp,...(b.dataset.goal?{goal:Number(b.dataset.goal)}:{id:b.dataset.id})});
-  state.goals=r.goals;if(!b.closest('.card')&&typeof goalDraw==='function')goalDraw();if(live)toast(t('Started. I measure for 6 weeks and tell you what came of it.'));else if(b.dataset.xpOp==='another')toast(t('Set aside. I look for another one.'));await refresh()}
+  state.goals=r.goals;if(!b.closest('.card')&&typeof goalDraw==='function')goalDraw();if(r.goals.going)toast(r.goals.going);else if(live)toast(t('Started. I measure for 6 weeks and tell you what came of it.'));else if(b.dataset.xpOp==='another')toast(t('Set aside. I look for another one.'));await refresh()}
  catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});

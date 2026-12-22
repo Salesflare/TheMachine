@@ -34,7 +34,7 @@ $('#facts').addEventListener('click',async e=>{const ed=e.target.closest('[data-
  if(e.target.closest('[data-goal-cancel]')){goalEdit=null;goalDraw();return}
  const a=e.target.closest('[data-goal-answer]');if(a){await goalPost('goal_answer',{id:Number(a.dataset.id),step:a.dataset.step,value:a.dataset.goalAnswer},a);return}
  const o=e.target.closest('[data-goal-op]');if(!o)return;const id=Number(o.dataset.id),op=o.dataset.goalOp;if(await goalPost('goal_change',{op,id},o)){if(op==='remove')goalEdit=null,goalDraw();
-  if(op==='done'){toast(t('Marked done.'));const tt=$('#toast'),u=make('button',{type:'button'},t('Undo'));u.onclick=()=>{tt.classList.remove('show');goalPost('goal_change',{op:'reopen',id},u)};tt.append(' ',u);toastFor(10000)}}});
+  if(op==='done'){toast(state.goals.going||t('Marked done.'));const tt=$('#toast'),u=make('button',{type:'button'},t('Undo'));u.onclick=()=>{tt.classList.remove('show');goalPost('goal_change',{op:'reopen',id},u)};tt.append(' ',u);toastFor(10000)}}});
 $('#facts').addEventListener('change',e=>{const f=e.target.closest('[data-goal-form]');if(!f||e.target.name!=='mode')return;
  const active=!!f.mode.value,fresh=f.dataset.goalForm==='new';f.querySelector('.goal-limits').hidden=!active;f.success.required=active;f.area.disabled=active&&!fresh;
  if(fresh)f.success.hidden=!active;
@@ -44,7 +44,7 @@ $('#facts').addEventListener('submit',async e=>{const f=e.target.closest('[data-
  const text=f.text.value.trim();if(!text){f.text.focus();return}const id=f.dataset.goalForm,args={op:id==='new'?'add':'edit',text,area:f.area.value};if(id!=='new'||f.mode?.value)Object.assign(args,{id:id==='new'?null:Number(id),success:f.success.value.trim()});
  if(f.mode?.value)Object.assign(args,{op:'delegate',mode:f.mode.value,limits:f.limits.value.trim()});
  if(f.experiments)Object.assign(args,xpArgs(f));
- if(await goalPost('goal_change',args,save)){goalEdit=null;goalDraw();toast(t(id==='new'&&!args.mode?'Added.':'Saved.'))}});
+ if(await goalPost('goal_change',args,save)){goalEdit=null;goalDraw();toast(state.goals.going||t(id==='new'&&!args.mode?'Added.':'Saved.'))}});
 // Part of: on a to-do its plan made (data-goal-show) opens that goal's progress
 function goalOpen(id){if(chatId){history.pushState(null,'',location.pathname+location.search);openChatLink()}showTab('feedback','learned');goalDraw();
  requestAnimationFrame(()=>{const row=document.getElementById('goal-'+id);if(!row)return;row.scrollIntoView({block:'center'});row.classList.remove('flash');void row.offsetWidth;row.classList.add('flash')})}

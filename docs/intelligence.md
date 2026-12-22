@@ -743,18 +743,21 @@ is one sealed row (`experiments`) and one to-do.
 - What an approved one may do is a closed list (`ledger.STEPS`): `start`, the measuring begins, and for a design that
   carries `code`, `merge` before it. Anything else, the owner does.
 - With `code` (`repository.py`; nothing proposes it yet), the press sends that exact patch into the one GitHub repository
-  chosen on the goal, and nothing goes out before it. In order, each with a receipt (`experiment_steps`): one commit on
-  a new branch, a pull request, and once its checks pass a merge of that very commit, by squash, merge commit or merge
-  queue as the repository does it. A needed review is waited for (two weeks at most) and no protection is passed by.
+  chosen on the goal, bound to GitHub's own number for it, and nothing goes out before it. In order, each with a receipt
+  (`experiment_steps`): one commit on a new branch, a pull request, and once its checks pass a merge of that very commit,
+  by squash or merge commit as the repository does it. A needed review is waited for (two weeks at most) and no protection
+  is passed by. A repository with a merge queue is left to its owner: the to-do links the pull request for them to merge.
 - Each step looks at GitHub first, so one cut off by a restart is found again, never done twice. A stop or pause comes
-  before any step not yet sent, and a stop closes the pull request.
+  before any step not yet sent, and a stop closes the pull request. One that comes while the merge is out says that the
+  change is already going live (`ledger.going_live`), also when GitHub's answer was lost.
 - It ends without a merge (`halted`, with a to-do saying why) when the patch no longer applies, a file it touches was
-  changed, renamed or deleted since the approved commit (then a new proposal is made), a check fails, somebody
-  changed or closed the pull request, or the repository only rebases. Only text files: no links, submodules, dot files or
-  CI settings. When only other files changed, the same patch lands on top of the newest version. That is looked at
-  right before the merge. GitHub can't be told what code to expect there, so a change in the moment between is found right after
-  it: the landed commit has to hold the approved patch exactly, on those files as approved, or nothing is measured and
-  the to-do says so.
+  changed, renamed or deleted since the approved commit, or the branch was set back behind that commit (then a new proposal
+  is made), a check fails, somebody changed or closed the pull request or where it goes, the repository was renamed or
+  replaced, or it only rebases. Only text files a page is made of (`repository.PAGES`): no links, submodules, programs, dot
+  files, packages, build settings, scripts, tests or CI. When only other files changed, the same patch lands on top of the
+  newest version. All of it is looked at right before the merge. GitHub can't be told what code to expect there, so a
+  change in the moment between is found right after it: the landed commit has to hold the approved patch exactly, on
+  those files as approved, or nothing is measured and the to-do says so.
 - The measuring starts when GitHub reports a production deployment of that commit, or the owner presses It's live.
 - Its to-do carries no prepared step, so nothing that sends, merges or changes something finds one there. No agent
   works on it: Do it, its chat, a prepared-ahead run and a handoff to a coding agent are refused where they are queued
