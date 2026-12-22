@@ -5,7 +5,6 @@
 It prints what passed, with the lines for CHECKED in machine/engine/route.py. The key is read from its file here, goes to the
 provider only, and is never shown. `sound` needs a clip in which a made-up sentence is said; every model we use for sound must hear it."""
 import argparse
-import datetime
 import json
 import queue
 import sys
@@ -13,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path[:0] = [str(ROOT)]
+import timeutil  # noqa: E402
 from machine.engine import hearing, host  # noqa: E402
 from machine.engine.route import PROVIDERS, Route  # noqa: E402
 
@@ -91,7 +91,7 @@ def main(argv=None):
     whole = a.provider in ('openai', 'anthropic', 'mistral')
     for name in passed:
         entry = f'{a.provider} {name}' if name else a.provider if whole else f'{a.provider} {a.model}'
-        print(f'    {entry!r}: {f"{datetime.date.today()}: {did[name]}"!r},')
+        print(f'    {entry!r}: {f"{timeutil.today()}: {did[name]}"!r},')
     return 0 if len(passed) == len(checks) else 1
 
 
