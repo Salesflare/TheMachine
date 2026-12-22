@@ -130,6 +130,17 @@ def install(where, data=None, key=None, fetch=_fetch, runs=starts):
     return target
 
 
+def installed(data, say):
+    """The installer's step. Not fatal: without the engine the AI work goes through OpenClaw."""
+    try:
+        if install(Path(data) / 'engine'):
+            say('Engine: installed')
+        return True
+    except (OSError, RuntimeError, ValueError) as error:
+        say(f'  warn  could not install the engine ({type(error).__name__}: {error}); AI work goes through OpenClaw until the next install')
+        return False
+
+
 def _clear(current):
     """The newest KEPT stay. One that still runs goes on: its file is only taken off the list."""
     others = sorted((f for f in current.parent.glob('the-machine-engine-*') if f != current), key=lambda f: f.stat().st_mtime, reverse=True)

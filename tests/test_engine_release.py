@@ -14,7 +14,6 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import installer  # noqa: E402
 from machine.engine import host, release  # noqa: E402
 from scripts import engine_pin  # noqa: E402
 from scripts import release as cutting  # noqa: E402
@@ -85,13 +84,13 @@ class EngineRelease(unittest.TestCase):
         self.assertEqual(sorted(self.where.iterdir()), sorted(paths[1:]))
 
     def test_the_installer_goes_on_without_it(self):
-        paths, lines = mock.Mock(data=self.home), []
-        with mock.patch.object(installer, 'say', lines.append):
-            for error in (OSError('no network'), RuntimeError('does not start')):
-                with mock.patch.object(installer.engine_release, 'install', side_effect=error):
-                    self.assertFalse(installer.install_engine(paths))
-            with mock.patch.object(installer.engine_release, 'install', return_value=None):
-                self.assertTrue(installer.install_engine(paths))  # nothing pinned: nothing said
+        lines = []
+        for error in (OSError('no network'), RuntimeError('does not start')):
+            with mock.patch.object(release, 'install', side_effect=error):
+                self.assertFalse(release.installed(self.home, lines.append))
+        with mock.patch.object(release, 'install', return_value=None):
+            self.assertTrue(release.installed(self.home, lines.append))  # nothing pinned: nothing said
+        self.assertIn('engine_release.installed(paths.data, say)', (ROOT / 'installer.py').read_text())
         self.assertEqual(len(lines), 2)
         self.assertIn('goes through OpenClaw', lines[0])
 
