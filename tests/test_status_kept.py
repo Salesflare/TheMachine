@@ -81,6 +81,21 @@ class StatusKept(unittest.TestCase):
         self.assertTrue(building.wait(10))
         self.assertIs(self.app.status_kept(25), kept, 'at once, not after that build')
 
+    def test_an_error_or_speed_report_keeps_it(self):
+        import error_feed
+        import load_speed
+
+        def report():
+            with self.store.connect() as db:
+                load_speed.ensure(db)
+                errors = error_feed.record_client(db, [{'api': 'api/calendar', 'status': 500}])
+                return errors, load_speed.note(db, [{'drawn': 300, 'tap': 400, 'warm': True, 'phone': True, 'app': False}], '2026-12-22', 'v1')
+        self.assertEqual(report(), (1, 1), 'both were written')
+        first = self.status(); self.builds.clear()  # the first report makes its table
+        self.assertEqual(report(), (1, 1))
+        self.assertEqual(self.status(), first)
+        self.assertEqual(self.builds, [])
+
     def test_failed_goals_read_does_not_cost_the_status(self):
         self.assertEqual(self.status()['goals'], {'items': [], 'ask': None, 'sides': ['work']})
         self.store.commit_page('work', {}, [mail(1)])  # force a new build
@@ -351,6 +366,9 @@ class OwnerActionMarks(unittest.TestCase):
         self.assertEqual(len(self.marks), 2, 'as it starts and as it ends')
         self.assertEqual(self.post(headers, 'notify_active'), 200)
         self.assertEqual(len(self.marks), 2, 'a page presence ping is not a decision')
+        for own in ('client_error', 'load_speed'):  # the page's own reports: the status says nothing of them
+            self.post(headers, own)
+            self.assertEqual(len(self.marks), 2, own)
         self.post({'Authorization': 'Bearer test-token'})
         self.assertEqual(len(self.marks), 2)
 

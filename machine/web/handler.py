@@ -113,6 +113,9 @@ PAGE_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 's
 
 
 # What the dashboard says when an action fails on something other than a ValueError (which says what to do itself)
+# What an open page posts by itself: no decision of the owner's, so the next status needn't wait for a build begun after it
+# (StatusApp.status_written). Its error and speed reports aren't in the status at all (views.STATUS_QUIET).
+PAGES_OWN = ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched', 'client_error', 'load_speed')
 ACTION_FAILED = 'That didn’t go through. Reload the page and try again.'
 
 
@@ -1572,7 +1575,7 @@ def make_handler(app):
                         request['args']['automated'] = bool(AUTOMATED_AGENT.search(self.headers.get('User-Agent') or ''))
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
-                marks_status = dashboard and request['action'] not in ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched')  # neither is an owner's change
+                marks_status = dashboard and request['action'] not in PAGES_OWN
                 if marks_status:  # the status asked after the owner's action shows it (status_written), as it starts and ends
                     app.status_written()
                 try:
