@@ -1,15 +1,23 @@
-"""Private pages with a controlled routine model and a real sealed store."""
+"""The Pages tab (living_pages.py, page_shape.py): a page the owner shapes by a sentence or by hand, its tables read from
+their messages, and the pages made before. A real sealed store; the model is made up, and so is all data."""
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
-import living_watch
+import living_pages
 import machine.main as main
-from machine.app import preparation
-import timeutil
 from machine import actions
+from machine.app import preparation
+from machine.owner_error import OwnerError
+import note_pages
+import page_shape
+import timeutil
 from pinned import pinned
+
+QUOTES = dict(title='Garden quotes', columns=['Firm', 'Price', 'First plan'], rows=[['Oak', '$3,200', '2027-05-08'], ['Fern', '$3,850', None]], sources=[1, 2, 99])
+FIND = dict(op='add', type='table', title='Garden quotes', find='What the garden architects ask', terms=['quote'])
 
 
 class Living(unittest.TestCase):
@@ -18,266 +26,274 @@ class Living(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.clock = self.enterContext(pinned('2026-11-15T09:00:00+00:00'))
         app = self.app = object.__new__(main.App)
-        app.config = dict(living_pages=True, accounts=[dict(id='work', service='gmail', boundary='work:Example')])
+        app.config = dict(living_pages=True, accounts=[dict(id='work', service='gmail', boundary='work:Example'),
+                                                      dict(id='browser', service='browser', transport='extension', boundary='personal:browser')])
         app.store = main.Store(Path(folder.name) / 'test.sqlite')
         app.store.accounts = app.config['accounts']
         app.background_pause = lambda **kw: False
+        app.routine_spawn = lambda target, key: target(key)
         app.routine_trigger_model = self.answer
-        self.calls, self.asked = [], []
-        self.mail(1)
+        self.replies, self.asked, self.found = [], [], dict(QUOTES)
 
-    def mail(self, i, text='Landscape quote', days=0):
-        self.app.store.commit_page('work', {}, [dict(account_id='work', source_id=str(i), kind='gmail.message', deleted=False,
-            occurred_at=(self.clock.at - living_watch.dt.timedelta(days=days)).isoformat(), title=text, body=text + str(i),
-            metadata={'thread_id': str(i)})])
+    def mail(self, i, title='Quote from Oak', body='Our price is $3,200', kind='gmail.message', account='work', thread=None):
+        self.app.store.commit_page(account, {}, [dict(account_id=account, source_id=f'{kind}{i}', kind=kind, deleted=False, reviewed=True,
+            occurred_at=self.clock.at.isoformat(), title=title, body=body, metadata={'thread_id': str(thread or i)})])
 
     def answer(self, prompt):
-        if prompt.startswith(living_watch.TERMS):  # the search terms, read once when a page is made
-            self.asked.append(prompt)
-            return json.dumps(dict(terms=['landscape']))
-        self.calls.append(prompt)
-        self.assertIn('tracking the landscape architects', prompt)
-        event = json.loads(prompt.split(living_watch.pages.PROMPT)[1])['messages'][0]
-        return json.dumps(dict(title='Garden', watch=[], blocks=[
-            dict(key='firms', type='comparison', title='Firms', columns=['Cost', 'Oak'], rows=[['Quote', event['body']]], sources=[event['id']]),
-            dict(key='summary', type='text', title='Latest', rows=[[event['body']]], sources=[event['id']])]))
+        self.asked.append(prompt)
+        if prompt.startswith(living_pages.FOUND):
+            return json.dumps(self.found)
+        reply = self.replies.pop(0)
+        return reply if isinstance(reply, str) else json.dumps(reply)
 
-    def create(self):
-        return self.app.living_action('living_page', dict(op='create', request='Make me a page tracking the landscape architects'), True)['id']
+    def act(self, op, **args):
+        return self.app.living_action('living_page', dict(args, op=op), True)
 
-    def test_a_request_in_any_language(self):
-        # the small model reads what to look for, whatever the language; the page still gets the request as written
-        dutch = 'Maak een pagina die de tuinarchitecten bijhoudt'
-        self.app.routine_trigger_model = lambda prompt: self.answer(
-            prompt if prompt.startswith(living_watch.TERMS) else prompt.replace(dutch, 'tracking the landscape architects'))
-        node = self.app.living_action('living_page', dict(op='create', request=dutch), True)['id']
-        self.assertIn(dutch, self.asked[0])
-        page = self.app.note_page(node)
-        self.assertEqual(page['sources'][1]['title'], 'Landscape quote')
-        # no usable answer: the request's longest words
-        recipe = dict(request='Maak een pagina tuinarchitecten')
-        living_watch.look_for(type('A', (), {'config': {}, 'routine_trigger_ask': lambda *a: 'no'})(), recipe)
-        self.assertEqual((recipe['terms'], recipe['services']), (['tuinarchitecten', 'pagina', 'maak'], []))
+    def new(self, *ops):
+        node = self.act('new')['id']
+        if ops:
+            self.act('shape', id=node, ops=list(ops))
+        return node
 
-    def test_the_chat_agent_asks_for_a_page(self):
-        # assistant page-new: not an owner action (the CLI may call it), refused with Pages off, and only in the owner's chat prompt then
-        self.assertNotIn('page_request', actions.OWNER_ACTIONS)
-        self.app.routine_spawn = lambda target, key: target(key)
-        said = self.app.action('page_request', dict(request='Make me a page tracking the landscape architects'))
-        self.assertIn('Pages', said['said'])
-        with self.app.store.connect() as db:
-            self.assertEqual([x['name'] for x in living_watch.index(db)['items']], ['Garden'])
-        self.assertIn('assistant page-new', preparation.pages_prompt(self.app.config))
-        del self.app.config['living_pages']
-        self.assertEqual(preparation.pages_prompt(self.app.config), '')
-        with self.assertRaises(ValueError):
-            self.app.action('page_request', dict(request='Make me a page tracking the landscape architects'))
+    def say(self, node, words, reply):
+        self.replies = reply if isinstance(reply, list) else [reply]
+        return self.act('shape', id=node, say=words)
+
+    def blocks(self, node):
+        return self.act('read', id=node)['page']['blocks']
+
+    # --- by hand ---
 
     def test_owner_only_and_off(self):
-        self.assertIn('living_page', actions.DASHBOARD_ACTIONS)
-        self.assertIn('living_page', actions.OWNER_ACTIONS)
-        node = self.create()
-        with self.assertRaises(ValueError):
-            self.app.living_action('living_page', {}, False)
+        self.assertIn('living_page', actions.OWNER_ACTIONS if hasattr(actions, 'OWNER_ACTIONS') else actions.DASHBOARD_ACTIONS)
+        with self.assertRaises(OwnerError):
+            self.app.living_action('living_page', dict(op='list'), False)
         del self.app.config['living_pages']
-        with self.assertRaises(ValueError):
-            self.create()
-        with self.assertRaises(ValueError):
-            self.app.note_page(node)
-        self.app.routine_spawn = lambda *a: self.fail('disabled watcher')
-        with self.app.store.connect() as db:
-            self.app.routines_watch_due(db)
+        with self.assertRaises(OwnerError):
+            self.act('list')
+        self.assertEqual(preparation.pages_prompt(self.app.config), '')
 
-    def test_pin_batch_refresh_cap(self):
-        node = self.create()
-        page = self.app.note_page(node)
-        b = page['blocks'][0]
-        self.assertEqual(b['type'], 'comparison')
-        self.assertEqual(page['sources'][1]['title'], 'Landscape quote')
-        self.app.living_action('living_page', dict(b, id=node, op='edit', rows=[['Quote', 'Mine']]), True)
-        self.mail(2, 'Unrelated')
-        self.app.living_tick('')
-        self.clock.move(minutes=12)
-        self.app.living_tick('')
-        self.assertEqual(len(self.calls), 1)
-        for i in range(5):
-            self.mail(i*2+3)
-            self.app.living_tick('')
-            self.clock.move(minutes=9)
-            self.mail(i*2+4)
-            self.app.living_tick('')
-            self.clock.move(minutes=9)
-            self.app.living_tick('')
-            self.assertEqual(len(self.calls), 1+i)
-            self.clock.move(minutes=2)
-            self.app.living_tick('')
-        self.assertEqual(len(self.calls), 5)
-        first, second = self.app.note_page(node)['blocks']
-        self.assertEqual(first['rows'][0][1], 'Mine')
-        self.assertTrue(first['pinned'])
-        self.assertEqual(second['rows'], [['Landscape quote10']])
-        self.assertEqual(second['sources'], [10])
+    def test_own_words_moved_changed_removed_and_undone(self):
+        node = self.new(dict(op='rename', title='Garden'), dict(op='add', type='text', text='Decide in January.\nKeep the hedge.'),
+                        dict(op='add', type='list', title='Before choosing', items=['Confirm the budget', 'Ask for references']))
+        text, items = self.blocks(node)
+        self.assertEqual((text['text'], [i['text'] for i in items['items']]), ('Decide in January.\nKeep the hedge.', ['Confirm the budget', 'Ask for references']))
+        self.act('shape', id=node, ops=[dict(op='move', key=items['key'], to=0)])
+        ticked = [dict(items['items'][0], done=True), items['items'][1]]
+        self.assertEqual(self.act('shape', id=node, ops=[dict(op='set', key=items['key'], items=ticked)])['done'], [['set', items['key']]])
+        self.assertEqual(self.act('shape', id=node, ops=[dict(op='remove', key=text['key'])])['done'], [['removed', 'Text']])
+        self.assertEqual([b['type'] for b in self.blocks(node)], ['list'])
+        page = self.act('undo', id=node)['page']
+        self.assertEqual([b['type'] for b in page['blocks']], ['list', 'text'])
+        self.assertEqual([i['done'] for i in page['blocks'][0]['items']], [True, False])
+        self.act('undo', id=node)
+        page = self.act('undo', id=node)['page']
+        self.assertEqual([b['type'] for b in page['blocks']], ['text', 'list'])
 
-    def test_thread_reply_and_live_todo(self):
+    def test_deleted_and_back_and_one_left_empty(self):
+        node = self.new(dict(op='add', type='text', text='Mine'))
+        self.new()
+        self.assertEqual([i['id'] for i in self.act('list')['items']], [node])
+        self.act('drop', id=node)
+        self.assertEqual(self.act('list')['items'], [])
+        with self.assertRaises(OwnerError):
+            self.act('read', id=node)
+        self.act('back', id=node)
+        self.assertEqual(self.blocks(node)[0]['text'], 'Mine')
+
+    def test_nothing_that_does_not_fit_is_saved(self):
+        node = self.new(dict(op='add', type='text', text='Mine'))
+        key = self.blocks(node)[0]['key']
+        for op in (dict(op='add', type='chart', metric='rankshift/x/visibility'), dict(op='add', type='html', text='<b>'), dict(op='move', key='nope'),
+                   dict(op='set', key=key, text=' '), dict(op='period', days='90'), dict(op='add', type='table', found=dict(QUOTES, title='x', at='x'))):
+            with self.subTest(op=op), self.assertRaises(OwnerError):
+                self.act('shape', id=node, ops=[op])
+        self.assertEqual([b['text'] for b in self.blocks(node)], ['Mine'])
+
+    def test_open_items_on_the_to_dos(self):
+        node = self.new(dict(op='add', type='list', title='Before', items=[dict(text='Done already', done=True), 'Ask Birch for references']))
+        key = self.blocks(node)[0]['key']
+        got = self.act('todos', id=node, key=key)
+        self.assertEqual(got['made'], 1)
+        item = got['page']['blocks'][0]['items'][1]
         with self.app.store.connect() as db:
-            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) "
-                       "VALUES('task','k','Review','','[1]',?,'pending',?)", (json.dumps(['work']), timeutil.now()))
-        def model(prompt):
-            if prompt.startswith(living_watch.TERMS):
-                return self.answer(prompt)
-            result = json.loads(self.answer(prompt))
-            result['blocks'][1]['refs'] = ['todo:task']
-            return json.dumps(result)
-        self.app.routine_trigger_model = model
-        node = self.create()
-        self.assertEqual(self.app.note_page(node)['statuses']['task'], 'pending')
-        with self.app.store.connect() as db:
-            db.execute("UPDATE suggestions SET status='completed' WHERE id='task'")
-        self.assertEqual(self.app.note_page(node)['statuses']['task'], 'completed')
+            self.assertEqual(db.execute('SELECT title FROM suggestions WHERE id=?', (item['todo'],)).fetchone()[0], 'Ask Birch for references')
+            db.execute("UPDATE suggestions SET status='completed' WHERE id=?", (item['todo'],))
+        self.assertTrue(self.blocks(node)[0]['items'][1]['done'])
+        self.assertEqual(self.act('todos', id=node, key=key)['made'], 0)
+
+    # --- by a sentence ---
+
+    def test_a_sentence_and_a_reply_that_did_not_fit(self):
+        node = self.new()
+        got = self.say(node, 'a packing list', ['I think...', dict(ops=[dict(op='rename', title='Trip'), dict(op='add', type='list', title='Packing', items=['Passport'])])])
+        self.assertEqual([d[0] for d in got['done']], ['renamed', 'added'])
+        self.assertEqual((got['page']['title'], got['page']['undo']), ('Trip', True))
+        with self.assertRaisesRegex(OwnerError, 'nothing changed'):
+            self.say(node, 'hm', ['no', 'no'])
+        self.assertEqual(len(self.blocks(node)), 1)
+
+    def test_what_the_owner_did_while_the_model_thought_stays(self):
+        node = self.new(dict(op='add', type='text', text='One'))
+
+        def slow(prompt):
+            self.act('shape', id=node, ops=[dict(op='add', type='text', text='Two')])
+            return json.dumps(dict(ops=[dict(op='add', type='text', text='Three')]))
+        self.app.routine_trigger_model = slow
+        self.act('shape', id=node, say='add three')
+        self.assertEqual([b['text'] for b in self.blocks(node)], ['One', 'Two', 'Three'])
+
+    def test_a_model_that_takes_too_long_changes_nothing(self):
+        node = self.new(dict(op='add', type='text', text='One'))
+        limits = []
+
+        def ask(prompt, used, timeout):
+            limits.append(timeout)
+            self.now += timeout
+            return ''
+        self.now = time.monotonic()
+        self.app.routine_trigger_ask = ask
+        self.enterContext(unittest.mock.patch.object(living_pages.time, 'monotonic', lambda: self.now))
+        self.assertEqual(self.act('shape', id=node, say='add two'), dict(slow=True))
+        self.assertEqual([round(x) for x in limits], [living_pages.LIMIT])
+        self.assertEqual(len(self.blocks(node)), 1)
+
+    def test_what_can_not_be_done(self):
+        node = self.new(dict(op='add', type='text', text='One'))
+        got = self.say(node, 'what is the best CRM?', dict(ops=[], cannot=dict(why='question')))
+        self.assertEqual((got['done'], got['cannot']['why']), ([], 'question'))
+        self.assertEqual(self.say(node, 'payments', dict(cannot=dict(why='connect', what='stripe')))['cannot'], dict(why='connect', service='stripe', name='Stripe'))
+        self.assertEqual(self.say(node, 'x', dict(cannot=dict(why='connect', what='nothing-like-it')))['cannot'], dict(why='data'))
+
+    # --- tables from messages ---
+
+    def test_a_table_from_messages_never_from_visited_pages(self):
+        self.mail(1)
+        self.mail(2, 'Quote from Fern', 'We ask $3,850')
+        self.mail(3, 'Garden quote ideas', 'https://garden.example', kind='browser.visit', account='browser')
+        got = self.say(self.new(), 'compare the garden quotes', dict(ops=[dict(op='rename', title='Garden'), FIND]))
+        [table] = got['page']['blocks']
+        self.assertEqual((table['columns'], table['rows']), (QUOTES['columns'], [['Oak', '$3,200', '2027-05-08'], ['Fern', '$3,850', '']]))
+        self.assertNotIn('garden.example', self.asked[1])
+        self.assertEqual({m['title'] for m in got['page']['messages']}, {'Quote from Oak', 'Quote from Fern'})
+
+    def test_no_messages_no_table_and_no_page_about_it(self):
+        node = self.new()
+        got = self.say(node, 'compare the garden quotes', dict(ops=[dict(op='rename', title='Garden'), FIND]))
+        self.assertEqual((got['done'], got['cannot'], got['page']['title']), ([], dict(why='data', what=''), ''))
+        self.assertEqual(len(self.asked), 1)
+        self.mail(1)
+        self.found = dict(missing=True)
+        self.assertEqual(self.say(node, 'compare', dict(ops=[FIND]))['cannot']['why'], 'data')
+        self.assertEqual(self.act('list')['items'], [])
+
+    def quotes(self):
+        self.mail(1)
+        self.mail(2, 'Quote from Fern', 'We ask $3,850')
+        node = self.new()
+        self.say(node, 'compare the garden quotes', dict(ops=[FIND]))
+        self.asked.clear()
+        return node, self.blocks(node)[0]['key']
+
+    def test_read_again_when_its_messages_change_and_corrections_stay(self):
+        node, key = self.quotes()
+        self.act('shape', id=node, ops=[dict(op='set', key=key, cell=['Oak', 'Price'], value='$3,000')])
         self.app.living_tick('')
+        self.assertEqual(self.asked, [])
+        self.mail(4, 'Re: Quote', 'Make that $3,500', thread=2)
+        self.found = dict(QUOTES, rows=[['Oak', '$3,200', ''], ['Fern', '$3,500', '']], columns=['Company', 'Cost', 'Plan'])
+        self.app.living_tick('')
+        self.assertEqual(self.asked, [])  # not before ten quiet minutes
         self.clock.move(minutes=11)
         self.app.living_tick('')
-        self.assertIn('completed', self.calls[-1])
-        self.app.store.commit_page('work', {}, [dict(account_id='work', source_id='reply', kind='gmail.message', deleted=False,
-            occurred_at=timeutil.now(), title='Re', body='Friday works', metadata={'thread_id': '1'})])
         self.app.living_tick('')
-        self.clock.move(minutes=11)
-        self.app.living_tick('')
-        self.assertIn('Friday works', self.calls[-1])
+        self.assertEqual(len(self.asked), 1)
+        [table] = self.blocks(node)
+        self.assertEqual((table['columns'][1], table['rows']), ('Price', [['Oak', '$3,000', ''], ['Fern', '$3,500', '']]))
 
-    def test_bad_source_and_markup_blocks_refused(self):
-        # nothing valid left: one retry with a note on what was wrong, then the same message
-        for bad, hint in [(dict(type='text', sources=[999]), 'Each block needs 1-5 numeric message IDs'),
-                          (dict(type='html', sources=[1]), 'Use only the listed block types.')]:
-            asked = []
-            self.app.routine_trigger_model = lambda p: asked.append(p) or json.dumps(dict(title='X', watch=[], blocks=[
-                dict(key='body', title='X', rows=[['X']], **bad)]))
-            with self.assertLogs('personal-assistant', 'WARNING') as logs, self.assertRaises(ValueError) as error:
-                self.create()
-            self.assertEqual(str(error.exception), 'Could not build this page. Try a more specific request.')
-            pages = [p for p in asked if not p.startswith(living_watch.TERMS)]
-            self.assertEqual(len(pages), 2)
-            self.assertIn('could not be used: No block was usable.', pages[1])
-            self.assertEqual(len(logs.output), 2)
-            self.assertIn('reason=no_blocks attempt=2', logs.output[1])
-            self.assertIn(hint, pages[1])
+    def test_no_more_than_four_times_a_day(self):
+        node, _ = self.quotes()
+        for i in range(6):
+            self.mail(10 + i, 'Another quote')
+            self.app.living_tick('')
+            self.clock.move(minutes=11)
+            self.app.living_tick('')
+        self.assertEqual(len(self.asked), living_pages.CAP)
 
-    def test_one_slip_no_longer_loses_the_page(self):
-        # realistic small-model output: a fenced reply, a text block's row as a plain string (the small model did this on
-        # every try with the earlier prompt), one watch ID and one source it made up; the rest is kept
-        def model(prompt):
-            if prompt.startswith(living_watch.TERMS):
-                return self.answer(prompt)
-            page = json.loads(self.answer(prompt))
-            page['watch'] = ['p_unknown']
-            page['blocks'][1]['sources'].append(4242)
-            page['blocks'][1]['rows'] = page['blocks'][1]['rows'][0]
-            return '```JSON\n' + json.dumps(page, indent=2) + '\n```\nLet me know if you want more.'
-        self.app.routine_trigger_model = model
-        with self.assertLogs('personal-assistant', 'WARNING') as logs:
-            node = self.create()
-        self.assertEqual([b['key'] for b in self.app.note_page(node)['blocks']], ['firms', 'summary'])
-        self.assertEqual(len(self.calls), 1)
-        self.assertEqual(self.app.note_page(node)['blocks'][1]['rows'], [['Landscape quote1']])
-        self.assertIn('fixed=plain_row:1,source:1,watch:1', logs.output[0])
-        self.assertNotIn('Landscape', ''.join(logs.output))
-
-    def test_only_one_project_suggestion_a_week(self):
-        for i in range(2, 13):
-            self.mail(i, days=i*2)
+    def test_a_table_goes_with_its_messages(self):
+        node, _ = self.quotes()
         with self.app.store.connect() as db:
-            self.assertIsNone(living_watch.offer(db, []))
-            for name in ['Garden', 'Paint']:
-                pid = db.execute("INSERT INTO projects(name,created_at) VALUES(?,'2026-10-01')", (name,)).lastrowid
-                db.execute("INSERT INTO event_projects SELECT id,?,'review',? FROM events", (pid, timeutil.now()))
-            self.assertEqual(living_watch.offer(db, []), 'Paint')
-            self.clock.move(days=6)
-            self.assertIsNone(living_watch.offer(db, []))
-            self.clock.move(days=1)
-            self.assertEqual(living_watch.offer(db, []), 'Garden')
+            db.execute('UPDATE events SET deleted=1')
+        self.assertEqual(self.blocks(node), [])
+
+    # --- from a to-do's chat ---
+
+    def test_the_chat_agent_asks_for_a_page(self):
+        self.assertIn('assistant page-new', preparation.pages_prompt(self.app.config))
+        self.replies = [dict(ops=[dict(op='add', type='text', text='Mine')])]
+        self.app.page_request_action('page_request', dict(request='A page with my words'), False)
+        [page] = self.act('list')['items']
+        self.assertEqual(self.blocks(page['id'])[0]['text'], 'Mine')
+        self.app.living_tick('')  # done once: the clock has nothing left to do
+        self.assertEqual(len(self.blocks(page['id'])), 1)
+        with self.assertRaises(ValueError):
+            self.app.page_request_action('page_request', dict(request=' '), False)
+
+    def test_one_with_nothing_to_show_says_so_and_stays(self):
+        self.replies = [dict(ops=[FIND])]
+        self.app.page_request_action('page_request', dict(request='The garden quotes'), False)
+        [page] = self.act('list')['items']
+        self.assertEqual(page['name'], 'The garden quotes')
+        self.assertEqual(self.act('read', id=page['id'])['page']['wants']['why'], 'data')
+        self.app.living_tick('')
+        self.assertEqual(len(self.asked), 1)
+
+    # --- pages made before ---
+
+    def old(self, *blocks, recipe=None):
+        """A page as it was kept before: a line per block, `owner_text` on what the owner changed."""
+        with self.app.store.connect() as db:
+            number = db.execute("INSERT INTO note_pages(kind,title,area,by,data,created_at,updated_at) VALUES('living','Old','personal','owner',?,?,?)",
+                                (json.dumps(dict(dict(request='The garden', terms=['quote'], services=[]), **(recipe or {}))), timeutil.now(), timeutil.now())).lastrowid
+            for i, (mine, block) in enumerate(blocks):
+                db.execute("INSERT INTO note_page_lines(note_id,key,pos,item,text,owner_text,data,by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'machine',?,?)",
+                           (number, f'k{i}', i, block['type'], block['title'], block['title'] if mine else None, json.dumps(dict(block, key=f'k{i}')), timeutil.now(), timeutil.now()))
+        return note_pages.node_id(number)
+
+    def test_an_old_page_keeps_the_owners_words_and_loses_the_models(self):
+        self.mail(1)
+        self.mail(2, 'Visited', 'https://x.example', kind='browser.visit', account='browser')
+        node = self.old((False, dict(type='text', title='Available evidence', rows=[['The dashboard was visited.']], sources=[2])),
+                        (True, dict(type='text', title='Mine', rows=[['Keep the hedge.']], sources=[1])),
+                        (False, dict(type='comparison', title='Quotes', columns=['Firm', 'Price'], rows=[['Oak', '$3,200']], sources=[1])),
+                        (True, dict(type='comparison', title='My table', columns=['Firm', 'Price'], rows=[['Fern', '$1']], sources=[1])),
+                        (False, dict(type='table', title='Visits', columns=['Page', 'When'], rows=[['x', 'y']], sources=[2])),
+                        (True, dict(type='checklist', title='Before', rows=[['Budget'], ['References']], checked=[1], sources=[1])))
+        text, table, mine, items = self.blocks(node)
+        self.assertEqual(text['text'], 'Mine\nKeep the hedge.')
+        self.assertEqual((table['name'], table['rows']), ('Quotes', [['Oak', '$3,200']]))
+        self.assertEqual(mine['rows'], [['Fern', '$1']])
+        self.assertEqual([(i['text'], i['done']) for i in items['items']], [('Budget', False), ('References', True)])
+        self.assertEqual(self.blocks(node)[0]['key'], text['key'])  # once
 
 
-class Repairs(unittest.TestCase):
-    """Each repair on its own: what is unsafe is left out, the rest of the page stays."""
-    CONTEXT = dict(messages=[dict(id=1), dict(id=2)], records={'p_1': 'Oak'}, todos={'todo:t1': ['Call', 'pending']})
-    RECIPE = dict(request='Track the quotes')
+class Shape(unittest.TestCase):
+    def test_the_model_never_sees_a_value(self):
+        data = dict(services={'s/Us': dict(id='s/Us', service='s', name='S', own='Us', tables={}, metrics={
+            's/Us/v': dict(name='Visibility', unit='%', good='up', series={'Us': [['2026-11-14', 77.7], ['2026-11-15', 78.8]], 'Rival': [['2026-11-15', 66.6]]})})},
+            reading={}, records={}, not_connected={})
+        page, _ = page_shape.apply(dict(id='note:1', title='', days=30, blocks=[]), [
+            dict(op='add', type='chart', metric='s/Us/v', **{'with': ['Rival', 'Nobody', 'Us']}), dict(op='add', type='numbers', metrics=['s/Us/v']),
+            dict(op='add', type='table', found=dict(QUOTES, find='x', at='x'))], data)
+        self.assertEqual(page['blocks'][0]['with'], ['Rival'])
+        told = page_shape.outline(page, data)
+        for value in ('77.7', '78.8', '66.6', '3,200'):
+            self.assertNotIn(value, told)
+        chart, numbers = page_shape.view(page, data)['blocks']
+        self.assertEqual([s['values'] for s in chart['series']], [[77.7, 78.8], [None, 66.6]])  # a day without a number is a gap
+        self.assertEqual(numbers['tiles'][0]['change'], [77.7, 78.8, 2])
+        self.assertEqual(chart['starts'], '2026-11-14')
 
-    def block(self, **kw):
-        return dict(dict(key='quotes', type='text', title='Quotes', rows=[['Oak sent one']], sources=[1]), **kw)
 
-    def repair(self, blocks, **page):
-        reply = json.dumps(dict(dict(title='Quotes', watch=[], blocks=blocks), **page))
-        return living_watch.pages.repair(reply, self.RECIPE, self.CONTEXT, [])
-
-    def test_fences_and_prose_around_the_json(self):
-        page = json.dumps(dict(title='Quotes', watch=[], blocks=[self.block()]))
-        for reply in ['```json\n%s\n```', '```JSON %s```', '``` \n%s', 'Here is the page {as asked}:\n%s\nDone.', ' %s ']:
-            self.assertEqual(living_watch.pages.repair(reply % page, self.RECIPE, self.CONTEXT, [])[0]['blocks'][0]['key'], 'quotes')
-        for reply in ['', 'no page today', '[1, 2]', 'x' * 12001]:
-            with self.assertRaises(living_watch.pages.Unusable):
-                living_watch.pages.repair(reply, self.RECIPE, self.CONTEXT, [])
-
-    def test_unknown_watch_ids_dropped(self):
-        page, dropped = self.repair([self.block()], watch=['p_1', 'p_made_up', 'todo:t1', ['x'], 'p_1'])
-        self.assertEqual(page['watch'], ['p_1'])
-        self.assertEqual(dropped['watch'], 4)
-
-    def test_bad_sources_dropped_and_a_block_without_any_left_out(self):
-        page, dropped = self.repair([self.block(sources=[1, 99, '2', True, 2, 1]), self.block(key='other', sources=[77])])
-        self.assertEqual([(b['key'], b['sources']) for b in page['blocks']], [('quotes', [1, 2])])
-        self.assertEqual(dropped['block_sources'], 1)
-        self.assertEqual(self.repair([self.block(sources=[1, 2, 1, 2] + [1] * 9)])[0]['blocks'][0]['sources'], [1, 2])
-
-    def test_refs_only_to_own_records_and_links_never_free_form(self):
-        rows = [['Oak'], ['Site'], ['Call'], ['Mail']]
-        page, dropped = self.repair([self.block(rows=rows, refs=['p_1', 'https://evil.example', 'todo:t1', 'event:2']),
-                                     self.block(key='go', type='links', rows=rows, refs=['p_1', 'https://evil.example', '', 'event:9'])])
-        text, links = page['blocks']
-        self.assertEqual(text['refs'], ['p_1', '', 'todo:t1', 'event:2'])
-        self.assertEqual((links['rows'], links['refs']), ([['Oak']], ['p_1']))
-        self.assertEqual(dropped['link'], 3)
-        self.assertNotIn('https://evil.example', json.dumps(page))
-        # refs that don't line up with the rows are left out, the rows stay
-        self.assertNotIn('refs', self.repair([self.block(refs=['p_1', 'p_1'])])[0]['blocks'][0])
-
-    def test_clipped_to_the_limits(self):
-        blocks = [self.block(key=f'b{i}', rows=[[f'row {r}'] for r in range(20)]) for i in range(15)]
-        page, dropped = self.repair(blocks, title='T' * 300)
-        self.assertEqual((len(page['blocks']), len(page['blocks'][0]['rows']), len(page['title'])), (12, 16, 120))
-        self.assertEqual(dropped['blocks_over'], 3)
-        long = self.repair([self.block(title='Q' * 200, rows=[['x' * 900]], columns=[])])[0]['blocks'][0]
-        self.assertEqual((len(long['title']), len(long['rows'][0][0])), (100, 600))
-
-    def test_duplicate_and_odd_keys(self):
-        page = self.repair([self.block(), self.block(), self.block(key='Next Steps!')])[0]
-        self.assertEqual([b['key'] for b in page['blocks']], ['quotes', 'quotes-2', 'next-steps'])
-
-    def test_plain_rows_and_numbers_read_as_cells(self):
-        page = self.repair([self.block(rows=['Oak sent one', 'Elm too']),
-                            self.block(key='cost', type='bar', rows=[['Oak', 1200], ['Elm', 'about 900']])])[0]
-        self.assertEqual(page['blocks'][0]['rows'], [['Oak sent one'], ['Elm too']])
-        self.assertEqual(page['blocks'][1]['rows'], [['Oak', '1200']])
-
-    def test_unknown_fields_and_markup_types_left_out(self):
-        page = self.repair([self.block(pinned=True, checked=[0], html='<b>x</b>'), self.block(key='raw', type='html')], extra=1)[0]
-        self.assertEqual(set(page), {'title', 'watch', 'blocks'})
-        self.assertEqual(set(page['blocks'][0]), {'key', 'type', 'title', 'rows', 'sources'})
-        self.assertEqual(len(page['blocks']), 1)
-
-    def test_nothing_valid_left_fails(self):
-        with self.assertRaises(living_watch.pages.Unusable) as error:
-            self.repair([self.block(sources=[99]), self.block(type='html'), 'text', self.block(rows=[])])
-        self.assertEqual(str(error.exception), 'no_blocks')
-        self.assertEqual(error.exception.fixed, dict(block_not_object=1, block_no_rows=1, block_sources=1, block_type=1, source=1))
-        with self.assertRaises(living_watch.pages.Unusable):
-            self.repair('not a list')
-
-    def test_retry_once_then_the_page(self):
-        replies = ['Sorry, here it is: {"title": ', json.dumps(dict(title='Quotes', watch=[], blocks=[self.block()]))]
-        asked = []
-        app = type('A', (), {'routine_trigger_ask': lambda s, p, r: asked.append(p) or replies[len(asked) - 1]})()
-        with self.assertLogs('personal-assistant', 'WARNING') as logs:
-            page = living_watch.pages.generate(app, self.RECIPE, self.CONTEXT, [])
-        self.assertEqual(page['blocks'][0]['key'], 'quotes')
-        self.assertIn('The reply had no JSON object.', asked[1])
-        self.assertIn('reason=no_json attempt=1', logs.output[0])
+if __name__ == '__main__':
+    unittest.main()
