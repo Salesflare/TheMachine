@@ -55,7 +55,8 @@ try{
   const [other]=await Promise.all([context.waitForEvent('page'),button('Use another account').click()]);await other.close();
   for(let i=0;i<100&&!posts.at(-1).another;i++)await new Promise(ok=>setTimeout(ok,50));  // the tab opens before the click's request is in
   assert.equal(posts.at(-1).another,true);
-  own={...IN};await read();const first=box.getByText('You manage usage in ChatGPT’s settings.');await first.waitFor();assert.equal(await flip.getAttribute('aria-checked'),'false');await shot('first');
+  own={...IN};await read();const first=box.getByText('You manage usage in ChatGPT’s settings.');await first.waitFor();assert.equal(await flip.getAttribute('aria-checked'),'false');
+  await box.getByText('The messages for these go to OpenAI too.').waitFor();await shot('first');
   await button('Got it').click();await first.waitFor({state:'detached'});await shot('in-use');
   assert.equal(await box.getByRole('link',{name:'Manage usage'}).getAttribute('href'),'https://chatgpt.com/settings/usage');
   await flip.click();await page.waitForFunction(()=>state.chatgpt_own.background);assert.deepEqual(posts.at(-1),{do:'background',on:true});
