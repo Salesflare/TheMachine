@@ -39,14 +39,22 @@ from timeutil import now
 SOURCES = 12          # source messages listed in the brief at most
 BRIEF_CHARS = 3000    # the whole block at most
 INLINE_CHARS = 9000   # the events result a job message carries whole at most (inline_block)
+NEWEST_CHARS = 4500   # of the newest ones, when they can't all come whole
+READ_ALL = 40_000     # characters of the ones left out up to which the run still reads them all
 BROWSING_ROWS = 6
 BROWSING_DAYS = 30
 RUNS = 200            # runs remembered at once
 RUN_SECONDS = 4 * 3600
+SEEN_PAST = 600      # characters from a search's match that must have been shown for it to count as read
+EVERYTHING = 10 ** 9  # how far a body was shown that was shown to its end
 
 INLINE_HEAD = ('Read for you already, as events returns them now, every body whole (none clipped): messages {ids}, the '
                'messages this to-do came from. Don\'t read these again. This replaces the line above about reading the '
                'to-do\'s own messages in one events call; status is as this message holds it, else read it as the rules say.')
+INLINE_NEWEST = ('Read for you already, as events returns them now, every body whole (none clipped): messages {ids}, the newest of '
+                 'the messages this to-do came from. Don\'t read these again.')
+INLINE_REST = ('The older ones ({ids}) you read yourself, once, all in one events call.')
+INLINE_SEARCH = ('The older ones ({ids}) you search, as said above.')
 INLINE_NEWER = ('Messages {ids} are the newer ones listed above, whole too: weigh them before you draft. If they show it is done or '
                 'answered already, save outcome:\'already_done\' with who did it and when.')
 INLINE_NEWER_HEAD = ('Read for you already, as events returns them now, every body whole (none clipped). Don\'t read these again. The messages '
@@ -64,6 +72,13 @@ READ_BUDGET = ('Start from this and from the blocks below: look up only what is 
                'anything else you already know you need: side by side, not one per turn. Search further only for a specific gap (an earlier '
                'thread, a fact the draft needs). No status check before saving: a save that newer feedback replaced is '
                'refused. A message read again in this run comes back as "already read above".')
+READ_BUDGET_LONG = ('Start from this and from the blocks below: look up only what is still missing. The to-do\'s own messages are about {chars} '
+                    'characters together and events shows only the first 1,600 or so of each, so don\'t read them all. For each thing you '
+                    'need from them, search with events semantic:true, account_ids and the few words that would stand beside the answer: '
+                    'all those searches side by side in one turn, with a skill\'s file or anything else you already know you need. A search '
+                    'shows the part of each message that matches; read one further only when that part isn\'t enough. A later message can '
+                    'correct an earlier one: use the latest. No status check before saving: a save that newer feedback replaced is '
+                    'refused. A message read again in this run comes back as "already read above".')
 ALREADY_READ = ('Already read above in this run, so left out here: work from the text you have. Only when it is no longer '
                 'in front of you, read those ids again with again:true.')
 
@@ -88,13 +103,38 @@ def source_line(row, threads=None):
         parts.append('from ' + clamp(_who(recipients(meta['from'])), 160))
     if to := to_people(meta):
         parts.append('to ' + clamp(_who(to), 200))
+    who = len(parts)
     if row['title']:
         parts.append('"' + clamp(' '.join(str(row['title']).split()), 140) + '"')
     thread = meta.get('thread_id') or meta.get('conversation_id') or meta.get('chat_id') or meta.get('channel_id')
     if thread:
-        first = row['id'] if threads is None else threads.setdefault(str(thread), row['id'])
-        parts.append(f'same thread as event {first}' if first != row['id'] else 'thread ' + str(thread)[:400])
+        first, people = (row['id'], None) if threads is None else threads.setdefault(str(thread), (row['id'], parts[1:who]))
+        if first == row['id']:
+            parts.append('thread ' + str(thread)[:400])
+        elif people == parts[1:who]:  # the same names on every line of a long thread would push the newest message out
+            parts[1:who] = []
+            parts.append(f'same thread and people as event {first}')
+        else:
+            parts.append(f'same thread as event {first}')
     return '- ' + ', '.join(parts)
+
+
+def newest(db, ids, most):
+    """At most `most` of a to-do's messages, in its order: the first, which it was made from, and the newest. A long thread's last
+    message is what the to-do is about."""
+    if len(ids) <= most:
+        return ids
+    late = [r[0] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC LIMIT ?',
+                                     (json.dumps(ids[1:]), most - 1))]
+    return [i for i in ids if i == ids[0] or i in late]
+
+
+def thread_chars(db, ids):
+    """About how many characters these messages have together, when that is too much for a run to read them all; else 0."""
+    if len(ids) < 2:
+        return 0
+    chars = sum(len(r[0] or '') for r in db.execute('SELECT body FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)))
+    return chars if chars > READ_ALL else 0
 
 
 def source_ids(db, row):
@@ -111,7 +151,8 @@ def review_brief(db, suggestion_id):
     if not row:
         return ''
     row = dict(row)
-    ids = source_ids(db, row)[:SOURCES]
+    own = source_ids(db, row)
+    ids = newest(db, own, SOURCES)
     found = {r['id']: r for r in db.execute(
         f"SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE id IN ({','.join('?' * len(ids))}) AND deleted=0", ids)} if ids else {}
     web = str(row.get('dedupe_key') or '').startswith(DISCOVERED)  # written from web pages: marked so in every line
@@ -129,10 +170,12 @@ def review_brief(db, suggestion_id):
     if heads:
         lines.append('- The web pages it came from:' if web else '- The messages it came from, which the review read whole:')
         lines += heads
+        if len(own) > len(ids):
+            lines.append(f'- and {len(own) - len(ids)} more between the first and the newest ones, not listed here')
     text = '\n'.join(lines)
     if len(text) > BRIEF_CHARS:
         text = text[:BRIEF_CHARS].rsplit('\n', 1)[0]
-    return ('\n\nWhat the review found when it made this to-do (no need to look it up again):\n' + text + '\n' + READ_BUDGET
+    return ('\n\nWhat the review found when it made this to-do (no need to look it up again):\n' + text + '\n' + (READ_BUDGET_LONG.format(chars=f'{long:,}') if (long := thread_chars(db, own)) else READ_BUDGET)
             + ('\n' + WEB_FIND if web else ''))
 
 
@@ -154,6 +197,43 @@ def inline_accounts(config, row):
     ids = [i for i in todo_areas.accounts_in(here, configured) if i in mine]
     sides = {graph.account_side(a) for a in configured if a['id'] in ids}
     return (ids, sides.pop()) if ids and len(sides) == 1 and None not in sides else None
+
+
+def newest_whole(app, suggestion_id, chars=NEWEST_CHARS):
+    """(the events result for a to-do's newest messages that fit whole, the ids of the older ones) when they
+    don't all fit, or None. The same read gates and view as inline_events."""
+    from machine.app.review import event_page  # review.py reads RunReads from here
+    with app.store.connect() as db:
+        row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+        own = source_ids(db, dict(row)) if row else []
+    where = inline_accounts(app.config, dict(row)) if len(own) > 1 else None
+    rows = sorted(app.read_rows(where[0], where[1], own), key=lambda r: (r['occurred_at'], r['id']), reverse=True) if where else []
+    held = None
+    for n in range(1, len(rows)):  # never all of them: that is inline_events
+        try:
+            result = app.store.slack_named_out({**event_page(rows[:n], owner_ids=app.store.owner_user_ids), 'unavailable_event_ids': []})
+        except ValueError:
+            break
+        if result['remaining_event_ids'] or any(v.get('body_clipped') for v in result['events']) or len(encoded(result)) > chars:
+            break
+        held = result, n
+    if not held:
+        return None
+    result, n = held
+    return result, [i for i in own if i not in {r['id'] for r in rows[:n]}]
+
+
+def newest_block(app, suggestion_id):
+    """inline_block for a to-do whose messages are too long to come whole together: the newest ones, and how to use the rest."""
+    found = newest_whole(app, suggestion_id)
+    if not found:
+        return '', []
+    result, older = found
+    with app.store.connect() as db:
+        long = thread_chars(db, [*older, *(v['id'] for v in result['events'])])
+    rest = INLINE_REST.format(ids=json.dumps(older)) if not long else INLINE_SEARCH.format(ids=json.dumps(older))
+    return ('\n\n' + INLINE_NEWEST.format(ids=json.dumps([v['id'] for v in result['events']])) + ' ' + rest + '\n' + INLINE_OTHERS + ' '
+            + message_reads.UNTRUSTED + '\n' + ai_access.untrusted(encoded(result), 'messages')), result['events']
 
 
 def inline_events(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES, sources=False):
@@ -193,13 +273,13 @@ def inline_events(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES
     return (rows and after and whole([*rows, *after])) or (rows and whole(rows)) or (after and whole(after)) or None
 
 
-def inline_block(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES, sources=False):
+def inline_block(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES, sources=False, part=False):
     """The job message's block that saves a to-do's run its first evidence read (PREPARATION.md): what events returns
     for the messages it came from now, when they are short enough to come whole (inline_events), naming them. ''
-    otherwise, and the run reads them itself as before. Returns (text, the event views it holds)."""
+    otherwise, and the run reads them itself as before; part: the newest ones then (newest_block). Returns (text, the event views it holds)."""
     found = inline_events(app, suggestion_id, newer, chars, most, sources)
     if not found:
-        return '', []
+        return newest_block(app, suggestion_id) if part else ('', [])
     ids, result = found
     after = [i for i in ids if i in set(newer)]
     own = [i for i in ids if i not in after]
@@ -290,20 +370,38 @@ class RunReads:
         """A message as read: its id and version, so one edited in place since (a new version) reads whole again."""
         return 'event', row['id'], row.get('version') if hasattr(row, 'get') else None
 
-    def split(self, run, rows):
-        """(rows not read whole yet in this run, ids of the ones that were, at the version read)."""
+    def split(self, run, rows, starts=None):
+        """(rows to show in this run, ids of the ones it read, at the version read). starts: {id: where a search matched in a
+        long body}. A message shown up to there only, its rest clipped, is shown again from the match: the run has the
+        id, not those words."""
         if not run:
             return rows, []
         with self.lock:
             ids = set(self._ids(run))
-        return [r for r in rows if self._read(r) not in ids], [r['id'] for r in rows if self._read(r) in ids]
+        upto = {}
+        for key in ids:
+            if key[0] == 'part':
+                upto[key[1:3]] = max(key[3], upto.get(key[1:3], 0))
+
+        def known(row):
+            read = self._read(row)
+            return read in ids and (starts or {}).get(row['id'], 0) + SEEN_PAST <= upto.get(read[1:], EVERYTHING)
+        return [r for r in rows if not known(r)], [r['id'] for r in rows if known(r)]
 
     def mark(self, run, views):
         """The events a result showed from the start of their body (not a later part, not a passage a search matched)."""
         if not run:
             return
         with self.lock:
-            self._ids(run).update(self._read(v) for v in views if not v.get('body_offset') and not v.get('body_matched'))
+            ids = self._ids(run)
+            for v in views:
+                read, at = self._read(v), v.get('body_offset') or 0
+                if v.get('body_matched') or at and not any(k[0] == 'part' and k[1:] == (*read[1:], at) for k in ids):
+                    continue  # a passage, or a later part than the one that comes next
+                if not at:
+                    ids.add(read)
+                if v.get('body_clipped') or at:
+                    ids.add(('part', *read[1:], v.get('body_next_offset') or EVERYTHING))
 
     def has(self, run, event_id):
         """Whether this run got this message whole (any version: an edit since is not a newer message)."""
@@ -315,7 +413,8 @@ class RunReads:
         if not run:
             return
         with self.lock:
-            self._ids(run).difference_update(self._read(v) for v in views)
+            ids, gone = self._ids(run), {self._read(v)[1:] for v in views}
+            ids -= {k for k in ids if k[0] in ('event', 'part') and k[1:3] in gone}
 
     def before(self, run, keys):
         """Of these keys (tuples: a history page, a Slack message listed), the ones this run got before; all are marked
@@ -348,14 +447,14 @@ def history_once(reads, run, args, result):
     return {'unchanged': True, 'next_offset': result.get('next_offset'), 'note': HISTORY_UNCHANGED}
 
 
-def read_once(reads, args, rows):
+def read_once(reads, args, rows, starts=None):
     """For an events or related call: (rows to show, ids left out as already read). Only a run's first page of bodies
     is checked: a later body part (body_offset), metadata, a later row page or again:true reads as asked."""
     run = args.get('_prep_run')
     if (not run or args.get('again') is True or args.get('full') or args.get('metadata_offset') is not None
             or int(args.get('body_offset') or 0) or int(args.get('row_offset') or 0)):
         return rows, []
-    return reads.split(str(run), rows)
+    return reads.split(str(run), rows, starts)
 
 
 def record_reply(store, name, args, result):

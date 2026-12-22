@@ -65,7 +65,7 @@ LANGUAGES = tuple(sorted(code for code, _, _ in locale_prefs.mic_languages()))
 TALK_VOICES = ('cedar', 'marin', 'ash', 'ballad', 'coral', 'echo', 'sage', 'shimmer', 'verse', 'alloy')
 # Talk on GPT-Live (machine/gpt_live.py) offers four, by the owner's language: two that speak all of them, then two made for
 # that language where there are. OpenAI has no native voice for the others; five of its voices are refused on Azure.
-LIVE_VOICES = ('marin', 'cedar')
+LIVE_VOICES = ('cedar', 'marin')   # the first is the default
 LIVE_MORE = {'': ('gleam', 'meridian'), 'de': ('nuri', 'flitz'), 'fr': ('brise', 'sillage'), 'es': ('calandria', 'compas'),
              'pt': ('bossa', 'tempo'), 'ja': ('harema', 'shida'), 'ko': ('noeul', 'meridian')}
 LIVE_ALL = tuple(dict.fromkeys((*LIVE_VOICES, *(v for more in LIVE_MORE.values() for v in more))))

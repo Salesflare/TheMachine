@@ -54,5 +54,26 @@ class ServedComments(unittest.TestCase):
         self.assertLess(len(page) + sum(map(len, files.values())), .85 * (len(plain) + sum(map(len, plain_lazy.values()))))
 
 
+class KeptPage(unittest.TestCase):
+    def test_the_page_is_kept_as_it_goes_out_and_its_files_once(self):
+        # as text, an emoji made every character of the page and of its main script take 4 bytes: 11 MB for 4 MB of files
+        serving._DASHBOARD_FILES.clear()
+        self.addCleanup(serving._DASHBOARD_FILES.clear)
+        page, files = serving.dashboard_bytes('token', 'owner', '/')
+        other, same = serving.dashboard_bytes('token', 'owner', '/assistant/')
+        self.assertNotEqual(page, other)
+        self.assertEqual(files, same)
+        kept, look = {}, [serving._DASHBOARD_FILES]
+        while look:
+            x = look.pop()
+            look += [*x.values()] if isinstance(x, dict) else [*x] if isinstance(x, tuple) else []
+            if isinstance(x, (str, bytes)):
+                kept[id(x)] = x
+        self.assertEqual([len(x) for x in kept.values() if isinstance(x, str)], [])
+        app = next(name for name in files if name.startswith('app-'))
+        source = serving._DASHBOARD_FILES['split'][0]
+        self.assertLessEqual(sum(map(len, kept.values())), len(source) + len(page) + len(other) + len(files[app]) + sum(map(len, files.values())))
+
+
 if __name__ == '__main__':
     unittest.main()

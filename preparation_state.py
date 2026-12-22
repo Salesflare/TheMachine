@@ -225,11 +225,13 @@ def wait_for_limit(db, job_id, stamp, seconds):
         db.execute("UPDATE preparations SET error='usage_limited',retry_at=? WHERE job_id=?", (until.isoformat(), start_over(db, job_id, stamp)))
 
 
-def forget(db, job_id, stamp):
+def forget(db, job_id, stamp, status='aborted'):
     """This start is dropped and nothing follows it (machine/store/open_drafts.py). A to-do that never had another run is
-    as if it was never prepared; else its earlier session stays, without a run."""
-    end_run(db, job_id, 'aborted', stamp)
-    if db.execute('SELECT 1 FROM preparation_runs WHERE job_id!=? AND suggestion_id=(SELECT suggestion_id FROM preparations WHERE job_id=?) LIMIT 1',
+    as if it was never prepared (another start that was dropped as failed is no run either); else its earlier session
+    stays, without a run."""
+    end_run(db, job_id, status, stamp)
+    if db.execute("SELECT 1 FROM preparation_runs WHERE job_id!=? AND NOT (status='error' AND saved_at IS NULL AND json_extract(basis,'$.kind')='ahead') "
+                  'AND suggestion_id=(SELECT suggestion_id FROM preparations WHERE job_id=?) LIMIT 1',
                   (job_id, job_id)).fetchone():
         no_session(db, job_id)
         db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE job_id=?", (stamp, job_id))

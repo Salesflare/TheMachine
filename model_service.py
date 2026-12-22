@@ -21,6 +21,7 @@ event loop froze) holds up no other turn. A write that isn't taken within WRITE_
 from __future__ import annotations
 
 import json
+import logging
 import queue
 import re
 import subprocess
@@ -36,6 +37,7 @@ import model_key
 from machine import chatgpt_plan
 from machine.model_usage import node_bin, node_env
 
+LOG = logging.getLogger('personal-assistant')
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT / 'helpers' / 'model-run-service.mjs'
 START_SECONDS = 30  # loading OpenClaw once: about 2 s, more on a busy computer
@@ -69,12 +71,12 @@ def lost():
 
 def counted(usage, said):
     """Add what one answered turn used to the caller's `usage` list (None: nobody asked): {provider, model, input,
-    output} as the answering side counted them (input without cache reads, as a review session's messages carry it);
+    output, cached} as the answering side counted them (input without the cached part, as a review session's messages carry it);
     the keys it didn't say are left out. A CLI turn says none: it adds nothing."""
     if usage is None or not isinstance(said, dict):
         return
     found = {k: said[k] for k in ('provider', 'model') if isinstance(said.get(k), str) and said[k]}
-    found.update({k: said[k] for k in ('input', 'output') if type(said.get(k)) is int and said[k] >= 0})
+    found.update({k: said[k] for k in ('input', 'output', 'cached') if type(said.get(k)) is int and said[k] >= 0})
     if found:
         usage.append(found)
 
@@ -346,6 +348,22 @@ def takes(config, model=None, thinking=None):
 
 
 def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usage=None, purpose=None, on_text=None, asked=False):
+    """One model turn (_turn), with one line in the service log of what it was for (`purpose`), which way it went and what
+    it used: counts and fixed words, never a text. A dash is a count nobody said (the CLI's and Claude Code's turns)."""
+    start, used, way, status = time.monotonic(), [], [], 'error'
+    try:
+        answer = _turn(config, text, model, thinking, timeout, used, purpose, on_text, asked, way)
+        status = 'ok'
+        return answer
+    finally:
+        said = used[-1] if used else {}
+        LOG.info('one-shot purpose=%s status=%s way=%s model=%s/%s input=%s cached=%s output=%s seconds=%.1f', purpose or 'unnamed', status,
+                 way[-1] if way else '-', *(said.get(k, '-') for k in ('provider', 'model', 'input', 'cached', 'output')), time.monotonic() - start)
+        if usage is not None:
+            usage.extend(used)
+
+
+def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked, way):
     """One model turn, as help_chat.openclaw_model_run (same arguments, same reply and errors), through the helper;
     through the CLI, once, when the helper can't take it. A Claude sign-in goes straight there: the helper's Gateway
     call never takes the Claude CLI route (claude_print.py). With the sign-in service on, a turn on the ChatGPT sign-in
@@ -358,8 +376,9 @@ def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usag
     turn its Machine's prompt cache key for that purpose (model_direct.cache_key); the helper's and the CLI's turns keep
     OpenClaw's own, a new session each: the Gateway's `agent` call takes no cache key apart from its session, and a
     session used again could carry its earlier turns into the next. `on_text` gets the text so far while it is written, on
-    the turns that go straight to the provider only: the other ways answer at once."""
+    the turns that go straight to the provider only: the other ways answer at once. `way` gets the name of each way tried."""
     if chatgpt_plan.takes(config, model):  # the owner's plan over The Machine's own sign-in
+        way.append('plan')
         start = time.monotonic()
         try:
             return chatgpt_plan.run(config, text, model, thinking, timeout, usage, purpose, on_text, asked)
@@ -368,6 +387,7 @@ def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usag
             if timeout < CLI_MIN_SECONDS:
                 raise late(timeout) from None
     if model_direct.takes(config, model):
+        way.append('sign_in')
         start = time.monotonic()
         try:
             return model_direct.run(config, text, model, thinking, timeout=timeout, usage=usage, purpose=purpose,
@@ -377,6 +397,7 @@ def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usag
             if timeout < CLI_MIN_SECONDS:
                 raise late(timeout) from None
     if model_key.takes(config, model):  # Included AI or an API key, straight to the provider
+        way.append('key')
         start = time.monotonic()
         try:
             return model_key.run(config, text, model, thinking, timeout=timeout, usage=usage, on_text=on_text)
@@ -385,7 +406,9 @@ def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usag
             if timeout < CLI_MIN_SECONDS:
                 raise late(timeout) from None
     if not takes(config, model, thinking):
+        way.append('cli')
         return help_chat.openclaw_model_run(config, text, model, thinking, timeout=timeout)
+    way.append('gateway')
     start = time.monotonic()
     try:
         return service(config).run(text, model, thinking, timeout, usage=usage)
@@ -394,4 +417,5 @@ def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usag
         left = float(timeout) - (time.monotonic() - start)
         if left < CLI_MIN_SECONDS:
             raise late(timeout) from None
+        way.append('cli')
         return help_chat.openclaw_model_run(config, text, model, thinking, timeout=left)

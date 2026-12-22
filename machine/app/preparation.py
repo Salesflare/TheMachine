@@ -24,7 +24,7 @@ import github_route
 import i18n
 import models
 from machine.app.graph_actions import account_services
-from machine.app.prep_reads import browsing_block, inline_block, review_brief
+from machine.app.prep_reads import browsing_block, inline_block, newest, review_brief, thread_chars
 from machine.app.recall import recall
 from machine.app import prep_context, start_message, start_status
 from machine.app.prep_starts import PrepStartsApp, owner_limit
@@ -93,9 +93,10 @@ PROMPT_LIMIT = 60000
 PREPARATION_PROBE_SECONDS = 120
 
 
-def evidence_line(config, account_ids, sources=()):
+def evidence_line(config, account_ids, sources=(), long=False):
     """The run's line naming the to-do's accounts and sources as the tools take them, so its first events or related
-    call is a valid one: account_ids are configured ids ("work-gmail"), never a service name ("gmail") or left out."""
+    call is a valid one: account_ids are configured ids ("work-gmail"), never a service name ("gmail") or left out.
+    long: its messages are too long together to read them all (prep_reads.thread_chars), so no call that does."""
     configured = [a['id'] for a in (config or {}).get('accounts') or []]
     try:
         own = json.loads(account_ids or '[]') if isinstance(account_ids, str) else list(account_ids or [])
@@ -107,7 +108,7 @@ def evidence_line(config, account_ids, sources=()):
     ids = [i for i, _ in sources or ()]
     return ('\n\nIts accounts (the ones its messages came from, not every connection the owner has): '
             + json.dumps(accounts) + '. events and related always take account_ids: these ids exactly, or ["all"] to '
-            'search every account' + ('; its sources are events args {account_ids: ' + json.dumps(accounts) + ', event_ids: ' + json.dumps(ids) + '}' if ids else '')
+            'search every account' + ('; its sources are events args {account_ids: ' + json.dumps(accounts) + ', event_ids: ' + json.dumps(ids) + '}' if ids and not long else '')
             + '. They take no suggestion_id: status gives a to-do\'s event_ids.')
 
 
@@ -203,9 +204,9 @@ def fast_browser_prompt(config):
 
 
 def card_sources(db, suggestion_id):
-    """The messages a to-do came from, [(event_id, account_id)] in its order (at most 20)."""
+    """The messages a to-do came from, [(event_id, account_id)] in its order (at most 20: the first and the newest)."""
     row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-    ids = [int(i) for i in browsing_refs.kept(db, json.loads(row['event_ids'] or '[]'))][:20] if row else []  # never the owner's browsing
+    ids = newest(db, [int(i) for i in browsing_refs.kept(db, json.loads(row['event_ids'] or '[]'))], 20) if row else []  # never the owner's browsing
     where = {r[0]: r[1] for r in db.execute('SELECT id,account_id FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)} if ids else {}
     return [(i, where[i]) for i in ids if i in where]
 
@@ -1065,9 +1066,10 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             with self.store.connect() as db:
                 row=db.execute('SELECT account_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
                 sources=card_sources(db,job['suggestion_id'])
+                long=bool(thread_chars(db,[i for i,_ in sources]))
                 unplaced=bool(owner_area_open(db,job['suggestion_id']))
             start.add('area',area_prompt(self.config,row['account_ids'] if row else '[]',sources,owner_started=True,unplaced=unplaced),start_message.HOW_TO_READ)  # their own message in its chat
-            start.add('evidence',evidence_line(self.config,row['account_ids'] if row else '[]',sources),start_message.HOW_TO_READ)
+            start.add('evidence',evidence_line(self.config,row['account_ids'] if row else '[]',sources,long),start_message.HOW_TO_READ)
         except Exception as error:LOG.error('area line error=%s',type(error).__name__)
         start.add('routine',self.routine_change_lines(job),start_message.OWNER)
         start.add('draft',self.one_turn_left(job),start_message.OWNER)  # what one turn saved since: the session doesn't have it
@@ -1109,10 +1111,11 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             with self.store.connect() as db:
                 row=db.execute('SELECT account_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
                 sources,unplaced=card_sources(db,job['suggestion_id']),bool(owner_area_open(db,job['suggestion_id']))
+                long=bool(thread_chars(db,[i for i,_ in sources]))
             start.add('sources',source_notes(account_services(self.config,[*(json.loads(row['account_ids'] or '[]') if row else []),*(a for _,a in sources)])),start_message.HOW_TO_READ)
             # its area, and asking to move it; a run the owner started (not prepared ahead) also reads its own sources
             start.add('area',area_prompt(self.config,row['account_ids'] if row else '[]',sources,owner_started=not job['ahead'],unplaced=unplaced),start_message.HOW_TO_READ)
-            start.add('evidence',evidence_line(self.config,row['account_ids'] if row else '[]',sources),start_message.HOW_TO_READ)
+            start.add('evidence',evidence_line(self.config,row['account_ids'] if row else '[]',sources,long),start_message.HOW_TO_READ)
         except Exception as error:LOG.error('source notes error=%s',type(error).__name__)
         if not job.get('finish'):
             try:  # what its review found (its messages, who and which thread), so the run looks up only what is missing
@@ -1165,6 +1168,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:notes=memory.text('notes');start.add('notes',notes,start_message.RELATED,lambda:memory.drop('notes'))  # the owner's Obsidian notes (ObsidianApp.note_lines)
         except Exception as error:LOG.error('notes error=%s',type(error).__name__)
         try:start.add('files',memory.text('files'),start_message.RELATED,lambda:memory.drop('files'))  # parts of email files (attachment_passages.prep_lines)
+        except prep_context.FilesLate:start.add('files_late',prep_context.FILES_LATE,start_message.RELATED)  # the run looks itself when it needs one
         except Exception as error:LOG.error('files error=%s',type(error).__name__)
         try:  # earlier Do it results that bear on it, marked as AI conclusions, in what the notes left of their room (result_search.py)
             start.add('results',memory.text('results',result_search.prep_room(notes)),start_message.RELATED,lambda:memory.drop('results'))
@@ -1179,7 +1183,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             try:  # short messages come whole, as events returns them: the run's first evidence read, done (prep_reads.inline_block).
                 # Last, so nothing above (the owner's skill) is sized around it; left out for its size, the run reads as before.
                 newer=request.get('_newer_reads') or ()
-                text,views=inline_block(self,job['suggestion_id'],newer)
+                text,views=inline_block(self,job['suggestion_id'],newer,part=True)
                 if text:  # what it holds goes with the request: the start that is sent marks them read
                     request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
                     request['_newer_whole']=[v['id'] for v in views if v['id'] in set(newer)]
@@ -1191,14 +1195,14 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
 
     def preparation_progress(self, suggestion_id):
         with self.store.connect() as db:
-            job = db.execute('SELECT job_id,session_job_id,status,started_at FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
+            job = db.execute('SELECT job_id,session_job_id,status,started_at,decision_id FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
             waiting = browser_wait(db, job['job_id'], job['status']) if job else None
             steps = [*preparation_steps(db, job['job_id']), *preparing_now(db, job['job_id'], job['status'])] if job and job['status'] in ('starting', 'running') else []
         if not job:
             raise OwnerError('No preparation')
         running = job['status'] in ('starting', 'running')
         draft = self.one_turn_draft(job['job_id']) if running else ''
-        if draft:
+        if draft or running and open_drafts.mine(job['decision_id']):  # written as they opened it: that is all it does
             steps = [{'title': PREPARING_DRAFT, 'at': None}]
         elif running and job['job_id'] in self.one_turn_shown and steps:  # its start is ready and the turn is thinking (one_turn.py)
             steps[-1] = {'title': PREPARING_THINKING, 'at': None}

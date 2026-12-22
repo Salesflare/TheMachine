@@ -120,7 +120,7 @@ class LearnedSkillsApp:
                 reply = ask(page)
             else:
                 model = background_model(self.config)
-                reply = model_service.run(self.config, page, '/'.join(model) if model else None, timeout=learned_skills.TIMEOUT)
+                reply = model_service.run(self.config, page, '/'.join(model) if model else None, timeout=learned_skills.TIMEOUT, purpose='learned_skills')
         except help_chat.Unavailable:
             with self.store.connect() as db:
                 for d in drafts:

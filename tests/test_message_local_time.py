@@ -34,6 +34,11 @@ class LocalTime(unittest.TestCase):
     def test_an_all_day_event_keeps_its_own_day(self):
         event = {**mail('2026-12-04T23:00:00+00:00'), 'kind': 'calendar.event',
                  'metadata': {'all_day': True, 'start': {'date': '2026-12-05'}, 'end': {'date': '2026-12-06'}}}
+        week = {**event, 'metadata': {**event['metadata'], 'end': {'date': '2026-12-12'}}}
+        self.assertEqual(machine_store_review.review_view(week)['all_day_until'], '2026-12-11')
+        timed = machine_store_review.review_view({**event, 'metadata': {'end_at': '2026-12-05T00:30:00+00:00'}})
+        self.assertEqual((timed['local_time'], timed['local_end']), ('Sat 2026-12-05 00:00', 'Sat 2026-12-05 01:30'))
+        self.assertNotIn('end_at', timed.get('metadata', {}))
         view = machine_store_review.review_view(event)
         self.assertEqual(view['all_day_on'], '2026-12-05')
         self.assertNotIn('local_time', view)

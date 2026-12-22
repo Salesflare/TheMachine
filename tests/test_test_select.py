@@ -236,6 +236,27 @@ class WithTheMap(unittest.TestCase):
         impact.wide = True  # a push to main: all of them
         self.assertLessEqual(set(ran) - select.ALWAYS, set(select.select([path], repo=REPO, impact=impact, base='HEAD')))
 
+    def test_enough_picked_runs_them_all_without_looking_at_the_rest(self):
+        # a batch of 531 changed files had 1314 of 1407 tests picked by its 98th file, went on, and ran out of the plan
+        # job's 3 minutes (which also runs them all, 3 minutes later)
+        path, after = 'i18n.py', 'timeutil.py'
+        scopes = select.Scopes((ROOT / path).read_text(encoding='utf-8'))
+        start, end, qualname = next(f for f in scopes.funcs if '.' not in f[2] and f[1] - f[0] > 1)
+        self.change(path, [start + 1])
+        looked, lines = [], select.diff_lines
+        select.diff_lines = lambda base, p: looked.append(p) or lines(base, p)
+        everyone = sorted(Path(t).name for t in TESTS)
+        for share, answer in ((.9, None), (.5, list)):
+            with self.subTest(share=share):
+                looked.clear()
+                impact = self.impact({(path, qualname): everyone[:int(len(everyone) * share)]})
+                impact.wide = True
+                text = {p: (ROOT / p).read_text(encoding='utf-8') for p in (path, after)}
+                select.git_text = lambda base, p: text.get(p)
+                got = select.select([path, after], repo=REPO, impact=impact, base='HEAD')
+                self.assertEqual(looked, [path] if answer is None else [path, after])
+                self.assertEqual(got is None, answer is None)
+
     def test_a_test_the_map_does_not_know_follows_imports(self):
         path = 'machine/store/conversation.py'
         self.change(path, [1])

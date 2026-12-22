@@ -32,8 +32,8 @@ function gptWords(v,role,e){const text=String(e.delta||''),from=e.start_ms|0,to=
  v.clock=Math.max(v.clock||0,to);const open=v.open||={};
  if(open[role]&&from-open[role].to>GPT_LINE)gptLine(v,role);
  const other=role==='user'?'assistant':'user';if(!open[role]&&open[other]&&from>=open[other].to)gptLine(v,other);  // the other side is done
- const l=open[role]||={text:'',from:role==='user'&&Date.now()-(v.overAt||0)<2500?Math.min(from,(v.saidTo||from)-1):from};l.text+=text;l.to=Math.max(l.to||0,to);l.at=Date.now();
- if(role==='assistant'){v.saidTo=to;v.readOut+=text;if(v.hush==='off'&&from>=v.heardTo)v.fresh||=Date.now();return}
+ const l=open[role]||={text:'',from:role==='user'&&(Date.now()-(v.overAt||0)<2500||gptUnheard(v))?Math.min(from,(v.saidTo||from)-1):from};l.text+=text;l.to=Math.max(l.to||0,to);l.at=Date.now();
+ if(role==='assistant'){v.saidTo=to;v.readOut+=text;if(!text.trim())return;v.wordsAt=Date.now();if(v.askClock!=null&&from>=v.askClock)v.askText+=to-from;if(v.hush==='off'&&from>=v.heardTo)v.fresh||=Date.now();return}
  v.heardTo=to;const words=talkWords(l.text);
  if(words.some(w=>!GPT_HMS.has(w))){v.spokeAt=Date.now();v.reading=null;if(v.hush||gptSounds(v)){v.hush='off';v.fresh=0;v.audio.muted=true}}  // talked over: the rest isn't read
  else if(words.length&&v.hush==='low')gptLoud(v)}
@@ -42,12 +42,18 @@ function gptWords(v,role,e){const text=String(e.delta||''),from=e.start_ms|0,to=
 // something new to say; a cough or an "mhm" turns it up again, with nothing lost. What the owner starts to say while the
 // voice still sounds was said over it, whatever the session's clock says (v.overAt; its text comes about a second later): never a yes to its question.
 const GPT_MIC=.06,gptSounds=v=>Date.now()-(v.soundAt||0)<150;
+// The voice can also make sound that is no words at all, now and then (docs/talk-live.md). Its text always comes before the
+// sound, so a stretch that starts without any is silenced until words have come. And the words after it sound later than
+// their text says: a question counts as heard only once at least half of it has sounded (gptUnheard).
+const gptUnheard=v=>v.askClock!=null&&!!v.soundAt&&(!v.askText||v.askSound<v.askText/2);
 function gptLoud(v){v.hush='';v.fresh=0;v.audio.muted=false;v.audio.volume=1}
 async function gptHear(v){if(talk!==v){clearInterval(v.ear);return}if(v.hearing)return;v.hearing=true;let mic=0,out=0;
  try{for(const s of (await v.pc.getStats()).values()){if(s.type==='media-source')mic=s.audioLevel||0;else if(s.type==='inbound-rtp')out=s.audioLevel||0}}catch{}
- v.hearing=false;if(talk!==v)return;const now=Date.now();if(out>.01)v.soundAt=now;
+ v.hearing=false;if(talk!==v)return;const now=Date.now();
+ if(out>.01){if(now-(v.soundAt||0)>300)v.soundFrom=now;else if(!v.hush&&v.askText)v.askSound+=now-v.soundAt;v.soundAt=now;
+  if(!v.hush&&now-v.soundFrom>250&&now-v.soundFrom<700&&(v.wordsAt||0)<v.soundFrom-2600){v.hush='off';v.fresh=0;v.heardTo=v.clock||0;v.audio.muted=true}}
  if(mic>GPT_MIC&&!v.muted){v.micOn=(v.micOn||0)+1;
-  if(v.micOn>1){if(now-(v.micAt||0)>500&&gptSounds(v))v.overAt=now;v.micAt=now;if(!v.hush&&gptSounds(v)){v.hush='low';v.audio.volume=.05}}}
+  if(v.micOn>1){if(now-(v.micAt||0)>500&&(gptSounds(v)||gptUnheard(v)))v.overAt=now;v.micAt=now;if(!v.hush&&gptSounds(v)){v.hush='low';v.audio.volume=.05}}}
  else v.micOn=0;
  if(v.hush==='low'&&now-v.micAt>1500||v.hush==='off'&&v.fresh&&(now-v.soundAt>300||now-v.fresh>2500))gptLoud(v)}
 // A line is whole: kept like the Realtime voice's (talkLine), with when it was said. A noise or another language isn't
@@ -79,7 +85,7 @@ function gptOut(v,i,output,quiet){let {readout,...rest}=output||{};
 // the end of a text (most letter pairs of its last words, as a transcript can spell a number its own way), nothing is asked.
 async function gptRead(v,parts){const mine=v.reading={},on=()=>talk===v&&v.reading===mine&&v.dc?.readyState==='open',flat=s=>talkWords(s).join('');v.askClock=null;
  for(const [n,content] of parts.entries()){
-  if(n===parts.length-1){gptLine(v,'assistant');v.askClock=v.clock||0}
+  if(n===parts.length-1){while(on()&&Date.now()-(v.soundAt||0)<400)await new Promise(ok=>setTimeout(ok,60));if(!on())return;gptLine(v,'assistant');v.askClock=v.clock||0;v.askText=v.askSound=0}  // the text before it has been heard
   const end=flat(content.match(/<say>(.*)<\/say>/s)?.[1]).slice(-14),at=Date.now();v.readOut='';gptSend(v,{type:'session.instructions.append',delegation_id:null,content});
   while(on()){await new Promise(ok=>setTimeout(ok,60));const rest=Date.now()-(v.voiceAt||0),said=flat(v.readOut),tail=said.slice(-60);
    if(end&&said.endsWith(end)&&rest>150)break;

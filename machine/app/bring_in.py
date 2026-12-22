@@ -61,7 +61,7 @@ class BringInApp:
                 return {'offered': 0}
             if ask is None:
                 model = helpers['model'](self.config)
-                reply = model_service.run(self.config, state['prompt'], '/'.join(model) if model else None, timeout=bring_in.TIMEOUT)
+                reply = model_service.run(self.config, state['prompt'], '/'.join(model) if model else None, timeout=bring_in.TIMEOUT, purpose='bring_in')
             else:
                 reply = ask(state['prompt'])
         except help_chat.Unavailable:
@@ -108,7 +108,7 @@ class BringInApp:
             for batch in state['batches']:
                 try:
                     replies.append(ask(batch['prompt']) if ask else model_service.run(
-                        self.config, batch['prompt'], '/'.join(model) if model else None, timeout=notes_people.TIMEOUT))
+                        self.config, batch['prompt'], '/'.join(model) if model else None, timeout=notes_people.TIMEOUT, purpose='notes_people'))
                 except help_chat.Unavailable:
                     replies.append(None)
                 if replies[-1] is None:

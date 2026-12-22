@@ -1,6 +1,6 @@
 """Scheduling between Machines, the App's part: a domain mixin of App (only assistant.py composes it; docs/code-map.md).
 
-The protocol is meet.py (on the Fleet); this wires it to the app: a meeting request the review marks on a to-do
+The protocol is machine/fleet/meet.py (on the Fleet); this wires it to the app: a meeting request the review marks on a to-do
 (suggest with `meet`) asks the other person's Machine, the other side's to-do (meet_card), Book it as the owner's own
 calendar write with the invite (meet_book), and the owner's taps and setting from the dashboard (meet_decide,
 meet_setting). Design: docs/scheduling-between-machines.md."""
@@ -13,7 +13,7 @@ import threading
 from machine.sending import calendar_writes
 import graph
 import i18n
-import meet
+from machine.fleet import meet
 import meet_link
 import next_actions
 from machine.owner_error import OwnerError
@@ -30,7 +30,7 @@ class MeetApp:
     }
 
     def meet_attach(self, hours, tz):
-        """The Fleet's hooks for meet.py: on once this Machine is on the Network (fleet_attach)."""
+        """The Fleet's hooks for machine/fleet/meet.py: on once this Machine is on the Network (fleet_attach)."""
         box = self.fleet
         box.meet_card, box.meet_book, box.meet_close = self.meet_card, self.meet_book, self.meet_close
         box.meet_link_draft = self.meet_link_draft

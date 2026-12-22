@@ -20,6 +20,7 @@ so it never blocks the others."""
 from __future__ import annotations
 
 import array
+import collections
 import contextlib
 import heapq
 import http.client
@@ -954,6 +955,43 @@ def best_word_hits(db, accounts, query, n, pool=30):
                for r in db.execute('SELECT id,title,body FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)}
         ids = sorted(ids, key=lambda i: -len(has.get(i, ())))
     return (titled + [i for i in ids if i not in titled])[:n]
+
+
+def word_passages(rows, query, width=1200):
+    """[(event_id, offset)] of these signals, best first, each with the part of its body that answers the query best by its
+    words. A word counts for as much as it is rare in all of these texts, and a sentence that returns in them (quoted
+    history, a signature, a fixed line) as said once in all. offset is 0 at a body's start; offsets as review_view reads
+    a body (`starts`)."""
+    asked = {w.casefold() for w in search_words(query)}
+    places, returns = {}, collections.Counter()
+    for r in rows:
+        text, found = re.sub(r'\s+', ' ', r['body'] or '').strip(), []
+        for sentence in re.finditer(r'.+?(?:[.!?](?= )|$)', text):
+            shape = re.sub(r'\d+', '#', sentence.group().strip().casefold())
+            returns[shape] += 1
+            found += [(sentence.start() + m.start(), m.group().casefold(), shape) for m in re.finditer(r'\w+', sentence.group()) if m.group().casefold() in asked]
+        places[r['id']] = found
+    often = collections.Counter()
+    for found in places.values():
+        for _, word, shape in found:
+            often[word] += 1 / returns[shape]
+    ranked = []
+    for n, r in enumerate(rows):
+        found, titled = places[r['id']], sum(1 / (1 + often[w]) for w in asked & {w.casefold() for w in re.findall(r'\w+', r['title'] or '')})
+        worth = []
+        for i, (at, _, _) in enumerate(found):
+            words = {}
+            for _, word, shape in itertools.takewhile(lambda x: x[0] < at + width, itertools.islice(found, i, None)):
+                words[word] = max(words.get(word, 0), 1 / returns[shape])
+            worth.append(sum(share / often[w] for w, share in words.items()))
+        best, start = max(worth, default=0), 0
+        if worth:  # from as late as keeps nearly all of it: the answer stands near its start, not past its end
+            first = worth.index(best)
+            at = max(at for (at, _, _), much in zip(found[first:], worth[first:]) if at < found[first][0] + width and much >= 0.9 * best)
+            start = at - 300 if at > 600 else 0
+        best += titled
+        ranked.append((-best, n, r['id'], start))
+    return [(event_id, start) for _, _, event_id, start in sorted(ranked)]
 
 
 def words_lead(order, word_hits, room):

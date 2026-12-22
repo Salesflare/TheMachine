@@ -223,7 +223,7 @@ def _code(event):
 
 
 def spent(event):
-    """What a completed response says it used, as OpenClaw normalizes it: input without the cached part, output.
+    """What a completed response says it used, as OpenClaw normalizes it: input without the cached part, output, cached.
     {} when it says nothing countable."""
     usage = (event.get('response') or {}).get('usage') if isinstance(event.get('response'), dict) else None
     if not isinstance(usage, dict):
@@ -233,6 +233,8 @@ def spent(event):
     given, cached = usage.get('input_tokens'), details.get('cached_tokens')
     if type(given) is int and given >= 0:
         found['input'] = max(0, given - (cached if type(cached) is int and cached > 0 else 0))
+        if type(cached) is int and 0 <= cached <= given:
+            found['cached'] = cached
     if type(usage.get('output_tokens')) is int and usage['output_tokens'] >= 0:
         found['output'] = usage['output_tokens']
     return found

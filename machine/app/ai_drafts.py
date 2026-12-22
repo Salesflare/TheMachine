@@ -145,7 +145,7 @@ def rewrite(app, change, action, description, started):
         model, turn = None, lambda text: stand_in(app.config, text)
     else:
         model, thinking = app.search_ask_model()
-        turn = lambda text: model_service.run(app.config, text, model, thinking, timeout=ai_access.CHANGE_SECONDS, asked=True)  # noqa: E731
+        turn = lambda text: model_service.run(app.config, text, model, thinking, timeout=ai_access.CHANGE_SECONDS, purpose='ai_draft', asked=True)  # noqa: E731
     fixed = bool(action.get('in_reply_to') or action.get('thread_id'))
     old = next_actions.draft_text(action)
     try:

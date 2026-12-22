@@ -31,7 +31,7 @@ from machine.text import _address, encoded, mail_people, unquoted, without_forwa
 import memory_use
 import run_stamp
 import todo_areas
-from timeutil import local_tz, now
+from timeutil import days_since, local_tz, now
 from machine import kinds, todo_states
 from machine.owner_error import OwnerError
 
@@ -1168,7 +1168,7 @@ class PromisesStore:
                     if people and not someone_answered(db, row, people, own):
                         found['sent'].append((row, ', '.join(people[:3])))
             day = lambda row: dt.datetime.fromisoformat(row['occurred_at']).astimezone(local_tz()).strftime('%a, %b %-d')
-            waited = lambda row: (current - dt.datetime.fromisoformat(row['occurred_at'])).days
+            waited = lambda row: days_since(row['occurred_at'], current)
             # Three or more emails sent the same day with the same subject pattern are outreach: left out.
             batches = {}
             for row, who in found['sent']:

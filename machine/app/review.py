@@ -320,6 +320,9 @@ def ai_connecting(config, current=None):
     return None
 
 
+WORDS_MOST, WORDS_CHARS = 12, 24_000  # messages a search by words alone brings when none has every word, and how much of them
+
+
 def fit_events(rows, offset=0, budget=REVIEW_PAGE_CHARS, starts=None, owner_ids=()):
     """Full text where it fits; otherwise shorten bodies evenly and say how to read the rest. starts: {event_id: where
     a search matched in its body} (embeddings.starts): a body that is shortened shows that part. owner_ids: the
@@ -1306,6 +1309,7 @@ class ReviewApp:
             return self.skill_reads_action(args)  # a skill's one-call reads, each made through this same path (machine/skills/reads.py)
         if name in ('events', 'related'):
             args = read_args(args)
+        by_id = args.get('event_ids') is not None
         accounts = browser_history.readable(self.config['accounts'])
         if not any(args.get(k) for k in ('_prep_run', '_routine_session')):
             accounts += coding_chats.account_ids(self.config, getattr(self, 'store', None))
@@ -1335,7 +1339,7 @@ class ReviewApp:
             score = dict(found)
             rows = marked(sorted(self.store.events(selected, event_ids=list(score)), key=lambda r: list(score).index(r['id'])), args.get('_prep_run'), owner=owner_dashboard)
             rows = coding_chats.reviewable(rows) if args.get('_review_read') else rows  # a review never reads an uploaded note
-            rows, known = read_once(self.run_reads, args, rows)  # a to-do's run: what it read whole already is a note
+            rows, known = read_once(self.run_reads, args, rows, embeddings.starts(found))  # a to-do's run: what it read whole already is a note
             result = event_page(rows, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), starts=embeddings.starts(found),
                                 owner_ids=self.store.owner_user_ids)
             for view in result['events']:
@@ -1352,7 +1356,7 @@ class ReviewApp:
             if not ids:
                 result['note'] = 'Nothing in those mailboxes matches. Try other words (the person\'s address, part of the subject).'
             return result
-        starts = {}  # where a search by meaning matched in a long body
+        starts, room = {}, REVIEW_PAGE_CHARS  # where a search matched in a long body, and how much one answer may hold
         if name == 'events' and args.get('semantic') and str(args.get('query') or '').strip() and args.get('event_ids') is None and embeddings.settings(self.config):
             # Meaning and keywords fused, best first; the plain keyword search stays the default.
             # The dashboard waits for it: a slow embedding server falls back to keywords in seconds, not minutes.
@@ -1369,6 +1373,23 @@ class ReviewApp:
                 with self.store.connect() as db:
                     order = embeddings.words_lead(order, embeddings.best_word_hits(db, selected, str(args['query']), 1), 3)
             args = {**args, 'event_ids': order, 'query': ''}
+        elif name == 'events' and args.get('semantic') and str(args.get('query') or '').strip() and args.get('event_ids') is None:
+            # No search by meaning on this Machine. Messages with every word come as they always did; when there is none (a
+            # question rarely is one message's words), the ones with most of the words, each shown where they are.
+            query, limit = ' '.join(embeddings.search_words(str(args['query']))), min(int(args.get('limit') or 40), WORDS_MOST)
+            whole = self.store.events(selected, query, limit, kinds=args.get('kinds'))
+            # The only message with every word can be the question itself, read already: then the ones with most of them too
+            read = whole and not read_once(self.run_reads, args, whole, dict(embeddings.word_passages(whole, query)))[0]
+            if not whole or read:
+                with self.store.connect() as db:
+                    order = embeddings.fts_ids(db, selected, query, 40, kinds=args.get('kinds'))
+                there = {r['id']: r for r in self.store.events(selected, event_ids=order)} if order else {}
+                found = embeddings.word_passages([there[i] for i in order if i in there], query)[:limit]
+                starts = {event_id: at for event_id, at in found if at}
+                args, room = {**args, 'event_ids': [event_id for event_id, _ in found], 'query': ''}, WORDS_CHARS
+            else:
+                starts = {event_id: at for event_id, at in embeddings.word_passages(whole, query) if at}
+                args = {**args, 'query': query}
         if name == 'events':
             kinds = args.get('kinds')
             if kinds is not None and not (isinstance(kinds, list) and all(isinstance(k, str) and re.fullmatch(r'[a-z_]+\.[a-z_]+', k) for k in kinds)):
@@ -1385,10 +1406,10 @@ class ReviewApp:
                 if len(args.get('event_ids') or []) != 1 or len(rows) != 1:
                     raise ValueError('Read metadata with one explicit, available event_id')
                 return metadata_page(rows[0], int(args['metadata_offset']))
-            shown, known = read_once(self.run_reads, args, rows)  # a to-do's run: what it read whole already is a note
-            result = event_page(shown, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), starts=starts,
+            shown, known = read_once(self.run_reads, args, rows, starts)  # a to-do's run: what it read whole already is a note
+            result = event_page(shown, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), budget=room, starts=starts,
                                 owner_ids=self.store.owner_user_ids)
-            if args.get('event_ids') is not None:
+            if by_id:  # not for a search: that would name ids this reader can't see
                 result['unavailable_event_ids'] = sorted(set(args['event_ids']) - {r['id'] for r in rows})
             if len(encoded(result)) > REVIEW_PAGE_CHARS:
                 raise ValueError('Request a smaller list of event_ids')
