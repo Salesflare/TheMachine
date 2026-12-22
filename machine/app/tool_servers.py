@@ -2,7 +2,7 @@
 
 OpenClaw connects to every configured tool server before a run's first word, and waits for the slowest: one that doesn't
 answer costs its whole timeout, in every run, also in runs that never use it. So a run leaves out a server no to-do's run
-used in the last USED_DAYS, unless the to-do, the owner's words or a skill in the run names it or its service. It is the
+used in the last USED_DAYS, unless the to-do, the owner's own words on it or a skill that fits it names the server or its service. It is the
 session's own switch in OpenClaw (sessions.patch toolOverrides, sent by helpers/preparation-run.mjs): the config is only
 read here, and scheduled jobs and the owner's own chats keep every server.
 
@@ -18,10 +18,11 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import follow_ups
 import gbrain
 import github_route
 from machine.app import start_message
-from machine.config import LOG, WORKSPACE
+from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.store import tool_server_use
 from timeutil import now
@@ -35,8 +36,6 @@ OWN = {gbrain.SERVER}  # set up by The Machine itself
 GENERIC = {'mcp', 'server', 'servers', 'remote', 'local', 'api', 'app', 'www', 'http', 'https', 'sse', 'stdio', 'tool', 'tools', 'extra', 'main',
            'default', 'gateway', 'prod', 'production', 'staging', 'the', 'com', 'net', 'org', 'dev', 'npx', 'uvx', 'node', 'bun',
            'python', 'python3', 'docker', 'run', 'bash', 'latest', 'localhost', 'json', 'index', 'dist', 'bin'}
-# Blocks of a start that aren't about this to-do: how The Machine works, and what is only near it
-NOT_ITS_OWN = {'status', 'history', 'no_history', 'sources', 'area', 'evidence', 'learn', 'hint', 'talk', 'records', 'team', 'related', 'notes', 'files', 'results'}
 CONTINUED = 'tool-server:'  # a run carried on with a server switched back on: its decision id, then the ended run's job id
 
 
@@ -121,22 +120,16 @@ class ToolServersApp:
         return [n for n in maybe if n != github and not named(text, n, servers[n])][:MOST]
 
     def _servers_text(self, db, job, start):
-        """The to-do, what the owner said (on it, and their standing words) and the skills its run gets, in one text."""
+        """What may name a server: the to-do as saved, the owner's own words on it, and the skills that fit it. Not who
+        they are (USER.md, facts, rules, projects, accounts), nor the messages it came from: a company's name stands in
+        all of those, and says nothing about needing its tools. A run that does need one gets it back."""
         sid = job['suggestion_id']
-        texts = [str(v) for v in tuple(db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone() or ()) if v]
-        texts += [f'{r[0]} {r[1]}' for r in db.execute('SELECT title,body FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each('
-                                                       "(SELECT event_ids FROM suggestions WHERE id=?))) LIMIT 50", (sid,))]
+        texts = [str(v) for v in tuple(db.execute('SELECT title,body,done_when FROM suggestions WHERE id=?', (sid,)).fetchone() or ()) if v]
         texts += [str(r[0]) for r in db.execute("SELECT feedback FROM decisions WHERE suggestion_id=? AND coalesce(feedback,'')!=''", (sid,))]
         texts += [str(v) for v in (job.get('next_step'), job.get('redo'), job.get('redo_fix'), job.get('ai_answer'), job.get('scheduled_check')) if v]
-        texts += [str(v) for k, v in (getattr(start, 'parts', None) or {}).items() if k in ('facts', 'rules') and v]
-        texts += [text for name, text, *_ in start.blocks if name not in NOT_ITS_OWN]
-        texts += [str(start.tail or '')]
+        texts += [text.split(follow_ups.OTHER_SKILLS)[0] for name, text, *_ in start.blocks if name == 'skills']  # not the index of every other one
         fitting, _ = self.prep_skills(sid, (getattr(start, 'parts', None) or {}).get('rules') or '') or ((), ())
-        texts += [str(k.get('body') or '') for k in fitting]
-        try:
-            texts.append((Path(self.config.get('openclaw_workspace') or WORKSPACE).expanduser() / 'USER.md').read_text(encoding='utf-8'))
-        except (OSError, ValueError):
-            pass
+        texts += [f"{k.get('name') or ''} {k.get('body') or ''}" for k in fitting]
         return '\n'.join(texts).lower()
 
     def tool_server_back(self, args):

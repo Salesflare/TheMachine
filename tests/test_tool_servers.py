@@ -104,19 +104,21 @@ class ToolServers(unittest.TestCase):
             sid = self.app.action('suggest', {'dedupe_key': 'x', 'title': 'Update the Tidepool board', 'body': 'b', 'event_ids': [2]})['id']
             self.store.decide(sid, 'accept', '', 'click-2', 'dashboard')
             self.assertEqual(self.start(sid)['servers_off'], ['depot-2'])
-        with self.subTest('the message it came from'):
-            self.setUp(); self.history()
-            self.store.commit_page('work-mail', {}, [test_prep_reads.mail('m1', 'Signed quote', 'Tobias Brandt <tobias@fjordline.example>', 'th-41', 'It is in tidepool. ' * 900)])
-            self.assertEqual(self.start()['servers_off'], ['depot-2'])
-        with self.subTest('the owner\'s standing words'):
-            self.setUp(); self.history()
-            (Path(self.temp.name) / 'USER.md').write_text('Parcels: always check Parcelyard.')
-            self.assertEqual(self.start()['servers_off'], ['tidepool'])
         with self.subTest('a skill in the run'):
             self.setUp(); self.history()
             skill = {'name': 'Quotes', 'slug': 'quotes', 'body': 'Read the price in tidepool.', 'path': '/x/SKILL.md', 'why': 'its name'}
             with patch.object(type(self.app), 'prep_skills', return_value=([skill], [])):
                 self.assertEqual(self.start()['servers_off'], ['depot-2'])
+
+    def test_who_the_owner_is_and_what_the_mail_says_name_nothing(self):
+        self.history()
+        self.store.commit_page('work-mail', {}, [test_prep_reads.mail('m1', 'Tidepool quote', 'Tobias Brandt <tobias@parcelyard.example>', 'th-41', 'Tobias, Tidepool and Parcelyard')])
+        (Path(self.temp.name) / 'USER.md').write_text('Robin runs Tidepool, with Parcelyard.')
+        other = {'name': 'Tidepool boards', 'slug': 't', 'description': 'Reads tidepool', 'body': 'tidepool', 'path': '/x/t/SKILL.md', 'why': ''}
+        with patch.object(type(self.app), 'prep_skills', return_value=([], [other])):
+            sent = self.start()
+        self.assertIn('Tidepool boards', sent['message'])  # in the index of the other skills, which every run gets
+        self.assertEqual(sent['servers_off'], ['tidepool', 'depot-2'])
 
     def test_kept_too_when_switched_off_for_a_confirmed_step_and_for_github(self):
         self.history()
