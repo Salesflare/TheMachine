@@ -5,7 +5,7 @@ OpenClaw's: a one-shot turn (model_service.run) asks OpenAI's public Responses A
 in OpenClaw's Gateway. Do it runs and chats with tools stay on OpenClaw.
 
 A turn is the Machine's own work unless its caller says the owner asked for it (`asked`): that needs the owner's second
-yes. Without a yes, without the plan, with a model the account doesn't list, with a thinking level only OpenClaw can place,
+yes. Without a yes, for what another person started (OWN), without the plan, with a model the account doesn't list, with a thinking level only OpenClaw can place,
 or when OpenAI didn't take the call, it raises Down and OpenClaw takes the turn. Once an answer has begun, or may be on its
 way, it is never sent again. A usage limit is the owner's to lift: the turn ends there and says so, never around it.
 
@@ -38,6 +38,18 @@ REST = (30, 900)      # after a passing failure: the first wait, doubled up to t
 LIMIT = 'subscription_sharing_usage_limit_exceeded'
 NOT_ELIGIBLE = 'subscription_sharing_user_not_eligible'
 UNSUPPORTED = 'subscription_sharing_unsupported_capability'
+# What may go over the owner's plan, by the turn's `purpose`: what they ask for, or their own Machine's work on what is theirs.
+# OpenAI's terms (https://openai.com/policies/sign-in-with-chatgpt-terms/, 3.1): "Another user's activity must not trigger
+# requests to the authenticated user's account." So a turn someone else starts (`family_question`), and a new purpose until it
+# is on this list, goes OpenClaw's way. The Slack bot's writer is this Machine's own person (BotApp.bot_refusal).
+OWN = frozenset('''
+    ai_draft batch_review board_stages bot bring_in bug_gate change_lesson discoveries done_elsewhere draft_check
+    experiments fact_ties first_pass goals graph_describe handled_step help history_notes kept_lessons learned_skills
+    meeting_notes meeting_prep memory_import message_reply missed_work notes_people one_turn one_turn_change
+    opportunities owed_check person_summary project_about project_split project_stalled promise_check promise_twins
+    reading_digest recurring reorder result_check routine_trigger same_item search_answer search_plan secondhand
+    shop_rank spam_pass stay_in_touch subscriptions trip_extract unsubscribe_page
+'''.split())
 OPTIONAL = {'prompt_cache_key', 'text'}  # left out from then on when OpenAI says it doesn't take one of these
 
 _lock = threading.Lock()
@@ -142,6 +154,8 @@ def run(config, text, model=None, thinking=None, timeout=120, usage=None, purpos
 
 
 def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked, opener):
+    if purpose not in OWN:
+        raise Down('not_own')
     deadline = time.monotonic() + float(timeout)
     token, client_id = own_chatgpt.access(config, not asked)
     with _lock:

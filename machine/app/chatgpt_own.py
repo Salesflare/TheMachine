@@ -11,7 +11,7 @@ from machine.owner_error import OwnerError
 
 # What the two choices mean, kept in the record of what the person agreed to
 ASKED = 'The Machine sends what you ask it straight to ChatGPT, on your plan.'
-BACKGROUND = 'Also for work it does by itself: reviews, briefs and drafts it prepares.'
+BACKGROUND = 'Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.'
 OVER = {'declined', 'canceled', 'expired'}  # they stopped it themselves: nothing went wrong
 
 

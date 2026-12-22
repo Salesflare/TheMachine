@@ -196,6 +196,10 @@ and counts toward your ChatGPT plan, as it does through OpenClaw. Do it runs and
 - **What you ask for** needs the sign-in: a **Do it** you pressed, a question in Search or Help, **Draft it for me**, a change
   to a draft. **What The Machine does by itself** (reviews, briefs, drafts ahead) needs your second yes; without it that
   work goes through OpenClaw as before. A turn counts as The Machine's own unless the code says you asked for it.
+- **What someone else starts** never goes over your plan: OpenAI's
+  [terms](https://openai.com/policies/sign-in-with-chatgpt-terms/) say so. A question from your Family goes through
+  OpenClaw as before. Only the turns named in `OWN` in `machine/chatgpt_plan.py` may use the plan, so a new one stays off it
+  until it is added there.
 - **At its limit:** when OpenAI says your plan, or the limit you set for The Machine, is used up, the turn ends and says
   so. These turns don't go around it through OpenClaw: a **Do it** answered this way waits, its to-do says so, and a
   review of new messages stays pending. OpenAI is asked again after 15 minutes.
