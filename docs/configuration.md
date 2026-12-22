@@ -101,7 +101,7 @@
 | `slack_read_seconds` | `180` | At most one Slack history or thread read this often (never under 65 s); see below |
 | `slack_active_minutes` / `slack_recent_hours` / `slack_quiet_hours` | `60` / `6` / `24` | How long a Slack conversation rests after a read: someone wrote in it today / this week / longer ago |
 | `slack_dm_check_minutes` | `10` | How often a direct message is checked for a new message (a cheap call; a history read follows only when there is one) |
-| `preparation_concurrency` | `3` | Do it runs at once |
+| `preparation_concurrency` | `3` | Do it runs at once. Runs you ask for may go two over it (one on a computer with under four cores), so work prepared ahead never fills every place; `1` stays one at a time |
 | `keep_proposals` | `true` | [The proposal log](intelligence.md#the-proposal-log): every version of a to-do The Machine put forward is kept as it was, with which one was shown to you. `false`: nothing new is logged; what was kept stays and deletion still reaches it |
 | `outcomes` | `true` | [Outcomes with proof](intelligence.md#outcomes-with-proof): every state a sent action passed through, and what came of it (sent as written or after an edit, a reply, a bounce, a close), each with what proves it. `false`: nothing new is kept; what was kept stays and deletion still reaches it |
 | `ai_ledger` | `true` | [The ledger](ai-connections.md#the-ledger): a content-free line per connected-AI call (when, which connection, which tool, the outcome, the access in force), kept for good, also after the connection is removed. `false`: nothing new is kept; what was kept stays |

@@ -59,6 +59,7 @@ from machine.store import inbox_state, send_later, todo_moves
 from machine.store import proposals
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
+from machine.timing import StoreConnection
 
 
 LOOKS_DONE_HOURS = 24  # how long a to-do looks done before it closes by itself (Store.close_looks_done)
@@ -499,6 +500,8 @@ def queue_preparation(db, suggestion_id, decision_id, action_id=None, resume_act
     old = db.execute('SELECT * FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()
     if old and old['status'] in ('queued','starting','running'):
         return
+    if isinstance(db, StoreConnection):
+        db.queued_run = True  # looked at once this transaction is in (Store.connect)
     spent = old['retries_spent'] if old and keep_retries else 0
     session_job_id = old['session_job_id'] if old else None
     if resume_action and old:action_id=old['action_id']

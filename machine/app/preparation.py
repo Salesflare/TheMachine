@@ -27,6 +27,7 @@ from machine.app.graph_actions import account_services
 from machine.app.prep_reads import browsing_block, history_once, inline_block, review_brief
 from machine.app.recall import recall
 from machine.app import start_message
+from machine.app.prep_starts import PrepStartsApp, owner_limit
 from machine.browser import (
     browser_lease_script,
     browser_link,
@@ -507,7 +508,7 @@ Drafts the owner edited themselves before sending. Write the next drafts the way
 {edits}''' if edits else '')
 
 
-class PreparationApp:
+class PreparationApp(PrepStartsApp):
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'preparation_tool_intent': 'preparation_tool_action',
                'preparation_tool_result': 'preparation_tool_action', 'preparation_history': 'preparation_tool_action',
@@ -564,19 +565,22 @@ class PreparationApp:
             return tuple(over.split('/', 1))
         return (job_model(self.config, 'drafts') if kind == 'preparation' else None) or background_model(self.config)
 
-    def preparation_step(self, runner=None):
+    def preparation_step(self, runner=None, pressed=False):
+        """One round: settle what ended, check what runs, start what waits. pressed: only start what waits, right after a
+        press (preparation_press_worker); the worker's own round does the rest."""
         runner=runner or self.preparation_gateway
         if self.owner_preparation_waiting():
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 if self.owner_preparation_waiting(db):
                     self.yield_ahead(db)
-        self.stop_stale_runs(runner)
-        self.store.resume_connected()  # a run stopped for Slack (say) carries on once Slack is connected
-        self.resume_slack_reads()  # a run stopped while its Slack reads were still coming carries on once they are in
-        self.store.redraft_intercom_emails()  # an email drafted because Intercom couldn't reply: a reply there, now it can
+        if not pressed:
+            self.stop_stale_runs(runner)
+            self.store.resume_connected()  # a run stopped for Slack (say) carries on once Slack is connected
+            self.resume_slack_reads()  # a run stopped while its Slack reads were still coming carries on once they are in
+            self.store.redraft_intercom_emails()  # an email drafted because Intercom couldn't reply: a reply there, now it can
         # Seed previously accepted cards once; never fabricate new decisions.
-        with self.store.connect() as db:
+        with self.prep_lock(),self.store.connect() as db:
             # Its reads run with no write lock held (they can take long on a busy disk, and a press would wait behind them):
             # each write is a short transaction of its own (briefly) that reads again what it depends on
             db.isolation_level = None
@@ -610,7 +614,9 @@ class PreparationApp:
             # Several cards can be worked on at once: they share the browser lease,
             # each in its own tabs. Check on every active run, then admit queued ones up to the limit.
             active=[dict(r) for r in db.execute("SELECT p.*,s.status suggestion_status FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.status IN ('starting','running') ORDER BY p.created_at").fetchall()]
-            room=max(0,int(self.config.get('preparation_concurrency',3))-len(active))
+            limit=int(self.config.get('preparation_concurrency',3))
+            most=owner_limit(limit)  # for what the owner asked for: background work never takes the last places
+            room=max(0,most-len(active))
             owner_waiting=self.owner_preparation_waiting(db)
             # A replacement waits only for an unfinished old run in its own session or card; checked again under the
             # lock when it starts (below) so a decision on another thread can't slip a second run in.
@@ -655,8 +661,12 @@ class PreparationApp:
             # The owner's own message in a follow-up's chat (the review's Change too) is theirs, not background work: it
             # goes in turn with other work, at most follow_ups.DRAFTING follow-ups at once
             asked=lambda j:j['suggestion_id'] in following and str(j.get('decision_id') or '').startswith('chat-')
+            unasked=lambda j:bool(j['early']) or redoing(j) or j['suggestion_id'] in following and not asked(j)
             for job in queued:
                 if len(admitted)>=room:break
+                if len(active)+len(admitted)>=limit and unasked(job):
+                    held[job['suggestion_id']]={'why':'busy'}
+                    continue
                 if job['provider_wait'] and any(j['provider_wait'] for j in admitted):
                     continue  # like drafts ahead: one recovering to-do per tick, within the same concurrency limit
                 if job['early'] and owner_waiting:
@@ -719,7 +729,7 @@ class PreparationApp:
                 elif db.execute("SELECT 1 FROM preparation_runs r WHERE r.finished_at IS NULL AND r.job_id!=? AND (r.suggestion_id=? OR r.session_job_id=?)",
                                 (row['job_id'],sid,row['session_job_id'] or row['job_id'])).fetchone():
                     held[sid]={'why':'after'}
-                elif len(active)+len(admitted)>=int(self.config.get('preparation_concurrency',3)):
+                elif len(active)+len(admitted)>=limit:
                     held[sid]={'why':'busy'}
             self.store.preparation_holds=held
             queued=admitted
@@ -736,7 +746,7 @@ class PreparationApp:
                     if fresh['suggestion_status'] not in todo_states.PREPARING:
                         db.execute("UPDATE preparations SET status='cancelled' WHERE job_id=?",(job['job_id'],));continue
                     if job['status']=='queued':
-                        if db.execute("SELECT count(*) FROM preparations WHERE status IN ('starting','running')").fetchone()[0]>=int(self.config.get('preparation_concurrency',3)) \
+                        if db.execute("SELECT count(*) FROM preparations WHERE status IN ('starting','running')").fetchone()[0]>=(limit if unasked(job) else most) \
                                 or db.execute("SELECT 1 FROM preparation_runs r WHERE r.finished_at IS NULL AND r.job_id!=? AND (r.suggestion_id=? OR r.session_job_id=?)",
                                               (job['job_id'],job['suggestion_id'],job.get('session_job_id') or job['job_id'])).fetchone():
                             continue
@@ -754,9 +764,7 @@ class PreparationApp:
                         if job.get('action_id'):  # its paused confirmed step is worked on again (also after an automatic retry)
                             db.execute("UPDATE action_jobs SET status='local_preparation',updated_at=? WHERE id=? AND status='paused'",(now(),job['action_id']))
                     jobs.append(job)
-        for job in jobs:
-            try:self.preparation_run_step(job,runner)
-            except Exception as error:loop_failed(LOG,'preparation',error)
+        self.run_preparations([job for job in jobs if not pressed or job['status']!='running'],runner)
 
     def preparation_run_step(self, job, runner):
         """One start or status check for one admitted preparation."""
@@ -857,7 +865,7 @@ class PreparationApp:
                         self.yield_ahead(db, job['job_id'])
                         return
         built=time.monotonic()
-        result=runner(request)
+        result=self.resend(request,runner,lambda:self.still_starting(job)) if action=='start' else runner(request)
         if action=='start':
             # Where a start's time went, before the AI sees it: putting its message together (by part) and the runner's
             # call to the Gateway. Part names and seconds only (docs/operations.md).
@@ -937,9 +945,16 @@ class PreparationApp:
                            ((dt.datetime.fromisoformat(now())+dt.timedelta(minutes=1)).isoformat(),now(),job['job_id']))
             elif status=='unavailable':
                 # Keep the same admission ID and original deadline through short outages.
-                db.execute('UPDATE preparations SET error=?,retry_at=? WHERE job_id=?',('openclaw_unavailable',(dt.datetime.fromisoformat(now())+dt.timedelta(minutes=1)).isoformat(),job['job_id']))
+                # A start the Gateway was too busy to answer (resend) goes again soon: it may be running already.
+                wait=15 if action=='start' and result.get('reason')=='timeout' else 60
+                db.execute('UPDATE preparations SET error=?,retry_at=? WHERE job_id=?',('openclaw_unavailable',(dt.datetime.fromisoformat(now())+dt.timedelta(seconds=wait)).isoformat(),job['job_id']))
             elif status=='pending':
                 db.execute('UPDATE preparations SET error=NULL,retry_at=NULL WHERE job_id=?',(job['job_id'],))
+
+    def still_starting(self, job):
+        """Whether this start is still wanted: not stopped, snoozed or replaced while it was put together."""
+        with self.store.connect() as db:
+            return bool(db.execute("SELECT 1 FROM preparations WHERE job_id=? AND status IN ('queued','starting')",(job['job_id'],)).fetchone())
 
     def wait_for_provider(self, db, job, receipt):
         """Requeue a confirmed terminal run with the same session and tool history, outside the to-do's retry budget."""

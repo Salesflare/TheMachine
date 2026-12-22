@@ -228,6 +228,7 @@ class StoreCore:
         self.sealer = message_seal.Sealer(key) if key else None
         self._seal_key = key  # for a process of its own (shared_graph_apart.py, graph_apart.py), over a pipe only
         self.protected, self._sealed_schema, self._guarding = False, None, threading.Lock()
+        self.preparation_wake = threading.Event()  # a run was queued (_wake_runs)
         with self.connect() as db:
             db.executescript('''
               PRAGMA journal_mode=WAL;
@@ -1068,6 +1069,7 @@ class StoreCore:
             with self._connect() as db:
                 db.write_caller = sys._getframe(2).f_code  # past contextlib.__enter__, at the caller's with block
                 yield db
+            self._wake_runs(db)
             return
         started = time.monotonic()
         held = None
@@ -1076,11 +1078,18 @@ class StoreCore:
                 held = time.monotonic()
                 db.write_caller = sys._getframe(2).f_code
                 yield db
+            self._wake_runs(db)
         finally:
             done = time.monotonic()
             timing['db_held'] += done - (held or done)
             if held is None:
                 timing['db_wait'] += done - started
+
+    def _wake_runs(self, db):
+        """A run was queued in the transaction that just went in: its worker looks now (prep_starts.py)."""
+        if db.queued_run:
+            db.queued_run = False
+            self.preparation_wake.set()
 
     @contextlib.contextmanager
     def _connect(self, timing=None, started=0.0):
