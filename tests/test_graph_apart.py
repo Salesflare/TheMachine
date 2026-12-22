@@ -11,7 +11,7 @@ from unittest import mock
 import test_graph as tg
 import graph
 import graph_apart as apart
-from machine import openclaw_cli
+from machine import openclaw_cli, timing
 from machine.app import graph_actions
 import timeutil
 import machine.main as machine_main
@@ -64,6 +64,19 @@ class Apart(unittest.TestCase):
         with mock.patch.object(graph, 'build', side_effect=graph.Outdated()):  # the child says so, and nothing else
             self.assertEqual(apart.build(None, {'config': CONFIG, 'now': '', 'team': set(), 'kin': {}, 'history': True, 'lock_last': False}),
                              {'outdated': True})
+
+    def test_a_slow_write_in_the_child_is_in_the_servers_log(self):
+        request = {'path': str(self.stores[0].path), 'key': getattr(self.stores[0], '_seal_key', None), 'protected': bool(self.stores[0].protected),
+                   'config': CONFIG, 'now': tg.NOW.isoformat(), 'team': set(), 'kin': {}, 'history': True, 'lock_last': True}
+        with mock.patch.object(timing, 'SLOW_WRITE_SECONDS', -1), mock.patch.dict(timing._SLOW_WRITES, clear=True), \
+                self.assertLogs(apart.LOG, 'WARNING'):
+            found = apart.work(request)
+        self.assertTrue(found['built']['people'])
+        publish = [line for line in found['slow_writes'] if line.startswith('slow database write holder=_build_in ')]
+        self.assertEqual(len(publish), 1, found['slow_writes'])
+        with mock.patch.object(apart, '_loads', side_effect=[found]), self.assertLogs(apart.LOG, 'WARNING') as logged:
+            self.assertEqual(apart.run(self.stores[0], CONFIG, tg.NOW.isoformat(), set(), {}, history=True, lock_last=True), found['built'])
+        self.assertIn(publish[0], [r.getMessage() for r in logged.records])
 
     def test_where_no_program_may_start_the_caller_builds_here(self):
         with mock.patch.object(subprocess, 'Popen', side_effect=PermissionError('sandbox: no programs')):

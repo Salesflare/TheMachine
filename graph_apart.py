@@ -15,12 +15,14 @@ stopping is no error (Stopped.shutdown); a SIGKILL while it runs (Killed: out of
 Both ways across the pipe are pickles of plain values only (shared_graph_apart._Plain refuses any class)."""
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import pickle
 import sqlite3
 import subprocess
 import sys
+import threading
 
 from machine import child_oom, openclaw_cli
 from shared_graph_apart import Busy, Killed, Stopped, _dumps, _loads, _set_state, _state, stopped  # noqa: F401 (Busy, Killed, Stopped: for callers)
@@ -71,6 +73,8 @@ def run(store, config, now, team, kin, history, lock_last, tries=None, saved=Non
     except (pickle.UnpicklingError, EOFError, ValueError, TypeError) as error:
         LOG.warning('graph build in-process reason=%s', type(error).__name__)
         return None
+    for line in found.get('slow_writes') or ():
+        LOG.warning('%s', line)
     if found.get('outdated'):
         raise graph.Outdated()
     return found.get('built')
@@ -79,7 +83,8 @@ def run(store, config, now, team, kin, history, lock_last, tries=None, saved=Non
 def _connect(path, key, protected):
     """A connection as Store.connect makes one (machine/store/core.py), for writing."""
     import message_seal
-    db = sqlite3.connect(path, timeout=20, factory=message_seal.Connection)
+    from machine.timing import StoreConnection
+    db = sqlite3.connect(path, timeout=20, factory=StoreConnection)
     db.row_factory = sqlite3.Row
     db.protected = protected
     if key:
@@ -88,6 +93,19 @@ def _connect(path, key, protected):
     db.execute('PRAGMA foreign_keys=ON')
     db.isolation_level = None  # graph.build runs its own transaction
     return db
+
+
+class SlowWrites(logging.Handler):
+    """The child's own "slow database write" lines (machine/timing.py): it has no log, so the server writes them (run)."""
+
+    def __init__(self):
+        super().__init__()
+        self.lines = []
+
+    def emit(self, record):
+        line = record.getMessage()
+        if line.startswith('slow database write '):
+            self.lines.append(line)
 
 
 def build(db, request):
@@ -100,18 +118,26 @@ def build(db, request):
         return {'outdated': True}
 
 
+def work(request):
+    """build on a connection of its own, with how long each slow write transaction held the database (SlowWrites)."""
+    slow = SlowWrites()
+    LOG.addHandler(slow)
+    try:
+        with contextlib.closing(_connect(request['path'], request['key'], request['protected'])) as db:
+            found = build(db, request)
+    finally:
+        LOG.removeHandler(slow)
+    return {**found, 'slow_writes': slow.lines}
+
+
 def main():
     child_oom.raise_score()
     from machine.store import graph_history
     graph_history.KEEP = False  # this process builds once and ends: history streams, nothing kept for a next build
+    threading.current_thread().name = 'graph-build'  # in its slow write lines
     request = _loads(sys.stdin.buffer.read())
     _set_state(request['state'])
-    db = _connect(request['path'], request['key'], request['protected'])
-    try:
-        found = build(db, request)
-    finally:
-        db.close()
-    sys.stdout.buffer.write(_dumps(found))
+    sys.stdout.buffer.write(_dumps(work(request)))
     sys.stdout.buffer.flush()
 
 
