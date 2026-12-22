@@ -27,6 +27,7 @@ from machine.config import LOG
 from machine.credentials import own_chatgpt
 from model_direct import Down
 
+LAYER = 1
 URL = 'https://api.openai.com/v1/responses'
 MODELS = 'https://api.openai.com/v1/models'
 AGENT = 'the-machine'
