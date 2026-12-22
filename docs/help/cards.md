@@ -161,7 +161,9 @@ A bill you still have to pay yourself, from any country, becomes a to-do with th
 
 A to-do that only mattered until a set time, like a confirmation before a meeting, closes by itself after that time. It moves to **Done / dismissed** as "No longer needed". **Undo** brings it back for a day.
 
-Before a message or handoff for someone shows as ready, your Machine checks your recent chats with the people in it, group chats too, and waits for Slack to read them. When a later message shows it is done already, like they were asked and said yes, the to-do closes by itself. **Undo** brings it back for a day.
+Before a message or handoff for someone shows as ready, your Machine checks your recent chats with the people in it, group chats too, and has Slack read them. When a later message shows a to-do is done already, like they were asked and said yes, it closes by itself. **Undo** brings it back for a day.
+
+After **Do it** the draft shows right away, with "Still checking Slack" until that is done. You can send it already. If something in Slack changes it, the draft updates, unless you edited it, opened it to send or sent it. If it turns out to be done already, it isn’t closed: it shows as **Looks done**, with why, and you decide. A draft prepared ahead waits for Slack first.
 
 If someone else wrote in the same conversation after your draft was made, **Send** holds it: "Not sent: new message in the thread". The to-do shows that message with **Read it** and **Redo for this message**. A reply you send from **Read it** counts toward the same to-do. Press **Send** again to send your draft as it is.
 

@@ -689,6 +689,7 @@ const statusLine=(()=>{const line=(text,cls='')=>html`<p class="note status-line
  if(closed(s)&&expiredLine(s))return line(expiredLine(s),' outcome done');
  if(closed(s))return doneLine(s);
  if(reply)return line(reply.text);
+ if(s.checking)return line(s.checking,' done-line');
  if(s.status==='snoozed')return '';
  // To read says so in words, in place of its chip
  if(s.practice&&toRead(s)&&new Date(s.expires_at)>new Date())return html`<p class="note status-line read-line"><button class="link" data-practice="${s.id}">${t('Practice this meeting')}</button></p>`;

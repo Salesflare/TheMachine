@@ -345,7 +345,12 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   say so. A conversation the to-do never asked for still gets its wait. A tool call resends
   the whole session, so each call saved is a large share of a run. Slack is asked for the resting conversations with the
   to-do's people as the run starts, so they are usually in by the time it saves. A message or handoff saved while
-  Slack still reads the people's conversations doesn't wait at all: the save is held on the Machine
+  Slack still reads the people's conversations doesn't wait at all. On the owner's own Do it the draft shows at once, with the line
+  "Still checking Slack" (`machine/app/draft_first.py`; state in `preparation_runs.held_end`, `shown`). Once the reads
+  are in, only if something came, one short turn (`machine/prompts/draft_since.py`) says whether the draft stands,
+  changes (rewritten in place, in one transaction with the check that nobody took it in hand) or is done already (it
+  looks done, never closed under them). A draft they edited, have open to send or sent stays, with a short line in the
+  chat. For a draft made ahead, or with `draft_before_slack: false`, the save is held on the Machine
   (`preparation_runs.held`, sealed) and the run ends its turn. It lands by itself once those reads are in, at most 15
   minutes later, through the same checks as the run's own save. If the people wrote since, one short background turn
   judges it: done already closes it by itself; otherwise the run's session carries on with those messages to read

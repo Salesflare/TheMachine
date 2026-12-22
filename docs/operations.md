@@ -358,6 +358,7 @@ When `desktop/` changed since the latest GitHub release, `cut` also starts the d
 | Proactive notifications | `delivery_enabled: false`, restart; inspect retained queued sends before enabling again |
 | Prepare ahead | `prepare_ahead: false`, restart. Use `prepare_ahead_top: 0` to turn off drafts started by rank alone. The log says `draft ahead started why=` (`ranked`, `dashboard`, `caught up`, `waited`, `pressing`, `opened`), `drafts ahead let go why=caught_up` and `draft ahead dropped why=` |
 | Drafts on opening a to-do | `draft_on_open: false`, restart. The log says `draft on opening started`, and `draft on opening ended result=` (`back`, `full_run`, `moved_on`) when no draft came of it |
+| Drafts shown while Slack is still checked | `draft_before_slack: false`, restart. The log says `draft check job= end=` (`nothing`, `stands`, `changed`, `told`, `looks_done`, `unjudged`, `over`, `replaced`, `failed`) |
 | Entire service | `systemctl --user stop personal-assistant.service` (disable too only if it must stay off at boot) |
 | Bridge | `openclaw plugins disable personal-assistant-bridge`; existing runs may still need reconciliation |
 
