@@ -75,6 +75,7 @@ LIVE_LIMIT_WINDOW = dt.timedelta(minutes=30)  # a live sync's 429 this recent ho
 HISTORY_WRITE = 4  # history events per write transaction (history_keep): its write lock is held seconds at most, not a page's worth
 HISTORY_YIELD = 0.15  # seconds between those transactions: longer than SQLite's longest busy-wait sleep (100 ms), so a waiting writer gets in
 EMBED_BATCH = 8  # history events per embedding request: small, so a live one never waits long behind it
+WARM_DAYS = 7  # the vectors are read in after a start where someone searched by meaning this recently (warm_search_step)
 EMBED_GAP_SECONDS = 30  # between two history embedding batches
 # Passages of long meetings and conversations (embeddings.passage_pass, a few per pass): the next pass waits at least
 # PASSAGE_GAP_SECONDS and PASSAGE_REST times as long as this one took, so the local model works a tenth of the time
@@ -740,11 +741,27 @@ class HistoryApp:
         """One pass of embedding_worker: vectors for facts just learned, edited or brought back (Store.embed_new_facts,
         a few), for new and changed signals, newest first, then history's at a slower pace once none waits. Seconds
         until the next pass."""
+        self.warm_search_step(settings)
         facts = self.store.embed_new_facts(settings)
         done = embeddings.embed_pending(self.store.connect, settings, 16)
         if done == 16 or facts == FACT_VECTOR_BATCH:
             return 5
         return 60 if done else min(60, self.passage_step(settings), self.history_embed_step(settings))
+
+    def warm_search_step(self, settings):
+        """Once after a start: read the vectors into memory quietly (embeddings.warm), so the first search doesn't wait for
+        that. Only where someone searched by meaning in the past WARM_DAYS: nobody pays that memory for nothing. The day of the
+        last such search is all that is kept for it."""
+        if not settings:
+            return
+        warmed, searched = getattr(self, 'search_warmed', False), embeddings.SEARCHED[0]
+        day = dt.datetime.fromtimestamp(searched, dt.timezone.utc).date().isoformat() if searched else ''
+        if warmed and day <= getattr(self, 'searched_day', ''):
+            return
+        self.search_warmed, self.searched_day = True, self.store.searched_by_meaning(day)
+        since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=WARM_DAYS)).date().isoformat()
+        if not warmed and self.searched_day >= since:
+            embeddings.warm(self.store.connect, settings)
 
     def passage_step(self, settings):
         """A few more passages for long signals (embedding_worker calls it only when no signal waits for its first

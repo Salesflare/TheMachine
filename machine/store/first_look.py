@@ -22,6 +22,7 @@ from timeutil import local_tz, now
 from machine import todo_states
 
 
+SEARCHED_BY_MEANING = 'searched_by_meaning'  # milestones row: the day someone last searched by meaning (Store.searched_by_meaning)
 # First-use tips on the dashboard (Store.first_tips): 'change' on a new person's first to-do (Ask for changes and
 # Not needed), 'send' on their first ready draft (nothing goes out until Send). Each goes once its button was used.
 FIRST_TIPS = ('change', 'send')
@@ -408,6 +409,14 @@ class FirstLookStore:
                 mark(fresh)
         except sqlite3.Error as error:
             LOG.warning('use not noted error=%s', type(error).__name__)
+
+    def searched_by_meaning(self, day=''):
+        """The day ('2026-12-14', UTC) someone last searched by meaning, '' for never. day: they searched then."""
+        with self.connect() as db:
+            kept = (db.execute('SELECT at FROM milestones WHERE name=?', (SEARCHED_BY_MEANING,)).fetchone() or ('',))[0]
+            if day > kept:
+                db.execute('INSERT OR REPLACE INTO milestones(name,at) VALUES(?,?)', (SEARCHED_BY_MEANING, day))
+        return max(day, kept)
 
     def first_asked(self, db, name, detail):
         """The mark made the first time something is asked ({'at', 'detail'}; detail() says what it starts as). The

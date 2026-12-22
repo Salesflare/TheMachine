@@ -1021,6 +1021,9 @@ differently, the same topic in another source, an answer that already came in.
   someone waits on goes before background work (new signals, passages, history, facts). A local request stays small
   (30 seconds at most on one core of a small server), so a search waits behind one at most and background work never
   nears its 2-minute timeout while the server also serves OpenClaw.
+- **First search after a start.** Search keeps the vectors in memory: with 100,000 of them the app grows by about 50 MB.
+  Where someone searched by meaning in the past 7 days, they are read in quietly soon after a start, with rests, so the
+  first search doesn't wait. Elsewhere they are read at the first search, and nobody pays that memory for nothing.
 - **Queries.** `assistant_signals related` takes explicit `account_ids` and `event_ids` and/or a `query`, `limit` up to
   20 and optional `exclude_event_ids`, and returns the `events` shape plus a `similarity`. With a query, the meaning
   ranking is fused with full-text ranking; `events` with `semantic:true` uses the same. With `closeness_ranking: true` in

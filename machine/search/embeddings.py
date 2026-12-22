@@ -656,6 +656,8 @@ RELOAD_AT = 5000  # more changed signals than this (or a quarter of the index) s
 # the spot, more are read by a thread of their own while searches read every vector, as before, until it is done.
 INLINE, BUILDING, FAILED, RETRY_S = 20000, set(), {}, 600  # FAILED: key -> when an index couldn't be read (Unindexed)
 AMONG = ' AND {}.event_id IN (SELECT value FROM json_each(?))'  # a search's read narrowed to some signals, by the vector's key
+GENTLE_EACH, GENTLE_REST, HURRY = 250, .03, threading.Event()  # warm: rests this long after so many vectors, until a search waits (HURRY)
+SEARCHED = [0.0]  # when this process last had a search someone waited on (time.time())
 SLACK = 1e-6  # on each error bound, for float rounding in the estimate (far below what a ranking shows)
 DISTANCE = bytes(abs(b - 128) for b in range(256))  # a stored byte's |value| (bytes.translate)
 
@@ -671,8 +673,8 @@ class Index:
     vectors that could still rank (close). Kept by dimension, a dimension's values spread to their lanes in one copy
     (one vector after another, gathering them took half of a search's scoring)."""
 
-    def __init__(self, ident, dims):
-        self.ident, self.dims, self.seq = ident, dims, -1
+    def __init__(self, ident, dims, gentle=False):
+        self.ident, self.dims, self.seq, self.gentle = ident, dims, -1, gentle
         self.keys, self.free = array.array('q'), []  # per slot: its key, or -1 when free
         self.scales, self.sizes = array.array('f'), array.array('f')  # per slot: its step, and step * sum of |stored values|
         # per dimension: every slot's stored value; new slots wait in `added`, one vector after another, until a search
@@ -703,7 +705,7 @@ class Index:
                 return True
         if not whole:
             return False
-        self.__init__(self.ident, self.dims)
+        self.__init__(self.ident, self.dims, self.gentle)
         self.read(db, model, None)
         self.seq = top
         return True
@@ -746,6 +748,8 @@ class Index:
         else:
             self.keys.append(key); self.scales.append(step); self.sizes.append(size)
             self.added += row
+            if self.gentle and len(self.keys) % GENTLE_EACH == 0 and not HURRY.is_set():
+                time.sleep(GENTLE_REST)
 
     def lanes(self, probe):
         """(per slot: sum(q * stored) + off, off, step, |probe|_1 / 2) for the probe in steps of its own, q = probe / step
@@ -847,9 +851,9 @@ def keep_index(key, index):
         INDEXES.pop(next(iter(INDEXES)))
 
 
-def build_index(connect, key, ident, model, dims):
+def build_index(connect, key, ident, model, dims, gentle=False):
     """A thread's: every vector into a new index, in a snapshot of its own; searches use it from then on."""
-    index = Index(ident, dims)
+    index = Index(ident, dims, gentle)
     try:
         with connect() as db:
             if not db.in_transaction:
@@ -866,11 +870,11 @@ def build_index(connect, key, ident, model, dims):
 
 
 @contextlib.contextmanager
-def held_index(db, connect, model, dims):
+def held_index(db, connect, model, dims, gentle=False):
     """The in-memory index of this database file, model and size, up to date and held (one search at a time) in a read
     transaction begun under the hold, so the index, the vectors search reads and their signals are one snapshot. None
     (search reads every vector) while a big one is being read (build_index), for a database without a file or the change
-    log, or on a big-endian machine."""
+    log, or on a big-endian machine. gentle: nobody waits (warm), so any size is read by the thread, with rests."""
     path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
     if not path or sys.byteorder != 'little' or not db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='event_vector_changes'").fetchone():
@@ -891,12 +895,15 @@ def held_index(db, connect, model, dims):
             try:
                 if index is not None and (index.ident != ident or not index.refresh(db, model, whole=False)):
                     index = None
+                if key in BUILDING and not gentle:
+                    HURRY.set()  # a search came while it was read quietly
                 if index is None and key not in BUILDING and time.monotonic() - FAILED.get(key, -RETRY_S) >= RETRY_S:
                     size = db.execute('SELECT (SELECT count(*) FROM event_vectors WHERE model=?1 AND dims=?2)'
                                       '+(SELECT count(*) FROM event_passages WHERE model=?1 AND dims=?2)', (model, dims)).fetchone()[0]
-                    if size > INLINE:
+                    if size > INLINE or (gentle and size):
                         BUILDING.add(key)
-                        threading.Thread(target=build_index, args=(connect, key, ident, model, dims), name='meaning-index', daemon=True).start()
+                        HURRY.clear()
+                        threading.Thread(target=build_index, args=(connect, key, ident, model, dims, gentle), name='meaning-index', daemon=True).start()
                     else:
                         index = Index(ident, dims)
                         index.refresh(db, model)
@@ -908,6 +915,12 @@ def held_index(db, connect, model, dims):
         finally:
             if began and db.in_transaction:
                 db.commit()
+
+
+def warm(connect, settings):
+    """Read the vectors into memory before anyone searches, with rests so nothing else waits for it (GENTLE_REST)."""
+    with connect() as db, held_index(db, connect, settings.get('model', ''), int(settings.get('dims', 256)), gentle=True):
+        pass
 
 
 # Words that only shape a question ("what's the", "wat is de", "c'est quoi le"), in the dashboard's languages: the word
@@ -1141,6 +1154,8 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                 save(db, settings, missing, vectors[:len(missing)])
         probes += [(r['id'], r['version'], v) for r, v in zip(missing, vectors)]
     asked = vectors[len(missing)] if vector_needed else query_vector
+    if asked and not getattr(LANE, 'background', False) and getattr(LANE, 'preparation', None) is None:
+        SEARCHED[0] = time.time()
     scored, part = [], {}  # (margin over its floor, similarity, event_id); event_id -> (margin, similarity, start, chars) of its best later passage
     margins = {}  # event_id -> how far over its floor (or below it) its best comparison is
     keep = max(limit * 3, 30)
