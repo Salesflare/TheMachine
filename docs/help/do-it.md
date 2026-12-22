@@ -69,7 +69,7 @@ It can send an email, a Slack direct message, or a WhatsApp, Telegram, LinkedIn 
 - Stuck because the run itself failed? After your Machine updates, it tries that to-do once more by itself.
 - It retries a failed run at most twice by itself. After that it waits for something new, like a new message or your words in its chat, or for **Try again**.
 - If the AI service is overloaded or briefly stops responding, the to-do says so and carries on with a working fallback you configured. Without one, it tries again within seconds, then at longer intervals for up to six hours without using its usual retries. If it still can't carry on, use **Try again**.
-- While it prepares, the to-do says what your Machine is doing in a plain line, like "Reading the mail", "Reading the PDF" or "Writing the draft". The detailed steps stay in the to-do's chat.
+- While it prepares, the to-do says what your Machine is doing in a plain line, like "Reading the mail", "Reading the PDF", "Thinking" or "Writing the draft". The detailed steps stay in the to-do's chat.
 - A to-do marked **Preparing…** starts within seconds. When it has to wait, it says why and roughly when, like "Starts after the current one".
 - Your Machine keeps the top eligible to-dos in **For you** ready when usage allows. When you open the dashboard, it drafts more in list order. Drafts wait while you use **Do it** or ask for something in a to-do chat. Nothing goes out before your yes.
 - **Do it** starts ahead of background drafts. If your AI plan's usage limit is reached, **Do it** says so and starts once the limit resets.

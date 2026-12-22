@@ -35,6 +35,7 @@ from machine.browser import (
     PEEK_EVERY,
     PEEK_WIDTH,
     preparation_steps,
+    preparing_now,
     signin_handoff,
     task_page,
 )
@@ -1135,7 +1136,7 @@ class PreparationApp(PrepStartsApp):
         with self.store.connect() as db:
             job = db.execute('SELECT job_id,session_job_id,status,started_at FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
             waiting = browser_wait(db, job['job_id'], job['status']) if job else None
-            steps = preparation_steps(db, job['job_id']) if job and job['status'] in ('starting', 'running') else []
+            steps = [*preparation_steps(db, job['job_id']), *preparing_now(db, job['job_id'], job['status'])] if job and job['status'] in ('starting', 'running') else []
         if not job:
             raise OwnerError('No preparation')
         running = job['status'] in ('starting', 'running')
