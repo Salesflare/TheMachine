@@ -1,6 +1,7 @@
 """A Do it that is a plain reply is done in one model turn (machine/app/one_turn.py): asked only when the start holds
 everything it needs, saved through the run's own save, and handed to the full run in every other case. Offline."""
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -93,7 +94,9 @@ class OneTurn(unittest.TestCase):
         self.do(sid)
         with self.assertLogs(level='INFO') as log:
             self.app.run_timed(self.rows(sid)[1]['job_id'], 'ok')
-        self.assertIn('path=handed_over', next(x for x in log.output if 'preparation run timing' in x))
+        line = next(x for x in log.output if 'preparation run timing' in x)
+        self.assertIn('path=handed_over', line)
+        self.assertIn(' why=needs_more ', line)
 
     def test_the_turn_never_picks_where_the_draft_goes(self):
         sid = self.todo()
@@ -131,14 +134,21 @@ class OneTurn(unittest.TestCase):
         self.assertIn('it came in fine', self.rows(sid)[0]['next_action'])
 
     def test_it_is_not_asked_when_the_start_does_not_hold_everything(self):
-        for name, meta, config in (('file', {'attachments': [{'name': 'quote.pdf', 'size': 9}]}, {}), ('long', {'body': 'word ' * 20_000}, {}),
-                                   ('off', {}, {'one_turn_replies': False}), ('not set', {}, {'one_turn_replies': None})):
+        for name, why, meta, config in (('file', 'attachment', {'attachments': [{'name': 'quote.pdf', 'size': 9}]}, {}), ('long', ('messages', 'not_inline', 'newer', 'too_long'), {'body': 'word ' * 20_000}, {}),
+                                   ('off', 'off', {}, {'one_turn_replies': False}), ('not set', 'off', {}, {'one_turn_replies': None})):
             with self.subTest(name):
                 self.setUp()
                 self.app.config.update(config)
                 sid = self.todo(**meta)
                 self.assertEqual(len(self.do(sid)), 1)
                 self.assertEqual(self.asked, [])
+                self.assertIn(self.said(sid), why if isinstance(why, tuple) else (why,))
+
+    def said(self, sid):
+        """The run's timing line: why it wasn't one turn."""
+        with self.assertLogs(level='INFO') as log:
+            self.app.run_timed(self.rows(sid)[1]['job_id'], 'ok')
+        return re.search(r' why=(\S+) ', next(x for x in log.output if 'preparation run timing' in x))[1]
 
     def test_a_newer_message_in_the_conversation_goes_to_the_full_run(self):
         sid = self.todo()
@@ -146,6 +156,7 @@ class OneTurn(unittest.TestCase):
         self.store.commit_page('work-mail', {}, [later])
         self.assertEqual(len(self.do(sid)), 1)
         self.assertEqual(self.asked, [])
+        self.assertEqual(self.said(sid), 'newer')
 
     def test_a_run_stopped_during_the_turn_saves_and_starts_nothing(self):
         sid = self.todo()

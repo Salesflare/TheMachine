@@ -55,36 +55,51 @@ class OneTurnApp:
     ACTIONS = {}
 
     def one_turn_ask(self, job, request, start, card):
-        """(prompt, targets, facts of the ask) for a to-do one turn can do, or None: the full run."""
+        """(prompt, targets, model) for a to-do one turn can do, else the reason it goes to the full run: one fixed word, for
+        the run's timing line (run_timing.py)."""
         more = self.config.get(one_turn_lookup.CONFIG) is True
         if job['job_id'] in self.__dict__.get('_one_turn_not', ()):
-            return None  # it started over on another side: the full run
-        if self.config.get(CONFIG) is not True or not more and request['session_job_id'] != job['job_id'] or request.get('attachments') or \
-                any(job.get(k) for k in ('finish', 'next_step', 'scheduled_check', 'ai_answer', 'redo', 'redo_fix', 'chase', 'owner_step', *(() if more else ('done_when',)))) or \
-                str(job.get('decision_id') or '').startswith(('chat-', 'talk')) or (start.tail if not more else job.get('told_more')):
-            return None
+            return 'moved'  # it started over on another side: the full run
+        if self.config.get(CONFIG) is not True:
+            return 'off'
+        if str(job.get('decision_id') or '').startswith(('chat-', 'talk')):
+            return 'chat'
+        if not more and request['session_job_id'] != job['job_id']:
+            return 'session'
+        if request.get('attachments'):
+            return 'owner_files'
+        if any(job.get(k) for k in ('finish', 'next_step', 'scheduled_check', 'ai_answer', 'redo', 'redo_fix', 'owner_step', *(() if more else ('done_when', 'chase')))):
+            return 'special'
+        if start.tail if not more else job.get('told_more'):
+            return 'told_more'
         names = {name for name, *_ in start.blocks}
         parts = getattr(start, 'parts', None)
-        if not parts or not more and 'inline' not in names or names - {*READS, *IGNORES, *(TOLD if more else ())}:
-            return None
+        if not parts:
+            return 'chat'  # a session that goes on: only what is new since
+        if not more and 'inline' not in names:
+            return 'not_inline'
+        if strange := sorted(names - {*READS, *IGNORES, *(TOLD if more else ())}):
+            return 'part_' + strange[0]  # a block's own name, never text
         blocks = [f'(Part: {name})\n{block}' if name == 'records' else block for name, block, *_ in start.blocks if name in READS and not (more and name in TOLD)]
         views = request.get('_inline_reads') or ()
         if more:
             messages, earlier, skills = self.one_turn_messages(job, start), self.one_turn_earlier(job), self.one_turn_skills(job, parts['rules'], True)
             if messages is None or earlier is None or skills is None:
-                return None
+                return 'messages' if messages is None else 'earlier' if earlier is None else 'skills'
             views = [{'id': v['id'], 'version': v.get('version')} for v in messages[1]]
             blocks += [earlier, skills, messages[0]]
         whole = {v['id'] for v in views}
         own = set(json.loads(card['event_ids'] or '[]'))
-        if not own or not (more or own <= whole) or not (set(start.newer) <= whole if more else not start.newer):
-            return None  # something came after it that isn't here whole: what changed is weighed by the full run (evals/one-turn, t04)
+        if not own:
+            return 'no_messages'
+        if not (more or own <= whole) or not (set(start.newer) <= whole if more else not start.newer):
+            return 'newer'  # something came after it that isn't here whole: what changed is weighed by the full run (evals/one-turn, t04)
         with self.store.connect() as db:
             if not more and db.execute(f"SELECT 1 FROM decisions WHERE suggestion_id=? AND feedback!='' AND source IN ({','.join('?' * len(OWNER_SOURCES))}) LIMIT 1",
                                        (job['suggestion_id'], *OWNER_SOURCES)).fetchone():
-                return None  # the owner said something about it: the full run reads and answers that
+                return 'feedback'  # the owner said something about it: the full run reads and answers that
             if db.execute("SELECT 1 FROM decisions WHERE id=? AND choice='other'", (job.get('decision_id'),)).fetchone():
-                return None  # a Change: what it teaches for later is the full run's to keep (note_kind, remember_fact)
+                return 'change'  # a Change: what it teaches for later is the full run's to keep (note_kind, remember_fact)
             todo = db.execute('SELECT title,body FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()
             rows = db.execute('SELECT id,kind,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC',
                               (json.dumps(sorted(whole)),)).fetchall()
@@ -92,19 +107,19 @@ class OneTurnApp:
         for row in rows:
             meta = json.loads(row['metadata'] or '{}')
             if meta.get('attachments'):
-                return None
+                return 'attachment'
             if not (KINDS.get(row['kind']) or {}).get('send'):
                 if more:
                     continue  # a meeting or a notification: read, never answered
-                return None
+                return 'not_a_reply'
             try:
                 _, view, found = self.message_reply_target({'event': row['id']})
             except (OwnerError, ValueError):
                 continue
-            if view['reply'] == 'reply':
+            if view['reply'] == 'reply' or job.get('chase') and view['reply'] == 'follow_up':  # a nudge also goes after the owner's own last message
                 targets[row['id']] = found
         if not targets:
-            return None
+            return 'not_a_reply'
         model = '/'.join(x for x in (request.get('provider'), request.get('model')) if x) or None
         profile = self.batch_owner_md() if hasattr(self, 'batch_owner_md') else ''
         text = prompts.prompt(
@@ -113,9 +128,9 @@ class OneTurnApp:
             blocks,
             facts=parts['facts'], rules=parts['rules'], style=parts['style'], plain=bias.plain_writing(model or openclaw_model(self.config)),
             options=prompts.options_rule(start.options), languages=i18n.prompt_rule(), clock=owner_time_line(), profile=profile[:PROFILE_CHARS],
-            lookups=more, mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '')
+            lookups=more, mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '')
         if len(text) > start.limit:
-            return None  # never longer than a full run's first message
+            return 'too_long'  # never longer than a full run's first message
         request['_one_turn_reads'] = list(views)
         return text, targets, model
 
@@ -139,9 +154,11 @@ class OneTurnApp:
             ask = self.one_turn_ask(job, request, start, card)
         except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
             LOG.warning('one turn not asked error=%s', type(error).__name__)
+            self._timed(job['job_id'])['why'] = 'error'
             job['turn_failed'] = True
             return False
-        if not ask:
+        if isinstance(ask, str):
+            self._timed(job['job_id'])['why'] = ask
             return False
         text, targets, model = ask
         usage, why, found, side = [], '', None, self.lookup_side(job['suggestion_id'])
@@ -179,6 +196,7 @@ class OneTurnApp:
             why = 'save_refused' if isinstance(error, ValueError) else type(error).__name__
         finally:
             self.one_turn_shown.pop(job['job_id'], None)
+        timed['why'] = why
         LOG.info('one turn handed over job=%s why=%s after=%.1fs', job['job_id'], why, time.monotonic() - begun)
         if open_drafts.mine(job.get('decision_id')):
             job['turn_failed'] = why not in ANSWERED  # one that failed may be tried again (open_draft_ended)
