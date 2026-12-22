@@ -9,7 +9,7 @@ It sends the body OpenClaw 2026.11.10 sends for the same turn (checked against t
 with the same key. So Included AI's month, its limits per minute and at once and its record of each call are kept where
 they always were, by its proxy, and the caller's `usage` gets the same entry (model_service.counted).
 
-Only what it is sure of: a provider of `openai-responses` with nothing set beyond ITS keys, a model with nothing set
+Only what it is sure of: the model the agent in openclaw.json would run too (same_route), a provider of `openai-responses` with nothing set beyond ITS keys, a model with nothing set
 beyond MODEL's, no thinking level (a model entry that doesn't say it reasons takes only `off`), a key that is written in
 openclaw.json or in a private file it names. Anything else raises Down and OpenClaw takes the turn: other kinds of API, a
 key in OpenClaw's own store, the environment or a command. So does a call that failed before any of its answer came,
@@ -45,6 +45,8 @@ MAX_OUTPUT = 32768   # OpenClaw's for a model that names no maximum
 AT_ONCE = 2          # more go OpenClaw's way: Included AI answers a few per Machine at once, runs with tools among them
 REST_MAX = 60        # seconds at most that a provider's "not now" sends turns OpenClaw's way without asking it again
 LOOPBACK = {'127.0.0.1', 'localhost'}
+# What the agent's own entry in openclaw.json may set without changing which model answers, where or how
+AGENT = {'id', 'default', 'name', 'workspace', 'agentDir', 'identity', 'skills', 'tools', 'utilityModel', 'tts'}
 
 _free = threading.BoundedSemaphore(AT_ONCE)
 _rests = {}          # provider's address: monotonic time until which it isn't asked directly
@@ -82,11 +84,30 @@ def _secret(settings, ref):
     return key
 
 
+def same_route(settings, ref):
+    """Down when the agent OpenClaw would run (`main`, model-run-service.mjs) can answer with something else than `ref` on
+    its provider: settings of its own beyond AGENT's (its own model, models, policy, runtime, params), another default
+    agent, or a model policy that doesn't name `ref`. The text goes only where the owner's setup sends it."""
+    agents = _dict(settings.get('agents'))
+    listed = agents.get('list') if isinstance(agents.get('list'), list) else []
+    entries = [{**a, 'id': str(a.get('id'))} for a in listed if isinstance(a, dict)] + \
+        [{**_dict(a), 'id': str(name)} for name, a in _dict(agents.get('entries')).items()]
+    own = [a for a in entries if a['id'].strip().lower() == 'main']
+    if entries and not own or any(set(a) - AGENT for a in own) or any(a.get('default') for a in entries if a not in own):
+        raise Down('agent')
+    defaults = _dict(agents.get('defaults'))
+    policy = defaults.get('modelPolicy')
+    allow = policy.get('allow') if isinstance(policy, dict) else policy
+    if allow and (not isinstance(allow, list) or ref not in allow) or defaults.get('agentRuntime'):
+        raise Down('policy')
+
+
 def request(config, text, model=None, thinking=None):
     """(address, body, headers with the key) of the call OpenClaw would make for this turn, or Down."""
     ref = str(model or models.openclaw_model(config) or '')
     name, _, wanted = ref.partition('/')
     settings = models._openclaw_json(config)
+    same_route(settings, ref)
     provider = _dict(_dict(_dict(settings.get('models')).get('providers')).get(name))
     if provider.get('api') != API or set(provider) - ITS:
         raise Down('provider')
@@ -126,7 +147,10 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def _open(call, timeout):
-    return urllib.request.build_opener(NoRedirect()).open(call, timeout=timeout)
+    """An address on this computer is asked without any proxy: over http one would read the key and the text. A remote one
+    is https (request), so the system's proxy, which a company may need, sees neither."""
+    here = urllib.parse.urlsplit(call.full_url).hostname in LOOPBACK
+    return urllib.request.build_opener(NoRedirect(), *([urllib.request.ProxyHandler({})] if here else [])).open(call, timeout=timeout)
 
 
 def run(config, text, model=None, thinking=None, timeout=120, usage=None, on_text=None, opener=None):

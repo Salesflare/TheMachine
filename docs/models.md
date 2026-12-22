@@ -174,6 +174,9 @@ tools stay on OpenClaw.
 - **Which:** a provider in `openclaw.json` that speaks `openai-responses`, with its key written there or in a private file
   it points at (how the control plane sets up Included AI and a provider of your own). Other kinds of API, a key in
   OpenClaw's own store, a model that says it reasons, and any setting it doesn't know go through OpenClaw as before.
+- **Never another provider than yours:** when OpenClaw's `main` agent has a model, runtime or model policy of its own, or
+  the general policy doesn't name the model, OpenClaw takes the turn.
+- **Proxy:** a provider on this computer is called without one. A remote one is always `https` and uses the system's.
 - **Same call:** the body is the one OpenClaw sends, with the same key to the same address. Included AI's month, limits
   and record of calls are kept by its proxy, so they count as before.
 - **When it doesn't answer:** OpenClaw takes the turn, with its own retries and fallback models. After a "too many" or a

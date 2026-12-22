@@ -110,6 +110,55 @@ class ModelKey(unittest.TestCase):
             self.run_it()
         self.assertEqual(self.asked, [])
 
+    def test_an_agent_or_policy_that_can_answer_elsewhere_is_openclaws(self):
+        main = {'model': {'primary': 'included/gpt-6-luna'}}
+        plain = {'name': 'Robin', 'workspace': '/w', 'agentDir': '/a', 'identity': {'name': 'x'}}
+        for agents in ({'entries': {'main': {**plain, 'model': 'ollama/local'}}}, {'list': [{'id': 'main', 'model': {'primary': 'ollama/local'}}]},
+                       {'entries': {'main': {'modelPolicy': {'allow': ['ollama/*']}}}}, {'entries': {'main': {'models': {}}}},
+                       {'entries': {'main': {'runtime': {'type': 'acp'}}}}, {'entries': {'home': plain}},
+                       {'list': [{'id': 'main'}, {'id': 'home', 'default': True}]},
+                       {'defaults': {**main, 'modelPolicy': {'allow': ['ollama/local']}}}, {'defaults': {**main, 'modelPolicy': ['ollama/local']}},
+                       {'defaults': {**main, 'agentRuntime': {'id': 'claude-cli'}}}):
+            for model in (None, 'included/gpt-6-luna'):
+                with self.subTest(agents=str(agents), model=model):
+                    self.settings(agents={'defaults': main, **agents})
+                    with self.assertRaisesRegex(Down, 'agent|policy'):
+                        self.run_it(model=model)
+        self.assertEqual(self.asked, [])
+        for agents in ({'entries': {'main': plain, 'home': {'model': 'ollama/local'}}}, {'list': [{'id': 'main', 'default': True, **plain}]},
+                       {'defaults': {**main, 'modelPolicy': {}}}, {'defaults': {**main, 'modelPolicy': {'allow': ['included/gpt-6-luna']}}}):
+            with self.subTest(agents=str(agents)):
+                self.settings(agents={'defaults': main, **agents})
+                self.assertEqual(self.run_it(), 'Ready')
+
+    def test_a_call_on_this_computer_uses_no_proxy_and_a_remote_one_the_systems(self):
+        caught = []
+
+        class Proxy(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def caught(self):
+                caught.append((self.command, self.path, KEY in str(self.headers)))
+                self.send_error(502)
+
+            do_POST = do_CONNECT = caught
+
+        server = ThreadingHTTPServer(('127.0.0.1', 0), Proxy)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close); self.addCleanup(server.shutdown)
+        at = f'http://127.0.0.1:{server.server_port}'
+        names = {n: at for n in ('http_proxy', 'HTTP_PROXY', 'https_proxy', 'HTTPS_PROXY', 'all_proxy')}
+        with mock.patch.dict(os.environ, names):
+            for name in ('no_proxy', 'NO_PROXY'):
+                os.environ.pop(name, None)
+            self.assertEqual(self.run_it(), 'Ready')
+            self.assertEqual(caught, [])
+            self.settings(provider={'baseUrl': 'https://models.example/v1'})
+            with self.assertRaises(Down):
+                self.run_it()
+        self.assertEqual(caught, [('CONNECT', 'models.example:443', False)])  # only the host's name, never the key
+
     def test_no_answer_is_openclaws_and_a_limit_is_not_asked_twice(self):
         for reply in ((500, {}, 'x'), (403, {}, 'x'), (302, {'Location': self.base + '/elsewhere'}, ''), (200, {}, event('response.failed'))):
             self.reply = reply
