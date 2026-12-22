@@ -27,6 +27,7 @@ class WearDataListenerService : WearableListenerService() {
         for (event in events) {
             if (event.type == DataEvent.TYPE_CHANGED && event.dataItem.uri.path == WatchProtocol.DATA_TODOS) {
                 val map = DataMapItem.fromDataItem(event.dataItem).dataMap
+                if (!PhoneBridge.fromOwnersPhone(app, event.dataItem.uri.host.orEmpty(), map.getBoolean("signed_in", true))) continue
                 PhoneBridge.applyTodosDataMap(
                     app,
                     signedIn = map.getBoolean("signed_in", true),

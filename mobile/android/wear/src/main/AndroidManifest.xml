@@ -207,6 +207,10 @@
             android:required="false"
             tools:replace="android:required" />
 
+        <!-- The robot on the face is asleep: asks the phone again (PhoneBridge.retryWhileAsleep) -->
+        <receiver
+            android:name=".AsleepRetryReceiver"
+            android:exported="false" />
         <receiver
             android:name=".MachineWatchFaceUpdateReceiver"
             android:exported="false">

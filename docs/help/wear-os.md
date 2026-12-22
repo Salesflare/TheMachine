@@ -62,7 +62,9 @@ To save battery, the watch never polls on a timer. The phone pushes fresh to-dos
 
 ## The little Machine
 
-Add **The Machine** tile to see your Machine's robot on your wrist. Its LED face shows how things are: calm with a count of what needs you, busy while it prepares to-dos you pressed **Do it** on, happy when all is done, asleep until your phone has signed in. Tap it to open the watch app.
+Add **The Machine** tile to see your Machine's robot on your wrist. Its LED face shows how things are: calm with a count of what needs you, busy while it prepares to-dos you pressed **Do it** on, happy when all is done, asleep while your phone is signed out or hasn't answered yet. Tap it to open the watch app.
+
+If it falls asleep because your phone didn't answer, it asks again by itself and wakes up once your phone does. You don't need to open the app.
 
 On other watch faces, our complication is **To-dos**: the count of what needs you, which works on any face.
 
@@ -76,7 +78,7 @@ The face shows the time and date, the little Machine in the middle with a badge 
 
 The two rings on the sides are yours to choose: they start with weather (or steps when there is no weather) and heart rate. Touch and hold the face and press **Customize** to change them. Tap a ring to open its app; the heart rate ring opens your watch's heart rate app.
 
-On an always-on screen the face turns gray and dim: no glow, no color and no movement. The time, battery, rings and your to-do count keep updating.
+On an always-on screen the face turns gray and dim: no glow, no color and no movement. The little Machine stays in the mood it's in: calm with its count, thinking, cheering or asleep. The time, battery, rings and your to-do count keep updating.
 
 ## Record meeting notes
 
