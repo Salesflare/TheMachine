@@ -13,7 +13,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
-from machine.engine import host, tools  # noqa: E402
+from machine.engine import host, route, tools  # noqa: E402
 from machine.engine.route import Route  # noqa: E402
 from machine.engine.tools import owner_settings, search  # noqa: E402
 import engine_program  # noqa: E402
@@ -48,6 +48,9 @@ class Search(Case):
         for name in search.KEYS:
             os.environ.pop(name, None)
         search._found.clear()
+        checked = mock.patch.dict(route.CHECKED, {'openai search': 'a test', 'anthropic search': 'a test'})
+        checked.start()
+        self.addCleanup(checked.stop)
         self.folder = Path(self.home, '.openclaw')
         self.folder.mkdir()
         self.rows = Path(self.home, 'runs.sqlite')
@@ -74,13 +77,18 @@ class Search(Case):
                 ({'tools': {'web': {'search': {'enabled': False, 'provider': 'brave'}}}}, 'BRAVE_API_KEY=x', OPENAI, '')):
             self.settings(found, env)
             said = owner_settings.of({}, way)
-            self.assertEqual((said.search, said.off('web_search')), (by, not by), (found, env, way))
+            self.assertEqual(said.search, by, (found, env, way))
+            self.assertEqual(said.off('web_search'), not by or way is CHATGPT and by == 'model')  # not checked with real calls: it stays there
+        self.settings({})
+        with mock.patch.dict(route.CHECKED):
+            del route.CHECKED['openai search']
+            self.assertEqual(owner_settings.of({}, OPENAI).keeps(['web_search', 'read']), ["this provider's own search is not checked here"])
         self.settings({'tools': {'web': {'search': {'openaiCodex': {'enabled': True, 'allowedDomains': ['a.example']}}}}})
         self.assertTrue(owner_settings.of({}, CHATGPT).keeps(['web_search']))
 
     def test_one_setting_widens_it(self):
         self.settings({})
-        for way, by in ((CHATGPT, 'model'), (ANTHROPIC, 'model'), (MISTRAL, ''), (None, '')):
+        for way, by in ((OPENAI, 'model'), (ANTHROPIC, 'model'), (AZURE, ''), (MISTRAL, ''), (None, '')):
             self.assertEqual(owner_settings.of({search.EVERYWHERE: True}, way).search, by)
         self.settings({'tools': {'web': {'search': {'enabled': False}}}})
         self.assertEqual(owner_settings.of({search.EVERYWHERE: True}, CHATGPT).search, '')
@@ -117,6 +125,9 @@ class Search(Case):
         self.addCleanup(fake.close)
         way = Route(fake.route.base_url, 'k', 'gpt-6', 'openai')
         run = run_of(tools=('web_search',), way=way, asked=[], connect=self.connect, switched=SimpleNamespace(search='model', off=lambda name: False))
+        there = mock.patch.object(Route, 'searches', lambda way: True)  # at the made-up address
+        there.start()
+        self.addCleanup(there.stop)
         self.assertIn('Fourteen chairs cost 900 euros.', self.ask(engine, run))
         self.assertEqual(fake.asked[0]['tools'], [{'type': 'web_search'}])
         self.assertIn('did not work', self.ask(engine, run, 'other words'))

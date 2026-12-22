@@ -76,6 +76,8 @@ def of(config, way=None):
         out.search = search.by(config, found, {**os.environ, **route.environment(config, found)}, way) if isinstance(found, dict) else ''
     except (AttributeError, TypeError, ValueError):  # not the shape OpenClaw itself accepts
         out.unmapped['openclaw.json'] = None
+    if out.search == 'model' and not way.searches():
+        out.unmapped["this provider's own search is not checked here"] = ('web_search',)  # route.CHECKED
     if not out.search:
         out.closed.add('web_search')
     _approvals(out, state / 'state' / 'openclaw.sqlite')
