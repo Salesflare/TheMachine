@@ -1,0 +1,23 @@
+[package]
+name = "machine-core-mobile"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "The core for Swift and Kotlin: UniFFI writes both languages' side from this file."
+
+[lib]
+name = "machine_core_mobile"
+crate-type = ["cdylib", "staticlib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+bindgen = ["uniffi/cli"]
+
+[dependencies]
+machine-core = { path = "../kernel" }
+uniffi = "0.33"

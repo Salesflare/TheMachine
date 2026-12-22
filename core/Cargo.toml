@@ -1,0 +1,17 @@
+# An experiment (branch core-portable), used by nothing: one source, several fronts. See core/README.md.
+[workspace]
+resolver = "2"
+members = ["kernel", "python", "program", "mobile"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "unwind" # a panic becomes an error of the caller's language instead of the end of the app

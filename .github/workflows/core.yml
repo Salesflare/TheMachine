@@ -1,0 +1,120 @@
+name: Core (experiment)
+
+# The portable core (core/, an experiment on branch core-portable, used by nothing): built and tried on each platform.
+# GitHub starts a workflow by hand only once it is on main, which this one isn't: pushing one of these branches is the hand.
+#   core-build/linux    Linux on both chips
+#   core-build/android  Android, on an emulator
+#   core-build/windows  Windows
+#   core-build/mac      a Mac, for Mac and iPhone: seldom, those minutes are the dear ones
+# Nothing is published, and no secret is used.
+
+on:
+  push:
+    branches: ['core-build/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    if: github.ref == 'refs/heads/core-build/linux'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { on: ubuntu-24.04, arch: x86_64 }
+          - { on: ubuntu-24.04-arm, arch: aarch64 }
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build and try
+        run: docker run --rm -v "$PWD:/src" -w /src "quay.io/pypa/manylinux_2_28_${{ matrix.arch }}" bash core/try/linux.sh
+      - name: On other Linuxes
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          so="core/out/machine_core-$ARCH.abi3.so"
+          program="core/out/machine-core-$ARCH"
+          load="import importlib.util as u; s=u.spec_from_file_location('machine_core','/src/$so'); m=u.module_from_spec(s); s.loader.exec_module(m); print(m.fold('Café'))"
+          for image in python:3.14-slim python:3.12-slim-bullseye python:3.12-alpine almalinux:9; do
+            echo "=== $image"
+            docker run --rm -v "$PWD:/src" "$image" sh -c "ldd --version 2>&1 | head -2 | tail -1; command -v python3 >/dev/null && python3 -c \"$load\" 2>&1 | tail -1; printf 'v\0\0\0\0' | /src/$program | od -c | head -1" || true
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: core-linux-${{ matrix.arch }}
+          path: |
+            core/out
+            core/Cargo.lock
+          retention-days: 7
+
+  android:
+    if: github.ref == 'refs/heads/core-build/android'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: bash core/try/android.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: core-android
+          path: core/out
+          retention-days: 7
+
+  windows:
+    if: github.ref == 'refs/heads/core-build/windows'
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Build and try
+        working-directory: core
+        run: |
+          set -euo pipefail
+          SECONDS=0; cargo build --release -p machine-core-python; echo "TIME python-module $SECONDS s"
+          SECONDS=0; cargo build --release -p machine-core-program; echo "TIME program $SECONDS s"
+          mkdir -p out
+          cp target/release/machine_core.dll out/machine_core.pyd
+          cp target/release/machine-core.exe out/
+          ls -l out
+          PYTHONUTF8=1 python bench/border.py out/machine_core.pyd out/machine-core.exe --json out/border-windows.json
+
+  mac:
+    if: github.ref == 'refs/heads/core-build/mac'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: bash core/try/mac.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: core-mac
+          path: core/out
+          retention-days: 7

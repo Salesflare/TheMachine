@@ -1,0 +1,15 @@
+[package]
+name = "machine-core-python"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "The core inside Python: one file for Python 3.12 and every later one (the stable ABI)."
+
+[lib]
+name = "machine_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+machine-core = { path = "../kernel" }
+pyo3 = { version = "0.30", features = ["abi3-py312", "extension-module"] }

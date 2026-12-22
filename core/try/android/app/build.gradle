@@ -1,0 +1,25 @@
+// An empty app that only tests the core on Android. The Machine's own app (mobile/android) is not touched.
+plugins { id 'com.android.application' version '9.5.1' }  // as mobile/android
+
+def out = file('../../../out')
+
+android {
+    namespace = 'computer.themachine.core'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'computer.themachine.core'
+        minSdk = 24  // as mobile/android
+        targetSdk = 36
+        testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    sourceSets.main {
+        jniLibs.directories.add("$out/android".toString())
+        kotlin.directories.add("$out/kotlin".toString())
+    }
+}
+
+dependencies {
+    implementation 'net.java.dev.jna:jna:5.17.0@aar'  // UniFFI's Kotlin side calls the library through JNA
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}

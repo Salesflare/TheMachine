@@ -1,0 +1,4 @@
+# The engine's compiler (engine/rust-toolchain.toml on own-loop)
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"

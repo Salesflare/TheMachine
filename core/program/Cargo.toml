@@ -1,0 +1,17 @@
+[package]
+name = "machine-core-program"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "The core as a program of its own, asked over stdin and answering on stdout, as the engine is."
+
+[[bin]]
+name = "machine-core"
+path = "src/main.rs"
+
+[dependencies]
+machine-core = { path = "../kernel" }
+
+[lints.rust]
+unsafe_code = "forbid"
