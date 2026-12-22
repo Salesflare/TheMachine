@@ -40,6 +40,28 @@ MORE = 0.10  # the high end of the 90% range of the difference stays under this 
 THIRD = 'gpt-6.1-terra'
 
 
+def folder_of(argv):
+    """The mailboxes' folder: --mail, else the six of evals/review-batch. Beside it FROZEN and, for files without it, adds.json."""
+    return Path(argv[argv.index('--mail') + 1]) if '--mail' in argv else rb.HERE / 'held-out'
+
+
+def adds(folder):
+    """{"m1/I2": whether that update's message says anything the to-do didn't (REVIEWS.md, the covered rule)}."""
+    beside = folder.parent / 'adds.json'
+    found = json.loads(beside.read_text()) if beside.exists() else {}
+    for f in folder.glob('*.json'):
+        m = json.loads(f.read_text())
+        found.update({f"{m['machine']}/{i['id']}": i['adds'] for i in m['items'] if 'adds' in i})
+    return found
+
+
+def covered(calls, ids, card):
+    """The finish that was taken names this to-do as the one that already covers one of these messages."""
+    last = [args for name, args, _, refused in calls if name == 'finish_analysis' and refused is None][-1:]
+    return any(isinstance(n, dict) and str(n.get('event_id')) in {str(i) for i in ids} and str(n.get('next')) == str(card)
+               for args in last for n in (args.get('no_todo') if isinstance(args.get('no_todo'), list) else ()))
+
+
 def one(A, run, a, machine, work, service, again):
     with tempfile.TemporaryDirectory(dir=work) as folder:
         app, ids, cards = rb.seed(A, machine, folder, batch=a.kind == 'batched', owner_md=True)
@@ -61,28 +83,32 @@ def one(A, run, a, machine, work, service, again):
             rows = {r['id']: dict(r) for r in db.execute('SELECT * FROM suggestions')}
         got = {'calls': log.calls, 'ids': ids, 'cards': cards, 'seconds': seconds, 'left': left, 'rows': rows}
         seen = rb.outcomes(machine, got)
-        items = []
+        items, new = [], adds(folder_of(sys.argv))
         for item in machine['items']:
             s, want = seen[item['id']], item['outcome']
             right = s['did'] == want and (want in ('todo', 'none') or s['card'] == item.get('card'))
+            repeats_it = want == 'update' and new.get(f"{machine['machine']}/{item['id']}") is False
+            if repeats_it and s['did'] == 'none' and covered(log.calls, [ids[k] for k in item['signals']], cards.get(item.get('card'))):
+                right = True
             needs = rb.DIRECTIONS.get(item.get('promise'))
-            items.append({'item': item['id'], 'want': want, 'got': s['did'], 'right': right, 'missed': want != 'none' and s['did'] == 'none',
+            items.append({'item': item['id'], 'want': want, 'got': s['did'], 'right': right, 'missed': want != 'none' and s['did'] == 'none' and not right, 'plain': repeats_it,
                           'wrong': s['did'] != 'none' and not right, 'promise': bool(needs), 'promise_missed': bool(needs) and needs not in s['promises'], 'text': s['text']})
-        return {'machine': machine['machine'], 'round': again, 'arm': a.arm, 'kind': a.kind, 'status': said, 'seconds': round(seconds, 1), 'left': left,
+        made = [r for i, r in rows.items() if i not in cards.values()]
+        return {'made': len(made), 'machine': machine['machine'], 'round': again, 'arm': a.arm, 'kind': a.kind, 'status': said, 'seconds': round(seconds, 1), 'left': left,
                      'actions': [c[0] for c in log.calls], 'refused': [f'{c[0]}: {c[3]}'[:200] for c in log.calls if c[3]], 'items': items}
 
 
 def judged(runs, base):
     """Each review's to-dos rated by two models that see neither the side nor the other's result, in an order drawn by hash. Where they
     are more than a point apart, a third rates it too; the middle one counts."""
-    machines = {m['machine']: m for m in (json.loads(f.read_text()) for f in (rb.HERE / 'held-out').glob('*.json'))}
+    machines = {m['machine']: m for m in (json.loads(f.read_text()) for f in folder_of(sys.argv).glob('*.json'))}
     rows = [(name, r) for name in runs for r in json.loads(Path(name).read_text())]
     rows.sort(key=lambda row: hashlib.sha256(f"{row[1]['machine']}/{row[1]['round']}/{row[1]['arm']}".encode()).hexdigest())
 
     def rate(row):
         machine, said = machines[row['machine']], {i['item']: i for i in row['items']}
         signals = {s['key']: s for s in machine['signals']}
-        wanted = [i for i in machine['items'] if i['outcome'] in ('todo', 'update') and i.get('useful')]
+        wanted = [i for i in machine['items'] if i['outcome'] in ('todo', 'update') and i.get('useful') and not said[i['id']].get('plain')]
         shown = [{'item': i['id'], 'messages': [{'from': signals[k]['from'], 'subject': signals[k].get('subject'), 'body': signals[k]['body'][:1500]} for k in i['signals']],
                   'expected': i['useful'], 'made': said[i['id']]['text'] if said[i['id']]['got'] in ('todo', 'update', 'wait') else None} for i in wanted]
         votes = [judge.ask(base, model, shown, rb.JUDGE) for model in judge.JUDGES]
@@ -99,7 +125,7 @@ def judged(runs, base):
 def total(rows):
     items = [i for r in rows for i in r['items']]
     return {'reviews': len(rows), 'items': len(items), 'right': sum(i['right'] for i in items), 'missed': sum(i['missed'] for i in items), 'wrong': sum(i['wrong'] for i in items),
-            'promises_missed': sum(i['promise_missed'] for i in items), 'left': sum(r['left'] for r in rows), 'not_ok': sum(r['status'] != 'ok' for r in rows)}
+            'promises_missed': sum(i['promise_missed'] for i in items), 'to-dos made': sum(r.get('made', 0) for r in rows), 'left': sum(r['left'] for r in rows), 'not_ok': sum(r['status'] != 'ok' for r in rows)}
 
 
 def by_item(rows, value):
@@ -156,10 +182,12 @@ def main():
     p.add_argument('--model', default=run.MODEL)
     p.add_argument('--rounds', type=int, default=3)
     p.add_argument('--only', default='')
+    p.add_argument('--mail', help='a folder of mailboxes with FROZEN beside it')
+    p.add_argument('--without', default='', help='leave a part of the prompt out, to measure the rest: decide, next')
     p.add_argument('--reserve', type=float, default=0, help='what must be left under the relay\'s stop to begin a review')
     p.add_argument('--out', required=True)
     a = p.parse_args()
-    if not rb.frozen_ok(rb.HERE / 'held-out'):
+    if not rb.frozen_ok(folder_of(sys.argv)):
         sys.exit('held-out set differs from FROZEN')
     if os.environ.get('FAKETIME'):  # libfaketime 0.9.10 breaks Python's own sleep, not a wait
         time.sleep = lambda seconds: run.threading.Event().wait(seconds) and None
@@ -171,11 +199,16 @@ def main():
     service = run.Service()
     (work / 'config.json').write_text(json.dumps({'port': service.port, 'credentials': {'api-token': str(work / 'api-token')}, 'app_dir': str(run.ROOT)}))
     A = rb.load_app()
+    from machine.prompts import review as prompt
+    if 'decide' in a.without:
+        prompt.DECIDE_EACH = ''
+    if 'next' in a.without:
+        prompt.NEXT_KEY = prompt.NEXT_RULE = ''
     proc = run.gateway(a, work)[0] if a.arm == 'openclaw' else None
     out = Path(a.out)
     rows = json.loads(out.read_text()) if out.exists() else []
     done = {(r['machine'], r['round']) for r in rows}
-    machines = [json.loads(f.read_text()) for f in sorted((rb.HERE / 'held-out').glob('*.json'))]
+    machines = [json.loads(f.read_text()) for f in sorted(folder_of(sys.argv).glob('*.json'))]
     turns = [(n, m) for n in range(a.rounds) for m in machines if not a.only or m['machine'] in a.only.split(',')]
     random.Random(7).shuffle(turns)
     try:

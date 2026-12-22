@@ -28,3 +28,17 @@ What isn't a pass stays with OpenClaw.
 The items of one Machine are judged together, so they look more alike than 60 separate cases would: the range is a little too
 narrow. A small difference stays unseen. Not measured: a first look, mail with thousands of messages behind it, GBrain (those
 reviews stay with OpenClaw), and any model but the one named.
+
+## The covered rule, fixed on 2026-12-23, before any run after the first
+
+It holds for both sides. The numbers of the first round (2026-12-22) stay as they were reported.
+
+An update counts as done when the review updates the right to-do. It also counts when all of this is true:
+
+- the message adds nothing to that to-do's title and body: no new or changed date, amount, ask, choice, condition or person. Someone
+  who saw no result decides this per item (`adds`, in the mailbox file or in `adds.json`);
+- the finish that was taken names exactly that to-do as the one that covers the message (`no_todo`, `next`).
+
+"An existing to-do covers it" without the to-do's id, with another one, or for a message that does add something, is a miss. A plain
+reminder is left out of the usefulness marks. "To-dos made" counts every new to-do of a review, also one on no item, so that more
+noise shows.

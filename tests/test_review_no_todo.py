@@ -1,5 +1,6 @@
 """A review's "no to-do" lines say who acts next (finish_analysis no_todo, next): one that says the owner does is asked about
 once, together with the others, and the next finish is taken as it is."""
+import datetime as dt
 import tempfile
 import unittest
 from pathlib import Path
@@ -40,7 +41,7 @@ class NoTodo(unittest.TestCase):
 
     def test_lines_that_stand(self):
         card = self.card(1)
-        self.store.decide(card, 'snooze', '', 'later', 'dashboard', snoozed_until='2099-01-01T08:00:00+00:00')
+        self.store.decide(card, 'snooze', '', 'later', 'dashboard', snoozed_until=(dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=4)).isoformat())
         self.assertEqual(self.finish(self.line(0, 'other'), self.line(1, 'owner'), self.line(2, card))['status'], 'complete')  # 1 is on a to-do; 2 names one, snoozed
 
     def test_a_line_without_next_is_taken_as_before(self):
