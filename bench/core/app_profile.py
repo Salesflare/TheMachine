@@ -255,7 +255,7 @@ PAGES = ('/', '/api/status', '/api/reviews/live', '/api/inbox', '/api/graph', '/
 def requests(folder, how, count=60):
     global PAGES
     word = data.Text(7).words[300]  # neither rare nor everywhere
-    app, stop, locks = app_of(folder), threading.Event(), []
+    app, stop, locks, built = app_of(folder), threading.Event(), [], [0, 0]
 
     def writer():  # a small write four times a second: how long the database's write lock keeps it waiting
         import sqlite3
@@ -275,10 +275,14 @@ def requests(folder, how, count=60):
                     return
                 on_thread(call)
 
-    def building():
+    def building():  # as graph_worker does: never the write lock for a whole build; one that met an edit tries again
+        import graph
         while not stop.is_set():
-            with contextlib.suppress(Exception):
-                app.graph_build(apart=True)
+            try:
+                app.graph_build(apart=True, lock_last=False)
+                built[0] += 1
+            except graph.Outdated:
+                built[1] += 1
     with serving(app) as ask:
         PAGES = tuple(p + word if p.endswith('q=') else p for p in PAGES)
         for path in PAGES:
@@ -295,7 +299,7 @@ def requests(folder, how, count=60):
                 time.sleep(.02)
         stop.set()
         say(part='requests', how=how, pages={p: {**spread(v), 'code': codes[p][0], 'kb': codes[p][1] >> 10} for p, v in took.items()},
-            write_lock_wait=spread(locks), rss_mb=memory(), peak_mb=memory('VmHWM'))
+            write_lock_wait=spread(locks), builds={'done': built[0], 'met an edit': built[1]}, rss_mb=memory(), peak_mb=memory('VmHWM'))
         os._exit(0)
 
 
