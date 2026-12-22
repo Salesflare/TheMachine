@@ -1,43 +1,43 @@
 ---
 title: Tarefas recorrentes
 area: cards
-summary: Tarefas que voltam em um ritmo, como o pagamento da folha na primeira segunda-feira. Só uma fica aberta por vez.
+summary: Tarefas que voltam com uma frequência, como a folha de pagamento na primeira segunda-feira. Só uma fica aberta por vez.
 covers: recurring
-code: recurring.py, recurring_app.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
+code: recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: b79fc35e5aee526f
+translated: f2e10a0b16a5e0d1
 ---
 ## Criar uma tarefa recorrente
 
-Em **Nova tarefa**, escolha **Repete** e um ritmo: **Diário**, **Dias úteis**, semanalmente, mensalmente em uma data ou dia da semana, como na primeira segunda-feira, ou anualmente. **Personalizado…** aceita suas próprias palavras, no seu idioma, como a cada 2 semanas ou toda última sexta-feira.
+Em **Nova tarefa**, escolha **Repete** e uma frequência: **Diário**, **Dias úteis**, semanal, mensal em uma data ou em um dia da semana, como a primeira segunda-feira, ou anual. **Personalizado…** aceita instruções com suas próprias palavras, no seu idioma, como a cada 2 semanas ou na última sexta-feira de cada mês.
 
-Ou é só dizer: "todo primeiro dia do mês, fazer o pagamento da folha" em Nova tarefa ou no Talk para criar uma tarefa recorrente.
+Ou é só dizer: "faça a folha de pagamento na primeira segunda-feira do mês" em Nova tarefa ou no Talk para criar uma tarefa recorrente.
 
-Os dias úteis também são considerados: "enviar faturas todo segundo dia útil do mês" ou "fechar os livros no último dia útil do mês". Um dia útil é de segunda a sexta, sem considerar os feriados nacionais do seu país.
+Também dá para usar dias úteis: "envie as faturas no segundo dia útil do mês" ou "feche os livros no último dia útil do mês". Um dia útil vai de segunda a sexta, sem considerar os feriados do seu país.
 
-Se não ficar claro o que você quis dizer, como em "todo segundo dia útil" (o dia 2 do mês ou dia sim, dia não?), a tarefa mantém todas as suas palavras e não se repete. Escolha **Repete** para configurar.
+Quando a instrução não estiver clara, como "todo 2º dia útil" (o dia 2 do mês ou dia sim, dia não?), a tarefa mantém todas as suas palavras e não se repete. Escolha **Repete** para definir a frequência.
 
-Para uma tarefa que você já tem, escolha **Repetir…** em **…** ou diga "repita esta tarefa toda semana" no chat dela.
+Para uma tarefa que já existe, escolha **Repetir…** em **…** ou diga "repita esta tarefa toda semana" no chat dela.
 
-## Como funciona
+## Como funciona a repetição
 
-A tarefa mostra uma linha curta, como "Repete semanalmente às segundas-feiras", ou apenas "Semanalmente" ao lado do prazo. **Detalhes** mostra o ritmo completo. Só uma tarefa fica aberta por vez: a próxima aparece na data certa quando a atual for concluída ou marcada como não necessária.
+A tarefa mostra uma linha curta, como "Repete semanalmente às segundas-feiras", ou apenas "Semanalmente" ao lado da data de vencimento. **Detalhes** mostra a frequência completa. Só uma tarefa fica aberta por vez: a próxima aparece na data prevista depois que esta for concluída ou marcada como não necessária.
 
-Uma tarefa atrasada não se acumula. Ela continua aberta e mostra quantas datas já passaram. Quando você a conclui, a próxima aparece na data seguinte a partir de hoje.
+Uma tarefa atrasada não se acumula. Ela continua aberta e mostra quantas datas previstas já passaram. Quando você a conclui, a próxima aparece na próxima data prevista a partir de hoje.
 
-Adiar altera apenas esta tarefa. O ritmo continua o mesmo.
+Adiar muda apenas esta tarefa. A frequência continua a mesma.
 
-Concluiu antes do prazo? Ela conta para o que vence agora, e a data seguinte continua valendo para o próximo período.
+Concluiu antes da data? A tarefa conta para o que vence agora, e a data prevista ainda vale para o período seguinte.
 
-Cada tarefa é preparada como qualquer outra, levando em conta como a anterior foi feita.
+Cada tarefa é preparada como qualquer outra, levando em conta como foi a anterior.
 
-Ela também mantém o jeito de fazer a tarefa: as etapas que descobriu e o que você corrigiu, para que a próxima não precise descobri-las de novo. No chat, aparece **Salvo como fazer isso da próxima vez**, com as opções **Editar** e **Desfazer**. Ela nunca envia nada por conta própria.
+Ela também guarda como fazer: as etapas que descobriu e o que você corrigiu, para que a próxima tarefa não precise passar por isso de novo. O chat dela mostra **Salvo como fazer isso da próxima vez**, com as opções **Editar** e **Desfazer**. Ela nunca envia nada por conta própria.
 
 ## Alterar ou parar a repetição
 
-Toque na linha "Repete" da tarefa para escolher outro ritmo, **Pular esta** (ela fecha a tarefa atual e traz a próxima na data certa) ou **Parar de repetir**. Você também pode dizer "pare de repetir" no chat da tarefa. Se parar, a tarefa aberta continua; só as próximas deixam de aparecer.
+Toque na linha **Repete** da tarefa para escolher outra frequência, **Pular esta** (a tarefa é encerrada e a próxima aparece na data prevista) ou **Parar de repetir**. Você também pode dizer "pare de repetir" no chat da tarefa. Ao parar a repetição, a tarefa aberta continua, mas as próximas não aparecem.
 
 ## Sugestões
 
-Quando sua Machine aprende que você faz algo por conta própria em um ritmo regular, ou percebe que a mesma tarefa é concluída regularmente, ela pergunta uma vez: **Transformar em tarefa recorrente?** Escolha **Tornar recorrente** ou **Não, obrigado**. Condições de um acordo, uma cobrança ou assinatura que se renova automaticamente, e tarefas feitas por outra pessoa nunca são sugeridas. Ela nunca cria uma tarefa por conta própria, e nada é enviado automaticamente.
+Quando sua Machine aprende que você faz algo com certa frequência ou percebe que a mesma tarefa é concluída regularmente, ela pergunta uma vez: **Transformar em tarefa recorrente?** Escolha **Tornar recorrente** ou **Não, obrigado**. Termos de um acordo, uma cobrança ou assinatura que se renova sozinha e tarefas feitas por outra pessoa nunca são sugeridos. A Machine nunca cria uma tarefa recorrente por conta própria, e nada é enviado por conta própria.
