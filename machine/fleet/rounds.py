@@ -7,7 +7,7 @@ import logging
 import threading
 import time
 
-from machine.timing import StepCpu
+from machine.timing import StepCpu, round_connections
 
 LOG = logging.getLogger('personal-assistant')
 ROUND_KEEP_SECONDS = 60  # a round's reads of the owner's own addresses hold this long (Rounds.round_reads)
@@ -29,11 +29,12 @@ class Rounds:
     def round_reads(self):
         """One background round (run): the directory and the owner's own addresses are read once for it instead of on
         every use. A new directory, from any thread, is read again at once (set_meta); the owner's addresses within
-        ROUND_KEEP_SECONDS."""
+        ROUND_KEEP_SECONDS. Its reads and writes share a connection (timing.round_connections)."""
         before = getattr(_ROUND, 'value', None)
         _ROUND.value = {'of': self, 'gen': getattr(self, '_directory_gen', 0), 'at': time.monotonic(), 'meta': {}}
         try:
-            yield
+            with round_connections():
+                yield
         finally:
             _ROUND.value = before
 
