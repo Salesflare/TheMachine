@@ -114,7 +114,7 @@ def _read(run, url):
 def _page(url, ends, held):
     for _ in range(REDIRECTS + 1):
         url, parts = _address(url)
-        connection = _connection(parts, held)
+        connection, answer = _connection(parts, held), None
         try:
             path = urllib.parse.quote(parts.path or '/', safe="/%:@!$&'()*+,;=~-._") + (
                 '?' + urllib.parse.quote(parts.query, safe="/%:@!$&'()*+,;=~-._?[]") if parts.query else '')
@@ -127,6 +127,8 @@ def _page(url, ends, held):
                 continue
             return (url, *_content(url, answer, ends, held))
         finally:
+            if answer:
+                answer.close()
             connection.close()
     raise ValueError(f'The site sent this address on more than {REDIRECTS} times.')
 
@@ -295,7 +297,7 @@ class _Markdown(HTMLParser):
 
     def put(self, text):
         _, never, around, main = self.open[-1] if self.open else ('', False, False, False)
-        if never:
+        if never or text == '\n' and self.all[-1:] == ['\n'] and not self.pre:
             return
         self.all.append(text)
         if not around:
@@ -318,8 +320,8 @@ def page_text(html, url):
 
 
 def _tidy(text):
-    text = re.sub(r'\[\s*\]\([^)\s]*\)', '', text)  # a link around a picture
-    text = re.sub(r'\[(\S+)\]\(\1/?\)', r'\1', re.sub(r'\s+(\]\()', r'\1', re.sub(r'\[\s+', '[', text)))
+    text = re.sub(r'\[\s{0,3}\]\([^)\s]*\)', '', text)  # a link around a picture
+    text = re.sub(r'\[(\S+)\]\(\1/?\)', r'\1', re.sub(r'\s{1,3}(\]\()', r'\1', re.sub(r'\[\s{1,3}', '[', text)))
     lines, code = [], False
     for line in text.split('\n'):
         if line.strip() == '```':
