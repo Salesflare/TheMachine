@@ -62,8 +62,30 @@ def load(path, default=None):
         return default
 
 
+LOOPBACK = ('127.0.0.1', '::1', 'localhost')
+
+
+def checked(url):
+    """The URL if it may be asked: https, or http on this computer only. Never file: or another scheme a Machine's
+    metadata could name, and never a sign-in sent in the clear across the network."""
+    parts = urllib.parse.urlsplit(str(url or ''))
+    if not parts.hostname or not (parts.scheme == 'https' or (parts.scheme == 'http' and parts.hostname in LOOPBACK)):
+        raise SystemExit('Not a Machine address: ' + str(url or '')[:200])
+    return parts.geturl()
+
+
+class Redirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        checked(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+OPENER = urllib.request.build_opener(Redirects)
+
+
 def fetch(url, data=None, headers=None, form=False):
     """(status, JSON or None, response headers). data: a dict sent as JSON, or as a form with form=True."""
+    url = checked(url)
     body = None
     if data is not None:
         body = urllib.parse.urlencode(data).encode() if form else json.dumps(data, ensure_ascii=False).encode('utf-8')
@@ -71,7 +93,7 @@ def fetch(url, data=None, headers=None, form=False):
                                                  **({'Content-Type': 'application/x-www-form-urlencoded' if form else 'application/json'} if body else {}),
                                                  **(headers or {})})
     try:
-        with urllib.request.urlopen(request, timeout=60) as answer:
+        with OPENER.open(request, timeout=60) as answer:
             status, raw, got = answer.status, answer.read(1 << 20), answer.headers
     except urllib.error.HTTPError as error:
         status, raw, got = error.code, error.read(1 << 20), error.headers
