@@ -468,7 +468,7 @@ class Providers(unittest.TestCase):
             with self.subTest(api=speaks.api):
                 whole = speaks.answer('word ' * 40)
                 start = whole.index(b'"wor"')
-                line = whole[whole.rindex(b'\n', 0, start) + 1:whole.index(b'\n', start) + 1] + (b'' if speaks.api == 'ollama' else b'\n')
+                line = whole[whole.rfind(b'\n', 0, start) + 1:whole.index(b'\n', start) + 1] + (b'' if speaks.api == 'ollama' else b'\n')
                 piece = line.replace(json.dumps(('word ' * 40)[:3]).encode(), b'"word "')
                 self.assertNotEqual(piece, line)
                 at = whole.index(line) + len(line)
