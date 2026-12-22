@@ -1,6 +1,6 @@
 # Goal discovery
 
-Does the weekly goals run (`goals.py`) propose only goals the owner is really working
+Does the weekly goals run (`machine/routines/goals.py`) propose only goals the owner is really working
 toward? Five made-up owners in `machines/`, each with Work and Personal mail; one also with a chat (`ines`), where a
 personal goal is said once, to a family member, as it starts. The key in each file lists the owner's
 real goals and the traps: recurring obligations, interests, someday wishes, one-off plans, and other people's goals (in

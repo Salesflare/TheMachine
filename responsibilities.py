@@ -6,7 +6,7 @@ import json
 import re
 import uuid
 
-import goals
+from machine.routines import goals
 import message_seal
 import timeutil
 import todo_areas

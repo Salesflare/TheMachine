@@ -272,7 +272,7 @@ class Machine:
             skills.Skills(store.connect, Path(self.case.temp.name) / 'workspace').save(None, name, when, steps)
         for words, state in made.get('routines', []):
             from machine.routines import triggers as routine_triggers
-            import routines
+            from machine.routines import core as routines
             local = timeutil.clock(app.local_tz())
             with store.connect() as db:
                 got = routine_triggers.read(words) or routines.read(words, local.date())

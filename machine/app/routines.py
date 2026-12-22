@@ -2,10 +2,10 @@
 
 The owner's actions on the Routines page (routine_try, routine_new, routine_edit, routine_when, routine_state,
 routine_run_now), its view (GET /api/routines), the run's own report (routine_result, from the run's turn only) and the
-worker that starts each due run and settles it (routines.py). A run is one background turn in its own session
+worker that starts each due run and settles it (machine/routines/core.py). A run is one background turn in its own session
 (preparation-run.mjs, kind routine) with the review's read-only tools: it reads, it never sends, changes or posts
 anything. One runs at a time, when the usage budget allows, like every background turn. A test run (routine_try) is
-the same read-only turn, dry: what it gives is shown, never kept until Add or Save (routines.py). The owner's script
+the same read-only turn, dry: what it gives is shown, never kept until Add or Save (machine/routines/core.py). The owner's script
 steps (Get data, Check) run on this Machine in a thread of their own, never under the routines lock. So does a
 routine's recipe (machine/routines/recipe.py): the reading part the Machine wrote itself after a run, read before the next turn.
 
@@ -53,7 +53,7 @@ from machine.routines import recipe as routine_recipe
 from machine.routines import patterns as routine_patterns
 from machine.routines import templates as routine_templates
 from machine.routines import triggers as routine_triggers
-import routines
+from machine.routines import core as routines
 from machine.skills import core as skills
 import todo_areas
 from machine.owner_error import OwnerError

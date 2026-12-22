@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from unittest.mock import patch
 
-import ai_events
+from machine.ai import events as ai_events
 import ai_learnings
 import notify
 import timeutil

@@ -12,7 +12,7 @@ from unittest import mock
 import assistant as a
 import machine.actions as machine_actions
 import machine.main as machine_main
-import routines
+from machine.routines import core as routines
 from machine.app import try_next
 from machine.owner_error import OwnerError
 

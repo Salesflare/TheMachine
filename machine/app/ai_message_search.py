@@ -4,7 +4,7 @@ import logging
 import re
 
 import ai_access
-import ai_meetings
+from machine.ai import meetings as ai_meetings
 import attachment_passages
 import embeddings
 import follow_ups

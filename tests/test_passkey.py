@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import ai_reach
+from machine.ai import reach as ai_reach
 from machine.config import STAYS_HERE
 from machine.web import passkey
 

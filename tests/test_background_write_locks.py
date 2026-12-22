@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
-import routines
+from machine.routines import core as routines
 from machine.delivery import deliver
 from machine.main import App, Store
 from pinned import pinned

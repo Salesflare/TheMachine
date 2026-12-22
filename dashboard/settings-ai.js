@@ -46,7 +46,7 @@ function aiApps(ready,shared){
  return `<div data-ai-app="chatgpt">${aiMark('chatgpt')}<span class="grow"><strong translate="no">ChatGPT</strong><small>One click from ChatGPT’s plugins.</small></span><a class="btn-link" href="https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4" target="_blank" rel="noopener" data-ai-chatgpt>Add in ChatGPT</a></div>`
   +`<div data-ai-app="claude">${aiMark('claude')}<span class="grow"><strong translate="no">Claude</strong><small>One click from Claude’s directory, with its skills.</small></span><a class="btn-link" href="https://claude.ai/plugins/id/d0e3a0f6-d52e-4a55-b394-2059244d4c44%40anthropic-plugin-directory" target="_blank" rel="noopener" data-ai-claude>Add in Claude</a></div>`
   +`<div data-ai-app="le-chat">${aiMark('le-chat')}<span class="grow"><strong translate="no">Le Chat</strong><small>Copies the address to paste as a custom connector.</small></span><a class="btn-link" href="${LE_CHAT}" target="_blank" rel="noopener" data-ai-lechat="${esc(shared)}">Add in Le Chat</a></div>`}
-// How far its certificate is (ai_reach.py), where the address can't be used yet
+// How far its certificate is (machine/ai/reach.py), where the address can't be used yet
 const aiTls=r=>r.tls==='missing'?'<small class="alert">Install the cryptography package to use this address.</small>':r.tls==='failed'?'<small class="alert">This address isn’t ready yet. The Machine tries again within the hour.</small>':'<small>Getting this address ready. It takes a few minutes.</small>';
 function aiOfficial(r){
  if(r.shared)return aiApps(true,r.shared);

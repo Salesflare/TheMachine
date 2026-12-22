@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// The Daily digest (reading_digest.py): a template under Templates; its routine's card shows the topics it picks for
+// The Daily digest (machine/routines/reading_digest.py): a template under Templates; its routine's card shows the topics it picks for
 // (More of, Less of), each removable, one field to add; its to-do lists each pick with why it matters, its mail to open,
 // More or Less like this (one tap, a second takes it back), and has no Do it.
 //   SHOTS=<folder> also saves each step at 390 and 1440, light and dark.

@@ -1,3 +1,4 @@
+# Moved to machine/routines/discover_words.txt. Kept until 2027-02-01 for a service still running the release before an update.
 # The plain English words a Discoveries web search may use (discoveries.search_query): the words of The Machine's own
 # help, docs and interface text, plus general words for work and life. One per line; # lines are comments.
 aba

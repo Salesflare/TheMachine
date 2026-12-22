@@ -1,4 +1,4 @@
-"""The tokens that prove a press in The Machine's own card in a connected AI (ai_apps.py): a press on one to-do, and Send
+"""The tokens that prove a press in The Machine's own card in a connected AI (machine/ai/apps.py): a press on one to-do, and Send
 on one exact draft, which works once. They are signed with this process's own key. A leaf."""
 import hashlib
 import hmac

@@ -7,7 +7,7 @@ import chat_files
 import next_actions
 import agent_jobs
 import ai_access
-import ai_apps
+from machine.ai import apps as ai_apps
 from machine.store import todo_context
 from test_ai_access import Base
 import timeutil

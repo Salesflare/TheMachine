@@ -15,7 +15,7 @@ a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 import mail_cleanup as mc  # noqa: E402
 import mail_cleanup_app  # noqa: E402
 from machine.routines import templates as routine_templates  # noqa: E402
-import routines  # noqa: E402
+from machine.routines import core as routines  # noqa: E402
 from machine.store import event_versions  # noqa: E402
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS  # noqa: E402
 from machine.cards import controls  # noqa: E402

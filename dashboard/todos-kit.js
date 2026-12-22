@@ -1,4 +1,4 @@
-// The kit the dashboard shares with the apps connected AIs draw (ai_apps.py): a to-do's status words and tones, Do it
+// The kit the dashboard shares with the apps connected AIs draw (machine/ai/apps.py): a to-do's status words and tones, Do it
 // and Review and send. Which buttons a to-do has is controls() in machine/cards.py, for the apps as for Telegram.
 // A to-do's status as its chip says it, and the chip's tone
 const label=v=>({pending:'Needs you',accepted:'Accepted',prepared:'Prepared',rejected:'Not needed',snoozed:'Later',instructions:'Changes requested',completed:'Done'}[v]||v);

@@ -6,7 +6,7 @@ import json
 import urllib.parse
 
 import ai_access
-import routines
+from machine.routines import core as routines
 from test_ai_access import Base, CLAUDE, a, pkce
 
 CHATGPT = 'https://chatgpt.com/connector_platform_oauth_redirect'

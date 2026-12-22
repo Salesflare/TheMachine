@@ -303,7 +303,7 @@ class PersonSummary(unittest.TestCase):
     def test_a_connected_ai_sees_a_persons_promises_in_its_area_by_the_reviews_word(self):
         """knowledge.open_with: a promise the review placed in Personal on the work mailbox is Personal for a
         connected AI too (row_sides.promise_side)."""
-        import knowledge
+        from machine.knowledge import core as knowledge
         opened = lambda area: [p['what'] for p in knowledge.open_with(self.store, self.app.config, ANN, knowledge.connection(self.app.config, area))['you_promised']]
         self.assertEqual(opened('work'), ['send the contract'])
         self.assertEqual(opened('personal'), [])

@@ -1276,7 +1276,7 @@ class ProposalLog(unittest.TestCase):
         users = {name for name, text in self.sources({'.py'}) if re.search(r'proposals\.history\(|proposals\.resting_on\(|talk_live\.showings\(', text)}
         # experience_records.py: the knowledge export's proposals.jsonl (schema 2), private evidence left out; and its
         # privacy-safe history() and resting_on() for any other reader (today's rules applied, withheld words never returned):
-        # the experience reader and a connected AI's get_todo history and why_not (ai_experience.py) use those
+        # the experience reader and a connected AI's get_todo history and why_not (machine/ai/experience.py) use those
         self.assertEqual(users - {'machine/store/proposals.py', 'machine/export/experience_records.py'}, set(),
                          'history() feeds no prompt, search or share yet: say in the pull request what reads it and why')
 
