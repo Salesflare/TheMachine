@@ -43,7 +43,9 @@ When you write to a client a teammate was just in touch with, a quiet line above
 
 It shows when a teammate was the last of you to email or meet them, in the past 7 days, in a conversation you're not in. Once you've written to them or met them since, it's gone.
 
-It uses only what the whole team already gets, on Work accounts of the Fleet's company. A thread that is private, personal, sensitive or shared by name gives no line. Neither does a teammate who left or stopped sharing, or a Fleet with sharing off.
+A meeting counts only when the whole team can read the meeting itself, like one on a shared board, and your teammate was invited.
+
+It uses only what the whole team already gets, on Work accounts of the Fleet's company. A conversation you moved to Personal gives no line. If two Fleets use the same email domain, it shows only on accounts you placed in that Fleet's company. A thread that is private, personal, sensitive or shared by name gives no line. Neither does a teammate who left or stopped sharing, or a Fleet with sharing off.
 
 ## Kept out of automatic sharing
 

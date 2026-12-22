@@ -8,9 +8,11 @@ them later, there is nothing to say. One line at most, the newest contact.
 
 Only what the Team Graph already shares with this Machine (shared_graph.py), read here: no model, no call to anyone.
 Nothing unless every one of these holds, and nothing says why there is no line:
-- the message goes from a Work account of that same Work Fleet's company, never on a to-do that is Personal;
+- the message goes from a mailbox Send would take, in Work, of that one Work Fleet's company (_fleet_of), and neither the
+  to-do nor the conversation is Personal, also not by the owner's own move;
 - sharing is on, for the Fleet and for the owner, and what came in is fresh (FETCHED, HEARD);
-- the teammate is confirmed in the Fleet now and still shares;
+- the teammate is confirmed in the Fleet now and still shares: read from the directory this Machine has, each time;
+- a meeting's own shared record has the teammate on it, not only the calendar it came from;
 - the person is outside the company, not automated, and not private or personal to the owner;
 - the thread or line went to the whole team. One shared by name can be sensitive, so it gives no line."""
 import datetime as dt
@@ -24,6 +26,7 @@ import shared_graph_lines
 import timeutil
 import todo_areas
 from machine import kinds
+from machine.app import inbox
 from machine.fleet import trust
 from machine.owner_error import OwnerError
 from machine.store import message_view
@@ -45,22 +48,27 @@ def _at(value):
 
 
 def _addresses(value):
-    return {a.lower() for a in shared_graph.shared_graph_private.ADDRESS.findall(str(value or ''))}
+    """The addresses a header or a chip goes to, as Send reads them: never one written in a name."""
+    return {a for _, a in mail_senders.addresses(value)}
+
+
+def _plain(text):
+    return str(text or '').strip().casefold()
 
 
 class TeammateLineApp:
     ACTIONS = {'teammate_line': 'teammate_line_action'}
 
     def teammate_line_action(self, name, args, owner_dashboard=False):
-        """{'line': {'who', 'at', 'how': 'email' or 'meeting', 'to', ...}} or {}. args: to (an email's addresses) or
-        event (the chat message answered), account_id (a new email's From), suggestion_id and revision (a to-do's draft)."""
+        """{'line': {'who', 'at', 'how': 'email' or 'meeting', 'to', ...}} or {}. args: to (an email's addresses),
+        event (the message answered), account_id (an email's From), suggestion_id and revision (a to-do's draft)."""
         if not owner_dashboard:
             raise OwnerError('Only the owner writes an email, from the dashboard')
         if not getattr(self, 'fleet', None):
             return {}
         with self.store.connect() as db:
             account, addresses, nodes = self._writing_to(db, args)
-        if not account or not (addresses or nodes):
+        if not self._work(account) or not (addresses or nodes):
             return {}
         now, found = timeutil.clock(), []
         for group, sharers in self._sharing_groups(account, now):  # before the database is held: it may keep a pin
@@ -79,7 +87,8 @@ class TeammateLineApp:
         if args.get('suggestion_id'):
             row = db.execute('SELECT next_action,event_ids,area,account_ids FROM suggestions WHERE id=?', (str(args['suggestion_id']),)).fetchone()
             draft = row and next_actions.selected(row['next_action'], str(args.get('revision') or ''))
-            if not draft or todo_areas.current(row['account_ids'], self.config.get('accounts', []), row['area']) == todo_areas.PERSONAL:
+            if not draft or todo_areas.current(row['account_ids'], self.config.get('accounts', []), row['area']) == todo_areas.PERSONAL \
+                    or any(self._area(db, e) == 'personal' for e in json.loads(row['event_ids'] or '[]')):
                 return None, [], []
             if draft['kind'] == 'email':
                 return draft.get('account_id'), addresses, []
@@ -87,12 +96,30 @@ class TeammateLineApp:
             return draft.get('account_id'), [], self._chat_person(db, json.loads(row['event_ids'] or '[]'), draft.get('account_id'), draft.get('to_name'))
         if args.get('event') is not None:
             row = db.execute('SELECT id,account_id,kind FROM events WHERE id=? AND deleted=0', (int(args['event']),)).fetchone()
-            if not row:
+            if not row or self._area(db, row['id']) != 'work':
                 return None, [], []
-            if addresses:  # an email's reply
-                return row['account_id'], addresses, []
+            if addresses:  # an email's reply, from its own mailbox or another one picked
+                pick = str(args.get('account_id') or row['account_id'])
+                return pick if pick == row['account_id'] or self._sends(pick) else None, addresses, []
             return row['account_id'], [], self._chat_person(db, [row['id']], row['account_id'])
-        return str(args.get('account_id') or ''), addresses, []
+        pick = str(args.get('account_id') or '')
+        return pick if self._sends(pick) else None, addresses, []
+
+    def _sends(self, account):
+        """Whether an email can go from this mailbox, as Send decides it."""
+        return any(a['id'] == account for a in self.compose_mailboxes())
+
+    def _account(self, account):
+        return next((a for a in self.config.get('accounts', []) if a['id'] == account), {})
+
+    def _work(self, account):
+        return todo_areas.area_of_account(self._account(account)) not in (None, todo_areas.PERSONAL)
+
+    def _area(self, db, event):
+        """'work' or 'personal' for the Inbox conversation a message is in, the owner's own move first; None for no conversation."""
+        accounts = self.inbox_accounts()
+        found = inbox.anchor_for(db, int(event), accounts)
+        return inbox.conversation_area(db, found[0], found[1], inbox.thread_id(found[2]), accounts) if found else None
 
     @staticmethod
     def _chat_person(db, event_ids, account, named=None):
@@ -107,19 +134,28 @@ class TeammateLineApp:
         row = db.execute('SELECT name FROM graph_nodes WHERE id=?', (node,)).fetchone()
         return [node] if row and (named is None or str(row['name'] or '').casefold() == str(named).casefold()) else []
 
+    def _fleet_of(self, account):
+        """The one Work Fleet whose company this account is, or None. Two Fleets can be at one email domain: then only the
+        owner's own marking of the account says which (its company is that Fleet's name), never a guess."""
+        box, a = self.fleet, self._account(account)
+        groups = [g for g in box._kept_groups() if box._me_in(g)]
+        fits = [g for g in groups if account in box.fleet_accounts(g['id'])]
+        named = [g for g in groups if _plain(g.get('name')) == _plain(str(a.get('boundary') or '').partition(':')[2])]
+        if len(fits) > 1 or named:
+            fits = [g for g in fits if named == [g] and (len(fits) == 1 or a.get('boundary_by') == 'owner')]
+        return fits[0] if fits else None
+
     def _sharing_groups(self, account, now):
-        """[(Work Fleet, {member id: member} who share with the owner now)] this account's company is, sharing on."""
+        """[(the account's Work Fleet, {member id: member} who share with the owner now)], [] with sharing off."""
         box, out = self.fleet, []
         fetched = _at(box.meta('graph_fetched_at'))
         if not fetched or now - fetched > FETCHED:
             return out
-        for group in box._kept_groups():
+        if group := self._fleet_of(account):
             me = box._me_in(group)
-            if not me or account not in box.fleet_accounts(group['id']):
-                continue
             found, trusted, _ = box.confirmed(group)
             if me['member_id'] not in found or box.graph_paused(group, trusted) or box.graph_off(group, trusted) == 'off':
-                continue
+                return out
             stopped = trust.optouts(group, trusted)
             sharers = {m['member_id']: m for m in group.get('members') or [] if not m.get('me') and m.get('member_id') in found and m['member_id'] not in stopped}
             if sharers:
@@ -162,8 +198,6 @@ class TeammateLineApp:
             row = db.execute("SELECT header FROM team_blobs WHERE fleet=? AND member=? AND kind='mail' AND tag=? ORDER BY seq DESC LIMIT 1",
                              (fleet, member, tag)).fetchone()
             return bool(row) and not json.loads(row['header']).get('only')
-        named = {r['member'] for r in db.execute(
-            "SELECT member,header FROM team_blobs WHERE fleet=? AND kind IN ('snapshot','delta')", (fleet,)) if json.loads(r['header']).get('only')}
         have = self._own_refs(db, node, keys)
         records = [s for e in self.fleet.team_graph(db, ('person',)) for s in e['sources']
                    if s['fleet'] == fleet and s['member'] in sharers and hashes & set(s['record'].get('ids') or ())]
@@ -185,9 +219,14 @@ class TeammateLineApp:
                     if (at := recent(m.get('at'))) and _addresses(m.get('from')) & wrote and to & theirs and len(to) <= MANY and (not best or at > best['when']):
                         best = offer(at, how='email', thread=f"{fleet}:{s['member']}:{tag}", title=str(body.get('subject') or ''))
             for x in s['record'].get('timeline') or []:
-                if x.get('source') != 'meetings' or x.get('private') or (not whole(s['member'], x['tag']) if x.get('tag') else s['member'] in named):
+                # a line alone says whose calendar it came from, not who was there: only a meeting that went whole does
+                if x.get('source') != 'meetings' or x.get('private') or not x.get('tag') or not (at := recent(x.get('at'))) or best and at <= best['when']:
                     continue
-                if (at := recent(x.get('at'))) and (not best or at > best['when']):
+                row = db.execute('SELECT body FROM team_mail WHERE fleet=? AND member=? AND tag=?', (fleet, s['member'], x['tag'])).fetchone()
+                body = json.loads(row['body']) if row and whole(s['member'], x['tag']) else {}
+                if body.get('private') or shared_graph.on_thread(body, mine):
+                    continue
+                if any(_at(m.get('at')) == at and (there := _addresses(m.get('to'))) & wrote and there & theirs for m in body.get('messages') or []):
                     best = offer(at, how='meeting', title=shared_graph.plain_line(x.get('line')))
         return best
 
