@@ -9,7 +9,7 @@ async function sendPushTest(args,done='Test sent. It shows up in a moment.'){
  try{await notifyPost('push_test',args);toast(done);return true}
  // A rejected app test can mean the relay dropped this phone. Refresh to show Turn on again.
  catch(e){errCaught(e);toast(e.message,true);if(args.app_device&&e.status===400)await refresh();return false}}
-async function pushTest(done){if(!pushOn()){toast('Turn on notifications first.',true);return false}
+async function pushTest(done){if(!pushOn()){toast('Turn on notifications first.');return false}
  return sendPushTest({endpoint:devicePush.sub.endpoint},done)}
 const NOTIFY_KINDS=[['todo','New to-dos','Only what can’t wait: due today, a reply, urgent'],['result','Results and questions','A reply ready to send, a sign-in, a Fleet question'],
  ['reminder','Reminders','Snoozes and waits coming back'],['digest','Morning digest','Meetings, what’s due, what came in overnight'],['evening','Evening digest','']];

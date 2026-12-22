@@ -3,7 +3,7 @@
 // goal (learning-goals.js): the option in its form, and what runs and was learned.
 // What is open stays open when the list draws again: a page's text is read and copied for a while
 const xpOpen=new Set();document.addEventListener('toggle',e=>{const k=e.target.dataset?.xpKey;if(k)xpOpen[e.target.open?'add':'delete'](k)},true);
-const xpList=(key,title,rows)=>html`<details class="xp" data-xp-key="${key}"${xpOpen.has(key)?html` open`:''}><summary>${title}</summary><div>${rows}</div></details>`,xpPct=v=>Math.round(v*100)+'%';
+const xpList=(key,title,rows)=>html`<details class="xp-fold" data-xp-key="${key}"${xpOpen.has(key)?html` open`:''}><summary>${title}</summary><div>${rows}</div></details>`,xpPct=v=>Math.round(v*100)+'%';
 // A page's text as its website will show it: chatMarkdown (todos-chat-thread.js), with real headings for the CMS it's pasted in
 const xpText=v=>v.split(/^(#{1,6} .+)$/m).map((x,i)=>{if(!(i%2))return chatMarkdown(x);const [,n,h]=/^(#+) +(.+)$/.exec(x),said=h.replace(/\*\*/g,'');return n==='#'?html`<h1>${said}</h1>`:n==='##'?html`<h2>${said}</h2>`:html`<h3>${said}</h3>`});
 const xpPage=id=>(p,n)=>xpList(id+n,html`<span><strong translate="no">${p.title}</strong><small>${p.where?t('Improves {}',p.where.replace(/^https?:\/\//,'')):t('New page')} · <span translate="no">${p.topic}</span></small></span>`,
@@ -22,7 +22,7 @@ function xpOption(i){const x=i?.experiments,on=x&&x.state!=='off';
 const xpArgs=f=>f.elements.experiments?{experiments:f.elements.experiments.checked?f.elements.budget.value:''}:{};
 document.addEventListener('change',e=>{if(e.target.name==='experiments')e.target.closest('form').querySelector('.xp-ai').hidden=!e.target.checked});
 function xpGoal(i){const x=i.experiments;if(!x)return '';const paused=x.state==='paused',off=x.state==='off';
- return html`<div class="goal-progress"><div class="xp-head"><strong>${t(paused?'Experiments paused':'Experiments')}</strong>${off||x.blocked&&!paused?'':html`<button type="button" class="quiet" data-xp-op="${paused?'resume':'pause'}" data-goal="${i.id}">${t(paused?'Resume':'Pause')}</button>`}</div>${x.running.map(r=>html`<div class="xp-head"><span><span translate="no">${r.title}</span><small>${r.line}</small></span><button type="button" class="quiet" data-xp-op="end" data-id="${r.id}">${t('Stop')}</button></div>`)}
+ return html`<div class="xp-goal"><div class="xp-head"><strong>${t(paused?'Experiments paused':'Experiments')}</strong>${off||x.blocked&&!paused?'':html`<button type="button" class="quiet" data-xp-op="${paused?'resume':'pause'}" data-goal="${i.id}">${t(paused?'Resume':'Pause')}</button>`}</div>${x.running.map(r=>html`<div class="xp-head"><span><span translate="no">${r.title}</span><small>${r.line}</small></span><button type="button" class="quiet" data-xp-op="end" data-id="${r.id}">${t('Stop')}</button></div>`)}
  ${x.waiting?html`<span><a href="#card=${x.waiting.id}">${x.waiting.title}</a><small>${t('Waiting for you')}</small></span>`:''}${x.line&&!paused?html`<span>${x.line}</span>`:''}
  ${x.more?.length?xpList(i.id+'more',t('Questions to track first'),html`<ul translate="no">${x.more.map(q=>html`<li>${q}</li>`)}</ul>`):''}
  ${x.learned.length?xpList(i.id+'learned',t('What I learned ({})',x.learned.length),x.learned.map(l=>html`<p><strong translate="no">${l.topics.join(', ')}</strong><br>${l.line}</p>`)):''}</div>`}

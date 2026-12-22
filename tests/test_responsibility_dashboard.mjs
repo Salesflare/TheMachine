@@ -5,8 +5,8 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Take care of this: started from a goal's editor and from a to-do's ⋯ (a new goal's editor with the to-do's words, one
-// button), progress with Pause and Stop under the goal, and Part of: on a to-do its plan made, back to that progress.
+// Take care of this: started from a goal's editor and from a to-do's ⋯ (a sheet over the to-do with its words, every field
+// labeled, one main button; the owner stays on the to-do), progress with Pause and Stop under the goal, and Part of: on a to-do its plan made, back to that progress.
 // No source to pick: it follows every channel on the goal's side, and a to-do offers it only when its side has one.
 // All mocked; GOAL_SHOTS=dir saves screenshots.
 const dashboard=await dashboardPage();
@@ -25,7 +25,7 @@ const server=createServer(async(req,res)=>{
  if(asset){res.setHeader('Content-Type',asset.endsWith('png')?'image/png':'font/woff2');res.end(await readFile(new URL('../'+asset,import.meta.url)));return}
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({goals,suggestions:[todo,made],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],review_runs:[],review_live:{runs:[]},facts:[],fleet:{on:false,fleets:[]}}));return}
- if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {args}=JSON.parse(body);posted.push(args);
+ if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);if(action==='todo_ready'){res.end('{}');return}posted.push(args);
   const goal=goals.items.find(g=>g.id===args.id);
   if(args.op==='delegate'&&!args.id)goals.items.push({id:2,text:args.text,area:'personal',status:'active',success:args.success,care:care(args)});
   else if(args.op==='delegate')goal.care=care(args);
@@ -60,19 +60,24 @@ try{
   await card.locator('.more-actions>summary').click();
   await shot('todo-menu',card);
   await card.locator('[data-take-care]').click();
-  const form=box.locator('[data-goal-form="new"]');
+  const form=page.locator('#goal-care[open]');
   await form.waitFor();
+  assert.equal(await form.locator('h2').textContent(),'Take care of this');
+  assert.deepEqual(await form.locator('label').evaluateAll(l=>l.map(x=>x.firstChild.textContent)),['Goal','What would success look like?','How long','Limits','Work or Personal']);
   assert.equal(await form.locator('[name=text]').inputValue(),todo.title);
   assert.equal(await form.locator('[name=mode]').inputValue(),'finite');
   assert.equal(await page.locator('[name=source]').count(),0);
   assert.equal(await form.locator('[name=area]').inputValue(),'personal');
   assert.ok(await form.locator('[name=area]').isDisabled());
-  // the form scrolls into view and focuses its success line on the next frame: wait for it, not just for the form
-  await page.waitForFunction(()=>{const e=document.querySelector('[data-goal-form="new"] [name=success]');return e&&!e.hidden&&e===document.activeElement});
+  assert.equal(await page.evaluate(()=>document.activeElement.name),'success');
   assert.equal(await form.locator('[type=submit]').textContent(),'Take care of this');
   await form.locator('[name=success]').fill('Three comparable offers and a visit planned');
-  await shot('todo-seeded');
+  await shot('todo-seeded',form);
   await form.locator('[type=submit]').click();
+  await form.waitFor({state:'hidden'});
+  assert.ok(await card.isVisible(),'back on the to-do');
+  await page.locator('#toast.show',{hasText:'Added to your goals.'}).waitFor();
+  await page.evaluate(()=>showTab('feedback','learned'));
   await box.locator('#goal-2 [data-goal-op=pause]').waitFor();
   assert.deepEqual([posted.at(-1).op,posted.at(-1).id,posted.at(-1).area,posted.at(-1).mode,'source' in posted.at(-1)],['delegate',null,'personal','finite',false]);
   await shot('todo-started');

@@ -35,7 +35,7 @@ function fleetCardsOf(f){if(!f?.on)return[];const works=(f.fleets||[]).filter(x=
  const theirs=w=>html`<p class="fleet-from">${t('From {}',w.name)}</p><blockquote>${w.question}</blockquote>`;
  const out=[],shown=fleetRows(f),of=kind=>shown.filter(r=>r.kind===kind);
  for(const {row:n,title} of of('notice'))
-  out.push(card(n.id,n,title,html`${n.detail?html`<p class="muted">${n.detail}</p>`:''}${n.reason?html`<p class="note">${n.reason}</p>`:''}<p class="muted">${n.kind==='friend_request'?'Nothing connects until you accept. Declining tells them nothing.':'Nothing starts or is charged until you confirm the amount on Confirm.'}</p>`,
+  out.push(card(n.id,n,title,html`${n.detail?html`<p class="muted">${n.detail}</p>`:''}${n.reason?html`<p class="note">${n.reason}</p>`:''}<p class="muted">${n.kind==='friend_request'?'Nothing connects until you accept. Declining tells them nothing.':'You see the amount before anything starts or is charged.'}</p>`,
    html`<div class="actions">${n.buttons.map(b=>html`<button class="${b.choice==='confirm'?'primary':'ghost'}" data-fleet-notice="${n.id}" data-choice-n="${b.choice}" data-key="${n.key}">${b.label}</button>`)}</div>`));
  for(const {kind,row:w,title} of shown){if(!['family','request','free','ask'].includes(kind))continue;
   if(kind==='family')out.push(card(w.id,w,title,html`${theirs(w)}${html`<p class="muted">${w.kind==='todo'?'Accepting makes it your to-do, with a reminder when it’s due.':f.plan_calendar?t('Yes tells them you’re in and adds it to {}. Nobody is invited.',f.plan_calendar):'Yes tells them you’re in. Nothing is added to your calendar by itself.'}</p>`}`,
