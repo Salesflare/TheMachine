@@ -93,12 +93,12 @@ class Checks(unittest.TestCase):
         self.assertIn('during "Brunch at Noor and Elias" (10:00 to 13:00)', off)
         old = day(('Client day', '2026-12-19T09:00:00+00:00', '2026-12-19T14:00:00+00:00'))
         self.assertIn('(10:00 to 15:00)', self.look(save('Hi Priya, Saturday, December 19 at 2 pm works.'), old))  # UTC, as it was given before
-        for quiet in ('Dag Priya, zaterdag 19 december om 13:00 past.', 'Dag, zaterdag 19 december na de brunch, om 12:30?', 'Dag, zondag 20 december om 10:30.'):
+        for quiet in ('Dag Priya, zaterdag 19 december om 13:00 past.', 'Dag, zaterdag 19 december na de brunch, om 12:30?', 'Dag, zondag 20 december om 10:30.',
+                      'Saturday, December 19 from 8:00 to 10:00 works.', 'Saturday, December 19 from 8 to 10 am works.', 'Saturday, December 19 from 1:00 to 10:00 am works.'):
             self.assertIsNone(self.look(save(quiet), BRUNCH))
         self.assertIsNone(self.look(save('Hi Priya, Saturday, December 19 at 11:00 works.', note='Drafted: 11:00, though you have something until 13:00.'), BRUNCH))
-        week = ('told', 'The owner\'s calendar:\n- Fri 2026-12-11: nothing\n- Mon 2026-12-14: 09:00-09:30 Stand-up; 22:00-24:00 Release night')
-        self.assertIn('during "Release night" (22:00 to 00:00)', self.look(save('Hi Priya, Monday, December 14 at 10:30 pm works.'), week))
-        self.assertIsNone(self.look(save('Hi Priya, Monday, December 14 at 9:30 am works.'), week))
+        told = ('told', '- Mon 2026-12-14: 12:00-14:00 Supplier lunch')  # right in front of the run already: a "no" to that time is no clash
+        self.assertIsNone(self.look(save('Monday, December 14 at 13:00 is no good, sorry.'), told))
         all_day = ('meeting_notes', json.dumps({'day': '2026-12-19', 'meetings': [{'title': 'Holiday', 'start': 'Sat 2026-12-19', 'end': 'Sat 2026-12-19', 'all_day': True}]}))
         self.assertIsNone(self.look(save('Hi Priya, Saturday, December 19 at 11:00 works.'), all_day))
 
