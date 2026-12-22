@@ -206,7 +206,20 @@ def request(config, text, model=None, thinking=None):
 
 
 class _Refused(Exception):
-    """OpenAI ended the turn with response.failed or error before any of the answer came: nothing was answered."""
+    """OpenAI ended the turn with response.failed or error before any of the answer came: nothing was answered.
+    code: OpenAI's own word for why, when it gave one."""
+
+    def __init__(self, kind, code=None):
+        super().__init__(kind)
+        self.code = code
+
+
+def _code(event):
+    """The error code in a failed event: under its response, or on the event itself."""
+    response = event.get('response') if isinstance(event.get('response'), dict) else {}
+    error = response.get('error') if isinstance(response.get('error'), dict) else event.get('error')
+    code = error.get('code') if isinstance(error, dict) else event.get('code')
+    return code if isinstance(code, str) else None
 
 
 def spent(event):
@@ -250,7 +263,7 @@ def _answer(response, deadline, said=None, on_text=None):
                 on_text(''.join(parts))
         elif kind in ('response.failed', 'error'):
             if not parts:
-                raise _Refused(kind)
+                raise _Refused(kind, _code(event))
             raise ValueError(kind)
         elif kind == 'response.incomplete':
             raise ValueError(kind)  # cut short (a length limit): part of an answer is no answer
@@ -272,7 +285,9 @@ def finish(response, deadline, ref, usage=None, on_text=None):
         with response:
             answer = _answer(response, deadline, said, on_text)
     except _Refused as refused:
-        raise Down(f'refused_{refused}') from None  # failed before any of the answer: OpenClaw's path takes it
+        down = Down(f'refused_{refused}')  # failed before any of the answer: OpenClaw's path takes it
+        down.code = refused.code
+        raise down from None
     except (socket.timeout, TimeoutError):
         raise too_long() from None
     except (OSError, ValueError, AttributeError, http.client.HTTPException):  # IncompleteRead, a broken stream

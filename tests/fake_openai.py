@@ -30,7 +30,9 @@ class FakeOpenAI:
 
     def __init__(self, now=time.time):
         self.now, self.calls, self.fail, self.claims, self.scope = now, [], {}, {}, PLAN
-        self.key, self.subject, self.live, self.codes, self.made = KEY, 'user-1', set(), {}, 0
+        self.key, self.subject, self.live, self.good, self.codes, self.made = KEY, 'user-1', set(), set(), {}, 0
+        self.stream = [('response.output_text.delta', {'delta': 'Rea'}), ('response.output_text.delta', {'delta': 'dy'}),
+                       ('response.completed', {'response': {'output': [], 'usage': {'input_tokens': 9, 'output_tokens': 2}}})]
         self.models = [{'slug': 'gpt-fake', 'display_name': 'Fake', 'visibility': 'list'}]
         self.lock, fake = threading.Lock(), self
 
@@ -89,6 +91,12 @@ class FakeOpenAI:
         if path == '/revoke':
             self.live.discard(form['token'])
             return 200, b'', 'application/json'
+        if path in ('/v1/models', '/v1/responses'):
+            if headers.get('Authorization', '').removeprefix('Bearer ') not in self.good:
+                return 401, {'detail': 'no'}, 'application/json'
+            if path == '/v1/models':
+                return 200, {'models': self.models}, 'application/json'
+            return 200, ''.join(f'data: {json.dumps({"type": kind, **more})}\n\n' for kind, more in self.stream).encode(), 'text/event-stream'
         return 404, {}, 'application/json'
 
     def token(self, form):
@@ -110,6 +118,7 @@ class FakeOpenAI:
             renew = f'refresh-secret-{self.made}'
             self.live.add(renew)
             access = f'access-secret-{self.made}.' + b64({'exp': self.now() + 3600}) + '.x'
+            self.good.add(access)
             return 200, {'access_token': access, 'refresh_token': renew, 'expires_in': 3600, 'token_type': 'Bearer', 'scope': self.scope, **extra}
 
     def browser(self, url, client_id='oaiapp_1', **change):

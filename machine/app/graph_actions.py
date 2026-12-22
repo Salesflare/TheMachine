@@ -1420,7 +1420,7 @@ class GraphActionsApp:
             else:
                 small = small_model(self.config)
                 model, thinking = (small[0], 'off') if small else ('/'.join(background_model(self.config) or ()) or None, None)
-                reply = model_service.run(self.config, prompt, model, thinking, timeout=self.DESCRIBE_SECONDS, usage=used, purpose='graph_describe')
+                reply = model_service.run(self.config, prompt, model, thinking, timeout=self.DESCRIBE_SECONDS, usage=used, purpose='graph_describe', asked=True)
             answer = graph_filter_answer(reply)
         except Exception as error:  # no answer: the field stays a plain search
             LOG.info('graph describe error=%s', type(error).__name__)

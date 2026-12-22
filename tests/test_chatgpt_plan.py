@@ -1,0 +1,195 @@
+"""One-shot turns on the owner's ChatGPT plan over The Machine's own sign-in (machine/chatgpt_plan.py), against a made-up
+OpenAI: what is sent, who may use it, and what each refusal means. Whatever it doesn't take goes OpenClaw's way."""
+import json
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import fake_openai
+import help_chat
+import model_service
+from machine import chatgpt_plan
+from machine.app import one_turn, search_ask
+from machine.credentials import own_chatgpt as own
+from model_direct import Down
+
+CALL, LIST = '/v1/responses', '/v1/models'
+# OpenAI's own list of what this route refuses, and what it asks for
+REFUSED = {'background', 'conversation', 'max_output_tokens', 'max_tool_calls', 'metadata', 'moderation', 'multi_agent', 'prompt', 'prompt_cache_retention',
+           'safety_identifier', 'temperature', 'top_logprobs', 'top_p', 'truncation', 'user', 'previous_response_id', 'tools'}
+
+
+class Plan(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        base = Path(temp.name)
+        (base / 'key').write_bytes(b'k' * 32)
+        (base / 'key').chmod(0o600)
+        self.settings = {'agents': {'defaults': {'model': {'primary': 'openai/gpt-fake'}, 'thinkingDefault': 'low'}}}
+        (base / 'openclaw.json').write_text(json.dumps(self.settings))
+        self.openclaw = base / 'openclaw.json'
+        self.config = {own.FLAG: True, 'credential_broker_dir': str(base / 'vault'), 'credential_broker_key': str(base / 'key'), 'openclaw_config': str(self.openclaw)}
+        self.openai = fake_openai.FakeOpenAI()
+        self.addCleanup(self.openai.close)
+        patch = mock.patch.object(own, 'send', self.openai.open)
+        patch.start()
+        self.addCleanup(patch.stop)
+        own._vaults.clear()
+        own._unsaved.clear()
+        chatgpt_plan.forget()
+        self.sign_in()
+
+    def sign_in(self, background=False):
+        attempt = own.Attempt(self.config, background)
+        self.openai.browser(attempt.url)
+        self.assertEqual(attempt.wait(5), 'signed_in')
+
+    def run_turn(self, asked=True, **kw):
+        return chatgpt_plan.run(self.config, 'Hello', asked=asked, **{'timeout': 10, **kw})
+
+    def down(self, code, **kw):
+        with self.assertRaises(Down) as found:
+            self.run_turn(**kw)
+        self.assertEqual(str(found.exception), code)
+
+    def sent(self, path=CALL):
+        return [(body, headers) for where, body, headers in self.openai.calls if where == path]
+
+    def test_the_call_is_what_openai_asks_for(self):
+        used, seen = [], []
+        self.assertEqual(self.run_turn(usage=used, on_text=seen.append, purpose='one_turn'), 'Ready')
+        self.assertEqual((used, seen), ([{'provider': 'openai', 'model': 'gpt-fake', 'input': 9, 'output': 2}], ['Rea', 'Ready']))
+        (raw, headers), = self.sent()
+        body = json.loads(raw)
+        self.assertFalse(REFUSED & set(body))
+        self.assertEqual((body['model'], body['store'], body['stream'], body['reasoning']), ('gpt-fake', False, True, {'effort': 'low'}))
+        self.assertEqual(body['input'], [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': 'Hello'}]}])
+        self.assertNotIn('OpenClaw', body['instructions'])
+        self.assertNotIn('oaiapp_1', raw.decode())
+        names = {k.lower() for k in headers}
+        self.assertFalse({'originator', 'openai-beta', 'session_id', 'chatgpt-account-id'} & names)
+        self.assertEqual(headers['User-agent'] if 'User-agent' in headers else headers['User-Agent'], 'the-machine')
+        self.assertTrue(headers['Authorization'].startswith('Bearer access-secret-'))
+        self.run_turn(purpose='one_turn')
+        self.assertEqual(len(self.sent(LIST)), 1)  # the model list is kept
+        self.assertEqual(json.loads(self.sent()[1][0])['prompt_cache_key'], body['prompt_cache_key'])
+
+    def test_the_machines_own_work_waits_for_its_own_yes(self):
+        self.down('no_background', asked=False)
+        self.assertEqual(self.sent() + self.sent(LIST), [])
+        own.set_background(self.config, True, 'Also by itself.')
+        self.assertEqual(self.run_turn(asked=False), 'Ready')
+
+    def test_model_service_goes_here_first_and_openclaw_takes_the_rest(self):
+        with mock.patch.object(model_service, 'takes', return_value=False), \
+                mock.patch.object(help_chat, 'openclaw_model_run', return_value='by OpenClaw') as openclaw:
+            self.assertEqual(model_service.run(self.config, 'Hello', asked=True), 'Ready')
+            openclaw.assert_not_called()
+            self.assertEqual(model_service.run(self.config, 'Hello'), 'by OpenClaw')  # nobody said the owner asked
+            for change in ({own.FLAG: False}, {'manage_url': 'https://box.example/_manage'}):
+                self.assertEqual(model_service.run({**self.config, **change}, 'Hello', asked=True), 'by OpenClaw')
+            for model in ('anthropic/claude-x', 'included/gpt-fake', 'openai-codex/gpt-fake'):
+                self.assertEqual(model_service.run(self.config, 'Hello', model, asked=True), 'by OpenClaw')
+            self.assertEqual(len(self.sent()), 1)
+            own.sign_out(self.config)
+            self.assertEqual(model_service.run(self.config, 'Hello', asked=True), 'by OpenClaw')
+        self.assertEqual(json.loads(self.openclaw.read_text()), self.settings)
+
+    def test_only_a_model_the_account_lists_and_a_level_it_knows(self):
+        self.down('model', model='openai/gpt-other')
+        self.down('level', thinking='max')
+        self.assertEqual(self.sent(), [])
+        self.assertEqual(self.run_turn(thinking='off'), 'Ready')
+        self.assertEqual(json.loads(self.sent()[0][0])['reasoning'], {'effort': 'none'})
+
+    def test_a_token_turned_down_is_renewed_once(self):
+        self.openai.good.clear()
+        self.assertEqual(self.run_turn(), 'Ready')
+        self.openai.fail[CALL] = (401, {'detail': 'no'})
+        self.down('http_401')
+        self.assertEqual(len(self.sent()), 3)
+        self.down('resting')
+        self.assertEqual(len(self.sent()), 3)
+
+    def test_a_used_up_plan_stops_there_and_is_never_worked_around(self):
+        limit = {'error': {'code': chatgpt_plan.LIMIT}}
+        for way in ('status', 'stream'):
+            with self.subTest(way):
+                chatgpt_plan.forget()
+                self.openai.calls.clear()
+                self.openai.fail = {CALL: (429, limit)} if way == 'status' else {}
+                before, self.openai.stream = self.openai.stream, [('response.failed', {'response': limit})] if way == 'stream' else self.openai.stream
+                with mock.patch.object(help_chat, 'openclaw_model_run', side_effect=AssertionError('worked around')):
+                    for _ in range(2):
+                        with self.assertRaises(help_chat.Unavailable) as found:
+                            model_service.run(self.config, 'Hello', asked=True)
+                        self.assertEqual(found.exception.reason, 'plan_limit')
+                self.assertEqual(len(self.sent()), 1)  # not asked again right away
+                self.assertTrue(chatgpt_plan.limited(self.config))
+                self.assertIn('ChatGPT', search_ask.ask_error('planned', found.exception)['message'])
+                self.openai.fail, self.openai.stream = {}, before
+                with mock.patch.object(chatgpt_plan.time, 'monotonic', return_value=time.monotonic() + chatgpt_plan.LIMIT_REST + 1):
+                    self.assertFalse(chatgpt_plan.limited(self.config))
+
+    def test_an_account_that_may_not_is_not_asked_again_until_the_next_sign_in(self):
+        self.openai.fail[CALL] = (403, {'error': {'code': chatgpt_plan.NOT_ELIGIBLE}})
+        self.down('http_403')
+        chatgpt_plan.forget()  # a restart
+        self.down('not_eligible')
+        self.assertFalse(own.status(self.config)['plan'])
+        self.openai.fail.clear()
+        self.sign_in()
+        self.assertEqual(self.run_turn(), 'Ready')
+
+    def test_a_field_it_does_not_take_is_left_out_from_then_on(self):
+        self.openai.fail[CALL] = lambda raw: (400, {'error': {'code': chatgpt_plan.UNSUPPORTED, 'param': 'prompt_cache_key'}}) if b'prompt_cache_key' in raw else None
+        self.down('http_400')
+        self.assertEqual(self.run_turn(), 'Ready')
+
+    def test_a_passing_failure_rests_and_an_answer_that_began_is_never_asked_again(self):
+        self.openai.fail[CALL] = (503, {})
+        self.down('http_503')
+        self.down('resting')
+        chatgpt_plan.forget()
+        self.openai.fail = {LIST: (500, {})}
+        self.down('http_500')
+        chatgpt_plan.forget()
+        self.openai.fail = {LIST: (200, {'data': []})}
+        self.down('models')
+        chatgpt_plan.forget()
+        self.openai.fail.clear()
+        self.openai.stream = self.openai.stream[:1]  # it breaks off
+        with self.assertRaises(help_chat.Unavailable):
+            self.run_turn()
+        self.openai.stream = [('response.failed', {'response': {'error': {'code': 'server_error'}}})]
+        self.down('refused_response.failed')
+        with mock.patch.object(own, 'send', side_effect=ConnectionRefusedError):
+            chatgpt_plan.forget()
+            self.down('models')
+
+    def test_no_secret_is_ever_said(self):
+        with self.assertLogs(level='DEBUG') as logs:
+            self.openai.fail[CALL] = (401, {'error': {'code': 'x', 'message': 'access-secret-1'}})
+            self.down('http_401')
+            self.down('no_background', asked=False)
+        self.assertNotIn('access-secret', ' '.join(logs.output))
+        self.assertNotIn('Hello', ' '.join(logs.output))
+
+    def test_a_pressed_do_it_is_asked_for_and_a_draft_ahead_is_not(self):
+        import sqlite3
+        db = sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.executescript("""CREATE TABLE suggestions(id,early);CREATE TABLE decisions(id,source);INSERT INTO suggestions VALUES('a',0),('b',1);
+            INSERT INTO decisions VALUES('press','dashboard'),('ahead','ahead');""")
+        app = mock.Mock()
+        app.store.connect.return_value.__enter__ = lambda _: db
+        app.store.connect.return_value.__exit__ = lambda *_: None
+        for card, decision, asked in (('a', 'press', True), ('b', 'press', False), ('a', 'ahead', False), ('a', None, False)):
+            self.assertIs(one_turn.OneTurnApp.owner_pressed(app, {'suggestion_id': card, 'decision_id': decision}), asked)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -225,8 +225,14 @@ class OneTurnApp:
         stand_in = getattr(self, 'one_turn_model', None)
         if stand_in:
             return stand_in(text)
-        return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, usage=usage, purpose='one_turn',
+        return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, usage=usage, purpose='one_turn', asked=self.owner_pressed(job),
                                  on_text=lambda so_far: self.one_turn_shown.__setitem__(job['job_id'], so_far))
+
+    def owner_pressed(self, job):
+        """Whether the owner pressed for this run and waits, not a draft the Machine makes ahead or as a to-do opens."""
+        with self.store.connect() as db:
+            return bool(db.execute("SELECT 1 FROM suggestions s JOIN decisions d ON d.id=? WHERE s.id=? AND s.early=0 AND d.source IN ('dashboard','telegram')",
+                                   (job.get('decision_id'), job['suggestion_id'])).fetchone())
 
     @property
     def one_turn_shown(self):

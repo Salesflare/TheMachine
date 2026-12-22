@@ -21,6 +21,7 @@ secret and no key of ours is involved. The owner reads and accepts OpenAI's term
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import hmac
 import http.server
@@ -101,7 +102,8 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def _open(request, timeout=TIMEOUT):
+def send(request, timeout=TIMEOUT):
+    """One https call; a redirect is an error like any other."""
     return urllib.request.build_opener(_NoRedirect()).open(request, timeout=timeout)
 
 
@@ -111,7 +113,7 @@ def _ask(url, form=None, opener=None, now=time.time):
     request = urllib.request.Request(url, data=data, headers={'Accept': 'application/json', 'User-Agent': 'the-machine',
                                      **({'Content-Type': 'application/x-www-form-urlencoded'} if data else {})})
     try:
-        with (opener or _open)(request, timeout=TIMEOUT) as response:
+        with (opener or send)(request, timeout=TIMEOUT) as response:
             raw, skew = response.read(MAX_ANSWER), refresh.server_skew(response.headers, now())
     except urllib.error.HTTPError as error:
         try:
@@ -404,7 +406,7 @@ def _failed(record, error, at):
 
 
 def access(config, background, opener=None, now=time.time, refused=None):
-    """The access token for one call. `background`: the Machine's own work, which needs its own yes. `refused`: the one
+    """(access token, client id) for one call. `background`: the Machine's own work, which needs its own yes. `refused`: the one
     OpenAI just turned down, never given again. Raises Refused."""
     if not offered(config):
         raise Refused('not_offered')
@@ -414,6 +416,8 @@ def access(config, background, opener=None, now=time.time, refused=None):
             raise Refused('signed_out')
         if not record.get('plan'):
             raise Refused('no_plan')
+        if record.get('eligible') is False:
+            raise Refused('not_eligible')
         if background and record.get('background') is not True:
             raise Refused('no_background')
         if refused or record['expires_at'] - now() <= RENEW_LEFT or vault(config).base in _unsaved:
@@ -424,7 +428,16 @@ def access(config, background, opener=None, now=time.time, refused=None):
         raise Refused('no_plan')
     if record['expires_at'] - now() < MARGIN or record['access_token'] == refused:
         raise Refused('ending')
-    return record['access_token']
+    return record['access_token'], record['client_id']
+
+
+def not_eligible(config, client_id):
+    """OpenAI says this account may not use its plan here: not asked again until they sign in again."""
+    store = vault(config)
+    with contextlib.suppress(VaultError, OSError), store.locked(name=LOCK):
+        record = _record(store)
+        if record.get('client_id') == client_id and record.get('state') == 'ok':
+            _save(store, {**record, 'eligible': False})
 
 
 def keep_alive(config, opener=None, now=time.time):
@@ -484,6 +497,6 @@ def status(config):
         record = _record(vault(config))
     except (VaultError, OSError):
         return {'offered': True, 'signed_in': False, 'vault': False}
-    return {'offered': True, 'signed_in': record.get('state') == 'ok', 'plan': record.get('plan') is True, 'background': record.get('background') is True,
+    return {'offered': True, 'signed_in': record.get('state') == 'ok', 'plan': record.get('plan') is True and record.get('eligible') is not False, 'background': record.get('background') is True,
             'email': record.get('email'), 'signed_in_at': record.get('signed_in_at'), 'failing': record.get('failures', 0) >= 5,
             'ended': record.get('state') == 'signed_out' and bool(record.get('last_error'))}

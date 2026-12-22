@@ -24,7 +24,7 @@ TOKENS = '/api/accounts/oauth/token'
 def renew_in_a_process(config, home, results):
     """Another process whose token is near its end, at the same moment."""
     fake = mock.Mock(home=home)
-    results.put(own.access(config, False, opener=lambda request, timeout: fake_openai.FakeOpenAI.open(fake, request, timeout)))
+    results.put(own.access(config, False, opener=lambda request, timeout: fake_openai.FakeOpenAI.open(fake, request, timeout))[0])
 
 
 class OwnSignIn(unittest.TestCase):
@@ -58,7 +58,7 @@ class OwnSignIn(unittest.TestCase):
         return own._record(own.vault(self.config))
 
     def access(self, background=False, **kw):
-        return own.access(self.config, background, opener=self.openai.open, now=self.now, **kw)
+        return own.access(self.config, background, opener=self.openai.open, now=self.now, **kw)[0]
 
     def refused(self, code, call, *args, **kw):
         with self.assertRaises(own.Refused) as found:
@@ -303,7 +303,7 @@ class OwnSignIn(unittest.TestCase):
     def test_the_command(self):
         def run(*args, config=None, **kw):
             out = io.StringIO()
-            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out), mock.patch.object(own, '_open', self.openai.open), \
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out), mock.patch.object(own, 'send', self.openai.open), \
                     mock.patch.object(command.webbrowser, 'open', **kw):
                 return command.main(list(args), config=config or self.config), out.getvalue()
         code, text = run('chatgpt-sign-in', '--background', side_effect=lambda url: self.openai.browser(url) and True)

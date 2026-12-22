@@ -185,6 +185,22 @@ tools stay on OpenClaw.
 - **The key** is only in the request's header: never in a log, an error, a command or an address, and never sent on to
   another host.
 
+### On your ChatGPT plan
+
+With The Machine's own ChatGPT sign-in ([Our own sign-in](credential-broker.md#our-own-sign-in), off by default,
+self-hosted only), a one-shot turn on a ChatGPT model asks OpenAI's public Responses API itself (`machine/chatgpt_plan.py`)
+and counts toward your ChatGPT plan, as it does through OpenClaw. Do it runs and chats with tools stay on OpenClaw.
+
+- **What you ask for** needs the sign-in: a **Do it** you pressed, a question in Search or Help, **Draft it for me**, a change
+  to a draft. **What The Machine does by itself** (reviews, briefs, drafts ahead) needs your second yes; without it that
+  work goes through OpenClaw as before. A turn counts as The Machine's own unless the code says you asked for it.
+- **At its limit:** when OpenAI says your plan, or the limit you set for The Machine, is used up, the turn ends and says
+  so. These turns don't go around it through OpenClaw. OpenAI is asked again after 15 minutes.
+- **Anything else** it can't do goes through OpenClaw: a model your account doesn't list, thinking levels max and ultra, no
+  network, an error before the answer began. After an error it waits a little before it tries again. An answer that broke
+  off is never asked for twice.
+- An account OpenAI says may not do this isn't asked again until you sign in again.
+
 ## Model and thinking for chats
 
 **Settings → Model → Chats** sets the model and thinking level for the owner's to-do chats (their Do it turns too) and Help; the pill under a chat's message box changes it for that chat only. The choices come from the running Gateway's `models.list` (the `configured` view, read every ten minutes, no model call): models whose provider is signed in (`available`) and that `agents.defaults.models` or `agents.defaults.modelPolicy.allow` allow, each with the thinking levels OpenClaw lists for it.
