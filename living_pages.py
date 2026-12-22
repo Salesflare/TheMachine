@@ -7,6 +7,7 @@ import datetime as dt
 import hashlib
 import json
 import logging
+import re
 import time
 
 import embeddings
@@ -164,6 +165,16 @@ def brands(data):
             *(n for s in data['services'].values() for n in (s['name'], *(b for m in s['metrics'].values() for b in m['series'])))]
 
 
+def not_followed(what, request, data):
+    """The brand of a "brand" answer, as the owner wrote it ("Acme", also when the model said "Acme is not followed"); '' when it
+    is no name they gave, or one that is there."""
+    words = lambda text: re.findall(r'\w+', text)
+    if what.casefold() not in request.casefold():
+        what = ' '.join(w for w in words(what) if w[0].isupper() and w.casefold() in words(request.casefold()))
+    there = {w for s in data['services'].values() for m in s['metrics'].values() for n in (m['name'], *m['series']) for w in words(n.casefold())}
+    return what if set(words(what.casefold())) - there else ''
+
+
 def say(app, node, request, waited=False):
     """The owner's sentence, done: (what was done, what couldn't be). The model works on the page as it was; its operations
     then go on the page as it is by then, so what the owner did meanwhile stays. waited: the sentence an empty page kept."""
@@ -177,8 +188,9 @@ def say(app, node, request, waited=False):
         ops, cannot = shape.ask(run, page, request, told)
     except shape.Refused:
         raise OwnerError('That didn’t work, so nothing changed.') from None
-    if cannot and cannot.get('why') == 'brand' and str(cannot.get('what') or '-').casefold() not in request.casefold():
-        cannot = None if ops else dict(why='data')  # no brand they named
+    if cannot and cannot.get('why') == 'brand':
+        what = not_followed(str(cannot.get('what') or ''), request, data)
+        cannot = dict(cannot, what=what) if what else None if ops else dict(why='data')
     filled, missed, known = [], False, shape.name_words((), [*request.split()[1:], *brands(told)])
     for op in ops:
         if op.get('find'):

@@ -285,6 +285,10 @@ class Living(unittest.TestCase):
     def test_a_brand_they_did_not_name_is_never_said_to_be_missing(self):
         got = self.say(self.new(), 'my words', dict(ops=[dict(op='add', type='text', text='Mine')], cannot=dict(why='brand', what='The request is not followed.')))
         self.assertEqual((len(got['done']), got['cannot']), (1, None))
+        data = dict(services={'s': dict(metrics={'v': dict(name='AI visibility', series={'Us': [], 'Harbor Desk': [], 'Finch CRM': []})})})
+        for what, request, want in (('Acme', 'add Acme to the chart', 'Acme'), ('acme', 'add acme', 'acme'), ('Acme is not followed.', 'add Acme to the chart', 'Acme'),
+                                    ('AI visibility', 'a chart of our AI visibility', ''), ('Harbor Desk and Finch CRM are not followed', 'add Harbor Desk and Finch CRM', '')):
+            self.assertEqual(living_pages.not_followed(what, request, data), want)
 
     def test_what_is_said_after_nothing_was_found_goes_on_with_it(self):
         node = self.new()

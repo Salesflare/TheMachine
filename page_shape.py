@@ -51,7 +51,7 @@ A list they ask you to think up (what to pack, what to ask) may have your own it
 DATA each start from one thing DATA shows and name it in words, without its number: the AI model that mentions them least, a site
 that is cited most, the brand just ahead. Say what to do there, and claim nothing DATA doesn't show. Advice that would fit any
 company is left out: two items that are specific beat five that aren't.
-What can't be done: leave it out of ops and say so in cannot, why is one of "brand" (not followed), "connect" (they name a service under
+What can't be done: leave it out of ops and say so in cannot, why is one of "brand" (not followed; what is only its name), "connect" (they name a service under
 not_connected, or ask for numbers only it has; what is its id. Customers, deals and invoices without its name are in messages too:
 look there instead),
 "chat" (not something to show: an errand, such as sending, reminding, or doing something every week, or asking what they should do
