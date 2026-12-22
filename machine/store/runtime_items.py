@@ -87,11 +87,11 @@ class Record:
             self._write(db, items, FOLD)
 
     def _write(self, db, items, folded=0):
-        if db.execute('SELECT 1 FROM runtime_runs WHERE id=? AND gone', (self.run_id,)).fetchone():
-            return  # its session was deleted while it ran: what this run still says may repeat it
-        db.executemany('INSERT INTO runtime_items(session,run_id,folded,item,at) VALUES(?,?,?,?,?)',
-                       [(self.session, self.run_id, folded, journal_scrub.dumps(db, item, keep=('id', 'call', 'type', 'name'), ensure_ascii=False), self.now())
-                        for item in items if item.get('type') != 'thought'])
+        rows = [(self.session, self.run_id, folded, journal_scrub.dumps(db, item, keep=('id', 'call', 'type', 'name'), ensure_ascii=False), self.now(), self.run_id)
+                for item in items if item.get('type') != 'thought']
+        # Not once its session was deleted while it ran: what this run still says may repeat it. Looked at and written in one
+        # statement: a delete can't come in between.
+        db.executemany('INSERT INTO runtime_items(session,run_id,folded,item,at) SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM runtime_runs WHERE id=? AND gone)', rows)
 
 
 def known(db, run_id):

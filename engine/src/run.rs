@@ -2,6 +2,7 @@
 use crate::model::{End, Event, Failed, Item, Provider, Request, Role, Tool, Usage, What, Why};
 use crate::{providers, Say};
 use serde_json::{json, Value};
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 use tokio::sync::{mpsc::UnboundedReceiver, oneshot};
 use tokio::time::{sleep, timeout};
@@ -47,6 +48,7 @@ pub async fn whole(told: Value, id: String, stopped: oneshot::Receiver<()>, hear
             Err(failed) => ("error", String::new(), failed.code),
         },
     };
+    run.tokens[0] += run.sent.load(Relaxed); // dropped in the middle of an answer: the provider bills what it read, and won't say how much
     json!({"status": status, "text": text, "error": error, "rounds": run.rounds, "folds": run.folds, "cut": run.cut,
         "tokens_in": run.tokens[0], "tokens_cached": run.tokens[1], "tokens_out": run.tokens[2]})
 }
@@ -60,6 +62,7 @@ struct Run {
     tools: Vec<Tool>,
     effort: Option<String>,
     shape: Option<Value>, // of its answer, for a run that must give one
+    search: bool,
     max_output: u64,
     cache_key: String,
     last: String, // said with the last round it may take
@@ -77,6 +80,7 @@ struct Run {
     rounds: u64,
     folds: u64,
     tokens: [u64; 3], // input, cached, output
+    sent: AtomicU64,  // about how many tokens the request holds that is out now, 0 for none
 }
 
 struct Answer {
@@ -151,6 +155,7 @@ impl Run {
             tools: told["tools"].as_array().into_iter().flatten().map(tool).collect(),
             effort: route["effort"].as_str().map(str::to_string),
             shape: told.get("shape").filter(|shape| shape.is_object()).cloned(),
+            search: told["search"] == true && told["tools"].as_array().is_none_or(Vec::is_empty), // never with tools that see the owner's data
             max_output: told["max_output"].as_u64().unwrap_or(16_000),
             cache_key: text(&told["cache_key"]),
             last: text(&told["last"]),
@@ -168,6 +173,7 @@ impl Run {
             rounds: 0,
             folds: 0,
             tokens: [0; 3],
+            sent: AtomicU64::new(0),
         })
     }
 
@@ -295,6 +301,7 @@ impl Run {
                 may_call,
                 effort: self.effort.as_deref(),
                 shape: self.shape.as_ref().filter(|_| may_call),
+                search: self.search && may_call,
                 max_output: self.max_output,
                 cache_key: &self.cache_key,
             };
@@ -303,7 +310,10 @@ impl Run {
                 Event::Text(text) if self.stream && may_call => self.tell("text", json!({"text": text})),
                 Event::Text(_) => {}
             };
-            let failed = match self.provider.ask(request, &mut hear).await {
+            self.sent.store(size(request.items) + estimate(&self.instructions), Relaxed);
+            let asked = self.provider.ask(request, &mut hear).await;
+            self.sent.store(0, Relaxed);
+            let failed = match asked {
                 Ok(end) => {
                     self.tell("asked", json!({"tried": tried, "first_ms": end.first.as_millis() as u64, "whole_ms": end.whole.as_millis() as u64,
                         "usage": end.usage.map(|u| json!({"input": u.input, "cached": u.cached, "written": u.written, "output": u.output}))}));

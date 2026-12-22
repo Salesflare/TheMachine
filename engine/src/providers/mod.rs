@@ -22,7 +22,7 @@ use stream::{Format, Streamed};
 pub struct Route {
     base_url: String,
     key: String,
-    header: String, // that takes the key as it is; "": the usual one
+    headers: Vec<(String, String)>, // more of them; without a key, one of these has it
     model: String,
     window: u64,
     of: String, // whose an item's own part is: only the same way and model take it back
@@ -53,7 +53,7 @@ impl Route {
         Route {
             base_url: text("base_url").trim_end_matches('/').to_string(),
             key: text("key"),
-            header: text("header"),
+            headers: route["headers"].as_object().into_iter().flatten().filter_map(|(name, value)| Some((name.clone(), value.as_str()?.to_string()))).collect(),
             model: text("model"),
             window: route["window"].as_u64().unwrap_or(200_000),
             of: format!("{api} {}", text("model")),
@@ -65,12 +65,14 @@ impl Route {
         Route::read(&serde_json::json!({"model": model}), api)
     }
 
+    /// The key in `name` as this way has it, if there is one (a model at home needs none), and the others.
+    fn heads(&self, name: &'static str, key: String) -> Vec<(&str, String)> {
+        let key = (!self.key.is_empty()).then_some((name, key));
+        key.into_iter().chain(self.headers.iter().map(|(name, value)| (name.as_str(), value.clone()))).collect()
+    }
+
     fn bearer(&self) -> Vec<(&str, String)> {
-        match (self.key.as_str(), self.header.as_str()) {
-            ("", _) => vec![], // a model at home needs none
-            (key, "") => vec![("Authorization", format!("Bearer {key}"))],
-            (key, header) => vec![(header, key.to_string())],
-        }
+        self.heads("Authorization", format!("Bearer {}", self.key))
     }
 }
 
@@ -111,6 +113,14 @@ fn object(arguments: &str) -> Value {
     serde_json::from_str(arguments).ok().filter(Value::is_object).unwrap_or_else(|| Value::Object(serde_json::Map::new()))
 }
 
+/// The same as the nine letters and digits that Mistral's older models want.
+fn nine(id: &str) -> String {
+    if id.len() == 9 && id.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        return id.to_string();
+    }
+    format!("{:09x}", hash(id) & 0xf_ffff_ffff)
+}
+
 /// A picture (`data:image/png;base64,...`) as its kind and its base64.
 fn picture(url: &str) -> Option<(&str, &str)> {
     url.strip_prefix("data:")?.split_once(";base64,")
@@ -135,10 +145,10 @@ fn failed(error: &Value) -> Failed {
 /// "check your plan and billing details" is what Gemini says of its limit per minute.
 fn code(status: Option<u16>, text: &str) -> &'static str {
     let text = &text.to_lowercase();
-    let spent = has(text, &["insufficient_quota", "insufficient quota", "usage limit", "usage_limit", "spend_limit", "credit balance", "billing_error", "budget exceeded", "budget_exceeded", "key limit exceeded", "perday"]);
+    let spent = has(text, &["insufficient_quota", "insufficient quota", "usage limit", "usage_limit", "spend_limit", "credit balance", "billing_error", "budget exceeded", "budget_exceeded", "key limit exceeded", "perday", "included_ai_cap"]);
     let busy = has(text, &["rate_limit", "rate limit", "too many requests", "resource_exhausted"]);
     let long = has(text, &["context_length", "context window", "context length", "too many tokens", "maximum number of tokens", "prompt is too long", "request_too_large"]);
-    let gone = has(text, &["model_not_found", "model not found", "not_found_error", "no endpoints found"]) || (text.contains("model") && text.contains("does not exist"));
+    let gone = has(text, &["model_not_found", "model_not_allowed", "model not found", "not_found_error", "no endpoints found"]) || (text.contains("model") && text.contains("does not exist"));
     match status {
         Some(402) => "usage_limited",
         Some(429) if spent => "usage_limited",
@@ -234,5 +244,6 @@ mod tests {
         assert_eq!(id("call_1"), "call_1");
         assert_eq!(id("a b"), id("a b"));
         assert!(id(&"x".repeat(200)).len() < 64);
+        assert_eq!((nine("abcdef123"), nine("call_1").len()), ("abcdef123".to_string(), 9));
     }
 }
