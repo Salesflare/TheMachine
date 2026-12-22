@@ -15,8 +15,8 @@ function mateSays(l,many){const at=new Date(l.at),y=new Date();y.setDate(y.getDa
  return MATE_SAYS[l.how][day<0?2:day](l.who,localeDate(at,DL,{weekday:'short',day:'numeric',month:'short'}),many&&l.to)}
 function mateOpen(l,says){if(l.thread)return lazyRun('graph',()=>openTeamThread(l.thread,l.title));
  $('#email-title').textContent=says;setHTML($('#email-content'),html`<p>${l.title}</p>`);if(!$('#email-dialog').open)$('#email-dialog').showModal()}
-function teamLine(s){const d=$('#send-dialog'),head=$('#send-head');$('#send-mate')?.remove();if(!d.open||sendDraft!==s||s.group||s.slack)return;let asked;
- const mail=s.kind==='email',ask=async()=>{if(sendDraft!==s)return;
+function teamLine(s){const d=$('#send-dialog'),head=$('#send-head'),mail=s.kind==='email';$('#send-mate')?.remove();if(!d.open||sendDraft!==s||!mail&&(s.group||s.slack))return;let asked;
+ const ask=async()=>{if(sendDraft!==s)return;
   const to=!mail?null:s.toNow?.()||(s.people?.to)||((s.to_options||[]).length?sendRecipients():s.to)||[],
    args={...(mail?{to}:{}),...(s.event?{event:s.event}:s.compose?{account_id:s.from?.find?.(c=>c.from===sendFrom)?.account_id}:{suggestion_id:sendTask,revision:sendRevision})},key=JSON.stringify(args);
   if(key===asked)return;asked=key;const n=++mateAt;$('#send-mate')?.remove();if(mail&&!to.length)return;

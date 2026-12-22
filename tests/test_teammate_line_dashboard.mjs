@@ -48,7 +48,9 @@ try{
   const context=await browser.newContext({viewport:{width,height}}),page=await context.newPage();page.on('pageerror',e=>errors.push(width+': '+e.message));
   await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>state.suggestions?.length);
   const mate=page.locator('#send-mate'),close=()=>page.evaluate(async()=>{$('#send-dialog').close();await $('#send-dialog').closing}),
-   compose=()=>page.evaluate(to=>lazyPart('compose').then(()=>openCompose(to)),sam),settle=()=>page.waitForTimeout(250);
+   compose=()=>page.evaluate(to=>lazyPart('compose').then(()=>openCompose(to)),sam),frames=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))),
+   // go(), and the page has the Machine's answer to what it asked
+   answered=async go=>{const got=page.waitForResponse(r=>(r.request().postData()||'').includes('teammate_line'));await go();await (await got).finished();await frames()};
   // A new email: the box is ready while the answer is still out; then one line, over the message
   let free;hold=new Promise(r=>free=r);answer=a=>a.account_id==='work'?{line:EMAIL}:{};asked.length=0;
   await compose();await page.locator('#send-rich-body').click();await page.keyboard.type('Hi Sam');
@@ -60,13 +62,14 @@ try{
   await mate.click();await page.locator('#email-dialog .email').waitFor();assert.match(await page.locator('#email-content').innerText(),/The quote is attached/);
   await page.evaluate(()=>$('#email-dialog').close());assert.equal(await page.locator('#send-rich-body').innerText(),'Hi Sam');
   // From on the Personal mailbox: asked again, and gone
-  await page.locator('#send-from').click();await page.locator(`#cm-menu [data-cm-value="${home}"]`).click();await settle();
+  await page.locator('#send-from').click();await answered(()=>page.locator(`#cm-menu [data-cm-value="${home}"]`).click());
   assert.equal(asked.at(-1).account_id,'home');assert.equal(await mate.count(),0);
   await close();
   // Nothing to say, or an error: no line, no message
-  for(const said of [()=>({}),()=>null]){answer=said;await compose();await settle();assert.equal(await mate.count(),0);assert.doesNotMatch(await page.locator('#toast').textContent(),/Held back here/);await close()}
+  for(const said of [()=>({}),()=>null]){answer=said;await answered(compose);assert.equal(await mate.count(),0);assert.doesNotMatch(await page.locator('#toast').textContent(),/Held back here/);await close()}
   // An answer that comes after the window closed never lands on the next one
-  hold=new Promise(r=>free=r);answer=()=>({line:EMAIL});await compose();await settle();await close();const late=free;hold=null;answer=()=>({});await compose();late();await settle();
+  hold=new Promise(r=>free=r);answer=()=>({line:EMAIL});asked.length=0;const out=page.waitForRequest(r=>(r.postData()||'').includes('teammate_line'));await compose();await out;
+  await close();hold=null;answer=()=>({});await answered(compose);await answered(free);
   assert.equal(await mate.count(),0);await close();
   // A meeting, with its shared line only; a day before yesterday by its date
   answer=()=>({line:{who:'Ada',at:old.toISOString(),how:'meeting',to:'Sam',title:'Ada walked Sam through the quote'}});
@@ -76,14 +79,14 @@ try{
   answer=()=>({line:EMAIL});asked.length=0;await page.evaluate(([i,r])=>openSend(i,r),[todo.id,'bbbbbbbbbbbb']);await mate.waitFor();
   assert.equal(await mate.textContent(),'Ada emailed Sam yesterday');assert.deepEqual(asked,[{to:[sam,'kim@client.example'],suggestion_id:todo.id,revision:'bbbbbbbbbbbb'}]);await close();
   // The Inbox: an email's reply (once it is being written), and a chat's, by the message answered
-  asked.length=0;await page.evaluate(id=>lazyPart('replywin').then(()=>openReply(id)),ID);await page.waitForFunction(()=>$('#send-dialog').open&&sendDraft?.openCompose);
+  asked.length=0;answer=()=>({line:EMAIL});await page.evaluate(id=>lazyPart('replywin').then(()=>openReply(id)),ID);await page.waitForFunction(()=>$('#send-dialog').open&&sendDraft?.openCompose);
   await page.evaluate(()=>sendDraft.openCompose());await mate.waitFor();assert.ok(await mate.isVisible());
   assert.deepEqual(asked[0],{to:['Mila Under <mila@north.example>'],event:ID});await close();
   asked.length=0;await page.evaluate(id=>openReply(id),CHAT);await mate.waitFor();assert.deepEqual(asked,[{event:CHAT}]);
   assert.ok(await page.evaluate(()=>$('#send-mate').getBoundingClientRect().bottom<=$('#send-body').getBoundingClientRect().top),'over a chat box');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await close();assert.equal(await mate.count(),0);
   // Not in a Fleet: never asked
-  asked.length=0;await page.evaluate(()=>{state.fleet={on:false}});await compose();await settle();assert.equal(asked.length,0);
+  asked.length=0;await page.evaluate(()=>{state.fleet={on:false}});await compose();await frames();assert.equal(asked.length,0);
   await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}
