@@ -410,7 +410,7 @@ class WithTheMap(unittest.TestCase):
         got = select.select([css], repo=REPO, impact=impact, base='HEAD')
         self.assertIn(ran, got)
         self.assertNotIn(idle, got)
-        self.assertLess(len(got), 60)
+        self.assertLess(len(got), len(TESTS) // 20)  # a small part of them all; a fixed number is reached by new tests alone
         # a rule no class finds (:root, button) styles every page: every page test
         tokens = 'dashboard/base-tokens.css'
         text = (ROOT / tokens).read_text(encoding='utf-8')
