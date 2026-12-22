@@ -15,7 +15,6 @@ turn answers with what they found. What they found goes along when the full run 
 The result goes through the same save as a run's (card_actions.prepare_action): every check on a draft, the newer
 messages and Slack's reads (handled_check), the hold, the proposal log. A save that is refused goes to the full run too.
 Nothing is ever sent from here. It works on every model route (model_service)."""
-import datetime as dt
 import json
 import sqlite3
 import time
@@ -188,10 +187,7 @@ class OneTurnApp:
         asked again once OpenAI may be (chatgpt_plan.LIMIT_REST)."""
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            if db.execute("SELECT 1 FROM preparations WHERE job_id=? AND status IN ('queued','starting')", (job['job_id'],)).fetchone():
-                again = preparation_state.start_over(db, job['job_id'], now())
-                until = dt.datetime.fromisoformat(now()) + dt.timedelta(seconds=chatgpt_plan.LIMIT_REST)
-                db.execute("UPDATE preparations SET error='usage_limited',retry_at=? WHERE job_id=?", (until.isoformat(), again))
+            preparation_state.wait_for_limit(db, job['job_id'], now(), chatgpt_plan.LIMIT_REST)
         return True
 
     def one_turn_never(self, job_id):

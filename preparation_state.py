@@ -217,6 +217,14 @@ def start_over(db, job_id, stamp, decision_id=None):
     return again
 
 
+def wait_for_limit(db, job_id, stamp, seconds):
+    """A start whose one turn met the plan's usage limit (machine/app/one_turn.py), if it is still wanted: nothing ran, so it
+    starts again under a new job id after `seconds`, and the to-do says it waits for the limit."""
+    if db.execute("SELECT 1 FROM preparations WHERE job_id=? AND status IN ('queued','starting')", (job_id,)).fetchone():
+        until = datetime.datetime.fromisoformat(stamp) + datetime.timedelta(seconds=seconds)
+        db.execute("UPDATE preparations SET error='usage_limited',retry_at=? WHERE job_id=?", (until.isoformat(), start_over(db, job_id, stamp)))
+
+
 def forget(db, job_id, stamp):
     """This start is dropped and nothing follows it (machine/store/open_drafts.py). A to-do that never had another run is
     as if it was never prepared; else its earlier session stays, without a run."""
