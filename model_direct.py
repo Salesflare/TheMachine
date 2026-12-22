@@ -206,7 +206,7 @@ def request(config, text, model=None, thinking=None):
 
 
 class _Refused(Exception):
-    """OpenAI ended the turn with response.failed or error before any of the answer came: nothing was answered.
+    """OpenAI ended the turn (response.failed, response.incomplete, error) before any of the answer came: nothing was answered.
     code: OpenAI's own word for why, when it gave one."""
 
     def __init__(self, kind, code=None):
@@ -238,6 +238,13 @@ def spent(event):
     return found
 
 
+def _said_whole(event):
+    """The answer's text in an event that ends a response, as far as it holds any."""
+    output = (event.get('response') or {}).get('output') or []
+    return ''.join(c.get('text', '') for item in output if isinstance(item, dict)
+                   for c in item.get('content') or [] if isinstance(c, dict) and c.get('type') == 'output_text')
+
+
 def _answer(response, deadline, said=None, on_text=None):
     """The text of a streamed Codex answer (server-sent events): the deltas, else the completed response's text. Only
     a stream that reached response.completed is an answer: one that ends or breaks before it raises (never part of
@@ -265,12 +272,12 @@ def _answer(response, deadline, said=None, on_text=None):
             if not parts:
                 raise _Refused(kind, _code(event))
             raise ValueError(kind)
-        elif kind == 'response.incomplete':
-            raise ValueError(kind)  # cut short (a length limit): part of an answer is no answer
+        elif kind == 'response.incomplete':  # cut short (a length limit): part of an answer is no answer
+            if not parts and not _said_whole(event):
+                raise _Refused(kind)
+            raise ValueError(kind)
         elif kind in ('response.completed', 'response.done'):
-            output = (event.get('response') or {}).get('output') or []
-            final = ''.join(c.get('text', '') for item in output if isinstance(item, dict)
-                            for c in item.get('content') or [] if isinstance(c, dict) and c.get('type') == 'output_text')
+            final = _said_whole(event)
             if said is not None:
                 said.update(spent(event))
             return (''.join(parts) or final).strip()

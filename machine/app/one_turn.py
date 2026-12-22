@@ -15,6 +15,7 @@ turn answers with what they found. What they found goes along when the full run 
 The result goes through the same save as a run's (card_actions.prepare_action): every check on a draft, the newer
 messages and Slack's reads (handled_check), the hold, the proposal log. A save that is refused goes to the full run too.
 Nothing is ever sent from here. It works on every model route (model_service)."""
+import datetime as dt
 import json
 import sqlite3
 import time
@@ -28,13 +29,14 @@ import next_actions
 import preparation_state
 import run_record
 import run_stamp
-from machine import model_reply, owner_name, reply_target
+from machine import chatgpt_plan, model_reply, owner_name, reply_target
 from machine.app import one_turn_lookup, start_message
 from machine.chat import owner_time_line
 from machine.config import LOG
 from machine.kinds import KINDS, SENDS
 from machine.owner_error import OwnerError
 from machine.prompts import bias, one_turn as prompts
+from machine.store import open_drafts
 from models import openclaw_model
 from timeutil import now
 
@@ -166,8 +168,8 @@ class OneTurnApp:
                 return True
         except one_turn_lookup.SideMoved:
             why = 'moved'
-        except help_chat.Unavailable:
-            why = 'no_answer'
+        except help_chat.Unavailable as error:
+            why = 'plan_limit' if error.reason == 'plan_limit' else 'no_answer'
         except model_reply.Unreadable:
             why = 'unreadable'
         except (OwnerError, ValueError, KeyError, TypeError) as error:
@@ -177,7 +179,20 @@ class OneTurnApp:
         LOG.info('one turn handed over job=%s why=%s after=%.1fs', job['job_id'], why, time.monotonic() - begun)
         if why == 'stopped':
             return True  # nothing is wanted anymore: no full run either
+        if why == 'plan_limit' and not open_drafts.mine(job.get('decision_id')):
+            return self.one_turn_waits(job)
         return self.one_turn_handed(job, request, start, found, why)
+
+    def one_turn_waits(self, job):
+        """The owner's ChatGPT plan is at its limit: a full run would use the same plan. The to-do says so, and this turn is
+        asked again once OpenAI may be (chatgpt_plan.LIMIT_REST)."""
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if db.execute("SELECT 1 FROM preparations WHERE job_id=? AND status IN ('queued','starting')", (job['job_id'],)).fetchone():
+                again = preparation_state.start_over(db, job['job_id'], now())
+                until = dt.datetime.fromisoformat(now()) + dt.timedelta(seconds=chatgpt_plan.LIMIT_REST)
+                db.execute("UPDATE preparations SET error='usage_limited',retry_at=? WHERE job_id=?", (until.isoformat(), again))
+        return True
 
     def one_turn_never(self, job_id):
         """This run goes the full way (one_turn_ask leaves it alone)."""

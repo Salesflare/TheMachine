@@ -266,6 +266,8 @@ needs neither the service above nor a take-over.
   The answer comes back to `http://127.0.0.1:<port>/auth/callback`, so the browser has to run on the same computer.
 - **Checked** before anything is kept: the attempt's own state and PKCE verifier, and the ID token's signature against
   OpenAI's published keys, its issuer, audience, end and nonce. A sign-in for another account than before is refused.
+  Canceled, or signed out, before that is done: nothing is kept. Checking the signature takes the Python package
+  `cryptography`; without it, Settings offers no sign-in and the command says to install it.
 - **Two choices**: signing in covers what the person asks for. Work The Machine does by itself (reviews, briefs, drafts
   ahead) needs a second yes (a switch in Settings, `--background` for the command), off until given. Each is kept with its date and the words they saw.
 - **Kept** in the sealed vault only, under a key of its own the service's code doesn't touch. The ID token is not kept.

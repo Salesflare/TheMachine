@@ -55,6 +55,17 @@ def limited(config):
     return any(state.get('limited', 0) > time.monotonic() for state in _state.values()) and own_chatgpt.offered(config)
 
 
+def pause(config):
+    """Why the Machine's own work on this plan waits at its limit, as background_pause says it; None when it may go."""
+    left = max((state.get('limited', 0) for state in list(_state.values())), default=0) - time.monotonic()
+    if left <= 0 or not takes(config):
+        return None
+    view = own_chatgpt.status(config)
+    if not (view.get('plan') and view.get('background')):
+        return None  # that work goes through OpenClaw
+    return {'window': 'limit', 'until': int(time.time() + left) + 1, 'limited': True}
+
+
 def forget():
     """After a sign-in or sign-out: what was learned about the last one is over."""
     with _lock:

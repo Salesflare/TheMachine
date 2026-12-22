@@ -195,10 +195,11 @@ and counts toward your ChatGPT plan, as it does through OpenClaw. Do it runs and
   to a draft. **What The Machine does by itself** (reviews, briefs, drafts ahead) needs your second yes; without it that
   work goes through OpenClaw as before. A turn counts as The Machine's own unless the code says you asked for it.
 - **At its limit:** when OpenAI says your plan, or the limit you set for The Machine, is used up, the turn ends and says
-  so. These turns don't go around it through OpenClaw. OpenAI is asked again after 15 minutes.
+  so. These turns don't go around it through OpenClaw: a **Do it** answered this way waits, its to-do says so, and a
+  review of new messages stays pending. OpenAI is asked again after 15 minutes.
 - **Anything else** it can't do goes through OpenClaw: a model your account doesn't list, thinking levels max and ultra, no
   network, an error before the answer began. After an error it waits a little before it tries again. An answer that broke
-  off is never asked for twice.
+  off isn't asked for twice, except in a **Do it**: nothing was sent, so its full run on OpenClaw writes the draft.
 - An account OpenAI says may not do this isn't asked again until you sign in again.
 
 ## Model and thinking for chats

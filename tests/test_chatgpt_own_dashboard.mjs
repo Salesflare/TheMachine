@@ -59,6 +59,7 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#chatgpt-own').getBoundingClientRect().right<=innerWidth));
   page.once('dialog',d=>d.accept());await button('Sign out').click();await button('Continue with ChatGPT').waitFor();assert.deepEqual(posts.at(-1),{do:'sign_out'});
   assert.equal(await flip.count(),0);
+  own={...IN,plan:false};await read();await button('Continue with ChatGPT').waitFor();await button('Sign out').waitFor();await shot('no-plan');
   own={...OUT,ended:true};await read();await box.getByText('ChatGPT ended this sign-in. Sign in again.').waitFor();
   own=null;await read();await box.waitFor({state:'hidden'});
   await context.close();

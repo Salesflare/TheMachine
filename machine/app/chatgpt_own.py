@@ -19,11 +19,12 @@ class ChatGPTOwnApp:
     ACTIONS = {'chatgpt_own': 'chatgpt_own_action'}
 
     def chatgpt_own_view(self):
-        """What the card shows; None where there is none: flag off, hosted, or an AI that isn't ChatGPT and no sign-in."""
+        """What the card shows; None where there is none: flag off, hosted, or no sign-in and an AI that isn't ChatGPT or a
+        computer without what a sign-in needs (own_chatgpt.can_sign_in)."""
         if not own_chatgpt.offered(self.config):
             return None
         view = own_chatgpt.status(self.config)
-        if not (view.get('signed_in') or chatgpt_plan.takes(self.config)):
+        if not (view.get('signed_in') or own_chatgpt.can_sign_in() and chatgpt_plan.takes(self.config)):
             return None
         attempt = self.__dict__.get('_chatgpt_attempt')
         ended = self.__dict__.get('_chatgpt_ended')
@@ -54,6 +55,7 @@ class ChatGPTOwnApp:
             elif do == 'seen':
                 own_chatgpt.seen(self.config)
             elif do == 'sign_out':
+                self.chatgpt_own_stop()
                 out = {'confirmed': own_chatgpt.sign_out(self.config)}
                 chatgpt_plan.forget()
             else:

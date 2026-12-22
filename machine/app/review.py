@@ -63,6 +63,7 @@ from models import has_model
 import next_actions
 import notify
 import shared_graph
+from machine import chatgpt_plan
 from machine import night_pause
 from machine import todo_states
 from machine.app import review_loop, review_status
@@ -644,7 +645,7 @@ class ReviewApp:
                 if night:
                     review_pause.note(db, {'window': 'night', 'until': night.timestamp()})
                     return None
-                self.review_paused = self.background_pause(first=bool(quick or dig), owner=asked, job='review', db=db, signals=True)
+                self.review_paused = self.background_pause(first=bool(quick or dig), owner=asked, job='review', db=db, signals=True) or chatgpt_plan.pause(self.config)
                 review_pause.note(db, self.review_paused)  # for a hosted Machine's stall alert
                 if self.review_paused:
                     return None
