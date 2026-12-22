@@ -12,4 +12,4 @@ import machine.main as machine_main  # noqa: E402
 
 store = machine_main.Store(stores.database(folder))
 with store.connect() as db:
-    print('rows that were history and are signals now:', db.execute('UPDATE events SET history=0 WHERE history=1').rowcount)
+    print('rows that were history and are signals now:', db.execute('UPDATE events SET history=0,analyzed_version=version WHERE history=1').rowcount)

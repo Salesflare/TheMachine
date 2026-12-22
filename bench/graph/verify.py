@@ -53,14 +53,16 @@ def main():
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
     h = stores.ready(folder)
+    import machine.main as machine_main
     from machine.owner_error import OwnerError
     rnd = random.Random(seed)
 
+    ANY = '1=1' if kind.startswith('L') else 'history=1'
     # Changes the harness has no case for
     def writes_first(store, rows):
         """The owner writes to someone whose mail counted half until now: every older mail of theirs weighs more."""
         with store.connect() as db:
-            known = [r[0] for r in db.execute("SELECT metadata FROM events WHERE history=1 AND deleted=0 AND kind='gmail.message' ORDER BY id DESC LIMIT 400")]
+            known = [r[0] for r in db.execute(f"SELECT metadata FROM events WHERE {ANY} AND deleted=0 AND kind='gmail.message' ORDER BY id DESC LIMIT 400")]
         m = json.loads(rnd.choice(known))
         rows.n += 1
         row = rows.mail(h.NOW - dt.timedelta(days=rnd.uniform(0, 300)), f'Sam <{h.OWNER}>', str(m.get('from')), labels=('SENT',))
@@ -105,7 +107,7 @@ def main():
         """History rows that say something else at their source now, as a live read brings them: other people, another day.
         (The harness's own case sends them as history, and commit_page adds only new rows there: it changes nothing.)"""
         with store.connect() as db:
-            found = db.execute("SELECT id,source_id,occurred_at,metadata,title,kind FROM events WHERE history=1 AND deleted=0 AND account_id='work' AND kind='gmail.message' ORDER BY id").fetchall()
+            found = db.execute(f"SELECT id,source_id,occurred_at,metadata,title,kind FROM events WHERE {ANY} AND deleted=0 AND account_id='work' AND kind='gmail.message' ORDER BY id").fetchall()
             kept = [(r['id'], r['occurred_at'], r['metadata']) for r in rnd.sample(found, min(20, len(found)))]
             sources = {r['id']: r['source_id'] for r in found}
         batch = []
@@ -123,17 +125,27 @@ def main():
     def moved(store, rows):
         """The same rows written over in the database itself, staying history: only what the Graph reads of them changes."""
         with store.connect() as db:
-            found = db.execute("SELECT id,occurred_at,metadata FROM events WHERE history=1 AND deleted=0 ORDER BY id").fetchall()
+            found = db.execute(f"SELECT id,occurred_at,metadata FROM events WHERE {ANY} AND deleted=0 ORDER BY id").fetchall()
             some = rnd.sample(found, min(20, len(found)))
             for a, b in zip(some, some[1:]):
                 db.execute('UPDATE events SET occurred_at=?,metadata=? WHERE id=?', (b['occurred_at'], a['metadata'], a['id']))
         return [(r['id'], r['occurred_at'], r['metadata']) for r in some]
     harness_cases = [c for c in h.CASES if c[0] != 'history rows edited at their source']
     assert len(harness_cases) == len(h.CASES) - 1
-    ROWS = ('edited', 'new', 'deleted', 'mailbox', 'first time', 'leaving', 'removed', 'moved')  # cases that must change stored rows
+    ROWS = ('edited', 'new', 'deleted', 'mailbox', 'first time', 'removed', 'moved', *(() if kind[0] == 'L' else ('leaving',)))  # cases that must change stored rows
     cases = [('history rows edited at their source, live', edited, edited_back), ('history rows moved to another day', moved, edited_back), *harness_cases, ('the owner writes to them for the first time', writes_first, h._drop), ('a second mailbox, then removed', second_mailbox, account_removed),
              ('a warm-up domain', warmup, not_warmup), ('a hidden sender shown', shown, not_shown)]
 
+    alive, kind = kind.startswith('L'), kind.removeprefix('L')  # Lc, Lh, Lg, Lp: four in five rows came in live, none is only a test of history
+    if alive:
+        commit = machine_main.Store.commit_page
+
+        def commit_page(self, account, cursor, page, *args, history=False, **kwargs):
+            if history and rnd.random() < 0.8:
+                return commit(self, account, {}, page, *args, **kwargs)
+            return commit(self, account, cursor, page, *args, history=history, **kwargs)
+        machine_main.Store.commit_page = commit_page
+        h.history_ids = lambda store, limit: rnd.sample(sorted(rows_now(store)), limit)
     chats = kind == 'c'  # mail, and as many chat lines of six apps
     store, rows = h.make(folder / 'store', 'h' if chats else kind, n, live=max(50, n // 10), seed=seed)
     if chats:
@@ -174,9 +186,102 @@ def main():
         def chat_named_back(store, kept):
             store.commit_page(kept[0], {}, kept[2], record_sync=False)
         cases += [('new chat lines', said, unsaid), ('chat lines deleted', chat_deleted, h._undelete), ('chat lines edited', chat_renamed, chat_named_back)] * 2
+    if alive:
+        with store.connect() as db:
+            ids = [r[0] for r in db.execute('SELECT id FROM events WHERE history=1 ORDER BY id')]
+            db.executemany('UPDATE events SET history=0 WHERE id=?', [(i,) for i in rnd.sample(ids, len(ids) * 4 // 5)])
+
+        def mails(store, limit):
+            with store.connect() as db:
+                ids = [r[0] for r in db.execute("SELECT id FROM events WHERE deleted=0 AND kind='gmail.message' ORDER BY id")]
+            return rnd.sample(ids, min(limit, len(ids)))
+
+        def on_project(store, rows):
+            """Messages put on a project, by hand: their threads' other messages follow."""
+            with store.connect() as db:
+                rows.n += 1
+                pid = db.execute('INSERT INTO projects(name,created_at) VALUES(?,?)', (f'Project {rows.n}', h.NOW.isoformat())).lastrowid
+                db.executemany("INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,'owner',?)", [(i, pid, h.NOW.isoformat()) for i in mails(store, 12)])
+            return pid
+
+        def off_project(store, pid):
+            with store.connect() as db:
+                db.execute('DELETE FROM event_projects WHERE project_id=?', (pid,))
+                db.execute('DELETE FROM projects WHERE id=?', (pid,))
+
+        def decided(store, rows):
+            """A to-do done, and one that was not relevant, each with messages as its evidence."""
+            keys = []
+            with store.connect() as db:
+                for choice in ('approve', 'reject'):
+                    rows.n += 1
+                    keys.append(key := f'card-{rows.n}')
+                    db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,created_at) VALUES(?,?,'Reply','Hello',?,'[]',?)",
+                               (key, key, json.dumps(mails(store, 3)), h.NOW.isoformat()))
+                    db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,'','test',?)", (key, key, choice, (h.NOW - dt.timedelta(days=3)).isoformat()))
+            return keys
+
+        def undecided(store, keys):
+            with store.connect() as db:
+                db.executemany('DELETE FROM decisions WHERE id=?', [(k,) for k in keys])
+                db.executemany('DELETE FROM suggestions WHERE id=?', [(k,) for k in keys])
+
+        def judged(store, rows):
+            """The sharing review calls some conversations work, others personal."""
+            with store.connect() as db:
+                threads = sorted({r[0] for i in mails(store, 20) for r in db.execute("SELECT json_extract(metadata,'$.thread_id') FROM events WHERE id=?", (i,)) if r[0]})
+                db.executemany('INSERT OR REPLACE INTO share_threads(thread,verdict,at) VALUES(?,?,?)', [('gm:' + t, rnd.choice(('personal', 'work')), h.NOW.isoformat()) for t in threads])
+            return threads
+
+        def unjudged(store, threads):
+            with store.connect() as db:
+                db.executemany('DELETE FROM share_threads WHERE thread=?', [('gm:' + t,) for t in threads])
+
+        def said_address(store, rows):
+            """Somebody the owner mails with writes their address in a chat; and a number that is only called."""
+            rows.n += 1
+            i = rnd.randrange(1, 12)  # among the ones mailed most
+            name, address = h.person(i)
+            if rnd.random() < 0.7:  # or somebody only seen on mail so far, by their first name in the chat
+                with store.connect() as db:
+                    copied = [r[0] for r in db.execute("SELECT json_extract(metadata,'$.cc') FROM events WHERE deleted=0 AND kind='gmail.message' AND json_extract(metadata,'$.cc')>''")]
+                if copied:
+                    name, _, address = rnd.choice(copied).split(', ')[-1].rstrip('>').partition(' <')
+                    name = name.split()[0]
+            at = rows.when(1, 300)
+            chat = lambda k, when, text, mine: {'account_id': 'linkedin', 'source_id': f'li{rows.n}-{k}', 'kind': 'linkedin.message', 'occurred_at': when.isoformat(), 'title': name,
+                                                'body': text, 'deleted': False, 'metadata': {'conversation_id': f'conv{rows.n}', 'from': name, 'from_me': mine, 'headline': 'Buyer'}}
+            batch = [chat(1, at, 'Hi, what is your address?', True), chat(2, at + dt.timedelta(hours=2), f'It is {address}, thanks', False)]
+            store.commit_page('linkedin', {}, batch, record_sync=False)
+            call = {'account_id': 'phone', 'source_id': f'call{rows.n}', 'kind': 'android.call', 'occurred_at': at.isoformat(), 'title': 'Call', 'body': '', 'deleted': False,
+                    'metadata': {'number_e164': f'+32470{rows.n:06d}', 'contact_name': f'Robin Moss{rows.n}', 'answered': True, 'direction': 'outgoing'}}
+            store.commit_page('phone', {}, [call], record_sync=False)
+            return [b['source_id'] for b in (*batch, call)]
+
+        def unsaid_address(store, sources):
+            with store.connect() as db:
+                db.executemany('UPDATE events SET deleted=1 WHERE source_id=?', [(s,) for s in sources])
+        cases += [('messages on a project', on_project, off_project), ('to-dos decided', decided, undecided), ('conversations judged', judged, unjudged),
+                  ('an address written in a chat', said_address, unsaid_address)] * 2
+        with store.connect() as db:
+            from machine.shared_graph import core as shared_graph
+            if not db.execute("SELECT 1 FROM sqlite_master WHERE name='share_threads'").fetchone():
+                db.executescript(shared_graph.SCHEMA)
     now, undo, bad, log = h.NOW, [], 0, []
     ran(store.path, version, now.isoformat())
-    empty = 0
+    empty, reached = 0, {}
+
+    def reach(store, reached):
+        """The most of everything any step had: what the test really went through."""
+        with store.connect() as db:
+            count = lambda sql: db.execute(sql).fetchone()[0]
+            seen = {'live rows': count('SELECT count(*) FROM events WHERE history=0'), 'history rows': count('SELECT count(*) FROM events WHERE history=1'),
+                    'project links': count("SELECT count(*) FROM graph_events WHERE node_id LIKE 'project:%'"), 'put on projects': count('SELECT count(*) FROM event_projects'),
+                    'decisions': count('SELECT count(*) FROM decisions'), 'judged': count('SELECT count(*) FROM share_threads'),
+                    'asked': count('SELECT count(*) FROM graph_same'), 'only called': count("SELECT count(*) FROM graph_nodes WHERE json_extract(info,'$.call_only') IS NOT NULL"),
+                    **{'joined by ' + str(r[0]): r[1] for r in db.execute("SELECT json_extract(j.value,'$.by'),count(*) FROM graph_nodes n,json_each(n.info,'$.joined') j GROUP BY 1")}}
+        for k, n in seen.items():
+            reached[k] = max(n, reached.get(k, 0))
     for step in range(steps):
         before = rows_now(store)
         if undo and rnd.random() < 0.45:
@@ -196,21 +301,28 @@ def main():
         if not changed and not name.endswith(', undone') and any(w in name for w in ROWS) and 'permanently' not in name:
             empty += 1
             print('    EMPTY CASE:', name)
+        if alive:  # reviewed, as on a Machine they came in on: an old one nobody reviewed becomes history as a store opens
+            with store.connect() as db:
+                db.execute('UPDATE events SET analyzed_version=version WHERE history=0')
         fresh = h.scratch(store, folder / 'scratch')
         with fresh.connect() as db:  # and nothing a version kept
-            for table in ('graph_day_parts', 'graph_day_edits', 'graph_day_links'):
+            for table in ('graph_day_parts', 'graph_day_edits', 'graph_day_links', 'graph_day_own'):
                 if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
                     db.execute(f'DELETE FROM {table}')
         found = ran(store.path, version, now.isoformat())
         ran(fresh.path, 'today', now.isoformat())
         differs = h.differences(h.outputs(store), h.outputs(fresh))
+        if alive:
+            reach(store, reached)
         bad += bool(differs)
         log.append(name)
         print(f"{step:3} {name}: " + ('equal' if not differs else 'DIFFERS ' + ', '.join(f'{t} -{len(a)} +{len(b)}' for t, a, b in differs)),
               {'rows_changed': changed, **{k: found[k] for k in ('cpu_ms', 'days', 'again') if k in found}}, flush=True)
         for t, a, b in differs[:3]:
             print('   ', t, 'only here:', a[:2], 'only from scratch:', b[:2])
-    print(f'{kind} {n} {version} seed {seed}: {steps - bad} of {steps} equal, {empty} empty cases')
+    if alive:
+        print('  reached:', reached)
+    print(f'{"L" if alive else ""}{kind} {n} {version} seed {seed}: {steps - bad} of {steps} equal, {empty} empty cases')
     raise SystemExit(1 if bad or empty else 0)
 
 
