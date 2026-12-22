@@ -16,7 +16,7 @@ function slackReplyBox(dialog,s,box,go){
  const switchTo=(id,name)=>{
   if(text.readOnly)return;
   drafts.set(key(),text.value);s.threadEvent=id;for(const b of box.querySelectorAll('.sl-reply'))b.classList.toggle('sl-on',+b.dataset.slThread===id);
-  s.key=id?base+'|'+id:base;line.hidden=!id;said.textContent=id?t('Replying in thread to {}',name):'';
+  s.key=id?s.named+'|'+id:base;line.hidden=!id;said.textContent=id?t('Replying in thread to {}',name):'';
   text.placeholder=id?t('Reply'):t('Message {}',s.who);
   text.value=drafts.get(key())??ktGet(s.key)?.v?.b??'';text.dispatchEvent(new Event('input'));text.focus();
  };

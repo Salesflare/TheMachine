@@ -885,7 +885,7 @@ class Sending(unittest.TestCase):
         self.assertEqual(self.app().action_step(transport), 'sent')
         rows = self.outbox()
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0]['approval'], self.jobs()[0]['id'])
+        self.assertEqual((rows[0]['id'], rows[0]['approval']), (self.jobs()[0]['id'], 'owner-approval'))
         self.assertEqual(ts.sealer(self.account['store']).open(rows[0]['text']), 'Yes, I am in for 10.')
         self.assertIsNone(self.app().action_step(transport))
         self.assertEqual(len(self.outbox()), 1)
@@ -908,6 +908,32 @@ class Sending(unittest.TestCase):
         self.app().action_step(transport)
         self.assertEqual(self.jobs()[0]['status'], 'sent')
         self.assertEqual(len(self.outbox()), 1)
+
+    def test_send_again_after_a_refusal_goes_with_the_new_approval_only(self):
+        self.ready()
+        self.confirm()
+
+        def mirror(sql):
+            with ts.connect(self.account['store']) as db:
+                db.execute(sql + " WHERE status='queued'")
+        ticks = iter(range(0, 100000, 5))
+        refuse = n.TelegramTransport(self.config, clock=lambda: next(ticks),
+                                     sleep=lambda _: mirror("UPDATE outbox SET status='failed', error='flood_wait:30', done_at='x'"))
+        accept = n.TelegramTransport(self.config, clock=lambda: next(ticks), sleep=lambda _: mirror("UPDATE outbox SET status='sent', msg_id=99"))
+        self.assertEqual(self.app().action_step(refuse), 'failed')
+        job = self.jobs()[0]
+        action = json.loads(job['payload'])
+        self.assertEqual(accept.send(action, job), {'rejected': 'flood_wait:30'})  # the same approval never goes twice
+        self.assertEqual(self.outbox()[0]['status'], 'failed')
+        self.confirm('second-tap')
+        self.assertEqual(self.app().action_step(accept), 'sent')
+        self.assertEqual([(r['status'], r['error']) for r in self.outbox()], [('sent', None)])
+        # One that went, or may have gone, stays as it is whatever is approved
+        for status in ('sending', 'sent'):
+            with ts.connect(self.account['store']) as db:
+                db.execute('UPDATE outbox SET status=?', (status,))
+            accept.send(action, {**job, 'approval_id': 'third-tap'})
+            self.assertEqual(self.outbox()[0]['status'], status)
 
     def test_a_stopped_mirror_blocks_the_send(self):
         self.ready()

@@ -127,9 +127,9 @@ def own_key(dedupe_key):
 NAMES_A_TODO = ('suggestion_id', 'card_id', 'todo_id', 'id', 'suggestion', 'todo')  # an agent's call says which to-do it is for
 
 
-def agents_call(db, args):
-    """Raises when an agent's call names a to-do agents leave alone, whatever the call is for (App.action)."""
-    hands_off(db, *[args[k] for k in NAMES_A_TODO if isinstance(args.get(k), str)])
+def named(args):
+    """The ids of the to-dos a call may name (App.action asks hands_off about them)."""
+    return [args[k] for k in NAMES_A_TODO if isinstance(args.get(k), str)] if isinstance(args, dict) else []
 
 
 def moving(db, suggestion_id, to):

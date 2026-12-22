@@ -18,7 +18,9 @@ function micBrowser(v){const SR=micSR(),sr=new SR(),code=((typeof dictation==='o
   if(v.state==='work'){const text=[...v.heard,v.interim].filter(Boolean).join(' ');v.sr=null;
    if(!text&&v.srFailed){micFail(v,v.srFailed==='blocked'?micBlocked():t('Your browser’s speech recognition didn’t answer. Try again.'));return}micDone(v,text)}}
  sr.start()}
-function micPaint(v){if(!v.box.isConnected){const box=document.getElementById(v.input)?.closest('.chat-box,.mic-wrap');if(!box){micCancel();return}v.box=box}
+// A chat left while the mic was on: the recording stops there, and its words go into that chat's draft, never the open one's
+const micAway=v=>v.chat&&v.chat!==chatId;
+function micPaint(v){if(micAway(v)){if(v.state==='rec')micStop();else if(v.state==='error')micClose(v);return}if(!v.box.isConnected){const box=document.getElementById(v.input)?.closest('.chat-box,.mic-wrap');if(!box){micCancel();return}v.box=box}
  let bar=v.box.querySelector(':scope>.mic-bar');if(!bar){bar=document.createElement('div');bar.className='mic-bar';bar.setAttribute('role','status');v.box.append(bar)}v.box.classList.add('mic-on');
  const x=html`<button type="button" class="mic-x" data-mic-cancel aria-label="Cancel" title="Cancel">×</button>`,rec=v.state==='rec'||v.state==='start';
  // Drawn once per state, so a button never changes under a finger; the clock, the level and the progress update in place
@@ -47,7 +49,7 @@ async function micTrouble(e){const n=e?.name,mac=/Mac/.test(navigator.platform);
  if(/^(NotFound|Overconstrained)Error$/.test(n))return {msg:t('No microphone found. Connect one and try again.')};
  return {msg:t('The microphone couldn’t start. Close other apps that use it, then try again.')}}
 async function micStart(btn,down){if(mic)return;const box=btn.closest('.chat-box,.mic-wrap'),input=box?.querySelector('textarea');if(!input)return;
- const v=mic={box,input:input.id,state:'start',chunks:[],levels:Array(18).fill(0),secs:0,down};
+ const v=mic={box,input:input.id,chat:input.id==='chat-input'&&chatId,state:'start',chunks:[],levels:Array(18).fill(0),secs:0,down};
  if(!micOk()){micFail(v,t('Voice input doesn’t work in this browser.'));return}
  if(micDemo){micFail(v,t(MIC_DEMO));return}
  micPaint(v);const prep=micPrep();
@@ -119,7 +121,7 @@ async function micReady(v,s){for(;;){if(mic!==v)return;const l=s?.local||{};
   if(l.step==='model'&&l.total){const now=Date.now();v.seen=v.seen||{at:now,done:l.done};const secs=(now-v.seen.at)/1000,rate=secs>=4?(l.done-v.seen.done)/secs:0;
    v.left=rate>0?Math.max(1,Math.ceil(((l.total-l.done)/rate+60)/60)):null}else v.left=null;micPaint(v);
   await new Promise(r=>setTimeout(r,1500));s=await micPost('voice_status')}}
-function micDone(v,text){const input=document.getElementById(v.input);micClose(v);if(!input)return;text=text.trim();
+function micDone(v,text){const input=document.getElementById(v.input);micClose(v);text=text.trim();if(micAway(v)){if(text)chatDraftReturn(v.chat,text);return}if(!input)return;
  if(!text){toast(t('I didn’t catch anything. Try again.'),true);return}
  const a=input.selectionStart??input.value.length,b=input.selectionEnd??a,before=input.value.slice(0,a),after=input.value.slice(b),gap=before&&!/\s$/.test(before)?' ':'',room=input.maxLength>0?input.maxLength-before.length-after.length-gap.length:text.length;
  const put=text.slice(0,Math.max(0,room));input.value=before+gap+put+(after&&!/^\s/.test(after)?' ':'')+after;const at=(before+gap+put).length;

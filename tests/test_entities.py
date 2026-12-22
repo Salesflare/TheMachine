@@ -463,7 +463,10 @@ class ProjectsCarryIds(Base):
         self.build(NOW + dt.timedelta(hours=3))
         self.assertEqual(self.projects()['t1'], launch)
         with self.store.connect() as db:
-            graph.rename(db, f'project:{launch}', 'audit', stamp)  # onto another's name: one project, the other's id
+            graph.label(db, [db.execute('SELECT id FROM events').fetchone()[0]], 'Audit', 'owner', stamp)
+            with self.assertRaisesRegex(ValueError, 'called “Audit” already'):  # another's name is refused
+                graph.rename(db, f'project:{launch}', 'audit', stamp)
+            db.execute("UPDATE suggestions SET project='Audit',project_id=NULL WHERE id='t1'")  # as a merge moves it
             with self.assertRaises(KeyError):
                 core.entity_link(db, 'suggestions', [(1, 't1')], 'title')  # only a listed column takes an id
         self.build(NOW + dt.timedelta(hours=4))

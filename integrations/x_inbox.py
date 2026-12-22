@@ -754,7 +754,11 @@ def send_entries():
 def prior_send(token):
     entries, damaged = send_entries()
     for e in reversed(entries):
-        if e.get('token') == token and e.get('result') in ('sent', 'uncertain', 'intent'):
+        if e.get('token') != token:
+            continue
+        if e.get('result') in ('failed', 'not-sent'):
+            break  # its last try was refused, nothing went: the owner's new approval can try again
+        if e.get('result') in ('sent', 'uncertain', 'intent'):
             return e
     if damaged:
         raise Fail('send history is unreadable or damaged; reconcile it before sending')
@@ -900,11 +904,11 @@ def cmd_verify(a):
     if done:
         print(json.dumps({'found': True, 'id': done.get('id'), 'via': 'log'}))
         return
-    intent = next((e for e in mine if e.get('result') == 'intent'), None)
+    intent = next((e for e in reversed(mine) if e.get('result') == 'intent'), None)  # the last try's
     if not intent:
         print(json.dumps({'found': False, 'attempted': None, 'history_damaged': damaged}))
         return
-    if any(e.get('result') in ('failed', 'not-sent') for e in mine):
+    if any(e.get('result') in ('failed', 'not-sent') for e in mine[mine.index(intent):]):
         print(json.dumps({'found': False, 'attempted': True, 'refused': True}))
         return
     handle, primary = intent['handle'], intent.get('primary') or intent['handle']

@@ -334,9 +334,10 @@ class App(*APP_MIXINS):
     NO_DOC_CONNECTION = 'No Docs connection in this to-do’s area can do things. Give what you need in the to-do instead.'
 
     def action(self, name, args, owner_dashboard=False):
-        if not owner_dashboard and name not in OWNER_ACTIONS and isinstance(args, dict):
+        named = [] if owner_dashboard or name in OWNER_ACTIONS else todo_kinds.named(args)
+        if named:  # an agent's call that names a to-do agents leave alone, whatever the call is for
             with self.store.connect() as db:
-                todo_kinds.agents_call(db, args)
+                todo_kinds.hands_off(db, *named)
         self.routine_closed(name, args)  # a routine's run a message started reads only that message's area
         if name in self.ACTION_HANDLERS:  # an action a domain mixin handles (APP_MIXINS)
             result = getattr(self, self.ACTION_HANDLERS[name])(name, args, owner_dashboard)
