@@ -72,7 +72,7 @@ def one(A, run, a, machine, work, service, again):
         (work / 'config.json').write_text(json.dumps(app.config))
         log = rb.Log(app)
         service.app = app
-        run.post(a.relay + '/label', {'label': f"{a.arm}:{a.kind}:{machine['machine']}:{again}"})
+        run.post(a.relay + '/label', {'label': f"{a.tag or a.arm}:{a.kind}:{machine['machine']}:{again}"})
         begun, said = time.monotonic(), None
         while time.monotonic() - begun < 1500 and said not in ('ok', 'error', 'lost', 'timed_out', 'aborted'):
             said = app.review_step(app.preparation_gateway)
@@ -88,10 +88,11 @@ def one(A, run, a, machine, work, service, again):
             s, want = seen[item['id']], item['outcome']
             right = s['did'] == want and (want in ('todo', 'none') or s['card'] == item.get('card'))
             repeats_it = want == 'update' and new.get(f"{machine['machine']}/{item['id']}") is False
-            if repeats_it and s['did'] == 'none' and covered(log.calls, [ids[k] for k in item['signals']], cards.get(item.get('card'))):
+            named = want == 'update' and covered(log.calls, [ids[k] for k in item['signals']], cards.get(item.get('card')))
+            if repeats_it and s['did'] == 'none' and named:
                 right = True
             needs = rb.DIRECTIONS.get(item.get('promise'))
-            items.append({'item': item['id'], 'want': want, 'got': s['did'], 'right': right, 'missed': want != 'none' and s['did'] == 'none' and not right, 'plain': repeats_it,
+            items.append({'item': item['id'], 'want': want, 'got': s['did'], 'right': right, 'missed': want != 'none' and s['did'] == 'none' and not right, 'plain': repeats_it, 'covered': named,
                           'wrong': s['did'] != 'none' and not right, 'promise': bool(needs), 'promise_missed': bool(needs) and needs not in s['promises'], 'text': s['text']})
         made = [r for i, r in rows.items() if i not in cards.values()]
         return {'made': len(made), 'machine': machine['machine'], 'round': again, 'arm': a.arm, 'kind': a.kind, 'status': said, 'seconds': round(seconds, 1), 'left': left,
@@ -183,6 +184,7 @@ def main():
     p.add_argument('--rounds', type=int, default=3)
     p.add_argument('--only', default='')
     p.add_argument('--mail', help='a folder of mailboxes with FROZEN beside it')
+    p.add_argument('--tag', default='', help='the name of its calls in the relay\'s log, instead of the arm')
     p.add_argument('--without', default='', help='leave a part of the prompt out, to measure the rest: decide, next')
     p.add_argument('--reserve', type=float, default=0, help='what must be left under the relay\'s stop to begin a review')
     p.add_argument('--out', required=True)
