@@ -19,8 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-import graph
-from machine import slack_names, stamps
+from machine import graph_lookups, slack_names, stamps
 from machine.sources.slack_text import slack_body
 from sources import SourceError, credential, rate_limited, transient
 from timeutil import now
@@ -313,7 +312,7 @@ def slack_raw_title(event):
 
 
 def slack_event(account, channel, raw, names=None):
-    """names: {Slack member id: name} (graph.slack_names): the title names people, never their member id."""
+    """names: {Slack member id: name} (graph_lookups.slack_names): the title names people, never their member id."""
     stamp = raw.get('message', raw) if raw.get('subtype') == 'message_changed' else raw
     ts = stamp.get('ts')
     if not ts or not re.fullmatch(r'\d+\.\d+', ts):
@@ -715,7 +714,7 @@ def slack_page_names(store, channel, messages):
         ids |= {m[0] for m in slack_names.SLACK_MENTION.findall(slack_body(stamp))}
     try:
         with store.connect() as db:
-            return graph.slack_names(db, ids)
+            return graph_lookups.slack_names(db, ids)
     except sqlite3.Error:
         return {}
 
@@ -727,11 +726,11 @@ SLACK_ID = re.compile(r'\b(?:Slack (?:teammate|user|member|colleague|contact) )?
 
 
 def slack_name_table(db, ids):
-    """{user id: name} for these Slack member ids (graph.slack_names: the people graph, users.info, or the name kept for
+    """{user id: name} for these Slack member ids (graph_lookups.slack_names: the people graph, users.info, or the name kept for
     an app, the owner or a former member). Unknown ones are left out. Kept until a name, a person or a member changes:
     a page names the same few members on every open, and each time was a pass over every person."""
     key = tuple(sorted({i for i in ids if isinstance(i, str)}))
-    return dict(_NAMES.get(key, stamps.stamp(db, ('identity_names', 'graph_nodes', 'slack_members')), lambda: graph.slack_names(db, key)))
+    return dict(_NAMES.get(key, stamps.stamp(db, ('identity_names', 'graph_nodes', 'slack_members')), lambda: graph_lookups.slack_names(db, key)))
 
 
 _NAMES = stamps.Kept(64)
@@ -786,7 +785,7 @@ def slack_named_out(db, value):
         return value
     if not ids:
         return value
-    names = graph.slack_names(db, ids)
+    names = graph_lookups.slack_names(db, ids)
 
     def walk(v, key=''):
         if isinstance(v, str) and v[:1] in '{[' and v[-1:] in '}]':
