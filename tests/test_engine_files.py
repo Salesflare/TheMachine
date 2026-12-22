@@ -1,0 +1,134 @@
+"""read and ls in our own engine: pages, very long lines, what isn't there, what isn't text, a drive that hangs, and the
+gate's refusals on the very path that is opened."""
+import json
+import os
+import sys
+import threading
+import time
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+from machine.engine import tools  # noqa: E402
+from machine.engine.tools import files  # noqa: E402
+from test_engine_gate import Case, run_of  # noqa: E402
+
+
+class Files(Case):
+    def setUp(self):
+        super().setUp()
+        self.work = Path(self.home, '.openclaw/workspace')
+        self.work.mkdir(parents=True)
+
+    def ask(self, name, kind='review', **params):
+        """(the text, or the error)"""
+        text = tools.call(run_of(kind), 'call', name, json.dumps(params))
+        try:
+            said = json.loads(text)
+            return said['error'] if isinstance(said, dict) and 'error' in said else text
+        except ValueError:
+            return text
+
+    def put(self, name, text):
+        path = self.work / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(text if isinstance(text, bytes) else text.encode())
+        return path
+
+    def test_pages_join_to_the_whole_file(self):
+        whole = ''.join(f'line {n} é\n' for n in range(1, 4501))
+        self.put('long.txt', whole)
+        got, at = '', 1
+        for _ in range(3):
+            text, _, note = self.ask('read', path='long.txt', offset=at).rpartition('\n[Lines ')
+            got, at = got + (text or note), int(note.rpartition('offset=')[2].rstrip(']')) if text else 0
+        self.assertEqual((got, at), (whole, 0))
+        self.assertEqual(self.ask('read', path='long.txt', offset=2, limit=1), 'line 2 é\n\n[Lines 2 to 2; the rest: offset=3]')
+        self.assertIn('has 4500 lines', self.ask('read', path='long.txt', offset=5000))
+
+    def test_exactly_a_page(self):
+        self.put('a.txt', 'x\n' * files.LINES)
+        self.assertNotIn('[', self.ask('read', path='a.txt'))
+        self.put('b.txt', 'x' * files.BYTES)
+        self.assertNotIn('[', self.ask('read', path='b.txt'))
+
+    def test_a_very_long_line(self):
+        whole = 'aé' * 40_000
+        self.put('one.json', whole + '\nend\n')
+        got, cursor = '', 0
+        while True:
+            text, _, note = self.ask('read', path='one.json', offset=1, limit=1, cursor=cursor).rpartition('\n[Line')
+            got += text
+            if not note.startswith(' 1 goes on'):
+                break
+            cursor = int(note.rpartition('cursor=')[2].rstrip(']'))
+        self.assertEqual(got, whole + '\n')
+
+    def test_what_is_not_there_or_not_text(self):
+        self.put('notes/a.md', 'x')
+        self.put('pic.png', b'\x89PNG\r\n\x1a\n')
+        self.put('data.bin', b'a\0b')
+        self.put('empty', '')
+        os.mkfifo(self.work / 'pipe')
+        for path, words in (('notes/b.md', f'{self.work}/notes: list it'), ('no/such/x', f'is {self.work}: list it'), ('notes', 'is a folder'), ('pic.png', 'an image (png)'),
+                            ('data.bin', 'not text'), ('pipe', 'not an ordinary file'), ('empty', '(empty)')):
+            self.assertIn(words, self.ask('read', path=path), path)
+        self.assertIn('Give path', self.ask('read'))
+        self.assertIn('is a file', self.ask('ls', path='notes/a.md'))
+        self.assertIn('offset is a whole number', self.ask('read', path='empty', offset='2'))
+
+    def test_a_folder_in_parts(self):
+        for n in range(files.NAMES + 3):
+            self.put(f'many/{n:04}', '')
+        (self.work / 'many/sub').mkdir()
+        first, _, note = self.ask('ls', path='many').rpartition('\n[')
+        self.assertEqual((len(first.splitlines()), note), (files.NAMES, '4 more: after="0499"]'))
+        self.assertEqual(self.ask('ls', path='many', after='0499'), '"0500"\n"0501"\n"0502"\n"sub/"')
+        self.assertIn('"many/"', self.ask('ls'))
+
+    def test_secrets(self):
+        Path(self.home, '.ssh').mkdir()
+        Path(self.home, '.ssh/id_rsa').write_text('made up')
+        for kind in ('review', 'profile', 'routine', 'skills', 'preparation'):
+            for path in ('~/.ssh/id_rsa', '../../.ssh/id_rsa', f'{self.home}/.ssh/id_rsa'):
+                self.assertNotIn('made up', self.ask('read', kind, path=path))
+        self.put('env', 'password = hunter2hunter2\nname = Robin\n')
+        text = self.ask('read', path='env')
+        self.assertNotIn('hunter2', text)
+        self.assertIn('Robin', text)
+
+    def test_the_path_the_gate_saw_is_the_one_opened(self):
+        """Two paths in one call: the gate checks both, the first is opened."""
+        Path(self.home, '.ssh').mkdir()
+        Path(self.home, '.ssh/id_rsa').write_text('made up')
+        self.put('a', 'fine')
+        for params in ({'path': 'a', 'file': '~/.ssh/id_rsa'}, {'path': 5, 'file': '~/.ssh/id_rsa'}, {'path': '', 'target': '~/.ssh/id_rsa'}):
+            self.assertNotIn('made up', self.ask('read', **params))
+        self.assertEqual(self.ask('read', file_path='a'), 'fine')
+
+    def test_a_drive_that_hangs(self):
+        hangs = threading.Event()
+        self.addCleanup(hangs.set)
+        run = SimpleNamespace(stopped=False)
+        with self.assertRaisesRegex(ValueError, 'did not answer'):
+            files._within(0.5, run, '/x', hangs.wait)
+        run.stopped = True
+        begun = time.monotonic()
+        with self.assertRaises(ValueError):
+            files._within(30, run, '/x', hangs.wait)
+        self.assertLess(time.monotonic() - begun, 2)
+
+    def test_offered_only_to_a_kind_that_names_them(self):
+        kind = run_of('review').kind
+        self.assertEqual([t['name'] for t in tools.tools_for(kind)], ['assistant_signals'])
+        kind.tools = ('assistant_signals', 'read', 'ls')
+        self.assertEqual([t['name'] for t in tools.tools_for(kind)], ['assistant_signals', 'read', 'ls'])
+        with mock.patch.object(files, 'do', side_effect=OSError):
+            self.assertIn('OSError', self.ask('read', path='a'))
+
+
+if __name__ == '__main__':
+    unittest.main()
