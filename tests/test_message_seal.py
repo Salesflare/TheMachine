@@ -891,6 +891,16 @@ class Protected(unittest.TestCase):
         key.rename(key.with_name('elsewhere'))
         self.assertEqual([p[0] for p in message_seal.problems(self.path)], ['message-key-missing'])
 
+    def test_a_status_poll_opens_the_database_for_it_only_without_a_key(self):
+        machine_main.Store(self.path, protect=True)
+        key = message_seal.key_path(self.path)
+        with unittest.mock.patch.object(message_seal.sqlite3, 'connect', wraps=sqlite3.connect) as opened:
+            self.assertEqual(message_seal.problems(self.path), [])
+            self.assertEqual(opened.call_count, 0)  # it read the whole schema and every trigger, every few seconds
+            key.rename(key.with_name('elsewhere'))
+            self.assertEqual([p[0] for p in message_seal.problems(self.path)], ['message-key-missing'])
+            self.assertEqual(opened.call_count, 1)
+
     def test_a_key_the_host_keeps_off_the_disk_is_waited_for_and_never_made_anew(self):
         self.fill(machine_main.Store(self.path, protect=True))
         key = message_seal.key_path(self.path)
