@@ -1465,6 +1465,18 @@ class OneShotModelTurns(unittest.TestCase):
                 found[path.relative_to(ROOT).as_posix()] = n
         self.assertEqual(found, MODEL_RUN_SITES)
 
+    def test_every_one_shot_says_what_it_is_for(self):
+        """A fixed word, never one made at run time: the service log counts tokens by it (model_service.run)."""
+        unnamed = []
+        for rel in MODEL_RUN_SITES:
+            for node in ast.walk(ast.parse((ROOT / rel).read_text(encoding='utf-8'))):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'run' \
+                        and getattr(node.func.value, 'id', '') == 'model_service':
+                    word = next((k.value for k in node.keywords if k.arg == 'purpose'), None)
+                    if not isinstance(word, ast.Constant) or not re.fullmatch(r'[a-z_]{3,30}', str(word.value)):
+                        unnamed.append(f'{rel}:{node.lineno}')
+        self.assertEqual(unnamed, [], "give the call purpose='a_fixed_word'")
+
     def test_no_place_starts_the_cli_itself(self):
         """A new one-shot turn that reaches help_chat.openclaw_model_run (called, imported or looked up by name), or
         starts `openclaw infer model` in any form (Python or JavaScript), fails here."""

@@ -57,7 +57,7 @@ class ResultChecksApp:
             if not openclaw_model(self.config):
                 raise help_chat.Unavailable
             swap = background_model(self.config)
-            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=SECONDS)
+            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=SECONDS, purpose='result_check')
         answer = None
         try:
             answer = model_reply.ask(turn, result_check_prompt(job), model_reply.read)

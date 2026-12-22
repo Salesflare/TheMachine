@@ -1344,7 +1344,7 @@ class GraphActionsApp:
                 answer = stand_in(self.config, text)
             else:
                 swap = background_model(self.config)
-                answer = model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=project_split.TIMEOUT)
+                answer = model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=project_split.TIMEOUT, purpose='project_split')
         except help_chat.Unavailable as error:
             raise ValueError(str(error)) from None
         with self.store.connect() as db:

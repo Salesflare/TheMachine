@@ -134,7 +134,7 @@ class DigestTemplate(routine_templates.Template):
                 text = ask(prompt)
             else:
                 model = background_model(self.config)
-                text = model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=DIGEST_TIMEOUT)
+                text = model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=DIGEST_TIMEOUT, purpose='reading_digest')
         except help_chat.Unavailable:
             text = None
         answer = reading_digest.reply(text)
