@@ -1,7 +1,8 @@
 """A page as the owner shapes it (living_pages.py): a list of blocks that say what to show, never the numbers themselves. A
 sentence ("last 90 days", "drop the table") and a tap in the page both become the same small operations (`apply`), so
 each change shows right away and can be undone. The numbers are read when the page is shown (`view`): they can't go
-stale, and nobody can type over them. The model only picks operations; it never sees or writes a number of a service.
+stale, and nobody can type over them. The model gets the latest of them (`outline`) to pick well with (the biggest
+competitors, the weakest AI model); what it sends back are operations, never numbers.
 
 Blocks: text (the owner's own words), list (their own items), chart, numbers and table (from a connected service's own
 numbers, page_figures.connected), and a table The Machine read from the owner's messages (`find`: what it should show;
@@ -21,24 +22,41 @@ without it a new block comes last:
 {"op":"add","type":"chart","metric":"id in DATA","with":["brand in DATA"],"to":0}
 {"op":"add","type":"numbers","metrics":["id"]}
 {"op":"add","type":"table","table":"id in DATA"}
-{"op":"add","type":"table","title":"a short name","find":"what it should show","terms":["word"],"from":["id under records"]}
+{"op":"add","type":"table","title":"a short name","find":"what it should show, with the period they name","terms":["word"],"from":["id under records or messages"],"language":"English"}
 {"op":"add","type":"text","text":"the owner's words"} or {"op":"add","type":"list","title":"a short name for it","items":["Call Oak"]}
 {"op":"period","days":90}: the days the whole page shows. {"op":"set","key":"...","days":7} only when they want another period for one block
 {"op":"set","key":"...", then only what changes: "with" (the whole new list), "metric", "metrics", "as":"line" or "table", "title", "text", "items"}
 {"op":"move","key":"...","to":0}  {"op":"remove","key":"..."}  {"op":"rename","title":"the page's new name"}
 A page whose title is "" gets a rename to a short name for its subject, in the request's language.
-Do exactly what is asked and nothing more. A period without a named block is the whole page's.
+Make the best page you can from what they say and what DATA has, and let them correct it: a loose or incomplete request gets your
+best reading of it. On a page that has blocks, do exactly what is asked and nothing more.
+A period they name always becomes a period op, whatever else they ask; without a named block it is the whole page's.
 A new page about a subject gets what DATA has on it: numbers, a chart, then tables. "with" holds only the other brands they ask
-for (all of them for "everyone"), never the own one.
-A subject that services has no metrics or tables for is a table with "find": it is looked up in the owner's messages and notes, and
-in the records named in "from". terms are up to 6 single words those messages would hold, in any language and form they would use
-(quote and quotes), never generic ones like page or track.
+for, at most 3 (the first ones for "everyone"), never the own one. DATA has each brand's latest number and its change over the page's days, highest
+first: "our biggest competitor" or "the top 3" are the first others there, "who is catching up" is in the changes.
+A request to show something gives an empty page at least one block: when they only give a period or a detail, its subject is in its
+title or in BEFORE, else it is what DATA has numbers on.
+A subject that services has no metrics or tables for is a table with "find": it is looked up in all of the owner's messages, notes and
+meetings. "from" names a record that has it, or the one app or calendar they mean, else it is []. "find" keeps their own names and
+words. terms are up to 8 other single words people write in such messages (parcel, delivery, locker for "what I ordered"), in English and
+in the request's language, in each form they would use (quote and quotes), never generic ones like page, date or conversation. "language" is the request's own.
 Never write numbers, facts or advice as text: text is only words the owner gives you to put there.
-A list they ask you to think up (what to pack, what to ask) may have your own items, without facts or numbers.
-What can't be done: leave it out of ops and say so in cannot, why is one of "brand" (not followed), "connect" (its numbers are in a
-service under not_connected; what is its id),
-"question" (they ask something instead of changing the page), "unclear" (what: a short question back). Else omit cannot.
+A list they ask you to think up (what to pack, what to ask) may have your own items, without facts or numbers. Ideas about what is in
+DATA each start from one thing DATA shows and name it in words, without its number: the AI model that mentions them least, a site
+that is cited most, the brand just ahead. Say what to do there, and claim nothing DATA doesn't show. Advice that would fit any
+company is left out: two items that are specific beat five that aren't.
+What can't be done: leave it out of ops and say so in cannot, why is one of "brand" (not followed), "connect" (they ask for the numbers only a
+service under not_connected has; what is its id. Customers, deals and invoices are in messages too: look there instead),
+"chat" (not something to show: an errand, such as sending, reminding, or doing something every week, or asking what they should do
+or what you think; then ops stays empty, unless they ask for a page as well. A question that numbers or a table from their messages
+answer, or all there is on a customer, a call or a project, is something to show), "unclear" (only when nothing sensible can be made; what: a
+short question back in their language). Else omit cannot. BEFORE, when there, is what they said earlier and what you asked back:
+REQUEST is the answer, so do the earlier request with it, unless REQUEST is about something else.
 """
+
+NOTES = {'empty': '\nYour last reply leaves the page empty. Reply again and add blocks for its subject too.',
+         'ask': '\nDo not ask back when the subject is clear: make the page with your best reading of it, a table with "find" when it is not in services.',
+         'number': '\nYour last reply had numbers from DATA in its words. Those go out of date: reply again with the same ops, those words without numbers.'}
 
 
 class Refused(ValueError):
@@ -138,14 +156,18 @@ def apply(page, ops, data):
     for op in ops[:20]:
         kind = op.get('op')
         if kind == 'rename':
-            page['title'] = line(op.get('title'), 120)
-            done.append(['renamed', page['title']])
+            title = line(op.get('title'), 120)
+            if title != page['title']:
+                done.append(['renamed', title])
+            page['title'] = title
             continue
         if kind == 'period':
-            page['days'] = days_of(op.get('days'))
+            days = days_of(op.get('days'))
+            if days != page['days'] or any('days' in b for b in blocks):
+                done.append(['period', days])
+            page['days'] = days
             for b in blocks:
                 b.pop('days', None)  # what was asked last goes for all of it
-            done.append(['period', page['days']])
             continue
         if kind == 'add':
             if len(blocks) >= BLOCKS:
@@ -169,8 +191,10 @@ def apply(page, ops, data):
             blocks.insert(max(0, min(to, len(blocks))) if type(to) is int else len(blocks), block)
             done.append(['moved', block['key']])
         elif kind == 'set':
+            was = json.dumps(block, sort_keys=True)
             fields(block, op, data)
-            done.append(['set', block['key']])
+            if json.dumps(block, sort_keys=True) != was:
+                done.append(['set', block['key']])
         else:
             raise Refused('op')
     return page, done
@@ -238,7 +262,7 @@ def view(page, data, there=lambda ids: {}):
                 continue  # the messages it was read from are gone
             messages.update(found)
             b.update(name=block['title'], rows=rows_of(block), find=True, at=block['at'])
-            for k in ('sources', 'terms', 'mark', 'from', 'fixed'):
+            for k in ('sources', 'terms', 'mark', 'from', 'fixed', 'language'):
                 b.pop(k, None)
         elif block['type'] in ('chart', 'numbers', 'table'):
             ids = [block['metric']] if block['type'] == 'chart' else block['metrics'] if block['type'] == 'numbers' else [block['table']]
@@ -266,14 +290,24 @@ def view(page, data, there=lambda ids: {}):
 
 
 def outline(page, data):
-    """What the model gets: the page's blocks as they are set, and what there is to show. No values of a service."""
-    skip = ('items', 'rows', 'sources', 'fixed', 'mark', 'at', 'terms', 'from')
+    """What the model gets: the page's blocks as they are set, and what there is to show, with the latest of each number."""
+    skip = ('items', 'rows', 'sources', 'fixed', 'mark', 'at', 'terms', 'from', 'language')
     blocks = [dict({k: v for k, v in b.items() if k not in skip}, name=name(b, data), **({'items': [i['text'] for i in b['items']]} if b['type'] == 'list' else {}),
                    **({'text': b['text'][:200]} if b['type'] == 'text' else {})) for b in page['blocks']]
-    services = [dict(name=s['name'], own=s['own'], metrics={k: dict(name=m['name'], brands=[b for b in m['series'] if b != s['own']]) for k, m in s['metrics'].items()},
-                     tables={k: v['name'] for k, v in s['tables'].items()}) for s in data['services'].values()]
+    services = [dict(name=s['name'], own=s['own'], metrics={k: dict(name=m['name'], unit=m['unit'], latest=latest(m, page['days'])) for k, m in s['metrics'].items()},
+                     tables={k: dict(name=v['name'], **({'top': [' '.join(r) for r in v['rows'](page['days'])[:8]]} if v.get('fixed') else {})) for k, v in s['tables'].items()})
+                for s in data['services'].values()]
     return ('PAGE ' + json.dumps(dict(title=page['title'], days=page['days'], blocks=blocks), ensure_ascii=False) + '\nDATA ' + json.dumps(dict(
-        services=services, records=data['records'], not_connected={k: f'{v["name"]}: {v["what"]}' for k, v in data['not_connected'].items()}), ensure_ascii=False))
+        services=services, records=data['records'], messages=data.get('messages', {}), not_connected={k: f'{v["name"]}: {v["what"]}' for k, v in data['not_connected'].items()}), ensure_ascii=False))
+
+
+def latest(metric, days):
+    """{brand: "its latest number (its change over the days)"}, the highest first."""
+    out = {}
+    for brand, series in sorted(metric['series'].items(), key=lambda s: -s[1][-1][1]):
+        c = change(series, days)
+        out[brand] = f'{series[-1][1]:g}' + (f' ({c[1] - c[0]:+.1f})' if c else '')
+    return out
 
 
 def answer(reply):
@@ -284,21 +318,46 @@ def answer(reply):
     return found
 
 
+def written(ops, data, request):
+    """Whether words the model wrote hold a number of a service (and not one the owner gave)."""
+    words = ' '.join(str(w) for o in ops for w in (o.get('text'), *(o.get('items') if isinstance(o.get('items'), list) else ())) if w)
+    has = lambda s: {n.replace(',', '') for n in re.findall(r'\d[\d,]*(?:\.\d+)?', s)}
+    return bool((has(words) - has(request)) & has(outline(dict(title='', days=30, blocks=[]), data)))
+
+
+def earlier(page):
+    """[(what the owner said, what was asked back)] that the next sentence goes on with."""
+    wants = page.get('wants') or {}
+    return page.get('asked') or ([[wants['say'], wants.get('what') or '']] if wants.get('say') else [])
+
+
 def ask(model, page, request, data):
     """(ops, cannot) for the owner's sentence, ops that fit the page. One retry when the reply doesn't; then Refused."""
-    prompt = PROMPT + outline(page, data) + '\nREQUEST ' + json.dumps(line(request, 1000), ensure_ascii=False)
+    before = [dict(said=said, you_asked=back) for said, back in earlier(page)]
+    prompt = (PROMPT + outline(page, data) + ('\nBEFORE ' + json.dumps(before, ensure_ascii=False) if before else '')
+              + '\nREQUEST ' + json.dumps(line(request, 1000), ensure_ascii=False))
     note = ''
-    for _ in (1, 2):
+    for again in (False, True):
         try:
             reply = answer(model(prompt + note))
             ops = [{k: v for k, v in o.items() if k != 'found'} for o in reply.get('ops') or [] if isinstance(o, dict)]
             cannot = reply.get('cannot') if isinstance(reply.get('cannot'), dict) else None
             if not ops and not cannot:
-                raise Refused('nothing')
-            apply(page, [o for o in ops if not o.get('find')], data)
+                if not again:
+                    raise Refused('nothing')
+                return [], None
+            after, _ = apply(page, [o for o in ops if not o.get('find')], data)
+            if not again and not cannot and not after['blocks'] and not any(o.get('find') for o in ops) and any(o.get('op') == 'period' for o in ops):
+                raise Refused('empty')
+            if not again and not ops and not page['blocks'] and cannot.get('why') == 'unclear':
+                raise Refused('ask')
+            if cannot and cannot.get('why') == 'unclear' and any(o.get('op') == 'add' for o in ops):
+                cannot = None  # the page is there: they can correct it
+            if not again and written(ops, data, request):
+                raise Refused('number')
             if any(len(o['with']) > COMPARED for o in ops if isinstance(o.get('with'), list)):
                 cannot = cannot or dict(why='many', what=str(COMPARED))
             return ops, cannot
         except (ValueError, KeyError, TypeError, AttributeError) as error:
-            note = f'\nYour last reply did not fit ({type(error).__name__}: {str(error)[:60]}). Reply again with only the JSON.'
+            note = NOTES.get(str(error)) or f'\nYour last reply did not fit ({type(error).__name__}: {str(error)[:60]}). Reply again with only the JSON.'
     raise Refused('reply')

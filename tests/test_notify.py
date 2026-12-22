@@ -830,7 +830,7 @@ class Notifications(unittest.TestCase):
             self.assertFalse(notify.mail('https://cp.example/api/fleet', 'tok', 'S', 'B', refused))
             self.assertFalse(notify.mail('https://cp.example/api/fleet', 'tok', 'S', 'B', lambda request, timeout: Answer(b'{}')))
         # a failed send is in the log with its reason, never the token or the text
-        self.assertEqual([line.split(':', 2)[2] for line in logs.output], ['notify mail error=OSError', 'notify mail status=429', 'notify mail not taken'])
+        self.assertEqual([line.split(':', 2)[2] for line in logs.output], ['notify mail error=OSError', 'notify mail status=429 reason=not_said', 'notify mail not taken'])
 
 
 class DurableQueue(Notifications):

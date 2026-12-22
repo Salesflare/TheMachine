@@ -176,7 +176,7 @@ class WearScreenshotTest {
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Stop listening"))
         // on to the end of the list, so the chip sits whole inside the round as the owner sees it after a scroll
         rule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
-        rule.onNodeWithText("2.0% an hour\nBattery 92% → 84%").assertIsDisplayed()
+        rule.onNodeWithText("2.0% an hour\nBattery 92%\u00A0→\u00A084%").assertIsDisplayed()
         capture("wear-listen-battery.png")
     }
 

@@ -85,6 +85,7 @@ OWNER_ACTIONS = {
     'follow_up_stop',
     'forget_fact',
     'forget_learned',
+    'graph_describe',
     'graph_fact_add',
     'graph_fact_unlink',
     'graph_new',
@@ -513,6 +514,7 @@ REPLY_ACTIONS = {
     'message_reply',
     'message_reply_send',
     'message_reply_status',
+    'teammate_line',
 }
 OWNER_ACTIONS |= REPLY_ACTIONS
 # Send later (SendLaterApp): change the time of a message the owner scheduled, cancel it, or send it now. Scheduling one is
@@ -664,6 +666,7 @@ DASHBOARD_ACTIONS = frozenset({
     'follow_up_settings',
     'follow_up_stop',
     'forget_fact',
+    'graph_describe',
     'graph_fact_add',
     'graph_fact_unlink',
     'graph_new',

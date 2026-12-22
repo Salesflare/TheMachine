@@ -120,7 +120,7 @@ class ConversationApp:
             thread = (anchor['metadata'] if isinstance(anchor['metadata'], dict) else json.loads(anchor['metadata'])).get('thread_id')
             if not thread:
                 return []
-            stored = {r[0] for r in db.execute("SELECT source_id FROM events WHERE account_id=? AND kind='gmail.message' "
+            stored = {r[0] for r in db.execute("SELECT source_id FROM events WHERE +account_id=? AND +kind='gmail.message' "
                                                "AND json_extract(metadata,'$.thread_id')=?", (account['id'], str(thread)))}
             gone = graph.forgotten(db) if graph.anyone_forgotten(db) else None
         primary = own_addresses.mail_primaries(self.config.get('accounts', []))

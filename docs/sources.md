@@ -115,6 +115,8 @@ Microsoft 365 and Outlook.com. `ms_graph.py` reads them through Microsoft Graph 
 
 **Signing in right after connecting:** Microsoft can refuse a new sign-in for a few minutes while it takes the permissions. A broker account whose `connected_at` is less than 15 minutes old retries with backoff (`microsoft_signin_pending`), and a broker that answers 503 or 429 is asked again after its `Retry-After` (`microsoft_broker_busy`). Later refusals show `microsoft_signin_expired` and retry hourly, or as soon as you connect the account again.
 
+**An organization's own rules:** when Conditional Access, or an app its admin turned off, refuses the sign-in, the connection shows `microsoft_signin_blocked` (Blocked by your organization), never an expired one, and offers no Reconnect. The broker says so with `reason: company_rules`; your own app reads it from Microsoft's error codes (`COMPANY_RULES` in `ms_graph.py`). It asks again every 15 minutes and reads on once the admin allows it.
+
 ### Other email (IMAP)
 
 Any mailbox a mail app reads over IMAP: iCloud, Yahoo, Fastmail, an internet provider's mail (Telenet), a hosting company's mail on your own domain (OVHcloud, one.com, Combell) or a company's own server. `imap_mail.py` reads it with Python's own `imaplib`, nothing to install, and answers the same reads as Gmail, so its mail is stored like Gmail's (`gmail.message`) and to-dos, threads, History and the first look work the same.

@@ -34,7 +34,7 @@ import zipfile
 from contextlib import closing
 from contextlib import suppress
 from contextlib import contextmanager
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import chat_mirrors
 import message_seal
@@ -189,12 +189,22 @@ def is_db(path):
     return path.suffix in ('.sqlite', '.db')
 
 
+def _secret_place(path, relative):
+    """A key by where it sits or its name."""
+    name = path.name
+    return bool(name in SECRET_NAMES or SECRET_FILE.match(name) or (path.parent.name, name) in SECRET_IN_FOLDER or _key_ending(name) or SECRET_DIRS & set(relative.parts[:-1]))
+
+
+def holds_key(name, data):
+    """The same for a file at hand, not on disk (machine/experiments/build.py): in any kind of file a key in a form nothing else takes
+    counts, and in a settings or text file what looks like one."""
+    path = PurePosixPath(name)
+    return _secret_place(path, path) or bool(KEY_SHAPED.search(data) or path.suffix.lower() in SCAN_SUFFIXES and TOKEN_LIKE.search(data))
+
+
 def _secretish(path, relative):
     """A key by where it sits, its name, or what it says, even when config.json does not point at it."""
-    name = path.name
-    if name in SECRET_NAMES or SECRET_FILE.match(name) or (path.parent.name, name) in SECRET_IN_FOLDER or _key_ending(name):
-        return True
-    if SECRET_DIRS & set(relative.parts[:-1]):
+    if _secret_place(path, relative):
         return True
     if path.suffix.lower() not in SCAN_SUFFIXES:
         return False

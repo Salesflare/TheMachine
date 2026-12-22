@@ -125,6 +125,62 @@ class CardViewsBatched(unittest.TestCase):
         self.assertIn('decisions', read)
         self.assertEqual(read - set(views.CARD_TABLES) - {'sqlite_master', 'data_stamps', 'json_each', 'json_tree', 'pragma_table_info'}, set())
 
+    def shown(self):
+        """(the to-dos as a status shows them, how many of its two passes were built)."""
+        from unittest.mock import patch
+        from machine.store import views
+        with patch.object(views.time, 'time', return_value=1_800_000_000), \
+                patch.object(views.ViewsStore, '_card_views', autospec=True, side_effect=views.ViewsStore._card_views) as made:
+            cards = self.store.snapshot([])['suggestions']
+        return json.dumps(cards, sort_keys=True, default=str), made.call_count
+
+    def test_a_message_on_no_to_do_keeps_their_views_and_one_on_them_does_not(self):
+        """Every new message made each to-do's view again, the largest part of a status build. Now the to-dos' own reads
+        of the messages are compared (stamps.Reads), and what is kept is always what a build from nothing gives."""
+        from machine.store import views
+        views.CARDS.clear()
+        self.addCleanup(views.CARDS.clear)
+        self.shown()
+
+        def write(sql, *args):
+            with self.store.connect() as db:
+                db.execute(sql, args)
+        steps = [('a message on no to-do', lambda: self.store.commit_page('work', {}, [event(9)]), True),
+                 ('a to-do message edited', lambda: write("UPDATE events SET title='Another subject',version=version+1 WHERE id=?", self.ids[1]), False),
+                 ('its sender changed', lambda: write("UPDATE events SET metadata=json_set(metadata,'$.from','Bo <bo@client.com>') WHERE id=?", self.ids[1]), False),
+                 ('its time changed', lambda: write('UPDATE events SET occurred_at=? WHERE id=?', NOW.isoformat(), self.ids[0]), False),
+                 ('it deleted', lambda: write('UPDATE events SET deleted=1 WHERE id=?', self.ids[0]), None),  # these to-dos show nothing of that
+                 ('a decision', lambda: self.store.decide(self.cards[1], 'other', 'shorter please', 'd-1', 'dashboard'), False),
+                 ('an account on the other side', lambda: setattr(self.store, 'accounts', [{**ACCOUNTS[0], 'scope': 'personal'}]), False),
+                 ('another message on no to-do', lambda: self.store.commit_page('work', {}, [event(10)]), True)]
+        for name, change, keeps in steps:
+            with self.subTest(change=name):
+                change()
+                kept, built = self.shown()
+                if keeps is not None:
+                    self.assertEqual(built == 0, keeps)
+                views.CARDS.clear()
+                self.assertEqual(kept, self.shown()[0])
+
+    def test_every_read_of_the_messages_is_noted(self):
+        """A read made another way than db.execute would not be compared, and a change it sees would not show."""
+        from unittest.mock import patch
+        from machine import stamps
+        from machine.store import views
+        names = re.compile(r'\b(?:FROM|JOIN)\s+(?:' + '|'.join(views.CARD_READS) + r')\b')
+        asked, traced, raw = [], [], stamps._raw
+        views.CARDS.clear()
+        self.addCleanup(views.CARDS.clear)
+        with self.store.connect() as db:
+            cards = [dict(db.execute('SELECT * FROM suggestions WHERE id=?', (i,)).fetchone()) for i in self.cards]
+            with patch.object(stamps, '_raw', side_effect=lambda d, sql, p: asked.append(sql) or raw(d, sql, p)):
+                db.set_trace_callback(traced.append)
+                self.store.card_views(db, cards, False)
+                self.store.card_views(db, cards, True)
+                db.set_trace_callback(None)
+        self.assertGreater(len(asked), 0)
+        self.assertEqual(len([s for s in traced if names.search(s)]), len([s for s in asked if names.search(s)]))
+
 
 if __name__ == '__main__':
     unittest.main()

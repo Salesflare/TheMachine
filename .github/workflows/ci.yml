@@ -125,7 +125,7 @@ jobs:
             fi
           fi
           # the box goal experiments build code in: its own job, when it changed and in main's full runs
-          if grep -qE '^(machine/experiments/(box|__init__)\.py|tests/test_experiments_box\.py|\.github/workflows/ci\.yml)$' "$changed" 2>/dev/null \
+          if grep -qE '^(machine/experiments/(box|build|__init__)\.py|tests/test_experiments_(box|build)\.py|\.github/workflows/ci\.yml)$' "$changed" 2>/dev/null \
               || { [ "$(head -n1 "$picked")" = ALL ] && [ "$EVENT" != pull_request ] && [ "$EVENT" != merge_group ]; }; then
             echo "box=true" >> "$GITHUB_OUTPUT"
           fi
@@ -402,8 +402,11 @@ jobs:
       - name: The box holds
         env:
           THE_MACHINE_BOX_REQUIRED: '1'
-          PYTHONPATH: ${{ github.workspace }}
-        run: XDG_RUNTIME_DIR="/run/user/$(id -u)" /usr/bin/python3 -m unittest -v tests/test_experiments_box.py
+          PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/tests
+        run: |
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          /usr/bin/python3 -m unittest -v tests/test_experiments_box.py
+          /usr/bin/python3 -m unittest -v test_experiments_build.Building.test_the_whole_way_with_the_real_box
 
   gate:
     # The check main's rules require, under the name it had before the shards: green only when the plan and every

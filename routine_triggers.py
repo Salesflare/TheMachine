@@ -300,7 +300,9 @@ def candidates(db, trigger, account_ids, after_id, check, owner_ids=(), live=Tru
 # a trigger's messages: its accounts and kinds (each a JSON list), not deleted; plain SQL with parameters only
 SCOPE = ('SELECT * FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind IN (SELECT value FROM json_each(?)) '
          'AND deleted=0 ')
-UPDATED = 'AND id<=? AND version>1 AND ingested_at>? '  # a message seen before that changed since the last look
+# a message seen before that changed since the last look. history=0: history never starts a run, and events_signal_counts
+# then answers it, where it was a pass over every message of the accounts each minute
+UPDATED = 'AND events.history=0 AND id<=? AND version>1 AND ingested_at>? '
 
 
 def updated(db, trigger, account_ids, watch):

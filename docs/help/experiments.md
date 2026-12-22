@@ -20,7 +20,21 @@ About once a week it looks at your numbers for topics where competitors are name
 The to-do shows the whole test: what would change, what it saw and how it’s judged. Which topics get a page is drawn by lot, and the others stay as they are, to compare with.
 
 1. Open each page, press **Copy** and paste it on your website. Its headings and bold text come along.
-2. Press **It’s live**. That only starts the measuring. The Machine publishes and sends nothing.
+2. Press **It’s live**. That only starts the measuring. The Machine doesn’t publish the pages for you.
+
+## When your website is in GitHub
+
+With GitHub connected and Claude as your AI on your own Linux computer, **Edit** on the goal also asks for your **Website’s GitHub repository**. New tests then bring the change to your website’s code, ready to merge.
+
+Only page files can change, like text, styles and templates, never packages, scripts or settings. Files that hold keys aren’t read.
+
+**Code for** in the to-do shows every line. **Merge and start** makes a pull request with exactly that code and merges it once its checks pass, as your repository allows. If a review is needed, it waits for one. If your repository uses a merge queue, you merge the pull request yourself. When a check fails, nothing is merged and a to-do says why.
+
+The code goes on top of your website’s newest version. When one of the same files was changed, renamed or deleted since, nothing is merged and a new proposal comes. In the rare case that happens at the very moment of the merge, a to-do says so and nothing is measured.
+
+Merging also publishes it, if your repository does that. The measuring starts when GitHub says your website is updated, or when you press **It’s live**.
+
+## Set one aside
 
 **Suggest another** sets it aside for a different one. **Not needed** sets it aside for good: the same test doesn’t come back until the goal or the numbers really change. A proposal you leave alone goes away after two weeks.
 
@@ -38,8 +52,8 @@ The goal says why: nothing connected counts it, there is too little history, you
 
 ## Pause or stop
 
-**Pause** on the goal: nothing new starts, and what runs is still measured. **Stop** ends one test. Untick **Run experiments** in **Edit** to end all of them. That is also how to turn it off on a goal where nothing can run yet: there is nothing to pause there.
+**Pause** on the goal: nothing new starts, and what runs is still measured. **Stop** ends one test. If a change is being merged at that very moment, it says so, because it can’t be stopped any more. Untick **Run experiments** in **Edit** to end all of them. That is also how to turn it off on a goal where nothing can run yet: there is nothing to pause there.
 
 ## What it can’t do
 
-An experiment can’t send, publish, merge or spend anything, and no other AI or agent can start one through The Machine. On your own computer there is one limit: a normal [Do it](do-it.md) or a handoff to a coding agent runs as you, so it could press for you, just as it could already change your files. The notice is there for that.
+An experiment can’t send or spend anything, it merges only the code you approved, and no other AI or agent can start one through The Machine. On your own computer there is one limit: a normal [Do it](do-it.md) or a handoff to a coding agent runs as you, so it could press for you, just as it could already change your files. The notice is there for that.

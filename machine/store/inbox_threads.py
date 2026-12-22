@@ -74,13 +74,24 @@ THREAD_QUERIES = {(key, order): f"SELECT {COLUMNS} FROM events WHERE +account_id
                   "AND kind IN (SELECT value FROM json_each(?)) AND (occurred_at,id)>=(?,?) "
                   "ORDER BY occurred_at " + order + ",id " + order + " LIMIT ?"
                   for key, sql in THREAD_SQL.items() for order in ('ASC', 'DESC')}
+# The same newest messages by id alone, and with the metadata a Slack thread is told by: what a row carries is opened
+# (message_seal), so a row's 200 messages read in full only for their ids were most of the Inbox's time
+THREAD_ID_QUERIES = {(key, what): THREAD_QUERIES[key, 'DESC'].replace(COLUMNS, what, 1) for key in THREAD_SQL for what in ('id', 'id,metadata')}
 
 
 def _thread_query(db, row, field, since=('', 0), order='DESC', limit=THREAD_IDS):
     """Up to limit messages of row's thread (field: check_now.thread_field) at or after since, in this order."""
-    group = check_now.source_group(row['kind'])
-    same = [k for k in KINDS if check_now.source_group(k) == group]
-    return db.execute(THREAD_QUERIES[field[0], order], (row['account_id'], field[1], json.dumps(same), *since, limit))
+    return db.execute(THREAD_QUERIES[field[0], order], (row['account_id'], field[1], _same_kinds(row['kind']), *since, limit))
+
+
+def _thread_id_query(db, row, field, what='id'):
+    """_thread_query's newest messages with only these columns ('id', or 'id,metadata')."""
+    return db.execute(THREAD_ID_QUERIES[field[0], what], (row['account_id'], field[1], _same_kinds(row['kind']), '', 0, THREAD_IDS))
+
+
+def _same_kinds(kind):
+    group = check_now.source_group(kind)
+    return json.dumps([k for k in KINDS if check_now.source_group(k) == group])
 
 
 def _key(row, meta):

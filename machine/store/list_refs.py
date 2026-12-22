@@ -188,6 +188,20 @@ def _names(db, kind):
     return {r[0] for r in db.execute('SELECT name FROM sqlite_master WHERE type=?', (kind,))}
 
 
+def _made(db, mirror):
+    """Whether this side table is there. Kept on the connection for the schema version it was read at: the Inbox asks for
+    each of its rows, and each ask read every name in the database. Never kept from inside a transaction, whose tables
+    may still roll back."""
+    version = db.execute('PRAGMA schema_version').fetchone()[0]
+    kept = getattr(db, '__dict__', {}).get('_side_tables')
+    if kept and kept[0] == version:
+        return mirror in kept[1]
+    have = _names(db, 'table') & set(MIRRORS)
+    if not db.in_transaction and hasattr(db, '__dict__'):
+        db._side_tables = (version, have)
+    return mirror in have
+
+
 def ensure(db):
     """Make each side table, its index and its triggers, each only when missing (safe to run again). On a database
     already past schema step 6, a side table that was missing, or whose triggers were, missed writes: it is filled
@@ -226,7 +240,7 @@ def holding(db, table, column, ids):
     """[(rowid, key...)] of the rows of `table` whose `column` list holds one of `ids`, compared as they are given
     (pass 5 and '5' for both), by its side table; None when the column has none (another database, or an old one)."""
     mirror = BY_COLUMN.get((table, column))
-    if mirror is None or mirror not in _names(db, 'table'):
+    if mirror is None or not _made(db, mirror):
         return None
     ids = list(dict.fromkeys(ids))
     out = {}

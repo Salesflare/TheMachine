@@ -8,7 +8,7 @@ import json
 
 import i18n
 import timeutil
-from machine.experiments import judge, ledger, questions
+from machine.experiments import judge, ledger, questions, repository
 
 RESTATE_DAYS = 3  # a service may still add to its last days
 
@@ -36,10 +36,33 @@ def read(db, row, today):
     return judge.judge_modest(rows, others, topics, changed, live.isoformat())
 
 
+def halted(why):
+    """Why an approved change never got into the repository."""
+    return {
+        'patch': i18n.t('The change no longer fits your website’s code. Nothing was merged.'),
+        'files': i18n.t('The change touched files I may not change. Nothing was merged.'),
+        'checks': i18n.t('A check failed on the pull request. Nothing was merged.'),
+        'conflict': i18n.t('Your website changed in the same files since. Nothing was merged. I prepare a new proposal.'),
+        'moved': i18n.t('Your website changed in the same files since. Nothing was merged. I prepare a new proposal.'),
+        'behind': i18n.t('Your repository only merges a branch with its newest code, and that isn’t the change you approved. Nothing was merged.'),
+        'changed': i18n.t('Somebody changed the pull request. Nothing was merged.'),
+        'closed': i18n.t('Somebody closed the pull request. Nothing was merged.'),
+        'rebase': i18n.t('Your repository only takes rebased changes, so I can’t prove what lands. Nothing was merged.'),
+        'repo': i18n.t('You chose another repository on the goal. Nothing was merged.'),
+        'slow': i18n.t('It wasn’t merged within {} days, so I stopped waiting.', repository.PATIENCE.days),
+        'reset': i18n.t('Your website’s code was set back since. Nothing was merged. I prepare a new proposal.'),
+        'gone': i18n.t('That repository was renamed or replaced on GitHub. Nothing was merged. Choose it again on the goal.'),
+        'raced': i18n.t('It was merged, but the same files changed on your website at that very moment. Look at the pull request. I don’t measure it.'),
+        'other': i18n.t('What was merged isn’t exactly what you approved, so I don’t measure it. Look at the pull request.'),
+    }.get(why) or i18n.t('Nothing was merged.')
+
+
 def sentence(design, result):
     """What came of it, in one or two sentences."""
     if not result:
         return ''
+    if result['result'] == 'halted':
+        return halted(result.get('why'))
     kind, brand = result['result'], design['baseline']['brand']
     if kind in ('win', 'loss'):
         low, high = sorted((_points(result['low']), _points(result['high'])))
@@ -88,7 +111,7 @@ def goal_view(db, goal):
                         (goal['id'], goal['id'], ledger.READY))] if ledger.has(db) else [])
     if not choice and not rows:
         return None
-    now, out = timeutil.clock(), {'state': (choice or {}).get('state') or 'off', 'budget': (choice or {}).get('budget') or 'normal', 'running': [], 'learned': []}
+    now, out = timeutil.clock(), {'state': (choice or {}).get('state') or 'off', 'budget': (choice or {}).get('budget') or 'normal', 'repo': (choice or {}).get('repo') or '', 'running': [], 'learned': []}
     for row in rows:
         design = row['design']
         if row['state'] == ledger.READY:
@@ -96,6 +119,9 @@ def goal_view(db, goal):
         elif row['state'] == ledger.RUNNING:
             day = max(1, min(design['days'], (now - dt.datetime.fromisoformat(row['starts_at'])).days + 1))
             out['running'].append({'id': row['id'], 'title': design['title'], 'line': i18n.t('Day {} of {}', day, design['days'])})
+        elif row['state'] == ledger.LANDING:
+            out['running'].append({'id': row['id'], 'title': design['title'], 'line': i18n.t('Merged. Waiting until it’s live.') if 'landed' in ledger.receipts(db, row['id']) else
+                                   i18n.t('Merge its pull request yourself') if 'yours' in ledger.receipts(db, row['id']) else i18n.t('On its way into your website’s code')})
         else:
             out['learned'].append({'title': design['title'], 'line': sentence(design, row['result']) or i18n.t('Stopped before it told anything.'),
                                    'topics': [p['topic'] for p in design['change']]})

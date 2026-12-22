@@ -161,10 +161,51 @@ class Living(unittest.TestCase):
 
     def test_what_can_not_be_done(self):
         node = self.new(dict(op='add', type='text', text='One'))
-        got = self.say(node, 'what is the best CRM?', dict(ops=[], cannot=dict(why='question')))
-        self.assertEqual((got['done'], got['cannot']['why']), ([], 'question'))
+        got = self.say(node, 'what is the best CRM?', dict(ops=[], cannot=dict(why='chat')))
+        self.assertEqual((got['done'], got['cannot']['why']), ([], 'chat'))
         self.assertEqual(self.say(node, 'payments', dict(cannot=dict(why='connect', what='stripe')))['cannot'], dict(why='connect', service='stripe', name='Stripe'))
         self.assertEqual(self.say(node, 'x', dict(cannot=dict(why='connect', what='nothing-like-it')))['cannot'], dict(why='data'))
+
+    def test_a_question_back_is_answered_by_the_next_sentence(self):
+        node = self.new()
+        back = dict(ops=[], cannot=dict(why='unclear', what='Which two?'))
+        got = self.say(node, 'our numbers against two others, 90 days', [back, back])
+        self.assertIn('Do not ask back', self.asked[1])
+        self.assertEqual(got['cannot'], dict(why='unclear', what='Which two?'))
+        self.say(node, 'Harbor and Finch', dict(ops=[dict(op='add', type='text', text='Mine')]))
+        before = self.asked[-1].split('\nBEFORE ')[1]
+        for words in ('our numbers against two others, 90 days', 'Which two?', 'Harbor and Finch'):
+            self.assertIn(words, before)
+        self.say(node, 'add a list', dict(ops=[dict(op='add', type='list', title='L', items=['x'])]))
+        self.assertNotIn('\nBEFORE ', self.asked[-1])  # answered
+
+    def test_only_what_changed_is_said_to_be_done(self):
+        node = self.new(dict(op='rename', title='Garden'), dict(op='add', type='text', text='One'))
+        self.assertEqual(self.say(node, 'x', dict(ops=[dict(op='rename', title='Garden'), dict(op='period', days=14)]))['done'], [['period', 14]])
+
+        self.assertEqual(self.say(node, 'x', dict(ops=[dict(op='period', days=14)]))['cannot'], dict(why='same'))
+
+    def test_ideas_name_what_the_data_shows_without_its_numbers(self):
+        data = dict(services={'s/Us': dict(id='s/Us', name='S', own='Us', tables={}, metrics={'s/Us/v': dict(name='V', unit='%', good='up', series={'Us': [['2026-11-15', 78.8]]})})},
+                    records={}, not_connected={})
+        page, asked = dict(title='x', days=30, blocks=[]), []
+
+        def model(prompt):
+            asked.append(prompt)
+            return json.dumps(dict(ops=[dict(op='add', type='list', items=['Raise the 78.8 in 2 steps' if len(asked) == 1 else 'Raise it in 2 steps'])]))
+        ops, _ = page_shape.ask(model, page, 'ideas', data)
+        self.assertEqual((ops[0]['items'], len(asked)), (['Raise it in 2 steps'], 2))
+        asked.clear()
+        page_shape.ask(model, page, 'write: raise the 78.8', data)  # their own number stays
+        self.assertEqual(len(asked), 1)
+
+    def test_a_period_for_an_empty_page_asks_the_model_for_its_subject(self):
+        node = self.new()
+        period = dict(ops=[dict(op='period', days=14)])
+        got = self.say(node, 'the last 2 weeks', [period, period])
+        self.assertIn('leaves the page empty', self.asked[1])
+        self.assertEqual((got['done'], got['cannot']['why'], got['page']['days']), ([], 'unclear', 14))
+        self.assertEqual(self.say(node, 'my words', dict(ops=[dict(op='add', type='text', text='Mine')]))['page']['days'], 14)
 
     # --- tables from messages ---
 
@@ -187,6 +228,14 @@ class Living(unittest.TestCase):
         self.found = dict(missing=True)
         self.assertEqual(self.say(node, 'compare', dict(ops=[FIND]))['cannot']['why'], 'data')
         self.assertEqual(self.act('list')['items'], [])
+
+    def test_a_named_app_is_read_and_two_rows_of_one_name_both_stay(self):
+        self.mail(1, 'Lunch?', 'Are you in on Friday')
+        self.found = dict(QUOTES, title='x', columns=['Firm', 'What'], rows=[['Oak', 'a'], ['Oak', 'b'], ['Oak', 'c']])
+        got = self.say(self.new(), 'mijn mail', dict(ops=[dict(FIND, terms=[], language='Dutch', **{'from': ['gmail', 'browser']})]))
+        self.assertIn('Are you in on Friday', self.asked[1])
+        self.assertIn('your own words in Dutch', self.asked[1])
+        self.assertEqual([r[0] for r in got['page']['blocks'][0]['rows']], ['Oak', 'Oak (2)', 'Oak (3)'])
 
     def quotes(self):
         self.mail(1)
@@ -215,7 +264,7 @@ class Living(unittest.TestCase):
     def test_no_more_than_four_times_a_day(self):
         node, _ = self.quotes()
         for i in range(6):
-            self.mail(10 + i, 'Another quote')
+            self.mail(10 + i, f'Another quote {i}')
             self.app.living_tick('')
             self.clock.move(minutes=11)
             self.app.living_tick('')
@@ -279,7 +328,7 @@ class Living(unittest.TestCase):
 
 
 class Shape(unittest.TestCase):
-    def test_the_model_never_sees_a_value(self):
+    def test_what_the_model_gets_to_pick_with(self):
         data = dict(services={'s/Us': dict(id='s/Us', service='s', name='S', own='Us', tables={}, metrics={
             's/Us/v': dict(name='Visibility', unit='%', good='up', series={'Us': [['2026-11-14', 77.7], ['2026-11-15', 78.8]], 'Rival': [['2026-11-15', 66.6]]})})},
             reading={}, records={}, not_connected={})
@@ -288,8 +337,8 @@ class Shape(unittest.TestCase):
             dict(op='add', type='table', found=dict(QUOTES, find='x', at='x'))], data)
         self.assertEqual(page['blocks'][0]['with'], ['Rival'])
         told = page_shape.outline(page, data)
-        for value in ('77.7', '78.8', '66.6', '3,200'):
-            self.assertNotIn(value, told)
+        self.assertIn('{"Us": "78.8 (+1.1)", "Rival": "66.6"}', told)  # the highest first
+        self.assertNotIn('3,200', told)
         chart, numbers = page_shape.view(page, data)['blocks']
         self.assertEqual([s['values'] for s in chart['series']], [[77.7, 78.8], [None, 66.6]])  # a day without a number is a gap
         self.assertEqual(numbers['tiles'][0]['change'], [77.7, 78.8, 2])

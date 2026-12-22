@@ -12,6 +12,10 @@ order: 8
 
 Choose **New page**. Say in the field at the bottom what it should show, in any language, like "our AI visibility against two competitors" or "a table of the garden quotes". Or start writing. You can also ask for a page in a to-do's chat.
 
+Your Machine makes the best page it can from that, and you correct it from there. "Our two biggest competitors" is looked up in the numbers. If it asks something back, answer in the same field.
+
+The field only changes the page. For advice, or something to do like "email this every Monday", it offers **Open in chat**: a new to-do with your sentence filled in, which goes nowhere until you add it.
+
 ## Change it
 
 Say what to change in the same field: "last 90 days", "put the table first", "drop the sources". Or do it by hand:

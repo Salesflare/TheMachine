@@ -26,7 +26,7 @@ const PG_BODY={
  list:b=>html`<div class="pg-items">${b.items.map((x,i)=>html`<div><input type="checkbox" data-pg-done="${i}" aria-label="${x.text}"${x.done?html` checked`:''}><textarea rows="1" data-pg-item="${i}" aria-label="${t('Item')}">${x.text}</textarea>${x.todo?html`<a href="#chat=${x.todo}">${t('In To-dos')}</a>`:''}</div>`)}
  <div><i></i><textarea rows="1" data-pg-item="${b.items.length}" placeholder="${t('Add an item')}" aria-label="${t('Add an item')}"></textarea></div></div>`};
 // An empty page and what it waits for
-const pgWants=w=>html`<div class="pg-wants"><p>${w.why==='connect'?t('Connect {} to see this. The page then fills in by itself.',w.name):w.why==='reading'?t('{} is still reading. This page fills in by itself.',w.name):w.why==='working'?t('Making the page…'):t('Nothing about this in what you connected.')}</p>
+const pgWants=w=>html`<div class="pg-wants"><p>${w.why==='connect'?t('Connect {} to see this. The page then fills in by itself.',w.name):w.why==='reading'?t('{} is still reading. This page fills in by itself.',w.name):w.why==='working'?t('Making the page…'):w.why==='unclear'&&w.what?w.what:t('Nothing about this in what you connected.')}</p>
  ${w.why==='connect'?html`<button type="button" class="primary" data-pg="go" data-to="connect=${w.service}">${t('Connect {}',w.name)}</button>`:''}</div>`;
 // A chart: the owner's own line and up to three they compare it with, a scale at the
 // left, days below, and the day under the finger with its values in the names below. Shown as a table on request.

@@ -261,6 +261,19 @@ the same rule ("last seen" for someone never in direct contact).
   gap and at least two weeks (and under a year).
 - Future meetings show as "next meeting" on people and projects. A project's "last signal" is never in the future.
 
+### Filtering a list by describing it
+
+The Graph's search also takes a sentence. Typing searches names, with no model. When nothing found has the typed words
+in its name or address, a row offers to filter by it; a press or Enter makes one turn on the sign-in's small model
+without thinking (the background model without one; `graph_describe`, prompt in `machine/prompts/graph_filter.py`),
+some 600 tokens. The prompt has the sentence, today's date and the values the filters have here (industries, tags,
+boards and stages, at most 30 of each, plus any the sentence names), never the list, a person or a teammate's name.
+
+`machine/graph/describe.py` checks the answer: only filters and orders this kind of list has (`crm.KIND_FILTERS`,
+`crm.KIND_SORTS`), only values something here has. A teammate or organization is matched here by the name the sentence
+says. What nothing here has (`none`) and what no filter covers (`cant`, only words the sentence has) is said in one
+line. No answer within 8 seconds, or none that can be read, leaves the plain search. `evals/graph-filters` measures it.
+
 ### Projects
 
 Projects are named by the review agent (`finish_analysis` `projects: {"name": [event_ids]}`, `suggest` `project`) and
@@ -740,8 +753,31 @@ is one sealed row (`experiments`) and one to-do.
   under two weeks old, that its goal is active with experiments on, and that no running experiment measures the same
   thing. The state moves on with it, so an approval counts once. Telegram, voice, a connected AI, the CLI and agents
   can't approve.
-- What an approved one may do is a closed list (`ledger.STEPS`), today only `start`: the measuring begins. Anything
-  else, the owner does.
+- What an approved one may do is a closed list (`ledger.STEPS`): `start`, the measuring begins, and for a design that
+  carries `code`, `merge` before it. Anything else, the owner does.
+- With a repository on the goal, GitHub connected and Claude Code as the AI, `build.py` puts the approved-to-be pages into the
+  site's own code before the proposal is made (`code`, a patch). Claude Code gets one tool, a shell in the box (`box.py`) with the
+  repository's files, no history, network or sign-ins, and without the files that hold keys (`private`); its first line has to say it has no other tool, or it is stopped.
+- After its last command only plain files are read out, by name and size, and our own git makes the patch against the commit we
+  fetched. It must hold the pages' own words and little else, and pass the rules of a merge. Any no leaves the proposal
+  without code, with its text to copy. What it used counts toward the goal's week.
+- With `code` (`repository.py`), the press sends that exact patch into the one GitHub repository
+  chosen on the goal, bound to GitHub's own number for it, and nothing goes out before it. In order, each with a receipt
+  (`experiment_steps`): one commit on a new branch, a pull request, and once its checks pass a merge of that very commit,
+  by squash or merge commit as the repository does it. A needed review is waited for (two weeks at most) and no protection
+  is passed by. A repository with a merge queue is left to its owner: the to-do links the pull request for them to merge.
+- Each step looks at GitHub first, so one cut off by a restart is found again, never done twice. A stop or pause comes
+  before any step not yet sent, and a stop closes the pull request. One that comes while the merge is out says that the
+  change is already going live (`ledger.going_live`), also when GitHub's answer was lost.
+- It ends without a merge (`halted`, with a to-do saying why) when the patch no longer applies, a file it touches was
+  changed, renamed or deleted since the approved commit, or the branch was set back behind that commit (then a new proposal
+  is made), a check fails, somebody changed or closed the pull request or where it goes, the repository was renamed or
+  replaced, or it only rebases. Only text files a page is made of (`repository.PAGES`): no links, submodules, programs, dot
+  files, packages, build settings, scripts, tests or CI. When only other files changed, the same patch lands on top of the
+  newest version. All of it is looked at right before the merge. GitHub can't be told what code to expect there, so a
+  change in the moment between is found right after it: the landed commit has to hold the approved patch exactly, on
+  those files as approved, or nothing is measured and the to-do says so.
+- The measuring starts when GitHub reports a production deployment of that commit, or the owner presses It's live.
 - Its to-do carries no prepared step, so nothing that sends, merges or changes something finds one there. No agent
   works on it: Do it, its chat, a prepared-ahead run and a handoff to a coding agent are refused where they are queued
   (`todo_kinds.hands_off`), and so is every write of its words, evidence, draft or result by a review, a run or a

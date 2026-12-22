@@ -17,7 +17,7 @@ async function pagesDraw(again){const v=pgView,id=/^#pages\/(\d+)$/.exec(locatio
  catch(e){if(ask!==pgAsk||again)return;errCaught(e);pagesShown=null;setHTML(v,html`<div class="empty graph-load-failed" role="alert"><div><strong>${t('Couldn’t load this page.')}</strong></div><button data-pg="again">${t('Try again')}</button></div>`)}
  pageHead();pgFit()}
 // A page as the Machine gave it, on screen. One that waits for a service looks again by itself
-function pgTake(got){pagesShown=got.page;pgStarts=got.starts||[];pgRead=Date.now();const w=pagesShown.wants;if(w?.why==='data'&&!pgSay)pgSaid=w.say;pgPaint();pageHead();clearTimeout(pgTimer);if(w&&w.why!=='data'||pagesShown.services.some(s=>s.state==='reading'))pgTimer=setTimeout(pgAgain,15000)}
+function pgTake(got){pagesShown=got.page;pgStarts=got.starts||[];pgRead=Date.now();const w=pagesShown.wants;if(w?.why==='data'&&!pgSay)pgSaid=w.say;pgPaint();pageHead();clearTimeout(pgTimer);if(['connect','reading','working'].includes(w?.why)||pagesShown.services.some(s=>s.state==='reading'))pgTimer=setTimeout(pgAgain,15000)}
 const pgAgain=()=>{if(!pgView.hidden&&pagesShown&&!pgBusy&&!pgEditing())pagesDraw(true)};
 addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-pgRead>60000)pgAgain()});
 const pgEditing=()=>document.activeElement?.matches('#pages textarea,.pg-name textarea')&&(document.activeElement.id!=='pg-ask'||document.activeElement.value);

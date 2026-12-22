@@ -179,6 +179,16 @@ def fake_help(config, prompt, model=None, thinking=None):
     return ' '.join(re.split(r'(?<=[.!?])\s+', ' '.join(text.split()))[:3]) + ' [1]'
 
 
+def fake_describe(config, prompt):
+    """The Graph search's stand-in model (machine/prompts/graph_filter.py): a few words it knows become filters, a
+    salary is something no filter covers, the rest nothing. No model runs."""
+    said = prompt.rsplit('<sentence>', 1)[-1].lower()
+    known = {'data': ('title', 'data'), 'founder': ('title', 'founder'), 'software': ('industry', 'software'), 'belgium': ('country', 'BE'),
+             'us': ('country', 'US'), 'netherlands': ('country', 'NL'), 'london': ('city', 'London'), 'sales': ('board', 'Sales'), 'big': ('size', '201-1000,1000+'),
+             'since summer': ('last_to', f'{dt.date.today().year}-09-22'), 'waiting': ('waiting', 1), 'first': ('sort', 'last_old'), 'salary': ('cant', ['salary'])}
+    return json.dumps(dict(answer for word, answer in known.items() if re.search(rf'\b{word}', said)))
+
+
 def fake_ask(config, prompt):
     """Ask from search's stand-in model: a few keywords get NONE; a question gets one line on the best message found,
     cited as [1], and one on the first promise, fact, summary or meeting notes the prompt has for it (ask_memory.py),
@@ -562,6 +572,7 @@ def main():
     seed_model(app)
     app.help_model = fake_help
     app.ask_model = fake_ask
+    app.describe_model = fake_describe
     app.notes_model = fake_notes
     app.summary_model = fake_summary
     seed_transcript(app)

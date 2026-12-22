@@ -7,7 +7,7 @@ const crmPaneOf=list=>String(list).startsWith('projects')?'projects':list==='org
 var teamFilters=(()=>{try{return JSON.parse(localStorage.getItem('graph-team-filters')||'{}')||{}}catch{return{}}})();
 const crmTeam=()=>!!(graphLocal&&graphListsTeam);
 // a filter its list no longer has (saved before) is left out
-const CRM_KEYS={people:['owner','tag','org','closeness','last_contact','open_project'],orgs:['owner','tag','industry','specialty','size','country','last_contact','open_project']};
+const CRM_KEYS={people:['title','role','org','industry','country','city','closeness','last_contact','last_from','last_to','owner','tag','open_project'],orgs:['industry','specialty','role','size','country','city','last_contact','last_from','last_to','owner','tag','open_project']};
 const crmF=pane=>{const f=(crmTeam()?teamFilters:crmFilters)[pane]||{},ok=!crmTeam()&&CRM_KEYS[pane];return ok?Object.fromEntries(Object.entries(f).filter(([k])=>ok.includes(k))):f};
 const viaNames=n=>String(n.via||'').replace(/^via\s+/i,'').split(/,\s*|\s+and\s+/).map(x=>x.trim()).filter(Boolean);
 const teamSharers=()=>[...new Set(['people','orgs','projects','projects_done'].flatMap(k=>(graphLocal?.[k]||[]).flatMap(viaNames)))].sort((a,b)=>a.localeCompare(b));
@@ -16,7 +16,7 @@ function teamKept(list){const items=graphLocal?.[list]||[];if(!crmTeam()||list==
 const crmQuery=list=>list==='warmup'?'':Object.entries(crmF(crmPaneOf(list))).filter(([,v])=>v!==''&&v!=null).map(([k,v])=>`&${k}=${encodeURIComponent(v)}`).join('');
 const crmKey=(list,sort)=>`graph:${list}:${sort}${crmQuery(list)?':'+crmQuery(list):''}${crmTeam()&&list==='projects'?':'+teamPickOf(graphLocal?.projects||[]):''}`;  /* the team's Mine / Needs me / All is its own page */
 const crmCount=pane=>Object.values(crmF(pane)).filter(v=>v!==''&&v!=null).length;
-const crmSet=(pane,f)=>{const team=crmTeam(),all=team?teamFilters:crmFilters;all[pane]=Object.fromEntries(Object.entries(f).filter(([,v])=>v!==''&&v!=null));try{localStorage.setItem(team?'graph-team-filters':'graph-filters',JSON.stringify(all))}catch{}graphTabsPaint(pane);if(pane==='projects')boardRedraw()};
+const crmSet=(pane,f)=>{describeNote=null;const team=crmTeam(),all=team?teamFilters:crmFilters;all[pane]=Object.fromEntries(Object.entries(f).filter(([,v])=>v!==''&&v!=null));try{localStorage.setItem(team?'graph-team-filters':'graph-filters',JSON.stringify(all))}catch{}graphTabsPaint(pane);if(pane==='projects')boardRedraw()};
 const crmBoards=()=>(graphMineBoards||graphBoards||[]).filter(b=>!b.team);
 const ownerName=id=>id==='me'?'you':graphOwners.find(m=>m.id===id)?.name||'a teammate';
 // The Mine tab is the owner's own Graph, so it has no Mine button (Filter has Owner). The Team tab's projects have
@@ -26,11 +26,13 @@ const crmTools=(pane,tab)=>html`<div class="graph-tools">${pane==='projects'&&ta
 const CRM_LAST={'30':'In the last 30 days','90':'30 to 90 days ago',older:'Over 90 days ago'},CRM_SIZE={'1-10':'1 to 10','11-50':'11 to 50','51-200':'51 to 200','201-1000':'201 to 1,000','1000+':'Over 1,000'};
 const countryName=c=>{try{return new Intl.DisplayNames([I18N.lang||'en'],{type:'region'}).of(String(c).toUpperCase())||c}catch{return c}};
 const CRM_STATE={'heating up':'Busier lately',active:'Steady',cooling:'Quieter lately',dormant:'Quiet'};
+const sizeName=v=>String(v).split(',').map(s=>t(CRM_SIZE[s]||s)).join(', ');
 const CRM_LABEL={waiting:()=>t('No reply in 10+ days'),by:v=>t('Shared by {}',v),state:v=>t('State: {}',t(CRM_STATE[v]||v)),owner:v=>t('Owner: {}',ownerName(v)),tag:v=>t('Tag: {}',v),board:v=>t('Board: {}',crmBoards().find(b=>String(b.id)===String(v))?.name||v),stage:v=>t('Stage: {}',v),org:v=>t('Organization: {}',v),
  value_min:v=>t('Value from {}',money(+v)),value_max:v=>t('Value up to {}',money(+v)),close_from:v=>t('Closes from {}',closeDay(v)),close_to:v=>t('Closes by {}',closeDay(v)),
- closeness:v=>t('Closeness: {}',t(CLOSENESS_UI[v]||v)),last_contact:v=>t('Last contact: {}',i18nLower(t(CRM_LAST[v]||v))),open_project:()=>t('Has an open project'),industry:v=>t('Industry: {}',v),specialty:v=>t('Specialty: {}',v),size:v=>t('Size: {}',t(CRM_SIZE[v]||v)),country:v=>t('Country: {}',countryName(v))};
-const crmChips=pane=>html`${Object.entries(crmF(pane)).filter(([k,v])=>CRM_LABEL[k]&&v!=='').map(([k,v])=>html`<span class="chip">${CRM_LABEL[k](v)}</span>`)}`;
-const crmActive=pane=>{const on=orEmpty(crmChips(pane));return on?html`<p class="graph-active">${on}<button type="button" class="link" data-crm-clear="${pane}">Clear</button></p>`:''};
+ closeness:v=>t('Closeness: {}',t(CLOSENESS_UI[v]||v)),last_contact:v=>t('Last contact: {}',i18nLower(t(CRM_LAST[v]||v))),open_project:()=>t('Has an open project'),industry:v=>t('Industry: {}',v),specialty:v=>t('Specialty: {}',v),title:v=>t('Job title: {}',v),role:v=>t('To you: {}',v),city:v=>t('City: {}',v),last_from:v=>t('In touch since {}',closeDay(v)),last_to:v=>t('No contact since {}',closeDay(v)),size:v=>t('Size: {}',sizeName(v)),country:v=>t('Country: {}',countryName(v))};
+// Each filter on is a chip: press it to change it in the sheet, its × takes it off
+const crmChips=pane=>html`${Object.entries(crmF(pane)).filter(([k,v])=>CRM_LABEL[k]&&v!=='').map(([k,v])=>{const l=CRM_LABEL[k](v);return html`<span class="chip crm-chip"><button type="button" data-crm-edit="${k}" data-crm-pane="${pane}">${l}</button><button type="button" data-crm-drop="${k}" data-crm-pane="${pane}" aria-label="${t('Remove {}',l)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></span>`})}`;
+const crmActive=pane=>{const on=orEmpty(crmChips(pane));return html`${on?html`<p class="graph-active">${on}<button type="button" class="link" data-crm-clear="${pane}">Clear</button></p>`:''}${describeSaid(pane)}`};
 const ownerRow=n=>kv('Owner',html`<label class="owner-pick"><select data-owner-pick="${n.id}" aria-label="Owner of ${n.name}"><option value="me"${n.owner?'':html` selected`}>You</option>${graphOwners.map(m=>html`<option value="${m.id}"${n.owner===m.id?html` selected`:''}>${m.name}</option>`)}${n.owner&&!graphOwners.some(m=>m.id===n.owner)?html`<option value="${n.owner}" selected>${n.owner_name||'Not in your Fleet now'}</option>`:''}</select></label>`);
 const changeText=c=>c.field==='owner'?`Owner set to ${c.new?.id==='me'?'you':c.new?.name||'a teammate'}`:c.field==='merged'?`Merged in ${c.new?.name||''}`:c.field==='split'?`Split off ${c.new?.name||''}`:c.field==='job'?(c.old?t('Now {}, was {}',jobText(c.new),jobText(c.old)):t('Now {}',jobText(c.new))):c.field==='crm_sync'?crmSyncText(c):c.field==='linkedin_welcome'?c.new?.sequence?t(c.new.step==='invite'?'Sent a LinkedIn invite ({})':'Sent a LinkedIn message ({})',c.new.sequence):t(c.new?.step==='invite'?'Sent a LinkedIn invite (LinkedIn welcome)':'Sent a LinkedIn message (LinkedIn welcome)'):'Changed';
 /* a new title or company LinkedIn shows (linkedin_connections.py) */
@@ -49,20 +51,23 @@ const crmShow=(wide,tall)=>{const d=$('#crm-dialog');d.classList.toggle('wide',!
 const crmSay=t=>{const er=$('#crm-form [data-crm-error]');if(er){er.textContent=t;er.hidden=!t}};
 const opt=(v,t,on)=>html`<option value="${v}"${on?html` selected`:''}>${t}</option>`;
 function crmStages(board,current){const bs=crmBoards(),pick=bs.find(b=>String(b.id)===String(board)),names=[...new Set((pick?[pick]:bs).flatMap(b=>(b.stages||[]).map(s=>s.name)))];return html`${opt('','Any stage',!current)}${names.map(s=>opt(s,s,s===current))}`}
-function crmFilterOpen(pane){const f=crmF(pane);crm={mode:'filter',pane};
+function crmFilterOpen(pane,at){const f=crmF(pane);crm={mode:'filter',pane};
  if(crmTeam()){setHTML($('#crm-form'),html`${crmHead(t('Filter the team’s {}',i18nLower(t(GRAPH_TABS[pane].label))))}<label class="ed-field">Shared by<select name="by">${opt('','Anyone',!f.by)}${teamSharers().map(m=>opt(m,m,f.by===m))}</select></label>${pane==='people'?html`<label class="ed-field">Organization<input name="org" value="${f.org||''}" placeholder="Name or website" autocomplete="off"></label>`:''}${pane==='projects'?html`<label class="ed-field">State<select name="state">${opt('','Any state',!f.state)}${Object.entries(CRM_STATE).map(([k,t])=>opt(k,t,f.state===k))}</select></label>`:''}${crmFoot('Show results',html`<button type="button" class="ghost" data-crm-clear-all>Clear all</button>`)}`);return crmShow()}
- const pick=(name,label,choices,any='Any')=>html`<label class="ed-field">${label}<select name="${name}">${opt('',any,!f[name])}${choices.map(([v,l])=>opt(v,l,String(f[name]??'').toLowerCase()===String(v).toLowerCase()))}</select></label>`,
+ const pick=(name,label,choices,any='Any')=>html`<label class="ed-field">${label}<select name="${name}">${opt('',any,!f[name])}${f[name]&&!choices.some(([v])=>String(v).toLowerCase()===String(f[name]).toLowerCase())?opt(f[name],name==='country'?countryName(f[name]):name==='size'?sizeName(f[name]):f[name],true):''}${choices.map(([v,l])=>opt(v,l,String(f[name]??'').toLowerCase()===String(v).toLowerCase()))}</select></label>`,
   box=(name,label,ph,x='')=>html`<label class="ed-field">${label}<input name="${name}" value="${f[name]??''}" placeholder="${ph}" autocomplete="off"${x}></label>`,
   owner=graphOwners.length?pick('owner','Owner',[['me','You'],...graphOwners.map(m=>[m.id,m.name])],'Anyone'):'',
   tag=graphTags.length?pick('tag','Tag',graphTags.map(x=>[x.tag,x.tag]),'Any tag'):'',
   org=box('org','Organization','Name or website'),
+  title=box('title','Job title',t('Like founder, CEO'),html` maxlength="200"`),role=box('role','What they are to you',t('Like customer'),html` maxlength="200"`),city=box('city','City','Any',html` maxlength="200"`),industry=box('industry','Industry','Any industry',html` maxlength="200"`),
+  country=graphCountries.length||f.country?pick('country','Country',graphCountries.map(c=>[c,countryName(c)]).sort((a,b)=>a[1].localeCompare(b[1]))):'',
+  since=html`<div class="ed-row3"><label class="ed-field">In touch since<input name="last_from" type="date" value="${f.last_from||''}"></label><label class="ed-field">No contact since<input name="last_to" type="date" value="${f.last_to||''}"></label></div>`,
   last=pick('last_contact','Last contact',Object.entries(CRM_LAST).map(([v,l])=>[v,t(l)])),
   open=html`<label class="ed-check"><input type="checkbox" name="open_project" value="1"${f.open_project?html` checked`:''}> Has an open project</label>`,
-  fields=pane==='people'?html`<div class="ed-row3">${pick('closeness','Closeness',Object.entries(CLOSENESS_UI).map(([v,l])=>[v,t(l)]))}${last}</div>${org}${owner}${tag}${open}`
-  :pane==='orgs'?html`${box('industry','Industry','Any industry',html` maxlength="200"`)}${box('specialty','Specialty','Any specialty',html` maxlength="200"`)}<div class="ed-row3">${pick('size','Size',Object.entries(CRM_SIZE).map(([v,l])=>[v,t(l)]))}${last}</div>${graphCountries.length?pick('country','Country',graphCountries.map(c=>[c,countryName(c)]).sort((a,b)=>a[1].localeCompare(b[1]))):''}${owner}${tag}${open}`
+  fields=pane==='people'?html`<div class="ed-row3">${title}${role}${org}${industry}${country}${city}${pick('closeness','Closeness',Object.entries(CLOSENESS_UI).map(([v,l])=>[v,t(l)]))}${last}</div>${since}<div class="ed-row3">${owner}${tag}</div>${open}`
+  :pane==='orgs'?html`<div class="ed-row3">${industry}${box('specialty','Specialty','Any specialty',html` maxlength="200"`)}${role}${pick('size','Size',Object.entries(CRM_SIZE).map(([v,l])=>[v,t(l)]))}${country}${city}</div>${last}${since}<div class="ed-row3">${owner}${tag}</div>${open}`
   :html`${owner}${crmBoards().length?html`<div class="ed-row3">${pick('board','Board',crmBoards().map(b=>[b.id,b.name]),'Any board')}<label class="ed-field">Stage<select name="stage">${crmStages(f.board,f.stage)}</select></label></div>`:''}${tag}${org}<div class="ed-row3">${box('value_min','Value from','Any',html` inputmode="decimal"`)}${box('value_max','Value up to','Any',html` inputmode="decimal"`)}</div><div class="ed-row3"><label class="ed-field">Closes from<input name="close_from" type="date" value="${f.close_from||''}"></label><label class="ed-field">Closes by<input name="close_to" type="date" value="${f.close_to||''}"></label></div><label class="ed-check"><input type="checkbox" name="waiting" value="1"${f.waiting?html` checked`:''}> No reply in 10+ days</label>`;
  setHTML($('#crm-form'),html`${crmHead(t('Filter {}',i18nLower(t(GRAPH_TABS[pane].label))))}${fields}${crmFoot('Show results',html`<button type="button" class="ghost" data-crm-clear-all>Clear all</button>`)}`);
- crmShow()}
+ crmShow();if(at)$('#crm-form').elements[at]?.focus()}
 async function crmImportOpen(pane){crm={mode:'import',kind:pane==='projects'?'project':pane==='orgs'?'org':'person',text:'',name:'',mapping:null,seen:null,check:null,own:false,typeOff:new Set(),fixOff:new Set(),fixOpen:false};crmImportDraw()}
 const CRM_FIX_TYPES=['spaces','case','split','email','phone','website','date','value','tags','stage','merge'];
 const crmFixArgs=c=>({fixes:{types:c.typeOff.size?CRM_FIX_TYPES.filter(t=>!c.typeOff.has(t)):'all',off:[...c.fixOff]},...(c.check?.state==='done'?{ai_run:c.check.id}:{})});
@@ -124,10 +129,12 @@ $('#crm-form').addEventListener('submit',async e=>{e.preventDefault();const c=cr
   if(c.mode==='org-site'){if(!v('website'))return crmSay('Type a website, like acme.io.');const r=await graphPost('graph_org_merge',{node_id:c.id,website:v('website')});$('#crm-dialog').close();toast('Added.');return crmAfter(r.node_id)}}
  catch(x){errCaught(x);crmSay(x.message)}finally{btn.disabled=false}});
 $('#crm-dialog').addEventListener('close',e=>{if(!e.currentTarget.open)crm=null});
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-crm-filter],[data-crm-clear],[data-crm-import],[data-crm-undo-import],[data-org-split],[data-org-merge],[data-org-apart],[data-org-same],[data-org-site],[data-crm-waiting]');if(!t)return;
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-crm-filter],[data-crm-clear],[data-crm-edit],[data-crm-drop],[data-crm-import],[data-crm-undo-import],[data-org-split],[data-org-merge],[data-org-apart],[data-org-same],[data-org-site],[data-crm-waiting]');if(!t)return;
  e.preventDefault();e.stopPropagation();t.closest('details')?.removeAttribute('open');
  if(t.dataset.crmFilter)return crmFilterOpen(t.dataset.crmFilter);
  if(t.dataset.crmClear)return crmSet(t.dataset.crmClear,{});
+ if(t.dataset.crmEdit)return crmFilterOpen(t.dataset.crmPane,t.dataset.crmEdit);
+ if(t.dataset.crmDrop){const {crmPane:p,crmDrop:k}=t.dataset,{[k]:_,...rest}=crmF(p);crmSet(p,rest);return [...document.querySelectorAll(`#people-view [data-crm-filter="${p}"]`)].find(b=>b.offsetParent)?.focus()}
  if(t.dataset.crmImport)return crmImportOpen(t.dataset.crmImport);
  if(t.hasAttribute('data-crm-waiting')){const f={...crmF('projects')};if(f.waiting)delete f.waiting;else f.waiting='1';return crmSet('projects',f)}
  if(t.hasAttribute('data-org-same'))return crmOrgOpen('org-same');
@@ -289,6 +296,6 @@ $('#people-view').onsubmit=async e=>{const kf=e.target.closest('.known-form');if
   catch(err){errCaught(err);const k=ORG_FIELDS.find(([k,t])=>new RegExp('^('+t.split(' ')[0]+'|'+k.replace('_url','').replace('_',' ')+')\\b','i').test(err.message))?.[0];if(k&&k in changed)orgErrors(o,[[k,err.message]]);else toast(err.message,true)}finally{if(b?.isConnected)b.disabled=false}return}
  const n=e.target.closest('.name-form');if(n){e.preventDefault();const b=n.querySelector('button');b.disabled=true;try{const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'graph_rename',args:{node_id:n.dataset.nodeId,name:n.newname.value.trim()}})});n.hidden=true;toast('Renamed.');await people(r.node_id||graphNode,true)}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}return}};
 // Typing searches after a short pause, Enter and Find at once; an empty box is the list again, with no wait.
-let graphTyping=0;const graphFind=()=>{clearTimeout(graphTyping);people('')};
+let graphTyping=0;const graphFind=()=>{clearTimeout(graphTyping);describeWant=$('#people-query').value.trim();people('')};
 $('#people-find').onclick=graphFind;$('#people-query').onkeydown=e=>{if(e.key==='Enter')graphFind()};
 $('#people-query').oninput=()=>{clearTimeout(graphTyping);if(!$('#people-query').value.trim()){graphFind();return}graphTyping=setTimeout(()=>people(''),150)};

@@ -25,7 +25,7 @@ JOB, OTHER = 'a' * 32, 'b' * 32
 # The Gateway, from a state file the test writes; every load of OpenClaw and every call is logged, with which program
 # made it. The helper (only) can be made to crash mid-call or to fail as a stale process would.
 GATEWAY = r"""
-import {readFileSync, appendFileSync} from 'node:fs';
+import {readFileSync, appendFileSync, existsSync, writeFileSync} from 'node:fs';
 import {basename} from 'node:path';
 const DIR = process.env.FAKE_GATEWAY_DIR;
 const who = basename(process.argv[1] || '');
@@ -38,7 +38,18 @@ export async function callGatewayFromCli(method, options, params, scope) {
   if (helper && state.crash) process.exit(3);
   if (helper && state.stale) throw Object.assign(new Error('unauthorized: gateway token mismatch'), {name: 'GatewayClientRequestError'});
   if (state.offline) throw new Error('connect ECONNREFUSED 127.0.0.1:18789');
-  if (method === 'agent') return {runId: params.idempotencyKey};
+  if (method === 'agent') {
+    // As the Gateway does: a key it has, admitted or still being admitted, answers with its run and starts nothing.
+    const file = DIR + '/run-' + params.idempotencyKey;
+    if (existsSync(file)) return {runId: params.idempotencyKey, status: 'in_flight'};
+    if (helper && state.dies === 'before') process.exit(3);
+    writeFileSync(file, params.message);
+    log({ran: params.idempotencyKey});
+    if (helper && state.dies === 'after') process.exit(3);  // taken, and no answer ever comes
+    if (helper && state.dies === 'silent') await new Promise(done => setTimeout(done, 60000));
+    if (helper && state.dies === 'timeout') throw new Error('gateway request timeout for agent');
+    return {runId: params.idempotencyKey};
+  }
   if (method === 'agent.wait') return (state.runs || {})[params.runId] ?? {status: 'timeout'};
   if (method === 'sessions.describe') return state.describe ?? {session: {activeRunIds: [params.key.slice(-32)]}};
   if (method === 'sessions.abort') return params.runId ? (state.abort ?? {ok: true, status: 'aborted', abortedRunId: params.runId}) : {ok: true};
@@ -151,14 +162,14 @@ class SameReceipts(Rig):
 
 
 class Lifecycle(Rig):
-    def test_a_preparation_started_checked_and_finished_loads_openclaw_twice_not_once_per_check(self):
+    def test_a_preparation_started_checked_and_finished_loads_openclaw_once(self):
         start = {'action': 'start', 'kind': 'preparation', 'job_id': JOB, 'session_job_id': JOB, 'message': 'Draft the reply.'}
         self.assertEqual(self.check(start)['status'], 'admitted')
         for _ in range(6):
             self.assertEqual(self.check(requested('preparation'))['status'], 'pending')
         self.gateway({'runs': {JOB: {'status': 'ok', 'endedAt': 1}}})
         self.assertEqual(self.check(requested('preparation'))['status'], 'ok')
-        self.assertEqual(len(self.loads('preparation-run.mjs')), 1, 'the start, by the program')
+        self.assertEqual(self.loads('preparation-run.mjs'), [], 'the start too, by the helper')
         self.assertEqual(len(self.loads('preparation-status-service.mjs')), 1)
         self.assertEqual([e['method'] for e in self.log() if e.get('method')], ['agent'] + ['agent.wait'] * 7)
 
@@ -359,6 +370,87 @@ class Lifecycle(Rig):
         self.assertEqual(self.loads('preparation-status-service.mjs'), [])
 
 
+class OneRun(Rig):
+    """A Do it's start through the helper: whatever happens to the helper, the Gateway runs it exactly once."""
+    START = {'action': 'start', 'kind': 'preparation', 'job_id': JOB, 'session_job_id': JOB, 'message': 'Draft the reply.'}
+
+    def ran(self):
+        return [e['ran'] for e in self.log() if e.get('ran')]
+
+    def sent(self):
+        return [(e['who'], e['params']) for e in self.log() if e.get('method') == 'agent']
+
+    def test_it_sends_what_the_program_sends_and_reads_the_same(self):
+        full = {**self.START, 'thinking': 'low', 'provider': 'openai', 'model': 'gpt-5.5', 'background': True, 'fast': False, 'browsing_context': 'Pages read'}
+        by_helper = self.check(full)
+        by_program = self.program({**full, 'job_id': OTHER, 'session_job_id': OTHER})
+        self.assertEqual({**by_helper, 'run_id': ''}, {**by_program, 'run_id': ''})
+        (one, sent), (two, again) = self.sent()
+        self.assertEqual((one, two), ('preparation-status-service.mjs', 'preparation-run.mjs'))
+        self.assertEqual(json.dumps(sent).replace(JOB, OTHER), json.dumps(again))
+
+    def test_a_helper_that_took_the_start_and_died_before_answering_leaves_one_run(self):
+        self.gateway({'dies': 'after'})
+        with self.assertLogs(run_status.LOG, 'WARNING'):
+            self.assertEqual(self.check(self.START)['status'], 'admitted')
+        self.assertEqual(self.ran(), [JOB], 'one run')
+        (one, first), (two, again) = self.sent()
+        self.assertEqual((one, two), ('preparation-status-service.mjs', 'preparation-run.mjs'))
+        self.assertEqual(first, again, 'the same key and the same content')
+
+    def test_a_helper_that_died_before_the_gateway_took_it_leaves_one_run(self):
+        self.gateway({'dies': 'before'})
+        with self.assertLogs(run_status.LOG, 'WARNING'):
+            self.assertEqual(self.check(self.START)['status'], 'admitted')
+        self.assertEqual(self.ran(), [JOB])
+
+    def test_a_helper_that_never_answers_is_stopped_and_the_next_try_confirms_the_same_run(self):
+        self.gateway({'dies': 'silent'})
+        with patch.object(run_status, 'START_SECONDS', 4), self.assertLogs(run_status.LOG, 'WARNING'):
+            self.assertEqual(self.check(self.START), {'status': 'unavailable', 'reason': 'runner_timeout'})
+        self.gateway({})
+        self.assertEqual(self.check(self.START)['status'], 'admitted')
+        self.assertEqual(self.ran(), [JOB])
+
+    def test_a_gateway_too_busy_to_answer_in_time_is_asked_again_under_the_same_key(self):
+        self.gateway({'dies': 'timeout'})
+        self.assertEqual(self.check(self.START)['reason'], 'timeout')
+        self.assertEqual(self.check(self.START)['status'], 'admitted')
+        self.assertEqual(self.ran(), [JOB])
+
+    def test_a_helper_stopped_for_a_check_that_hung_leaves_its_start_to_the_program(self):
+        self.gateway({'dies': 'silent'})
+        got = []
+        start = threading.Thread(target=lambda: got.append(self.check(self.START)))
+        with self.assertLogs(run_status.LOG, 'WARNING'):
+            start.start()
+            until = time.monotonic() + 20
+            while not self.ran() and time.monotonic() < until:
+                time.sleep(0.05)
+            helper = next(iter(run_status._helpers.values()))
+            helper.failed('hung', helper.service.proc)
+            start.join(30)
+        self.assertEqual(got[0]['status'], 'admitted')
+        self.assertEqual(self.ran(), [JOB])
+
+    def test_images_other_kinds_and_the_helper_off_go_through_the_program(self):
+        image = {'type': 'image', 'mimeType': 'image/png', 'fileName': 'a.png', 'content': 'aGk='}
+        self.check({**self.START, 'attachments': [image]})
+        self.check({'action': 'start', 'kind': 'routine', 'job_id': OTHER, 'message': 'Go.'})
+        self.check({**self.START, 'job_id': 'c' * 32, 'session_job_id': 'c' * 32}, self.config(status_service=False))
+        self.assertEqual({who for who, _ in self.sent()}, {'preparation-run.mjs'})
+
+    def test_it_is_ready_before_the_start_is_sent(self):
+        run_status.warm(self.app.config)
+        until = time.monotonic() + 20
+        while not self.log() and time.monotonic() < until:
+            time.sleep(0.05)
+        self.assertEqual(len(self.loads('preparation-status-service.mjs')), 1)
+        self.assertEqual(self.check(self.START)['status'], 'admitted')
+        self.assertEqual(len(self.loads('preparation-status-service.mjs')), 1)
+        run_status.warm(self.config(status_service=False))
+
+
 class SignIns(Rig):
     """A Claude sign-in (Claude Code through OpenClaw's claude-cli runtime), Sign in with ChatGPT and an API key: the
     start and the background model it names go as before, through the program; the checks go to the helper and read
@@ -514,7 +606,7 @@ class Preparations(Journeys):
     def test_a_preparation_runs_to_its_end(self):
         seen = self.same([{}, {}, {}, self.ends({'status': 'ok', 'endedAt': 1})], 'p-finish')
         self.assertEqual(seen, [('running', None, 'running')] * 3 + [('queued', 'run_ended_without_preparation', 'ok')])
-        self.assertEqual(len(self.loads('preparation-run.mjs')), 1 + 4, 'with the helper only the start; before, every check too')
+        self.assertEqual(len(self.loads('preparation-run.mjs')), 4, 'none with the helper; before, the start and every check')
 
     def test_a_preparation_on_a_signed_out_claude_fails_as_before(self):
         self.assertEqual(self.same([{}, {}, self.ends(SIGNED_OUT)], 'p-claude')[-1], ('queued', 'ai_run_failed', 'error'))

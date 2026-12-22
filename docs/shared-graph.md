@@ -286,6 +286,14 @@ shared**.
 - **Share board…** on a board's ⋯ menu: the Fleet's confirmed teammates, one line on what they get ("Robin gets these 12
   projects with their full timelines, deals too. Personal and other companies never go."), and **Share** or **Stop
   sharing**. The board's header says "Shared with Robin".
+- **"Ada emailed them yesterday"** over the box of an Inbox reply, a to-do's draft and a new email
+  (`machine/app/teammate_line.py`, `dashboard/events-teammate.js`): the last of the company to write to or meet that person
+  was a teammate, in the last 7 days, in a conversation the owner isn't in. Only from what went to the whole team (never a
+  blob marked `only`, which can be sensitive), from a confirmed member who still shares, on a Work account of that Fleet's
+  company, with sharing on and data fetched in the last hour. Two Fleets at one
+  domain: only the one the owner placed the account in (`_fleet_of`). A meeting only from its shared record with the
+  teammate among its guests, never from a line alone. The dashboard asks again when `fleet.stamp` changes. Read on this Machine at the moment it is shown: no call, no
+  model, no copy kept. Why there is no line is never said.
 - On a teammate's client thread, its attachments open from the dashboard (served as downloads, never run).
 
 **What's shared**, a pane per Work Fleet on the Fleet tab (also in Settings):

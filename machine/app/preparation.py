@@ -227,6 +227,8 @@ def newer_activity_lines(found):
 
 # The end of a start that carries on in a session with earlier work.
 SAME_SESSION = '\nThis continues the SAME session, with earlier work in context. Before changing anything in an app, read assistant_signals preparation_history (offset 0, then any next_offset): a compact list of earlier calls. Summaries are shortened: when reconciling a call, request preparation_history with its call_ref, offset 0 and any next_offset for exact saved parameters and receipts. If detail_complete=false, check the retained transcript or original app for the missing suffix. Do not repeat an external step that already happened; check uncertain ones against the app first. If the owner\'s latest note asks for something different (a rewrite, another approach), do that. Saving your result or a blocker is always allowed.'
+RAN_LONG = ('\nThe run before this one was stopped at its time limit. Go on from what it already found instead of starting over. Save the result as soon as it is '
+            'usable. If a page or tool keeps failing, stop trying it, save the rest and say what is missing.')
 
 
 # Without a confirmed completion by then, a preparation stops: 25 minutes plus 10 for connection outages.
@@ -778,7 +780,13 @@ class PreparationApp(PrepStartsApp):
             # Old enough that it can't still be waiting in the queue: the runner also checks the run is still in its session.
             request['probe']=(dt.datetime.fromisoformat(now())-dt.datetime.fromisoformat(job['started_at'])).total_seconds()>=PREPARATION_PROBE_SECONDS
         begun=time.monotonic()
+        kept=None
         if action=='start':
+            if getattr(self,'status_helper',False):run_status.warm(self.config)  # what sends it gets ready meanwhile
+            with self.store.connect() as db:kept=preparation_state.kept_start(db,request)
+        if kept and not start_message.too_long(kept['message'],PROMPT_LIMIT):request=kept
+        elif action=='start':
+            kept=None
             self.handled_ask(job['suggestion_id'],job['job_id'])  # Slack reads what rests while the run works, not once it saves
             with self.store.connect() as db:
                 chosen=db.execute("SELECT payload,source FROM action_jobs WHERE suggestion_id=? AND id=? AND status='local_preparation'",(job['suggestion_id'],job.get('action_id'))).fetchone()
@@ -871,11 +879,12 @@ class PreparationApp(PrepStartsApp):
             if self.one_turn(job,request,start,card,time.monotonic()-begun):return  # a plain reply: done, saved and on record already
         built=time.monotonic()
         result=self.resend(request,runner,lambda:self.still_starting(job)) if action=='start' else runner(request)
+        if result.get('status')=='error' and result.get('error')=='runtime_timeout':result={**result,'status':'timed_out'}  # OpenClaw can end a run at its time limit as an error
         if action=='start':
             # Where a start's time went, before the AI sees it: putting its message together (by part) and the runner's
             # call to the Gateway. Part names and seconds only (docs/operations.md).
             LOG.info('preparation start timing job=%s context=%s build=%.1fs runner=%.1fs status=%s parts=%s',job['job_id'],
-                     'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),start.slowest())
+                     'kept' if kept else 'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),'-' if kept else start.slowest())
             if result.get('status')=='admitted':self.run_admitted(job['job_id'],built-begun,time.monotonic()-built)
         if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (result_files.py)
             with self.store.connect() as db:  # not while its save is held: that save keeps them once it lands (handled_check.py)
@@ -997,6 +1006,7 @@ class PreparationApp(PrepStartsApp):
             tail=SAME_SESSION
         try:
             with self.store.connect() as db:
+                if tail and preparation_state.ran_long(db,job):tail+=RAN_LONG
                 images,lines=chat_files.for_run(db,self.config,job.get('decision_id'),job['job_id'],job['suggestion_id'],request['session_job_id']==job['job_id'])
             if images:request['attachments']=images
             tail+=lines
@@ -1207,7 +1217,7 @@ class PreparationApp(PrepStartsApp):
     def preparation_gateway(self, request):
         """One call to preparation-run.mjs. A start sends exactly what the first start under its run id sent
         (preparation_state.same_start), with fresh, private browsing context outside its stored message."""
-        browsing_for = request.pop('_browsing_for', None)
+        browsing_for = request.get('_browsing_for')
         sent=request
         if request.get('action')=='start':
             # a first look already on a fallback (App.first_look_model) keeps it
@@ -1238,8 +1248,8 @@ class PreparationApp(PrepStartsApp):
                 return json.loads(result.stdout) if result.returncode==0 else {'status':'unavailable','reason':'runner_failed'}
             except ValueError:return {'status':'unavailable','reason':'runner_failed'}
             except subprocess.TimeoutExpired:return {'status':'unavailable','reason':'runner_timeout'}
-        # In the running service (App.serve), a status check goes to one long-running helper with the same handler
-        # (run_status.py); when it can't answer, and for every start and stop, the program runs as before.
+        # In the running service (App.serve), a status check and a Do it's start go to one long-running helper with the
+        # same handler (run_status.py); when it can't answer, and for everything else, the program runs as before.
         receipt=run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program()
         self.observe_fallback(receipt)
         self.note_unavailable(request,receipt)

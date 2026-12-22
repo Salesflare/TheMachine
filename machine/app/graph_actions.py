@@ -61,7 +61,7 @@ import result_files
 import project_spread
 import project_success
 from sources import gog_read, SourceError
-from timeutil import local_tz, now
+from timeutil import local_day, local_tz, now
 import work_removal
 from machine.owner_error import OwnerError
 
@@ -351,7 +351,7 @@ class GraphActionsApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'graph': 'graph_query_action', 'undo_merge': 'undo_merge_action',
                'remember_fact': 'remember_fact_action', 'recall_learned': 'recall_learned_action', 'forget_learned': 'forget_learned_action', 'graph_summary': 'graph_summary_action', 'project_about': 'project_about_action',
-               'project_split': 'project_split_action', 'board_stages': 'board_stages_action',
+               'project_split': 'project_split_action', 'board_stages': 'board_stages_action', 'graph_describe': 'graph_describe_action',
                'graph_fact_unlink': 'graph_fact_unlink_action', 'graph_fact_add': 'graph_fact_add_action', 'unmerge_fact': 'unmerge_fact_action',
                'graph_rename': 'graph_rename_action', 'graph_stage': 'graph_stage_action',
                'graph_org_edit': 'graph_org_edit_action', 'graph_org_wrong': 'graph_org_edit_action',
@@ -1389,6 +1389,45 @@ class GraphActionsApp:
         except OwnerError:
             return {'stages': []}
         return {'stages': stages}
+
+    DESCRIBE_SECONDS = 8  # longer than this and the field stays the plain search it was
+
+    def can_describe(self):
+        """Whether the Graph's search field takes a description: a model can run (or a stand-in in tests)."""
+        from models import has_model
+        return bool(getattr(self, 'describe_model', None) or has_model(self.config, wait=False))
+
+    def graph_describe_action(self, name, args, owner_dashboard=False):
+        """A sentence in the Graph's search field as the list's own filters (machine/prompts/graph_filter.py): one turn on
+        the small model (the background one without it) with the sentence and the values the filters have, never the list
+        or anyone on it. What it answers is checked against what is here (machine/graph/describe.py); nothing is changed."""
+        if not owner_dashboard:
+            raise OwnerError('Only the owner filters the Graph this way, on the dashboard')
+        import model_service
+        from machine.graph import describe
+        from machine.prompts.graph_filter import SENTENCE, graph_filter_answer, graph_filter_prompt
+        from models import background_model, small_model
+        kind, sentence = args.get('kind') if args.get('kind') in ('org', 'project') else 'person', ' '.join(str(args.get('text') or '').split())[:SENTENCE]
+        if not sentence:
+            return {'filters': {}, 'cant': [], 'none': []}
+        owners = self.owner_choices()
+        with self.store.connect() as db:
+            prompt = graph_filter_prompt(kind, sentence, local_day(now()), describe.values(db, kind, sentence, owners))
+        stand_in, used = getattr(self, 'describe_model', None), []  # a stand-in in tests: (config, prompt)
+        try:
+            if stand_in:
+                reply = stand_in(self.config, prompt)
+            else:
+                small = small_model(self.config)
+                model, thinking = (small[0], 'off') if small else ('/'.join(background_model(self.config) or ()) or None, None)
+                reply = model_service.run(self.config, prompt, model, thinking, timeout=self.DESCRIBE_SECONDS, usage=used, purpose='graph_describe')
+            answer = graph_filter_answer(reply)
+        except Exception as error:  # no answer: the field stays a plain search
+            LOG.info('graph describe error=%s', type(error).__name__)
+            return {'failed': True}
+        LOG.info('graph describe tokens_in=%s tokens_out=%s', sum(u.get('input', 0) for u in used), sum(u.get('output', 0) for u in used))
+        with self.store.connect() as db:
+            return describe.checked(db, kind, answer, sentence, owners, graph.list_counts(db))
 
     def graph_fact_unlink_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:

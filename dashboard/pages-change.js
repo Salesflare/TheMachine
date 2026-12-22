@@ -18,7 +18,7 @@ async function pgDo(ask,quiet){const id=pagesShown.id,empty=!pagesShown.blocks.l
  if(pagesShown?.id!==id)return r;if(r.slow){pgSaid=ask.say;pgSay=pgFailed(t('That took too long, so nothing changed.'));pgBusy=0;pgPaint();return r}
  pagesShown=r.page;if(quiet&&!pgLate){pageHead();return r}
  const did=r.done.length?html`${pgDone(r.done,ask.say&&empty)} <button type="button" class="link" data-pg="undo">${t('Undo')}</button>`:'';
- if(ask.say)pgBusy=0;pgSay=r.page.wants?null:did&&r.cannot?html`<div>${did}</div><div>${pgCannot(r.cannot)}</div>`:did||(r.cannot?pgCannot(r.cannot):null);pgTake(r);pgFit();
+ if(ask.say){pgBusy=0;pgAsked=ask.say;if(!did&&r.cannot&&r.cannot.why!=='unclear')pgSaid=ask.say}pgSay=r.page.wants?null:did&&r.cannot?html`<div>${did}</div><div>${pgCannot(r.cannot)}</div>`:did||(r.cannot?pgCannot(r.cannot):null);pgTake(r);pgFit();
  const el=r.done.map(d=>pgView.querySelector(`[data-key="${CSS.escape(String(d[1]))}"]`)).find(Boolean);
  if(el&&!empty){el.scrollIntoView({block:'nearest'});if(ask.say){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1700)}}
  return r}
@@ -26,8 +26,10 @@ async function pgDo(ask,quiet){const id=pagesShown.id,empty=!pagesShown.blocks.l
 const pgCannot=c=>c.why==='connect'?html`${t('That needs {}.',c.name)} <a href="#connect=${c.service}">${t('Connect')}</a>`
  :c.why==='reading'?t('{} is still reading. Try again when it’s done.',c.name)
  :c.why==='brand'?t('{} doesn’t follow {}. It follows {}.',c.name,c.what,c.has)
- :c.why==='many'?t('A chart compares up to {} at once.',c.what):c.why==='question'?t('This field changes the page. Ask questions in chat.')
- :c.why==='unclear'&&c.what?c.what:html`${t('Nothing about that in what you connected.')} <a href="#connections">${t('Open Connections')}</a>`;
+ :c.why==='many'?t('A chart compares up to {} at once.',c.what):c.why==='chat'?html`${t('This field only changes the page.')} <button type="button" class="link" data-pg="chat">${t('Open in chat')}</button>`
+ :c.why==='same'?t('Nothing changed. The page may show this already.'):c.why==='unclear'&&c.what?c.what:html`${t('Nothing about that in what you connected.')} <a href="#connections">${t('Open Connections')}</a>`;
+// The sentence goes along to a new to-do, whose chat answers and does things: filled in there, not sent
+let pgAsked='';PG_ACT.chat=()=>newTodo({text:pgAsked},true);
 const pgFailed=why=>html`${why} <button type="button" class="link" data-pg="resend">${t('Try again')}</button>`;
 async function pgAskSend(){const f=$('#pg-ask'),say=f.value.trim(),id=pagesShown.id;if(!say||pgBusy)return;pgBusy=1;pgSay=null;f.readOnly=true;f.blur();pgSaid=say;pgTell();pgFit();pgView.querySelector('.chat-picks')?.remove();
  const slow=setTimeout(()=>{pgBusy=2;pgTell()},6000);

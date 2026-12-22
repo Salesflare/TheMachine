@@ -210,7 +210,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     on it is edited. `note_pages.sync` keeps them under Trips and Events, with what an owner changed before on top.
     With `living_pages` on, `living_action` answers the Pages tab (`dashboard/pages.js`, `pages-blocks.js`, `pages-change.js`)
     and the routine clock runs `living_tick`: a page that waited for a service, a table whose messages changed. A page
-    keeps what to show, never the numbers; a tap and a sentence both become `page_shape` operations, checked in code, with Undo.
+    keeps what to show, never the numbers; a tap and a sentence both become `page_shape` operations, checked in code, with Undo. The model gets the latest numbers to pick with; the words it writes hold none of them.
     The Notes feature is gone: its rows stay in the database untouched (other kinds in `note_pages`, and the tables
     `note_pages.KEPT_SCHEMA` still makes), no code reads or writes them, and the full export still has them.
     Trips: the mail source reads a confirmation's schema.org reservations, JSON-LD or microdata (`bookings.py`), into the message's sealed
@@ -282,6 +282,9 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     its connected account's send path in `machine/reaction_send.py`.
     A quoted reply (`machine/quotes.py`, resolved by `message_view.quoted_messages` in `Store.event_views`) is drawn on
     top of its bubble by `dashboard/events-quote.js` (`quote`), loaded wherever `rx` is.
+  - `machine/app/teammate_line.py` (`TeammateLineApp`): the line over the send dialog's box when a teammate was just in
+    touch with who it goes to, from the Team Graph's shared copies only (`teammate_line`, the owner's dashboard only;
+    `dashboard/events-teammate.js`, run by `editSend`); no table;
   - `machine/app/history.py` (`HistoryApp`): the history backfill's worker, when it may run and one step per source;
     after a mailbox's walk, `history_bookings` reads its held mail once more per `trip_notes.WALK_VERSION` for bookings,
     Personal mailboxes first, and queues booking-like mail without structured data for the model (`trip_notes.queue`);
@@ -293,6 +296,9 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     project nodes, relations, rows. `graph.py` keeps the transactions and the publish. `tests/test_graph_golden.py`
     holds every `graph_*` row a sandbox build writes, so a change to a pass shows each row it changes.
     `machine/graph/card_lead.py` is no pass: it orders a to-do's people (`graph.card_people`), who asked first.
+    `machine/graph/describe.py` is none either: a sentence in the Graph's search as the list's filters (its prompt is
+    `machine/prompts/graph_filter.py`, the dashboard's side `dashboard/graph-describe.js`), and the filters on job
+    title, role, city and country.
     `machine/graph/setup.py` is the setup before the passes (writes only what changed) and a build's mark, by which the
     graph worker skips a timed build while nothing it reads changed. `machine/graph/kept.py` is what a build keeps for
     the next one (`graph_probable`: each signal's probable projects and a mark of what they were computed from), so a
@@ -474,7 +480,8 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   worker and timeline methods into `GraphActionsApp` (`machine/app/graph_actions.py`), `machine/app/card_chat.py`
   (`CardChatApp`: a to-do's chat turn, its models, stop and hand-offs), `machine/app/recap.py` (`RecapApp`: the weekly
   recap, its steps, view and choices), `machine/store/conversation.py` and `machine/app/conversation.py`
-  (`ConversationStore`, `ConversationApp`: what was said around a message), `machine/app/first_look.py`
+  (`ConversationStore`, `ConversationApp`: what was said around a message),
+  `machine/store/thread_rows.py` (which index finds a conversation's messages), `machine/app/first_look.py`
   (`FirstLookApp`: the quick first review, the dig after it and its ending, with their timing constants),
   `App.meeting_notes` (the meeting_notes tool) into `MeetingWritesApp` (`machine/app/meeting_writes.py`),
   `machine/app/preparation.py` (`PreparationApp`: starting and checking a to-do's preparation run, its progress, peek

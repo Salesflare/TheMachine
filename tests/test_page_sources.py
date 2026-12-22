@@ -154,7 +154,7 @@ class Numbers(unittest.TestCase):
         for i, (account, kind, title) in enumerate([('billing', 'stripe.event', 'Payment failed: Oak'), *[('work', 'gmail.message', f'Payment question {i}') for i in range(20)]]):
             self.app.store.commit_page(account, {}, [dict(account_id=account, source_id=str(i), kind=kind, deleted=False, reviewed=True, occurred_at=self.clock.at.isoformat(),
                                                           title=title, body='$120.00', metadata={})])
-        messages, _ = living_pages.evidence(self.app, dict(terms=['payment'], **{'from': ['stripe']}))
+        messages, _ = living_pages.evidence(self.app, dict(find='payments', terms=['payment'], **{'from': ['stripe']}))
         self.assertEqual([m['kind'] for m in messages[:2]], ['stripe.event', 'gmail.message'])
 
 

@@ -3537,6 +3537,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
     def run(self, stop):
         backoff = away = 0
         while not stop.is_set():
+            self.step_cpu().begin()
             try:
                 with self.round_reads():
                     self.timed('fixed', self.fixed_round)

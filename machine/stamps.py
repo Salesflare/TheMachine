@@ -6,7 +6,9 @@ transaction as the change, so a kept answer is never older than a committed chan
 ensure (watch, from Store, graph.ensure or shared_graph.ensure), never on a request's read path; a table without its
 triggers has no stamp, and what reads it is worked out each time, as before."""
 import collections
+import contextlib
 import datetime
+import hashlib
 import os
 import re
 import sqlite3
@@ -239,8 +241,9 @@ class Kept:
     def __init__(self, size=8):
         self.size, self.lock, self.items = size, threading.Lock(), collections.OrderedDict()
 
-    def get(self, key, at, make):
-        """The value kept for key at stamp `at`, else make() (kept when `at` is not None)."""
+    def get(self, key, at, make, holds=None):
+        """The value kept for key at stamp `at`, else make() (kept when `at` is not None). holds(its stamp, value): whether a
+        value kept at an older stamp is still what make() would give (Reads.same); it is then kept at `at`."""
         if at is None:
             return make()
         with self.lock:
@@ -248,7 +251,7 @@ class Kept:
             if hit and hit[0] == at:
                 self.items.move_to_end(key)
                 return hit[1]
-        value = make()
+        value = hit[1] if hit and holds and holds(hit[0], hit[1]) else make()
         with self.lock:
             self.items[key] = (at, value)
             self.items.move_to_end(key)
@@ -259,6 +262,77 @@ class Kept:
     def clear(self):
         with self.lock:
             self.items.clear()
+
+
+WORDS = re.compile(r'\w+')
+
+
+class Reads:
+    """What an answer read of the tables that change all day (`tables`: events), so a change there keeps the answer when
+    those same reads still find the same: most new messages are on no to-do. noted(db) notes every read of these tables
+    made on this connection inside its block; same(db) makes them again and compares, without opening a sealed value.
+
+    Sound because the answer's reads follow from what the reads before them found: when each finds the same, so would
+    the next. Only for an answer whose other reads are unchanged (its other tables' counters) and that reads these
+    tables on this connection each time, never from a memory of its own."""
+
+    def __init__(self, tables):
+        self.tables, self.asked = frozenset(tables), {}
+
+    @contextlib.contextmanager
+    def noted(self, db):
+        plain = db.execute
+
+        def execute(sql, parameters=(), /):
+            # an inner answer kept by one of these tables' counters (Kept) asks for it by name: that read counts too
+            if self.tables.isdisjoint(WORDS.findall(f'{sql} {parameters}' if 'data_stamps' in sql else sql)):
+                return plain(sql, parameters)
+            if sql.lstrip()[:6].upper() != 'SELECT':  # a write or anything else: never made again
+                self.asked = None
+            if self.asked is None:
+                return plain(sql, parameters)
+            cursor, opened, rows = _raw(db, sql, parameters)
+            digest = _digest(rows)
+            if self.asked.setdefault((sql, repr(parameters)), (parameters, digest))[1] != digest:
+                self.asked = None  # changed while the answer was worked out: part of it is from before
+            return Found(cursor.description, [opened(cursor, r) for r in rows] if opened else rows)
+        db.execute = execute  # this connection's alone, for the block
+        try:
+            yield self
+        finally:
+            del db.execute
+
+    def same(self, db):
+        return self.asked is not None and all(_digest(_raw(db, sql, parameters)[2]) == digest
+                                              for (sql, _), (parameters, digest) in self.asked.items())
+
+
+def _raw(db, sql, parameters):
+    """(cursor, the connection's own way to read a row, all rows as stored)."""
+    cursor = db.cursor()
+    opened, cursor.row_factory = cursor.row_factory, None
+    cursor.execute(sql, parameters)
+    return cursor, opened, cursor.fetchall()
+
+
+def _digest(rows):
+    return hashlib.blake2b(repr(rows).encode('utf-8', 'surrogatepass'), digest_size=16).digest()
+
+
+class Found:
+    """The rows of a read made in full, as the cursor it stands in for gives them."""
+
+    def __init__(self, description, rows):
+        self.description, self.rows = description, iter(rows)
+
+    def __iter__(self):
+        return self.rows
+
+    def fetchone(self):
+        return next(self.rows, None)
+
+    def fetchall(self):
+        return list(self.rows)
 
 
 _MADE = set()  # (name, database file, its inode, schema version) that once() made current

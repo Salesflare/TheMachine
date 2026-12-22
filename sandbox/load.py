@@ -1056,18 +1056,20 @@ def load_briefing(db, base):
 
 def send_later_card(db, card, card_id, at, base):
     """Approved, and waiting for a time someone picked, on the hour (machine/store/send_later.py)."""
+    from machine import action_basis
     from machine.store import send_later
     import next_actions
     revision = card['next_action']['revision']
     action = next_actions.selected(json.dumps(card['next_action']), revision)
     send_at = dt.datetime.fromisoformat(stamp(-card['snooze_hours'] * 60, base)).replace(minute=0, second=0, microsecond=0).isoformat()
-    send_later.schedule(db, {'id': card_id}, revision, action, 'later-' + card_id, 'dashboard', None, send_at, at)
+    basis = json.dumps(action_basis.for_outbox('dashboard', 'later-' + card_id))
+    send_later.schedule(db, {'id': card_id}, revision, action, 'later-' + card_id, 'dashboard', basis, send_at, at)
 
 
 def load_cards(db, fixture, ids, base):
     import graph
     import preparation_state
-    from machine import todo_states
+    from machine import action_basis, todo_states
     from machine.store import card_explanations, decision_rows, decisions, row_sides
     for name in fixture['projects']:
         db.execute('INSERT OR IGNORE INTO projects(name,created_at) VALUES(?,?)', (name, stamp(30 * 24 * 60, base)))
@@ -1125,8 +1127,9 @@ def load_cards(db, fixture, ids, base):
         if card['key'] in one_click:
             at, job, action = stamp(max(card['minutes_ago'] - 30, 1), base), 'job-' + card_id, card.get('next_action') or {}
             decision_rows.write(db, 'a' + card_id, card_id, 'send', '', 'dashboard', at, who=decision_rows.AS_NAMED)
-            db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id) "
-                       "VALUES(?,?,?,?,'sent',?,?,?,'dashboard','')", (job, card_id, str(action.get('revision') or '1'), json.dumps(action), at, at, 'a' + card_id))
+            db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id,basis) "
+                       "VALUES(?,?,?,?,'sent',?,?,?,'dashboard','',?)", (job, card_id, str(action.get('revision') or '1'), json.dumps(action), at, at, 'a' + card_id,
+                                                                         json.dumps(action_basis.for_outbox('dashboard', 'a' + card_id))))
             decision_rows.write(db, 'sent:' + job, card_id, 'complete', '', 'assistant', at, who=decision_rows.BY_MACHINE)
             db.execute('UPDATE suggestions SET closed_decision_id=? WHERE id=?', ('sent:' + job, card_id))
         elif card.get('choice'):
