@@ -3,8 +3,8 @@
     python3 bench/core/app_profile.py start FOLDER       start-up by step: seconds and memory after each
     python3 bench/core/app_profile.py steps FOLDER [N]   every background step N times (3): seconds, CPU, memory, bytes read
     python3 bench/core/app_profile.py kinds FOLDER       the same steps once under cProfile: SQL, sealing, JSON, regex, other Python
-    python3 bench/core/app_profile.py requests FOLDER quiet|busy [N]   p50/p95/p99 of the main pages (N each, 60),
-                                                         alone or beside a Graph build, new mail and the background steps
+    python3 bench/core/app_profile.py requests FOLDER quiet|busy|steps|builds [N]   p50/p95/p99 of the main pages (N
+                                                         each, 60), alone or beside the background steps, Graph builds or both (busy)
     python3 bench/core/app_profile.py graph FOLDER [N]   Graph builds in a child, N times (3): cold, again, after 100 new mails
 
 Work on a copy of the store: steps and requests write. Linux only (/proc). No model, no network, no OpenClaw."""
