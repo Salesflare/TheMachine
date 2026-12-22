@@ -68,6 +68,11 @@ class OwnerSettings(Case):
             self.assertEqual({n for n in ALL if said.keeps([n])}, about, found)
             self.assertTrue(all(map(said.off, about)), found)
 
+    def test_the_tool_servers_that_are_on(self):
+        self.assertEqual(self.of({'mcp': {'servers': {'notes': {'url': 'x'}, 'linear': {'enabled': True}, 'old': {'enabled': False}}}}).tool_servers, ['linear', 'notes'])
+        for found in ({}, {'mcp': {}}, '{'):
+            self.assertEqual(self.of(found).tool_servers, [])
+
     def test_approvals_for_commands(self):
         folder = Path(self.home, '.openclaw/state')
         folder.mkdir(parents=True)
