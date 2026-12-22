@@ -4,7 +4,7 @@
 // keep, each ticked and editable, a contradiction next to the current fact (the current one picked until the owner
 // picks the new one), and what was left out (already known, secrets, permissions). Import keeps what is ticked. The
 // paste never leaves the dialog but for the review; nothing is saved before Import. A slow review answers `running` and
-// goes on on the Machine (memory_import_app.py): the dialog asks again every 3 s, says it may be closed meanwhile, and
+// goes on on the Machine (machine/app/memory_import.py): the dialog asks again every 3 s, says it may be closed meanwhile, and
 // keeps the review for when it opens again.
 const MI_AREAS={about:'About you',preferences:'Preferences',people:'People',work:'Work',routines:'Routines'};
 let mi={from:'chatgpt',prompt:'',text:'',review:null,ticked:new Set(),edits:{},pick:{},busy:false,error:''};

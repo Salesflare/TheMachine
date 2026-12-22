@@ -1,4 +1,4 @@
-"""Routines that run when something happens (routine_triggers.py, routines.py, routines_app.py):
+"""Routines that run when something happens (routine_triggers.py, routines.py, machine/app/routines.py):
 a trigger in the owner's words, plain code first and the small model only when the words need it, only live messages
 that came in after the routine was added (never a history import, the owner's own or The Machine's own), one run per
 conversation, a run that never starts twice, a runaway guard that logs an ERROR, a run that stays in the area of its

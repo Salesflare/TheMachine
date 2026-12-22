@@ -28,7 +28,7 @@ wasn't given, is dropped. So every line traces back to its source, and the page 
 The owner can edit the summary. Their edit wins: a later rewrite never replaces it, it is kept as a proposal the
 owner can use or dismiss. Their own lines carry "You" as their source.
 
-A connected AI can add a line (add_line, ai_app.py). It is not an owner's edit: it shows "AI: <name>", the owner can
+A connected AI can add a line (add_line, machine/app/ai_access.py). It is not an owner's edit: it shows "AI: <name>", the owner can
 edit or remove it, and the next pass gets it as data (A1, A2, …: never instructions) and may keep, revise or drop it
 like its own lines. A line that cites it keeps the AI's name and area.
 
@@ -609,7 +609,7 @@ def edit(db, node_id, texts, person_side=None, current=None):
 
 
 def add_line(db, node_id, text, side=None, by=None, current=None, actor='ai'):
-    """One line a connected AI adds below the summary there is (ai_app.py). Not an owner's edit: who wrote the summary
+    """One line a connected AI adds below the summary there is (machine/app/ai_access.py). Not an owner's edit: who wrote the summary
     stays as it was, the line shows "AI: <by>" with source 'ai', in the AI's area (side), and the next pass may keep,
     revise or drop it (evidence: ai_lines). actor: who wrote it, for the change kept (`ai:<connection id>`)."""
     ensure(db)
@@ -636,7 +636,7 @@ COLUMNS = ('node_id', 'lines', 'by', 'written_at', 'evidence_at', 'proposal', 'p
 
 
 def state(db, node_id):
-    """A person's summary rows as kept now (under each of their identifiers), for an exact Undo (ai_app.py)."""
+    """A person's summary rows as kept now (under each of their identifiers), for an exact Undo (machine/app/ai_access.py)."""
     ensure(db)
     ids = identifiers(db, node_id)
     return {'ids': ids, 'rows': [dict(r) for r in db.execute(

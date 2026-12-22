@@ -3,7 +3,7 @@ title: Recurring to-dos
 area: cards
 summary: To-dos that come back on a rhythm, like payroll on the first Monday. One open at a time.
 covers: recurring
-code: recurring.py, recurring_app.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
+code: recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
 ---

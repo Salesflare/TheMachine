@@ -45,6 +45,14 @@ class LiveRemoval(unittest.TestCase):
     def remove(self, account_id):
         return self.app.action('connect_remove', {'account': account_id}, owner_dashboard=True)
 
+    def test_one_disconnect_after_another_is_noted_without_a_restart(self):
+        for account in ('phone', 'work'):
+            self.assertTrue(self.remove(account)['live'])
+            self.app.follow_config()
+        self.assertEqual(self.restarts, [])
+        self.assertEqual(set(json.loads(self.path.read_text())['left_accounts']), {'phone', 'work'})
+        self.assertIsNotNone(machine_app_workers.live_changes(self.app.config, json.loads(self.path.read_text())))
+
     def test_disconnecting_the_phone_stops_its_reads_without_a_restart(self):
         reads = []
         self.app.read_account = lambda account, source: reads.append(account['id']) or {'mode': 'incremental', 'events': 0}

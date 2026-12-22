@@ -1,5 +1,5 @@
 // Run when on a skill (a lazy part, dashboard_parts.LAZY 'skillwhen'): what happens or a rhythm, in the owner's words. It
-// makes a routine that follows this skill (routines_app.py routine_skill_when), on trial: the Routines page shows what
+// makes a routine that follows this skill (machine/app/routines.py routine_skill_when), on trial: the Routines page shows what
 // would have started it and can try it on one of those messages. Nothing runs on its own before Add there.
 function skillWhen(b){const row=b.closest('[data-skill]'),open=row.querySelector('.skill-when');for(const f of document.querySelectorAll('.skill-when'))f.remove();if(open)return;
  row.insertAdjacentHTML('beforeend',html`<form class="skill-when"><label>${t('Run it when…')}<input name="words" autocomplete="off" spellcheck="true" required maxlength="300" placeholder="${t('A customer reports a bug')}"></label>

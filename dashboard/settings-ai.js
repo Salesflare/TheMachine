@@ -1,4 +1,4 @@
-// Settings, Connected AIs (ai_app.py, docs/ai-connections.md): one row per outside AI that reaches this Machine over MCP
+// Settings, Connected AIs (machine/app/ai_access.py, docs/ai-connections.md): one row per outside AI that reaches this Machine over MCP
 // (through the official app, one per app: ai_access.fold), with one line of its access, area, expiry and last use, and
 // its Messages switch (off unless turned on: then it reads messages and its changes wait for an OK). Change opens the
 // rest (drawn by its lazy part, settings-ai-edit.js): access, area, Extend, Events, Activity (Settings, Activity filtered to it: every call, refused ones too), Turn off now
@@ -26,7 +26,7 @@ function renderAi(){if(!aiView)return;const v=aiView,list=v.connections||[],both
  $('#ai-list').innerHTML=list.length?list.map(aiConnection).join(''):'<div><span class="grow"><small>No AI connected yet.</small></span></div>';
  $('#ai-key-area').hidden=!both;if(!both)$('#ai-key-area').value='both';
  const made=$('#ai-made');made.hidden=!aiMade;made.innerHTML=aiMade?`<span class="grow"><strong>Your new key</strong><small>Copy it now. It won’t show again.</small><code class="ai-url" translate="no">${esc(aiMade)}</code></span><button type="button" class="ghost" data-copy-command="${esc(aiMade)}">Copy</button>`:''}
-// Two ways in (ai_app.ai_reach, docs/ai-connections.md). First the official app's listings, Add in ChatGPT, Add in
+// Two ways in (machine.app.ai_access.ai_reach, docs/ai-connections.md). First the official app's listings, Add in ChatGPT, Add in
 // Claude and Add in Le Chat (ChatGPT's plugins, Claude's plugin directory and Le Chat's custom connector, all on the
 // shared address: the account signs in and routes to a hosted Machine or a paired self-hosted one). They need this
 // Machine on the account with a name and, self-hosted, its certificate (r.shared): until then one muted row names all

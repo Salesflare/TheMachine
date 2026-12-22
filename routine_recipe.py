@@ -1,6 +1,6 @@
 """A routine's recipe (docs/help/routines.md): the reading part of a routine that is the same every run, written by
 The Machine itself, never by the owner. A run's turn passes `recipe` with its routine_result when what it read could
-be read the same way next time (routines_app.py); from then on the Machine reads it before the turn, in plain code,
+be read the same way next time (machine/app/routines.py); from then on the Machine reads it before the turn, in plain code,
 and the turn only judges and writes. Fewer tool calls, fewer tokens, the same reads every time.
 
 A recipe only reads, under the same rules as a routine's own turn (openclaw-plugin/review-recovery.ts, routineRead):

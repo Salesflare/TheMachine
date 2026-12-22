@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest import mock
 
 import ai_access
-import ai_app
+from machine.app import ai_access as ai_app
 import ai_reach
 from machine.web import passkey, passkey_consent
 import test_passkey as made_up

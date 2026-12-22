@@ -1,4 +1,4 @@
-"""Meeting titles for a connected AI (ai_app.py). A calendar event's title is other
+"""Meeting titles for a connected AI (machine/app/ai_access.py). A calendar event's title is other
 people's text, so what goes out is:
 
 - never for an event a connected AI may not read, by the messages' own rule (knowledge.held): an Only you board's or

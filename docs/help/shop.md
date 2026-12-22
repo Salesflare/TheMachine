@@ -3,7 +3,7 @@ title: Shop from a to-do
 area: cards
 summary: Find products or reorder something you bought before, then review and pay at the store.
 covers: connector:shop
-code: connectors/shop.py, machine/app/shop_todos.py, reorder_checkout.py, reorder_app.py, dashboard/todos-shop.js, dashboard/todos-reorder.js
+code: connectors/shop.py, machine/app/shop_todos.py, reorder_checkout.py, machine/app/reorder.py, dashboard/todos-shop.js, dashboard/todos-reorder.js
 order: 11
 keywords: shop, shop pay, shopify, checkout, reorder, buy again, gift
 ---

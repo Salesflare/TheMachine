@@ -1,7 +1,7 @@
 """The Birthdays template, the App's part: its routine template (routine_templates.Template), listed in machine/main.py's
 ROUTINE_TEMPLATES with its Facebook import (docs/code-map.md).
 
-Its run (run, from routines_app.routine_template_run) is plain code, no model: whose birthday it is today among the
+Its run (run, from machine.app.routines.routine_template_run) is plain code, no model: whose birthday it is today among the
 people the owner is close to (birthdays.py), from the calendars, Google's birthday events and its contacts' Birthdays
 calendar (read here with calendar.readonly), Outlook's Birthdays calendar (read here with Calendars.Read: the scopes the
 calendars already have, never a new one), Google contacts' birthdays and Birthday fields in the Graph. Each
@@ -27,14 +27,14 @@ CALENDAR_READ = 'https://www.googleapis.com/auth/calendar.readonly'  # the scope
 class Birthdays(routine_templates.Template):
     KEYS = ('birthdays',)
     # Its greetings are ordinary to-dos; the one kind of its own is its Import birthdays from Facebook to-do
-    # (birthdays_facebook_app.py, which machine/main.py composes with this into BirthdaysTemplate)
+    # (machine/app/birthdays_facebook.py, which machine/main.py composes with this into BirthdaysTemplate)
     KIND = 'facebook_birthdays'
     ACTIONS = {}  # its run starts from routines; the owner's tap on a greeting's to-do is any to-do's
 
     def run(self, run, key):
         """A Birthdays run (routine_template_run): plain code too; Outlook's Birthdays calendar is read in it."""
         self.routine_spawn(lambda _: self.birthdays_run(run), run['id'])
-        self.birthdays_facebook_spawn(self.birthdays_facebook_offer, run)  # once: Import birthdays from Facebook (birthdays_facebook_app.py)
+        self.birthdays_facebook_spawn(self.birthdays_facebook_offer, run)  # once: Import birthdays from Facebook (machine/app/birthdays_facebook.py)
         return True
 
     def birthdays_run(self, run):

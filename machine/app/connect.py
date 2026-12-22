@@ -465,7 +465,7 @@ class ConnectApp:
 
 
 # LinkedIn and X sign in in the Machine's browser while their connect waits (onboarding.wait_signed_in), up to this long.
-# Facebook for the Import birthdays from Facebook to-do (birthdays_facebook_app.py), which reads again once it's in.
+# Facebook for the Import birthdays from Facebook to-do (machine/app/birthdays_facebook.py), which reads again once it's in.
 CONNECT_SIGNIN = {'linkedin': 'https://www.linkedin.com/login', 'x': 'https://x.com/i/flow/login',
                   'facebook': 'https://www.facebook.com/login/'}
 

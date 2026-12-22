@@ -7,16 +7,16 @@ import re
 import threading
 
 import agent_jobs
-from agents_app import AgentsApp
-from ai_app import AiApp
+from machine.app.agents import AgentsApp
+from machine.app.ai_access import AiApp
 from calendar_app import CalendarApp
 import chat_model
 import check_now
-from corrections_app import CorrectionsApp
+from machine.app.corrections import CorrectionsApp
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
 import google_api
-from gbrain_app import GBrainApp
+from machine.app.gbrain import GBrainApp
 import locale_prefs
 from machine.app import prep_reads, same_item
 from machine.actions import FAMILY_ACTIONS
@@ -66,6 +66,7 @@ from machine.app.page_watch import PageWatchApp
 from machine.app.message_reads import MessageReadsApp
 from machine.app.done_checks import DoneChecksApp
 from machine.app.result_checks import ResultChecksApp
+from machine.app.one_turn import OneTurnApp
 from machine.app.prep_context import PrepContextApp
 from machine.app.preparation import PreparationApp
 from machine.app.presses import PressesApp
@@ -78,6 +79,7 @@ from machine.app.recap import RecapApp
 from machine.app.recap_settings import RecapSettingsApp
 from machine.app.review import ReviewApp
 from machine.app.run_timing import RunTimingApp
+from machine.app.start_status import StartStatusApp
 from machine.app.review_saves import ReviewSavesApp
 from machine.app.search_ask import SearchAskApp
 from machine.app.serve import ServeApp
@@ -118,34 +120,34 @@ from machine.store.voices import VoicesStore
 from machine.store.whats_new import WhatsNewStore
 from machine.store import row_sides, todo_moves
 from machine import todo_states
-from meet_app import MeetApp
+from machine.app.meet import MeetApp
 from mail_cleanup_app import CleanupTemplate
-from reading_digest_app import DigestTemplate
-from subscriptions_app import SubscriptionsTemplate
-from stay_in_touch_app import StayInTouch
-from secondhand_app import SecondhandTemplate
-from reorder_app import ReorderTemplate
-from connect_dots_app import ConnectDots
-from discoveries_app import DiscoverTemplate
-from birthdays_app import Birthdays
-from birthdays_facebook_app import BirthdaysFacebook
-from bring_in_app import BringInApp
+from machine.app.reading_digest import DigestTemplate
+from machine.app.subscriptions import SubscriptionsTemplate
+from machine.app.stay_in_touch import StayInTouch
+from machine.app.secondhand import SecondhandTemplate
+from machine.app.reorder import ReorderTemplate
+from machine.app.connect_dots import ConnectDots
+from machine.app.discoveries import DiscoverTemplate
+from machine.app.birthdays import Birthdays
+from machine.app.birthdays_facebook import BirthdaysFacebook
+from machine.app.bring_in import BringInApp
 from goals_app import GoalsApp
-from history_notes_app import HistoryNotesApp
-from memory_import_app import MemoryImportApp
+from machine.app.history_notes import HistoryNotesApp
+from machine.app.memory_import import MemoryImportApp
 from missed_work_app import MissedWorkApp
 import next_actions
-from learned_skills_app import LearnedSkillsApp
-from note_pages_app import NotesApp
+from machine.app.learned_skills import LearnedSkillsApp
+from machine.app.note_pages import NotesApp
 import notify
-from recurring_app import RecurringApp
+from machine.app.recurring import RecurringApp
 import routine_templates
-from routines_app import RoutinesApp
+from machine.app.routines import RoutinesApp
 from shared_graph_app import SharedGraphApp
 import skills
-from skills_app import SkillsApp
+from machine.app.skills import SkillsApp
 from sources import credential, owner_credential
-from support_app import SupportApp
+from machine.app.support import SupportApp
 from timeutil import now, set_timezone, set_work_hours, zone_name
 from whatsapp_images_app import WhatsAppImagesApp
 
@@ -165,8 +167,9 @@ APP_MIXINS += (FollowUpsApp, GraphActionsApp, KnowledgeExportApp, MeetingWritesA
                VoiceApp)
 APP_MIXINS += (CardChatApp, ConversationApp, ExportApp, FirstLookApp, FleetApp, PreparationApp, RecapApp, ReviewApp, TalkApp)
 APP_MIXINS += (RunTimingApp,)
+APP_MIXINS += (StartStatusApp,)
 APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp, PressesApp)
-APP_MIXINS += (PrepContextApp,)
+APP_MIXINS += (PrepContextApp, OneTurnApp)
 APP_MIXINS += (ServeApp,)
 APP_MIXINS += (NewCardsApp,)
 APP_MIXINS += (MailApp,)
@@ -211,7 +214,7 @@ APP_MIXINS += (TryNextApp,)
 
 
 class BirthdaysTemplate(BirthdaysFacebook, Birthdays):
-    """Birthdays (birthdays_app.py) with its one Import birthdays from Facebook to-do (birthdays_facebook_app.py): two
+    """Birthdays (machine/app/birthdays.py) with its one Import birthdays from Facebook to-do (machine/app/birthdays_facebook.py): two
     modules, one template. Composed here, where *_app modules may be imported."""
     ACTIONS = {**Birthdays.ACTIONS, **BirthdaysFacebook.ACTIONS}
 

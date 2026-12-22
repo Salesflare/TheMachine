@@ -99,9 +99,9 @@ async function chatPoll(){clearTimeout(chatTimer);const id=chatId;if(!id)return;
 let chatPushed=false;
 let chatGone=null;
 // Where the to-do stood on screen as its chat opened: Back puts it there again, and does once more after the browser
-// put back a scroll place of its own. One opened from a link, or that was out of sight, goes to the middle
+// put back a scroll place of its own, unless a link to another to-do came in. One opened from a link, or that was out of sight, goes to the middle
 let chatSpot=null;
-function chatSpotBack(c){const at=chatSpot,put=()=>{if(chatId||!c.isConnected)return;const top=c.getBoundingClientRect().top;if('task-'+at?.id===c.id&&at.top>-c.offsetHeight&&at.top<innerHeight)scrollBy(0,top-at.top);else c.scrollIntoView({block:'center'})};put();requestAnimationFrame(put)}
+function chatSpotBack(c){const at=chatSpot,put=()=>{if(chatId||!c.isConnected||c.id!=='task-'+linkedCardId)return;const top=c.getBoundingClientRect().top;if(at?.id===linkedCardId&&at.top>-c.offsetHeight&&at.top<innerHeight)scrollBy(0,top-at.top);else c.scrollIntoView({block:'center'})};put();requestAnimationFrame(put)}
 const chatUrl=(hash='')=>location.pathname+location.search+hash;
 function openChatLink(refreshed){if(!state.suggestions||location.hash==='#browser')return;  // the browser pane over a chat keeps that chat for Back
 const m=/^#chat=([a-f0-9]{16})$/.exec(location.hash),id=m&&state.suggestions.some(s=>s.id===m[1])?m[1]:null;

@@ -1,7 +1,7 @@
 """Trips and events, kept as pages of lines: a band across their days in Calendar that opens their page.
 
 trip_notes.py (booking mail) and event_notes.py (ticket mail) turn their sources into drafts and hand them to
-sync(db, kind, drafts); calendar_notes and note_page (note_pages_app.py) read them. Each line says where it came from
+sync(db, kind, drafts); calendar_notes and note_page (machine/app/note_pages.py) read them. Each line says where it came from
 (the message, event_id). The tables are note_pages, note_page_lines and note_page_links; a page's id is 'note:<id>'.
 Not to be mixed up with the owner's notes on a to-do (decisions) or a meeting's notes (meeting_notes.py).
 

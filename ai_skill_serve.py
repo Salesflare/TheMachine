@@ -7,7 +7,7 @@ The files are the ones claude-plugin/skills/files.txt names, as released: the sa
 a listed name that is no regular file there (a symlink, or one behind a symlinked folder). Each carries its digest and size, so a host asks again when one changed.
 
 On by default (config ai_skills_mcp): with it off, initialize says nothing of skills and skills/*
-are unknown methods. A leaf module: the App (ai_app.py) hands a Skills to ai_access.handle beside the apps."""
+are unknown methods. A leaf module: the App (machine/app/ai_access.py) hands a Skills to ai_access.handle beside the apps."""
 from __future__ import annotations
 
 import functools

@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from ai_app import AiApp
+from machine.app.ai_access import AiApp
 from assistant import Store
 import knowledge
 from machine.app.review import ReviewApp

@@ -3,7 +3,7 @@ own sign-in (the app's keychain copy, the same as the notification buttons), and
 
 Nothing here has its own logic for what it reads or does. Ask (siri_ask) is the connector's tools in a loop, as The
 Machine in Slack has them (machine/owner_tools.py). A new to-do is the dashboard's New to-do (new_card), with
-its words kept as the owner's own and marked as said to Siri. Reads are the connected AIs' tools (ai_app.py:
+its words kept as the owner's own and marked as said to Siri. Reads are the connected AIs' tools (machine/app/ai_access.py:
 list_todos, search_graph then get_graph_record, list_promises) with a connection that sees every area, and the
 words they mark as other people's are unmarked for speaking only (ai_access.unmarked). Snooze and Mark done are the
 app's own `decide`, with a `siri-` decision id (decision_rows: surface siri).

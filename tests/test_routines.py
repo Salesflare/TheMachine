@@ -1,4 +1,4 @@
-"""Routines (routines.py, routines_app.py, docs/help/routines.md): work The Machine does on its own, on a rhythm. Plain
+"""Routines (routines.py, machine/app/routines.py, docs/help/routines.md): work The Machine does on its own, on a rhythm. Plain
 words to a rhythm and a time, one run per period (missed days don't stack, a period never runs twice), one run at a
 time that waits for the usage budget, three honest ends (Ready, Nothing new, Didn't work: a run that ends without a
 result didn't work), a result only from the run's own session, and the owner's Pause, Resume, Change when, Stop and Run
@@ -15,7 +15,7 @@ from unittest.mock import patch
 import machine.main as machine_main
 
 import routines as rt  # noqa: E402
-import routines_app  # noqa: E402
+from machine.app import routines as routines_app  # noqa: E402
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, ROUTINE_ACTIONS  # noqa: E402
 from machine.prompts import bias  # noqa: E402
 

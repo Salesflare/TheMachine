@@ -27,7 +27,9 @@ const base='http://127.0.0.1:'+server.address().port+'/',link=n=>base+'#card='+i
 const errors=[];let browser,page;
 // where the page is, for a failure's message
 const at=()=>page?.evaluate(()=>JSON.stringify({hash:location.hash,linked:linkedCardId,y:Math.round(scrollY),chat:chatId})).catch(e=>e.message);
-const until=async(fn,label,ms=10000)=>{const t=Date.now();while(!(await Promise.resolve().then(fn).catch(()=>false))){if(Date.now()-t>ms)throw Error('timed out: '+label+' '+await at());await new Promise(r=>setTimeout(r,100))}};
+// tick: on a paused clock, each look lets a little of the page's own time pass
+let tick=null;
+const until=async(fn,label,ms=10000)=>{const t=Date.now();while(!(await Promise.resolve().then(fn).catch(()=>false))){await tick?.();if(Date.now()-t>ms)throw Error('timed out: '+label+' '+await at());await new Promise(r=>setTimeout(r,100))}};
 // The to-do is the one the link picked out and it is on screen
 const shown=(page,n)=>page.evaluate(i=>{const r=document.getElementById('task-'+i)?.getBoundingClientRect();return linkedCardId===i&&!!r&&r.top>=0&&r.bottom<=innerHeight},id(n));
 // Chrome hands the launch to the page: the one that opened it first (its own address), later ones as they come
@@ -59,8 +61,11 @@ try{
  await page.close();
 
  // 3. A release waiting in a window in the background: a link that comes in is use, so no reload under it
- page=await newPage();await page.clock.install();await page.goto(base);await page.locator('#task-'+id(0)).waitFor();
- await page.evaluate(()=>{document.hasFocus=()=>false;window.__same=1});await page.clock.fastForward(40e3);
+ // The page's clock stands still but for what is passed here, so a slow computer never uses up the 45 seconds of UPDATE_AWAY:
+ // 30 before the link and 36 after it, more than those 45 since the page opened, less since the link
+ const t0=Date.now();page=await newPage();await page.clock.install({time:t0});await page.clock.pauseAt(t0+60e3);tick=()=>page.clock.runFor(50);
+ await page.goto(base);await until(()=>page.locator('#task-'+id(0)).isVisible(),'the to-dos',30000);
+ await page.evaluate(()=>{document.hasFocus=()=>false;window.__same=1});await page.clock.fastForward(30e3);
  served=current='v2';await page.evaluate(()=>refresh());
  await launch(page,link(10));await until(()=>shown(page,10),'the to-do, a release waiting');
  await page.clock.fastForward(20e3);await page.evaluate(()=>refresh());await page.clock.runFor(16e3);
@@ -69,7 +74,7 @@ try{
  // later, left alone in the background, the update loads; a link that comes in while it still loads its to-dos shows its
  // to-do, never the place from before the update put back over it
  holdOnLoad=true;const loaded=page.waitForEvent('load');await page.clock.fastForward(60e3);await page.evaluate(()=>refresh()).catch(()=>{});await page.clock.runFor(16e3);await loaded;
- await page.clock.resume();await launch(page,link(13));await page.waitForTimeout(300);release();
+ tick=null;await page.clock.resume();await launch(page,link(13));await page.waitForTimeout(300);release();
  await page.locator('#task-'+id(0)).waitFor();assert.equal(await page.evaluate(()=>UI_VERSION),'v2');
  await until(()=>shown(page,13),'after the update, a link while it loaded: the to-do');
  await page.waitForTimeout(1500);assert.ok(await shown(page,13),'the place from before the update does not come back over it');

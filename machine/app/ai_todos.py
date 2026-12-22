@@ -1,4 +1,4 @@
-"""The connected AI's scoped to-do list (ai_app.py); rank before paging, with the dashboard's open order."""
+"""The connected AI's scoped to-do list (machine/app/ai_access.py); rank before paging, with the dashboard's open order."""
 import datetime as dt
 import json
 import sqlite3

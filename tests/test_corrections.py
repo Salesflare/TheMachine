@@ -1,4 +1,4 @@
-"""Fixed where it came from (corrections.py, corrections_app.py): the owner says in a to-do's chat that something is
+"""Fixed where it came from (corrections.py, machine/app/corrections.py): the owner says in a to-do's chat that something is
 wrong ("she's not the CEO", "we don't use that template anymore", "he left the company"); the chat turn finds where it
 came from and fixes it there, as the owner's word. Each fix shows in the chat as "Fixed: …" and under Recent changes,
 with Undo; an undo puts back exactly what was there unless it changed since; a fixed note adds no rule on top later."""
@@ -8,7 +8,7 @@ import tempfile
 import threading
 import unittest
 from unittest.mock import patch
-import corrections_app
+from machine.app import corrections as corrections_app
 import machine.actions as machine_actions
 import machine.app.preparation as machine_app_preparation
 import machine.main as machine_main

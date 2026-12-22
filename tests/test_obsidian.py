@@ -11,7 +11,7 @@ import types
 import unittest
 
 import ai_access
-import ai_app
+from machine.app import ai_access as ai_app
 import machine.main as machine_main
 from machine.owner_error import OwnerError
 from machine.sources import obsidian as ob
