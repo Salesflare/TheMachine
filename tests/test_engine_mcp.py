@@ -9,6 +9,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -92,6 +93,8 @@ class Servers(Case):
     def test_nothing_starts_until_a_run_needs_it_and_then_all_runs_share_it(self):
         self.servers(tracker=self.program(), other=self.program())
         listed = mcp.tools('preparation', {'tool_servers': ['tracker', 'other']})
+        self.assertEqual(listed, mcp.tools('preparation', types.SimpleNamespace(tool_servers=['tracker', 'other'])))
+        self.assertEqual([], mcp.tools('preparation', types.SimpleNamespace()))  # the owner's choices without a word on servers
         self.assertEqual(['tool_search', 'tool_call'], [t['name'] for t in listed])
         self.assertLess(len(json.dumps(listed)), 1100)
         self.assertEqual([], mcp.tools('preparation'))
