@@ -20,8 +20,9 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import engine_program  # noqa: E402
-from machine.engine import gate, host, record, runner  # noqa: E402
+from machine.engine import gate, host, runner  # noqa: E402
 from machine.engine.route import Route, route  # noqa: E402
+from machine.store import runtime_items  # noqa: E402
 
 SESSION = 'b' * 32
 
@@ -91,6 +92,8 @@ class Base(unittest.TestCase):
         self.folder = Path(folder.name)
         self.done, self.refuse, self.slow = [], {}, 0
         self.job = uuid.uuid4().hex
+        with self.connect() as db:
+            runtime_items.ensure(db)
 
     def connect(self):
         db = sqlite3.connect(self.folder / 'x.sqlite', check_same_thread=False)
@@ -184,8 +187,34 @@ class LoopTest(Base):
         self.assertEqual([i['type'] for i in items], ['message', 'function_call', 'function_call_output', 'message', 'function_call', 'function_call_output', 'message'])
         self.assertIn('Interrupted', items[5]['output'])
         self.assertNotIn('secret-thought', json.dumps(items))
-        self.assertTrue(record.known(self.connect, self.job))
-        self.assertFalse(record.known(self.connect, 'd' * 32))
+        with self.connect() as db:
+            self.assertTrue(runtime_items.known(db, self.job))
+            self.assertFalse(runtime_items.known(db, 'd' * 32))
+
+    def test_a_deleted_session(self):
+        """Deleted between two runs: the next one starts without it and is told. Deleted while one works: nothing of that run is kept after."""
+        self.go(FakeModel([says('Saved.')]), 'About Dana')
+        with self.connect() as db:
+            self.assertEqual(runtime_items.forget(db, [self.job]), 2)
+
+        def deleted(model, body):
+            with self.connect() as db:
+                runtime_items.forget(db, [SESSION])
+            return [says('Dana again.')]
+        fake = FakeModel(deleted)
+        self.assertEqual(self.go(fake, 'Make it shorter', 'c' * 32).status, 'ok')
+        self.assertEqual(len(fake.asked[0]['input']), 1)
+        self.assertNotIn('About Dana', json.dumps(fake.asked[0]['input']))
+        self.assertIn('no longer here', json.dumps(fake.asked[0]['input']))
+        with self.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM runtime_items').fetchone()[0], 0)
+
+    def test_what_is_kept_is_what_was_sent(self):
+        """The next run sends the same bytes again, so the model's prompt cache holds them (journal_scrub's dedupe_key)."""
+        first, second = FakeModel([says('Saved.')]), FakeModel([says('Shorter.')])
+        self.go(first, 'Do it. Card: {"dedupe_key":"eval:d01","title":"Chairs"}')
+        self.go(second, 'Shorter', 'c' * 32)
+        self.assertEqual(second.asked[0]['input'][0], first.asked[0]['input'][0])
 
     def test_long_session_is_folded(self):
         big = FakeModel([calls('events', 1)], [says('Dana wants 14 chairs (event 5).')], [says('Saved.')], tokens=lambda b: 30_000 if len(b['input']) < 3 and b['tools'] else 300)

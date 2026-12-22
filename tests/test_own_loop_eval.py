@@ -22,9 +22,14 @@ PI = os.environ.get('PI_PACKAGE_DIR')
 PI_VERSION = '1.11.0'
 
 
-def last_user(items):
+def job_id(items):
+    """The run's own id as its newest start message names it. OpenClaw adds an item of its own after that message, and a
+    chat's session holds the earlier starts too, so it is the last id said that way, not one in the last item."""
     texts = [''.join(p.get('text', '') for p in i['content']) if isinstance(i['content'], list) else i['content'] for i in items if i.get('role') == 'user']
-    return texts[-1] if texts else ''
+    said = re.findall(r'Preparation job ID: ([a-f0-9]{32})', '\n'.join(texts))
+    if not said:
+        raise AssertionError('no job id in the start message')
+    return said[-1]
 
 
 class ScriptedRelay:
@@ -53,10 +58,9 @@ class ScriptedRelay:
                                     'tools': len(json.dumps(body.get('tools') or [])), 'names': [t.get('name') or t.get('type') for t in body.get('tools') or []], 'done': done})
                 text = json.dumps(items)
                 sid = re.search(r'suggestion_id\W{1,6}([a-f0-9]{8,})', text) or re.search(r'uggestion (?:id )?([a-f0-9]{8,})', text)
-                job = re.findall(r'job_id\W{1,6}([a-f0-9]{32})', last_user(items)) or re.findall(r'\b([a-f0-9]{32})\b', last_user(items))
                 if done < 2:
                     args = {'suggestion_id': sid.group(1) if sid else '', **({} if done == 0 else {
-                        'job_id': job[0] if job else '', 'outcome': 'needs_you', 'needs': 'read this', 'note_kind': 'continue', 'body': 'Made up result ' + relay.label})}
+                        'job_id': job_id(items), 'outcome': 'needs_you', 'needs': 'read this', 'note_kind': 'continue', 'body': 'Made up result ' + relay.label})}
                     item = {'type': 'function_call', 'id': f'fc_{len(relay.calls)}', 'call_id': f'call_{len(relay.calls)}', 'status': 'completed', 'name': 'assistant_signals',
                             'arguments': json.dumps({'action': 'status' if done == 0 else 'prepare', 'args': args})}
                     if 'dispatch_action' in relay.calls[-1]['names']:  # behind OpenClaw's tool search
@@ -79,6 +83,14 @@ class ScriptedRelay:
                 self.close_connection = True
         self.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+
+class StandInTest(unittest.TestCase):
+    def test_the_newest_start_names_the_run(self):
+        said = lambda text: {'role': 'user', 'content': [{'type': 'input_text', 'text': text}]}
+        items = [said(f'Do it. Preparation job ID: {"a" * 32}.\njob_id={"a" * 32}'), said(f'Their note. Preparation job ID: {"b" * 32}. Attachments: x/{"c" * 32}'),
+                 said('OpenClaw runtime context: session ' + 'd' * 32)]
+        self.assertEqual((job_id(items), job_id(items[:1])), ('b' * 32, 'a' * 32))
 
 
 class CompareTest(unittest.TestCase):

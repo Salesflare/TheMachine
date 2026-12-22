@@ -16,6 +16,8 @@ run), the service:
   either way a run in it with no ending after two days reads `unknown`;
 - deletes a connected AI's activity detail (`ai_activity`, `ai_writes`) after 90 days; its content-free ledger lines
   (`ai_ledger`, ai_access.py) stay;
+- deletes a to-do session of our own engine (`runtime_items`, a working copy) 30 days after its last turn, once its
+  to-do is closed;
 - deletes procedures that wait for a learned skill's check (`learned_drafts`) after 7 days;
 - compacts what it keeps, losslessly, once its run is done (compact_tick, never in the 01:30-03:30 window, paced and
   at most COMPACT_ROWS tool calls and PACK_RUNS runs a night): the bodies of tool calls older than 90 days whose run
@@ -60,6 +62,7 @@ import run_record
 import run_stamp
 from machine import todo_states
 from machine.export import inventory
+from machine.store import runtime_items
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
@@ -521,6 +524,10 @@ def run(connect, database, now=None, live=(), rotate=True, busy=None, local_tz=N
         report['prompt_parts'] = run_stamp.nightly(connect)  # a fixed prompt text no run names any more (run_stamp.py)
     except sqlite3.Error as error:  # tried again tomorrow
         report['run_record'] = {'failed': type(error).__name__}
+    try:  # sessions of our own engine, runtime_items.KEEP_DAYS after a closed to-do's last turn (the run's record stays)
+        report['runtime_items'] = runtime_items.prune(connect, now, CLOSED_CARDS)
+    except sqlite3.Error as error:  # tried again tomorrow
+        report['runtime_items'] = {'failed': type(error).__name__}
     try:  # what a to-do, note, promise, skill or project was before, once that record is gone (change_log.py)
         with connect() as db:
             report['changes'] = change_log.prune(db)

@@ -18,6 +18,7 @@ import machine.main as machine_main
 from machine.store import action_outcomes, core, first_pass
 import retention
 import run_record
+from machine.store import runtime_items
 import security_levels
 import work_removal
 
@@ -212,6 +213,8 @@ class DeletePermanently(unittest.TestCase):
             _seed_calls(db, 'about', at, 'card-about', lee_id, 0, 'Hi Lee, the quote is attached')
             _seed_turns(db, 'about', at, 'card-about', lee_id, 0, 'Hi Lee, the quote is attached')
             _seed_calls(db, 'about-other', at, 'card-other', 0, 0, 'Hi Lee from another team')  # a first name on another to-do: stays
+            for job, text in (('s-named', json.dumps({'from': 'Lee Parker'})), ('job-about', 'Hi Lee, the quote'), ('s-first', 'Hi Lee from another team')):
+                session(db, job, at, text)  # our own engine's sessions: named in full, on a to-do about them, a first name elsewhere
             about = db.execute("INSERT INTO facts(text,decision_id,created_at) VALUES('Prefers calls in the morning','d-lee',?)", (at,)).lastrowid
             db.execute("INSERT INTO fact_about(fact_id,node_id,by,created_at) VALUES(?,?,'review',?)", (about, 'email:lee@globex.com', at))
             _seed_memory(db, 'lee', at, '', lee_id, about, '')
@@ -229,6 +232,7 @@ class DeletePermanently(unittest.TestCase):
             self.assertEqual(db.execute("SELECT gap FROM run_turns WHERE run_id='job-about'").fetchone()[0], 'redacted')  # the turn says what happened to it
             self.assertEqual(KEPT['preparation_calls'][1](db, 'about-other'), 1)
             self.assertEqual(KEPT['memory_use'][1](db, 'lee'), 0)
+            self.assertEqual({r[0] for r in db.execute('SELECT session FROM runtime_items')}, {'s-first'})
             self.assertEqual(db.execute('SELECT count(*) FROM first_pass WHERE event_id=?', (lee_id,)).fetchone()[0], 0)
             for table, column in (('preparation_calls', 'params'), ('profile_runs', 'evidence'), ('run_turns', 'text')):
                 texts = ' '.join(str(r[0]) for r in db.execute(f'SELECT {column} FROM {table}'))
@@ -285,6 +289,13 @@ def own(*events):  # the owner's messages as a profile run reads them (own_messa
     return json.dumps({'messages': [{'id': e, 'source': 'email', 'account': 'work', 'text': 'Thanks'} for e in events]})
 
 
+def session(db, job, at, text):
+    """A to-do's session as our own engine keeps it: its start, a tool's answer with this text, a reply."""
+    db.executemany('INSERT INTO runtime_items(session,run_id,item,at) VALUES(?,?,?,?)', [(job, job, json.dumps(item), at) for item in (
+        {'role': 'user', 'content': 'Prepare the to-do as the brief says'}, {'type': 'function_call_output', 'call_id': 'c1', 'output': text},
+        {'type': 'message', 'role': 'assistant', 'content': [{'type': 'output_text', 'text': 'Done.'}]})])
+
+
 # Every owner delete against every kept store: (store, how the row is tied) -> what is left after an exclusion, a Work
 # Fleet removal and Delete permanently of the message's sender. The message came in 2 days ago; rows started 1 day ago
 # unless "before" (10 days ago). Rows of the other message (a personal account, another person) must stay.
@@ -326,6 +337,18 @@ EVERY = {
     ('action_effects', 'gone'): (0, 0, 0),  # an action's anchor at it (the row stays: its to-do is no company's)
     ('action_effects', 'other'): (1, 1, 1),
 }
+# Our own engine's working copy of a to-do's session (machine/store/runtime_items.py): kept for good by no setting, so in
+# no STORES; the same deletes reach it, each session whole (every one below also has an item about nothing of the kind)
+SESSIONS = {
+    ('runtime_items', 'todo'): (0, 0, 0),       # the session of a to-do made from it
+    ('runtime_items', 'read'): (0, 0, 0),       # of a run whose prompt read it (memory_use)
+    ('runtime_items', 'given'): (0, 0, 0),      # of a run whose start was given it (run_inputs)
+    ('runtime_items', 'id'): (0, 0, 0),         # a tool's answer lists it by event id
+    ('runtime_items', 'page'): (0, 0, 0),       # a tool's answer shows its text
+    ('runtime_items', 'other'): (1, 1, 1),      # names the other message only
+    ('runtime_items', 'unrelated'): (1, 1, 1),
+}
+EVERY.update(SESSIONS)
 ENTITY_STORES = ('entities', 'entity_id')
 DELETES = ('exclusion', 'work_fleet_removal', 'delete_permanently')
 # Its source deleting it (commit_page) reaches every store as an exclusion does: deletion wins over keeping
@@ -348,7 +371,7 @@ class EveryDelete(unittest.TestCase):
             return graph.build(db, {**self.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}, tg.NOW.isoformat())
 
     def test_the_table_covers_every_kept_store(self):
-        self.assertEqual({store for store, _ in EVERY}, set(experience.STORES) | set(ENTITY_STORES))
+        self.assertEqual({store for store, _ in EVERY}, set(experience.STORES) | set(ENTITY_STORES) | {'runtime_items'})
 
     def fill(self):
         self.add(message('msg-gone-000001', 'work', LEE, 2, 'thread-gone-0001', SUBJECT, BODY),
@@ -389,6 +412,10 @@ class EveryDelete(unittest.TestCase):
             run(db, 'going', 'reading now', after, 'running')
             db.executemany("INSERT INTO memory_use(at,purpose,run_id,suggestion_id,kind,row_id,how) VALUES(?,?,?,'','signal',?,'search')",
                            [(after, 'preparation', 'job-read', str(gone)), (after, 'tune', 'run-read', str(gone)), (after, 'ask', 'run-other', str(other))])
+            for tie, text in (('todo', 'Nothing in particular'), ('read', names(other)), ('id', names(gone)), ('page', PAGE), ('other', names(other, note=gone)),
+                              ('unrelated', json.dumps({'snapshot': 'Your table for two is booked.'}))):
+                session(db, 'job-' + tie, after, text)
+            session(db, 'run-given', after, 'Nothing in particular')
             first_pass.ensure(db)
             db.executemany("INSERT INTO first_pass(event_id,version,verdict,what,by,at) VALUES(?,1,'skip','newsletter','rules',?)", [(gone, after), (other, after)])
             for tie, event in (('gone', gone), ('other', other)):  # a to-do of neither: only the message's own delete reaches it
@@ -426,6 +453,9 @@ class EveryDelete(unittest.TestCase):
                     out[store, tie] = one('SELECT count(*) FROM profile_runs WHERE run_id=? AND evidence IS NOT NULL', 'run-' + tie)
                 elif store == 'run_turns':
                     out[store, tie] = one('SELECT count(*) FROM run_turns WHERE run_id=? AND text IS NOT NULL', {'given': 'run-given', 'read': 'job-read', 'other': 'run-kept'}[tie])
+                elif store == 'runtime_items':  # whole or not at all: one item left of three would be a broken conversation
+                    n = db.execute('SELECT count(*) FROM runtime_items WHERE session=?', ('run-given' if tie == 'given' else 'job-' + tie,)).fetchone()[0]
+                    out[store, tie] = n // 3 if n in (0, 3) else n
                 elif store == 'run_inputs':
                     out[store, tie] = one('SELECT count(*) FROM run_inputs WHERE event_id=?', gone if tie == 'gone' else other)
                 elif store == 'memory_use':
