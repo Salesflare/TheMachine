@@ -139,6 +139,18 @@ class Reviews(test_own_loop.Base):
         self.assertEqual(self.rows(app, 'SELECT status FROM analyses'), [('complete',)])
         self.assertEqual(self.rows(app, 'SELECT resumed FROM runtime_runs'), [(1,)])
 
+    def test_its_working_copy_goes_after_a_day(self):
+        now = dt.datetime(2026, 12, 10, 10, tzinfo=dt.timezone.utc)
+        for job, kind, hours in (('old', 'review', 30), ('new', 'review', 20), ('todo', 'preparation', 30)):
+            at = (now - dt.timedelta(hours=hours)).isoformat()
+            with self.connect() as db:
+                runtime_items.open_run(db, job, job, kind, None, None, at)
+            runtime_items.Record(self.connect, job, job, lambda at=at: at).add([{'type': 'message', 'role': 'user', 'text': 'About chairs'}])
+        self.assertEqual(runtime_items.prune(self.connect, now, ('done',)), 1)
+        with self.connect() as db:
+            self.assertEqual({row[0] for row in db.execute('SELECT session FROM runtime_items')}, {'new', 'todo'})
+            self.assertEqual(db.execute('SELECT count(*) FROM runtime_runs').fetchone()[0], 3)  # that it ran stays
+
     def test_when_it_is_openclaws(self):
         app = self.machine(FakeModel())
         ask = lambda **config: runner.Runner(self.like(app, config), self.engine).takes({**START, 'job_id': self.job})
