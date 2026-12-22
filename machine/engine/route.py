@@ -34,11 +34,16 @@ PROVIDERS = {  # OpenClaw's name for it: (way, address, the variables OpenClaw t
 WAYS = {'openai-responses': 'responses', 'azure-openai-responses': 'responses', 'openai-completions': 'completions',
         'anthropic-messages': 'messages', 'ollama': 'ollama'}  # `api` in a provider entry of openclaw.json
 CHECKED = {  # what may run here, with the day and the outcome of its last check with real calls; all else stays with OpenClaw
+    # A provider, or `<provider> <how its model's name begins>`; `<provider> search` and `<provider> sound` for those
     'included': '2026-12-22: ten calls on our own test Machine: plain, tools, two at once, a stop, a long stream, the cache',
     'azure': '2026-12-22: GPT-6 Luna and GPT-6.1 Terra, two tools at once and thoughts given back; through our own gateway to Azure',
     'openai': '2026-12-22: by the Azure check, which speaks the same format; its own address has not been called yet',
     'anthropic': '2026-12-22: Haiku 5.5 on everything, Opus 5.6 on tools and thoughts, Opus 5.5 on the cache, Haiku 4.5 on tools',
     'anthropic search': '2026-12-22: one look on the web with Haiku 5.5',
+    'google gemini-3.8-flash': '2026-12-22, a free key: two tools at once, a stop, a shape, a picture, a wrong key, and a run moved from GPT and back',
+    'google gemini-3.5-flash-lite': '2026-12-22, a free key: two tools at once and their results given back',
+    'google gemini-4-hydrogen': '2026-12-22, a free key: two tools at once and their results given back',
+    'openrouter nvidia/nemotron-3-ultra': '2026-12-22, a free key: two tools at once, a stop, a shape, a wrong key, and a run moved from GPT and back',
 }
 AZURE = ('.openai.azure.com', '.services.ai.azure.com')
 SAME_ACCOUNT = {'auth_failed', 'usage_limited', 'not_eligible'}  # another model of the same provider fails on it too
@@ -63,6 +68,11 @@ class Route:
         if self.api == 'responses' and (urllib.parse.urlsplit(self.base_url).hostname or '').endswith(AZURE):
             return 'azure'
         return self.provider if (self.api, self.base_url) == PROVIDERS.get(self.provider, ())[:2] else ''
+
+    def checked(self):
+        """Whether it may run here: its provider was checked, or, where one address has the models of many, this family of them."""
+        kind = self.kind()
+        return kind in CHECKED or bool(kind) and any(name.startswith(kind + ' ') and f'{kind} {self.model}'.startswith(name) for name in CHECKED)
 
     def searches(self):
         """Whether it may look on the web itself, for a start that says `search`."""
@@ -183,7 +193,7 @@ def signed_in(config, model, background, refused=None):
 def route(config, provider=None, model=None, background=True):
     """The way there for a run: way_to(), when it was checked with real calls. None: OpenClaw does it."""
     found = way_to(config, provider, model, background)
-    return found if found and found.kind() in CHECKED else None
+    return found if found and found.checked() else None
 
 
 def way_to(config, provider=None, model=None, background=True):
