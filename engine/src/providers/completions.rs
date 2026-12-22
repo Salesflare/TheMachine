@@ -1,7 +1,7 @@
 //! Chat Completions, as Gemini, Mistral, OpenRouter and most others speak it. Each has its own word for the same few things,
 //! mostly for the thoughts it wants back: all of those are here.
 use super::stream::{Format, Over, Reader, FIRST, THINKS};
-use super::{failed, fresh, number, Route};
+use super::{failed, fresh, has, number, Route};
 use crate::model::{Event, Failed, Hear, Item, Own, Request, Role, Usage, What, Why};
 use serde_json::{json, Value};
 use std::time::Duration;
@@ -39,7 +39,8 @@ impl Format for Completions {
             messages.push(json!({"role": "system", "content": request.instructions}));
         }
         self.messages(request.items, &mut messages);
-        let mut body = json!({"model": self.route.model, "messages": messages, "stream": true, "max_tokens": request.max_output});
+        let mut body = json!({"model": self.route.model, "messages": messages, "stream": true});
+        body[if self.at == At::Other && self.openais() { "max_completion_tokens" } else { "max_tokens" }] = json!(request.max_output);
         if !request.tools.is_empty() {
             body["tools"] = request.tools.iter().map(|t| json!({"type": "function", "function": {"name": t.name, "description": t.description, "parameters": t.parameters}})).collect();
             if !request.may_call {
@@ -52,7 +53,10 @@ impl Format for Completions {
         if self.at != At::Mistral {
             body["stream_options"] = json!({"include_usage": true}); // Mistral always says it, and doesn't know this
         }
+        // GPT-6 refuses tools here with any thinking, its own default too: with those it belongs on the Responses API
+        let bare = self.at == At::Other && !request.tools.is_empty() && super::responses::version(&self.route.model) >= Some((6, 0));
         match (self.at, request.effort) {
+            _ if bare => body["reasoning_effort"] = json!("none"),
             (_, None) => {}
             (At::OpenRouter, Some("none")) => body["reasoning"] = json!({"enabled": false}),
             (At::OpenRouter, Some(effort)) => body["reasoning"] = json!({"effort": effort}),
@@ -82,6 +86,12 @@ impl Format for Completions {
 }
 
 impl Completions {
+    /// One of OpenAI's own models, at OpenAI, Azure or a company's own gateway: they refuse `max_tokens`, which all others know.
+    fn openais(&self) -> bool {
+        let model = self.route.model.rsplit('/').next().unwrap_or_default();
+        model.starts_with("gpt-") && !model.starts_with("gpt-oss") || ["o1", "o3", "o4"].iter().any(|name| model.starts_with(name)) || has(&self.route.base_url, &["api.openai.com", ".openai.azure.com"])
+    }
+
     fn messages(&self, items: &[Item], messages: &mut Vec<Value>) {
         for item in items {
             match &item.what {
@@ -163,6 +173,7 @@ struct Answer {
     begins: bool,   // nothing of its text was shown yet: it may open with <think>
     thinks: bool,   // between <think> and </think>
     held: String,   // text that may be part of such a mark
+    after: bool,    // past </think>: the empty lines there are not its answer's
     thought: String,
     named: &'static str, // the field its thoughts came in
     details: Vec<Value>, // OpenRouter's thoughts, in pieces
@@ -185,6 +196,8 @@ impl Answer {
         const OPEN: &str = "<think>";
         const SHUT: &str = "</think>";
         if !self.begins && !self.thinks {
+            let text = if self.after { text.trim_start() } else { text };
+            self.after &= text.is_empty();
             return self.show(text, hear);
         }
         self.held.push_str(text);
@@ -204,8 +217,8 @@ impl Answer {
         }
         if let Some(at) = self.held.find(SHUT) {
             let held = std::mem::take(&mut self.held);
-            self.thinks = false;
-            self.show(held[at + SHUT.len()..].trim_start(), hear);
+            (self.thinks, self.after) = (false, true);
+            self.hear(&held[at + SHUT.len()..], hear);
         } else {
             let mut keep = self.held.len().saturating_sub(SHUT.len());
             while !self.held.is_char_boundary(keep) {
@@ -314,7 +327,7 @@ impl Reader for Answer {
             let from = &used["prompt_tokens_details"];
             self.usage = Some(Usage { input: number(&used["prompt_tokens"]), cached: number(&from["cached_tokens"]), written: number(&from["cache_write_tokens"]), output: number(&used["completion_tokens"]) });
         }
-        let choice = &mut event["choices"][0];
+        let mut choice = event["choices"].get_mut(0).map(Value::take).unwrap_or_default(); // the counts come without one
         let mut delta = choice["delta"].take();
         for piece in delta["reasoning_details"].as_array_mut().into_iter().flatten() {
             self.detail(piece.take());

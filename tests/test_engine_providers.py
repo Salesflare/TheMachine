@@ -36,7 +36,7 @@ class Responses:
         if text:
             out += [{'type': 'response.output_text.delta', 'delta': text[:3]}, {'type': 'response.output_text.delta', 'delta': text[3:]},
                     {'type': 'response.output_item.done', 'item': {'type': 'message', 'id': 'm', 'phase': 'commentary', 'content': [{'type': 'output_text', 'text': text}]}}]
-        out += [{'type': 'response.output_item.done', 'item': {'type': 'function_call', 'id': 'f' + i, 'call_id': i, 'name': n, 'arguments': json.dumps(a), 'status': 'completed'}} for i, n, a in calls]
+        out += [{'type': 'response.output_item.done', 'item': {'type': 'function_call', 'id': 'f' + i, 'call_id': i, 'name': n, 'arguments': json.dumps(a, ensure_ascii=False), 'status': 'completed'}} for i, n, a in calls]
         usage = {'input_tokens': 100, 'input_tokens_details': {'cached_tokens': 60, 'cache_write_tokens': 7}, 'output_tokens': 9}
         return sse(*out, {'type': 'response.incomplete' if cut else 'response.completed', 'response': {'usage': usage, **({'incomplete_details': {'reason': 'max_output_tokens'}} if cut else {})}})
 
@@ -75,7 +75,7 @@ class Messages:
         if text:
             blocks.append(({'type': 'text', 'text': ''}, [{'type': 'text_delta', 'text': text[:3]}, {'type': 'text_delta', 'text': text[3:]}]))
         for i, n, a in calls:
-            whole = json.dumps(a) if a else ''
+            whole = json.dumps(a, ensure_ascii=False) if a else ''
             blocks.append(({'type': 'tool_use', 'id': i, 'name': n, 'input': {}}, [{'type': 'input_json_delta', 'partial_json': part} for part in (whole[:5], whole[5:])]))
         for at, (start, deltas) in enumerate(blocks):
             out += [{'type': 'content_block_start', 'index': at, 'content_block': start}, *({'type': 'content_block_delta', 'index': at, 'delta': d} for d in deltas), {'type': 'content_block_stop', 'index': at}]
@@ -111,7 +111,7 @@ class Completions:
 
     def called(self, at, call):
         i, n, a = call
-        whole = json.dumps(a)
+        whole = json.dumps(a, ensure_ascii=False)
         return [{'tool_calls': [{'index': at, 'id': i, 'type': 'function', 'function': {'name': n, 'arguments': ''}}]},
                 {'tool_calls': [{'index': at, 'function': {'arguments': whole[:5]}}]}, {'tool_calls': [{'index': at, 'function': {'name': '', 'arguments': whole[5:]}}]}]
 
@@ -152,7 +152,7 @@ class Gemini(Completions):
 
     def called(self, at, call):  # whole calls, and the first one has the signature
         i, n, a = call
-        return [{'tool_calls': [{'index': 0, 'id': i, 'type': 'function', 'function': {'name': n, 'arguments': json.dumps(a)}, **({} if at else {'extra_content': {'google': {'thought_signature': 'SECRET'}}})}]}]
+        return [{'tool_calls': [{'index': 0, 'id': i, 'type': 'function', 'function': {'name': n, 'arguments': json.dumps(a, ensure_ascii=False)}, **({} if at else {'extra_content': {'google': {'thought_signature': 'SECRET'}}})}]}]
 
     def given_back(self, test, message, body):
         test.assertEqual([c.get('extra_content') for c in message['tool_calls']], [{'google': {'thought_signature': 'SECRET'}}, None])
@@ -320,6 +320,19 @@ class Providers(unittest.TestCase):
                     plain = [json.dumps({**{k: v for k, v in body.items() if k not in ('messages', 'input')}}).replace(', "cache_control": {"type": "ephemeral"}', '') for body in server.asked]
                     self.assertEqual(*plain)
                     self.assertEqual(len(server.links), 1)  # over the same connection
+
+    def test_recorded_answers(self):
+        """What OpenAI's GPT-6 on Azure really sent, with made-up mail: thoughts and two calls, then the answer."""
+        for speaks, model, tokens in [(Responses(), 'gpt-6.1-terra', (247, 100)), (Completions(), 'gpt-6-luna', (377, 58))]:
+            with self.subTest(api=speaks.api):
+                server = self.server(*((ROOT / f'tests/fixtures/engine/{speaks.api}-{part}.sse').read_bytes() for part in ('one', 'two')), piece=100)
+                said = self.run_of(server.route(speaks, model=model))
+                self.assertEqual((said[-1]['status'], said[-1]['tokens_in'], said[-1]['tokens_out']), ('ok', *tokens))
+                self.assertEqual([c['name'] for c in said if c['type'] == 'call'], ['mail', 'mail'])
+                self.assertEqual(''.join(t['text'] for t in said if t['type'] == 'text'), said[-1]['text'])
+                self.assertTrue(said[-1]['text'])
+                if speaks.api == 'responses':
+                    self.assertTrue(server.asked[1]['input'][1]['encrypted_content'])
 
     def test_picture_and_shape(self):
         for speaks in SPEAKS:

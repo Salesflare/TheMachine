@@ -14,7 +14,7 @@ pub struct Responses {
 }
 
 /// GPT's number in a model's name: gpt-6.2-sol is (6, 2).
-fn version(model: &str) -> Option<(u32, u32)> {
+pub fn version(model: &str) -> Option<(u32, u32)> {
     let number = model.rsplit('/').next()?.strip_prefix("gpt-")?.split('-').next()?;
     let (major, minor) = number.split_once('.').unwrap_or((number, "0"));
     Some((major.parse().ok()?, minor.parse().ok()?))

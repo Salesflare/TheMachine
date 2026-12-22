@@ -13,7 +13,7 @@ import timeutil
 from machine import feature_flags
 from machine.engine import finish, host, kinds, tools
 from machine.engine.kinds import rules
-from machine.engine.route import route
+from machine.engine.route import after, route
 from machine.store import runtime_items
 
 LOG = logging.getLogger('personal-assistant')
@@ -76,7 +76,12 @@ class Runner:
             return runtime_items.known(db, job)
 
     def route(self, request):
-        return route(self.app.config, request.get('provider'), request.get('model'))
+        return route(self.app.config, request.get('provider'), request.get('model'), self.background(request))
+
+    @staticmethod
+    def background(request):
+        """Whether nobody asked for this run: so unless the request says it. A ChatGPT plan needs the owner's second yes for it."""
+        return request.get('background') is not False
 
     def handle(self, request):
         return getattr(self, request['action'])(request)
@@ -96,7 +101,7 @@ class Runner:
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind), 'items': before, 'tools': tools.tools_for(kind),
                 'message': '\n\n'.join(t for t in (request.get('browsing_context'), lost, request['message']) if t),
                 'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': kind.seconds, 'rounds': kind.rounds,
-                'last': kind.last, 'fold': kind.fold, 'stream': kind.stream}
+                'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True}
         try:
             self.engine.start(job, told, lambda said: self.hear(run, said))
         except (OSError, RuntimeError) as error:
@@ -105,7 +110,7 @@ class Runner:
                 del self.runs[job]
             return {'run_id': job, 'status': 'unavailable', 'reason': 'runner_failed'}  # nothing ran: tried again, as with a Gateway that is away
         run.times['handed'] = time.monotonic()
-        threading.Thread(target=self.follow, args=(run, way, kept), name='engine-run', daemon=True).start()
+        threading.Thread(target=self.follow, args=(run, [way], kept, self.background(request)), name='engine-run', daemon=True).start()
         return {'run_id': job, 'status': 'admitted'}
 
     @staticmethod
@@ -115,8 +120,8 @@ class Runner:
             run.end(said)  # stopped or broken: known at once, also with a tool still busy
         run.lines.put(said)
 
-    def follow(self, run, way, kept):
-        """This run's lines in order: what to keep is kept before a call that comes after it is done."""
+    def follow(self, run, ways, kept, background):
+        """This run's lines in order: what to keep is kept before a call that comes after it is done. ways: its models so far."""
         lookups = []
         while True:
             said = run.lines.get()
@@ -136,9 +141,17 @@ class Runner:
                 while lookups:
                     lookups.pop().join()
                 call.run()
+            elif said['type'] == 'route':
+                try:
+                    way = after(self.app.config, ways, said['error'], background)
+                except Exception as error:  # noqa: BLE001 - the run then ends with what went wrong, not here
+                    LOG.error('engine route failed error=%s', type(error).__name__)
+                    way = None
+                ways += [way] if way else []
+                self.engine.send({'type': 'route', 'run': run.job, 'route': way and way.told()})
             elif said['type'] == 'done':
                 run.end(said)
-                return self.said(run.job, way, said)
+                return self.said(run.job, ways[-1], said)
 
     def call(self, run, said):
         """A tool call: decided on and done here. Once the run is stopped or over, nothing of it is."""
