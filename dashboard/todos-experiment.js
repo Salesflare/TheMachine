@@ -3,7 +3,7 @@
 // goal (learning-goals.js): the option in its form, and what runs and was learned.
 // What is open stays open when the list draws again: a page's text is read and copied for a while
 const xpOpen=new Set();document.addEventListener('toggle',e=>{const k=e.target.dataset?.xpKey;if(k)xpOpen[e.target.open?'add':'delete'](k)},true);
-const xpList=(key,title,rows)=>html`<details class="xp" data-xp-key="${key}"${xpOpen.has(key)?html` open`:''}><summary>${title}</summary><div>${rows}</div></details>`,xpPct=v=>Math.round(v*100)+'%';
+const xpList=(key,title,rows)=>html`<details class="xp-fold" data-xp-key="${key}"${xpOpen.has(key)?html` open`:''}><summary>${title}</summary><div>${rows}</div></details>`,xpPct=v=>Math.round(v*100)+'%';
 // A page's text as its website will show it: chatMarkdown (todos-chat-thread.js), with real headings for the CMS it's pasted in
 const xpText=v=>v.split(/^(#{1,6} .+)$/m).map((x,i)=>{if(!(i%2))return chatMarkdown(x);const [,n,h]=/^(#+) +(.+)$/.exec(x),said=h.replace(/\*\*/g,'');return n==='#'?html`<h1>${said}</h1>`:n==='##'?html`<h2>${said}</h2>`:html`<h3>${said}</h3>`});
 const xpPage=id=>(p,n)=>xpList(id+n,html`<span><strong translate="no">${p.title}</strong><small>${p.where?t('Improves {}',p.where.replace(/^https?:\/\//,'')):t('New page')} · <span translate="no">${p.topic}</span></small></span>`,

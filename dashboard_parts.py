@@ -240,6 +240,7 @@ LAZY_WITH = {
     'lsq': ('connections', 'liwelcome'),
     'lsqform': ('lsq',),  # opened only by a click in the list
     'lsqpeople': ('lsqform', 'lsq'),  # loaded after it (connections-li-seq.js)
+    'goal': ('goals',),  # xpGoal draws in a goal's row, for learning-goals.js only
     'goals': ('learning', 'goal'),  # xpOption, xpGoal and xpArgs behind lazyIn('goal') (xpIn); asked for only by learnedList (goalsBox), in the learning part
     'kept': ('compose', 'mailhtml', 'followups'),  # only while their dialogs are open; compose comes with mailhtml (lazyPeer)
     'compose': ('mailhtml', 'kept', 'replyin'),  # mail editing uses its peer; replyRestore is called from replyin

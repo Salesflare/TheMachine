@@ -1,9 +1,9 @@
 /*@lazy*/
 /* Tests of a goal (todos-experiment.js): on their to-do, and on the goal */
-.xp{min-width:0}.xp strong{font-weight:600;color:var(--text)}.xp summary{cursor:pointer;min-height:32px;align-content:center}.xp small{display:block;color:var(--muted);overflow-wrap:anywhere}
-.xp>div{display:grid;gap:8px;padding:4px 0 8px}.xp ul{margin:0;padding-inline-start:18px;display:grid;gap:4px}.xp p{margin:0}.xp button{justify-self:start;padding-inline:0}
-.xp-pages{display:grid;gap:4px;margin-block:8px 16px}.xp-text{margin:0;max-height:320px;overflow:auto;padding:12px;border:1px solid var(--border);border-radius:10px;overflow-wrap:anywhere}.xp .xp-text>*{margin:0}.xp .xp-text>*+*{margin-top:8px}.xp-text>:is(h1,h2,h3){font:600 1em/1.4 var(--sans)}.xp-text>h1{font-size:1.15em}.xp .xp-text>*+:is(h1,h2,h3){margin-top:16px}
-.xp [data-xp-copy]{margin-block:-4px -12px}
+.xp-fold{min-width:0}.xp-fold strong{font-weight:600;color:var(--text)}.xp-fold summary{cursor:pointer;min-height:32px;align-content:center}.xp-fold small{display:block;color:var(--muted);overflow-wrap:anywhere}
+.xp-fold>div{display:grid;gap:8px;padding:4px 0 8px}.xp-fold ul{margin:0;padding-inline-start:18px;display:grid;gap:4px}.xp-fold p{margin:0}.xp-fold button{justify-self:start;padding-inline:0}
+.xp-pages{display:grid;gap:4px;margin-block:8px 16px}.xp-text{margin:0;max-height:320px;overflow:auto;padding:12px;border:1px solid var(--border);border-radius:10px;overflow-wrap:anywhere}.xp-fold .xp-text>*{margin:0}.xp-fold .xp-text>*+*{margin-top:8px}.xp-text>:is(h1,h2,h3){font:600 1em/1.4 var(--sans)}.xp-text>h1{font-size:1.15em}.xp-fold .xp-text>*+:is(h1,h2,h3){margin-top:16px}
+.xp-fold [data-xp-copy]{margin-block:-4px -12px}
 .xp-pages summary::before{align-self:flex-start;margin-top:calc((1lh - 8.6px)/2)}
 .xp-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.xp-head button{margin-block:-8px}#facts .fact-row>.goal-progress small{display:block;color:var(--faint);font-size:.78rem;margin-top:2px}
 /* on the goal's full width, so its buttons end where Done does */

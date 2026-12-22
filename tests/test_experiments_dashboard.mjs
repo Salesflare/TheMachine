@@ -46,10 +46,10 @@ try{
   assert.ok(await box.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   assert.ok(!text.includes('# HEAD')&&!text.includes('**'));  // formatted, never as its marks
   // a page's text that is open stays open when something else on the to-do changes
-  await box.locator('details.xp>summary').first().click();
+  await box.locator('details.xp-fold>summary').first().click();
   suggestions=[{...proposal,body:'Changed.',title:'2 pages, renamed'},told];await page.evaluate(()=>refresh());
   await box.locator('h3',{hasText:'renamed'}).waitFor();
-  assert.deepEqual(await box.locator('details.xp').evaluateAll(x=>x.map(d=>d.open)),[true,false,false,false]);
+  assert.deepEqual(await box.locator('details.xp-fold').evaluateAll(x=>x.map(d=>d.open)),[true,false,false,false]);
   // Copy takes the formatted text for a CMS, and the plain one; where only plain text goes, that one
   const copied=async()=>{await box.locator('[data-xp-copy]').first().click();await page.waitForFunction(()=>self.copied);return page.evaluate(()=>{const c=self.copied;self.copied=null;return c})};
   await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{write:async([i])=>{self.copied=await Promise.all(['text/html','text/plain'].map(async k=>(await i.getType(k)).text()))},writeText:async v=>{self.copied=v}}}));
