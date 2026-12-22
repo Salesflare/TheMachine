@@ -9,7 +9,6 @@ import time
 import unittest
 from unittest import mock
 from machine.fleet import core as fleet
-import grant_history
 import machine.main as machine_main
 import onboarding
 import sources
@@ -209,12 +208,11 @@ class Removal(unittest.TestCase):
         self.db = self.dir / 'events.sqlite'
         secret = self.dir / 'intercom.env'
         secret.write_text('INTERCOM_TOKEN=x\n')
-        self.config = {'database': str(self.db), 'accounts': [dict(a) for a in ACCOUNTS],
+        self.config = {'database': str(self.db), 'accounts': [{**a, 'own_id': True} for a in ACCOUNTS],
                        'credentials': {'intercom-acme': str(secret), 'api-token': str(self.dir / 'api-token')}}
         self.path = self.dir / 'config.json'
         self.path.write_text(json.dumps(self.config))
         self.store = machine_main.Store(self.db)
-        grant_history.reconcile(self.store.connect, self.config)  # as each start does: since when each is connected
         for account in ('acme-gmail', 'acme-intercom', 'personal-gmail'):
             self.store.commit_page(account, {'cursor': account}, [event(account, f'{account}-1', f'word{account.replace("-", "")} hello'),
                                                                   event(account, f'{account}-2', 'second')])
@@ -557,27 +555,27 @@ class Removal(unittest.TestCase):
         self.assertIn(first, {a['id'] for a in self.leave()['accounts']})
         self.assertEqual(self.left(first), 0)
 
-    def test_an_id_two_accounts_used_before_this_version_keeps_its_history_and_is_named(self):
-        for older_noted in (False, True):
-            with self.subTest(older_noted=older_noted):
-                self.setUp()
-                config = json.loads(self.path.read_text())
-                slack = {'id': 'work-slack', 'service': 'slack', 'user_id': 'U1'}
-                if older_noted:  # grant history saw both; else the first was gone before it began
-                    self.path.write_text(json.dumps({**config, 'accounts': [*config['accounts'], {**slack, 'team_id': 'T1', 'boundary': 'personal:me'}]}))
-                    grant_history.reconcile(self.store.connect, json.loads(self.path.read_text()))
-                self.store.commit_page('work-slack', {}, [event('work-slack', 'theirs', 'personal')])
-                with self.store.connect() as db:
-                    db.execute("DROP TRIGGER IF EXISTS events_first_seen_kept")
-                    db.execute("UPDATE events SET ingested_at='2026-01-01T00:00:00+00:00',first_seen_at=NULL WHERE account_id='work-slack'")
-                grant_history.reconcile(self.store.connect, config)
-                self.path.write_text(json.dumps({**config, 'accounts': [*config['accounts'], {**slack, 'team_id': 'T2', 'boundary': 'work:Acme', 'boundary_by': 'owner'}]}))
-                grant_history.reconcile(self.store.connect, json.loads(self.path.read_text()))
-                self.store.commit_page('work-slack', {}, [event('work-slack', 'acmes', 'work')])
-                self.disconnect('work-slack')
-                result = self.leave()
-                self.assertEqual(self.left('work-slack'), 2)
-                self.assertIn('work-slack', [a['id'] for a in result['past']])
+    def test_an_account_connected_before_this_was_kept_leaves_its_history_and_is_named(self):
+        """Its id may hold an older account's messages: nobody can tell, so all of it stays."""
+        config = json.loads(self.path.read_text())
+        config['accounts'].append({'id': 'work-slack', 'service': 'slack', 'team_id': 'T2', 'user_id': 'U1', 'boundary': 'work:Acme', 'boundary_by': 'owner'})
+        self.path.write_text(json.dumps(config))
+        self.store.commit_page('work-slack', {}, [event('work-slack', 'older', 'personal'), event('work-slack', 'acmes', 'work')])
+        self.disconnect('work-slack')
+        self.assertEqual(self.slack('T2', 'work:Acme'), 'acme-slack')  # the same one again elsewhere changes nothing for it
+        self.disconnect('acme-slack')
+        result = self.leave()
+        self.assertEqual((self.left('work-slack'), self.left('acme-slack')), (2, 0))
+        self.assertIn('work-slack', [a['id'] for a in result['past']])
+
+    def test_one_made_from_another_account_or_under_a_given_id_is_not_taken_for_its_ids_only_one(self):
+        self.slack('T2', 'work:Acme')
+        config = onboarding.load(self.path)
+        self.assertNotIn('own_id', onboarding.new_account(config, 'slack', 'work-given', onboarding.AnswersUI({})))
+        with mock.patch.object(onboarding.left_accounts, '_ask', return_value=None):  # the messages can't be read just now
+            unread = onboarding.new_account(config, 'slack', ui=onboarding.AnswersUI({}))
+            onboarding.left_accounts.settle(config, unread)
+        self.assertNotIn('own_id', unread)
 
     def test_the_newest_marking_of_an_account_wins_over_every_id_it_had(self):
         for connected in (False, True):

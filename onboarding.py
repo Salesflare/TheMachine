@@ -1093,7 +1093,7 @@ def new_account(config, service, account_id=None, ui=None):
         account['credential'] = account['id']
     if account.get('credential'):
         config.setdefault('credentials', {}).setdefault(account['credential'], str(data_dir(config) / f'{account["credential"]}.env'))
-    return account if account_id else {**account, left_accounts.NEW: True}
+    return left_accounts.made(account, account_id)
 
 
 def saved_keys(config, family):

@@ -564,8 +564,9 @@ personal sources stay. The invite page says so before you join, and the confirma
   account's id, service, who it is there (address, workspace, user) and Work or Personal marking (`left_accounts` in
   config.json), and leaving sorts it by the same rules, with the same safety copy. How you marked an account last counts,
   under every id it had. What it can't tell stays, listed as `past` in the result: an account that may be the company's,
-  one you marked otherwise since, one whose id also has another account's older messages, and one disconnected before
-  these notes existed.
+  one you marked otherwise since, one whose id may also have another account's older messages, and one disconnected before
+  these notes existed. An account's own entry keeps that its id held no other account's messages when it was connected
+  (`own_id`); one connected before that was kept (December 2026) has none, so what it brought in stays.
 - **An account's id is its own:** a new connection never takes an id that has another account's messages; the same
   account connected again goes on under the id it had.
 - **What your Machine learned from that work goes with it:** facts and rules it kept from your notes on those to-dos
