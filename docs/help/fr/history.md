@@ -1,73 +1,77 @@
 ---
 title: Historique
 area: connections
-summary: Par défaut, un an d’anciens e-mails, réunions, chats et pages Notion, ou tout l’historique si vous le choisissez, pour rechercher, lire et mieux connaître vos contacts. Jamais de tâche.
+summary: Un an d’anciens e-mails, réunions, chats et pages Notion par défaut, ou tout l’historique si vous le choisissez, pour rechercher, lire et mieux connaître vos contacts. Jamais de tâche.
 covers: history
 code: machine/app/history.py, machine/store/history.py, machine/store/graph_history.py
 keywords: older messages, backfill, archive, past emails, all history, how far back
-translated: 178f1cc22d06b1fe
+translated: 0c5e663896b16554
 ---
-## Ce qui est conservé
+## Ce que l’historique contient
 
-Votre Machine importe environ un an d’anciens e-mails, réunions, pages [Notion](notion.md) et messages WhatsApp, Slack et Teams, ou davantage si vous le choisissez (voir « Jusqu’où remonter », ci-dessous). La recherche les retrouve, y compris par le sens, les fils de discussion les affichent et l’[Agenda](calendar.md) montre les réunions passées.
+Votre Machine importe environ un an d’anciens e-mails, de réunions, de pages [Notion](notion.md) et de messages WhatsApp, Slack et Teams, ou davantage si vous le choisissez (voir Jusqu’où remonte l’historique, ci-dessous). La recherche les trouve, y compris par sens, les fils de discussion les affichent et l’[Agenda](calendar.md) montre les réunions passées.
 
-Chaque connexion dans **Connexions** indique jusqu’où elle remonte, par exemple **Historique : jusqu’à** novembre 2025.
+Pour chaque connexion, **Connexions** indique jusqu’où remonte l’historique, par exemple **Historique : jusqu’en** novembre 2025.
 
-## Ce que cela ajoute à votre Graph
+## Ce que l’historique ajoute à votre Graph
 
-Votre [Graph](graph.md) en tient compte : votre proximité avec les personnes, la date de votre dernier échange, qui connaît qui, ainsi que les personnes et les organisations elles-mêmes. La chronologie d’une personne ou d’une organisation en tient aussi compte, pour que le dernier contact y soit toujours affiché. Les réponses de votre Fleet à la question « qui connaît quelqu’un » s’appuient sur ces données issues des comptes professionnels, selon les mêmes [règles de partage](sharing-rules.md) que pour les nouveaux e-mails.
+Votre [Graph](graph.md) en tient compte : votre proximité avec les personnes, la date de votre dernier échange, qui connaît qui, ainsi que les personnes et les organisations elles-mêmes. La chronologie d’une personne ou d’une organisation en tient également compte, pour que le dernier contact y figure toujours. Les réponses « qui connaît qui » de votre Fleet utilisent ces données issues des comptes professionnels, selon les mêmes [règles de partage](sharing-rules.md) que pour les nouveaux e-mails.
 
-Les données prises en compte couvrent environ les 13 derniers mois. L’historique plus ancien reste disponible pour la recherche et la lecture.
+L’historique pris en compte couvre environ les 13 derniers mois. Les données plus anciennes restent disponibles pour la recherche et la lecture.
 
-## Ce que cela ne fait jamais
+## Ce que l’historique ne fait jamais
 
-L’historique seul ne crée jamais de tâche ni de promesse, ne compte jamais comme nouveau, ne lance jamais de vérification et n’alimente jamais un projet. L’historique personnel reste personnel, comme les e-mails personnels.
+À lui seul, l’historique ne crée jamais de tâche ni de promesse, ne compte jamais comme nouveau, ne lance jamais de vérification et ne s’ajoute jamais à un projet. L’historique personnel reste personnel, comme les e-mails personnels.
 
-Un e-mail de plus d’un mois qui n’apparaît que maintenant compte lui aussi comme historique, par exemple un ancien message que vous archivez ou déplacez dans un autre dossier. Les tâches créées auparavant à partir de ces e-mails et que vous n’avez pas touchées sont clôturées une seule fois comme Pas nécessaire, avec la possibilité d’**Annuler** pendant une journée.
+Un message de plus d’un mois qui n’apparaît que maintenant compte aussi comme de l’historique, par exemple un ancien e-mail que vous archivez ou déplacez dans un autre dossier. Les tâches créées auparavant à partir de tels e-mails et auxquelles vous n’avez pas touché sont clôturées une seule fois avec le statut Pas nécessaire. Vous pouvez les annuler pendant une journée.
 
-En dehors de la recherche par le sens, votre modèle d’IA lit ces données dans les cas suivants :
+En dehors de la recherche par sens, votre modèle d’IA lit ces données dans les cas suivants :
 
 - dans les résultats d’une recherche, par exemple pour répondre à une question ou traiter une tâche
 - dans les e-mails contenant des détails de réservation, pour les [voyages et événements](calendar.md#trips-and-events)
-- dans le [briefing de réunion](calendar.md#ready-for-your-meetings) : les notes de réunions précédentes et quelques anciens messages avec les personnes que vous allez rencontrer
-- dans les messages que vous avez écrits vous-même, pour apprendre votre façon de travailler, notamment les décisions durables, leurs raisons, les solutions envisagées et les suppositions que vous avez formulées
-- si vous ajoutez **Qu’est-ce qui a changé ?** dans les [Routines](routines.md), dans les anciens e-mails et messages de chat qui correspondent aux nouveaux du même côté, Travail ou Personnel
+- dans la [préparation d’une réunion](calendar.md#ready-for-your-meetings) : les notes des réunions précédentes et quelques anciens messages avec les personnes que vous allez rencontrer
+- dans les messages que vous avez écrits vous-même, pour apprendre votre façon de travailler, notamment les décisions durables, leurs raisons, les autres possibilités et les hypothèses que vous avez formulées
+- si vous ajoutez **Qu’est-ce qui a changé ?** dans les [Routines](routines.md), dans les anciens e-mails et chats qui correspondent aux nouveaux messages du même côté, Travail ou Personnel
 
-## Quand cela s’exécute
+## Quand l’historique est traité
 
-Le traitement commence après le premier examen de vos messages. Pour chaque connexion, il ne commence qu’une fois sa première semaine écoulée, y compris pour une connexion ajoutée plus tard. Il s’exécute lentement en arrière-plan et s’interrompt pendant une vérification ou une synchronisation, si un service lui demande de ralentir ou si votre Machine manque d’espace. Les nouveaux messages sont toujours traités en priorité.
+Le traitement commence après la première analyse de vos messages. Pour chaque connexion, il ne commence qu’après l’importation de sa première semaine, y compris si vous l’ajoutez plus tard. Il se fait lentement en arrière-plan et s’interrompt pendant une vérification ou une synchronisation, lorsqu’un service demande à ralentir ou quand votre Machine manque d’espace. Les nouveaux messages passent toujours en premier.
 
-Une fois l’historique d’une boîte mail importé, votre Machine relit une fois les e-mails qu’elle conserve pour en extraire les détails de réservations et de billets. Les anciennes réservations apparaissent ainsi aussi dans les [voyages et événements](calendar.md#trips-and-events). Le traitement est tout aussi lent et s’interrompt pour les mêmes raisons.
+Une fois l’historique d’une boîte mail importé, votre Machine relit une fois les e-mails conservés pour repérer les détails de réservation et de billets. Les anciennes réservations apparaissent ainsi aussi dans les [voyages et événements](calendar.md#trips-and-events). Cette lecture se fait tout aussi lentement et s’interrompt pour les mêmes raisons.
 
-Le traitement utilise les accès déjà accordés à chaque connexion. Rien de nouveau à approuver.
+Le traitement utilise les autorisations déjà accordées à chaque connexion. Aucune nouvelle autorisation à accorder.
+
+## Après une interruption
+
+Lorsqu’une connexion n’a pas pu être lue pendant plus d’une semaine, par exemple si un ordinateur est resté éteint pendant les vacances, la dernière semaine est importée en premier. Votre Machine reprend ensuite là où elle s’était arrêtée et remonte jusqu’à 90 jours, petit à petit. Les messages de moins d’un mois peuvent encore devenir des tâches ; les messages plus anciens sont conservés comme historique.
 
 ## Notes tirées de vos propres messages
 
 Une fois l’historique et les nouveaux messages d’une boîte Gmail importés, votre Machine lit une fois les e-mails que vous avez écrits et retient votre façon de travailler : vos tarifs et conditions, vos préférences et les sujets dont vous vous occupez.
 
-L’analyse des messages Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn, X et d’autres e-mails, ainsi que de ce que vous écrivez au fil de l’eau, environ une fois par jour, est en cours d’essai : `history_notes_channels` dans le [guide de configuration](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) l’active.
+La lecture des messages Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn, X et d’autres e-mails, ainsi que de vos nouveaux messages au fil de leur arrivée, environ une fois par jour, est en cours d’expérimentation : `history_notes_channels` dans le [guide de configuration](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) active cette fonction.
 
-Ces éléments apparaissent sous **Apprentissage**, dans **Ce que j’ai appris**, chacun accompagné de l’endroit et de la date où vous l’avez écrit, ainsi que de vos propres mots. Vous pouvez **Modifier** ou **Retirer** n’importe lequel. Un élément retiré ne réapparaît jamais, même si vous le mentionnez de nouveau.
+Ces notes s’affichent dans **Apprentissage**, sous **Ce que j’ai appris**. Chacune indique où et quand vous l’avez écrite, avec vos propres mots. Vous pouvez **Modifier** ou **Retirer** n’importe quelle note. Une note retirée ne revient jamais, même si vous répétez la même chose.
 
-- Seuls vos propres mots sont pris en compte. Ce qu’une autre personne vous a demandé ne décrit pas votre façon de travailler, pas plus qu’une réaction, une citation ou un transfert.
-- Seuls les éléments durables sont retenus : « Je ne prends jamais d’appels avant 10 h » est conservé, mais pas « envoie-le demain ».
-- Ce que vous dites à un client reste associé à ce client. Seuls les éléments que vous avez communiqués à vos propres collègues, et à personne d’autre, s’appliquent à tout le monde.
-- Ce que vous dites sur vous-même, votre produit ou votre maison est conservé comme vous l’avez dit, dans « Ce que j’ai appris », jamais sous le nom de la personne à qui vous l’avez dit. Sa page ne liste que les informations qui la concernent, comme son tarif ou sa commande, que vous avez mentionnée en la nommant.
-- L’analyse porte sur ce que votre Machine possède déjà. Aucune donnée n’est demandée à Slack, WhatsApp ou à un autre service.
-- Ce que vous avez dit à un client reste associé à ce client, sur sa page Graph. Un élément ne s’applique à tout le monde que si vous l’avez communiqué uniquement à vos propres collègues, par e-mail ou dans un message direct. Les discussions de groupe et les canaux Slack ne créent jamais de règle générale. Plusieurs personnes chez un même client comptent toujours comme un seul client. Une offre destinée à un client reste associée à ce client, même si vous en avez parlé à un collègue. Dans les autres discussions de groupe, seuls les éléments qui concernent une personne précise sont conservés, par exemple qui s’occupe d’une tâche.
-- Si un message plus récent de votre part modifie un élément, le plus récent l’emporte et l’élément remplacé disparaît de « Ce que j’ai appris ». Vous pouvez **Annuler** cette modification sous **Modifications**. Un ancien message qui arrive plus tard ne remplace jamais un élément plus récent.
-- Chaque connexion est traitée séparément, quelle que soit la langue dans laquelle vous écrivez.
-- Une même règle écrite deux fois, formulée différemment ou sous deux angles, ou répartie en plusieurs éléments (un objectif et sa cible), n’est conservée qu’une seule fois.
-- Si une note ne permettrait de désigner quelqu’un que par « il » ou « elle », la personne est identifiée à partir de votre message, ou la note est ignorée.
-- Le classement entre Travail et Personnel dépend de la raison : une soirée réservée à votre chorale est personnelle, même si vous l’avez dit à un client. Une note personnelle reste en dehors du travail.
-- Jamais de tâche, de promesse ou de réponse. Ce qui est terminé le reste.
+- Seuls vos propres mots sont pris en compte. Une demande de quelqu’un d’autre ne décrit pas votre façon de travailler, pas plus qu’une réaction, une citation ou un message transféré.
+- Seules les informations durables sont conservées : « Je ne prends jamais d’appels avant 10 h » est conservé, mais « envoyez-le demain » ne l’est pas.
+- Ce que vous dites à un client reste associé à ce client. Seules les informations que vous avez communiquées à vos collègues, et à personne d’autre, s’appliquent à tout le monde.
+- Ce que vous dites de vous-même, de votre produit ou de votre maison est conservé comme une information vous concernant, dans Ce que j’ai appris, jamais sous le nom de la personne à qui vous l’avez dit. La page de cette personne ne contient que les informations qui la concernent, comme son prix ou sa commande, que vous lui avez attribués par son nom.
+- La lecture porte sur ce que votre Machine possède déjà. Aucune donnée n’est demandée à Slack, WhatsApp ou à un autre service.
+- Ce que vous dites à un client reste associé à ce client, sur sa page Graph. Une information ne s’applique à tout le monde que si vous l’avez communiquée uniquement à vos collègues, par e-mail ou dans un message direct. Les chats de groupe et les canaux Slack ne créent jamais de règle générale. Plusieurs personnes chez un même client comptent toujours comme un seul client. Une offre faite à un client reste associée à celui-ci, même si vous en avez parlé à un collègue. Dans les autres chats de groupe, seules les informations concernant une personne sont conservées, par exemple qui s’occupe d’une tâche.
+- Lorsqu’un message plus récent de votre part modifie une information, c’est la nouvelle version qui l’emporte. L’ancienne est retirée de Ce que j’ai appris, et vous pouvez l’annuler avec **Annuler** dans **Modifications**. Un ancien message importé plus tard ne remplace jamais une information plus récente.
+- Chaque connexion est traitée séparément, dans toutes les langues que vous utilisez.
+- Une règle écrite deux fois, avec d’autres mots ou sous deux angles, ou en plusieurs parties (un objectif et sa cible, par exemple), n’est conservée qu’une fois.
+- Si une note ne mentionne que « lui » ou « elle », le nom de la personne est déduit de votre message ou la note est ignorée.
+- La catégorie Travail ou Personnel dépend de la raison : une soirée réservée à votre chorale est une information personnelle, même si vous en avez parlé à un client. Une note personnelle n’est pas utilisée dans le contexte professionnel.
+- Cela ne crée jamais de tâche, de promesse ou de réponse. Ce qui est terminé le reste.
 
-Le traitement s’exécute en arrière-plan après le premier examen. Il attend qu’une vérification ou qu’une tâche soit en préparation, respecte les limites de votre forfait comme les autres opérations en arrière-plan et utilise au maximum 8 petites étapes par passage. `history_notes: false` dans le fichier de paramètres le désactive.
+Le traitement se fait en arrière-plan après la première analyse. Il attend qu’une vérification soit terminée ou qu’une tâche soit en cours de préparation, respecte les limites de votre forfait comme les autres tâches d’arrière-plan et utilise au maximum 8 petits cycles par traitement. `history_notes: false` dans le fichier de paramètres le désactive.
 
-## Jusqu’où remonter
+## Jusqu’où remonte l’historique
 
-Environ un an. Pour modifier cette période pour une connexion, ouvrez sa fiche dans **Connexions**, puis **Détails**, et choisissez **Historique** : **Désactivé**, **1 an**, **2 ans** ou **Tout**. Pour remonter plus loin, le traitement reprend là où il s’était arrêté. Pour une période plus courte, les données déjà importées sont conservées. Sur votre propre ordinateur, `history_days` dans le fichier de paramètres définit cette période pour toutes les connexions (0 la désactive, ou `"all"`). Telegram et les autres sources n’importent pas d’historique plus ancien.
+Environ un an. Pour modifier cette durée pour une connexion, ouvrez sa fiche dans **Connexions**, puis **Détails**, et choisissez **Historique** : **Désactivé**, **1 an**, **2 ans** ou **Tout**. Si vous choisissez une durée plus longue, l’importation reprend là où elle s’était arrêtée. Si vous choisissez une durée plus courte, les données déjà importées sont conservées. Sur votre ordinateur, `history_days` dans le fichier de paramètres définit cette durée pour toutes les connexions (0 désactive l’historique, ou `"all"`). Telegram et les autres sources n’importent pas les anciens messages.
 
-L’option **Tout** remonte aussi loin que le permet la source, au même rythme lent, après les nouveaux messages et après la première ou les deux premières années de l’historique de chaque autre connexion. Une boîte mail contenant 100 000 e-mails prend environ un jour et demi à traiter et occupe de 0,3 à 1,5 Go sur le disque.
+L’option **Tout** remonte aussi loin que le permet la source, au même rythme lent, après l’importation des nouveaux messages et après la première année ou les deux premières années de chaque autre connexion. Une boîte mail contenant 100 000 e-mails prend environ un jour et demi à traiter et occupe entre 0,3 et 1,5 Go sur le disque.
 
-Les messages LinkedIn et X remontent à 90 jours et sont lus très lentement : quelques petites lectures par heure, uniquement en journée, et aucune pendant une journée si le site s’y oppose, pour protéger votre compte (`social_history_days`, 0 désactive cette option).
+Les messages LinkedIn et X remontent à 90 jours et sont lus très lentement : quelques petites lectures par heure, uniquement en journée, et aucune pendant une journée si le site bloque les requêtes, afin de protéger votre compte (`social_history_days`, 0 désactive cette fonction).

@@ -1,4 +1,208 @@
 {
+ "2026-12-21": {
+  "added": [
+   {
+    "text": "Chat replies show the message they quote above the reply",
+    "refs": [
+     "o3434"
+    ]
+   },
+   {
+    "text": "Desktop recording offers to record Zoom meetings hosted by someone else",
+    "refs": [
+     "o3440"
+    ]
+   },
+   {
+    "text": "Sort and move Inbox conversations by Work or Personal, with the active filter shown",
+    "refs": [
+     "o3422",
+     "o3415"
+    ]
+   },
+   {
+    "text": "Rankshift data can appear in Pages and chat; AI visibility is off by default",
+    "refs": [
+     "o3404"
+    ]
+   },
+   {
+    "text": "Trakkr visibility scores can appear in Pages and chat; AI visibility is off by default",
+    "refs": [
+     "o3410"
+    ]
+   },
+   {
+    "text": "Owner-only Listen all day experiment uses meeting transcripts; off by default",
+    "refs": [
+     "o3405"
+    ]
+   },
+   {
+    "text": "Owner-only Listen all day experiment labels speakers; off by default",
+    "refs": [
+     "o3432"
+    ]
+   },
+   {
+    "text": "Owner-only Listen all day experiment adds topic titles to conversation notes; off by default",
+    "refs": [
+     "o3408"
+    ]
+   },
+   {
+    "text": "What's new now includes a reminder about the Already replied warning before another email reply",
+    "refs": [
+     "o3414"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "Calendar meeting rows open meeting details, while their to-do pills open the to-do",
+    "refs": [
+     "o3433"
+    ]
+   },
+   {
+    "text": "Chat sends recover from refusals, unblock other chats, and explain when the Mac was offline",
+    "refs": [
+     "o3449"
+    ]
+   },
+   {
+    "text": "Dashboard actions respond faster after updates on larger Machines",
+    "refs": [
+     "o3441"
+    ]
+   },
+   {
+    "text": "ChatGPT, Claude, and Le Chat use their official marks in settings",
+    "refs": [
+     "o3446"
+    ]
+   },
+   {
+    "text": "Chat conversations have clearer spacing and message times that fit neatly in bubbles",
+    "refs": [
+     "o3431"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "New event has its Notes box again, and Done on several Inbox conversations in a row all count",
+    "refs": [
+     "o3466"
+    ]
+   },
+   {
+    "text": "On your own computer, a system upgrade to a newer Python no longer stops The Machine",
+    "refs": [
+     "o3461"
+    ]
+   },
+   {
+    "text": "On iPhone, sharing a few things in a row to The Machine keeps all of them",
+    "refs": [
+     "o3451"
+    ]
+   },
+   {
+    "text": "Email sending handles large Outlook attachments and stops safely when a recipient is refused",
+    "refs": [
+     "o3450"
+    ]
+   },
+   {
+    "text": "Renaming a project to a name already in use no longer combines or deletes projects",
+    "refs": [
+     "o3452"
+    ]
+   },
+   {
+    "text": "Voice input settings no longer stay stuck on Loading",
+    "refs": [
+     "o3447"
+    ]
+   },
+   {
+    "text": "Recordings match the right meeting even when your calendar has a personal block at the same time",
+    "refs": [
+     "o3442"
+    ]
+   },
+   {
+    "text": "Reopened to-dos notify you when their run gets stuck",
+    "refs": [
+     "o3438"
+    ]
+   },
+   {
+    "text": "Sending a follow-up no longer errors if its review closes while sending",
+    "refs": [
+     "o3436"
+    ]
+   },
+   {
+    "text": "WhatsApp messages received late no longer go missing from the Inbox",
+    "refs": [
+     "o3429"
+    ]
+   },
+   {
+    "text": "The Machine's own Telegram notices no longer appear as to-do evidence",
+    "refs": [
+     "o3423"
+    ]
+   },
+   {
+    "text": "Mail history imports no longer stall on deeply nested messages",
+    "refs": [
+     "o3421"
+    ]
+   },
+   {
+    "text": "Done and Snooze work for IMAP and Outlook mail without endless retries",
+    "refs": [
+     "o3419"
+    ]
+   },
+   {
+    "text": "AI setup distinguishes key problems from checks that need to retry",
+    "refs": [
+     "o3413"
+    ]
+   },
+   {
+    "text": "Recurring suggestions focus on tasks the owner actually does",
+    "refs": [
+     "o3407"
+    ]
+   },
+   {
+    "text": "To-do check details can be closed while a check is running",
+    "refs": [
+     "o3406"
+    ]
+   },
+   {
+    "text": "Canceling a Pages block edit restores the original list",
+    "refs": [
+     "o3402"
+    ]
+   },
+   {
+    "text": "Pages can still be created when the AI returns a slightly malformed block",
+    "refs": [
+     "o3398"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "93122f50278ed8edcafa7b9e65cf77f9fae5c1eb",
+  "release": null
+ },
  "2026-12-20": {
   "added": [
    {
