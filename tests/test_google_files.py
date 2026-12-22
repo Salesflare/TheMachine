@@ -1,4 +1,4 @@
-"""A Google Sheet or Slides file linked in a to-do (google_files.py): read by its link with spreadsheets.readonly and
+"""A Google Sheet or Slides file linked in a to-do (machine/sources/google_files.py): read by its link with spreadsheets.readonly and
 presentations.readonly, the linked tab first, at most so many cells, and a plain answer for what can't be read. Google,
 gog and the broker are faked: nothing goes out."""
 import io
@@ -13,7 +13,7 @@ import urllib.parse
 
 from connectors import docs
 import doc_pages
-import google_files
+from machine.sources import google_files
 import mail_grants
 import sources
 import test_connector_docs as t

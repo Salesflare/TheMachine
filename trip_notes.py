@@ -1,6 +1,6 @@
 """Trips (docs/help/calendar.md, "Trips and events"): one trip per journey, a band in Calendar, built from booking mail.
 
-The mail source reads a confirmation's structured data (bookings.py) into the message's sealed metadata. collect()
+The mail source reads a confirmation's structured data (machine/meetings/bookings.py) into the message's sealed metadata. collect()
 copies each mail's bookings into trip_bookings (sealed at rest, message_seal.DERIVED), from a cursor over events, so a
 round reads only new mail. A mail without structured data that looks like a booking (bookings.looks_booked) waits in
 trip_pending instead, for TripsApp.trip_extract_step to read with a small model call (bookings.extract_prompt), a few
@@ -37,7 +37,7 @@ import re
 import unicodedata
 
 from i18n import t
-import bookings as bookings_mail
+from machine.meetings import bookings as bookings_mail
 import mail_cleanup
 import timeutil
 import todo_areas
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS trip_pending(event_id INTEGER PRIMARY KEY,account_id 
 BATCH = 5000  # mails read per round: a Machine with a year of mail is through it in a few rounds, not a day
 # Mail the Machine held before it read bookings (or before it read them as it does now) carries none in its metadata:
 # the history worker reads the mailbox's held mail again once per WALK_VERSION, slowly, after its own history walk
-# (HistoryApp.history_bookings). Raise it when bookings.py reads more than before.
+# (HistoryApp.history_bookings). Raise it when machine/meetings/bookings.py reads more than before.
 WALK_VERSION = 2  # 2: booking-like mail without structured data is read by the model too
 NEAR = dt.timedelta(days=1, hours=12)  # bookings this close after each other are one journey
 RETURN_DAYS = 31  # a ride back home this long after the way out still belongs to it

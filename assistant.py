@@ -104,7 +104,7 @@ import google_api
 import ms_graph
 import signatures
 import next_actions
-import calendar_writes
+from machine.sending import calendar_writes
 import doc_writes
 import meeting_notes
 import meeting_writer

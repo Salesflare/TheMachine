@@ -1,4 +1,4 @@
-"""Sign in with Slack (slack_api.py, transport broker): the owner's own Slack sign-in through the control plane's Slack app.
+"""Sign in with Slack (machine/sources/slack_api.py, transport broker): the owner's own Slack sign-in through the control plane's Slack app.
 Every HTTP request is faked: nothing reaches Slack, Maton or a broker. The sign-in goes to the broker only and never
 leaves this Machine; Slack itself only ever sees short-lived access tokens. A Slack account read through Maton keeps
 working until the owner signs in with Slack, which switches that same account over."""
@@ -13,7 +13,7 @@ from unittest.mock import patch
 import mail_grants
 import next_actions
 import onboarding
-import slack_api
+from machine.sources import slack_api
 import sources
 from test_connectors import FOR_ONBOARDING, Response
 import machine.main as machine_main

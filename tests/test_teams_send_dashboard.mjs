@@ -1,4 +1,4 @@
-// A Teams chat reply on a to-do (teams_send.py): Send opens a dialog that says who it goes to, Send now confirms that
+// A Teams chat reply on a to-do (machine/sending/teams_send.py): Send opens a dialog that says who it goes to, Send now confirms that
 // revision only, and a sent to-do says "Teams message sent". Made-up data, a local fixture server, nothing sent.
 // 390 and 1440; SHOT_DIR=<folder> saves screenshots.
 import assert from 'node:assert/strict';

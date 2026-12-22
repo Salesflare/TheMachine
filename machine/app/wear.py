@@ -47,7 +47,7 @@ import wave
 import agent_jobs
 import i18n
 import locale_prefs
-import meeting_mail
+from machine.meetings import meeting_mail
 import meeting_notes
 import meeting_prep
 import meeting_writer

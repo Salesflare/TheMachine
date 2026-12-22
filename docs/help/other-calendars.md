@@ -3,7 +3,7 @@ title: iCloud and other calendars (CalDAV)
 area: connections
 summary: Meetings from iCloud Calendar or any CalDAV calendar, like Fastmail, Nextcloud or Zoho. Read-only.
 covers: connector:icloud_calendar, connector:caldav
-code: caldav_calendar.py, ical.py, machine/sources/calendar_setup.py
+code: machine/sources/caldav_calendar.py, machine/sources/ical.py, machine/sources/calendar_setup.py
 order: 14
 ---
 ## What it reads

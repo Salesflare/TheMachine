@@ -1,5 +1,5 @@
 """A calendar link (an .ics feed) as a calendar source: Proton Calendar's share link (it has no CalDAV or API), an
-iCloud public calendar, an Outlook published calendar, a school's or a sports club's. Like caldav_calendar.py, it answers
+iCloud public calendar, an Outlook published calendar, a school's or a sports club's. Like machine/sources/caldav_calendar.py, it answers
 the Google Calendar reads the app makes (calendar_call), so its events flow through the same sync, meeting prep and
 Calendar view. Read-only by nature: a link can't change anything.
 
@@ -8,14 +8,14 @@ in the config, a log, an error or the dashboard. Only https (webcal:// is https)
 
 Polite polling: at most once per POLL_SECONDS, with If-None-Match and If-Modified-Since, so an unchanged feed costs a
 304. A changed one answers 410, Google's word for an expired sync token, so the sync reads its window again whole
-(machine/sources/calendar.sync_calendar). Recurring events are expanded here (ical.py)."""
+(machine/sources/calendar.sync_calendar). Recurring events are expanded here (machine/sources/ical.py)."""
 import hashlib
 import re
 import time
 
-import caldav_calendar
-from caldav_calendar import CalendarError
-import ical
+from machine.sources import caldav_calendar
+from machine.sources.caldav_calendar import CalendarError
+from machine.sources import ical
 
 POLL_SECONDS = 900  # a feed is asked at most this often; Proton says its links take hours to update anyway
 _seen = {}  # account id -> {'at': monotonic time of the last ask, 'etag', 'modified', 'text'} (this process only)

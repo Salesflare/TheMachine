@@ -27,7 +27,7 @@ sendTask=id;sendRevision=draft.revision;sendDraft=draft;for(const x of ['send-ed
 if(draft.kind!=='email'&&draft.earlier_reply){$('#send-bounce').hidden=false;setHTML($('#send-bounce'),earlierReply(draft))}
 // A new doc or a doc edit: all of it, before and after (todos-docwrite.js)
 if(draft.kind==='doc_write'){lazyRun('docwrite',()=>openDocWrite(draft));return}
-// A Linear change: exactly what it posts or changes; the tap here makes it (linear_writes.py)
+// A Linear change: exactly what it posts or changes; the tap here makes it (machine/sending/linear_writes.py)
 if(draft.kind==='linear'){$('#send-edit').hidden=true;$('#send-title').textContent={comment:'Post this comment?',state:'Change the status?',assign:'Reassign this issue?',create:'Create this issue?'}[draft.op];$('#send-confirm').textContent={comment:'Post',state:'Change',assign:'Reassign',create:'Create'}[draft.op];$('#send-preview').classList.remove('code');
 sendHeader=()=>sendRows([['Linear',draft.workspace],...(draft.op==='create'?[['Team',draft.team],['Title',draft.title]]:[['Issue',[draft.identifier,draft.issue_title].filter(Boolean).join(' ')]]),...(draft.op==='state'?[['Status',draft.state],...(draft.was?[['Was',draft.was]]:[])]:[]),...(draft.assignee?[['Assignee',draft.assignee]]:[])]);sendHeader();
 const words=draft.op==='comment'?draft.body:draft.op==='create'?draft.description||'':'';$('#send-preview').hidden=!words;sendBody(words);sendFine(draft.op==='comment'?'Posted as you. People on the issue see it.':'Changed as you in Linear.');$('#send-dialog').showModal();return}

@@ -1,7 +1,7 @@
 """Event notes (docs/help/calendar.md, "Trips and events"): one dated note per event the owner has tickets for, under Events, filled in
 from ticket mail by plain code.
 
-Ticket sellers put a schema.org EventReservation in their confirmation mail, as airlines do with a flight: bookings.py
+Ticket sellers put a schema.org EventReservation in their confirmation mail, as airlines do with a flight: machine/meetings/bookings.py
 reads it into the message's sealed metadata and trip_notes.collect keeps it with the travel bookings (trip_bookings,
 one cursor over mail for both). drafts() builds the events from those rows, and NotesApp.trip_notes_step hands them to
 note_pages.sync, which keeps the owner's own edits, moves and deletes on top.

@@ -25,7 +25,7 @@ import json
 import math
 import re
 
-import meeting_mail
+from machine.meetings import meeting_mail
 import meeting_notes
 import timeutil
 from machine import todo_states

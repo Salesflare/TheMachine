@@ -5,7 +5,7 @@ import json
 import logging
 import sqlite3
 
-from calendar_clashes import with_others
+from machine.meetings.calendar_clashes import with_others
 from machine.app.preparation import activity_lines
 from machine.cards import undated_card
 from machine.sources.gateway import telegram_request_key, verified_requests

@@ -3,7 +3,7 @@ title: Slack
 area: connections
 summary: Read the Slack conversations you're in and send messages as yourself from the Inbox.
 covers: connector:slack
-code: assistant.py, next_actions.py, onboarding.py, slack_api.py
+code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
 ---
 ## What it reads

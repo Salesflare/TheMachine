@@ -425,7 +425,7 @@ def read(db, event_id, offset=0, limit=READ_CHARS, field=None):
         if found_any:
             out[name] = {'notes': found_any.get('notes'), 'transcript': found_any.get('transcript'), 'url': url}
     if start and only != TRANSCRIPT and not (out['zoom'] or {}).get('notes'):
-        import meeting_mail  # it imports this module
+        from machine.meetings import meeting_mail  # it imports this module
         mail = meeting_mail.zoom_mail_notes(db, event)
         if mail and mail['text']:  # Zoom's own record isn't here (yet): the summary its notes mail carries
             zoom = out['zoom'] or {'transcript': None, 'url': None}

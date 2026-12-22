@@ -3,7 +3,7 @@ title: Proton Calendar and calendar links (ICS)
 area: connections
 summary: Meetings from a calendar's share link: Proton Calendar, published calendars, school or sports calendars. Read-only.
 covers: connector:proton_calendar, connector:ics
-code: ics_feed.py, ical.py, machine/sources/calendar_setup.py
+code: machine/sources/ics_feed.py, machine/sources/ical.py, machine/sources/calendar_setup.py
 order: 15
 ---
 ## What it reads

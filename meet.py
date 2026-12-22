@@ -32,7 +32,7 @@ import secrets
 import urllib.parse
 
 import activity_log
-import calendar_busy
+from machine.meetings import calendar_busy
 from machine.fleet import network
 from machine.fleet import network_crypto as nc
 import security_levels

@@ -1,7 +1,7 @@
 """When the owner is busy, and which times their Machine doesn't know: plain code over the synced calendars, no table.
 
 One rule for what takes time (blocks), used by free/busy (friends.free_busy: a friend's question, a Family's "When are
-we all free?", scheduling between Machines) and calendar clashes (calendar_clashes.py).
+we all free?", scheduling between Machines) and calendar clashes (machine/meetings/calendar_clashes.py).
 
 Free/busy is only as good as what was read. A time is known when the owner has a calendar of their own connected, it
 was read within the last STALE, and the time is inside the days that were read in full (a calendar's checkpoint:

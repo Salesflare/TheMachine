@@ -1,6 +1,6 @@
 """Setting up the calendars beyond Google and Outlook, from + Add (onboarding.web_form shows the forms):
-iCloud Calendar and Other calendar over CalDAV (caldav_calendar.py), Proton Calendar and Calendar link from a calendar's
-share link (ics_feed.py), and Exchange Server over EWS (ews_calendar.py). All read only.
+iCloud Calendar and Other calendar over CalDAV (machine/sources/caldav_calendar.py), Proton Calendar and Calendar link from a calendar's
+share link (machine/sources/ics_feed.py), and Exchange Server over EWS (machine/sources/ews_calendar.py). All read only.
 
 Each one is checked before anything is saved: the password by signing in and finding the calendars, a link by reading
 it. The password or link goes to a credential file (onboarding.write_private), never the config, a log or an error.
@@ -8,10 +8,10 @@ onboarding imports this module, so this one imports onboarding where it is used.
 import re
 from pathlib import Path
 
-import caldav_calendar
-from caldav_calendar import CalendarError
-import ews_calendar
-import ics_feed
+from machine.sources import caldav_calendar
+from machine.sources.caldav_calendar import CalendarError
+from machine.sources import ews_calendar
+from machine.sources import ics_feed
 from machine import services
 from machine.sources.imap_setup import given
 

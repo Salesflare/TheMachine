@@ -3,7 +3,7 @@ title: Linear
 area: connections
 summary: Your Linear issues, mentions, comments, reviews and due dates. Comments, status and assignee changes and new issues wait for your OK.
 covers: connector:linear
-code: connectors/linear.py, linear_writes.py
+code: connectors/linear.py, machine/sending/linear_writes.py
 site: Sign in with Linear, Connect, More sources, Remove
 ---
 ## What it reads

@@ -46,7 +46,7 @@ import hashlib
 import json
 import sqlite3
 
-import calendar_busy
+from machine.meetings import calendar_busy
 from machine import todo_states
 
 SCHEMA = ('CREATE TABLE IF NOT EXISTS calendar_clashes(dedupe_key TEXT PRIMARY KEY,suggestion_id TEXT,event_id INTEGER NOT NULL,'
