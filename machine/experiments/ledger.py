@@ -393,11 +393,15 @@ def free(db, experiment_id, now=False):
         db.execute("DELETE FROM experiment_steps WHERE experiment_id=? AND step='merge' AND receipt IS NULL AND claimed_at=?", (experiment_id, claim['claimed_at']))
 
 
+_GOING_LIVE = ("SELECT 1 FROM experiments e JOIN experiment_steps s ON s.experiment_id=e.id WHERE e.id=? AND e.state=? AND s.step='merge' "
+               "AND NOT EXISTS(SELECT 1 FROM experiment_steps l WHERE l.experiment_id=e.id AND l.step='landed')")
+GOING_LIVE = {'id': _GOING_LIVE, 'goal_id': _GOING_LIVE.replace('e.id=? AND e.state', 'e.goal_id=? AND e.state')}
+
+
 def going_live(db, column, value):
     """What to say when a stop or pause comes while a merge is out (claimed, and GitHub didn't answer yet), else None. `column`: the
     experiment's `id` or its `goal_id`. Asked with the write lock, before the stop: whichever comes first holds."""
-    out = _stepped(db) and db.execute(f"SELECT 1 FROM experiments e JOIN experiment_steps s ON s.experiment_id=e.id WHERE e.{column}=? AND e.state=? AND s.step='merge' "
-                                      "AND NOT EXISTS(SELECT 1 FROM experiment_steps l WHERE l.experiment_id=e.id AND l.step='landed')", (value, LANDING)).fetchone()
+    out = _stepped(db) and db.execute(GOING_LIVE[column], (value, LANDING)).fetchone()
     return i18n.t('This change is already going live, so I can’t stop it any more. I start nothing else.') if out else None
 
 
