@@ -8,7 +8,7 @@ import sqlite3
 import urllib.parse
 from unittest.mock import patch
 
-import graph
+from machine.graph import core as graph
 from machine.projects import success as project_success
 from machine.app import prep_reads, preparation
 from machine.kinds import BROWSING_REFUSED

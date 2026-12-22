@@ -94,7 +94,7 @@ import email.utils as email_utils
 from machine.search import embeddings
 from machine.people import fact_links
 import learning_loop
-from graph import FREEMAIL, SOMEONE_ON_SLACK, slack_dm_user, slack_ids_in, slack_names, slack_text_named
+from machine.graph.core import FREEMAIL, SOMEONE_ON_SLACK, slack_dm_user, slack_ids_in, slack_names, slack_text_named
 from machine import reactions
 from machine.kinds import CHAT, KINDS as EVENT_KINDS, MAIL
 from machine.store.message_view import in_group

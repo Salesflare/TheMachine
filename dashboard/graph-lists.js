@@ -114,7 +114,7 @@ $('#people-view').addEventListener('click',e=>{const t=e.target.closest('[data-g
  if(t)graphKeep(pane,'tab',t.dataset.graphList);if(o)graphKeep(pane,'sort',o.dataset.graphSort);graphTabsPaint(pane);if(o)document.querySelector(`[data-graph-panel="${pane}"] .graph-sort summary`)?.focus()});
 document.addEventListener('click',e=>{for(const d of document.querySelectorAll('.graph-sort[open]'))if(!d.contains(e.target))d.open=false});
 const graphSection=(title,note,items)=>items?.length?html`<div class="section-head"><h2>${title}</h2><span class="count">${items.length}</span>${note?html`<p>${note}</p>`:''}</div><div class="graph-list">${items.map(graphItem)}</div>`:'';
-// Why two people look like one (graph.py likely_same): its parts, each in the language
+// Why two people look like one (machine/graph/core.py likely_same): its parts, each in the language
 const sameWhy=w=>String(w||'').split(', ').map(x=>{const m=/^both at (.+)$/.exec(x);return m?t('both at {}',m[1]):t(x)}).join(', ');
 const fleetGroups=n=>[...new Set((n.fleet?.in||[]).map(x=>({work:'Fleet',family:'Family',friends:'Friend'})[x.kind]||x.label))].join(' · ');
 const fleetLine=n=>[n.fleet?.machine?'Has a Machine':'',...(n.fleet?.in||[]).map(x=>x.kind==='work'&&x.fleet_name?`${x.label} (${x.fleet_name})`:x.label)].filter(Boolean).join(' · ');

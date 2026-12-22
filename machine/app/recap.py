@@ -13,7 +13,7 @@ import threading
 
 import bounces
 from machine.routines import goals
-import graph
+from machine.graph import core as graph
 import i18n
 import locale_prefs
 from machine.cards import looks_done, plain, waits_on_others

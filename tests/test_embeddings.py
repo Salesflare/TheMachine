@@ -166,7 +166,7 @@ class Embeddings(unittest.TestCase):
         with self.store.connect() as db:
             plan = ' | '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql))
         self.assertRegex(plan, r'^SCAN v \| SEARCH e USING INTEGER PRIMARY KEY')
-        import graph  # the graph build's vectors: the same order
+        from machine.graph import core as graph  # the graph build's vectors: the same order
         seen.clear()
         with connect() as db:
             graph.load_vectors(db, set())

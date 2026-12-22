@@ -29,7 +29,7 @@ import sqlite3
 import statistics
 
 from machine.fleet.brief import brief_items
-import graph
+from machine.graph import core as graph
 from i18n import t
 from machine.shared_graph import kept as shared_graph_kept
 import todo_org

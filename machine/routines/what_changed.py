@@ -10,7 +10,7 @@ import json
 
 import abilities
 import follow_ups
-import graph
+from machine.graph import core as graph
 import history_notes
 import message_seal
 from machine.routines import opportunities as dots

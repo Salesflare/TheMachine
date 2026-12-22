@@ -10,7 +10,7 @@ import threading
 import time
 
 from machine.routines import goals
-import graph
+from machine.graph import core as graph
 import locale_prefs
 from machine import model_reply
 from models import background_model, openclaw_model

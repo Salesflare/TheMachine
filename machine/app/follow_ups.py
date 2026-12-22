@@ -13,7 +13,7 @@ import uuid
 
 import bounces
 import follow_ups
-import graph
+from machine.graph import core as graph
 import i18n
 from machine.config import WORKSPACE
 from machine.store import action_outcomes, ahead_budget

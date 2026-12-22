@@ -20,7 +20,7 @@ import re
 import sqlite3
 
 from machine.search import embeddings
-import graph
+from machine.graph import core as graph
 import help_search
 import i18n
 import locale_prefs

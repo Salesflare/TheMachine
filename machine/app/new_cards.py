@@ -9,7 +9,7 @@ import uuid
 
 import agent_jobs
 import chat_files
-import graph
+from machine.graph import core as graph
 import i18n
 from machine.cards import card_task
 from machine.config import WORKSPACE

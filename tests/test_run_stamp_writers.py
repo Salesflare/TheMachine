@@ -7,7 +7,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 from machine.store.profile import PROFILE_SESSION_PREFIX
 from machine.store.review import REVIEW_SESSION_PREFIX

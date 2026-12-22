@@ -3,7 +3,7 @@ import datetime as dt
 import hashlib
 import json
 
-import graph
+from machine.graph import core as graph
 import meeting_prep
 import notify
 import priority

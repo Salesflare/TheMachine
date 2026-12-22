@@ -1,5 +1,5 @@
 """What the sources (machine/sources/) ask the Graph: which addresses are meeting rooms, and what a Slack member is called.
-Reads of the Graph's tables, nothing of graph.py's own, so the sources need not import it. graph.py hands these names out too (graph.slack_names)."""
+Reads of the Graph's tables, nothing of machine/graph/core.py's own, so the sources need not import it. machine/graph/core.py hands these names out too (graph.slack_names)."""
 from __future__ import annotations
 
 import json

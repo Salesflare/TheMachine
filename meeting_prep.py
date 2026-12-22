@@ -79,7 +79,7 @@ import unicodedata
 
 from machine.meetings import calendar_busy
 import earlier_notes
-import graph
+from machine.graph import core as graph
 import mail_senders
 import timeutil
 from machine import kinds, model_reply, todo_states

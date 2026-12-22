@@ -9,7 +9,7 @@ from pathlib import Path
 from seams import patch_everywhere  # noqa: E402
 
 from machine.fleet import core as fleet
-import graph
+from machine.graph import core as graph
 import machine.actions as machine_actions
 import machine.delivery.deliver as machine_delivery_deliver
 import machine.delivery.telegram as machine_delivery_telegram

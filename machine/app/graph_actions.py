@@ -1,4 +1,4 @@
-"""The Graph's and the CRM's actions in the service (graph.py and crm.py do the work): the agent's and the dashboard's
+"""The Graph's and the CRM's actions in the service (machine/graph/core.py and crm.py do the work): the agent's and the dashboard's
 graph calls (graph_action), finding and listing people, organizations and projects, About you and the CRM actions
 (crm_action). Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 import base64
@@ -24,7 +24,7 @@ from machine.fleet import core as fleet
 from machine.people import forgotten_people
 import gap_note
 import gbrain
-import graph
+from machine.graph import core as graph
 import graph_apart
 from machine.graph import setup as graph_setup
 import graph_board_reviews

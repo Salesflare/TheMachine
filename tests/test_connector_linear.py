@@ -16,7 +16,7 @@ from unittest.mock import patch
 
 from connectors import linear
 from test_connectors import Response
-import graph
+from machine.graph import core as graph
 from machine.sending import linear_writes
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors

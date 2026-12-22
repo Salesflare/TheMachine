@@ -76,7 +76,7 @@ def _industries(db):
 
 
 def _boards(db):
-    import graph
+    from machine.graph import core as graph
     return [{'id': r['id'], 'name': r['name'], 'stages': graph.stage_names(r)} for r in db.execute('SELECT * FROM boards ORDER BY id')]
 
 

@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import activity_log
 import ai_access
-import graph
+from machine.graph import core as graph
 from machine.routines import core as routines
 from machine.store.promises import owner_dropped
 from test_ai_access import Base

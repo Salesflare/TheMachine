@@ -71,7 +71,7 @@ class Vectors:
 def seed(A, machine, folder, run, embed):
     """A throwaway Machine for one run: (app, fact ids by key, event ids by case, links not made)."""
     from machine.search import embeddings
-    import graph
+    from machine.graph import core as graph
     from machine.store import facts as facts_module
     owner = machine['owner']
     store = A.Store(Path(folder) / 'events.sqlite')

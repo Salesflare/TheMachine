@@ -1,14 +1,14 @@
 """What a review does for the Projects boards, and the owner's answer to it: sorting projects the owner put on a board
 onto a stage (sort_brief, sort_answer and the tile's sort_view), checking projects on no board against the boards
 (fit_brief, fit_answer), a new board's look through the history (backfill_*), and Add or Leave out on the maybes they
-leave, with Undo (decide_fit, undo_fit). Moved out of graph.py (its line budget); the tables stay graph.py's."""
+leave, with Undo (decide_fit, undo_fit). Moved out of machine/graph/core.py (its line budget); the tables stay machine/graph/core.py's."""
 import collections
 import datetime as dt
 import json
 import secrets
 import sqlite3
 
-import graph
+from machine.graph import core as graph
 import lookalike
 import timeutil
 from machine.owner_error import OwnerError

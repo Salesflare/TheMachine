@@ -63,7 +63,7 @@ def known(db):
 
 def account_side(accounts, account_id):
     """'work', 'personal' or None for one account id, the way its to-dos are labeled (graph.account_side)."""
-    import graph  # it imports the store's modules
+    from machine.graph import core as graph  # it imports the store's modules
     account = next((a for a in accounts if isinstance(a, dict) and a.get('id') == account_id), None)
     return graph.account_side(account) if account else None
 

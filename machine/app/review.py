@@ -16,7 +16,7 @@ from machine.search import embeddings
 import enrichment
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
-import graph
+from machine.graph import core as graph
 import graph_board_reviews
 from machine.projects import next as project_next
 from machine.projects import org_checks as project_org_checks

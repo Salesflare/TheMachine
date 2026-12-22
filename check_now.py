@@ -22,7 +22,7 @@ import threading
 import time
 
 import abilities
-import graph
+from machine.graph import core as graph
 from machine.cards import group_sender
 from machine.services import MAIL, SERVICES, android_apps
 from machine.sources.android import android_app_shown, android_text_shown

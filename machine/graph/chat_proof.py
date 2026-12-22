@@ -24,7 +24,7 @@ import datetime as dt
 import json
 import re
 
-from graph import DOMAIN_PREFIXES, DOMAIN_SUFFIXES, folded_words, name_match, name_words, parse_time
+from machine.graph.core import DOMAIN_PREFIXES, DOMAIN_SUFFIXES, folded_words, name_match, name_words, parse_time
 from mail_senders import address_name, addresses, bulk, owner_sent
 from whatsapp_images import MARK
 import enrichment

@@ -48,7 +48,7 @@ from pathlib import Path
 import claude_print
 import enrichment
 import file_text
-import graph
+from machine.graph import core as graph
 import mail_attachments
 import message_seal
 import portable

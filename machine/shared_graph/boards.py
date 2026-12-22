@@ -5,7 +5,7 @@ import collections
 import datetime as dt
 import json
 
-import graph
+from machine.graph import core as graph
 import timeutil
 
 

@@ -19,7 +19,7 @@ documents a person's, an organization's or a project's page lists and a to-do's 
 import json
 import sqlite3
 
-import graph
+from machine.graph import core as graph
 from machine.kinds import of
 
 KIND = 'docs.page'

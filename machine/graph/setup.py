@@ -11,7 +11,7 @@ timed build (unchanged, App.graph_build keep). tests/test_graph_skip.py traces a
 import json
 import sqlite3
 
-import graph
+from machine.graph import core as graph
 import own_addresses
 from machine import stamps
 from machine.kinds import BROWSING

@@ -16,7 +16,7 @@ fits stays out. Each line is noted for the use log (memory_use.note, kind record
 import json
 import sqlite3
 
-import graph
+from machine.graph import core as graph
 import memory_use
 import person_summary
 

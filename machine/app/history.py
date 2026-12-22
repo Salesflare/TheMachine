@@ -31,7 +31,7 @@ import bounces
 import check_now
 import doc_pages
 from machine.search import embeddings
-import graph
+from machine.graph import core as graph
 import trip_notes
 from machine.store import graph_history
 from machine.store import history, mail_spacing

@@ -98,7 +98,7 @@ def event(channel, m, n, key, thread, cc=''):
 
 def seed(A, case, folder):
     """A throwaway Machine for one case: (app, its to-do's id)."""
-    import graph
+    from machine.graph import core as graph
     store = A.Store(Path(folder) / 'events.sqlite')
     app = object.__new__(A.App)
     app.store = store

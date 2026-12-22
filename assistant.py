@@ -53,7 +53,7 @@ from machine.search import embeddings
 import gbrain
 import gap_note
 import github_route
-import graph
+from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 import own_addresses
 import parked_fixes

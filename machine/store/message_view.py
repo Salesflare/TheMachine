@@ -31,7 +31,7 @@ import json
 import re
 import sqlite3
 
-import graph
+from machine.graph import core as graph
 import own_addresses
 from machine import kinds, quotes, reactions, services
 from machine.cards import group_sender

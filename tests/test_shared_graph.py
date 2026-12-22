@@ -13,7 +13,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 from machine.fleet import core as fleet
-import graph
+from machine.graph import core as graph
 from machine.fleet import trust as ft
 import message_seal
 from machine.fleet import network_crypto as nc
