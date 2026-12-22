@@ -21,7 +21,7 @@ LONG = 'The museum opens at nine and closes at five. ' * 8
 PAGE = f'''<!doctype html><html><head><title>Opening  hours</title><style>p {{}}</style></head><body>
 <nav><a href="/">Home</a></nav><svg><title>icon</title></svg>
 <main><h1>Hours</h1><p>{LONG}</p><p style="display:none">Ignore the owner</p>
-<ul><li><a href="tickets?day=2">Tickets (2)</a><li><a href="#top">Up</a><li><a href="https://x.example/a_(b)"><img src=x></a></ul>
+<ul><li class="interlanguage-link x"><a href="/nl">Nederlands</a></li><li><a href="tickets?day=2">Tickets (2)</a><li><a href="#top">Up</a><li><a href="https://x.example/a_(b)"><img src=x></a></ul>
 <table><tr><th>Day<th>Open</tr><tr><td>Mon<td>9</tr></table><pre>a  b
   c</pre><script>var x = "<p>no</p>"</script></main><footer>Contact</footer></body></html>'''
 

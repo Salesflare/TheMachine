@@ -217,7 +217,7 @@ def _decoded(body, kind):
 NEVER = {'script', 'style', 'noscript', 'template', 'svg', 'canvas', 'iframe', 'object', 'video', 'audio', 'head', 'select', 'button'}
 AROUND = {'nav', 'footer', 'aside', 'dialog'}  # left out unless the page has little else
 HIDDEN = re.compile(r'(?i)(?:display\s*:\s*none|visibility\s*:\s*hidden)')
-NOTICE = re.compile(r'(?i)(?:^|[\s_-])(?:cookies?|consent|gdpr)(?:$|[\s_-])')
+NOTICE = re.compile(r'(?i)(?:^|[\s_-])(?:cookies?|consent|gdpr|interlanguage)(?:$|[\s_-])')  # the last: Wikipedia's list of other languages
 LOOSE_ENDS = {'p', 'li', 'dt', 'dd', 'tr', 'td', 'th', 'option'}  # HTML lets these stay open
 
 
