@@ -1378,7 +1378,9 @@ class ReviewApp:
             # question rarely is one message's words), the ones with most of the words, each shown where they are.
             query, limit = ' '.join(embeddings.search_words(str(args['query']))), min(int(args.get('limit') or 40), WORDS_MOST)
             whole = self.store.events(selected, query, limit, kinds=args.get('kinds'))
-            if not whole:
+            # The only message with every word can be the question itself, read already: then the ones with most of them too
+            read = whole and not read_once(self.run_reads, args, whole, dict(embeddings.word_passages(whole, query)))[0]
+            if not whole or read:
                 with self.store.connect() as db:
                     order = embeddings.fts_ids(db, selected, query, 40, kinds=args.get('kinds'))
                 there = {r['id']: r for r in self.store.events(selected, event_ids=order)} if order else {}
