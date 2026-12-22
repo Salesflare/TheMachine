@@ -67,6 +67,7 @@ FREE_DISK_ENOUGH = 5 * 1024 ** 3
 DATABASE_HEADROOM = 2
 FREE_MEMORY_BYTES = 500 * 1024 ** 2  # pauses with less memory available (a hosted Machine has 3.8 GB)
 IMAP_CUT = 2500  # an IMAP history that kept fewer rows was never cut at 5,000 messages a folder
+MESSAGE_TRIES = 5  # how often one older message the service fails on is tried, an hour or more apart, before the walk goes on
 ERROR_WAIT_DAYS = 1 / 24  # a connection whose step failed waits an hour, the others go on
 FIRST_LOOK_GRACE = dt.timedelta(days=1)  # a Machine from before the first look: history waits this long after its first read
 RATE_LIMIT_REST = 1800  # seconds all history work rests after a 429 or quota answer to it
@@ -966,21 +967,33 @@ class HistoryApp:
             have = {r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND source_id IN (' + ','.join('?' * len(refs)) + ')',
                                              (account['id'], *refs))} if refs else set()
         events, skipped = [], Skips('invalid_message')  # a message it can't take is counted, as the live sync does: the page goes on
+        failed = None
         for ref in refs:
             if ref in have:
                 continue  # here already (a signal, or an earlier try of this page): not read again
             try:
                 raw = source.get('messages/' + ref, {'format': 'full'})
             except SourceError as error:
-                if error.status != 404:
+                if error.status == 404:
+                    continue
+                if failed or (error.status or 0) < 500:
                     raise
+                failed = ref, error  # the only one: the rest of the page is read, then this one is tried again
                 continue
             found = skipped.take(event, account, raw, self.config)
             if found and found is not SKIPPED:
                 events.append(found)
+        kept, oldest = self.history_keep(account, events, state)
+        before = state.pop('failing', None) or {}  # this page's earlier tries: the message, how often, what they kept
+        kept += before.get('kept', 0)
+        if failed:
+            tries = before.get('tries', 0) + 1 if before.get('id') == failed[0] else 1
+            if tries < MESSAGE_TRIES:
+                state['failing'] = {'id': failed[0], 'tries': tries, 'kept': kept}
+                raise failed[1]
+            skipped['failed_message'] += 1
         if skipped.check().note(state):
             LOG.info('history account=%s skipped=%s', account['id'], ','.join(f'{k}:{n}' for k, n in sorted(skipped.items())))
-        kept, oldest = self.history_keep(account, events, state)
         state['token'] = page.get('nextPageToken')
         return kept, oldest, not state['token']
 
