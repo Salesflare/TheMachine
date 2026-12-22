@@ -5,6 +5,7 @@ import dataclasses
 import datetime as dt
 import http.server
 import json
+import os
 import re
 import sqlite3
 import subprocess
@@ -420,6 +421,20 @@ class LoopTest(Base):
         rules = (ROOT / 'openclaw-plugin/review-recovery.ts').read_text(encoding='utf-8')
         reads = re.search(r"name!=='assistant_signals' \|\| \[(.*?)\]", rules).group(1)
         self.assertEqual(re.findall(r"'([a-z_]+)'", reads), list(gate.READS))
+
+
+class StartMessage(unittest.TestCase):
+    def test_the_same_rules_first_and_only_for_tools_it_has(self):
+        """Two to-dos share the long start of their message (the model's prompt cache); this job, its ids and the time come after."""
+        from machine.app import preparation
+        said = [preparation.preparation_prompt({'job_id': c * 32, 'suggestion_id': c * 16}, fact, {}, tools={'assistant_signals'}) for c, fact in (('a', ''), ('b', 'Robin has 14 chairs.'))]
+        shared = os.path.commonprefix(said)
+        self.assertGreater(len(shared), 12_000)
+        self.assertNotIn('it is now', shared)
+        for text, own in zip(said, 'ab'):
+            self.assertIn(f'suggestion_id={own * 16}, job_id={own * 32}', text)
+            self.assertNotIn('assistant_browser_step', text)
+        self.assertIn('assistant_browser_step', preparation.preparation_prompt({'job_id': 'a' * 32, 'suggestion_id': 'a' * 16}, '', {}))
 
 
 class RunnerTest(Base):

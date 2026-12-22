@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import queue
+import socket
 import threading
 import time
 from pathlib import Path
@@ -65,6 +66,9 @@ class Runner:
         return (feature_flags.on(self.app.config, FLAG) and kinds.of(request.get('kind')) is not None and not request.get('attachments')
                 and self.route(request) is not None)
 
+    def tool_names(self, request):
+        return {tool['name'] for tool in tools.tools_for(kinds.of(request.get('kind')))}
+
     def ran(self, job):
         with self.app.store.connect() as db:
             return runtime_items.known(db, job)
@@ -89,7 +93,7 @@ class Runner:
         told = {'route': way.told(), 'session': session,
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind), 'items': before, 'tools': tools.tools_for(kind),
                 'message': '\n\n'.join(t for t in (request.get('browsing_context'), lost, request['message']) if t),
-                'cache_key': 'todo-' + hashlib.sha256(session.encode()).hexdigest()[:32], 'seconds': kind.seconds, 'rounds': kind.rounds,
+                'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': kind.seconds, 'rounds': kind.rounds,
                 'last': kind.last, 'fold': kind.fold, 'stream': kind.stream}
         try:
             self.engine.start(job, told, lambda said: self.hear(run, said))

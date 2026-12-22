@@ -5,6 +5,8 @@
 - to model: from handing the run over to its first byte at the model
 - next call: from handing over a tool's answer to the next request at the model
 - four at once: the slowest `to model` when four start together
+- cpu of a run: the engine's own CPU time for one run of four model calls, over many
+- memory: what the engine holds idle, and with `--many` runs waiting on the model at once
 - stop: from saying stop to hearing that it ended, with the model busy"""
 import argparse
 import http.server
@@ -80,7 +82,15 @@ class One:
             self.over.set()
 
 
-def measure(engine, runs):
+def used(engine):
+    """(CPU seconds so far, MB held) of the engine's program."""
+    proc = Path(f'/proc/{engine.proc.pid}')
+    ticks = proc.joinpath('stat').read_text().rsplit(')', 1)[1].split()
+    held = sum(int(line.split()[1]) for line in proc.joinpath('smaps_rollup').read_text().splitlines() if line.startswith(('Pss:', 'SwapPss:')))
+    return (int(ticks[11]) + int(ticks[12])) / os.sysconf('SC_CLK_TCK'), round(held / 1024, 1)
+
+
+def measure(engine, runs, many=8):
     model, ms = Model(), {name: [] for name in BUDGET}
 
     def finished(one, status='ok'):
@@ -101,9 +111,22 @@ def measure(engine, runs):
         said = time.monotonic()
         engine.send({'type': 'stop', 'run': one.name})
         ms['stop'].append(finished(one, 'aborted').ended - said)
+    cpu = used(engine)[0]
+    for n in range(50):
+        finished(One(engine, model, f'cpu{n}'))
+    each = 1000 * (used(engine)[0] - cpu) / 50
+    idle = used(engine)[1]
+    waiting = [One(engine, model, f'slowmany{n}') for n in range(many)]
+    while any(one.name not in model.at for one in waiting):
+        time.sleep(0.01)
+    busy = used(engine)[1]
+    for one in waiting:
+        engine.send({'type': 'stop', 'run': one.name})
+        finished(one, 'aborted')
+    own = {'cpu_ms_a_run': round(each, 1), 'memory_mb_idle': idle, 'memory_mb_a_waiting_run': round((busy - idle) / many, 2)}
     model.server.shutdown()
     model.server.server_close()
-    return {name: {'median': round(1000 * statistics.median(times), 1), 'p95': round(1000 * sorted(times)[int(0.95 * (len(times) - 1))], 1)} for name, times in ms.items()}
+    return {**own, **{name: {'median': round(1000 * statistics.median(times), 1), 'p95': round(1000 * sorted(times)[int(0.95 * (len(times) - 1))], 1)} for name, times in ms.items()}}
 
 
 def main():
@@ -112,6 +135,7 @@ def main():
     p.add_argument('--pi')
     p.add_argument('--node', default='node')
     p.add_argument('--runs', type=int, default=20)
+    p.add_argument('--many', type=int, default=8)
     a = p.parse_args()
     with tempfile.TemporaryDirectory() as folder:
         command = [a.engine] if a.engine else [a.node, str(Path(__file__).parent / 'pi/host.mjs'), a.pi, folder]
@@ -119,7 +143,7 @@ def main():
         begun = time.monotonic()
         engine.running()
         ready = round(1000 * (time.monotonic() - begun), 1)
-        print(json.dumps({'side': 'own' if a.engine else 'pi', 'ready_ms': ready, **measure(engine, a.runs)}))
+        print(json.dumps({'side': 'own' if a.engine else 'pi', 'ready_ms': ready, **measure(engine, a.runs, a.many)}))
         engine.close()
 
 
