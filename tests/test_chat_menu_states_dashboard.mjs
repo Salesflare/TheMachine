@@ -42,7 +42,7 @@ try{
   const open=async c=>{await page.evaluate(i=>{location.hash='#chat='+i},c.id);await page.locator('h2.chat-title',{hasText:c.title}).waitFor();
    await page.locator('#chat-log .chat-msg.machine',{hasText:'Done it.'}).first().waitFor({timeout:5000});
    await page.locator('#chat-menu').evaluate(n=>{n.open=false});await page.locator('#chat-menu>summary').click();
-   return page.evaluate(()=>({menu:[...document.querySelectorAll('.chat-menu-list>*')].filter(n=>n.getClientRects().length).map(n=>n.textContent.trim()).filter(x=>x!=='All tasks'),
+   return page.evaluate(()=>({menu:[...document.querySelectorAll('.chat-menu-list>*')].filter(n=>n.getClientRects().length).map(n=>n.textContent.trim()).filter(x=>x!=='All to-dos'),
     status:document.querySelector('#chat-status').textContent.trim()}))};
   const at=' at '+width;
   for(const c of cards){const r=await open(c);assert.ok(r.menu.length,'something behind the ⋯ for '+c.title+at)}

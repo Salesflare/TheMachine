@@ -17,7 +17,7 @@ const en=await readCatalog('en');
 const FL='fl_'+'a'.repeat(16),hex=n=>String(n).padStart(16,'c'),at=h=>new Date(Date.now()-h*3600e3).toISOString();
 const rules=()=>({relationships:{rule:'ask',details:false},handoff:{rule:'ask',details:false}});
 const ho=(id,name,title,status,answer,h,card)=>({id,fleet:FL,member_id:name[0],name,kind:'handoff',context:'handoff:'+hex(card),status,at:at(h),answered_at:answer?at(h-1):null,
- question:`Can you take this on: ${title}? Their summary: “They asked twice already, before Friday please.”\n   Contact: lee@globex.example.`,answer});
+ question:`Can you take this on: ${title}? Their summary: “They asked twice already, before Friday please.” Contact: lee@globex.example.`,answer});
 const waitingIn=n=>Array.from({length:n},(_,k)=>({id:'q_'+String(k).repeat(16),fleet:FL,member_id:'K',name:'Kim',kind:'handoff',at:at(2+k),
  question:'Can you take this on: Renewal call with Initech? Their summary: “They want a call on Thursday.”'}));
 const base={on:true,kinds:{relationships:'who knows someone',handoff:'handoffs'},kind_rules:{relationships:['ask','always','never'],handoff:['ask','always','never']},no_details:[],scoped:[],scopes:{},

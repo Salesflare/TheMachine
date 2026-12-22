@@ -64,7 +64,7 @@ $('#suggestions').addEventListener('click',async e=>{
  const ap=e.target.closest('[data-review-apply]');
  if(ap){e.preventDefault();const form=ap.closest('form'),id=form.dataset.card,how=ap.dataset.reviewApply;
   const picks=how==='some'?[...form.querySelectorAll('input[name=pick]:checked')].map(x=>x.value):how;
-  if(Array.isArray(picks)&&!picks.length){toast(t('Pick a change first.'),true);return}
+  if(Array.isArray(picks)&&!picks.length){toast(t('Pick a change first.'));return}
   ap.disabled=true;try{const r=await fleetPost('fleet_review_apply',{suggestion_id:id,picks});reviewViews.delete(id);
    toast(how==='ignore'?t('Changes ignored.'):r.missed?t('Accepted {} changes. {} no longer fit.',r.applied,r.missed):t('Accepted. Read the draft, then send it yourself.'));await refresh()}catch(err){errCaught(err);ap.disabled=false;toast(err.message,true)}return}
  const rp=e.target.closest('[data-review-reply]');

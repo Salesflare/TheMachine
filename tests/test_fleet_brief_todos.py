@@ -87,7 +87,7 @@ class BriefTodos(unittest.TestCase):
         self.assertEqual((globex['status'], json.loads(globex['account_ids'])), ('pending', ['work']))  # Work, For you
         # who has it, what's at stake in the owner's Graph, and plainly that what they wrote is only in Pat's mail
         self.assertEqual(globex['body'], 'What they wrote isn’t shared with you. Ask Pat. At stake: renewal (Proposal). You also talk to them.')
-        self.assertEqual(gone['body'], 'Last contact Aug 2. A customer.')  # why it matters: a customer, when
+        self.assertEqual(gone['body'], 'Last contact Aug 2. They are a customer.')  # why it matters: a customer, when
         self.assertNotIn('—', globex['body'] + gone['body'])
         # from the Fleet ("From your Fleet" on the dashboard), never "signal from", which reads as a Signal chat
         self.assertRegex(globex['source_line'], r'^Source: your Fleet · \w{3}, \w{3} \d{1,2}$')
@@ -124,7 +124,7 @@ class BriefTodos(unittest.TestCase):
         for e in events:
             self.store.commit_page('work', {}, [e])
         self.tell({'quiet': [GONE]})
-        self.assertEqual(self.card(self.card_of('quiet:gone.example'))['body'], 'Last contact Aug 2. A customer. Usually every two weeks.')
+        self.assertEqual(self.card(self.card_of('quiet:gone.example'))['body'], 'Last contact Aug 2. They are a customer. Usually every two weeks.')
         self.assertEqual(fleet_brief_todos.rhythm_words(7), 'usually weekly')
         self.assertEqual(fleet_brief_todos.rhythm_words(1), '')
 

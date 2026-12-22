@@ -31,7 +31,10 @@
 .card :is(.card-foot,.card-source) .read-original{align-items:flex-start;color:var(--faint);font-weight:400;text-align:left;text-decoration:none}.card :is(.card-foot,.card-source) .read-original:is(:hover,:focus,:active){background:none;text-decoration:none}
 .card :is(.card-foot,.card-source) .read-original::before,.card :is(.card-foot,.card-source) .read-original>span{flex:none;margin-top:calc((1lh - 14px)/2)}.card :is(.card-foot,.card-source) .read-original>span.src{flex:0 1 auto;min-width:0;margin-top:0}.src-date{white-space:nowrap}.card :is(.card-foot,.card-source) .read-original>span{margin-top:0}  /* icon and arrow sit on the first line when the source wraps; no underline, so the arrow never gets one */
 @media (hover:hover){.card :is(.card-foot,.card-source) .read-original:hover{color:var(--text)}}
-.card .foot-links{display:inline-flex;gap:14px;margin-left:auto}.card .foot-links button{margin:0;padding:0;border:0;background:none;min-height:0;font-size:inherit;font-weight:600;color:var(--muted)}.card .foot-links button:hover{color:var(--text)}
+.foot-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;flex:1 1 0;min-width:0}.foot-links{display:contents}
+/* On a phone the row stays one line: Copy draft shows where it fits, else it is in Read result (it wraps under it, out of sight) */
+@media(max-width:560px){.foot-links{display:flex;flex-wrap:wrap;flex:1 1 0;min-width:min-content;height:1.5em;gap:30px 16px;overflow:clip;overflow-clip-margin:11px}.foot-links button{white-space:nowrap}}
+.card .foot-links button{margin:0;padding:0;border:0;background:none;min-height:0;font-size:inherit;font-weight:600;color:var(--muted)}.card .foot-links button:hover{color:var(--text)}
 .card .first-tip .tip-x{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;min-height:0;min-width:0;margin:-4px -6px -4px 0;padding:0;border:0;border-radius:6px;background:none;box-shadow:none;color:var(--faint);font-size:16px;line-height:1;cursor:pointer}
 .card .first-tip .tip-x:hover{background:color-mix(in srgb,var(--c-accent) 16%,transparent);color:var(--text)}
 @media(max-width:640px){.card .first-tip .tip-x{width:32px;height:32px;margin:-8px -8px -8px 0}}
@@ -91,7 +94,6 @@
   .card .actions:not(.result-actions)>:is(button,a.open){flex:1 1 28%;min-width:max-content;min-height:44px;padding:8px 10px;font-size:.9rem;white-space:nowrap}  /* a label never wraps: whole buttons take the next row */
   .card .actions>button.quiet{margin-left:0}
   .card .actions:not(.result-actions)>.more-actions{min-width:0}.card .more-actions>summary{min-height:44px;font-size:.9rem}
-  .card .foot-links{margin-left:0}
 }
 /* A to-do's project picker: the select takes the box's width (a long name is cut off inside it, never past the to-do),
    and Save, No project and Cancel share one even row. After the .card .actions rules so it wins over them. */
@@ -331,7 +333,7 @@ strong.nb{white-space:nowrap}
 .import-list .grow strong,.import-list .grow small{white-space:normal;overflow-wrap:anywhere}.import-list label{display:inline;color:inherit;font-size:inherit}
 @media(max-width:560px){.skills-list>div{flex-wrap:wrap}.skills-list .skill-buttons{flex:1 1 100%;justify-content:flex-start;margin-top:6px}}
 /* Its one Show more sits at the start of the row of links under the draft (Details, Read result, ...), not on a line of its own */
-.card .card-foot>.more{margin:0;padding:0;font-size:inherit}
+.card .card-foot .more{margin:0;padding:0;font-size:inherit}
 .fleet-brief-details{margin:0}.fleet-brief-details .tech-head{margin:0 0 6px}
 .fleet-brief-mail button.link{border:0;background:none;box-shadow:none;padding:0;min-height:0;color:inherit;font:inherit;text-align:start;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:2px;cursor:pointer;overflow-wrap:anywhere}.fleet-brief-mail button.link:hover{text-decoration-color:currentColor}
 /* A teammate's question: the drafted answer shows whole (it grew past the box's one and a half lines and was cut off) */

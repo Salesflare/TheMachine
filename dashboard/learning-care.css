@@ -1,0 +1,7 @@
+/*@lazy*/
+/* Take care of this (learning-care.js) */
+#goal-care{width:min(520px,calc(100vw - 24px))}
+#goal-care form{display:flex;flex-direction:column;gap:14px}#goal-care .snooze-heading{margin-bottom:0}
+#goal-care label{display:grid;gap:6px;color:var(--c-text-2);font-size:var(--fs-sm)}
+#goal-care :is(input,textarea,select){width:100%;min-height:0;margin:0;color:var(--text);font:inherit;font-size:var(--fs-md)}#goal-care textarea{height:72px;resize:none}
+#goal-care .fine{margin:0;font-size:var(--fs-sm);color:var(--muted)}

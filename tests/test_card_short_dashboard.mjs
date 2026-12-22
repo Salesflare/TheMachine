@@ -45,7 +45,7 @@ try{
     lines:Math.round(db.clientHeight/lh),blank:[...db.children].filter(d=>d.matches(':has(>br:only-child)')).every(d=>getComputedStyle(d).display==='none')}});
   let l=await look();
   assert.deepEqual({...l,lines:l.lines<=3},{draft:true,body:true,more:['Show more'],lines:true,blank:true},why);
-  assert.equal(await card.locator('.card-foot>button.more:first-child').count(),1,why+': Show more leads the row under the draft');
+  assert.equal(await card.locator('.card-foot>.foot-row>button.more:first-child').count(),1,why+': Show more leads the row under the draft');
   const h=Math.round((await card.boundingBox()).height);
   assert.ok(mobile?h<=height/1.4:h<=(height-60)/2,`${why}: short enough, ${h}px`);
   // Every button stays: send, Ask for changes, Snooze, the … menu, Details, Read result, Copy draft, Chat

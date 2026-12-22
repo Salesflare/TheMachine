@@ -69,7 +69,7 @@ def stake_words(ctx, item):
     stakes = [_stake_name(p['name'], item.get('org')) + (f" ({p['stage']})" if p.get('stage') else '') for p in ctx.get('stake') or []]
     if stakes:
         return t('At stake: {}', ', '.join(stakes))
-    return t('A customer') if item.get('known') == 'customer' or ctx.get('customer') else ''
+    return t('They are a customer') if item.get('known') == 'customer' or ctx.get('customer') else ''
 
 
 def specific(item, ctx, today, rhythm=''):
