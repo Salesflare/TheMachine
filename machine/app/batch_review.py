@@ -63,6 +63,7 @@ import run_stamp
 from machine.shared_graph import core as shared_graph
 from machine import model_reply
 from machine.app import review_loop
+from machine.engine.kinds import once
 from machine.faults import fault_frames
 from machine.store import review_saves
 from machine.prompts.batch_review import MEETING_RULE, batch_prompt, follow_up, instructions
@@ -363,7 +364,7 @@ class BatchReviewApp:
         the run starting and its claim running, and the next run batched again. memory_rows: what it reads of what was
         learned (Recalled.rows)."""
         run_id, session = run['run_id'], REVIEW_SESSION_PREFIX + run['run_id']
-        sent, used = None, []  # what the calls used, also those of a run that failed after them
+        sent, used, model = None, [], None  # what the calls used, also those of a run that failed after them
         self.__dict__.pop('_batch_claim', None)
         self.__dict__.pop('_batch_first_look', None)
         try:
@@ -390,6 +391,9 @@ class BatchReviewApp:
                 receipt = {'status': 'error', 'error': 'usage_limited', 'error_phase': 'runtime'}
             else:
                 receipt = self.batch_failed(error)
+        asked = self.__dict__.pop('_batch_shadow', [])
+        if self.shadow_on() and once.takes(self.config, model and model[0], 'batch_review'):  # only what our own engine answered
+            self.shadow(run_id, asked, model)
         try:
             if sent is not None:
                 with self.store.connect() as db:
@@ -524,8 +528,9 @@ class BatchReviewApp:
         is released, as any call past it). shown: (status, claim, context) for batch_prompt."""
         status, claim, context = shown
         batch = {v['id'] for v in part if isinstance(v.get('id'), int)}
+        prompt = batch_prompt(accounts, part, status, claim, **context)
         try:
-            self.batch_round(batch_prompt(accounts, part, status, claim, **context), model, batch, answers, run_id, session,
+            self.batch_round(prompt, model, batch, answers, run_id, session,
                              accounts, deadline=deadline)
         except TooSlow:
             if len(part) < 2:
@@ -534,6 +539,8 @@ class BatchReviewApp:
             half = (len(part) + 1) // 2
             for piece in (part[:half], part[half:]):
                 self.batch_part(piece, model, answers, run_id, session, accounts, shown, deadline)
+            return
+        self.__dict__.setdefault('_batch_shadow', []).append((prompt, [v['id'] for v in part if isinstance(v.get('id'), int)]))
 
     def batch_round(self, prompt, model, batch, answers, run_id, session, accounts, told=None, deadline=None):
         """One call and its answer applied, then at most FOLLOW_UPS calls more for what the service told back, while

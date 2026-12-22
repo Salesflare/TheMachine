@@ -64,7 +64,7 @@ _BY_PART = {
         android_receipts android_feed_health chats messages state outbox signal_state signal_chats signal_messages signal_outbox signal_receipts photo_asks group_asks chat_groups email_bounce_events email_bounce_scan email_bounce_cc email_bounce_cc_scan
         email_bounces email_bounce_backfill own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
-    'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures first_pass first_look_ahead ahead_holds feedback_prompts
+    'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures review_shadow first_pass first_look_ahead ahead_holds feedback_prompts
         recaps recap_items thread_snoozes slipped milestones chat_stops todo_private_notes preparations preparation_runs preparation_calls tool_servers
         recurring_cards recurring_offers recurring_series routines routine_offers offers offers_shown try_log try_state routine_runs routine_changes openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
         follow_up_changes follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
@@ -122,7 +122,7 @@ OPERATIONAL = _names('''activity_seen tool_servers ai_activity ai_asks ai_client
     ai_writes android_receipts board_fit_undo bot_conversations bot_jobs bot_outbox digest_spend email_bounce_backfill error_feed
     fault_versions faults fleet_notices gateway_starts
     help_topics learned_drafts load_speed meet_seen network_aliases network_replies network_request_nodes network_sealed
-    network_taken network_twins notify_queue opportunity_asked pacing_starts photo_asks group_asks retention_runs runtime_calls runtime_items runtime_runs secondhand_spend
+    network_taken network_twins notify_queue opportunity_asked pacing_starts photo_asks group_asks retention_runs review_shadow runtime_calls runtime_items runtime_runs secondhand_spend
     sync_activity whatsapp_media_left_out''')
 EPHEMERAL = _names('notify_app_lines')
 OWNER_LIMIT = _names('memory_use first_pass')  # kept, unless the owner set days (retention.py, _prune_days)
@@ -239,6 +239,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     feedback_prompts todo:suggestion_id
     first_look_ahead todo:suggestion_id
     first_pass message:event_id
+    review_shadow message:event_id
     fleet_claims todo:suggestion_id
     fleet_handled todo:suggestion_id
     fleet_learn_read fleet:fleet

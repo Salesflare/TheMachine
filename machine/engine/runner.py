@@ -13,7 +13,7 @@ from pathlib import Path
 import run_record
 import timeutil
 from machine import feature_flags
-from machine.engine import checks, finish, host, kinds, sessions, tools
+from machine.engine import checks, finish, gate, host, kinds, sessions, tools
 from machine.engine.kinds import rules
 from machine.engine.route import after, more_there, route
 from machine.engine.tools import owner_settings, policy
@@ -55,6 +55,7 @@ class Run:
         self.ways, self.background = [], True  # its models so far, the last one its own now; and whether nobody asked for it
         self.kept, self.message, self.connect = None, '', None
         self.switched = None  # what the owner switched off in OpenClaw (tools/owner_settings.py), as it was at the start
+        self.shadowed = False  # OpenClaw was asked the same messages (machine/app/review_shadow.py)
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.read, self.checked, self.held = [], False, None  # for checks.py: what it was given and read, and a save held back once
         self.closing, self.closed, self.blocked = threading.Lock(), False, False  # blocked: it ended on something the owner has to do
@@ -365,6 +366,9 @@ class Runner:
         with self.app.store.connect() as db:
             model_use.called(db, run.job, self.now().isoformat(), said['name'], int((time.monotonic() - begun) * 1000), broke)
         run.outputs[said['call']] = output
+        if run.kind.name == 'review' and finish.action(said['arguments']) == 'begin_analysis' and not run.shadowed and hasattr(self.app, 'shadow_claim'):
+            run.shadowed = True  # before the model hears of these messages, so before anything is saved
+            self.app.shadow_claim(run.job, gate.parsed(output), (f'{run.way.provider}/{run.way.model}', None))
         end = finish.ends(run.kind, said['arguments'], output)
         run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked
         self.engine.send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({} if end is None else {'end': end})})

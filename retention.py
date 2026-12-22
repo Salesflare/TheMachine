@@ -62,7 +62,7 @@ import run_record
 import run_stamp
 from machine import todo_states
 from machine.export import inventory
-from machine.store import runtime_items
+from machine.store import review_shadow, runtime_items
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
@@ -526,6 +526,8 @@ def run(connect, database, now=None, live=(), rotate=True, busy=None, local_tz=N
         report['run_record'] = {'failed': type(error).__name__}
     try:  # sessions of our own engine, runtime_items.KEEP_DAYS after a closed to-do's last turn (the run's record stays)
         report['runtime_items'] = runtime_items.prune(connect, now, CLOSED_CARDS)
+        with connect() as db:
+            review_shadow.nightly(db, now)  # yesterday's reviews in the log, and what the shadow kept 30 days goes
     except sqlite3.Error as error:  # tried again tomorrow
         report['runtime_items'] = {'failed': type(error).__name__}
     try:  # what a to-do, note, promise, skill or project was before, once that record is gone (change_log.py)
