@@ -20,6 +20,7 @@ const run=spawnSync(process.env.PYTHON||'python3',['-c',py],{cwd:fileURLToPath(r
 assert.equal(run.status,0,run.stderr);
 const data=JSON.parse(run.stdout),rows=data.inbox.items,ID=rows.find(r=>r.channel==='email').id,CHAT=rows.find(r=>r.channel==='whatsapp'&&!data.reply[r.id]?.group).id;
 data.reply[ID].people={to:['Mila Under <mila@north.example>'],cc:[],all:false};
+data.reply[ID].senders=[...data.reply[ID].senders.slice(0,1),{account_id:'home',from:'owner@mail.example'}];
 const ago=h=>new Date(Date.now()-h*36e5).toISOString(),noon=new Date();noon.setDate(noon.getDate()-1);noon.setHours(12,0,0,0);
 const yesterday=noon.toISOString(),old=new Date(noon-3*864e5),work='owner@acme.example',home='owner@mail.example',sam='sam@client.example';
 const todo={id:'1234567890abcdef',title:'Write to Sam',body:'x',status:'prepared',event_ids:[1],scope:'work',created_at:ago(5),
