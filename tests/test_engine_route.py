@@ -93,23 +93,42 @@ class Route(Settings):
         own.background = True
         self.assertEqual(route(self.config).key, 'token')
 
+    def test_a_key_in_openclaws_environment(self):
+        self.openclaw('google/gemini-3-pro')
+        self.assertIsNone(route(self.config))
+        env = self.folder / '.env'
+        env.write_text('# keys\nexport GEMINI_API_KEY="from-env"\nANTHROPIC_API_KEY=other # mine\n')
+        self.assertEqual(route(self.config).key, 'from-env')
+        self.assertEqual(route(self.config, 'anthropic', 'claude-opus-5-6').key, 'other')
+        self.openclaw('google/gemini-3-pro', profiles={'a': ('google', 'api_key')})  # its key store goes first
+        self.assertEqual(route(self.config).key, KEY + 'google')
+        self.openclaw('anthropic/claude-opus-5-6', profiles={'a': ('anthropic', 'oauth')})  # and a key never replaces a sign-in
+        self.assertIsNone(route(self.config))
+
     def test_providers_of_the_owners_own(self):
+        (self.folder / '.env').write_text('MY_KEY=from-env\n')
         for entry, expected in [
-                ({'api': 'openai-responses', 'baseUrl': 'https://x.example/v1', 'apiKey': self.ref}, ('responses', '', 'file-key', 200_000)),
-                ({'api': 'openai-responses', 'baseUrl': 'https://x.example/v1', 'authHeader': False, 'headers': {'api-key': self.ref}}, ('responses', 'api-key', 'file-key', 200_000)),
-                ({'api': 'azure-openai-responses', 'baseUrl': 'https://x.example/openai/v1', 'apiKey': self.ref}, ('responses', 'api-key', 'file-key', 200_000)),
-                ({'api': 'openai-completions', 'baseUrl': 'https://api.mistral.ai/v1', 'apiKey': self.ref}, ('mistral', '', 'file-key', 200_000)),
-                ({'api': 'openai-completions', 'baseUrl': 'https://x.example/v1', 'apiKey': 'written', 'models': [{'id': 'm', 'contextWindow': 9000, 'reasoning': True}]}, ('completions', '', 'written', 9000)),
-                ({'api': 'anthropic-messages', 'baseUrl': 'https://x.example', 'apiKey': self.ref}, ('messages', '', 'file-key', 200_000)),
-                ({'api': 'ollama', 'baseUrl': 'http://192.168.1.5:11434'}, ('ollama', '', '', 32_768)),
+                ({'api': 'openai-responses', 'baseUrl': 'https://x.example/v1', 'apiKey': self.ref}, ('responses', {}, 'file-key', 200_000)),
+                ({'api': 'openai-responses', 'baseUrl': 'https://x.example/v1', 'authHeader': False, 'headers': {'api-key': self.ref}}, ('responses', {'api-key': 'file-key'}, '', 200_000)),
+                ({'api': 'azure-openai-responses', 'baseUrl': 'https://x.example/openai/v1', 'apiKey': self.ref}, ('responses', {'api-key': 'file-key'}, '', 200_000)),
+                ({'api': 'openai-completions', 'baseUrl': 'https://api.mistral.ai/v1', 'apiKey': self.ref}, ('mistral', {}, 'file-key', 200_000)),
+                ({'api': 'openai-completions', 'baseUrl': 'https://x.example/v1', 'apiKey': 'written', 'models': [{'id': 'm', 'contextWindow': 9000, 'reasoning': True}]}, ('completions', {}, 'written', 9000)),
+                ({'api': 'anthropic-messages', 'baseUrl': 'https://x.example', 'apiKey': self.ref}, ('messages', {}, 'file-key', 200_000)),
+                ({'api': 'anthropic-messages', 'baseUrl': 'https://x.example', 'apiKey': self.ref, 'authHeader': True}, ('messages', {'Authorization': 'Bearer file-key'}, '', 200_000)),
+                ({'api': 'ollama', 'baseUrl': 'http://192.168.1.5:11434'}, ('ollama', {}, '', 32_768)),
                 ({'api': 'openai-completions', 'baseUrl': 'http://x.example/v1', 'apiKey': self.ref}, None),
-                ({'api': 'openai-responses', 'baseUrl': 'https://x.example/v1', 'apiKey': '$KEY'}, None),
-                ({'api': 'openai-responses', 'baseUrl': 'https://x.example/v1', 'apiKey': self.ref, 'headers': {'X-Team': 'a'}}, None),
+                *(({'api': 'openai-responses', 'baseUrl': 'https://x.example/v1', 'apiKey': key}, ('responses', {}, 'from-env', 200_000))
+                  for key in ('$MY_KEY', '${MY_KEY}', 'MY_KEY', {'source': 'env', 'provider': 'default', 'id': 'MY_KEY'})),
+                ({'api': 'openai-responses', 'baseUrl': 'https://x.example/v1', 'apiKey': '$NO_KEY'}, None),
+                ({'api': 'openai-responses', 'baseUrl': 'https://x.example/v1', 'apiKey': {'source': 'exec', 'id': 'x'}}, None),
+                ({'api': 'openai-responses', 'baseUrl': 'https://x.example/v1', 'apiKey': self.ref, 'headers': {'X-Team': 'a'}}, ('responses', {'X-Team': 'a'}, 'file-key', 200_000)),
+                ({'api': 'openai-responses', 'baseUrl': 'https://x.example/v1', 'apiKey': self.ref, 'headers': {'X-Team': '$NO_KEY'}}, None),
+                ({'api': 'openai-responses', 'baseUrl': 'https://x.example/v1', 'apiKey': self.ref, 'request': {'proxy': {}}}, None),
                 ({'api': 'google-generative-ai', 'baseUrl': 'https://x.example/v1', 'apiKey': self.ref}, None)]:
             with self.subTest(entry=entry):
                 self.openclaw('mine/m', providers={'mine': entry})
                 way = route(self.config)
-                self.assertEqual(way and (way.api, way.header, way.key, way.window), expected)
+                self.assertEqual(way and (way.api, way.headers, way.key, way.window), expected)
 
     def test_after_no_answer(self):
         profiles = {p: (p, 'api_key') for p in ('openai', 'anthropic', 'openrouter')}

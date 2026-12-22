@@ -193,7 +193,7 @@ mod tests {
         });
         let mut text = String::new();
         let items = [Item::message(Role::User, "x")];
-        let request = Request { instructions: "", items: &items, tools: &[], may_call: true, effort: None, shape: None, max_output: 1, cache_key: "" };
+        let request = Request { instructions: "", items: &items, tools: &[], may_call: true, effort: None, shape: None, search: false, max_output: 1, cache_key: "" };
         let one = Streamed { client: super::super::client(), format: Box::new(Plain(url)) };
         let end = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(one.ask(request, &mut |event| {
             if let Event::Text(more) = event {
