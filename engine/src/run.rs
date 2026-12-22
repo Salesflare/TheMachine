@@ -15,9 +15,17 @@ const SILENT: Duration = Duration::from_secs(120); // without any answer from th
 
 /// What the app says into a run that is going on.
 pub enum Told {
-    Result(String, String), // of a tool call: its id and output
+    Result(String, String, Ends), // of a tool call: its id and output
     Words(String),
     Route(Option<Value>), // another way to a model after the last one failed, or none
+}
+
+/// What a tool's result means for the run, in the app's judgment.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Ends {
+    Yes,  // the work is saved and nothing in the answer needs a word of the model's: no further call for a "done"
+    No,   // the model goes on, whatever else was done beside it: it failed, or it has something to say
+    Free, // neither: a lookup
 }
 
 /// A run to its end: what goes in the app's `done`. Stop and the time limit drop it where it stands: the model's connection
@@ -173,17 +181,18 @@ impl Run {
                 return Err("refused".into());
             }
             let calls: Vec<Item> = items.iter().filter(|item| matches!(item.what, What::Call { .. })).cloned().collect();
-            let text = said(&items);
+            let (text, mut ends) = (said(&items), false);
             self.add(items);
             if !calls.is_empty() {
-                let results = self.called(&calls).await?;
+                let (results, over) = self.called(&calls).await?;
                 full += size(&results);
                 self.add(results);
+                ends = over;
             }
             while let Ok(told) = self.heard.try_recv() {
                 self.hear(told);
             }
-            if last || (calls.is_empty() && self.words.is_empty()) {
+            if last || ((calls.is_empty() || ends) && self.words.is_empty()) {
                 return Ok(text);
             }
         }
@@ -207,8 +216,8 @@ impl Run {
 
     /// These tool calls: the app's to decide on and do, which of them at the same time too. Without its answers nothing has
     /// been allowed, and the run is over.
-    async fn called(&mut self, calls: &[Item]) -> Result<Vec<Item>, Failed> {
-        let mut waits = vec![];
+    async fn called(&mut self, calls: &[Item]) -> Result<(Vec<Item>, bool), Failed> {
+        let (mut waits, mut ends) = (vec![], vec![]);
         for call in calls {
             if let What::Call { id, name, arguments } = &call.what {
                 self.tell("call", json!({"call": id, "name": name, "arguments": arguments}));
@@ -217,16 +226,18 @@ impl Run {
         }
         while waits.iter().any(|(_, output)| output.is_none()) {
             match timeout(SILENT, self.heard.recv()).await {
-                Ok(Some(Told::Result(id, output))) => {
+                Ok(Some(Told::Result(id, output, end))) => {
                     if let Some(wait) = waits.iter_mut().find(|(call, output)| *call == id && output.is_none()) {
                         wait.1 = Some(output);
+                        ends.push(end);
                     }
                 }
                 Ok(Some(told)) => self.hear(told),
                 _ => return Err("app_silent".into()),
             }
         }
-        Ok(waits.into_iter().map(|(call, output)| What::Result { call, output: output.unwrap_or_default() }.into()).collect())
+        let results = waits.into_iter().map(|(call, output)| What::Result { call, output: output.unwrap_or_default() }.into()).collect();
+        Ok((results, ends.contains(&Ends::Yes) && !ends.contains(&Ends::No)))
     }
 
     /// An answer, from another model or with a fresh token when the app has one for this failure.
