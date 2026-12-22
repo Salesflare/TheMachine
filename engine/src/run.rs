@@ -58,6 +58,7 @@ struct Run {
     instructions: String,
     tools: Vec<Tool>,
     effort: Option<String>,
+    shape: Option<Value>, // of its answer, for a run that must give one
     max_output: u64,
     cache_key: String,
     last: String, // said with the last round it may take
@@ -82,13 +83,16 @@ struct Answer {
     end: End,
 }
 
+const PICTURE: u64 = 1_500; // tokens, about
+
 /// Tokens of this, roughly: only until the model has counted them itself.
 fn estimate(value: &str) -> u64 {
     value.chars().count() as u64 / 3
 }
 
 fn size(items: &[Item]) -> u64 {
-    items.iter().map(|item| estimate(&item.json().to_string())).sum()
+    let pictures = |item: &Item| if let What::Message { images, .. } = &item.what { images.len() as u64 } else { 0 };
+    items.iter().map(|item| estimate(&item.json().to_string()) + PICTURE * pictures(item)).sum()
 }
 
 fn said(items: &[Item]) -> String {
@@ -121,7 +125,8 @@ impl Run {
     fn new(told: &Value, id: String, heard: UnboundedReceiver<Told>, client: reqwest::Client, say: Say) -> Result<Run, Failed> {
         let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
         let route = &told["route"];
-        let start = Item::message(Role::User, told["message"].as_str().unwrap_or_default());
+        let images = told["images"].as_array().into_iter().flatten().map(text).collect();
+        let start: Item = What::Message { role: Role::User, text: text(&told["message"]), phase: None, images }.into();
         let mut items: Vec<Item> = told["items"].as_array().into_iter().flatten().filter_map(Item::read).collect();
         items.push(start.clone());
         let tool = |tool: &Value| Tool { name: text(&tool["name"]), description: text(&tool["description"]), parameters: tool["parameters"].clone() };
@@ -133,6 +138,7 @@ impl Run {
             instructions: text(&told["instructions"]),
             tools: told["tools"].as_array().into_iter().flatten().map(tool).collect(),
             effort: route["effort"].as_str().map(str::to_string),
+            shape: told.get("shape").filter(|shape| shape.is_object()).cloned(),
             max_output: told["max_output"].as_u64().unwrap_or(16_000),
             cache_key: text(&told["cache_key"]),
             last: text(&told["last"]),
@@ -276,6 +282,7 @@ impl Run {
                 tools: &self.tools,
                 may_call,
                 effort: self.effort.as_deref(),
+                shape: self.shape.as_ref().filter(|_| may_call),
                 max_output: self.max_output,
                 cache_key: &self.cache_key,
             };
