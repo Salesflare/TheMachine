@@ -12,6 +12,8 @@ The conversations you're a member of: channels, private channels, direct message
 
 About a year of older messages comes in later as [history](history.md), a little at a time.
 
+A forwarded message comes in with who wrote it, an app's post with what it says, and a shared file by its name. The file itself isn't read.
+
 People show by their name and apps by theirs, never by a Slack ID. Someone whose Slack account is gone shows as a former Slack user.
 
 ## What it can send

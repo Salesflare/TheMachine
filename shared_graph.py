@@ -33,6 +33,7 @@ import sqlite3
 import time
 
 import crm_fields
+from machine.fleet import companies
 from machine.fleet import learnings as fleet_learnings
 from machine.fleet import trust as ft
 import graph
@@ -1693,12 +1694,10 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         return 'mail' if service in self.MAIL_SERVICES else 'calendar' if service in self.CALENDAR_SERVICES else service or 'other'
 
     def fleet_domains(self, fleet):
-        """The Fleet's own email domains: the members' account and work addresses (the owner's own account address
-        included, not the other addresses this Machine has connected)."""
-        found = self.fleets().get(self.ref(fleet)) or {}
-        emails = [e for m in found.get('members', []) for e in [m.get('account_email'), *([] if m.get('me') else m.get('emails', []))] if e]
-        own = self.own_domains() if hasattr(self, 'own_domains') else set()  # the owner's second company domain (acme.co)
-        return ({str(e).lower().rsplit('@', 1)[1] for e in emails if '@' in str(e)} | own) - graph.FREEMAIL
+        """The Fleet's own company's email domains (machine/fleet/companies.py), with the ones the owner added as their
+        company's too (acme.co)."""
+        fleets = self.fleets()
+        return companies.domains(fleets.get(self.ref(fleet)) or {}, fleets.values(), self.own_domains())
 
     def _company_accounts(self, fleet):
         """This Fleet's own company's Work connections: an address on one of the Fleet's domains (fleet_domains). A

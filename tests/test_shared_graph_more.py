@@ -784,6 +784,42 @@ class SharedGraphMore(base.SharedGraph):
         self.assertNotIn('Sidecorp pilot', self.received(self.mem))
         self.assertIn(BODY, self.received(self.mem))
 
+    def test_your_own_companys_mailbox_in_a_clients_fleet_starts_off_and_what_went_is_taken_back(self):
+        """Mo signed up at an agency and is in Acme's Fleet: until now that mailbox counted as Acme's own."""
+        directory = self.net.directory
+
+        def at_the_agency(me):
+            found = directory(me)
+            for m in (found.get('fleets') or [{}])[0].get('members') or []:
+                if m['member_id'] == 'mem3':
+                    m.update(account_email='mem3@agency.example', emails=['mem3@agency.example'])
+            return found
+        self.net.directory = at_the_agency
+        self.mem.config['accounts'][0].update(email='mem3@agency.example', boundary='work:Agency')
+        self.mem.config['accounts'].append({'id': 'acme', 'email': 'mo@acme.example', 'boundary': 'work:Acme', 'service': 'gmail'})
+        self.add(self.mem, mail('work', 1, 'Ivy <ivy@shop.example>', 'mem3@agency.example', 'Site redesign', 'The agency quote for the new site.', 3, 't-site'),
+                 mail('work', 2, 'Mo <mem3@agency.example>', 'ivy@shop.example', 'Re: Site redesign', 'Sending it today.', 2, 't-site'),
+                 mail('acme', 3, 'Lee Park <lee@client.example>', 'mo@acme.example', 'Renewal quote', BODY, 3, 't-renewal'),
+                 mail('acme', 4, 'Mo <mo@acme.example>', 'lee@client.example', 'Re: Renewal quote', 'Thanks, Lee.', 2, 't-renewal'))
+        self.judge(self.mem, ('work-1', 'client', 'Ivy asked for a quote'), ('acme-3', 'client', 'Lee asked for the renewal quote'))
+        before = lambda group, groups=(), own=(): {'acme.example', 'agency.example'}  # noqa: E731 - as it was: the address joined with counted
+        with patch.object(sg.companies, 'domains', before):
+            self.rounds()
+        self.assertIn('The agency quote', self.received(self.own))
+        people = lambda: {json.loads(r['body']).get('name') for r in self.team(self.own, 'team_records') if r['kind'] == 'person'}  # noqa: E731
+        self.assertLessEqual({'Ivy', 'Lee Park'}, people())
+        self.rounds()  # the update
+        conns = {c['id']: c for c in self.mem.sharing()[0]['connections']}
+        self.assertEqual((conns['work']['company'], conns['work']['on'], conns['work']['personal']), (False, False, False))
+        self.assertEqual((conns['acme']['company'], conns['acme']['on']), (True, True))
+        self.assertNotIn('The agency quote', self.received(self.own))
+        self.assertNotIn('Ivy', people())
+        self.assertIn('Lee Park', people())
+        self.assertIn(BODY, self.received(self.own))  # Acme's own stays shared
+        self.mem.graph_connection(FLEET, 'work', True)  # and Mo can still turn it on
+        self.rounds()
+        self.assertIn('The agency quote', self.received(self.own))
+
     def test_the_dashboards_read_writes_nothing_and_a_busy_database_is_no_error(self):
         """GET /api/fleet (shared_view -> sharing) while another writer holds the database (a graph build after a
         restart): what it keeps on the way is unchanged, so nothing is written and nothing waits on the lock."""
