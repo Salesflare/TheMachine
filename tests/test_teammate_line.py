@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import machine.actions as machine_actions
 import machine.main as machine_main
-import shared_graph as sg
+from machine.shared_graph import core as sg
 import test_shared_graph as tsg
 from machine.app import inbox
 from machine.owner_error import OwnerError

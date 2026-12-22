@@ -99,7 +99,7 @@ def seed(A, machine, folder, embeddings_url, backfill=False):
             break
         store.finish_analysis(claim['analysis_id'], 'Reviewed', A.REVIEW_SESSION_PREFIX + 'seed', 'seed')
     if embeddings_url:
-        import embeddings
+        from machine.search import embeddings
         embeddings.backfill(store.connect, app.config['embeddings'], out=lambda *a: None)
         while embeddings.embed_pending(store.connect, app.config['embeddings'], 16, history=True):
             pass  # history's vectors, as the service adds them in the background

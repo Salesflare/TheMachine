@@ -95,7 +95,7 @@ FEATURES = {
     'share-learnings': ('team_learnings.py', 'def '),
     'error-reports': ('error_feed.py', 'def '),
     'computer-logs': ('machine/system_logs.py', 'def scan'),
-    'team-graph': ('shared_graph.py', 'def overview'),
+    'team-graph': ('machine/shared_graph/core.py', 'def overview'),
     'share-contact': ('contact_share.py', 'def contact_send'),
     'help-chat': ('dashboard.html', "helpBox.id='help-panel'"),
     'support-access': ('dashboard.html', 'Support access'),

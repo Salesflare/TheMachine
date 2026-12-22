@@ -16,7 +16,7 @@ spec = importlib.util.spec_from_file_location('assistant_history', Path(__file__
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 import bounces  # noqa: E402
 import check_now  # noqa: E402
-import embeddings  # noqa: E402
+from machine.search import embeddings  # noqa: E402
 import graph  # noqa: E402
 import ms_graph  # noqa: E402
 from machine.store import graph_history  # noqa: E402

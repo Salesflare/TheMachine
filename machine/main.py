@@ -149,7 +149,7 @@ import notify
 from machine.app.recurring import RecurringApp
 from machine.routines import templates as routine_templates
 from machine.app.routines import RoutinesApp
-from shared_graph_app import SharedGraphApp
+from machine.shared_graph.app import SharedGraphApp
 from machine.skills import core as skills
 from machine.app.skills import SkillsApp
 from sources import credential, owner_credential

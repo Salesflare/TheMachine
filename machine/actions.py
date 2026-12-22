@@ -193,7 +193,7 @@ SHARE_ACTIONS = {
     'fleet_share_stop',
 }
 OWNER_ACTIONS |= SHARE_ACTIONS
-# The Shared Graph (shared_graph.py): a thread's Team or Only you, Keep private, asking an admin to stop sharing, and
+# The Shared Graph (machine/shared_graph/core.py): a thread's Team or Only you, Keep private, asking an admin to stop sharing, and
 # Ask <name>, the owner's own.
 GRAPH_SHARE_ACTIONS = {
     'graph_ask',

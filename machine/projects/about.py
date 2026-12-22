@@ -19,7 +19,7 @@ The owner can edit it. Their text stays (about_by 'owner'): no pass rewrites it,
 (auto), which hands it back to The Machine for the next pass, starting from their words. An empty edit means no
 description, and none is written.
 
-Sharing (shared_graph.py): a teammate gets the description of a shared Work project only when The Machine wrote it
+Sharing (machine/shared_graph/core.py): a teammate gets the description of a shared Work project only when The Machine wrote it
 and every source it cites went to them (shared): a message shared in their scope, a promise or to-do whose messages
 were, a stage reason as the record's own "why" goes. An owner's own text stays on this Machine, like their notes.
 
@@ -359,7 +359,7 @@ def view(db, pid):
 
 
 def shared(db, row, views):
-    """The description a teammate may get with a shared Work project (shared_graph.py), or None: only one The Machine
+    """The description a teammate may get with a shared Work project (machine/shared_graph/core.py), or None: only one The Machine
     wrote, and only when every source it cites went to them (views: event id -> 'team' when shared in their scope).
     A stage reason goes as the record's own "why" does (the owner's own one, or one whose message went); the owner's
     words on how it ended go with the record too. A next step needs its message; what finishes it stays here."""

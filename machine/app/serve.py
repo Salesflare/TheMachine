@@ -9,7 +9,7 @@ import abilities
 import agent_jobs
 import browser_login
 import dashboard_parts
-import embeddings
+from machine.search import embeddings
 import error_feed
 import grant_history
 from machine.actions import DASHBOARD_ACTIONS

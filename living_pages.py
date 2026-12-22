@@ -10,11 +10,11 @@ import logging
 import re
 import time
 
-import embeddings
+from machine.search import embeddings
 from machine.knowledge import note_pages
 import page_figures as figures
 from machine.knowledge import page_shape as shape
-import passages
+from machine.search import passages
 from machine.routines import triggers as routine_triggers
 import timeutil
 from i18n import t

@@ -21,7 +21,7 @@ import enrichment  # noqa: E402
 import graph  # noqa: E402
 import graph_show  # noqa: E402
 from machine.people import person_birthday  # noqa: E402
-import shared_graph  # noqa: E402
+from machine.shared_graph import core as shared_graph  # noqa: E402
 
 NOW = '2026-11-10T09:00:00+00:00'
 FIRST = 'Ada Bram Cleo Dov Esme Finn Gia Hugo Ines Jules Kai Lena Milo Nora Otto Pia Quin Rhea Sami Tove Uma Vito Wren Xavi Yara'.split()

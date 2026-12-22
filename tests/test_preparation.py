@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt
-import embeddings
+from machine.search import embeddings
 import machine.app.action_runs as machine_app_action_runs
 import machine.app.preparation as machine_app_preparation
 import machine.cards as machine_cards

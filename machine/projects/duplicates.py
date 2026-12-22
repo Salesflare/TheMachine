@@ -154,7 +154,7 @@ def decide(db, a, b, same, now):
     kept_private = {r[0] for r in db.execute('SELECT node_id FROM share_private WHERE node_id IN (?,?)', (a, b))} if graph._table(db, 'share_private') else set()
     private = a in kept_private and b not in kept_private
     if private:
-        import shared_graph  # noqa: PLC0415 - it imports the boards, which import this
+        from machine.shared_graph import core as shared_graph  # noqa: PLC0415 - it imports the boards, which import this
         shared_graph.keep_private(db, b)
     graph.project_pair_links(db, left, right, related, now)
     project_next.update(db, keep, changes, now, 'owner')
@@ -175,7 +175,7 @@ def undo(db, node, now):
         raise OwnerError('Undo the newer merge first')
     project_next.update(db, right['id'], {k: v for k, v in saved['fields'].items() if right[k] == saved['after'][k]}, now, 'owner')
     if saved.get('private'):
-        import shared_graph  # noqa: PLC0415
+        from machine.shared_graph import core as shared_graph  # noqa: PLC0415
         shared_graph.keep_private(db, f"project:{right['id']}", False)
     graph.project_pair_links(db, right, left, saved, row['created_at'], undo=True)
     project_next.update(db, left['id'], {'closed_at': None, 'merged_into': None})

@@ -154,7 +154,7 @@ def sandbox(folder):
             add('work-gmail', 'gmail.message', hours, 'Saltwick contract' if key == 'rhea_open' else 'Saltwick team changes', 'About the contract',
                 {'from': '%s <%s>' % (RHEA['name'], RHEA['email']), 'to': 'alex@lumenlabs.example', 'labels': ['INBOX'],
                  'thread_id': thread, 'message-id': '<%s@saltwick.example>' % thread}, key)
-        import shared_graph
+        from machine.shared_graph import core as shared_graph
         shared_graph.ensure(db)
         held = db.execute('SELECT kind,metadata FROM events WHERE id=?', (ids['rhea_held'][0],)).fetchone()
         db.execute("INSERT OR REPLACE INTO share_threads(thread,verdict,event_id,at) VALUES(?,'sensitive',?,?)",

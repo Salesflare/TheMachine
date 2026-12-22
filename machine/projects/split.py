@@ -32,7 +32,7 @@ import sqlite3
 
 import graph
 import person_summary
-import shared_graph
+from machine.shared_graph import core as shared_graph
 from machine.owner_error import OwnerError
 import timeutil
 

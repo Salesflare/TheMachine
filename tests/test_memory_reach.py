@@ -20,7 +20,7 @@ from machine.app import recall as recall_module  # noqa: E402
 from machine.app.recall import recall  # noqa: E402
 from machine.store import facts  # noqa: E402
 from machine.store import voices  # noqa: E402
-import embeddings
+from machine.search import embeddings
 import graph
 import machine.config as machine_config
 import machine.main as machine_main

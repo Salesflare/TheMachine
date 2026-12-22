@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import embeddings
+from machine.search import embeddings
 from machine import main
 from machine.app import history
 from machine.sources.gmail import message_event

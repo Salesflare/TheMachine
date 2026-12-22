@@ -498,7 +498,7 @@ class PersonSummary(unittest.TestCase):
         stored = raw.execute('SELECT lines FROM person_summaries').fetchone()[0]
         raw.close()
         self.assertNotIn(b'Legal', stored if isinstance(stored, bytes) else stored.encode())
-        for name in ('machine/fleet/core.py', 'shared_graph.py', 'machine/fleet/requests.py', 'machine/fleet/reviews.py', 'machine/fleet/learnings.py', 'team_learnings.py', 'contact_share.py', 'machine/fleet/network.py'):
+        for name in ('machine/fleet/core.py', 'machine/shared_graph/core.py', 'machine/fleet/requests.py', 'machine/fleet/reviews.py', 'machine/fleet/learnings.py', 'team_learnings.py', 'contact_share.py', 'machine/fleet/network.py'):
             self.assertNotIn('person_summar', (ROOT / name).read_text(encoding='utf-8'), name)
         with self.store.connect() as db:
             graph.delete_person(db, ANN, self.app.config, timeutil.now())

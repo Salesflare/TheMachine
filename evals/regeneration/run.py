@@ -513,7 +513,7 @@ def freeze(data, run_id, model=None, cap=CAP, approved=None, wait_for_load=False
 def _embedding_settings(data):
     """The local embedding server, to pre-mark "possibly known" findings: only one on this machine (loopback)."""
     try:
-        import embeddings
+        from machine.search import embeddings
         block = embeddings.settings(json.loads((data / 'config.json').read_text()))
     except (OSError, ValueError, ImportError):
         return None
@@ -954,7 +954,7 @@ def possibly_known(run, claim, facts):
     else by shared words. A pre-mark for the report, never shown on the page."""
     settings = run.get('embeddings')
     if settings and facts and run.get('model') != 'fake':
-        import embeddings
+        from machine.search import embeddings
         vectors = embeddings.embed(settings, [claim] + [t for t, _ in facts])
         scores = [sum(a * b for a, b in zip(vectors[0], v)) for v in vectors[1:]]
         best = max(range(len(scores)), key=scores.__getitem__)

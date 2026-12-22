@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from machine.fleet import network_crypto as nc
-import shared_graph as sg
+from machine.shared_graph import core as sg
 import test_shared_graph as base  # by module: its tests run in its own file, not again here
 from test_shared_graph import FLEET, mail
 

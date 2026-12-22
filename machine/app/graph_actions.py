@@ -17,7 +17,7 @@ from machine.people import crm_fields
 import crm_fixes
 from machine.people import crm_import
 import doc_links
-import embeddings
+from machine.search import embeddings
 from machine.kinds import KINDS
 import enrichment
 from machine.fleet import core as fleet
@@ -818,7 +818,7 @@ class GraphActionsApp:
         """A page of a person's, organization's or project's timeline for the owner's dashboard (graph.timeline), each
         signal as a row: who wrote it, the start of its text, its link, an Intercom conversation's state and a thread's
         Team or Only you. Never part of what the team's Graph sends."""
-        import shared_graph_copies as timeline
+        from machine.shared_graph import copies as timeline
 
         accounts, fleet_box = self.config['accounts'], getattr(self, 'fleet', None)
         with self.store.connect() as db:

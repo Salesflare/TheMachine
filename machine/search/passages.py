@@ -123,7 +123,7 @@ def index_words(text, sealer=None):
 
 def query_terms(query, sealer=None):
     """The asked words (a question's own words left out, embeddings.search_words) as index terms, in order, once each."""
-    import embeddings  # noqa: PLC0415 - kept lazy, as embeddings loads late
+    from machine.search import embeddings  # noqa: PLC0415 - kept lazy, as embeddings loads late
     seen, out = set(), []
     for w in embeddings.search_words(str(query or '')):
         for s in stems(w):

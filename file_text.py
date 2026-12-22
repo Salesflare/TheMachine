@@ -42,7 +42,7 @@ def excerpt(data, mime, limit=TEXT_LIMIT, seconds=APART_SECONDS):
 
 def _read(data, mime, limit, pages=False):
     try:
-        if mime == 'application/pdf' and pages:  # a page a part, '\f' between them (passages.py says which page)
+        if mime == 'application/pdf' and pages:  # a page a part, '\f' between them (machine/search/passages.py says which page)
             return '\f'.join(tidy(p, limit) for p in pdf_text(data, limit * 2, sep='\f').split('\f')).strip('\f')[:limit]
         if mime == 'application/pdf':  # only in the process apart() starts
             text = pdf_text(data, limit * 2)

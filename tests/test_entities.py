@@ -15,7 +15,7 @@ import graph
 import graph_joins
 import machine.main as machine_main
 from machine.store import core, entities
-import shared_graph
+from machine.shared_graph import core as shared_graph
 import work_removal
 
 NOW = tg.NOW

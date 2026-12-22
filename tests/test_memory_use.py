@@ -19,7 +19,7 @@ from machine.app import preparation as preparation_app, review as review_app, se
 from machine.app import ask_memory  # noqa: E402
 from machine.app.recall import recall  # noqa: E402
 from machine.export import inventory  # noqa: E402
-import embeddings
+from machine.search import embeddings
 import graph
 import machine.config as machine_config
 import machine.main as machine_main
@@ -278,7 +278,7 @@ class MemoryUseTests(unittest.TestCase):
 
     def test_the_export_has_it_and_it_stays_on_the_machine(self):
         self.assertEqual('memories', inventory.part_of('memory_use'))
-        for name in ('shared_graph.py', 'shared_graph_app.py', 'shared_graph_kept.py', 'support.py', 'machine/app/support.py', 'machine/fleet/learnings.py'):
+        for name in ('machine/shared_graph/core.py', 'machine/shared_graph/app.py', 'machine/shared_graph/kept.py', 'support.py', 'machine/app/support.py', 'machine/fleet/learnings.py'):
             text = (ROOT / name).read_text()
             self.assertNotIn('FROM memory_use', text, name)
             self.assertNotIn('memory_use.outcomes', text, name)
