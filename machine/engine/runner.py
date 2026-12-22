@@ -11,7 +11,7 @@ from pathlib import Path
 
 import timeutil
 from machine import feature_flags
-from machine.engine import host, kinds, sessions, tools
+from machine.engine import finish, host, kinds, sessions, tools
 from machine.engine.route import route
 from machine.store import runtime_items
 
@@ -38,11 +38,14 @@ def instructions(config, now, kind=kinds.KINDS['preparation']):
 
 
 class Run:
-    """One run as the app sees it (and machine/engine/tools: job, session, kind, act)."""
+    """One run as the app sees it (and machine/engine/tools: all of the first two lines). told: what the app wrote to it."""
 
-    def __init__(self, job, session, kind, act, way=None, kept=None):
-        self.job, self.session, self.kind, self.act, self.way, self.kept = job, session, kind, act, way, kept
-        self.message, self.resumed, self.broke, self.outputs = '', False, False, {}  # broke: the engine ended, it may go on
+    def __init__(self, job, session, kind, act, config=None, config_path='', told=()):
+        self.job, self.session, self.kind, self.act = job, session, kind, act
+        self.config, self.config_path, self.told = config, config_path, told
+        self.before = ()  # the session's items from before this run; after a restart, all there are
+        self.way, self.kept, self.message = None, None, ''
+        self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.stopped, self.done, self.over, self.lines = False, None, threading.Event(), queue.SimpleQueue()
         self.asked = []  # each model call: its times and tokens (engine/src/run.rs `asked`)
         self.times = {'request': time.monotonic()}  # and when it went to the engine, and its first call came back
@@ -76,23 +79,26 @@ class Runner:
     def handle(self, request):
         return getattr(self, request['action'])(request)
 
-    def record(self, session, job):
-        return runtime_items.Record(self.app.store.connect, session, job, lambda: self.now().isoformat())
+    def run(self, job, session, kind, told=()):
+        run = Run(job, session, kind, self.act, self.app.config, getattr(self.app, 'config_path', '') or '', told)
+        run.kept = runtime_items.Record(self.app.store.connect, session, job, lambda: self.now().isoformat())
+        run.before = run.kept.items()
+        return run
 
     def start(self, request):
         """Its receipt, or None when the engine couldn't be started: nothing ran, and OpenClaw takes it."""
         job, session, kind = request['job_id'], request.get('session_job_id') or request['job_id'], kinds.of(request.get('kind'))
-        if self.found(job):  # the same start twice is one run, after a restart too
+        if self.found(job) or self.run(job, session, kind).kept.left()[0]:  # the same start twice is one run, after a restart too, also a lost one
             return {'run_id': job, 'status': 'admitted'}
-        way = self.route(request)
-        run = Run(job, session, kind, self.act, way, self.record(session, job))
+        run = self.run(job, session, kind, (request['message'], request.get('browsing_context') or ''))
+        run.way = self.route(request)
         with self.lock:
             if self.runs.setdefault(job, run) is not run:
                 return {'run_id': job, 'status': 'admitted'}
         with self.app.store.connect() as db:
             said = sessions.elsewhere(db, session, job, True) if session != job else ''
             runtime_items.open_run(db, job, session, kind.name, request.get('provider'), request.get('model'), self.now().isoformat())
-        if session != job and not said and not run.kept.items():
+        if session != job and not said and not run.before:
             said = sessions.LOST
         run.message = '\n\n'.join(t for t in (request.get('browsing_context'), said, request['message']) if t)
         try:
@@ -131,13 +137,12 @@ class Runner:
         kind = row and kinds.of(row['kind'])
         if not kind:
             return None
-        run = Run(job, row['session'], kind, self.act, None, self.record(row['session'], job))
+        run = self.run(job, row['session'], kind)
         items, waiting, at = run.kept.left()
-        last = items[-1] if items else {}
         if row['status']:
             run.end({'status': row['status'], 'error': row['error']})
-        elif last.get('type') == 'message' and last.get('role') == 'assistant':  # it had answered, only its end wasn't written down
-            self.over(run, {'status': 'ok', 'text': last.get('text')})
+        elif not waiting and self.answered(run, items):
+            self.over(run, self.answered(run, items))
         else:
             run.way = self.route(row)
             if (row['resumed'] or not items or run.way is None or not all(tools.together(run, i['name'], i['arguments']) for i in waiting)
@@ -151,10 +156,19 @@ class Runner:
         self.runs[job] = run
         return run
 
+    @staticmethod
+    def answered(run, items):
+        """How this run had ended when only its end wasn't written down: with its last word, or with a save that ends it."""
+        last = items[-1] if items else {}
+        if last.get('type') == 'message' and last.get('role') == 'assistant':
+            return {'status': 'ok', 'text': last.get('text')}
+        call = next((i for i in items if i.get('type') == 'call' and i['id'] == last.get('call')), None)
+        return {'status': 'ok', 'text': ''} if call and finish.ends(run.kind, call['arguments'], last['output']) else None
+
     def again(self, run):
         """This run goes on in a fresh engine, once. Raises when it can't."""
-        if run.resumed:
-            raise RuntimeError('went on once already')
+        if run.resumed or run.stopped:
+            raise RuntimeError('not a second time')
         run.resumed, run.broke = True, False
         with self.app.store.connect() as db:
             runtime_items.mark(db, run.job, resumed=1)
@@ -177,6 +191,8 @@ class Runner:
             said = run.lines.get()
             if said['type'] == 'items':
                 run.kept.add(said['items'])
+                for item in said['items']:
+                    run.outputs.pop(item.get('call'), None)  # kept now
             elif said['type'] == 'fold':
                 run.kept.fold(said['items'])
             elif said['type'] == 'asked':
@@ -194,19 +210,25 @@ class Runner:
             elif said['type'] == 'done':
                 while lookups:
                     lookups.pop().join()
-                if run.broke and self.went_on(run):
-                    continue
+                if run.broke:
+                    said = self.went_on(run) or said
+                    if said['type'] != 'done':
+                        continue
                 return self.over(run, said)
 
     def went_on(self, run):
-        """The engine ended, not the app: what became of each call is known here, so the run can always go on."""
+        """The engine ended, not the app: what became of each call is known here, so the run can always go on. Returns
+        its end when it had ended, None when it is lost."""
         try:
             run.kept.add([{'type': 'result', 'call': i['id'], 'output': run.outputs.get(i['id'], NOT_DONE)} for i in run.kept.left()[1]])
+            ended = self.answered(run, run.kept.left()[0])
+            if ended:
+                return {'type': 'done', **ended}
             self.again(run)
-            return True
+            return {'type': 'again'}
         except (OSError, RuntimeError) as error:
             LOG.error('engine run lost error=%s', type(error).__name__)
-            return False
+            return None
 
     def over(self, run, said):
         with self.app.store.connect() as db:
@@ -224,7 +246,8 @@ class Runner:
             LOG.error('engine call failed error=%s', type(error).__name__)
             output = '{"error": "The Machine could not check this step, so it was not done."}'
         run.outputs[said['call']] = output
-        self.engine.send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output})
+        end = finish.ends(run.kind, said['arguments'], output)
+        self.engine.send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({} if end is None else {'end': end})})
 
     def act(self, name, args):
         """An action as an agent's call gets it: Slack members by name, never their ids (machine/web/handler.py)."""
