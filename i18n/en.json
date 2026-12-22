@@ -10315,6 +10315,12 @@
   "one": "{} edit to the drafting guide",
   "other": "{} edits to the drafting guide"
  },
+ "{} emailed them on {}": "{} emailed them on {}",
+ "{} emailed them today": "{} emailed them today",
+ "{} emailed them yesterday": "{} emailed them yesterday",
+ "{} emailed {} on {}": "{} emailed {} on {}",
+ "{} emailed {} today": "{} emailed {} today",
+ "{} emailed {} yesterday": "{} emailed {} yesterday",
  "{} emails": {
   "one": "{} email",
   "other": "{} emails"
@@ -10613,6 +10619,12 @@
   "one": "{} message waiting for its first check",
   "other": "{} messages waiting for their first check"
  },
+ "{} met them on {}": "{} met them on {}",
+ "{} met them today": "{} met them today",
+ "{} met them yesterday": "{} met them yesterday",
+ "{} met {} on {}": "{} met {} on {}",
+ "{} met {} today": "{} met {} today",
+ "{} met {} yesterday": "{} met {} yesterday",
  "{} min": "{} min",
  "{} months": {
   "one": "{} month",

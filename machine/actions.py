@@ -513,6 +513,7 @@ REPLY_ACTIONS = {
     'message_reply',
     'message_reply_send',
     'message_reply_status',
+    'teammate_line',
 }
 OWNER_ACTIONS |= REPLY_ACTIONS
 # Send later (SendLaterApp): change the time of a message the owner scheduled, cancel it, or send it now. Scheduling one is
