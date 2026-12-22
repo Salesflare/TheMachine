@@ -43,6 +43,13 @@ ZONE_CODES = {'ET': 'America/New_York', 'EST': 'America/New_York', 'EDT': 'Ameri
 ZONE_CODE = re.compile(r'\d\s*(?:[ap]\.?m\.?)?\s*\(?(' + '|'.join(ZONE_CODES) + r')\b')
 NOT_CITIES = {'Male', 'Easter', 'Midway', 'Wake', 'Christmas', 'Reunion', 'Troll', 'North', 'South', 'West', 'Victoria', 'Center', 'Knox', 'Nelson', 'Faith'}
 SENTENCES = re.compile(r'(?<=[a-zà-ÿ)][.!?])\s+|\n+')
+# large cities the time zone database has no name for, and what other languages call those on another clock than most of Europe's
+MORE_CITIES = {'America/New_York': 'Boston, Atlanta, Miami, Washington DC, Philadelphia, Nueva York, Nova York, Nova Iorque', 'America/Chicago': 'Dallas, Houston', 'America/Toronto': 'Montréal, Ottawa',
+               'America/Los_Angeles': 'San Francisco, Seattle, San Diego, Las Vegas', 'America/Mexico_City': 'Ciudad de México, Mexico-Stad, Mexiko-Stadt', 'America/Sao_Paulo': 'São Paulo, Rio de Janeiro',
+               'Europe/London': 'Londen, Londres, Londra, Londyn, Edinburgh, Manchester', 'Europe/Dublin': 'Dublín, Dublino', 'Europe/Lisbon': 'Lisboa, Lissabon, Lisbonne, Lisbona, Lizbona, Porto',
+               'Europe/Athens': 'Athene, Athen, Athènes, Atenas, Atene, Ateny', 'Europe/Istanbul': 'Estambul, Stambuł', 'Europe/Bucharest': 'Boekarest, Bukarest, Bucarest', 'Europe/Kyiv': 'Kiev, Kiew',
+               'Asia/Kolkata': 'Bangalore, Bengaluru, Mumbai, New Delhi, Chennai', 'Asia/Shanghai': 'Beijing, Peking, Shenzhen', 'Asia/Tokyo': 'Tokio, Osaka', 'Asia/Singapore': 'Singapur, Singapour, Singapura',
+               'Asia/Jerusalem': 'Tel Aviv', 'Asia/Dubai': 'Dubái, Dubaï, Abu Dhabi', 'Africa/Johannesburg': 'Cape Town, Kaapstad, Kapstadt', 'Asia/Seoul': 'Seúl, Séoul'}
 
 
 @functools.lru_cache(1)
@@ -50,8 +57,8 @@ def _cities():
     """(pattern, {name: zone}): the cities the time zone database itself is named after, as English writes them."""
     names = {z.rsplit('/', 1)[1].replace('_', ' '): z for z in sorted(zoneinfo.available_timezones())
              if z.split('/')[0] in ('Africa', 'America', 'Asia', 'Atlantic', 'Australia', 'Europe', 'Indian', 'Pacific')}
-    names = {n: z for n, z in names.items() if n not in NOT_CITIES and len(n) > 3 and not n.isupper()}
-    return re.compile(r'(?<![\w-])(' + '|'.join(sorted(map(re.escape, names), key=len, reverse=True)) + r')(?![\w-])'), names
+    names = {n: z for n, z in names.items() if n not in NOT_CITIES and len(n) > 3 and not n.isupper()} | {n: z for z, all_names in MORE_CITIES.items() for n in all_names.split(', ')}
+    return re.compile(r'(?<![\w-])(' + '|'.join(sorted(map(re.escape, names), key=len, reverse=True)) + r')(?=er\b|(?![\w-]))'), names
 
 
 def zone_named(words, moment):

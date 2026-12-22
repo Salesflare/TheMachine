@@ -91,7 +91,7 @@ class DaysAhead(unittest.TestCase):
         with self.store.connect() as db:
             read = lambda words: days_ahead.block(db, self.app.config, NOW, BRUSSELS, [dt.date(2026, 12, 14)], (), None, days_ahead.times_named([(words, sent, 1)], today))  # noqa: E731
             for words, says in (('The people in Toronto propose Monday the 14th at 10:00 their time.', '10:00, if that is Toronto time, is 16:00 for the owner, open'),
-                                ('Monday at 4am ET?', '04:00, if that is ET time, is 10:00 for the owner, taken'), ('Monday 9:15 (GMT) works', '09:15, if that is GMT time, is 10:15 for the owner, taken'),
+                                ('Monday at 4am ET?', '04:00, if that is ET time, is 10:00 for the owner, taken'), ('Montag um 9:15 Uhr Londoner Zeit?', '09:15, if that is London time, is 10:15 for the owner, taken'), ('Monday 9:15 (GMT) works', '09:15, if that is GMT time, is 10:15 for the owner, taken'),
                                 ('Monday 20:00 in Los Angeles?', '20:00, if that is Los Angeles time, is 05:00 for the owner on Tue 2026-12-15')):
                 with self.subTest(words):
                     self.assertIn(says, read(words))
