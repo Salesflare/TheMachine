@@ -447,6 +447,7 @@ OTHER_WRITERS = {
     'graph_unnamed': {'graph_publish.py'},
     'identity_names': {'assistant.py', 'evals/learning-channels/run.py', 'evals/historical-revisit/run.py'},  # the evals' made-up Slack members' names
     'slack_members': {'evals/learning-channels/run.py'},  # the eval's made-up Slack: who is in the owner's company and who is a guest
+    'sqlite_sequence': {'evals/one-turn/run.py'},  # the eval's made-up Machine: other messages came in between, so their ids have gaps
     'manual_nodes': {'machine/people/crm_import.py'},
     'meeting_moves': {'assistant.py'},
     'meeting_writes': {'machine/app/meeting_writes.py'},

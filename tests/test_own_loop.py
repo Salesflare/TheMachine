@@ -160,7 +160,7 @@ class LoopTest(Base):
     def test_only_what_a_run_may_do(self):
         shell = {**calls('events', 1), 'name': 'exec'}
         broken = {**calls('events', 5), 'arguments': '{"action":'}
-        fake = FakeModel([shell, calls('decide', 2, choice='complete'), calls('save_profile', 3), calls('routine_result', 4), broken], [says('Stopped.')])
+        fake = FakeModel([shell, calls('decide', 2, choice='complete'), calls('skills_found', 3), calls('routine_result', 4), broken], [says('Stopped.')])
         self.go(fake)
         self.assertEqual(self.ran(), [])
         for item in fake.asked[1]['input'][-5:]:

@@ -1176,7 +1176,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         except Exception as error:LOG.error('skill lines error=%s',type(error).__name__)
         try:start.add('skill_reads',self.skill_reads_lines(),start_message.SKILLS)  # skills whose usual reads run in one call (machine/skills/reads.py; off)
         except Exception as error:LOG.error('skill reads error=%s',type(error).__name__)
-        if not job['ahead']:start.add('learn',learned_skills.LEARN,start_message.LEARN)  # a run the owner started may teach a skill (machine/skills/learned.py)
+        # our own engine's run without a browser or a shell did no work on a site worth a skill
+        if not job['ahead'] and (own_tools is None or own_tools & {'browser','exec'}):start.add('learn',learned_skills.LEARN,start_message.LEARN)  # a run the owner started may teach a skill (machine/skills/learned.py)
         if getattr(self, 'fleet', None):
             try:start.add('team',memory.text('team'),start_message.TEAM,lambda:memory.drop('team'))
             except Exception as error:LOG.error('fleet lines error=%s',type(error).__name__)
