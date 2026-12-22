@@ -8,7 +8,7 @@ import json
 import re
 
 import ai_access
-import shared_graph_private
+from machine.shared_graph import private as shared_graph_private
 import notify
 import security_levels
 from pinned import pinned

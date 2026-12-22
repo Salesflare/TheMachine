@@ -14,7 +14,7 @@ ROOT = Path(__file__).parent.parent
 from machine.people import fact_links  # noqa: E402
 import memory_use  # noqa: E402
 from machine.app.recall import recall  # noqa: E402
-import embeddings
+from machine.search import embeddings
 import graph
 import machine.main as machine_main
 import timeutil

@@ -9,7 +9,7 @@ from pathlib import Path
 import graph
 import machine.app.message_reads as reads
 import machine.main as machine_main
-import shared_graph
+from machine.shared_graph import core as shared_graph
 import timeutil
 
 OWNER = 'Sam Hale <sam@hale.example>'

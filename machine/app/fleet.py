@@ -37,8 +37,8 @@ from machine.store.review import own_message
 import notify
 import security_levels
 from shared_connectors import INTERCOM_READ
-import shared_graph
-import shared_graph_kept
+from machine.shared_graph import core as shared_graph
+from machine.shared_graph import kept as shared_graph_kept
 from sources import credential, SourceError
 import team_learnings
 from timeutil import in_hours, is_work_day, local_tz, now, WORK_HOURS
@@ -132,7 +132,7 @@ class FleetApp:
             self.fleet.review_subject, self.fleet.review_write = self.review_subject, self.review_write
             self.fleet.done_card = lambda card_id, choice, why, key: self.store.decide(card_id, choice, why, key, 'fleet')
             self.fleet.task_pages = self.email_handoff_round
-            self.fleet.mail_files = self.share_files  # a shared client thread's attachments, read-only (shared_graph.py)
+            self.fleet.mail_files = self.share_files  # a shared client thread's attachments, read-only (machine/shared_graph/core.py)
             # A handoff the teammate accepted is theirs now: the owner's card is done, saying to whom (Undo brings it back).
             self.fleet.close_card = lambda card_id, why, key: self.store.decide_handoff(card_id, 'complete', why, key, key.removeprefix('fleet-handoff-'))
             # One with a done when (outcomes.py) waits for that result instead, until it shows or their Machine says done

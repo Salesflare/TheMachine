@@ -11,7 +11,7 @@ import machine.main as machine_main
 
 import graph
 from machine.projects import split as project_split
-import shared_graph
+from machine.shared_graph import core as shared_graph
 
 NODE = 'project:1'
 

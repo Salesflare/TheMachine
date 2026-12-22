@@ -1,10 +1,10 @@
-"""A shared record's Timeline under Team (shared_graph_lines.py): one line per real event however many teammates had it,
+"""A shared record's Timeline under Team (machine/shared_graph/lines.py): one line per real event however many teammates had it,
 in the viewer's language, the one that says who did what, with every teammate it came from."""
 import unittest
 
-import shared_graph as sg
-import shared_graph_lines as sgl
-from shared_graph_takeback import shrunk
+from machine.shared_graph import core as sg
+from machine.shared_graph import lines as sgl
+from machine.shared_graph.takeback import shrunk
 
 A, B = '2026-11-12T14:38:00+01:00', '2026-11-09T14:54:00+01:00'
 KA, KB = 'a' * 32, 'b' * 32

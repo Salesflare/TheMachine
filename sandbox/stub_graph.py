@@ -1,4 +1,4 @@
-"""The sandbox's teammates' part of the Shared Graph (shared_graph.py): Priya's and Tomasz's Machines publish their Work
+"""The sandbox's teammates' part of the Shared Graph (machine/shared_graph/core.py): Priya's and Tomasz's Machines publish their Work
 records, timelines and a client thread, sealed for this Machine, once this Machine's admin key reached them. All of it is
 invented, like the rest of the fixture; nothing leaves this machine."""
 import datetime as dt
@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from machine.people import logo_image  # noqa: E402
 from machine.fleet import network_crypto as nc  # noqa: E402
-import shared_graph as sg  # noqa: E402
+from machine.shared_graph import core as sg  # noqa: E402
 
 
 def ago(days, hours=0):
@@ -33,7 +33,7 @@ def project(key, rid, name, board, stages, stage, days, why, next_step, org, dom
 
 def marigold_logo():
     """A made-up flower logo for Marigold Travel, as a teammate's Machine sends a logo it took from an organization's own
-    site (shared_graph_logos.py): a 64 pixel PNG of pixels only."""
+    site (machine/shared_graph/logos.py): a 64 pixel PNG of pixels only."""
     rgba = bytearray()
     for y in range(64):
         for x in range(64):
@@ -49,7 +49,7 @@ def marigold_logo():
 
 def avatar(background, skin, hair):
     """A made-up portrait (a head and shoulders on a color), as a teammate's Machine sends a person's work photo
-    (shared_graph_photos.py): a 64 pixel PNG of pixels only."""
+    (machine/shared_graph/photos.py): a 64 pixel PNG of pixels only."""
     rgba = bytearray()
     for y in range(64):
         for x in range(64):

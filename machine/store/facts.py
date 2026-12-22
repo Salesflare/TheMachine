@@ -10,7 +10,7 @@ import unicodedata
 
 import change_log
 from machine.people import contact_facts
-import embeddings
+from machine.search import embeddings
 from machine.people import fact_links
 import learning_loop
 from machine.config import LOG

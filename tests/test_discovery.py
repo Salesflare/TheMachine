@@ -680,7 +680,7 @@ class PhoneDiscovery(unittest.TestCase):
         self.assertEqual(list(marks), ['p-ria'])
         self.assertEqual((marks['p-ria']['machine'], marks['p-ria']['network']['email'], marks['p-ria']['network']['can_add']), (True, '+12025550142', True))
         # Kept (a person's page, the Graph tab): the same marks without a pass over every person, until the people change
-        kept = sys.modules['shared_graph_kept']  # the module the assistant loaded
+        kept = sys.modules['machine.shared_graph.kept']  # the module the assistant loaded
         with self.store.connect() as db:
             self.assertEqual(kept.fleet_marks(db, {}), marks)
             seen = []

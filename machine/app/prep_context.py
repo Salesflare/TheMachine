@@ -22,7 +22,7 @@ import sqlite3
 import threading
 import time
 
-import embeddings
+from machine.search import embeddings
 import memory_use
 from machine.app.recall import recall
 from machine.config import LOG

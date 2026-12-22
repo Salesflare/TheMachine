@@ -6,7 +6,7 @@ import json
 
 import learning_loop
 import person_summary
-import shared_graph
+from machine.shared_graph import core as shared_graph
 from machine.store import facts as fact_store
 from test_ai_access import Base, a
 

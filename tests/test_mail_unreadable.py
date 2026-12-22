@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import embeddings
+from machine.search import embeddings
 import ms_graph
 from machine.routines import patterns as routine_patterns
 from machine.main import Store

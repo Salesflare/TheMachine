@@ -1,4 +1,4 @@
-"""The Shared Graph (shared_graph.py, docs/shared-graph.md): a Work Fleet's Machines share their Work records, timelines
+"""The Shared Graph (machine/shared_graph/core.py, docs/shared-graph.md): a Work Fleet's Machines share their Work records, timelines
 and client threads, sealed Machine to Machine. A fake Network stands in for the control plane, honest or not: it keeps
 the sealed blobs until every Machine they were sealed for took them, and can't read, change, replay or forge them. No network, no model."""
 import contextlib
@@ -17,9 +17,9 @@ import graph
 from machine.fleet import trust as ft
 import message_seal
 from machine.fleet import network_crypto as nc
-import shared_graph as sg
-import shared_graph_kept as sg_kept
-import shared_graph_logos as sgl
+from machine.shared_graph import core as sg
+from machine.shared_graph import kept as sg_kept
+from machine.shared_graph import logos as sgl
 from kept_connections import kept_connections
 import enrichment
 import machine.app.recap as machine_app_recap
@@ -2184,8 +2184,8 @@ class StaticSql(unittest.TestCase):
             calls = [n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Call)
                      and getattr(n.func, 'attr', '') in ('execute', 'executemany') and n.args]
             return len(calls), [n.lineno for n in calls if not fixed(n.args[0])]
-        calls, found = built(Path(__file__).parent.parent.joinpath('shared_graph.py').read_text(encoding='utf-8'))
-        self.assertEqual(found, [], 'shared_graph.py builds SQL from a string on these lines')
+        calls, found = built(Path(__file__).parent.parent.joinpath('machine/shared_graph/core.py').read_text(encoding='utf-8'))
+        self.assertEqual(found, [], 'machine/shared_graph/core.py builds SQL from a string on these lines')
         self.assertGreater(calls, 50)
         self.assertEqual(built("db.execute('SELECT 1' + ' WHERE a=?', (a,))\ndb.execute(f'DELETE FROM {t}')\ndb.execute('DELETE FROM %s' % t)\n"
                                "db.execute('DELETE FROM {}'.format(t))\ndb.execute('SELECT ' + ','.join(c))\n"), (5, [2, 3, 4, 5]))

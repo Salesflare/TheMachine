@@ -12,7 +12,7 @@ Graph knows them (name, organization, what they are to the owner); the notes of 
 promises and to-dos with them (meeting_prep.evidence, as a briefing reads them); and the files sent to or by them by
 email around the meeting (attachment_passages.py keeps their text; the files on a Google invite are links only, never
 read: files emailed with the same name come first), and the owner's own documents that fit it (the Docs connection's
-Google Docs and Word files, Notion pages, Obsidian notes, as passages.py keeps them: by the meeting's title and
+Google Docs and Word files, Notion pages, Obsidian notes, as machine/search/passages.py keeps them: by the meeting's title and
 organizations, or linked to its people, edited around it). Only what is connected already: no new scope, no new call.
 The notes say which files were checked. All of it capped (the *_CHARS below): about 3,000 tokens of context.
 
@@ -34,7 +34,7 @@ import i18n
 import locale_prefs
 from machine.meetings import meeting_mail
 import meeting_notes
-import passages
+from machine.search import passages
 from machine.owner_error import OwnerError
 from machine.text import ellipsis
 

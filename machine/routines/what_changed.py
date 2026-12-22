@@ -14,7 +14,7 @@ import graph
 import history_notes
 import message_seal
 from machine.routines import opportunities as dots
-import shared_graph_private
+from machine.shared_graph import private as shared_graph_private
 from machine import reactions
 from machine.kinds import CHAT, KINDS as EVENT_KINDS, MAIL
 from machine.names import account_service

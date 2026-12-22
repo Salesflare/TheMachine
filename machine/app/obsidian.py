@@ -9,7 +9,7 @@ import time
 import doc_links
 import graph
 from machine.knowledge import core as knowledge
-import passages
+from machine.search import passages
 
 from machine import kinds
 from machine.config import LOG
@@ -168,12 +168,12 @@ class ObsidianApp:
         return {'note': self.ai_note(rows[0], NOTE_CHARS), 'about': NOTES_UNTRUSTED}, i18n.t('{} notes read', 1)
 
     def notes_found(self, connection, args):
-        """With words: the parts of the notes and documents this call may read that answer them best (passages.py),
+        """With words: the parts of the notes and documents this call may read that answer them best (machine/search/passages.py),
         each with where it is (a page, a section, a sheet's cells), at most two a document. Without: the notes changed
         last."""
         import ai_access
         import i18n
-        import passages
+        from machine.search import passages
         query = ' '.join(str(args.get('query') or '').split())[:120]
         limit = min(max(int(args.get('limit') or 10), 1), 20)
 
@@ -297,7 +297,7 @@ class ObsidianApp:
                 'Read one whole with assistant note <id> --job <job id>:\n' + '\n'.join(lines) + (f'\n{rule}' if rule else ''))
 
     def note_parts(self, ids, query, linked, near, own):
-        """{event id: its best parts} of the notes and documents of these accounts that answer the query (passages.py,
+        """{event id: its best parts} of the notes and documents of these accounts that answer the query (machine/search/passages.py,
         at most two a document, the answer is as often in a long one's second part), best first: by words, the documents
         on the to-do's people and project (linked) and, when embeddings found some, their closeness in meaning (near).
         The caller keeps the to-do's area (note_rows)."""

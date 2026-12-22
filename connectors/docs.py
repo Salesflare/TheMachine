@@ -55,7 +55,7 @@ from xml.parsers import expat
 
 import doc_pages
 import google_links
-import passages
+from machine.search import passages
 
 KINDS = {'docs.comment': 'Doc comment', 'docs.mention': 'Doc mention', 'docs.suggestion': 'Suggested edit',
          'docs.shared': 'Shared doc', doc_pages.KIND: 'Document'}
@@ -301,7 +301,7 @@ class Google:
         import doc_writes  # noqa: PLC0415
         paragraphs = doc_writes.google_paragraphs(doc)
         text = '\n'.join(p['text'] for p in paragraphs)
-        # its headings too, so each kept part says its section (doc_pages.page, passages.py)
+        # its headings too, so each kept part says its section (doc_pages.page, machine/search/passages.py)
         blocks = [{'text': p['text'], 'heading': passages.heading(p.get('style'))} for p in paragraphs]
         return {'name': doc.get('title'), 'webViewLink': doc_writes.google_link(file_id), 'blocks': blocks}, text
 

@@ -14,7 +14,7 @@ spec = importlib.util.spec_from_file_location('notes_assistant', Path(__file__).
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 import meeting_notes  # noqa: E402
-import shared_graph  # noqa: E402
+from machine.shared_graph import core as shared_graph  # noqa: E402
 from seams import patch_everywhere  # noqa: E402
 
 TURNS = '\n'.join(f'[{m // 60}:{m % 60:02d}:00] Speaker {m % 2 + 1}: we went through item {m}.' for m in range(0, 124, 3))

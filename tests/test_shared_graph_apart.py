@@ -13,9 +13,9 @@ from unittest import mock
 import test_graph as tg
 import assistant as a
 from machine.fleet import network_crypto as nc
-import shared_graph as sg
+from machine.shared_graph import core as sg
 import shared_graph_apart as apart
-import shared_graph_since as since
+from machine.shared_graph import since
 import timeutil
 from machine import openclaw_cli
 

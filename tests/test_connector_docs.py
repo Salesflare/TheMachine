@@ -20,7 +20,7 @@ import machine.sources.connectors as machine_sources_connectors
 import mail_grants
 import next_actions as n
 import onboarding
-import shared_graph
+from machine.shared_graph import core as shared_graph
 import sources
 from test_connectors import Response
 import test_ux as ux

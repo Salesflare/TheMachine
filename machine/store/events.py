@@ -16,7 +16,7 @@ import uuid
 
 import bounces
 import error_feed
-import embeddings
+from machine.search import embeddings
 import graph
 from machine.config import LOG
 from machine.sources import browser_history
@@ -44,7 +44,7 @@ from machine import kinds as event_kinds, reactions
 from machine.text import encoded, in_order, same_text
 import meeting_notes
 import message_seal
-import passages
+from machine.search import passages
 from sources import NOT_SET_UP, OWNER_STOPS, transient
 from timeutil import local_tz, now
 import verified_sender
@@ -901,7 +901,7 @@ class EventsStore:
                                                                                                 values[-1], *row_sides.event(db, account))).lastrowid
                     if how == 'revoked':  # revoked before it was ever read here: that it existed is kept, it never had text here
                         event_versions.tombstone(db, new_id, event, values[-1], how)
-                if event['kind'] in passages.KINDS and not event['deleted']:  # its old passages went with the update (passages.py triggers)
+                if event['kind'] in passages.KINDS and not event['deleted']:  # its old passages went with the update (machine/search/passages.py triggers)
                     passages.write(db, old['id'] if old else new_id, event['title'],
                                    passages.blocks_of(event['kind'], event['title'], event['body'], given), self.sealer if self.protected else None)
                 if not history and (not old or facts or claimed_job is not None):

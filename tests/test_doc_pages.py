@@ -949,7 +949,7 @@ class Preparation(Base):
                                                               '', {'provider': 'google', 'file_id': 'doc1'})])
         for run in ('job-home1', 'job-work1'):
             for name, more in (('events', {'query': 'greenhouse'}), ('related', {'query': 'greenhouse heater'})):
-                with patch('embeddings.settings', return_value=None):
+                with patch('machine.search.embeddings.settings', return_value=None):
                     rows = self.app.events_action(name, {'account_ids': ['all'], '_prep_run': run, **more})['events']
                 self.assertNotIn(doc_pages.KIND, [r['kind'] for r in rows], (run, name))
                 self.assertNotIn('heater', json.dumps(rows))
@@ -1096,7 +1096,7 @@ class Preparation(Base):
             job, used[:] = 'job-' + todo, []
             self.app._docs_found = {job: {'cached-doc-0001': wrong}}
             snap = lambda config, connector, helpers, account_id, file_id, known, changes: used.append(('snapshot', account_id)) or helpers.SourceError('docs_gone')  # noqa: E731
-            with patch.multiple(live, **reads), patch('embeddings.settings', return_value=None), patch.object(doc_writes, 'snapshot_of', snap):
+            with patch.multiple(live, **reads), patch('machine.search.embeddings.settings', return_value=None), patch.object(doc_writes, 'snapshot_of', snap):
                 for name in ('events', 'related'):
                     rows = self.app.events_action(name, {'account_ids': ['all'], '_prep_run': job, 'query': 'greenhouse heater'})['events']
                     self.assertEqual([r for r in rows if r['kind'] == doc_pages.KIND], [], (todo, name))

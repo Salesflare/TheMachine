@@ -1,7 +1,7 @@
 """Shared Graph collection preserves the stage list of custom boards, including the optional stalled row."""
 import unittest
 import test_graph as tg
-import shared_graph as sg
+from machine.shared_graph import core as sg
 
 class SharedBoardCollection(unittest.TestCase):
     setUp, add, build, mails = tg.Boards.setUp, tg.Boards.add, tg.Boards.build, tg.Boards.mails

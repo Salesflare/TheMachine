@@ -46,7 +46,7 @@ import itertools
 import json
 import math
 
-import embeddings
+from machine.search import embeddings
 from machine.people import fact_links
 import memory_use
 from machine.app.review_facts import waiting

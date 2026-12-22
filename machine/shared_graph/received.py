@@ -9,11 +9,11 @@ from machine.people import crm_fields
 from machine.fleet import network_crypto as nc
 from machine.people import person_birthday
 from machine.projects import about as project_about
-import shared_graph_lines
-import shared_graph_logos as logos
+from machine.shared_graph import lines as shared_graph_lines
+from machine.shared_graph import logos
 import timeutil
 from machine.config import LOG
-from shared_graph_logos import team_logo
+from machine.shared_graph.logos import team_logo
 
 
 def receive_graph(receiver):
@@ -28,7 +28,7 @@ def receive_graph(receiver):
 
 
 def _fetch(receiver):
-    from shared_graph import ApplyDeferred, Had, HEX, Later, PENDING_DAYS, ensure, now, pending_done, pending_keep
+    from machine.shared_graph.core import ApplyDeferred, Had, HEX, Later, PENDING_DAYS, ensure, now, pending_done, pending_keep
     with receiver.connect() as db:
         ensure(db)
         waiting = db.execute('SELECT id,item,at FROM team_pending ORDER BY rowid').fetchall()
@@ -117,7 +117,7 @@ def _clean_text(value, chars):
 
 def _clean_record(r):
     """A teammate's record in a fixed form: short text, hashes and numbers only."""
-    import shared_graph as sg
+    from machine.shared_graph import core as sg
     text = lambda k, n: _clean_text(r.get(k), n)
     hashes = lambda v: [h for h in (v if isinstance(v, list) else [v]) if isinstance(h, str) and sg.HEX.fullmatch(h)][:40]
     org = r.get('org') if isinstance(r.get('org'), dict) else None
@@ -161,7 +161,7 @@ def _mime(value):
 
 
 def _clean_mail(body, tag):
-    import shared_graph as sg
+    from machine.shared_graph import core as sg
     if body.get('private'):
         return {'tag': tag, 'private': True, 'at': _clean_text(body.get('at'), 25), 'line': _clean_text(body.get('line'), 120) or 'Private thread'}
     messages = []

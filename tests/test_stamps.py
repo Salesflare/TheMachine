@@ -130,7 +130,7 @@ class PageQueries(unittest.TestCase):
             return ' | '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql, args))
 
     def test_the_queries_of_a_page_use_their_index(self):
-        import shared_graph as sg
+        from machine.shared_graph import core as sg
         scope = object.__new__(sg.Scope)
         scope.accounts, scope.mine, scope.internal = {'work'}, set(), set()
         seen = []
@@ -174,8 +174,8 @@ class PageQueries(unittest.TestCase):
             "SELECT max(d.created_at) FROM decisions d WHERE d.suggestion_id=? AND d.choice IN ('complete','reject')", ('x',)))
 
     def test_the_hash_index_hashes_only_new_addresses_after_a_change(self):
-        import shared_graph as sg
-        import shared_graph_kept as kept
+        from machine.shared_graph import core as sg
+        from machine.shared_graph import kept
         keys = ('a' * 43 + '=', 'b' * 43 + '=')
         hashed = []
 

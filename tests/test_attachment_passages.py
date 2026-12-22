@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 import attachment_passages as ap
 import machine.main as machine_main
-import passages
+from machine.search import passages
 import timeutil
 from machine.app import ask_memory
 from sources import SourceError
@@ -338,7 +338,7 @@ class Readers_of_parts(Base):
 
     def judge(self, source_id, verdict):
         """The review's call on an email's thread (share_threads): personal, client, internal or sensitive."""
-        import shared_graph
+        from machine.shared_graph import core as shared_graph
         with self.store.connect() as db:
             shared_graph.ensure(db)
             row = db.execute('SELECT id,kind,metadata FROM events WHERE source_id=?', (source_id,)).fetchone()

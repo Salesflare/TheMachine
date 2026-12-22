@@ -27,7 +27,7 @@ import ai_access
 from machine.fleet import family_done
 import graph
 from machine.knowledge import core as knowledge
-import shared_graph_private
+from machine.shared_graph import private as shared_graph_private
 from machine.sources import browser_history
 import timeutil
 from machine import kinds, services

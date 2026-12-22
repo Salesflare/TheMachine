@@ -1,4 +1,4 @@
-"""The Shared Graph, continued (shared_graph.py, docs/shared-graph.md): removal, new devices and pause, what goes per
+"""The Shared Graph, continued (machine/shared_graph/core.py, docs/shared-graph.md): removal, new devices and pause, what goes per
 thread, a live Fleet's cases, sharing by name, whose it is, and team learnings. The made-up Fleet, its fake Network and the
 helpers are tests/test_shared_graph.py's; these tests are a file of their own so the two halves run side by side."""
 import datetime as dt
@@ -11,8 +11,8 @@ from unittest.mock import patch
 
 from machine.fleet import trust as ft
 from machine.fleet import network_crypto as nc
-import shared_graph as sg
-import shared_graph_kept as sg_kept
+from machine.shared_graph import core as sg
+from machine.shared_graph import kept as sg_kept
 import test_shared_graph as base  # by module: its test classes run in its own file, not again here
 from test_shared_graph import BODY, DEAL, FLEET, HEALTH, PERSONAL, ago, fleet, graph, mail
 import machine.main as machine_main
@@ -1519,10 +1519,10 @@ class SharedGraphMore(base.SharedGraph):
             self.assertEqual(len(fleet_learnings.pick(db, FLEET, 'Refund request', 'A customer wants a refund via the support inbox.')), fleet_learnings.USE_TOP)
             # by meaning when embeddings are on: closest first, none under the floor
             near = lambda text: [1.0, 0.0] if 'refund' in text.lower() and 'alpha' in text.lower() or text.startswith('title: Refund') else [0.0, 1.0]
-            with patch('embeddings.embed', side_effect=lambda settings, texts, timeout=15: [near(x) for x in texts]):
+            with patch('machine.search.embeddings.embed', side_effect=lambda settings, texts, timeout=15: [near(x) for x in texts]):
                 picked = fleet_learnings.pick(db, FLEET, 'Refund request', 'A refund.', {'model': 'm', 'url': 'http://x'})
             self.assertEqual([p['text'] for p in picked], [texts[0]])
-            with patch('embeddings.embed', side_effect=OSError('away')):  # the server is away: shared words instead
+            with patch('machine.search.embeddings.embed', side_effect=OSError('away')):  # the server is away: shared words instead
                 self.assertTrue(fleet_learnings.pick(db, FLEET, 'Refund request', 'A customer wants a refund via the support inbox.', {'model': 'm', 'url': 'http://x'}))
 
     def test_who_knows_someone_is_answered_by_itself_from_what_the_team_graph_shares_never_a_personal_thread(self):

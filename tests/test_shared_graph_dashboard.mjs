@@ -5,7 +5,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// The Shared Graph on the dashboard (shared_graph.py): Mine / Team on People, a quiet "via <name>", a thread's Team or
+// The Shared Graph on the dashboard (machine/shared_graph/core.py): Mine / Team on People, a quiet "via <name>", a thread's Team or
 // Only you label that changes with one tap, Keep private, the teammates' lines and Ask <name>, and the member prompt on
 // the Fleet tab, a member's ask to stop sharing (Approve) and the owner's own Stop sharing my Work, and a teammate's
 // thread with its attachments (one to open, one too large to share). No sideways scroll at 390 and 1440.

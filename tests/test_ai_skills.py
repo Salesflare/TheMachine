@@ -8,7 +8,7 @@ import ai_access
 import graph
 from machine.knowledge import core as privacy
 import preparation_state
-import shared_graph
+from machine.shared_graph import core as shared_graph
 from machine.skills import core as skills
 from machine.export import knowledge
 from machine.store.core import entity_columns
