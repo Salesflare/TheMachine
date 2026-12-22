@@ -526,7 +526,8 @@ def activation(args):
 def check(story):
     machine = Machine(story=story)
     try:
-        assert {t['name'] for t in machine.tools()} <= {*TOOLS, *machine.made.get('tools', ())}
+        if not {t['name'] for t in machine.tools()} <= {*TOOLS, *machine.made.get('tools', ())}:
+            raise SystemExit('The Machine lists a tool the eval does not know')
         for name, call in (('open', ('list_promises', {})), ('settled', ('list_promises', {'status': 'settled'})), ('to-dos', ('list_todos', {})),
                            *((name, (name, {})) for name in machine.made.get('tools', ()) if name.startswith('list_')),
                            ('two of one name', ('search_graph', {'query': 'Daniel Reyes'})), ('search', ('search_messages', {'query': 'quote'})), *(

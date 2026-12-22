@@ -299,3 +299,13 @@ class Upload(Base):
         self.assertIn('coding-upload.json', (UPLOADER / 'hook.sh').read_text())
         with patch.object(self.up.subprocess, 'Popen', side_effect=AssertionError('not signed in')):
             self.up.hook('claude')
+
+    def test_it_only_asks_a_machine_over_https_or_on_this_computer(self):
+        with patch.object(self.up.OPENER, 'open', side_effect=AssertionError('asked')):
+            for url in ('file:///etc/passwd', 'ftp://machine.example/mcp', 'http://machine.example/mcp', 'gopher://x', '', None):
+                with self.assertRaises(SystemExit, msg=url):
+                    self.up.fetch(url)
+        for url in ('https://machine.example/mcp', 'http://127.0.0.1:8080/mcp', 'http://localhost/mcp'):
+            self.assertEqual(self.up.checked(url), url)
+        with self.assertRaises(SystemExit):  # a redirect to a refused address is not followed
+            self.up.Redirects().redirect_request(None, None, 302, 'Found', {}, 'http://machine.example/token')

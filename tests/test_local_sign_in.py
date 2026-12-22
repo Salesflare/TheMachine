@@ -92,6 +92,12 @@ class Local(Dashboard):
         self.assertNotIn(session.split('=', 1)[1], kept.read_text())
         self.assertEqual(kept.stat().st_mode & 0o777, 0o600)
 
+    def test_the_link_file_only_goes_to_this_computer(self):
+        self.assertIn('location.replace', local_sign_in.file_page('http://127.0.0.1:8080/open#secret'))
+        for url in ('https://127.0.0.1:8080/open', 'http://evil.example/open', 'javascript:alert(1)'):
+            with self.assertRaises(ValueError, msg=url):
+                local_sign_in.file_page(url)
+
     def test_a_link_lasts_two_minutes(self):
         secret = self.link()
         now = local_sign_in.time.monotonic()
