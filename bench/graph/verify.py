@@ -98,11 +98,16 @@ def main():
         with store.connect() as db:
             db.execute('DELETE FROM mail_shown')
 
+    def copies(db):
+        """Every mail's Cc line. (Read, then opened: inside SQL a sealed one looks empty.)"""
+        found = (json.loads(r[0]).get('cc') for r in db.execute("SELECT metadata FROM events WHERE deleted=0 AND kind='gmail.message' ORDER BY id"))
+        return [cc for cc in found if cc]
+
     def forgotten(store, rows):
         """Somebody others copy in mails too, deleted permanently; undone, the owner adds them back by hand: those mails count again."""
         import graph
         with store.connect() as db:
-            copied = [r[0] for r in db.execute("SELECT json_extract(metadata,'$.cc') FROM events WHERE deleted=0 AND kind='gmail.message' AND json_extract(metadata,'$.cc')>''")]
+            copied = copies(db)
             known = {r[0] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person'")}
             some = sorted({(part.partition(' <')[0].strip(), part.partition('<')[2].rstrip('> ').lower()) for c in copied for part in c.split(', ') if '<' in part})
             some = [(name, address) for name, address in some if name and 'email:' + address in known]
@@ -120,7 +125,7 @@ def main():
                 graph.create_record(db, 'person', {'name': kept[0], 'email': kept[1]}, h.NOW.isoformat())
             returned.append(kept[1])
 
-    forgot, returned = [], []
+    forgot, returned, firsts = [], [], []
 
     def rows_now(store):
         with store.connect() as db:
@@ -270,10 +275,11 @@ def main():
             name, address = h.person(i)
             if rnd.random() < 0.7:  # or somebody only seen on mail so far, by their first name in the chat
                 with store.connect() as db:
-                    copied = [r[0] for r in db.execute("SELECT json_extract(metadata,'$.cc') FROM events WHERE deleted=0 AND kind='gmail.message' AND json_extract(metadata,'$.cc')>''")]
+                    copied = copies(db)
                 if copied:
                     name, _, address = rnd.choice(copied).split(', ')[-1].rstrip('>').partition(' <')
                     name = name.split()[0]
+                    firsts.append(name)
             at = rows.when(1, 300)
             chat = lambda k, when, text, mine: {'account_id': 'linkedin', 'source_id': f'li{rows.n}-{k}', 'kind': 'linkedin.message', 'occurred_at': when.isoformat(), 'title': name,
                                                 'body': text, 'deleted': False, 'metadata': {'conversation_id': f'conv{rows.n}', 'from': name, 'from_me': mine, 'headline': 'Buyer'}}
@@ -354,7 +360,7 @@ def main():
             print('   ', t, 'only here:', a[:2], 'only from scratch:', b[:2])
     if alive:
         print('  reached:', reached)
-    print('  deleted permanently:', len(forgot), 'added back:', len(returned))
+    print('  deleted permanently:', len(forgot), 'added back:', len(returned), 'by first name in a chat:', len(firsts))
     print(f'{"L" if alive else ""}{kind} {n} {version} seed {seed}: {steps - bad} of {steps} equal, {empty} empty cases')
     raise SystemExit(1 if bad or empty else 0)
 
