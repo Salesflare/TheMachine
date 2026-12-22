@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 // Run the actual helper (its handle(), what the program and the status service both call) with a stand-in Gateway. No
 // live Gateway calls.
-import {handle} from '../preparation-run.mjs';
+import {handle} from '../helpers/preparation-run.mjs';
 const id='a'.repeat(32);
 // health: what the Gateway's health answers a review's start (its loaded plugins); kept out of calls and replies.
 async function run(request,replies,health){

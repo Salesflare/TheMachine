@@ -62,7 +62,7 @@ function familySection(f,family){const fam=f.family||{free:[],todos:[],plans:[],
 fleetOn('submit',async e=>{const t=e.target,act=t.classList.contains('family-free-form')?'family_free':t.classList.contains('family-todo-form')?'family_todo':t.classList.contains('family-event-form')?'family_event':'';if(!act)return;e.preventDefault();
  const v=n=>t.elements[n]?.value.trim()||'',args=act==='family_free'?{start:v('start'),days:Number(v('days'))}:act==='family_todo'?{member_id:v('member'),title:v('title'),due:v('due')}:{title:v('title'),start:familyMoment(v('start')),place:v('place')};
  try{await fleetPost(act,args);if(act!=='family_free')t.reset();toast({family_free:'Asked everyone. Free times show here as they answer.',family_todo:'Asked. It shows as accepted once they take it.',family_event:'Proposed. Yes and no show here.'}[act]);await fleetView()}catch(err){errCaught(err);toast(err.message,true)}});
-// Friends (friends.py): add by username, requests both ways, your friends with the Machine they answer with, asking them,
+// Friends (machine/fleet/friends.py): add by username, requests both ways, your friends with the Machine they answer with, asking them,
 // and your rules per friend (the same rule component as teammates). Friends see nothing of your Fleets.
 const friendBtn=(label,attrs,cls='ghost',confirmText='')=>html`<button type="button" class="${cls}" ${attrs}${confirmText?html` data-confirm-text="${confirmText}"`:''}>${label}</button>`;
 const friendAt=s=>fmtDHM(s,{weekday:'short',day:'numeric',month:'short'}),

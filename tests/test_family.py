@@ -1,4 +1,4 @@
-"""Family Fleets on a Machine (family.py): free/busy for "when are we all free", to-dos for one another with a reminder,
+"""Family Fleets on a Machine (machine/fleet/family.py): free/busy for "when are we all free", to-dos for one another with a reminder,
 plans to say yes or no to, friendlier default rules, and the Work kinds never in a Family. A fake relay stands in for
 the control plane; nothing is sent anywhere (no email, Telegram or push) and nothing is written to a calendar."""
 import datetime as dt
@@ -11,7 +11,7 @@ import test_calendar_writes as tcw
 import test_fleet as tf
 from test_fleet import NOW, FakeRelay
 
-import fleet
+from machine.fleet import core as fleet
 import calendar_writes
 import machine.actions as machine_actions
 import machine.main as machine_main

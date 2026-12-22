@@ -17,7 +17,7 @@ from machine.bot import jobs, run
 from machine.sources import slack_bot
 from machine.store import proposals
 from models import has_model
-import network
+from machine.fleet import network
 import talk_live
 import timeutil
 

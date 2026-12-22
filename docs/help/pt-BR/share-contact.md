@@ -1,36 +1,36 @@
 ---
 title: Compartilhar um contato
 area: graph
-summary: Envie o contato de alguém, ou o seu, para um colega, um amigo ou alguém da Família. Escolha o que vai e veja antes de enviar.
+summary: Compartilhe o contato de alguém ou o seu com um colega de equipe, amigo ou alguém da família. Escolha o que compartilhar e confira antes de enviar.
 covers: share-contact
-code: contact_share.py, fleet.py, dashboard.html
+code: contact_share.py, machine/fleet/core.py, dashboard.html
 order: 6
-translated: 66412d1dc4e965c2
+translated: 3412568666fd5510
 ---
-## Compartilhar alguém
+## Compartilhar o contato de alguém
 
-Na página de uma pessoa, abra **⋯** e escolha **Compartilhar contato…**. Escolha para quem vai: um colega do seu Fleet de Trabalho, um amigo ou alguém da sua Família. Vai para uma pessoa de cada vez.
+Na página da pessoa, abra **⋯** e toque em **Compartilhar contato…**. Escolha com quem compartilhar: alguém da sua Fleet de Trabalho, um amigo ou alguém da sua família. Só é possível compartilhar com uma pessoa por vez.
 
-Marque o que vai: o nome sempre, e depois qualquer um dos endereços de e-mail e números de telefone, a organização e o cargo. Adicione uma nota curta em **Por que vocês dois deveriam conversar**, se quiser.
+Marque o que quer compartilhar: o nome é sempre incluído, e você pode escolher quais endereços de e-mail e números de telefone da pessoa, além da organização e do cargo. Se quiser, adicione uma nota curta em **Por que vocês dois deveriam conversar**.
 
-## Veja antes de enviar
+## Confira antes de enviar
 
-**Prévia** mostra exatamente o que a outra pessoa recebe. Nada vai até você clicar em **Enviar**. Se mudar alguma coisa, ela pede para você olhar de novo.
+**Prévia** mostra exatamente o que a outra pessoa vai receber. Nada é enviado até você tocar em **Enviar**. Se fizer alguma alteração, será preciso conferir tudo de novo.
 
-Nada é compartilhado sozinho. Tudo é criptografado de ponta a ponta para a Machine da outra pessoa, como tudo na [The Machine Network](fleet.md).
+Nada é compartilhado automaticamente. O conteúdo é criptografado de ponta a ponta para a Machine da outra pessoa, como tudo na [The Machine Network](fleet.md).
 
 ## Contatos pessoais
 
-Uma pessoa marcada como Pessoal, ou que você mantém privada da sua equipe, precisa de mais uma marcação antes da **Prévia**: "Compartilhar mesmo assim". Deixe desmarcado e nada vai.
+Para uma pessoa marcada como Pessoal ou que você mantém privada da sua equipe, é preciso marcar mais uma opção antes de **Prévia**: “Compartilhar mesmo assim”. Se não marcar, nada será enviado.
 
 ## Compartilhar seu próprio contato
 
-Em **Sobre você**, escolha **Compartilhar meu contato**. Escolha quais dos seus endereços e números vão, do mesmo jeito.
+Em **Sobre você**, toque em **Compartilhar meu contato**. Escolha quais dos seus endereços e números quer compartilhar, da mesma forma.
 
-## Quando alguém compartilha com você
+## Quando alguém compartilha um contato com você
 
-O contato espera em **Compartilhados com você**, no topo de Pessoas, com quem enviou e a nota. Escolha **Adicionar** para colocá-lo no seu Graph, ou **Descartar**.
+O contato fica em **Compartilhados com você**, no topo de Pessoas, junto com o nome de quem enviou e a nota. Toque em **Adicionar** para incluí-lo no seu Graph ou em **Descartar**.
 
-- Se você já conhece essa pessoa (mesmo e-mail ou número), Adicionar só acrescenta o que é novo. O nome, o cargo e o lado continuam sendo os seus.
-- De um colega, a pessoa entra como Trabalho, marcada como "Compartilhado por" ele. De um amigo ou da Família, é uma sugestão para adicionar, e o lado é decidido como para qualquer outra pessoa.
-- Quem enviou vê se você adicionou, mas nada mais do seu Graph.
+- Se você já conhece a pessoa (pelo mesmo endereço de e-mail ou número), Adicionar inclui apenas as informações que ainda faltam. O nome, o cargo e a categoria que você já tem continuam como estão.
+- Quando o contato vem de alguém da sua equipe, ele aparece como Trabalho e marcado como “Compartilhado por” essa pessoa. Quando vem de um amigo ou alguém da família, é uma sugestão para adicionar, e você decide a categoria como faria com qualquer outra pessoa.
+- Quem enviou vê se você adicionou o contato, mas não vê mais nada do seu Graph.

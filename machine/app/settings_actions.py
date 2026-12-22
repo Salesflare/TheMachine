@@ -11,7 +11,7 @@ import activity_log
 import agent_jobs
 import enrichment
 import error_feed
-import fleet
+from machine.fleet import core as fleet
 import help_topics
 import load_speed
 import locale_prefs

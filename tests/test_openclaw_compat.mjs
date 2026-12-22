@@ -2,7 +2,7 @@
 // cannot detect packaging changes, missing modules, or renamed minified exports.
 import {FIXTURE,ROOT} from './test-env.mjs';
 import assert from 'node:assert/strict';
-import {gatewayRuntime,OPENCLAW} from '../openclaw-root.mjs';
+import {gatewayRuntime,OPENCLAW} from '../helpers/openclaw-root.mjs';
 import {telegramInternals} from '../openclaw-plugin/change-prompt.ts';
 import {execFileSync} from 'node:child_process';
 const telegram=await telegramInternals();
@@ -24,7 +24,7 @@ for(const name of ['resolveTelegramAccount','sendMessageTelegram','getOrCreateAc
   writeFileSync(home+'/openclaw.json',JSON.stringify({channels:{telegram:{enabled:true,botToken:'1:'+'A'.repeat(35),
     apiRoot:'http://127.0.0.1:'+server.address().port,dmPolicy:'allowlist',allowFrom:['1000001']}}}));
   const clean=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^(OPENCLAW_|XDG_|(https?|all|no)_proxy$)/i.test(k)));
-  const child=spawn(process.execPath,[ROOT+'/change-prompt-run.mjs'],{env:{...clean,HOME:home,OPENCLAW_STATE_DIR:home+'/state',
+  const child=spawn(process.execPath,[ROOT+'/helpers/change-prompt-run.mjs'],{env:{...clean,HOME:home,OPENCLAW_STATE_DIR:home+'/state',
     OPENCLAW_CONFIG_PATH:home+'/openclaw.json',OPENCLAW_PACKAGE_DIR:OPENCLAW,ASSISTANT_PROMPT_RECEIPTS:receipts}});
   let out='',err='';child.stdout.on('data',d=>out+=d);child.stderr.on('data',d=>err+=d);
   child.stdin.end(JSON.stringify({receipt_key:'a'.repeat(64),card_id:'40',text:'Synthetic <to-do>',target:'1000001'}));
@@ -73,9 +73,9 @@ assert.equal(schema.methods['chat.history'].scope,'operator.read');
 for(const key of ['sessionKey','cursor','limit','maxChars'])assert.ok(schema.definitions.ChatHistoryParams.properties[key],key);
 for(const key of ['kind','messages','deltaCursor','inFlightRun'])assert.ok(schema.definitions.ChatHistoryDeltaResult.properties[key],key);
 // The helper refuses anything but a card's session, and says only "unavailable" without a Gateway.
-const helper=(request,extra={})=>JSON.parse(execFileSync(process.execPath,[ROOT+'/chat-history-run.mjs'],{input:JSON.stringify(request),env:{...env,...extra},timeout:30000,stdio:['pipe','pipe','ignore']}).toString()||'{}');
+const helper=(request,extra={})=>JSON.parse(execFileSync(process.execPath,[ROOT+'/helpers/chat-history-run.mjs'],{input:JSON.stringify(request),env:{...env,...extra},timeout:30000,stdio:['pipe','pipe','ignore']}).toString()||'{}');
 // The helper asks for read access only (and defines it: a missing name would only show as unavailable).
-assert.match(readFileSync(ROOT+'/chat-history-run.mjs','utf8'),/^const SCOPES = \['operator\.read'\];$/m);
+assert.match(readFileSync(ROOT+'/helpers/chat-history-run.mjs','utf8'),/^const SCOPES = \['operator\.read'\];$/m);
 assert.throws(()=>helper({session_key:'agent:main:main',limit:10},{ASSISTANT_STATE_DIR:FIXTURE+'/chat'}));
 assert.throws(()=>helper({session_key:'agent:main:assistant-review-preparation-'+'a'.repeat(32),limit:10},{ASSISTANT_STATE_DIR:'chat'}));
 {const r=helper({session_key:'agent:main:assistant-review-preparation-'+'a'.repeat(32),limit:10},{ASSISTANT_STATE_DIR:FIXTURE+'/chat',OPENCLAW_CONFIG_PATH:FIXTURE+'/none.json',OPENCLAW_GATEWAY_PORT:'9'});

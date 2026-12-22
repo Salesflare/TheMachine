@@ -33,8 +33,8 @@ import urllib.parse
 
 import activity_log
 import calendar_busy
-import network
-import network_crypto as nc
+from machine.fleet import network
+from machine.fleet import network_crypto as nc
 import security_levels
 import timeutil
 from i18n import t
@@ -603,7 +603,7 @@ class Meet:
     def _meet_mine(self, db, window):
         """This owner's free times and preferred ones in the window, from their own calendars (busy blocks only), and how
         much of their work hours there is known: 'all', 'some' or 'none'. A time that isn't known is never offered."""
-        import friends
+        from machine.fleet import friends
         setting = self.meet_setting()
         tz = self._meet_tz()
         first = dt.date.fromisoformat(window['start'])
@@ -872,7 +872,7 @@ class Meet:
         """An exchange both ways with one of these addresses, in the owner's own mail: they wrote, and the owner wrote."""
         if self.meet_thread:
             return bool(self.meet_thread(emails))
-        import fleet
+        from machine.fleet import core as fleet
         for address in emails:
             node = fleet._person(db, address)
             if not node:

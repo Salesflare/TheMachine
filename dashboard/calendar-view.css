@@ -18,7 +18,9 @@ a.cal-item:hover{background:var(--c-hover)}a.cal-item:hover+.cal-item::before,a.
 .cal-sub{display:block;margin-top:1px;overflow:hidden;color:var(--c-text-3);font-size:var(--fs-sm);line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
 .cal-end{display:flex;align-items:center;gap:10px;color:var(--c-text-3)}.cal-end:empty{display:none}
 .cal-end .chip{white-space:nowrap}
-.cal-go{width:12px;text-align:center;font-size:var(--fs-md)}
+.cal-todo{cursor:pointer}@media(hover:hover){.cal-todo:hover{color:var(--text);box-shadow:inset 0 0 0 1px var(--c-line-strong)}}
+/* › sits low in its line: on the row's center line */
+.cal-go{position:relative;top:-1.5px;width:12px;text-align:center;font-size:var(--fs-md)}
 /*@eager*/
 .k-meeting{--tone:transparent}.k-meeting .cal-dot,.k-prep .cal-dot{box-shadow:inset 0 0 0 1.5px var(--c-text-3)}.k-prep .cal-dot{background:transparent;box-shadow:inset 0 0 0 1.5px var(--tone)}
 /*@lazy*/

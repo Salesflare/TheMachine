@@ -62,7 +62,7 @@ FOLDED = {
 
 # Left out, by why
 LEFT_OUT = {
-    'private Inbox choices, kept in the full export with the conversations they apply to': {'inbox_state'},
+    'private Inbox choices, kept in the full export with the conversations they apply to': {'inbox_areas', 'inbox_state'},
     'OpenClaw\'s own scheduled jobs (only the sandbox makes a stand-in; an install\'s are in OpenClaw)': {'cron_jobs'},
     'OpenClaw\'s own jobs as found there, a record kept by the full export; one becomes knowledge once it is a routine': {
         'openclaw_jobs', 'openclaw_import_state'},
@@ -107,6 +107,7 @@ LEFT_OUT = {
     'a connected AI\'s own private notes on a to-do, for its next visit: kept by the full export': {'todo_private_notes'},
     'earlier versions of the owner\'s notes files (USER.md, MEMORY.md): kept by the full export': {'note_versions'},
     'goals (goals.py): kept by the full export, not in the knowledge export yet': {'goals', 'goal_evidence', 'goal_runs'},
+    'an AI visibility service\'s numbers per question, for experiments on goals: kept by the full export': {'ai_questions', 'ai_question_days'},
     'in the owner\'s own GBrain already': {'gbrain_meta', 'gbrain_notes', 'gbrain_pages'},
     'Do it result files kept as records (whole drafts and reports): kept by the full export': {'result_files'},
     'their parts and word index, found by later work (result_search.py): made again from result_files': {
@@ -136,7 +137,7 @@ LEFT_OUT = {
         'notify_digests', 'notify_queue', 'pacing_starts', 'person_summary_runs', 'preparation_calls', 'preparation_runs', 'preparations',
         'profile_runs', 'project_org_backfill', 'project_org_checks', 'project_splits', 'project_spread_kept', 'project_stall_items', 'project_stall_runs', 'opportunity_items', 'opportunity_runs', 'opportunity_facts', 'opportunity_asked', 'project_success', 'project_success_checks', 'promise_log', 'promises_next', 'recap_items', 'recaps', 'record_changes', 'review_misses',
         'scheduled_send_log', 'scheduled_sends', 'recurring_cards', 'recurring_offers', 'offers', 'offers_shown', 'try_log', 'try_state', 'recurring_series', 'mail_cleanup_items', 'mail_cleanup_senders', 'mail_cleanup_spam', 'facebook_birthdays', 'digest_items', 'digest_spend', 'secondhand_seen', 'secondhand_spend', 'secondhand_todos', 'subs_items', 'subs_state', 'reorder_mail', 'purchases', 'reorder_todos', 'discover_topics', 'discover_finds', 'discover_seen', 'ms_photo_accounts', 'reconnect_asks', 'retention_runs', 'routine_changes', 'routine_offers', 'routine_runs', 'routines', 'review_runs', 'review_save_failures', 'first_pass','rule_changes', 'self_record_backups',
-        'skill_task_decided', 'slipped', 'state', 'store_fixes', 'schema_migrations', 'plain_key_pass', 'suggestion_keys', 'sync_activity', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'task_links', 'task_pages',
+        'skill_task_decided', 'slipped', 'state', 'store_fixes', 'schema_migrations', 'plain_key_pass', 'seal_backfills', 'suggestion_keys', 'sync_activity', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'task_links', 'task_pages',
         'thread_snoozes', 'voice_merges', 'linkedin_welcome_people', 'linkedin_welcome_steps',
     },
     'settings of this Machine and their history, not knowledge (the full export carries them)': {'grant_history', 'action_grants', 'grant_lists_key', 'ai_ledger'},

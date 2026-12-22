@@ -183,9 +183,9 @@ def fake_ask(config, prompt):
     cited as [1], and one on the first promise, fact, summary or meeting notes the prompt has for it (ask_memory.py),
     cited as what it is ([P1], [F1], [S1], [M1]). No model runs."""
     import re
-    if '"kind": "household"' in prompt:  # what a family member's question is (family_question_check.py): only the carpet goes on to a draft
+    if '"kind": "household"' in prompt:  # what a family member's question is (machine/fleet/family_question_check.py): only the carpet goes on to a draft
         return json.dumps({'series': False, 'whose': 'none', 'kind': 'household' if 'carpet' in prompt.rsplit('The question to judge', 1)[-1] else 'unsure'})
-    if '"verdict": "answer"' in prompt:  # a family member's question (family_questions.py): only the fixture's carpet is found
+    if '"verdict": "answer"' in prompt:  # a family member's question (machine/fleet/family_questions.py): only the fixture's carpet is found
         return json.dumps({'verdict': 'answer', 'answer': 'It is on its way: they bring it on Thursday between 9:00 and 12:00.', 'sources': [int(n[1])]}
                           if (n := re.search(r'^\[(\d+)\]\n<<< [^\n]*carpet', prompt, re.M)) else {'verdict': 'nothing'})
     if 'reply with one JSON object' in prompt:  # the first turn, what it means: no person or days, so the search answers it
@@ -497,7 +497,7 @@ def seed_graph(app):
 def seed_brief(app, fixture):
     """This morning's team brief: this Machine's own facts from the sandbox mail, and two teammates' answers made of the
     fixture's companies (a customer waiting on one of them, one you both write to, a shared meeting, one gone quiet)."""
-    import fleet
+    from machine.fleet import core as fleet
     for _ in range(20):
         try:
             app.fleet.directory(refresh=True)
@@ -528,7 +528,7 @@ def seed_brief(app, fixture):
         with app.fleet.connect() as db:
             db.execute('INSERT OR REPLACE INTO fleet_briefs(fleet,period,every,view,answers,built_at,told_at) VALUES(?,?,?,?,?,?,?)',
                        (ref, today.isoformat(), 'day', json.dumps(view), 2, stamp, stamp))
-        app.fleet.brief_todos_sync(ref, force=True)  # told: its lines are to-dos (fleet_brief_todos.py)
+        app.fleet.brief_todos_sync(ref, force=True)  # told: its lines are to-dos (machine/fleet/brief_todos.py)
 
 
 def main():

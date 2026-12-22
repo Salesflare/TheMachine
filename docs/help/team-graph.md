@@ -3,7 +3,7 @@ title: Team Graph
 area: fleet
 summary: Experimental. Share client work with your Work Fleet, like a CRM. What goes, what never does, and how to keep something private.
 covers: team-graph
-code: shared_graph.py, fleet_trust.py, dashboard.html
+code: shared_graph.py, machine/fleet/trust.py, dashboard.html
 order: 2
 ---
 In a Work Fleet, your Machine can share client work with your teammates' Machines, like a shared CRM. It's **Experimental** and starts off.
@@ -16,7 +16,7 @@ Requiring everyone's Work email or calendar also turns it on. Each person then p
 
 ## Your connections
 
-**Your connections** on **What's shared** lists each connection with a switch. Work ones at your Fleet's domain start on. Ones at another company's domain start off and say "Other company, not shared". Personal ones never go. Turning one off takes back what it shared.
+**Your connections** on **What's shared** lists each connection with a switch. Work ones at your Fleet's domain start on. Ones at another company's domain start off and say "Other company, not shared", also your own company's when the Fleet is a client's. Personal ones never go. Turning one off takes back what it shared.
 
 Someone else's calendar that you read through your own sign-in shows under its own name, as personal.
 

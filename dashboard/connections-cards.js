@@ -131,7 +131,7 @@ Object.entries({outlook:ICONS.gmail,outlook_calendar:ICONS.calendar,teams:'<path
 const CONNECT_ICON={google_meet:'zoom',google_docs:'docs',crm:'salesflare'};
 // The service's own logo (dashboard/logos, its NOTICE.md), loaded when shown; Machine health is our robot; the phone's
 // calls its one-color phone mark (logos/mono). Else a line icon.
-const LOGOS=/^(android|calendar|codex|crm|docs|exchange|fireflies|github|gmail|google_docs|google_meet|google_tasks|granola|icloud_calendar|intercom|leaddelta|linear|linkedin|ms_todo|notion|outlook|outlook_calendar|proton_calendar|rss|salesforce|shortcut|signal|slack|stripe|teams|telegram|ticktick|todoist|trello|whatsapp|x|zoom)$/,
+const LOGOS=/^(android|calendar|codex|crm|docs|exchange|fireflies|github|gmail|google_docs|google_meet|google_tasks|granola|icloud_calendar|intercom|leaddelta|linear|linkedin|ms_todo|notion|outlook|outlook_calendar|proton_calendar|rankshift|rss|salesforce|shortcut|signal|slack|stripe|teams|telegram|ticktick|todoist|trakkr|trello|whatsapp|x|zoom)$/,
  connectLogo=(x,n=x.name)=>x.browser_ext||n==='shop'?connLogo({service:n}):n==='gateway'||n==='android_calls'||LOGOS.test(n)?html`<span class="icon brand${/^(x|github|intercom|codex|notion|linear|shortcut|granola|android_calls)$/.test(n)?' mono':''}" aria-hidden="true"><img src="brand/${n==='gateway'?'avatar.png':n==='android_calls'?'logos/mono/phone.svg':'logos/'+n+(n==='zoom'?'.png':'.svg')}" alt="" loading="lazy" width="20" height="20"></span>`:icon(CONNECT_ICON[n]||x.service||n);
 // Already connected: which account, on the row ("Connected: kris@…"), and on the source's add view a line that this adds
 // another connection beside it, with a way to its card. Adding one more stays possible. Its own accounts only (not one a
@@ -500,7 +500,7 @@ const connectClick=async e=>{const t=e.target;
  // a tile still on screen while the list reloads (connectList null: a phone's yes, a Remove): read again first
  const signin=t.closest('[data-connect-signin]');if(signin){const n=signin.dataset.connectSignin;if(!connectList){await connectAdd(true);await connectAddSettled()}const x=connectList?.sources.find(v=>v.name===n);if(!x)return;connectSignin=signinOf(x,'intro');$('#connect-add').dataset.sig='';renderConnectSignin();return}
  const go=t.closest('[data-signin-go]');if(go){signinGo(go.dataset.way,go);return}
- // one-click pairing (settings-ai.js, pairing.py)
+ // one-click pairing (settings-ai.js, machine/fleet/pairing.py)
  if(t.closest('[data-connect-pair]')){aiPairGo(()=>{if(connectList)connectList.paired=true;$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin()});return}
  // connections-phone.js, connections-phone-app.js
  if(t.closest('[data-phone-approve],[data-phone-openclaw],[data-phone-access]'))return;

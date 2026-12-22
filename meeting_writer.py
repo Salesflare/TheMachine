@@ -63,6 +63,8 @@ NAMES = 30  # names the Graph knows around the meeting's people, for misheard on
 SECTIONS = 3  # sections the meeting's type adds, only for what it covered
 TYPES = ('sales call', 'customer call', 'internal sync', '1:1', 'interview', 'board or investor meeting', 'partner or vendor call', 'expert call', 'other')
 CHECK_CHARS = 300
+# A Listen all day transcript with voice labels (voice_labels.py): its lines start "[01:02] You: " or "[01:05] Speaker 2: "
+VOICES = re.compile(r'^\[[0-9:]+\] (?:You|Speaker [0-9]+): ', re.M)
 
 
 def chunks(text, size=CHUNK_BYTES):
@@ -124,9 +126,12 @@ def _recorder(meeting):
     name = ' '.join(str(meeting['recorded_by']).split())[:80]
     who = name or 'The owner'
     if meeting.get('heard'):
+        voices = (f' Speakers were told apart by voice: "You" is {who}, "Speaker 2" and on are other people. Who said '
+                  'what, and who took on a step, follows these labels; a label can be wrong now and then, so where what '
+                  'is said clearly shows another speaker, go by that.') if meeting.get('voices') else ''
         return (f'{who} was in this conversation; their watch heard it in passing, they didn\'t choose to record it. A next '
                 f'step is theirs ("{name or "Me"}" as its who) only when they clearly took it on or were clearly asked to do '
-                'it. One nobody took on is "Unassigned"; one someone else took on stays with that person.')
+                f'it. One nobody took on is "Unassigned"; one someone else took on stays with that person.{voices}')
     return (f'{who} recorded this meeting and was in it. A next step nobody else took on is theirs: '
             f'"{name or "Me"}" as its who, never "Unassigned". One someone else took on stays with that person.')
 
@@ -199,8 +204,14 @@ def notes_prompt(meeting, minutes, text, lang, from_parts=False, context=None, a
             '"actions": [{"who": "...", "what": "...", "due": "..."}], "checks": [{"text": "...", "file": "D1"}], '
             '"names": [{"heard": "...", "as": "...", "sure": true}], "speakers": {"Speaker 2": "..."}, '
             '"learned": [{"name": "...", "role": "...", "organization": "..."}]}')
+    named = ''
+    if meeting.get('name_it'):   # a conversation Listen all day heard, with no meeting to name it (machine/app/wear.py)
+        keys = keys[:-1] + ', "title": "..."}'
+        named = ('"title": what the conversation was about in two to six words, for finding it again in a list ("Car '
+                 'insurance and concert tickets"); no names of people, no date.\n')
     return '\n\n'.join(filter(None, [
         f'Write the notes of this meeting from {source}, for the people in it. Answer with one JSON object and nothing else: {keys}\n'
+        f'{named}'
         f'"type": what kind of meeting it was, one of: {", ".join(TYPES)}.\n'
         '"summary": two to four sentences on what the meeting was about and where things stand, with the key numbers said.\n'
         f'"sections": at most {SECTIONS} short sections that this type of meeting needs and the summary doesn\'t hold, each '
@@ -329,10 +340,12 @@ def summary(notes):
 
 def source(db, event_id):
     """(meeting, transcript text or '', minutes, [(whose, notes text)]) to write notes from: the transcript (added, else
-    the meeting app's), and the notes there are (the app's, then the owner's). Raises OwnerError when there is neither."""
+    the meeting app's), and the notes there are (the app's, then the owner's). Raises OwnerError when there is neither.
+    One Listen all day heard in passing (heard) comes after the meeting app's: the app's has every voice from the start."""
     found = meeting_notes.read(db, event_id, 0, meeting_notes.MAX_CHARS)
-    transcript = found.get('transcript') or next((found[app]['transcript'] for app in meeting_notes.SOURCES
-                                                    if (found.get(app) or {}).get('transcript')), None)
+    apps = next((found[app]['transcript'] for app in meeting_notes.SOURCES if (found.get(app) or {}).get('transcript')), None)
+    added = found.get('transcript')
+    transcript = apps if added and added.get('heard') and apps else added or apps
     text = str((transcript or {}).get('text') or '').strip()
     notes = [(meeting_notes.SOURCE[kinds['notes']], found[app]['notes']['text']) for app, kinds in meeting_notes.SOURCES.items()
              if str(((found.get(app) or {}).get('notes') or {}).get('text') or '').strip()]
@@ -343,7 +356,9 @@ def source(db, event_id):
     event = meeting_notes.meeting(db, event_id)
     em = json.loads(event['metadata'] or '{}')
     meeting = {'title': found['title'], 'start': found['start'], 'attendees': em.get('attendees') or [],
-               **({'via': transcript['via']} if (transcript or {}).get('via') in meeting_notes.OWN_RECORDINGS else {})}  # the owner's own recording: _recorder
+               **({'via': transcript['via']} if (transcript or {}).get('via') in meeting_notes.OWN_RECORDINGS else {}),  # the owner's own recording: _recorder
+               **({'heard': True} if (transcript or {}).get('heard') else {}),
+               **({'voices': True} if (transcript or {}).get('heard') and VOICES.search(text) else {})}
     return meeting, text, (transcript or {}).get('minutes'), notes
 
 

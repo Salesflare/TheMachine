@@ -50,7 +50,7 @@ The sandbox uses three ports: the dashboard on the given port, the Network on po
 
 ### What is real and what isn't
 
-- **Real:** `assistant.py`, `dashboard.html`, `fleet.py` and the rest of your checkout; the database schema; every dashboard action. A proxy on the dashboard port signs each request in as the owner, as Tailscale Serve does, so a browser on this machine can use everything.
+- **Real:** `assistant.py`, `dashboard.html`, `machine/fleet/core.py` and the rest of your checkout; the database schema; every dashboard action. A proxy on the dashboard port signs each request in as the owner, as Tailscale Serve does, so a browser on this machine can use everything.
 - **Off:** collectors, reviews, preparation, delivery, model usage, embeddings and enrichment. Nothing syncs and no model is called.
 - **Faked:** an approved send (email, Slack, WhatsApp, LinkedIn, X) is written to `sent.jsonl` in the data folder and shown as sent. Phone and Telegram notifications go there too.
 - **The Network** (`sandbox/stub_network.py`) answers from memory. A teammate's Machine answers your question about three seconds after you ask it. Friend requests, accepting, blocking and seat decisions work.

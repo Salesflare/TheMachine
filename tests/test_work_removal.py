@@ -1,11 +1,14 @@
+import contextlib
 import json
 import os
 from pathlib import Path
+import shutil
+import sqlite3
 import tempfile
 import time
 import unittest
 from unittest import mock
-import fleet
+from machine.fleet import core as fleet
 import machine.main as machine_main
 import sources
 
@@ -65,6 +68,135 @@ class Matching(unittest.TestCase):
         found = {a['id'] for a, _ in work_removal.matching({'accounts': accounts}, ['acme.com'], ['Acme'])}
         self.assertNotIn('beta-code', found)
         self.assertIn('acme-tasks-2', found)
+
+
+LEFT, STAYS = 'fl_' + 'b' * 16, 'fl_' + 'a' * 16
+# Sam works at an agency and is in a client's Work Fleet, Beta
+SAM = [
+    {'id': 'beta-mail', 'service': 'gmail', 'email': 'sam@beta.example', 'boundary': 'work:Beta', 'boundary_by': 'guess'},
+    {'id': 'beta-slack', 'service': 'slack', 'boundary': 'work:Beta', 'boundary_by': 'owner'},
+    {'id': 'agency-mail', 'service': 'gmail', 'email': 'sam@agency.example', 'boundary': 'work:Agency', 'boundary_by': 'owner'},
+    {'id': 'agency-calendar', 'service': 'calendar', 'email': 'sam@agency.example', 'boundary': 'work:Agency', 'boundary_by': 'guess'},
+    {'id': 'agency-slack', 'service': 'slack', 'boundary': 'work:Agency', 'boundary_by': 'owner'},
+    {'id': 'agency-crm', 'service': 'salesflare', 'boundary': 'work:Agency', 'boundary_by': 'guess'},
+    {'id': 'home', 'service': 'gmail', 'email': 'sam@gmail.com', 'boundary': 'personal:me', 'boundary_by': 'owner'}]
+AGENCY = {'agency-mail', 'agency-calendar', 'agency-slack', 'agency-crm'}
+
+
+class AnotherCompany(unittest.TestCase):
+    """Leaving a client's Work Fleet never takes the owner's own company's accounts, whatever the control plane sends."""
+
+    def sort(self, accounts=SAM, domains=('beta.example',), companies=('Beta',), **more):
+        going, kept = work_removal.sorted_out({'accounts': accounts, **more.pop('config', {})}, domains, companies, **more)
+        return {a['id'] for a, _ in going}, {a['id'] for a in kept}
+
+    def directory(self, *fleets):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        db = Path(temp.name) / 'events.sqlite'
+        with contextlib.closing(sqlite3.connect(db)) as con:
+            con.execute('CREATE TABLE fleet_meta(key TEXT PRIMARY KEY, value TEXT)')
+            con.execute("INSERT INTO fleet_meta VALUES('directory',?)", (json.dumps({'fleets': list(fleets)}),))
+            con.commit()
+        return {'database': str(db)}
+
+    def test_a_control_plane_from_before_that_names_the_owners_own_domain_too(self):
+        # a colleague was in Beta as well, or Sam was an admin there: it sent both domains
+        going, kept = self.sort(domains=['agency.example', 'beta.example'])
+        self.assertEqual(going, {'beta-mail', 'beta-slack'})
+        self.assertEqual(kept, {'agency-mail', 'agency-calendar'})  # said in the result: at a domain it was asked to take
+
+    def test_a_new_control_plane_says_what_it_could_not_tell(self):
+        going, kept = self.sort(stays={'domains': [], 'companies': []}, unsure=['agency.example'])
+        self.assertEqual((going, kept), ({'beta-mail', 'beta-slack'}, {'agency-mail', 'agency-calendar'}))
+
+    def test_a_fleet_whose_name_is_not_its_domains(self):
+        accounts = [dict(a, boundary=str(a['boundary']).replace('work:Beta', 'work:Beta')) for a in SAM]
+        going, _ = self.sort(accounts, companies=['Team Blue'], stays={'domains': [], 'companies': []})
+        self.assertEqual(going, {'beta-mail', 'beta-slack'})
+        # from a control plane from before nothing says beta.example is Team Blue's: kept, and said
+        going, kept = self.sort(accounts, companies=['Team Blue'])
+        self.assertEqual((going, kept), (set(), {'beta-mail'}))
+
+    def test_an_owners_mark_for_a_company_with_a_similar_name_stays(self):
+        accounts = [{'id': 'labs', 'service': 'gmail', 'email': 'sam@betalabs.example', 'boundary': 'work:Beta Labs', 'boundary_by': 'owner'},
+                    {'id': 'labs-slack', 'service': 'slack', 'boundary': 'work:Beta Labs', 'boundary_by': 'owner'},
+                    {'id': 'labs-crm', 'service': 'salesflare', 'boundary': 'work:Beta Labs', 'boundary_by': 'guess'},
+                    {'id': 'beta-bv', 'service': 'intercom', 'boundary': 'work:BETA BV', 'boundary_by': 'owner'},
+                    {'id': 'at-beta', 'service': 'gmail', 'email': 'sam.agency@beta.example', 'boundary': 'work:Agency', 'boundary_by': 'owner'}]
+        for more in ({}, {'stays': {'domains': [], 'companies': []}}):
+            going, kept = self.sort(accounts, **more)
+            self.assertEqual(going, {'beta-bv'})  # the same company with its legal form
+            self.assertEqual(kept, {'labs', 'labs-slack', 'labs-crm', 'at-beta'})
+
+    def test_a_partners_workspace_joined_with_the_companys_address_stays(self):
+        at = lambda i, service, boundary: {'id': i, 'service': service, 'email': 'sam@beta.example', 'boundary': boundary, 'boundary_by': 'guess'}  # noqa: E731
+        going, kept = self.sort([at('partner-slack', 'slack', 'work:Partner'), at('partner-mail', 'gmail', 'work:Partner'), at('crm', 'salesflare', 'work:Main'),
+                                 at('beta-slack', 'slack', 'work:Beta'), at('beta-mail', 'gmail', 'work:Main'), at('beta-calendar', 'calendar', None)])
+        self.assertEqual((going, kept), ({'beta-slack', 'beta-mail', 'beta-calendar'}, {'partner-slack', 'partner-mail', 'crm'}))
+
+    def test_names_in_other_scripts_are_not_one_company(self):
+        accounts = [{'id': 'a', 'service': 'slack', 'boundary': 'work:Ромашка', 'boundary_by': 'owner'},
+                    {'id': 'b', 'service': 'slack', 'boundary': 'work:Василек', 'boundary_by': 'owner'}]
+        self.assertEqual(self.sort(accounts, [], ['Ромашка'])[0], {'a'})
+
+    def test_accounts_of_a_fleet_they_stay_in_are_kept(self):
+        fleet_of = lambda i, name, *people: {'id': i, 'kind': 'work', 'name': name, 'members': [
+            {'role': role, 'account_email': email} for role, email in people]}
+        # The same company runs both Fleets: leaving one takes nothing the other still uses
+        both = self.directory(fleet_of(LEFT, 'Beta', ('owner', 'bo@beta.example')),
+                              fleet_of(STAYS, 'Beta Support', ('owner', 'bo@beta.example'), ('member', 'sam@agency.example')))
+        self.assertEqual(self.sort(config=both, fleet_id=LEFT), (set(), {'beta-mail', 'beta-slack'}))
+        # Another company's Fleet, on this Machine's own directory: also with a control plane from before
+        agency = self.directory(fleet_of(STAYS, 'Agency', ('owner', 'ann@agency.example'), ('member', 'sam@agency.example')))
+        for more in ({}, {'stays': {'domains': [], 'companies': []}}):
+            going, kept = self.sort(domains=['agency.example', 'beta.example'], companies=['Beta'], config=agency, fleet_id=LEFT, **more)
+            self.assertEqual((going, kept), ({'beta-mail', 'beta-slack'}, {'agency-mail', 'agency-calendar'}))
+        # The Fleet left may still be listed, and what the control plane says counts next to it
+        listed = self.directory(fleet_of(LEFT, 'Beta', ('owner', 'bo@beta.example')))
+        self.assertEqual(self.sort(config=listed, fleet_id=LEFT)[0], {'beta-mail', 'beta-slack'})
+        self.assertEqual(self.sort(stays={'domains': ['beta.example'], 'companies': ['Beta']}, fleet_id=LEFT)[0], set())
+
+    def test_the_owners_own_companys_messages_and_to_dos_stay_and_the_safety_copy_brings_the_rest_back(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        folder = Path(temp.name)
+        path, db = folder / 'config.json', folder / 'events.sqlite'
+        path.write_text(json.dumps({'database': str(db), 'accounts': SAM, 'credentials': {}}))
+        store = machine_main.Store(db)
+        for account in ('beta-mail', 'agency-mail', 'agency-slack', 'home'):
+            store.commit_page(account, {'cursor': account}, [event(account, account + '-1', 'word' + account.replace('-', ''))])
+        with store.connect() as con:
+            ids = {r['source_id']: r['id'] for r in con.execute('SELECT id,source_id FROM events')}
+            for account in ('beta-mail', 'agency-mail', 'agency-slack'):
+                con.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) VALUES(?,?,?,?,?,?,'pending',?)",
+                            (account, account, account, account, json.dumps([ids[account + '-1']]), json.dumps([account]), NOW))
+
+        def there():
+            with store.connect() as con:
+                return ({r[0] for r in con.execute('SELECT DISTINCT account_id FROM events')},
+                        {r[0] for r in con.execute('SELECT id FROM suggestions')})
+        before = there()
+        result = work_removal.remove(path, ['agency.example', 'beta.example'], ['Beta'], store=store, fleet_id=LEFT,
+                                     run=lambda *a, **k: self.fail('no sign-in of theirs goes'))
+        self.assertEqual({a['id'] for a in result['accounts']}, {'beta-mail', 'beta-slack'})
+        self.assertEqual(result['kept'], [{'id': 'agency-mail', 'service': 'gmail', 'email': 'sam@agency.example'},
+                                          {'id': 'agency-calendar', 'service': 'calendar', 'email': 'sam@agency.example'}])
+        self.assertEqual({a['id'] for a in json.loads(path.read_text())['accounts']}, AGENCY | {'home'})
+        work_removal.settle(json.loads(path.read_text()), store)
+        self.assertEqual(there(), ({'agency-mail', 'agency-slack', 'home'}, {'agency-mail', 'agency-slack'}))
+        # Back from the safety copy, as docs/fleet.md says: the service stopped, its files put back, then started
+        copy = folder / 'work-removal-backups' / result['backup']
+        for name in ('events.sqlite-wal', 'events.sqlite-shm', work_removal.PENDING):
+            (folder / name).unlink(missing_ok=True)
+        for item in copy.iterdir():
+            shutil.copy2(item, folder / item.name)
+        store = machine_main.Store(db)
+        self.assertEqual(there(), before)
+        self.assertEqual(len(store.events(['beta-mail'], query='wordbetamail')), 1)
+        self.assertEqual(json.loads(path.read_text())['accounts'], SAM)
+        self.assertIsNone(work_removal.settle(json.loads(path.read_text()), store))  # and its start takes nothing again
+        self.assertEqual(there(), before)
 
 
 class Removal(unittest.TestCase):
@@ -347,7 +479,7 @@ class Relay:
         self.calls.append((method, path, body))
         if self.error:
             raise self.error
-        if (method, path) == ('GET', '/removals'):
+        if (method, path) == ('GET', '/removals?exact=1'):
             return {'removals': [{'id': 'wr_1', 'fleet': 'Acme', 'domains': ['acme.com'], 'companies': ['Acme']}]}
         return {'ok': True}
 

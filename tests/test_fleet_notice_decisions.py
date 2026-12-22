@@ -8,8 +8,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import fleet
-import fleet_log
+from machine.fleet import core as fleet
+from machine.fleet import log as fleet_log
 import machine.main as machine_main
 import work_removal
 from test_fleet import CONFIG, FakeRelay

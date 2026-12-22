@@ -68,9 +68,11 @@ Its box says when your Machine is restarting, or doesn't answer three tries in a
 
 ## Record a meeting
 
-On Linux, the app can record a call with no bot joining it: your microphone and what your computer plays, in one track.
+The app can record a call with no bot joining it: your microphone and what your computer plays, in one track. It does on Linux, and on Windows (64-bit) and Mac where your Machine has it turned on.
 
-When a Zoom, Meet or Teams meeting on your calendar is going on, the robot asks whether to record it (without the robot, a notification does). It never records until you say Record. Meetings whose notes already come from Zoom, Meet or Teams aren't offered; Record a meeting in the robot's menu records any call.
+To record any call, right-click the robot (or open its box and click the three dots), then Record a meeting. On Windows the app's icon by the clock has Record a meeting too, and on a Mac its icon in the menu bar.
+
+When a Zoom, Meet or Teams meeting on your calendar is going on, the robot asks whether to record it (without the robot, a notification does). It never records until you say Record. Meetings whose notes already come from Zoom, Meet or Teams aren't offered; a Zoom meeting someone else hosts is, since Zoom only gives you notes of your own.
 
 While it records, the robot shows a red dot and the time. Click it to pause or stop. It stops by itself when the call ends, or after 2 hours. Tell the people in the meeting you're recording.
 

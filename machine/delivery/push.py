@@ -11,7 +11,7 @@ import time
 import urllib.parse
 
 import agent_jobs
-import fleet
+from machine.fleet import core as fleet
 import i18n
 import meeting_writer
 from machine.cards import NOT_FOR_OWNER_SQL, NUDGE, ask_question, back_to_chase, needs_owner, plain, still_line
@@ -81,7 +81,7 @@ def _strip_result_prose(text):
 
 def push_node(config, request, timeout=30):
     """push-send.mjs signs and encrypts Web Push with Node's built-in crypto (Python has no EC here)."""
-    result = subprocess.run([node_bin(config), str(ROOT / 'push-send.mjs')], env=node_env(config),
+    result = subprocess.run([node_bin(config), str(ROOT / 'helpers' / 'push-send.mjs')], env=node_env(config),
                             input=encoded(request), capture_output=True, text=True, timeout=timeout)
     if result.returncode:
         raise ValueError('push sender failed')

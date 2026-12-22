@@ -12,7 +12,7 @@ from pinned import pinned  # noqa: E402
 
 import assistant_on_use
 import enrichment
-import fleet
+from machine.fleet import core as fleet
 import graph
 import graph_board_reviews  # noqa: E402
 import machine.actions as machine_actions
@@ -603,15 +603,37 @@ class Graph(unittest.TestCase):
             db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,project,created_at) VALUES('s1','k1','Reply to Lee','','[]','[]','Globex deal',?)", (timeutil.now(),))
         self.assertEqual(rename(f'project:{deal}', 'Globex expansion'), {'node_id': f'project:{deal}', 'name': 'Globex expansion'})
         self.assertEqual(self.node(f'project:{deal}')['name'], 'Globex expansion')
-        joined = rename(f'project:{renewal}', 'globex EXPANSION')  # another project's name: they become one
-        self.assertEqual(joined, {'node_id': f'project:{deal}', 'name': 'Globex expansion', 'merged': True})
-        self.assertIsNone(self.node(f'project:{renewal}'))
-        self.assertEqual(self.node(f'project:{deal}')['signals'], 3)
+        with self.assertRaisesRegex(ValueError, 'Another project is called “Globex expansion” already'):  # never joined by a name
+            rename(f'project:{renewal}', 'globex EXPANSION')
+        self.assertEqual(self.node(f'project:{renewal}')['name'], 'Globex renewal')
+        self.assertEqual(rename(f'project:{renewal}', 'GLOBEX renewal')['name'], 'GLOBEX renewal')  # its own name in another case
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT project FROM suggestions WHERE id='s1'").fetchone()[0], 'Globex expansion')
         with self.assertRaisesRegex(ValueError, 'short label'):
             rename(f'project:{deal}', '')
         self.assertIn('graph_rename', machine_actions.OWNER_ACTIONS)
+
+    def test_a_rename_never_opens_up_a_project_or_hides_it_in_a_finished_one(self):
+        self.add(mail(2, 'Lee <lee@globex.com>', 'sam@acme.com'), mail(1, 'Lee <lee@globex.com>', 'sam@acme.com'))
+        self.build()
+        stamp = timeutil.now()
+        with self.store.connect() as db:
+            first, second = (r[0] for r in db.execute('SELECT id FROM events ORDER BY id LIMIT 2'))
+            graph.label(db, [first], 'Acquisition talks', 'owner', stamp)
+            graph.label(db, [second], 'Проект', 'owner', stamp)
+            db.execute("INSERT INTO projects(name,created_at,closed_at) VALUES('Board deck',?,?)", (stamp, stamp))
+            talks = db.execute("SELECT id FROM projects WHERE name='Acquisition talks'").fetchone()[0]
+            db.execute("UPDATE projects SET visibility='only_you' WHERE id=?", (talks,))
+            db.execute('INSERT INTO project_people(project_id,node_id,created_at) VALUES(?,?,?)', (talks, 'email:lee@globex.com', stamp))
+        for name, said in (('проект', 'Another project is called “Проект” already. Pick another name'),
+                           ('Board Deck', 'A finished project is called “Board deck” already. Pick another name')):
+            with self.store.connect() as db, self.assertRaises(ValueError) as refused:
+                graph.rename(db, f'project:{talks}', name, stamp)
+            self.assertEqual(str(refused.exception), said)
+        with self.store.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT name,visibility,closed_at FROM projects WHERE id=?', (talks,)).fetchone()), ('Acquisition talks', 'only_you', None))
+            self.assertEqual(db.execute('SELECT project_id FROM event_projects WHERE event_id=?', (first,)).fetchone()[0], talks)
+            self.assertEqual(db.execute('SELECT count(*) FROM project_people WHERE project_id=?', (talks,)).fetchone()[0], 1)
 
     def test_roles_only_as_said_by_the_owner_or_a_review(self):
         self.add(mail(3, 'Sam Stone <sam@acme.com>', 'Ann Stone <ann@home.example>, Pat <pat@client.com>, Lee <lee@globex.com>', ('SENT',)),

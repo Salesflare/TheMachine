@@ -3,7 +3,7 @@ title: Share a contact
 area: graph
 summary: Send someone's contact, or your own, to a teammate, friend or Family member. Pick what goes and see it before it's sent.
 covers: share-contact
-code: contact_share.py, fleet.py, dashboard.html
+code: contact_share.py, machine/fleet/core.py, dashboard.html
 order: 6
 ---
 ## Share someone

@@ -35,7 +35,7 @@ async function loadAccount(force){if(!acct||acct.busy||!state.account_url||(!for
 const acctRow=(title,small,go='',buy=false)=>`<div${buy?' data-buy':''}><span class="grow">${title}${small?`<small>${small}</small>`:''}</span>${go}</div>`;
 // The tab reads top to bottom: the account with Sign out at its head, then Your addresses and the company's domains,
 // and last, after a line, the quiet ways out (Cancel plan, Delete account). Reporting a problem lives in Help.
-// A self-hosted Machine paired with the account also has Unpair this Machine there (ai_unpair, pairing.py): it works
+// A self-hosted Machine paired with the account also has Unpair this Machine there (ai_unpair, machine/fleet/pairing.py): it works
 // without the account, so it shows while the account loads or can't be reached too.
 function renderAccount(){const d=acct.data,list=$('#acct-list'),foot=$('#acct-foot'),end=$('#acct-danger');
  const unpair=state.account_url&&!state.manage_url?`<button type="button" class="acct-quiet" data-acct-unpair>${esc(t('Unpair this Machine'))}</button>`:'';
@@ -85,19 +85,20 @@ $('#hours').addEventListener('submit',async e=>{e.preventDefault();const days=[.
   hoursDirty=false;$('#hours-error').textContent='';renderHours();notice('Work hours saved.')}catch(err){errCaught(err);$('#hours-error').textContent=err.message}finally{$('#hours-save').disabled=!state.hours?.saveable}});
 // The morning digest follows Snoozes land at (timeutil.digest_floor): never before 5 minutes after it, unless that falls
 // past midnight or outside the hours. Snoozes moved later take the digest along, keeping its gap; set too early, the
-// digest moves up to the first time it can go, and says so.
+// digest moves up to the first time it can go, and says so. A time typed digit by digit changes after each one (01:00 on
+// the way to 10:00), so the gap is always the one from when the field got the focus.
 const hmMin=v=>{const m=/^(\d{2}):(\d{2})$/.exec(v||'');return m?+m[1]*60+ +m[2]:null},minHM=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
 function digestFloor(digest,h){const d=hmMin(digest),m=hmMin(h.morning),s=hmMin(h.start),e=hmMin(h.end);if(d==null||m==null)return digest;const x=m+5;
  if(x>=1440||x<=d)return digest;if(s!=null&&e!=null&&s!==e&&!(s<e?s<=x&&x<e:x>=s||x<e))return digest;return minHM(x)}
-function digestFollow(moved){const f=$('#hours-digest'),mo=$('#hours-morning'),was=hmMin(mo.dataset.was||state.hours?.morning),now=hmMin(mo.value);let d=f.value;
- if(moved&&was!=null&&now!=null&&now>was&&hmMin(d)!=null&&hmMin(d)>=was+5)d=minHM(Math.min(hmMin(d)+now-was,1439));  // the same gap after the later snoozes
- if(moved)mo.dataset.was=mo.value;
+function digestFollow(moved){const f=$('#hours-digest'),mo=$('#hours-morning'),was=hmMin(mo.dataset.was||state.hours?.morning),now=hmMin(mo.value),had=moved&&mo.dataset.digest||f.value;let d=had;
+ // the same gap after the later snoozes
+ if(moved&&was!=null&&now>was&&hmMin(d)>=was+5)d=minHM(Math.min(hmMin(d)+now-was,1439));
  d=digestFloor(d,{morning:mo.value,start:$('#hours-start').value,end:$('#hours-end').value});const x=hmMin(mo.value);f.min=x!=null&&x+5<1440?minHM(x+5):'';
- if(d!==f.value){f.value=d;hoursDirty=true;let at=d;try{at=fmtHM('2000-01-01T'+d)}catch{}$('#hours-digest-note').textContent=t('Morning digest moved to {}, after snoozes land.',at)}}
+ if(d!==f.value){f.value=d;hoursDirty=true;let at=d;try{at=fmtHM('2000-01-01T'+d)}catch{}$('#hours-digest-note').textContent=d===had?'':t('Morning digest moved to {}, after snoozes land.',at)}}
 $('#hours').addEventListener('submit',()=>{$('#hours-digest-note').textContent=''},true);
 $('#hours-morning').addEventListener('change',()=>digestFollow(true));
 $('#hours-digest').addEventListener('change',()=>digestFollow(false));
-$('#hours-morning').addEventListener('focus',e=>{e.target.dataset.was=e.target.value});
+$('#hours-morning').addEventListener('focus',e=>{Object.assign(e.target.dataset,{was:e.target.value,digest:$('#hours-digest').value})});
 // Language and region (locale_prefs.py): the region sets the date order and the usual clock; Time format overrides the
 // clock, Language the words (i18n/). Saved at once.
 const LOCALE_REGIONS='AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FO FR GA GB GD GE GG GH GI GL GM GN GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MP MR MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NR NZ OM PA PE PF PG PH PK PL PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WS XK YE ZA ZM ZW'.split(' ');
@@ -125,11 +126,12 @@ $('#settings-locale').addEventListener('change',async e=>{const el=e.target;if(!
 const MIC_LANGS=SOURCE_KINDS.mic||[];  // [code, name, BCP-47 tag]: locale_prefs.mic_languages(), as the page carries it
 // Read once when General opens (settingsSync calls dictationShown on every change under Settings, this list's own
 // render among them, so only the opening reads). Then every 2 s while it gets ready, for 30 s while OpenAI's answer is
-// still out, and 30 s after a failed read, only while General stays open.
-var dictation={busy:false,timer:null,open:false,checks:0};  // var: settingsSync may run before this line
+// still out, and 30 s after a failed read, only while General stays open. The answer is kept here (view), not in the
+// page's state: a status poll replaces that, and one landing while voice_status was out left Loading… for good.
+var dictation={busy:false,timer:null,open:false,checks:0,view:null};  // var: settingsSync may run before this line
 function dictationShown(on){if(!dictation)return;if(on&&!dictation.open){dictation.checks=0;loadDictation()}dictation.open=on;if(!on)clearTimeout(dictation.timer)}
-async function loadDictation(){if(dictation.busy)return;dictation.busy=true;if(!state.dictation)renderDictation();let failed=true;
- try{state.dictation=await setPost('voice_status',{settings:true});failed=false}catch{}
+async function loadDictation(){if(dictation.busy)return;dictation.busy=true;if(!dictation.view)renderDictation();let failed=true;
+ try{dictation.view=await setPost('voice_status',{settings:true});failed=false}catch{}
  finally{dictation.busy=false}renderDictation(failed)}
 // One short line: which engine is in use, and how this Machine's own is getting on
 function dictationNote(d){const l=d.local||{};
@@ -139,7 +141,7 @@ function dictationNote(d){const l=d.local||{};
  if(l.state==='failed')return l.error||t('Getting voice ready failed. Try again later.');
  if(l.state==='preparing')return t('Getting ready (in the background).');
  return t('Gets ready when the Machine is quiet.')}
-function renderDictation(failed){const d=state.dictation,box=$('#settings-dictation'),list=$('#dictation-list'),l=d?.local||{};box.hidden=false;
+function renderDictation(failed){const d=dictation.view,box=$('#settings-dictation'),list=$('#dictation-list'),l=d?.local||{};box.hidden=false;
  clearTimeout(dictation.timer);const wait=failed?30000:!d||d.demo?0:l.state==='preparing'||(d.openai==null||d.talk&&d.talk.ready==null)&&dictation.checks++<15?2000:0;
  if(wait&&dictation.open)dictation.timer=setTimeout(loadDictation,wait);
  if(!d||d.demo){list.innerHTML=`<div><span class="grow"><small>${esc(t(d?MIC_DEMO:'Loading…'))}</small></span></div>`;return}
@@ -148,10 +150,12 @@ function renderDictation(failed){const d=state.dictation,box=$('#settings-dictat
   +(d.in_use==='local'?`<div><span class="grow"><strong>${esc(t('Accuracy'))}</strong><small>${esc(t(d.model==='base'?'Quicker, but it gets more words wrong.':'Best for most languages. Slower on a small Machine.'))}</small></span><select id="dictation-model" aria-label="${esc(t('Accuracy'))}">${opt('small','More accurate',d.model==='small')}${opt('base','Faster',d.model==='base')}</select></div>`:'')
   +`<div><span class="grow"><strong>${esc(t('Language'))}</strong><small>${esc(t('Detect works for every app language. Picking yours is a little faster.'))}</small></span><select id="dictation-language" aria-label="${esc(t('Voice input language'))}"><option value=""${d.language?'':' selected'}>${esc(t('Detect'))}</option>${MIC_LANGS.map(([c,n])=>`<option value="${c}" translate="no"${d.language===c?' selected':''}>${n}</option>`).join('')}</select></div>`
   // Talk live: a row with its voice when it's ready, else a hint under the list (none while still checking)
-  +(d.talk?.ready&&d.talk_voice?`<div><span class="grow"><strong>${esc(t('Talk live'))}</strong><small id="talk-note">${esc(t('Ready. Tap Talk in the menu, or the wave in a to-do’s chat.'))}</small></span><button type="button" class="quiet talk-sample" data-talk-sample aria-label="${esc(t('Play a sample'))}" title="${esc(t('Play a sample'))}">${PLAY}</button><select id="talk-voice" aria-label="${esc(t('Voice'))}">${TALK_VOICES.map(n=>`<option value="${n}" translate="no"${d.talk_voice===n?' selected':''}>${n[0].toUpperCase()+n.slice(1)}</option>`).join('')}</select></div>`:'');
+  +(d.talk?.ready&&d.talk_voice?`<div><span class="grow"><strong>${esc(t('Talk live'))}</strong><small id="talk-note">${esc(t('Ready. Tap Talk in the menu, or the wave in a to-do’s chat.'))}</small></span><button type="button" class="quiet talk-sample" data-talk-sample aria-label="${esc(t('Play a sample'))}" title="${esc(t('Play a sample'))}">${PLAY}</button><select id="talk-voice" aria-label="${esc(t('Voice'))}">${TALK_VOICES.map(n=>`<option value="${n}" translate="no"${d.talk_voice===n?' selected':''}>${n[0].toUpperCase()+n.slice(1)}</option>`).join('')}</select></div>`:'')
+  // Your voice (voice_labels.py, an owner-only experiment): only with it on; learned from Voice input, Delete forgets it
+  +(d.your_voice?`<div><span class="grow"><strong>${esc(t('Your voice'))}</strong><small>${esc(t(d.your_voice.labels?'Learned on this Machine.':'Use voice input for a minute first.'))}</small></span><button type="button" class="quiet" data-dictation-retry="voice_forget">${esc(t('Delete'))}</button></div>`:'');
  let hint=$('#talk-hint');if(!hint){hint=document.createElement('p');hint.className='footnote';hint.id='talk-hint';list.after(hint)}hint.textContent=d.talk?.ready===false?t('Talk live needs OpenAI: a ChatGPT sign-in, or an API key.'):'';hint.hidden=!hint.textContent}
 $('#settings-dictation').addEventListener('change',async e=>{const el=e.target;if(!el.matches('select'))return;const key={'dictation-engine':'engine','dictation-model':'model','dictation-language':'language','talk-voice':'talk_voice'}[el.id];if(!key)return;el.disabled=true;
- try{state.dictation=await setPost('voice_prefs',{[key]:el.value}).then(r=>({talk:state.dictation?.talk,...r}));micPrepped=false;notice(t('Saved.'))}catch(err){errCaught(err);notice(err.message)}renderDictation()});
+ try{dictation.view={talk:dictation.view?.talk,...await setPost('voice_prefs',{[key]:el.value})};micPrepped=false;notice(t('Saved.'))}catch(err){errCaught(err);notice(err.message)}renderDictation()});
 // Talk live's voices (voice_input.TALK_VOICES): a few seconds of each, from the Machine itself (brand/voices)
 const TALK_VOICES=['cedar','marin','ash','ballad','coral','echo','sage','shimmer','verse','alloy'];
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
@@ -159,7 +163,8 @@ let talkSample=null;
 $('#settings-dictation').addEventListener('click',e=>{const b=e.target.closest('[data-talk-sample]');if(!b)return;const name=$('#talk-voice')?.value;if(!TALK_VOICES.includes(name))return;
  try{talkSample?.pause()}catch{}talkSample=new Audio('brand/voices/'+name+'.mp3');talkSample.play().catch(()=>toast(t('That sample couldn’t play.'),true))});
 $('#settings-dictation').addEventListener('change',e=>{if(e.target.id==='talk-voice')$('[data-talk-sample]')?.click()});  // hear the one just picked
-$('#settings-dictation').addEventListener('click',async e=>{if(!e.target.closest('[data-dictation-retry]'))return;try{state.dictation=await setPost('voice_prepare',{})}catch(err){errCaught(err);notice(err.message)}renderDictation()});
+// Retry (voice_prepare), and Your voice's Delete (data-dictation-retry="voice_forget")
+$('#settings-dictation').addEventListener('click',async e=>{const b=e.target.closest('[data-dictation-retry]');if(!b)return;try{dictation.view={talk:dictation.view?.talk,...await setPost(b.dataset.dictationRetry||'voice_prepare',{})}}catch(err){errCaught(err);notice(err.message)}renderDictation()});
 // What only Settings shows (SETTINGS_ONLY: Model's agents, Writing's signatures, the people lookup, Account's addresses)
 // comes from api/settings while Settings is open, at most every 15 seconds, not with every status. A status that still
 // carries them (an older Machine) wins. A failed fetch leaves Settings as it is; the next one tries again.
@@ -383,7 +388,7 @@ $('#signatures').addEventListener('submit',async e=>{e.preventDefault();const f=
  if(h.length>SIG_MAX){out.textContent=t('That signature is too long');return}b.disabled=true;
  try{state.signatures=await setPost('set_signature',{account_id:f.dataset.account,html:h});
   sigDirty.delete(f.dataset.account);sigKey=null;if(!sigDirty.size)renderSignatures();notice('Signature saved.')}catch(err){errCaught(err);out.textContent=err.message}finally{b.disabled=false}});
-// Join the Network on a self-hosted Machine not paired yet: one-click pairing (settings-ai.js aiPairGo, pairing.py), the
+// Join the Network on a self-hosted Machine not paired yet: one-click pairing (settings-ai.js aiPairGo, machine/fleet/pairing.py), the
 // account's own page in a new tab and back here by itself, no code to copy and no restart. The link to /start stays for
 // a browser without this script.
 // The account in short on a Machine not linked to one (Join the Network, or the Fleet account it's paired with): first in

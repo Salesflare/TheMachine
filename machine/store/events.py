@@ -20,7 +20,8 @@ import embeddings
 import graph
 from machine.config import LOG
 from machine.sources import browser_history
-from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, settle_left
+from machine import quotes, telegram_cache
+from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, own_bot_chat, settle_left
 from machine.sources.calendar import (
     all_day_span,
     calendar_edit_times,
@@ -213,6 +214,30 @@ HTML_BODY_REREADS = event_kinds.of(flag='body_spacing_reread')
 ANDROID_KINDS = event_kinds.of(service='android')  # the phone's notifications and calls (connected_app_repeats)
 # What collecting a mail says about how its text was read, not what the mail is
 READ_AS = ('truncated', 'quoted_history_chars', 'quoted_history_shortened', 'unreadable', verified_sender.KEY)
+
+
+def notice_off_todos(db, event_id, account):
+    """A phone notification found to be The Machine's own notice (gmail.machine_notice) leaves the evidence of the
+    to-dos it was on before, where other evidence stays: a to-do is about what that evidence says, and the bot's chat
+    on the phone keeps changing to other notices. Its account goes from the to-do with it, unless the owner moved
+    the to-do (area) or another of its messages came in on it."""
+    found = list_refs.holding(db, 'suggestions', 'event_ids', [event_id])  # by its side table; None: every to-do
+    query = 'SELECT id,event_ids,account_ids,area FROM suggestions'
+    rows_of = (db.execute(query) if found is None else
+               db.execute(query + ' WHERE rowid IN (SELECT value FROM json_each(?))', (json.dumps([r[0] for r in found]),)))
+    for row in rows_of.fetchall():
+        ids = json.loads(row['event_ids'] or '[]')
+        kept = [i for i in ids if i != event_id]
+        if len(kept) == len(ids) or not kept:
+            continue
+        from machine.store.cards import source_line  # the cards module reads the store's events
+        rows = {r['id']: r for r in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id IN '
+                                               '(SELECT value FROM json_each(?))', (json.dumps(kept),))}
+        accounts = json.loads(row['account_ids'] or '[]')
+        if not row['area'] and account not in {r['account_id'] for r in rows.values()}:
+            accounts = [a for a in accounts if a != account]
+        db.execute('UPDATE suggestions SET event_ids=?,account_ids=?,source_line=? WHERE id=?',
+                   (json.dumps(kept), json.dumps(accounts), source_line([rows[i] for i in kept if i in rows], db), row['id']))
 
 
 def mail_digest_event(event):
@@ -717,6 +742,9 @@ class EventsStore:
                 bounces.filtered(db, self.config, reports)
             changed, line = set(), history_store.moved_line(db)  # after an import: what happened before it is never new
             keeping = event_versions.keeps(self.config)
+            # the owner's chat with The Machine's own Telegram bot, as the phone shows it (android.own_bot_chat)
+            bots = (telegram_cache.bot_names(getattr(self, 'config', None) or {})
+                    if any(e['kind'] == 'android.notification' for e in events) else frozenset())
             gone_found = {}  # deleted or revoked at the source just now: what ties run detail to them, read before the text goes
             for event in events:
                 how = event_versions.gone_kind(event)
@@ -741,6 +769,9 @@ class EventsStore:
                     # canceled or gone at its source: the files on the invite go with its description (earlier readings below)
                     event = {**event, 'metadata': {k: v for k, v in event['metadata'].items() if k != 'attachments'}}
                 settled = history_store.from_before(event.get('occurred_at'), line) or late
+                if bots and event['kind'] == 'android.notification':
+                    mark = {'machine_notice': True} if own_bot_chat(event['metadata'].get('package_name'), event['title'], bots) else {}
+                    event = {**event, 'metadata': {**{k: v for k, v in event['metadata'].items() if k != 'machine_notice'}, **mark}}
                 if event['account_id'] != account:
                     raise OwnerError('Event account does not match the checkpoint boundary')
                 if os.environ.get('MESSAGE_SEAL_AUDIT') and (leaks := message_seal.plain_leaks(event, state)):
@@ -777,6 +808,9 @@ class EventsStore:
                 counts = event['metadata'].get('reaction_counts')
                 if counts is not None:
                     digest_event = {**digest_event, 'metadata': {k: v for k, v in digest_event['metadata'].items() if k != 'reaction_counts'}}
+                if isinstance(digest_event.get('metadata'), dict) and quotes.KEY in digest_event['metadata']:
+                    # which message it quotes is kept beside: a reread adds it to a message stored before, never a new version
+                    digest_event = {**digest_event, 'metadata': {k: v for k, v in digest_event['metadata'].items() if k != quotes.KEY}}
                 digest = hashlib.sha256(encoded(digest_event).encode()).hexdigest()
                 if given and not how:  # an edit past what the body keeps is a new version too
                     digest = hashlib.sha256((digest + encoded(given)).encode()).hexdigest()
@@ -869,6 +903,8 @@ class EventsStore:
                 if (event['source_id'] in routine or (old and settled) or counted or event.get('reviewed') is True or machine_notice(event['kind'], event['metadata'])
                         or reactions.of(event['kind'], event['metadata'], event['body'])):
                     db.execute('UPDATE events SET analyzed_version=version WHERE account_id=? AND source_id=?', (account, event['source_id']))
+                    if old and event['kind'] == 'android.notification' and machine_notice(event['kind'], event['metadata']):
+                        notice_off_todos(db, old['id'], account)  # attached before this rule: it leaves their evidence
             if (record_sync and state is not None) or history:  # a successful read: its span, from the checkpoint before it is overwritten below
                 coverage_spans.record(db, self.config, account, now(), read, len(changed), history, state, rules or (), by_rule, filtered, forgotten)
             if gone_found:  # deletion wins over keeping: run detail tied to them, and the words of what was proposed from them

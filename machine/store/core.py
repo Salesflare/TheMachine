@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 import sqlite3
 import sys
+import threading
 import time
 
 import activity
@@ -43,7 +44,7 @@ from machine.sources.gmail import LATE_DAYS as MAIL_LATE_DAYS, late_line as mail
 from machine.sources.exclusions import calendar_title_excluded, email_subject_excluded, excluded_by_rules, routine_rules
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
-from machine.store import ahead_hold, ai_asks, decision_rows, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
+from machine.store import ahead_hold, ai_asks, decision_rows, inbox_areas, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
 from machine.store import action_outcomes, browsing_refs, list_refs, mail_spacing, proposals, row_sides, schema_version
 from machine.store import todo_context
 from machine.store.views import CARD_TABLES
@@ -226,7 +227,7 @@ class StoreCore:
         key = message_seal.load_key(self.path)
         self.sealer = message_seal.Sealer(key) if key else None
         self._seal_key = key  # for a process of its own (shared_graph_apart.py, graph_apart.py), over a pipe only
-        self.protected, self._sealed_schema = False, None
+        self.protected, self._sealed_schema, self._guarding = False, None, threading.Lock()
         with self.connect() as db:
             db.executescript('''
               PRAGMA journal_mode=WAL;
@@ -580,6 +581,7 @@ class StoreCore:
             task_sync.ensure(db)  # which task in a task app is which to-do (task_sync.py)
             todo_moves.ensure(db)  # each to-do's moves between statuses (machine/store/todo_moves.py)
             inbox_state.ensure(db)
+            inbox_areas.ensure(db)  # the owner's Work or Personal per Inbox conversation (machine/store/inbox_areas.py)
             thread_snoozes.ensure(db)
             inbox_state.end_todo_snoozes(db)  # a to-do's snooze no longer snoozes its conversation
             inbox_state.end_todo_chats(db)  # nor does a to-do done move its chat to Done
@@ -1096,18 +1098,28 @@ class StoreCore:
                 timing['db_connections'] += 1
         else:  # kept from this request's last connect: as a new one would be
             db.row_factory, db.isolation_level = db.kept_rows, ''
-        if self.sealer and self.protected and db.execute('PRAGMA schema_version').fetchone()[0] != self._sealed_schema and (
-                timing is None or not timing.get('read') or aside(self.guard_new_tables, 'sealed guards')):
-            # a table made since (a migration, joining a Fleet): its guards, and anything it got meanwhile. Making a
-            # guard takes the write lock: a page's read (a GET) never waits for it behind an import, it hands this
-            # to the side thread (timing.aside) and reads on
-            with db:
-                message_seal.ensure_triggers(db)
-                sealed_now = message_seal.leftovers(db, seal=True)
-            if sealed_now:  # their plain text leaves the log too (secure_delete already cleared the old cells)
-                LOG.info('message contents sealed in place: %s values', sealed_now)
-                db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
-            self._sealed_schema = db.execute('PRAGMA schema_version').fetchone()[0]
+        version = db.execute('PRAGMA schema_version').fetchone()[0] if self.sealer and self.protected else None
+        if version is not None and version != self._sealed_schema and (
+                timing is None or aside(self.guard_new_tables, 'sealed guards')) and self._guarding.acquire(blocking=False):
+            # a table made since (a migration, joining a Fleet): its guards, and anything it got meanwhile
+            # (message_seal.seal_new). Only columns not on record as sealed through are read: reading them all is
+            # seconds of CPU on a large database. A request (a page's read, a press) never waits for it behind an
+            # import: it hands this to the side thread (timing.aside) and goes on. One thread at a time does it;
+            # another goes on, what it writes before a guard is there is sealed by that read. The version cached
+            # is the one read before the columns were: a table made meanwhile is checked on the next connect.
+            try:
+                sealed_now = message_seal.seal_new(db)
+                self._sealed_schema = version
+                if sealed_now:  # their plain text leaves the log too (secure_delete already cleared the old cells)
+                    LOG.info('message contents sealed in place: %s values', sealed_now)
+                    with contextlib.suppress(sqlite3.OperationalError):
+                        self.empty_wal()  # 1 s at most; a busy reader keeps it until upkeep's next empty_wal
+            except sqlite3.OperationalError as error:  # busy: the next connect tries again; this one goes on
+                if 'locked' not in str(error):
+                    raise
+                LOG.warning('sealed guards wait: %s', error)
+            finally:
+                self._guarding.release()
         db.execute('PRAGMA foreign_keys=ON')
         db.keep_proposals = self.config.get('keep_proposals', True) is not False  # machine/store/proposals.py
         db.journal_scrub = self.config.get('journal_scrub', True) is not False  # journal_scrub.py

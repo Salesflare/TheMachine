@@ -1,4 +1,4 @@
-// The team brief's lines as Work to-dos (fleet_brief_todos.py, docs/fleet.md). A line that joined an owner's to-do is a note on it.
+// The team brief's lines as Work to-dos (machine/fleet/brief_todos.py, docs/fleet.md). A line that joined an owner's to-do is a note on it.
 const briefAsking=new Map();
 const briefPerson=p=>p.node?html`<a href="${graphHash(p.node)}">${p.name}</a>`:html`<span>${p.name}</span>`;
 function briefWhy(why,team){why=String(why||'');why=why.charAt(0).toUpperCase()+why.slice(1);const linked=(team||[]).filter(p=>p.node&&p.name);if(!linked.length)return html`${why}`;

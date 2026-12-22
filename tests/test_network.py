@@ -1,4 +1,4 @@
-"""The Machine Network on a Machine (network_crypto.py, network.py): the crypto against its RFC vectors, sealed
+"""The Machine Network on a Machine (machine/fleet/network_crypto.py, machine/fleet/network.py): the crypto against its RFC vectors, sealed
 questions and answers end to end between two Machines, pinned keys and key-change warnings, nothing ever in the
 clear (a Machine without keys gets nothing, and anything unsealed is dropped), the outbox while the Network is away, delivery state and endpoint failover. A fake Network stands in
 for the control plane; no network."""
@@ -10,9 +10,9 @@ import urllib.error
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import fleet
-import network
-import network_crypto as nc
+from machine.fleet import core as fleet
+from machine.fleet import network
+from machine.fleet import network_crypto as nc
 import machine.main as machine_main
 
 CONFIG = {'accounts': [{'id': 'work', 'email': 'owner@acme.example', 'service': 'gmail', 'boundary': 'work:Acme'}],

@@ -33,7 +33,7 @@ import sqlite3
 
 import graph
 import own_addresses
-from machine import kinds, reactions, services
+from machine import kinds, quotes, reactions, services
 from machine.cards import group_sender
 from machine.sources.android import android_app_shown, android_text_shown
 from machine.sources.slack import slack_plain
@@ -408,6 +408,34 @@ def _not_linked_yet(db, event_ids):
         by.setdefault(p['identifier'], {})[p['id']] = p['info']
     return out + [{'event_id': event_id, 'id': node, 'info': info}
             for event_id, got in found.items() for node, info in {n: i for a in got for n, i in by.get(a, {}).items()}.items()]
+
+
+QUOTE_REACH = 500  # a chat's messages before a reply that its quote is looked for in, newest first
+
+
+def quoted_messages(db, rows):
+    """{event id: {'to', 'from', 'said', 'event_id'}} for the chat messages among `rows` that quote an earlier one kept
+    here (machine/quotes.py): who said it ('You' for the owner) and its first line, for the block on top of the bubble.
+    Looked for in the same account and chat, among the QUOTE_REACH messages up to the reply (one read per chat, by the
+    events_chat index). A quote of a message not kept here, or deleted, is left out."""
+    wanted = {}
+    for r in rows:
+        m = json.loads(r['metadata']) if isinstance(r['metadata'], str) else r['metadata']
+        to = quotes.of(r['kind'], m)
+        if to and m.get('chat_id'):
+            wanted.setdefault((r['account_id'], r['kind'], str(m['chat_id'])), []).append((r['id'], r['occurred_at'], to))
+    found = {}
+    for (account, kind, chat), asks in wanted.items():
+        near = db.execute("SELECT id,body,metadata,deleted FROM events WHERE json_extract(metadata,'$.chat_id')=? AND account_id=? "
+                          'AND kind=? AND occurred_at<=? ORDER BY occurred_at DESC LIMIT ?',
+                          (chat, account, kind, max(at for _, at, _ in asks), QUOTE_REACH)).fetchall()
+        kept = [(row, json.loads(row['metadata'])) for row in near]
+        for event_id, _, to in asks:
+            hit = next(((row, m) for row, m in kept if row['id'] != event_id and quotes.same(kind, reactions.key_of(m), to)), None)
+            if hit and not hit[0]['deleted'] and (said := quotes.line(hit[0]['body'])):
+                found[event_id] = {'to': to, 'from': 'You' if hit[1].get('from_me') else str(hit[1].get('sender_display') or hit[1].get('from') or '')[:300],
+                                   'said': said, 'event_id': hit[0]['id']}
+    return found
 
 
 def event_people(db, event_ids):

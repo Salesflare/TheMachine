@@ -4,21 +4,26 @@ Repeats in New to-do (card_new with repeat, or a rhythm in the words), More > Re
 this one (card_repeat_skip), a custom rhythm read from words (repeat_read), the one-time "Make this a recurring
 to-do?" (recurring_offer), Edit and Undo on the chat line of its way of doing it (recurring_method_*), and the worker that brings each series' next to-do on its date (recurring.py)."""
 import datetime as dt
+import hashlib
 import json
 import logging
 import os
 import re
 import secrets
+import sqlite3
 import threading
 
 import crm_fixes
 import locale_prefs
+import model_service
 import recurring
 from machine.owner_error import OwnerError
+from models import small_model
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 OFFER_EVERY = 3600  # seconds between looks for new offers
+JUDGE_TIMEOUT = 60  # seconds for the small model's look at learned notes (recurring.owner_tasks_prompt)
 
 
 class RecurringApp:
@@ -72,7 +77,13 @@ class RecurringApp:
     def card_new_repeating(self, args):
         """New to-do, repeating: a Repeats choice (repeat: a preset or a rule), or a rhythm in the words themselves
         ("every first Monday do payroll"; also from Talk and the voice New to-do, which make to-dos the same way).
-        repeat: false keeps the words as they are."""
+        repeat: false keeps the words as they are. draft: the form's own key; the to-do's id comes from it and what the
+        form says, so the same Add asked again after a lost answer gives the to-do it made (one changed since is new)."""
+        key, sid = str(args.get('draft') or ''), None
+        if re.fullmatch(r'[0-9a-f]{16}', key):
+            sid = hashlib.sha256(('card-new:' + json.dumps(args, sort_keys=True)).encode()).hexdigest()[:16]
+            if made := self.card_new_made(sid):
+                return made
         rule, anchor, args = None, None, dict(args)
         today = self.recurring_today()
         due = args.get('due')
@@ -93,7 +104,12 @@ class RecurringApp:
                     args['due'], args['due_at'] = anchor.isoformat(), None
                 elif due:
                     anchor = dt.date.fromisoformat(str(due))
-        saved = self.new_card(args)
+        try:
+            saved = self.new_card(args, suggestion_id=sid)
+        except sqlite3.IntegrityError:  # the same Add, asked twice at once: the first one made it
+            if made := sid and self.card_new_made(sid):
+                return made
+            raise
         if rule:
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
@@ -101,6 +117,12 @@ class RecurringApp:
                 recurring.start(db, card, rule, anchor, card['owner_words'] or card['title'], self.recurring_stamp(), self.recurring_work(card))
             saved['repeats'] = {'rule': rule, 'anchor': anchor.isoformat()}
         return saved
+
+    def card_new_made(self, sid):
+        """The to-do New to-do already made under this id, as card_new answered it, or None."""
+        with self.store.connect() as db:
+            row, series = db.execute('SELECT id,status,title FROM suggestions WHERE id=?', (sid,)).fetchone(), recurring.series_of(db, sid)
+        return row and {**dict(row), **({'repeats': {'rule': json.loads(series['rule']), 'anchor': series['anchor']}} if series else {})}
 
     def card_repeat_action(self, name, args, owner_dashboard):
         """More > Repeat on a to-do: start repeating, change the rhythm, or stop (repeat: none). words: a rhythm in the
@@ -235,10 +257,29 @@ class RecurringApp:
                     recurring.made(db, s['id'], saved['id'], s['next_due'], stamp)
         return len(due)
 
+    def recurring_owner_tasks(self, texts):
+        """Which of these learned notes say something the owner does themselves on its rhythm (their indexes), by one
+        small model call (recurring.owner_tasks_prompt); None without a model or an answer: then none is offered."""
+        ask = self.__dict__.get('recurring_judge')  # tests: (prompt) -> reply
+        model = None if ask else small_model(self.config)
+        if not ask and not model:
+            return None
+        prompt = recurring.owner_tasks_prompt(texts)
+        try:
+            reply = ask(prompt) if ask else model_service.run(self.config, prompt, model[0], model[1], timeout=JUDGE_TIMEOUT)
+        except Exception as error:
+            LOG.info('recurring note judge error=%s', type(error).__name__)
+            return None
+        return recurring.owner_tasks_answer(reply, len(texts))
+
     def recurring_offers_step(self):
+        today = self.recurring_today()
+        with self.store.connect() as db:
+            notes = recurring.note_candidates(db, today)
+        mine = self.recurring_owner_tasks([n['text'] for n in notes]) if notes else None  # outside the write transaction
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            return recurring.find_offers(db, self.recurring_today(), self.recurring_stamp(), self.recurring_tz())
+            return recurring.find_offers(db, today, self.recurring_stamp(), self.recurring_tz(), notes, mine)
 
     def recurring_worker(self):
         last = 0.0

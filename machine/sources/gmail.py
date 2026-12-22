@@ -15,7 +15,7 @@ from machine import reactions
 from machine.config import LOG
 from machine.sources.exclusions import email_subject_excluded
 from machine.sources.rows import SKIPPED, Skips
-from machine.text import QUOTED_HISTORY_KEPT, _address, mail_people, message_body, trim_quoted_history
+from machine.text import QUOTED_HISTORY_KEPT, _address, mail_people, message_body, mime_parts, trim_quoted_history
 import ms_graph
 from sources import MICROSOFT_SERVICES, SourceError, gog_read, transient
 import timeutil
@@ -93,7 +93,11 @@ def machine_notice(kind, metadata):
     with its mailer's NOTICE_HEADER, never by its words. It tells the owner about what the dashboard already has: never
     read by the review (Store.commit_page marks it reviewed), so it costs no model turn and never shows in the last
     check's list. Both parts are needed: the header alone anyone can add, and the same address also sends mail that
-    may need a to-do (billing, a trial ending, an invite), which has no header."""
+    may need a to-do (billing, a trial ending, an invite), which has no header.
+    A phone notification is one when the sync found it in the owner's chat with The Machine's own Telegram bot
+    (android.own_bot_chat): the same notices, reflected by the phone."""
+    if kind == 'android.notification' and isinstance(metadata, dict):
+        return metadata.get('machine_notice') is True
     if kind not in MAIL_KINDS or not isinstance(metadata, dict):
         return False
     if set(metadata.get('labels') or ()) & {'SENT', 'DRAFT'} or metadata.get('from_me'):
@@ -112,34 +116,27 @@ def attachment_names(payload):
     tells it a statement or invoice is in a file (AGENTS.md, "Bills to pay by hand") and a to-do's own run reads
     it. Pictures shown inline in the body (a logo, a signature) are left out."""
     found = []
-
-    def walk(part):
+    for part in mime_parts(payload):
         name = ' '.join(str(part.get('filename') or '').split())
         kind = str(part.get('mimeType') or '').lower()
         headers = {h.get('name', '').lower(): str(h.get('value', '')).lower() for h in part.get('headers', []) if isinstance(h, dict)}
         inline = headers.get('content-disposition', '').startswith('inline') or bool(headers.get('content-id'))
         if name and not (inline and kind.startswith('image/')) and len(found) < ATTACHMENTS_LISTED:
             found.append({'name': name[:120], 'type': kind[:80]})
-        for child in part.get('parts', []) or []:
-            walk(child)
-
-    walk(payload or {})
     return found
 
 
 def unreadable(payload):
     """Why a message with no text of its own has none to read: 'encrypted' or 'signed' (S/MIME, PGP: what it says is inside
     one sealed part) or 'winmail' (Outlook's winmail.dat); '' when it just is empty. Not looked for in messages attached to it."""
-    def kinds(part):
-        kind = str(part.get('mimeType') or '').lower()
-        if kind.startswith('message/'):
-            return
-        yield kind, next((str(h.get('value', '')).lower() for h in part.get('headers') or () if isinstance(h, dict)
-                          and str(h.get('name', '')).lower() == 'content-type'), '')
-        for child in part.get('parts') or ():
-            yield from kinds(child)
+    def kinds():
+        for part in mime_parts(payload, lambda p: not str(p.get('mimeType') or '').lower().startswith('message/')):
+            kind = str(part.get('mimeType') or '').lower()
+            if not kind.startswith('message/'):
+                yield kind, next((str(h.get('value', '')).lower() for h in part.get('headers') or () if isinstance(h, dict)
+                                  and str(h.get('name', '')).lower() == 'content-type'), '')
 
-    for kind, header in kinds(payload or {}):
+    for kind, header in kinds():
         if kind in ('application/pkcs7-mime', 'application/x-pkcs7-mime'):
             return 'signed' if re.search(r'smime-type\s*=\s*"?(?:signed|compressed)-', header) else 'encrypted'
         if kind in ('multipart/encrypted', 'application/pgp-encrypted'):
@@ -199,7 +196,7 @@ def message_event(account, raw, config=None, *, filtered_bounces=False):
         return None
     bodies = {'text/plain': [], 'text/html': []}
 
-    def parts(part):
+    for part in mime_parts(raw.get('payload', {})):
         # Attachment bytes, credentials and raw protocol dumps are not retained.
         if not part.get('filename') and part.get('mimeType') in bodies:
             data = part.get('body', {}).get('data', '')
@@ -209,10 +206,6 @@ def message_event(account, raw, config=None, *, filtered_bounces=False):
                                                    .decode('utf-8', errors='replace'))
                 except ValueError:
                     raise SourceError('invalid_message_encoding') from None
-        for child in part.get('parts', []):
-            parts(child)
-
-    parts(raw.get('payload', {}))
     # Account-local literal exclusions, before selecting/truncating the body.
     # Check both MIME alternatives: a marker in HTML can be absent from plain text.
     terms = [term.casefold() for term in account.get('excluded_terms', []) if term]

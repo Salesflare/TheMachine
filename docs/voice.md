@@ -45,7 +45,7 @@ else makes it read again.
   time. The language is the one picked in Settings, or detected among the app's languages. The worker
   decodes no media: it gets PCM, and an empty module stands in for faster-whisper's decoder (`av`, PyAV with
   FFmpeg in it), which isn't installed.
-- **With OpenAI**: `gpt-4o-transcribe` through OpenClaw's own transcription, in `voice-openai-run.mjs`: a Node worker
+- **With OpenAI**: `gpt-4o-transcribe` through OpenClaw's own transcription, in `helpers/voice-openai-run.mjs`: a Node worker
   that loads OpenClaw once and stays up for 5 minutes, so a clip takes 1 to 3 s instead of the 8 s the
   `openclaw infer audio transcribe` CLI needs to start (still the fallback). A tap on the mic warms it up. Offered when
   `openclaw infer audio providers` says OpenAI is configured. That's an OpenAI API key, or the ChatGPT (Codex) sign-in:
@@ -71,7 +71,7 @@ engine is prepared ahead of time by `voice_warm_worker`, never during setup:
 - only when it has been quiet for 15 minutes (3 checks, 5 minutes apart, with no review or preparation running and a
   load average under half the cores), on a Standard server as on a desktop;
 - only when the disk check passes (2 GB free); after a failure it waits 6 hours before trying again;
-- at a lower priority (`nice -n 10`). A release that changes `voice-requirements.txt` prepares the packages again the
+- at a lower priority (`nice -n 10`). A release that changes `pins/voice-requirements.txt` prepares the packages again the
   same way.
 
 Packages from before `av` left the list (up to release-20261124-1126) are the exception: at the service's start
@@ -89,7 +89,7 @@ What the local engine downloads, once:
 
 | Step | Download | On disk |
 |---|---|---|
-| A virtualenv in `<data>/voice/env` with the packages in `voice-requirements.txt` (wheels only, every one pinned by hash, the list complete and installed with `--no-deps`) | about 65 MB (Linux arm64), 90 MB (Linux x86-64), 37 MB (macOS arm64), 57 MB (Windows) | about 350 MB (Linux x86-64) |
+| A virtualenv in `<data>/voice/env` with the packages in `pins/voice-requirements.txt` (wheels only, every one pinned by hash, the list complete and installed with `--no-deps`) | about 65 MB (Linux arm64), 90 MB (Linux x86-64), 37 MB (macOS arm64), 57 MB (Windows) | about 350 MB (Linux x86-64) |
 | The model, from Hugging Face at a pinned revision, every file checked against its SHA-256 | small: 484 MB; base: 145 MB | the same |
 
 That took 25 s on a desktop with a fast connection (packages 15 s, model 10 s); a small hosted server takes a few
@@ -150,6 +150,42 @@ With `nice -n 10`, a busy review thread sharing one core with a transcription ke
 
 whisper.cpp (`pywhispercpp`, small q5_1) was tried too: slower and less steady on x86 CPUs at the same quality, so
 faster-whisper it is.
+
+## Voice labels (Listen all day)
+
+An owner-only experiment, `listen_voice_labels` in config.json on top of `wear_listen_all_day`
+([configuration](configuration.md)): Listen all day's transcripts say who said what, so the notes give each promise
+to the person who made it. Everything runs on the Machine; no audio or voice data leaves it. The code is
+`voice_labels.py` (the service's side) and `voice_labels_worker.py` (the model).
+
+- **The owner's voice profile** comes only from their own Voice input clips: after a clip's text is back, the clip
+  (3 s or longer) adds to the profile in the background, one at a time. The profile is one list of 256 numbers (the
+  mean voice embedding, weighted by seconds, the last 10 minutes or so weighing most) in `<data>/voice/labels/you.json`,
+  readable only by the Machine's user. It labels once it holds 20 s of speech. Settings, General, Voice input,
+  **Your voice** shows it (only with the experiment on); **Delete** removes the file (`voice_forget`).
+- **A chunk** (up to 30 s from the watch) is split before it is transcribed: speech is found with faster-whisper's
+  Silero voice activity model, each 1.5 s of speech (0.75 s apart) gets a voice embedding, a window close enough to the
+  profile is "You", and the rest are grouped by voice. A lone window between two of the same voice takes theirs; turns
+  under 0.8 s join their neighbor. Each turn is then transcribed on its own (cut halfway through the pause before the
+  next one), with the engine Voice input uses, so the text and its speaker always match. One voice throughout: one
+  transcription, as before. Transcript lines read `[01:02] You: ...` and `[01:05] Speaker 2: ...`, and the notes prompt
+  says what the labels mean (`meeting_writer._recorder`); the notes name a speaker from the meeting's guests or a name
+  said out loud, as they do for any transcript.
+- **Other people's voices** are kept only in the piece's memory while it comes in, so a person keeps their number
+  through the piece, and go with it when it is finished or dropped. A new piece starts at Speaker 2 again.
+- **The model** is WeSpeaker's ResNet34 (VoxCeleb, CC BY 4.0) as ONNX, 26.5 MB, from Hugging Face at a pinned
+  revision and checked against its SHA-256 (`voice_labels.MODEL`). It runs in Voice input's virtualenv with the
+  numpy and onnxruntime already there, so nothing new is installed; a Machine that transcribes with OpenAI gets that
+  virtualenv ready first (with the smaller Whisper model). It downloads the first time a clip or chunk needs it.
+- **Capped**: one chunk at a time, `nice -n 10`, 2 threads, and on Linux at most 2 GB of address space (it uses about
+  1 GB of it and 150 MB of memory), so it can never push the Machine into swap. The worker stops after 5 minutes
+  without work.
+
+Measured on the [eval](../evals/voice-labels/README.md) (synthetic conversations from public read speech, held-out
+speakers): 92.6% of turns get the right speaker and "You" is right on 92% of the turns it is given, at 925 CPU
+seconds per hour of audio (about a quarter of one core while listening) and 150 MB of memory. Heard through a
+different microphone than the profile was learned from, more of the owner's turns stay "Speaker n" (recall 69%) while
+others are still rarely taken for the owner.
 
 ## Errors
 

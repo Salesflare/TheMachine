@@ -1,96 +1,96 @@
 ---
 title: Live sprechen
 area: cards
-summary: Ein gesprochenes Gespräch mit The Machine über eine Aufgabe, mit der Stimme von OpenAI. Es findet im Chat der Aufgabe statt und sendet einen Entwurf erst, wenn du zustimmst.
+summary: Ein gesprochenes Gespräch mit The Machine über eine Aufgabe mit der Stimme von OpenAI. Es findet im Chat der Aufgabe statt. Ein Entwurf wird erst gesendet, wenn du zustimmst.
 covers: talk-live
-code: talk_live.py, talk-live-run.mjs, dashboard.html
+code: talk_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
-translated: b71a90ec653e27e0
+translated: 6c7c88a4d73e144d
 ---
 ## Gespräch starten
 
-Tippe im Chat einer Aufgabe auf die Welle neben dem Mikrofon und erlaube den Mikrofonzugriff, falls du gefragt wirst. Wenn in der Leiste **Live** steht, sprich wie bei einem Anruf. The Machine antwortet laut. Sprich einfach dazwischen, um sie zu unterbrechen.
+Tippe im Chat einer Aufgabe auf die Welle neben dem Mikrofon und erlaube den Mikrofonzugriff, wenn du dazu aufgefordert wirst. Wenn in der Leiste **Live** steht, sprich wie bei einem Anruf. The Machine antwortet laut. Sprich dazwischen, um sie zu unterbrechen.
 
-The Machine kennt diese Aufgabe: ihre Nachrichten, ihren Entwurf und ihren Chat. Außerdem kann sie deine anderen Aufgaben nachschlagen. Sag „als erledigt markieren“, „bis morgen um 9 Uhr zurückstellen“ oder „nicht nötig“, und sie führt es aus. Sag direkt danach „nein, doch nicht“, um es rückgängig zu machen. Die Uhrzeiten richten sich nach der Zeitzone deiner [Arbeitszeiten](work-hours.md).
+The Machine kennt diese Aufgabe: ihre Nachrichten, ihren Entwurf und ihren Chat. Außerdem kann sie deine anderen Aufgaben nachschlagen. Sag „Markiere diese Aufgabe als erledigt“, „Stell sie bis morgen um 9 Uhr zurück“ oder „Nicht nötig“, und sie führt es aus. Sag direkt danach „Nein, nicht das“, um es rückgängig zu machen. Die Uhrzeiten richten sich nach der Zeitzone deiner [Arbeitszeiten](work-hours.md).
 
-The Machine hört auf die Sprache der App und auf die Sprachen, die dein Browser aufführt. Husten, Geräusche und andere Sprachen lösen keine Antwort aus und erscheinen nicht im Transkript.
+The Machine hört auf die Sprache der App und auf die Sprachen, die dein Browser auflistet. Husten, Geräusche und andere Sprachen bleiben unbeantwortet und werden nicht transkribiert.
 
-In der Leiste findest du **Stummschalten** und **Beenden**. Verabschiede dich, und das Gespräch endet von selbst. Ein Gespräch dauert höchstens 10 Minuten. In der letzten Minute läuft ein Countdown. Starte erneut, um weiterzumachen.
+In der Leiste findest du **Stummschalten** und **Beenden**. Verabschiede dich, und das Gespräch endet von selbst. Ein Gespräch dauert bis zu 10 Minuten. In der letzten Minute läuft ein Countdown. Starte erneut, um weiterzusprechen.
 
-## Alle deine Aufgaben durchsprechen
+## Alle Aufgaben durchsprechen
 
-Tippe in der Seitenleiste auf **Sprechen** (auf dem Handy im Menü). The Machine sagt dir, wie viele Aufgaben noch warten, und geht die Aufgaben unter **Für dich** nacheinander durch, in der Reihenfolge deiner Liste. Sie sagt dir Bescheid, wenn eine Aufgabe mit dem Status **Wird vorbereitet…** bereit ist.
+Tippe in der Seitenleiste auf **Sprechen** (auf dem Handy im Menü). The Machine sagt dir, wie viele Aufgaben anstehen, und geht die Aufgaben unter **Für dich** nacheinander durch, in der Reihenfolge deiner Liste. Sie sagt dir Bescheid, wenn eine Aufgabe mit **Wird vorbereitet…** bereit ist.
 
 Fürs Sprechen gibt es eine eigene Seite: Die aktuelle Aufgabe steht oben, zusammen mit ihrem Entwurf und **Chat öffnen**.
 
-Bitte The Machine, einen Entwurf vorzulesen, zu ändern, zurückzustellen, als erledigt zu markieren oder zur nächsten Aufgabe zu wechseln. Was du über eine Aufgabe sagst, landet in ihrem Chat. Bei einer Gesprächspause nennt The Machine neue Aufgaben. Sag „füge eine Aufgabe hinzu …“, um eine hinzuzufügen, ohne deine Stelle zu verlieren.
+Bitte The Machine, einen Entwurf vorzulesen, zu ändern oder zurückzustellen, eine Aufgabe als erledigt zu markieren oder zur nächsten zu wechseln. Was du über eine Aufgabe sagst, erscheint in ihrem Chat. In einer Gesprächspause weist The Machine auf neue Aufgaben hin. Sag „Füge eine Aufgabe hinzu …“, um eine Aufgabe hinzuzufügen, ohne deinen Platz zu verlieren.
 
-Bei einer Aufräumaktion für Spam oder Newsletter nennt The Machine jede E-Mail in wenigen Worten und fragt, was damit geschehen soll. Antworte wie einer Person: „alles Spam“, „die zweite behalten“ oder „überspringen“, um sie zu überspringen. The Machine liest deine Auswahl vor und speichert sie erst, wenn du eindeutig zustimmst, zum Beispiel mit **Auswahl speichern**. Vorher ändert sich nichts.
+Beim Aufräumen von Spam oder Newslettern nennt The Machine jede E-Mail in wenigen Worten und fragt, was damit geschehen soll. Antworte ganz normal, zum Beispiel „Alles Spam“, „Die zweite behalten“ oder „Überspringen“, um sie unverändert zu lassen. The Machine liest deine Auswahl vor und speichert sie erst nach einer eindeutigen Zustimmung, zum Beispiel über **Auswahl speichern**. Vorher wird nichts geändert.
 
-Bei einem Schritt, den The Machine nicht per Sprache ausführen kann, etwa „Behalten“ oder „Abbrechen“ bei Abos, einer Anmeldung oder einem Entwurf zum Kopieren, sagt sie dir, dass du dafür den Bildschirm brauchst, und macht weiter. Als erledigt markieren und zurückstellen funktioniert weiterhin.
+Wenn ein Schritt nicht per Sprache möglich ist, etwa **Behalten** oder **Abbrechen** bei Abos, eine Anmeldung oder ein Entwurf zum Kopieren, sagt The Machine, dass du dafür zum Bildschirm wechseln musst, und fährt fort. Aufgaben lassen sich weiterhin als erledigt markieren und zurückstellen.
 
-Frag nach einer Person, Organisation, einem Projekt, Meeting oder Versprechen. The Machine sucht danach und zeigt es dir. Sie kann vorlesen, was direkt vor und nach einer Nachricht kam, oder Nachrichten danach auflisten, wer sie wann gesendet hat. Außerdem kann sie Aufgaben verwerfen, umbenennen oder wieder öffnen, auch solche unter **Erledigt / verworfen**. Bei allem anderen übergibt sie die Frage an den Chat einer neuen Aufgabe und sagt dir Bescheid, wenn die Antwort da ist.
+Frag nach einer Person, Organisation, einem Projekt, Meeting oder Versprechen. The Machine sucht danach und zeigt dir die Ergebnisse. Sie kann vorlesen, was direkt vor oder nach einer Nachricht kam, oder Nachrichten danach auflisten, wer sie wann gesendet hat. Außerdem kann sie Aufgaben verwerfen, umbenennen oder wieder öffnen, auch Aufgaben unter **Erledigt / verworfen**. Bei allen anderen Fragen übergibt sie die Frage an den Chat einer neuen Aufgabe und sagt dir die Antwort.
 
-The Machine merkt sich deine früheren Gespräche mit ihr. Frag „Was habe ich zum Offsite entschieden?“, und sie sagt dir, was du entschieden hast und wann. Das geht nur über **Sprechen** in der Seitenleiste.
+The Machine merkt sich frühere Gespräche mit dir. Frag zum Beispiel „Was hatte ich zum Offsite beschlossen?“, und sie sagt es dir und wann du es gesagt hast. Das geht nur über **Sprechen** in der Seitenleiste.
 
-Du kannst derweil andere Seiten öffnen: Die Leiste bleibt unten stehen, und über **Sprechen** kommst du zurück. Dieses Gespräch dauert höchstens 30 Minuten. Auf Computern und Android läuft es im Hintergrund weiter. Auf dem iPhone endet es, sobald die App nicht mehr auf dem Bildschirm zu sehen ist.
+Währenddessen kannst du andere Seiten öffnen: Die Leiste bleibt unten, und über **Sprechen** kommst du zurück. Dieses Gespräch dauert bis zu 30 Minuten. Auf Computern und Android läuft es im Hintergrund weiter. Auf dem iPhone wird es beendet, sobald die App nicht mehr auf dem Bildschirm zu sehen ist.
 
 ## Auf deiner Uhr
 
-Auf einer gekoppelten Wear OS-Uhr startest du das vollständige Sprechen aus der Seitenleiste über **Sprechen** auf dem Hauptbildschirm, die **Sprechen**-Kachel oder die Assistant-Taste der Uhr (nach den [Sofortantworten](wear-os.md#instant-answers), die per langem Drücken aufgerufen werden). The Machine geht dann nacheinander die Aufgaben unter **Für dich** durch und kümmert sich um Entwürfe, Nachschlagen, frühere Gespräche, „ausführen“ und „Fehler melden“. Wenn du eine Aufgabe auf der Uhr öffnest, kannst du außerdem **Sprechen** auswählen, um nur diese Aufgabe durchzusprechen.
+Auf einer gekoppelten Wear OS-Uhr startet **Sprechen** auf dem Hauptbildschirm, die Kachel **Sprechen** oder die Assistant-Taste der Uhr (nach den [Sofortantworten](wear-os.md#instant-answers)) das vollständige Sprechen über die Seitenleiste. Dabei geht The Machine die Aufgaben unter **Für dich** nacheinander durch und bearbeitet Entwürfe, Nachschlagefragen, frühere Gespräche, „Ausführen“ und „Fehler melden“. Wenn du eine Aufgabe auf der Uhr öffnest, kannst du außerdem **Sprechen** wählen, um nur diese Aufgabe durchzugehen.
 
-Für den Ton verwendet The Machine das Mikrofon und den Lautsprecher der Uhr oder, falls verbunden, Bluetooth-Kopfhörer. Die Live-Sitzung läuft in der App auf dem gekoppelten Handy. Ist das Handy nicht verbunden, zeigt die Uhr **Handy nicht verbunden** an und startet nicht.
+Für den Ton werden Mikrofon und Lautsprecher der Uhr verwendet. Wenn Bluetooth-Kopfhörer verbunden sind, kommen diese zum Einsatz. Die Live-Sitzung läuft in der gekoppelten Handy-App. Ist das Handy nicht verbunden, zeigt die Uhr **Handy nicht verbunden** an und startet nicht.
 
-Sprechen auf der Uhr zählt nicht als Entwurf auf dem Bildschirm angesehen. Wenn du einen Entwurf selbst lesen möchtest, öffne ihn auf deinem Handy oder Computer.
+Ein Gespräch über die Uhr zählt nicht als Entwurf, den du auf dem Bildschirm angesehen hast. Um einen Entwurf selbst zu lesen, öffne ihn auf deinem Handy oder Computer.
 
-Beim Senden gelten genau dieselben Regeln: Entwürfe werden vollständig vorgelesen, einschließlich aller Cc- und Bcc-Empfänger, Betreffzeilen, Dateien und Texte. Eine eindeutige Zustimmung ist erforderlich. **Rückgängig** zählt auf dem Uhrbildschirm und per Sprache herunter. Zu lange Entwürfe warten auf dem Bildschirm. Auf der Uhr siehst du **Live**, die aktuelle Aufgabe, **Stummschalten**, **Beenden** und den Countdown für die letzte Minute. Das Gespräch läuft bei ausgeschaltetem Bildschirm weiter und endet, wenn du dich verabschiedest. Weitere Informationen findest du unter [Wear OS-Uhr-App](wear-os.md).
+Beim Senden gelten genau dieselben Regeln: Entwürfe werden vollständig vorgelesen, mit allen Cc, Bcc, Betreffzeilen, Dateien und Texten. Eine eindeutige Zustimmung ist erforderlich. **Rückgängig** zeigt auf dem Bildschirm der Uhr einen Countdown an und funktioniert auch per Sprache. Zu lange Entwürfe warten auf dem Bildschirm. Die Uhr zeigt **Live**, die aktuelle Aufgabe, **Stummschalten**, **Beenden** und den Countdown der letzten Minute an. Das Gespräch läuft auch bei ausgeschaltetem Bildschirm weiter und endet, wenn du dich verabschiedest. Weitere Informationen findest du unter [Wear OS-Uhren-App](wear-os.md).
 
-## Etwas anfragen und nach Zustimmung senden
+## Fragen stellen und mit Zustimmung senden
 
-Bitte The Machine um etwas, zum Beispiel: „Schreib eine Antwort, dass Donnerstag passt.“ The Machine gibt die Anfrage so an den Chat der Aufgabe weiter, als hättest du sie eingetippt. Für den Chat gelten die üblichen Regeln.
+Bitte The Machine um etwas, zum Beispiel „Schreib eine Antwort, dass Donnerstag passt“, und sie gibt deine Bitte so an den Chat der Aufgabe weiter, als hättest du sie dort eingegeben. Für den Chat gelten die üblichen Regeln.
 
-Der Chat kann auch etwas nachschlagen, etwa die Öffnungszeiten eines Geschäfts. The Machine zeigt dir, dass sie gerade sucht, und du kannst währenddessen weitersprechen. Sobald die Antwort da ist, sagt sie dir Bescheid und nennt die Quelle.
+Der Chat kann auch Informationen nachschlagen, etwa die Öffnungszeiten eines Geschäfts. The Machine zeigt an, dass sie gerade sucht, und du kannst währenddessen weiterreden. Sobald die Antwort vorliegt, nennt The Machine das Ergebnis und die Quelle.
 
-Wenn du einen Entwurf senden möchtest, sag es. The Machine liest ihn vor, einschließlich der Empfänger, aller Cc- und Bcc-Empfänger, des Betreffs, aller Dateien und des Texts, und fragt zum Beispiel: „Diese Antwort per E-Mail an Sam senden?“ Das funktioniert auch, wenn dein Handy in der Tasche ist. Stimme eindeutig zu, zum Beispiel mit „Ja, senden“, und der Entwurf wird gesendet.
+Sag, wenn du einen Entwurf senden möchtest. The Machine liest ihn vor und nennt dabei, an wen er geht, alle Cc und Bcc, den Betreff, mögliche Dateien und den Text. Dann fragt sie zum Beispiel: „Diese Antwort per E-Mail an Sam senden?“ Das funktioniert auch, wenn dein Handy in der Tasche ist. Sag eindeutig Ja, zum Beispiel „Ja, senden“, und der Entwurf wird gesendet.
 
-- The Machine sendet genau den Entwurf, den sie vorgelesen hat. Falls sie eine Person, einen Cc- oder Bcc-Empfänger, eine Datei, einen Betrag, ein „nicht“ oder das Ziel eines Links ausgelassen hat, wird nichts gesendet. The Machine sagt dir, was sie übersehen hat. Wird etwas zweimal übersehen, wartet der Entwurf auf dem Bildschirm. Wenn sich der Entwurf ändert, liest The Machine ihn erneut vor und fragt noch einmal.
-- Ein Entwurf, der zu lang zum Vorlesen ist (über 4.000 Zeichen oder an mehr als 20 Personen), wartet auf dem Bildschirm. Eine Frage, die du nicht innerhalb von 3 Minuten beantwortest, läuft ab.
+- The Machine sendet genau den Entwurf, den sie vorgelesen hat. Wenn sie eine Person, Cc oder Bcc, eine Datei, einen Betrag, ein „nicht“ oder das Ziel eines Links ausgelassen hat, wird nichts gesendet. The Machine sagt dir, was gefehlt hat. Wenn etwas zweimal fehlt, wartet der Entwurf auf dich auf dem Bildschirm. Ändert sich der Entwurf, liest The Machine ihn erneut vor und fragt noch einmal.
+- Entwürfe, die zu lang zum Vorlesen sind (mehr als 4.000 Zeichen oder mehr als 20 Personen), warten auf dich auf dem Bildschirm. Eine Frage, die du nicht innerhalb von 3 Minuten beantwortest, läuft ab.
 - Ohne eindeutige Zustimmung wird nichts gesendet.
 - Einen Entwurf, den du bereits gesehen oder gehört hast, liest The Machine nicht noch einmal vor. Sie fragt nur, zum Beispiel: „An Pat senden?“
-- Sag „alle bereiten Entwürfe senden“, und The Machine nennt alle Empfänger in einer Frage. Mit einer Zustimmung werden alle gesendet.
-- Nach deiner Zustimmung zeigt Sprechen **Rückgängig** mit einem Countdown an. Tippe darauf oder sag „rückgängig“ oder „warte“.
-- Nach dem Senden sagt Sprechen „Gesendet.“ In der Aufgabe wird **Gesendet an** mit der Person und der Uhrzeit angezeigt. Wenn das Senden fehlschlägt, sagt Sprechen dir warum. Frag jederzeit „Wurde es gesendet?“: The Machine prüft es und rät nie.
+- Sag „Sende alle bereiten Entwürfe“, und The Machine nennt alle Empfänger in einer Frage. Mit einer Zustimmung werden alle gesendet.
+- Nach deiner Zustimmung zeigt Sprechen **Rückgängig** mit einem Countdown an. Tippe darauf oder sag „Rückgängig“ oder „Warte“.
+- Nach dem Senden sagt Sprechen „Gesendet“. Bei der Aufgabe wird für diese Person **Gesendet an** mit der Uhrzeit angezeigt. Wenn das Senden fehlschlägt, sagt Sprechen warum. Frag jederzeit „Wurde es gesendet?“. The Machine prüft es und rät nicht.
 
 Du kannst auch auf **Freigeben** tippen.
 
-Sag „ausführen“, um The Machine mit der Aufgabe zu starten, wie mit **Ausführen**. Sag „Fehler melden“, um einen Fehlerbericht zu senden, wie über **Fehler melden** in der Hilfe.
+Sag „Ausführen“, um The Machine mit der Aufgabe zu starten, wie über **Ausführen**. Sag „Fehler melden“, um einen Fehler zu melden, wie über **Fehler melden** in der Hilfe.
 
 ## Stimme auswählen
 
-Wähle in **Einstellungen** unter **Allgemein** und **Spracheingabe** eine **Stimme** aus und tippe auf „Abspielen“, um sie anzuhören. **Cedar** ist die Standardstimme. Die Cove-Stimme von ChatGPT ist nicht verfügbar.
+Wähle unter **Einstellungen** und **Allgemein** bei **Spracheingabe** eine **Stimme** aus und tippe auf „Wiedergabe“, um sie anzuhören. **Cedar** ist die Standardstimme. Die Stimme Cove von ChatGPT ist nicht verfügbar.
 
 ## Ein Eintrag im Chat
 
-Alles Gesprochene erscheint im Chat der Aufgabe unter dem Eintrag **Live gesprochen**, damit du es später noch einmal lesen kannst.
+Alles Gesprochene erscheint im Chat der Aufgabe unter der Zeile **Live gesprochen**, damit du es später nachlesen kannst.
 
-**Per Sprache üben** bei einem Meeting-Briefing (eine frühe Vorschau, standardmäßig ausgeschaltet) ist die Ausnahme: Dabei übst du mit einer simulierten Gegenseite. Es wird nichts gespeichert. The Machine kann dabei nichts nachschlagen oder senden ([Kalender](calendar.md)).
+**Per Sprache üben** bei einem Meeting-Briefing (eine frühe Vorschau, standardmäßig deaktiviert) ist die Ausnahme: Dabei übst du mit einer simulierten Gegenseite. Es wird nichts gespeichert, nichts nachgeschlagen und nichts gesendet ([Kalender](calendar.md)).
 
-## Was du brauchst
+## Voraussetzungen
 
-Für Live-Gespräche wird die Stimme von OpenAI verwendet. Deine Machine braucht dafür eine der folgenden Möglichkeiten:
+Für Live sprechen wird die Stimme von OpenAI verwendet. Deine Machine braucht daher eines davon:
 
-- Eine ChatGPT-Anmeldung: in den Tarifen enthalten, die sie anbieten.
-- Einen OpenAI-API-Schlüssel: OpenAI berechnet die Nutzung pro Minute, und die Leiste zeigt das an. Wenn beides verfügbar ist, verwendet deine Machine den Schlüssel.
+- Eine ChatGPT-Anmeldung: in den entsprechenden Tarifen enthalten.
+- Einen OpenAI-API-Schlüssel: OpenAI berechnet die Nutzung pro Minute, und die Leiste weist dich darauf hin. Wenn beides vorhanden ist, verwendet deine Machine den Schlüssel.
 
 Unter **Einstellungen**, **Allgemein** und **Spracheingabe** siehst du, ob Live sprechen bereit ist. Ohne OpenAI wird die Welle nicht angezeigt. Der Ton wird direkt von deinem Browser an OpenAI übertragen.
 
-## Wenn es nicht funktioniert
+## Wenn etwas nicht funktioniert
 
-- **Das Mikrofon ist blockiert**: Erlaube den Mikrofonzugriff für diese Website in den Einstellungen deines Browsers.
-- **Das Mikrofon ist für The Machine ausgeschaltet**: Aktiviere es in der Desktop-App in den Einstellungen deines Computers. Auf einem Mac: Systemeinstellungen, Datenschutz & Sicherheit, Mikrofon.
-- **Das Mikrofon konnte nicht gestartet werden**: Eine andere App verwendet es möglicherweise. Schließe die App und versuche es noch einmal.
+- **Das Mikrofon ist gesperrt**: Erlaube den Mikrofonzugriff für diese Website in den Browsereinstellungen.
+- **Das Mikrofon ist für The Machine deaktiviert**: Aktiviere es in den Einstellungen deines Computers. Auf dem Mac: Systemeinstellungen, Datenschutz & Sicherheit, Mikrofon.
+- **Das Mikrofon konnte nicht gestartet werden**: Möglicherweise wird es gerade von einer anderen App verwendet. Schließe diese App und versuche es noch einmal.
 - **Live sprechen konnte nicht gestartet werden**: Überprüfe deine ChatGPT-Anmeldung oder deinen OpenAI-Schlüssel und versuche es noch einmal.
-- **Sprechen hat zu lange zum Starten gebraucht** oder die KI auf deiner Machine **antwortet nicht**: Versuche es in einer Minute noch einmal.
+- **Der Start von Sprechen hat zu lange gedauert** oder die KI auf deiner Machine **antwortet nicht**: Versuche es in einer Minute noch einmal.
 - **Live sprechen hat die Verbindung verloren**: Starte erneut. Das Gesagte bleibt im Chat.
-- The Machine sagt, dass sie dich nicht versteht: Überprüfe dein Mikrofon oder tippe deine Nachricht in den Chat.
+- Wenn The Machine sagt, dass sie dich nicht versteht, überprüfe dein Mikrofon oder schreib im Chat.

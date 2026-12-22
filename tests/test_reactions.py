@@ -305,6 +305,24 @@ class Store(unittest.TestCase):
         self.assertFalse(rows[0]['mine'])  # the owner's 👍 is no answer: it still waits on them
         self.assertEqual(rows[0]['state'], 'unchecked')
 
+    def test_an_older_whatsapp_reaction_finds_its_message_by_its_words(self):
+        # stored before reactions were marked: wacli's words only. It goes on the latest earlier message of its chat
+        # that starts with them, however long ago, never on the same words in another chat; spacing, case, quotes,
+        # emoji and a cut-off's … don't stand in the way
+        said = whatsapp.whatsapp_event(WA, wa_raw('M1', 60 * 24 * 40, 'thanks a lot!! see you at 6'))
+        other = whatsapp.whatsapp_event(WA, {**wa_raw('M2', 8, 'thanks a lot!! see you at 6'), 'ChatJID': '999@g.us'})
+        liked = whatsapp.whatsapp_event(WA, wa_raw('R1', 5, 'Reacted 👍 to thanks a lot!! see you at 6'))
+        quoted = whatsapp.whatsapp_event(WA, wa_raw('M3', 60 * 24 * 10, '“Great news” 🎉  —  see   you SOON'))
+        loose = whatsapp.whatsapp_event(WA, wa_raw('R3', 3, 'Reacted ❤️ to great news — see you soon…'))
+        lone = whatsapp.whatsapp_event(WA, wa_raw('R2', 4, 'Reacted ❤️ to something not here'))
+        self.assertNotIn('reaction', liked['metadata'])
+        rows = self.add('home', said, other, liked, quoted, loose, lone)
+        views = {v['event_id']: v for v in self.store.event_views([rows[e['source_id']]['id'] for e in (said, other, liked, quoted, loose, lone)])}
+        view = lambda e: views[rows[e['source_id']]['id']]
+        self.assertEqual(view(liked)['react']['to'], view(said)['key'])
+        self.assertEqual(view(loose)['react']['to'], view(quoted)['key'])
+        self.assertEqual(view(lone)['react']['to'], '')  # its message isn't kept: the viewer shows nothing for it
+
     def test_follow_ups_never_take_a_reaction_as_a_reply(self):
         self.assertTrue(follow_ups.automated({'reaction': {'to': 'M1', 'emoji': '👍'}}))
         self.assertFalse(follow_ups.automated({'from': 'Mila Under <mila@north.example>'}))
@@ -323,8 +341,7 @@ class Viewer(unittest.TestCase):
                                    {'message_id': 'R1', 'reaction': {'to': 'M1', 'emoji': '👍'}})
         self.assertEqual(liked['react']['to'], 'M1')
         self.assertEqual(liked['react']['emoji'], '👍')
-        self.assertLessEqual(len(liked['react']['said']), reactions.SAID)
-        self.assertTrue(liked['react']['said'].endswith('…'))
+        self.assertEqual(set(liked['react']), {'to', 'emoji'})  # never the message's words again: it shows only as a badge
         mail = message_view.shape('gmail.message', {'body': 'Hi', 'title': 'Pricing'}, {'message-id': '<orig-1@mail.example>'})
         self.assertEqual(mail['key'], 'orig-1@mail.example')  # as In-Reply-To names it
 

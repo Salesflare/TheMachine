@@ -1,4 +1,4 @@
-"""The team brief's lines as to-dos (fleet_brief_todos.py): a told brief's line is a Work to-do in For you, or joins the
+"""The team brief's lines as to-dos (machine/fleet/brief_todos.py): a told brief's line is a Work to-do in For you, or joins the
 owner's open to-do about that company; Ask and Not needed on the to-do, and the old API (fleet_brief_hide, the Fleet's
 free question), settle it; a line the next brief no longer has settles by itself; Details shows only what the Team
 Graph shares. Made-up companies and people; a fake relay; nothing is sent anywhere."""
@@ -7,8 +7,8 @@ import json
 import unittest
 
 from test_fleet import NOW, TEAM, fleet, mail  # noqa: I001 - first: it puts the repository on the path
-import fleet_brief
-import fleet_brief_todos
+from machine.fleet import brief as fleet_brief
+from machine.fleet import brief_todos as fleet_brief_todos
 import test_fleet_brief as brief_fixture
 from pinned import pinned
 

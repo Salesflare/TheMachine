@@ -50,7 +50,7 @@ CREATE TABLE chat_handle_join(chat_id INTEGER, handle_id INTEGER);
 CREATE TABLE message(ROWID INTEGER PRIMARY KEY, guid TEXT, text TEXT, attributedBody BLOB, is_from_me INTEGER DEFAULT 0, date INTEGER,
   date_delivered INTEGER DEFAULT 0, date_read INTEGER DEFAULT 0, date_edited INTEGER DEFAULT 0, date_retracted INTEGER DEFAULT 0,
   error INTEGER DEFAULT 0, service TEXT DEFAULT 'iMessage', item_type INTEGER DEFAULT 0, handle_id INTEGER DEFAULT 0,
-  associated_message_guid TEXT, associated_message_type INTEGER DEFAULT 0, associated_message_emoji TEXT);
+  associated_message_guid TEXT, associated_message_type INTEGER DEFAULT 0, associated_message_emoji TEXT, thread_originator_guid TEXT);
 CREATE TABLE chat_message_join(chat_id INTEGER, message_id INTEGER);
 CREATE TABLE attachment(ROWID INTEGER PRIMARY KEY, transfer_name TEXT, mime_type TEXT, total_bytes INTEGER);
 CREATE TABLE message_attachment_join(message_id INTEGER, attachment_id INTEGER);
@@ -363,6 +363,18 @@ class Desktop(unittest.TestCase):
         self.rows(after=11, sent=[{'id': 'job1', 'guid': 'G-9'}])
         sender.join(5)
         self.assertEqual(result, {'message_id': 'imessage:G-9'})
+
+    def test_a_send_the_mac_never_took_is_refused_and_one_it_took_stays_unknown(self):
+        self.connect()
+        self.rows()
+        transport = imessage_send.ImessageTransport(self.app.config, outbox=self.outbox)
+        transport.WAIT = 0.01
+        action = {'kind': 'imessage', 'account_id': 'imessage', 'chat_id': DM, 'body': 'x'}
+        self.assertEqual(transport.send(action, {'id': 'j1'}), {'rejected': 'offline'})  # asleep since its last check-in
+        self.assertEqual(self.outbox.take('imessage'), [])  # and never handed out later
+        item = self.outbox.put('imessage', 'j2', DM, 'x')
+        self.outbox.take('imessage')
+        self.assertEqual(self.outbox.wait('j2', item, 0.01), {})
 
     def test_a_mac_asleep_or_off_says_so_calmly_and_sends_wait_for_nothing(self):
         self.connect()

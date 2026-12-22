@@ -1306,7 +1306,7 @@ class Upload(unittest.TestCase):
 class Privacy(unittest.TestCase):
     def test_browsing_never_goes_to_a_fleet_the_shared_graph_or_a_connected_ai(self):
         import ai_app
-        import fleet
+        from machine.fleet import core as fleet
         work = {**ACCOUNT, 'boundary': 'work:acme'}
         config = {'accounts': [work, {'id': 'mail', 'service': 'gmail', 'boundary': 'work:acme'}]}
         self.assertEqual(fleet.work_accounts(config), ['mail'])

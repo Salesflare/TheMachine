@@ -33,8 +33,9 @@ import sqlite3
 import time
 
 import crm_fields
-import fleet_learnings
-import fleet_trust as ft
+from machine.fleet import companies
+from machine.fleet import learnings as fleet_learnings
+from machine.fleet import trust as ft
 import graph
 from i18n import t
 from machine import stamps
@@ -43,7 +44,7 @@ import shared_graph_private
 from shared_graph_private import (ADDRESS, AUTOMATED_LABELS, ITEM_KINDS, MAIL_KINDS, addresses, automated_message, conversation_of,  # noqa: F401
                                   item_people, thread_of, unit_of, _kept_conversations)
 from machine.timing import _REQUEST_TIMING
-import network_crypto as nc
+from machine.fleet import network_crypto as nc
 import own_addresses
 import project_about
 import security_levels
@@ -119,7 +120,7 @@ FLEET_DELETE = {
     'team_blobs': 'DELETE FROM team_blobs WHERE fleet=?',
     'team_wants': 'DELETE FROM team_wants WHERE fleet=?',
     'share_out': 'DELETE FROM share_out WHERE fleet=?',
-    'fleet_learnings': 'DELETE FROM fleet_learnings WHERE fleet=?',  # team learnings (fleet_learnings.py)
+    'fleet_learnings': 'DELETE FROM fleet_learnings WHERE fleet=?',  # team learnings (machine/fleet/learnings.py)
     'fleet_learn_seen': 'DELETE FROM fleet_learn_seen WHERE fleet=?',
     'fleet_learn_read': 'DELETE FROM fleet_learn_read WHERE fleet=?',
     'fleet_learn_removed': 'DELETE FROM fleet_learn_removed WHERE fleet=?',
@@ -1693,12 +1694,10 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         return 'mail' if service in self.MAIL_SERVICES else 'calendar' if service in self.CALENDAR_SERVICES else service or 'other'
 
     def fleet_domains(self, fleet):
-        """The Fleet's own email domains: the members' account and work addresses (the owner's own account address
-        included, not the other addresses this Machine has connected)."""
-        found = self.fleets().get(self.ref(fleet)) or {}
-        emails = [e for m in found.get('members', []) for e in [m.get('account_email'), *([] if m.get('me') else m.get('emails', []))] if e]
-        own = self.own_domains() if hasattr(self, 'own_domains') else set()  # the owner's second company domain (acme.co)
-        return ({str(e).lower().rsplit('@', 1)[1] for e in emails if '@' in str(e)} | own) - graph.FREEMAIL
+        """The Fleet's own company's email domains (machine/fleet/companies.py), with the ones the owner added as their
+        company's too (acme.co)."""
+        fleets = self.fleets()
+        return companies.domains(fleets.get(self.ref(fleet)) or {}, fleets.values(), self.own_domains())
 
     def _company_accounts(self, fleet):
         """This Fleet's own company's Work connections: an address on one of the Fleet's domains (fleet_domains). A
@@ -1730,7 +1729,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         # the policy as the last round checked it (graph_policy): reading it here never writes, since a caller may be
         # inside its own write to the database
         require = self.graph_policy(group, trusted) if group and trusted is not None else list((self.meta('graph_policy:' + fleet) or {}).get('require') or [])
-        import fleet as fleet_module
+        from machine.fleet import core as fleet_module
         work, any_work = set(self.fleet_accounts(fleet)), set(fleet_module.work_accounts(self.config))
         company = self._company_accounts(fleet)
         chosen = self.meta('graph_conn:' + fleet) or {}
@@ -2602,7 +2601,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         for r in (records or [])[:MAX_RECORDS + fleet_learnings.MAX_ACTIVE + 200]:
             if not isinstance(r, dict) or not HEX.fullmatch(str(r.get('r'))):
                 continue
-            if r.get('t') in ('learning', 'unlearn'):  # team learnings (fleet_learnings.py): shown, and used as data in Work to-dos
+            if r.get('t') in ('learning', 'unlearn'):  # team learnings (machine/fleet/learnings.py): shown, and used as data in Work to-dos
                 learned = fleet_learnings.clean_record(r)
                 if learned:
                     rows.append((r['r'], r['t'], seal(json.dumps(learned))))
@@ -3126,7 +3125,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
 
     def graph_ask(self, fleet_ref, member_id, about, note):
         """Ask <name>: a handoff to the teammate closest to someone, about them. Inside the Fleet only."""
-        import fleet_requests
+        from machine.fleet import requests as fleet_requests
         group = next((g for g in (self.directory().get('fleets') or []) if g.get('id') == fleet_ref and g.get('kind') == 'work'), None)
         if not group or not self.member(fleet_ref, member_id):
             raise OwnerError('Not someone in that Fleet')

@@ -160,7 +160,7 @@ OWNER_ACTIONS = {
     'whats_new_seen',
     'whatsapp_photos',
 }
-# Warm intros and handoffs (fleet_requests.py): the owner's own, from their dashboard only.
+# Warm intros and handoffs (machine/fleet/requests.py): the owner's own, from their dashboard only.
 FLEET_REQUEST_ACTIONS = {
     *handoff_mail.ACTIONS,
     *task_pages.ACTIONS,
@@ -181,7 +181,7 @@ FLEET_REQUEST_ACTIONS = {
     'task_import',
 }
 OWNER_ACTIONS |= FLEET_REQUEST_ACTIONS
-# Friends (friends.py): adding, accepting, removing and blocking friends, and asking a friend when they are free.
+# Friends (machine/fleet/friends.py): adding, accepting, removing and blocking friends, and asking a friend when they are free.
 # Shared connectors (shared_connectors.py): sharing, OKs, replacing and stopping, from the owner's dashboard only.
 SHARE_ACTIONS = {
     'fleet_share',
@@ -226,7 +226,7 @@ CONTACT_ACTIONS = {
     'fleet_contact_send',
 }
 OWNER_ACTIONS |= CONTACT_ACTIONS
-# Family (family.py): asking when everyone is free, proposing a to-do or a plan. The owner's own, from their dashboard.
+# Family (machine/fleet/family.py): asking when everyone is free, proposing a to-do or a plan. The owner's own, from their dashboard.
 FAMILY_ACTIONS = {
     'family_event',
     'family_free',
@@ -277,8 +277,9 @@ SEARCH_ASK_ACTIONS = {
 }
 OWNER_ACTIONS |= SEARCH_ASK_ACTIONS
 # Voice input (voice_input.py): the owner's mic in the dashboard's message boxes, and its choices in Settings. The text
-# lands in the box; it never sends anything.
+# lands in the box; it never sends anything. voice_forget: Settings' Delete for the owner's voice profile (voice_labels.py).
 VOICE_ACTIONS = {
+    'voice_forget',
     'voice_prefs',
     'voice_prepare',
     'voice_status',

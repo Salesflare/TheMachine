@@ -71,7 +71,7 @@ class Woken(base.Base):
 
 class Drain(unittest.TestCase):
     def test_wakes_on_another_node_come_along_with_its_drain(self):
-        import fleet
+        from machine.fleet import core as fleet
         relay = fleet.NetworkClient.__new__(fleet.NetworkClient)
         relay.url, relay.urls, relay.drained, relay.clock = 'https://a.example/api/fleet', ['https://a.example/api/fleet', 'https://b.example/api/fleet'], 0, lambda: 10_000
         relay._call = lambda url, method, path, body, timeout: {'wakes': [{'source': 'slack', 'conversation': 'C0B'}]}

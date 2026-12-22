@@ -31,11 +31,11 @@ import urllib.parse
 import uuid
 
 import activity_log
-import fleet
+from machine.fleet import core as fleet
 import mail_senders
 import next_actions
 import task_invites
-from fleet_requests import card_reason
+from machine.fleet.requests import card_reason
 from i18n import t
 from machine import owner_name
 from machine import todo_states
@@ -269,7 +269,7 @@ class HandoffMail:
             self.soon(self.register)
         return True
 
-    # -- the Network round (fleet.py calls it with the task pages' round)
+    # -- the Network round (machine/fleet/core.py calls it with the task pages' round)
     def round(self):
         for step in (self.register, self.track, self.moves):
             try:

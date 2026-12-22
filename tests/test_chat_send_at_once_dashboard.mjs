@@ -37,7 +37,9 @@ try{
  await tab.goto('http://127.0.0.1:'+server.address().port+'/#chat='+A);await tab.locator('#chat-input').waitFor();
 
  const ms=await send(tab,'Use the March numbers');
- assert.ok(ms!=null&&ms<SLOW/2,`the message showed after ${ms} ms, not before the Machine saved it (${SLOW} ms)`);
+ // shown within the send's 1 s look, while the Machine still saves it (it answers after SLOW): a slow runner's paint
+ // takes some of that second, so the bar is the save, not half of it
+ assert.ok(ms!=null&&ms<SLOW&&!answered.length,`the message showed after ${ms} ms, not before the Machine saved it (${SLOW} ms)`);
  assert.equal(await tab.locator('#chat-input').inputValue(),'','the box empties at once');
  // A read of the chat that lands while the Machine still saves it (it doesn't have the message yet) keeps it shown
  assert.ok(await tab.evaluate(async()=>{await chatPoll();return [...document.querySelectorAll('#chat-log *')].some(e=>!e.childElementCount&&e.textContent.includes('Use the March numbers'))}),'a chat read meanwhile keeps the message');

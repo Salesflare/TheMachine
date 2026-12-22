@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Moves signal-pin.json to the newest signal-cli release (AsamK/signal-cli).
+"""Moves pins/signal-pin.json to the newest signal-cli release (AsamK/signal-cli).
 
     python3 scripts/signal_pin.py check              print the pinned and the newest tag
     python3 scripts/signal_pin.py bump [--verify]    pin the newest release; --verify also downloads every archive and

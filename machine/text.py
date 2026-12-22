@@ -387,11 +387,28 @@ def _attached(part):
     return str(part.get('mimeType') or '').lower() in ('message/rfc822', 'message/global')
 
 
+def mime_parts(payload, into=None):
+    """A message's parts in document order, the payload first, without recursion: a message nested thousands of parts
+    deep (a mail loop's bounces) reads like any other instead of failing on Python's recursion limit. `into(part)`:
+    whether that part's own parts are read too (all of them when None)."""
+    stack = [payload or {}]
+    while stack:
+        part = stack.pop()
+        if not isinstance(part, dict):
+            continue
+        yield part
+        if into is None or into(part):
+            stack.extend(reversed(part.get('parts') or ()))
+
+
+def _own_parts(payload):
+    """mime_parts without the messages attached to it: their parts are theirs."""
+    return mime_parts(payload, lambda part: not _attached(part))
+
+
 def _attached_messages(part):
     """The messages attached to one, not those inside them."""
-    if _attached(part):
-        return [part]
-    return [x for child in part.get('parts') or () for x in _attached_messages(child)]
+    return [p for p in _own_parts(part) if _attached(p)]
 
 
 def _header_value(part, name):
@@ -404,40 +421,31 @@ def body_parts(payload):
     every other part by itself, so a mailing list's plain footer never stands in for an HTML mail."""
     out = []
 
-    def leaves(part):
-        if _attached(part):
-            return
-        found = _part_text(part)
-        if found:
-            yield found
-        for child in part.get('parts') or ():
-            yield from leaves(child)
-
-    def one(found):
-        found = list(found)
+    def one(part):
+        found = [text for p in _own_parts(part) if (text := _part_text(p))]
         if found:
             out.append(('\n'.join(t for k, t in found if k == 'text/plain'), [t for k, t in found if k == 'text/html']))
 
-    def walk(part):
-        if _attached(part):
-            return
+    stack = [payload or {}]
+    while stack:  # no recursion: mime_parts
+        part = stack.pop()
+        if not isinstance(part, dict) or _attached(part):
+            continue
         kind, children = str(part.get('mimeType') or '').lower(), part.get('parts') or ()
-        if kind == 'multipart/alternative' or children and not kind:
-            one(leaves(part))
-        elif children:
-            for child in children:
-                walk(child)
+        if kind == 'multipart/alternative' or children and not kind or not children:
+            one(part)
         else:
-            one(leaves(part))
-
-    walk(payload or {})
+            stack.extend(reversed(children))
     return out
 
 
-def message_body(payload, subject='', people=''):
+FORWARDS_READ = 10  # attached messages read inside attached messages, when none has text of its own
+
+
+def message_body(payload, subject='', people='', *, _forwards=FORWARDS_READ):
     """A message's own text: each part's plain version or its HTML (email_body). A part that repeats another one's words
     (a sender that puts both versions side by side) is left out. With no text of its own, the messages attached to it
-    are what it sends, each under its own header, as a forward in the text has them."""
+    are what it sends, each under its own header, as a forward in the text has them (FORWARDS_READ deep)."""
     parts = [(p, h, email_body(p, h, subject, people)) for p, h in body_parts(payload)]
     said = [_words(google_links.ADDED.sub('', text)) for _, _, text in parts]
     kept = []
@@ -449,10 +457,10 @@ def message_body(payload, subject='', people=''):
             twice = len(said[n]) > 40 and any(said[n] in s and len(said[n]) * 2 < len(s) for s in others)
         if said[n] and not twice:
             kept.append(text)
-    if not kept:
+    if not kept and _forwards:
         for part in _attached_messages(payload or {}):
             inner = (part.get('parts') or [part])[0]
-            text = message_body(inner, _header_value(inner, 'subject'))
+            text = message_body(inner, _header_value(inner, 'subject'), _forwards=_forwards - 1)
             if text.strip():
                 names = [f'{name}: {value}' for name in ('From', 'Date', 'Subject', 'To') if (value := _header_value(inner, name))]
                 kept.append('\n'.join(['---------- Forwarded message ---------', *names, '', text]))
@@ -466,7 +474,7 @@ def message_attachments(payload):
     """Real attachments of a Gmail message, without embedded signature/logo images. A message attached to it too, named
     by its subject when it has no name, and the files in it."""
     found = []
-    def walk(part):
+    for part in mime_parts(payload):
         body, name = part.get('body') or {}, part.get('filename')
         if not name and _attached(part) and part.get('parts'):
             name = (_header_value(part['parts'][0], 'subject') or 'message') + '.eml'
@@ -477,42 +485,32 @@ def message_attachments(payload):
             if not embedded:
                 found.append({'part': str(part.get('partId', '')), 'name': name[:200],
                               'mime': part.get('mimeType', 'application/octet-stream')[:100], 'size': int(body.get('size') or 0)})
-        for child in part.get('parts', []):
-            walk(child)
-    walk(payload or {})
     return found[:20]
 
 
 def message_images(payload):
     """Embedded images by Content-ID, so an HTML email can show them: {cid: partId}."""
     found = {}
-    def walk(part):
+    for part in mime_parts(payload):
         body = part.get('body') or {}
         headers = {h['name'].lower(): h.get('value', '') for h in part.get('headers', [])}
         cid = headers.get('content-id', '').strip().strip('<>')
         if cid and part.get('mimeType') in ATTACHMENT_INLINE - {'application/pdf'} and (body.get('attachmentId') or body.get('data')):
             found[cid[:300]] = str(part.get('partId', ''))
-        for child in part.get('parts', []):
-            walk(child)
-    walk(payload or {})
     return dict(list(found.items())[:50])
 
 
 def message_html(payload):
     """The message's own HTML body (not an attached .html file), or ''. With no HTML part, a text part that is HTML
     (markup_html): it reads in the same frame as an HTML part, never as literal tags."""
-    def walk(part):
-        if _attached(part):
-            return ''
+    found = ''
+    for part in _own_parts(payload):
         if part.get('mimeType') == 'text/html' and not part.get('filename') and (part.get('body') or {}).get('data'):
             data = part['body']['data']
-            return base64.urlsafe_b64decode(data + '=' * (-len(data) % 4)).decode('utf-8', errors='replace')
-        for child in part.get('parts', []):
-            found = walk(child)
+            found = base64.urlsafe_b64decode(data + '=' * (-len(data) % 4)).decode('utf-8', errors='replace')
             if found:
-                return found
-        return ''
-    found = walk(payload or {}) or next((m for plain, _ in body_parts(payload) if (m := markup_html(plain))), '')
+                break
+    found = found or next((m for plain, _ in body_parts(payload) if (m := markup_html(plain))), '')
     return found[:1_000_000]
 
 

@@ -15,7 +15,7 @@ translated: 849b22af0209212d
 - **动态**：The Machine为你执行的所有操作，按时间从近到远排列。请参阅[动态](activity.md)。
 - **通知**：通知会送达哪些地方，以及你的工作时间。请参阅[通知](notifications.md)和[工作时间](work-hours.md)。
 - **写作**：签名和写作风格。请参阅[写作](writing.md)。
-- **应用**：The Machine的手机和电脑应用，以及你已连接的Claude、ChatGPT等AI，还有每个应用可以执行的操作。在电脑上，这里会列出适用于Windows、Mac和Linux的桌面应用，提供Windows和Linux版的**下载**入口，以及Mac版的**Mac App Store**入口，并标出适用于**这台电脑**的应用。请参阅[移动应用](mobile-app.md)、[桌面应用](desktop-app.md)和[连接其他AI](ai-connections.md)。
+- **应用**：The Machine的手机和电脑应用，以及你已连接的Claude、ChatGPT等AI，还有每个应用可以执行的操作。在电脑上，这里会列出适用于Windows、Mac和Linux的桌面应用，提供Windows和Linux版的**下载**入口，以及Mac版的**Mac App Store**入口，并标出适用于**这台电脑**的应用。请参阅[手机应用](mobile-app.md)、[桌面应用](desktop-app.md)和[连接其他AI](ai-connections.md)。
 - **模型**：为你阅读和起草内容的AI，以及它的限制。请参阅[模型](model.md)。这里还会显示**Codex和Claude Code**：请参阅[将待办转交给Claude Code或Codex](hand-to-agent.md)。下方还有**按含义搜索**。
 
 没有内容可显示的标签页会隐藏。

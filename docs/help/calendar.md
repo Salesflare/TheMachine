@@ -20,7 +20,7 @@ A meeting on two calendars shows once. A calendar someone shared with you shows 
 
 A plan made together is one promise, marked "With" and their name. A promise about a meeting that day with the same person sits on that meeting's row.
 
-**Overdue** comes first. A meeting with an open to-do shows it: **Prep ready**, **Preparing** or **To-do**. A to-do that looks done (you already answered, or its run found it done) is not shown as **Due**.
+**Overdue** comes first. A meeting with an open to-do shows it: **Prep ready**, **Preparing** while The Machine works on it, or **To-do**. A to-do that looks done (you already answered, or its run found it done) is not shown as **Due**.
 
 ## Agenda, week or month
 
@@ -35,6 +35,8 @@ In the week grid, events at the same time sit side by side while each stays read
 ## Open something
 
 Click a row to open its to-do's chat, the promise, the trip or event, or the meeting. A meeting you can't change here, like someone else's or one with guests, shows its details: when, where and who. Someone your Graph knows, and the organizations and projects the meeting is on, are links to their page. Someone the invite gives no name shows by the name your Graph has for them, else by their address.
+
+On a meeting with a to-do, the row opens the meeting and its label (**To-do**, **Prep ready**) opens the to-do. On a phone, open the meeting and tap its to-do under **To-do**.
 
 **Open in Google Calendar** (or **Open in Outlook**) in the **⋮** menu at the top right opens it there. Looking changes nothing.
 

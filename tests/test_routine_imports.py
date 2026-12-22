@@ -348,7 +348,7 @@ class Sorting(unittest.TestCase):
             self.assertTrue({'origin', 'accepted_at', 'old_job'} <= {r[1] for r in db.execute('PRAGMA table_info(routines)')})
 
     def test_turning_a_job_off_only_turns_that_job_off(self):
-        text = (Path(__file__).parent.parent / 'openclaw-cron-off.mjs').read_text()
+        text = (Path(__file__).parent.parent / 'helpers' / 'openclaw-cron-off.mjs').read_text()
         self.assertIn("callGatewayFromCli('cron.update'", text)
         self.assertIn('patch:{enabled:false}', text)
         for other in ('cron.remove', 'cron.run', 'cron.add', 'enabled:true'):

@@ -2,8 +2,8 @@
 <title>The Machine · To-dos</title>
 <meta name="theme-color" content="#1b1c1f">
 <script>
-// The mobile app (its WebView says TheMachineApp/<n>), and the desktop app from the Mac App Store (its
-// desktop/src/dash.rs, NO_BUY, which marks the page itself): nothing that leads to buying is shown in them ([data-buy]).
+// The mobile app (WebView TheMachineApp/<n>) and the Mac App Store desktop app (desktop/src/dash.rs NO_BUY marks
+// the page): nothing that leads to buying shows in them ([data-buy]).
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
 // One to-do on its own (?compact=1#card=<id>, todos-compact.js): nothing shows until that part is in
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
@@ -85,6 +85,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/events-message.css*/
 /*@include dashboard/events-receipt-art.css*/
 /*@include dashboard/events-reactions.css*/
+/*@include dashboard/events-quote.css*/
 /*@include dashboard/events-react-picker.css*/
 /*@include dashboard/events-mention-picker.css*/
 /*@include dashboard/events-message-call.css*/
@@ -259,6 +260,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/events-conv-people.js*/
 /*@include dashboard/events-person-pop.js*/
 /*@include dashboard/events-reactions.js*/
+/*@include dashboard/events-quote.js*/
 /*@include dashboard/events-react-picker.js*/
 /*@include dashboard/events-mention-picker.js*/
 /*@include dashboard/events-message-call.js*/
@@ -375,6 +377,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/inbox-dock.js*/
 /*@include dashboard/inbox-fresh.js*/
 /*@include dashboard/inbox-link.js*/
+/*@include dashboard/inbox-move.js*/
 /*@include dashboard/shell-page-head.js*/
 /*@include dashboard/fleet-rules.js*/
 /*@include dashboard/fleet-requests.js*/

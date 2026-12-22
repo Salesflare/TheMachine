@@ -13,7 +13,8 @@ from sources import SourceError
 
 ALL_REFUSED = 10  # a page of at least this many rows, every one refused: the source changed, so it fails visibly
 SKIPPED = object()  # what Skips.take gives for a row it set aside
-MALFORMED = (KeyError, TypeError, ValueError, AttributeError, IndexError)  # a field missing or of the wrong type
+# a field missing or of the wrong type, or a row nested deeper than a reader can follow
+MALFORMED = (KeyError, TypeError, ValueError, AttributeError, IndexError, RecursionError)
 
 
 class Skips(collections.Counter):

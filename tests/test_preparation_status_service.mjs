@@ -7,8 +7,8 @@ import {mkdtempSync, writeFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {PassThrough} from 'node:stream';
-import {installed, serve} from '../preparation-status-service.mjs';
-import {handle} from '../preparation-run.mjs';
+import {installed, serve} from '../helpers/preparation-status-service.mjs';
+import {handle} from '../helpers/preparation-run.mjs';
 
 const id = n => String(n).repeat(32);
 const wait = ms => new Promise(done => setTimeout(done, ms));

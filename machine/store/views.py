@@ -66,7 +66,7 @@ from machine.store import outcomes
 from machine.store import history as history_store
 from machine.store import graph_identifiers
 from machine import names, stamps
-from machine import reply_target
+from machine import reactions, reply_target
 from machine.store.cards import source_kind, source_lead, use_view
 from machine.store.conversation import ConversationStore
 from machine.store.decisions import checking_in, delivery_rows, delivery_state, handoff_wait, handoffs_of, owner_area_open, skill_update_view, UNDO_MERGE
@@ -262,6 +262,35 @@ def call_view(kind, m):
     return {'call': {'media': 'video' if m.get('media') == 'video' else 'audio',
                      'outcome': m.get('outcome') if m.get('outcome') in ('answered', 'missed', 'no_answer') else 'missed',
                      'secs': secs if isinstance(secs, int) and secs > 0 else 0}}
+
+
+LEGACY_REACTION_LOOKBACK = 2000  # earlier messages of its chat an older reaction is matched against, newest first
+
+
+def legacy_reaction_targets(db, rows):
+    """{event id: the message id it reacts to} for WhatsApp reactions stored before reactions were marked: wacli's text
+    ("Reacted 👍 to <words>", reactions.WACLI) names its message only by its words. The latest earlier message of the
+    same chat that starts with those words, as written or as reactions.words_key reads them, so the viewer puts the
+    reaction on it as a badge too."""
+    found = {}
+    for r in rows:
+        old = reactions.WACLI.match(r['body'] or '') if r['kind'] == 'whatsapp.message' else None
+        m = json.loads(r['metadata']) if old else {}
+        words = r['body'][old.end():].strip().removesuffix('…').removesuffix('...').rstrip() if old else ''
+        if not words or reactions.KEY in m or m.get('media_type') or not m.get('chat_id'):
+            continue
+        said = reactions.words_key(words)
+        # bodies may be sealed (message_seal.py): compared once read, never in SQL
+        for o in db.execute("SELECT body,metadata FROM events WHERE account_id=? AND kind='whatsapp.message' AND deleted=0 AND id!=? "
+                            "AND json_extract(metadata,'$.chat_id')=? AND occurred_at<=? ORDER BY occurred_at DESC LIMIT ?",
+                            (r['account_id'], r['id'], m['chat_id'], r['occurred_at'], LEGACY_REACTION_LOOKBACK)):
+            body = str(o['body'] or '')
+            if reactions.WACLI.match(body) or not (body.startswith(words) or said and reactions.words_key(body).startswith(said)):
+                continue
+            if key := reactions.key_of(json.loads(o['metadata'])):
+                found[r['id']] = key
+                break
+    return found
 
 
 def sender_first_name(metadata):
@@ -553,6 +582,8 @@ class ViewsStore(ConversationStore):
             rows = slack_named(db, rows, lambda r, names: message_view.mention_view(r['body'], names, mentions))
             wa_nodes = message_view.whatsapp_mention_nodes(db, [json.loads(r['metadata']) for r in rows if r['kind'] == 'whatsapp.message'])
             delivery = message_delivery.for_messages(db, self.accounts, rows)
+            legacy_rx = legacy_reaction_targets(db, rows)
+            quoted = message_view.quoted_messages(db, [r for r in rows if r['kind'] in CHAT_KINDS])  # a reply's quote on top of it
             accounts = {a['id']: a for a in self.accounts}
             rx_targets = {}
             for r in rows:
@@ -619,6 +650,10 @@ class ViewsStore(ConversationStore):
                            **({'send_local': True} if m.get('sent_echo') else {}),
                            **({'reply': 'follow_up' if mine else 'reply'} if reply_target.target(r['kind'], r['account_id'], m, r['title'], mine, self.accounts) else {}),
                            **chat_view(r['kind'], m, body, r['occurred_at']), **call_view(r['kind'], m)}, m))
+            if result[-1].get('react') and r['id'] in legacy_rx:
+                result[-1]['react']['to'] = legacy_rx[r['id']]
+            if r['id'] in quoted and not r.get('deleted'):
+                result[-1]['quote'] = quoted[r['id']]
             if result[-1].get('key') or result[-1].get('react'):
                 # Provider IDs can repeat in another account or Telegram chat. Never cross-attach reactions.
                 group = m.get('chat_id') or m.get('channel_id') or ''

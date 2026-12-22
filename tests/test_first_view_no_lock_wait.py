@@ -155,7 +155,7 @@ class FirstViewNoLockWait(unittest.TestCase):
 
     def test_a_sealed_table_made_meanwhile_gets_its_guards_without_holding_a_page(self):
         port = self.serve()
-        with sqlite3.connect(self.path) as db:  # as joining the Network does while the first import runs (network.py)
+        with sqlite3.connect(self.path) as db:  # as joining the Network does while the first import runs (machine/fleet/network.py)
             db.execute('CREATE TABLE network_replies(ask_id TEXT PRIMARY KEY,body TEXT NOT NULL,at TEXT NOT NULL)')
         held = self.hold()
         self.assert_answered(self.view(port))  # each waited here to make the guards, and all but one then failed

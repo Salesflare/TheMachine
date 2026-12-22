@@ -244,7 +244,7 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
     config = json.loads(config_path.read_text())
     data = config_path.parent
     keys = {Path(p).expanduser().resolve() for name, p in (config.get('credentials') or {}).items() if name not in HOSTED_ONLY}
-    from network import keys_path
+    from machine.fleet.network import keys_path
     network_key = keys_path(config)
     if network_key:
         keys.add(network_key.resolve())
@@ -345,7 +345,7 @@ def telegram(openclaw_home=None):
 
 def network_identity(config):
     """Whether this Machine has keys on The Machine Network (network-keys.json): they are its identity there."""
-    from network import keys_path
+    from machine.fleet.network import keys_path
     found = keys_path(config)
     return bool(found and found.is_file())
 

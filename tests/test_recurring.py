@@ -295,8 +295,14 @@ class Series(unittest.TestCase):
         with self.store.connect() as db:
             db.execute("INSERT INTO facts(text,decision_id,created_at) VALUES('Sends the board update every first Monday','x','2026-10-01T00:00:00+00:00')")
             db.execute("INSERT INTO facts(text,decision_id,created_at) VALUES('Lives in Ghent','y','2026-10-01T00:00:00+00:00')")
+        asked = []
+        self.app.recurring_judge = lambda prompt: asked.append(prompt) or '1'
         self.assertEqual(self.app.recurring_offers_step(), 1)
+        self.assertEqual(len(asked), 1)
+        self.assertIn('1. Sends the board update every first Monday', asked[0])
+        self.assertNotIn('Ghent', asked[0])  # no rhythm in it: never asked about
         self.assertEqual(self.app.recurring_offers_step(), 0)  # once
+        self.assertEqual(len(asked), 1)  # and judged once
         with self.store.connect() as db:
             offer = r.offer_view(db)
         self.assertEqual((offer['title'], offer['rule']), ('Sends the board update', {'unit': 'month', 'n': 1, 'nth': 1}))
@@ -306,15 +312,94 @@ class Series(unittest.TestCase):
             self.assertIsNone(r.offer_view(db))
         self.assertEqual((self.open_cards(), self.series()), ([], []))
 
-    def test_offer_prefers_commitments_and_skips_rules_and_ended_notes(self):
+    def test_offer_skips_rules_and_ended_notes(self):
         with self.store.connect() as db:
-            db.execute("INSERT INTO facts(text,decision_id,created_at,fact_kind) VALUES('Waters the office plants every Friday','a','2026-10-01T00:00:00+00:00','fact')")
             db.execute("INSERT INTO facts(text,decision_id,created_at,fact_kind) VALUES('Runs payroll every first Monday','b','2026-10-01T00:00:00+00:00','commitment')")
             db.execute("INSERT INTO facts(text,decision_id,created_at,fact_kind,valid_until) VALUES('Sends the pilot recap every week','c','2026-10-01T00:00:00+00:00','commitment','2026-10-01')")
             db.execute("INSERT INTO facts(text,decision_id,created_at,kind) VALUES('Checks the backups every Monday','d','2026-10-01T00:00:00+00:00','draft')")
+        self.app.recurring_judge = lambda prompt: '1'
         self.assertEqual(self.app.recurring_offers_step(), 1)
         with self.store.connect() as db:
             self.assertEqual(r.offer_view(db)['title'], 'Runs payroll')
+
+    def test_note_candidates_keep_only_holding_learned_notes(self):
+        with self.store.connect() as db:
+            db.execute("INSERT INTO facts(text,decision_id,created_at,valid_until) VALUES('Sends the board update every first Monday','e','2026-10-01T00:00:00+00:00','2026-12-31')")
+            db.execute("INSERT INTO facts(text,decision_id,created_at,valid_until) VALUES('Waters the plants every Friday','f','2026-10-01T00:00:00+00:00','2026-11-30')")
+            db.execute("INSERT INTO facts(text,decision_id,created_at,merged_into) VALUES('Calls the bank every Monday','g','2026-10-01T00:00:00+00:00','1')")
+            db.execute("INSERT INTO facts(text,decision_id,created_at,removed_at) VALUES('Books the gym every Tuesday','h','2026-10-01T00:00:00+00:00','2026-10-02')")
+            texts = [c['text'] for c in r.note_candidates(db, dt.date(2026, 12, 1))]
+        self.assertEqual(texts, ['Sends the board update every first Monday'])
+
+    # A rhythm in a note's words is not a task: terms of a deal, a charge that renews by itself and someone else's duty
+    # read as "each month" too. Only what the owner does themselves is offered, as the small model judges it.
+    NOTES = ('A partner gets 30% of what the company is paid, for life, credited to their partner account each month in which charges succeed.',
+             'Your design tool subscription renews by itself every month.',
+             'Your accountant files the VAT return every month.',
+             'You pay the cleaner on the 1st of each month.')
+
+    def add_notes(self):
+        with self.store.connect() as db:
+            for n, text in enumerate(self.NOTES):
+                db.execute("INSERT INTO facts(text,decision_id,created_at,fact_kind) VALUES(?,?,'2026-10-01T00:00:00+00:00','fact')", (text, f'n{n}'))
+
+    def test_only_what_the_owner_does_is_offered(self):
+        self.add_notes()
+        asked = []
+        # newest first: the cleaner is 1, the accountant 2, the subscription 3, the partner's commission 4
+        self.app.recurring_judge = lambda prompt: asked.append(prompt) or '1'
+        self.assertEqual(self.app.recurring_offers_step(), 1)
+        for text in self.NOTES:
+            self.assertIn(text, asked[0])
+        for words in ('owner themselves', 'renews by itself', 'commission', 'another person', 'no suggestion is better than a wrong one'):
+            self.assertIn(words, asked[0])
+        with self.store.connect() as db:
+            offer = r.offer_view(db)
+            skipped = db.execute("SELECT count(*) FROM recurring_offers WHERE status='skipped' AND decided_at IS NOT NULL").fetchone()[0]
+        self.assertEqual((offer['title'], offer['rule']), ('You pay the cleaner.', {'unit': 'month', 'n': 1}))
+        self.assertEqual(skipped, 3)
+        self.act('recurring_offer', key=offer['key'], choice='no')
+        self.assertEqual(self.app.recurring_offers_step(), 0)
+        self.assertEqual(len(asked), 1)  # the skipped ones are never judged again, nor shown
+        with self.store.connect() as db:
+            self.assertIsNone(r.offer_view(db))
+
+    def test_no_answer_offers_nothing_and_asks_again_later(self):
+        self.add_notes()
+        for reply in ('Sure, the cleaner one.', RuntimeError('model down')):
+            def judge(prompt, reply=reply):
+                if isinstance(reply, Exception):
+                    raise reply
+                return reply
+            self.app.recurring_judge = judge
+            self.assertEqual(self.app.recurring_offers_step(), 0)
+            with self.store.connect() as db:
+                self.assertEqual(db.execute('SELECT count(*) FROM recurring_offers').fetchone()[0], 0)
+        self.app.recurring_judge = lambda prompt: '0'
+        self.assertEqual(self.app.recurring_offers_step(), 0)
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM recurring_offers WHERE status='skipped'").fetchone()[0], 4)
+            self.assertIsNone(r.offer_view(db))
+
+    def test_an_open_offer_from_before_the_judgment_is_judged_and_cleared(self):
+        self.add_notes()
+        with self.store.connect() as db:
+            fid = db.execute("SELECT id FROM facts WHERE text LIKE 'A partner%'").fetchone()[0]
+            db.execute("INSERT INTO recurring_offers(key,source,title,text,rule,anchor,created_at) VALUES(?,'fact','A partner gets 30%','A partner gets 30%','{\"unit\": \"month\", \"n\": 1}','2026-11-10','2026-11-01T00:00:00+00:00')",
+                       (f'fact:{fid}',))
+            self.assertEqual(r.offer_view(db)['title'], 'A partner gets 30%')
+        self.app.recurring_judge = lambda prompt: '1'
+        self.app.recurring_offers_step()
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM recurring_offers WHERE key=?', (f'fact:{fid}',)).fetchone()[0], 'skipped')
+            self.assertEqual(r.offer_view(db)['title'], 'You pay the cleaner.')
+
+    def test_answer_reading(self):
+        self.assertEqual(r.owner_tasks_answer(' 1, 3 ', 3), {0, 2})
+        self.assertEqual(r.owner_tasks_answer('0', 3), set())
+        self.assertEqual(r.owner_tasks_answer('7', 3), set())
+        self.assertIsNone(r.owner_tasks_answer('', 3))
+        self.assertIsNone(r.owner_tasks_answer('1 and 3', 3))
 
     def test_offer_from_a_rhythm_repeats_the_open_one(self):
         with self.store.connect() as db:

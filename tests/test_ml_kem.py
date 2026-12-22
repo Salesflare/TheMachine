@@ -5,7 +5,7 @@ from pathlib import Path
 from time import perf_counter
 from unittest.mock import patch
 
-import ml_kem as kem
+from machine.fleet import ml_kem as kem
 
 VECTORS = json.loads((Path(__file__).with_name('fixtures') / 'ml_kem_768_acvp.json').read_text())
 

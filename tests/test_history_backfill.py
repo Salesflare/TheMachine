@@ -366,6 +366,33 @@ class MailHistory(Base):
         self.assertEqual([p.get('pageToken') for r, p in FakeGmail.reads if r == 'messages'], [None, None])
         self.assertEqual(self.rows('SELECT source_id,history FROM events ORDER BY source_id'), [('m1', 1)])
 
+    def test_a_message_it_cannot_read_is_skipped_and_the_walk_goes_on(self):
+        # one message that failed to parse raised out of every step: the walk retried that page forever, and the
+        # mailbox longest without a step went first each time, so every other mailbox's history stopped too
+        self.first_look_over()
+        with self.store.connect() as db:
+            db.execute('INSERT INTO checkpoints(account_id,state) VALUES(?,?)', ('work', json.dumps({'mode': 'incremental', 'after': 1793350800})))
+        deep = mail(2, '2026-09-01T10:00:00+00:00')
+        for _ in range(2000):
+            deep['payload'] = {'mimeType': 'multipart/mixed', 'headers': deep['payload'].pop('headers'), 'parts': [deep['payload']]}
+        FakeGmail.messages = {'m1': mail(1, '2026-10-20T10:00:00+00:00'), 'm2': deep, 'm3': mail(3, '2026-08-01T10:00:00+00:00'),
+                              'm4': mail(4, '2026-07-01T10:00:00+00:00')}
+        FakeGmail.pages = {None: {'messages': [{'id': 'm1'}, {'id': 'm2'}, {'id': 'm3'}], 'nextPageToken': 'p2'}, 'p2': {'messages': [{'id': 'm4'}]}}
+
+        def event(account, raw, config=None):
+            if raw['id'] == 'm3':
+                raise RecursionError('maximum recursion depth exceeded')
+            return a.message_event(account, raw, config)
+        self.app.HISTORY_SOURCES = {**self.app.HISTORY_SOURCES, 'mail': (FakeGmail, event)}
+        with mock.patch.object(self.app, 'history_bookings', return_value=False):
+            self.assertTrue(self.app.history_step())
+            self.assertTrue(self.app.history_step())
+        self.assertEqual(self.rows('SELECT source_id,history FROM events ORDER BY source_id'), [('m1', 1), ('m2', 1), ('m4', 1)])
+        with self.store.connect() as db:
+            found = history.get(db, 'work')
+        self.assertTrue(found['done_at'])
+        self.assertEqual(found['state']['skipped_rows'], {'invalid_message': 1})  # counted, never the message itself
+
     def test_outlook_reads_the_same_window(self):
         calls = []
         with mock.patch.object(ms_graph, 'call', side_effect=lambda *x, **k: calls.append(x[4]) or {'value': []}):

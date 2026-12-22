@@ -2176,5 +2176,5 @@ class Importer:
 
 
 def fleet_module():
-    import fleet
+    from machine.fleet import core as fleet
     return fleet

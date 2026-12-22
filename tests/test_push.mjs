@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {mkdtempSync, statSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {vapidKeys, vapidHeader, encrypt, send} from '../push-send.mjs';
+import {vapidKeys, vapidHeader, encrypt, send} from '../helpers/push-send.mjs';
 
 const keyFile = mkdtempSync(tmpdir() + '/push-') + '/vapid.json';
 const keys = vapidKeys(keyFile);
@@ -44,6 +44,7 @@ let seen;
 assert.equal(await send(subscription, {title: 't'}, keys, async (url, init) => { seen = init; return {status: 201}; }), 201);
 assert.equal(seen.headers['Content-Encoding'], 'aes128gcm'); assert.equal(seen.headers.TTL, '86400');
 assert.equal(await send(subscription, {title: 't'}, keys, async () => { throw new Error('offline'); }), 0);
+assert.equal(await send(subscription, {title: 't'}, keys, async () => { throw new DOMException('slow', 'TimeoutError'); }), 504);  // it may have it
 // Each device's payload carries its own name (shown), which its service worker says back once it showed it (sw.js).
 const opened = message => {
   const salt = message.subarray(0, 16), sender = message.subarray(21, 21 + message[20]);

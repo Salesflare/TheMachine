@@ -356,7 +356,7 @@ class FakeNetwork:
         self.jobs, self.sent, self.device = {}, [], device
         self.keys = {}  # endpoint -> public keys, as network_keys
         if device:
-            import network_crypto
+            from machine.fleet import network_crypto
             self.laptop_private = network_crypto.new_keys()
             self.keys['dev_1'] = network_crypto.public_keys(self.laptop_private)
 
@@ -914,7 +914,7 @@ class AgentJobs(unittest.TestCase):
 
     def test_a_brief_for_another_computer_or_not_from_their_machine_is_never_run(self):
         import agent_remote
-        import network_crypto as nc
+        from machine.fleet import network_crypto as nc
         net = FakeNetwork()
         laptop_store = machine_main.Store(Path(self.tmp.name) / 'laptop.sqlite', protect=True)
         laptop = agent_jobs.AgentJobs(laptop_store.connect, {'database': str(Path(self.tmp.name) / 'laptop.sqlite'), 'accounts': [], 'agents': {}},

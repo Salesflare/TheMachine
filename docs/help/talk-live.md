@@ -3,7 +3,7 @@ title: Talk live
 area: cards
 summary: A spoken conversation with The Machine about a to-do, with OpenAI's voice. It works in the to-do's chat, and sends a draft only after you say yes to it.
 covers: talk-live
-code: talk_live.py, talk-live-run.mjs, dashboard.html
+code: talk_live.py, helpers/talk-live-run.mjs, dashboard.html
 order: 8
 keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt, gpt live
 ---

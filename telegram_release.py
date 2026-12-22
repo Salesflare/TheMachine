@@ -1,8 +1,8 @@
 """The pinned Telegram libraries for the Telegram chats mirror (telegram_mirror.py): Telethon and its pure-Python
-dependencies, one exact file each from PyPI, checked against the sha256 kept in telegram-pin.json before anything is
+dependencies, one exact file each from PyPI, checked against the sha256 kept in pins/telegram-pin.json before anything is
 unpacked. No pip, no virtual environment and no compiler: only the package folders are unpacked into a directory of
 their own (`<data>/telegram-lib/<pin digest>`), which the mirror puts first on its path. A changed pin unpacks into a
-new directory, so a half-written install is never used. telegram-requirements.txt lists the same files for
+new directory, so a half-written install is never used. pins/telegram-requirements.txt lists the same files for
 dependency scanners."""
 import hashlib
 import io
@@ -14,8 +14,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-PIN_FILE = Path(__file__).with_name('telegram-pin.json')
-REQUIREMENTS = Path(__file__).with_name('telegram-requirements.txt')
+PIN_FILE = Path(__file__).resolve().parent / 'pins' / 'telegram-pin.json'
+REQUIREMENTS = Path(__file__).resolve().parent / 'pins' / 'telegram-requirements.txt'
 DONE = '.complete'
 
 
@@ -34,7 +34,7 @@ def version(data=None):
 
 
 def requirements(data):
-    """The pin as telegram-requirements.txt lines (name==version --hash=sha256:...)."""
+    """The pin as pins/telegram-requirements.txt lines (name==version --hash=sha256:...)."""
     return [f"{p['name']}=={p['version']} --hash=sha256:{p['sha256']}" for p in data['packages']]
 
 

@@ -175,7 +175,7 @@ def build(folder):
     ago = lambda days: (NOW - dt.timedelta(days=days)).isoformat(timespec='seconds')
     with store.connect() as db:
         import crm_fields
-        import fleet
+        from machine.fleet import core as fleet
         shared_graph.ensure(db)
         fleet.ensure(db)
         crm_fields.ensure(db)

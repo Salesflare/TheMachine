@@ -74,6 +74,11 @@ TOO_LONG = re.compile(r'max(?:imum)?[ _](?:output[ _])?tokens|context[ _](?:leng
 AUTH = re.compile(r'unauthori[sz]ed|\b40[13]\b|forbidden|invalid api key|authentication|failed to authenticate|sign in again|not signed in|'
                   r'not logged in|run \/login|re-?authenticate|selected auth profile|(?:oauth|access) (?:token|session) (?:has )?'
                   r'(?:expired|been revoked)|expired and could not be refreshed|sign in to chatgpt again|\btoken_expired\b', re.I)
+# OpenClaw rests a key of the owner's own in its config after the provider refused it or its billing (an auth or billing
+# failure only, never a rate limit or a timeout), and says so instead of calling the provider: the key's, as AUTH is
+KEY_RESTING = re.compile(r'API key for provider .{0,80}temporarily disabled after a provider auth/billing failure', re.I)
+# A Gateway still starting or restarting (after a config change, on a new install): the check never reached the AI either
+GATEWAY_DOWN = re.compile(r'Gateway not reachable|unavailable during gateway startup', re.I)
 DEAD_GRANT = re.compile(r'\b(?:' + '|'.join(sorted(REVOKED)) + r'|token_invalidated)\b|'
                         r'\b(?:invalid refresh token|refresh token (?:has )?(?:expired|been revoked|already been used))\b', re.I)
 OAUTH_REFRESH_FAILED = re.compile(r'oauth token refresh failed for ([a-z0-9._-]+):', re.I)
@@ -159,6 +164,14 @@ def free_tier(found, model):
     if found.get('ok') is not False or found.get('limit') != 'limit':
         return False
     return bool(FREE_TIER.search(found.get('error') or '')) or str(model or '').startswith('google/')
+
+
+def unreached(found):
+    """A failed check that never reached the AI (NOT_REACHED, or the Gateway still starting: GATEWAY_DOWN): nothing for
+    the owner to do, it is made again within minutes (the dashboard says so instead of asking to sign in again)."""
+    found = found or {}
+    error = str(found.get('error') or '')
+    return found.get('ok') is False and not found.get('limit') and (error in NOT_REACHED or bool(GATEWAY_DOWN.search(error)))
 
 
 def plan_full(found, status, at=None):
@@ -375,11 +388,14 @@ def check(found, config, model, now_text, run=None, status=None):
     `status`) is kept with it: the dashboard and the health report (the setup page) read that one."""
     ok, error = (run or probe)(config, None)
     same = bool(found) and found.get('model') == model and not found.get('ok')
-    if not ok and error == NOT_REACHED[0] and same and limit(found.get('error')):
+    resting = not ok and bool(KEY_RESTING.search(error or ''))
+    if not ok and same and (error == NOT_REACHED[0] and limit(found.get('error')) or resting and limit(found.get('error')) == 'quota'):
         # A key at its provider's limit, a free-tier Gemini key above all, often runs out the clock instead of saying
         # so: the limit it said last still holds (its words kept), so the limit banner and Needs you stay and no error
-        # report is made for what is the owner's limit (2026-12: such checks alternated limit and timeout)
+        # report is made for what is the owner's limit (2026-12: such checks alternated limit and timeout). A key
+        # OpenClaw rests after it ran out of credits (KEY_RESTING) still says to add credits.
         error = found['error']
+        resting = False
     failed = 0 if ok else (int(found.get('failed') or 0) + 1 if same else 1)
     out = {'model': model, 'ok': ok, 'at': now_text, 'stamp': sign_in_stamp(config), 'failed': failed}
     if error:
@@ -392,7 +408,7 @@ def check(found, config, model, now_text, run=None, status=None):
             out.update(limit_note(out, status))  # for the setup page too (health first_cards.model_check)
             if free_tier(out, model):
                 out['free_tier'] = True  # Needs you says to use a key with billing on, or Included AI
-            elif not out.get('limit') and AUTH.search(error or '') and key_configured(config, model):
+            elif not out.get('limit') and (AUTH.search(error or '') or resting) and key_configured(config, model):
                 out['key_refused'] = True  # the owner's own key, refused: Needs you asks for a new one, or Included AI
     if ok and found and found.get('model') == model and not found.get('ok'):
         out['recovered_at'] = now_text  # it failed, now it answers: reviews that failed meanwhile go again at once

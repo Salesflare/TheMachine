@@ -73,7 +73,11 @@ Tapping a notification, or Open in an email or on Telegram, shows the to-do in y
 
 ## The morning digest
 
-It comes on work days at your **Morning digest** time, unless there's nothing to say. When that's earlier than **Snoozes land at**, it waits until 5 minutes after, so the to-dos coming back that morning are in it. **Preview** shows it without sending it. By default it's a push and an email, short enough to read at a glance:
+It comes on work days at your **Morning digest** time, unless there's nothing to say. When that's earlier than **Snoozes land at**, it waits until 5 minutes after, so the to-dos coming back that morning are in it. **Preview** shows it without sending it.
+
+When it can't reach you anywhere, like before your computer is back online, it tries again every 5 minutes, for up to 3 hours and within your work hours. The evening digest does the same.
+
+By default it's a push and an email, short enough to read at a glance:
 
 - a greeting with what matters today, like "Morning Sam, 2 replies are ready to send" or, for one to-do, "Morning Sam, ready for your OK: Send the order form". Only to-dos with a draft or result to approve count as ready; one that needs your answer first doesn't;
 - the to-dos the greeting counts, each with an Open link, and what's due today; otherwise at most three things to do;

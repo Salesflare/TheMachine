@@ -41,7 +41,7 @@ from machine.chat import owner_time_line
 from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
-from machine import action_basis, run_status
+from machine import action_basis, notify_again, run_status
 from machine.cards import still_waiting_on
 from machine.prompts import bias
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
@@ -255,7 +255,7 @@ def preparation_blocked(db, job, error, reason, details):
     db.execute("UPDATE preparations SET status='blocked',reason=?,details=?,error=?,updated_at=? WHERE job_id=?",
                (reason,details,error,now(),job['job_id']))
     pause_idle_steps(db,job['suggestion_id'])
-    db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND status IN ('queued','sent','uncertain')",(job['suggestion_id'],))
+    db.execute("UPDATE deliveries SET status='queued',reminder=1,needs_edit=1,error=NULL WHERE suggestion_id=? AND "+notify_again.AGAIN,(job['suggestion_id'],))
 
 
 @contextlib.contextmanager
@@ -1190,7 +1190,7 @@ class PreparationApp:
             except Exception as error:LOG.error('browsing context error=%s',type(error).__name__)
         def program(timeout=30):
             try:
-                result=subprocess.run([node_bin(self.config),str(ROOT/'preparation-run.mjs')],env=node_env(self.config),
+                result=subprocess.run([node_bin(self.config),str(ROOT/'helpers'/'preparation-run.mjs')],env=node_env(self.config),
                                       input=encoded(payload),capture_output=True,text=True,timeout=timeout)
                 return json.loads(result.stdout) if result.returncode==0 else {'status':'unavailable','reason':'runner_failed'}
             except ValueError:return {'status':'unavailable','reason':'runner_failed'}

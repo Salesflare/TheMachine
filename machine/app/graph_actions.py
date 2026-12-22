@@ -20,7 +20,7 @@ import doc_links
 import embeddings
 from machine.kinds import KINDS
 import enrichment
-import fleet
+from machine.fleet import core as fleet
 import forgotten_people
 import gap_note
 import gbrain
@@ -574,7 +574,7 @@ class GraphActionsApp:
     def person_invite(self, found):
         """Invite to The Machine on a person's page (family_invites.person_invite), or None. Without the Network, still
         the words to copy or email; the Family invite only with an account page and a Family to invite to."""
-        import family_invites
+        from machine.fleet import family_invites
         fleets, account, domains = {}, fleet.account_url(self.config), ()
         if getattr(self, 'fleet', None):
             try:
@@ -1410,7 +1410,7 @@ class GraphActionsApp:
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             renamed = graph.rename(db, args.get('node_id'), args.get('name'), now())
-            graph_show.show_rename(db, args.get('node_id'), renamed)  # on its page at once; the rest of the Graph in the worker
+            graph_show.show_rename(db, args.get('node_id'))  # on its page at once; the rest of the Graph in the worker
         self.graph_later()
         return renamed
 

@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 import test_graph as tg
-import fleet
+from machine.fleet import core as fleet
 import person_summary
 from machine.store import graph_history
 

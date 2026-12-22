@@ -41,6 +41,18 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'chat-quotes', 'date': '2026-12-21', 'weight': 2, 'title': 'Replies show what they answer',
+     'text': 'A chat reply that quotes a message now shows it on top, as in WhatsApp. Tap it to go to that message.',
+     'art': 'chats'},
+    {'id': 'inbox-work-by-meaning', 'date': '2026-12-21', 'weight': 2, 'title': 'Work chats under Work',
+     'text': 'The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work. Move one in its ⋮ menu.',
+     'art': 'inbox'},
+    {'id': 'rankshift-connector', 'date': '2026-12-21', 'weight': 1, 'flag': 'ai_visibility', 'title': 'Your AI visibility from Rankshift',
+     'text': 'Connect Rankshift and its daily numbers on how often AI answers mention your brand come in, for Pages and chat.',
+     'action': {'label': 'Connect Rankshift', 'run': 'go-connections'}, 'art': 'connect'},
+    {'id': 'trakkr-connector', 'date': '2026-12-21', 'weight': 1, 'flag': 'ai_visibility', 'title': 'Your AI visibility from Trakkr',
+     'text': 'Connect Trakkr and its daily scores on how AI answers mention your brand come in, for Pages and chat.',
+     'action': {'label': 'Connect Trakkr', 'run': 'go-connections'}, 'art': 'connect'},
     {'id': 'what-changed-every-channel', 'date': '2026-12-20', 'weight': 2, 'flag': 'what_changed', 'title': 'What changed? reads your chats too',
      'text': 'A new WhatsApp or Slack message that changes an older email, or the other way around, now gets a to-do. Work and Personal stay apart.',
      'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'chats'},
@@ -50,6 +62,9 @@ ENTRIES = [
     {'id': 'try-next', 'date': '2026-12-19', 'weight': 2, 'title': 'Something to try, now and then',
      'text': 'Every few days at most, one feature that fits how you work shows at the top of To-dos. Turn it off in Settings, General.',
      'action': {'label': 'Open Settings', 'run': 'go-settings-general'}, 'art': 'todosections'},
+    {'id': 'already-replied-note', 'date': '2026-12-19', 'weight': 2, 'title': 'Replied once, not twice',
+     'text': 'A reply to an email you already answered now says Already replied, with when and a link to that to-do, before you send again.',
+     'art': 'ticks'},
     {'id': 'already-done-note', 'date': '2026-12-19', 'weight': 1, 'title': 'Done once, not twice',
      'text': 'A payment, booking or event your Machine already did from another to-do now says Already done before you confirm it again.',
      'art': 'ticks'},

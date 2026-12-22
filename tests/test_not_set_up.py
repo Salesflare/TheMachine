@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import assistant
-import fleet
+from machine.fleet import core as fleet
 import google_api
 import installer
 import onboarding

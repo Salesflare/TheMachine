@@ -189,7 +189,7 @@ class Discovery:
     def network_contacts(self, db):
         """The strongest people in the relationship graph with an address, the owner's own addresses left out: the ones
         the messages show and the ones the owner added to them (Edit), such as the address someone signed up with."""
-        from fleet import _emails
+        from machine.fleet.core import _emails
         mine = {normal(a.get('email')) for a in self.config.get('accounts', [])} | {normal(e) for e in self.my_emails()}
         out, seen = [], set()
         for row in db.execute(f"SELECT * FROM graph_nodes WHERE kind='person' AND quiet=0 AND {live()}>0 ORDER BY {live()} DESC LIMIT 3000"):  # never from history alone
@@ -267,7 +267,7 @@ class Discovery:
         """colleague: the same work email domain as one of the owner's work accounts (not a free mail domain); else
         personal, and the owner says whether friend or family. Nothing is read from what anyone wrote."""
         import graph
-        from fleet import account_emails
+        from machine.fleet.core import account_emails
         own = self.own_domains() if hasattr(self, 'own_domains') else set()
         domains = ({e.rsplit('@', 1)[1] for e in account_emails(self.config)} | own) - set(graph.FREEMAIL)
         return 'colleague' if email.rsplit('@', 1)[-1] in domains else 'personal'
@@ -279,7 +279,7 @@ class Discovery:
 
     def network_reasons(self, db, node_id):
         """What connecting would help with now: an open card with them, a meeting with them soon. Empty: no card."""
-        from fleet import OPEN_CARD
+        from machine.fleet.core import OPEN_CARD
         if not node_id:
             return []
         ids = {r[0] for r in db.execute('SELECT event_id FROM graph_events WHERE node_id=? ORDER BY at DESC LIMIT 500', (node_id,))}

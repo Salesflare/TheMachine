@@ -87,7 +87,7 @@ class SignalTransport:
             db.close()
             return {'rejected': 'no_key'}
         with contextlib.closing(db):
-            ss.queue_send(db, seal, job['id'], action['chat_id'], text, action.get('quote'), op=op)
+            ss.queue_send(db, seal, job['id'], action['chat_id'], text, action.get('quote'), op=op, approval=job.get('approval_id'))
         with mirror_wait or contextlib.nullcontext():
             return self.outcome(action, job, wait=self.WAIT)
 

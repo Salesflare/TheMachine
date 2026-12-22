@@ -46,8 +46,8 @@ import uuid
 from pathlib import Path
 
 import grant_history
-import network
-import network_crypto as nc
+from machine.fleet import network
+from machine.fleet import network_crypto as nc
 import timeutil
 from machine.owner_error import OwnerError
 

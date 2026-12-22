@@ -16,7 +16,7 @@ import threading
 import time
 from pathlib import Path
 
-import fleet
+from machine.fleet import core as fleet
 
 LOG = logging.getLogger('assistant.bug_queue')
 MOST = 10  # reports kept waiting at once; one more is an error that says to email support

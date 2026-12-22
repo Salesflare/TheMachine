@@ -9,7 +9,7 @@ import dashboard_parts
 import notify
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt
-import fleet
+from machine.fleet import core as fleet
 import machine.actions as machine_actions
 import machine.config as machine_config
 import machine.delivery.deliver as machine_delivery_deliver

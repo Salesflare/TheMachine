@@ -4,7 +4,7 @@ Network."""
 import datetime as dt
 import unittest
 
-import fleet
+from machine.fleet import core as fleet
 import mail_wake
 import ms_graph
 import machine.main as machine_main

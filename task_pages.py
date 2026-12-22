@@ -66,7 +66,7 @@ def page_link(record):
         return ''
     url = str(record.get('url') or '')
     if not url.startswith('https://'):
-        import fleet
+        from machine.fleet import core as fleet
         url = fleet.CONTROL + '/t/' + invite_id
     return url + '#k=' + key
 

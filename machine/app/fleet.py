@@ -1,4 +1,4 @@
-"""The Fleet in the service (refactor PR 22; fleet.py has the Fleet itself): attaching it to this Machine, its pings and
+"""The Fleet in the service (refactor PR 22; machine/fleet/core.py has the Fleet itself): attaching it to this Machine, its pings and
 notices, the to-dos and briefs it makes, team votes and shared learnings, shared connectors and device grants, and the
 view Settings shows. Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 import copy
@@ -12,10 +12,10 @@ import time
 import types
 import uuid
 
-import family
-import fleet
-import fleet_brief_todos
-import fleet_learnings
+from machine.fleet import family
+from machine.fleet import core as fleet
+from machine.fleet import brief_todos as fleet_brief_todos
+from machine.fleet import learnings as fleet_learnings
 import google_api
 import graph
 import handoff_mail
@@ -126,8 +126,8 @@ class FleetApp:
             # this Machine's time zone (an IANA name) for when they reported it
             self.fleet.device = lambda: {'auto_update': 'on' if update_watch.wanted(self.config, next_actions.app_dir(self.config)) else 'off',
                                          'os': update_watch.platform(), 'tz': getattr(local_tz(), 'key', '') or ''}
-            self.fleet.make_card, self.fleet.tell = self.fleet_card, self.fleet_tell  # Fleet requests (fleet_requests.py)
-            # Ask to review (fleet_reviews.py): what a review of a to-do shows, accepted changes into the owner's own draft
+            self.fleet.make_card, self.fleet.tell = self.fleet_card, self.fleet_tell  # Fleet requests (machine/fleet/requests.py)
+            # Ask to review (machine/fleet/reviews.py): what a review of a to-do shows, accepted changes into the owner's own draft
             # (a new revision: Send stays theirs), and a review to-do closed once its reviewer answered
             self.fleet.review_subject, self.fleet.review_write = self.review_subject, self.review_write
             self.fleet.done_card = lambda card_id, choice, why, key: self.store.decide(card_id, choice, why, key, 'fleet')
@@ -155,18 +155,18 @@ class FleetApp:
                 card_id, 'reject', why or i18n.t('Teammate not reached'), key or 'fleet-silent-undo-' + secrets.token_hex(6), 'fleet')
             self.fleet.own_event = lambda event: own_or_joined(event, self.store.owner_user_ids)  # silent acceptance: only what the owner did
             self.fleet.notify_brief = self.fleet_notify_brief
-            self.fleet.brief_card = fleet_brief_todos.card_maker(self.store)  # a brief line's to-do (fleet_brief_todos.py)
+            self.fleet.brief_card = fleet_brief_todos.card_maker(self.store)  # a brief line's to-do (machine/fleet/brief_todos.py)
             self.fleet.brief_reword = self.store.brief_reword  # and in its line's newer words
             self.fleet.remove_work = self.fleet_remove_work
             # Shared connectors (shared_connectors.py): kept in config.json, checked with the connector's own profile read
             self.fleet.save_config = self.fleet_save_config
             self.fleet.connector_profile = self.shared_connector_profile
             self.fleet.share_token = self.shared_connector_token  # Stripe signed in: a fresh access token to send
-            self.fleet.connect_delivered = self.fleet_connect_delivered  # Sign in with Intercom for this Machine (fleet.py)
-            self.fleet.draft_answer = self.question_soon  # a family member's question: its draft, apart from the Fleet's loop (family_questions.py)
+            self.fleet.connect_delivered = self.fleet_connect_delivered  # Sign in with Intercom for this Machine (machine/fleet/core.py)
+            self.fleet.draft_answer = self.question_soon  # a family member's question: its draft, apart from the Fleet's loop (machine/fleet/family_questions.py)
             self.fleet.notify_hold, self.fleet.hold_moved = self.question_notify_hold, self.question_moved  # an answer that goes by itself
             self.fleet.watch_connects = True  # and picked up a moment after consent, apart from the Fleet's loop (connects_watch)
-            self.fleet.support_read = self.support_read  # Support access: the team's read, while the owner allows it (fleet.py)
+            self.fleet.support_read = self.support_read  # Support access: the team's read, while the owner allows it (machine/fleet/core.py)
             self.fleet.woken = self.fleet_woken  # a source with news for this Machine: read it now
             self.meet_attach(lambda: dict(WORK_HOURS), local_tz)  # scheduling with Machines outside the Fleets (meet_app.py)
 
@@ -206,7 +206,7 @@ class FleetApp:
                     LOG.error('mail wake round error=%s', type(error).__name__)
 
     def fleet_live(self):
-        """Paired just now from the dashboard (pairing.py): the Fleet starts without a restart, with everything that
+        """Paired just now from the dashboard (machine/fleet/pairing.py): the Fleet starts without a restart, with everything that
         hangs on it at start (skills, agent results, bug reports)."""
         if getattr(self, 'fleet', None) is not None:
             return self.fleet
@@ -380,7 +380,7 @@ class FleetApp:
             return self.fleet.share_stop(str(args.get('fleet') or ''), str(args.get('service') or ''))
         if name == 'fleet_brief_hide':  # Not needed on one line of the team brief (its to-do closes too)
             return self.fleet.hide_brief_item(str(args.get('fleet') or ''), args.get('key'))
-        if name == 'fleet_brief_todo':  # Ask or Not needed on a team brief line's to-do (fleet_brief_todos.py)
+        if name == 'fleet_brief_todo':  # Ask or Not needed on a team brief line's to-do (machine/fleet/brief_todos.py)
             card = str(args.get('suggestion_id') or '')
             if args.get('do') == 'ask':
                 return self.fleet.brief_todo_ask(card, str(args.get('text') or ''))
@@ -452,7 +452,7 @@ class FleetApp:
         if name == 'fleet_rule':
             return self.fleet.set_rule(args.get('fleet') or 'work', str(args.get('member_id') or ''), args.get('kind'),
                                        args.get('rule'), args.get('details'), args.get('scope'), bool(args.get('clear')))
-        if name == 'fleet_learning_remove':  # a team learning, gone for the whole Fleet (fleet_learnings.py)
+        if name == 'fleet_learning_remove':  # a team learning, gone for the whole Fleet (machine/fleet/learnings.py)
             return self.fleet.remove_learning(args.get('fleet') or 'work', str(args.get('fp') or ''))
         if name == 'fleet_take':
             return self.fleet.take_over(str(args.get('suggestion_id') or ''))
@@ -480,11 +480,11 @@ class FleetApp:
         if name == 'family_todo':  # a to-do for one member, who accepts or declines it on their Machine
             return self.fleet.propose_todo(str(args.get('member_id') or ''), str(args.get('title') or ''), str(args.get('due') or '') or None,
                                            str(args.get('note') or ''))
-        if name == 'family_question':  # a question to one member's Machine, answered by its owner (family_questions.py)
+        if name == 'family_question':  # a question to one member's Machine, answered by its owner (machine/fleet/family_questions.py)
             return self.fleet.ask_question(str(args.get('member_id') or ''), str(args.get('text') or ''))
         if name == 'family_question_ask_first':  # Activity: Ask me first again for whoever an answer went to by itself
             return self.fleet.question_ask_first(str(args.get('id') or ''))
-        if name == 'family_invite':  # Invite (the account page's form, prefilled; nothing is sent here) or Not now (family_invites.py)
+        if name == 'family_invite':  # Invite (the account page's form, prefilled; nothing is sent here) or Not now (machine/fleet/family_invites.py)
             return self.fleet.family_invite(str(args.get('suggestion_id') or ''), str(args.get('do') or ''))
         if name == 'family_invite_setting':  # Settings, Fleet: Suggest inviting family
             return self.fleet.family_invite_set(args.get('on') is True)
@@ -578,10 +578,11 @@ class FleetApp:
         if not getattr(self, 'config_path', None):
             raise OwnerError('This service cannot save its settings')
         result = work_removal.remove(self.config_path, item.get('domains') or [], item.get('companies') or [], store=self.store,
-                                     fleet_id=item.get('fleet_id'))  # the Fleet left: another Work Fleet's history stays
+                                     fleet_id=item.get('fleet_id'),  # the Fleet left: another Work Fleet's history stays
+                                     stays=item.get('stays'), unsure=item.get('unsure') or [])
         with self.store.connect() as db:  # also when no account was the Fleet's: what was said to the bot through it
             bot_jobs.forget(db, work_removal.fleet_ids(item.get('fleet_id')))
-        LOG.info('work removal accounts=%s events=%s cards=%s', len(result['accounts']), result['events'], result['cards'])
+        LOG.info('work removal accounts=%s kept=%s events=%s cards=%s', len(result['accounts']), len(result.get('kept') or []), result['events'], result['cards'])
         if result['accounts']:
             result['restarting'] = restart_self(5)
         return result
@@ -686,7 +687,7 @@ class FleetApp:
                 LOG.warning('sign-in sweep error=%s', type(error).__name__)
 
     def fleet_connect_delivered(self, body):
-        """A sign-in sealed for this paired Machine (fleet.py connects_round): connected the way the dashboard's
+        """A sign-in sealed for this paired Machine (machine/fleet/core.py connects_round): connected the way the dashboard's
         Connections, Add does (onboarding.connect_delivered), then the running app reads it. Only the `connect` command."""
         import onboarding
         if not isinstance(body, dict) or body.get('command') != 'connect' or not isinstance(body.get('args'), dict):
@@ -844,7 +845,7 @@ class FleetApp:
 
     def fleet_learn_due(self, current=None):
         """At most once a day, in a Standard Work Fleet that shares its Team Graph: one small background turn reads a few
-        threads the Team Graph already shares with the team and writes general team learnings (fleet_learnings.py).
+        threads the Team Graph already shares with the team and writes general team learnings (machine/fleet/learnings.py).
         Nothing is asked per learning; the owner's learnings switch turns it off. It waits for the usage budget like
         every background turn. When too little is new, it looks again an hour later."""
         current = current or timeutil.clock()

@@ -10,7 +10,7 @@ const graphSent={};
 function graphSendingWatch(){const list=(fleetData?.shared?.graph)||[];let busy=false;
  for(const g of list){if(g.sending)busy=true;else if(graphSent[g.fleet]){toast(`Shared with ${graphSent[g.fleet]}.`);delete graphSent[g.fleet]}}
  clearTimeout(graphSendingWatch.t);graphSendingWatch.t=busy?setTimeout(()=>fleetView(true).then(graphSendingWatch),4000):0}
-// Teammates' brief asks (fleet.py QUIET): never a to-do. One quiet box in their Fleet's pane, the latest ask per teammate
+// Teammates' brief asks (machine/fleet/core.py QUIET): never a to-do. One quiet box in their Fleet's pane, the latest ask per teammate
 // (older ones expire), with the same choices as before. Nothing is shared until the owner picks one; unanswered, they expire.
 // What's shared (shared_graph.overview): one place per Work Fleet with counts, what went and why, Share these?, and what stays private.
 // Loaded when its pane opens; every list item is the owner's own mail, shown as text.
@@ -103,7 +103,7 @@ async function fleetView(refresh=false,cached=false){const view=$('#fleet-view')
  // the tab's views load when first needed (dashboard_parts.LAZY): drawn once they're in, an error in place of them offline
  if(!lazyIn('fleet')||!lazyIn('settings'))try{await Promise.all([lazyPart('fleet'),lazyPart('settings')]);if(version!==fleetViewVersion)return}catch(e){if(version===fleetViewVersion){view._fleetHTML=null;setHTML(view,html`<p class="error">${e.message}</p>`)}return}
  fleetDraw(view)}
-// Family (family.py): when everyone is free, to-dos for one another and plans to say yes or no to. Self-contained:
+// Family (machine/fleet/family.py): when everyone is free, to-dos for one another and plans to say yes or no to. Self-contained:
 // its forms post family_free, family_todo and family_event; what waits for you is a card under Suggestions.
 fleetOn('click',async e=>{const b=e.target.closest('[data-net-do]');if(!b)return;if(b.dataset.confirmText&&!confirm(b.dataset.confirmText))return;b.disabled=true;
  try{const r=await fleetPost('fleet_network',{do:b.dataset.netDo,email:b.dataset.netEmail||'',relation:b.dataset.netRel||''});
@@ -133,7 +133,7 @@ fleetOn('click',async e=>{const b=e.target.closest('[data-fleet-decide]');if(!b)
  if(b.dataset.choiceF==='decline'&&FLEET_REQ.includes(fleetData?.waiting?.find(x=>x.id===b.dataset.fleetDecide)?.kind)){fleetNoting.set(b.dataset.fleetDecide,'decline');fleetRedraw();return}
  b.disabled=true;
  try{const r=await fleetPost('fleet_decide',{id:b.dataset.fleetDecide,choice:b.dataset.choiceF}),c=r.calendar;toast(c?t('Answered. Added to {}.',c.name):r.status==='answered'?'Answered.':'Declined.');if(c){$('#toast').append(' ',make('button',{type:'button','data-plan-undo':c.id},t('Undo')));toastFor(15000)}await fleetView();await refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
-// Undo after I'm in: the event leaves the calendar, the yes stays (family.py)
+// Undo after I'm in: the event leaves the calendar, the yes stays (machine/fleet/family.py)
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-plan-undo],[data-share-ro]');if(!b)return;if(b.dataset.shareRo)return lazyRun('fleetshare',()=>fleetShare(b));b.disabled=true;
  try{await fleetPost('family_plan_undo',{id:b.dataset.planUndo});toast(t('Removed from your calendar.'));refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
 $('#suggestions').addEventListener('click',async e=>{const c=e.target.closest('[data-handoff-cancel]');if(c){handingOff.delete(c.dataset.handoffCancel);render();return}

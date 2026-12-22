@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import network_crypto as nc  # noqa: E402
+from machine.fleet import network_crypto as nc  # noqa: E402
 import stub_graph  # noqa: E402
 
 ANSWER_AFTER = 3  # seconds before a teammate's Machine answers
@@ -43,7 +43,7 @@ class Network:
         self.peers = {}  # each simulated teammate's and friend's Machine: its private keys
         self.sent = {}  # what this Machine asked, by question id: (kind, member id), to seal the answer for it
         self.notices = {n['id']: {**n, 'at': now()} for n in self.net['notices']}
-        self.trust = []  # signed trust statements (fleet_trust.py), as Machines post them
+        self.trust = []  # signed trust statements (machine/fleet/trust.py), as Machines post them
         self.graph = []  # the Shared Graph blobs waiting for this Machine (stub_graph.py)
         self.hold = {h['to'] for h in self.net.get('handed', [])}  # teammates whose Machine keeps a handoff waiting for them
 

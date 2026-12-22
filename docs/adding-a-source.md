@@ -15,7 +15,8 @@ There are two ways to add one:
   - [`x.py`](../connectors/x.py) and [`linkedin.py`](../connectors/linkedin.py): read through the signed-in browser.
 - **A built-in source**: a branch in `sync_source` in `assistant.py`, for sources that need deeper integration (realtime threads, special review handling).
 
-This guide covers the plugin.
+This guide covers the plugin. Submitting one to this repository? Start with
+[Submitting a connector](submitting-a-connector.md): what fits, how it signs in and what review checks.
 
 ## 1. The account in `config.json`
 
@@ -226,11 +227,8 @@ A connector is a feature people see, so it ships with what every feature ships w
 - A help article, `docs/help/<service>.md` (dashes for underscores), in the form of [`docs/help/rss.md`](help/rss.md): `covers: connector:<service>` and `code: connectors/<service>.py` in its front matter, then what it reads, what it can do, how to connect it and how to remove it. In English only: the daily translator writes the other languages (`docs/help/<language>/`).
 - Every text it shows (`SETUP` and `KINDS`) in `i18n/en.json`: `python3 scripts/i18n_extract.py --add` adds the English, then run `python3 scripts/i18n_extract.py --sort`. The daily translator (`scripts/translate.py`) writes the other catalogs; a new product term goes in `i18n/glossary.md` in the same pull request.
 
-Before you open the pull request, run the checks it would fail on, not only your own tests:
-
-```sh
-python3 scripts/test.py test_connector_<service>.py test_connectors.py test_new_connectors.py test_kinds.py test_i18n.py test_help.py test_us_english.py
-```
+Before you open the pull request, run the checks it would fail on, not only your own tests: the command is in
+[Submitting a connector](submitting-a-connector.md#run-the-checks).
 
 ## Checklist
 

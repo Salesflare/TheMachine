@@ -403,7 +403,7 @@ class MicrosoftToDo(unittest.TestCase):
         config.update({'credentials': {'fleet': '/not-used'}, 'microsoft_broker': {'url': 'https://example.test/network/microsoft-token'}})
         args = {'source': 'microsoft_todo', 'grant': {'provider': 'microsoft', 'email': EMAIL, 'refresh_token': 'fixture-refresh',
                                                       'scopes': ['User.Read']}}
-        with patch('onboarding.load', return_value=config), patch('fleet.settings', return_value={'url': 'https://example.test/network'}), \
+        with patch('onboarding.load', return_value=config), patch('machine.fleet.core.settings', return_value={'url': 'https://example.test/network'}), \
                 patch('mail_grants.put'), patch('onboarding.check', wraps=lambda config, account: ms_todo.check(config, account, self.helpers)), \
                 patch('onboarding.save'):
             with self.assertRaisesRegex(onboarding.SetupError, "didn't allow access"):

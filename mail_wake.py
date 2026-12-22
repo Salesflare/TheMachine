@@ -49,7 +49,7 @@ def _left(entry, now):
 def round(relay, meta, set_meta, config, now=None, graph=None):
     """One pass, from the Fleet's loop: every Outlook mailbox has a live subscription, or waits out its backoff.
     Returns the kept state."""
-    import fleet
+    from machine.fleet import core as fleet
     now = now or timeutil.clock()
     graph = graph or (lambda account, method, params=None, body=None: ms_graph.call(
         config, credential, account, method, params, body, write=True, timeout=20))
@@ -79,7 +79,7 @@ def round(relay, meta, set_meta, config, now=None, graph=None):
 
 def _keep(relay, graph, account, entry, now):
     """Changes `entry` in place, so a route made before a failure is kept for the next try."""
-    import fleet
+    from machine.fleet import core as fleet
     entry.pop('retry_at', None)
     if entry.get('subscription') and _left(entry, now) > RENEW_SECONDS and not entry.get('renew'):
         return entry

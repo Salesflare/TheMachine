@@ -3,7 +3,7 @@ title: Wear OS watch app
 area: getting-started
 summary: Add to-dos by voice, get instant answers, talk to The Machine, record meeting notes, and listen all day (an experiment) from a Wear OS watch.
 covers: wear-os
-code: machine/app/wear.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
+code: machine/app/wear.py, voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
 ---
@@ -84,7 +84,9 @@ Tap **Record meeting** on the watch (or on the **Talk** tile). The screen shows 
 
 While recording, the watch shows a live timer, **Pause** and **Stop** buttons, and an ongoing indicator on the watch face, up to 2 hours of recording. **Pause** turns the mic off and stops the timer. **Resume** goes on in the same recording.
 
-Audio streams to your phone in 30-second clips, your Machine transcribes it the way [voice input](voice-input.md) does, matches it to the calendar meeting it overlaps (only when exactly one does), and writes meeting notes and follow-up to-dos. Without a single overlapping meeting, the notes are saved as your own.
+Did the watch run out of battery, restart or update in the middle? The notes come from what was recorded until then (up to the last half minute), once the watch is on again and near your phone. Open The Machine on the watch to send it right away.
+
+Audio streams to your phone in 30-second clips, your Machine transcribes it the way [voice input](voice-input.md) does, matches it to the calendar meeting it overlaps, and writes meeting notes and follow-up to-dos. When several overlap, a meeting with other people goes before one you have alone, and one with a Zoom, Meet or Teams link before one without. Without one clear meeting, the notes are saved as your own.
 
 When the notes are ready, your phone and watch say **Notes ready**, and a to-do **Notes from your 14:02 recording** (or **Notes from** the meeting's name) has their whole summary, and **Read notes** opens them. A next step nobody else took on is yours.
 
@@ -109,6 +111,14 @@ An open mic costs battery, so while it's quiet the watch only samples: half a se
 The mic also turns off by itself when the watch is off your wrist, in bedtime mode or in theater mode. The main screen then shows **Off the wrist: mic off** or **Bedtime: mic off**, and listening goes on by itself once the watch is back on your wrist. Not every watch tells apps when it is taken off.
 
 To spend less on sending, the watch compresses the audio to about a tenth of its size (with an up-to-date phone app) and sends it in batches every few minutes rather than every 30 seconds, at once while it charges. So notes come a few minutes later.
+
+A second experiment on top, `"listen_richer_notes": true`, makes the notes richer. A piece joins only a meeting you're going to: never one you declined, a colleague's on a shared calendar you aren't in, or a focus block. When that meeting has its own transcript, from Google Meet, Zoom or another meeting app, its notes are written from that one, once the meeting is over.
+
+With it on, a conversation outside a meeting gets a short title that says what it was about, in place of "Conversation".
+
+A third experiment, `"listen_voice_labels": true`, says who said what. Your Machine tells the speakers apart itself: your turns show as "You", the others as "Speaker 2", "Speaker 3" and so on, and the notes give each promise to the person who made it. Where the meeting's guests or a name said out loud make it clear, the notes use the name.
+
+It learns how you sound only from your own voice input: use it for about a minute in total first. What it learned stays on your Machine, and **Settings**, **General**, **Your voice**, **Delete** forgets it. Other speakers are kept only while a piece is processed, never saved, and no audio leaves your Machine for this. Labels can be wrong now and then, mostly on short remarks.
 
 Under **Stop listening** the watch shows the drain per hour once 15 minutes have passed, then the battery level when listening started and now. Time on the charger doesn't count: the reading starts over when the watch comes off it. After you stop, it keeps that last reading. Tell the people around you when it is on.
 

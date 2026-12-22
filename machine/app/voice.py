@@ -11,6 +11,7 @@ from machine.actions import VOICE_ACTIONS
 from machine.config import ROOT
 from machine.model_usage import node_bin
 import voice_input
+import voice_labels
 from machine.owner_error import OwnerError
 
 LOG = logging.getLogger('personal-assistant')
@@ -29,6 +30,31 @@ class VoiceApp:
         if getattr(self, '_voice', None) is None:
             self._voice = voice_input.Voice(Path(self.config['database']).expanduser().parent / 'voice', self.config)
         return self._voice
+
+    @property
+    def voice_labels(self):
+        """Voice labels (voice_labels.py, an owner-only experiment): the owner's voice profile and Listen all day's turns."""
+        if getattr(self, '_voice_labels', None) is None:
+            self._voice_labels = voice_labels.VoiceLabels(self.dictation)
+        return self._voice_labels
+
+    def _voice_learn(self, frames):
+        """With voice labels on, the owner's own Voice input clip adds to their voice profile, in the background and one
+        at a time (a clip that comes while one is learned is skipped). Never holds up the text."""
+        if not voice_labels.on(self.config):
+            return
+        lock = self.__dict__.setdefault('_voice_learn_lock', threading.Lock())
+        if not lock.acquire(blocking=False):
+            return
+
+        def learn():
+            try:
+                self.voice_labels.learn(frames)
+            except Exception as error:  # noqa: BLE001 - the clip's text is already back
+                LOG.warning('voice profile not updated error=%s', type(error).__name__)
+            finally:
+                lock.release()
+        threading.Thread(target=learn, daemon=True, name='voice-learn').start()
 
     def voice_openai(self, check=False, wait=False, owner=False):
         """Whether OpenClaw has OpenAI access that can transcribe (an API key, or a ChatGPT sign-in where the account allows
@@ -69,7 +95,8 @@ class VoiceApp:
         use = engine if engine == 'openai' or local['state'] == 'ready' else 'browser' if prefs['engine'] == 'auto' else 'wait'
         return {**prefs, 'local': local, 'openai': openai, 'in_use': engine, 'use': use,
                 'max_seconds': voice_input.MAX_SECONDS, 'languages': list(voice_input.LANGUAGES),
-                'models': list(voice_input.MODELS)}
+                'models': list(voice_input.MODELS),
+                **({'your_voice': self.voice_labels.view()} if voice_labels.on(self.config) else {})}
 
     def voice_action(self, name, args):
         """Settings, Voice input, and the mic in the dashboard's message boxes. A clip is only ever in memory here, and the
@@ -86,6 +113,9 @@ class VoiceApp:
                     self.dictation.warm(prefs['model'])
             # Settings (its own status, and a change saved there) shows Talk live's rows from this too
             return {**view, 'talk': self.talk_view(check=bool(args.get('settings')))} if args.get('settings') or name == 'voice_prefs' else view
+        if name == 'voice_forget':
+            self.voice_labels.forget()
+            return self.voice_view(prefs)
         if name == 'voice_prepare':
             if voice_input.engine_for(prefs, self.voice_openai()) == 'local':
                 self.dictation.prepare(prefs['model'])
@@ -102,6 +132,7 @@ class VoiceApp:
         if heard is None:
             return {'pending': True, 'voice': self.voice_view(prefs)}
         LOG.info('voice clip seconds=%.0f engine=%s part=%s took=%.1f', seconds, engine, bool(args.get('part')), time.monotonic() - began)
+        self._voice_learn(frames)
         return {'text': voice_input.clean(heard['text']), 'language': heard.get('language')}
 
     def voice_transcribe(self, frames, seconds, prefs):
@@ -172,5 +203,5 @@ class VoiceApp:
         """Voice input's openai engine with OpenClaw kept loaded (voice-openai-run.mjs), so a clip takes a second or two."""
         if getattr(self, '_voice_oa', None) is None:
             self._voice_oa = voice_input.OpenAIVoice(self.dictation.root / 'clips',
-                                                     lambda: ([node_bin(self.config), str(ROOT / 'voice-openai-run.mjs')], self.talk_env()))
+                                                     lambda: ([node_bin(self.config), str(ROOT / 'helpers' / 'voice-openai-run.mjs')], self.talk_env()))
         return self._voice_oa

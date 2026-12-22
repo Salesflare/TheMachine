@@ -38,6 +38,7 @@ import timeutil
 import unicodedata
 from urllib.parse import urlsplit
 from machine.owner_error import OwnerError
+from machine.names import account_service
 from machine import draft_marks, inbox_gmail, linkedin_profile, mail_quotes, new_post, step_labels
 from machine.config import LOG
 from machine import services
@@ -520,8 +521,9 @@ REPLY_PREFIX = re.compile(r'\s*(?:re|aw|antw|antwort|sv|vs|odp|rif)\s*(?:\[\d+\]
 MESSAGE_ID = re.compile(r'<[^\s<>\r\n]+>')
 # On the card and in the Send preview when a reply goes from another mailbox than the one the email came in on.
 REPLY_ELSEWHERE = 'Goes from {}, not {} where the email came in. It still lands in their thread.'
-# Each file of a createReply reply goes up in one Graph request (under 3 MB); a larger one goes in the MIME draft instead.
-OUTLOOK_INLINE_FILE = 2_500_000
+# A file under this goes on an Outlook draft in one Graph request; from here up it needs an upload session, which takes
+# nothing smaller (learn.microsoft.com/graph/outlook-large-attachments: under 3 MB, and 3 to 150 MB).
+OUTLOOK_UPLOAD_FROM = 3 * 1024 * 1024
 UNLINKED_REPLY = 'This reply isn’t linked to the email it answers, so it would start a new thread. Nothing was sent.'
 
 
@@ -1432,6 +1434,8 @@ def google_error_code(stdout):
 
 
 class EmailTransport:
+    FILE_WAIT = 900  # seconds a send with files may take before another worker checks what came of it
+
     def __init__(self, config, credential, read):
         self.config, self.credential, self.read = config, credential, read
         self.signatures = {}
@@ -1541,10 +1545,10 @@ class EmailTransport:
             self.signatures.pop(action['from'].lower(), None)
             self.signature(action, account, strict=strict_signature)  # set or found now; none found means none added
 
-    def outlook_send(self, action, job, account):
-        """A draft from the exact MIME (so the Message-ID and reply headers stay ours), then that draft is sent: its
-        immutable ID is the sent message's. Without Mail.ReadWrite, sendMail with the MIME, then Sent Items."""
-        mime = base64.b64encode(mime_bytes(action, job, self.signature(action, account), self.config))
+    def outlook_send(self, action, job, account, keep_id=None):
+        """A draft from the exact MIME (so the Message-ID and reply headers stay ours), its files added to it, then that
+        draft is sent: its immutable ID is the sent message's. Without Mail.ReadWrite, sendMail with the MIME, then Sent Items."""
+        mime = lambda sent: base64.b64encode(mime_bytes(sent, job, self.signature(action, account), self.config))
         call = lambda *args, **kwargs: ms_graph.call(self.config, self.credential, account, *args, **kwargs)
         rejected = lambda error: error.category == 'outlook' and error.status and 400 <= error.status < 500 and error.status not in (408, 429)
         try:
@@ -1553,26 +1557,19 @@ class EmailTransport:
             return {'not_sent': True}
         # For chat approvals use the exact MIME, with its pinned quote and reply headers.
         from machine.action_basis import ai_send
-        if 'Mail.ReadWrite' in granted and not ai_send(job.get('source', ''), job.get('approval_id')) and action.get('reply_to_id') and all(
-                r.get('size', OUTLOOK_INLINE_FILE + 1) <= OUTLOOK_INLINE_FILE for r in action.get('attachments', [])):
-            done = self.outlook_reply(action, account, call, rejected)
+        if 'Mail.ReadWrite' in granted and not ai_send(job.get('source', ''), job.get('approval_id')) and action.get('reply_to_id'):
+            done = self.outlook_reply(action, account, call, rejected, keep_id)
             if done is not None:
                 return done
         if 'Mail.ReadWrite' in granted:
             try:
-                draft = call('messages.create', {}, body=mime, content_type='text/plain', write=True)
+                draft = call('messages.create', {}, body=mime({**action, 'attachments': []}), content_type='text/plain', write=True)
             except ms_graph.GraphError as error:
                 # No draft, so nothing can have gone out: a definite refusal, or try again shortly.
                 return {'rejected': error.status} if rejected(error) else {'not_sent': True}
-            if not draft.get('id'):
-                return {'not_sent': True}
-            try:
-                call('messages.send', {'id': draft['id']}, body=b'', content_type='application/json', write=True)
-            except ms_graph.GraphError as error:
-                return {'rejected': error.status} if rejected(error) else {}
-            return {'message_id': draft['id']}
+            return self.outlook_finish(draft, action, call, rejected, keep_id)
         try:
-            call('sendMail', {}, body=mime, content_type='text/plain', write=True)
+            call('sendMail', {}, body=mime(action), content_type='text/plain', write=True)
         except ms_graph.GraphError as error:
             return {'rejected': error.status} if rejected(error) else {}
         for _ in range(4):  # sendMail answers 202 without an ID: find it in Sent Items
@@ -1582,7 +1579,7 @@ class EmailTransport:
                 return found
         return {}
 
-    def outlook_reply(self, action, account, call, rejected):
+    def outlook_reply(self, action, account, call, rejected, keep_id=None):
         """A reply in the conversation it answers (same mailbox): Graph's createReply on that email, with this draft's
         recipients, subject, body and files, then sent. Outlook keeps it in that conversation and sets In-Reply-To and
         References itself. None when that email can't be found here any more: the MIME draft goes instead, with the
@@ -1597,14 +1594,32 @@ class EmailTransport:
             if error.status == 404:
                 return None
             return {'rejected': error.status} if rejected(error) else {'not_sent': True}
+        return self.outlook_finish(draft, action, call, rejected, keep_id)
+
+    def outlook_file(self, draft_id, record, call):
+        data = attachment_bytes(record, self.config)
+        if len(data) < OUTLOOK_UPLOAD_FROM:
+            call('messages.attachments.add', {'id': draft_id}, write=True,
+                 body={'@odata.type': '#microsoft.graph.fileAttachment', 'name': record['name'], 'contentType': record['type'],
+                       'contentBytes': base64.b64encode(data).decode()})
+            return
+        session = call('messages.attachments.session', {'id': draft_id}, write=True, body={'AttachmentItem': {
+            'attachmentType': 'file', 'name': record['name'], 'contentType': record['type'], 'size': len(data)}})
+        ms_graph.upload(session.get('uploadUrl'), data)
+
+    def outlook_finish(self, draft, action, call, rejected, keep_id):
+        """The draft's files go on it, then it goes out. keep_id gets the Message-ID Outlook gave it before the send: what
+        a send whose answer got lost is looked up by. Anything that fails before the send means nothing went."""
         if not draft.get('id'):
             return {'not_sent': True}
+        own = str(draft.get('internetMessageId') or '')
+        own = own if MESSAGE_ID.fullmatch(own) else None
         try:
             for record in action.get('attachments', []):
-                call('messages.attachments.add', {'id': draft['id']}, write=True,
-                     body={'@odata.type': '#microsoft.graph.fileAttachment', 'name': record['name'], 'contentType': record['type'],
-                           'contentBytes': base64.b64encode(attachment_bytes(record, self.config)).decode()})
-        except (ms_graph.GraphError, ValueError, OSError) as error:
+                self.outlook_file(draft['id'], record, call)
+            if own and keep_id:
+                keep_id(own)
+        except Exception as error:  # noqa: BLE001 - whatever it was, the send wasn't tried
             with contextlib.suppress(ms_graph.GraphError):  # an unsent draft: never left behind half-filled
                 call('messages.delete', {'id': draft['id']}, write=True)
             return {'rejected': error.status} if isinstance(error, ms_graph.GraphError) and rejected(error) else {'not_sent': True}
@@ -1612,15 +1627,13 @@ class EmailTransport:
             call('messages.send', {'id': draft['id']}, body=b'', content_type='application/json', write=True)
         except ms_graph.GraphError as error:
             return {'rejected': error.status} if rejected(error) else {}
-        sent = {'message_id': draft['id']}
-        if MESSAGE_ID.fullmatch(str(draft.get('internetMessageId') or '')):
-            sent['rfc_message_id'] = draft['internetMessageId']  # Outlook's own Message-ID: how a reply to it is found
-        return sent
+        # Outlook's own Message-ID: how a reply to it is found
+        return {'message_id': draft['id'], **({'rfc_message_id': own} if own else {})}
 
-    def send(self, action, job):
+    def send(self, action, job, keep_id=None):
         account = self.account(action)
         if account.get('service') in ('outlook', 'imap'):
-            return self.outlook_send(action, job, account) if outlook(account) else smtp_mail.send(self, action, job, account)
+            return self.outlook_send(action, job, account, keep_id) if outlook(account) else smtp_mail.send(self, action, job, account)
         return self.gmail_raw(account, mime_bytes(action, job, self.signature(action, account), self.config), action.get('thread_id'))
 
     def gmail_raw(self, account, mime, thread_id):
@@ -1904,8 +1917,7 @@ class TelegramTransport:
         if seal is None:
             return {'rejected': 'no_key'}
         with contextlib.closing(db), db:
-            db.execute('INSERT OR IGNORE INTO outbox(id, op, chat_id, text, approval, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-                       (job['id'], op, action['chat_id'], seal.seal(text), job['id'], ts.now()))
+            ts.queue_send(db, seal, job['id'], action['chat_id'], text, op=op, approval=job.get('approval_id'))
         with mirror_wait or contextlib.nullcontext():
             return self.outcome(action, job, wait=self.WAIT)
 
@@ -2354,8 +2366,10 @@ class ActionTransport:
             return reader.send_reply
         return reader.send_reply if isinstance(reader, XTransport) and reader.cli(action) == str(X_INBOX) else None
 
-    def send(self, action, job, *, mirror_wait=None):
+    def send(self, action, job, *, mirror_wait=None, keep_id=None):
         transport = self.pick(action)
+        if isinstance(transport, EmailTransport):
+            return transport.send(action, job, keep_id=keep_id)
         if isinstance(transport, (TelegramTransport, signal_send.SignalTransport, imessage_send.ImessageTransport)):
             return transport.send(action, job, mirror_wait=mirror_wait)
         return transport.send(action, job)
@@ -2365,6 +2379,13 @@ class ActionTransport:
 
 
 MODIFY_SCOPE = 'https://www.googleapis.com/auth/gmail.modify'
+
+
+def moves_threads(account, operation=None):
+    """Can ThreadSnooze move this account's threads? Gmail both a replied thread and an Inbox choice (`operation`);
+    Outlook only a replied thread (OutlookSnooze); other email (IMAP) neither."""
+    service = account_service(account)
+    return service == 'gmail' or (service == 'outlook' and not operation)
 
 
 class ThreadSnooze(inbox_gmail.InboxGmail):

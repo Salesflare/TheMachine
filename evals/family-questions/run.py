@@ -97,7 +97,7 @@ def one(case, spec, used):
 
 def always_mode(test, case, layers):
     """Every layer runs, also after one that stopped it, and each one's call is kept."""
-    import family_question_always as always
+    from machine.fleet import family_question_always as always
     from test_family import FAM
     test.pinned('fm_robin')
     test.fleet.set_rule(FAM, 'fm_robin', 'question', 'always')

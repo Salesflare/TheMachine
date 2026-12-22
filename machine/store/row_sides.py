@@ -90,7 +90,7 @@ def promise_side(row, accounts):
     """A promise's side: the area the review placed it in (promises.area: Personal, or a company's Work), whatever
     mailbox it came on; else its account's. row: its area and account_id. The one rule for a person's summary lines
     (person_summary.sides_of), a preparation's People lines, meeting briefings, connected AIs and a Work Fleet's
-    meeting answer (fleet_promises.py)."""
+    meeting answer (machine/fleet/promises.py)."""
     area = row['area'] if 'area' in row.keys() else None
     if area:
         return 'personal' if area == 'personal' else 'work'

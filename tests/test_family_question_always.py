@@ -1,5 +1,5 @@
-"""A family member's question answered by itself (Always for one member: family_question_always.py, family_question_facts.py,
-family_question_links.py, family_question_hold.py). Questions set aside read nothing, every layer stops alone, and an answer
+"""A family member's question answered by itself (Always for one member: machine/fleet/family_question_always.py, machine/fleet/family_question_facts.py,
+machine/fleet/family_question_links.py, machine/fleet/family_question_hold.py). Questions set aside read nothing, every layer stops alone, and an answer
 goes only after its hold, with nothing changed. Each way out has a test that fails without its guard. A fake relay and a
 stand-in model: nothing is sent."""
 import datetime as dt
@@ -12,12 +12,12 @@ import test_family_questions as tq
 from test_family import FAM
 from test_fleet import CONFIG, NOW
 
-import family_question_always as always
-import family_question_facts as fqf
-import family_question_hold as holds
-import family_question_links as links
-import family_question_sources as fqs
-import fleet
+from machine.fleet import family_question_always as always
+from machine.fleet import family_question_facts as fqf
+from machine.fleet import family_question_hold as holds
+from machine.fleet import family_question_links as links
+from machine.fleet import family_question_sources as fqs
+from machine.fleet import core as fleet
 import notify
 import timeutil
 from machine import bridge_wait

@@ -65,7 +65,7 @@ ROWS_SQL = (
     "m.date AS date,m.date_delivered AS delivered,m.date_read AS read,m.date_edited AS edited,m.date_retracted AS retracted,"
     "m.error AS error,m.service AS service,m.item_type AS item_type,m.associated_message_guid AS assoc_guid,"
     "m.associated_message_type AS assoc_type,{emoji} AS assoc_emoji,h.id AS handle,c.guid AS chat_guid,"
-    "c.display_name AS chat_name,c.style AS chat_style,"
+    "c.display_name AS chat_name,c.style AS chat_style,m.thread_originator_guid AS reply_guid,"
     "(SELECT group_concat(h2.id,char(10)) FROM chat_handle_join ch JOIN handle h2 ON h2.ROWID=ch.handle_id WHERE ch.chat_id=c.ROWID) AS members,"
     "(SELECT json_group_array(json_object('name',a.transfer_name,'mime',a.mime_type,'bytes',a.total_bytes)) FROM message_attachment_join j "
     "JOIN attachment a ON a.ROWID=j.attachment_id WHERE j.message_id=m.ROWID) AS files "
@@ -242,7 +242,7 @@ def target_of(guid):
 def event_of(account, row, names):
     """One chat.db row as an event, or None for a row that stays out (Messages' own system rows). Raises SourceError for
     one that can't be read (counted, never failing the read)."""
-    from machine import reactions
+    from machine import quotes, reactions
     guid, chat = str(row.get('guid') or ''), str(row.get('chat_guid') or '')
     if not GUID.fullmatch(guid) or not CHAT_GUID.fullmatch(chat) or not isinstance(row.get('date'), int):
         raise SourceError('imessage_invalid_message')
@@ -279,6 +279,8 @@ def event_of(account, row, names):
         metadata[reactions.KEY] = reactions.mark(target_of(row.get('assoc_guid')), emoji)
         metadata['media_type'], metadata['attachments'] = '', []
         body = body or (f'Reacted {emoji}' if emoji else 'Removed a reaction')
+    elif GUID.fullmatch(str(row.get('reply_guid') or '')):  # an inline reply: the message it answers (machine/quotes.py)
+        metadata[quotes.KEY] = quotes.mark(row['reply_guid'])
     return {'account_id': account['id'], 'source_id': hashlib.sha256(('imessage\n' + guid).encode()).hexdigest(),
             'kind': KIND, 'occurred_at': when(row['date']).isoformat(), 'title': title[:1000], 'body': body[:TEXT_MAX],
             'metadata': metadata, 'deleted': retracted or not (body or tapback)}
@@ -479,7 +481,8 @@ ROW_FIELDS = {'rowid': int, 'guid': str, 'text': (str, type(None)), 'body_hex': 
               'delivered': (int, type(None)), 'read': (int, type(None)), 'edited': (int, type(None)), 'retracted': (int, type(None)),
               'error': (int, type(None)), 'service': (str, type(None)), 'item_type': (int, type(None)), 'assoc_guid': (str, type(None)),
               'assoc_type': (int, type(None)), 'assoc_emoji': (str, type(None)), 'handle': (str, type(None)), 'chat_guid': str,
-              'chat_name': (str, type(None)), 'chat_style': (int, type(None)), 'members': (str, type(None)), 'files': (str, type(None))}
+              'chat_name': (str, type(None)), 'chat_style': (int, type(None)), 'members': (str, type(None)), 'files': (str, type(None)),
+              'reply_guid': (str, type(None))}  # none from a desktop app before it
 
 
 def parse(args):

@@ -879,10 +879,10 @@ class OwnTables(unittest.TestCase):
         import sqlite3
         db = sqlite3.connect(':memory:', isolation_level=None)
         notify.ensure(db)
-        self.assertFalse(notify.digest_sent(db, '2026-11-02'))
+        self.assertFalse(notify.digest_sent(db, '2026-11-02', 'at'))
         self.assertTrue(notify.digest_claim(db, '2026-11-02', 'at'))
         db.execute('COMMIT')
-        self.assertTrue(notify.digest_sent(db, '2026-11-02'))
+        self.assertTrue(notify.digest_sent(db, '2026-11-02', 'later'))
         self.assertFalse(notify.digest_claim(db, '2026-11-02', 'later'))
         db.execute('ROLLBACK')
         notify.digest_done(db, '2026-11-02', 'sent', ['push', 'email'])

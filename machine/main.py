@@ -13,8 +13,8 @@ from calendar_app import CalendarApp
 import chat_model
 import check_now
 from corrections_app import CorrectionsApp
-import fleet
-import fleet_reviews
+from machine.fleet import core as fleet
+from machine.fleet import reviews as fleet_reviews
 import google_api
 from gbrain_app import GBrainApp
 import locale_prefs
@@ -309,7 +309,7 @@ class App(*APP_MIXINS):
         self.store.phone_read = self.phone_read
         self.model_usage = None
         self.chat_catalog = chat_model.Catalog()  # the models a chat can pick, from the Gateway (chat_model.py)
-        # The Fleet (fleet.py): only when the control plane put this Machine in one.
+        # The Fleet (machine/fleet/core.py): only when the control plane put this Machine in one.
         self.fleet_attach()
         # Skills (skills.py): the owner's how-tos, written to the OpenClaw workspace; shared ones come in through the Fleet.
         self.skills = skills.Skills(self.store.connect, config.get('openclaw_workspace') or WORKSPACE, self.fleet, config=config)
@@ -357,10 +357,10 @@ class App(*APP_MIXINS):
         return [self.template(cls.KEYS[0]) for cls in ROUTINE_TEMPLATES]
 
     def fleet_card(self, kind, ask_id, name, title, body, evidence, action=None, due=None, into=None, family=False, via=None, carried=()):
-        """A card for a Fleet request the owner accepted (fleet_requests.py), made from this Machine's own data. Its
+        """A card for a Fleet request the owner accepted (machine/fleet/requests.py), made from this Machine's own data. Its
         first evidence is a Fleet event on one of the owner's work accounts, marked reviewed so no model reads it by
         itself; an intro also gets its double-opt-in draft, which goes out only with the owner's own Send. A Family's
-        to-do or plan (family.py) is a personal card on any of the owner's accounts, never a work one by necessity."""
+        to-do or plan (machine/fleet/family.py) is a personal card on any of the owner's accounts, never a work one by necessity."""
         accounts = fleet.work_accounts(self.config)
         if family:  # a personal account first
             accounts = [a['id'] for a in self.config.get('accounts', []) if a['id'] not in accounts] + accounts
@@ -409,7 +409,7 @@ class App(*APP_MIXINS):
                     db.execute('UPDATE suggestions SET event_ids=?,body=? WHERE id=?',
                                (json.dumps([*ids, *[c for c in copies if c not in ids], event_id]), ((row['body'] or '') + '\n\n' + body[:700])[:2400], into))
             return into
-        # A review to-do has its own key: confirm_action refuses any send from it (fleet_reviews.py)
+        # A review to-do has its own key: confirm_action refuses any send from it (machine/fleet/reviews.py)
         card = self.store.suggest(('fleet-review:' if kind == fleet_reviews.KIND else 'fleet:') + str(ask_id), title[:90], body[:700], [*copies, event_id, *[e for e in evidence if e != event_id]], when='now',
                                   work=not family and account in fleet.work_accounts(self.config), due=due)
         if action and not card.get('duplicate'):

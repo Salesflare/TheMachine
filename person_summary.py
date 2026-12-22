@@ -35,7 +35,7 @@ like its own lines. A line that cites it keeps the AI's name and area.
 Area privacy: each line keeps the areas (Work, Personal) of the accounts its sources came from. A preparation (a
 meeting prep for them too) gets only the lines whose areas are the to-do's own (prep_lines), the way personal details
 stay out of work; Stay in touch only Personal "now" lines (news_lines). The summary is the owner's own view: it stays on this Machine. The team's Graph, Fleet briefs and
-the Network never read it (shared_graph.py and fleet.py don't), like the timeline.
+the Network never read it (shared_graph.py and machine/fleet/core.py don't), like the timeline.
 
 The lines are derived from messages, so they are sealed at rest like a role's quote (message_seal.DERIVED). A line
 whose signal was deleted since (work data removed, the message deleted) drops out, and the person is due again."""

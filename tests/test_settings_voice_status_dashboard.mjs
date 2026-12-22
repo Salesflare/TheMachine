@@ -15,12 +15,13 @@ const view=()=>({engine:'auto',model:'small',language:'',local:{state:'ready'},o
  talk_voice:'cedar',max_seconds:120,languages:['en'],models:['small','base'],talk:{ready:mode==='checking'?null:true,limit:600,warn:540}});
 const state=()=>({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'auto',hour12:true,auto_hour12:true,date_locale:'en-US',languages:{en:'English'},saveable:true}});
-let asks=0;
+let asks=0,held=null;
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/action'&&JSON.parse(body).action==='voice_status'){asks++;
   if(mode==='fail'){res.statusCode=500;res.end(JSON.stringify({error:'Voice isn’t available.'}));return}
+  if(mode==='held'){held=()=>res.end(JSON.stringify(view()));return}
   res.end(JSON.stringify(view()));return}
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -66,5 +67,18 @@ try{
  assert.equal(await asked(()=>page.evaluate(()=>showSettings('general'))),1);
  const checking=await minute();assert.ok(checking>=10&&checking<=16,`every 2 s for 30 s while checking, asked ${checking} times`);
  assert.equal(await minute(),0,'then none');
+
+ // 5. A status poll that lands while voice_status is still out (a busy Machine takes a second or more): the answer still
+ // shows, and later polls keep it. It used to go into the state of before the poll, leaving Loading… until General closed.
+ mode='held';held=null;await page.evaluate(()=>document.querySelector('nav button[data-tab]').click());
+ const from=asks;await page.evaluate(()=>showSettings('general'));
+ for(const end=Date.now()+5000;Date.now()<end&&!held;)await new Promise(r=>setTimeout(r,20));
+ assert.ok(held&&asks===from+1,'voice_status asked and held');
+ assert.equal(await page.evaluate(()=>refresh(true)),true,'a status poll while it is out');
+ held();await settled(asks);
+ await page.locator('#dictation-engine').waitFor({timeout:3000});
+ assert.doesNotMatch(await page.locator('#dictation-list').innerText(),/Loading/);
+ await page.evaluate(()=>refresh(true));
+ assert.equal(await page.evaluate(()=>dictation.view?.talk?.ready),true,'a later poll keeps it');
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}

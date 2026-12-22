@@ -1,4 +1,4 @@
-"""The Fleet on a Machine (fleet.py): fixed-form answers from the graph, approvals and rules, untrusted questions and
+"""The Fleet on a Machine (machine/fleet/core.py): fixed-form answers from the graph, approvals and rules, untrusted questions and
 answers, claims on shared emails and meeting context. A fake relay stands in for the control plane; no network."""
 import datetime as dt
 import json
@@ -8,7 +8,7 @@ from unittest import mock
 from pathlib import Path
 from seams import patch_everywhere  # noqa: E402
 
-import fleet
+from machine.fleet import core as fleet
 import graph
 import machine.actions as machine_actions
 import machine.delivery.deliver as machine_delivery_deliver

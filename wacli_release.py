@@ -1,6 +1,6 @@
 """The pinned wacli build: one release of github.com/Salesflare/wacli (upstream openclaw/wacli plus read-only profile
 picture lookups through `wacli sync --follow --profile-picture-budget N`), checked against the sha256 kept in
-wacli-pin.json before anything is unpacked. `python3 scripts/wacli_pin.py bump` moves the pin to the fork's newest
+pins/wacli-pin.json before anything is unpacked. `python3 scripts/wacli_pin.py bump` moves the pin to the fork's newest
 release (the daily wacli-pin workflow opens that as a pull request)."""
 import hashlib
 import io
@@ -12,7 +12,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-PIN_FILE = Path(__file__).with_name('wacli-pin.json')
+PIN_FILE = Path(__file__).resolve().parent / 'pins' / 'wacli-pin.json'
 PICTURE_FLAG = '--profile-picture-budget'
 PICTURES_PER_DAY = 50  # the mirror's own cap; enrichment asks at most this many a day too
 

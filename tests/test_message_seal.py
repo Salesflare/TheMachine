@@ -483,8 +483,8 @@ class Protected(unittest.TestCase):
 
     def learn(self, db, run_id='run1'):
         """A finished team learnings pass with two learnings, one dropped: kept as the app keeps them."""
-        import fleet
-        import fleet_learnings
+        from machine.fleet import core as fleet
+        from machine.fleet import learnings as fleet_learnings
         evidence = {'fleet_learn': True, 'fleet': 'f1', 'companies': {'1': 'a' * 16, '2': 'b' * 16}, 'read': ['t1']}
         draft = {'learnings': [{'kind': 'process', 'text': LEARNED, 'confidence': 0.9, 'threads': [1, 2]},
                                {'kind': 'tool', 'text': LEARNED_TOO, 'confidence': 0.8, 'threads': [1, 2]},
@@ -494,8 +494,8 @@ class Protected(unittest.TestCase):
         return fleet_learnings.finish(db, run_id, [], log=lambda *args: fleet.Fleet.log(None, *args))
 
     def test_team_learnings_learned_changes_and_the_fleet_log_are_sealed_and_read_as_before(self):
-        import fleet
-        import fleet_learnings
+        from machine.fleet import core as fleet
+        from machine.fleet import learnings as fleet_learnings
         import learning_loop
         store = machine_main.Store(self.path, protect=True)
         with store.connect() as db:  # the tables a Fleet and the first look make, at their first use
@@ -539,8 +539,8 @@ class Protected(unittest.TestCase):
             self.assertEqual([r['what'] for r in db.execute('SELECT what FROM fleet_log ORDER BY id')], [LEARNED, LEARNED_TOO])
 
     def test_an_update_seals_the_learnings_a_sealed_machine_already_kept_plain(self):
-        import fleet
-        import fleet_learnings
+        from machine.fleet import core as fleet
+        from machine.fleet import learnings as fleet_learnings
         import learning_loop
         store = machine_main.Store(self.path, protect=True)
         kept = {'fleet_learnings': ('text', LEARNED), 'fleet_learn_removed': ('text', LEARNED_TOO), 'learned_fixes': ('text', f'Works {CANARY} hours'),
@@ -970,8 +970,9 @@ MADE = re.compile(r'CREATE TABLE(?: IF NOT EXISTS)? (\w+)')
 ADDED = re.compile(r'ALTER TABLE (\w+) ADD COLUMN (\w+) (\w+)')
 # An ALTER TABLE put together at run time: its columns are made by the module's own ensure (or the Store's start)
 BUILT = re.compile(r"ADD COLUMN ['{]")
-ENSURED = {name + '.py': name for name in ('ai_access', 'fleet', 'fleet_log', 'graph', 'meeting_prep', 'notify', 'project_about', 'project_success', 'recurring',
-                                          'routines', 'run_stamp', 'team_learnings')}
+ENSURED = {name.replace('.', '/') + '.py': name for name in (
+    'ai_access', 'machine.fleet.core', 'machine.fleet.log', 'graph', 'meeting_prep', 'notify', 'project_about', 'project_success',
+    'recurring', 'routines', 'run_stamp', 'team_learnings')}
 
 
 def source_modules():
@@ -1022,16 +1023,21 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
                             self.assertTrue(re.search(r"'\$\.(\w+)'", column)[1] in plain)
 
     def sealed_json(self, db):
-        """What sealed_sql_scan needs: each sealed JSON column with its table and plain keys, and the other tables that
-        have a column of that name (their SQL is not this one's business)."""
-        columns = {'metadata': ('events', message_seal.PLAIN_METADATA)}
-        columns.update({column: (table, plain) for table, column, plain in message_seal.DERIVED_JSON})
-        others = {column: set() for column in columns}
+        """What sealed_sql_scan needs, as rounds of one table per column name (action_jobs and scheduled_sends both seal a
+        `payload`: one round each): each sealed JSON column with its table and plain keys, and the other tables that have
+        a column of that name (their SQL is not that round's business)."""
+        rounds = []
+        for table, column, plain in message_seal.sealed_columns(db):
+            if plain is not None:
+                columns = next((r for r in rounds if column not in r), None)
+                if columns is None:
+                    rounds.append(columns := {})
+                columns[column] = (table, plain)
+        having = {}
         for (table,) in db.execute("SELECT name FROM sqlite_master WHERE type IN ('table','view')").fetchall():
             for row in db.execute(f'PRAGMA table_info({table})').fetchall():
-                if row[1] in columns and table != columns[row[1]][0]:
-                    others[row[1]].add(table)
-        return columns, others
+                having.setdefault(row[1], set()).add(table)
+        return [(columns, {column: having[column] - {table} for column, (table, _) in columns.items()}) for columns in rounds]
 
     def test_no_sql_reads_a_key_the_seal_hides(self):
         """SQL sees only the plain keys of events.metadata and of the DERIVED_JSON columns on a sealed Machine: a
@@ -1050,10 +1056,14 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with machine_main.Store(Path(temp) / 'events.sqlite').connect() as db:
                 make_source_tables(db)
-                columns, others = self.sealed_json(db)
-        self.assertEqual(sorted(columns), ['basis', 'metadata', 'next_action', 'outcome', 'payload'])
+                rounds = self.sealed_json(db)
+        self.assertEqual({(table, column) for columns, _ in rounds for column, (table, _) in columns.items()},
+                         {('events', 'metadata'), ('event_versions', 'metadata'), *((t, c) for t, c, _ in message_seal.DERIVED_JSON)})
+        others = rounds[0][1]
         self.assertTrue({'notify_queue', 'calendar_writes'} <= others['payload'] and 'agent_jobs' in others['outcome'], others)
-        found = sealed_sql_scan.scan(source_modules(), ROOT, columns, others)
+        found = {}
+        for columns, others in rounds:
+            found.update(sealed_sql_scan.scan(source_modules(), ROOT, columns, others))
         hidden = {where: lines for where, lines in found.items() if where[2] != 'key ?'}
         self.assertEqual(hidden, {}, 'SQL cannot read this on a sealed Machine: read the rows and decide in Python (file, column, what: lines)')
         # A path only known at run time: the statements that have one, and where each takes its keys from. Exact, so

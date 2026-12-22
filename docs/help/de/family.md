@@ -1,63 +1,63 @@
 ---
 title: Familie
 area: fleet
-summary: Eine kostenlose Family Fleet für bis zu 6 Personen, mit gemeinsamen Aufgaben, Plänen und Fragen sowie Zeiten, zu denen alle frei sind.
+summary: Eine kostenlose Family Fleet für bis zu 6 Personen: sehen, wann alle Zeit haben, gemeinsame Aufgaben und Pläne teilen und Fragen stellen.
 covers: family
-code: family.py, family_questions.py, dashboard.html
+code: machine/fleet/family.py, machine/fleet/family_questions.py, dashboard.html
 order: 6
 keywords: family, household, shared to-dos, shopping list
-translated: ade9ed372580c5a7
+translated: bcc75bd51b756c37
 ---
 ## Was sie kann
 
-- Zeit finden: „Wann haben wir am Samstag alle Zeit?“ Geteilt werden nur belegte Zeiten. Wer keinen oder nur teilweise bekannten Kalender hat, wird namentlich angezeigt. Diese Zeiten gelten nie als frei.
+- Einen passenden Zeitpunkt finden: „Wann haben wir am Samstag alle Zeit?“ Geteilt werden nur belegte Zeiten. Wenn der Kalender einer Person unbekannt oder nur teilweise bekannt ist, wird die Person genannt. Diese Zeiten gelten nie als frei.
 - Aufgaben: Bitte jemanden aus deiner Familie, etwas zu erledigen. Die Person nimmt die Aufgabe an oder lehnt sie ab.
-- Pläne: Schlage einen vor. Alle antworten mit „Ich bin dabei“ oder „Ich kann nicht“. „Ich bin dabei“ fügt den Plan deinem eigenen Google-Kalender hinzu, ohne jemanden einzuladen. Mit „Rückgängig“ wird er wieder entfernt. Wenn die Machine deinen Kalender nicht ändern kann, erhältst du einen Link, über den du den Plan selbst hinzufügen kannst.
+- Pläne: Schlage einen Plan vor. Alle antworten mit „Ich bin dabei“ oder „Ich kann nicht“. „Ich bin dabei“ fügt den Plan zu deinem eigenen Google-Kalender hinzu, ohne jemanden einzuladen. Mit „Rückgängig“ entfernst du ihn wieder. Wenn The Machine keinen Kalender ändern kann, bekommst du einen Link, über den du den Plan selbst hinzufügen kannst.
 
 Über eine Family Fleet werden keine Fragen zur Arbeit gestellt.
 
-## Frag die Machine einer Person
+## Die Machine von jemandem fragen
 
-Wähle im Bereich deiner Family auf dem Fleet-Tab eine Person aus und frage zum Beispiel: „Gibt es Neuigkeiten zum Teppich?“
+Wähle im Bereich deiner Family im Tab „Fleet“ eine Person aus und frag zum Beispiel: „Gibt es Neuigkeiten zum Teppich?“
 
-- Die Machine der Person erstellt anhand ihrer persönlichen Nachrichten einen Antwortentwurf. Die Person sieht den Entwurf und die Nachrichten, auf denen er basiert, kann ihn nach Wunsch ändern und senden. Vorher erhältst du nichts, außer die Person hat für dich [Immer für eine Person](family.md#always-for-one-person) eingestellt.
-- Die Antwort erscheint im Bereich deiner Family und als Benachrichtigung. Wenn nach drei Tagen noch keine Antwort da ist, steht dort **Keine Antwort**.
-- Ein Entwurf enthält nichts zu Arbeit, als sensibel Markiertem oder Privatem und keine Codes, Links oder Kontonummern. Die Machine achtet auch auf Geschenke und Überraschungen, kann aber etwas übersehen. Wenn sie unsicher ist, wird kein Entwurf erstellt und du antwortest in deinen eigenen Worten.
-- Bei einer Frage, die nicht zu den üblichen Haushaltsthemen gehört, wird kein Entwurf erstellt und nichts nachgeschlagen. Du siehst nur die Frage.
+- Die Machine der Person entwirft eine Antwort aus ihren persönlichen Nachrichten. Die Person sieht den Entwurf und die Nachrichten, aus denen er stammt, kann ihn ändern und sendet ihn selbst. Du bekommst vorher nichts davon, außer die Person hat für dich [Immer](family.md#always-for-one-person) eingestellt.
+- Die Antwort wird im Bereich deiner Family und als Hinweis angezeigt. Gibt es nach drei Tagen noch keine Antwort, steht dort **Keine Antwort**.
+- In einem Entwurf fehlen Arbeitsthemen, als sensibel markierte oder private Inhalte sowie Codes, Links und Kontonummern. Deine Machine achtet auch auf Geschenke und Überraschungen, kann aber etwas übersehen. Wenn sie unsicher ist, gibt es keinen Entwurf und du antwortest selbst.
+- Auf Fragen, die keine gewöhnlichen Haushaltsthemen betreffen, gibt es keinen Entwurf und es wird nichts nachgeschlagen. Du siehst nur die Frage.
 - Jede Frage an dich und genau das, was gesendet wurde, findest du unter [Aktivität](activity.md).
-- Möchtest du keine Fragen von einer Person erhalten? Stell für sie im Bereich „Teilen“ **Nie** ein. Die Person wird nicht darüber informiert.
-- Eine Machine, die nicht auf dem neuesten Stand ist, kann noch nicht antworten. Das wird dir angezeigt.
+- Du möchtest keine Fragen von jemandem bekommen? Stelle für die Person im Bereich „Teilen“ **Nie** ein. Sie wird nicht darüber informiert.
+- Eine Machine, die nicht auf dem neuesten Stand ist, kann noch nicht antworten. Du wirst darauf hingewiesen.
 
 ## Immer für eine Person
 
-Mit **Ausnahme hinzufügen** legst du im Bereich „Teilen“ für die Fragen einer Person **Immer** fest. Einfache Antworten zu Haushaltsthemen werden dann automatisch an diese Person gesendet, auch wenn es um etwas geht, von dem sie noch nichts wusste.
+Mit **Ausnahme hinzufügen** stellst du im Bereich „Teilen“ für die Fragen einer Person **Immer** ein. Gewöhnliche Antworten zu Haushaltsthemen werden dann automatisch an diese Person gesendet, auch zu Dingen, von denen sie noch nichts wusste.
 
-- Bei Gesundheit, Geld, Arbeit, rechtlichen Problemen, Geschenken und Überraschungen, Beziehungen, Passwörtern und Codes, Privatem oder Vertraulichem, den Angelegenheiten anderer Personen oder deinem Aufenthaltsort wirst du zuerst gefragt. Auch bei allem Unklaren. Die Machine kann etwas übersehen. Stell die Option deshalb nur für jemanden ein, dem du ohnehin meistens antworten würdest.
-- Zuerst erhältst du eine Benachrichtigung mit **Stoppen**. In der Aufgabe siehst du die Antwort und die dazugehörigen Nachrichten. Du kannst die Antwort ändern, **Jetzt senden**, **Stoppen** oder **Ablehnen**. Andernfalls wird sie 10 bis 18 Minuten später gesendet. Nachts wartet sie bis zum Morgen.
-- In der Zeit um Feiertage, an denen Geschenke üblich sind, und um den Geburtstag der Person wirst du bei allem, was gekauft oder gebucht wurde, zuerst gefragt.
-- Antworten basieren nur auf E-Mails von Absendern, die dein E-Mail-Dienst verifiziert hat, oder auf Nachrichtenverläufen, in denen du selbst geschrieben hast. Bei einer späteren Nachricht, die etwas ändert, oder einer Nachricht über ein anderes Zuhause, Auto oder eine andere Person wirst du zuerst gefragt.
-- Höchstens 3 pro Tag. Die Person sieht, dass automatisch geantwortet wurde. Unter **Aktivität** siehst du ebenfalls jede Antwort. Mit **Erst mich fragen** kannst du **Immer** wieder aufheben.
+- Bei Gesundheit, Geld, Arbeit, rechtlichen Problemen, Geschenken und Überraschungen, Beziehungen, Passwörtern und Codes, privaten oder vertraulich mitgeteilten Dingen, Angelegenheiten anderer Personen und deinem Aufenthaltsort fragt die Machine zuerst. Auch bei allem, was unklar ist. Sie kann etwas übersehen. Stelle es deshalb nur für jemanden ein, dem du ohnehin meistens antworten würdest.
+- Zuerst bekommst du eine Benachrichtigung mit **Stoppen**. Die Aufgabe zeigt die Antwort und die zugehörigen Nachrichten. Du kannst sie ändern, **Jetzt senden**, **Stoppen** oder **Ablehnen**. Andernfalls wird sie 10 bis 18 Minuten später gesendet. Nachts wartet die Antwort bis zum Morgen.
+- Rund um Feiertage, an denen Geschenke üblich sind, und an ihrem Geburtstag fragt die Machine bei allem, was gekauft oder gebucht wurde, zuerst nach.
+- Antworten stammen nur aus E-Mails von Absendern, die dein Maildienst verifiziert hat, oder aus einem E-Mail-Verlauf, in dem du selbst geschrieben hast. Eine spätere Nachricht, die etwas ändert, oder eine Nachricht zu einem anderen Zuhause, Auto oder einer anderen Person führt dazu, dass die Machine zuerst nachfragt.
+- Höchstens 3 pro Tag. Die andere Person sieht, dass die Antwort automatisch gesendet wurde. Unter **Aktivität** findest du ebenfalls jede Antwort. Mit **Erst mich fragen** kannst du „Immer“ wieder ausschalten.
 
-## Vorschläge zum Einladen
+## Einladungen vorschlagen
 
 Wenn es bei einer Aufgabe um Familienpläne mit jemandem geht, der noch nicht zu deiner Family gehört, zum Beispiel „Wer holt die Kinder am Mittwoch ab?“, kann die Machine vorschlagen, die Person einzuladen.
 
 - **Einladen** öffnet das Einladungsformular mit der Adresse der Person. Du siehst auch die E-Mail, die sie erhalten würde. Ohne deine Zustimmung wird nichts gesendet.
 - **Nicht jetzt** blendet den Vorschlag 90 Tage lang aus.
-- Nur bei Personen, die laut deinem Graph oder deinen eigenen Worten zur Familie gehören. Nie bei Kontakten aus dem beruflichen Umfeld, Personen, die schon zu deiner Family gehören, oder Personen mit einer offenen Einladung. Höchstens einmal pro Person.
-- Deaktiviere die Option in den Einstellungen unter Allgemein, im Bereich Fleet: **Familie einladen vorschlagen**.
+- Nur für Personen, die laut deinem Graph oder deinen eigenen Worten zur Familie gehören. Nie für berufliche Kontakte, Personen, die schon zu deiner Family gehören, oder Personen mit einer offenen Einladung. Pro Person höchstens einmal.
+- Du kannst die Funktion unter „Einstellungen“ > „Allgemein“ im Bereich „Fleet“ ausschalten: **Familie einladen vorschlagen**.
 
 ## Schon erledigt
 
-Wenn ihr beide dieselbe E-Mail, Rechnung oder dasselbe Formular erhaltet und eine Person ihre Aufgabe als erledigt markiert, steht bei der Aufgabe der anderen: „Robin hat das erledigt · Sa., 7. Nov.“
+Wenn ihr beide dieselbe E-Mail, Rechnung oder dasselbe Formular bekommt und eine Person ihre Aufgabe als erledigt markiert, steht bei der Aufgabe der anderen: „Robin hat das erledigt · Sa., 7. Nov.“
 
-- **Erledigt** schließt deine Aufgabe ab. **Noch nötig** behält sie bei und blendet den Hinweis aus.
-- Nichts wird automatisch abgeschlossen.
-- Eine Erinnerung mit demselben Formular-Link gilt als dieselbe Aufgabe.
-- Geteilt wird nur ein Code, niemals die Aufgabe. Deaktiviere die Funktion im Bereich „Teilen“ unter „Bereits erledigte Aufgaben“.
+- Mit **Erledigt** schließt du deine Aufgabe ab. **Noch nötig** lässt sie offen und blendet den Hinweis aus.
+- Nichts wird automatisch geschlossen.
+- Eine Erinnerung mit demselben Formularlink gilt als dieselbe Aufgabe.
+- Es wird nur ein Code geteilt, niemals die Aufgabe. Du kannst die Funktion im Bereich „Teilen“ ausschalten: Aufgaben, die du bereits erledigt hast.
 
 ## Regeln
 
-Standardmäßig werden freie und belegte Zeiten geteilt, und bei Aufgaben, Plänen und Fragen wirst du zuerst gefragt. Ändere das im Bereich „Teilen“: siehe [Teilregeln](sharing-rules.md).
+Standardmäßig werden freie und belegte Zeiten geteilt. Bei Aufgaben, Plänen und Fragen wirst du zuerst gefragt. Ändere das im Bereich „Teilen“: siehe [Sharing-Regeln](sharing-rules.md).
 
-Eine Family Fleet ist kostenlos. Die gehosteten Machines darin kosten für die ersten beiden zusammen {price.family_pair} pro Monat, danach {price.family_seat} pro weiterer Person, jeweils zzgl. MwSt. Siehe [Tarife und Abrechnung](plans-and-billing.md).
+Eine Family Fleet ist kostenlos. Das Hosting von Machine in einer Family Fleet kostet für die ersten beiden zusammen {price.family_pair} pro Monat, danach {price.family_seat} pro Machine, zzgl. MwSt. Weitere Infos findest du unter [Tarife und Abrechnung](plans-and-billing.md).

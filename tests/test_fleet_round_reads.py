@@ -7,7 +7,7 @@ import threading
 import unittest
 from unittest import mock
 
-import fleet_rounds
+from machine.fleet import rounds as fleet_rounds
 import test_fleet
 
 fleet = test_fleet.fleet

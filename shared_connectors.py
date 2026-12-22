@@ -33,9 +33,9 @@ import threading
 import time
 from pathlib import Path
 
-import fleet_trust as ft
+from machine.fleet import trust as ft
 import i18n
-import network_crypto as nc
+from machine.fleet import network_crypto as nc
 import timeutil
 from machine.owner_error import OwnerError
 

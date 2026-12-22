@@ -8,7 +8,7 @@ import test_fleet as tf
 import test_friends as tfr
 from test_fleet import CONFIG
 
-import fleet
+from machine.fleet import core as fleet
 import graph
 contact_share = fleet.contact_share
 SAM = 'email:sam@client.example'

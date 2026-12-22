@@ -186,7 +186,7 @@ class Passages(unittest.TestCase):
         # Like the first vector, they are an index of this Machine's own messages: nothing that shares, publishes or
         # sends reads either table, and an export leaves both out the same way
         root = Path(__file__).resolve().parent.parent
-        for name in ('shared_graph.py', 'shared_graph_app.py', 'shared_graph_kept.py', 'fleet.py', 'graph_publish.py', 'network.py', 'contact_share.py', 'portable.py'):
+        for name in ('shared_graph.py', 'shared_graph_app.py', 'shared_graph_kept.py', 'machine/fleet/core.py', 'graph_publish.py', 'machine/fleet/network.py', 'contact_share.py', 'portable.py'):
             source = root.joinpath(name).read_text()
             self.assertNotIn('event_passages', source, name); self.assertNotIn('event_vectors', source, name)
         from machine.export import coverage, inventory

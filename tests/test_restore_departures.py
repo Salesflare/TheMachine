@@ -17,7 +17,7 @@ from pinned import pinned
 from test_assistant import event
 
 import backup
-import fleet
+from machine.fleet import core as fleet
 import grant_history
 import message_seal
 import machine.main as machine_main
@@ -95,7 +95,7 @@ class Departures(unittest.TestCase):
             return db.execute(sql, args).fetchone()[0]
 
     def leave(self):
-        work_removal.remove(self.config_path, domains=['acme.example'], store=self.store, fleet_id=LEFT)
+        work_removal.remove(self.config_path, domains=['acme.example'], companies=['Acme Rockets'], store=self.store, fleet_id=LEFT)
 
     def test_a_restore_ends_every_browser_pairing_so_no_revoked_token_comes_back(self):
         from machine.sources import browser_history  # noqa: PLC0415
@@ -192,7 +192,7 @@ class Departures(unittest.TestCase):
         self.snapshot()
         with self.store.connect() as db:
             db.execute('DELETE FROM grant_history WHERE target_id=?', (STAYS,))
-        work_removal.remove(self.config_path, domains=['acme.example'], store=self.store)  # no Fleet id
+        work_removal.remove(self.config_path, domains=['acme.example'], companies=['Acme Rockets'], store=self.store)  # no Fleet id
         self.restore()
         self.assertEqual(self.count("SELECT count(*) FROM events WHERE account_id='work'"), 0)  # its messages went: they go again
         with self.restored.connect() as db:

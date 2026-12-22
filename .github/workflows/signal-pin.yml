@@ -1,6 +1,6 @@
 name: signal-cli pin
 
-# Monthly: when signal-cli (AsamK/signal-cli) has a newer release, pin it in signal-pin.json through a pull request.
+# Monthly: when signal-cli (AsamK/signal-cli) has a newer release, pin it in pins/signal-pin.json through a pull request.
 # Signal stops accepting old clients, so the pin keeps up. Every archive is downloaded and checked against its sha256 first.
 
 on:
@@ -37,8 +37,8 @@ jobs:
       - name: Open a pull request
         run: |
           set -euo pipefail
-          git diff --quiet -- signal-pin.json && { echo "pin is current"; exit 0; }
-          tag=$(python3 -c 'import json; print(json.load(open("signal-pin.json"))["tag"])')
+          git diff --quiet -- pins/signal-pin.json && { echo "pin is current"; exit 0; }
+          tag=$(python3 -c 'import json; print(json.load(open("pins/signal-pin.json"))["tag"])')
           branch="signal-pin/$tag"
           if gh pr list --head "$branch" --state open --json number --jq length | grep -qv '^0$'; then
             echo "a pull request for $tag is already open"; exit 0
@@ -46,7 +46,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "$branch"
-          git commit -m "signal-cli: pin $tag" -- signal-pin.json THIRD_PARTY_NOTICES.md
+          git commit -m "signal-cli: pin $tag" -- pins/signal-pin.json THIRD_PARTY_NOTICES.md
           git push --force origin "$branch"
           body="Pins signal-cli $tag from https://github.com/AsamK/signal-cli/releases/tag/$tag. Every archive matched its sha256. Check its release notes for a change to linking or sending, merge, then cut a release so Machines install it."
           if ! gh pr create --base main --head "$branch" --title "signal-cli: pin $tag" --body "$body"; then

@@ -8,7 +8,7 @@ import sqlite3
 import time
 import uuid
 
-import fleet_learnings
+from machine.fleet import learnings as fleet_learnings
 import learning_loop
 from machine import owner_name
 from machine.app import start_message

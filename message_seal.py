@@ -37,7 +37,7 @@ running yet) and keeps in memory once read.
 
 Sealing: a fresh 16-byte nonce; the keystream is SHAKE256(key, nonce); a 16-byte BLAKE2b MAC over all of it
 (encrypt-then-MAC); keys for sealing, MAC and the index are derived from the stored key with BLAKE2b. Standard
-library only, as in network_crypto.py."""
+library only, as in machine/fleet/network_crypto.py."""
 from __future__ import annotations
 
 import base64
@@ -124,6 +124,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'proposal_revisions': ('title', 'body', 'reason'),  # a to-do as it read in an earlier version, and why one was not made (machine/store/proposals.py)
            'opportunity_facts': ('facts',),  # what the weekly pass across threads read in a thread, with quotes (opportunities.py)
            'goals': ('care',),  # delegated plan, limits and evidence references
+           'ai_questions': ('text', 'rivals', 'pages'),  # what an AI visibility service asks for the owner's brand, who it names and cites
            'goal_evidence': ('quote',),  # the owner's own words a goal was found in (goals.py); the goal itself is learned, in the clear
            'routines': ('name', 'instructions', 'steps', 'recipe', 'trigger'),  # a routine's words, what its run read, and when it runs (routines.py)
            'routine_runs': ('result', 'why', 'trial', 'steps', 'recipe', 'data'),
@@ -135,7 +136,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'discover_topics': ('topic',), 'discover_finds': ('title',),  # what Discoveries looked up, from the owner's to-dos and projects, and its finds (discoveries.py)
            'follow_up_advice': ('why',),  # why a run would stop following up (follow_ups.py)
            'skill_hints': ('why',),  # why a run wants a skill, in its own words (skills.py)
-           # a review a teammate was asked for: the draft, their answer and its steps (fleet_reviews.py); the retired follow-up splits
+           # a review a teammate was asked for: the draft, their answer and its steps (machine/fleet/reviews.py); the retired follow-up splits
            'fleet_reviews': ('sent', 'reply', 'history'), 'fleet_splits': ('title', 'parts'),
            'self_record_backups': ('rows',),  # rows as they were, opened: a person's quotes and facts among them (graph.py)
            'agent_relayed': ('progress',),  # the job's progress line as last told (agent_remote.py)
@@ -161,12 +162,12 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'notify_digests': ('body',),  # a sent morning or evening digest, kept a week to open again (notify.digest_done)
            'contact_marks': ('note',), 'contact_shares': ('card',),  # the note a teammate wrote on a contact they shared (contact_share.py)
            'gbrain_notes': ('text',),  # the owner's own notes on a GBrain page (gbrain.py)
-           # a Work Fleet's team learnings, also a removed one kept so it is not learned again (fleet_learnings.py)
+           # a Work Fleet's team learnings, also a removed one kept so it is not learned again (machine/fleet/learnings.py)
            'fleet_learnings': ('text',), 'fleet_learn_removed': ('text',),
            'learned_drafts': ('data',),  # a Do it run's procedure that waits for its check (learned_skills.py)
            'learned_fixes': ('text',),  # what the first look's old summary said of someone, left off it
            'learning_changes': ('before', 'after', 'why'),  # a learned change, what it replaced and why (learning_loop.py)
-           'fleet_log': ('what', 'outcome'),  # what was asked, answered or learned in a Fleet, a line each, and the answer (fleet_log.py)
+           'fleet_log': ('what', 'outcome'),  # what was asked, answered or learned in a Fleet, a line each, and the answer (machine/fleet/log.py)
            # a line of the owner's OpenClaw notes offered as a fact, kept also once dismissed (bring_in.py)
            'bring_in_items': ('text',),
            # an OpenClaw job kept as a record: what it says can name people (openclaw_records.py)
@@ -848,15 +849,124 @@ def ensure_triggers(db):
             name = sql.split()[2]
             if name not in present:
                 try:
+                    _forget(db, table, column, plain)  # remade: what the column got without it is read again
                     db.execute(sql)
                 except sqlite3.OperationalError as error:
                     # another thread's connect made this guard while this one waited for the write lock: it is there
                     if f'trigger {name} already exists' not in str(error):
                         raise
+    _search_triggers(db, present)
+
+
+def _search_triggers(db, present):
     for name, sql in SEARCH_SEALED.items():
         if 'event_search' in _tables(db) and present.get(name) != sql:
             db.execute(f'DROP TRIGGER IF EXISTS {name}')
             db.execute(sql)
+
+
+# A sealed column whose guards (as defined now) were in place before all it held was sealed, by its guards' hash. A guard
+# seals every write that comes after it, so such a column is never read whole again; a guard with no row here (a table
+# made later, a guard remade, a sealing that stopped halfway) is, once, by guard_column.
+SEALED_THROUGH = 'CREATE TABLE IF NOT EXISTS seal_backfills(guard_hash TEXT PRIMARY KEY)'
+BACKFILL_ROWS = 2000  # rowids read at a time; a write lock only for the few rows found in the clear
+# guard_column's statements per sealed column: fixed text built from this module's own lists, never a caller's string.
+# (max rowid, one range of rows still in the clear, write one back only if it is still the same)
+_BACKFILL_SQL = {
+    (t, c): (f'SELECT max(rowid) FROM "{t}"',
+             f'SELECT rowid,"{c}" FROM "{t}" WHERE rowid>? AND rowid<=? AND typeof("{c}")=\'text\' AND "{c}"!=\'\''
+             + (f' AND mc_is_sealed_json("{c}")=0' if j else ''),
+             f'UPDATE "{t}" SET "{c}"=? WHERE rowid=? AND "{c}" IS ?')
+    for t, c, j in [(t, c, c == 'metadata') for t in ('events', 'event_versions') for c in ('title', 'body', 'metadata')]
+    + [(t, c, False) for t, cs in DERIVED.items() for c in cs] + [(t, c, True) for t, c, _ in DERIVED_JSON]}
+
+
+def _guard_hash(table, column, plain):
+    return hashlib.sha256('\n'.join(_guard_sql(table, column, plain)).encode()).hexdigest()
+
+
+def unguarded(db):
+    """The sealed columns not yet on record as guarded and sealed through, or whose guards differ from today's."""
+    present = triggers(db)
+    done = {r[0] for r in db.execute('SELECT guard_hash FROM seal_backfills')} if 'seal_backfills' in _tables(db) else set()
+    return [(t, c, p) for t, c, p in sealed_columns(db)
+            if _guard_hash(t, c, p) not in done or any(present.get(s.split()[2]) != s for s in _guard_sql(t, c, p))]
+
+
+def _forget(db, table, column, plain):
+    """The column is no longer on record as sealed through (its guards are being remade: in the caller's transaction)."""
+    if 'seal_backfills' in _tables(db):
+        db.execute('DELETE FROM seal_backfills WHERE guard_hash=?', (_guard_hash(table, column, plain),))
+
+
+def _table_made(db, table):
+    """The table as made (its SQL and first page): a migration that rebuilds it changes this."""
+    return db.execute("SELECT sql, rootpage FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
+
+
+def record_guarded(db, columns):
+    """These columns are guarded and hold nothing in the clear (in the caller's transaction)."""
+    db.execute(SEALED_THROUGH)
+    db.executemany('INSERT OR IGNORE INTO seal_backfills(guard_hash) VALUES(?)', [(_guard_hash(*c),) for c in columns])
+
+
+def guard_column(db, table, column, plain):
+    """Today's guards on one sealed column, then what it held from before sealed, then that on record: the record comes
+    last, so a sealing that stops halfway (a restart, a locked database) is done again from the start next time. Rows
+    are read a range at a time without the write lock; a row found in the clear is sealed only if it is still the same.
+    Returns how many were sealed."""
+    try:
+        top_sql, rows_sql, update_sql = _BACKFILL_SQL[(table, column)]
+    except (KeyError, TypeError):
+        raise ValueError(repr((table, column))) from None  # not a sealed column of this module's lists
+    present = triggers(db)
+    wanted = _guard_sql(table, column, plain)
+    if any(present.get(s.split()[2]) != s for s in wanted):
+        db.execute('BEGIN IMMEDIATE')
+        try:  # the old record goes with the old guards, in the same transaction: a sealing cut short is done again
+            _forget(db, table, column, plain)
+            for sql in wanted:
+                name = sql.split()[2]
+                if present.get(name) != sql:
+                    db.execute(f'DROP TRIGGER IF EXISTS {name}')
+                    db.execute(sql)
+            db.execute('COMMIT')
+        except BaseException:
+            db.execute('ROLLBACK')
+            raise
+    made = _table_made(db, table)
+    sealer, found = db.sealer, 0
+    top = db.execute(top_sql).fetchone()[0] or 0
+    for low in range(0, top, BACKFILL_ROWS):
+        changes = []
+        for rowid, value in db.execute(rows_sql, (low, low + BACKFILL_ROWS)).fetchall():
+            new = sealer.seal_json(value, plain) if plain is not None else sealer.seal(value)
+            if new != value:
+                changes.append((new, rowid, value))
+        if changes:
+            with db:
+                found += sum(db.execute(update_sql, change).rowcount for change in changes)
+    db.execute('BEGIN IMMEDIATE')
+    try:  # on record only if the table and its guards stayed as they were while it was read (checked under the lock)
+        now = triggers(db)
+        if _table_made(db, table) == made and all(now.get(sql.split()[2]) == sql for sql in wanted):
+            record_guarded(db, [(table, column, plain)])
+        db.execute('COMMIT')
+    except BaseException:
+        db.execute('ROLLBACK')
+        raise
+    return found
+
+
+def seal_new(db):
+    """Guard and seal through every sealed column not on record (guard_column), then the index triggers. Returns how
+    many values were sealed."""
+    found = sum(guard_column(db, *c) for c in unguarded(db))
+    present = triggers(db)
+    if any(present.get(name) != sql for name, sql in SEARCH_SEALED.items()) and 'event_search' in _tables(db):
+        with db:
+            _search_triggers(db, present)
+    return found
 
 
 def protect(db):
@@ -875,6 +985,7 @@ def protect(db):
                 changed += 1
         counts[f'{table}.{column}'] = changed
     ensure_triggers(db)
+    record_guarded(db, sealed_columns(db))
     _set_search(db, True)
     _reword(db, sealer)
     return counts

@@ -12,11 +12,11 @@ import unittest
 from unittest.mock import patch
 from pathlib import Path
 
-import fleet
+from machine.fleet import core as fleet
 import graph
-import fleet_trust as ft
+from machine.fleet import trust as ft
 import message_seal
-import network_crypto as nc
+from machine.fleet import network_crypto as nc
 import shared_graph as sg
 import shared_graph_kept as sg_kept
 import shared_graph_logos as sgl
@@ -2106,7 +2106,7 @@ class SharedGraph(unittest.TestCase):
         return {'account_id': account, 'source_id': f'crm-{n}', 'kind': kind, 'occurred_at': ago(days), 'title': title,
                 'body': f'From: {sender}\nTo: {to}\n\n{body}', 'deleted': False, 'metadata': meta}
 
-    # -- team learnings from team conversations (fleet_learnings.py), and asks answered from what the Team Graph shares
+    # -- team learnings from team conversations (machine/fleet/learnings.py), and asks answered from what the Team Graph shares
     CLIENTS = [('Lee Park', 'lee', 'client.example'), ('Ana Ruiz', 'ana', 'buyer.example'), ('Tom Berg', 'tom', 'shop.example'),
                ('Kim Ito', 'kim', 'store.example')]
     GRADUATION = 'Congrats on the graduation of your daughter at Springfield High!'
@@ -2126,7 +2126,7 @@ class SharedGraph(unittest.TestCase):
         self.judge(self.own, *calls, ('work-90', 'personal', 'Kai wrote'))
 
     def learn_evidence(self, box):
-        import fleet_learnings
+        from machine.fleet import learnings as fleet_learnings
         import team_learnings
         with box.connect() as db:
             inputs = box.learn_inputs(db, FLEET)
@@ -2134,7 +2134,7 @@ class SharedGraph(unittest.TestCase):
             return (inputs and fleet_learnings.evidence(db, FLEET, inputs['gate'], inputs['accounts'], inputs['team_side'], inputs['company'], names)), names
 
     def learn_run(self, box, evidence, names, learnings):
-        import fleet_learnings
+        from machine.fleet import learnings as fleet_learnings
         run_id = uuid.uuid4().hex
         with box.connect() as db:
             db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence,kind,auto,draft) VALUES(?,'ok',?,?,?,'fleet_learn',1,?)",

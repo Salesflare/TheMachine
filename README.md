@@ -89,7 +89,7 @@ The full walkthrough: [Getting started](docs/getting-started.md).
 | Let other AIs read your to-dos and Graph over MCP | [Connected AIs](docs/ai-connections.md) |
 | Dictation and Talk | [Voice input](docs/voice.md), [Talk](docs/talk-live.md) |
 | Optional GBrain agent memory | [GBrain](docs/gbrain.md) |
-| Add a connector | [Adding a source](docs/adding-a-source.md) |
+| Add a connector | [Submitting a connector](docs/submitting-a-connector.md), [Adding a source](docs/adding-a-source.md) |
 | Sandbox, screenshots and layout checks | [Development](docs/development.md), [Design](docs/design.md) |
 | Which module owns what | [Code map](docs/code-map.md) |
 | Instructions for The Machine's agent | [AGENTS.md](AGENTS.md), [PREPARATION.md](PREPARATION.md) |

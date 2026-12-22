@@ -717,7 +717,7 @@ class TalkApp:
         """OpenClaw's memory search, for knowledge.recall (memory-recall-run.mjs): one Gateway call with a short
         timeout. None when Node or the Gateway is away or slow."""
         try:
-            result = subprocess.run([node_bin(self.config), str(ROOT / 'memory-recall-run.mjs')], env=node_env(self.config),
+            result = subprocess.run([node_bin(self.config), str(ROOT / 'helpers' / 'memory-recall-run.mjs')], env=node_env(self.config),
                                     input=json.dumps(request), capture_output=True, text=True, timeout=knowledge.RECALL_SECONDS)
             return json.loads(result.stdout or 'null')
         except (OSError, ValueError, subprocess.TimeoutExpired):

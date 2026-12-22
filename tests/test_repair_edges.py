@@ -30,6 +30,20 @@ class SenderEvidence(unittest.TestCase):
             with self.assertRaises(li.Fail):li.prior_send('other')
             self.assertIn('m.originToken === P.token',li.JS)
 
+    def test_a_refusal_frees_the_send_id_and_a_later_unknown_locks_it_again(self):
+        with tempfile.TemporaryDirectory() as td,patch.object(li,'SENDS_LOG',Path(td)/'sends.jsonl'):
+            log=lambda result,text='a':li.log_send({'token':'t','result':result,'text':text,'to':{'conversationUrn':'C'}})
+            log('intent');log('failed')
+            self.assertIsNone(li.prior_send('t'))
+            log('intent','b')
+            self.assertEqual(li.prior_send('t')['result'],'intent')  # crashed on the second try: it may have gone
+            calls=[]
+            with patch.object(li,'run',side_effect=lambda *a,**kw:calls.append(kw) or {'found':['m']}),contextlib.redirect_stdout(io.StringIO()) as out:
+                li.cmd_verify(type('Args',(),{'token':'t'})())
+            self.assertTrue(json.loads(out.getvalue())['found']);self.assertEqual(calls[0]['text'],'b')
+            log('uncertain')
+            self.assertEqual(li.prior_send('t')['result'],'uncertain')
+
     def test_reload_health_check_is_read_only_and_omits_payload(self):
         import sqlite3
         with sqlite3.connect(':memory:') as db:

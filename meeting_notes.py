@@ -99,10 +99,11 @@ def candidates(db, start):
     return [dict(r) for r in rows]
 
 
-def match(db, notes, overlap_only=False):
+def match(db, notes, overlap_only=False, keep=None):
     """The calendar event (a dict with id, title, occurred_at, metadata) these notes are of, or None. overlap_only: for
     notes whose times are their only evidence (a watch recording): only a meeting they overlap counts, and only when
-    exactly one does."""
+    exactly one of the likeliest does (_likelier: with someone else, then with a call link). keep: with overlap_only,
+    which meetings count at all (keep(event)), so one the owner isn't going to never makes another one ambiguous."""
     if notes.get('kind') in PREFIX:  # added to the meeting itself: that meeting, while it is there
         found = meeting(db, _meeting_id(notes.get('source_id')))
         return dict(found) if found else None
@@ -140,16 +141,31 @@ def match(db, notes, overlap_only=False):
             by_id.append(((overlap <= 0, abs(begun - start)), event))
             continue
         if overlap_only:
-            if overlap > 0:
-                by_time.append((False, event))
+            if overlap > 0 and (keep is None or keep(event)):
+                by_time.append((_likelier(em, event), event))
         elif abs(begun - start) <= dt.timedelta(minutes=NEAR_MINUTES) or overlap >= 0.5 * max(60, (end - start).total_seconds()):
             by_time.append((host in _people(em), event))
     if by_id:
         by_id.sort(key=lambda x: x[0])
         return by_id[0][1] if len(by_id) == 1 or by_id[0][0] < by_id[1][0] else None
-    if host and any(hosted for hosted, _ in by_time):
+    if overlap_only and by_time:  # of those it overlaps, only the likeliest (_likelier)
+        best = max(rank for rank, _ in by_time)
+        by_time = [x for x in by_time if x[0] == best]
+    elif host and any(hosted for hosted, _ in by_time):
         by_time = [x for x in by_time if x[0]]
     return by_time[0][1] if len(by_time) == 1 else None
+
+
+def _likelier(m, event):
+    """How likely a calendar meeting is the one a recording made during it is of: (someone besides the owner is in it,
+    it has a Zoom, Meet or Teams link). A block the owner put on their calendar alone never makes a call with others at
+    that time ambiguous, nor does a meeting in a room make a call ambiguous."""
+    import meet
+    organizer = m.get('organizer') or {}
+    others = (any(isinstance(a, dict) and not a.get('self') and not a.get('resource') for a in m.get('attendees') or [])
+              or bool(organizer.get('email')) and not organizer.get('self'))
+    call = meet.video_call(' '.join(str(x or '') for x in (m.get('location'), m.get('video'), event.get('body'))))
+    return bool(others), bool(call)
 
 
 def for_event(db, event_id, day, kinds=KINDS):
@@ -197,6 +213,11 @@ def added(db, event, kind=NOTES):
                       (event['account_id'], PREFIX[kind] + str(event['id']), kind)).fetchone()
 
 
+def recorded(row):
+    """The ids of the recordings a transcript (a row of `added`, or None) was joined from."""
+    return list(json.loads(row['metadata'] or '{}').get('pieces') or []) if row else []
+
+
 def added_for(db, event_ids):
     """{meeting event id: {'notes': {by, at, chars}, 'transcript': {...}}} for those of these meetings that have notes
     or a transcript added (each key only when it has that): the Calendar's marker."""
@@ -228,12 +249,15 @@ def _people_meta(em):
             'attendees': [people(a) for a in em.get('attendees') or [] if isinstance(a, dict)][:200]}
 
 
-def plan(db, event_id, text, by, at, append=False, field='notes', written_from=None, via=None):
+def plan(db, event_id, text, by, at, append=False, field='notes', written_from=None, via=None, heard=False, recording=None):
     """What saving a meeting's notes (or its transcript: field) changes: (result, write). Adds it, or replaces the one it
     has (append: below it); empty text removes it. Only that field: the other is never touched, whatever the text
     looks like. by: 'owner' or 'machine'; written_from: 'transcript' when The Machine wrote the notes from the
     meeting's transcript (meeting_writer.py), shown as such. via: one of OWN_RECORDINGS for a recording the owner made
-    on their watch or the desktop app (machine/app/wear.py), kept with it. write is None (nothing changes), ('remove', id), ('update', id, row) or
+    on their watch or the desktop app (machine/app/wear.py), kept with it; heard: Listen all day heard it in passing
+    (not a recording the owner chose), so the meeting app's own transcript, when it has one, comes first
+    (meeting_writer.source); recording: its own id, kept in the transcript's `pieces`, so a finish asked again is known
+    (recorded). write is None (nothing changes), ('remove', id), ('update', id, row) or
     ('insert', row): Store.save_meeting_notes makes it, as only assistant.py writes events (sealed). It becomes a new
     version of its signal, so the next review reads it."""
     kind = field_kind(field)
@@ -253,10 +277,11 @@ def plan(db, event_id, text, by, at, append=False, field='notes', written_from=N
     if not text:
         return {**result, 'removed': bool(old)}, ('remove', old['id']) if old else None
     em = json.loads(event['metadata'] or '{}')
+    pieces = [*(recorded(old) if append else []), *([recording] if recording else [])]
     meta = {'event_id': event['id'], 'start_at': event['occurred_at'], 'end_at': em.get('end_at'), 'format': 'markdown', 'field': result['field'],
             'added_by': 'owner' if by == 'owner' else 'machine', 'added_at': at,
             **({'written_from': 'transcript'} if written_from == 'transcript' and by != 'owner' else {}),
-            **({'via': via} if via else {}), **_people_meta(em)}  # the meeting's people, so sharing judges it by the same people as the meeting
+            **({'via': via} if via else {}), **({'heard': True} if heard else {}), **({'pieces': pieces} if pieces else {}), **_people_meta(em)}  # the meeting's people, so sharing judges it by the same people as the meeting
     digest = hashlib.sha256(text.encode()).hexdigest()
     row = db.execute('SELECT id,content_hash,deleted FROM events WHERE account_id=? AND source_id=?', (event['account_id'], source_id)).fetchone()
     result['chars'] = len(text)
@@ -374,7 +399,7 @@ def read(db, event_id, offset=0, limit=READ_CHARS, field=None):
             m, body = json.loads(row['metadata'] or '{}'), row['body'] or ''
             out[key] = {'id': row['id'], **_page(body, offset, limit), 'by': m.get('added_by') or 'owner', 'at': m.get('added_at') or row['ingested_at'],
                         **({'written_from': m['written_from']} if m.get('written_from') == 'transcript' else {}),
-                        **({'via': m['via']} if m.get('via') in OWN_RECORDINGS else {}),
+                        **({'via': m['via']} if m.get('via') in OWN_RECORDINGS else {}), **({'heard': True} if m.get('heard') else {}),
                         **({'minutes': spoken_minutes(body) or meeting_minutes} if kind == TRANSCRIPT else {})}
     start = stamp(event['occurred_at'])
     for name, kinds in SOURCES.items():

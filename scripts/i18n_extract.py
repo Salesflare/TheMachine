@@ -423,7 +423,7 @@ def _unique(items):
 
 # Server text the dashboard shows. Every module's raised messages are read (they come back as a request's error); these
 # modules only talk to a terminal, a model or another Machine, never to the dashboard.
-NOT_DASHBOARD = {'cli.py', 'installer.py', 'network_crypto.py', 'message_seal.py', 'message_keyring.py', 'openclaw_pin.py',
+NOT_DASHBOARD = {'cli.py', 'installer.py', 'machine/fleet/network_crypto.py', 'message_seal.py', 'message_keyring.py', 'openclaw_pin.py',
                  'wacli_release.py', 'service.py', 'portable.py', 'rollout_health.py', 'i18n.py', 'locale_prefs.py',
                  'dashboard_parts.py', 'ai_reach.py', 'backup.py'}  # ai_reach.py: errors go to the log; Settings shows its state; backup.py: `assistant backup` only
 # Functions whose strings are lines the dashboard shows as the server wrote them (a reason, a sync line, a hint).
@@ -443,8 +443,8 @@ SERVER_TEXT = {
     'linkedin_sequences.py': ['WHY', 'PRESETS'],  # why someone stopped or a sequence paused; what a new one starts from
     'graph.py': ['JOINED_WHY'],          # why two identities are one person, under Joined from
     'crm.py': ['org_doubles'],           # why two organizations look like one
-    'fleet.py': ['KIND_LABEL'],          # what a Fleet asks about, in a sentence and (capitalized) as a row's name
-    'family.py': ['LABELS'],
+    'machine/fleet/core.py': ['KIND_LABEL'],          # what a Fleet asks about, in a sentence and (capitalized) as a row's name
+    'machine/fleet/family.py': ['LABELS'],
     # a source's codes in plain words (its read_as)
     'connectors/stripe.py': ['BILLING', 'DISPUTES', 'ENDED', 'FEEDBACK', 'STATUS', 'TITLES'],
     'machine/store/profile.py': ['TODO_SOURCE', 'TODO_SOURCE_OTHER'],  # Feedback's rows: where the to-dos came from
@@ -462,7 +462,7 @@ SERVER_TEXT = {
     'machine/browser_control.py': ['BROWSE_WITH'],  # Browse with, on a browser's row of its card
 }
 # Constants the dashboard also shows capitalized (cap()) as a label
-CAPITALIZED = {'fleet.py': ['KIND_LABEL'], 'family.py': ['LABELS'], 'machine/app/profile.py': ['PROFILE_LINES', 'PROFILE_ITEMS']}
+CAPITALIZED = {'machine/fleet/core.py': ['KIND_LABEL'], 'machine/fleet/family.py': ['LABELS'], 'machine/app/profile.py': ['PROFILE_LINES', 'PROFILE_ITEMS']}
 # Every connector's SETUP (its label, what it brings in, the setup form's text; not its account record) and KINDS (a
 # card's source line names its kind)
 CONNECTOR_TEXT = ['SETUP', 'KINDS']

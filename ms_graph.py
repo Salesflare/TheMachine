@@ -127,6 +127,8 @@ WRITE = {
     'messages.send': ('POST', '/me/messages/{id}/send', 'Mail.Send'),
     'messages.createReply': ('POST', '/me/messages/{id}/createReply', 'Mail.ReadWrite'),  # a reply draft in its conversation
     'messages.attachments.add': ('POST', '/me/messages/{id}/attachments', 'Mail.ReadWrite'),  # a file on that draft
+    # A bigger file on that draft: Graph answers with an address for its bytes (upload)
+    'messages.attachments.session': ('POST', '/me/messages/{id}/attachments/createUploadSession', 'Mail.ReadWrite'),
     'messages.delete': ('DELETE', '/me/messages/{id}', 'Mail.ReadWrite'),  # only that draft, when it can't be filled
     'sendMail': ('POST', '/me/sendMail', 'Mail.Send'),
     'folders.create': ('POST', '/me/mailFolders', 'Mail.ReadWrite'),
@@ -159,6 +161,7 @@ LINK_HOSTS = ('outlook.office.com', 'outlook.office365.com', 'outlook.live.com')
 # within this window a broker account's refused sign-in is retried with backoff (each wait as long as the account's age) before it
 # counts as expired.
 SETTLE_SECONDS = 900
+UPLOAD_PIECE = 3 * 1024 * 1024  # bytes per request of an upload session: Microsoft says to stay within 4 MB
 MAX_RESPONSE = 40_000_000  # Never save an oversized response as a successful partial file.
 _tokens: dict = {}
 _folders: dict = {}
@@ -533,6 +536,25 @@ def call(config, credential, account, method, params=None, body=None, write=Fals
             raise GraphError('timeout', route=route) from None
         except ValueError:
             raise GraphError('invalid_json') from None
+
+
+def upload(address, data, timeout=120):
+    """A file's bytes to its upload session (messages.attachments.session), in order. The address carries its own
+    permission: no access token goes along."""
+    if not str(address).startswith('https://'):
+        raise GraphError('unexpected_graph_link')
+    route = 'attachments.upload'
+    for start in range(0, len(data), UPLOAD_PIECE):
+        piece = data[start:start + UPLOAD_PIECE]
+        request = urllib.request.Request(address, method='PUT', data=piece, headers={
+            'Content-Type': 'application/octet-stream', 'Content-Range': f'bytes {start}-{start + len(piece) - 1}/{len(data)}'})
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                response.read(MAX_RESPONSE)
+        except urllib.error.HTTPError as error:
+            raise GraphError('outlook', error.code, route=route, said=_graph_said(error)) from None
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException):
+            raise GraphError('timeout', route=route) from None
 
 
 def tenant_of(access_token):

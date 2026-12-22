@@ -10,9 +10,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import fleet
+from machine.fleet import core as fleet
 import meet
-import network_crypto as nc
+from machine.fleet import network_crypto as nc
 import security_levels
 
 MONDAY = dt.datetime(2026, 11, 2, 7, 0, tzinfo=dt.timezone.utc)

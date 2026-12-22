@@ -34,7 +34,8 @@ const shots=process.env.SHOT_DIR;if(shots)await mkdir(shots,{recursive:true});
 // What a menu shows now: open, where its list sits on the screen, and the item that has focus
 const look=(page,sel)=>page.evaluate(sel=>{const d=document.querySelector(sel),l=d?.querySelector(':scope>[role=menu],:scope>[role=group],:scope>.fact-menu-list,:scope>.more-menu'),r=l?.getBoundingClientRect(),f=document.activeElement;
  return {open:!!d?.open,at:d?.open&&r?[Math.round(r.top),Math.round(r.left)]:null,focus:d&&d.contains(f)?(f.textContent||'').replace(/\s+/g,' ').trim().slice(0,40):null}},sel);
-const poll=page=>page.evaluate(async()=>{graphLoadedAt=0;await refresh(true)});
+const poll=page=>page.evaluate(async()=>{graphLoadedAt=0;await refresh(true);
+ while(callsWaiting.size)await new Promise(r=>requestAnimationFrame(r))});  // the Graph's own read, drawn after the refresh
 // Open a menu and wait until the page has placed it: the placement (under its ⋯, or above it when there's no room
 // under it) runs on the toggle event, a task of its own that can come after [open] is set and after the next steps
 // here. Measured before it, a menu reads as under its ⋯ and then "moves" by itself. This listener comes after the

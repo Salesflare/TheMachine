@@ -9,8 +9,8 @@ import tempfile
 import unittest
 
 import calendar_writes
-import family
-import fleet_requests
+from machine.fleet import family
+from machine.fleet import requests as fleet_requests
 import installer
 import locale_prefs
 import dashboard_parts

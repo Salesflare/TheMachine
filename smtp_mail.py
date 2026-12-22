@@ -8,11 +8,13 @@ file and is only ever sent to the server, over TLS (implicit TLS on 465, or STAR
 are verified except on this computer itself. Errors are fixed, content-free labels: what the server said is matched,
 never kept. The greeting names no computer ([127.0.0.1]), so the owner's computer name never reaches a mail server.
 
-What a server's answer means for the one-send rule: a refusal before the message went (sender, every recipient, or
+What a server's answer means for the one-send rule: a refusal before the message went (sender, any recipient, or
 the message itself with a 5xx code) is a definite "nothing was sent" (rejected); a temporary refusal (4xx) or no
-connection before the message went is "not sent, try again shortly"; a connection lost while the message was going is
+connection before the message went is "not sent, try again shortly"; one refused recipient stops it for everyone, so it
+never goes out half, and is named (refused); a connection lost while the message was going is
 unknown, never sent again (the Sent folder is checked for it, as for Gmail)."""
 import base64
+import contextlib
 import email
 import email.policy
 import imaplib
@@ -191,15 +193,16 @@ def deliver(config, credential, account, sender, recipients, data):
         code, _ = conn.mail(sender, options)
         if code != 250:
             return refusal(code)
-        accepted, last = 0, None
+        refused = {}
         for address in recipients:
             code, _ = conn.rcpt(address)
-            if code in (250, 251):
-                accepted += 1
-            else:
-                last = code
-        if not accepted:
-            return refusal(last)
+            if code not in (250, 251):
+                refused[address] = code
+        if refused:
+            with contextlib.suppress(Exception):  # nothing went, whatever it says to this
+                conn.rset()
+            named = [a for a, code in refused.items() if 500 <= code < 600] or list(refused)
+            return {**refusal(refused[named[0]]), 'refused': named}
         went = True
         code, _ = conn.data(without_bcc(data))  # raises SMTPDataError with the server's code when it refuses
         return {'accepted': True} if code == 250 else refusal(code)

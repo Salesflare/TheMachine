@@ -6,7 +6,7 @@ import threading
 from datetime import timedelta
 
 import crm_fields
-import network_crypto as nc
+from machine.fleet import network_crypto as nc
 import person_birthday
 import project_about
 import shared_graph_lines

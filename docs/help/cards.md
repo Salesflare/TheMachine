@@ -110,7 +110,9 @@ Your Machine reads each source every few minutes, day and night. New WhatsApp, T
 
 At night, from 00:00 until 06:30, checks pause: new messages are still read and kept, and checked together at 06:30, so your to-dos are ready before your morning summary. Checks under Connections says "Paused for the night, catches up at 06:30". Click, type or scroll in the app, write in chat or tap a to-do at night and checks run as usual until you've been away an hour. **Check now** always checks right away.
 
-**Check now** reads every source right away. With nothing open, tap your Machine's line to see it, with **Details**, which opens Checks under Connections. With to-dos open, tap **Checked 10:03** at the top: it shows what the last check read and what came of it, with **Check now**. That spot also says when a check runs, failed or is late. You can also ask in chat.
+**Check now** reads every source right away. With nothing open, tap your Machine's line to see it, with **Details**, which opens Checks under Connections. With to-dos open, tap **Checked 10:03** at the top: it shows what the last check read and what came of it, with **Check now**.
+
+That spot also says when a check runs, failed or is late. Tap it again to close the details, also while a check runs. You can also ask in chat.
 
 LinkedIn, X and Salesflare keep their own pace.
 

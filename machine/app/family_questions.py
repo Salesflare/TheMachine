@@ -1,6 +1,6 @@
-"""A family member's question in the service (family_questions.py has its path, family_question_sources.py what an answer
+"""A family member's question in the service (machine/fleet/family_questions.py has its path, machine/fleet/family_question_sources.py what an answer
 may come from): the turn on the question alone, the search in the owner's personal messages, the turn that drafts the
-answer and, for a member on Always, the layers that let it go by itself after a hold (family_question_always.py). On a
+answer and, for a member on Always, the layers that let it go by itself after a hold (machine/fleet/family_question_always.py). On a
 thread of its own, apart from the Fleet's loop. A mixin of assistant.App (APP_MIXINS)."""
 import logging
 import sqlite3
@@ -8,14 +8,14 @@ import threading
 from pathlib import Path
 
 import embeddings
-import family_question_always as always
-import family_question_check as fqc
-import family_question_facts as fqf
-import family_question_hold
-import family_question_links as links
-import family_question_sources as fqs
-import family_questions
-import fleet
+from machine.fleet import family_question_always as always
+from machine.fleet import family_question_check as fqc
+from machine.fleet import family_question_facts as fqf
+from machine.fleet import family_question_hold
+from machine.fleet import family_question_links as links
+from machine.fleet import family_question_sources as fqs
+from machine.fleet import family_questions
+from machine.fleet import core as fleet
 import help_chat
 from i18n import t
 from machine import bridge_wait
@@ -146,7 +146,7 @@ class FamilyQuestionsApp:
         return seen['mark']
 
     def question_layers(self, ask, draft, seen, today=None):
-        """(layer, whether it lets the answer go), cheapest first: family_question_always.py says what each looks at."""
+        """(layer, whether it lets the answer go), cheapest first: machine/fleet/family_question_always.py says what each looks at."""
         today = today or timeutil.today()
         rows, asker = self.question_rows(draft), self.question_asker(ask)
         with self.store.connect() as db:

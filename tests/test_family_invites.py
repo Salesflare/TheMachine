@@ -1,4 +1,4 @@
-"""Inviting family at the right moment (family_invites.py, docs/family.md): a to-do the review marks as family
+"""Inviting family at the right moment (machine/fleet/family_invites.py, docs/family.md): a to-do the review marks as family
 coordination with someone (family_with) gets "Invite Sasha?" once, Not now hides it for 90 days, the switch turns it
 off, and Work contacts, Family members and people with an open invite never get it. Nothing is sent from here."""
 import datetime as dt
@@ -9,7 +9,7 @@ import urllib.parse
 import test_fleet as tf
 from test_fleet import CONFIG
 
-import fleet
+from machine.fleet import core as fleet
 import machine.actions as machine_actions
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review

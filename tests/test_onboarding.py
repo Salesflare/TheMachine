@@ -66,6 +66,11 @@ class OnboardingTest(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         self.stub('systemctl', 'print("inactive")')
+        # A computer with one account, whatever the test runner has (hosted runners have more): test_local_caller
+        # covers the doctor's line for a shared computer
+        alone = mock.patch('machine.web.local_caller.others_here', return_value=False)
+        alone.start()
+        self.addCleanup(alone.stop)
 
     def stub(self, name, body):
         path = self.bin / name

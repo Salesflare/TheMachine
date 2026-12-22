@@ -12,7 +12,7 @@ import uuid
 import authorship
 import crm_import
 import enrichment
-import fleet_learnings
+from machine.fleet import learnings as fleet_learnings
 import graph
 import learning_loop
 import locale_prefs
@@ -306,7 +306,7 @@ class ProfileStore:
             return team_learnings.vote_page(evidence)
         if evidence.get('learnings'):  # a learnings run (team_learnings.py)
             return team_learnings.evidence_page(evidence, page)
-        if evidence.get('fleet_learn'):  # team learnings from team conversations (fleet_learnings.py): one short page
+        if evidence.get('fleet_learn'):  # team learnings from team conversations (machine/fleet/learnings.py): one short page
             return fleet_learnings.page(evidence)
         if evidence.get('tune'):  # a learning pass (learning_loop.py): one short page
             return learning_loop.page(evidence)

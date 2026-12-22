@@ -52,13 +52,14 @@ Installed from their own package sources only when you use the feature that need
 | Python | runs the service | PSF License |
 | Tailscale | private dashboard access | BSD-3-Clause |
 | [`wacli`](https://github.com/openclaw/wacli), installed from the [Salesflare/wacli](https://github.com/Salesflare/wacli) fork (upstream plus read-only profile picture lookups) | local WhatsApp store, owner-approved WhatsApp sends and profile pictures | MIT, Copyright (c) 2026 Peter Steinberger |
-| [Telethon](https://codeberg.org/Lonami/Telethon) 1.45.0, unpacked from PyPI by `telegram_release.py` (`telegram-pin.json`) | Telegram chats: the logged-in device, reads and owner-approved sends | MIT, Copyright (c) 2016-Present LonamiWebs |
-| [signal-cli](https://github.com/AsamK/signal-cli) 0.14.10, downloaded from its GitHub releases by `signal_release.py` (`signal-pin.json`, checked against its sha256) and run as a separate program | Signal chats: the linked device, reads and owner-approved sends | GPL-3.0-only, Copyright (C) AsamK and contributors |
+| [Telethon](https://codeberg.org/Lonami/Telethon) 1.45.0, unpacked from PyPI by `telegram_release.py` (`pins/telegram-pin.json`) | Telegram chats: the logged-in device, reads and owner-approved sends | MIT, Copyright (c) 2016-Present LonamiWebs |
+| [signal-cli](https://github.com/AsamK/signal-cli) 0.14.10, downloaded from its GitHub releases by `signal_release.py` (`pins/signal-pin.json`, checked against its sha256) and run as a separate program | Signal chats: the linked device, reads and owner-approved sends | GPL-3.0-only, Copyright (C) AsamK and contributors |
 | [pyaes](https://github.com/ricmoo/pyaes) 1.6.1 | Telethon's AES | MIT, Copyright (c) 2014 Richard Moore |
 | [rsa](https://github.com/sybrenstuvel/python-rsa) 4.9.1 | Telethon's RSA | Apache-2.0 |
 | [pyasn1](https://github.com/pyasn1/pyasn1) 0.6.5 | used by rsa | BSD-2-Clause |
 | [qrcode](https://github.com/lincolnloop/python-qrcode) 8.2 | the Telegram login QR code | BSD-3-Clause |
-| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) 1.2.1 and the packages pinned in `voice-requirements.txt` (without its media decoder, PyAV and FFmpeg), installed into their own virtualenv on first use | voice input on your own Machine, with a Whisper model from Hugging Face (`Systran/faster-whisper-small` or `-base`) | MIT; each package keeps its own license |
+| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) 1.2.1 and the packages pinned in `pins/voice-requirements.txt` (without its media decoder, PyAV and FFmpeg), installed into their own virtualenv on first use | voice input on your own Machine, with a Whisper model from Hugging Face (`Systran/faster-whisper-small` or `-base`) | MIT; each package keeps its own license |
+| [WeSpeaker](https://github.com/wenet-e2e/wespeaker) ResNet34-LM speaker model, trained on VoxCeleb, as ONNX from Hugging Face (`csukuangfj/speaker-embedding-models`, pinned revision), downloaded only with the `listen_voice_labels` experiment on | telling voices apart in Listen all day, on your own Machine (`voice_labels.py`) | CC BY 4.0, WeSpeaker authors |
 
 ## Source Serif 4
 

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {deliveryReceipt} from '../telegram-receipt.mjs';
+import {deliveryReceipt} from '../helpers/telegram-receipt.mjs';
 assert.deepEqual(deliveryReceipt({details:{messageId:'11'}}),{messageId:'11'});
 assert.deepEqual(deliveryReceipt({details:{action:'send',result:{messageId:'12'}}}),{messageId:'12'});
 assert.deepEqual(deliveryReceipt({content:[{type:'text',text:JSON.stringify({result:{messageId:'13'}})}]}),{messageId:'13'});

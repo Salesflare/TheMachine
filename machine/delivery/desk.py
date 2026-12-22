@@ -42,7 +42,9 @@ DESKS = 8   # robots at once; a longer-gone one gives way
 LINKS = 40  # known pairs of a robot and a browser
 SOON = 10 * 60  # seconds before a meeting the robot says so
 NOW = 2 * 60  # seconds before its start a meeting counts as going on, for the desktop app's Record prompt (call)
-NOTED = 30  # days: a video service whose own notes came in this recently brings this meeting's too (noted)# What a browser with notifications on runs on (other: a phone or a tablet; chromeos: a computer without the desktop app)
+NOTED = 30  # days: a video service whose own notes came in this recently brings this meeting's too (noted)
+HOSTED = {'zoom'}  # services whose own notes come in only for meetings the owner hosts (connectors/zoom.py)
+# What a browser with notifications on runs on (other: a phone or a tablet; chromeos: a computer without the desktop app)
 COMPUTERS = ('mac', 'windows', 'linux', 'chromeos', 'other')
 SCHEMA = ('CREATE TABLE IF NOT EXISTS notify_desks(desk TEXT NOT NULL,endpoint TEXT NOT NULL,at TEXT NOT NULL,'
           'PRIMARY KEY(desk,endpoint))')
@@ -231,7 +233,8 @@ def call(db, current, accounts=()):
     """The calendar meeting with a known video service's link (meet.video_call) going on now, or starting within NOW
     seconds, for the desktop app's "Record this meeting?" (desktop/src/record.rs): {'event': its events id, 'at', 'end',
     'title', 'video': 'zoom', 'meet' or 'teams'}, or None. Of several, the one that began last. Canceled, declined and
-    all-day ones aren't one (meeting_prep.start_if_on), nor one whose service's own notes already come in (noted).
+    all-day ones aren't one (meeting_prep.start_if_on), nor one whose service's own notes already come in (noted); a
+    Zoom meeting someone else organizes always is (HOSTED).
     title: '' with notification text off. Only the owner's app gets it; recording starts only when the person says so
     there, and they can always start one by hand."""
     found, has_notes = [], {}
@@ -240,6 +243,9 @@ def call(db, current, accounts=()):
         end = meeting_notes.stamp(meta.get('end_at')) or (start and start + dt.timedelta(hours=1))
         video = start and meet.video_call(' '.join(str(x or '') for x in (meta.get('location'), meta.get('video'), row['body'])))
         if not video or not start - dt.timedelta(seconds=NOW) <= current < end:
+            continue
+        if video[0] in HOSTED and not (meta.get('organizer') or {}).get('self'):  # someone else's: no notes of it come in
+            found.append((start, row, end, video[0]))
             continue
         if video[0] not in has_notes:
             has_notes[video[0]] = noted(db, current, video[0], accounts)

@@ -5443,7 +5443,10 @@
     "chat_id": "robinmorgan",
     "from_me": true,
     "group": false,
-    "message_id": "wa-bill-2"
+    "message_id": "wa-bill-2",
+    "quote": {
+     "to": "wa-bill-0"
+    }
    }
   },
   {

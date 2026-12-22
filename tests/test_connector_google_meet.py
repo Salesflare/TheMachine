@@ -13,7 +13,7 @@ import urllib.parse
 from unittest.mock import patch
 
 import assistant
-import fleet
+from machine.fleet import core as fleet
 import google_api
 import mail_grants
 import onboarding

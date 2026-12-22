@@ -91,7 +91,7 @@ try{
   paired=false;
   await page.goto('about:blank');await page.goto(base+'/#connections=other');
   await page.locator('#connect-add [data-connect-signin="intercom"]').click();
-  // one click (pairing.py): the account's pair page in a new tab, then this Machine pairs by itself and Sign in shows
+  // one click (machine/fleet/pairing.py): the account's pair page in a new tab, then this Machine pairs by itself and Sign in shows
   const pair=page.getByRole('button',{name:'Pair this Machine'});
   await pair.waitFor();
   assert.equal(await page.getByRole('button',{name:'Sign in with Intercom'}).count(),0);

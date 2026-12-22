@@ -88,6 +88,7 @@ LAZY = {
     'convpeople': ('events-conv-people.js',),
     'cpop': ('events-person-pop.js',),
     'rx': ('events-reactions.css', 'events-reactions.js'),  # reactions on messages; not in 'msgview', which is at its budget
+    'quote': ('events-quote.css', 'events-quote.js'),  # a quoted reply's block on its bubble, loaded with 'mailtext' (lazyPeer)
     'reactpick': ('events-react-picker.css', 'events-react-picker.js'),
     'mention': ('events-mention-picker.css', 'events-mention-picker.js'),  # "@" in a WhatsApp group's box: its members
     'msgcall': ('events-message-call.css', 'events-message-call.js'),  # a WhatsApp call in its chat's thread; the same
@@ -171,6 +172,7 @@ LAZY = {
     'ibwait': ('inbox-wait.css', 'inbox-wait.js'),  # the Inbox's right while one loads or didn't open; not in 'ibsplit', which is at its budget
     'ibdock': ('inbox-dock.css', 'inbox-dock.js'),  # the always visible info panel on the widest Inbox layout
     'ibfresh': ('inbox-fresh.js',),  # the Inbox live: new messages merged in  # the Inbox on a wide screen: the list and the open conversation side by side
+    'ibmove': ('inbox-move.js',),  # Move to Work or Personal in an open conversation's ⋮; not in 'ibactions', which is at its budget
     'iblink': ('inbox-link.js',),  # a conversation dialog's jump to the Inbox
     'routinetodos': ('todos-cleanup.css', 'todos-cleanup.js', 'todos-routine-change.js', 'todos-facebook-birthdays.js'),
     'digest': ('todos-digest.css', 'todos-digest.js'),
@@ -250,6 +252,7 @@ LAZY_WITH = {
     'ibactions': ('inbox',),
     'ibsave': ('inbox', 'ibactions'),  # loaded only by ibSave and ibSnooze, on a drawn Inbox row
     'ibswipe': ('inbox', 'ibactions'),  # loaded by inboxView, once the rows and their buttons (ibSave, ibSnooze) are in
+    'ibmove': ('inbox', 'ibactions', 'replychat'),  # loaded only by ibHeader; it draws into a ⋮ menu, which replychat made
     'iblink': ('inbox', 'ibsplit'),  # ibLinkOpen runs once the Inbox and its split are drawn
     'ibwait': ('inbox', 'ibsplit'),  # loaded only by inbox-split.js, as the Inbox goes side by side
     'ibdock': ('ibsplit',),  # ibGo loads it; the dock loads replyinfo when it first draws

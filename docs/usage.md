@@ -31,8 +31,10 @@ Telegram uses OpenClaw's existing bot and message route, never a second poller.
 
 - The outbox records intent before sending. A send with an unknown outcome is held as `uncertain` and checked against the chat. It is never resent blindly.
 - After 30 minutes with no sign of it, the to-do says so and you may tap Send again yourself (`SEND_RETRY_AFTER`).
-- A refused send says "Last attempt failed" with the reason, and can be retried at once.
+- A refused send says "Last attempt failed" with the reason, and can be retried at once. Your new Send queues it again with its current text, on every channel; the same approval never goes twice.
+- LinkedIn and X messages share one browser and go one at a time. A follow-up that waits (spaced in its batch, or paused) lets messages in other conversations go first; those in its own conversation stay in order behind it.
 - Only a draft's own attempts lock it. When a to-do reopens with a new draft after an earlier reply went out, you can edit and send the new one. Send sends exactly the edited text.
+- A send that isn't taken for now (a mail server that asks to try later, a busy browser) is tried again by itself for an hour. Then it stops, the to-do says nothing was sent, and you get one notice. Send again starts over.
 - While another draft of the to-do is going out (at most 90 seconds), an edit waits.
 
 **When to-dos go out**
@@ -257,7 +259,7 @@ The thread runs strictly by time in a calm column about 720px wide. The Machine'
 
 In order, it shows:
 
-1. **What the to-do is about:** who wrote it, how, and its first lines, with **Read the thread**. An email shows only its new text, with the earlier messages it quotes folded under **Earlier messages**. For a support conversation: what the other side asked, then a teammate's internal note.
+1. **What the to-do is about:** who wrote it, how, and its first lines, with **Read the thread**. An email shows only its new text, with the earlier messages it quotes folded under **Earlier messages**. For a support conversation: what the other side asked, then a teammate's internal note. An internal note shows as a note, and never stands in for what the other side asked.
 2. **The to-do itself**, as the Machine's first message: what is going on and, when it waits on a call, the question in one line ("Your call: …"), with the to-do's choices under it while it is open.
 3. **Each run** while it runs: one quiet "Checked 5 things" line that counts along, the typing dots (with how long since the message after 30 seconds, and why it waits when the AI is busy or away), and the browser's picture while it uses one; nothing above the message box, where Stop takes Send's place, and never the to-do's "Making your change…" line or an echo of the message. A run whose own steps don't reach the conversation as it goes (Claude Code) shows its latest step beside the dots instead ("Reading the mail", the to-do's Preparing line, from its journaled tool calls), changing in place. Which one is told by the run's messages, not by the model: OpenClaw's own runtime writes every tool call down as it goes, whether on a ChatGPT sign-in, an API key or Azure. You can open the "Checked 5 things" line, with one row per kind of step and how many times ("Used the browser on example.com · 3"; a site, never an address, command or file), followed by what it said and the draft it left, inline with **Show what changed** against the draft before.
 4. **Work handed to a coding agent:** your messages to it ("To Codex") and each answer, its files as chips.

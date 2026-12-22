@@ -96,6 +96,9 @@ line icons. Signal is a trademark of Signal Technology Foundation.
 `medium.svg`: Medium's mark (two ellipses and a bar) from Simple Icons 13.0 (CC0 1.0), the path as is; later releases
 show the app's tile instead, which reads as text at row size.
 
+`mistral.svg` (Le Chat, Mistral): Mistral's pixel M from Simple Icons 16.41 (CC0 1.0, slug mistralai), the path as is;
+the same grid as the mark on https://mistral.ai/brand. Mistral and its logo are trademarks of Mistral AI.
+
 ## From the colored logos
 
 `salesflare.svg`: the Salesflare mark from `../crm.svg` in one color. Salesflare is a trademark of Salesflare BV.
@@ -123,7 +126,9 @@ service.
 | `outlook.svg` | Outlook (its "O" beside an envelope) |
 | `outlook_calendar.svg` | Outlook Calendar (its "O" beside a calendar) |
 | `phone.svg` | A phone call (a handset) |
+| `rankshift.svg` | Rankshift (its R of a band, a triangle and a hook, as thin lines) |
 | `source.svg` | Any other source |
 | `teams.svg` | Microsoft Teams (its "T" beside a person) |
+| `trakkr.svg` | Trakkr (its lowercase t, as thin lines) |
 | `web_page.svg` | Watch a page (a browser window with an eye) |
 | `zoom.svg` | Zoom |

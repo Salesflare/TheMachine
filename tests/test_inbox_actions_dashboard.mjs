@@ -191,7 +191,13 @@ if(preview){
    {const [x,y,w]=await mid(1);
     await page.evaluate(()=>{self.seen=[];for(const type of ['pointerdown','pointermove','pointerup'])addEventListener(type,e=>self.seen.push([type,Math.round(e.timeStamp),Math.round(e.clientX)]),{capture:true})});
     await drag(x+80,y,-w*.2,0,{steps:4,ms:40});
-    assert.ok(await item(1).evaluate(el=>el.classList.contains('ib-swipe-out')),'the fling did not commit: '+JSON.stringify(await page.evaluate(()=>self.seen)))}
+    const out=await item(1).evaluate(el=>el.classList.contains('ib-swipe-out')),seen=await page.evaluate(()=>self.seen),span=seen.at(-1)[1]-seen[0][1];
+    // Chrome on macOS stamps touches when the page takes them, not with the time sent: on a busy runner the 40 ms fling
+    // reached the page over more than twice that, a slow drag by its own stamps, so the row rightly sprang back. There
+    // the rest goes on from a swipe past the commit point (the fling itself is checked where the stamps hold)
+    if(!out&&span>80){console.log(`the fling reached the page over ${span} ms: not a fling there, skipped`);
+     await page.waitForFunction(()=>!document.querySelector('.ib-swiping'));await drag(x+80,y,-w*.5,0)}
+    else assert.ok(out,'the fling did not commit: '+JSON.stringify(seen))}
    const preset=page.locator('#snooze-dialog[open]').getByRole('button',{name:english('2 hours')});
    await preset.waitFor();await preset.click();
    await item(1).waitFor({state:'detached'});

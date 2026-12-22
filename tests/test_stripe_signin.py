@@ -11,7 +11,7 @@ import urllib.parse
 from pathlib import Path
 from unittest.mock import patch
 
-import fleet_trust as ft  # noqa: F401  (the grant checks the receivers run)
+from machine.fleet import trust as ft  # noqa: F401  (the grant checks the receivers run)
 import mail_grants
 import onboarding
 import shared_connectors
@@ -137,7 +137,7 @@ class DeviceSignIn(unittest.TestCase):
         return {'source': 'stripe', 'grant': {'provider': 'stripe', 'email': 'acct_1abcdef', 'refresh_token': 'srt_device', 'scopes': ['stripe_apps'], **change}}
 
     def test_it_adds_one_work_account_kept_here_and_refreshed_at_the_paired_control_plane(self):
-        import fleet
+        from machine.fleet import core as fleet
         self.assertEqual(onboarding.connect_delivered(self.path, self.args())['ok'], True)
         config = json.loads(self.path.read_text())
         [account] = config['accounts']
@@ -189,7 +189,7 @@ class DeviceSignIn(unittest.TestCase):
 class SharedStripe(unittest.TestCase):
     """The admin's Machine is the only one that refreshes; teammates get access tokens under the same grant."""
     def machine(self, me, stripe_account=False):
-        import fleet
+        from machine.fleet import core as fleet
         root = Path(self.temp.name) / me
         root.mkdir(parents=True, exist_ok=True)
         config = {'database': str(root / 'events.sqlite'), 'network_keys': str(root / 'network-keys.json'), 'credentials': {},

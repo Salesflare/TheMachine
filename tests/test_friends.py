@@ -1,4 +1,4 @@
-"""Friends on a Machine (friends.py, fleet.py): the friends group apart from the Fleets, per-friend rules, free/busy
+"""Friends on a Machine (machine/fleet/friends.py, machine/fleet/core.py): the friends group apart from the Fleets, per-friend rules, free/busy
 that carries busy blocks only, friend requests with Accept and Decline, and a friend's text kept as data. A fake
 relay stands in for the control plane; no network, no Telegram, no push."""
 import datetime as dt
@@ -8,7 +8,7 @@ import unittest
 import test_fleet as tf
 from test_fleet import NOW, FakeRelay
 
-import fleet
+from machine.fleet import core as fleet
 import timeutil
 friends = fleet.friends
 FR = 'fr_' + 'a' * 16

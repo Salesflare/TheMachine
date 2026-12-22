@@ -1,4 +1,4 @@
-"""Questions in a Family (family_questions.py, family_question_sources.py, machine/app/family_questions.py): what a
+"""Questions in a Family (machine/fleet/family_questions.py, machine/fleet/family_question_sources.py, machine/app/family_questions.py): what a
 member's question may be answered from, the draft its owner sends, that every other outcome reads the same to the asker,
 Activity, limits, injections and a Machine from before questions. A fake relay and a stand-in model: nothing is sent."""
 import datetime as dt
@@ -11,13 +11,13 @@ from test_family import FAM, FamilyRelay
 from test_fleet import CONFIG, NOW
 
 import activity_log
-import family_question_sources as fqs
-import family_questions
-import fleet
+from machine.fleet import family_question_sources as fqs
+from machine.fleet import family_questions
+from machine.fleet import core as fleet
 import machine.actions as machine_actions
 import machine.main as machine_main
 import message_seal
-import network
+from machine.fleet import network
 from machine import timing
 import verified_sender
 from machine.owner_error import OwnerError
@@ -464,7 +464,7 @@ class Questions(unittest.TestCase):
         self.assertNotIn('Thursday', json.dumps([push, message]))
         self.assertEqual([b['value'].rsplit(':', 1)[1] for r in message['buttons'] for b in r if b.get('value')], ['decline'])
 
-    # -- set aside: not clearly an ordinary household matter (family_question_check.py)
+    # -- set aside: not clearly an ordinary household matter (machine/fleet/family_question_check.py)
     def test_aside_nothing_is_searched_read_or_drafted(self):
         fine = self.check
         for n, said in enumerate(({**fine, 'kind': 'person'}, {**fine, 'kind': 'unsure'}, {**fine, 'whose': None}, {**fine, 'whose': 'person'}, {**fine, 'whose': 'unclear'},

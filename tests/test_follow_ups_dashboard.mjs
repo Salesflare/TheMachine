@@ -37,7 +37,9 @@ const panel=(scope,id)=>scope==='board'?{scope:'board',id:1,name:'Alpha testers'
   stages:[{name:'Invited',open:true},{name:'Testing',open:true},{name:'Live',open:false}],workdays_default:true,settings:{on:true,days:3,max_days:7,min:1,max:3,stages:{},channels:null,switch:false,auto:false,stall:null,workdays:null}}
  :{scope:'project',id:+String(id).replace('project:',''),name:'Ember labs',own:false,stalled:true,careful:true,channels:['email'],board:{id:1,name:'Alpha testers',on:true},
   settings:{on:true,days:3,max_days:7,min:1,max:3,stages:{},channels:null,switch:false,auto:false,stall:null}};
-let calls=[];
+let calls=[],held=null;
+// A held confirm_action answers only when its test releases it ({error} for a refusal): a Machine busy for minutes
+const holdSend=()=>{let go;const p=new Promise(r=>go=r);held={p,go};return go};
 // What the page reports by itself (an error report; a draft on screen 1.5 s, todos-chat-talk.js draftSeen) is not something
 // the owner did: a slow run may send one mid-check, so the calls checked here leave them out.
 const BACKGROUND=['client_error','draft_seen'];
@@ -50,6 +52,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(req.method==='POST'&&url.pathname==='/api/action'){const c=JSON.parse(body||'{}');if(!BACKGROUND.includes(c.action))calls.push(c);const a=c.args||{};
   if(c.action==='follow_up_settings'||c.action==='follow_up_save'){const v=panel(a.scope,a.id);if(boardsNow&&a.scope==='board')v.settings.on=false;res.end(JSON.stringify(v));return}
   if(c.action==='revise_draft'){const s=suggestions.find(x=>x.id===a.suggestion_id);s.next_action={...s.next_action,body:a.body,revision:a.revision+'e'};res.end(JSON.stringify({revision:a.revision+'e',body:a.body}));return}
+  if(c.action==='confirm_action'&&held){const h=held;held=null;const r=await h.p;if(r?.error){res.statusCode=409;res.end(JSON.stringify({error:r.error}));return}}
   if(c.action==='confirm_action'){suggestions=suggestions.filter(x=>x.id!==a.suggestion_id);res.end(JSON.stringify({status:'queued'}));return}
   if(c.action==='follow_up_change'){const changing=[];for(const id of a.ids){const s=suggestions.find(x=>x.id===id);if(!s)continue;changing.push({id,revision:s.next_action?.revision??null});
    suggestions=suggestions.map(x=>x.id===id?{...x,status:'instructions',preparation_status:'queued'}:x)}res.end(JSON.stringify({changing,skipped:[]}));return}
@@ -481,6 +484,34 @@ try{
   assert.deepEqual(calls.filter(c=>c.action==='confirm_action').map(c=>c.args.suggestion_id),['f100000000000000','f300000000000000']);
   assert.equal((await dlg.locator('[data-fr-error]').textContent()).trim(),'1 draft changed: read it, then send.');
   assert.match(await dlg.locator('.fr-item').first().locator('.fr-body').textContent(),/not seen yet/);
+  await context.close()}
+ // A Send the Machine answers only minutes later: its button says "Sending…" meanwhile; the review closed before the
+ // answer, the page says it went (once threw on the closed review and said nothing), or why not when it was refused
+ {reset();const {context,page}=await open(1440,900);
+  await page.evaluate(()=>{self.bugs=[];const was=errReport;errReport=(e,k)=>{bugs.push(e.message);return was(e,k)}});
+  const review=async()=>{await page.locator('#suggestions .fu-group button.primary').click();const dlg=page.locator('#fu-review');await dlg.locator('.fr-item').first().waitFor();return dlg};
+  // what the toast said (it may be gone again by the time it is looked at): when it never said it, what was there instead
+  const toastSaid=async(text,error=false)=>{try{await page.waitForFunction(x=>document.querySelector('#toast')?.textContent.includes(x),text,{timeout:60000})}
+   catch{throw Error('No toast "'+text+'": '+JSON.stringify(await page.evaluate(()=>({toast:document.querySelector('#toast')?.outerHTML,bugs,review:typeof fr,open:document.querySelector('#fu-review').open})))+' calls: '+calls.map(c=>c.action).join())}
+   assert.equal(await page.locator('#toast').evaluate(t=>t.classList.contains('error')),error)};
+  let dlg=await review();let go=holdSend();calls=[];
+  await dlg.locator('[data-fr-send="f100000000000000"]').click();
+  const sending=dlg.locator('[data-fr-send="f100000000000000"]');await page.waitForFunction(()=>document.querySelector('#fu-review [data-fr-send="f100000000000000"]')?.textContent==='Sending…');
+  assert.equal(await sending.isDisabled(),true);
+  await dlg.locator('[data-fr-close]').last().click();await dlg.waitFor({state:'hidden'});
+  go();await toastSaid('1 follow-up on its way');
+  assert.deepEqual(calls.filter(c=>c.action==='confirm_action').map(c=>c.args.suggestion_id),['f100000000000000']);
+  // Refused after the review closed: the page says why, as an error
+  dlg=await review();go=holdSend();
+  await dlg.locator('[data-fr-send="f200000000000000"]').click();await page.waitForFunction(()=>document.querySelector('#fu-review [data-fr-send="f200000000000000"]')?.textContent==='Sending…');
+  await page.keyboard.press('Escape');await dlg.waitFor({state:'hidden'});
+  go({error:'Not sent: new message in the thread.'});await toastSaid('Not sent: new message in the thread.',true);
+  // Refused with the review still open: the review says it, and Send is back
+  dlg=await review();go=holdSend();
+  await dlg.locator('[data-fr-send="f200000000000000"]').click();go({error:'Not sent: new message in the thread.'});
+  await dlg.locator('[data-fr-error]:not([hidden])',{hasText:'Not sent: new message in the thread.'}).waitFor();
+  await page.waitForFunction(()=>{const b=document.querySelector('#fu-review [data-fr-send="f200000000000000"]');return b&&b.textContent==='Send'&&!b.disabled});
+  assert.deepEqual(await page.evaluate(()=>bugs),[]);
   await context.close()}
  // Bring back: a skipped follow-up on the project's page (its follow-ups) and on its to-do in Done
  {reset();const was=detail.follow_up.activity;detail.follow_up.activity=[{n:1,of_max:3,channel:'email',state:'skipped',auto:0,created_at:day(-1),closed_at:day(-1),back:'f500000000000000'},...was];

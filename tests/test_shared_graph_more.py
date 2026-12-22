@@ -9,8 +9,8 @@ import unittest
 import unittest.mock
 from unittest.mock import patch
 
-import fleet_trust as ft
-import network_crypto as nc
+from machine.fleet import trust as ft
+from machine.fleet import network_crypto as nc
 import shared_graph as sg
 import shared_graph_kept as sg_kept
 import test_shared_graph as base  # by module: its test classes run in its own file, not again here
@@ -784,6 +784,42 @@ class SharedGraphMore(base.SharedGraph):
         self.assertNotIn('Sidecorp pilot', self.received(self.mem))
         self.assertIn(BODY, self.received(self.mem))
 
+    def test_your_own_companys_mailbox_in_a_clients_fleet_starts_off_and_what_went_is_taken_back(self):
+        """Mo signed up at an agency and is in Acme's Fleet: until now that mailbox counted as Acme's own."""
+        directory = self.net.directory
+
+        def at_the_agency(me):
+            found = directory(me)
+            for m in (found.get('fleets') or [{}])[0].get('members') or []:
+                if m['member_id'] == 'mem3':
+                    m.update(account_email='mem3@agency.example', emails=['mem3@agency.example'])
+            return found
+        self.net.directory = at_the_agency
+        self.mem.config['accounts'][0].update(email='mem3@agency.example', boundary='work:Agency')
+        self.mem.config['accounts'].append({'id': 'acme', 'email': 'mo@acme.example', 'boundary': 'work:Acme', 'service': 'gmail'})
+        self.add(self.mem, mail('work', 1, 'Ivy <ivy@shop.example>', 'mem3@agency.example', 'Site redesign', 'The agency quote for the new site.', 3, 't-site'),
+                 mail('work', 2, 'Mo <mem3@agency.example>', 'ivy@shop.example', 'Re: Site redesign', 'Sending it today.', 2, 't-site'),
+                 mail('acme', 3, 'Lee Park <lee@client.example>', 'mo@acme.example', 'Renewal quote', BODY, 3, 't-renewal'),
+                 mail('acme', 4, 'Mo <mo@acme.example>', 'lee@client.example', 'Re: Renewal quote', 'Thanks, Lee.', 2, 't-renewal'))
+        self.judge(self.mem, ('work-1', 'client', 'Ivy asked for a quote'), ('acme-3', 'client', 'Lee asked for the renewal quote'))
+        before = lambda group, groups=(), own=(): {'acme.example', 'agency.example'}  # noqa: E731 - as it was: the address joined with counted
+        with patch.object(sg.companies, 'domains', before):
+            self.rounds()
+        self.assertIn('The agency quote', self.received(self.own))
+        people = lambda: {json.loads(r['body']).get('name') for r in self.team(self.own, 'team_records') if r['kind'] == 'person'}  # noqa: E731
+        self.assertLessEqual({'Ivy', 'Lee Park'}, people())
+        self.rounds()  # the update
+        conns = {c['id']: c for c in self.mem.sharing()[0]['connections']}
+        self.assertEqual((conns['work']['company'], conns['work']['on'], conns['work']['personal']), (False, False, False))
+        self.assertEqual((conns['acme']['company'], conns['acme']['on']), (True, True))
+        self.assertNotIn('The agency quote', self.received(self.own))
+        self.assertNotIn('Ivy', people())
+        self.assertIn('Lee Park', people())
+        self.assertIn(BODY, self.received(self.own))  # Acme's own stays shared
+        self.mem.graph_connection(FLEET, 'work', True)  # and Mo can still turn it on
+        self.rounds()
+        self.assertIn('The agency quote', self.received(self.own))
+
     def test_the_dashboards_read_writes_nothing_and_a_busy_database_is_no_error(self):
         """GET /api/fleet (shared_view -> sharing) while another writer holds the database (a graph build after a
         restart): what it keeps on the way is unchanged, so nothing is written and nothing waits on the lock."""
@@ -1273,7 +1309,7 @@ class SharedGraphMore(base.SharedGraph):
                                                                                             {'at': ago(1), 'line': 'Lee signed.'}]}} for src in entry['sources']]}
             self.assertEqual([x['line'] for x in self.mem.team_section(db, old)['timeline']], ['Lee signed', 'Email: Re: Rescheduling'])
 
-    # -- team learnings from team conversations (fleet_learnings.py), and asks answered from what the Team Graph shares
+    # -- team learnings from team conversations (machine/fleet/learnings.py), and asks answered from what the Team Graph shares
     def test_team_learnings_read_only_shared_client_threads_keep_only_general_ones_and_reach_teammates(self):
         self.learn_mail()
         evidence, names = self.learn_evidence(self.own)
@@ -1350,7 +1386,7 @@ class SharedGraphMore(base.SharedGraph):
 
     # -- when one person learns, everyone does: team learnings in a teammate's Work to-do preparations
     def test_a_teammates_work_to_do_uses_the_team_learning_that_fits_and_says_so_never_a_personal_one(self):
-        import fleet_learnings
+        from machine.fleet import learnings as fleet_learnings
         with self.mem.store.connect() as db:
             self.assertEqual(fleet_learnings.usable(db, FLEET), [])  # nothing received yet: nothing used
         self.shared_refunds()
@@ -1414,7 +1450,7 @@ class SharedGraphMore(base.SharedGraph):
         self.assertNotIn('team_learnings_used', suggestions[0])
 
     def test_a_team_learning_is_used_as_plain_text_even_when_a_record_carried_markup(self):
-        import fleet_learnings
+        from machine.fleet import learnings as fleet_learnings
         self.shared_refunds()
         text = 'Refund requests go out from the support inbox <b>with</b> the refund template.'
         with self.mem.connect() as db:  # kept before the plain-text check, say: what is used is plain words
@@ -1427,7 +1463,7 @@ class SharedGraphMore(base.SharedGraph):
         self.assertNotIn('<b>', self.mem.learning_lines(work))
 
     def test_only_the_team_learnings_about_a_to_do_go_in_and_at_most_a_few(self):
-        import fleet_learnings
+        from machine.fleet import learnings as fleet_learnings
         self.shared_refunds()
         with self.mem.connect() as db:
             self.assertEqual(fleet_learnings.pick(db, FLEET, 'Book the team offsite', 'Find a venue for the spring offsite.'), [])

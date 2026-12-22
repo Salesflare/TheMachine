@@ -1,7 +1,7 @@
 // memory-recall-run.mjs (knowledge.recall): memory_search only, in Talk's main session, one call per corpus at once,
 // with a short timeout; its answer cut to excerpts without paths; anything else is nothing. The Gateway is stubbed.
 import assert from 'node:assert/strict';
-import {merge, recall, request, shape, SESSION} from '../memory-recall-run.mjs';
+import {merge, recall, request, shape, SESSION} from '../helpers/memory-recall-run.mjs';
 
 const answer = results => ({ok: true, toolName: 'memory_search', output: {content: [{type: 'text', text: JSON.stringify({results})}]}});
 const SAID = [

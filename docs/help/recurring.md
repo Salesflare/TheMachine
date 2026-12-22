@@ -39,4 +39,4 @@ Tap the "Repeats" line on the to-do: pick another rhythm, **Skip this one** (it 
 
 ## Suggestions
 
-When your Machine learns about something you do on a rhythm, or sees the same to-do done on a regular schedule, it asks once: **Make this a recurring to-do?** **Make it recurring** or **No thanks**. It never makes one by itself, and nothing is sent by itself.
+When your Machine learns about something you do yourself on a rhythm, or sees the same to-do done on a regular schedule, it asks once: **Make this a recurring to-do?** **Make it recurring** or **No thanks**. Terms of a deal, a charge or subscription that renews by itself, and what someone else does are never suggested. It never makes one by itself, and nothing is sent by itself.

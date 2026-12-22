@@ -34,7 +34,7 @@ def created_tables():
     return found
 
 
-# A time limit: rows whose time column is before a cut go. The table may be an f-string's {table} (network.py names
+# A time limit: rows whose time column is before a cut go. The table may be an f-string's {table} (machine/fleet/network.py names
 # them in a loop): those are read from the tuple next to it.
 PRUNE = re.compile(r"DELETE FROM (\w+|\{table\}) WHERE [^;\"\n]*?\b\w*(?:at|day|created|time|until)\s*<=?\s*(?:[?']|date\(|datetime\()")
 LOOP = re.compile(r"for table in \(([^)]*)\):\s*\n\s*db\.execute\(f'DELETE FROM \{table\} WHERE \w*at<")

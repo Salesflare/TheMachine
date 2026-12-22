@@ -37,7 +37,7 @@ let healthPane=(localStorage.getItem('health-pane')||'').replace(/^phone$/,'othe
 // here too (hosted_signin): a POST to /_machine/connect starts the account's own sign-in for it, and the provider comes
 // back to this page (#connect=<provider>/<command>), where the form follows the connecting. Others with a tile on the
 // account page (GitHub, WhatsApp) link to it. On a self-hosted
-// one such a source signs in through The Machine's own app (fleet.py connect_start), once this Machine is paired with
+// one such a source signs in through The Machine's own app (machine/fleet/core.py connect_start), once this Machine is paired with
 // an account, and its row follows how that goes; pasting a key stays, folded away, where the service has one (Intercom and
 // Trello sign in only).
 let connectList=null,connectListAt=0,connectRun=null,connectTimer=0,connectSignin=null,signinTimer=0,connectForm=null,connectSiteShown=null,connectGbrain=null;

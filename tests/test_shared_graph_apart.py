@@ -12,7 +12,7 @@ from unittest import mock
 
 import test_graph as tg
 import assistant as a
-import network_crypto as nc
+from machine.fleet import network_crypto as nc
 import shared_graph as sg
 import shared_graph_apart as apart
 import shared_graph_since as since

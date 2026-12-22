@@ -171,7 +171,7 @@ them there even if one arrives. A to-do or plan becomes a personal to-do, on a p
 A Personal to-do can go to someone in your Family for a look before you send it: **Ask to review**, under More on the
 to-do. They edit the draft or add a comment on a to-do of their own; their changes come back for you to accept or
 ignore, and nothing goes out until you press Send. Work to-dos never go to the Family. See [The Fleet](fleet.md)
-(Ask to review) and `fleet_reviews.py`.
+(Ask to review) and `machine/fleet/reviews.py`.
 
 ## Safety
 
@@ -186,15 +186,15 @@ it (see [Network](network.md)).
 
 ## For developers
 
-`family.py` holds the shapes, the free-time arithmetic and the `Family` mixin of `fleet.Fleet`. To-dos and plans take
+`machine/fleet/family.py` holds the shapes, the free-time arithmetic and the `Family` mixin of `fleet.Fleet`. To-dos and plans take
 the same path as Work requests (`fleet_requests.STAGED`). Dashboard operations: `family_free`, `family_todo`,
 `family_event`, `family_question`, `family_invite`, `family_invite_setting` and `family_still_needed`, from the owner's dashboard only.
-Questions: `family_questions.py` is the path (taken in the Fleet's loop, which never runs a model), `family_question_sources.py`
-what a draft may come from with its prompt and checks, `family_question_check.py` the run on the question alone,
-`machine/app/family_questions.py` the search and the runs. Always: `family_question_always.py` its layers and second run,
-`family_question_facts.py` the third, `family_question_links.py` what is on the same matter, `family_question_hold.py` the hold. Tests in `test_family_questions.py`
-and `test_family_question_always.py`, and `evals/family-questions/` made-up families to run against a model. `family_invites.py` decides
+Questions: `machine/fleet/family_questions.py` is the path (taken in the Fleet's loop, which never runs a model), `machine/fleet/family_question_sources.py`
+what a draft may come from with its prompt and checks, `machine/fleet/family_question_check.py` the run on the question alone,
+`machine/app/family_questions.py` the search and the runs. Always: `machine/fleet/family_question_always.py` its layers and second run,
+`machine/fleet/family_question_facts.py` the third, `machine/fleet/family_question_links.py` what is on the same matter, `machine/fleet/family_question_hold.py` the hold. Tests in `test_family_questions.py`
+and `test_family_question_always.py`, and `evals/family-questions/` made-up families to run against a model. `machine/fleet/family_invites.py` decides
 the invite suggestions (`test_family_invites.py`). Already did this is `Fleet.handled_round` with the Family's rule `done` (`family.DONE`, and
-`family_done.py` for the match and the line), shown from `suggestions.done_elsewhere`. Tests: `test_family.py`, `test_family_done.py`,
+`machine/fleet/family_done.py` for the match and the line), shown from `suggestions.done_elsewhere`. Tests: `test_family.py`, `test_family_done.py`,
 `test_family_dashboard.mjs`, `test_family_done_dashboard.mjs`. Try it on
 made-up data with `scripts/sandbox.sh family`.

@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import ai_access
-import fleet
+from machine.fleet import core as fleet
 import onboarding
 import preparation_state
 from machine import main

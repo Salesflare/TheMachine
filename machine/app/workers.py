@@ -804,6 +804,12 @@ class WorkersApp:
             with self.store.connect() as db:
                 db.execute("UPDATE thread_snoozes SET status='account_removed',error=NULL,retry_at=NULL,updated_at=? WHERE job_id=?",(now(),row['job_id']))
             return
+        account=next(a for a in self.config['accounts'] if a['id']==row['account_id'])
+        if not next_actions.moves_threads(account,row['operation']):
+            # A mailbox this can't move threads in (IMAP; Outlook for an Inbox choice): the choice stays in The Machine only.
+            with self.store.connect() as db:
+                db.execute("UPDATE thread_snoozes SET status='not_moved',error=NULL,retry_at=NULL,updated_at=? WHERE job_id=?",(now(),row['job_id']))
+            return
         gmail=gmail or next_actions.ThreadSnooze(self.config,credential,gog_read)
         try:
             if row['status']=='restore':

@@ -32,8 +32,8 @@ import threading
 import time
 
 import agent_jobs as aj
-import network
-import network_crypto as nc
+from machine.fleet import network
+from machine.fleet import network_crypto as nc
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
@@ -53,7 +53,7 @@ REPAIR = 'Its keys changed since it was paired. Pair it again on your Account pa
 
 def own_keys(jobs):
     """This Machine's Network keys (network-keys.json next to its database, made here once), or None."""
-    import network
+    from machine.fleet import network
     path = network.keys_path(jobs.config)
     if not path:
         return None

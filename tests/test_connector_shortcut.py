@@ -405,7 +405,7 @@ class ShortcutTests(unittest.TestCase):
 
     def test_shortcut_signs_in_through_the_control_plane_with_a_token_as_the_fallback(self):
         from machine import services
-        import fleet
+        from machine.fleet import core as fleet
         import onboarding
         self.assertEqual(services.field('signin')['shortcut'], 'shortcut')
         self.assertIn('shortcut', fleet.SIGNIN_SOURCES)

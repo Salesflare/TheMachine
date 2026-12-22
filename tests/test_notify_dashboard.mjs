@@ -150,7 +150,9 @@ try{
  // Only a person's own input counts (the night pause lets go for it, night_pause.py): never the page loading or
  // reloading itself, a scroll the page made, an event a script made, a mouse that didn't move, or a browser under
  // automation. A person here: a browser that doesn't say it is automated.
- const context=await browser.newContext({viewport:{width:1280,height:900}}),page=await context.newPage();
+ // (reduced motion: a browser that passes for a person gets the holiday look in its season, and its falling snow, drawn
+ // each frame, made the eleven idle minutes below (a fake clock) take minutes instead of seconds: over the limit on a Mac runner)
+ const context=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce'}),page=await context.newPage();
  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  await context.addInitScript(()=>Object.defineProperty(Navigator.prototype,'webdriver',{get:()=>false}));
  await page.clock.install();beats.length=0;

@@ -71,7 +71,7 @@ class Limit(unittest.TestCase):
 
     def test_the_limit_words_are_the_ones_a_runs_failure_is_read_by(self):
         """One list: preparation-run.mjs reads a review's or preparation's failure by the same words."""
-        source = Path(__file__).parent.parent.joinpath('preparation-run.mjs').read_text()
+        source = Path(__file__).parent.parent.joinpath('helpers', 'preparation-run.mjs').read_text()
         usage = re.search(r'^const USAGE_LIMIT=/(.+)/i;$', source, re.M).group(1)
         rate = re.search(r"else if\(/(.+)/i\.test\(text\)\)\{error='rate_limited'", source).group(1)
         self.assertEqual((mc.USAGE_LIMIT.pattern, mc.RATE_LIMIT.pattern), (usage, rate))
@@ -629,6 +629,56 @@ class Check(unittest.TestCase):
         with self.later(6), self.assertLogs(a.LOG, 'INFO'):
             self.app.model_check_run(keyed, True, StandIn(main=(True, None)))
         self.assertEqual(self.look(6)['state'], 'due')
+
+    def test_a_key_openclaw_rests_after_an_auth_or_billing_failure_is_the_owners_and_never_reported(self):
+        """2026-12: a new self-hosted owner's own key failed its first calls; OpenClaw then rested it, every later check
+        said so in OpenClaw's words, and each went to the error reports as a bug while the dashboard said to sign in again."""
+        import error_feed
+        keyed = 'openai/gpt-test'
+        p = patch_everywhere(a, 'main_model', side_effect=lambda *x: keyed); p.start(); self.addCleanup(p.stop)
+        self.openclaw.write_text(json.dumps({'agents': {'defaults': {'model': keyed}},
+                                             'models': {'providers': {'openai': {'apiKey': 'x'}}}}))
+        words = ('Inline API key for provider "openai" is temporarily disabled after a provider auth/billing failure. '
+                 'Retry after about 4 minutes, or switch to a different auth profile/API key.')
+        with self.later(0), self.assertLogs(a.LOG, 'INFO') as logs:
+            self.app.model_check_run(keyed, True, StandIn(main=(False, words)))
+        self.assertIn('model check key refused', '\n'.join(logs.output))
+        look = self.look()
+        self.assertEqual((look['why'], look['key_refused']), ('model_check', True))  # "Your API key stopped working..."
+        with self.store.connect() as db:
+            error_feed.ensure(db)
+            self.assertEqual(db.execute('SELECT count(*) FROM error_feed').fetchone()[0], 0)
+        # out of credits before it: still says to add credits
+        out = {'model': keyed, 'ok': False, 'failed': 1, 'error': 'insufficient_quota', 'limit': 'quota'}
+        rested = mc.check(out, self.app.config, keyed, a.now(), run=lambda config, model: (False, words))
+        self.assertEqual((rested['error'], rested['limit'], rested.get('key_refused')), ('insufficient_quota', 'quota', None))
+        # Included AI's key is the Machine's own: still a report
+        self.assertNotIn('key_refused', mc.check(None, self.app.config, 'themachine/included', a.now(), run=lambda config, model: (False, words)))
+        # the owner's own key out of credits: says to add credits, not reported
+        billing = "⚠️ OpenAI returned a billing error — check your account's balance and usage limits before trying again."
+        with self.later(1.1), self.assertLogs(a.LOG, 'INFO') as logs:
+            self.app.model_check_run(keyed, True, StandIn(main=(False, billing)))
+        self.assertIn('model check out of credits', '\n'.join(logs.output))
+        self.assertEqual(self.look(1.1)['limit'], 'quota')
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM error_feed').fetchone()[0], 0)
+
+    def test_a_check_that_never_reached_the_ai_says_it_tries_again_and_is_still_reported(self):
+        """2026-12: a new owner's Gateway was restarting during a check; the dashboard said to sign in again."""
+        import error_feed
+        for minutes, words in ((0, 'Gateway not reachable at ws://127.0.0.1:18789 (ECONNREFUSED). Start it with "openclaw gateway".'),
+                               (1.1, mc.NOT_REACHED[0])):
+            with self.later(minutes), self.assertLogs(a.LOG, 'INFO'):
+                self.app.model_check_run(MAIN, True, StandIn(main=(False, words)))
+            look = self.look(minutes)
+            self.assertTrue(look['unreached'], words)
+            self.assertNotIn('plan', look)
+        with self.store.connect() as db:
+            error_feed.ensure(db)
+            kinds = {r[0] for r in db.execute('SELECT kind FROM error_feed')}
+        self.assertEqual(kinds, {'ModelCheckFailed'})  # our side, or a Gateway that never came up: still seen
+        self.assertFalse(mc.unreached({'ok': False, 'error': 'boom'}))
+        self.assertFalse(mc.unreached(None))
 
     def test_a_fallback_that_answered_never_carries_a_refused_key(self):
         import models

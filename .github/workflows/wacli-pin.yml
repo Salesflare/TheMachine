@@ -1,6 +1,6 @@
 name: wacli pin
 
-# Daily: when the wacli fork (Salesflare/wacli) has a newer release, pin it in wacli-pin.json through a pull request.
+# Daily: when the wacli fork (Salesflare/wacli) has a newer release, pin it in pins/wacli-pin.json through a pull request.
 # Every archive is checked against the release's checksums.txt and its build provenance attestation first.
 
 on:
@@ -37,8 +37,8 @@ jobs:
       - name: Open a pull request
         run: |
           set -euo pipefail
-          git diff --quiet -- wacli-pin.json && { echo "pin is current"; exit 0; }
-          tag=$(python3 -c 'import json; print(json.load(open("wacli-pin.json"))["tag"])')
+          git diff --quiet -- pins/wacli-pin.json && { echo "pin is current"; exit 0; }
+          tag=$(python3 -c 'import json; print(json.load(open("pins/wacli-pin.json"))["tag"])')
           branch="wacli-pin/$tag"
           if gh pr list --head "$branch" --state open --json number --jq length | grep -qv '^0$'; then
             echo "a pull request for $tag is already open"; exit 0
@@ -46,7 +46,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "$branch"
-          git commit -m "wacli: pin $tag" -- wacli-pin.json
+          git commit -m "wacli: pin $tag" -- pins/wacli-pin.json
           git push --force origin "$branch"
           body="Pins wacli $tag from https://github.com/Salesflare/wacli/releases/tag/$tag. Every archive matched the release's checksums.txt and its build provenance attestation. Merge, then cut a release so Machines install it."
           if ! gh pr create --base main --head "$branch" --title "wacli: pin $tag" --body "$body"; then

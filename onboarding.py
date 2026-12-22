@@ -37,7 +37,7 @@ import portable
 import service
 import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from connectors import shop
-from machine import openclaw_cli
+from machine import feature_flags, openclaw_cli
 from machine import services as service_registry
 from machine.owner_error import OwnerError
 from machine.sources import calendar_setup, groups, imap_setup, imessage, phone_words, teams_setup
@@ -322,7 +322,8 @@ def catalog(config, *, waiting=()):
             continue  # a hosted Machine: Docs waits until its account page offers the Docs consent (assistant.docs_offered)
         if service in ('google_meet', 'google_tasks') and config.get('manage_url') and not config.get(service + '_broker'):
             continue  # a hosted Machine: Google Meet and Google Tasks wait until its control plane has their own sign-in
-        if service in ('teams', 'ms_todo') and not teams_setup.offered(config, service) or service == 'shop' and not shop.enabled(config):
+        if service in ('teams', 'ms_todo') and not teams_setup.offered(config, service) or service == 'shop' and not shop.enabled(config) \
+                or not feature_flags.service_on(config, service):  # a connector still behind its flag (machine/services.py)
             continue
         setup = setup_of(service) or {}
         found.append({'name': name, 'service': service, 'label': label(service), 'group': groups.group_of(service, setup.get('group')), 'note': setup.get('note'), 'what': setup.get('what'),
@@ -1575,8 +1576,7 @@ def telegram_app(config, ui, own=False):
 
 
 def telegram_command(config, account, command, *more):
-    import sys
-    parts = [sys.executable, str(ROOT / 'telegram_mirror.py'), '--store', str(account['store']), '--app', str(telegram_app_path(config)),
+    parts = [service.python(), str(ROOT / 'telegram_mirror.py'), '--store', str(account['store']), '--app', str(telegram_app_path(config)),
              '--lib', str(telegram_base(config) / 'telegram-lib')]
     if config.get('database'):
         parts += ['--database', str(Path(config['database']).expanduser())]
@@ -2154,6 +2154,7 @@ def connect(config_path, name, ui, account_id=None, restart=True, another=False)
         raise SetupError(f'{label(service)} needs its own sign-in', fix)
     config = load(config_path)
     if service == 'shop' and not shop.enabled(config): raise SetupError('Shop sign-in is off on this Machine')  # noqa: E701
+    if not feature_flags.service_on(config, service): raise SetupError(f'{label(service)} isn’t available on this Machine yet')  # noqa: E701
     if service in ('obsidian', 'imessage'):  # their own ways in (desktop app, a folder here, Obsidian Sync, the Mac); obsidian_local only now (a time zone)
         return (imessage if service == 'imessage' else importlib.import_module('machine.sources.obsidian_local')).connect(config_path, ui, account_id, restart)
     if service not in LABELS and not setup_of(service):
@@ -2330,7 +2331,7 @@ class AnswersUI(UI):
 
 
 def connect_delivered(config_path, args, team_domains=()):
-    """A sign-in started on this Machine's dashboard, sealed for this paired self-hosted Machine (fleet.py connects_round): {source,
+    """A sign-in started on this Machine's dashboard, sealed for this paired self-hosted Machine (machine/fleet/core.py connects_round): {source,
     answers, secrets, replies?, another?}, as a hosted Machine's `connect` command. Only the sources in DELIVERED, and only the key that
     source asks for. The connector checks the key first (Intercom: GET /me, its workspace and admin) and keeps it in its private credential
     file. replies: the owner's own Sign in with Intercom, which also replies as them (enable_replies). Returns {'ok', 'name', 'replies'?}."""
@@ -2374,7 +2375,7 @@ def connect_grant(config_path, provider, args, team_domains=()):
     here, so a doubt is Personal, a guess, which scope_check.py checks against the mail once it is in. Returns
     {'ok', 'name'}."""
     import timeutil
-    import fleet
+    from machine.fleet import core as fleet
     import mail_grants
     name = GRANT_LABELS[provider]
     grant = args.get('grant') if isinstance(args.get('grant'), dict) else {}

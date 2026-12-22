@@ -1,4 +1,4 @@
-"""The team brief (fleet.py): each Machine's aggregate facts (companies, counts, dates and hashes, never contents),
+"""The team brief (machine/fleet/core.py): each Machine's aggregate facts (companies, counts, dates and hashes, never contents),
 the owner's rule (in a Work Fleet answered by itself with what the Team Graph shares, or never), the brief assembled by plain code with the Fleet's claims
 as a cross-check, and its timing within the owner's work hours. A fake relay stands in for the control plane; nothing
 is sent anywhere."""
@@ -11,6 +11,7 @@ from pathlib import Path
 
 from test_fleet import CONFIG, NOW, TEAM, FakeRelay, fleet, graph, mail
 import machine.main as machine_main
+from machine.fleet import companies
 
 SECRET = 's' * 64
 
@@ -524,6 +525,74 @@ class OtherCompanyAccount(unittest.TestCase):
         self.assertEqual(machine.fleet_accounts('fl_' + 'a' * 16), ['work', 'crm', 'x'])
 
 
+class WhoseCompany(unittest.TestCase):
+    """machine/fleet/companies.py: which company a Work Fleet is, and whose accounts it hears about."""
+    @staticmethod
+    def group(name, *people, me='sam@agency.example'):
+        return {'id': 'fl_' + name.lower(), 'kind': 'work', 'name': name, 'members': [
+            {'member_id': e, 'role': role, 'account_email': e, 'emails': [e], **({'me': True} if e == me else {})} for e, role in people]}
+
+    def test_the_owners_company_not_the_one_you_signed_up_with(self):
+        sam, bo = ('sam@agency.example', 'member'), ('bo@beta.example', 'owner')
+        domains = companies.domains
+        self.assertEqual(domains(self.group('Beta', bo, sam)), {'beta.example'})
+        # an admin there, and with colleagues in it: still Beta's Fleet
+        self.assertEqual(domains(self.group('Beta', bo, (sam[0], 'admin'), ('ann@agency.example', 'admin'), ('al@agency.example', 'member'))), {'beta.example'})
+        self.assertEqual(domains(self.group('Agency', ('ann@agency.example', 'owner'), sam)), {'agency.example'})
+        # a company with two domains: one others share, and its name under another ending
+        self.assertEqual(domains(self.group('Beta', bo, sam, ('x@betagroup.example', 'member'), ('y@betagroup.example', 'member'))),
+                         {'beta.example', 'betagroup.example'})
+        self.assertEqual(domains(self.group('Agency', ('ann@agency.example', 'owner'), ('sam@agency.test', 'member'), me='sam@agency.test')),
+                         {'agency.example', 'agency.test'})
+        # an owner on a personal mailbox: where the team works
+        self.assertEqual(domains(self.group('Agency', ('ann@gmail.com', 'owner'), sam, ('al@agency.example', 'member'))), {'agency.example'})
+        # never another Fleet's company
+        agency = self.group('Agency', ('ann@agency.example', 'owner'), sam)
+        beta = self.group('Beta', ('bo@gmail.com', 'owner'), sam, ('al@agency.example', 'member'), ('kim@beta.example', 'member'))
+        self.assertEqual(domains(beta, [agency, beta]), {'beta.example'})
+
+    def test_one_sign_in_that_owns_two_fleets_counts_only_where_it_fits(self):
+        me, bo = ('sam@agency.example', 'owner'), ('bo@beta.example', 'member')
+        both = lambda *fleets: [companies.domains(g, fleets) for g in fleets]  # noqa: E731
+        self.assertEqual(both(self.group('Agency', me, ('al@agency.example', 'member')), self.group('Beta', me, bo)), [{'agency.example'}, {'beta.example'}])
+        # a colleague helps in the other one: still Beta's; and by its name alone, before anyone joined
+        self.assertEqual(both(self.group('Agency', me), self.group('Beta', me, bo, ('al@agency.example', 'member'))), [{'agency.example'}, {'beta.example'}])
+        # nothing says whose it is: it starts off in both
+        self.assertEqual(both(self.group('North', me), self.group('South', me, bo)), [set(), {'beta.example'}])
+        boxes = [{'id': 'a', 'email': 'sam@agency.example', 'boundary': 'work:Agency'}, {'id': 'b', 'email': 'sam@beta.example', 'boundary': 'work:Beta'}]
+        fleets = [self.group('Agency', me), self.group('Beta', me, bo)]
+        self.assertEqual([companies.accounts({'accounts': boxes}, {'a', 'b'}, g, fleets) for g in fleets], [['a'], ['b']])
+
+    def test_a_second_domain_of_the_company_still_counts(self):
+        acme = self.group('Acme', ('ann@acme.example', 'owner'), ('sam@acme.example', 'member'), me='sam@acme.example')
+        acme['members'][0]['emails'] = ['ann@acme.example', 'ann@acme.test', 'ann@sideline.example']  # connected on Ann's Machine
+        self.assertEqual(companies.domains(acme, [acme]), {'acme.example', 'acme.test'})
+        box = {'accounts': [{'id': 'r', 'email': 'sam@rocket.example', 'boundary': 'work:Acme'}]}
+        self.assertEqual(companies.accounts(box, {'r'}, acme, [acme]), [])
+        self.assertEqual(companies.accounts(box, {'r'}, acme, [acme], {'rocket.example'}), ['r'])  # Your company's domains
+        client = self.group('Beta', ('bo@beta.example', 'owner'), ('sam@acme.example', 'member'), me='sam@acme.example')
+        self.assertEqual(companies.accounts(box, {'r'}, client, [client], {'rocket.example'}), [])  # never a client's
+
+    def test_accounts_of_another_company_never_count(self):
+        agency = [{'id': 'mail', 'email': 'sam@agency.example', 'boundary': 'work:Agency'}, {'id': 'slack', 'service': 'slack', 'boundary': 'work:Agency'},
+                  {'id': 'beta', 'email': 'sam@beta.example', 'boundary': 'work:Beta'}, {'id': 'beta-crm', 'service': 'salesflare', 'boundary': 'work:Beta'},
+                  {'id': 'other', 'service': 'github', 'boundary': 'work:Main'}]
+        ids = {a['id'] for a in agency}
+        beta = self.group('Beta', ('bo@beta.example', 'owner'), ('sam@agency.example', 'member'))
+        # only in the client's Fleet: the agency's Slack is named like the agency's mailbox
+        self.assertEqual(companies.accounts({'accounts': agency}, ids, beta, [beta]), ['beta', 'beta-crm', 'other'])
+        own = self.group('Agency', ('ann@agency.example', 'owner'), ('sam@agency.example', 'member'))
+        self.assertEqual(companies.accounts({'accounts': agency}, ids, beta, [beta, own]), ['beta', 'beta-crm'])
+        self.assertEqual(companies.accounts({'accounts': agency}, ids, own, [beta, own]), ['mail', 'slack'])
+        # an address at Beta the owner marked for their agency
+        marked = [{'id': 'm', 'email': 'sam.agency@beta.example', 'boundary': 'work:Agency', 'boundary_by': 'owner'}]
+        self.assertEqual(companies.accounts({'accounts': marked}, {'m'}, beta, [beta, own]), [])
+        # one company with two Fleets: both keep hearing about its accounts, whatever it is named
+        ops, sales = (self.group(n, ('ann@agency.example', 'owner'), ('sam@agency.example', 'member')) for n in ('Ops', 'Sales'))
+        box = [{'id': 'm', 'email': 'sam@agency.example', 'boundary': 'work:Sales', 'boundary_by': 'owner'}]
+        self.assertEqual([companies.accounts({'accounts': box}, {'m'}, g, [ops, sales]) for g in (ops, sales)], [['m'], ['m']])
+
+
 class SeveralFleets(unittest.TestCase):
     """Someone in two Work Fleets: each Fleet's brief only hears of that company's accounts."""
     def test_each_fleet_hears_only_its_own_accounts(self):
@@ -555,6 +624,14 @@ class SeveralFleets(unittest.TestCase):
         with store.connect() as db:
             acme = machine.compute(db, 'brief', {'since': since}, False, 'fl_' + 'a' * 16)
             beta_facts = machine.compute(db, 'brief', {'since': since}, False, 'fl_' + 'b' * 16)
+            # Share once and Always, without the Team Graph: who knows someone at the other company's customer
+            knows = lambda about, ref: machine.compute(db, 'relationships', {'about': about}, True, 'fl_' + ref * 16)  # noqa: E731
+            self.assertTrue(knows('client.example', 'a')['knows'])
+            self.assertTrue(knows('supplier.example', 'b')['knows'])
+            self.assertFalse(knows('supplier.example', 'a')['knows'])
+            self.assertFalse(knows('client.example', 'b')['knows'])
+            anywhere = {**fleet.scope_of(None), 'work_only': False}  # with Only work accounts off too
+            self.assertFalse(machine.compute(db, 'relationships', {'about': 'supplier.example'}, True, 'fl_' + 'a' * 16, anywhere)['knows'])
         self.assertEqual([t['domain'] for t in acme['touched']], ['client.example'])
         self.assertEqual([t['domain'] for t in beta_facts['touched']], ['supplier.example'])
         with self.assertRaises(ValueError):

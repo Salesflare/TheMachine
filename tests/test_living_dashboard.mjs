@@ -99,7 +99,12 @@ try{
     await page.locator('[name=cell]').nth(1).fill('$4,000');
     await page.locator('[data-lp-save] button').first().click();
     await page.locator('[data-lp-save]').waitFor({state:'detached'});
-    assert.equal(posts.findLast(p=>p.args.op==='edit').args.rows[0][1],'$4,000')}}
+    assert.equal(posts.findLast(p=>p.args.op==='edit').args.rows[0][1],'$4,000')
+    // Cancel puts a list block back as it was (rows render as one piece of html)
+    await page.locator('.lp-checklist [data-lp-edit]').first().click();
+    await page.locator('.lp-checklist [data-lp-cancel]').first().click();
+    await page.locator('.lp-checklist .lp-check').first().waitFor();
+    assert.ok(await page.locator('.lp-checklist [data-lp-edit]').first().isVisible())}}
   // the list, with the sidebar's Pages back to it
   await page.goto(base+'#pages');await page.locator('.lp-list a').first().waitFor();
   assert.equal(await page.locator('.lp-list a').count(),3);

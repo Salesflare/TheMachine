@@ -4,7 +4,7 @@ sent anywhere (no email, Telegram or push)."""
 import json
 import unittest
 
-import fleet
+from machine.fleet import core as fleet
 import task_invites
 import task_pages
 import test_fleet_requests as tr

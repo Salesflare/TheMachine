@@ -9,7 +9,7 @@ import unittest
 import ai_access
 import backup
 import backup_review
-import fleet
+from machine.fleet import core as fleet
 import help_topics
 import onboarding
 import security_levels

@@ -1,94 +1,98 @@
 ---
 title: Modelo
 area: settings
-summary: Qué modelo de IA te responde, cuánto razona y cuánto ha usado de los límites de tu plan.
+summary: Qué modelo de IA te responde, cuánto razona y qué parte de los límites de tu plan ha usado.
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: 35f8614d48350083
+translated: de5e77a04b52f393
 ---
-En **Ajustes**, **Modelo** puedes ver qué modelos de IA hacen el trabajo y cómo has iniciado sesión, por ejemplo, con ChatGPT. En cada modelo se indica para qué se usa: **Lectura y tareas**, **Borradores** o **Lectura, tareas y borradores** si un mismo modelo se encarga de todo.
+**Ajustes**, **Modelo** muestra qué modelos de IA hacen el trabajo y cómo has iniciado sesión, por ejemplo, con ChatGPT. En cada modelo se indica para qué se usa: **Lectura y tareas**, **Borradores** o **Lectura, tareas y borradores** si un solo modelo se encarga de todo.
 
-Las IA con las que chateas, como Claude o ChatGPT conectadas a tu Machine, son independientes. Añadirlas, cambiar de una a otra o eliminarlas no afecta a nada de aquí. Consulta [Cambiar o añadir una IA](ai-connections.md#switch-or-add-an-ai).
+Las IA con las que chateas, como Claude o ChatGPT conectado a tu Machine, son independientes. Añadirlas, cambiar de una a otra o eliminarlas no afecta a esto. Consulta [Cambiar de IA o añadir una](ai-connections.md#switch-or-add-an-ai).
 
-## IA incluida o tuya
+## IA incluida o la tuya
 
-Si tu cuenta alojada lo ofrece, **IA** te permite elegir **Incluida** o **Tuya** y cambiar de opción cuando quieras. La IA incluida no requiere iniciar sesión y usa modelos más pequeños, adecuados para el uso diario: los borradores usan GPT-6.1 Terra y todo lo demás, GPT-6 Luna. La tuya usa los modelos más potentes de tu plan. Mientras se usa la IA incluida, una barra muestra cuánto has consumido este mes y cuándo se restablece.
+Si tu cuenta alojada lo permite, **IA** te deja elegir **Incluida** o **Tuya**, y cambiar de opción cuando quieras. La IA incluida no requiere iniciar sesión y usa modelos más pequeños, adecuados para el uso diario: los borradores usan GPT-6.1 Terra y todo lo demás, GPT-6 Luna. La tuya usa los modelos más potentes de tu plan. Mientras se usa la IA incluida, una barra muestra cuánto has consumido este mes y cuándo se reinicia el límite.
 
-La barra se llena del todo cuando lo que queda de mes no alcanza para la siguiente solicitud.
+La barra se muestra llena cuando queda tan poco del límite mensual que no alcanza para la siguiente solicitud.
 
-Con la IA incluida se preparan menos tareas por adelantado, a un ritmo que evita agotar el uso del mes.
+Con la IA incluida se preparan menos tareas por adelantado, a un ritmo que evita agotar el límite mensual.
 
-**Tuya** usa tu sesión de ChatGPT, Claude u otra IA. **Conecta tu propio modelo** abre la sección Tu IA de tu cuenta, donde puedes iniciar sesión. La IA incluida sigue funcionando hasta que conectes un modelo propio. Cuando se agota el uso mensual incluido, también aparece **Conecta tu propio modelo**. Si cambias a la IA incluida después de alcanzar el límite de tu propio plan, el trabajo puede continuar enseguida: los límites de tu plan no afectan a la IA incluida.
+**Tuya** usa la sesión iniciada de ChatGPT, Claude u otra IA. **Conecta tu propio modelo** abre la sección Tu IA de tu cuenta, donde puedes iniciar sesión. La IA incluida sigue funcionando hasta que conectes una propia. Cuando se agota el límite mensual de la IA incluida, también aparece **Conecta tu propio modelo**. Si cambias a la IA incluida después de alcanzar el límite de tu plan, el trabajo puede continuar de inmediato: los límites de tu plan no afectan a la IA incluida.
 
-Tu modelo empieza a usarse solo cuando responde a un mensaje de prueba. Si no responde, la IA incluida sigue funcionando y **IA** explica el motivo, por ejemplo: «Tu IA no ha respondido a tiempo» o «Tu IA ha alcanzado su límite de uso». **Reintentar** vuelve a probar con tu modelo.
+Tu modelo solo pasa a usarse cuando responde a un mensaje de prueba. Si no responde, la IA incluida sigue funcionando y **IA** explica el motivo, por ejemplo: «Tu IA no respondió a tiempo» o «Tu IA ha alcanzado su límite de uso». **Reintentar** vuelve a probar con tu modelo.
 
-Si una Machine alojada no tiene ninguna IA operativa, por ejemplo, porque no se completó el inicio de sesión de ChatGPT o Claude, lo indica en **Te necesita**. **Volver a iniciar sesión** abre Tu IA y **Usar la IA incluida** permite reanudar el trabajo con un solo toque.
+Si una Machine alojada no tiene una IA operativa, por ejemplo, porque no se completó el inicio de sesión en ChatGPT o Claude, lo indica en **Te necesita**. **Volver a iniciar sesión** abre la sección Tu IA y **Usar la IA incluida** permite reanudar el trabajo con un solo toque.
 
-En una Machine alojada con una sesión de ChatGPT, el modelo principal es GPT-6.2 Sol, que responde más rápido que GPT-6.1 Sol por el mismo precio.
+En una Machine alojada con una sesión iniciada de ChatGPT, el modelo principal es GPT-6.2 Sol: responde más rápido que GPT-6.1 Sol al mismo precio.
 
-Si termina tu sesión de ChatGPT, **Te necesita** te lo indica. Durante el horario laboral, tu Machine también te avisa una vez por notificación al móvil, Telegram y correo, según tus ajustes. **Volver a iniciar sesión** reanuda el trabajo en segundo plano. También se aplica el mismo aviso a las sesiones de otros modelos.
+Si caduca tu sesión de ChatGPT, **Te necesita** te lo indica. Durante el horario laboral, tu Machine también te avisa una vez mediante una notificación en el móvil, Telegram y correo, según tus ajustes. **Volver a iniciar sesión** reanuda el trabajo en segundo plano. Lo mismo ocurre con las sesiones iniciadas de otros modelos.
 
-Si The Machine renueva tu sesión de ChatGPT automáticamente, aparece **The Machine mantiene la sesión iniciada**. La renueva con antelación, en un momento tranquilo y nunca mientras haya algo en marcha. Si el mensaje indica que no está funcionando o que sigue fallando, tu sesión continúa activa y el equipo recibe un aviso.
+Si The Machine renueva automáticamente tu sesión de ChatGPT, la línea indica **The Machine mantiene la sesión iniciada**. La renueva con antelación, en un momento de poca actividad y nunca mientras hay algo en marcha. Si la línea indica que no funciona o que sigue dando error, tu sesión iniciada sigue funcionando y el equipo recibe un aviso.
 
-En una Machine alojada, una sesión de Claude dura alrededor de un año. Con `claude auth login`, termina unas cuatro semanas después de iniciar sesión. **Te necesita** te avisa con tres días de antelación y recibirás un correo. Cuando termine, recibirás una notificación y también ese correo si todavía no te había llegado. Hasta que vuelvas a iniciar sesión, el trabajo en segundo plano queda en pausa. **Volver a iniciar sesión** lo soluciona en un paso y el trabajo se reanuda enseguida.
+En una Machine alojada, una sesión iniciada de Claude dura aproximadamente un año. Con `claude auth login`, caduca unas cuatro semanas después de iniciar sesión. Tres días antes, **Te necesita** te lo indica y recibes un correo. Cuando caduque, recibirás una notificación y ese correo si todavía no lo habías recibido. El trabajo en segundo plano se queda en pausa hasta que vuelvas a iniciar sesión. **Volver a iniciar sesión** lo soluciona en un paso y el trabajo se reanuda de inmediato.
 
-Un plan personal de ChatGPT o Claude puede usar tus chats para entrenar modelos de forma predeterminada. **Desactivar el entrenamiento con tus datos** abre ese ajuste en el proveedor y **Hecho** oculta el mensaje.
+Es posible que, de forma predeterminada, un plan personal de ChatGPT o Claude use tus chats para entrenar modelos. **Desactivar el entrenamiento con tus datos** abre ese ajuste en el proveedor y **Hecho** oculta la línea.
 
 ## Modelo y razonamiento para los chats
 
-En **Chats**, elige el modelo y el nivel de razonamiento para los chats de tareas y Ayuda. Solo verás los modelos y niveles que ofrece tu sesión.
+En **Chats**, elige el modelo y el nivel de razonamiento para tus chats de tareas y Ayuda. Solo verás los modelos y niveles que ofrece tu sesión iniciada.
 
-Cuando se publique una versión más reciente de un modelo que ya está en tu lista, tu Machine podrá añadirla al selector. Lo comprueba a diario y después de una actualización o de iniciar sesión. Se mantiene seleccionado el modelo que estés usando y los modelos que elimines seguirán eliminados. La IA incluida tiene sus propios modelos.
+Cuando aparece una versión más reciente de un modelo que ya está en tu lista, tu Machine puede añadirla al selector. Lo comprueba a diario y después de una actualización o de iniciar sesión. El modelo que estés usando sigue seleccionado y los modelos que elimines siguen eliminados. La IA incluida tiene sus propios modelos.
 
-Un mayor nivel de razonamiento permite responder mejor a preguntas difíciles, pero tarda más y consume más de tu plan. **Razonamiento ultra** recurre a asistentes para las preguntas más difíciles y es el que más consume. Una Machine nueva empieza con **Razonamiento bajo**, que ofrece buenos resultados y consume mucho menos de tu plan. Los cambios se aplican a partir del siguiente mensaje.
+Cuanto más razona, mejor responde a las preguntas difíciles, pero también tarda más y consume más de tu plan. **Razonamiento ultra** usa modelos auxiliares para las preguntas más difíciles y consume más que cualquier otro nivel. Una Machine nueva empieza con **Razonamiento bajo**, que ofrece buenos resultados y consume mucho menos de tu plan. Los cambios se aplican a partir del siguiente mensaje.
 
-Para cambiarlo solo en un chat, toca el modelo o el nivel de razonamiento debajo del cuadro de mensaje. Vuelve a elegir la opción **Ajustes** para usar la configuración de Ajustes.
+Para cambiar el modelo o el nivel de razonamiento de un solo chat, toca el modelo o el nivel de razonamiento debajo del cuadro de mensaje. Vuelve a elegir la opción de Ajustes para seguir la configuración de Ajustes.
 
-Las comprobaciones, tu perfil y los borradores preparados por adelantado usan su propio modelo.
+Las comprobaciones, tu perfil y los borradores que se preparan por adelantado usan su propio modelo.
 
 ## Límites
 
-Si tu plan tiene límites de uso, como los límites de 5 horas y semanales de un plan de ChatGPT o Claude, se muestra cuánto has usado y cuándo se restablece cada límite. Consultar el uso no consume tu plan.
+Si tu plan tiene límites de uso, como los límites de 5 horas y semanales de un plan de ChatGPT o Claude, se muestra cuánto has usado y cuándo se reinicia cada límite. Consultar no consume tu plan.
 
-## Espacio para tus chats
+## Espacio para tus propios chats
 
-El trabajo en segundo plano deja espacio para tus propios chats. Se pausa cuando se ha usado alrededor del 65 % del límite de 5 horas. Las comprobaciones de mensajes nuevos continúan hasta que se haya usado alrededor del 90 % del límite semanal. El resto del trabajo consume aproximadamente una séptima parte del límite semanal al día. Las sesiones sin límites, como las que usan una clave de API, no se pausan nunca.
+El trabajo en segundo plano deja espacio para tus propios chats. Se pausa cuando se alcanza aproximadamente el 65 % del límite de 5 horas. Las comprobaciones de mensajes nuevos continúan hasta cerca del 90 % del límite semanal. El resto del trabajo consume aproximadamente una séptima parte del límite semanal al día. Una sesión iniciada sin límites, como una clave de API, nunca se pausa.
 
-Si GPT Astra es tu modelo principal, el trabajo en segundo plano usa el modelo Sol más reciente de tu lista que cumpla los requisitos y sea del mismo proveedor. Si la lista no tiene ningún Sol, tu Machine añade uno cuando encuentra un modelo que cumple los requisitos. Hasta entonces, o si eliminas el único Sol, el trabajo en segundo plano sigue usando tu modelo principal. Astra no se usa como alternativa para el trabajo en segundo plano. Tus chats mantienen el modelo que has elegido.
+Si GPT Astra es tu modelo principal, el trabajo en segundo plano usa el modelo Sol más reciente que cumpla los requisitos de tu lista y sea del mismo proveedor. Si no hay ningún Sol en la lista, tu Machine añade uno cuando encuentra un modelo que cumple los requisitos. Hasta entonces, o si eliminas el único Sol, el trabajo en segundo plano sigue usando el modelo principal. Astra no se usa como alternativa para el trabajo en segundo plano. Tus chats siguen usando el modelo que hayas elegido.
 
-Si has iniciado sesión en ChatGPT y tu versión de OpenClaw es anterior a 2026.11.10, cuando se permita, el trabajo en segundo plano usa GPT-6.1 Sol en lugar de GPT-6.2 Sol. En esa versión, GPT-6.2 Sol no reutiliza las instrucciones almacenadas en caché, así que consume más de tu plan.
+Si iniciaste sesión en ChatGPT y tienes una versión de OpenClaw anterior a 2026.11.10, el trabajo en segundo plano usa GPT-6.1 Sol en lugar de GPT-6.2 Sol cuando está permitido. En esa versión, GPT-6.2 Sol no reutiliza las instrucciones almacenadas en caché, así que consume más de tu plan.
 
-Antes de una comprobación, un modelo pequeño (GPT-6 Luna con ChatGPT y Haiku con Claude) aparta los boletines, las promociones y los avisos de aplicaciones que claramente no requieren ninguna acción, para que las comprobaciones consuman menos de tu plan. Siguen apareciendo en las búsquedas. Siempre se comprueba si escribe una persona, llega una factura, hay una alerta de seguridad o se recibe un código de inicio de sesión.
+Antes de una comprobación, un modelo pequeño, GPT-6 Luna con ChatGPT o Haiku con Claude, aparta los boletines, las promociones y los avisos de aplicaciones que claramente no requieren ninguna acción. Así las comprobaciones consumen menos de tu plan. Estos mensajes siguen apareciendo en las búsquedas. Los mensajes de personas, las facturas, las alertas de seguridad y los códigos para iniciar sesión siempre se comprueban.
 
 ## Antes de alcanzar un límite
 
-Si a tu plan de ChatGPT le quedan reinicios disponibles, Tareas muestra un breve aviso cuando el trabajo en segundo plano se ralentiza: cuando se ha usado alrededor del 65 % del límite de 5 horas o el 90 % del límite semanal. Indica cuánto se ha usado y cuántos reinicios quedan. **Usar un reinicio** restablece los límites cuando lo confirmas. × oculta el aviso hasta que se restablezca ese límite. Si no quedan reinicios, no aparece ningún aviso nuevo.
+Si aún te quedan reinicios en tu plan de ChatGPT, Tareas muestra un breve aviso cuando el trabajo en segundo plano empieza a ralentizarse: al llegar aproximadamente al 65 % del límite de 5 horas o al 90 % del límite semanal. El aviso indica cuánto has usado y cuántos reinicios te quedan. **Usar un reinicio** vuelve a iniciar los límites después de que lo confirmes. × oculta el aviso hasta que se reinicie ese límite. Si no te quedan reinicios, no aparece ningún aviso.
 
-En una Machine alojada, tu Machine detecta y usa los reinicios cuando Codex está conectado en tu Machine a la misma cuenta de ChatGPT. Hasta entonces, Tareas y Ajustes muestran **Activar reinicios**. Se abre el paso de Codex en la página de configuración, donde puedes iniciar sesión con un código, igual que con tu sesión de ChatGPT.
+En una Machine alojada, tu Machine detecta y usa los reinicios cuando Codex está conectado en tu Machine a la misma cuenta de ChatGPT. Hasta entonces, Tareas y Ajustes muestran **Activar reinicios**. Esta opción abre el paso de Codex en la página de configuración, donde inicias sesión con un código, igual que con tu sesión de ChatGPT.
 
 ## Al alcanzar un límite
 
-En la parte superior del panel se indica qué límite se ha alcanzado y cuándo se restablece. El trabajo queda en pausa y luego continúa donde se quedó. No se pierde nada. Si tu plan de ChatGPT tiene reinicios, **Usar un reinicio** restablece los límites. En una Machine alojada sin una sesión iniciada en Codex, **Activar reinicios** abre la página de configuración. En los demás casos, **Ver reinicios en ChatGPT** abre la página de ChatGPT.
+En la parte superior del panel se indica qué límite se ha alcanzado y cuándo se reinicia. El trabajo espera y luego continúa donde se quedó. No se pierde nada. Si tu plan de ChatGPT tiene reinicios, **Usar un reinicio** vuelve a iniciar los límites. Si tienes una Machine alojada sin Codex conectado, **Activar reinicios** abre la página de configuración. Si no, **Ver reinicios en ChatGPT** abre la página de ChatGPT.
 
-Si se alcanza el límite antes de la primera revisión, Tareas te lo indica y la primera revisión empieza automáticamente cuando se restablece el límite. Si la cuenta de una clave de API se queda sin crédito, añade crédito con tu proveedor. La primera revisión empezará automáticamente en unos minutos. Una clave de API sin límites de uso que se puedan consultar, como una clave gratuita de Gemini, cuenta como limitada si el proveedor la sigue rechazando. En ese caso, el trabajo espera media hora entre cada intento.
+Si se alcanza el límite antes de que hagas la primera comprobación, Tareas te lo indica y la primera comprobación se inicia automáticamente cuando se reinicia el límite. Si la cuenta de una clave de API se queda sin crédito, añade crédito en el proveedor. La primera comprobación se iniciará automáticamente en unos minutos. Una clave de API sin límites de uso consultables, como una clave gratuita de Gemini, se considera limitada si el proveedor sigue rechazándola. En ese caso, el trabajo espera media hora entre cada intento.
 
-Los límites de las claves del nivel gratuito son demasiado bajos para tu Machine, y esperar no lo soluciona. Cuando una clave del nivel gratuito, o una clave de Gemini que no puede completar una prueba breve, alcanza su límite, **Te necesita** muestra «Tu clave de IA alcanza continuamente sus límites, como suele ocurrir con las claves del nivel gratuito». Usa una clave con la facturación activada. En una Machine alojada, **Elige tu IA** abre Tu IA y **Usar la IA incluida** permite cambiar con un solo toque.
+Los límites de una clave gratuita son demasiado bajos para tu Machine, y esperar no lo soluciona. Cuando una clave gratuita o una clave de Gemini que no supera una prueba breve alcanza su límite, **Te necesita** muestra «Tu clave de IA alcanza constantemente sus límites, como ocurre con las claves gratuitas». Usa una clave con la facturación activada. En una Machine alojada, **Elige tu IA** abre la sección Tu IA y **Usar la IA incluida** permite cambiar con un solo toque.
 
-Si tu proveedor de IA rechaza tu clave de API antes de la primera revisión, por ejemplo, porque se ha eliminado, la revisión queda en pausa. **Te necesita** muestra «Tu clave de API ha dejado de funcionar. Añade una clave nueva o usa otra IA». En una Machine alojada, **Elige tu IA** abre Tu IA, donde puedes pegar una clave nueva, y **Usar la IA incluida** permite cambiar con un solo toque. Cuando la clave nueva responde a una prueba breve, la primera revisión empieza automáticamente.
+Si tu IA no responde a tiempo a una prueba breve o OpenClaw todavía se está iniciando, Tareas muestra «Tu IA aún no ha respondido. Volverá a intentarlo en unos minutos». No tienes que hacer nada: la prueba se repite automáticamente.
 
-Para otros límites, si una Machine alojada ofrece la IA incluida, al alcanzar el límite te pregunta: «Has alcanzado el límite de ChatGPT. ¿Quieres seguir con la IA incluida hasta que se restablezca?». **Usar la IA incluida** permite que el trabajo continúe enseguida. También aparece el mismo mensaje en el paso de IA de la página de configuración.
+Si tu proveedor de IA rechaza tu clave de API o la facturación antes de que hagas la primera comprobación, por ejemplo, porque se ha eliminado la clave, la primera comprobación espera. **Te necesita** muestra «Tu clave de API ha dejado de funcionar. Comprueba el crédito, añade una clave nueva o usa otra IA».
 
-Tu modelo sigue siendo el principal: la IA incluida solo lo sustituye mientras dura el límite, y el panel indica «Usando la IA incluida hasta que se restablezca tu límite de ChatGPT a las 18:30». Cuando se restablece el límite, tu modelo vuelve a usarse automáticamente. Cuando se agota el uso mensual incluido, el trabajo vuelve a quedar en pausa como antes.
+En una Machine alojada, **Elige tu IA** abre la sección Tu IA, donde puedes pegar una clave nueva. **Usar la IA incluida** permite cambiar con un solo toque. Cuando la clave nueva responde a una prueba breve, la primera comprobación se inicia automáticamente.
 
-Si la IA incluida es tu modelo principal y se agota el uso del mes, el trabajo queda en pausa hasta el mes siguiente. En la parte superior del panel se indica, por ejemplo: «Se ha alcanzado el límite de uso de la IA incluida. Se restablece el 1 de enero». Para continuar antes, cambia a tu propio modelo en **Ajustes**, **Modelo**.
+Para otros límites, una Machine alojada que ofrece IA incluida pregunta al alcanzarlos: «Has alcanzado el límite de ChatGPT. ¿Quieres seguir con la IA incluida hasta que se reinicie?». **Usar la IA incluida** permite reanudar el trabajo de inmediato. El mismo aviso aparece en el paso de IA de la página de configuración.
+
+Tu modelo sigue siendo el principal. La IA incluida solo lo sustituye mientras dure el límite, y el panel muestra «Se está usando la IA incluida hasta que se reinicie tu límite de ChatGPT a las 18:30». Después del reinicio, tu modelo vuelve a usarse automáticamente. Cuando se agota el uso mensual de la IA incluida, el trabajo vuelve a esperar como antes.
+
+Si la IA incluida es tu modelo principal y se agota el uso mensual, el trabajo espera hasta el mes siguiente y la parte superior del panel lo indica, por ejemplo: «Se ha alcanzado el límite de uso de la IA incluida. Se reinicia el 1 de enero». Para continuar antes, cambia a tu propio modelo en **Ajustes**, **Modelo**.
 
 ## Con un modelo alternativo
 
-Si tu Machine tiene un modelo alternativo de otro plan o proveedor, lo usa cuando se alcanza un límite y el trabajo no se detiene. En la parte superior del panel se indica «Se ha alcanzado el límite de ChatGPT. Usando tu modelo alternativo». Si el modelo alternativo deja de funcionar, el trabajo vuelve a pausarse.
+Si tu Machine tiene un modelo alternativo de otro plan o proveedor, este se activa cuando se alcanza un límite y el trabajo no se queda esperando. En la parte superior del panel se muestra «Se ha alcanzado el límite de ChatGPT. Se está usando el modelo alternativo». Si el modelo alternativo deja de funcionar, vuelven las pausas.
 
-Si el servicio de IA de una tarea está sobrecargado o deja de responder durante un tiempo, la tarea continúa con el modelo alternativo que hayas configurado, aunque ya haya empezado a usar herramientas. Si no hay ningún modelo alternativo operativo, la tarea queda en pausa y vuelve a intentarlo durante un máximo de seis horas. Las tareas nuevas siguen empezando con el modelo que usas habitualmente.
+Si el servicio de IA de una tarea está sobrecargado o deja de responder durante un rato, la tarea continúa con un modelo alternativo que hayas configurado y que funcione, aunque ya haya empezado a usar herramientas. Si no hay ningún modelo alternativo que funcione, la tarea espera y vuelve a intentarlo durante un máximo de seis horas. Las tareas nuevas siguen empezando con el modelo habitual.
 
 ## Cambiar el modelo principal
 
-El modelo principal es el que usa el resto de The Machine. En una Machine alojada, cámbialo en la página de configuración, en Tu IA, o con **Cambiar inicio de sesión** en **IA**. Si usas tu propio ordenador, consulta [ChatGPT](chatgpt.md), [Mistral](mistral.md) y la [guía de modelos](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
+El modelo principal es el que usa el resto de The Machine. En una Machine alojada, cámbialo en la página de configuración, en Tu IA, o con **Cambiar inicio de sesión**, en **IA**. En tu propio ordenador, consulta [ChatGPT](chatgpt.md), [Mistral](mistral.md) y la [guía de modelos](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).

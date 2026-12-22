@@ -142,7 +142,7 @@ class Faults(unittest.TestCase):
 
     def test_an_outside_service_failing_is_named_retried_and_needs_nothing(self):
         import io, urllib.error
-        import fleet
+        from machine.fleet import core as fleet
         gateway = {'id': 'openclaw-gateway', 'service': 'gateway'}
 
         def translated(code, url):  # a client turning an HTTP error into a bare ValueError, as clients do

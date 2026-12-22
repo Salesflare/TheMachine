@@ -73,9 +73,9 @@ _BY_PART = {
         ref_suggestion_events ref_suggestion_accounts ref_analysis_events ref_card_use_events'''),
     'drafts': _names('''draft_edits draft_saves draft_seen proposal_revisions proposal_evidence deliveries action_jobs action_states outcomes outcome_links outcome_reply_scan done_elsewhere_judged done_elsewhere_turns action_effects scheduled_sends scheduled_send_log calendar_writes meeting_writes handoff_mails
         follow_up_sends merge_effects edits_offered linkedin_sequences linkedin_limits linkedin_welcome_people linkedin_welcome_steps'''),
-    'decisions': _names('decisions decision_annotations inbox_state tool_approval_proposals'),
+    'decisions': _names('decisions decision_annotations inbox_areas inbox_state tool_approval_proposals'),
     'promises': _names('promises promise_log'),
-    'memories': _names('''facts fact_about fact_overturns goals goal_evidence goal_runs bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
+    'memories': _names('''facts fact_about fact_overturns goals goal_evidence goal_runs ai_questions ai_question_days bring_in_items bring_in_lines bring_in_state person_summaries person_summary_runs gbrain_meta gbrain_notes gbrain_pages
         note_kinds memory_use note_versions'''),
     'preferences': _names('''learned_fixes learning_changes learning_signals learning_claims learning_change_signals learning_outdated learning_state rule_changes voices voice_merges voice_prefs
         pacing_prefs pacing_starts security_prefs enrich_prefs notify_prefs error_feed_prefs handoff_mail_prefs
@@ -105,7 +105,7 @@ _BY_PART = {
     # r0_*: the R0 eval's own run.sqlite (evals/regeneration/run.py), outside the data folder and never in a Machine's
     # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
     'activity': _names('''r2b_units r2b_pages r2b_regen r2b_grade r2b_calls r2b_safety r2b_counts r2b_digest r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen load_speed faults fault_versions error_feed retention_runs
-        store_fixes schema_migrations plain_key_pass data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions phone_devices browser_devices browser_forgotten browser_seen browser_hidden browser_retired browser_generation browser_rules browser_dkey browser_reach browser_removals browser_ahead'''),
+        store_fixes schema_migrations plain_key_pass seal_backfills data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions phone_devices browser_devices browser_forgotten browser_seen browser_hidden browser_retired browser_generation browser_rules browser_dkey browser_reach browser_removals browser_ahead'''),
     'index': _names('event_search event_vectors event_passages doc_passages doc_passage_state passage_search attachment_files attachment_scan result_passages result_passage_state result_passage_search event_vector_skips event_vector_changes fact_vectors forgotten_vectors fact_search'),
     'settings': _names('grant_history action_grants grant_lists_key'),  # what was allowed and when (grant_history.py): no credential in it; the key of its lists' fingerprints
 }
@@ -177,6 +177,8 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     ai_activity todo:todo_id
     ai_draft_reads todo:todo_id
     ai_event_outbox todo:todo_id
+    ai_question_days account:account_id
+    ai_questions account:account_id
     ai_writes person:node_id
     analyses message:items[]
     android_receipts account:account_id
@@ -379,6 +381,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     team_sources fleet:fleet
     team_wants fleet:fleet
     telegram_photo_asks person:identifier
+    inbox_areas message:event_id account:account_id
     inbox_state message:event_id message:latest_id message:ended_event account:account_id
     thread_snoozes job:job_id account:account_id
     todo_moves todo:suggestion_id
@@ -568,6 +571,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     run_attempts: which model ran a run and its counts
     run_imports: what was imported: counts
     schema_migrations: the schema's own steps
+    seal_backfills: hashes of the seal guards in place
     secondhand_searches: the owner's own searches
     secondhand_seen: ids of listings seen
     secondhand_spend: checks per day

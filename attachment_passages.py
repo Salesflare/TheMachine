@@ -427,14 +427,8 @@ def scan(db, accounts):
 def _fetch(config, account, message_id, payload, part):
     """One attachment's bytes: in the message already (Outlook, IMAP, a small Gmail part) or read by its id (Gmail)."""
     from sources import gog_read  # noqa: PLC0415
-    nodes = []
-
-    def walk(node):
-        if str(node.get('partId', '')) == part:
-            nodes.append(node)
-        for child in node.get('parts', []) or []:
-            walk(child)
-    walk(payload)
+    from machine.text import mime_parts  # noqa: PLC0415
+    nodes = [node for node in mime_parts(payload) if str(node.get('partId', '')) == part]
     body = (nodes[0].get('body') or {}) if nodes else {}
     data = body.get('data')
     if not data and body.get('attachmentId'):

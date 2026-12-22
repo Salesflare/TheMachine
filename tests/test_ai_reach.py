@@ -26,7 +26,7 @@ import ai_access
 import ai_app
 import types
 import ai_reach
-import fleet
+from machine.fleet import core as fleet
 
 spec = importlib.util.spec_from_file_location('reach_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec)

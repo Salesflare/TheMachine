@@ -20,7 +20,9 @@ dashboard release reaches the app at once, with no store update. The app itself 
   filled in, for the owner to check and add. On Android, Open with The Machine on a PDF, an image or a text file does
   the same (a `VIEW` of a `content://` file). A name without its extension gets the one of its type (`ShareName`), since
   the Machine takes files by extension. The file goes from the phone to the owner's Machine only, when New to-do
-  uploads it.
+  uploads it. On iOS each share waits in the app group on its own until the app opened the Machine's page
+  (`ios/App/Shared/ShareBox.swift`): several shares in a row open together in one New to-do, in order, as far as it takes
+  them (5 files, 10 MB, 2,000 characters), and the rest the next time the app comes to the front.
 - **The phone's own questions**: the microphone (Talk, dictation) and notifications are asked by the phone itself when
   the owner taps the mic or Turn on. Only once the phone won't ask again does the dashboard show one line with
   Open settings, the app's page in the phone's settings (`machinePhone` in `www/inject.js`).
@@ -354,7 +356,8 @@ the Machine directly and never holding Machine credentials.
   the phone calls `wear_add`, whose to-do id comes from that id, and `/machine/wear/add/undo` calls `wear_undo_add`), `MeetingRecorderService` (explicit press after the
   consent line `"Tell the people in the meeting you're recording."`, foreground `microphone` service + `OngoingActivity`,
   hard 2-hour cap on time recorded, Pause (mic off, timer stopped) and Resume in the same recording, 30-second 16 kHz mono 16-bit WAV chunks streamed via `ChannelClient`; waiting recordings are never
-  deleted by age and show on the Record screen with Send now and Discard), and offline queueing (`WatchQueueLogic.kt`).
+  deleted by age and show on the Record screen with Send now and Discard; `progress.json` keeps the start, last clip and clip count, so one cut off
+  by an empty battery, a restart or an update is finished with its clips the next time the phone is near or the app opens), and offline queueing (`WatchQueueLogic.kt`).
   The exported activity starts Talk without a tap only for its own tile (a private launch key in the tile's extras) or
   the system's long-press assistant; other apps' launches open the Talk screen. Watch tiles and complications never poll (`freshnessIntervalMillis = 0`);
   opening the app, the To-dos tile or the complication on to-dos older than 15 minutes (or none yet, shown as

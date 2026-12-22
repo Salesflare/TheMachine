@@ -1,5 +1,5 @@
 // A lazy part (dashboard_parts.LAZY 'fleetask'): the to-dos whose answer the owner reads, edits and sends, a teammate's
-// free question (fleet.py) and a family member's question to this Machine (family_questions.py), and the Family tab's
+// free question (machine/fleet/core.py) and a family member's question to this Machine (machine/fleet/family_questions.py), and the Family tab's
 // own box to ask one member's Machine. Their words are shown quoted, as data.
 // What a question found, beside its answer: a short list, each with a day as people say it (Mon within the week, else
 // Nov 9). A chat line's "#channel: Name" reads "Name in #channel".

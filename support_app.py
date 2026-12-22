@@ -11,7 +11,7 @@ import threading
 
 import bug_queue
 import chat_model
-import fleet
+from machine.fleet import core as fleet
 import help_topics
 import i18n
 import model_service

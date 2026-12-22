@@ -35,4 +35,4 @@ Het getal bij **Koppelingen** telt alleen bronnen die je hulp nodig hebben.
 
 Op je eigen computer controleert `assistant doctor` elke bron en staat er hoe je elk probleem oplost.
 
-Kom je er nog niet uit? Bekijk [Contact opnemen met support](get-support.md).
+Kom je er nog niet uit? Bekijk [Hulp krijgen](get-support.md).

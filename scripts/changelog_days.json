@@ -1,4 +1,99 @@
 {
+ "2026-12-20": {
+  "added": [
+   {
+    "text": "Private pages stay updated from messages (off by default)",
+    "refs": [
+     "o3357"
+    ]
+   },
+   {
+    "text": "Le Chat setup is available in Settings, Apps, but not in its marketplace yet",
+    "refs": [
+     "o3372"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "Listen all day on Wear saves battery and filters background noise (owner-only experiment)",
+    "refs": [
+     "o3396",
+     "o3394",
+     "o3387"
+    ]
+   },
+   {
+    "text": "Listen all day remembers its status after restarts (owner-only experiment)",
+    "refs": [
+     "o3383"
+    ]
+   },
+   {
+    "text": "Listen all day no longer creates a separate notes to-do for each conversation (owner-only experiment)",
+    "refs": [
+     "o3388"
+    ]
+   },
+   {
+    "text": "Listen all day action items require clear owner commitment (owner-only experiment)",
+    "refs": [
+     "o3390"
+    ]
+   },
+   {
+    "text": "What changed? now tracks updates across mail and chat, separately for Work and Personal",
+    "refs": [
+     "o3376",
+     "o3378"
+    ]
+   },
+   {
+    "text": "Take care of this follows a goal across enabled channels on the same side",
+    "refs": [
+     "o3374",
+     "o3378"
+    ]
+   },
+   {
+    "text": "To-do chat shows one clear progress indicator while a reply is running",
+    "refs": [
+     "o3382"
+    ]
+   },
+   {
+    "text": "Calendar, chat, and Talk headers now have a lighter, translucent look",
+    "refs": [
+     "o3365"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "Notes to-dos show the full summary and open the complete notes",
+    "refs": [
+     "o3391"
+    ]
+   },
+   {
+    "text": "To-do actions no longer fail during email imports or other background work",
+    "refs": [
+     "o3371",
+     "o3373",
+     "o3375"
+    ]
+   },
+   {
+    "text": "The Network view stays available while message history is importing",
+    "refs": [
+     "o3366"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "5aba56120920461a6a932239c918edccbcb6d07f",
+  "release": "release-20261220-2310"
+ },
  "2026-12-19": {
   "added": [
    {
@@ -192,7 +287,7 @@
   ],
   "cloud": true,
   "last": "c99f517374990ba11bb9d2ac9a2911c3c3acc215",
-  "release": null
+  "release": "release-20261220-0927"
  },
  "2026-12-18": {
   "added": [

@@ -1,7 +1,8 @@
 {
  "2026-12-14": {
-  "stamp": "831d0dda8f72764bf1a8505865884d0cc368662706862b37c54d0a119e8ccb8b",
+  "stamp": "b6207203c494c33e735c9acd9d6149b4f738f3befadf1b2ecf159ca76ebdaea0",
   "days": [
+   "2026-12-20",
    "2026-12-19",
    "2026-12-18",
    "2026-12-17",
@@ -9,39 +10,34 @@
    "2026-12-15",
    "2026-12-14"
   ],
-  "unreleased": [
-   "2026-12-19"
-  ],
-  "summary": "A softer look adds a still color wash behind the app. A holiday look brings snow to the dashboard through January 4.",
+  "unreleased": [],
+  "summary": "A holiday look brings snow to the dashboard through early January. A softer look adds a still wash of color behind the app.",
   "highlights": [
+   {
+    "title": "A holiday look",
+    "text": "Until early January, snow falls on the dashboard and the robot wears a Santa hat.",
+    "refs": [
+     "o3299"
+    ],
+    "help": "dashboard"
+   },
    {
     "title": "A softer look",
     "text": "A still wash of color now sits behind the app, with your to-dos on top.",
     "refs": [
      "o3285",
      "o3296"
-    ]
-   },
-   {
-    "title": "A holiday look",
-    "text": "Until early January, snow falls on the dashboard and the robot wears a Santa hat.",
-    "refs": [
-     "o3299"
-    ]
-   },
-   {
-    "title": "Fewer needless to-dos",
-    "text": "Chats you’ve answered, support chats your team handles, and pitches nobody asked for stay off your list.",
-    "refs": [
-     "o3010"
-    ]
+    ],
+    "help": "dashboard"
    },
    {
     "title": "Meeting notes, checked",
     "text": "Every meeting with notes or a transcript gets The Machine’s own notes too.",
     "refs": [
      "o3051"
-    ]
+    ],
+    "app": "calendar",
+    "help": "calendar"
    },
    {
     "title": "iMessage from your Mac",

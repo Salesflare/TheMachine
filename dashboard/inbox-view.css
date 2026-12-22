@@ -1,5 +1,6 @@
 /*@lazy*/
 #ib-list{margin:0 -11px}
+#ib-list>.scope-note{margin:0 0 2px;padding-left:11px}
 .ib-item{border-radius:10px;margin-bottom:3px}
 #ib-list .ib-row{display:grid;grid-template:23px 22px/45px minmax(0,1fr) auto;align-items:center;gap:0 14px;width:100%;padding:11px;border:0;background:none;font:inherit;text-align:left}
 .ib-src{grid-row:span 2;position:relative}

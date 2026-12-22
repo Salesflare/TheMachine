@@ -19,7 +19,7 @@ import chat_files
 import chat_model
 import contact_facts
 import corrections
-import fleet_reviews
+from machine.fleet import reviews as fleet_reviews
 import grant_history
 import i18n
 import meeting_prep
@@ -359,7 +359,7 @@ class CardChatApp:
             customer = lambda name, m=meta: 'contact_email' in m and message_view.intercom_role(name, m) == 'customer'
             parts = [p for p in CHAT_PART.finditer(v['body'] or '') if p[4].strip()]
             if parts:  # a conversation (Intercom, a thread): what was asked, then the note of whom the card names
-                found = chat_conversation(v['body'], parts, title, self.config.get('owner_name'), meta, customer)
+                found = chat_conversation(v['body'], parts, title, self.config.get('owner_name'), meta, customer, opener=who)
                 for n, (who, at, text, note) in enumerate(found):
                     owner.append({'kind': 'source', 'from': clamp(who, 120), 'via': via, 'title': clamp(v['title'], 200), 'text': text,
                                   'mine': False, 'at': at, **({'note': True} if note else {})})
@@ -457,7 +457,7 @@ class CardChatApp:
             if r['id'].startswith(WROTE_AGAIN_PREFIX):  # they replied on their promise; it stays open (Store.settle_awaiting)
                 owner.append({'kind': 'event', 'text': i18n.t('They wrote again'), 'at': at})
                 continue
-            if r['id'].startswith('handoff-checkin:'):  # Check in now (fleet.py handoff_checkin): a tap, not the owner's words
+            if r['id'].startswith('handoff-checkin:'):  # Check in now (machine/fleet/core.py handoff_checkin): a tap, not the owner's words
                 owner.append({'kind': 'event', 'text': 'Asked for a check-in', 'choice': 'checkin', 'mine': True, 'at': at})
                 continue
             if r['source'] == 'plan':  # a newer message overturned its plan (Store.plan_changed); Undo takes this back like a tap
@@ -773,7 +773,7 @@ class CardChatApp:
         env = {**node_env(self.config), 'ASSISTANT_STATE_DIR': str(Path(self.config['database']).expanduser().resolve().parent),
                'OPENCLAW_CONFIG_PATH': os.path.abspath(Path(self.config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json').expanduser())}
         try:
-            result = subprocess.run([node_bin(self.config), str(ROOT / 'chat-history-run.mjs')], env=env,
+            result = subprocess.run([node_bin(self.config), str(ROOT / 'helpers' / 'chat-history-run.mjs')], env=env,
                                     input=encoded(request), capture_output=True, text=True, timeout=40)
             if result.returncode == 0:
                 return json.loads(result.stdout)

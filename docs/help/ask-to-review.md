@@ -3,7 +3,7 @@ title: Ask to review
 area: fleet
 summary: Ask a teammate or someone in your Family to look at a to-do, edit its draft and send it back. You choose what to keep.
 covers: ask-to-review
-code: fleet_reviews.py, dashboard/todos-review.js
+code: machine/fleet/reviews.py, dashboard/todos-review.js
 order: 4
 ---
 ## Ask someone to review a to-do

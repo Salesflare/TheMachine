@@ -23,7 +23,7 @@ from machine.sources.gmail import Gmail, message_event
 from machine.store.promises import promise_check_at
 from machine.store import todo_moves
 from machine import todo_states
-from machine.text import message_attachments, message_html, message_images, shown_body
+from machine.text import message_attachments, message_html, message_images, mime_parts, shown_body
 import mail_attachments
 import ms_graph
 import next_actions
@@ -228,13 +228,7 @@ class MailApp:
         # Only this message's real attachments and its embedded images are served.
         if part not in [a['part'] for a in message_attachments(payload)] + list(message_images(payload).values()):
             raise OwnerError('Attachment not available')
-        found = []
-        def walk(node):
-            if str(node.get('partId', '')) == part:
-                found.append(node)
-            for child in node.get('parts', []):
-                walk(child)
-        walk(payload)
+        found = [node for node in mime_parts(payload) if str(node.get('partId', '')) == part]
         if not found:
             raise OwnerError('Attachment not available')
         node = found[0];body = node.get('body') or {}
@@ -295,13 +289,7 @@ class MailApp:
             raise OwnerError('No attachment with that id or name')
         if chosen['size'] > next_actions.MAX_ATTACHMENT_BYTES:
             raise OwnerError('That attachment is larger than 18 MB')
-        nodes = []
-        def walk(node):
-            if str(node.get('partId', '')) == chosen['id']:
-                nodes.append(node)
-            for child in node.get('parts', []):
-                walk(child)
-        walk(payload)
+        nodes = [node for node in mime_parts(payload) if str(node.get('partId', '')) == chosen['id']]
         body = nodes[0].get('body') or {}
         data = body.get('data') or gog_read(self.config, account, 'gmail', 'v1', 'gmail.users.messages.attachments.get',
                                             {'userId': 'me', 'messageId': message_id, 'id': body['attachmentId']},

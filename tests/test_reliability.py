@@ -216,6 +216,8 @@ class Reliability(unittest.TestCase):
         class Source:
             def profile(self): pass
             def read(self, command):
+                if command[:2] == ['messages', 'changes']:
+                    return {}  # a wacli without the change feed
                 calls.append(command)
                 return {'messages': [{}] * 1000 if len(calls) == 1 else [], 'calls': []}
         result = a.sync_whatsapp(self.store, {}, {'id': 'personal-whatsapp'}, Source())

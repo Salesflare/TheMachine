@@ -73,6 +73,15 @@ drawn here as one thin line in its brand blue (AGPL like the rest of The Machine
 under open terms. Its one-color mark (`mono/leaddelta.svg`) is the same line.
 LeadDelta is a trademark of its owner and only names the service.
 
+`rankshift.svg`: Rankshift's mark (an R of a diagonal band, a corner triangle and a hook), traced from its icon at
+rankshift.ai and drawn here as thin lines in its three brand colors (AGPL like the rest of The Machine), since
+Rankshift publishes no mark under open terms. Its one-color mark (`mono/rankshift.svg`) is the same lines.
+Rankshift is a trademark of its owner and only names the service.
+
+`trakkr.svg`: Trakkr's mark (a lowercase t), traced from its icon at trakkr.ai and drawn here as thin lines in its
+brand green (AGPL like the rest of The Machine), since Trakkr publishes no mark under open terms. Its one-color mark
+(`mono/trakkr.svg`) is the same lines. Trakkr is a trademark of its owner and only names the service.
+
 ## Used by the owner's decision
 
 The owner of The Machine decided to show these services' own app icons, although each owner's published terms ask for a

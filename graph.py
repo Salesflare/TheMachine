@@ -62,11 +62,12 @@ import mail_senders
 import openclaw_records
 from mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 import person_summary
-from machine import services as service_registry, stamps, todo_states
+from machine import folding, services as service_registry, stamps, todo_states
 from machine.kinds import BROWSING, KINDS, of
 from machine.store import browsing_refs
 from machine.names import SERVICES
 from machine.owner_error import OwnerError
+from machine.relation_words import personal_relation
 from machine.store import entities, graph_history, graph_identifiers, graph_promises, list_refs, review_whys, row_sides, todo_context
 from machine.text import name_match, said_in
 
@@ -192,28 +193,6 @@ WORK_VERDICTS = {'client', 'sensitive', 'internal'}  # the sharing review's call
 # the owner said so, they're in the owner's Family or Friends, or what they are to the owner is family or a friend.
 # A Work Fleet never gets them (shared_graph.Scope); the owner marking them Work is the only way out.
 OWN_LIFE = ('owner', 'network', 'relation')
-# What someone is to the owner ("To you") when that is family or a friend: a closed set of relations, in the languages
-# the dashboard speaks, matched on the role's first word ("friend from university", "brother-in-law"). "Partner" is
-# left out: it is as often a business partner.
-PERSONAL_RELATIONS = frozenset('''
-wife husband spouse fiance fiancee girlfriend boyfriend mother father mom mum dad mama papa parent parents son daughter child
-children kid kids sister brother sibling grandmother grandfather grandma grandpa granny grandparent grandson granddaughter
-grandchild aunt uncle niece nephew cousin godmother godfather godson goddaughter godchild stepmother stepfather stepson
-stepdaughter stepsister stepbrother mother-in-law father-in-law sister-in-law brother-in-law son-in-law daughter-in-law
-friend bestie family
-vrouw echtgenote echtgenoot man moeder vader mama papa zoon dochter zus zuster broer oma opa grootmoeder grootvader tante
-oom nicht neef schoonmoeder schoonvader schoonzus schoonbroer vriend vriendin meter peter
-femme epouse epoux mari mere pere maman fils fille soeur frere grand-mere grand-pere tante oncle niece neveu cousine
-belle-mere beau-pere belle-soeur beau-frere ami amie marraine parrain
-frau ehefrau ehemann mann mutter vater mutti vati sohn tochter schwester bruder oma opa grossmutter grossvater tante onkel
-nichte neffe schwiegermutter schwiegervater freund freundin patin pate
-esposa esposo marido madre padre mama papa hijo hija hermana hermano abuela abuelo tia tio sobrina sobrino prima primo
-suegra suegro cunada cunado amigo amiga madrina padrino novia novio
-moglie marito madre padre mamma papa figlio figlia sorella fratello nonna nonno zia zio nipote cugina cugino suocera suocero
-cognata cognato amico amica fidanzata fidanzato
-mulher esposa esposo marido mae pai filho filha irma irmao avo tia tio sobrinha sobrinho prima primo sogra sogro cunhada
-cunhado amigo amiga namorada namorado madrinha padrinho
-'''.split())
 
 
 def ensure(db):
@@ -447,8 +426,7 @@ def _plain_name(name):
     name = person_name(name)
     if not name or '@' in name or name.casefold() in GENERIC_NAMES or DOMAIN_NAME.fullmatch(name):
         return None
-    folded = unicodedata.normalize('NFKD', name).encode('ascii', 'ignore').decode().casefold()
-    words = re.findall(r'[a-z]+', folded)
+    words = folding.letters(name)
     return ' '.join(words) if len(words) >= 2 and all(len(w) > 1 for w in words[:2]) else None
 
 
@@ -729,6 +707,7 @@ def slack_title(channel_name, text, names):
     partner = slack_dm_user({'channel_name': channel_name})
     head = '#DM ' + (names.get(partner) or SOMEONE_ON_SLACK) if partner else '#' + channel_name
     line = str(text or '').splitlines()[0] if str(text or '').strip() else '(message)'
+    line = re.sub(r'^(?:> ?)+(?=\S)', '', line)  # a forward's first line is a quote (machine/sources/slack_text.py): its words alone
     line = SLACK_MENTION.sub(lambda m: _mention(names, m), line)
     line = SLACK_MEMBER.sub(lambda m: names.get(m[0], SOMEONE_ON_SLACK), line)
     return (head + ': ' + line)[:1000]
@@ -819,27 +798,6 @@ def account_side(account):
     return kind if kind in ('work', 'personal') else None
 
 
-AMBIGUOUS_RELATIONS = frozenset({'family', 'friend', 'parent', 'parents', 'child', 'kid', 'man', 'mann', 'mulher', 'frau', 'femme', 'mama', 'papa', 'mother', 'sister'})
-
-
-def personal_relation(role):
-    """Whether what someone is to the owner (their role, "To you") is family or a friend: "wife", "father",
-    "friend from university", "brother-in-law". Not a role about someone else ("father's email domain", "Helena's
-    school") and not a job or a company ("family lawyer", "sister company")."""
-    words = unicodedata.normalize('NFKD', str(role or '')).encode('ascii', 'ignore').decode().casefold().split()
-    while words and words[0] in ('my', 'the', "owner's", 'mijn', 'ma', 'mon', 'mein', 'meine', 'mi', 'mia', 'mio', 'minha', 'meu'):
-        words = words[1:]
-    if not words:
-        return False
-    first = words[0].strip('.,;:()')
-    if first not in PERSONAL_RELATIONS:
-        return False
-    # A word that also names a kind of job or company ("family lawyer", "parent company") counts only alone or with
-    # where the relation is from ("friend from university", "family friend")
-    return len(words) == 1 or first not in AMBIGUOUS_RELATIONS or words[1] in (
-        'from', 'of', 'since', 'and', 'friend', 'friends', 'member', 'van', 'uit', 'de', 'du', 'des', 'von', 'aus', 'da', 'di', 'do', 'del')
-
-
 def own_life(info):
     """Whether a person (a graph_nodes info) is Personal as part of the owner's own life (OWN_LIFE): the owner said so,
     they're in Family or Friends, or they're family or a friend. Never shared with a Work Fleet."""
@@ -900,8 +858,7 @@ def name_words(name, identifier=None):
     (jane.doe@ → jane doe). Empty when there is no name."""
     name = person_name(name) if name else ''
     if name and '@' not in name and not DOMAIN_NAME.fullmatch(name) and name.casefold() not in GENERIC_NAMES and name != shown_id(identifier or '', {}):
-        folded = unicodedata.normalize('NFKD', name).encode('ascii', 'ignore').decode().casefold()
-        return re.findall(r'[a-z]+', folded)
+        return folding.letters(name)
     if identifier and identifier.startswith('email:'):
         local = identifier[6:].split('@', 1)[0]
         parts = re.split(r'[._-]', local.casefold())
@@ -2428,7 +2385,13 @@ def mark_resource(db, node_id, resource, source, now, event_id=None):
 
 
 def folded_words(text):
-    return ' '.join(re.findall(r'\w+', unicodedata.normalize('NFKD', str(text or '')).encode('ascii', 'ignore').decode().casefold()))
+    return ' '.join(folding.words(text))
+
+
+def named_org(name):
+    """The id of an organization known only by its name, or '' when the name has no letter or digit."""
+    words = folding.ascii_words(name)
+    return 'org:named:' + '-'.join(words)[:80] if words else ''
 
 
 def relate(db, a, b, relation, source, now, event_id=None):
@@ -2492,8 +2455,8 @@ def stale_roles(db, now, limit=3, days=RECHECK_DAYS):
 
 
 def rename(db, node_id, name, now):
-    """The owner's name for a person, organization or project. A project renamed to another project's
-    name joins it; an empty name gives a person or organization back the name from their messages."""
+    """The owner's name for a person, organization or project. Another project's name is refused; an empty name gives a
+    person or organization back the name from their messages."""
     node_id, name = str(node_id or ''), ' '.join(str(name or '').split())
     if node_id.startswith('project:'):
         row = db.execute('SELECT id,name FROM projects WHERE id=?', (node_id.split(':', 1)[1],)).fetchone()
@@ -2501,22 +2464,18 @@ def rename(db, node_id, name, now):
             raise ValueError('Unknown project')
         if not name or len(name) > 60:
             raise OwnerError('A project name is a short label (up to 60 characters), like "Acme VAT" or "Q4 board deck"')
-        other = db.execute('SELECT id,name FROM projects WHERE name=? COLLATE NOCASE AND id!=?', (name, row['id'])).fetchone()
+        # In any case, also of letters SQLite's NOCASE doesn't know. Never joined here: that is Merge's, with Undo
+        other = next((p for p in db.execute('SELECT id,name,closed_at,outcome FROM projects') if p['id'] != row['id'] and p['name'].casefold() == name.casefold()), None)
+        if other and (other['closed_at'] or other['outcome']):
+            raise OwnerError(f'A finished project is called “{other["name"]}” already. Pick another name')
+        if other:
+            raise OwnerError(f'Another project is called “{other["name"]}” already. Pick another name')
         try:  # cards keep their project by name
-            db.execute('UPDATE suggestions SET project=? WHERE project=? COLLATE NOCASE', (other['name'] if other else name, row['name']))
+            db.execute('UPDATE suggestions SET project=? WHERE project=? COLLATE NOCASE', (name, row['name']))
         except sqlite3.OperationalError:
             pass
-        if not other:
-            db.execute('UPDATE projects SET name=? WHERE id=?', (name, row['id']))
-            return {'node_id': node_id, 'name': name}
-        db.execute('UPDATE OR IGNORE event_projects SET project_id=? WHERE project_id=?', (other['id'], row['id']))
-        db.execute('DELETE FROM event_projects WHERE project_id=?', (row['id'],))
-        # Its place on a board goes along when the other has none; its moves join the other's.
-        cols = ','.join(f'{c.split()[0]}=(SELECT {c.split()[0]} FROM projects WHERE id=:old)' for c in PROJECT_STAGE_COLUMNS)
-        db.execute(f'UPDATE projects SET {cols} WHERE id=:new AND board_id IS NULL', {'old': row['id'], 'new': other['id']})
-        db.execute('UPDATE project_moves SET project_id=? WHERE project_id=?', (other['id'], row['id']))
-        db.execute('DELETE FROM projects WHERE id=?', (row['id'],))
-        return {'node_id': 'project:' + str(other['id']), 'name': other['name'], 'merged': True}
+        db.execute('UPDATE projects SET name=? WHERE id=?', (name, row['id']))
+        return {'node_id': node_id, 'name': name}
     if not db.execute("SELECT 1 FROM graph_nodes WHERE id=? AND kind IN ('person','org')", (node_id,)).fetchone():
         raise OwnerError('Rename a person, organization or project from graph results')
     if len(name) > 100:
@@ -2591,8 +2550,8 @@ def create_record(db, kind, args, now, owner=None):
         if domain and personal_mail(db, domain):
             raise OwnerError(f'{domain} is personal email, not an organization')
         domain = own_website_domain(site)  # a page on a shared host: an organization by its name
-        identifier = 'org:' + domain if domain else 'org:named:' + '-'.join(folded_words(name).split())[:80]
-        if identifier == 'org:named:':
+        identifier = 'org:' + domain if domain else named_org(name)
+        if not identifier:
             raise OwnerError('Give it a name with letters or digits')
         found = db.execute("SELECT id,name FROM graph_nodes WHERE kind='org' AND (id=? OR name=? COLLATE NOCASE) ORDER BY id=? DESC LIMIT 1",
                            (identifier, name, identifier)).fetchone()

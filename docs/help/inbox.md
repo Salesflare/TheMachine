@@ -22,6 +22,12 @@ Salesflare email is listed under the customer's name, with the subject shown as 
 
 **To do** and **Waiting** go by what's still owed, regardless of who wrote last. The channel picker narrows any view. **All** includes open, snoozed, and done conversations.
 
+The sidebar's **Work** and **Personal** choice narrows the Inbox too. While one is on, a line above the conversations says so, like **Work only**. Tap **Show all** there to see every conversation again.
+
+Each conversation goes under Work or Personal by what it's about, not just the account it came in on. A WhatsApp chat with a colleague about a deal shows under Work, and a family chat stays under Personal. The Machine goes by the area of the conversation's to-dos and by who is in it. A mixed group, or a chat it can't tell, stays with its account. Email in a work account is always Work.
+
+To change it, open the conversation and choose **Move to Work** or **Move to Personal** in the **⋮** menu. The Inbox keeps your choice. It changes only where the conversation shows: its to-dos keep their own area, and what your team sees doesn't change.
+
 ## Search
 
 Select the magnifying glass in the Inbox header and start typing a name, channel, or subject. You can type just the start of each word. Search also finds words in messages and shows the newest matching message per conversation. Open a result, then go back to keep searching where you left off.
@@ -46,7 +52,7 @@ An opened conversation shows what you did with it between its messages, at the t
 
 A completed to-do stays done unless a new message needs you to act on it again.
 
-If your Gmail connection already has permission to move messages, **Mark done** archives the thread there, and **Snooze** takes it out of Gmail's inbox until it returns. Without that permission, the change applies only in The Machine.
+If your Gmail connection already has permission to move messages, **Mark done** archives the thread there, and **Snooze** takes it out of Gmail's inbox until it returns. Without that permission, and for Outlook and other email accounts, the change applies only in The Machine.
 
 ## Open and reply
 
@@ -88,7 +94,7 @@ Hover over a message, press and hold it on a phone, or tab to **React to message
 
 Pick one of your own reactions again to take it back where the app allows it. Gmail sends the reaction as an email and can’t take it back after delivery. If there’s no picker, the message or connection doesn’t support sending reactions here.
 
-If the original message isn’t shown, a short line tells you who reacted and quotes part of the message when available.
+A reaction shows as a small emoji on the corner of the message it reacts to, also for older WhatsApp reactions. If that message isn’t shown yet, the reaction appears on it once you load earlier messages.
 
 ## Conversation info and people
 

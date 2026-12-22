@@ -963,7 +963,7 @@ class Held:
     conversation ends (the Gateway drops a session when its connection closes). One JSON line in, one line out."""
 
     def __init__(self, node, env):
-        self.process = subprocess.Popen([node, str(ROOT / 'talk-live-run.mjs'), '--hold'], env=env, stdin=subprocess.PIPE,
+        self.process = subprocess.Popen([node, str(ROOT / 'helpers' / 'talk-live-run.mjs'), '--hold'], env=env, stdin=subprocess.PIPE,
                                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         self.lines = queue.Queue()
         threading.Thread(target=self.read, daemon=True, name='talk-live-helper').start()
@@ -1013,7 +1013,7 @@ class Talk:
 
     def helper(self, request, env, timeout=40):
         try:
-            result = self.run([self.config.get('_node') or 'node', str(ROOT / 'talk-live-run.mjs')], env=env, input=json.dumps(request),
+            result = self.run([self.config.get('_node') or 'node', str(ROOT / 'helpers' / 'talk-live-run.mjs')], env=env, input=json.dumps(request),
                               capture_output=True, text=True, timeout=timeout)
             found = json.loads(result.stdout or 'null')
         except (OSError, ValueError, subprocess.TimeoutExpired):

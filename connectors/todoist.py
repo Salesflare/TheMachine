@@ -166,7 +166,7 @@ def refresh_place(config, helpers):
         if parts.scheme != 'https' or not parts.netloc:
             raise helpers.SourceError('todoist_signin_expired')
         return f'https://{parts.netloc}/api/todoist/token', 'google-broker'
-    import fleet  # noqa: PLC0415
+    from machine.fleet import core as fleet  # noqa: PLC0415
     home = fleet.settings(config)
     if not home or not str(home.get('url') or '').startswith('https://') or not (config.get('credentials') or {}).get('fleet'):
         raise helpers.SourceError('todoist_signin_expired')

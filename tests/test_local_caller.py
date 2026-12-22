@@ -174,7 +174,9 @@ class Served(Dashboard):
         port = self.serve()
 
         def status(uid):
-            with mock.patch.object(local_caller, 'uid_of', return_value=uid), \
+            # a computer that looks callers up (Linux; macOS has no /proc and keeps counting the login as before)
+            with mock.patch.object(local_caller, 'looks_up', return_value=True), \
+                 mock.patch.object(local_caller, 'uid_of', return_value=uid), \
                  mock.patch.object(local_caller, '_serve', return_value=(SERVE, 0)), \
                  mock.patch.object(local_caller.serving, 'serve_holds', return_value=True):
                 conn = http.client.HTTPConnection('127.0.0.1', port, timeout=10)

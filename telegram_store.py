@@ -329,6 +329,16 @@ def old_answers_gone(db, before):
     db.execute("DELETE FROM group_asks WHERE status!='queued' AND done_at<?", (before,))
 
 
+def queue_send(db, seal, job, chat_id, text, op='send', approval=None):
+    """The app's side of a send the owner approved: one outbox row, keyed by its action job, so an approval is queued once.
+    A new approval queues a refused or held one again with its current text; one that went or may have gone stays as it is."""
+    db.execute('INSERT INTO outbox(id, op, chat_id, text, approval, created_at) VALUES (?, ?, ?, ?, ?, ?) '
+               "ON CONFLICT(id) DO UPDATE SET status='queued', chat_id=excluded.chat_id, text=excluded.text, approval=excluded.approval, "
+               'created_at=excluded.created_at, msg_id=NULL, error=NULL, done_at=NULL '
+               "WHERE status IN ('failed','held') AND approval IS NOT excluded.approval",
+               (job, op, chat_id, seal.seal(text), approval or job, now()))
+
+
 def hold_outbox(db, reason, at):
     """After an import (machine/export/hold.py): what waited to go out stops with `reason`, never sent by itself."""
     return db.execute("UPDATE outbox SET status='held',error=?,done_at=? WHERE status='queued'", (reason, at)).rowcount

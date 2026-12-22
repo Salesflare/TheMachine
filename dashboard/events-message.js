@@ -1,6 +1,17 @@
 // A lazy part (dashboard_parts.LAZY 'msgview'): how a message reads in the viewer, by its kind. events-email.js
 // openEmail, events-list.js openOriginal and openSources, and graph-record.js openTeamThread load it with
 // lazyPart('msgview') before they draw a message.
+// Its styles (events-message.css, no comments there: a lazy part's styles ship with theirs, comments and all):
+// - a chat's header stays below the sticky title;
+// - a day or a mark (what the owner did with the conversation, markLine) is a quiet centered pill,
+//   as far from the bubbles above as below, and closer to the next pill; in an email's thread (markThread) the marks
+//   are a band of their own between two cards;
+// - messenger chats look like their app: bubbles on both sides without a line, the owner's in the accent, a run's
+//   bubbles close together; a bubble's time sits in its lower right corner and its text ends in a gap as wide as the
+//   time, so the bubble grows to fit text and time on one line, the time shares the last line when it fits, else it
+//   gets a short row of its own (the bubble's own line height is 0, its children's 1.5);
+// - a link bubble is the link (its name and site fill it); a watched page's change shows what it had struck through
+//   and quiet, what it has on the accent's tint.
 // What a source is, when nobody sent it: never the raw kind ("calendar"), and never "Signal" for a kind nothing names
 // (source_kind's 'signal'), which reads as the Signal app
 const KIND_LABEL={calendar:'Meeting invite',email:'Email',phone:'Android notification',signal:'Original',note:'Note',message:'Message'};
@@ -93,7 +104,6 @@ const THREAD_IM=new Set(Object.values(SOURCE_KINDS.kinds).filter(r=>r.messenger)
 const isChat=o=>typeof o?.chat==='string';
 const chatTitle=o=>o.dm&&o.chat?t('DM with {}',o.chat):o.chat||'';
 const THREAD_PAUSE=10*6e4;
-// A reaction whose message isn't shown: one short line, never the whole message again
 // What the owner did with the conversation (api/originals' around.marks, machine/app/inbox_timeline.py): a centered line
 // between its messages when it happened, as a chat app's, worded as the to-do chat's taps (CHAT_TAPS) and never "You …";
 // a task app's own words name it ("Done in Todoist"). A snooze says until when, in the owner's own time format.
@@ -110,8 +120,6 @@ const markLine=(o,band)=>html`<p class="convo-mark${band?' convo-band':''}" data
 const marksAmong=(c,first,from)=>(c.marks||[]).filter(x=>Date.parse(x.at)>=from).map(x=>({mark:x.kind,until:x.until,via:x.via,of:x.of,occurred_at:x.at,kind:first.kind,chat:first.chat}));
 // an email's reply window draws lines of its own (markThread, events-reply-marks.js) once it has some
 new MutationObserver(()=>{const d=$('#send-dialog'),c=typeof sendDraft<'u'&&around.get('event='+sendDraft?.event);if(d.ctx?.mails&&c?.marks?.length)lazyRun('replymarks',()=>markThread(d))}).observe($('#send-dialog'),{childList:true,subtree:true});
-const rxLine=o=>{const r=o.react,w=sender(o.from);return html`<p class="convo-day"><span translate="no">${r.said?t('{} reacted {} to “{}”',w,r.emoji,r.said):t('{} reacted {}',w,r.emoji)}</span></p>`};
-// A reaction is a badge on its message, or one short line (reactsIn, events-reactions.js)
 function convSaid(o,text){
  const body=chatMarkdown(text);if(!o.mentions)return body;
  const el=make('template');setHTML(el,body);
@@ -138,10 +146,10 @@ for(const o of msgs){const at=Date.parse(o.occurred_at),day=convoDay(at),you=o.f
  if(days.at(-1)?.day!==day){days.push({day,turns:[]});prev=null}
  if(o.thread&&plain&&!inThread){days.at(-1).turns.push({thread:true});prev=null}
  inThread||=!!o.thread;plain||=!inThread;
- if(o.react||o.mark){days.at(-1).turns.push({line:o.mark?markLine(o):rxLine(o)});prev=null;continue}
+ if(o.mark){days.at(-1).turns.push({line:markLine(o)});prev=null;continue}
  const said=chatLinks(o.media_only||o.call&&self.callChip?'':String(o.mention_body||o.body||'').replace(/\r\n/g,'\n').trim()),only=!said.text&&!o.photo;
  const who=!you&&names?sender(o.from):'',turns=days.at(-1).turns,time=html`<time datetime="${o.occurred_at}">${fmtHM(at)}</time>`;
- const say=o.phone?html`${o.body}<small class="convo-phone muted">${t('Phone notification. Full message to follow.')}</small>`:html`${o.note?html`<span class="convo-tag">${t('Note')}</span>`:''}${o.call&&self.callChip?callChip(o.call):o.media?mediaChip(o.media):''}${said.text?convSaid(o,said.text):''}${said.links.map(linkCard)}${o.photo?photoThumbs([o.photo]):''}${threadAttachments(o)}`;
+ const say=o.phone?html`${o.body}<small class="convo-phone muted">${t('Phone notification. Full message to follow.')}</small>`:html`${self.quote?.(o)}${o.note?html`<span class="convo-tag">${t('Note')}</span>`:''}${o.call&&self.callChip?callChip(o.call):o.media?mediaChip(o.media):''}${said.text?convSaid(o,said.text):''}${said.links.map(linkCard)}${o.photo?photoThumbs([o.photo]):''}${threadAttachments(o)}`;
  if(!prev||prev.from!==o.from||prev.role!==o.role||prev.person?.key!==o.person?.key)turns.push({me,says:[],meta:im&&(me||!who||duo)?'':html`<p class="convo-meta">${who?html`${convSender(o,who,me)}${im||o.untimed?'':' · '}`:''}${im||o.untimed?'':time}</p>`});
  else if(!im&&!o.untimed&&at-Date.parse(prev.occurred_at)>=THREAD_PAUSE)turns.at(-1).says.push(html`<p class="convo-at">${time}</p>`);
  if(marked&&!quiet&&!named++)turns.at(-1).says.push(html`<p class="convo-this" aria-hidden="true">${mark||t('This to-do')}</p>`);
@@ -173,6 +181,6 @@ async function showEarlier(id,button,ev){const c=around.get(id),from=c?.before.f
  c.before=[...(r?.before||[]).filter(o=>o.event_id==null?!live.has(o.occurred_at+o.from):!seen.has(o.event_id)),...c.before];c.earlier=!!r?.earlier;
  await emailOpen(id,{keep:true,ev});dialog.scrollTop=dialog.scrollHeight-fromEnd}
 // a folded nearby email's first words, on one line
-function emailRow(o,i){if(o.mark)return markLine(o);if(o.react)return rxLine(o);
+function emailRow(o,i){if(o.mark)return markLine(o);
  const peek=String(o.body||'').replace(/\s+/g,' ').trim().slice(0,160);
  return html`<details class="email email-near${o.own?' email-main':''}" data-msg="${i}"${o.own?' open':''}><summary>${sender(o.from)||kindLabel(o.kind)} · ${mailDay(o.occurred_at)}${peek?html`<span class="email-peek">${peek}</span>`:''}</summary>${messageHTML(o,'',i)}</details>`}

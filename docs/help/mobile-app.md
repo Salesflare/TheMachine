@@ -89,6 +89,8 @@ The Android app ships with a companion app for Wear OS 4 and up, with no separat
 
 In any app, tap Share and pick The Machine. A **New to-do** opens with the text, link or files you shared in it. Check it, add a date if you like, and add it. Nothing is added until you do.
 
+On an iPhone or iPad, share a few things in a row and open the app after: they are all there, in the order you shared them. What doesn't fit in one to-do (5 files) opens the next time you open the app.
+
 A file alone is enough, like an invoice or a letter. Your Machine reads a PDF's text and fills in the to-do: what it is, the next step and its date. The file goes straight to your Machine and stays there.
 
 The dashboard installed as an app on Android takes shares too: pick it in the share sheet the same way.

@@ -501,11 +501,18 @@ Roles show on people in the Graph tab, in preparation context, `graph` results a
 they're about (closeness, +2 when their organization pays through Stripe). The recap's gone-quiet line falls back to
 the organization's role.
 
+**Names in every script.** Names compare without case or accents, with the letters of every script
+(`machine/folding.py`): two organizations named in Cyrillic, Japanese, Korean or Chinese are two, and "To you" words for
+family and friends are known in every language of the dashboard (`machine/relation_words.py`). Before, such names shared
+one organization; the next build files them apart, and what you put on the shared one goes to the one it showed
+(`machine/graph/organizations.py` `misfiled`).
+
 ### On a person's page
 
 - **Names.** Edit on a person's or organization's page, or Rename on a project's (owner only). A name is kept in
-  `graph_names` and wins over the names in their messages; an empty one gives that back. Renaming a project to another
-  project's name joins the two.
+  `graph_names` and wins over the names in their messages; an empty one gives that back. A project can't take
+  another project's name, finished ones included: the message names the one that has it. Merge joins two projects,
+  with Undo.
 - **Fleet, Family and Friends.** Someone in one of your Fleets, your Family or your Friends gets a small marker ("Has a
   Machine · Work Fleet (Acme) · Friend"). See [In your Graph](fleet.md#in-your-graph) (`graph.fleet_marks`,
   `graph.with_fleet`).

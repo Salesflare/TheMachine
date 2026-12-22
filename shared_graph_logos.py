@@ -23,7 +23,7 @@ import time
 import graph
 import logo_image
 from machine import stamps
-import network_crypto as nc
+from machine.fleet import network_crypto as nc
 import shared_graph_kept
 
 LOGOS_EVERY = 7 * 86400

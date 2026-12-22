@@ -201,7 +201,7 @@ Nel [Graph del team](team-graph.md) di una Fleet di lavoro, una copia ridotta de
 
 I tuoi indirizzi e numeri, inclusi gli alias, sono sempre tuoi e non vengono mai associati a qualcuno nel tuo Graph. Se cerchi te stesso o aggiungi una persona con uno dei tuoi indirizzi, si apre **Su di te**. Un’importazione salta la riga che ti riguarda.
 
-Su di te elenca i tuoi indirizzi e la relativa fonte. Puoi modificarli in **Impostazioni**, alla voce Account. Per inviare il tuo contatto a un collega o a un amico, scegli **Condividi il mio contatto**. Vedi [Condividi un contatto](share-contact.md).
+Su di te elenca i tuoi indirizzi e la relativa fonte. Puoi modificarli in **Impostazioni**, alla voce Account. Per inviare il tuo contatto a un collega o a un amico, scegli **Condividi il mio contatto**. Vedi [Condividere un contatto](share-contact.md).
 
 ## Il rapporto che hai con una persona
 

@@ -170,7 +170,7 @@ class Sessions(unittest.TestCase):
             request = {'method': 'offer', 'session_key': t.SESSION_PREFIX + 'main', 'sdp': OFFER, 'secret': SECRET,
                        'offer_url': '/plugins/openai/realtime/calls', 'offer_headers': {}}
             env = {'PATH': os.environ.get('PATH', ''), 'OPENCLAW_GATEWAY_PORT': str(server.server_port), 'OPENCLAW_CONFIG_PATH': '/nonexistent'}
-            result = subprocess.run([shutil.which('node'), str(ROOT / 'talk-live-run.mjs')], input=json.dumps(request), capture_output=True, text=True, timeout=30, env=env)
+            result = subprocess.run([shutil.which('node'), str(ROOT / 'helpers' / 'talk-live-run.mjs')], input=json.dumps(request), capture_output=True, text=True, timeout=30, env=env)
             return json.loads(result.stdout)
         self.assertEqual(offer(502, 'OpenAI Realtime call creation failed (403): {"error":"not allowed for ' + SECRET + '"}'),
                          {'error': 'unavailable', 'reason': 'auth', 'status': 502, 'openai': 403})
@@ -1787,7 +1787,7 @@ class Dashboard(unittest.TestCase):
         self.assertNotIn('confirm_action', voice)
 
     def test_the_helper_never_asks_to_write(self):
-        helper = (ROOT / 'talk-live-run.mjs').read_text()
+        helper = (ROOT / 'helpers' / 'talk-live-run.mjs').read_text()
         self.assertIn("const SCOPES = ['operator.read', 'operator.talk'];", helper)
         self.assertIn("role: 'operator', scopes: SCOPES,", helper)   # the held connection asks for the same two
         self.assertNotIn('operator.write', helper.replace('never operator.write', ''))

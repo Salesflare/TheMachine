@@ -33,12 +33,10 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
     static let hosted = MachineAddress.hosted
     static let zone = MachineAddress.zone
     static let scheme = "computer.themachine.app"
-    static let appGroup = "group.computer.themachine.app"
     private let store = UserDefaults.standard
     private var session: ASWebAuthenticationSession?
     private var connecting: ASWebAuthenticationSession?  // a connection's sign-in (startConnection)
     private var loading: NSKeyValueObservation?
-    private var pendingShare: [String: Any]?
     private var pendingPlace: String?  // a link's #card= or #chat= (openLink), for when the saved Machine's page is in
     private var mediaGate: MediaGate?
     private var filePreview: FilePreview?  // the open preview's data source (the controller holds it weakly)
@@ -567,22 +565,12 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
         }
     }
 
-    /// What the Share extension left in the app group (ShareExtension/ShareViewController.swift): read once, then gone.
+    /// In front again. What the Share extension left (Shared/ShareBox.swift) goes to the Machine's page when it is in.
     @objc private func becameActive() {
         activeAt = Date()
         checkPage()
         MachineNotice.sweep()
-        guard let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: MachineShellPlugin.appGroup)?
-            .appendingPathComponent("share", isDirectory: true),
-              let data = try? Data(contentsOf: dir.appendingPathComponent("pending.json")),
-              let found = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
-        var files: [[String: String]] = []
-        for f in (found["files"] as? [[String: String]] ?? []).prefix(5) {
-            guard let name = f["file"], !name.contains("/"), let bytes = try? Data(contentsOf: dir.appendingPathComponent(name)) else { continue }
-            files.append(["name": f["name"] ?? "file", "type": f["type"] ?? "application/octet-stream", "data": bytes.base64EncodedString()])
-        }
-        try? FileManager.default.removeItem(at: dir)
-        pendingShare = ["text": found["text"] as? String ?? "", "files": files]
+        guard ShareBox.shared()?.isEmpty == false else { return }
         if let url = bridge?.webView?.url, let saved = machine, url.absoluteString.hasPrefix(saved) { onMachinePage(url) }
     }
 
@@ -846,14 +834,12 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
         if let token = store.string(forKey: "pushToken") {
             payload["push"] = device.merging(["token": token]) { $1 }
         }
-        if let share = pendingShare {
-            payload["share"] = share
-            pendingShare = nil
-        }
-        guard let json = try? JSONSerialization.data(withJSONObject: payload), let text = String(data: json, encoding: .utf8),
+        guard let webView = bridge?.webView,
               let source = Bundle.main.url(forResource: "public/inject", withExtension: "js").flatMap({ try? String(contentsOf: $0) })
         else { return }
-        bridge?.webView?.evaluateJavaScript("(\(source))(\(text)); undefined", completionHandler: nil)
+        if let share = ShareBox.shared()?.next() { payload["share"] = share }  // kept on the phone until this page takes it
+        guard let json = try? JSONSerialization.data(withJSONObject: payload), let text = String(data: json, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("(\(source))(\(text)); undefined", completionHandler: nil)
     }
 }
 

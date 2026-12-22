@@ -1,4 +1,4 @@
-"""Ask the Fleet anything (fleet.py): a teammate's free question is untrusted text. It is only searched for in the
+"""Ask the Fleet anything (machine/fleet/core.py): a teammate's free question is untrusted text. It is only searched for in the
 owner's own work accounts (no model, no tool, no Do it), shown to the owner quoted with a draft built by plain code, and
 nothing goes back until the owner sends that answer, edited or not. There is no Always for it, a teammate can't pile up
 questions, and the asker sees the answers per teammate as they arrive, with "no answer" after a while. A fake relay

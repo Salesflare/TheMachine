@@ -9,6 +9,7 @@ import subprocess
 
 from machine.config import ROOT
 from machine.model_usage import node_bin, node_env
+from machine.services import TELEGRAM_APPS
 from machine.sources.rows import Skips
 from machine.text import encoded
 from sources import NO_PROGRAM, SourceError
@@ -115,6 +116,20 @@ def android_text_shown(text, package='', app_name=''):
     return '' if text.casefold() in raw or PACKAGE_ID.fullmatch(text) else text
 
 
+CHAT_NAME = re.compile(r'\s+-\s+')  # the feed's 'Title - Text' envelope (phone_app.text_of)
+
+
+def own_bot_chat(package, title, names):
+    """Whether a phone notification is a message in the owner's chat with The Machine's own Telegram bot (names:
+    telegram_cache.bot_names): The Machine's and its assistant's own notices, reflected by the phone. Like the
+    Machine's own mail (gmail.machine_notice) it tells the owner what they already have, so it is never reviewed and
+    never a to-do's evidence. title: the notification's title, or the feed's 'Title - Text'."""
+    if not names or package not in TELEGRAM_APPS:
+        return False
+    chat = CHAT_NAME.split(' '.join(str(title or '').split()), maxsplit=1)[0]
+    return chat.casefold() in names
+
+
 # A one-time code's notification: its text never comes in (the Gateway plugin's android-feed.ts has the same words;
 # The Machine's own app, machine/sources/phone_app.py, uses this one)
 ONE_TIME_CODE = re.compile(r'(?i)verification code|security code|one.time (?:code|password)|\bOTP\b|verificatiecode')
@@ -126,7 +141,7 @@ class Android:
 
     def snapshot(self):
         try:
-            result = subprocess.run([node_bin(self.config), str(ROOT / 'android-notifications.mjs'),
+            result = subprocess.run([node_bin(self.config), str(ROOT / 'helpers' / 'android-notifications.mjs'),
                                      self.account['node_id']], env=node_env(self.config), capture_output=True, text=True, timeout=25)
         except subprocess.TimeoutExpired:
             raise SourceError('android_timeout', retry_after=600) from None

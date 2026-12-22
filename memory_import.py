@@ -27,7 +27,7 @@ from __future__ import annotations
 import json
 import re
 
-import family_done
+from machine.fleet import family_done
 from machine.chat import CHAT_SECRETS
 from machine.store.facts import IMPORTED_FROM, rewords, unquoted
 from routine_imports import TOKEN

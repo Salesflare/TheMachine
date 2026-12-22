@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The pinned OpenClaw package: the npm tarball checksum (its sha512 "integrity") for the version The Machine asks for,
-kept in openclaw-pin.json. Before OpenClaw is installed or updated, the registry's record for that version must name
+kept in pins/openclaw-pin.json. Before OpenClaw is installed or updated, the registry's record for that version must name
 the pinned checksum; npm then checks the tarball it downloads against that record. A mismatch installs nothing, so a
 Machine keeps the OpenClaw it runs. The hosting agent and the control plane's image build check the same file.
 
@@ -13,7 +13,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-PIN_FILE = ROOT / 'openclaw-pin.json'
+PIN_FILE = ROOT / 'pins' / 'openclaw-pin.json'
 REGISTRY = 'https://registry.npmjs.org'
 VERSION = re.compile(r'\d{4}\.\d+\.\d+')
 INTEGRITY = re.compile(r'sha512-[A-Za-z0-9+/]{86}==')
@@ -63,7 +63,7 @@ def main(argv):
     elif len(argv) == 2 and argv[1] == 'check':
         data = pin()
         if data['version'] != plugin_version():
-            raise SystemExit(f'openclaw-pin.json pins {data["version"]}, the plugin asks for {plugin_version()}')
+            raise SystemExit(f'pins/openclaw-pin.json pins {data["version"]}, the plugin asks for {plugin_version()}')
         print('ok', data['version'], check(data['version'], data))
     else:
         raise SystemExit(__doc__)

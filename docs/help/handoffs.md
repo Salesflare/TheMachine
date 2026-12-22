@@ -3,7 +3,7 @@ title: Handoffs
 area: fleet
 summary: Share a to-do with a teammate or pass it on to their Machine, with Hand off… on the to-do. Check in later, or take it back.
 covers: handoffs
-code: fleet_requests.py, dashboard.html
+code: machine/fleet/requests.py, dashboard.html
 order: 3
 ---
 ## Hand off a to-do

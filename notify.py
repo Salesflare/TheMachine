@@ -39,6 +39,7 @@ visit (the morning summary keeps going). So the one email a day is the morning s
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import http.client
 import json
 import logging
@@ -90,6 +91,7 @@ QUEUE = ('CREATE TABLE IF NOT EXISTS notify_queue(id INTEGER PRIMARY KEY,channel
 # Digest, todos-area-digest.js). A sent one keeps what it said this long (digest_done).
 DIGEST_VIEW, DIGEST_KEEP = '#digest=morning', dt.timedelta(days=7)
 DIGEST_LATE = dt.timedelta(hours=3)  # a digest not sent by then (the Machine was off) waits for the next day
+DIGEST_AGAIN = dt.timedelta(minutes=5)  # one that reached no channel (no network yet) is tried again after this, until then
 # The evening digest: what got done and what's open for the next work day, by default this long before the hours end
 EVENING_BEFORE = dt.timedelta(minutes=15)
 EVENING_LISTED = 3  # to-dos named per part; the rest is a count
@@ -505,23 +507,30 @@ def digest_due(local, digest_at, start, end, work_day, sent_today, morning=None)
     return start == end or (start <= now_hm < end if start < end else now_hm >= start or now_hm < end)
 
 
-def digest_sent(db, day):
-    """Whether the digest of `day` (local, ISO) went out or is going out."""
-    return bool(db.execute('SELECT 1 FROM notify_digests WHERE day=?', (day,)).fetchone())
+def digest_sent(db, day, at):
+    """Whether the digest of `day` (local, ISO) is done or going out at `at` (UTC, ISO). One every channel failed for
+    ('failed') isn't, DIGEST_AGAIN after that try."""
+    row = db.execute('SELECT status,created_at FROM notify_digests WHERE day=?', (day,)).fetchone()
+    return bool(row) and not (row[0] == 'failed' and dt.datetime.fromisoformat(at) - dt.datetime.fromisoformat(row[1]) >= DIGEST_AGAIN)
 
 
 def digest_claim(db, day, at):
     """Claims the digest of `day` for this run, in its own write transaction: False when one already has it."""
     db.execute('BEGIN IMMEDIATE')
-    if digest_sent(db, day):
+    if digest_sent(db, day, at):
         return False
-    db.execute("INSERT INTO notify_digests(day,status,created_at) VALUES(?,'sending',?)", (day, at))
+    db.execute("INSERT OR REPLACE INTO notify_digests(day,status,created_at) VALUES(?,'sending',?)", (day, at))
     return True
 
 
+def digest_delivery(day):
+    """The digest's id for the control plane's mailer, which sends one id once: a second try never mails it twice."""
+    return hashlib.sha256(('digest:' + day).encode()).hexdigest()[:32]
+
+
 def digest_done(db, day, status, channels, digest=None):
-    """The digest of `day` is done: sent (on `channels`), empty or not sent. A sent one keeps what it said (digest_kept),
-    so its notification and email open it again (digest_shown); older ones let theirs go after DIGEST_KEEP."""
+    """The digest of `day` is done: sent (on `channels`), empty, not sent, or failed (tried again). A sent one keeps what
+    it said (digest_kept), so its notification and email open it again (digest_shown); older ones let theirs go after DIGEST_KEEP."""
     channels = json.dumps(channels, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
     body = json.dumps(digest_kept(digest), ensure_ascii=False, separators=(',', ':')) if digest and status == 'sent' else None
     db.execute('UPDATE notify_digests SET status=?,channels=?,body=? WHERE day=?', (status, channels, body, day))

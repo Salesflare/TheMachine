@@ -11,7 +11,7 @@ import time
 import unittest
 from unittest import mock
 
-import fleet
+from machine.fleet import core as fleet
 import machine.app.history as history
 import machine.app.sync as sync
 import machine.main as machine_main
@@ -21,9 +21,9 @@ from machine.bot import jobs, run
 from machine.sources import slack_bot
 from machine.sources.slack import Slack
 from machine.store import decision_rows
-import network
+from machine.fleet import network
 import model_service
-import network_crypto as nc
+from machine.fleet import network_crypto as nc
 import sources
 import timeutil
 import work_removal

@@ -3,7 +3,7 @@ title: Family
 area: fleet
 summary: A free Family Fleet for up to 6 people: when everyone's free, shared to-dos, plans and questions.
 covers: family
-code: family.py, family_questions.py, dashboard.html
+code: machine/fleet/family.py, machine/fleet/family_questions.py, dashboard.html
 order: 6
 keywords: family, household, shared to-dos, shopping list
 ---

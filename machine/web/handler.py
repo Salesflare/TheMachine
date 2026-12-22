@@ -27,7 +27,7 @@ import crm_fields
 import crm_import
 import embeddings
 import enrichment
-import fleet
+from machine.fleet import core as fleet
 import graph
 import graph_updates
 import i18n

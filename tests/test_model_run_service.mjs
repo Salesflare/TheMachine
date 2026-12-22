@@ -3,7 +3,7 @@
 // at once over one process, and an exit when its input closes or it sits idle. The Gateway is stubbed.
 import assert from 'node:assert/strict';
 import {PassThrough} from 'node:stream';
-import {call, failure, request, serve, stamp, text, usage} from '../model-run-service.mjs';
+import {call, failure, request, serve, stamp, text, usage} from '../helpers/model-run-service.mjs';
 
 // Requests: a prompt, an optional provider/model and level; anything else is nothing
 assert.equal(request({id: 'a1', prompt: '  '}), null);

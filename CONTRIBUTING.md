@@ -1,7 +1,8 @@
 # Contributing
 
 The Machine is an early release: one owner per installation, on Linux, with macOS and Windows in beta.
-Small fixes, clearer setup instructions and new general-purpose sources are welcome.
+Small fixes, clearer setup instructions and new general-purpose sources are welcome. For a new source, start with
+[Submitting a connector](docs/submitting-a-connector.md).
 
 Read the [product vision](docs/vision.md) first, people and coding agents alike: every change is judged against what
 it believes, in that order, starting with "It's yours, and only yours" (your AI works for you, not its creator, and its data stays under your control).
@@ -10,7 +11,7 @@ Ideas that would reshuffle the product go to the owner as a proposal, not a pull
 ## Development
 
 1. Clone the repository. Use Python 3.12+ and a supported Node version ([README](README.md#requirements)).
-2. Install the pinned OpenClaw: `npm install -g openclaw@2026.11.33` (the version in `openclaw-pin.json`).
+2. Install the pinned OpenClaw: `npm install -g openclaw@2026.11.33` (the version in `pins/openclaw-pin.json`).
 3. Install Chromium, or set `CHROMIUM_PATH` to an existing Chromium executable.
 4. Run `python3 scripts/test.py`. No real accounts or Gateway are needed.
 

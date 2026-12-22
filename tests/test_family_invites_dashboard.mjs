@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Inviting family at the right moment (family_invites.py): a family to-do carries a quiet "Invite Sasha?" line. Invite
+// Inviting family at the right moment (machine/fleet/family_invites.py): a family to-do carries a quiet "Invite Sasha?" line. Invite
 // is a link to the account page's prefilled invite form (a new tab; nothing is sent from here) and marks it used; Not
 // now posts family_invite later. Settings, Fleet has the switch. SHOTS=<folder> saves screenshots, light and dark.
 const dashboard=await dashboardPage();

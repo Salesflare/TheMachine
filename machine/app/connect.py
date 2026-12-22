@@ -15,7 +15,7 @@ import browser_login
 import browser_viewer
 import codex_signin
 import ews_calendar
-import fleet
+from machine.fleet import core as fleet
 import gbrain
 import imap_presets
 from shared_connectors import INTERCOM_READ
@@ -61,7 +61,7 @@ class ConnectApp:
                     source['hosted_signin'] = signin
             sources = hosted_docs_sources(self.config, sources)
         if not hosted:
-            # Sign in with <provider> through The Machine's own app (fleet.py connect_start), once this Machine is
+            # Sign in with <provider> through The Machine's own app (machine/fleet/core.py connect_start), once this Machine is
             # paired with an account; pasting a token stays as the fallback. One the control plane has no app for
             # (fleet.signins) is marked signin_off: the dashboard shows that other way at once.
             available = self.fleet.signins() if getattr(self, 'fleet', None) is not None else None

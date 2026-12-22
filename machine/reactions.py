@@ -12,8 +12,9 @@ reaction is no message of its own: it sits as a small badge on the message it re
   its own marked as above, kept on the message or left out by the source (so none ever becomes a message here), or a
   teammate's shared copy. tests/test_reactions.py holds every mail and chat kind to it, so a new connector has to say.
 
-A leaf: plain code over metadata, it imports nothing."""
+A leaf: plain code over metadata, it imports nothing of the app."""
 import re
+import unicodedata
 
 LAYER = 0  # whether a message is a reaction, and to what (plain code over its metadata)
 
@@ -37,7 +38,6 @@ TARGET_KEYS = ('message_id', 'message-id')
 EMOJI = 32  # characters at most: one emoji with its modifiers
 # Native reactions may use a Unicode sequence or a Slack emoji name, including Slack's skin-tone suffix.
 REMOVABLE = re.compile(r'(?::[a-z0-9_+-]{1,64}(?:::skin-tone-[2-6])?:|[\u200d\u20e3\u2100-\u27ff\ufe0f\U0001f000-\U0001faff#*0-9]{1,32})')
-SAID = 60  # characters of the reacted-to text a reaction shows when its message isn't shown
 # Before reactions were marked, wacli's own fixed text was all a stored WhatsApp reaction had: "Reacted 👍 to …"
 # (its buildDisplayText, the same in every language), or "Reacted to …" with no emoji when one was taken back. Read
 # only for whatsapp.message rows without the mark.
@@ -79,23 +79,25 @@ def key_of(meta):
     return next((ref(meta[k]) for k in (*TARGET_KEYS, 'message_ts') if meta.get(k)), '')
 
 
-def said(kind, meta, body):
-    """A reaction's words for when its message isn't shown: the first SAID characters of what it reacted to, when the
-    source said it (wacli's "Reacted 👍 to <text>"), else ''."""
-    text = str(body or '')
-    old = WACLI.match(text) if kind == 'whatsapp.message' else None
-    text = ' '.join(text[old.end():].split()) if old else ''
-    return text if len(text) <= SAID else text[:SAID - 1].rstrip() + '…'
+QUOTES = frozenset('"\'`“”‘’„‚«»')
+
+
+def words_key(text):
+    """A message's words as an older WhatsApp reaction's words (WACLI) are compared with it: case, spacing, quotes,
+    emoji and a cut-off's … left out, since wacli may shorten or reword them."""
+    text = unicodedata.normalize('NFKC', str(text or '')).casefold().replace('…', ' ')
+    return ' '.join(''.join(c for c in text if c not in QUOTES and unicodedata.category(c) not in ('So', 'Sk', 'Cf', 'Mn')).split())
 
 
 def shown(kind, meta, body):
     """The viewer's fields (message_view.shape): 'key', the message's own id, and for a reaction 'react': {'to',
-    'emoji', 'said'}. events-message.js puts it on its message as a badge, or one short line when that isn't shown."""
+    'emoji'}. events-message.js puts it on its message as a badge; one whose message isn't shown shows nothing, as in
+    WhatsApp, until that message comes in (Show earlier)."""
     out = {}
     own = key_of(meta)
     if own:
         out['key'] = own
     found = of(kind, meta, body)
     if found:
-        out['react'] = {**found, 'said': said(kind, meta, body)}
+        out['react'] = found
     return out

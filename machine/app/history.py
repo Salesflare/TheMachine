@@ -40,6 +40,7 @@ from machine.store.facts import FACT_VECTOR_BATCH
 from machine.sources.salesflare import Salesflare, salesflare_confirm, salesflare_reread_email
 from machine.sources import bounce_backfill
 from machine.sources.exclusions import routine_rules
+from machine.sources.rows import SKIPPED, Skips
 from machine.sources.whatsapp import page_rows
 from sources import SourceError, rate_limited, upstream_busy
 from timeutil import local_tz, now
@@ -832,18 +833,21 @@ class HistoryApp:
         with self.store.connect() as db:
             have = {r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND source_id IN (' + ','.join('?' * len(refs)) + ')',
                                              (account['id'], *refs))} if refs else set()
-        events = []
+        events, skipped = [], Skips('invalid_message')  # a message it can't take is counted, as the live sync does: the page goes on
         for ref in refs:
             if ref in have:
                 continue  # here already (a signal, or an earlier try of this page): not read again
             try:
-                found = event(account, source.get('messages/' + ref, {'format': 'full'}), self.config)
+                raw = source.get('messages/' + ref, {'format': 'full'})
             except SourceError as error:
                 if error.status != 404:
                     raise
                 continue
-            if found:
+            found = skipped.take(event, account, raw, self.config)
+            if found and found is not SKIPPED:
                 events.append(found)
+        if skipped.check().note(state):
+            LOG.info('history account=%s skipped=%s', account['id'], ','.join(f'{k}:{n}' for k, n in sorted(skipped.items())))
         kept, oldest = self.history_keep(account, events)
         state['token'] = page.get('nextPageToken')
         return kept, oldest, not state['token']

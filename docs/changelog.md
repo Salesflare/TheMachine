@@ -4,17 +4,44 @@ What changed in The Machine, by week: new features, improvements and fixes in th
 
 ## Week of December 14, 2026
 
-A softer look adds a still color wash behind the app. A holiday look brings snow to the dashboard through January 4.
+A holiday look brings snow to the dashboard through early January. A softer look adds a still wash of color behind the app.
 
 **Highlights**
 
-- **A softer look.** A still wash of color now sits behind the app, with your to-dos on top. ([#3285](https://github.com/Salesflare/TheMachine/pull/3285), [#3296](https://github.com/Salesflare/TheMachine/pull/3296))
-- **A holiday look.** Until early January, snow falls on the dashboard and the robot wears a Santa hat. ([#3299](https://github.com/Salesflare/TheMachine/pull/3299))
-- **Fewer needless to-dos.** Chats you’ve answered, support chats your team handles, and pitches nobody asked for stay off your list. ([#3010](https://github.com/Salesflare/TheMachine/pull/3010))
-- **Meeting notes, checked.** Every meeting with notes or a transcript gets The Machine’s own notes too. ([#3051](https://github.com/Salesflare/TheMachine/pull/3051))
+- **A holiday look.** Until early January, snow falls on the dashboard and the robot wears a Santa hat. ([#3299](https://github.com/Salesflare/TheMachine/pull/3299), [Help](help/dashboard.md))
+- **A softer look.** A still wash of color now sits behind the app, with your to-dos on top. ([#3285](https://github.com/Salesflare/TheMachine/pull/3285), [#3296](https://github.com/Salesflare/TheMachine/pull/3296), [Help](help/dashboard.md))
+- **Meeting notes, checked.** Every meeting with notes or a transcript gets The Machine’s own notes too. ([#3051](https://github.com/Salesflare/TheMachine/pull/3051), [Help](help/calendar.md))
 - **iMessage from your Mac.** Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK. ([#3048](https://github.com/Salesflare/TheMachine/pull/3048), [Help](help/imessage.md))
 
+### December 20, 2026
+
+Released in [release-20261220-2310](https://github.com/Salesflare/TheMachine/releases/tag/release-20261220-2310).
+
+**Added**
+
+- Private pages stay updated from messages (off by default) ([#3357](https://github.com/Salesflare/TheMachine/pull/3357))
+- Le Chat setup is available in Settings, Apps, but not in its marketplace yet ([#3372](https://github.com/Salesflare/TheMachine/pull/3372))
+
+**Improved**
+
+- Listen all day on Wear saves battery and filters background noise (owner-only experiment) ([#3396](https://github.com/Salesflare/TheMachine/pull/3396), [#3394](https://github.com/Salesflare/TheMachine/pull/3394), [#3387](https://github.com/Salesflare/TheMachine/pull/3387))
+- Listen all day remembers its status after restarts (owner-only experiment) ([#3383](https://github.com/Salesflare/TheMachine/pull/3383))
+- Listen all day no longer creates a separate notes to-do for each conversation (owner-only experiment) ([#3388](https://github.com/Salesflare/TheMachine/pull/3388))
+- Listen all day action items require clear owner commitment (owner-only experiment) ([#3390](https://github.com/Salesflare/TheMachine/pull/3390))
+- What changed? now tracks updates across mail and chat, separately for Work and Personal ([#3376](https://github.com/Salesflare/TheMachine/pull/3376), [#3378](https://github.com/Salesflare/TheMachine/pull/3378))
+- Take care of this follows a goal across enabled channels on the same side ([#3374](https://github.com/Salesflare/TheMachine/pull/3374), [#3378](https://github.com/Salesflare/TheMachine/pull/3378))
+- To-do chat shows one clear progress indicator while a reply is running ([#3382](https://github.com/Salesflare/TheMachine/pull/3382))
+- Calendar, chat, and Talk headers now have a lighter, translucent look ([#3365](https://github.com/Salesflare/TheMachine/pull/3365))
+
+**Fixed**
+
+- Notes to-dos show the full summary and open the complete notes ([#3391](https://github.com/Salesflare/TheMachine/pull/3391))
+- To-do actions no longer fail during email imports or other background work ([#3371](https://github.com/Salesflare/TheMachine/pull/3371), [#3373](https://github.com/Salesflare/TheMachine/pull/3373), [#3375](https://github.com/Salesflare/TheMachine/pull/3375))
+- The Network view stays available while message history is importing ([#3366](https://github.com/Salesflare/TheMachine/pull/3366))
+
 ### December 19, 2026
+
+Released in [release-20261220-0927](https://github.com/Salesflare/TheMachine/releases/tag/release-20261220-0927).
 
 **Added**
 

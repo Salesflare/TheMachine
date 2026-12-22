@@ -16,6 +16,9 @@
   owner chose: a piece that follows the last one within JOIN_GAP joins its conversation (_earlier_piece), one transcript
   and one note per conversation, kept quietly as a signal for the review, Graph and search; no to-do points to them,
   and only a real follow-up in them becomes one, through the review. With the experiment off, pieces are refused.
+  Richer notes (listen_richer_notes, another owner-only experiment on top, _wear_richer): a piece joins only a meeting the
+  owner is going to (_going), heard (meeting_notes.plan), so the meeting app's own transcript comes first and its notes
+  wait for the meeting's end (meeting_writer.due); its time runs from the meeting's start.
 - wear_meeting_finish: joins the session's transcript segments, matches the recording to the calendar meeting happening
   at that time when exactly one meeting overlaps it (meeting_notes.match, overlap_only: time is its only evidence),
   else keeps it as its own notes; saves the verbatim transcript through meeting_notes and
@@ -52,6 +55,7 @@ import notify
 import priority
 import still_needed
 import voice_input
+import voice_labels
 from machine.actions import WEAR_ACTIONS
 from machine.app.new_cards import owner_card_area
 from machine.cards import NOT_FOR_OWNER_SQL
@@ -80,6 +84,7 @@ ADD_ID = re.compile(r'wear-[A-Za-z0-9-]{4,59}')  # the phone's own check (WearBr
 UNDO_ADD_MINUTES = 10
 LISTEN_KEY = 'wear_listen_all_day'
 LISTEN_PREFIX = 'listen_'  # a Listen all day piece's session (ListenService on the watch)
+NOTES_KEY = 'listen_richer_notes'  # richer Listen all day notes (_wear_richer), an owner-only experiment on top of it
 JOIN_GAP = dt.timedelta(minutes=3)  # Listen pieces closer together than this are one conversation (_earlier_piece)
 MEETINGS_LIMIT = 3  # the next one, plus the ones after it for when it has ended before the next push
 
@@ -121,7 +126,9 @@ def _join_transcript(chunks, offset=0.0):
     for seq in sorted(chunks):
         seg = chunks[seq]
         text = voice_input.clean(seg.get('text') or '')
-        if text:
+        if seg.get('turns'):  # voice labels: a line per turn, "You: ..." or "Speaker 2: ..." (_wear_heard)
+            lines += [f'[{_format_stamp(elapsed + start)}] {who}: {said}' for start, who, said in seg['turns']]
+        elif text:
             lines.append(f'[{_format_stamp(elapsed)}] {text}')
         elapsed += max(0.0, float(seg.get('seconds') or 0.0))
     joined = '\n\n'.join(lines).strip()
@@ -162,6 +169,14 @@ def _during(event, started_at, ended_at):
     end = end or (start and start + dt.timedelta(hours=1))
     began, ended = meeting_notes.stamp(started_at), meeting_notes.stamp(ended_at)
     return bool(start and began and ended and began < end and start < ended)
+
+
+def _going(event):
+    """Whether the owner is going to this calendar meeting (an events row): not canceled, declined or all day
+    (meeting_prep.start_if_on), a meeting rather than a focus or out-of-office block (event_type), and theirs, not a
+    colleague's on a shared calendar they aren't in (calendar_owned)."""
+    start, meta = meeting_prep.start_if_on(event['occurred_at'], event['metadata'])
+    return bool(start) and not meta.get('event_type') and calendar_owned(meta)
 
 
 def _due_soon(row, local_now):
@@ -208,6 +223,10 @@ class WearApp:
             self._wear_lock = threading.Lock()
             self._wear_recordings = {}
         return self._wear_lock, self._wear_recordings
+
+    def _wear_writing(self):
+        """The sessions whose notes are being written now, for recordings that match no meeting."""
+        return self.__dict__.setdefault('_wear_writing_now', set())
 
     def _wear_prune_locked(self, sessions, monotonic_now):
         stale = [sid for sid, s in sessions.items() if monotonic_now - s['updated'] > SESSION_TTL]
@@ -275,6 +294,11 @@ class WearApp:
         """Listen all day, an owner-only experiment: only the owner's own config.json turns it on; never offered."""
         return self.config.get(LISTEN_KEY) is True
 
+    def _wear_richer(self):
+        """Richer Listen all day notes (NOTES_KEY in config.json, on top of Listen all day): a piece joins only a meeting
+        the owner is going to, the meeting app's own transcript comes first, and the notes wait for the meeting's end."""
+        return self._wear_listening() and self.config.get(NOTES_KEY) is True
+
     def _wear_check_listen(self, session_id):
         """A Listen all day piece (LISTEN_PREFIX) counts only while the experiment is on."""
         if session_id.startswith(LISTEN_PREFIX) and not self._wear_listening():
@@ -328,6 +352,31 @@ class WearApp:
             return {'pending': True}
         return {'text': voice_input.clean(heard.get('text') or ''), 'language': heard.get('language') or prefs['language'] or None}
 
+    def _wear_heard(self, frames, seconds, language, turns):
+        """(heard, labeled turns) for one chunk. Without voice labels (turns None): the chunk's text, as always. With
+        them: each turn's own stretch of audio transcribed on its own, cut halfway through the pause between turns, as
+        [[start, "You" or "Speaker 2", text], ...] (voice_labels.speaker); one voice throughout: one transcription."""
+        if not turns:
+            return self._wear_transcribe(frames, seconds, language), None
+        if len({who for _, _, who in turns}) == 1:
+            heard = self._wear_transcribe(frames, seconds, language)
+            text = voice_input.clean(heard.get('text') or '')
+            return heard, ([[0.0, voice_labels.speaker(turns[0][2]), text]] if text else None)
+        cuts = [0.0, *((a[1] + b[0]) / 2 for a, b in zip(turns, turns[1:])), seconds]
+        found, detected = [], None
+        for (start, end), (_, _, who) in zip(zip(cuts, cuts[1:]), turns):
+            piece = frames[int(start * voice_input.RATE) * 2:int(end * voice_input.RATE) * 2]
+            if len(piece) < 0.3 * voice_input.RATE * 2:
+                continue
+            heard = self._wear_transcribe(piece, len(piece) / (voice_input.RATE * 2), language or detected or '')
+            if heard.get('pending'):
+                return heard, None
+            detected = detected or heard.get('language')
+            text = voice_input.clean(heard.get('text') or '')
+            if text:
+                found.append([round(start, 2), voice_labels.speaker(who), text])
+        return {'text': ' '.join(t for _, _, t in found), 'language': detected}, found or None
+
     def wear_meeting_chunk(self, args):
         """Receive and transcribe one audio chunk from a watch meeting recording, then discard the audio."""
         session_id = str(args.get('session_id') or '')
@@ -356,18 +405,27 @@ class WearApp:
             prior_seconds = sum(c['seconds'] for c in existing['chunks'].values()) if existing else 0.0
             if prior_seconds + seconds > MAX_SECONDS:
                 raise OwnerError('Recordings can be up to 2 hours.')
+        turns, voices = None, None
         if seconds < 0.3:
             heard = {'text': '', 'language': args.get('language') or None}
         else:
             language = str(args.get('language') or '')
-            heard = self._wear_transcribe(frames, seconds, language)
+            if session_id.startswith(LISTEN_PREFIX) and voice_labels.on(self.config):
+                with lock:
+                    known = list((existing or {}).get('voices') or [])
+                labeled = self.voice_labels.turns(frames, known)
+                if labeled:
+                    turns, voices = labeled
+            heard, turns = self._wear_heard(frames, seconds, language, turns)
             if heard.get('pending'):
                 return {'ok': False, 'pending': True, 'session_id': session_id, 'seq': seq}
         text = voice_input.clean(heard.get('text') or '')[:SEGMENT_CHARS]
         with lock:
             self._wear_prune_locked(sessions, time.monotonic())
             session = sessions.setdefault(session_id, {'chunks': {}, 'started_at': args.get('started_at'), 'language': None, 'updated': time.monotonic()})
-            session['chunks'][seq] = {'text': text, 'seconds': round(seconds, 2)}
+            session['chunks'][seq] = {'text': text, 'seconds': round(seconds, 2), **({'turns': turns} if turns else {})}
+            if voices is not None:  # the other voices of this piece, only in memory, gone with it
+                session['voices'] = voices
             session['updated'] = time.monotonic()
             if heard.get('language') and not session.get('language'):
                 session['language'] = heard['language']
@@ -378,7 +436,8 @@ class WearApp:
 
     def wear_meeting_finish(self, args):
         """Finalize a watch meeting recording: match to the calendar event when there is one, save transcript via
-        meeting_notes, and start generating structured notes + follow-up to-dos."""
+        meeting_notes, and start generating structured notes + follow-up to-dos. The watch, the phone and the desktop app
+        ask again when the answer got lost: a recording saved already (its session_id) is answered and adds nothing."""
         session_id = str(args.get('session_id') or '')
         if not SESSION_ID.fullmatch(session_id):
             raise ValueError('Invalid session_id')
@@ -407,6 +466,7 @@ class WearApp:
         duration = round(sum(float(c.get('seconds') or 0.0) for c in merged.values()))
         calendars = [a['id'] for a in self.config.get('accounts', []) if a.get('service') in CALENDAR_SERVICES]
         via = args.get('via') if args.get('via') in meeting_notes.OWN_RECORDINGS else meeting_notes.OWN_RECORDINGS[0]
+        heard = session_id.startswith(LISTEN_PREFIX) and self._wear_richer()
         with self.store.connect() as db:
             probe = {'occurred_at': started_at, 'metadata': {'start_at': started_at, 'end_at': ended_at}}
             named = meeting_notes.meeting(db, args['event_id']) if type(args.get('event_id')) is int else None
@@ -414,7 +474,13 @@ class WearApp:
                 named = None
             if named:  # the meeting the desktop app asked to record (desk.call): that one, by its own id
                 probe['metadata']['calendar_event_id'] = named['source_id']
-            matched = meeting_notes.match(db, probe, overlap_only=True)  # else time is the only evidence here
+            # else time is the only evidence here; heard in passing: only a meeting the owner is going to (not declined,
+            # not a colleague's shared one they aren't in) counts, so one they skipped never takes a hallway talk
+            matched = meeting_notes.match(db, probe, overlap_only=True, keep=_going if heard else None)
+            db.execute('BEGIN IMMEDIATE')  # what is saved already is read and added to in one go: two asks can overlap
+            if matched and db.execute("SELECT 1 FROM events WHERE kind='meeting.transcript' AND deleted=0 AND source_id=?",
+                                      (f'{via}:{session_id}:transcript',)).fetchone():
+                matched = None  # saved on its own before its meeting came in: it stays there
             if matched and calendars:
                 event = meeting_notes.meeting(db, matched['id'])
                 if event and event['account_id'] not in calendars:
@@ -422,15 +488,19 @@ class WearApp:
             else:
                 event = meeting_notes.meeting(db, matched['id']) if matched else None
             if event:
-                has_prior = bool(meeting_notes.added(db, event, meeting_notes.TRANSCRIPT))
-                db.execute('BEGIN IMMEDIATE')
-                saved, write = meeting_notes.plan(db, event['id'], transcript, 'owner', stamp, append=has_prior, field='transcript', via=via)
-                if write:
-                    saved.update(self.store.save_meeting_notes(db, write))
-                writing = False
-                if getattr(self, 'notes_model', None) or has_model(self.config, wait=False):  # The Machine's own notes, next to any others
+                prior = meeting_notes.added(db, event, meeting_notes.TRANSCRIPT)
+                again = session_id in meeting_notes.recorded(prior)
+                if heard:  # its time runs from the meeting's start, so the pieces read in order in one transcript
+                    began = meeting_notes.stamp(event['occurred_at'])
+                    transcript = _join_transcript(merged, (meeting_notes.stamp(started_at) - began).total_seconds() if began else 0.0)
+                if not again:
+                    _, write = meeting_notes.plan(db, event['id'], transcript, 'owner', stamp, append=bool(prior), field='transcript', via=via,
+                                                  heard=heard, recording=session_id)
+                    if write:
+                        self.store.save_meeting_notes(db, write)
+                writing = bool(getattr(self, 'notes_model', None) or has_model(self.config, wait=False))  # The Machine's own notes, next to any others
+                if writing and not heard and not again:  # heard: the meeting's notes scan writes them once it is over (meeting_writer.due)
                     meeting_writer.start(db, event['id'], stamp)
-                    writing = True
                 title = event['title'] or i18n.t('Meeting')
                 event_id = event['id']
             else:
@@ -440,10 +510,12 @@ class WearApp:
                 listen = piece.startswith(LISTEN_PREFIX)
                 title = i18n.t('Conversation ({})' if listen else 'Recorded meeting ({})', local_start.strftime('%b %d, %H:%M'))
                 earlier = _earlier_piece(db, account_id, via, started_at) if listen else None
+                again = False
                 if earlier:  # the same conversation, after a pause or the watch's 10 minutes: one transcript and one note for it
                     row, meta = earlier
                     session_id, title = row['source_id'].split(':')[1], row['title']
-                    if piece not in meta.get('pieces', []):  # the phone asking again after a lost answer adds nothing
+                    again = piece in meta.get('pieces', [])
+                    if not again:
                         offset = (meeting_notes.stamp(started_at) - meeting_notes.stamp(meta['start_at'])).total_seconds()
                         joined = f"{row['body']}\n\n{_join_transcript(merged, offset)}"[:meeting_notes.MAX_CHARS].rstrip()
                         meta.update(end_at=max(ended_at, meta['end_at']), added_at=stamp, pieces=[*meta.get('pieces', []), piece],
@@ -455,18 +527,24 @@ class WearApp:
                 if not earlier:
                     meta = {'start_at': started_at, 'end_at': ended_at, 'duration_seconds': duration, 'format': 'markdown',
                             'field': 'transcript', 'added_by': 'owner', 'added_at': stamp, 'via': via, **({'pieces': [piece]} if listen else {})}
+                if meeting_writer.VOICES.search(transcript):  # its speaker labels are the Machine's reading of voices
+                    meta['speakers'] = 'voice'                # (voice_labels.py), not names anyone gave
                 digest = hashlib.sha256(transcript.encode()).hexdigest()
                 record = {'account_id': account_id, 'source_id': source_id, 'kind': meeting_notes.TRANSCRIPT,
                           'occurred_at': started_at, 'title': title, 'body': transcript, 'metadata': json.dumps(meta),
                           'content_hash': digest, 'ingested_at': stamp}
-                db.execute('BEGIN IMMEDIATE')
-                row = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()
-                self.store.save_meeting_notes(db, ('update', row['id'], record) if row else ('insert', record))
+                row = db.execute('SELECT id,deleted FROM events WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()
+                again = again or bool(row and not row['deleted'] and not earlier)
+                if not again:
+                    self.store.save_meeting_notes(db, ('update', row['id'], record) if row else ('insert', record))
                 event_id = None
                 writing = bool(getattr(self, 'notes_model', None) or has_model(self.config, wait=False))
-        if event_id is not None and writing:
+                # asked again: its notes are there or being written, unless a restart cut them off
+                write_notes = writing and not (again and (session_id in self._wear_writing() or db.execute(
+                    'SELECT 1 FROM events WHERE account_id=? AND source_id=?', (account_id, f'{via}:{session_id}:notes')).fetchone()))
+        if event_id is not None and writing and not heard:
             self.meeting_write_kick()
-        elif event_id is None and writing:
+        elif event_id is None and write_notes:
             self._wear_write_unmatched_async(session_id, account_id, title, started_at, ended_at, duration, transcript, via)
         if getattr(self, 'graph_dirty', None):
             self.graph_dirty.set()
@@ -484,9 +562,13 @@ class WearApp:
         return owner_card_area(db, accounts)[0]
 
     def _wear_write_unmatched_async(self, session_id, account_id, title, started_at, ended_at, duration, transcript, via='wear'):
-        thread = threading.Thread(target=self._wear_write_unmatched,
-                                  args=(session_id, account_id, title, started_at, ended_at, duration, transcript, via),
-                                  name='wear-meeting-notes', daemon=True)
+        def write():
+            try:
+                self._wear_write_unmatched(session_id, account_id, title, started_at, ended_at, duration, transcript, via)
+            finally:
+                self._wear_writing().discard(session_id)
+        self._wear_writing().add(session_id)
+        thread = threading.Thread(target=write, name='wear-meeting-notes', daemon=True)
         self._wear_notes_thread = thread
         thread.start()
 
@@ -497,6 +579,8 @@ class WearApp:
         with self.store.connect() as db:  # the owner recorded it: a step nobody took is theirs (meeting_writer._recorder)
             meeting = {'title': title, 'start': started_at, 'attendees': [], 'recorded_by': owner_name.full_name(self.config, db),
                        'heard': session_id.startswith(LISTEN_PREFIX)}  # Listen all day: theirs only when clearly so
+        meeting['voices'] = meeting['heard'] and bool(meeting_writer.VOICES.search(transcript))  # who said what, by voice
+        meeting['name_it'] = meeting['heard'] and self._wear_richer()   # a short title in place of "Conversation (...)"
         minutes = max(1, round(duration / 60)) if duration else None
         pieces = meeting_writer.chunks(transcript)
         try:
@@ -506,12 +590,17 @@ class WearApp:
                 prompt = meeting_writer.notes_prompt(meeting, minutes, '\n\n'.join(f'### Part {i}\n{n}' for i, n in enumerate(notes_of, 1)), lang, True)
             else:
                 prompt = meeting_writer.notes_prompt(meeting, minutes, transcript, lang)
-            notes = meeting_writer.written(run(prompt))
+            reply = run(prompt)
+            notes = meeting_writer.written(reply)
         except Exception as error:  # noqa: BLE001 - transcript is already saved
             LOG.warning('wear unmatched meeting notes failed error=%s', type(error).__name__)
             return
         if not notes:
             return
+        named = meeting['name_it'] and meeting_writer._line((meeting_writer._json(reply) or {}).get('title'), 60)
+        if named:   # the notes keep the time they started at, as the plain title has it
+            at = (meeting_notes.stamp(started_at) or meeting_notes.stamp(now())).astimezone(local_tz())
+            title = f'{named} ({at.strftime("%b %d, %H:%M")})'
         stamp = now()
         source_id = f'{via}:{session_id}:notes'
         meta = {'start_at': started_at, 'end_at': ended_at, 'duration_seconds': duration, 'format': 'markdown',

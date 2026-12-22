@@ -7,7 +7,7 @@
 ```text
 Gmail · Google Calendar · Outlook · Outlook Calendar · Other email (IMAP) · Other calendars (CalDAV, ICS, Exchange) · Slack · Salesflare CRM
 Android notifications · Browser history · Obsidian · WhatsApp · Telegram chats · Signal chats · iMessage (Mac) · OpenClaw Gateway
-plugins: Docs · GitHub · Google Meet · Google Tasks · Granola · Fireflies · Intercom · LeadDelta · Linear · LinkedIn · Microsoft Teams · Microsoft To Do · Notion · RSS · Salesforce · Shop · Shortcut · Stripe · TickTick · Todoist · Trello · Web page · X · Zoom
+plugins: Docs · GitHub · Google Meet · Google Tasks · Granola · Fireflies · Intercom · LeadDelta · Linear · LinkedIn · Microsoft Teams · Microsoft To Do · Notion · Rankshift · RSS · Salesforce · Shop · Shortcut · Stripe · TickTick · Todoist · Trakkr · Trello · Web page · X · Zoom
                 │  (read-only collectors, one thread and checkpoint per account)
                 ▼
 assistant.py (systemd user service) → private SQLite + full-text search, local API on 127.0.0.1
@@ -31,7 +31,8 @@ Do it → isolated preparation turn of the same agent → result, draft + Send, 
 | `preparation_state.py`, `rollout_health.py` | Preparation bookkeeping and health checks |
 | `retention.py` | Nightly housekeeping: old sync history and preparation logs go, free space goes back to the disk, local database copies rotate |
 | `openclaw-plugin/` | `personal-assistant-bridge`: the `assistant_signals` tool (and `assistant_bug_report`, which only writes up a bug report, for main chats on other channels; `assistant_memory`, which reads back what was learned, and `assistant_forget`, which forgets one fact the owner asks it to, and `assistant_page_watch`, which watches a web page for them, for the owner's own main chat; `assistant_browser_step`, fast browser steps for Do it unless `fast_browser` is off, `fast-browser.ts`), Telegram buttons and replies, Android feed capture, review/preparation guards |
-| `*.mjs` | Small Node helpers that call the OpenClaw Gateway (`openclaw-root.mjs` finds the installed package). `preparation-status-service.mjs` stays running and answers status checks with `preparation-run.mjs`'s own code (`machine/run_status.py`) |
+| `helpers/` | Small Node helpers the service runs, most of them calls to the OpenClaw Gateway (`helpers/openclaw-root.mjs` finds the installed package). The same names at the root only start the moved helper, for a service still on the release before an update; they go on 2027-02-01. `preparation-status-service.mjs` stays running and answers status checks with `preparation-run.mjs`'s own code (`machine/run_status.py`) |
+| `pins/` | What The Machine pins outside its own code: OpenClaw's npm checksum (`openclaw-pin.json`, `openclaw_pin.py`), the wacli, signal-cli and Telethon builds with their sha256 (`wacli-pin.json`, `signal-pin.json`, `telegram-pin.json`, `telegram-requirements.txt`) and the voice packages (`voice-requirements.txt`). Data only, no code. The hosted service reads `pins/openclaw-pin.json`, and the root path for releases from before this folder |
 | `extension/` | The Machine for Chrome (Chrome and Edge, a Firefox manifest beside it): the owner's Machine browses in their own Chrome, in tabs the extension opens for it (`control.js`, `chrome.debugger`; the Machine's side is `machine/browser_control.py`), and, if they turn it on, it sends their browsing history to Browser history (`machine/sources/browser_history.py`); its store listing in `extension/STORE.md`; `extension/tasks/` is The Machine: Tasks, a separate extension that puts The Machine's buttons on tasks in Todoist, Microsoft To Do and Google Tasks on the web (`POST /api/tasks/extension`, its listing in `extension/tasks/STORE.md`) |
 | `integrations/browser-lease.py` | Shares the OpenClaw browser between concurrent Do it runs |
 | `browser_viewer.py`, `deploy/browser/` | Optional: a browser of its own on a virtual display that you watch and use from yours (noVNC, 127.0.0.1 only), and bringing a tab to the front on a desktop |
@@ -50,8 +51,9 @@ Do it → isolated preparation turn of the same agent → result, draft + Send, 
 | `graph.py` | People and projects: a living graph rebuilt from signals, to-do decisions, project labels and merges |
 | `knowledge.py` | One brain behind every surface: who someone is, their latest messages, what is open with them and when you last talked, the same for the chat, Talk, connected AIs and the Graph pages, under each caller's rules (see below) |
 | `crm.py`, `crm_import.py`, `crm_fixes.py` | The Graph as a CRM: owners, change history, filters and sorts done on the Machine, merged organizations with several websites, and CSV import with undo, easy fixes shown before and after, and a check by the owner's model (an `import` agent run that sees headers, a few values and unclear cells) |
-| `voice_input.py`, `voice_worker.py`, `voice-requirements.txt` | [Voice input](voice.md): the mic in the dashboard's message boxes; speech to text with OpenAI when the Machine has it, else on the Machine (faster-whisper in its own virtualenv, without its media decoder, prepared ahead of time once the Machine is live and quiet) |
-| `talk_live.py`, `talk-live-run.mjs` | [Talk](talk-live.md): a spoken conversation in a to-do's chat with OpenAI's Realtime voice, started by the Gateway (ChatGPT sign-in or API key); read-only tools, requests to the to-do's chat, a send only after a confirm question and a clear yes (with Undo), the transcript kept in the chat |
+| `voice_input.py`, `voice_worker.py`, `pins/voice-requirements.txt` | [Voice input](voice.md): the mic in the dashboard's message boxes; speech to text with OpenAI when the Machine has it, else on the Machine (faster-whisper in its own virtualenv, without its media decoder, prepared ahead of time once the Machine is live and quiet) |
+| `voice_labels.py`, `voice_labels_worker.py` | [Voice labels](voice.md#voice-labels-listen-all-day), an owner-only experiment: who said what in Listen all day's transcripts, told apart by voice on the Machine, in Voice input's virtualenv |
+| `talk_live.py`, `helpers/talk-live-run.mjs` | [Talk](talk-live.md): a spoken conversation in a to-do's chat with OpenAI's Realtime voice, started by the Gateway (ChatGPT sign-in or API key); read-only tools, requests to the to-do's chat, a send only after a confirm question and a clear yes (with Undo), the transcript kept in the chat |
 | `crm_fields.py` | Custom fields per record type (text, number, date, choice; values sealed at rest) and tags, kept through rebuilds and merges |
 | `meet.py`, `meet_app.py` | [Scheduling between Machines](scheduling-between-machines.md): a meeting request asks the other person's Machine, and **Book it** writes the owner's own calendar |
 | `deploy/` | Example systemd units (the service, an optional local embedding server) and Caddyfile |
@@ -75,7 +77,7 @@ organizations and projects. `knowledge.py` answers them once:
 - `search_messages`, `open_with` (promises both ways and open to-dos, an organization's people's too) and
   `last_contact`.
 - `recall`: what the owner said in earlier conversations and the notes, through OpenClaw's memory search
-  (`memory-recall-run.mjs`). Only for a caller that sees everything: transcripts carry no area to cut them to.
+  (`helpers/memory-recall-run.mjs`). Only for a caller that sees everything: transcripts carry no area to cut them to.
 
 A `Caller` carries the rules. The owner sees everything. A connected AI sees its connection's area, never the owner's
 own record or a teammate's, and no message the app holds back. Surfaces only format the answers.
@@ -136,8 +138,8 @@ The dashboard opens from the device and then refreshes. Until the first real dat
   - A waiting change is acknowledged only after its device-storage transaction commits. When storage is unavailable, the page says to keep it open: the change is in memory, not durable.
   - Nothing that goes to other people ever waits. Send (`confirm_action`) needs the Machine to answer while the owner looks, and says it is offline.
   - A change that has no CSRF token yet (a page from the device) fails at once when the browser is offline, and waits up to 8 s for `api/session` when only the Machine is away.
-- **Typing.** A chat message being typed is kept per to-do (`chat-drafts`, encrypted, saved a moment after typing stops and on leaving the page), so a reload or a lost connection never loses it; sending it clears it.
-- **Unsent messages.** What the owner typed into a message and didn't send is kept as one record (`kept`, encrypted, `dashboard/todos-kept.js`): a new email, any draft in the send dialog (the subject, From, recipients and Ask for changes with it) and a follow-up edited in its review.
+- **Typing.** A chat message being typed is kept per to-do (`chat-drafts`, encrypted, saved a moment after typing stops and on leaving the page), so a reload or a lost connection never loses it; sending it clears it. It shows in and goes to that to-do only, also when another chat is open by the time it is sent or refused.
+- **Unsent messages.** What the owner typed into a message and didn't send is kept as one record (`kept`, encrypted, `dashboard/todos-kept.js`): a new email, any draft in the send dialog (the subject, From, recipients and Ask for changes with it) and a follow-up edited in its review. A reply is kept by its conversation, never by the name shown: two chats can share one.
   - Only the difference from the draft is kept, saved on each change, for 30 days after the last one and at most 40. Nothing of it goes to the Machine, a log, the address or the cloud. `localStorage` holds only the flag `kept`, so the part loads at once on the next start.
   - The boxes that ask for a line are in the same record (`data-keep` in the markup, `dashboard/todos-kept-box.js`, its own part): New to-do with its chips, Ask for changes and Answer on a to-do, in its chat and in Go through, the follow-ups' Ask for changes, and an Ask to review's note, edits and comment. A key names the question or the review, so text never moves to another one. The last typed counts, and a box nobody typed in follows. Cancel and Discard drop it, Undo brings it back.
   - Each entry names its message (the to-do, the kind and its place, or the new email's address) and the draft's revision it was typed on. On another revision the Machine's draft shows and the typed text waits beside it. Tabs read before they write under a Web Lock and tell each other, so different text in two tabs stays as two versions.
@@ -161,7 +163,7 @@ dashboard in use, the kinds turned off, hidden text.
   starts within 10 minutes and has a briefing: `meeting_prep.py`; its first guest as `who`, its own name as `title`).
   `desk=` alone, also while it may not speak, gives `call`: a Zoom, Meet or Teams meeting on the calendar going on now
   (or starting within 2 minutes), for the app to offer recording it (`desk.call`), unless that service's own notes
-  already come in. A recording it makes goes through the watch's `wear_meeting_chunk` and `wear_meeting_finish`, with
+  already come in (Zoom's come only for meetings the owner organizes). A recording it makes goes through the watch's `wear_meeting_chunk` and `wear_meeting_finish`, with
   `via: desktop` and that meeting's `event_id` (`machine/app/wear.py`).
 - **Which browser is its computer's.** It opens the dashboard with `?desk=<id>`; the page says its push subscription
   with `push_desk`. Unknown: the robot stays quiet while a browser that may be on it has notifications on: one on the
