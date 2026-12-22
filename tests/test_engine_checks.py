@@ -99,6 +99,11 @@ class Checks(unittest.TestCase):
         week = ('told', 'The owner\'s calendar:\n- Fri 2026-12-11: nothing\n- Mon 2026-12-14: 09:00-09:30 Stand-up; 22:00-24:00 Release night')
         self.assertIn('during "Release night" (22:00 to 00:00)', self.look(save('Hi Priya, Monday, December 14 at 10:30 pm works.'), week))
         self.assertIsNone(self.look(save('Hi Priya, Monday, December 14 at 9:30 am works.'), week))
+        for body in ('Yes, I can take your demo Monday at 9:15.', 'Montag um 9:15 Uhr passt.', 'Maandag om 9u15 lukt.', 'Va bene lunedì alle 9:15.'):  # a weekday alone: the one day of that name it knows
+            self.assertIn('during "Stand-up"', self.look(save(body), week) or '')
+        two = ('told', '- Mon 2026-12-14: 09:00-09:30 Stand-up; free the rest of the day\n- Mon 2026-12-21: 09:00-09:30 Stand-up; free the rest of the day')
+        for quiet, read in (('Monday at 9:15 works.', two), ('Tuesday at 9:15 works.', week), ('Monday or Tuesday at 9:15?', week), ('Monday at 10:15 works.', week)):
+            self.assertIsNone(self.look(save(quiet), read))
         all_day = ('meeting_notes', json.dumps({'day': '2026-12-19', 'meetings': [{'title': 'Holiday', 'start': 'Sat 2026-12-19', 'end': 'Sat 2026-12-19', 'all_day': True}]}))
         self.assertIsNone(self.look(save('Hi Priya, Saturday, December 19 at 11:00 works.'), all_day))
 

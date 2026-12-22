@@ -35,7 +35,7 @@ class DaysAhead(unittest.TestCase):
                         meeting('c5', 'work-cal', '2026-12-14T12:00:00+00:00', '2026-12-14T13:00:00+00:00', 'Another day')],
                        [meeting('c6', 'home-cal', '2026-12-12T09:00:00+00:00', '2026-12-12T12:00:00+00:00', 'Dentist')])
         found = self.block(10, 11, 12)
-        self.assertIn('- Thu 2026-12-10: 14:00-15:00 Budget round\n- Fri 2026-12-11: nothing planned\n- Sat 2026-12-12: 10:00-13:00 taken (private)', found)
+        self.assertIn('- Thu 2026-12-10: 14:00-15:00 Budget round; free the rest of the day\n- Fri 2026-12-11: nothing planned, free all day\n- Sat 2026-12-12: 10:00-13:00 taken (private); free the rest of the day', found)
         for hidden in ('Dentist', 'Turned down', 'Lunch hold', 'Another day'):
             self.assertNotIn(hidden, found)
         self.assertLess(len(found), 520)  # three days: about 130 tokens
@@ -46,7 +46,7 @@ class DaysAhead(unittest.TestCase):
     def test_several_days_and_a_night(self):
         self.calendars([meeting('c1', 'work-cal', '2026-12-08T23:00:00+00:00', '2026-12-12T23:00:00+00:00', 'Fair', all_day=True, transparency='opaque'),
                         meeting('c2', 'work-cal', '2026-12-14T21:00:00+00:00', '2026-12-15T01:00:00+00:00', 'Release')])
-        self.assertIn('- Sat 2026-12-12: all day Fair\n- Sun 2026-12-13: nothing planned\n- Mon 2026-12-14: 22:00-24:00 Release\n- Tue 2026-12-15: 00:00-02:00 Release', self.block(12, 13, 14, 15))
+        self.assertIn('- Sat 2026-12-12: all day Fair\n- Sun 2026-12-13: nothing planned, free all day\n- Mon 2026-12-14: 22:00-24:00 Release; free the rest of the day\n- Tue 2026-12-15: 00:00-02:00 Release', self.block(12, 13, 14, 15))
 
     def test_only_days_that_are_known(self):
         one = meeting('c1', 'work-cal', '2026-12-10T13:00:00+00:00', '2026-12-10T14:00:00+00:00', 'Budget round')

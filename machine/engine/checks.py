@@ -38,6 +38,7 @@ _M = '|'.join(sorted(map(re.escape, MONTHS), key=len, reverse=True))
 _D = '|'.join(sorted(map(re.escape, DAYS), key=len, reverse=True))
 _DATE = rf'(?:(?P<d1>\d{{1,2}})(?:st|nd|rd|th|er|e|º|\.)?\s+(?:of\s+|de\s+)?(?P<m1>{_M})\b\.?|(?P<m2>{_M})\b\.?\s+(?P<d2>\d{{1,2}})(?:st|nd|rd|th)?\b)(?:,?\s+(?:de\s+)?(?P<y>20\d\d)\b)?'
 DATE = re.compile(rf'(?<![\w-])(?:(?P<w>{_D})\b\.?,?\s+(?:the\s+|de[nr]\s+|le\s+|el\s+|il\s+)?)?{_DATE}(?:,?\s*\((?P<w2>{_D})\))?', re.I)
+WEEKDAY = re.compile(r'(?<![\w-])(' + '|'.join(sorted((re.escape(d) for d in DAYS if len(d) > 4), key=len, reverse=True)) + r')(?![\w-])', re.I)
 CJK = re.compile(r'(?:(?P<y>20\d\d)\s*[年년]\s*)?(?P<m>\d{1,2})\s*[月월]\s*(?P<d>\d{1,2})\s*[日号일](?:\s*[(（]?\s*(?:周|星期|礼拜)?(?P<w>[月火水木金土日一二三四五六월화수목금토일])(?:曜日?|요일)?\s*[)）]|\s*(?:周|星期|礼拜)(?P<w2>[一二三四五六日]))?')
 ISO = re.compile(r'\b(20\d\d)-(\d\d)-(\d\d)\b')
 TIME = re.compile(r'(?<![\d:.,/-])(?P<h>[01]?\d|2[0-3])(?:(?::|[hu]|\.(?=[0-5]\d\s*(?:uur|uhr)\b))(?P<m>[0-5]\d)(?!\d)|(?=\s*[ap]\.?m\b)|(?=\s?(?:h|uur|uhr)\b))(?:\s*(?P<half>[ap])\.?m\b)?', re.I)
@@ -241,11 +242,12 @@ def meetings(read, zone):
     return out
 
 
-def times(text, today):
-    """[(the moment, its words)]: each time that stands after a date in the same sentence, or right before it."""
+def times(text, today, known=()):
+    """[(the moment, its words)]: each time that stands after a date in the same sentence, or right before it. known: days of
+    this week and the next the run knows the calendar of; a weekday without a date is that day when only one of them fits."""
     out = []
     for part in re.split(r'(?<=[a-zà-ÿ)][.!?])\s+|\n+', text):
-        on = dates(part, today)
+        on = dates(part, today) or [(0, d, None, '') for d in _weekdays(part, today, known)]
         if len({d for _, d, _, _ in on}) != 1:
             continue  # no date, or more than one: which time is whose can't be told
         for m in TIME.finditer(part):
@@ -258,6 +260,17 @@ def times(text, today):
     return out
 
 
+def _weekdays(text, today, known):
+    """The day each weekday named in a sentence is, among `known`; none of them when one can't be told."""
+    out = []
+    for n in {DAYS[m[1].lower()] for m in WEEKDAY.finditer(text)}:
+        fits = {d for d in known if d.weekday() == n and today < d <= today + dt.timedelta(days=13)}
+        if len(fits) != 1 or n == today.weekday():
+            return []
+        out += fits
+    return out
+
+
 def clash(args, read, zone, today):
     """A time in a draft inside a meeting this run read, when neither the draft nor the note is about that meeting."""
     taken = meetings(read, zone)
@@ -266,7 +279,7 @@ def clash(args, read, zone, today):
     note = ' '.join(str(args.get(k) or '') for k in ('body', 'reply', 'title'))
     for action, text in drafts(args):
         about = f"{text} {note} {action.get('subject') or ''} {' '.join(map(str, action.get('to') or ()))} {action.get('to_name') or ''}".lower()
-        for at, words in times(text, today):
+        for at, words in times(text, today, {a.date() for a, _, _ in taken}):
             for a, b, title in taken:
                 if not a.replace(tzinfo=None) <= at < b.replace(tzinfo=None):
                     continue

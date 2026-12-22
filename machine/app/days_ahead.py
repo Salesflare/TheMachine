@@ -128,7 +128,9 @@ def block(db, config, current, tz, days, ids=(), area=None):
         for a, b, i, _, _ in rows:
             at.setdefault((max(a, day), min(b, after)), []).append(' '.join(str(titles.get(i) or 'taken (private)').split())[:TITLE])
         parts = [('all day' if (a, b) == (day, after) else f'{clock(a)}-{clock(b)}') + ' ' + ' / '.join(dict.fromkeys(at[a, b])) for a, b in sorted(at)]
-        lines.append(f'- {day:%a %Y-%m-%d}: ' + ('; '.join(parts) or 'nothing planned'))
+        if parts and not any((a, b) == (day, after) for a, b in at):  # said outright: runs took a call at 16:00 for a full day
+            parts.append('free the rest of the day')
+        lines.append(f'- {day:%a %Y-%m-%d}: ' + ('; '.join(parts) or 'nothing planned, free all day'))
     if not lines:
         return ''
     return (f'\n\nThe owner\'s calendar on the days this is about, in their own time ({getattr(tz, "key", tz)}), read already; any other day: '
