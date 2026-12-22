@@ -104,6 +104,11 @@ class Selection(unittest.TestCase):
             got = picked(path)
             self.assertIsNotNone(got)
             self.assertLess(len(got), 150, path)
+        reads = lambda text: select.reads_doc(text, 'docs/code-map.md')  # noqa: E731
+        for text in ("ROOT / 'docs' / 'code-map.md'", "(ROOT / 'docs').glob('*.md')", "'docs/' + name", "for folder in ('docs', 'site'):"):
+            self.assertTrue(reads(text), text)
+        for text in ("'docs/development.md'", 'https://provider.example/docs/start', "ROOT / 'docs' / 'help' / 'recap.md'"):
+            self.assertEqual(reads(text), "'docs'" in text, text)  # the folder quoted by itself always counts: rather one too many
             self.assertIn('test_help.py', got)
 
     def test_a_shell_comment_reads_nothing(self):

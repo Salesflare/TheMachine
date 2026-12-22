@@ -274,9 +274,9 @@ try{
  await page.locator('.side-cards a',{hasText:'Waiting on Andrea'}).click();await page.locator('#chat-log .chat-draft .went-tag').first().waitFor();
  assert.deepEqual(await page.locator('#chat-log .chat-draft .went-tag').allTextContents(),['Not sent','Sent']);
  assert.equal(await page.locator('#chat-log',{hasText:'#DM'}).count(),0);
- // Hand to Codex from the chat: a compact sheet in the message box's place, not in the thread; Cancel brings the box back
+ // Hand to Codex from the chat, behind Hand off… as on the card: a compact sheet in the message box's place, not in the thread; Cancel brings the box back
  await page.locator('.side-cards a',{hasText:'Reply to the venue'}).click();await page.locator('h2.chat-title',{hasText:'Reply to the venue'}).waitFor();
- await page.locator('#chat-menu summary').click();await page.locator('#chat-menu [data-agent-hand="codex"]').click();
+ await page.locator('#chat-menu summary').click();await page.locator('#chat-menu [data-mm-open]').click();await page.locator('#chat-menu [data-agent-hand="codex"]').click();
  const sheet=page.locator('.chat-compose .agent-sheet');await sheet.waitFor();
  assert.equal(await page.locator('#chat-log .agent-sheet,.chat-panel .agent-sheet').count(),0);
  assert.equal(await page.locator('.chat-compose .chat-box').isVisible(),false);
@@ -427,7 +427,7 @@ try{
  assert.ok(fit.under<=1,'no space under the message box: '+fit.under);
  await page.locator('.chat-menu summary').click();
  await page.locator('.chat-menu-list [data-chat-drawer]').click();
- await page.waitForFunction(()=>document.documentElement.dataset.drawer==='open');  // All tasks opens the app's drawer
+ await page.waitForFunction(()=>document.documentElement.dataset.drawer==='open');  // All to-dos opens the app's drawer
  await page.locator('.side-cards a',{hasText:'Renew the passport'}).click();
  await page.locator('h2.chat-title',{hasText:'Renew the passport'}).waitFor();
  assert.ok(!(await page.evaluate(()=>document.documentElement.dataset.drawer)));

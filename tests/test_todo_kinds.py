@@ -34,11 +34,12 @@ class TodoKindsTest(unittest.TestCase):
             'facebook_birthdays': (False, False, False, False, False, False),  # only its view is its own
             'secondhand': (False, False, True, True, False, False),  # it buzzes: a good listing goes fast
             'reorder': (True, False, True, True, False, False),  # due again: quiet, and its link opens the store
+            'experiment': (False, False, True, True, False, False),  # a test of a goal: only the owner's own press on it (machine/experiments)
             'goal': (True, False, True, True, False, False),  # a goal proposal: quiet, answered on the to-do (goals.py)
             'notion_heads_up': (True, False, False, False, False, False),  # a page changed as asked: quiet, a to-do like any other
         })
         # the owner's decision asked cleanup, then Subscriptions, then the digest
-        self.assertEqual([k.key for k in todo_kinds.KINDS if k.refused], ['cleanup', 'subs', 'digest', 'secondhand', 'reorder', 'goal'])
+        self.assertEqual([k.key for k in todo_kinds.KINDS if k.refused], ['cleanup', 'subs', 'digest', 'secondhand', 'reorder', 'goal', 'experiment'])
 
     def test_core_paths_ask_the_registry_not_a_kinds_module(self):
         modules = {k.module for k in todo_kinds.KINDS}

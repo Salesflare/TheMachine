@@ -47,7 +47,7 @@ import guard  # noqa: E402
 
 DEMO_MEETING_DAYS = 365
 
-STATES = ('fresh', 'reviews-off', 'busy', 'fleet', 'friends', 'family', 'expired', 'notes', 'goals', 'all')
+STATES = ('fresh', 'reviews-off', 'busy', 'fleet', 'friends', 'family', 'expired', 'notes', 'goals', 'experiments', 'all')
 HOST = 'machine.sandbox.example'  # the dashboard's host name; run.py's proxy sends it
 EXPIRED = 'google_signin_expired_run_gog_auth_add'
 
@@ -231,6 +231,8 @@ def load(directory, states, port=8870, network_port=8871, fixture_path=HERE / 'f
             load_profile(workspace, 'notes' in states)
         if 'goals' in states:
             load_goals(store, base)
+        if 'experiments' in states:
+            load_experiments(store, config, base)
     return config, config_path
 
 
@@ -255,6 +257,58 @@ def load_goals(store, base):
             goals.answer(db, goal_id, 'success', success, at)
         db.commit()
     goals.make_todos(store)
+
+
+def load_experiments(store, config, base):
+    """Tests of goals (machine/experiments), written the way they are written: one waiting for the owner, one running, one
+    that told something, and a goal with too few topics to test, with the questions to track first."""
+    import datetime as dt
+    import goals
+    import timeutil
+    from machine.experiments import judge, ledger
+    config['goal_experiments'] = True
+    config_goals = (('Get named when people ask AI for a planning tool', 'Named in 30% of the answers'), ('Be the tool AI names for small teams', ''),
+                    ('More trials become customers', 'From 20% to 30%'), ('Get named for invoicing questions', ''))
+    ids = []
+    with store.connect() as db:
+        for text, success in config_goals:
+            ids.append(goals.change(db, 'add', {'text': text, 'area': 'work'}))
+            goals.answer(db, ids[-1], 'importance', 'high')
+            goals.answer(db, ids[-1], 'success', success)
+            ledger.change(db, ids[-1], 'on')
+        looked = timeutil.stamp()  # just now: the service's own weekly look leaves them as they are
+        ledger.note(db, ids[2], looked=looked, why='nothing_counts')
+        ledger.note(db, ids[3], looked=looked, why='topics', facts={'topics': 5, 'need': 8, 'more': [
+            {'topic': 'Late payers', 'question': 'What is the easiest way to remind clients about unpaid invoices?'},
+            {'topic': 'First invoice', 'question': 'How do freelancers send their first invoice?'}]})
+    topics = ['Weekly planning', 'Shared calendars', 'Shift planning', 'Meeting notes', 'Remote teams', 'Project handover', 'Time off', 'Team reminders', 'Client updates']
+    page = ('# How small teams plan a week without meetings\n\nWrite down what has to be done by Friday, give every task one owner, and look at it together on Monday '
+            'for ten minutes. Example Tools keeps that list next to your calendar.\n\n## What to plan and what to leave open\n\nPlan about two thirds of the week. '
+            'The rest fills itself.\n\n## When it is not the right choice\n\nFor shifts and rosters, use a tool made for that.')
+
+    def design(brand, changed, kind='randomized'):
+        return {'title': f'{len(changed)} pages to get named by AI', 'hypothesis': f'A page that answers these questions gets {brand} named in AI answers where others are named now.',
+                'evidence': [{'topic': t, 'share': .04 + n * .03, 'rivals': ['Rival One', 'Rival Two'], 'cited': ['reviews.example', 'rival.example'], 'questions': 3} for n, t in enumerate(topics)],
+                'change': [{'topic': t, 'where': 'https://example.com/' + t.lower().replace(' ', '-') if n else '', 'title': 'How small teams plan a week' if not n else f'{t} for small teams', 'text': page,
+                            'sources': [], 'questions': [f'What is the best tool for {t.lower()}?', f'How do small teams handle {t.lower()}?'], 'share': .05, 'rivals': ['Rival One']}
+                           for n, t in enumerate(changed)],
+                'baseline': {'account': 'sandbox', 'brand': brand, 'share': .15, 'smallest': .12, 'topics': {f'q{n}': t for n, t in enumerate(topics)}, 'changed': changed},
+                'metric': 'ai_visibility', 'measures': 'ai_visibility:sandbox:' + brand, 'kind': kind, 'days': judge.SETTLE + judge.AFTER,
+                'guardrails': ['It ends early when the topics with a new page clearly drop against the others.'],
+                'stop': 'One look, after 42 days. The first 14 days don’t count: a page has to be found first.',
+                'risks': 'I can only see a rise of about 12 points or more. Being named more isn’t the same as more customers.', 'steps': ['start']}
+
+    def start(goal_id, brand, changed):
+        made = ledger.propose(store, config, goal_id, design(brand, changed))
+        with store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            ledger.approve(db, config, made, ledger.get(db, made)['digest'])
+            db.execute('UPDATE experiments SET starts_at=? WHERE id=?', ((dt.datetime.fromisoformat(ledger.get(db, made)['starts_at']) - dt.timedelta(days=11)).isoformat(), made))
+        return made
+    told = start(ids[1], 'Example Teams', ['Remote teams', 'Time off'])
+    ledger.finish(store, config, told, {'result': 'win', 'effect': .18, 'low': .09, 'high': .27, 'changed': ['Remote teams', 'Time off'], 'topics': {}, 'why': None})
+    start(ids[1], 'Example Teams', ['Weekly planning', 'Meeting notes'])
+    ledger.propose(store, config, ids[0], design('Example Tools', ['Weekly planning', 'Shared calendars', 'Team reminders']))
 
 
 def insert_events(db, events, base, analyzed=1):

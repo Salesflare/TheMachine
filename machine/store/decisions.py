@@ -54,7 +54,7 @@ import skills
 import task_sync
 from timeutil import local_tz, now
 import todo_areas
-from machine import todo_states
+from machine import todo_kinds, todo_states
 from machine.store import inbox_state, send_later, todo_moves
 from machine.store import proposals
 from machine.owner_error import OwnerError
@@ -317,7 +317,7 @@ def follows_sources(db, suggestion_id, area, accounts):
     return bool(found) and todo_areas.sources_area(found, accounts) == area
 
 
-MACHINE_OWN = ('routine.draft',)  # evidence the Machine wrote itself (routines_app.routine_draft_todo), from no one
+MACHINE_OWN = ('routine.draft',)  # evidence the Machine wrote itself (machine.app.routines.routine_draft_todo), from no one
 
 
 def draft_saved(db, suggestion_id, action, at=None):
@@ -497,13 +497,14 @@ def kept_steps(db, suggestion_id, job_id, action, do_now=False):
 def queue_preparation(db, suggestion_id, decision_id, action_id=None, resume_action=False, keep_retries=False):
     """Queue a run for the to-do, which starts its automatic retries over (preparation_state.AUTO_RETRIES): something
     new for it. `keep_retries`: the owner's bare Try again, which runs once without new automatic retries."""
+    todo_kinds.hands_off(db, suggestion_id)  # an experiment's to-do: no agent works on it
     old = db.execute('SELECT * FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()
     if old and old['status'] in ('queued','starting','running'):
         return
     if isinstance(db, StoreConnection):
         db.queued_run = True  # looked at once this transaction is in (Store.connect)
     spent = old['retries_spent'] if old and keep_retries else 0
-    session_job_id = old['session_job_id'] if old else None
+    session_job_id = old['session_job_id'] or None if old else None  # '': its last run had no session (one_turn.py)
     if resume_action and old:action_id=old['action_id']
     # New work replaces a confirmed final step that never saved its result. It may have
     # gone through already, so a later Confirm checks the source first, never resubmits blindly.
@@ -888,7 +889,7 @@ class DecisionsStore:
                reviewed=None, files=None, check=None, then=None):
         """check: called with the transaction's connection before the decision, raising to refuse it, so what it
         checked still holds when the decision is made; then: with it and the result after, in the same transaction
-        (a connected AI's Mark done and its Undo: ai_app.py)."""
+        (a connected AI's Mark done and its Undo: machine/app/ai_access.py)."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if check:
@@ -1889,6 +1890,7 @@ class DecisionsStore:
         self.prepare_check(body)
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            todo_kinds.hands_off(db, suggestion_id)
             if held_seq is not None and not preparation_state.holds(db,job_id,held_seq):
                 raise HoldSuperseded(job_id)  # the run held a newer save meanwhile: that one goes, never this older one
             job=db.execute('SELECT * FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()
@@ -2024,6 +2026,7 @@ class DecisionsStore:
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if check:check(db)
+            todo_kinds.hands_off(db, suggestion_id)
             if agent_job is not None:
                 job = db.execute('SELECT * FROM agent_jobs WHERE id=?', (agent_job['id'],)).fetchone()
                 if (not job or job['suggestion_id'] != suggestion_id or job['status'] not in ((*agent_jobs.ACTIVE, 'result') if job['place'] == 'remote' else agent_jobs.ACTIVE)

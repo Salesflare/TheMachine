@@ -154,6 +154,7 @@ LAZY = {
     'skillupdate': ('learning-skill-update.js',),
     'learning': ('learning-missed.css', 'learning-bring.js', 'learning-share.js', 'learning-missed.js'),
     'goals': ('learning-goals.css', 'learning-goals.js'),  # Goals on What I've learned, drawn through goalsBox (goals.py)
+    'care': ('learning-care.css', 'learning-care.js'),  # Take care of this from a to-do or a project: its sheet
     'memimport': ('learning-import.css', 'learning-import.js'),
     'mailcheck': ('todos-mail-check.css', 'todos-reset-nudge.css', 'todos-mail-check.js', 'todos-reset-nudge.js'),
     'milestone': ('todos-milestone.css', 'todos-milestone.js'),
@@ -182,7 +183,9 @@ LAZY = {
     'secondhand': ('todos-secondhand.css', 'todos-secondhand.js'),
     'subs': ('todos-subs.css', 'todos-subs.js'),
     'reorder': ('todos-reorder.css', 'todos-reorder.js'),
-    'goal': ('todos-goal.js',),  # a goal proposal's to-do: its questions inline (goals.py)
+    # a goal proposal's to-do: its questions inline (goals.py); and a test of a goal: its to-do, and what a goal shows of
+    # its tests (machine/experiments). One group: a second one costs every first load its name and hash
+    'goal': ('todos-experiment.css', 'todos-goal.js', 'todos-experiment.js'),
     'buy': ('todos-shop.css', 'todos-shop.js'),
     'older': ('todos-older.css', 'todos-older.js'),
     'areadigest': ('todos-area-digest.css', 'todos-area-digest.js'),
@@ -238,7 +241,7 @@ LAZY_WITH = {
     'lsq': ('connections', 'liwelcome'),
     'lsqform': ('lsq',),  # opened only by a click in the list
     'lsqpeople': ('lsqform', 'lsq'),  # loaded after it (connections-li-seq.js)
-    'goals': ('learning',),  # asked for only by learnedList (goalsBox), in the learning part
+    'goals': ('learning', 'goal'),  # xpOption, xpGoal and xpArgs behind lazyIn('goal') (xpIn); asked for only by learnedList (goalsBox), in the learning part
     'kept': ('compose', 'mailhtml', 'followups'),  # only while their dialogs are open; compose comes with mailhtml (lazyPeer)
     'compose': ('mailhtml', 'kept', 'replyin'),  # mail editing uses its peer; replyRestore is called from replyin
     'sendlater': ('compose',),  # the send dialog keeps the batch it approves

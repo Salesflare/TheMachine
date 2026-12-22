@@ -39,6 +39,7 @@ import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and 
 from connectors import shop
 from machine import feature_flags, openclaw_cli
 from machine import services as service_registry
+from machine.fleet import left_accounts
 from machine.owner_error import OwnerError
 from machine.sources import calendar_setup, groups, imap_setup, imessage, phone_words, teams_setup
 from machine.dashboard_link import dashboard_address
@@ -349,6 +350,7 @@ WEB_NOTES = {
     'notion': 'Replies, new pages and edits wait for your OK.',
     'linear': 'Comments and changes wait for your OK.',
     'todoist': 'Shared projects stay out. Your to-dos go to Todoist too, and Done syncs both ways.'}  # Get your token (SETUP token_url) opens the page
+WEB_TOKEN_LABELS = {'key': 'Get your API key', 'token': 'Get your token', 'telegram': 'Get your app ID', **calendar_setup.TOKEN_LABELS}  # the button to where a key is made
 WEB_LEARN = {'telegram': 'telegram-chats', 'signal': 'signal-chats', 'imap': 'imap', **calendar_setup.LEARN}
 WEB_SECRETS = {'salesflare': 'Salesflare API key', 'imap': 'Password', **calendar_setup.SECRETS}
 WEB_ASKS = {'whatsapp': [['phone', 'Your WhatsApp phone number, with its country code (+32 470 12 34 56)']], 'gmail': [['email', 'Google account']], 'calendar': [['email', 'Google account']], 'imap': [['email', 'Email address']], **calendar_setup.ASKS}
@@ -361,20 +363,21 @@ def web_form(config, service):
     leaves out a question with its own default (X's usual handle) or one found on the Machine (GitHub's login).
     `company`: the one to prefill for Work, from the boundaries this source would offer first."""
     setup = setup_of(service) or {}
-    note = WEB_NOTES.get(service) or setup.get('note') or ''
+    note, token_url = WEB_NOTES.get(service) or setup.get('note') or '', calendar_setup.TOKEN_URLS.get(service) or setup.get('token_url')
     if service == 'salesflare':
         app = (salesflare_preset(config) or {}).get('app_base') or salesflare_app_base(SALESFLARE_API)
-        note = f'In Salesflare, create an API key under Settings, API keys: {app}/#/settings/apikeys'
+        note, token_url = 'In Salesflare, create an API key under Settings, API keys.', f'{app}/#/settings/apikeys'
     ask = [[key, prompt] for key, prompt, *rest in setup.get('ask', []) if not rest and key not in (setup.get('detect') or {})] + WEB_ASKS.get(service, [])
     secret = WEB_SECRETS.get(service) or setup.get('secret')
     if service == 'telegram' and not telegram_has_app(config):  # a self-hosted Machine: the owner's own app ID
         ask, secret = ask + TELEGRAM_ASKS, TELEGRAM_SECRET
-        note = 'First, create an app ID at https://my.telegram.org, under API development tools. ' + note
+        note, token_url = 'First, create an app under API development tools. Telegram calls its ID and hash api_id and api_hash. ' + note, 'https://my.telegram.org'
     scope = service not in NO_SCOPE and setup.get('boundary') != 'workspace'
     works = [b.split(':', 1)[1] for b in boundaries(config, service) if b.startswith('work:')]
     company = works[0] if works else next((company_of(a.get('email')) for a in config.get('accounts', []) if company_of(a.get('email'))), '')
     return {'ask': ask, 'secret': secret, 'learn': WEB_LEARN.get(service) or setup.get('learn'), 'button': setup.get('button'), 'note': None if TERMINAL_NOTE.search(note) else note or None,
-            'token_url': setup.get('token_url') if str(setup.get('token_url') or '').startswith('https://') else None, 'scope': scope, 'personal': service in ('whatsapp', 'telegram', 'signal'), 'browser': setup.get('browser'), 'company': company if scope else '',
+            'token_url': token_url if str(token_url or '').startswith('https://') else None,
+            'token_label': WEB_TOKEN_LABELS.get(service) or WEB_TOKEN_LABELS['key' if 'API key' in (secret or '') else 'token'], 'scope': scope, 'personal': service in ('whatsapp', 'telegram', 'signal'), 'browser': setup.get('browser'), 'company': company if scope else '',
             'auto': scope and service in ADDRESS_SCOPE, 'advanced': imap_setup.FIELDS if service == 'imap' else calendar_setup.FIELDS.get(service)}
 
 
@@ -741,6 +744,7 @@ def save(path, config, by='owner'):
     before = path.read_text() if path.exists() else None
     if before is not None:
         write_private(path.with_name(path.name + '.bak'), before)
+    left_accounts.saving(before, config, by)
     write_private(path, json.dumps(config, indent=2) + '\n')
     grant_history.config_saved(before, config, by, 'onboarding.save')
 
@@ -1089,7 +1093,7 @@ def new_account(config, service, account_id=None, ui=None):
         account['credential'] = account['id']
     if account.get('credential'):
         config.setdefault('credentials', {}).setdefault(account['credential'], str(data_dir(config) / f'{account["credential"]}.env'))
-    return account
+    return left_accounts.made(account, account_id)
 
 
 def saved_keys(config, family):
@@ -1131,10 +1135,10 @@ def store_secret(config, account, ui, prompt, family=None, transform=None):
     return True
 
 
+@left_accounts.settles
 def check(config, account):
     """Read the source once as the service would. Returns None when it works, else a redacted error label."""
-    a = assistant()
-    service = account.get('service', 'gmail')
+    a, service = assistant(), account.get('service', 'gmail')
     try:
         if service in ('gmail', 'outlook', 'imap'):
             a.Gmail(config, account).profile()
@@ -1535,8 +1539,8 @@ def install_wacli(config, ui):
 # Telegram chats (telegram_mirror.py): the owner's own Telegram account, logged in as a device of theirs. Not the
 # Telegram bot that brings to-dos (assistant telegram): that one is OpenClaw's and stays as it is.
 TELEGRAM_APP = 'telegram_app'  # credentials name of the app ID file (TELEGRAM_API_ID=, TELEGRAM_API_HASH=)
-TELEGRAM_ASKS = [['telegram_api_id', 'Telegram app api_id']]
-TELEGRAM_SECRET = 'Telegram app api_hash'
+TELEGRAM_ASKS = [['telegram_api_id', 'App ID']]
+TELEGRAM_SECRET = 'App hash'
 TELEGRAM_LOGIN = 900  # seconds a Telegram login waits for the owner
 
 
@@ -1569,7 +1573,7 @@ def telegram_app(config, ui, own=False):
         api_id = re.sub(r'\s', '', ui.ask(TELEGRAM_ASKS[0][1]))
         api_hash = re.sub(r'\s', '', ui.secret(TELEGRAM_SECRET)).lower()
         if not api_id.isdigit() or not re.fullmatch(r'[0-9a-f]{32}', api_hash):
-            raise SetupError('That is not a Telegram api_id and api_hash', 'copy both from my.telegram.org, API development tools')
+            raise SetupError('That is not a Telegram app ID and app hash', 'copy both from my.telegram.org, API development tools')
         write_private(path, f'TELEGRAM_API_ID={api_id}\nTELEGRAM_API_HASH={api_hash}\n')
     config.setdefault('credentials', {})[TELEGRAM_APP] = str(path)
     return path
@@ -1786,11 +1790,6 @@ def telegram_unit(account):
     return service.source_unit(account)
 
 
-def telegram_old_units(account):
-    """The unit name before it followed the account id alone (the-machine-telegram-<id>), stopped when found."""
-    return [f"the-machine-telegram-{re.sub(r'[^A-Za-z0-9_-]', '-', account['id'])}.service"]
-
-
 def telegram_follow(config, account, ui):
     """The mirror only reads while it runs: one per account as a user service (systemd on Linux, launchd on macOS),
     the store's single writer, which also sends what the owner approved. It never restarts after Telegram ends the
@@ -1823,7 +1822,7 @@ def telegram_follow(config, account, ui):
 
 def telegram_stop_old(account):
     """Stop and remove a mirror unit under its old name: the store has one writer."""
-    for name in telegram_old_units(account):
+    for name in [f"the-machine-telegram-{re.sub(r'[^A-Za-z0-9_-]', '-', account['id'])}.service"]:  # its unit's name before this one, stopped when found
         unit = service.definition_path(name, home())
         if name == telegram_unit(account) or not unit.exists():
             continue

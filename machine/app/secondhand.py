@@ -2,7 +2,7 @@
 ROUTINE_TEMPLATES (docs/code-map.md). The plain-code part is secondhand.py.
 
 Added from its template card with a search page and optional filters (setup_of, setup_save): one routine per search,
-every 3 hours. Its own run (run, from routines_app.routine_template_run), in a thread of its own once the usage budget
+every 3 hours. Its own run (run, from machine.app.routines.routine_template_run), in a thread of its own once the usage budget
 allows, like the Daily digest:
 1. Under the shared browser lease (the Facebook import's), the search page in a tab of its own behind the owner's, read
    and closed; then each new listing that passes the filters code can check, LISTINGS_PER_RUN at most and PACE apart.

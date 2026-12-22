@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +48,8 @@ import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.LocalContentColor
+import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.OutlinedButton
 import androidx.wear.compose.material3.ScreenScaffold
@@ -56,6 +59,51 @@ import com.google.android.horologist.compose.layout.ScalingLazyColumn
 import com.google.android.horologist.compose.layout.ScalingLazyColumnDefaults
 import com.google.android.horologist.compose.layout.rememberResponsiveColumnState
 import kotlinx.coroutines.delay
+
+/**
+ * An action button's icon and label, centered together: a button at the bottom of a round screen loses its corners to
+ * the edge, and a label that starts at the left loses its first letter there.
+ */
+@Composable
+private fun ActionLabel(text: String, fontWeight: FontWeight? = null, icon: Int? = null, tint: Color? = null, style: TextStyle = LocalTextStyle.current) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = tint ?: LocalContentColor.current,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            text = text,
+            style = style,
+            fontWeight = fontWeight,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+    }
+}
+
+/** The smaller line under an [ActionLabel], centered like it. */
+@Composable
+private fun ActionNote(text: String, color: Color = Color.Unspecified, maxLines: Int = 1) {
+    Text(
+        text = text,
+        color = color,
+        textAlign = TextAlign.Center,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
 
 /**
  * Shared responsive Wear OS screen container using Horologist's responsive ScalingLazyColumn and Wear Material 3's
@@ -163,7 +211,8 @@ private fun StatusChip(text: String, tint: Color, iconRes: Int) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(WearColors.Surface)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .roundSafeText()
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -178,9 +227,10 @@ private fun StatusChip(text: String, tint: Color, iconRes: Int) {
             text = text,
             color = tint,
             style = MaterialTheme.typography.labelSmall,
-            maxLines = 2,
+            maxLines = 3,
             textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
         )
     }
 }
@@ -262,19 +312,11 @@ fun HomeScreen(
                     containerColor = WearColors.Primary,
                     contentColor = WearColors.OnPrimary,
                 ),
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_add),
-                        contentDescription = null,
-                        modifier = Modifier.size(26.dp),
-                    )
-                },
                 label = {
-                    Text(
-                        text = stringResource(R.string.add_todo),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    ActionLabel(
+                        stringResource(R.string.add_todo),
                         fontWeight = FontWeight.SemiBold,
+                        icon = R.drawable.ic_add,
                         style = MaterialTheme.typography.titleMedium,
                     )
                 },
@@ -286,27 +328,16 @@ fun HomeScreen(
                 FilledTonalButton(
                     onClick = onTalkClick,
                     modifier = Modifier.fillMaxWidth(),
-                    icon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_wave),
-                            contentDescription = null,
-                            tint = WearColors.Primary,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    },
                     label = {
-                        Text(
-                            text = stringResource(R.string.talk_button),
-                            maxLines = 1,
+                        ActionLabel(
+                            stringResource(R.string.talk_button),
                             fontWeight = FontWeight.SemiBold,
+                            icon = R.drawable.ic_wave,
+                            tint = WearColors.Primary,
                         )
                     },
                     secondaryLabel = {
-                        Text(
-                            text = stringResource(R.string.talk_live_subtitle),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        ActionNote(stringResource(R.string.talk_live_subtitle))
                     },
                 )
             }
@@ -323,27 +354,11 @@ fun HomeScreen(
             FilledTonalButton(
                 onClick = onTodosClick,
                 modifier = Modifier.fillMaxWidth(),
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_todos),
-                        contentDescription = null,
-                        tint = WearColors.Primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                },
                 label = {
-                    Text(
-                        text = countBadge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    ActionLabel(countBadge, icon = R.drawable.ic_todos, tint = WearColors.Primary)
                 },
                 secondaryLabel = {
-                    Text(
-                        text = sub,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    ActionNote(sub)
                 },
             )
         }
@@ -352,28 +367,18 @@ fun HomeScreen(
                 FilledTonalButton(
                     onClick = onRecordClick,
                     modifier = Modifier.fillMaxWidth(),
-                    icon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_record),
-                            contentDescription = null,
-                            tint = WearColors.RecordRed,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    },
                     label = {
-                        Text(
-                            text = stringResource(R.string.record_meeting),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                        ActionLabel(
+                            stringResource(R.string.record_meeting),
+                            icon = R.drawable.ic_record,
+                            tint = WearColors.RecordRed,
                         )
                     },
                     secondaryLabel = if (pendingRecordings > 0) {
                         {
-                            Text(
-                                text = pluralStringResource(R.plurals.record_pending_count, pendingRecordings, pendingRecordings),
+                            ActionNote(
+                                pluralStringResource(R.plurals.record_pending_count, pendingRecordings, pendingRecordings),
                                 color = WearColors.OfflineAmber,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     } else {
@@ -388,18 +393,20 @@ fun HomeScreen(
                 OutlinedButton(
                     onClick = if (on) onListenStop else onListenStart,
                     modifier = Modifier.fillMaxWidth(),
-                    icon = {
-                        Icon(
-                            painter = painterResource(if (on) R.drawable.ic_stop else R.drawable.ic_mic),
-                            contentDescription = null,
+                    label = {
+                        ActionLabel(
+                            stringResource(if (on) R.string.listen_stop else R.string.listen_button),
+                            icon = if (on) R.drawable.ic_stop else R.drawable.ic_mic,
                             tint = WearColors.Primary,
-                            modifier = Modifier.size(20.dp),
                         )
                     },
-                    label = { Text(text = stringResource(if (on) R.string.listen_stop else R.string.listen_button), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     // What listening costs: battery then and now, and per hour (ListenBattery), also after it stopped
                     secondaryLabel = {
-                        Text(text = listenBattery ?: stringResource(R.string.listen_experiment), color = WearColors.OnSurfaceDim, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        ActionNote(
+                            listenBattery ?: stringResource(R.string.listen_experiment),
+                            color = WearColors.OnSurfaceDim,
+                            maxLines = 3,
+                        )
                     },
                 )
             }
@@ -410,19 +417,8 @@ fun HomeScreen(
                 OutlinedButton(
                     onClick = onUseWatchFace,
                     modifier = Modifier.fillMaxWidth(),
-                    icon = {
-                        Image(
-                            painter = painterResource(R.drawable.robot_wave),
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    },
                     label = {
-                        Text(
-                            text = stringResource(R.string.watch_face_use),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        ActionLabel(stringResource(R.string.watch_face_use), icon = R.drawable.robot_wave, tint = Color.Unspecified)
                     },
                 )
             }
@@ -607,14 +603,19 @@ fun LiveTalkScreen(
                             containerColor = WearColors.Primary,
                             contentColor = WearColors.OnPrimary,
                         ),
-                        label = { Text(stringResource(R.string.talk_try_again), fontWeight = FontWeight.SemiBold) },
+                        label = {
+                            ActionLabel(
+                                stringResource(R.string.talk_try_again),
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        },
                     )
                 }
                 item {
                     OutlinedButton(
                         onClick = onDone,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.done_button)) },
+                        label = { ActionLabel(stringResource(R.string.done_button)) },
                     )
                 }
             }
@@ -672,12 +673,7 @@ fun LiveTalkScreen(
                             containerColor = WearColors.RecordRed,
                             contentColor = WearColors.OnRecordRed,
                         ),
-                        label = {
-                            Text(
-                                text = stringResource(R.string.talk_end),
-                                fontWeight = FontWeight.Bold,
-                            )
-                        },
+                        label = { ActionLabel(stringResource(R.string.talk_end), fontWeight = FontWeight.Bold) },
                     )
                 }
             }
@@ -712,17 +708,14 @@ fun LiveTalkScreen(
                             containerColor = WearColors.Primary,
                             contentColor = WearColors.OnPrimary,
                         ),
-                        icon = {
-                            Icon(painter = painterResource(R.drawable.ic_wave), contentDescription = null, modifier = Modifier.size(18.dp))
-                        },
-                        label = { Text(stringResource(R.string.talk_start_again)) },
+                        label = { ActionLabel(stringResource(R.string.talk_start_again), icon = R.drawable.ic_wave) },
                     )
                 }
                 item {
                     OutlinedButton(
                         onClick = onDone,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.done_button)) },
+                        label = { ActionLabel(stringResource(R.string.done_button)) },
                     )
                 }
             }
@@ -753,8 +746,8 @@ fun LiveTalkScreen(
                             contentColor = WearColors.OnPrimary,
                         ),
                         label = {
-                            Text(
-                                text = stringResource(
+                            ActionLabel(
+                                stringResource(
                                     when {
                                         state.needsMicPermission -> R.string.record_allow_mic
                                         state.openElsewhere -> R.string.talk_take_over
@@ -769,7 +762,7 @@ fun LiveTalkScreen(
                     OutlinedButton(
                         onClick = onDone,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.done_button)) },
+                        label = { ActionLabel(stringResource(R.string.done_button)) },
                     )
                 }
             }
@@ -784,10 +777,7 @@ fun LiveTalkScreen(
                             containerColor = WearColors.Primary,
                             contentColor = WearColors.OnPrimary,
                         ),
-                        icon = {
-                            Icon(painter = painterResource(R.drawable.ic_wave), contentDescription = null, modifier = Modifier.size(20.dp))
-                        },
-                        label = { Text(stringResource(R.string.talk_button)) },
+                        label = { ActionLabel(stringResource(R.string.talk_button), icon = R.drawable.ic_wave) },
                     )
                 }
             }
@@ -922,19 +912,12 @@ private fun LiveTalkActiveContent(
                                 contentColor = WearColors.OnPrimary,
                                 iconColor = WearColors.OnPrimary,
                             ),
-                            icon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_undo),
-                                    contentDescription = null,
-                                    tint = WearColors.OnPrimary,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            },
                             label = {
-                                Text(
-                                    text = stringResource(R.string.talk_undo),
+                                ActionLabel(
+                                    stringResource(R.string.talk_undo),
                                     fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
+                                    icon = R.drawable.ic_undo,
+                                    tint = WearColors.OnPrimary,
                                 )
                             },
                         )
@@ -1175,17 +1158,11 @@ fun TodoDetailScreen(
                         containerColor = WearColors.Primary,
                         contentColor = WearColors.OnPrimary,
                     ),
-                    icon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_wave),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    },
                     label = {
-                        Text(
-                            text = stringResource(R.string.talk_button),
+                        ActionLabel(
+                            stringResource(R.string.talk_button),
                             fontWeight = FontWeight.SemiBold,
+                            icon = R.drawable.ic_wave,
                         )
                     },
                 )
@@ -1195,18 +1172,12 @@ fun TodoDetailScreen(
             FilledTonalButton(
                 onClick = { onMarkDone(todo) },
                 modifier = Modifier.fillMaxWidth(),
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_check),
-                        contentDescription = null,
-                        tint = WearColors.Primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                },
                 label = {
-                    Text(
-                        text = stringResource(R.string.action_mark_done),
+                    ActionLabel(
+                        stringResource(R.string.action_mark_done),
                         fontWeight = FontWeight.SemiBold,
+                        icon = R.drawable.ic_check,
+                        tint = WearColors.Primary,
                     )
                 },
             )
@@ -1215,16 +1186,12 @@ fun TodoDetailScreen(
             FilledTonalButton(
                 onClick = { onSnooze(todo) },
                 modifier = Modifier.fillMaxWidth(),
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_snooze),
-                        contentDescription = null,
-                        tint = WearColors.Primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                },
                 label = {
-                    Text(text = stringResource(R.string.action_snooze))
+                    ActionLabel(
+                        stringResource(R.string.action_snooze),
+                        icon = R.drawable.ic_snooze,
+                        tint = WearColors.Primary,
+                    )
                 },
             )
         }
@@ -1302,18 +1269,11 @@ fun RecordScreen(
                             containerColor = WearColors.RecordRed,
                             contentColor = WearColors.OnRecordRed,
                         ),
-                        icon = {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_record),
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        },
                         label = {
-                            Text(
-                                text = if (micGranted) stringResource(R.string.record_start) else stringResource(R.string.record_allow_mic),
+                            ActionLabel(
+                                if (micGranted) stringResource(R.string.record_start) else stringResource(R.string.record_allow_mic),
                                 fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
+                                icon = R.drawable.ic_record,
                             )
                         },
                     )
@@ -1351,6 +1311,7 @@ fun RecordScreen(
                             color = WearColors.OnSurface,
                             style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center,
+                            modifier = Modifier.roundSafeText(),
                         )
                     }
                 }
@@ -1366,7 +1327,7 @@ fun RecordScreen(
                         OutlinedButton(
                             onClick = onDone,
                             modifier = Modifier.fillMaxWidth(),
-                            label = { Text(stringResource(R.string.done_button)) },
+                            label = { ActionLabel(stringResource(R.string.done_button)) },
                         )
                     }
                 }
@@ -1391,6 +1352,7 @@ fun RecordScreen(
                         color = WearColors.OnSurface,
                         style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center,
+                        modifier = Modifier.roundSafeText(),
                     )
                 }
                 if (recordingState.matched && recordingState.title.isNotEmpty()) {
@@ -1400,6 +1362,7 @@ fun RecordScreen(
                             color = WearColors.Primary,
                             style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center,
+                            modifier = Modifier.roundSafeText(),
                         )
                     }
                 }
@@ -1411,7 +1374,7 @@ fun RecordScreen(
                             containerColor = WearColors.Primary,
                             contentColor = WearColors.OnPrimary,
                         ),
-                        label = { Text(stringResource(R.string.done_button)) },
+                        label = { ActionLabel(stringResource(R.string.done_button)) },
                     )
                 }
             }
@@ -1423,13 +1386,14 @@ fun RecordScreen(
                         color = WearColors.OfflineAmber,
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
+                        modifier = Modifier.roundSafeText(),
                     )
                 }
                 item {
                     FilledTonalButton(
                         onClick = onDone,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.done_button)) },
+                        label = { ActionLabel(stringResource(R.string.done_button)) },
                     )
                 }
             }
@@ -1510,19 +1474,12 @@ private fun RecordingPauseButton(recording: RecordingUiState.Recording, onPauseR
     FilledTonalButton(
         onClick = { onPauseRecording(!recording.paused) },
         modifier = Modifier.fillMaxWidth(),
-        icon = {
-            Icon(
-                painter = painterResource(if (recording.paused) R.drawable.ic_record else R.drawable.ic_pause),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-        },
         label = {
-            Text(
-                text = stringResource(if (recording.paused) R.string.record_resume else R.string.record_pause),
+            ActionLabel(
+                stringResource(if (recording.paused) R.string.record_resume else R.string.record_pause),
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                icon = if (recording.paused) R.drawable.ic_record else R.drawable.ic_pause,
+                tint = WearColors.Primary,
             )
         },
     )
@@ -1538,19 +1495,11 @@ private fun RecordingStopButton(onStopRecording: () -> Unit) {
             containerColor = WearColors.RecordRed,
             contentColor = WearColors.OnRecordRed,
         ),
-        icon = {
-            Icon(
-                painter = painterResource(R.drawable.ic_stop),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
-        },
         label = {
-            Text(
-                text = stringResource(R.string.record_stop),
+            ActionLabel(
+                stringResource(R.string.record_stop),
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                icon = R.drawable.ic_stop,
             )
         },
     )
@@ -1581,10 +1530,8 @@ private fun ScalingLazyListScope.pendingRecordingItems(
             enabled = phoneConnected,
             modifier = Modifier.fillMaxWidth(),
             label = {
-                Text(
-                    text = if (phoneConnected) stringResource(R.string.record_send_now) else stringResource(R.string.phone_not_connected),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                ActionLabel(
+                    if (phoneConnected) stringResource(R.string.record_send_now) else stringResource(R.string.phone_not_connected),
                 )
             },
         )
@@ -1596,13 +1543,13 @@ private fun ScalingLazyListScope.pendingRecordingItems(
                 color = WearColors.OnSurface,
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
-                modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
+                maxLines = 2,
+                modifier = Modifier.padding(top = 4.dp, bottom = 2.dp).roundSafeText(),
             )
             OutlinedButton(
                 onClick = { onDiscard(rec.sessionId) },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.record_discard)) },
+                label = { ActionLabel(stringResource(R.string.record_discard)) },
             )
         }
     }
@@ -1710,15 +1657,13 @@ fun AddScreen(
                     onClick = onUndo,
                     enabled = state !is AddUiState.Undoing,
                     modifier = Modifier.fillMaxWidth(),
-                    icon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_undo),
-                            contentDescription = null,
+                    label = {
+                        ActionLabel(
+                            stringResource(R.string.talk_undo),
+                            icon = R.drawable.ic_undo,
                             tint = WearColors.Primary,
-                            modifier = Modifier.size(20.dp),
                         )
                     },
-                    label = { Text(text = stringResource(R.string.talk_undo)) },
                 )
             }
         }
@@ -1731,14 +1676,13 @@ fun AddScreen(
                         containerColor = WearColors.Primary,
                         contentColor = WearColors.OnPrimary,
                     ),
-                    icon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_add),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
+                    label = {
+                        ActionLabel(
+                            stringResource(R.string.talk_try_again),
+                            fontWeight = FontWeight.SemiBold,
+                            icon = R.drawable.ic_add,
                         )
                     },
-                    label = { Text(text = stringResource(R.string.talk_try_again), fontWeight = FontWeight.SemiBold) },
                 )
             }
             item { KeyboardButton(onKeyboard) }
@@ -1747,7 +1691,7 @@ fun AddScreen(
             OutlinedButton(
                 onClick = onDone,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(text = stringResource(R.string.done_button)) },
+                label = { ActionLabel(stringResource(R.string.done_button)) },
             )
         }
     }
@@ -1843,22 +1787,20 @@ private fun AnswerScreen(answer: QuickAsk.Answer, onTodoClick: (WatchTodo) -> Un
             FilledTonalButton(
                 onClick = onTalk,
                 modifier = Modifier.fillMaxWidth(),
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_wave),
-                        contentDescription = null,
+                label = {
+                    ActionLabel(
+                        stringResource(R.string.talk_button),
+                        icon = R.drawable.ic_wave,
                         tint = WearColors.Primary,
-                        modifier = Modifier.size(20.dp),
                     )
                 },
-                label = { Text(text = stringResource(R.string.talk_button)) },
             )
         }
         item {
             OutlinedButton(
                 onClick = onDone,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(text = stringResource(R.string.done_button)) },
+                label = { ActionLabel(stringResource(R.string.done_button)) },
             )
         }
     }
@@ -1934,6 +1876,6 @@ private fun KeyboardButton(onKeyboard: () -> Unit) {
     OutlinedButton(
         onClick = onKeyboard,
         modifier = Modifier.fillMaxWidth(),
-        label = { Text(text = stringResource(R.string.add_keyboard)) },
+        label = { ActionLabel(stringResource(R.string.add_keyboard)) },
     )
 }

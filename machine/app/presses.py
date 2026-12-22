@@ -86,6 +86,7 @@ class PressesApp:
                 entry.result = entry.context.run(self._press_in, entry)
             except Exception as error:  # noqa: BLE001 - told to the page: in its answer, or by its next status
                 entry.error = error
+            self.status_written()  # before it stops showing as pressed: no status from before it may follow
             with kept['lock']:
                 entry.done.set()
                 kept['waiting'].remove(entry)
@@ -96,7 +97,6 @@ class PressesApp:
             if entry.answered:
                 LOG.info('press noted first choice=%s carried_out=%.1fs', str(entry.args.get('choice'))[:20], time.monotonic() - begun)
             self._forget_note(entry)
-            self.status_written()
 
     def _press_in(self, entry):
         while True:

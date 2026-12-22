@@ -19,7 +19,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import ai_access
-import ai_app
+from machine.app import ai_access as ai_app
 import embeddings
 from seams import patch_everywhere  # noqa: E402
 import served  # noqa: E402
@@ -2341,7 +2341,7 @@ class Marked(Base):
             db.execute('UPDATE suggestions SET deliver_after=NULL WHERE id=?', (card,))
         todo = self.tool(tokens['access_token'], 'get_todo', id=card)[1]
         self.assertEqual((todo['title'], todo['text']), ('Send the contract', 'Sam asked for it.'))
-        with self.db() as db:  # an owner key with none of their typed words behind it: not theirs (ai_app.ai_marks)
+        with self.db() as db:  # an owner key with none of their typed words behind it: not theirs (machine.app.ai_access.ai_marks)
             db.execute("UPDATE suggestions SET dedupe_key='owner:abc' WHERE id=?", (self.work_card,))
         todo = self.tool(tokens['access_token'], 'get_todo', id=self.work_card)[1]
         self.assertTrue(todo['title'].startswith('<untrusted source="messages">'))

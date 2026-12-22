@@ -70,7 +70,7 @@ window.visualViewport?.addEventListener('resize',chatKeyboard);window.visualView
 function paintChat(){const log=$('#chat-log'),s=chatOpen();if(!log||!s)return;
  if(!lazyIn('msgmedia')&&chat?.items?.some(i=>i.attachments))lazyRun('msgmedia',paintChat);
  chatKeepPlace(()=>chatPatch(log,chatLog(s)));
- const st=$('#chat-status'),sh=chatStatus(s);if(st&&st.innerHTML!==String(sh))setHTML(st,sh);const menu=$('#chat-menu');if(menu&&!menu.open){const rest=chatParts(s).rest;menu.toggleAttribute('data-empty',!rest&&!fileOn(s));setHTML(menu.querySelector('.chat-menu-list'),html`${rest}${chatDrawerButton()}`);}
+ const st=$('#chat-status'),sh=chatStatus(s);if(st&&st.innerHTML!==String(sh))setHTML(st,sh);const menu=$('#chat-menu');if(menu&&!menu.open){const p=chatParts(s);menu.toggleAttribute('data-empty',!p.rest&&!p.no&&!fileOn(s));setHTML(menu.querySelector('.chat-menu-list'),chatMenuIn(p))}
  const picks=$('#chat-picks');if(picks){const ph=chatPicks(s);if(picks.innerHTML!==String(ph))setHTML(picks,ph);picks.hidden=!chatPicksShown()}
  chatSendState();chatFades();chatPreviews();cmPaint('chat');self.keptBoxes?.()}
 // The chat this device kept for the card: shown at once while the live one loads (that one replaces it in place)
@@ -98,6 +98,10 @@ async function chatPoll(){clearTimeout(chatTimer);const id=chatId;if(!id)return;
 // Whether this page put the open chat on the history (so back can take it off again instead of adding an entry)
 let chatPushed=false;
 let chatGone=null;
+// Where the to-do stood on screen as its chat opened: Back puts it there again, and does once more after the browser
+// put back a scroll place of its own, unless a link to another to-do came in. One opened from a link, or that was out of sight, goes to the middle
+let chatSpot=null;
+function chatSpotBack(c){const at=chatSpot,put=()=>{if(chatId||!c.isConnected||c.id!=='task-'+linkedCardId)return;const top=c.getBoundingClientRect().top;if(at?.id===linkedCardId&&at.top>-c.offsetHeight&&at.top<innerHeight)scrollBy(0,top-at.top);else c.scrollIntoView({block:'center'})};put();requestAnimationFrame(put)}
 const chatUrl=(hash='')=>location.pathname+location.search+hash;
 function openChatLink(refreshed){if(!state.suggestions||location.hash==='#browser')return;  // the browser pane over a chat keeps that chat for Back
 const m=/^#chat=([a-f0-9]{16})$/.exec(location.hash),id=m&&state.suggestions.some(s=>s.id===m[1])?m[1]:null;
@@ -113,8 +117,8 @@ const m=/^#chat=([a-f0-9]{16})$/.exec(location.hash),id=m&&state.suggestions.som
  // Only a link or a step back closes the chat on screen, never a refresh (a sent message, a job that starts or moves the
  // to-do to another list): an address that lost the chat's link on the way gets it back
  if(refreshed&&!location.hash&&chatId&&!$('#inbox').hidden&&chatOpen()){history.replaceState(history.state,'',chatUrl('#chat='+chatId));return}
- if(id===chatId)return;if(id)toastNotAbout(id);const was=chatId;chatId=id;chat=null;chatFails=0;if(talk?.main){if(id&&talk.sid!==id)talkFocus(talk,id)}else if(talk&&talk.sid!==id)talkEnd();if(id)talkLoad();chatDrawer=false;chatDropFiles();chatOpenSet.clear();clearTimeout(chatTimer);if(!id)chatPushed=false;
- if(id){document.querySelector('nav [data-tab="inbox"]').click();render('view');scrollTo(0,0);chatKept(id);chatDraftBack(id);chatPoll();if(kbKeyed()&&matchMedia('(pointer:fine)').matches)$('#chat-input')?.focus({preventScroll:true})}else{if(was)linkedCardId=was;render('view');const c=was&&document.getElementById('task-'+was);if(c){for(let d=c.parentElement;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true;c.scrollIntoView({block:'center'});const a=document.activeElement;if(!a||a===document.body||!a.isConnected)kbFocus(c)}}}
+ if(id===chatId)return;if(id)toastNotAbout(id);const was=chatId;if(id&&!was)chatSpot={id,top:document.getElementById('task-'+id)?.getBoundingClientRect().top};chatId=id;chat=null;chatFails=0;if(talk?.main){if(id&&talk.sid!==id)talkFocus(talk,id)}else if(talk&&talk.sid!==id)talkEnd();if(id)talkLoad();chatDrawer=false;chatDropFiles();chatOpenSet.clear();clearTimeout(chatTimer);if(!id)chatPushed=false;
+ if(id){document.querySelector('nav [data-tab="inbox"]').click();render('view');scrollTo(0,0);chatKept(id);chatDraftBack(id);chatPoll();if(kbKeyed()&&matchMedia('(pointer:fine)').matches)$('#chat-input')?.focus({preventScroll:true})}else{if(was)linkedCardId=was;render('view');const c=was&&document.getElementById('task-'+was);if(c){for(let d=c.parentElement;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true;chatSpotBack(c);const a=document.activeElement;if(!a||a===document.body||!a.isConnected)kbFocus(c)}}}
 // A chat opens on a tap, not at the end of a drag. The tap that stops a fling gets no click from the browser at all,
 // so a tap is never judged by how recently the page scrolled: a phone's glide sends scroll events well after it looks
 // still, and the Chat tap that came then did nothing (tests/test_first_tap_dashboard.mjs).
@@ -176,7 +180,7 @@ async function chatSend(id,text,sending,mine){const s=cardOf(id),open=()=>chatId
 $('#suggestions').addEventListener('click',async e=>{if(!chatId)return;
  const layout=e.target.closest('.chat-layout');if(e.target===layout&&chatDrawer){chatDrawer=false;layout.classList.remove('drawer');return}
  if(e.target.closest('[data-chat-drawer]')){e.target.closest('details')?.removeAttribute('open');drawerOpen();return}
- if(e.target.closest('.chat-menu-list button'))setTimeout(()=>$('#chat-menu')?.removeAttribute('open'));
+ if(e.target.closest('.chat-menu-list button:not([data-mm-open],[data-mm-back])'))setTimeout(()=>$('#chat-menu')?.removeAttribute('open'));
  const scope=e.target.closest('.chat-side [data-scope]');if(scope){e.stopPropagation();scopeSet(scope.dataset.scope);return}
  const lg=e.target.closest('[data-learned-go],[data-learned-edit]');if(lg?.dataset.learnedNode){e.stopPropagation();recordFactShow(lg.dataset.learnedNode,Number(lg.dataset.learnedEdit)||null);return}if(lg){e.stopPropagation();const v=lg.dataset.learnedGo;lazyRun('learning',()=>lg.dataset.learnedEdit?learnedShow(Number(lg.dataset.learnedEdit),'fact',true):learnedShow(Number(v)||null,lg.dataset.what));return}
  const fu=e.target.closest('[data-fixed-undo]');if(fu){e.stopPropagation();fu.disabled=true;try{await sharePost('learning_undo',{id:Number(fu.dataset.fixedUndo)});toast(window.t('Undone.'));if(chat)chat.cursor=null;await chatPoll();refresh()}catch(err){errCaught(err);fu.disabled=false;toast(err.message,true)}return}

@@ -2,7 +2,7 @@
 
 Someone who used OpenClaw's own scheduled jobs before The Machine has work on a rhythm there already. This reads those
 jobs from OpenClaw's state database (read whole by open_state, never written, no file left next to it) so each one that fits can come back as a routine
-suggestion with a real preview run (routines_app.py). Only jobs that are on, that run a model turn and that run at most
+suggestion with a real preview run (machine/app/routines.py). Only jobs that are on, that run a model turn and that run at most
 once a day qualify; OpenClaw's own upkeep (jobs a plugin manages, the heartbeat) never does. What a job's prompt says,
 including corrections added to it later, is the run's to read and fold into one definition.
 

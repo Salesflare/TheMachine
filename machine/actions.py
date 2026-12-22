@@ -390,6 +390,13 @@ AGENT_ACTIONS = {
     'set_agents',
 }
 OWNER_ACTIONS |= AGENT_ACTIONS
+# Experiments on goals (machine/experiments/app.py): starting exactly what the page showed, and turning them on or off,
+# is the owner's own, from their dashboard only: never Telegram, voice, a connected AI or an agent.
+EXPERIMENT_ACTIONS = {
+    'experiment_approve',
+    'experiment_change',
+}
+OWNER_ACTIONS |= EXPERIMENT_ACTIONS
 # Learnings for The Machine team (team_learnings.py): sharing, Not now, Never ask and the Settings switch are the owner's
 # own, from their dashboard only. Nothing is sent without their Send on exactly what they saw, or their choice to send
 # automatically from now on; withdrawing a sent one is theirs too.
@@ -461,7 +468,7 @@ GBRAIN_ACTIONS = {
     'gbrain_work',
 }
 OWNER_ACTIONS |= GBRAIN_ACTIONS
-# Connected AIs (ai_app.py, docs/ai-connections.md): which outside AIs reach this Machine over MCP, at what access,
+# Connected AIs (machine/app/ai_access.py, docs/ai-connections.md): which outside AIs reach this Machine over MCP, at what access,
 # for how long, Turn off now, and their activity. The owner's own, from the dashboard only; never the agent's.
 AI_ACTIONS = {
     'ai_apply',
@@ -480,7 +487,7 @@ AI_ACTIONS = {
     'ai_unpair',
 }
 OWNER_ACTIONS |= AI_ACTIONS
-# Scheduling between Machines (meet_app.py, docs/scheduling-between-machines.md): Book it, Other time or Not needed on
+# Scheduling between Machines (machine/app/meet.py, docs/scheduling-between-machines.md): Book it, Other time or Not needed on
 # a time another Machine agreed, and what other Machines may ask this one. The owner's own, from the dashboard only.
 MEET_ACTIONS = {
     'meet_decide',
@@ -536,7 +543,7 @@ BACKUP_ACTIONS = {
     'backup_status',
 }
 OWNER_ACTIONS |= BACKUP_ACTIONS
-# Routines (routines_app.py): make one, add a suggested one, edit it, change when, pause, resume, stop, Run now and turn an old
+# Routines (machine/app/routines.py): make one, add a suggested one, edit it, change when, pause, resume, stop, Run now and turn an old
 # OpenClaw job off; a to-do's offer to change its routine, saved or kept as is (routine_changes.py). The owner's own, from the
 # dashboard only. A run's own report (routine_result) is the Gateway's, bound to its session by the plugin: never in these sets.
 ROUTINE_ACTIONS = {
@@ -574,6 +581,7 @@ DASHBOARD_ACTIONS = frozenset({
     *CONNECT_ACTIONS,
     *CONTACT_ACTIONS,
     *CRM_ACTIONS,
+    *EXPERIMENT_ACTIONS,
     *EXPORT_ACTIONS,
     *FAMILY_ACTIONS,
     *FLEET_REQUEST_ACTIONS,

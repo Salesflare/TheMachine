@@ -1,0 +1,208 @@
+"""A Do it that is a plain reply is done in one model turn (machine/app/one_turn.py): asked only when the start holds
+everything it needs, saved through the run's own save, and handed to the full run in every other case. Offline."""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import help_chat
+import machine.main as machine_main
+import model_direct
+from machine import model_reply
+from machine.prompts import one_turn as prompts
+
+ACCOUNTS = [{'id': 'work-mail', 'service': 'gmail', 'transport': 'gog', 'email': 'robin@larkspur.example', 'boundary': 'work:Larkspur'}]
+
+
+def mail(source_id, thread, body='Could you confirm you got the signed quote?', **meta):
+    return {'account_id': 'work-mail', 'source_id': source_id, 'kind': 'gmail.message', 'occurred_at': '2026-11-20T09:15:00+00:00',
+            'title': 'Signed quote', 'body': body, 'deleted': False,
+            'metadata': {'from': 'Tobias Brandt <tobias@fjordline.example>', 'to': 'Robin Hale <robin@larkspur.example>', 'thread_id': thread,
+                         'message-id': f'<{source_id}@mail.example>', **meta}}
+
+
+def draft(text='Hi Tobias,\n\nYes, it came in fine.\n\nBest,\nRobin', **details):
+    return f'DRAFT\n{text}\nEND\n' + json.dumps({'reply_to': 1, 'body': 'Confirms the quote came in.', **details})
+
+
+class OneTurn(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.store = machine_main.Store(Path(self.temp.name) / 'e.sqlite')
+        self.app = object.__new__(machine_main.App); self.app.store = self.store
+        self.app.config = {'accounts': ACCOUNTS, 'prepare_ahead': False, 'database': str(Path(self.temp.name) / 'e.sqlite'),
+                           'owner_name': 'Robin Hale', 'openclaw_workspace': self.temp.name, 'one_turn_replies': True}
+        self.store.accounts, self.store.config = ACCOUNTS, self.app.config
+        self.asked, self.reply = [], draft()
+        self.app.one_turn_model = self.model
+
+    def model(self, text):
+        self.asked.append(text)
+        if callable(self.reply):
+            return self.reply()
+        return self.reply
+
+    def todo(self, **meta):
+        self.store.commit_page('work-mail', {}, [mail('m1', 'th-41', **meta)])
+        return self.app.action('suggest', {'dedupe_key': 'quote', 'title': 'Tell Tobias the quote came in', 'body': 'Tobias asks whether it arrived.',
+                                           'event_ids': [1]})['id']
+
+    def do(self, sid, decision='click-1', feedback=''):
+        """The starts that went to the Gateway for this press."""
+        self.store.decide(sid, 'other' if feedback else 'accept', feedback, decision, 'dashboard')
+        return self.step()
+
+    def step(self):
+        sent = []
+        self.app.preparation_step(lambda request: sent.append(request) or {'status': 'admitted'})
+        return [r for r in sent if r.get('message')]
+
+    def rows(self, sid):
+        with self.store.connect() as db:
+            return (dict(db.execute('SELECT * FROM suggestions WHERE id=?', (sid,)).fetchone()),
+                    dict(db.execute('SELECT * FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()))
+
+    def test_a_plain_reply_is_saved_in_one_turn_without_a_gateway_start(self):
+        sid = self.todo()
+        self.assertEqual(self.do(sid), [])
+        self.assertEqual(len(self.asked), 1)
+        self.assertIn('Could you confirm you got the signed quote?', self.asked[0])
+        todo, run = self.rows(sid)
+        action = json.loads(todo['next_action'])
+        action = action[0] if isinstance(action, list) else action.get('actions', [action])[0]
+        self.assertIn('Yes, it came in fine.', action['body'])
+        self.assertIn('tobias@fjordline.example', json.dumps(action['to']))
+        self.assertEqual(json.loads(todo['outcome'])['state'], 'needs_you')
+        self.assertNotIn(run['status'], ('queued', 'starting', 'running'))
+        with self.store.connect() as db:  # the save is on record; nothing went out
+            self.assertEqual(db.execute("SELECT count(*) FROM preparation_calls WHERE job_id=?", (run['job_id'],)).fetchone()[0], 1)
+
+    def test_the_timing_line_says_which_way_a_run_went(self):
+        with self.assertLogs(level='INFO') as log:
+            self.do(self.todo())
+        line = next(x for x in log.output if 'preparation run timing' in x)
+        for part in ('path=one_turn', 'turns=1 '):
+            self.assertIn(part, line)
+        self.assertNotIn('build=-', line)
+        self.assertNotIn('one_turn=-', line)
+        self.setUp()
+        self.reply, sid = 'MORE: a calendar', self.todo()
+        self.do(sid)
+        with self.assertLogs(level='INFO') as log:
+            self.app.run_timed(self.rows(sid)[1]['job_id'], 'ok')
+        self.assertIn('path=handed_over', next(x for x in log.output if 'preparation run timing' in x))
+
+    def test_the_turn_never_picks_where_the_draft_goes(self):
+        sid = self.todo()
+        self.reply = draft(to=['someone@else.example'], thread_id='th-99')
+        self.assertEqual(self.do(sid), [])
+        self.assertNotIn('else.example', self.rows(sid)[0]['next_action'])
+
+    def test_it_hands_over_whenever_the_turn_has_no_whole_answer(self):
+        def down():
+            raise help_chat.Unavailable('no')
+        for name, reply in (('more', 'MORE: whether the owner is free on Friday'), ('no end', 'DRAFT\nHi Tobias'), ('words', 'Sure, here it is.'),
+                            ('unlisted message', draft(reply_to=99)), ('refused by the save', draft('x' * 200_000)), ('no model', down)):
+            with self.subTest(name):
+                self.setUp()
+                sid = self.todo()
+                self.reply = reply
+                self.assertEqual(len(self.do(sid)), 1)
+                self.assertFalse(self.rows(sid)[0]['next_action'])
+
+    def test_it_is_not_asked_when_the_start_does_not_hold_everything(self):
+        for name, meta, config in (('file', {'attachments': [{'name': 'quote.pdf', 'size': 9}]}, {}), ('long', {'body': 'word ' * 20_000}, {}),
+                                   ('off', {}, {'one_turn_replies': False}), ('not set', {}, {'one_turn_replies': None})):
+            with self.subTest(name):
+                self.setUp()
+                self.app.config.update(config)
+                sid = self.todo(**meta)
+                self.assertEqual(len(self.do(sid)), 1)
+                self.assertEqual(self.asked, [])
+
+    def test_a_newer_message_in_the_conversation_goes_to_the_full_run(self):
+        sid = self.todo()
+        later = {**mail('m2', 'th-41', 'Small correction: the price is now 1,150.'), 'occurred_at': '2026-11-21T09:15:00+00:00'}
+        self.store.commit_page('work-mail', {}, [later])
+        self.assertEqual(len(self.do(sid)), 1)
+        self.assertEqual(self.asked, [])
+
+    def test_a_run_stopped_during_the_turn_saves_and_starts_nothing(self):
+        sid = self.todo()
+
+        def stopped():
+            with self.store.connect() as db:
+                db.execute("UPDATE preparations SET status='stopped' WHERE suggestion_id=?", (sid,))
+            return draft()
+        self.reply = stopped
+        self.assertEqual(self.do(sid), [])
+        self.assertFalse(self.rows(sid)[0]['next_action'])
+
+    def test_what_the_owner_says_next_goes_to_a_full_run(self):
+        sid = self.todo()
+        self.do(sid)
+        sent = self.do(sid, 'chat-2', 'Make it shorter')
+        self.assertEqual(len(self.asked), 1)
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0]['session_job_id'], sent[0]['job_id'])
+        status = self.app.action('status', {'suggestion_id': sid})  # what a full start reads first
+        self.assertIn('Make it shorter', json.dumps(status))
+        self.assertIn('Yes, it came in fine.', sent[0]['message'])  # the draft it is about
+
+    def test_a_restart_in_between_does_not_make_up_a_session(self):
+        sid = self.todo()
+        self.do(sid)
+        machine_main.Store(Path(self.temp.name) / 'e.sqlite')  # its migrations, as at a restart
+        sent = self.do(sid, 'chat-2', 'Make it shorter')
+        self.assertEqual(sent[0]['session_job_id'], sent[0]['job_id'])
+
+    def test_the_chat_shows_its_result(self):
+        sid = self.todo()
+        self.do(sid)
+        self.app.card_chat_gateway = lambda request: {'error': 'no session'}
+        chat = self.app.card_chat(sid)
+        self.assertNotIn('unavailable', chat)
+        self.assertIn('Confirms the quote came in.', json.dumps(chat['items']))
+
+    def test_the_draft_shows_while_it_is_written_and_is_gone_after(self):
+        sid, seen = self.todo(), []
+
+        def writing():
+            job = self.rows(sid)[1]['job_id']
+            for so_far in ('DRAFT\nHi Tob', draft()):
+                self.app.one_turn_shown[job] = so_far
+                seen.append(self.app.preparation_progress(sid))
+            return draft()
+        self.reply = writing
+        self.do(sid)
+        self.assertEqual(seen[0]['draft'], 'Hi Tob')
+        self.assertEqual(seen[0]['steps'][0]['title'], 'Writing the draft')
+        self.assertTrue(seen[1]['draft'].endswith('Robin'))  # never the details after it
+        self.assertEqual(self.app.one_turn_shown, {})
+        self.assertNotIn('draft', self.app.preparation_progress(sid))
+
+
+class Words(unittest.TestCase):
+    def test_parse(self):
+        self.assertEqual(prompts.parse('MORE: a calendar'), ('more', 'a calendar'))
+        self.assertEqual(prompts.parse('ALREADY DONE: Mia answered on Monday'), ('done', 'Mia answered on Monday'))
+        self.assertEqual(prompts.parse(draft('Hi\n\nEND of it'))[1], 'Hi\n\nEND of it')
+        for bad in ('', 'MORE:', 'DRAFT\n\nEND\n{}', 'DRAFT\nHi\nEND\nnot json', 'Well. ' + draft()):
+            with self.subTest(bad), self.assertRaises(model_reply.Unreadable):
+                prompts.parse(bad)
+
+    def test_so_far(self):
+        for reply, text in ((None, ''), ('MORE: x', ''), ('DRA', ''), ('DRAFT\nHi', 'Hi'), ('DRAFT\nHi\nE', 'Hi'), ('DRAFT\nHi\nEND\n{"a"', 'Hi')):
+            self.assertEqual(prompts.so_far(reply), text)
+
+    def test_the_sign_in_service_route_tells_the_text_so_far(self):
+        lines = [b'data: ' + json.dumps(e).encode() + b'\n' for e in (
+            {'type': 'response.output_text.delta', 'delta': 'Hi '}, {'type': 'response.output_text.delta', 'delta': 'Tobias'},
+            {'type': 'response.completed', 'response': {}})]
+        told = []
+        self.assertEqual(model_direct._answer(lines, float('inf'), on_text=told.append), 'Hi Tobias')
+        self.assertEqual(told, ['Hi ', 'Hi Tobias'])
+
+
+if __name__ == '__main__':
+    unittest.main()

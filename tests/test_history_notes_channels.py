@@ -24,7 +24,7 @@ import history_notes  # noqa: E402
 from connectors import teams as teams_source  # noqa: E402
 from machine.sources import signal_chats as signal_source, slack as slack_source, telegram as telegram_source, whatsapp as whatsapp_source  # noqa: E402
 import chat_groups  # noqa: E402
-import history_notes_app  # noqa: E402
+from machine.app import history_notes as history_notes_app  # noqa: E402
 import learning_loop  # noqa: E402
 import team_learnings  # noqa: E402
 from machine.store import history as history_store  # noqa: E402

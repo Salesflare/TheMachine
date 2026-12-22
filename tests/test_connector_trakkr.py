@@ -161,6 +161,14 @@ class TrakkrTests(unittest.TestCase):
         self.assertFalse([q for _, q in self.asked if 'prompt_id' in q])  # the history is read once
         self.assertEqual(len(self.readings()), len(found))  # an unfinished day waits
 
+    def test_the_brands_own_site_is_kept_for_experiments(self):
+        self.brands = [{**self.brands[0], 'website': 'https://tools.example/'}, *self.brands[1:]]
+        self.sync()
+        self.assertNotIn('sites', self.store.checkpoint(ACCOUNT['id']))
+        trakkr.sync(self.store, {'goal_experiments': True}, ACCOUNT, self.helpers)
+        with self.store.connect() as db:
+            self.assertEqual(questions.site(db, {'accounts': [ACCOUNT]}, ACCOUNT['id'], 'Example Tools'), ('tools.example', set()))
+
     def test_a_question_filter_that_does_nothing_keeps_nothing(self):
         self.ignores_prompt = True  # every question would answer with the whole brand's numbers
         trakkr.sync(self.store, {'goal_experiments': True}, ACCOUNT, self.helpers)

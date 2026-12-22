@@ -16,9 +16,9 @@ Your own changes show at once. New people, new messages on their timelines and l
 
 ## Back to where you were
 
-A person's page has one back link on both a computer and a phone: **‹ Inbox** if you opened it from an Inbox conversation, or **‹ People** to go to the People list.
+The page of a person, organization, project or promise has one back link, on a computer and a phone alike. It goes to the tab you opened the page from, such as **Inbox**, **To-dos** or **Calendar**, or else to its list, such as **‹ People**.
 
-**‹ Inbox** takes you back to the same filter, open conversation, and spot in the list. Your browser's Back does the same. An organization, project or promise links back to the tab you opened it from, such as **‹ To-dos** or **‹ Calendar**, or else to its list.
+**‹ Inbox** takes you back to the same filter, open conversation, and spot in the list. Your browser's Back does the same.
 
 ## Search
 

@@ -24,9 +24,9 @@ import github_route
 import i18n
 import models
 from machine.app.graph_actions import account_services
-from machine.app.prep_reads import browsing_block, history_once, inline_block, review_brief
+from machine.app.prep_reads import browsing_block, inline_block, review_brief
 from machine.app.recall import recall
-from machine.app import prep_context, start_message
+from machine.app import prep_context, start_message, start_status
 from machine.app.prep_starts import PrepStartsApp, owner_limit
 from machine.browser import (
     browser_lease_script,
@@ -35,6 +35,7 @@ from machine.browser import (
     PEEK_EVERY,
     PEEK_WIDTH,
     preparation_steps,
+    PREPARING_DRAFT,
     preparing_now,
     signin_handoff,
     task_page,
@@ -867,6 +868,7 @@ class PreparationApp(PrepStartsApp):
                     if self.owner_preparation_waiting(db):
                         self.yield_ahead(db, job['job_id'])
                         return
+            if self.one_turn(job,request,start,card,time.monotonic()-begun):return  # a plain reply: done, saved and on record already
         built=time.monotonic()
         result=self.resend(request,runner,lambda:self.still_starting(job)) if action=='start' else runner(request)
         if action=='start':
@@ -1057,6 +1059,9 @@ class PreparationApp(PrepStartsApp):
         start.base,gone=start_message.trimmed(build,parts,('edits','gaps','retained','style','facts','rules'),start.base_room())
         start.mark('base')
         for block in set(gone)&{'facts','retained','rules'}:memory.drop(block)
+        # the same parts for a plain reply done in one turn (one_turn.py), and the rule on a draft's options
+        start.parts={**parts,**{name:'' for name in gone},'facts':'\n\n'.join(filter(None,(parts[k] for k in ('facts','retained') if k not in gone)))}
+        start.options=DRAFT_OPTIONS_RULE
         try:  # how to read the card's own sources (its accounts' notes, and those its messages came in on)
             with self.store.connect() as db:
                 row=db.execute('SELECT account_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
@@ -1070,6 +1075,15 @@ class PreparationApp(PrepStartsApp):
             try:  # what its review found (its messages, who and which thread), so the run looks up only what is missing
                 with self.store.connect() as db:start.add('brief',review_brief(db,job['suggestion_id']),start_message.BRIEF)
             except Exception as error:LOG.error('review brief error=%s',type(error).__name__)
+            start.add('draft',self.one_turn_left(job),start_message.BRIEF)
+        try:start.add('status',self.start_status(job),start_message.NEWER)  # what most runs asked for first (start_status.py)
+        except Exception as error:LOG.error('start status error=%s',type(error).__name__)
+        try:  # the calls of its earlier runs, short: read once the start that holds them went (preparation_gateway)
+            text=self.start_history(job)
+            if text:
+                request['_history_read']=True
+                start.add('no_history' if text.strip()==start_status.NO_HISTORY else 'history',text,start_message.NEWER,lambda:request.pop('_history_read',None))
+        except Exception as error:LOG.error('start history error=%s',type(error).__name__)
         start.add('routine',self.routine_change_lines(job),start_message.OWNER)
         try:start.add('records',memory.text('records'),start_message.RECORDS,lambda:memory.drop('records'))
         except Exception as error:LOG.error('graph lines error=%s',type(error).__name__)
@@ -1140,7 +1154,11 @@ class PreparationApp(PrepStartsApp):
         if not job:
             raise OwnerError('No preparation')
         running = job['status'] in ('starting', 'running')
+        draft = self.one_turn_draft(job['job_id']) if running else ''
+        if draft:
+            steps = [{'title': PREPARING_DRAFT, 'at': None}]
         return {'status': job['status'], 'started_at': job['started_at'], 'steps': steps,
+                **({'draft': draft} if draft else {}),  # a plain reply while it is written (one_turn.py)
                 'browser': {**waiting, 'link': browser_link(self.config)} if waiting else None,
                 'peek': running and self.peek_target(job['job_id']) is not None}
 
@@ -1231,6 +1249,7 @@ class PreparationApp(PrepStartsApp):
         if sent.get('action')=='start' and receipt.get('status')=='admitted' and getattr(self,'run_reads',None):
             self.run_reads.mark(sent['job_id'],sent.get('_inline_reads') or ())  # what the start that went holds (prep_reads.inline_block)
             self.handled_told(sent['job_id'],sent.get('_newer_whole') or ())
+            if sent.get('_history_read'):self.start_history_read(sent['job_id'])
         if receipt.get('status')=='admitted' or receipt.get('status') in preparation_state.TERMINAL:
             with self.store.connect() as db:
                 preparation_state.start_settled(db,request['job_id'])
@@ -1312,12 +1331,7 @@ class PreparationApp(PrepStartsApp):
                 run_record.journaled(db,self.config,args,now())  # a saved result is the run's reply
                 return saved
             if name == 'preparation_run_said': return run_record.said(db,self.config,args,now())  # the plugin's llm_output: model, effort, tokens, reply
-            found=preparation_state.history(db,args['job_id'],args.get('offset',0),args.get('call_ref'))
-            if found['history'] not in ('', '[]'):
-                sid=db.execute('SELECT suggestion_id FROM preparation_runs WHERE job_id=?',(args['job_id'],)).fetchone()[0]
-                evidence=preparation_state.input_evidence(db,args['job_id'],sid,history=True)
-                preparation_state.record_reads(db,args['job_id'],json.loads(evidence) if evidence is not None else None)
-        return history_once(self.run_reads,args['job_id'],args,found)  # a page read before in this run: a short note
+        return self.history_page(args['job_id'],args)  # start_status.py
 
     def tool_approval_proposal_action(self, name, args, owner_dashboard=False):
         host = self.config.get('dashboard_host')

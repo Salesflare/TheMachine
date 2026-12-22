@@ -14,7 +14,7 @@ A basis is a small JSON object: {'kind': one of KINDS, ...}. Kinds:
 - todo, telegram, voice: the owner's tap on the to-do's own button (Send, Confirm, Merge, Try again), in the
   dashboard, in Telegram or by voice. 'approval' is that tap's approval id. A voice one made with Siri on the iPhone
   app has 'via': 'siri', with the Android app's assistant (Gemini) 'via': 'android' (siri()).
-- card: the owner pressed Send on The Machine's card in their AI's chat (ChatGPT: ai_app.ai_tool_send_draft), on
+- card: the owner pressed Send on The Machine's card in their AI's chat (ChatGPT: machine.app.ai_access.ai_tool_send_draft), on
   the draft it showed. 'approval' is that press's approval id.
 - ai_approval: a connected AI requested a send and reported the owner's words. 'connection' and 'name' identify the
   AI, 'approval' links its send decision, and 'quote' is what the AI reported, not an authenticated owner message.

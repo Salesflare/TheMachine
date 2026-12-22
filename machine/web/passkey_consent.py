@@ -1,6 +1,6 @@
 """The consent page at a self-hosted Machine's address for AIs, https://<name>.mcp.themachine.computer/oauth/authorize,
 for an owner with a passkey there (machine/web/passkey.py): an AI is let in from any browser, without Tailscale. The
-dashboard's own consent page (ai_app.ai_consent_page, behind the owner's sign-in) works as before, and is the
+dashboard's own consent page (machine.app.ai_access.ai_consent_page, behind the owner's sign-in) works as before, and is the
 authorization endpoint for a Machine without a passkey.
 
 Anyone can open the page: it shows only what their own request says, and the choices. Connect needs the passkey. The

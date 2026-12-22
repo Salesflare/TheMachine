@@ -36,7 +36,7 @@ from machine.text import _address, body_after_title, clamp, encoded
 from timeutil import local_tz, now
 import task_sync
 import todo_areas
-from machine import todo_states
+from machine import todo_kinds, todo_states
 from machine.store import ahead_budget, ahead_hold, todo_moves
 from machine.store import proposals, row_sides
 from machine.owner_error import OwnerError
@@ -636,6 +636,7 @@ def rename_in(db, suggestion_id, title, reset, decision_id, source):
     row = db.execute('SELECT title,title_suggested FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     if not row:
         raise ValueError('Unknown to-do')
+    todo_kinds.hands_off(db, suggestion_id)
     suggested = row['title'] if row['title_suggested'] is None else row['title_suggested']
     if reset:
         new = suggested
@@ -731,6 +732,9 @@ class CardsStore:
                 org = todo_org.card_org(db, org)
             existing = db.execute('SELECT * FROM suggestions WHERE dedupe_key=? OR id=(SELECT suggestion_id FROM suggestion_keys WHERE dedupe_key=?)',
                                   (dedupe_key, dedupe_key)).fetchone()
+            if match:  # a review's word on a to-do that is only its own code's to write, or a new one posing as that
+                todo_kinds.hands_off(db, card_id, existing and existing['id'])
+                todo_kinds.own_key(dedupe_key)
             if existing and (not match or set(event_ids) <= set(json.loads(existing['event_ids'] or '[]'))
                              and not edited_news(db, existing, title, body, event_ids)):
                 return {'id': existing['id'], 'status': existing['status'], 'duplicate': True}
@@ -1141,7 +1145,7 @@ class CardsStore:
         return offer_merge(db, own, other_id)
 
     def reviewed_event(self, account_id, source_id, kind, title, body, meta):
-        """An event this Machine made itself (a time another Machine proposed, meet_app.py), marked reviewed so no
+        """An event this Machine made itself (a time another Machine proposed, machine/app/meet.py), marked reviewed so no
         review or preparation reads it by itself. The same source id is the same event. Returns its id."""
         stamp = now()
         with self.connect() as db:
@@ -1152,7 +1156,7 @@ class CardsStore:
             return db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()[0]
 
     def cleanup_grow(self, suggestion_id, event_id, title, body, meta, kind='routine.cleanup', notify=False):
-        """A routine's open to-do with more items (mail_cleanup_app.cleanup_todos, secondhand_app.secondhand_todo): its
+        """A routine's open to-do with more items (mail_cleanup_app.cleanup_todos, machine.app.secondhand.secondhand_todo): its
         title, text and evidence (an event of this kind) brought up to date in place, and where it is stays. Quiet, as
         a cleanup is; notify: delivered again, its message edited and a notification, as a new result is (Second-hand
         finds: a good listing goes fast). False when it was closed meanwhile."""
@@ -1332,7 +1336,7 @@ class CardsStore:
         Try again. pinned_only: a task moved between The Machine's Work and Personal lists (task_side_move) with nothing
         connected on that side: Personal or Work pinned on the accounts it has. Returns {'id', 'area', 'label', 'line',
         'decision_id', 'resumed'}. check(db) and then(db, out): a connected AI's own checks and Undo line, in the move's
-        transaction (ai_app.ai_tool_move_todo)."""
+        transaction (machine.app.ai_access.ai_tool_move_todo)."""
         if not re.fullmatch(r'[A-Za-z0-9_.:-]{1,200}', str(decision_id or '')):
             raise OwnerError('Moves come from the owner’s controls')
         accounts = getattr(self, 'accounts', None) or []
@@ -1446,6 +1450,7 @@ class CardsStore:
             if db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
                 return {'id': suggestion_id, 'duplicate': True}
             other = db.execute('SELECT * FROM suggestions WHERE id=?', (offer['card_id'],)).fetchone()
+            todo_kinds.hands_off(db, suggestion_id, other and other['id'])
             if not merge or not other or other['status'] in todo_states.CLOSED:
                 db.execute('UPDATE suggestions SET merge_offer=? WHERE id=?', (encoded({**offer, 'kept': True}), suggestion_id))
                 decision_rows.write(db, decision_id, suggestion_id, 'keep_both', '', source, stamp, who=decision_rows.AS_NAMED)

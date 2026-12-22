@@ -699,7 +699,7 @@ def find_offers(db, today, stamp, tz, notes=(), mine=None):
 
 
 def add_offer(db, key, source, title, rule, anchor, stamp):
-    """An offer from elsewhere (an old OpenClaw job or a pattern, routines_app.py), asked once like the rest. rule as JSON text."""
+    """An offer from elsewhere (an old OpenClaw job or a pattern, machine/app/routines.py), asked once like the rest. rule as JSON text."""
     db.execute('INSERT OR IGNORE INTO recurring_offers(key,source,title,text,rule,anchor,created_at) VALUES(?,?,?,?,?,?,?)',
                (key, source, title[:120], title, rule, anchor, stamp))
 

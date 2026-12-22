@@ -46,6 +46,8 @@
 .fleet-brief-row>small{flex:1 0 100%}
 .fleet-ask{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
 .fleet-ask input{flex:1 1 220px}
+/* As high as the button beside them, a date field too */
+.fleet-ask :is(input,select){box-sizing:border-box;height:2.58rem}
 .fleet-brief-list{list-style:none;margin:8px 0 0;padding:0}
 .fleet-brief-item{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--lines)}
 .fleet-brief-item:first-child{border-top:0}

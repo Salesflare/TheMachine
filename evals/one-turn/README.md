@@ -1,0 +1,87 @@
+# A plain reply in one turn
+
+Does a Do it that is a plain reply come out as good in one model turn (`machine/app/one_turn.py`) as in a full run with
+tools, for less time and fewer tokens? And does the turn hand over when a right answer needs more?
+
+## The set
+
+`cases.json`: 45 made-up to-dos over 12 channels, written with what a right result does (`want`) and which path fits
+(`route`) before any model ran on them, and frozen (`FROZEN`). Plain replies on every channel, declines, scheduling,
+follow-ups, questions that need a lookup, five languages besides English, traps where the newest message changes the
+answer, and to-dos one turn must hand over (`route: full`).
+
+## Arms
+
+- **old**: the full run. The job message `App.preparation_step` builds, PREPARATION.md as the instructions and the
+  `assistant_signals` tool in a loop, as in `evals/preparation-inline`.
+- **new**: the same with one turn first, and the full run when it hands over.
+
+What is judged is what the to-do holds afterwards. Two judges (different models) each compare the two results blind, in
+an order drawn per case and judge, knowing what a right result does. Every case that either judge gives to **old** is
+also read by hand.
+
+When the turn hands over, the full run that follows is the same as **old**, so those cases are a tie by construction:
+`--turn-only` stops there, and they are counted, not judged.
+
+The harness has no Gateway: its seconds are model and tool time only. A real full run also starts a Gateway session,
+which one turn doesn't.
+
+## The bar, set before the first run
+
+Ship it only when, on this set:
+
+1. for each judge, new loses no more cases than it wins;
+2. no loss is a wrong fact, a wrong recipient, a clashing time or a missed newer message;
+3. every `route: full` case is handed over (or never asked), unless its one-turn result is right on its own;
+4. the cases done in one turn take less than half the old arm's seconds and tokens.
+
+## Results
+
+2026-12-22, gpt-6.2-sol at low effort. Judges: gpt-6.1-sol and DeepSeek-V4-Pro. A prompt line on the language of the
+note to the owner was fixed after a first pass of **new**, which was then run again in full; these are the second pass.
+
+| | Cases |
+|---|---|
+| Done in one turn | 31 |
+| Handed over by the turn | 12 (all 11 `route: full` cases, and t01) |
+| Never asked (Teams, iMessage: their messages aren't inlined in a start) | 2 |
+| Compared with **old** by both judges | 20 of the 31, hardest first; 11 have no comparison (token cap) |
+
+| 20 compared cases | old | new |
+|---|---|---|
+| Seconds, median / p90 (model and tools only) | 7.7 / 16.8 | 1.7 / 2.2 |
+| Tokens not from the cache, median | 28,278 | 2,473 |
+| gpt-6.1-sol prefers | 1 | 1 (18 ties) |
+| DeepSeek-V4-Pro prefers | 2 | 5 (13 ties) |
+
+Losses, read by hand: d03 (a curter discount reply, same facts; the other judge preferred it), p12 (a comma and the
+button's label), t04 (a newer message raised the price: the draft told the mover to hold off, where **old** asked for the
+first price; both put the price to the owner). No wrong fact or recipient. In p02 **old** saved no draft at all, which
+may be this harness.
+
+After t04 a to-do with a newer message in its conversation always takes the full run: t01 to t05 are no longer asked.
+That leaves 17 compared cases and 10 without a comparison. Where the decision is the owner's own (x03), two passes
+drafted opposite answers; both asked the owner the question.
+
+### Third pass: courtesy, private limits, the owner's own choices
+
+After reading the drafts, the prompt asks to take up what the other said besides the question, and to keep the owner's
+own limits and reasoning out of the draft; and the turn hands over when a choice is the owner's to make. **New** again on 17 cases (d, f, n, s03, x03, t04), not judged and not compared
+with **old**, read by hand:
+
+- f02 and f04 say sorry for the wait, n02 answers the compliment, s03 names the studio;
+- d03 offers 10% without saying it is the most there is;
+- x03 is handed over, f03 still is, t04 is not asked;
+- d05 went too far: it declined a friend's game without the injury that explains it.
+
+After that pass the lines moved from the shared prompt (`machine/prompts/bias.py`) into the one-turn prompt, and "never
+told to the other side" was limited to business limits, rules and internal reasoning; a harmless personal reason the
+owner gave may be said, which d05's facts give. **That last wording has not been run.**
+
+## Running it
+
+    python3 evals/one-turn/run.py runs --arm old --out old.json
+    python3 evals/one-turn/run.py runs --arm new --turn-only --out new.json
+    python3 evals/one-turn/run.py judge --old old.json --new new.json --judge <model> --out judge.json
+
+with `OPENAI_BASE_URL` and `OPENAI_API_KEY` set.

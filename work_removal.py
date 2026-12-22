@@ -47,6 +47,7 @@ from pathlib import Path
 import change_log
 import deletion_reach
 import experience
+from machine.fleet import left_accounts
 from machine.fleet import log as fleet_log
 import grant_history
 import kept_lessons
@@ -197,6 +198,35 @@ def sorted_out(config, domains=(), companies=(), stays=None, unsure=(), fleet_id
 def matching(config, domains=(), companies=(), **more):
     """The accounts to remove: sorted_out's first."""
     return sorted_out(config, domains, companies, **more)[0]
+
+
+def past(config, staying, domains=(), companies=(), **more):
+    """(going, unsure) of the accounts disconnected before (left_accounts) whose messages are still here, by the same
+    rules as sorted_out. unsure, to name to the owner: one that may be the company's; one whose id also has another account's
+    history, or may have; one that stays or was marked otherwise since, under any id; one with the address of an account
+    that stays; and one from before disconnects were noted (its id and service only)."""
+    path = Path(str(config.get('database') or '')).expanduser()
+    if not config.get('database') or not path.is_file():
+        return [], []
+    try:
+        with contextlib.closing(sqlite3.connect(path, timeout=60)) as db:
+            stored = left_accounts.stored(db)
+    except sqlite3.Error:
+        return [], []  # no messages here yet
+    here = {a.get('id') for a in config.get('accounts', []) if isinstance(a, dict)}
+    every = left_accounts.everyone(config)
+    found, kept = sorted_out({**config, 'accounts': every}, domains, companies, **more)
+    going = [n for n, _ in found]
+    notes = [n for n in every if n['id'] in stored and n['id'] not in here]  # one connected again is judged as it is now
+    found, kept = [n for n in notes if n in going], [n for n in notes if n in kept]
+    mixed = {n['id'] for n in notes if n not in found or not n.get('own')}
+    newest = lambda n: [m for m in every if m is n or left_accounts.same(m, n)][-1]  # itself when nothing says who it is
+    otherwise = [n for n in found if newest(n) not in going or any(left_accounts.same(a, n) for a in staying)]
+    still = {(a.get('service', 'gmail'), e) for a in staying for e in _addresses(a)}
+    doubt = [n for n in found if n['id'] in mixed or n in otherwise or {(n.get('service', 'gmail'), e) for e in _addresses(n)} & still]
+    known = {n['id'] for n in notes} | here
+    unsure = {n['id']: n for n in [*kept, *doubt, *({'id': i, 'service': s} for i, s in stored.items() if i not in known)]}
+    return [n for n in found if n not in doubt], list(unsure.values())
 
 
 def _data_dir(config):
@@ -527,19 +557,24 @@ def remove(config_path, domains=(), companies=(), restart=None, store=None, run=
     """The whole removal: backup, accounts out of config.json with their own sign-ins (gog keyring, Outlook token
     file; personal ones stay), their data deleted, a note for settle, then restart() (when given). fleet_id: the Work
     Fleet left (fleet_ids), so another Work Fleet's grant history and kept decisions stay. stays, unsure: sorted_out.
-    Returns {accounts: [{id, service, email}], kept: [the same, for those that may be the company's and stay], events,
-    cards, drafts, graph, secrets, signins, backup, kept_days}."""
+    What accounts disconnected before brought in goes by the same rules (past).
+    Returns {accounts: [{id, service, email}], kept: [the same, for those that may be the company's and stay], past: [the
+    same, for the disconnected ones whose history stays as it can't tell], events, cards, drafts, graph, secrets,
+    signins, backup, kept_days}."""
     import onboarding
     config_path = Path(config_path)
     config = onboarding.load(config_path)
     prune(config)
-    going, kept = sorted_out(config, domains, companies, stays, unsure, next(iter(fleet_ids(fleet_id) or []), None))
+    rules = {'stays': stays, 'unsure': unsure, 'fleet_id': next(iter(fleet_ids(fleet_id) or []), None)}
+    going, kept = sorted_out(config, domains, companies, **rules)
     found = [a for a, _ in going]
-    out = {'accounts': _told(found), 'kept': _told(kept), 'events': 0, 'cards': 0, 'drafts': 0, 'graph': 0, 'secrets': 0, 'signins': 0}
-    if not found:
+    gone_before, untold = past(config, [a for a in config.get('accounts', []) if isinstance(a, dict) and a not in found], domains, companies, **rules)
+    out = {'accounts': _told([*found, *gone_before]), 'kept': _told(kept), 'past': _told(untold), 'events': 0, 'cards': 0, 'drafts': 0, 'graph': 0, 'secrets': 0, 'signins': 0}
+    if not found and not gone_before:
         return out
     folder = backup(config_path, config)
-    ids = [a['id'] for a in found]
+    ids = list(dict.fromkeys(a['id'] for a in [*found, *gone_before]))
+    left_accounts.drop(config, ids)
     config['accounts'] = [a for a in config['accounts'] if a.get('id') not in ids]
     # Record cleanup before configuration changes: a restart can finish after any later interruption.
     note = _data_dir(config) / PENDING
@@ -570,7 +605,7 @@ def remove(config_path, domains=(), companies=(), restart=None, store=None, run=
     outlook = {_credential(a) for a in found if a.get('transport') == 'graph'} - {_credential(k) for k in config['accounts']}
     out['signins'] = _forget_google(config, found, run) + len(outlook - {None})
     Path(config_path).with_name(config_path.name + '.bak').unlink(missing_ok=True)  # it still lists them
-    out.update(purge(config, ids, store, own_lessons(config, ids, found, [*domains, *companies], store, ask), fleet_ids(fleet_id)))
+    out.update(purge(config, ids, store, own_lessons(config, ids, [*found, *gone_before], [*domains, *companies], store, ask), fleet_ids(fleet_id)))
     if fleet_ids(fleet_id) and config.get('database'):
         import backup as nightly_backup  # noqa: PLC0415 - backup() here is the removal's own copy
         nightly_backup.note_left(config['database'], fleet_ids(fleet_id))  # the journal says so: a restore leaves it again

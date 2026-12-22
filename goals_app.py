@@ -16,6 +16,7 @@ import person_summary
 import priority
 import responsibilities
 import timeutil
+from machine.experiments import ledger
 from machine.owner_error import OwnerError
 from machine.store.machine_cards import close_by_itself
 from models import background_model, has_model
@@ -41,10 +42,18 @@ class GoalsApp:
                 goal_id = responsibilities.change(db, args, self.config)
             else:
                 goal_id = goals.change(db, args.get('op'), args)
+                ledger.follow(db, goal_id)  # done or removed: its experiments end
             todo = goals.todo_settled(db, goal_id)
             if todo:  # its questions are over: its to-do closes, wherever they were answered
                 close_by_itself(db, todo, 'The goal was answered.', timeutil.stamp())
-            return {'goals': responsibilities.view(db, self.config)}
+            if 'experiments' in args and ledger.on(self.config) and args.get('op') in ('add', 'edit', 'delegate'):
+                # the form's Run experiments: on, or off again
+                was = ledger.option(goals._row(db, goal_id))
+                if args['experiments']:
+                    ledger.change(db, goal_id, 'on', args['experiments'])
+                elif was:
+                    ledger.change(db, goal_id, 'stop')
+            return {'goals': self.experiment_goals(db, responsibilities.view(db, self.config))}
 
     def goals_todos(self):
         """One quiet to-do per proposal without one (goals.make_todos); how many were made."""
@@ -55,7 +64,7 @@ class GoalsApp:
         if not goals.on(self.config):
             return None
         with self.store.connect() as db:
-            return responsibilities.view(db, self.config)
+            return self.experiment_goals(db, responsibilities.view(db, self.config))
 
     def goals_helps(self, cards):
         """Mark the open to-dos that help a confirmed goal of their own area (goals.helps); nothing with goals off. Only

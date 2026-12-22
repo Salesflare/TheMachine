@@ -23,11 +23,11 @@ class Unreadable(ValueError):
 
 def read(reply, kind=dict):
     """The JSON object (kind dict) or array (list) in a reply, in a code fence or with words around it: the first one,
-    when the reply says it twice. Raises Unreadable when it has none or it is cut off."""
+    when the reply says it twice. A line break as it is inside a text counts too: models write long texts so. Raises Unreadable when it has none or it is cut off."""
     text = str(reply or '')
     start = text.find('{' if kind is dict else '[')
     try:
-        return json.JSONDecoder().raw_decode(text, start)[0] if start >= 0 else _none()
+        return json.JSONDecoder(strict=False).raw_decode(text, start)[0] if start >= 0 else _none()
     except (ValueError, RecursionError):
         raise Unreadable('unreadable reply') from None
 

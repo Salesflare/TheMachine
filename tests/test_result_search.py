@@ -189,7 +189,7 @@ class Results(unittest.TestCase):
         self.assertNotIn('Pipedrive', text)
 
     def test_the_routine_scope_is_the_companies_of_the_accounts_it_works_in(self):
-        import routines_app
+        from machine.app import routines as routines_app
         self.config['accounts'].append({'id': 'beta', 'service': 'gmail', 'boundary': 'work:beta'})
         seen = {}
 

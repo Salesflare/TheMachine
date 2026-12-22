@@ -108,7 +108,7 @@ import timeutil
 # CARD_KEEP_S (what it works out from the clock: "3 days ago", Still needed?). CARD_TABLES: all it reads (a test checks
 # that). Kept as deep copies: the status changes what it is handed, never the kept copy.
 CARD_TABLES = ('action_jobs', 'agent_jobs', 'calendar_clashes', 'chat_files', 'decision_annotations', 'decision_asks', 'decisions', 'digest_items', 'draft_edits', 'email_bounces',
-               'events', 'facebook_birthdays', 'facts', 'feedback_prompts', 'fleet_meta', 'fleet_out', 'goal_evidence', 'goals', 'graph_events', 'graph_identifiers', 'graph_nodes',
+               'events', 'experiments', 'facebook_birthdays', 'facts', 'feedback_prompts', 'fleet_meta', 'fleet_out', 'goal_evidence', 'goals', 'graph_events', 'graph_identifiers', 'graph_nodes',
                'identity_names', 'mail_cleanup_items', 'person_facts', 'preparation_calls', 'preparation_runs', 'preparations', 'projects',
                'promises', 'recap_items', 'recurring_cards', 'recurring_series', 'reorder_todos', 'routine_changes', 'routines', 'scheduled_sends', 'secondhand_todos', 'skill_clusters', 'skill_task_decided', 'skills',
                'slack_members', 'subs_items', 'suggestions', 'task_pages', 'thread_snoozes', 'todo_moves', 'whatsapp_photos')
@@ -172,14 +172,14 @@ def skill_labels(cluster):
     return {'accept': 'Update ' + cluster['target_name'] if cluster['target_id'] else 'Create skill', 'reject': 'Not now'}
 
 
-# A routine draft's step (routines_app.DRAFT_ACTS): its to-do's lead button says what it does, get it ready to go out.
+# A routine draft's step (machine.app.routines.DRAFT_ACTS): its to-do's lead button says what it does, get it ready to go out.
 # Posting or sending is the button on the result.
 ROUTINE_ACT = {'post': 'Prepare post', 'send': 'Prepare message'}
 ROUTINE_ID = re.compile(r'[a-f0-9]{32}')
 
 
 def routine_view(db, metas):
-    """The routine a to-do came from, when its evidence is a routine's draft (routines_app.routine_draft_todo): {'id',
+    """The routine a to-do came from, when its evidence is a routine's draft (machine.app.routines.routine_draft_todo): {'id',
     'name', 'live', 'act'}. live: the routine is still on the Routines page (on or paused), so its source line links to
     it there; its name is its name now (a rename shows), else the one it had. act: post or send, or None. None for any
     other to-do. metas: the to-do's evidence metadata, as stored."""
@@ -1094,6 +1094,25 @@ class ViewsStore(ConversationStore):
                 if closed[card['id']]['scope']:
                     card['scope'] = closed[card['id']]['scope']
         return {'cards': cards, 'next': str(offset + limit) if len(rows) > offset + limit else None, 'total': len(rows)}
+
+    def card_snapshot(self, suggestion_id):
+        """What a to-do's own status reads (card_status): that card as the status shows it and its decisions, newest
+        first, without the rest of the Machine's (snapshot). None for no such to-do."""
+        with self.connect() as db:
+            row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+            if not row:
+                return None
+            card = dict(row)
+            decisions = [dict(r) for r in db.execute(
+                'SELECT d.id,d.suggestion_id,d.choice,CASE WHEN a.decision_id IS NULL THEN d.feedback ELSE \'\' END feedback,d.source,d.created_at '
+                'FROM decisions d LEFT JOIN decision_annotations a ON a.decision_id=d.id WHERE d.suggestion_id=? '
+                'ORDER BY d.created_at DESC,d.rowid DESC LIMIT 30', (suggestion_id,))]
+            if card['status'] in todo_states.CLOSED:
+                card['closed_at'] = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND choice IN ('complete','reject')",
+                                               (suggestion_id,)).fetchone()[0] or card['created_at']
+            for jobs in (False, True):
+                self.card_views(db, [card], jobs=jobs)
+            return {'suggestions': [card], 'decisions': decisions}
 
     def snapshot(self, accounts, done=100, lean=False, connectors=True):
         """The status. lean: without the dashboard's heaviest parts (promises, recent review runs, the quality report,

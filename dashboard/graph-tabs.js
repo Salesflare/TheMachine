@@ -27,15 +27,11 @@ document.addEventListener('submit',async e=>{const f=e.target.closest('.promise-
 function graphOpen(id){const listed=!graphNode&&!$('#people').hidden;if(listed)graphScroll=scrollY;if(location.hash!==graphHash(id))history.pushState(listed?{graphFrom:graphShown,graphAt:1}:null,'',graphHash(id));people(id)}
 function graphBack(pane){if(pane){graphPane=pane;localStorage.setItem('graph-pane',pane)}if(/^#graph\//.test(location.hash))history.pushState(null,'',location.pathname+location.search+'#graph='+(graphPane||'people'));people('')}
 document.addEventListener('click',e=>{if(e.target.closest('[data-graph-retry]'))people(graphNode)});
-// A page opened from another tab (graphRoute's tabFrom): the head's ‹ Inbox (To-dos, Calendar) goes back there as Back
-// does, to the place left (the Inbox's list where it was, the conversation open).
-// The one way back on a record's page, in place of the section's head: the tab it was opened from (tabFrom), else its
-// list (link: a promise's person). A person's page leads to People, or to the Inbox from its head (graphBackLink).
-const graphTrail=(id,name,link)=>{const pane=graphNodePane(id)||'people',b=history.state?.tabFrom,person=pane==='people'&&!/^(me$|promise:|team:)/.test(id);
- return html`<div class="graph-crumbs person-crumbs" role="navigation" aria-label="Breadcrumb">${person?b==='conversations'?'':graphUp(pane):b?html`<a href="#${b}" data-tab-back>${tabName(b)}</a>`:link||graphUp(pane)}${name?html`<span aria-current="page" hidden>${name}</span>`:''}</div>`};
-const graphUp=pane=>html`<a href="#graph=${pane}" data-crumb="${pane}">${GRAPH_SUBS[pane]}</a>`,tabName=b=>t(b==='inbox'?'To-dos':PAGE_TITLES[b]);
-function graphBackLink(){const b=graphDrawn&&history.state?.tabFrom;
- return b&&(b==='conversations'||!$('#people-view .person-crumbs'))?html`<a class="page-back" href="#${b}" data-tab-back>${tabName(b)}</a>`:''}
+// The one way back on a record's page, in place of the section's head: the tab it was opened from (graphRoute's tabFrom),
+// to the place left there as Back does (the Inbox's list where it was, the conversation open), else its list (link: a
+// promise's person).
+const graphTrail=(id,name,link)=>{const pane=graphNodePane(id)||'people',b=history.state?.tabFrom;
+ return html`<div class="graph-crumbs person-crumbs" role="navigation" aria-label="Breadcrumb">${b?html`<a href="#${b}" data-tab-back>${t(b==='inbox'?'To-dos':PAGE_TITLES[b])}</a>`:link||html`<a href="#graph=${pane}" data-crumb="${pane}">${GRAPH_SUBS[pane]}</a>`}${name?html`<span aria-current="page" hidden>${name}</span>`:''}</div>`};
 document.addEventListener('click',e=>{if(e.target.closest('[data-tab-back]')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();history.back()}});
 document.addEventListener('click',e=>{const item=e.target.closest('.person-menu [role=menuitem]');if(item)item.closest('details').open=false});
 function showGraphPane(id,redraw){if(id!==graphShown)pairsSettle();  /* another list: answered pairs go */graphPane=id;localStorage.setItem('graph-pane',id);graphShown=id;graphHashSync(!redraw);graphSubSync();const view=$('#people-view');if(!view.querySelector(`[data-graph-panel="${CSS.escape(id)}"]`)){if(!graphNode&&!$('#people-query').value.trim())return;$('#people-query').value='';people('');return}

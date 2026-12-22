@@ -3,13 +3,13 @@ import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
-import {inkIn} from './ink_audit.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // A person's page opened from the Inbox has one ‹ Inbox link. It returns to the same filter, conversation,
-// and scroll position. Back and Forward do the same; Escape does not navigate. Other person pages offer ‹ People.
+// and scroll position. Back and Forward do the same; Escape does not navigate. Opened from To-dos it
+// offers ‹ To-dos, by its address ‹ People. One heading each time: the person's name.
 // Answers come from the real handlers (tests/test_message_reply.py dump_channels), with fixture messages only.
-// PROFILE_BACK_SHOTS=dir saves screenshots and 3x crops of the head.
+// PROFILE_BACK_SHOTS=dir saves screenshots.
 const root=new URL('../',import.meta.url);
 const py=`import sys,tempfile
 sys.path[:0]=['.','tests']
@@ -56,7 +56,7 @@ const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.
  if(url.pathname.startsWith('/brand/')){res.statusCode=404;res.end();return}
  res.end(url.pathname==='/api/events'?'[]':'{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const base='http://127.0.0.1:'+server.address().port+'/',errors=[],heads={};let browser;
+const base='http://127.0.0.1:'+server.address().port+'/',errors=[];let browser;
 const MILA='#graph/'+encodeURIComponent('p:mila');
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -65,36 +65,17 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(`${width} ${scheme}: ${e.message}`));await page.goto(base+hash);return {context,page}};
  const settled=page=>page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running')&&[...document.images].every(i=>i.complete));
  const shot=async(page,name,width,height,scheme)=>{if(!shots)return;await settled(page);await page.screenshot({path:`${shots}/${name}-${width}x${height}-${scheme}.png`})};
- // the head's back link and title, each by its box (the link's ‹ is the box's start, its word the text's own box)
- const headBoxes=page=>page.evaluate(()=>{const a=document.querySelector('#page-head .page-back'),r=document.createRange();r.selectNodeContents(a);
-  const box=x=>{const b=x.getBoundingClientRect();return {left:b.left,top:b.top,right:b.right,bottom:b.bottom}};
-  return {link:box(a),word:box(r),title:box(document.querySelector('#page-head .page-title')),head:box(document.querySelector('#page-head'))}});
  const onPerson=page=>page.waitForFunction(h=>location.hash===h&&!document.querySelector('#people').hidden&&document.querySelector('#people-view .person-page'),MILA);
- const visibleBack=page=>page.locator('#page-head .page-back:visible, #people-view .graph-crumbs a:visible');
- const fromInbox=async(page,at)=>{
+ const visibleBack=page=>page.locator('#page-head a:visible, #people-view .graph-crumbs a:visible');
+ // One way back, big enough to press, and no section head over the person's name
+ const leadsTo=async(page,word,href,at)=>{
   const link=visibleBack(page);await link.first().waitFor();
-  assert.deepEqual(await link.allTextContents(),['Inbox'],at);
-  assert.equal(await link.getAttribute('href'),'#conversations',at);
-  assert.equal(await page.locator('#page-head .page-title:visible').textContent(),'People',at);
+  assert.deepEqual(await link.allTextContents(),[word],at);assert.equal(await link.getAttribute('href'),href,at);
+  assert.ok(await page.locator('#page-head').isHidden(),`${at}: no second heading`);
   assert.equal(await page.locator('#people-view .person-head h3').textContent(),'Mila Under',at);
-  const b=await headBoxes(page),mobile=page.viewportSize().width<600;
-  assert.ok(Math.abs(b.link.left+(mobile?6:0)-b.title.left)<=1,at);
-  assert.ok(b.link.bottom-b.link.top>=(mobile?44:20)&&b.link.right-b.link.left>=44,`${at}: usable target`);
-  await page.evaluate(()=>document.fonts.ready);await settled(page);
-  const region=r=>({x:r.left,y:r.top,w:r.right-r.left,h:r.bottom-r.top});
-  const [back,title]=await inkIn(page,{x:b.head.left-(mobile?6:0),y:b.head.top,width:190,height:b.head.bottom-b.head.top},[region(b.link),region(b.title)]);
-  assert.ok(back&&title,`${at}: back link and title have visible ink`);
-  const gap=title.top-back.bottom;
-  assert.ok(Math.abs(gap-14)<=1,`${at}: back link ink to title ink is ${gap}px, expected 14px`);
-  return {...b,gap};
- };
- const toPeople=async(page,label)=>{
-  const link=visibleBack(page);await link.first().waitFor();
-  assert.deepEqual(await link.allTextContents(),['People'],label);
-  assert.equal(await link.getAttribute('href'),'#graph=people',label);
-  assert.ok(await page.locator('#page-head').isHidden(),`${label}: no second People label`);
-  return link;
- };
+  const b=await link.boundingBox();assert.ok(b.height>=(page.viewportSize().width<600?44:20)&&b.width>=44,`${at}: usable target`);
+  return link};
+ const fromInbox=(page,at)=>leadsTo(page,'Inbox','#conversations',at),toPeople=(page,at)=>leadsTo(page,'People','#graph=people',at),toTodos=(page,at)=>leadsTo(page,'To-dos','#inbox',at);
  for(const [width,height,scheme] of [[1440,900,'light'],[1440,900,'dark'],[1440,700,'light'],[1440,700,'dark'],[1024,768,'light'],[1024,768,'dark']]){
   const {context,page}=await open(width,height,scheme,'#conversations'),at=`${width} ${scheme}`;
   await page.locator('#ib-list .ib-item').nth(32).waitFor();
@@ -106,9 +87,8 @@ try{
   assert.ok(left.top>200,`${at}: the list is scrolled down (${left.top})`);
   if(width===1440&&height===900&&scheme==='light')await shot(page,'inbox-before',width,height,scheme);
   await who.click();await onPerson(page);
-  const b=await fromInbox(page,at);heads[`${width}x${height}-${scheme}`]=b;
+  await fromInbox(page,at);
   await shot(page,'person-from-inbox',width,height,scheme);
-  if(shots){await settled(page);await page.screenshot({path:`${shots}/head-crop-${width}x${height}-${scheme}.png`,clip:{x:b.head.left,y:b.head.top,width:Math.min(420,b.head.right-b.head.left),height:b.head.bottom-b.head.top}})}
   // Escape stays on the page
   await page.keyboard.press('Escape');await page.locator('#people-view .person-page').waitFor();assert.equal(await page.evaluate(()=>location.hash),MILA,`${at}: Escape doesn't navigate`);
   // ‹ Inbox: the same filter, the same conversation open, the list where it was, not loaded anew
@@ -124,12 +104,11 @@ try{
   await page.goForward();await onPerson(page);assert.deepEqual(await visibleBack(page).allTextContents(),['Inbox']);
   await page.goBack();await back('browser Back');
   await context.close()}
- // To-dos remains reachable with browser Back; the person page's own link goes to People.
+ // Opened from To-dos: ‹ To-dos goes back there, as browser Back does
  {const {context,page}=await open(1440,900,'light','');await page.locator('#page-head .page-title').waitFor();
-  await page.evaluate(h=>{location.hash=h},MILA);await onPerson(page);await toPeople(page,'opened from To-dos');
-  await page.goBack();await page.waitForFunction(()=>!document.querySelector('#inbox').hidden&&document.querySelector('#people').hidden);
-  await page.goForward();await onPerson(page);await (await toPeople(page,'Forward from To-dos')).click();
-  await page.locator('#people-view .graph-list').first().waitFor();await context.close()}
+  const back=()=>page.waitForFunction(()=>!document.querySelector('#inbox').hidden&&document.querySelector('#people').hidden);
+  await page.evaluate(h=>{location.hash=h},MILA);await onPerson(page);await toTodos(page,'opened from To-dos');await page.goBack();await back();
+  await page.goForward();await onPerson(page);await (await toTodos(page,'Forward from To-dos')).click();await back();await context.close()}
  // A direct link still leads to the People list on both screen sizes.
  for(const [width,height] of [[1440,900],[390,844]])for(const scheme of ['light','dark']){
   const {context,page}=await open(width,height,scheme,MILA);await onPerson(page);
@@ -139,11 +118,10 @@ try{
  // A phone: ‹ Inbox goes back to the pushed conversation.
  for(const scheme of ['light','dark']){const {context,page}=await open(390,844,scheme,'#conversations');
   await page.locator(`#ib-list [data-ib-event="${mail.id}"]`).click();const who=page.locator('#send-dialog .reply-person').first();await who.waitFor();await who.click();
-  await onPerson(page);heads[`390x844-${scheme}`]=await fromInbox(page,`390 ${scheme}`);
+  await onPerson(page);await fromInbox(page,`390 ${scheme}`);
   await shot(page,'person-from-inbox',390,844,scheme);
   await visibleBack(page).tap();await page.locator('#send-dialog[open] .reply-person').first().waitFor();
   assert.ok(new URL(page.url()).hash.startsWith('#conversations'),'back to the same conversation on mobile');await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}
-if(shots){const {writeFileSync}=await import('node:fs');writeFileSync(`${shots}/head.json`,JSON.stringify(heads,null,1))}
 console.log('ok');

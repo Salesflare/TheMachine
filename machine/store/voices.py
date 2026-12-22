@@ -126,7 +126,7 @@ ANSWERS_CHECKED = 'answers_checked'  # learning_state: the one-time pass over "a
 NOTE_KINDS = ('style', 'fact', 'continue', 'new_ask')
 
 
-# A routine's draft (routines_app.routine_voice_lines): how the owner writes on the channel it may go out on.
+# A routine's draft (machine.app.routines.routine_voice_lines): how the owner writes on the channel it may go out on.
 VOICE_HEAD = ('How the owner writes, per channel. A draft follows the block for the channel it goes out on, plus All; these come '
               "from the owner's own messages and notes. Follow each line as written, no broader:")
 

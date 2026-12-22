@@ -1,4 +1,4 @@
-"""Reorders (routine_templates.py, reorder.py, reorder_app.py, docs/help/routines.md "Templates"): order mail from
+"""Reorders (routine_templates.py, reorder.py, machine/app/reorder.py, docs/help/routines.md "Templates"): order mail from
 Shopify stores is found in plain code, one small model call judges which are order confirmations and lists their items,
 everything it says is checked against the mail, and an item bought at a steady pace becomes one quiet to-do when it is
 nearly due again. Its link opens the store; nothing is bought. Made-up stores and mail only; nothing is sent."""

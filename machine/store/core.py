@@ -484,7 +484,7 @@ class StoreCore:
             # read as fact), the day it stops holding (valid_until, YYYY-MM-DD, through that day) and when it was last said
             # again (confirmed_at: its decay starts over). Past valid_until the condense pass retires it as 'expired:<id>'.
             have_facts = {r[1] for r in db.execute('PRAGMA table_info(facts)')}
-            # source: who told it when it wasn't the owner's own note ('ai:<name>': a connected AI, ai_app.py); NULL: the owner.
+            # source: who told it when it wasn't the owner's own note ('ai:<name>': a connected AI, machine/app/ai_access.py); NULL: the owner.
             # side: a connected AI's fact is in that AI's area (work or personal), so it stays out of the other one's preparations
             # used_at: when a preparation last picked it as close to its to-do (recency order, facts.py LAST_USE); kept_at:
             # the owner edited it or brought it back, so it is theirs (never dropped at facts.py FACTS_LIMIT). Facts kept

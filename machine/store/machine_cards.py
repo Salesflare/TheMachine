@@ -75,6 +75,16 @@ def close_by_itself(db, suggestion_id, why, at):
     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
 
 
+def make_own(db, suggestion_id):
+    """A to-do The Machine made for itself: no thread to read, nothing to plan."""
+    db.execute("UPDATE suggestions SET origin='machine' WHERE id=?", (suggestion_id,))
+
+
+def reword_gone(db, suggestion_ids, title):
+    """What these were about was removed, so their title no longer says it."""
+    db.executemany('UPDATE suggestions SET title=? WHERE id=?', [(title, s) for s in suggestion_ids])
+
+
 def machine_fix_finding(db, suggestion_id):
     """The finding of an open to-do from the computer's logs whose safe fix Do it may run, else None."""
     row = db.execute("SELECT e.metadata FROM suggestions s JOIN events e ON e.id=json_extract(s.event_ids,'$[0]') "
@@ -128,7 +138,7 @@ class MachineCardsStore:
                 return False
             card = self.suggest(source_id, title[:90], body[:699], [cursor.lastrowid], when='now', owner_step=True, _db=db,
                                 work=area == 'work', personal=area == 'personal')
-            db.execute("UPDATE suggestions SET origin='machine' WHERE id=?", (card['id'],))  # no thread to read, nothing to plan
+            make_own(db, card['id'])
             if quiet:
                 db.execute("UPDATE deliveries SET status='cancelled',reminder=0,updated_at=? WHERE suggestion_id=? AND message_id IS NULL",
                            (stamp, card['id']))

@@ -3,7 +3,7 @@ promises that are settled, with how, and a person's or organization's kept summa
 AI adds a record with its details and tags. No table of its own.
 
 Nothing here widens what a connection sees. A promise, summary line or fact goes out only in the connection's area,
-by the rule every other reader of it follows (ai_app.ai_promise_ok, the sides a summary line keeps, facts.area_facts),
+by the rule every other reader of it follows (machine.app.ai_access.ai_promise_ok, the sides a summary line keeps, facts.area_facts),
 and then only when what it rests on may:
 - a settled promise says who, what and due only when its own message isn't held back (_held, as a to-do's sources);
 - words written from messages (why it is settled, a summary line, a note from the owner's own messages) go out only with
