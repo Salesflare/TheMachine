@@ -607,12 +607,7 @@ class Sealer:
             value = json.loads(self.open(text) or '{}')
         except (TypeError, json.JSONDecodeError):
             return {}
-        if not isinstance(value, dict):
-            return {}
-        if raw := _sealed_member(value.get(SEALED_KEY)):
-            value.update(json.loads(self._open(raw)))
-            value.pop(SEALED_KEY, None)
-        return value
+        return open_member(value, self) if isinstance(value, dict) else {}
 
     def open_any(self, value):
         if type(value) is bytes:
@@ -684,6 +679,14 @@ def _envelope(value):
     except (ValueError, AttributeError):
         return None
     return (parsed, raw) if raw else None
+
+
+def open_member(value, sealer):
+    """A JSON object as stored, with what is sealed in it opened in place."""
+    if sealer and (raw := _sealed_member(value.get(SEALED_KEY))):
+        value.update(json.loads(sealer._open(raw)))
+        value.pop(SEALED_KEY, None)
+    return value
 
 
 def _sealed_member(marker):

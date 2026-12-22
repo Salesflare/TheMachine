@@ -675,10 +675,14 @@ def signature_pairs(db, senders, best, known):
         if identifier.startswith('wa:') and identifier[3:].isdigit() and len(identifier) >= 12:
             phones.setdefault(identifier[-9:], []).append(identifier)
     wa_names = {i: name_words(best(i), i) for ids in phones.values() for i in ids}
+    near = {}  # names that match begin with the same two letters (name_match), so only those are compared, not everyone with everyone
+    for w in wa_names.values():
+        if w:
+            near.setdefault(w[0][:2], []).append(w)
     wanted = {}
     for identifier, mails in senders.items():
         words = name_words(best(identifier), identifier)
-        if words and any(name_match(words, w) for w in wa_names.values()):
+        if words and any(name_match(words, w) for w in near.get(words[0][:2], ())):
             wanted[identifier] = [e for _, e in sorted(mails, reverse=True)[:SIGNATURE_MAILS]]
     if not wanted:
         return []
@@ -821,25 +825,16 @@ def link_people(db, event_id, person_ids, at):
         db.execute('UPDATE graph_edits SET n=n+1 WHERE id=1')
 
 
-def _metadata(text):
-    try:
-        m = json.loads(text)
-    except ValueError:
-        return None
-    return m if isinstance(m, dict) else {}
-
-
 def _signals(db, horizon):
     # Signals only: history comes in apart (machine/store/graph_history.py), for people and organizations only
-    rows = db.execute("SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE deleted=0 AND history=0 AND occurred_at>=? "
-                      f"AND kind NOT IN ({','.join('?' * len(BROWSING))}) ORDER BY occurred_at", (horizon, *BROWSING)).fetchall()  # never browsing
-    signals = []
-    for r in rows:
-        try:
-            m = json.loads(r['metadata'])
-        except ValueError:
-            continue
-        signals.append((r['id'], r['account_id'], r['kind'], parse_time(r['occurred_at']), m if isinstance(m, dict) else {}))
+    from machine.graph.reading import Reader
+    raw, reader, signals = db.cursor(), Reader(db), []
+    raw.row_factory = None  # as stored, a row at a time: the reader opens it and keeps what a build reads
+    for event_id, account_id, kind, at, text in raw.execute(
+            "SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE deleted=0 AND history=0 AND occurred_at>=? "
+            f"AND kind NOT IN ({','.join('?' * len(BROWSING))}) ORDER BY occurred_at", (horizon, *BROWSING)):  # never browsing
+        if (m := reader.opened(text)) is not None:
+            signals.append((event_id, reader.same(account_id, account_id), reader.same(kind, kind), parse_time(at), reader.small(kind, m)))
     return signals
 
 
@@ -865,6 +860,7 @@ def _build(db, config, now, team=(), kin=None, locked=True, history=False, still
 
 def _build_in(db, config, now, team, kin, locked, history=False, still=None):
     from machine.graph.identities import history_rows, read_identities
+    from machine.graph.reading import Reader
     from machine.graph.joins import join_identities
     from machine.graph.strength import weigh_contact
     from machine.graph.projects import place_on_projects
@@ -896,12 +892,12 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
         if not locked:  # computing writes nothing to the store, only its temp tables: no lock until the publish
             db.set_authorizer(setup.reads_only)
         before = setup.counters(db, signals_at)  # what this build is computed from (its mark)
-        old = history_rows(((r[0], r[1], r[2], parse_time(r[3]), r[4]) for r in graph_history.rows(db, horizon)), owner, _metadata) if history else []
+        old = history_rows(((r[0], r[1], r[2], parse_time(r[3]), r[4]) for r in graph_history.rows(db, horizon, stored=True)), owner, Reader(db)) if history else []
         past = {r[0] for r in old}
         lap('setup')
         # The passes (machine/graph/), in the order they run: each one reads what the ones before it found; lap times each.
         (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
-         owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past, _metadata))
+         owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past))
         del old  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
         union, manual, manual_people, joined, asked = lap('joins', join_identities(db, per_event, gone, names, keys, senders,
                                                                                    (config.get('booking_links') or {}).values()))
