@@ -141,7 +141,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen() // the Machine on black until the first frame is drawn, no extra wait
+        installSplashScreen() // the Machine on black until the first frame is drawn; WearListScreen goes on from there
         super.onCreate(savedInstanceState)
         WatchStore.init(applicationContext)
         micGranted = hasMicPermission()
