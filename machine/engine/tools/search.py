@@ -12,15 +12,17 @@ import os
 import queue
 import re
 import signal
+import sqlite3
 import subprocess
 import threading
 import time
 import urllib.parse
 import uuid
 
-from machine import openclaw_cli, signin_search
+from machine import openclaw_cli, signin_search, timeutil
 from machine.config import LOG
 from machine.engine import host
+from machine.store import model_use
 
 LAYER = 3
 SECONDS, WORDS, ROWS, SHOWN = 60, 400, 8, 700  # seconds; characters of a search; results; characters of one
@@ -126,7 +128,7 @@ def _model(run, query):
                 raise _failed(f'no answer in {SECONDS} seconds') from None
             continue
         if said['type'] == 'asked':
-            LOG.info('engine search model=%s ms=%s tokens=%s', way.model, said.get('whole_ms'), (said.get('usage') or {}).get('input'))
+            _counted(run, way, said)
         if said['type'] == 'done':
             break
     if said.get('status') != 'ok':
@@ -136,6 +138,16 @@ def _model(run, query):
     except ValueError:  # Unreadable too
         raise _failed('its answer could not be read') from None
     return _told([{'title': r['title'], 'url': r['url'], 'text': r['description'], 'published': r['published']} for r in rows])
+
+
+def _counted(run, way, said):
+    """What the search used belongs to the run. A database that is busy loses the count, never the answer."""
+    run.asked.append(said)
+    try:
+        with run.connect() as db:
+            model_use.asked(db, run.job, timeutil.clock().isoformat(), way, said)
+    except sqlite3.Error as error:
+        LOG.info('engine search not counted error=%s', type(error).__name__)
 
 
 # ------------------------------------------------------------------ a provider set up in OpenClaw

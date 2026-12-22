@@ -1,7 +1,9 @@
 """web_search in our own engine: for the runs that have it in OpenClaw today and no others, by a provider the owner set up
 or the model's own, each a request with nothing in it but the words of the search."""
+import contextlib
 import json
 import os
+import sqlite3
 import sys
 import time
 import unittest
@@ -48,6 +50,14 @@ class Search(Case):
         search._found.clear()
         self.folder = Path(self.home, '.openclaw')
         self.folder.mkdir()
+        self.rows = Path(self.home, 'runs.sqlite')
+        with self.connect() as db:
+            db.execute('CREATE TABLE runtime_calls(run_id,at,provider,model,effort,error,input,cached,output,first_ms,whole_ms)')
+
+    @contextlib.contextmanager
+    def connect(self):
+        with contextlib.closing(sqlite3.connect(self.rows)) as db, db:
+            yield db
 
     def settings(self, found, env=''):
         (self.folder / 'openclaw.json').write_text(json.dumps(found))
@@ -76,14 +86,14 @@ class Search(Case):
         self.assertEqual(owner_settings.of({search.EVERYWHERE: True}, CHATGPT).search, '')
 
     def ask(self, engine, run=None, query='chairs price'):
-        run = run or run_of(tools=('web_search',), way=OPENAI)
+        run = run or run_of(tools=('web_search',), way=OPENAI, asked=[], connect=self.connect)
         with mock.patch.object(host, 'of', lambda config: engine):
             return tools.call(run, 'c', 'web_search', json.dumps({'query': query}))
 
     def test_the_models_own(self):
         self.settings({})
         engine = Engine({'type': 'asked', 'usage': {'input': 9}}, {'type': 'done', 'status': 'ok', 'text': FOUND})
-        said = self.ask(engine, run_of(tools=('web_search',), way=OPENAI, told=('The card says walnut',)))
+        said = self.ask(engine, run_of(tools=('web_search',), way=OPENAI, asked=[], connect=self.connect, told=('The card says walnut',)))
         self.assertEqual(said, '1. Chairs (2026-12-01)\nhttps://chairs.example/a?id=4\nFourteen chairs cost 900 euros.')
         told = engine.started[0]
         self.assertEqual((told['search'], told['tools'], told['items']), (True, [], []))
@@ -106,15 +116,22 @@ class Search(Case):
         fake = FakeModel([{'type': 'web_search_call', 'id': 'ws_1', 'status': 'completed', 'action': {'type': 'search'}}, says(FOUND)], 429)
         self.addCleanup(fake.close)
         way = Route(fake.route.base_url, 'k', 'gpt-6', 'openai')
-        run = run_of(tools=('web_search',), way=way, switched=SimpleNamespace(search='model', off=lambda name: False))
+        run = run_of(tools=('web_search',), way=way, asked=[], connect=self.connect, switched=SimpleNamespace(search='model', off=lambda name: False))
         self.assertIn('Fourteen chairs cost 900 euros.', self.ask(engine, run))
         self.assertEqual(fake.asked[0]['tools'], [{'type': 'web_search'}])
         self.assertIn('did not work', self.ask(engine, run, 'other words'))
         self.assertEqual(len(fake.asked), 2)
+        self.assertEqual([a.get('error') for a in run.asked], [None, 'rate_limited'])
+        with self.connect() as db:
+            self.assertEqual(db.execute('SELECT run_id,model,input,output,error FROM runtime_calls').fetchall(),
+                             [(run.job, 'gpt-6', 100, 5, None), (run.job, 'gpt-6', None, None, 'rate_limited')])
+            db.execute('DROP TABLE runtime_calls')
+        fake.script.append([says(FOUND)])
+        self.assertIn('Fourteen', self.ask(engine, run, 'not counted'))
 
     def test_a_stop_ends_it(self):
         self.settings({})
-        run, engine = run_of(tools=('web_search',), way=OPENAI), Engine()
+        run, engine = run_of(tools=('web_search',), way=OPENAI, asked=[], connect=self.connect), Engine()
         engine.start = lambda *_: setattr(run, 'stopped', True)
         began = time.monotonic()
         self.ask(engine, run)
