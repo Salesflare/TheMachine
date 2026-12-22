@@ -44,9 +44,15 @@ impl Format for Responses {
         } else if !request.instructions.is_empty() {
             body["instructions"] = json!(request.instructions);
         }
-        let tools: Vec<Value> = request.tools.iter().map(|t| json!({"type": "function", "name": t.name, "strict": false, "description": t.description, "parameters": t.parameters})).collect();
+        let mut tools: Vec<Value> = request.tools.iter().map(|t| json!({"type": "function", "name": t.name, "strict": false, "description": t.description, "parameters": t.parameters})).collect();
+        if self.plan && !tools.is_empty() {
+            tools = vec![json!({"type": "namespace", "name": SPACE, "description": "The Machine's tools.", "tools": tools})];
+        }
+        if request.search {
+            tools.push(json!({"type": "web_search"}));
+        }
         if !tools.is_empty() {
-            body["tools"] = if self.plan { json!([{"type": "namespace", "name": SPACE, "description": "The Machine's tools.", "tools": tools}]) } else { json!(tools) };
+            body["tools"] = json!(tools);
             body["parallel_tool_calls"] = json!(true);
             if !request.may_call {
                 body["tool_choice"] = json!("none");

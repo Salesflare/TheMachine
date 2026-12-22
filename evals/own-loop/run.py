@@ -244,7 +244,8 @@ def main():
     p.add_argument('--only', default='')
     p.add_argument('--cases', default='cases.json', help='cases2.json: the fresh ones, for repeated runs')
     p.add_argument('--runs', type=int, default=1, help='how often each case runs, one round after the other')
-    p.add_argument('--reserve', type=int, default=0, help='tokens that must be left under the cap to begin a case')
+    p.add_argument('--part', default='0/1', help='1/3: every third run, from the second on, for runs side by side; each with its own --home, --port, --out and a name behind --relay (…:18080/b)')
+    p.add_argument('--reserve', type=float, default=0, help='tokens (or dollars, when the relay stops at those) that must be left to begin a case')
     p.add_argument('--out', required=True)
     a = p.parse_args()
     if os.environ.get('FAKETIME'):  # libfaketime 0.9.10 breaks Python's own sleep, not a wait
@@ -274,8 +275,10 @@ def main():
     print('started', round(started, 3), 's; idle memory', memory(roots()), 'MB', flush=True)
     try:
         cases = json.loads((HERE / a.cases).read_text())
-        for again, case in ((n, c) for n in range(a.runs) for c in cases):
-            if (case['key'], again) in done or (a.only and case['key'] not in a.only.split(',')):
+        part, parts = map(int, a.part.split('/'))
+        turns = [(n, c) for n in range(a.runs) for c in cases if not a.only or c['key'] in a.only.split(',')]
+        for again, case in turns[part::parts]:
+            if (case['key'], again) in done:
                 continue
             left = json.loads(urllib.request.urlopen(a.relay, timeout=20).read())
             if left['stopped'] or left['left'] < a.reserve:  # never a case that could be cut off in the middle
