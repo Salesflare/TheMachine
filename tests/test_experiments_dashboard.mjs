@@ -44,6 +44,11 @@ try{
   assert.equal(await box.locator('button.primary:visible').count(),1);
   assert.equal(await box.locator('[data-decision=complete],[data-action=complete]').count(),0);  // Mark done would withdraw it
   assert.ok(await box.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  // a page's text that is open stays open when something else on the to-do changes
+  await box.locator('details.xp>summary').first().click();
+  suggestions=[{...proposal,body:'Changed.',title:'2 pages, renamed'},told];await page.evaluate(()=>refresh());
+  await box.locator('h3',{hasText:'renamed'}).waitFor();
+  assert.deepEqual(await box.locator('details.xp').evaluateAll(x=>x.map(d=>d.open)),[true,false,false,false]);
   await live.click();
   await page.waitForFunction(()=>true);await page.waitForTimeout(300);
   assert.deepEqual(posted.shift(),['experiment_approve',{id:'ex_1',digest}]);

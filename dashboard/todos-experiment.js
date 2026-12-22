@@ -1,15 +1,17 @@
 // A lazy part (dashboard_parts.LAZY 'goal', drawn through goalBox): tests of the owner's goals (machine/experiments). Its to-do shows the
 // whole stored design, and its one button sends the digest that came with it, so what is approved is what was shown. On a
 // goal (learning-goals.js): the option in its form, and what runs and was learned.
-const xpList=(title,rows)=>html`<details class="xp"><summary>${title}</summary><div>${rows}</div></details>`,xpPct=v=>Math.round(v*100)+'%';
-function xpPage(p){return xpList(html`<span><strong translate="no">${p.title}</strong><small>${p.where?t('Improves {}',p.where.replace(/^https?:\/\//,'')):t('New page')} · <span translate="no">${p.topic}</span></small></span>`,
- html`<ul translate="no">${p.questions.map(q=>html`<li>${q}</li>`)}</ul><pre class="xp-text" translate="no">${p.text}</pre><button type="button" class="ghost" data-xp-copy>${t('Copy')}</button>`)}
+// What is open stays open when the list draws again: a page's text is read and copied for a while
+const xpOpen=new Set();document.addEventListener('toggle',e=>{const k=e.target.dataset?.xpKey;if(k)xpOpen[e.target.open?'add':'delete'](k)},true);
+const xpList=(key,title,rows)=>html`<details class="xp" data-xp-key="${key}"${xpOpen.has(key)?html` open`:''}><summary>${title}</summary><div>${rows}</div></details>`,xpPct=v=>Math.round(v*100)+'%';
+const xpPage=id=>(p,n)=>xpList(id+n,html`<span><strong translate="no">${p.title}</strong><small>${p.where?t('Improves {}',p.where.replace(/^https?:\/\//,'')):t('New page')} · <span translate="no">${p.topic}</span></small></span>`,
+ html`<ul translate="no">${p.questions.map(q=>html`<li>${q}</li>`)}</ul><pre class="xp-text" translate="no">${p.text}</pre><button type="button" class="ghost" data-xp-copy>${t('Copy')}</button>`);
 function xpBox(s,x){const d=x.design;if(x.result)return html`<p>${s.body}</p>${closed(s)?'':html`<div class="actions"><button type="button" class="primary" data-xp-op="seen" data-id="${x.id}">${t('Done')}</button></div>`}`;
  if(closed(s))return x.state==='running'?html`<p class="note">${t('Started. How it goes shows on your goal.')}</p>`:'';
  const b=d.baseline,rest=[...new Set(Object.values(b.topics))].filter(k=>!b.changed.includes(k)),lot=d.kind==='randomized';
- return html`<p>${d.hypothesis}</p><div class="xp-pages">${d.change.map(xpPage)}</div><p class="note">${d.risks}</p>
- ${xpList(t('What I saw'),html`<ul>${d.evidence.map(e=>html`<li><span translate="no">${e.topic}</span>: ${t('{} is named in {} of the answers',b.brand,xpPct(e.share))}${e.rivals.length?html`<small>${t('Named instead: {}',e.rivals.join(', '))}</small>`:''}${e.cited?.length?html`<small>${t('Sites the answers cite: {}',e.cited.join(', '))}</small>`:''}</li>`)}</ul>`)}
- ${xpList(t('How it’s judged'),html`<ul><li>${t('{} is named in {} of the answers now.',b.brand,xpPct(b.share))}</li><li>${t(lot?'The topics above were drawn by lot. The others stay as they are, to compare: {}.':'Compared with competitors and with the topics that stay as they are: {}.',rest.join(', '))}</li><li>${d.stop}</li>${d.guardrails.map(g=>html`<li>${g}</li>`)}<li>${t('Starting it only starts the measuring. I publish and send nothing.')}</li></ul>`)}
+ return html`<p>${d.hypothesis}</p><div class="xp-pages">${d.change.map(xpPage(x.id))}</div><p class="note">${d.risks}</p>
+ ${xpList(x.id+'saw',t('What I saw'),html`<ul>${d.evidence.map(e=>html`<li><span translate="no">${e.topic}</span>: ${t('{} is named in {} of the answers',b.brand,xpPct(e.share))}${e.rivals.length?html`<small>${t('Named instead: {}',e.rivals.join(', '))}</small>`:''}${e.cited?.length?html`<small>${t('Sites the answers cite: {}',e.cited.join(', '))}</small>`:''}</li>`)}</ul>`)}
+ ${xpList(x.id+'how',t('How it’s judged'),html`<ul><li>${t('{} is named in {} of the answers now.',b.brand,xpPct(b.share))}</li><li>${t(lot?'The topics above were drawn by lot. The others stay as they are, to compare: {}.':'Compared with competitors and with the topics that stay as they are: {}.',rest.join(', '))}</li><li>${d.stop}</li>${d.guardrails.map(g=>html`<li>${g}</li>`)}<li>${t('Starting it only starts the measuring. I publish and send nothing.')}</li></ul>`)}
  <p>${t('Put the pages on your website first.')}</p><div class="actions"><button type="button" class="primary" data-xp-live="${x.id}" data-digest="${x.digest}">${t('It’s live')}</button><button type="button" class="ghost" data-xp-op="another" data-id="${x.id}">${t('Suggest another')}</button></div>`}
 // In a goal's form, there and in Take care of this's sheet: on, with how much AI it may use
 function xpOption(i){const x=i?.experiments,on=x&&x.state!=='off';
@@ -20,8 +22,8 @@ document.addEventListener('change',e=>{if(e.target.name==='experiments')e.target
 function xpGoal(i){const x=i.experiments;if(!x)return '';const paused=x.state==='paused',off=x.state==='off';
  return html`<div class="goal-progress"><div class="xp-head"><strong>${t(paused?'Experiments paused':'Experiments')}</strong>${off?'':html`<button type="button" class="quiet" data-xp-op="${paused?'resume':'pause'}" data-goal="${i.id}">${t(paused?'Resume':'Pause')}</button>`}</div>${x.running.map(r=>html`<div class="xp-head"><span><span translate="no">${r.title}</span><small>${r.line}</small></span><button type="button" class="quiet" data-xp-op="end" data-id="${r.id}">${t('Stop')}</button></div>`)}
  ${x.waiting?html`<span><a href="#card=${x.waiting.id}">${x.waiting.title}</a><small>${t('Waiting for you')}</small></span>`:''}${x.line&&!paused?html`<span>${x.line}</span>`:''}
- ${x.more?.length?xpList(t('Questions to track first'),html`<ul translate="no">${x.more.map(q=>html`<li>${q}</li>`)}</ul>`):''}
- ${x.learned.length?xpList(t('What I learned ({})',x.learned.length),x.learned.map(l=>html`<p><strong translate="no">${l.topics.join(', ')}</strong><br>${l.line}</p>`)):''}</div>`}
+ ${x.more?.length?xpList(i.id+'more',t('Questions to track first'),html`<ul translate="no">${x.more.map(q=>html`<li>${q}</li>`)}</ul>`):''}
+ ${x.learned.length?xpList(i.id+'learned',t('What I learned ({})',x.learned.length),x.learned.map(l=>html`<p><strong translate="no">${l.topics.join(', ')}</strong><br>${l.line}</p>`)):''}</div>`}
 document.addEventListener('click',async e=>{const c=e.target.closest('[data-xp-copy]');if(c){await navigator.clipboard.writeText(c.previousElementSibling.textContent);toast(t('Copied'));return}
  const live=e.target.closest('[data-xp-live]'),b=live||e.target.closest('[data-xp-op]');if(!b)return;b.disabled=true;
  try{const r=await sharePost(live?'experiment_approve':'experiment_change',live?{id:live.dataset.xpLive,digest:live.dataset.digest}:{op:b.dataset.xpOp,...(b.dataset.goal?{goal:Number(b.dataset.goal)}:{id:b.dataset.id})});
