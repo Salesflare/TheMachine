@@ -94,7 +94,7 @@ class Thinking(Brand):
         self.assertEqual(set(design['baseline']['topics'].values()), {e['topic'] for e in design['evidence']})  # only topics with room are compared
         self.assertTrue(set(design['baseline']['topics']) <= set(names))
         self.assertEqual(design['evidence'][0]['rivals'], ['Rival One'])
-        self.assertIn('Only a rise of about', design['risks'])
+        self.assertIn('I can only see a rise of about', design['risks'])
         self.assertEqual((self.model.count('write'), self.model.count('check')), (len(changed), len(changed)))
         self.assertEqual(self.model.count('topics'), 0)  # the service has groups: no turn for it
         self.assertEqual(self.read[0], OWN)

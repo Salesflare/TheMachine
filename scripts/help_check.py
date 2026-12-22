@@ -83,6 +83,7 @@ FEATURES = {
     'friends': ('machine/fleet/friends.py', 'def '),
     'family': ('machine/fleet/family.py', 'def '),
     'ask-to-review': ('machine/fleet/reviews.py', 'def apply_review'),
+    'experiments': ('machine/experiments/ledger.py', 'def propose'),
     'handoffs': ('machine/fleet/requests.py', 'def '),
     'task-pages': ('task_pages.py', 'def '),
     'saved-signins': ('dashboard.html', 'Saved sign-ins'),

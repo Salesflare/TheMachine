@@ -100,7 +100,7 @@ class Off(Case):
 class Approval(Case):
     def test_the_owners_press_starts_exactly_that_once(self):
         found = self.ready()
-        self.assertEqual(self.press(found), {'status': 'started'})
+        self.assertEqual(self.press(found)['status'], 'started')
         row = self.row(found)
         self.assertEqual(row['state'], 'running')
         self.assertEqual(dt.datetime.fromisoformat(row['ends_at']) - dt.datetime.fromisoformat(row['starts_at']), dt.timedelta(days=28))

@@ -768,6 +768,12 @@ is one sealed row (`experiments`) and one to-do.
   done or Not needed on a proposal withdraws it in that same moment, never starts it. So do two weeks, turning the
   feature off, and putting a backup or another computer's data in place.
 - Every start is a line in Activity and a notice on the phone and Telegram.
+- In the app: the option is in the goal's form (`goal_change` with `experiments`: low, normal or high, empty to stop).
+  The to-do draws the stored design it was sent and its button sends the digest that came with it
+  (`dashboard/todos-experiment.js`). After the days it runs plus three, `results.read` gives the verdict once
+  (`judge.judge`), a second to-do says it in a fixed sentence (`results.sentence`), and the goal keeps it. Every seventh
+  day a randomized one is also checked for harm. A result makes room for the next look; topics tested before aren't
+  proposed again.
 
 ### Effective priority
 

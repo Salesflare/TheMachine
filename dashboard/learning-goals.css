@@ -5,11 +5,12 @@
 #facts .goal-ask .fact-edit{grid-template-columns:minmax(0,1fr)}#facts .goal-ask .fact-edit input,#facts [data-goal-form] input,#facts [data-goal-form] select{width:100%;font:inherit}
 #facts .goal-done .grow{color:var(--muted)}
 @media (max-width:620px){#facts .goal-ask{flex-wrap:wrap}#facts .goal-ask>.learn-acts{margin-left:0}}
-#facts .goal-progress,#facts .goal-limits:not([hidden]){display:grid;gap:8px;margin-top:10px}
+#facts :is(.goal-progress,.xp-goal),#facts .goal-limits:not([hidden]){display:grid;gap:8px;margin-top:10px}
 #facts .goal-limits:not([hidden]),#facts .goal-limits textarea{margin-top:0}
-#facts .goal-progress .learn-acts{margin:0;gap:20px}#facts .goal-progress .learn-acts button{padding-inline:0;border-inline-width:0}
-#facts .goal-progress summary{cursor:pointer}
+#facts :is(.goal-progress,.xp-goal) .learn-acts{margin:0;gap:20px}#facts :is(.goal-progress,.xp-goal) .learn-acts button{padding-inline:0;border-inline-width:0}
+#facts :is(.goal-progress,.xp-goal) summary{cursor:pointer}
 #facts [data-goal-form] label{display:grid;gap:4px;color:var(--muted);font-size:var(--fs-sm)}#facts [data-goal-form] label:has(>[hidden]){display:none}
-#facts .goal-progress strong{font-weight:600}
-#facts .goal-progress a{color:inherit;text-decoration:underline}
-@media(max-width:620px){#facts .list>[id^="goal-"]:has(.goal-progress){display:grid;grid-template-columns:1fr}#facts .goal-progress{min-width:0}}
+#facts :is(.goal-progress,.xp-goal) strong{font-weight:600}
+#facts :is(.goal-progress,.xp-goal) a{color:inherit;text-decoration:underline}
+#facts .list>[id^="goal-"]:has(:is(.goal-progress,.xp-goal)){align-items:flex-start}
+@media(max-width:620px){#facts .list>[id^="goal-"]:has(:is(.goal-progress,.xp-goal)){display:grid;grid-template-columns:1fr}#facts :is(.goal-progress,.xp-goal){min-width:0}}

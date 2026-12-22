@@ -377,5 +377,5 @@ def design(goal, account_id, brand, asked, readings, others, site, read, ask, fa
         'guardrails': [i18n.t('It ends early when the topics with a new page clearly drop against the others.')],
         'stop': i18n.t('One look, after {} days. The first {} days don’t count: a page has to be found first.', judge.SETTLE + judge.AFTER, judge.SETTLE),
         'risks': (i18n.t('This is the smaller test: it can show that these topics rose more than the others and than competitors, not that the pages caused it.')
-                  + ' ' if small else '') + i18n.t('Only a rise of about {} points or more shows. Being named more isn’t the same as more customers.', points),
+                  + ' ' if small else '') + i18n.t('I can only see a rise of about {} points or more. Being named more isn’t the same as more customers.', points),
         'steps': ['start']}

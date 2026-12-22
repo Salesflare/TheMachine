@@ -12,7 +12,7 @@ import timeutil
 from machine import todo_kinds
 from machine.actions import OWNER_ACTIONS
 from machine.dashboard_link import dashboard_link
-from machine.experiments import ledger, questions, think, turns
+from machine.experiments import ledger, questions, results, think, turns
 from machine.model_reply import Unreadable
 from machine.owner_error import OwnerError
 from models import background_model, has_model
@@ -34,7 +34,7 @@ class ExperimentsApp:
 
     def experiment_action(self, name, args, owner_dashboard):
         """experiment_approve: {id, digest}. experiment_change: {op: 'on', 'pause', 'resume' or 'stop', goal} for a goal, or
-        {op: 'end', id} for one experiment."""
+        {op: 'end', 'another' or 'seen' (its result), id} for one experiment. A goal is turned on in its own form too (GoalsApp.goal_action)."""
         if not owner_dashboard:
             raise OwnerError('Only the owner starts or changes experiments, on the dashboard')
         if not ledger.on(self.config):
@@ -46,12 +46,18 @@ class ExperimentsApp:
             elif args.get('op') == 'end':
                 row, started = ledger.get(db, args.get('id')), None
                 ledger.end(db, row['id'], ledger.STOPPED if row['state'] == ledger.RUNNING else ledger.DECLINED)
+            elif args.get('op') == 'seen':
+                started = None
+                ledger.read_result(db, args.get('id'))
+            elif args.get('op') == 'another':
+                started = None
+                ledger.another(db, args.get('id'))
             else:
                 started = None
-                ledger.change(db, args.get('goal'), args.get('op'))
+                ledger.change(db, args.get('goal'), args.get('op'), args.get('budget'))
         if started:
             self.experiment_notice(started)
-        return {'status': 'started' if started else 'saved'}
+        return {'status': 'started' if started else 'saved', 'goals': self.goals_view()}
 
     def experiment_notice(self, row):
         """Tell the owner on their phone and Telegram that a test started, as for a result, also while a dashboard is open:
@@ -82,6 +88,7 @@ class ExperimentsApp:
                 ledger.step(db, self.config)
         if not ledger.on(self.config):
             return None
+        self.experiment_results()
         running = self.__dict__.get('_experiments_thread')
         if running and running.is_alive():
             return None
@@ -99,6 +106,28 @@ class ExperimentsApp:
         self._experiments_thread = threading.Thread(target=self.experiment_look, args=(job,), name='experiments', daemon=True)
         self._experiments_thread.start()
         return job['goal']['id']
+
+    def experiment_results(self):
+        """Once a day: what a running experiment told, when its days are over, or that it does harm."""
+        today = timeutil.clock().astimezone(timeutil.local_tz()).date()
+        if self.__dict__.get('_experiments_read') == today:
+            return
+        with self.store.connect() as db:
+            told = [(row['id'], results.read(db, row, today)) for row in ledger.running(db)]
+        for experiment_id, result in told:
+            if result:
+                ledger.finish(self.store, self.config, experiment_id, result)
+        self._experiments_read = today
+
+    def experiment_goals(self, db, view):
+        """What each goal shows of its experiments, on goals_view's answer; `experiments` on the whole says they are on here."""
+        if ledger.on(self.config):
+            view['experiments'] = True
+            for item in view['items']:
+                found = results.goal_view(db, db.execute('SELECT * FROM goals WHERE id=?', (item['id'],)).fetchone())
+                if found:
+                    item['experiments'] = found
+        return view
 
     def experiment_due(self, db):
         """The goal to look at now, with its brand and what it was based on: a week after the last look, and only when its
