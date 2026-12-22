@@ -139,6 +139,43 @@ class Preparation(unittest.TestCase):
         self.assertEqual([c['action'] for c in calls],['start'])
         self.paced();self.assertNotIn('held',self.tap(self.ahead('other')['id'],'tap-free'))
 
+    def test_a_draft_prepared_ahead_leaves_a_long_old_session_and_nothing_else_does(self):
+        from machine.store.decisions import queue_preparation
+        import preparation_state
+
+        def again(chars=120_000, hours=2, choice='prepare_ahead', source='assistant', said=False, covered=True):
+            """A to-do whose first run read `chars`, `hours` ago, and the next run on it: (its first session, that run's request)."""
+            sid=self.ahead(f'long-{chars}-{hours}-{choice}-{said}-{covered}')['id']
+            first=self.q('SELECT job_id FROM preparations WHERE suggestion_id=?',sid)['job_id']
+            self.app.preparation_step(lambda r:{'status':'admitted' if r['action']=='start' else 'pending'})
+            ended=(dt.datetime.now(dt.timezone.utc)-dt.timedelta(hours=hours)).isoformat()
+            with self.store.connect() as db:
+                call={'job_id':first,'call_id':'c1','tool':'assistant_signals'}
+                preparation_state.insert_call(db,{**call,'params':{'action':'events'}},ended)
+                db.execute('UPDATE preparation_calls SET result=? WHERE job_id=?',(json.dumps('x'*chars),first))
+                db.execute("UPDATE preparation_runs SET status='ok',finished_at=? WHERE job_id=?",(ended,first))
+                db.execute("INSERT OR IGNORE INTO runs(id,kind,suggestion_id,code_version,started_at) VALUES(?,'preparation',?,'r',?)",(first,sid,ended))
+                db.execute("UPDATE runs SET steps=? WHERE id=?",(json.dumps({'count':0}) if covered else None,first))
+                db.execute("UPDATE preparations SET status='prepared' WHERE suggestion_id=?",(sid,))
+                for name,what,who in (('chat-said-'+sid,'other','dashboard'),)*said+(('next-'+sid,choice,source),):
+                    db.execute('INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)',(name,sid,what,'',who,timeutil.now()))
+                queue_preparation(db,sid,'next-'+sid)
+            seen=[]
+            self.app.preparation_step(lambda r:seen.append(r) or {'status':'admitted' if r['action']=='start' else 'pending'})
+            start=next(r for r in seen if r['action']=='start')
+            with self.store.connect() as db:  # out of the way of the next one
+                db.execute("UPDATE preparations SET status='prepared'");db.execute("UPDATE preparation_runs SET status='ok',finished_at=?",(timeutil.now(),))
+            return first,start
+        first,start=again()
+        self.assertEqual(start['session_job_id'],start['job_id'])
+        self.assertNotIn('SAME session',start['message'])
+        self.assertEqual(self.q('SELECT session_job_id FROM preparation_runs WHERE job_id=?',start['job_id'])['session_job_id'],start['job_id'])
+        for kept in ({'chars':50_000},{'hours':0.5},{'choice':'accept','source':'dashboard'},{'said':True},{'covered':False}):
+            with self.subTest(kept):
+                first,start=again(**kept)
+                self.assertEqual(start['session_job_id'],first)
+                self.assertIn('SAME session',start['message'])
+
     def test_a_start_the_gateway_declares_over_is_retried_once_under_a_new_run_id(self):
         sid=self.ahead()['id']
         first=self.q('SELECT job_id FROM preparations WHERE suggestion_id=?',sid)['job_id']

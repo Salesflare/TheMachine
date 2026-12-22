@@ -380,6 +380,9 @@ A new signal about something that already has a to-do updates that to-do instead
 
 A preparation can snooze its to-do and schedule a check. The snooze wake queues a new run in the same session with
 the earlier request for context, without treating it as a fresh approval. The normal result delivery follows the run.
+A draft prepared ahead leaves a long, old session (100,000 characters of earlier calls, an hour since its last run)
+and starts one of its own, so the model doesn't read all of it again. Its start holds the earlier results and calls,
+each readable in full. A run you ask for, a retry, a confirmed step and a to-do you chatted in keep their session.
 Waits on others use the review's return schedule unless a run supplies a time or the owner asks for no reminder.
 Old waits without a time are spread over local mornings, at most two per day, overdue first. Return times are read
 in Python on both plain and sealed Machines.
