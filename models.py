@@ -1,5 +1,6 @@
 """Which model OpenClaw runs, whether it can run, and what background work uses: plain functions any module may import
-(they read OpenClaw's own config and `openclaw models status`; nothing of the app's).
+(they read OpenClaw's own config, and which sign-ins work from its Gateway or `openclaw models status`; nothing of the
+app's).
 
 `config` is The Machine's config.json (its `openclaw_config` and `openclaw` say where OpenClaw's config and command
 are; both default to the usual places)."""
@@ -14,6 +15,7 @@ from machine import openclaw_gateway
 from machine import openclaw_cli
 import model_family
 
+AUTH_HELPER = Path(__file__).resolve().parent / 'helpers' / 'model-auth-run.mjs'
 # Without a named Sol, the known Sol for an unrestricted OpenAI route: one every supported OpenClaw knows.
 DEFAULT_BACKGROUND_SOL = 'gpt-6.1-sol'
 UNCACHED_SOL = 'gpt-6.2-sol'
@@ -121,21 +123,26 @@ def main_model():
     return model.strip() if isinstance(model, str) else ''
 
 
-MODEL_READY_SECONDS = {True: 600, False: 60}  # how long one reading of `models status` holds, by its answer
+MODEL_READY_SECONDS = {True: 600, False: 60}  # how long one reading holds, by its answer
+MODEL_UNREAD_SECONDS = 300  # after a `models status` that gave no answer (stopped at the memory ceiling, timed out)
 _model_ready = {}
+_model_unread = {}  # model -> when a background read may try again
 _model_reading = set()  # models whose `models status` is being read in the background now
 _model_lock = threading.Lock()
 
 
 def model_ready(config=None, run=openclaw_cli.run, wait=True):
-    """Whether the main model can run, as `openclaw models status` says (no model call; the same reading a hosted
-    Machine's health report uses): its provider has a sign-in or key, and any provider in use without one is only a
-    fallback's. None when that can't be read. Cached a short while; a not-ready answer for less long.
+    """Whether the main model can run (no model call): its provider has a sign-in or key. The running Gateway says so
+    (_gateway_has); when it doesn't, `openclaw models status` decides, the same reading a hosted Machine's health report
+    uses: any provider in use without one is only a fallback's. None when that can't be read. Cached a short while; a
+    not-ready answer for less long.
 
     wait=None only reads the cache. wait=False never runs the command on the caller's thread (a request answering the status poll: one `openclaw`
     process takes 20 s or more on a busy Machine): the last reading, even an expired one, or None before the first,
     while one background thread reads it again. That read is background work: it skips while another `openclaw`
-    command runs (openclaw_cli.try_run; nothing kept) and the next poll asks again."""
+    command runs (openclaw_cli.try_run; nothing kept) and the next poll asks again. After a `models status` that ran
+    and gave no answer it rests MODEL_UNREAD_SECONDS: the command takes 400 to 520 MB, and on a Machine at its memory
+    ceiling the kernel stopped it and the next poll started it again, every 15 seconds."""
     model = main_model()
     if not model:
         return False
@@ -144,7 +151,7 @@ def model_ready(config=None, run=openclaw_cli.run, wait=True):
         return hit[1]
     if wait:
         return _read_model_ready(model, config, run)
-    if wait is None:
+    if wait is None or time.monotonic() < _model_unread.get(model, 0):
         return hit[1] if hit else None
     with _model_lock:
         start = model not in _model_reading
@@ -160,16 +167,34 @@ def model_ready(config=None, run=openclaw_cli.run, wait=True):
     return hit[1] if hit else None
 
 
+def _gateway_has(config, provider):
+    """Whether the running Gateway has a working sign-in or key for this provider (helpers/model-auth-run.mjs, about
+    100 MB for a second or two). False when it has none, doesn't know or can't be asked: `models status` decides then."""
+    from machine.model_usage import node_bin, node_env  # it imports this module
+    try:
+        result = subprocess.run([node_bin(config or {}), str(AUTH_HELPER)], env=node_env(config or {}), stdin=subprocess.DEVNULL,
+                                capture_output=True, text=True, timeout=30)
+        return provider in json.loads(result.stdout).get('providers', ())
+    except (OSError, ValueError, AttributeError, TypeError, subprocess.TimeoutExpired):
+        return False
+
+
 def _read_model_ready(model, config, run):
     if openclaw_gateway.starting(config):  # its startup cleanup would make a starting Gateway exit (openclaw_gateway.py): the next poll reads
         return None
+    if run in (openclaw_cli.run, openclaw_cli.try_run) and _gateway_has(config, model.split('/')[0]):
+        _model_ready[model] = (time.monotonic() + MODEL_READY_SECONDS[True], True)
+        return True
     try:
         result = run([str((config or {}).get('openclaw') or 'openclaw'), 'models', 'status', '--json'],
                      capture_output=True, text=True, timeout=90)
         data = json.loads(result.stdout)
         missing = {p for p in (data.get('auth') or {}).get('missingProvidersInUse') or [] if isinstance(p, str)}
         fallbacks = {m.split('/')[0] for m in data.get('fallbacks') or [] if isinstance(m, str)}
+    except openclaw_cli.SlotBusy:  # never ran: the next poll asks again
+        return None
     except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired):
+        _model_unread[model] = time.monotonic() + MODEL_UNREAD_SECONDS
         return None
     ready = model.split('/')[0] not in missing and missing <= fallbacks
     _model_ready[model] = (time.monotonic() + MODEL_READY_SECONDS[ready], ready)

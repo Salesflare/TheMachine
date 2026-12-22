@@ -259,6 +259,15 @@ class ChildOOM(unittest.TestCase):
                     child_oom.main(start.call_args.args[0][3:])
                     execvp.assert_called_once_with(args[0], args)
 
+    def test_a_command_the_kernel_stopped_is_named_without_what_it_was_given(self):
+        for code, told in ((-9, 1), (137, 1), (1, 0), (0, 0)):
+            with self.subTest(code), patch.object(sys, 'platform', 'linux'), patch.object(openclaw_cli.LOG, 'warning') as warning, \
+                    patch.object(subprocess, 'run', return_value=subprocess.CompletedProcess([], code)):
+                openclaw_cli.run(['openclaw', 'infer', 'model', 'run', '--prompt', 'private words'], timeout=5)
+                self.assertEqual(warning.call_count, told)
+                if told:
+                    self.assertEqual(warning.call_args.args[0] % warning.call_args.args[1:], f'openclaw command killed command=infer-model code={code}')
+
     def test_openclaw_does_not_use_a_launcher_off_linux(self):
         args = ['openclaw', 'models', 'status']
         with patch.object(sys, 'platform', 'darwin'), patch.object(subprocess, 'run') as start:

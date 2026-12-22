@@ -741,46 +741,57 @@ class VoicesStore:
         Their message counts when it answers the draft (answers), and came after what the to-do is about and after the
         to-do was made (or reached the Machine after that, so the review that made it never saw it). The Machine's own
         sends, reactions and media don't count, and a Not done, Undo or Reopen after that message stands. Returns the
-        ids closed or set waiting."""
-        ids, marked = sorted(self.owner_user_ids), []
+        ids closed or set waiting. It runs after every read that brought messages and takes a second or more on a big
+        mailbox, so it looks without the write lock, and takes it only for the to-dos it found, looking at those again."""
+        with self.connect() as db:
+            found = [row['id'] for row, _, _ in self._answered(db)]
+        if not found:
+            return []
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            rows = db.execute(f"SELECT s.* FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.WAITING_ON_OWNER)} "
-                              'AND s.handled_hint IS NULL AND s.next_action IS NOT NULL '
-                              "AND NOT EXISTS(SELECT 1 FROM action_jobs j WHERE j.suggestion_id=s.id AND j.status NOT IN ('cancelled','blocked'))").fetchall()
-            sent = None
-            for row in rows:
-                draft = next((a for a in next_actions.actions(row['next_action']) if a.get('kind') in DRAFT_EVENT_KINDS
-                              and (next_actions.draft_text(a) or '').strip()), None)
-                if not draft:
-                    continue
-                kind = DRAFT_EVENT_KINDS[draft['kind']]
-                spots = answer_spots(db, kind, self.card_channels(row['id'], db)[1], draft)
-                if not spots['conversations']:
-                    continue
-                # What it is about: its newest message in any conversation, as no judge reads this (evidence_moments.py)
-                newest = Moments(db, json.loads(row['event_ids'] or '[]')).everywhere
-                sent = sent or authorship.MachineSent.load(db)  # another to-do's send in that conversation isn't theirs
-                # After a Not done only what came in since
-                said = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND choice IN ('not_done','undo','reopen')",
-                                  (row['id'],)).fetchone()[0]
-                found = own_answer(db, kind, spots, sent, ids, False, after=newest or row['created_at'], made=row['created_at'], since=said or '')
-                if not found:
-                    continue
+            marked = self._answered(db, found)
+            for row, answer, decision_id in marked:
                 if row['done_when']:  # their part went out, the result it is for hasn't come yet
                     outcomes.wait_for_result(db, row, '', now())
-                    marked.append(row['id'])
                     continue
                 # Their own reply is the to-do's step done: it closes by itself (once for this message, Undo for a day)
-                decision_id = 'handled:' + hashlib.sha256(f"{row['id']}:{[int(found['id'])]}".encode()).hexdigest()[:32]
-                if db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
-                    continue  # closed for this message before and the owner took it back
-                reason, stamp = i18n.t(ANSWERED_ELSEWHERE[kind]), now()
+                reason, stamp = i18n.t(ANSWERED_ELSEWHERE[answer['kind']]), now()
                 db.execute('UPDATE suggestions SET handled_hint=? WHERE id=?',  # Done shows what closed it under the title
-                           (encoded({'reason': reason, 'event_ids': [found['id']], 'at': stamp}), row['id']))
-                outcomes.close_handled(db, row, decision_id, reason, stamp, proof=('done', 'rule:own_answer', 'proven', [found['id']]))
-                marked.append(row['id'])
-        return marked
+                           (encoded({'reason': reason, 'event_ids': [answer['id']], 'at': stamp}), row['id']))
+                outcomes.close_handled(db, row, decision_id, reason, stamp, proof=('done', 'rule:own_answer', 'proven', [answer['id']]))
+        return [row['id'] for row, _, _ in marked]
+
+    def _answered(self, db, only=None):
+        """answered_elsewhere's look: [(the to-do, {id, kind} of the owner's message that answers it, the decision that
+        closes it for that message)]. only: these to-dos' ids."""
+        ids, out, sent = sorted(self.owner_user_ids), [], None
+        rows = db.execute(f"SELECT s.* FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.WAITING_ON_OWNER)} "
+                          'AND s.handled_hint IS NULL AND s.next_action IS NOT NULL AND (? IS NULL OR s.id IN (SELECT value FROM json_each(?))) '
+                          "AND NOT EXISTS(SELECT 1 FROM action_jobs j WHERE j.suggestion_id=s.id AND j.status NOT IN ('cancelled','blocked'))",
+                          (only and 1, json.dumps(only or []))).fetchall()
+        for row in rows:
+            draft = next((a for a in next_actions.actions(row['next_action']) if a.get('kind') in DRAFT_EVENT_KINDS
+                          and (next_actions.draft_text(a) or '').strip()), None)
+            if not draft:
+                continue
+            kind = DRAFT_EVENT_KINDS[draft['kind']]
+            spots = answer_spots(db, kind, self.card_channels(row['id'], db)[1], draft)
+            if not spots['conversations']:
+                continue
+            # What it is about: its newest message in any conversation, as no judge reads this (evidence_moments.py)
+            newest = Moments(db, json.loads(row['event_ids'] or '[]')).everywhere
+            sent = sent or authorship.MachineSent.load(db)  # another to-do's send in that conversation isn't theirs
+            # After a Not done only what came in since
+            said = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND choice IN ('not_done','undo','reopen')",
+                              (row['id'],)).fetchone()[0]
+            found = own_answer(db, kind, spots, sent, ids, False, after=newest or row['created_at'], made=row['created_at'], since=said or '')
+            if not found:
+                continue
+            decision_id = 'handled:' + hashlib.sha256(f"{row['id']}:{[int(found['id'])]}".encode()).hexdigest()[:32]
+            if not row['done_when'] and db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
+                continue  # closed for this message before and the owner took it back
+            out.append((row, {'id': found['id'], 'kind': kind}, decision_id))
+        return out
 
     def drop_wrong_answers_once(self):
         """One time: "answered it themselves" lessons kept before only an answer taught (answers), when the owner's first

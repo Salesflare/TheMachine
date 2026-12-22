@@ -265,6 +265,45 @@ class TaskAppWrite(PressDuringStep, unittest.TestCase):
         self.assertLess(max(holds, default=0), BUSY)
 
 
+class AnsweredElsewhere(PressDuringStep, unittest.TestCase):
+    """The look for to-dos the owner answered themselves runs after every read that brought messages."""
+
+    def setUp(self):
+        super().setUp()
+        chat = lambda n, at, mine: {'account_id': 'phone', 'source_id': f'w{n}', 'kind': 'whatsapp.message', 'occurred_at': at, 'title': 'Sam', 'deleted': False,
+                                    'body': 'Yes, that works for me', 'metadata': {'chat_id': 'c1', 'message_id': str(n), 'from_me': mine}}
+        self.store.commit_page('phone', {}, [chat(1, '2026-11-06T08:00:00+00:00', False)])
+        with self.store.connect() as db:
+            asked = db.execute("SELECT id FROM events WHERE source_id='w1'").fetchone()[0]
+        self.reply = self.store.suggest('reply-chat', 'Answer Sam', 'Asked in a chat', [asked])['id']
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?",
+                       (json.dumps({'kind': 'whatsapp', 'label': 'Send', 'account_id': 'phone', 'chat_id': 'c1', 'body': 'Yes.', 'revision': 'r1'}), self.reply))
+        self.answer = lambda: self.store.commit_page('phone', {}, [chat(2, '2026-11-06T09:30:00+00:00', True)])
+
+    def test_nothing_answered_takes_no_write_lock(self):
+        error, holds, closed = self.press_during(self.store.answered_elsewhere, 0.3)
+        self.assertIsNone(error)
+        self.assertTrue(self.snoozed())
+        self.assertEqual((closed, holds), ([], []))
+
+    def test_an_answer_taken_back_between_the_look_and_the_write_stands(self):
+        self.answer()
+        look, looks = self.store._answered, []
+
+        def then_dismissed(db, only=None):
+            found = look(db, only)
+            if only is None:
+                looks.append([row['id'] for row, _, _ in found])
+                self.store.decide(self.reply, 'dismiss', '', 'dismiss-1', 'dashboard')
+            return found
+        with mock.patch.object(self.store, '_answered', then_dismissed):
+            self.assertEqual(self.store.answered_elsewhere(), [])
+        self.assertEqual(looks, [[self.reply]])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM suggestions WHERE id=?', (self.reply,)).fetchone()[0], 'dismissed')
+
+
 class PassagePass(unittest.TestCase):
     """The embedding step's write takes the lock before it writes: waiting for it while another write holds it is not
     a hold (an implicit transaction kept a read open meanwhile, timed as one, up to the whole busy timeout)."""

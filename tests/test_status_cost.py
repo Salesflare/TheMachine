@@ -323,6 +323,54 @@ class ModelReadyNeverWaits(unittest.TestCase):
             time.sleep(0.01)
         self.assertEqual(len(calls), 2)
 
+    def polled(self, run, times=3):
+        """What `times` polls say, each once the read behind the one before it is done."""
+        said = []
+        for _ in range(times):
+            said.append(models.model_ready({}, run, wait=False))
+            deadline = time.monotonic() + 5
+            while models._model_reading and time.monotonic() < deadline:
+                time.sleep(0.01)
+        return said
+
+    def test_a_read_the_kernel_stopped_is_not_started_again_at_the_next_poll(self):
+        """At the memory ceiling the kernel stopped the command, and each poll started it again, every 15 seconds."""
+        self.addCleanup(models._model_unread.clear)
+        calls = []
+        killed = lambda args, **kw: calls.append(args) or type('R', (), {'stdout': '', 'returncode': -9})()
+        models._model_ready['openai/gpt-6-astra'] = (time.monotonic() - 1, True)
+        self.assertEqual(self.polled(killed), [True] * 3)  # the last reading stands
+        self.assertEqual(len(calls), 1)
+        models._model_unread['openai/gpt-6-astra'] = time.monotonic() - 1  # rested
+        self.polled(killed, 1)
+        self.assertEqual(len(calls), 2)
+
+    def test_a_read_that_never_ran_is_asked_again_at_the_next_poll(self):
+        def busy(args, **kwargs):
+            calls.append(args)
+            raise models.openclaw_cli.SlotBusy('openclaw', 0)
+        calls = []
+        self.assertEqual(self.polled(busy), [None] * 3)
+        self.assertEqual(len(calls), 3)
+
+    def test_the_gateway_answers_and_only_what_it_cannot_say_starts_the_command(self):
+        self.addCleanup(models._model_unread.clear)
+        started = []
+
+        def fake(args, **kwargs):
+            started.append(args)
+            return type('R', (), {'stdout': reply if str(args[-1]).endswith('model-auth-run.mjs') else status, 'returncode': 0})()
+        status = json.dumps({'fallbacks': [], 'auth': {'missingProvidersInUse': ['openai']}})
+        for reply, ready, commands in (('{"providers": ["openai"]}', True, 1), ('{"providers": ["included"]}', False, 2),
+                                       ('{"status": "unavailable"}', False, 2), ('', False, 2)):
+            with self.subTest(reply), patch.object(models.openclaw_gateway, 'starting', return_value=False), \
+                    patch.object(models.subprocess, 'run', fake):
+                started.clear(), models._model_ready.clear()
+                self.assertIs(models.model_ready({}), ready)
+                self.assertEqual(len(started), commands)
+                self.assertIs(models.model_ready({}), ready)  # kept
+                self.assertEqual(len(started), commands)
+
     def test_needs_you_asks_without_waiting(self):
         with patch_everywhere(a, 'model_ready', return_value=None) as ready, patch_everywhere(a, 'main_model', return_value='openai/gpt-6-astra'):
             a.needs_you({'accounts': []})
