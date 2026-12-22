@@ -3,7 +3,10 @@ The delivery worker sends push, Telegram and one email within work hours, by the
 questions (kind 'result'). OpenClaw's OAuth is renewable, so warn only when a check or the broker confirms a lapse.
 
 Claude Code's sign-in can have a fixed end date: send its one email up to three days ahead in that case.
-Email uses the control plane's mailer, like the digest, on hosted or paired Machines."""
+Email uses the control plane's mailer, like the digest, on hosted or paired Machines.
+
+Still signed out REMIND_AFTER later: one more email, with how many messages wait (remind)."""
+import datetime as dt
 import hashlib
 import json
 
@@ -17,7 +20,7 @@ from machine.dashboard_link import dashboard_link
 from machine.delivery.push import push_reach, push_send, quick_web
 from machine.delivery.telegram import fleet_telegram
 from machine.model_usage import telegram_on
-from machine.store.first_look import note_ai_signin_told
+from machine.store.first_look import note_ai_signin_reminder, note_ai_signin_told
 from models import claude_plan_route, oauth_configured, openclaw_model, signin_provider
 import timeutil
 from timeutil import in_hours, local_tz
@@ -27,6 +30,7 @@ CHATGPT_TEXT = 'ChatGPT is signed out, so nothing new gets checked or prepared.'
 OTHER_TEXT = 'Your AI is signed out, so nothing new gets checked or prepared.'
 LAPSE_BODY = 'Nothing new gets checked or prepared until you sign in again.'
 SOON = ('Your Claude sign-in ends today.', 'Your Claude sign-in ends tomorrow.', 'Your Claude sign-in ends in 2 days.')
+REMIND_AFTER = dt.timedelta(days=3)  # after the sign-in's end was told
 
 
 def lapse(found):
@@ -37,12 +41,12 @@ def lapse(found):
 
 
 def told(db, name):
-    row = db.execute('SELECT detail FROM milestones WHERE name=?', (name,)).fetchone()
+    row = db.execute('SELECT detail,at FROM milestones WHERE name=?', (name,)).fetchone()
     try:
         detail = json.loads(row[0]) if row else None
     except (TypeError, ValueError):
         detail = None
-    return detail if isinstance(detail, dict) else {}
+    return {**detail, 'at': row[1]} if isinstance(detail, dict) else {}
 
 
 def signout_text(provider):
@@ -53,9 +57,17 @@ def signout_text(provider):
     return 'Your AI is signed out', OTHER_TEXT
 
 
+def still_text(provider):
+    if provider == 'chatgpt':
+        return 'ChatGPT is still signed out'
+    if provider in ('claude', 'anthropic'):
+        return 'Claude is still signed out'
+    return 'Your AI is still signed out'
+
+
 def mail_text(subject, body, url):
     """The email's headline, effect on work, and how to sign in again."""
-    lines = [subject, body]
+    lines = [subject, *([body] if body else [])]
     if url:  # its own line: the email's button (the control plane's notify_mail.layout)
         lines.append(i18n.t('Sign in again: {}', url))
     return '\n\n'.join(lines)
@@ -70,6 +82,53 @@ def oauth_lapse(config, model, checked, service=None):
     if provider:
         return provider, model_check.oauth_epoch(checked, provider)
     return None, None
+
+
+def signin_url(config):
+    """Where the owner signs in again: the hosted Machine's set-up page, else the dashboard."""
+    manage = str(config.get('manage_url') or '')
+    return manage + '#model' if manage.startswith('https://') else dashboard_link(config)
+
+
+def still_out(app, provider, key):
+    """Whether this same sign-in is still the one that ended, read again now: not signed in again, nor on another AI."""
+    config = app.config
+    if claude_plan_route(config):
+        claude_signin.stale()
+        return provider == 'claude' and lapse(claude_signin.read(config)) == key
+    with app.store.connect() as db:
+        checked = model_check.last(db)
+    # a sign-in that changed since the last check is checked again first
+    return provider == signin_provider(openclaw_model(config)) and (checked or {}).get('stamp') in (None, model_check.sign_in_stamp(config))
+
+
+def remind(app, provider, key, prior, local, mail=None):
+    """The one reminder that a sign-in is still ended, by email only (a phone or Telegram already said it to who looks
+    there). Tried once a day until the mailer took it, then never again for this sign-in: what was sent is kept here
+    and, by the delivery's id, at the control plane, which also holds it back for an account that closed, canceled or
+    paused its Machine (cloud/notify_mail.py). Returns the channels it went to."""
+    config = app.config
+    if not key or prior.get('lapse') != key or prior.get('reminded') == key or prior.get('remind_tried') == local.date().isoformat():
+        return []
+    waited = local - dt.datetime.fromisoformat(prior['at'])
+    if waited < REMIND_AFTER or waited >= REMIND_AFTER + dt.timedelta(days=1) and local.weekday() >= 5:
+        return []  # one that is late (the Machine was off, or runs this for the first time) waits for a working day
+    target = app.notify_mail_target() if app.notify_on('result', 'email') else None
+    if not target or not still_out(app, provider, key):
+        return []
+    name = f'{provider}_signin_told'
+    with app.store.connect() as db:
+        waiting = app.review_waiting(db)[0] if (config.get('review_worker') or {}).get('enabled') else 0
+        note_ai_signin_reminder(db, name, remind_tried=local.date().isoformat())
+    subject = i18n.t(still_text(provider))
+    body = i18n.t('{} messages are waiting to be checked.', waiting) if waiting else ''
+    delivery = hashlib.sha256(f'{provider}-signin-reminder\n{key}'.encode()).hexdigest()[:32]
+    went = bool((mail or notify.mail)(*target, subject, mail_text(subject, body, signin_url(config)), delivery=delivery, kind='signin-reminder'))
+    if went:
+        with app.store.connect() as db:
+            note_ai_signin_reminder(db, name, reminded=key)
+    LOG.info('ai signin reminder sent=%d', went)
+    return ['email'] if went else []
 
 
 def step(app, current=None, push=push_send, telegram=fleet_telegram, mail=None):
@@ -105,11 +164,11 @@ def step(app, current=None, push=push_send, telegram=fleet_telegram, mail=None):
         prior = told(db, name)
         tell = key and prior.get('lapse') != key
         email = target and prior.get('mailed') != mailed
-        if not tell and not email:
-            return []
-        note_ai_signin_told(db, name, local.isoformat(), key if tell else prior.get('lapse'), mailed if email else prior.get('mailed'))
-    manage = str(config.get('manage_url') or '')
-    url = manage + '#model' if manage.startswith('https://') else dashboard_link(config)
+        if tell or email:
+            note_ai_signin_told(db, name, local.isoformat(), key if tell else prior.get('lapse'), mailed if email else prior.get('mailed'))
+    if not tell and not email:
+        return remind(app, provider, key, prior, local, mail)
+    manage, url = str(config.get('manage_url') or ''), signin_url(config)
     title, text = signout_text(provider)
     title, text = i18n.t(title), i18n.t(text)
     body = i18n.t(LAPSE_BODY) if key else i18n.t('Background work will pause when your sign-in ends.')

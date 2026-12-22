@@ -1225,6 +1225,7 @@
  "ChatGPT ended this sign-in. Sign in again.": "ChatGPT ended this sign-in. Sign in again.",
  "ChatGPT is signed out": "ChatGPT is signed out",
  "ChatGPT is signed out, so nothing new gets checked or prepared.": "ChatGPT is signed out, so nothing new gets checked or prepared.",
+ "ChatGPT is still signed out": "ChatGPT is still signed out",
  "ChatGPT limit reached": "ChatGPT limit reached",
  "ChatGPT shows them under your team workspace.": "ChatGPT shows them under your team workspace.",
  "ChatGPT shows them.": "ChatGPT shows them.",
@@ -1395,6 +1396,7 @@
  "Claude and ChatGPT learn with you": "Claude and ChatGPT learn with you",
  "Claude is signed out": "Claude is signed out",
  "Claude is signed out, so nothing new gets checked or prepared.": "Claude is signed out, so nothing new gets checked or prepared.",
+ "Claude is still signed out": "Claude is still signed out",
  "Claude learns with The Machine": "Claude learns with The Machine",
  "Claude results need The Machine Network.": "Claude results need The Machine Network.",
  "Claude sends its result back through The Machine connector. Add it once in claude.ai, Settings, Connectors, Add custom connector:": "Claude sends its result back through The Machine connector. Add it once in claude.ai, Settings, Connectors, Add custom connector:",
@@ -9491,6 +9493,7 @@
  "Your AI is at its usage limit.": "Your AI is at its usage limit.",
  "Your AI is signed out": "Your AI is signed out",
  "Your AI is signed out, so nothing new gets checked or prepared.": "Your AI is signed out, so nothing new gets checked or prepared.",
+ "Your AI is still signed out": "Your AI is still signed out",
  "Your AI key keeps hitting its limits, as free-tier keys do.": "Your AI key keeps hitting its limits, as free-tier keys do.",
  "Your AI key keeps hitting its limits, as free-tier keys do. Use a key with billing turned on.": "Your AI key keeps hitting its limits, as free-tier keys do. Use a key with billing turned on.",
  "Your AI plan sign-in (ChatGPT, Claude) and API keys": "Your AI plan sign-in (ChatGPT, Claude) and API keys",
@@ -10762,6 +10765,10 @@
  "{} messages": {
   "one": "{} message",
   "other": "{} messages"
+ },
+ "{} messages are waiting to be checked.": {
+  "one": "{} message is waiting to be checked.",
+  "other": "{} messages are waiting to be checked."
  },
  "{} messages being checked": "{} messages being checked",
  "{} messages checked": "{} messages checked",

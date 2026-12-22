@@ -1171,12 +1171,13 @@ def evening_compose(done, held, waiting, due, ahead, root='', show_text=True, cl
 
 
 # -- email, through the control plane (hosted and paired Machines)
-def mail(url, token, subject, text, opener=urllib.request.urlopen, delivery=None):
+def mail(url, token, subject, text, opener=urllib.request.urlopen, delivery=None, kind=None):
     """Hand one email (the digest, or what still waits) to the control plane for the account's own address. True when it took it."""
     if not url or not token:
         return False
     request = urllib.request.Request(url.rstrip('/') + '/notify-mail', method='POST',
-                                     data=json.dumps({'subject': subject[:MAIL_SUBJECT], 'text': text[:MAIL_TEXT], **({'delivery': delivery} if delivery else {})}).encode(),
+                                     data=json.dumps({'subject': subject[:MAIL_SUBJECT], 'text': text[:MAIL_TEXT], **({'delivery': delivery} if delivery else {}),
+                                                      **({'kind': kind} if kind else {})}).encode(),
                                      headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
     try:
         with opener(request, timeout=30) as response:
