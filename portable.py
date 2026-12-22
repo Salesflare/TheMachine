@@ -3,10 +3,12 @@
 Linux and macOS use flock and process groups. Windows (where only the tests run natively; The Machine itself
 runs inside WSL2 there) gets the closest equivalent, so the same code imports and behaves the same."""
 import contextlib
+import errno
 import os
 import signal
 import stat
 import subprocess
+import sys
 import time
 
 try:
@@ -66,7 +68,6 @@ def end_group(proc, wait=3):
 def tailscale():
     """The tailscale CLI: on PATH, or inside the Tailscale app on a Mac (which does not put it on PATH)."""
     import shutil
-    import sys
     found = shutil.which('tailscale')
     app = '/Applications/Tailscale.app/Contents/MacOS/Tailscale'
     return found or (app if sys.platform == 'darwin' and os.path.exists(app) else None)
@@ -90,18 +91,71 @@ def home_of_user():
         return os.path.expanduser('~')
 
 
+def allocated(found):
+    """The bytes a file (its os.stat) takes on the disk: its size without the holes of a sparse file."""
+    return min(found.st_size, getattr(found, 'st_blocks', found.st_size) * 512)
+
+
+def data_ranges(handle):
+    """[(start, end)] of an open file that hold data: all of it, or what is between a sparse file's holes where the file
+    system can tell."""
+    found = os.fstat(handle.fileno())
+    ranges, at, size = [], 0, found.st_size
+    if allocated(found) == size or not hasattr(os, 'SEEK_DATA'):
+        return [(0, size)]
+    while at < size:
+        try:
+            start = os.lseek(handle.fileno(), at, os.SEEK_DATA)
+            end = min(os.lseek(handle.fileno(), start, os.SEEK_HOLE), size)
+        except OSError as error:
+            return ranges if error.errno == errno.ENXIO else [(0, size)]  # ENXIO: only a hole from here to the end
+        ranges.append((start, end))
+        at = end
+    return ranges
+
+
+def _reflink(source, target):
+    """One open file made a copy of another that shares its blocks (btrfs, XFS), or False where that can't be."""
+    if sys.platform != 'linux':
+        return False
+    try:
+        fcntl.ioctl(target.fileno(), 0x40049409, source.fileno())  # FICLONE
+        return True
+    except OSError:
+        return False
+
+
+def copy_file(source, target):
+    """shutil.copy2 to a new file, keeping a sparse file's holes: sharing its blocks where the file system can, else only
+    the parts that hold data are written."""
+    import shutil
+    with open(source, 'rb', buffering=0) as data, open(target, 'xb') as out:
+        size = os.fstat(data.fileno()).st_size
+        if not _reflink(data, out):
+            for at, end in data_ranges(data):
+                data.seek(at)
+                out.seek(at)
+                while at < end and (block := data.read(min(1 << 20, end - at))):
+                    out.write(block)
+                    at += len(block)
+            out.truncate(min(size, os.fstat(data.fileno()).st_size))  # a hole at the end, or cut shorter meanwhile
+    shutil.copystat(source, target)
+
+
 def shred(path):
-    """Overwrite a file with zeros, then remove it. Best effort: a copy-on-write file system or an SSD can keep the
-    old blocks, so this is for files that should never stay readable after they are gone, not a guarantee. A file with
-    more than one link (a backup's hard link to it, say) is only unlinked: its bytes are still the other name's."""
+    """Overwrite a file with zeros, where it holds data (not a sparse file's holes), then remove it. Best effort: a
+    copy-on-write file system or an SSD can keep the old blocks, so this is for files that should never stay readable
+    after they are gone, not a guarantee. A file with more than one link (a backup's hard link to it, say) is only
+    unlinked: its bytes are still the other name's."""
     try:
         found = os.lstat(path)
-        size = found.st_size
         if stat.S_ISREG(found.st_mode) and found.st_nlink == 1:
             with open(path, 'r+b', buffering=0) as handle:
-                block, done = b'\0' * (1 << 20), 0
-                while done < size:
-                    done += handle.write(block[:min(len(block), size - done)])
+                block = b'\0' * (1 << 20)
+                for at, end in data_ranges(handle):
+                    handle.seek(at)
+                    while at < end:
+                        at += handle.write(block[:min(len(block), end - at)])
                 os.fsync(handle.fileno())
     except FileNotFoundError:
         return

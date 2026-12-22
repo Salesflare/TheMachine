@@ -348,7 +348,10 @@ message key is never in it, only its copy sealed with the recovery key. Copies o
 go in as snapshots of their own, and only the newest of each kind stays on the disk. A file that is gone by the time it
 is packed is skipped. One that can't be read (a container left it as another user's) is left out, and Settings and
 `assistant backup status` say how many there are; an export names each one. A database or config.json that can't be read
-fails the run.
+fails the run. A sparse file keeps its holes, so its copy takes only the space it really uses. Before a run copies
+anything it checks that the copies fit on the disk the data folder is on (a database is always copied, other files only
+from another file system). When they don't, it stops, and Settings, `assistant backup status` and the to-do below say
+how much free space it needs.
 
 **A journal it can't use stops the restore:** when the newest journal is missing, can't be read, comes from a newer
 version, is incomplete (a list missing, or deletions without the key to match them), is older than the snapshot,
@@ -380,6 +383,7 @@ hour until three days went by without a snapshot. Then you also get one to-do, *
 reason; it closes by itself after the next snapshot. A snapshot counts once it is made: when only the clean-up of older
 ones fails, that waits for the next night. A restic that was cut off (a power cut, a crash) leaves a lock in the
 repository, which each run removes first, only when it is stale (`restic unlock`) and with no other run of ours going.
+What a stopped run had put together is removed when the service starts.
 
 **When:** every night at the quiet hour, plus a small journal within ten minutes of a deletion or a permission
 taken back. The journal holds no content: digests of the people and messages deleted, ids of facts removed, and

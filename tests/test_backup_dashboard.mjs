@@ -25,6 +25,7 @@ const review=[{id:2,why:'kept',setting:'rule',question:'relationships',asked:'Wh
  {id:5,why:'kept',setting:'scope',question:'availability',asked:'When someone is free',what:'Acme Rockets',who:'',now:'only:0,never:1,work_only:off,lists:a1b2c3-0123456789abcdef',back:'only:0,never:1,work_only:on,lists:a1b2c3-0123456789abcdef',can_back:false,unknown:false,work_only:true},
  {id:6,why:'kept',setting:'scope',question:'availability',asked:'When someone is free',what:'Initech',who:'',now:'only:0,never:1,work_only:on,lists:a1b2c3-0123456789abcdef',back:'only:0,never:0,work_only:on',can_back:false,unknown:false,work_only:false}];
 views.reviewed={...on,review};
+views.full={...on,last_failure:{...views.failed.last_failure,error:'Not enough free disk space for this backup. It needs about 45.2 GB free.',needs:'45.2 GB'}};
 // Two files a container left unreadable: said, with when it ran; an older snapshot's clean-up that failed that night is not a failed backup
 views.unreadable={...on,nightly:{...on.nightly,unreadable:2},last_failure:{kind:'clean-up',ok:false,at:on.nightly.at,error:'restic forget failed (exit 11)'}};
 let mode='off',hosted=false;const calls=[];
@@ -129,6 +130,9 @@ try{
   // A failed night says so, without what restic printed
   await open('failed');
   assert.equal(await page.locator(`${row} small`).first().innerText(),'The last backup didn’t finish. It tries again tonight.');
+  await open('full');
+  assert.equal(await page.locator(`${row} small`).first().innerText(),'Not enough free disk space for this backup. It needs about 45.2 GB free.');
+  assert.ok(await fits(page),tag);await shot(page,`backup-full-${tag}`);
   await open('unreadable');
   const said=await page.locator(`${row} small`).first().innerText();
   assert.match(said,/^Last backup .+\. 2 unreadable files left out\.$/);

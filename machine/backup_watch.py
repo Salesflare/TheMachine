@@ -17,8 +17,8 @@ FRESH = dt.timedelta(days=1)
 
 
 def check(on, state, now):
-    """{'status': 'off' or 'current'} (closes the to-do), {'status': 'needs', 'key': one per stretch, 'error'} (makes it), or
-    None when neither is known. `on`: the backup is turned on; `state`: backup.load_state."""
+    """{'status': 'off' or 'current'} (closes the to-do), {'status': 'needs', 'key': one per stretch, 'error', 'needs': the
+    free disk space it takes when that was the reason} (makes it), or None when neither is known. `on`: the backup is turned on; `state`: backup.load_state."""
     if not on:
         return {'status': 'off'}
     last, failed = state.get('nightly') or {}, (state.get('failed') or {}).get('nightly')
@@ -28,13 +28,15 @@ def check(on, state, now):
     age = lambda at: now - dt.datetime.fromisoformat(at)
     if failed['tries'] < TRIES or age(since) < DAYS or age(failed['at']) > FRESH:
         return None
-    return {'status': 'needs', 'key': since, 'error': str(failed.get('error') or '')}
+    return {'status': 'needs', 'key': since, 'error': str(failed.get('error') or ''), 'needs': failed.get('needs')}
 
 
 def card(found):
     """(title, body, signal) of the owner's to-do: plain words, no commands."""
     error = found['error']
-    if 'not installed' in error:
+    if found.get('needs'):
+        why = i18n.t('Not enough free disk space for this backup. It needs about {} free.', found['needs'])
+    elif 'not installed' in error:
         why = i18n.t('restic, the program that makes it, is not on this computer.')
     elif 'recovery key' in error:
         why = i18n.t('The place it goes to no longer opens with this Machine’s recovery key.')

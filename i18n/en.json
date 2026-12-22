@@ -4480,6 +4480,7 @@
  "Not connected. Try again.": "Not connected. Try again.",
  "Not delivered yet": "Not delivered yet",
  "Not done yet": "Not done yet",
+ "Not enough free disk space for this backup. It needs about {} free.": "Not enough free disk space for this backup. It needs about {} free.",
  "Not enough free disk space for this export. It needs about {} free.": "Not enough free disk space for this export. It needs about {} free.",
  "Not enough history yet. I need about {} weeks of numbers.": "Not enough history yet. I need about {} weeks of numbers.",
  "Not enough money on the account": "Not enough money on the account",
