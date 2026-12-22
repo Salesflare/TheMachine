@@ -16,7 +16,7 @@ from unittest import mock
 import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
 import sources
-from machine.store import inbox_state, inbox_threads
+from machine.store import inbox_state, inbox_threads, thread_rows
 from machine.store.conversation import CONTEXT_KEYS
 from machine.web.handler import make_handler
 
@@ -259,7 +259,8 @@ class MessageContext(unittest.TestCase):
             self.assertEqual(self.app.message_context(self.cards['email'], self.ids['m3'])['before'], [])
 
     def test_the_conversation_query_is_fixed_sql_with_the_key_bound(self):
-        """The metadata key and the side never go into the SQL text: one fixed query per side, the JSON path bound."""
+        """What a message carries never goes into the SQL text: one of the fixed queries made at import, per side and known
+        key, with the conversation's id bound."""
         from machine.store import conversation
         seen = []
         with self.app.store.connect() as db:
@@ -272,9 +273,12 @@ class MessageContext(unittest.TestCase):
                     return real(sql, params)
             for side in ('before', 'after'):
                 self.app.store.conversation_ids(Spy(), anchor, side)
-        self.assertEqual([s for s, _ in seen], [conversation._SIDE_SQL['before'], conversation._SIDE_SQL['after']])
-        self.assertTrue(all(p[1:4] == (anchor['kind'], 'whatsapp.call', '$.chat_id') for _, p in seen), 'with its calls (COMPANION)')
-        self.assertNotIn('chat_id', ''.join(conversation._SIDE_SQL.values()))
+        chat = json.loads(anchor['metadata'])['chat_id']
+        reads = [(s, p) for s, p in seen if 'ORDER BY' in s]
+        self.assertEqual([s for s, _ in reads], [conversation._SIDE_SQL['before', 'chat_id', True], conversation._SIDE_SQL['after', 'chat_id', True]])
+        self.assertTrue(all(p[1:4] == (anchor['kind'], 'whatsapp.call', chat) for _, p in reads), 'with its calls (COMPANION)')
+        self.assertTrue(all(p == (chat,) and s in thread_rows._SOME.values() for s, p in seen if 'ORDER BY' not in s))
+        self.assertFalse([s for s, _ in seen if chat in s])
 
     def test_a_chat_id_with_quotes_reads_only_its_chat(self):
         with self.app.store.connect() as db:

@@ -7,6 +7,8 @@ import logging
 import threading
 import time
 
+from machine.timing import StepCpu
+
 LOG = logging.getLogger('personal-assistant')
 ROUND_KEEP_SECONDS = 60  # a round's reads of the owner's own addresses hold this long (Rounds.round_reads)
 ROUND_LOG_SECONDS = 2.0  # a part of the Fleet's round that takes this long is logged (Rounds.timed)
@@ -47,16 +49,21 @@ class Rounds:
 
     def timed(self, part, fn, *args, **kwargs):
         """fn(*args, **kwargs), with one log line when it took ROUND_LOG_SECONDS or more: which part of the Fleet's
-        round, how long and how much it read (what made the Fleet thread busy, 2026-11-10). Never anything it read."""
-        began, read = time.monotonic(), _thread_read()
+        round, how long, how much it read and its CPU time (what made the Fleet thread busy, 2026-11-10). Never anything it read."""
+        began, read, cpu = time.monotonic(), _thread_read(), time.thread_time()
         try:
-            return fn(*args, **kwargs)
+            with self.step_cpu().step(part.replace(' ', '_')):
+                return fn(*args, **kwargs)
         finally:
             took = time.monotonic() - began
             if took >= ROUND_LOG_SECONDS:
                 after = _thread_read()
-                LOG.info('fleet round slow part=%s took=%.1fs read=%s', part, took,
-                         f'{(after - read) / 1e6:.0f}MB' if read is not None and after is not None else '-')
+                LOG.info('fleet round slow part=%s took=%.1fs read=%s cpu=%.1fs', part, took,
+                         f'{(after - read) / 1e6:.0f}MB' if read is not None and after is not None else '-', time.thread_time() - cpu)
+
+    def step_cpu(self):
+        """Where the Fleet thread's CPU goes, over all its rounds (timing.StepCpu)."""
+        return self.__dict__.setdefault('_step_cpu', StepCpu('fleet'))
 
     def my_emails(self):
         """The owner's addresses: theirs in the directory, their accounts', and the ones found as theirs here (aliases,

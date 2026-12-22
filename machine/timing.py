@@ -17,6 +17,7 @@ LAYER = 0  # request timing, shared by web and store
 SLOW_REQUEST_SECONDS = 5.0
 SLOW_WRITE_SECONDS = 2.0
 SLOW_WRITE_WINDOW = 600
+STEP_CPU_SECONDS = 600  # how often a worker's loop says where its CPU went (StepCpu)
 _SLOW_WRITES, _SLOW_WRITE_LOCK = {}, threading.Lock()  # code location -> (last warning, suppressed count)
 _WRITE = re.compile(r'^\s*(?:BEGIN\s+(?:IMMEDIATE|EXCLUSIVE)\b|'
                     r'(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)'
@@ -144,6 +145,36 @@ def close_kept(timing):
     for kept in (timing or {}).pop('kept', {}).values():
         while kept:
             kept.pop().close()
+
+
+class StepCpu:
+    """The CPU time each step of a worker's loop used, one log line every STEP_CPU_SECONDS: which part keeps a worker busy
+    when no single step is slow. `other` is what the loop used outside its steps. Only the worker's own thread counts."""
+
+    def __init__(self, worker):
+        self.worker, self.thread, self.parts, self.rounds = worker, None, {}, 0
+
+    def begin(self):
+        """At the start of each round: the line when it is due."""
+        stamp, cpu, thread = time.monotonic(), time.thread_time(), threading.get_ident()
+        if thread != self.thread:
+            self.thread, self.parts, self.rounds, self.since, self.cpu = thread, {}, 0, stamp, cpu
+        elif stamp - self.since >= STEP_CPU_SECONDS:
+            total = cpu - self.cpu
+            parts = sorted(((k, v) for k, v in self.parts.items() if v >= 0.05), key=lambda p: -p[1])
+            LOG.info('worker cpu worker=%s seconds=%.0f rounds=%d cpu=%.1fs parts=%s', self.worker, stamp - self.since, self.rounds, total,
+                     ','.join(f'{k}:{v:.1f}' for k, v in [*parts, ('other', max(0.0, total - sum(self.parts.values())))]))
+            self.parts, self.rounds, self.since, self.cpu = {}, 0, stamp, cpu
+        self.rounds += 1
+
+    @contextlib.contextmanager
+    def step(self, part):
+        began = time.thread_time()
+        try:
+            yield
+        finally:
+            if threading.get_ident() == self.thread:
+                self.parts[part] = self.parts.get(part, 0.0) + time.thread_time() - began
 
 
 # Small writes a dashboard read makes on the side (a visit counted, a first view marked). A read never waits for the
