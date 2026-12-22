@@ -1014,10 +1014,11 @@ class PreparationApp(PrepStartsApp):
             tail=SAME_SESSION
         try:
             with self.store.connect() as db:
-                if tail and preparation_state.ran_long(db,job):tail+=RAN_LONG
+                if tail and preparation_state.ran_long(db,job):tail+=RAN_LONG;job['told_more']=True
                 images,lines=chat_files.for_run(db,self.config,job.get('decision_id'),job['job_id'],job['suggestion_id'],request['session_job_id']==job['job_id'])
             if images:request['attachments']=images
             tail+=lines
+            if lines:job['told_more']=True  # files of the owner's, or a run to finish: never one turn (one_turn.py)
         except OSError as error:LOG.error('chat files error=%s',type(error).__name__)
         return tail
 
@@ -1048,6 +1049,7 @@ class PreparationApp(PrepStartsApp):
             start.add('evidence',evidence_line(self.config,row['account_ids'] if row else '[]',sources),start_message.HOW_TO_READ)
         except Exception as error:LOG.error('area line error=%s',type(error).__name__)
         start.add('routine',self.routine_change_lines(job),start_message.OWNER)
+        start.add('draft',self.one_turn_left(job),start_message.OWNER)  # what one turn saved since: the session doesn't have it
         return memory
 
     @embeddings.preparing()
@@ -1055,6 +1057,7 @@ class PreparationApp(PrepStartsApp):
     def full_start(self, job, request, start, changing, pool):
         """A preparation's full context in `start` (the instructions, then its blocks by rank); returns what it read of
         what was learned."""
+        with self.store.connect() as db:start.side=self.lookup_area(db,job['suggestion_id'])  # all below is for this side (one_turn.py)
         self.store.note_rule_files(RULE_FILES)
         self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this run gets it (note_history.py)
         memory=self.start_memory(job['suggestion_id'],PROMPT_LIMIT,pool)  # what was learned that this card needs, not all of it

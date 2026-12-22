@@ -1,5 +1,6 @@
 """What a one-turn reply (one_turn.py) may look up once, before its second and last turn: messages by words, someone's
-latest messages, and what is in the calendar on a few days. No Gateway session, no tools for the model: it names what it
+latest messages, listed messages whole, older mail in the mailbox itself, one of the owner's skills, and what is in the
+calendar on a few days. No Gateway session, no tools for the model: it names what it
 needs in a fixed form, and this code reads it, side by side.
 
 The reads are the ones a to-do's own run makes, through App.action with that run's id, so its gates hold (the accounts
@@ -22,13 +23,15 @@ import calendar_busy
 import meeting_titles
 import preparation_state
 import todo_areas
-from machine.app import message_reads
+from machine.app import message_reads, one_turn_start
+from machine.app.mail import SEARCHABLE
 from machine.config import LOG
 from machine.sources import browser_history
 from machine.text import encoded
 from timeutil import local_tz, now
 
 CONFIG = 'one_turn_lookups'
+MAILBOX, IDS, SKILLS = 2, 4, 2  # searches in the mailbox itself; listed messages read whole; skills
 LOOKUP_SECONDS = 12  # all of them together; one that takes longer sends the to-do to the full run
 MOST, DAYS = 4, 7    # searches and people together; days of the calendar
 FOUND = 6            # messages one search or person gives
@@ -56,6 +59,12 @@ def asked(given):
             if text and (what, text) not in out:
                 out.append((what, text))
     out, days = out[:MOST], []
+    for what, most in (('mailbox', MAILBOX), ('skills', SKILLS)):
+        texts = [' '.join(v.split())[:200] for v in given.get(what) if isinstance(v, str)] if isinstance(given.get(what), list) else []
+        out += [(what, t) for t in list(dict.fromkeys(filter(None, texts)))[:most]]
+    ids = [i for i in given.get('ids') if type(i) is int] if isinstance(given.get('ids'), list) else []
+    if ids:
+        out.append(('ids', list(dict.fromkeys(ids))[:IDS]))
     for value in given.get('days') if isinstance(given.get('days'), list) else ():
         try:
             day = dt.date.fromisoformat(value).isoformat()
@@ -130,15 +139,24 @@ class OneTurnLookupApp:
     def one_lookup(self, job, n, what, value, side, marked):
         """One read, journaled. marked: filled with the messages it counted as read by the run."""
         _, ids, area = side
+        if what == 'skills':
+            body = self.one_turn_skill(job, value)
+            return {'skill': value, 'instructions': body} if body else None
         run = {'_prep_run': job['job_id']}
         name, args = {'messages': ('events', {'account_ids': ids, 'query': value, 'semantic': True, 'limit': FOUND}),
                       'people': ('filter_messages', {'account_ids': ids, 'area': area, 'person': value, 'limit': FOUND}),
+                      'ids': ('events', {'account_ids': ids, 'event_ids': value}),
+                      'mailbox': ('events', {'account_ids': self.lookup_mailboxes(ids), 'query': value, 'mailbox': True, 'limit': FOUND}),
                       'day': ('meeting_notes', {'day': value})}[what]
         call = {'job_id': job['job_id'], 'call_id': f'one-turn-lookup-{n}', 'tool': 'assistant_signals'}
         with self.store.connect() as db:
             preparation_state.insert_call(db, {**call, 'params': {'action': name, 'args': args}}, now())
         try:
             result = self.action(name, {**args, **({} if what == 'day' else run)})
+            if result.get('mailbox_errors') or what == 'ids' and result.get('remaining_event_ids'):  # not all of it was read
+                raise RuntimeError('incomplete')
+            if what == 'ids':
+                marked += result.get('events') or ()
             if what == 'messages':
                 marked += result.get('events') or ()
                 if not result.get('events'):  # not one message with all of its words: the nearest ones
@@ -150,6 +168,11 @@ class OneTurnLookupApp:
         with self.store.connect() as db:
             preparation_state.tool_result(db, {**call, 'result': shown, **({} if shown is not None else {'error': 'failed'})}, now())
         return shown
+
+    def lookup_mailboxes(self, ids):
+        """The mailboxes among ids that a search can go into live (App.mailbox_lookup: Gmail's and Outlook's own search,
+        read-only, as a run's own mailbox search; an IMAP one has none)."""
+        return [a['id'] for a in self.config.get('accounts') or [] if a['id'] in ids and a.get('service', 'gmail') in SEARCHABLE and not a.get('shared')]
 
     def lookup_messages(self, result, ids, area):
         """The messages a search gave, through the gates of the start's own messages too (MessageReadsApp.read_rows)."""
@@ -190,6 +213,10 @@ class OneTurnLookupApp:
 
 
 def text(found):
-    """What was found, for the second turn or the full run; None when it is more than FOUND_CHARS."""
-    said = encoded([{'looked_for': {what: value}, 'found': result} for what, value, result in found])
-    return message_reads.UNTRUSTED + '\n' + ai_access.untrusted(said, 'messages') if len(said) <= FOUND_CHARS else None
+    """What was found, for the second turn or the full run; None when it is more than FOUND_CHARS. A skill is the owner's
+    own words, so it stands by itself (its size is its own limit, one_turn_start.SKILL_CHARS)."""
+    said = encoded([{'looked_for': {what: value}, 'found': result} for what, value, result in found if what != 'skills'])
+    if len(said) > FOUND_CHARS:
+        return None
+    own = [f"{one_turn_start.SKILLS}\n\nSkill {r['skill']}:\n<<<\n{r['instructions']}\n>>>" for what, _, r in found if what == 'skills']
+    return '\n\n'.join([*([message_reads.UNTRUSTED + '\n' + ai_access.untrusted(said, 'messages')] if said != '[]' else []), *own])

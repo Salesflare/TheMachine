@@ -66,6 +66,7 @@ class StartMessage:
     def __init__(self, limit, tail=''):
         self.limit, self.tail, self.base, self.blocks = limit, tail, '', []
         self.newer = []  # the messages that came in after the to-do's own (preparation.full_start)
+        self.side = None   # the area the to-do was in when it was put together (one_turn_lookup.lookup_guard)
         self.spans, self.marked = {}, time.monotonic()
 
     def mark(self, name):

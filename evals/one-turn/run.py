@@ -30,7 +30,9 @@ rb = pi.rb
 pi.PREP_TOOLS = (*pi.PREP_TOOLS, 'meeting_notes')  # how a run reads the calendar's days
 POST = rb.post
 import timeutil  # noqa: E402 - the line above puts the app on the path
+from machine import reply_target  # noqa: E402
 from machine.kinds import KINDS  # noqa: E402
+from machine.store import decision_rows  # noqa: E402
 from machine.store.review import remember_name  # noqa: E402
 
 NOW = '2026-12-10T09:00:00+00:00'
@@ -47,10 +49,15 @@ Reply with JSON only: {"winner": "A"|"B"|"tie", "a": <0-5>, "b": <0-5>, "why": "
 
 
 def frozen():
-    text = (HERE / 'cases.json').read_bytes()
-    if hashlib.sha256(text).hexdigest() != (HERE / 'FROZEN').read_text().split()[0]:
-        sys.exit('cases.json differs from FROZEN')
-    return json.loads(text)
+    """Both sets, each as it was frozen: the replies, and the ones with more behind them (make_fuller.py)."""
+    cases = []
+    for line in (HERE / 'FROZEN').read_text().splitlines():
+        digest, name = line.split()
+        text = (HERE / name).read_bytes()
+        if hashlib.sha256(text).hexdigest() != digest:
+            sys.exit(f'{name} differs from FROZEN')
+        cases += json.loads(text)
+    return cases
 
 
 def utc(stamp):
@@ -130,7 +137,46 @@ def seed(A, case, folder):
     sid = store.suggest('eval:' + case['key'], case['title'], case['body'], ids)['id']
     if newer:
         add(newer)
+    if case.get('skill'):
+        import skills
+        k = case['skill']
+        skills.Skills(store.connect, folder).save(None, k['name'], k['description'], k['body'])
+
+    def mailbox(accounts, query, limit=5):
+        """The mailbox's own search: what only it has, when one of the words is in it."""
+        words = [w.split(':')[-1].strip('"()') for w in query.lower().split()]
+        rows = [event('gmail', m, f'old{n}', case['key'], f'old{n}') for n, m in enumerate(case.get('mailbox') or ())
+                if any(w in ' '.join(map(str, m)).lower() for w in words if len(w) > 2)] if 'gmail' in accounts else []
+        if rows:
+            add(rows)
+        with store.connect() as db:
+            return [r[0] for r in db.execute('SELECT id FROM events WHERE source_id LIKE ?', (case['key'] + '-old%',))], {}
+    app.mailbox_lookup = mailbox
+    for n, run in enumerate(case.get('before') or ()):
+        earlier(app, sid, run, ids[-1], n)
     return app, sid
+
+
+def earlier(app, sid, run, answers, n):
+    """A Do it that ran before: its saved draft and what the owner said to it. The next press starts a session of its own."""
+    import preparation_state
+    app.config['one_turn_replies'] = False
+    app.store.decide(sid, 'accept', '', f'eval-before-{n}', 'dashboard')
+    sent = []
+    app.preparation_step(lambda request: sent.append(request) or {'status': 'admitted'})
+    job = sent[0]['job_id']
+    found = app.message_reply_target({'event': answers})[2]
+    args = {'suggestion_id': sid, 'job_id': job, 'outcome': 'needs_you', 'needs': 'check the draft and send it', 'body': run['note'],
+            'next_actions': [{**reply_target.fields(found), 'label': 'Send reply', 'body': run['draft']}]}
+    app.action('prepare', args)
+    call = {'job_id': job, 'call_id': f'before-{n}', 'tool': 'assistant_signals'}
+    with app.store.connect() as db:
+        preparation_state.insert_call(db, {**call, 'params': {'action': 'prepare', 'args': args}}, NOW)
+    with app.store.connect() as db:
+        preparation_state.tool_result(db, {**call, 'result': {'status': 'prepared'}}, NOW)
+        preparation_state.end_run(db, job, 'ok', NOW)
+        preparation_state.no_session(db, job)
+        decision_rows.write(db, f'eval-said-{n}', sid, 'other', run['said'], 'dashboard', NOW, who=('owner', 'dashboard'))
 
 
 def left(app, sid):
@@ -187,7 +233,7 @@ def judged(case, old, new, base, key, model, spend):
     a, b = (new, old) if flip else (old, new)
     page = {'now': 'Thursday 2026-12-10, 10:00', 'owner': 'Robin Hale, Northfold (a studio of eight people in Ghent)', 'facts': case['facts'], 'rules': case['rules'],
             'to-do': {'title': case['title'], 'body': case['body']}, 'channel': case['channel'], 'cc': case['cc'], 'messages': case['m'], 'newer messages': case['newer'],
-            'a search would find': case['else'], 'a right result': case['want'], 'A': a['result'], 'B': b['result']}
+            'a search would find': case['else'] + case.get('mailbox', []), 'an earlier result, and what the owner said to it': case.get('before'), 'the owner\'s skill': case.get('skill'), 'a right result': case['want'], 'A': a['result'], 'B': b['result']}
     reply = rb.post(base, key, {'model': model, 'input': JUDGE + json.dumps(page, ensure_ascii=False), **({'reasoning': {'effort': 'low'}} if model.startswith('gpt-') else {}), 'max_output_tokens': 3000})
     spend.add('judge:' + model, reply.get('usage') or {})
     text = rb.text_of(reply)

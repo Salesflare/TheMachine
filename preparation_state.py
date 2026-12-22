@@ -208,15 +208,15 @@ def start_over(db, job_id, stamp):
     old one read isn't the new one's (machine/app/one_turn.py: the to-do moved to another area meanwhile)."""
     again = uuid.uuid4().hex
     end_run(db, job_id, 'aborted', stamp)
-    db.execute("UPDATE preparations SET job_id=?,session_job_id='',status='queued',started_at=NULL,retry_at=NULL,error=NULL,updated_at=? WHERE job_id=?",
+    db.execute("UPDATE preparations SET session_job_id=CASE WHEN session_job_id=job_id THEN '' ELSE session_job_id END,job_id=?,status='queued',started_at=NULL,retry_at=NULL,error=NULL,updated_at=? WHERE job_id=?",
                (again, stamp, job_id))
     return again
 
 
 def no_session(db, job_id):
-    """The preparation ended with no session to carry on (machine/app/one_turn.py): the next run starts its own. '' says
-    so: NULL is filled in as the service starts."""
-    db.execute("UPDATE preparations SET session_job_id='' WHERE job_id=?", (job_id,))
+    """The preparation ended with no session of its own (machine/app/one_turn.py): the next run starts one. '' says so:
+    NULL is filled in as the service starts. An earlier session the to-do has stays: its chat goes on in that."""
+    db.execute("UPDATE preparations SET session_job_id='' WHERE job_id=? AND session_job_id=job_id", (job_id,))
 
 
 def event_ids(values):
