@@ -9,7 +9,7 @@ translated: a2b74e4831832977
 ---
 ## O que ele faz
 
-Receba suas tarefas no Telegram, por um bot só seu, dentro do seu [horário de trabalho](work-hours.md). Cada uma vem com os botões do painel: **Fazer**, **Adiar**, **Pedir mudanças**, **Marcar como feita**, **Não precisa** e **Enviar** para uma mensagem preparada. Para a The Machine ler os seus chats do Telegram, veja [Chats do Telegram](telegram-chats.md).
+Receba suas tarefas no Telegram, por um bot só seu, dentro do seu [horário de trabalho](work-hours.md). Cada uma vem com os botões do painel: **Fazer**, **Adiar**, **Pedir mudanças**, **Marcar como feita**, **Não precisa** e **Enviar** para uma mensagem preparada. Para a The Machine ler os seus chats do Telegram, veja [Conversas do Telegram](telegram-chats.md).
 
 É opcional: o app de celular envia as mesmas tarefas como notificações.
 
