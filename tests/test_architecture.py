@@ -450,7 +450,7 @@ OTHER_WRITERS = {
     'network_request_nodes': {'machine/fleet/network.py'},
     'org_edits': {'crm.py', 'crm_import.py'},
     'org_profiles': {'enrichment.py', 'sandbox/load.py'},
-    'outbox': {'next_actions.py', 'telegram_mirror.py'},
+    'outbox': {'telegram_mirror.py'},
     'person_edits': {'contact_share.py', 'crm_import.py'},
     'person_orgs': {'crm_import.py'},
     'person_photos': {'enrichment.py'},

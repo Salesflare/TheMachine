@@ -504,8 +504,9 @@ the organization's role.
 ### On a person's page
 
 - **Names.** Edit on a person's or organization's page, or Rename on a project's (owner only). A name is kept in
-  `graph_names` and wins over the names in their messages; an empty one gives that back. Renaming a project to another
-  project's name joins the two.
+  `graph_names` and wins over the names in their messages; an empty one gives that back. A project can't take
+  another project's name, finished ones included: the message names the one that has it. Merge joins two projects,
+  with Undo.
 - **Fleet, Family and Friends.** Someone in one of your Fleets, your Family or your Friends gets a small marker ("Has a
   Machine · Work Fleet (Acme) · Friend"). See [In your Graph](fleet.md#in-your-graph) (`graph.fleet_marks`,
   `graph.with_fleet`).

@@ -416,7 +416,7 @@ const graphEvents=(n,title='Timeline')=>{if(n.head_only)return html`<section cla
  const up=[...(tl?.upcoming||[]),...(n.recent||[]).filter(e=>Date.parse(e.occurred_at||e.at)>soon&&!(tl?.upcoming||[]).some(u=>u.id===e.id))].map(e=>e.occurred_at?e:{...e,occurred_at:e.at}).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at));
  const chips=tl?.sources&&Object.keys(tl.sources).length>1?subTabs('Show','data-tl-source',[{id:'',label:'All',badge:tl.total},...Object.keys(TL_SOURCES).filter(k=>tl.sources[k]).map(k=>({id:k,label:TL_SOURCES[k],badge:tl.sources[k]}))],tl.source||''):'';
  const sw=whoseSwitch(tl),head=count=>html`<div class="section-head"><h2>${title}</h2>${count?html`<span class="count">${count}</span>`:''}${sw}</div>`;
- const soonBox=up.length?html`<div class="ge-soon"><h3 class="ge-day">Coming up</h3><div class="ge-group">${up.map((e,i)=>soonRow(n,e,i>=GE_SOON?' hidden':''))}</div>${up.length>GE_SOON?html`<button type="button" class="ghost ge-more" data-ge-soon>Show all upcoming</button>`:''}</div>`:'';
+ const soonBox=up.length?html`<div class="ge-soon"><h3 class="ge-day">Coming up</h3><div class="ge-group">${up.map((e,i)=>soonRow(n,e,i>=GE_SOON&&!tl?.soon?' hidden':''))}</div>${up.length>GE_SOON&&!tl?.soon?html`<button type="button" class="ghost ge-more" data-ge-soon>Show all upcoming</button>`:''}</div>`:'';
  if(!all.length)return tl||up.length||sw?html`<section class="graph-timeline">${head(0)}${chips}${soonBox}${all.length||up.length?'':html`<p class="graph-sub muted ge-empty">Nothing here yet.</p>`}</section>`:'';
  let last='',h='';const shown=tl?Math.max(GRAPH_ROWS,tl.shown||0):GRAPH_ROWS;
  const runs=graphRuns(all);
@@ -440,6 +440,12 @@ const graphEvents=(n,title='Timeline')=>{if(n.head_only)return html`<section cla
   h=html`${h}${html`<article class="graph-event" data-event="${e.id}"${meetingAttr(e)} tabindex="0" aria-label="${src?t(src)+': ':''}${t(head)}"${later}>${sourceIcon(e.kind)}<div class="ge-main"><div class="ge-head"><h4 title="${e.title}">${head}</h4>${state}${shareChip(e)}<time datetime="${e.occurred_at}">${e.all_day?'All day':graphTime(d)}</time></div>${e.preview||meetingMarks(e)?html`<p class="ge-preview">${meetingMarks(e)}${by?html`<b>${by}</b>`:''}${e.preview||''}</p>`:''}${byTeam}${tlLink(e)?html`<p class="ge-note">${tlLink(e)}</p>`:''}${e.probable?html`<p class="ge-note">Probably part of it</p>`:''}</div></article>`}`});
  const more=runs.length>shown||tl?.next;
  return html`<section class="graph-timeline">${head(tl?(tl.source?tl.sources?.[tl.source]:tl.total)||runs.length:runs.length)}${chips}${soonBox}<div class="graph-events">${h}</div></div>${more?html`<button type="button" class="ghost ge-more" data-ge-more>Show more</button>`:''}</section>`};
+// A quiet refresh brings the first page again: the rows loaded past it stay under it, as many show as did, and the next
+// page starts as much further down as new ones came in on top
+function graphTlKeep(n){const was=graphTl.page,a=was?.timeline,b=n.timeline,key=e=>[e.type,e.id,e.occurred_at]+'',have=new Set(n.recent.map(key));
+ if(!a||was.id!==n.id||a.source!==b.source||a.whose!==b.whose)return;b.shown=a.shown;b.soon=a.soon;
+ const at=was.recent.findLastIndex(e=>have.has(key(e))),rest=was.recent.slice(at+1);if(at<0||!rest.length)return;
+ n.recent=[...n.recent,...rest];b.next=a.next&&String(+a.next+n.recent.length-was.recent.length)}
 // Show more: the rows already here first, then the next page; a source chip reloads the list for that source.
 async function graphTlLoad(source,more){const n=graphTl.page;if(!n||graphTl.loading)return;graphTl.loading=true;
  try{const tl=n.timeline,cursor=more?tl.next:'';const {items,...got}=await request('api/graph/timeline'+tlQuery(n.id,source)+(cursor?'&cursor='+encodeURIComponent(cursor):''));

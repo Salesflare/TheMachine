@@ -563,6 +563,34 @@ class Sending(unittest.TestCase):
         self.assertEqual(ss.sealer(self.account['store']).open(rows_[0]['text']), 'Yes, I am in.')
         self.assertIn('Signal message sent', str(a.card(self.row())))
 
+    def test_send_again_after_a_refusal_goes_with_the_new_approval_only(self):
+        self.ready()
+        confirm = lambda key: self.app().action('confirm_action', {'suggestion_id': self.sid, 'revision': self.row()['next_action']['revision'],
+                                                                   'approval_id': key}, owner_dashboard=True)
+
+        def mirror(sql):
+            with ss.connect(self.account['store']) as db:
+                db.execute(sql + " WHERE status='queued'")
+        ticks = iter(range(0, 100000, 5))
+        refuse = signal_send.SignalTransport(self.config, clock=lambda: next(ticks),
+                                             sleep=lambda _: mirror("UPDATE signal_outbox SET status='failed', error='rpc:-1', done_at='x'"))
+        accept = signal_send.SignalTransport(self.config, clock=lambda: next(ticks),
+                                             sleep=lambda _: mirror(f"UPDATE signal_outbox SET status='sent', sent_at={NOW_MS + 100}"))
+        confirm('first-tap')
+        self.assertEqual(self.app().action_step(refuse), 'failed')
+        with self.store.connect() as db:
+            job = dict(db.execute('SELECT * FROM action_jobs').fetchone())
+        action = json.loads(job['payload'])
+        self.assertEqual(accept.send(action, job), {'rejected': 'rpc:-1'})  # the same approval never goes twice
+        confirm('second-tap')
+        self.assertEqual(self.app().action_step(accept), 'sent')
+        self.assertEqual([(r['status'], r['error']) for r in self.outbox()], [('sent', None)])
+        for status in ('sending', 'sent'):
+            with ss.connect(self.account['store']) as db:
+                db.execute('UPDATE signal_outbox SET status=?', (status,))
+            accept.send(action, {**job, 'approval_id': 'third-tap'})
+            self.assertEqual(self.outbox()[0]['status'], status)
+
     def mirror_sends(self):
         with ss.connect(self.account['store']) as db:
             db.execute("UPDATE signal_outbox SET status='sent', sent_at=? WHERE status='queued'", (NOW_MS + 100,))

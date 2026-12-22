@@ -317,6 +317,21 @@ class MessageReply(unittest.TestCase):
         self.assertEqual(self.window('wa1'), {'kind': 'whatsapp', 'to': 'Robin', 'follow_up': False, 'reply_thread': chat})
         self.assertEqual((self.prompts, self.todos()), ([], []))  # opening it drafts nothing and makes no to-do
 
+    def test_a_name_two_conversations_share_is_nobodys_alone(self):
+        # what an older browser kept under a chat's name goes back only where it can't be another's (replyOld)
+        self.assertEqual(self.window('wa1', named=True), {'alone': False}, 'no name to go by')
+        later = '2026-10-19T09:00:00+00:00'
+        self.store.commit_page('wa', {}, [
+            event('wa', 'wa2', 'whatsapp.message', later, 'Robin', 'Still on?', sender_display='Robin', chat_id='3161@s.whatsapp.net', chat_name='Robin', message_id='M2'),
+            event('wa', 'wa3', 'whatsapp.message', later, 'Kim', 'Hi', sender_display='Kim', chat_id='3162@s.whatsapp.net', chat_name='Kim', message_id='M3')])
+        with self.store.connect() as db:
+            self.ids.update({r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')})
+        self.assertEqual(self.window('wa2', named=True), {'alone': True}, 'one chat, however many messages')
+        self.store.commit_page('wa', {}, [event('wa', 'wa4', 'whatsapp.message', later, 'Robin', 'Hello', sender_display='Robin',
+                                                chat_id='3163@s.whatsapp.net', chat_name='Robin', message_id='M4')])
+        self.assertEqual(self.window('wa2', named=True), {'alone': False})
+        self.assertEqual(self.window('wa3', named=True), {'alone': True})
+
     def test_the_window_shows_the_photo_of_the_one_person_it_is_with(self):
         # the Graph's photo of the person, saved on this Machine, a chat's or an email's; none for a group, a guess or an
         # outside link
