@@ -139,7 +139,7 @@ def _moment(value):
     except ValueError:
         raise OwnerError('Give start and end as a date and time with its offset, like 2026-10-27T16:00:00+01:00') from None
     if shown and f'{stamp:%a}' != shown['day']:
-        raise ValueError(f'{stamp.date()} is a {stamp:%A}, not {shown["day"]}: which day is meant?')
+        raise ValueError(f'start or end says {shown["day"]}, but {stamp.date()} is a {stamp:%A}')
     if stamp.tzinfo is None:
         raise OwnerError(f'Give start and end with a time zone offset, like {stamp.replace(tzinfo=local_tz()).isoformat()}')
     return stamp
