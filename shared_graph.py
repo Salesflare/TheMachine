@@ -47,12 +47,12 @@ from machine.timing import _REQUEST_TIMING
 from machine.fleet import network_crypto as nc
 import own_addresses
 import project_about
-import security_levels
 import shared_graph_kept
 import shared_graph_lines
 import shared_graph_copies
 from shared_graph_lines import unique_lines
 import shared_graph_logos as logos
+from machine.fleet import graph_parts as parts
 import shared_graph_photos as photos
 from shared_graph_logos import team_logo
 import shared_graph_since as incremental
@@ -2222,7 +2222,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         # One snapshot for all chains at once, the whole team's first: a teammate catching up gets the newest one for them
         if snapshot:  # organization logo pictures go with records only once (shared_graph_logos.py)
             out_records, logo_state = logos.snapshot_records(records, state, base_to, kv)
-            header = self._put(group, me, 'snapshot', {'kv': kv, 'records': out_records, 'threads': listed}, base_to, kv=kv) if base_to else None
+            header = parts.put_records(self, group, me, 'snapshot', {'kv': kv, 'records': out_records, 'threads': listed}, base_to, kv=kv) if base_to else None
             if base_to and not header:
                 return
             state.update(snapshot_at=time.time(), to=base_to, kv=kv, last=header and header['seq'], removals=cut[1], **logo_state)
@@ -2231,8 +2231,8 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
             removed = [k for (kind, k) in before if kind == 'record' and k not in hashes]
             out_records, more, logo_state = logos.delta_records(records, changed, state)
             if base_to and (changed or removed or more or set(listed) != set(state.get('threads') or [])):
-                header = self._put(group, me, 'delta', {'kv': kv, 'prev': state.get('last'), 'records': out_records,
-                                                         'removed': removed, 'threads': listed}, base_to, kv=kv)
+                header = parts.put_records(self, group, me, 'delta', {'kv': kv, 'prev': state.get('last'), 'records': out_records,
+                                                                      'removed': removed, 'threads': listed}, base_to, kv=kv)
                 if not header:
                     return
                 state.update(last=header['seq'], **logo_state)
@@ -2245,8 +2245,8 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
             st = kept.get(chain) or {}
             if snapshot:
                 c_out, logo_state = logos.snapshot_records(c['records'], st, c['to'], kv)
-                header = self._put(group, me, 'snapshot', {'kv': kv, 'records': c_out, 'threads': c_listed}, c['to'],
-                                   kv=kv, only=True, tag=chain)
+                header = parts.put_records(self, group, me, 'snapshot', {'kv': kv, 'records': c_out, 'threads': c_listed}, c['to'],
+                                           kv=kv, only=True, tag=chain)
                 if not header:
                     complete = False
                     continue
@@ -2256,38 +2256,58 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                 removed = [rid for rid in st.get('hashes') or {} if rid not in c_hashes]
                 c_out, more, logo_state = logos.delta_records(c['records'], changed, st)
                 if changed or removed or more or c_listed != st.get('threads'):
-                    header = self._put(group, me, 'delta', {'kv': kv, 'prev': st.get('last'), 'records': c_out,
-                                                             'removed': removed, 'threads': c_listed}, c['to'], kv=kv, only=True, tag=chain)
+                    header = parts.put_records(self, group, me, 'delta', {'kv': kv, 'prev': st.get('last'), 'records': c_out,
+                                                                          'removed': removed, 'threads': c_listed}, c['to'], kv=kv, only=True, tag=chain)
                     if not header:
                         complete = False
                         continue
                     st.update(last=header['seq'], **logo_state)
             out[chain] = {**st, 'threads': c_listed, 'hashes': c_hashes}
         self.set_meta('graph_chains:' + fleet, out)
-        budget = self._budget()
+        budget, behind = self._budget(), parts.Behind(self, fleet)
         try:
             for tag in sorted(bodies, key=lambda t: bodies[t]['at'], reverse=True):  # the newest first
-                if before.get(('thread', tag)) == thread_hashes[tag]:
+                if before.get(('thread', tag)) == thread_hashes[tag] or behind.waits(tag, thread_hashes[tag]):
                     continue
                 if budget <= 0:
                     complete = False
                     break
-                extra = {'only': True} if only(tag) else {}
-                body, used = self._with_files(group, me, recipients[tag], tag, bodies[tag], thread_files.get(tag) or [], before, budget - 1,
-                                              mark(tag), extra)
+                extra, missing = {'only': True} if only(tag) else {}, None
+                try:
+                    body, used = parts.with_files(self, group, me, recipients[tag], tag, bodies[tag], thread_files.get(tag) or [], before,
+                                                  budget - 1, mark(tag), extra)
+                except parts.NoFiles as error:  # one message's attachments never hold up the older threads
+                    if not behind.failed(tag, thread_hashes[tag], error.gone):
+                        complete = complete and behind.waits(tag, thread_hashes[tag])
+                        continue
+                    missing = error
+                    body, used = parts.with_files(self, group, me, recipients[tag], tag, bodies[tag], thread_files.get(tag) or [], before,
+                                                  budget - 1, mark(tag), extra, without=True)
                 if body is None:
                     complete = False
                     break  # the budget is spent halfway through its files: the rest next round
-                self._put(group, me, 'mail', body, recipients[tag], tag=tag, **extra)
+                try:
+                    self._put(group, me, 'mail', body, recipients[tag], tag=tag, **extra)
+                except ValueError as error:
+                    if getattr(error, 'code', None) != 413 or not behind.refused(tag, thread_hashes[tag]):
+                        raise
+                    LOG.info('shared graph thread too large fleet=%s', fleet)  # this one only: the older ones go on
+                    continue
+                if missing:
+                    behind.without_files(tag, missing.gone)
+                else:
+                    behind.went(tag)
                 budget -= used + 1
                 with self.connect() as db:
-                    db.execute('INSERT OR REPLACE INTO share_out(fleet,kind,key,hash,at) VALUES(?,?,?,?,?)', (fleet, 'thread', tag, thread_hashes[tag], now()))
+                    db.execute('INSERT OR REPLACE INTO share_out(fleet,kind,key,hash,at) VALUES(?,?,?,?,?)',
+                               (fleet, 'thread', tag, ('-' if missing else '') + thread_hashes[tag], now()))
         except Exception as error:  # noqa: BLE001 - the Network's own limit, or away: what went is kept, the rest next round
             complete = False
             LOG.info('shared graph threads paused fleet=%s error=%s', fleet, type(error).__name__)
         with self.connect() as db:
             sent = {r['key'] for r in db.execute("SELECT key FROM share_out WHERE fleet=? AND kind='thread'", (fleet,))}
         stats['waiting'] = sum(1 for t in threads if t not in sent)
+        stats.update(behind.save(bodies))
         self.set_meta('graph_week:' + fleet, {**stats, 'at': now()})
         if complete and keep:
             incremental.kept(self, fleet, state, keep, records, chains)
@@ -2313,53 +2333,6 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
             db.execute("DELETE FROM share_out WHERE fleet=? AND kind='thread' AND key=?", (fleet, tag))
         return used + 1
 
-    def _with_files(self, group, me, to, tag, body, sources, before, budget, mark=None, extra=None):
-        """The thread's messages with their attachments: each file up to MAX_FILE goes as its own sealed blob (once per
-        recipients), bigger ones are listed as too large to share. Returns (body, file blobs sent), or (None, n) when
-        the budget ran out first. Read-only from the mailbox, and only for a whole client thread. Each file goes once:
-        someone who joins later gets it by catching up."""
-        fetch = getattr(self, 'mail_files', None)
-        used = 0
-        if not fetch or body.get('private'):
-            return body, 0
-        body = {**body, 'messages': [dict(m) for m in body['messages']]}
-        for message, (event_id, _account, _kind) in zip(body['messages'], sources):
-            try:
-                listed = fetch(event_id) or []
-            except Exception as error:  # noqa: BLE001 - retry this unfinished thread when the mailbox is back
-                LOG.info('shared graph attachments unavailable error=%s', type(error).__name__)
-                # Do not record the unchanged thread as fully shared: without another email, the listing would
-                # never be tried again. Already-sent files remain in share_out and aren't downloaded twice.
-                raise Later('shared attachments are temporarily unavailable') from None
-            out = []
-            for a in listed[:20]:
-                if not isinstance(a, dict) or a.get('inline') or a.get('kind', 'file') != 'file' or not a.get('id'):
-                    continue
-                entry = {'name': str(a.get('name') or 'attachment')[:120], 'size': int(a.get('size') or 0), 'mime': str(a.get('mime') or '')[:100]}
-                if security_levels.fleet_level(group) == 'careful':  # a Careful Fleet shares no attachments
-                    out.append({**entry, 'not_shared': True})
-                    continue
-                if entry['size'] > MAX_FILE:
-                    out.append({**entry, 'too_large': True})
-                    continue
-                ftag = keyed(self.graph_secret(), f'file|{tag}|{event_id}|{a["id"]}')
-                if before.get(('file', ftag)) != (mark or tag):  # mark: the thread's tag, and its recipients when only some get it
-                    if used >= budget:
-                        return None, used
-                    data = fetch(event_id, a['id'])
-                    if not isinstance(data, bytes) or len(data) > MAX_FILE:
-                        out.append({**entry, 'too_large': True})
-                        continue
-                    self._put(group, me, 'file', {'name': entry['name'], 'mime': entry['mime'], 'data': nc.b64(data)}, to, tag=ftag, **(extra or {}))
-                    used += 1
-                    with self.connect() as db:
-                        db.execute('INSERT OR REPLACE INTO share_out(fleet,kind,key,hash,at) VALUES(?,?,?,?,?)', (group['id'], 'file', ftag, mark or tag, now()))
-                    entry['size'] = len(data)
-                out.append({**entry, 'file': ftag})
-            message['attachments'] = out
-        return body, used
-
-    # -- receiving
     def graph_fetch(self):
         receive_graph(self)
 

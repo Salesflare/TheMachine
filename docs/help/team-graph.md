@@ -28,7 +28,7 @@ An admin can require everyone's **Work email** and **Work calendar** at the Flee
 
 ## What goes to the team
 
-- Client threads: work email with people outside your company, with attachments.
+- Client threads: work email with people outside your company, with attachments. When your mailbox can't give one, the thread goes without it and shows "not available".
 - Meetings with clients: a short line on the Timeline, not the meeting itself.
 - Work people, organizations and projects, with a short timeline. In **Timeline**, **Mine** shows your copies. **Team** adds what teammates shared with you. Copies of the same message count once, and your copy keeps its actions. Hover or tap **via … +3** for all the teammates who shared that message.
 - A small copy of an organization's logo and of a person's work photo: from a look-up, Slack, LinkedIn, X, Salesflare or Microsoft. Never a Google contacts, WhatsApp, Telegram or Facebook picture, or a picture you changed or removed.
