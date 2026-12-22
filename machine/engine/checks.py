@@ -45,8 +45,6 @@ CODE = re.compile(r'(?<![\w/.@+-])(?=[\w./-]*\d)(?=[\w./-]*[A-Za-z])[A-Za-z0-9]+
 MAIL = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
 MONEY = re.compile(r'(?:(?P<a>[€$£¥₩]|\b(?:EUR|USD|GBP|CHF)\b)\s?(?P<n>\d[\d.,  \' ]*\d|\d)|(?P<n2>\d[\d.,  \' ]*\d|\d)\s?(?:(?P<b>[€$£¥₩]|(?:EUR|USD|GBP|CHF|euros?|dollars?|pounds?)\b)|(?P<pc>%)))', re.I)
 NUMBER = re.compile(r'\d[\d.,  \' ]*\d|\d')
-WEEK = re.compile(r'^- [A-Z][a-z]{2} (\d{4}-\d\d-\d\d): (\d\d:\d\d-.*|all day .*)$', re.M)
-SLOT = re.compile(r'(\d\d:\d\d)-(\d\d:\d\d) ([^;]*)')
 SHOWN = re.compile(r'(?:[A-Z][a-z]{2} )?(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)(?::\d\d(?:\.\d+)?)? ?([+-]\d\d:\d\d|Z)?')
 
 FEEDBACK = re.compile(r'^(?:latest_feedback, the owner\'s own words: )?(\{.*"feedback":.*\})\s*(?:\(|$)', re.M)
@@ -220,13 +218,10 @@ def _moment(value, zone):
 
 
 def meetings(read, zone):
-    """The timed meetings this run was given (machine/app/days_ahead.py) or read (meeting_notes of a day), as (start, end, title)."""
+    """The timed meetings this run read (meeting_notes of a day), as (start, end, title). Not those listed in its start (machine/app/days_ahead.py):
+    a run has those right in front of it, and a look at them here mostly held drafts that rightly decline a time."""
     out = []
     for kind, text in read:
-        for line in WEEK.finditer(text) if kind == 'told' else ():
-            for m in SLOT.finditer(line[2]):
-                a, b = (dt.datetime.fromisoformat(line[1]).replace(tzinfo=zone) + dt.timedelta(hours=int(t[:2]), minutes=int(t[3:])) for t in m.group(1, 2))
-                out.append((a, b, m[3].strip()))
         if kind != 'meeting_notes':
             continue
         try:
@@ -266,10 +261,12 @@ def clash(args, read, zone, today):
     note = ' '.join(str(args.get(k) or '') for k in ('body', 'reply', 'title'))
     for action, text in drafts(args):
         about = f"{text} {note} {action.get('subject') or ''} {' '.join(map(str, action.get('to') or ()))} {action.get('to_name') or ''}".lower()
-        for at, words in times(text, today):
+        said = times(text, today)
+        for at, words in said:
             for a, b, title in taken:
-                if not a.replace(tzinfo=None) <= at < b.replace(tzinfo=None):
-                    continue
+                if not a.replace(tzinfo=None) <= at < b.replace(tzinfo=None) or at == a.replace(tzinfo=None) and (
+                        len(said) > 1 or re.search(r'\d\s*(?:[-–]|\w{1,4})\s*' + re.escape(words), text)):
+                    continue  # the end of a span ("from 1:00 to 3:00 pm"), as that meeting begins
                 own = [w for w in re.findall(r'\w{2,}', title.lower()) if not w.isdigit() and (len(w) > 3 or not w.isascii())]
                 if not own or any(w in about for w in own):
                     continue  # the draft or the note speaks of it
