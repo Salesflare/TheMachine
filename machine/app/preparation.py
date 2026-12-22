@@ -24,7 +24,7 @@ import github_route
 import i18n
 import models
 from machine.app.graph_actions import account_services
-from machine.app.prep_reads import browsing_block, inline_block, newest, review_brief
+from machine.app.prep_reads import browsing_block, inline_block, newest, review_brief, thread_chars
 from machine.app.recall import recall
 from machine.app import prep_context, start_message, start_status
 from machine.app.prep_starts import PrepStartsApp, owner_limit
@@ -94,9 +94,10 @@ PROMPT_LIMIT = 60000
 PREPARATION_PROBE_SECONDS = 120
 
 
-def evidence_line(config, account_ids, sources=()):
+def evidence_line(config, account_ids, sources=(), long=False):
     """The run's line naming the to-do's accounts and sources as the tools take them, so its first events or related
-    call is a valid one: account_ids are configured ids ("work-gmail"), never a service name ("gmail") or left out."""
+    call is a valid one: account_ids are configured ids ("work-gmail"), never a service name ("gmail") or left out.
+    long: its messages are too long together to read them all (prep_reads.thread_chars), so no call that does."""
     configured = [a['id'] for a in (config or {}).get('accounts') or []]
     try:
         own = json.loads(account_ids or '[]') if isinstance(account_ids, str) else list(account_ids or [])
@@ -108,7 +109,7 @@ def evidence_line(config, account_ids, sources=()):
     ids = [i for i, _ in sources or ()]
     return ('\n\nIts accounts (the ones its messages came from, not every connection the owner has): '
             + json.dumps(accounts) + '. events and related always take account_ids: these ids exactly, or ["all"] to '
-            'search every account' + ('; its sources are events args {account_ids: ' + json.dumps(accounts) + ', event_ids: ' + json.dumps(ids) + '}' if ids else '')
+            'search every account' + ('; its sources are events args {account_ids: ' + json.dumps(accounts) + ', event_ids: ' + json.dumps(ids) + '}' if ids and not long else '')
             + '. They take no suggestion_id: status gives a to-do\'s event_ids.')
 
 
@@ -1085,9 +1086,10 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             with self.store.connect() as db:
                 row=db.execute('SELECT account_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
                 sources=card_sources(db,job['suggestion_id'])
+                long=bool(thread_chars(db,[i for i,_ in sources]))
                 unplaced=bool(owner_area_open(db,job['suggestion_id']))
             start.add('area',area_prompt(self.config,row['account_ids'] if row else '[]',sources,owner_started=True,unplaced=unplaced),start_message.HOW_TO_READ)  # their own message in its chat
-            start.add('evidence',evidence_line(self.config,row['account_ids'] if row else '[]',sources),start_message.HOW_TO_READ)
+            start.add('evidence',evidence_line(self.config,row['account_ids'] if row else '[]',sources,long),start_message.HOW_TO_READ)
         except Exception as error:LOG.error('area line error=%s',type(error).__name__)
         start.add('routine',self.routine_change_lines(job),start_message.OWNER)
         start.add('draft',self.one_turn_left(job),start_message.OWNER)  # what one turn saved since: the session doesn't have it
@@ -1130,10 +1132,11 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             with self.store.connect() as db:
                 row=db.execute('SELECT account_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
                 sources,unplaced=card_sources(db,job['suggestion_id']),bool(owner_area_open(db,job['suggestion_id']))
+                long=bool(thread_chars(db,[i for i,_ in sources]))
             start.add('sources',source_notes(account_services(self.config,[*(json.loads(row['account_ids'] or '[]') if row else []),*(a for _,a in sources)])),start_message.HOW_TO_READ)
             # its area, and asking to move it; a run the owner started (not prepared ahead) also reads its own sources
             start.add('area',area_prompt(self.config,row['account_ids'] if row else '[]',sources,owner_started=not job['ahead'],unplaced=unplaced),start_message.HOW_TO_READ)
-            start.add('evidence',evidence_line(self.config,row['account_ids'] if row else '[]',sources),start_message.HOW_TO_READ)
+            start.add('evidence',evidence_line(self.config,row['account_ids'] if row else '[]',sources,long),start_message.HOW_TO_READ)
         except Exception as error:LOG.error('source notes error=%s',type(error).__name__)
         if not job.get('finish'):
             try:  # what its review found (its messages, who and which thread), so the run looks up only what is missing
