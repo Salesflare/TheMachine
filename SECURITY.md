@@ -94,7 +94,9 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
   are not checked: the owner asked for that work. The check covers `web_fetch`, the browser's open and navigate
   addresses, and shell commands that reach the network (curl, wget, HTTPie, nc, inline Python or Node code). From
   the shell, a body, header or cookie goes only to this computer, the owner's sites or those services, and an address
-  the command builds while it runs (a variable, joined text) is refused. The Machine's own service, localhost, `gog`,
+  the command builds while it runs (a variable, joined text) is refused. A fast browser step opens no address of its
+  own, only links the page it is on shows, never one whose label or address signs out, confirms, deletes or
+  unsubscribes, and it searches a site only with words from its task. The Machine's own service, localhost, `gog`,
   `gh` and `assistant` stay open. Typing and scripts on a page, and a script file a command runs, are not checked
   ([openclaw-plugin/outbound-urls.ts](openclaw-plugin/outbound-urls.ts)).
 - Text a model wrote never loads anything by itself. The dashboard shows it escaped, with links only to tap (no

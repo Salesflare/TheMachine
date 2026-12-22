@@ -20,7 +20,10 @@ class FastBrowserPrompt(unittest.TestCase):
                     for prompt in (preparation.preparation_prompt(job, config=config), preparation.chat_prompt(job, config)):
                         self.assertEqual('assistant_browser_step' in prompt, told, (main, config))
         with patch.object(chat_model, 'main', lambda config: ('openai/gpt-6.2-sol', None)):
-            self.assertIn('target_id', preparation.fast_browser_prompt({}))
+            line = preparation.fast_browser_prompt({})
+        # OpenClaw's Code Mode shows a run no tool descriptions: what the step is for stands here, reading included
+        for part in ('target_id', 'searching a site', 'reading pages for facts', 'comparing results', 'filling in forms', "action:'open'", 'final submits'):
+            self.assertIn(part, line)
 
 
 if __name__ == '__main__':

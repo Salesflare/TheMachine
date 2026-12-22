@@ -476,9 +476,35 @@ class Preparation(unittest.TestCase):
         self.assertEqual(run.call_args.args[0][-3:],['release','--owner',owner])
         self.assertTrue(run.call_args.args[0][1].endswith('integrations/browser-lease.py'))
 
-    def test_prompt_names_the_runs_own_browser_lease(self):
-        self.accept();job=self.job()
-        self.assertIn('--owner assistant-'+job['job_id'][:8],machine_app_preparation.preparation_prompt(job))
+    def test_a_runs_first_browser_step_claims_the_lease_for_it(self):
+        lease=Path(self.temp.name)/'workspace/data/browser-lease/lease.json';lease.parent.mkdir(parents=True)
+        self.accept();job=self.job()['job_id'];owner='assistant-'+job[:8]
+        self.assertNotIn('browser-lease.py',machine_app_preparation.preparation_prompt(self.job()))  # no turns on it
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET status='running'")
+            db.execute("INSERT OR REPLACE INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) SELECT job_id,suggestion_id,job_id,'running',created_at FROM preparations")
+        done=lambda code,out='':subprocess.CompletedProcess([],code,out,'')
+        with patch.object(subprocess,'run',return_value=done(0)) as run:
+            self.assertIsNone(self.app.hold_browser_lease({'job_id':job,'tool':'exec'},lease))
+            self.assertEqual(run.call_count,0)
+            for tool in ('browser','assistant_browser_step'):
+                self.assertIsNone(self.app.hold_browser_lease({'job_id':job,'tool':tool},lease))
+            self.assertEqual(run.call_args.args[0][-5:],['claim','--owner',owner,'--minutes','30'])
+            soon,later=((timeutil.clock()+dt.timedelta(minutes=m)).isoformat() for m in (5,25))
+            lease.write_text(json.dumps({'holders':{owner:{'expiresAt':later}}}))
+            self.app.hold_browser_lease({'job_id':job,'tool':'browser'},lease);self.assertEqual(run.call_count,2)  # held
+            lease.write_text(json.dumps({'holders':{owner:{'expiresAt':soon}}}))
+            self.app.hold_browser_lease({'job_id':job,'tool':'browser'},lease);self.assertEqual(run.call_count,3)  # renewed
+        # Another job has the browser to itself: the step is refused with how to wait for it, and nothing is recorded
+        with patch.object(subprocess,'run',return_value=done(3,'busy: held by desktop-work (exclusive)')):
+            answer=self.app.action('preparation_tool_intent',{'job_id':job,'call_id':'b1','tool':'browser','params':{'action':'open'},'read_only':True})
+        self.assertIn('desktop-work',answer['refused']);self.assertIn('--wait 10',answer['refused'])
+        with self.store.connect() as db:self.assertEqual(db.execute("SELECT count(*) FROM preparation_calls WHERE tool='browser'").fetchone()[0],0)
+        with patch.object(subprocess,'run',side_effect=subprocess.TimeoutExpired('x',8)):
+            self.assertIsNone(self.app.hold_browser_lease({'job_id':job,'tool':'browser'},lease))  # never stands in the way
+        with self.store.connect() as db:db.execute("UPDATE preparation_runs SET finished_at='2026-01-01'")
+        with patch.object(subprocess,'run') as run:
+            self.app.hold_browser_lease({'job_id':job,'tool':'browser'},lease);self.assertEqual(run.call_count,0)  # a run that ended takes none
 
     def test_prepared_ahead_drafts_the_step_that_can_go_before_it_blocks(self):
         # A run prepared ahead that lacks something only the owner has (the original proposal, a price) used to stop at a

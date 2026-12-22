@@ -511,9 +511,13 @@ def note_route(db, job_id, to, stamp):
 # A browser step that can change something on a page (a click, typing, an upload, a dialog's answer): Activity lists a
 # run with one under Steps on the web (activity_log), with what allowed it
 OUTWARD_BROWSER = ('act', 'upload', 'dialog')
+FAST_STEP = 'assistant_browser_step'  # many clicks and reads on one tab in one call (openclaw-plugin/fast-browser.ts)
+BROWSER_TOOLS = ('browser', FAST_STEP)
 
 
 def outward(tool, params):
+    if tool == FAST_STEP:
+        return True
     if tool != 'browser' or not isinstance(params, dict) or params.get('action') not in OUTWARD_BROWSER:
         return False
     request = params.get('request') if isinstance(params.get('request'), dict) else params

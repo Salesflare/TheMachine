@@ -10,6 +10,7 @@ import browser_login
 import browser_viewer
 import datetime as dt
 import machine.browser as machine_browser
+import preparation_state
 import machine.cards as machine_cards
 import machine.delivery.deliver as machine_delivery_deliver
 import machine.main as machine_main
@@ -105,6 +106,18 @@ class BrowserView(Fixture):
 
     def status(self, row):
         return next(line for line in machine_cards.card(row).split('\n') if line.startswith(('Ready', 'Finished', 'Needs')))
+
+    def test_a_fast_step_counts_as_work_on_its_tab(self):
+        # The run opens the tab and hands the rest to assistant_browser_step: View in browser shows where that ended, the
+        # live look stays on its tab, and Activity lists the run under Steps on the web
+        ended = {'status': 'done', 'reason': 'done', 'page': {'url': PAGE, 'text': ''}}
+        self.steps(('browser', {'action': 'open', 'url': 'https://portal.example.org/login'}, OPENED),
+                   (preparation_state.FAST_STEP, {'target_id': TAB, 'goal': 'Fill in the report'}, json.dumps({'content': [{'type': 'text', 'text': json.dumps(ended)}], 'details': ended})))
+        with self.store.connect() as db:
+            page = machine_browser.task_page(db, self.sid)
+            self.assertEqual((page['url'], page['target'], page['worked']), (PAGE, TAB, True))
+            self.assertEqual(machine_browser.run_tab(db, self.job()), (TAB, 18800))
+        self.assertTrue(preparation_state.outward(preparation_state.FAST_STEP, {'target_id': TAB}))
 
     def test_a_tab_the_run_closed_gets_no_view_in_browser(self):
         # The run read and clicked on the page, then closed its own tab: nothing to view there any more

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import secrets
+import shlex
 import sqlite3
 import subprocess
 import sys
@@ -26,6 +27,7 @@ from machine.config import BROWSER_LEASE, LOG
 import mail_attachments
 import next_actions
 import security_levels
+import timeutil
 from timeutil import now
 import preparation_state
 import datetime as dt
@@ -276,7 +278,7 @@ class BrowserApp:
             waits = {r['job_id']: browser_wait(db, r['job_id'], r['status'], reason=r['reason']) for r in rows if r['status'] == 'blocked'}
             try:
                 used = {r['job_id'] for r in rows if r['status'] != 'blocked' and db.execute(
-                    "SELECT 1 FROM preparation_calls WHERE job_id=? AND tool='browser' LIMIT 1", (r['job_id'],)).fetchone()}
+                    f"SELECT 1 FROM preparation_calls WHERE job_id=? AND tool IN {preparation_state.BROWSER_TOOLS} LIMIT 1", (r['job_id'],)).fetchone()}
             except sqlite3.OperationalError:
                 used = set()
             tabs = {j: run_tab(db, j) for j in used} if len(used) > 1 else {}
@@ -688,7 +690,7 @@ class BrowserApp:
             for to, since in changes:
                 since = dt.datetime.fromtimestamp(since, dt.timezone.utc).isoformat()
                 for job in db.execute("SELECT DISTINCT p.job_id FROM preparations p JOIN preparation_calls c ON c.job_id=p.job_id "
-                                      "WHERE p.status IN ('starting','running') AND c.tool='browser' AND c.started_at>=?", (since,)).fetchall():
+                                      f"WHERE p.status IN ('starting','running') AND c.tool IN {preparation_state.BROWSER_TOOLS} AND c.started_at>=?", (since,)).fetchall():
                     preparation_state.note_route(db, job['job_id'], to, stamp)
             live = browser_control.borrowing()
             for task, seen in list(borrowed.items()):
@@ -697,6 +699,36 @@ class BrowserApp:
                 elif seen['run'] and not seen['noted']:
                     preparation_state.note_route(db, seen['run'], 'computer', stamp)
                     seen['noted'] = True
+
+    def hold_browser_lease(self, args, lease_file=BROWSER_LEASE):
+        """Claims the shared browser lease for a run at its first browser step, and again before it runs out, so the run
+        spends no turns on it; release_finished_browser_lease frees it once the run ended. Returns why the step has to
+        wait when another job has the browser to itself, else None (also when the lease can't be claimed: it only keeps
+        jobs apart)."""
+        job = str(args.get('job_id') or '')
+        if args.get('tool') not in preparation_state.BROWSER_TOOLS or not re.fullmatch(r'[a-f0-9]{32}', job):
+            return None
+        owner = f'assistant-{job[:8]}'
+        try:
+            until = json.loads(Path(lease_file).read_text())['holders'][owner]['expiresAt']
+            if dt.datetime.fromisoformat(until) - timeutil.clock() > dt.timedelta(minutes=15):
+                return None
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        with self.store.connect() as db:
+            if not db.execute("SELECT 1 FROM preparation_runs r JOIN preparations p USING(job_id) WHERE r.job_id=? AND r.finished_at IS NULL "
+                              "AND p.status IN ('starting','running')", (job,)).fetchone():
+                return None
+        claim = [sys.executable, str(browser_lease_script(self.config)), 'claim', '--owner', owner, '--minutes', '30']
+        try:
+            done = subprocess.run(claim, capture_output=True, text=True, timeout=8)
+        except (OSError, subprocess.SubprocessError) as error:
+            LOG.warning('browser lease not claimed error=%s', type(error).__name__)
+            return None
+        if done.returncode != 3:
+            return None
+        return (f'Another job has the browser to itself ({done.stdout.strip()[:200]}). Wait for it with: {shlex.join([*claim, "--wait", "10"])}; '
+                'then take this step again. Still busy after that is a blocker that names the holder.')
 
     def release_finished_browser_lease(self, lease_file=BROWSER_LEASE):
         """A Do it run holds the browser as `assistant-<first 8 of its job ID>`. Runs can end without
