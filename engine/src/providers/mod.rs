@@ -135,7 +135,7 @@ fn failed(error: &Value) -> Failed {
 /// "check your plan and billing details" is what Gemini says of its limit per minute.
 fn code(status: Option<u16>, text: &str) -> &'static str {
     let text = &text.to_lowercase();
-    let spent = has(text, &["insufficient_quota", "insufficient quota", "usage limit", "usage_limit", "spend_limit", "credit balance", "billing_error", "budget", "perday"]);
+    let spent = has(text, &["insufficient_quota", "insufficient quota", "usage limit", "usage_limit", "spend_limit", "credit balance", "billing_error", "budget exceeded", "budget_exceeded", "key limit exceeded", "perday"]);
     let busy = has(text, &["rate_limit", "rate limit", "too many requests", "resource_exhausted"]);
     let long = has(text, &["context_length", "context window", "context length", "too many tokens", "maximum number of tokens", "prompt is too long", "request_too_large"]);
     let gone = has(text, &["model_not_found", "model not found", "not_found_error", "no endpoints found"]) || (text.contains("model") && text.contains("does not exist"));
@@ -197,6 +197,8 @@ mod tests {
             (Some(400), "The input token count (1200000) exceeds the maximum number of tokens allowed (1048576).", "context_overflow"),
             (Some(400), "prompt is too long: 210000 tokens > 200000 maximum", "context_overflow"),
             (Some(413), "", "context_overflow"),
+            (Some(400), "thinking.enabled.budget_tokens: must be larger", "refused"),
+            (Some(403), "Key limit exceeded (monthly limit)", "usage_limited"),
             (Some(400), "API key not valid. Please pass a valid API key.", "auth_failed"),
             (Some(400), "bad", "refused"),
             (Some(400), "The model `x` does not exist or you do not have access to it.", "no_model"),
