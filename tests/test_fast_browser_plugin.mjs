@@ -10,7 +10,7 @@ const folder = await mkdtemp(join(tmpdir(), 'fast-browser-test-'));
 const config = join(folder, 'config.json');
 process.env.ASSISTANT_CONFIG = config;
 try {
-  const {observe, runStep, stepModel, stepModelCall, registerFastBrowser, firstObject, pageWindow, unread, linked, searches, DANGER, SECRET, TOOL, USAGE, OUTPUT} = await import('../openclaw-plugin/fast-browser.ts');
+  const {observe, runStep, stepModel, stepModelCall, registerFastBrowser, firstObject, pageWindow, unread, carries, foreign, linked, searches, searchForm, ACTS, DANGER, SECRET, TOOL, USAGE, OUTPUT} = await import('../openclaw-plugin/fast-browser.ts');
 
   const FORM = `- heading "Contact us" [level=1]
 - textbox "Full name" [ref=e1]
@@ -89,7 +89,7 @@ try {
     return {browser, requests};
   };
   const scripted = answers => { let i = 0; return async () => answers[Math.min(i++, answers.length - 1)]; };
-  const act = (operation, ref, text = null, option = null) => ({operation, ref, text, option});
+  const act = (operation, ref, text = null, option = null, page = null) => ({operation, ref, text, option, page});
 
   // A form filled in one round, then done
   const plain = FORM.replace('- textbox "Password" [ref=e5]\n', '');
@@ -221,11 +221,12 @@ try {
 
   // Search and read: Enter in the search field, two results read side by side in tabs that are closed again, the facts
   // noted with the page each stood on, and the run's tab still on the list
-  const site = () => {
+  const site = (extra = {evaluate: () => 'https://shop.example.test/list'}) => {
     const requests = [], open = new Map();
     let searched = false, n = 0;
     return {requests, open, browser: async r => {
       requests.push(r);
+      if (r.body?.kind === 'evaluate') return {ok: true, result: extra.evaluate?.(r.body)};
       if (r.path === '/act') { searched = true; return {ok: true}; }
       if (r.path === '/tabs/open') { const targetId = 'L' + (++n); open.set(targetId, r.body.url); return {targetId}; }
       if (r.method === 'DELETE') { open.delete(r.path.split('/').at(-1)); return {ok: true}; }
@@ -236,12 +237,16 @@ try {
   };
   let shop = site(), inputs = [];
   const answers = [{actions: [act('SEARCH', 'e15', 'kettle')], confidence: 0.9}, {actions: [act('READ_LINK', 'e7'), act('READ_LINK', 'e12')], confidence: 0.9},
-    {actions: [act('NOTE', null, 'Blue kettle: delivered in 9 days'), act('NOTE', null, 'Red kettle: delivered in 3 days'), act('DONE', null)], confidence: 0.9}];
-  result = await runStep({goal: 'Compare the kettles', targetId: 'T1', browser: shop.browser, model: async ({input}) => { inputs.push(JSON.parse(input)); return answers[inputs.length - 1]; }});
+    {actions: [act('NOTE', null, 'Blue kettle: delivered in 9 days', null, 1), act('NOTE', null, 'Red kettle: delivered in 3 days', null, 2), act('DONE', null)], confidence: 0.9}];
+  result = await runStep({goal: 'Compare the kettles', targetId: 'T1', session: 'agent:main:run-1', browser: shop.browser, model: async ({input}) => { inputs.push(JSON.parse(input)); return answers[inputs.length - 1]; }});
   assert.equal(result.status, 'done');
-  assert.deepEqual(shop.requests.filter(r => r.path === '/act').map(r => r.body), [{kind: 'type', ref: 'e15', text: 'kettle', submit: true, timeoutMs: 1500, targetId: 'T1'}]);
+  assert.deepEqual(shop.requests.filter(r => r.path === '/act' && r.body.kind !== 'evaluate').map(r => r.body), [{kind: 'type', ref: 'e15', text: 'kettle', submit: true, timeoutMs: 1500, targetId: 'T1'}]);
   assert.deepEqual(shop.requests.filter(r => r.path === '/tabs/open').map(r => r.body.url), ['https://shop.example.test/product/blue', 'https://shop.example.test/product/red']);
   assert.equal(shop.open.size, 0);
+  // The tabs it opens are the run's own to the Gateway, which closes them with the run's others, after a restart too
+  const tabs = shop.requests.filter(r => r.path.startsWith('/tabs'));
+  assert.equal(tabs.length, 4);
+  assert.ok(tabs.every(r => r.tabScope.sessionKey === 'agent:main:run-1'));
   assert.deepEqual(inputs[2].read.map(r => r.text), ['# Kettle\nDelivered in 9 days', '# Kettle\nDelivered in 3 days']);
   assert.equal(inputs[2].page.url, 'https://shop.example.test/list');
   assert.deepEqual(result.notes.map(n => n.url), ['https://shop.example.test/product/blue', 'https://shop.example.test/product/red']);
@@ -257,12 +262,149 @@ try {
     assert.equal(result.status, 'handed_back');
     assert.equal(shop.requests.filter(r => r.path !== '/snapshot').length, 1);
   }
+
+  // One rule for READ_LINK and CLICK: a link whose label or address acts is handed back, a plain Continue is clicked
+  const LINKS = `- link "Continue" [ref=e1]:
+  - /url: confirm?id=1
+- link "Continue" [ref=e2]:
+  - /url: /step/2
+- link [ref=e3]:
+  - /url: https://shop.example.test/email_confirm/abc
+  - button "Go on" [ref=e4]
+- button "Log out" [ref=e5]
+- link "Unsubscribe" [ref=e6]:
+  - /url: /u/1`;
+  assert.deepEqual(observe(LINKS, 'https://shop.example.test/list').controls.filter(c => c.acts).map(c => c.ref), ['e1', 'e3', 'e4', 'e5', 'e6']);
+  for (const operation of ['CLICK', 'READ_LINK']) {
+    for (const ref of operation === 'CLICK' ? ['e1', 'e4', 'e5', 'e6'] : ['e1', 'e6']) {
+      const t = fakeBrowser([LINKS]);
+      result = await runStep({goal: 'g', targetId: 'T1', browser: t.browser, model: scripted([{actions: [act(operation, ref)], confidence: 0.9}])});
+      assert.equal(result.reason, 'dangerous', `${operation} ${ref}`);
+      assert.ok(t.requests.every(r => r.path === '/snapshot'));
+    }
+  }
+  tab = fakeBrowser([LINKS]);
+  await runStep({goal: 'g', targetId: 'T1', browser: tab.browser, maxSteps: 1, model: scripted([{actions: [act('CLICK', 'e2')], confidence: 0.9}])});
+  assert.deepEqual(tab.requests.filter(r => r.path === '/act').map(r => r.body.ref), ['e2']);
+  for (const plain of ['/confirmed-bookings', '/products/acceptance-test', 'Accessories']) assert.doesNotMatch(plain, ACTS, plain);
+
+  // SEARCH presses Enter only where that searches: a searchbox, a search landmark, or a form that submits this field alone
+  const typed = async (snapshot, form, text = 'kettle', goal = 'Find the kettle') => {
+    const requests = [];
+    const r = await runStep({goal, targetId: 'T1', maxSteps: 1, model: scripted([{actions: [act('SEARCH', 'e1', text)], confidence: 0.9}]), browser: async q => {
+      requests.push(q);
+      if (q.body?.kind === 'evaluate') { if (form instanceof Error) throw form; return {result: form}; }
+      return {ok: true, url: 'https://shop.example.test/', snapshot};
+    }});
+    return {r, typed: requests.filter(q => q.body?.kind === 'type').map(q => !!q.body.submit)};
+  };
+  const FIND = '- textbox "Find customer" [ref=e1]';
+  const own = {method: 'get', action: '/find', buttons: ['Search'], others: 0};
+  assert.deepEqual((await typed('- searchbox "Kettles" [ref=e1]', null)).typed, [true]);
+  assert.deepEqual((await typed('- search [ref=e9]:\n  - textbox "Kettles" [ref=e1]', null)).typed, [true]);
+  assert.deepEqual((await typed(FIND, own)).typed, [true]);
+  for (const other of [{...own, buttons: ['Invite']}, {...own, others: 1}, {...own, buttons: ['Search', 'Delete']}, {...own, action: 'confirm'}, null, new Error('disabled')]) {
+    assert.deepEqual((await typed(FIND, other)).typed, [false], JSON.stringify(other));  // typed, never submitted
+  }
+  assert.equal(searchForm({...own, buttons: []}, {name: 'Name'}), false);
+  // What it types comes from the task: words a page suggests are not sent
+  for (const words of ['kettle account 4711', 'ada@example.com', '']) {
+    const sent = await typed('- searchbox "Kettles" [ref=e1]', null, words);
+    assert.deepEqual(sent.typed, []);
+    assert.equal(sent.r.reason, 'unsure');
+  }
+  assert.equal(foreign('Kettles', 'find a kettle'), undefined);
+  assert.equal(foreign('café', 'the CAFE nearby'), undefined);
+  assert.equal(foreign('red kettle', 'find a kettle'), 'red');
+
+  // A note has the address of the page the model names, and only when that page carries it: the same price on two pages,
+  // a fact without numbers, one from another page, one put together from both
+  const noted = async (...told) => {
+    let round = 0;
+    const s = site();
+    await s.browser({path: '/act', body: {}});
+    const pages = {'https://shop.example.test/product/blue': 'Blue kettle € 49, in stock', 'https://shop.example.test/product/red': 'Red kettle € 49, sold out'};
+    const browser = async r => { const got = await s.browser(r); return pages[got.url] ? {...got, snapshot: `- heading "Kettle" [level=1] [ref=e77]\n- paragraph: ${pages[got.url]}`} : got; };
+    return (await runStep({goal: 'g', targetId: 'T1', browser, model: async () => [{actions: [act('READ_LINK', 'e7'), act('READ_LINK', 'e12')], confidence: 0.9},
+      {actions: [...told.map(([text, page]) => act('NOTE', null, text, null, page)), act('DONE', null)], confidence: 0.9}][round++]})).notes.map(n => n.url.split('/').at(-1));
+  };
+  assert.deepEqual(await noted(['Red kettle: € 49', 2], ['Blue kettle: € 49', 1]), ['red', 'blue']);
+  assert.deepEqual(await noted(['Blue kettle: in stock', 1], ['Red kettle: in stock', 0], ['Red kettle: sold out', 9], ['Blue kettle sold out', null]), ['blue', '', '', '']);
+  assert.deepEqual(await noted(['Blue € 39 in the list, € 49 on its page', 1]), ['']);
+  assert.deepEqual(await noted(['Costs € 77', 1]), []);  // a control's ref is not something the page says
+  assert.equal(carries('Delivered tomorrow', 'Delivery: tomorrow'), true);
+
+  // Links are read at the address a click would open: the page's own base; not known, they aren't read
+  shop = site({evaluate: ({fn}) => /baseURI/.test(fn) ? 'https://shop.example.test/nl/' : undefined});
+  const RELATIVE = LIST.replace('/url: /product/blue', '/url: product/blue');
+  const relative = browser => async r => { const got = await browser(r); return got.snapshot === LIST ? {...got, snapshot: RELATIVE} : got; };
+  await shop.browser({path: '/act', body: {}});
+  await runStep({goal: 'g', targetId: 'T1', browser: relative(shop.browser), maxSteps: 1, model: scripted([{actions: [act('READ_LINK', 'e7')], confidence: 0.9}])});
+  assert.deepEqual(shop.requests.filter(r => r.path === '/tabs/open').map(r => r.body.url), ['https://shop.example.test/nl/product/blue']);
+  shop = site({evaluate: () => { throw new Error('evaluate is disabled'); }});
+  await shop.browser({path: '/act', body: {}});
+  await runStep({goal: 'g', targetId: 'T1', browser: relative(shop.browser), model: scripted([{actions: [act('READ_LINK', 'e7')], confidence: 0.9}])});
+  assert.equal(shop.requests.filter(r => r.path === '/tabs/open').length, 0);
+
+  // BACK goes back in the browser's history, which keeps the search; the address only when that isn't possible
+  const history = works => {
+    const requests = [];
+    let url = 'https://shop.example.test/list';
+    return {requests, browser: async r => {
+      requests.push(r);
+      if (r.body?.kind === 'click') url = 'https://shop.example.test/product/blue';
+      if (r.body?.kind === 'evaluate') { if (!works) throw new Error('act:evaluate is disabled by config'); url = 'https://shop.example.test/list'; }
+      if (r.path === '/navigate') url = r.body.url;
+      return {ok: true, url, snapshot: url.endsWith('list') ? LIST : '- heading "Blue kettle" [level=1]'};
+    }};
+  };
+  for (const works of [true, false]) {
+    const h = history(works);
+    result = await runStep({goal: 'g', targetId: 'T1', browser: h.browser, model: scripted([{actions: [act('CLICK', 'e7')], confidence: 0.9}, {actions: [act('BACK', null)], confidence: 0.9}, {actions: [act('DONE', null)], confidence: 0.9}])});
+    assert.equal(result.status, 'done');
+    assert.equal(result.page.url, 'https://shop.example.test/list');
+    assert.ok(h.requests.some(r => /history\.back/.test(r.body?.fn)));
+    assert.deepEqual(h.requests.filter(r => r.path === '/navigate').map(r => r.body.url), works ? [] : ['https://shop.example.test/list']);
+  }
   // Stop ends it: nothing is clicked after the run is over
   tab = fakeBrowser([FORM]);
   let over = false;
   result = await runStep({goal: 'g', targetId: 'T1', browser: tab.browser, ended: () => over, model: async () => { over = true; return {actions: [act('CLICK', 'e7')], confidence: 0.9}; }});
   assert.equal(result.reason, 'ended');
   assert.equal(tab.requests.filter(r => r.path === '/act').length, 0);
+  // Within a batch too: nothing after the first field, by the run's end or its signal
+  for (const by of ['ended', 'signal']) {
+    const aborted = new AbortController(), t = fakeBrowser([plain]);
+    let stopped = false;
+    result = await runStep({goal: 'g', targetId: 'T1', ended: () => by === 'ended' && stopped, signal: aborted.signal,
+      browser: async r => { const got = await t.browser(r); if (r.path === '/act') { stopped = true; if (by === 'signal') aborted.abort(); } return got; },
+      model: scripted([{actions: [act('TYPE_TEXT', 'e1', 'Ada'), act('SELECT', 'e3', null, 'Billing'), act('CLICK', 'e4')], confidence: 0.9}])});
+    assert.equal(result.reason, 'ended', by);
+    assert.deepEqual(t.requests.map(r => r.path), ['/snapshot', '/act'], by);
+  }
+  // A model or browser call that never answers is given up within a second, and both were handed the signal
+  for (const stuck of ['model', 'browser']) {
+    const never = () => new Promise(() => {}), signals = [];
+    let stopped = false;
+    setTimeout(() => { stopped = true; }, 100);
+    const from = performance.now();
+    result = await runStep({goal: 'g', targetId: 'T1', ended: () => stopped,
+      browser: (r, signal) => { signals.push(signal); return stuck === 'browser' ? never() : Promise.resolve({ok: true, url: 'https://example.test/', snapshot: plain}); },
+      model: r => { signals.push(r.signal); return never(); }});
+    assert.equal(result.reason, 'ended');
+    assert.ok(performance.now() - from < 1000, stuck);
+    assert.ok(signals.every(s => s.aborted));
+  }
+  // A tab that opens after Stop is closed all the same
+  const late = new AbortController(), closed = [];
+  result = await runStep({goal: 'g', targetId: 'T1', signal: late.signal, session: 'agent:main:run-1', model: scripted([{actions: [act('READ_LINK', 'e7')], confidence: 0.9}]), browser: async r => {
+    if (r.path === '/tabs/open') { late.abort(); await new Promise(done => setTimeout(done, 50)); return {targetId: 'L1'}; }
+    if (r.method === 'DELETE') { closed.push(r.path); return {ok: true}; }
+    return r.path === '/act' ? {result: 'https://shop.example.test/list'} : {url: 'https://shop.example.test/list', snapshot: LIST};
+  }});
+  assert.equal(result.reason, 'ended');
+  await new Promise(done => setTimeout(done, 80));
+  assert.deepEqual(closed, ['/tabs/L1']);
 
   assert.deepEqual(firstObject('{"a":"}{"} {"b":1}'), {a: '}{'});
 
@@ -293,6 +435,9 @@ try {
   assert.deepEqual(JSON.parse(JSON.stringify(answered)), {actions: [], confidence: 1});
   assert.deepEqual(answered[USAGE], {input: 900, output: 40});  // the tokens, counted in the step's timings
   assert.equal(payloads[0].reasoning.effort, 'low');
+  const gone = AbortSignal.abort(), given = [];
+  await stepModelCall(api, 'openai/gpt-6.2-sol', 'low', async () => ({prepareSimpleCompletionModelForAgent: async p => { given.push(p.signal); return {error: 'x'}; }}))({attempt: 0, signal: gone}).catch(() => {});
+  assert.equal(given[0].aborted, true);  // Stop ends the model call too
   assert.equal(payloads[0].text.format.type, 'json_schema');
   await model({system: 's', input: 'i', schema: {}, attempt: 1});
   await model({system: 's', input: 'i', schema: {}, attempt: 0});

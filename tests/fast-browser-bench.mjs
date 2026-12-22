@@ -150,7 +150,7 @@ function toolFor(own) {
     else if (b.kind === 'type') { await at.fill(b.text, {timeout: 8000}); if (b.submit) await at.press('Enter'); }
     else if (b.kind === 'scrollIntoView') await at.scrollIntoViewIfNeeded({timeout: 8000});
     else if (b.kind === 'press') await p.keyboard.press(b.key);
-    else if (b.kind === 'evaluate') return {ok: true, result: await p.evaluate(`(${b.fn})()`)};
+    else if (b.kind === 'evaluate') return {ok: true, result: await (b.ref ? at : p).evaluate(b.ref ? new Function('el', `return (${b.fn})(el)`) : `(${b.fn})()`)};
     else if (b.kind === 'select') await at.selectOption(b.values, {timeout: 8000});
     else if (b.kind === 'wait') await sleep(b.timeMs || 0);
     return {ok: true};
