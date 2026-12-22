@@ -63,7 +63,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/api/email'){res.end('{"html":""}');return}
  if(req.method==='POST'&&url.pathname==='/api/action'){const b=await body(req);  // Reply: the reply window (machine/app/message_reply.py), its draft and its Send
   if(b.action==='message_reply_status'){res.end(JSON.stringify({state:'sent'}));return}  // the sent echo asks until it went
-  if(REPLY[b.action]){replied.push(b);res.end(JSON.stringify(REPLY[b.action](b.args)));return}posted.push(b.action);res.end('{}');return}
+  if(REPLY[b.action]){replied.push(b);res.end(JSON.stringify(REPLY[b.action](b.args)));return}if(b.action!=='todo_ready')posted.push(b.action);res.end('{}');return}  // todo_ready only reads ahead
  if(req.method==='POST'){posted.push(url.pathname)}
  const mark=url.pathname.match(/^\/brand\/logos\/mono\/([a-z0-9_-]+)\.svg$/);  // the sources' one-color marks, as the Machine serves them
  if(mark){try{res.setHeader('Content-Type','image/svg+xml');res.end(readFileSync(new URL(`../dashboard/logos/mono/${mark[1]}.svg`,import.meta.url)))}catch{res.statusCode=404;res.end()}return}

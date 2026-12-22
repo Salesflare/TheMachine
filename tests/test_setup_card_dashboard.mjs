@@ -31,7 +31,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/frame'){res.setHeader('Content-Type','text/html');res.end('<!doctype html><iframe src="/" style="width:1200px;height:800px"></iframe>');return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
  if(url.pathname==='/api/push-key'){res.end(JSON.stringify({key:'B'+'A'.repeat(86)}));return}
- if(url.pathname==='/api/action'){const r=JSON.parse(body);actions.push(r);
+ if(url.pathname==='/api/action'){const r=JSON.parse(body);if(r.action!=='todo_ready')actions.push(r);
   // the Machine keeps a closed row (assistant.setup_dismiss): every device gets it with its next state
   // the sources to add, with the two sources the setup to-do opens there
   if(r.action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:manage||null,paired:!manage,sources:[{name:'whatsapp',label:'WhatsApp',service:'whatsapp',hosted_signin:'whatsapp',what:'Your chats.'},

@@ -24,7 +24,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],fleet:{on:true,waiting:0}}));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('node')?org:{projects:[],people:[],quiet:[],new:[],orgs:[org]}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='graph_org_edit')org={...org,name:call.args.name??org.name,profile:{...org.profile,...call.args.fields}};
   if(call.action==='graph_role')org={...org,role:call.args.role,role_by:'owner'};
   res.end('{}');return}

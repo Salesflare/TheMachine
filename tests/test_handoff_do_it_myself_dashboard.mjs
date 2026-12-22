@@ -19,7 +19,7 @@ const calls=[];
 const server=createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url==='/api/status'){res.end(JSON.stringify(state));return}
- if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   // what the service does now: the handoff note stays, the result no longer waits on them, the handoff step goes
   if(call.action==='fleet_handoff_mine')Object.assign(card,{title:'Log the export bug',status:'pending',owner_step:1,body:'',fleet_handoff:{...card.fleet_handoff,back:false},outcome:null,next_actions:[]});
   res.end(JSON.stringify({ok:true}));return}

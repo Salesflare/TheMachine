@@ -75,7 +75,12 @@ class PressesApp:
     def _press_run(self):
         kept = self._presses()
         while True:
-            entry = kept['queue'].get()
+            try:
+                entry = kept['queue'].get(timeout=3)
+            except queue.Empty:
+                if self.stop.is_set():  # ends with the service; a press still noted is carried out at its next start
+                    return
+                continue
             begun = time.monotonic()
             try:
                 entry.result = entry.context.run(self._press_in, entry)

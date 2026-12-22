@@ -22,7 +22,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('node')?person:{projects:[],people:[person],quiet:[],new:[],orgs:[],contacts_in:shared}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='fleet_contact_options'){res.end(JSON.stringify(options));return}
   if(call.action==='fleet_contact_preview'){res.end(JSON.stringify({card:{name:'Sam Lee',emails:call.args.pick.emails},rows:[{label:'Name',value:'Sam Lee'},...call.args.pick.emails.map(value=>({label:'Email',value}))],
    digest:'d1',to:'Pat',kind:'work',where:'Acme',confirm:'personal'}));return}

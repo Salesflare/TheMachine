@@ -20,7 +20,7 @@ const server=createServer(async(req,res)=>{res.setHeader('Content-Type','applica
  if(req.url==='/api/status'){res.end(JSON.stringify(state));return}
  if(req.url==='/api/agent-jobs'){res.end(JSON.stringify({jobs:card.agent_job?{c1:card.agent_job}:{}}));return}
  if(req.url.startsWith('/api/agent-diff')){res.setHeader('Content-Type','text/plain');res.end('+Summary line');return}
- if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='agent_draft'){res.end(JSON.stringify({suggestion_id:'c1',brief:'Sum up the quarterly numbers\n\nLinks:\n- https://mail.google.com/mail/u/?authuser=sam#all/1a167\n\nDone looks like: a summary.',tools:state.agent_tools,
    line:'Picks up “Sum up the quarterly numbers” and reports back here. Sends nothing itself.',gets:[{kind:'mail',label:'5 emails'},{kind:'file',label:'messages.md'},{kind:'link',label:'1 link'}]}));return}
   if(call.action==='agent_send'){card.agent_job={...job,status:'running',progress:'Write: summary.md'};res.end(JSON.stringify(card.agent_job));return}

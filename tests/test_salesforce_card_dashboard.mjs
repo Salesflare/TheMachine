@@ -21,7 +21,7 @@ const lastSync=()=>calls.filter(c=>c.action==='connector_contact_sync').at(-1);
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://x.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='connector_contact_sync'){const d=call.args.do;
    if(d==='on')sf.crm_sync={...sf.crm_sync,contact_sync:true,contact_updates:preview.map(p=>({...p,at:ago(0.1)})),contact_failed:1,contact_refused:[{name:'Robin Placeholder',why:'A rule in Salesforce refused it'}]};
    if(d==='off')sf.crm_sync={...sf.crm_sync,contact_sync:false};

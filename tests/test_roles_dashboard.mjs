@@ -24,7 +24,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions,promises:[],connectors:[],suggestion_counts:{pending:2},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/graph'){const node=url.searchParams.get('node');if(node===org.id&&holdOrg)await holdOrg;res.end(JSON.stringify(node==='org:client.example'?org:node?pat:{projects:[],people:[],quiet:[],new:[],orgs:[{...org}],warmup}));return}
  if(url.pathname==='/api/event'||url.pathname==='/api/events'){opened.push(url.search);res.end(JSON.stringify([]));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='graph_person_edit'&&call.args.fields.role){pat={...pat,role:call.args.fields.role,role_by:'owner'}}
   if(call.action==='graph_relation')pat={...pat,relations:[]};
   if(call.action==='graph_org_edit')await new Promise(r=>setTimeout(r,150));  // the owner can tap before a save replies

@@ -18,7 +18,7 @@ const calls=[];
 const server=createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url==='/api/status'){res.end(JSON.stringify(state));return}
- if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='task_page_share'){email.body=BODY.replace('\n\nBest,','\n\nStatus and replies: https://app.example.test/t/x#k=y\n\nBest,');email.revision='e00000000002';
    card.task_page={state:'shared',until:'2026-10-30',answers:[],link:'https://app.example.test/t/x#k=y'}}
   if(call.action==='task_page_stop')card.task_page={state:'stopped',until:'',answers:card.task_page.answers};
