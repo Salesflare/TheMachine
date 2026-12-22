@@ -92,7 +92,7 @@ class WearBridgeLogic(
         val now = clock()
         if (!force && lastRefreshMs > 0L && now - lastRefreshMs < MIN_REFRESH_MS) return false
         if (!machine.signedIn()) {
-            lastRefreshMs = now
+            lastRefreshMs = 0L // so the refresh right after signing in goes at once, not up to 15 minutes later
             watch.pushTodos(TodoSnapshot(signedIn = false, count = 0, todos = emptyList(), updatedAt = ""))
             return true
         }

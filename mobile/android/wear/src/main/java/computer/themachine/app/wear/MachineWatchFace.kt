@@ -89,6 +89,7 @@ class MachineWatchFaceUpdateReceiver : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 MachineWatchFace.updateInstalled(context.applicationContext)
+                PhoneBridge.requestSurfaceUpdates(context) // the new face starts with nothing, or the old face's last answer
             } finally {
                 pending.finish()
             }
