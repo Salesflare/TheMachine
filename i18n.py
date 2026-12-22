@@ -34,6 +34,22 @@ def catalog(lang):
         return {}
 
 
+@functools.lru_cache(maxsize=None)
+def t_everywhere(text):
+    """{language: t(text)} in every language of the app, for a text without {} someone may have written in any of them.
+    Each catalog is searched for that one line: parsing and keeping them all for a word or two took 24 MB."""
+    start, found = '\n ' + json.dumps(text, ensure_ascii=False) + ': ', {}
+    for lang in locale_prefs.LANGUAGES:
+        try:
+            lines = (FOLDER / f'{lang}.json').read_text(encoding='utf-8')
+        except OSError:
+            continue
+        at = lines.find(start)
+        if at >= 0:
+            found[lang] = json.JSONDecoder().raw_decode(lines, at + len(start))[0]
+    return {lang: found.get(lang, found.get('en', text)) for lang in locale_prefs.LANGUAGES}
+
+
 def plural_form(lang, n):
     """'one', 'few', 'many' or 'other' for n in lang (CLDR)."""
     try:

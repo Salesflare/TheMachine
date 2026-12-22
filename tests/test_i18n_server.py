@@ -5,6 +5,8 @@ import ast
 import json
 import pathlib
 import sqlite3
+import subprocess
+import sys
 import unittest
 from unittest import mock
 
@@ -52,6 +54,19 @@ def english(text):
         return False
     words = [w for w in s.split() if w.isalpha() and len(w) > 1]
     return len(words) >= 2 or (len(words) == 1 and s[0].isupper() and s[1:2].islower())
+
+
+class EveryLanguage(unittest.TestCase):
+    def test_a_word_in_every_language_is_what_each_language_shows(self):
+        texts = ['Continue', 'Try again', 'You’re welcome.', 'Not in any catalog']
+        self.assertTrue(all(i18n.t_everywhere(text) == {lang: i18n.t(text, lang=lang) for lang in locale_prefs.LANGUAGES} for text in texts))
+        self.assertEqual(i18n.t_everywhere('Continue')['nl'], json.loads((ROOT / 'i18n' / 'nl.json').read_text(encoding='utf-8'))['Continue'])
+
+    def test_the_app_starts_without_a_catalog_in_memory(self):
+        # the buttons' names in every language kept all eleven, 24 MB, from the start on
+        said = subprocess.run([sys.executable, '-c', 'import machine.main, i18n; print(i18n.catalog.cache_info().currsize)'],
+                              cwd=ROOT, capture_output=True, text=True, timeout=120, check=True).stdout
+        self.assertEqual(said.strip(), '0')
 
 
 def is_t(node):

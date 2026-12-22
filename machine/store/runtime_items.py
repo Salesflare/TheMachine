@@ -4,6 +4,8 @@ a person reads of a run and stays for good: this is the working copy, sealed at 
 KEEP_DAYS after its last turn once its to-do is closed (retention.py). No model reasoning is kept. Items folded into a
 summary stay, marked.
 
+What is taken out of it: `cleaned`, always, whatever `journal_scrub` says for the record.
+
 The owner's deletes reach it with the rest of a run's detail (experience.py). A session goes whole as soon as one item
 in it must go: the ones after it can repeat what it said, and a half conversation is none the model can go on with. The
 next run in that to-do is told that its earlier work is not there (machine/engine/runner.py)."""
@@ -11,6 +13,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 
 import journal_scrub
 from machine.store import model_use
@@ -26,6 +29,37 @@ CREATE INDEX IF NOT EXISTS runtime_runs_session ON runtime_runs(session);'''
 KEEP_DAYS = 30
 FOLD = 2  # `folded` of what a fold wrote: in view; 1: replaced by it, out of view
 LOST = 'Interrupted before its result was known. Check what is there now before doing it again.'
+CODE_GONE = '[one-time code not kept: read the message again for the newest]'
+# A link as text or as JSON writes it (\\u0026 is its &)
+LINK = re.compile(r'https?://(?:[^\s"\'<>\\]|\\u0026)+')
+# What never stays in a link either: the names OpenClaw's transcripts lose too (openclaw-plugin/secret-redaction.ts)
+LINK_SECRET = re.compile(r'(?i)\b(password|passwd|passphrase|client[_-]?secret|api[_-]?key|(?:access|refresh|session|auth|id)[_-]?token)=(?!\[redacted)[^&#;\\]+')
+
+
+def cleaned(item):
+    """An item as it is kept for the next turn: no keys, tokens or passwords, as in OpenClaw's own transcripts, and no
+    one-time code. A link stays whole (journal_scrub takes its token out of the record kept for good): "open that link"
+    in the next turn needs it."""
+    links = []
+
+    def aside(match):
+        links.append(LINK_SECRET.sub(lambda m: f'{m[1]}={journal_scrub.mark(journal_scrub.SECRET)}', without_shapes(match[0])))
+        return f'https://link{len(links) - 1}.invalid'
+
+    def back(text):
+        return re.sub(r'https://link(\d+)\.invalid', lambda m: links[int(m[1])], text).replace(journal_scrub.mark(journal_scrub.CODE), CODE_GONE)
+
+    def clean(key, value):
+        if key in ('id', 'call', 'type', 'name'):
+            return value
+        return back(journal_scrub.scrub(LINK.sub(aside, value), key, 1)) if isinstance(value, str) else journal_scrub.scrub(value, key, 1)
+
+    return {key: clean(key, value) for key, value in item.items()}
+
+
+def without_shapes(link):
+    """A link without a password for its site or a provider's own key in it."""
+    return journal_scrub._URL_PASSWORD.sub(lambda m: m[1] + journal_scrub.mark(journal_scrub.SECRET) + m[3], journal_scrub._shapes(link))
 
 
 def ensure(db):
@@ -42,6 +76,11 @@ def open_run(db, run_id, session, kind, provider, model, at, background=True):
 def run(db, run_id):
     row = db.execute('SELECT session,kind,provider,model,resumed,status,error,background FROM runtime_runs WHERE id=?', (run_id,)).fetchone()
     return {**dict(zip(('session', 'kind', 'provider', 'model', 'resumed', 'status', 'error'), row)), 'background': bool(row[7])} if row else None
+
+
+def last_error(db, session):
+    row = db.execute("SELECT error FROM runtime_runs WHERE session=? AND status IS NOT NULL ORDER BY at DESC,rowid DESC LIMIT 1", (session,)).fetchone()
+    return row and row[0]
 
 
 def mark(db, run_id, **values):
@@ -87,7 +126,7 @@ class Record:
             self._write(db, items, FOLD)
 
     def _write(self, db, items, folded=0):
-        rows = [(self.session, self.run_id, folded, journal_scrub.dumps(db, item, keep=('id', 'call', 'type', 'name'), ensure_ascii=False), self.now(), self.run_id)
+        rows = [(self.session, self.run_id, folded, json.dumps(cleaned(item), ensure_ascii=False), self.now(), self.run_id)
                 for item in items if item.get('type') != 'thought']
         # Not once its session was deleted while it ran: what this run still says may repeat it. Looked at and written in one
         # statement: a delete can't come in between.

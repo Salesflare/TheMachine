@@ -2,7 +2,7 @@
 
 Two people who each have a Machine, and who are not in the same Fleet, find a meeting time over The Machine Network.
 Their Machines trade free/busy times, never what is on a calendar, and each owner taps **Book it** before anything is
-booked. Code: `meet.py` (protocol, the to-do's states) and `cloud/meet.py` in the cloud repo (finding and routing).
+booked. Code: `machine/fleet/meet.py` (protocol, the to-do's states) and `cloud/meet.py` in the cloud repo (finding and routing).
 
 ## The flow
 

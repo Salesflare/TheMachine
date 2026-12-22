@@ -4,13 +4,21 @@ import {dirname, resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {homedir} from 'node:os';
 import {fileURLToPath} from 'node:url';
-import {notePrompt, noteToolResult, outboundCheck, blockedAddress, webSearchSetUp, commandText, commandStages} from './outbound-urls.ts';
+import {notePrompt, noteToolResult, outboundCheck, blockedAddress, webSearchSetUp, commandText, commandStages, lines} from './outbound-urls.ts';
+import {readsKeyFile, KEY_FILE_REFUSAL} from './key-files.ts';
 import {backgroundFallbacks} from './background-model.ts';
 
 const HOME = homedir();
 const CONFIG_PATH = process.env.ASSISTANT_CONFIG || `${HOME}/.local/share/personal-assistant/config.json`;
+// A config that can't be read just now (half written, broken, not an object) leaves the last good one in place: it must
+// not stop every tool call, and not quietly switch off what the owner turned on either.
+let lastConfig: any = {};
 function assistantConfig(): any {
-  try { return JSON.parse(readFileSync(CONFIG_PATH, 'utf8')); } catch { return {}; }
+  try {
+    const config = JSON.parse(readFileSync(CONFIG_PATH, 'utf8'));
+    if (config && typeof config === 'object' && !Array.isArray(config)) lastConfig = config;
+  } catch {}
+  return lastConfig;
 }
 // The domains of the owner's connected addresses (config accounts' email, owner_emails): their own company's sites.
 const ownerDomains = () => {
@@ -213,18 +221,6 @@ const RUNS_NEXT: Record<string, Set<string>> = {
 };
 const SHELLS = /^(?:ba|z|da|k|fi)?sh$/;
 const DEPTH = 4;  // a shell inside a shell inside …: deeper than this is read as sending (nothing ordinary nests so deep)
-// Newlines outside quotes end a command, as ; does (a heredoc's lines are commands of the shell it feeds).
-function lines(text: string) {
-  let out = '', quote = '';
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quote) { if (c === quote) quote = ''; else if (c === '\\' && quote === '"') { out += c + (text[++i] ?? ''); continue; } }
-    else if (c === '\\') { out += c + (text[++i] ?? ''); continue; }
-    else if (c === '"' || c === "'") quote = c;
-    out += !quote && c === '\n' ? ';' : c;
-  }
-  return out;
-}
 function textSends(text: string, depth: number): boolean {
   if (depth > DEPTH) return true;
   // $( … ) and ` … ` run their own commands, also inside double quotes and an assignment (x=$(…))
@@ -549,6 +545,13 @@ export function registerReviewRecovery(api: any, call: (action: string, args?: a
   if (typeof api.runtime?.agent?.resolveAgentDir === 'function') agentDirOf = () => {
     try { return String(api.runtime.agent.resolveAgentDir(api.runtime.config?.current?.() ?? api.config ?? {}, 'main')); } catch { return fallbackAgentDir(); }
   };
+  // Where a relative path starts: the workspace of the agent whose call it is.
+  const workspaceOf = (ctx: any): string => {
+    try {
+      const own = ctx.agentId && api.runtime?.agent?.resolveAgentWorkspaceDir?.(api.runtime.config?.current?.() ?? api.config ?? {}, ctx.agentId);
+      return typeof own === 'string' && own ? own : WORKSPACE;
+    } catch { return WORKSPACE; }
+  };
   const runs =new Map<string, {session: string; started: number; reviewTouched: boolean}>();
   const background = (ctx: any) => privateReviewContext(ctx) && !!ctx.runId &&
     ctx.inputProvenance?.kind !== 'external_user' &&
@@ -617,6 +620,10 @@ export function registerReviewRecovery(api: any, call: (action: string, args?: a
   // Gate review tools and note which run touched a review. Ownership itself is bound in the
   // tool's execute() from host-owned context; this hook blocks, and rewrites only an awaited command's limit.
   api.on('before_tool_call', async (event: any, ctx: any) => {
+    // Every session's calls, not only the Machine's own runs. Code Mode and tool search: the tool they run comes by here itself.
+    const config = assistantConfig();
+    if (config.block_key_files === true && !toolRunner(event, ctx) && await readsKeyFile(plainToolName(event.toolName), event.params, workspaceOf(ctx), config))
+      return {block: true, blockReason: KEY_FILE_REFUSAL};
     if (machineSession(ctx.sessionKey) && repeatsMachineRules(event)) {
       return {block: true, blockReason: 'This run already has the Machine\'s own rules; that skill repeats them. Carry on without it.'};
     }

@@ -331,6 +331,33 @@ class Lookups(unittest.TestCase):
         self.assertLess(told.index('Say it is the signed copy'), told.index('What earlier runs saved'))
         self.assertIn('Signed copy is here.', json.dumps(self.saved()))
 
+    def waiting(self):
+        """The to-do back after the owner's own last message went unanswered (cards.bring_back)."""
+        mine = mail('m2', 'th-41', 'It is DL-88213. Can you confirm the delivery day?', at='2026-11-20T15:00:00+00:00')
+        mine['metadata'] = {**mine['metadata'], 'from': 'Robin Hale <robin@northfold.example>', 'to': 'Tobias <tobias@kranz.example>', 'labels': ['SENT']}
+        self.store.commit_page('work-mail', {}, [mine])
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET event_ids=?,outcome=? WHERE id=?', ('[2]', json.dumps({'state': 'still_waiting', 'waiting_on': 'Tobias, the delivery day'}), self.sid))
+
+    def test_a_nudge_to_who_never_answered_is_one_turn_and_goes_to_them(self):
+        self.waiting()
+        self.assertEqual(self.do(draft('Hi Tobias,\n\nDid you find the delivery day?\n\nBest,\nRobin', reply_to=2)), [])
+        self.assertIn('still waiting on: Tobias, the delivery day', self.asked[0])
+        saved = json.loads(self.saved())
+        saved = saved[0] if isinstance(saved, list) else saved.get('actions', [saved])[0]
+        self.assertEqual(saved['to'], ['tobias@kranz.example'])
+        self.setUp()
+        self.waiting()
+        self.app.config['one_turn_lookups'] = None
+        self.assertEqual(len(self.do(draft())), 1)
+        self.assertEqual(self.asked, [])
+
+    def test_the_owners_own_last_message_is_answered_only_for_a_nudge(self):
+        self.waiting()
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET outcome=NULL WHERE id=?', (self.sid,))
+        self.assertEqual(len(self.do(draft(reply_to=2))), 1)
+
     def test_a_change_goes_to_the_full_run_which_keeps_what_it_teaches(self):
         self.do(draft())
         self.assertEqual(len(self.again('click-2', draft(), feedback='Always write shorter to him')), 1)

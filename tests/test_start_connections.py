@@ -73,6 +73,33 @@ class Starts(unittest.TestCase):
                 self.assertEqual(db.execute('SELECT title FROM suggestions WHERE id=?', (self.sid,)).fetchone()[0], 'Prepare a draft')
             self.elsewhere('written while the round goes on')  # nothing holds the write lock
 
+    def test_a_review_round_reuses_one_connection_and_waits_with_none(self):
+        rounds, waits = [], []
+
+        def step():
+            for _ in range(3):
+                with self.store.connect() as db:
+                    rounds[-1].append(db)
+
+        def wait(seconds):
+            waits.append(seconds)
+            for db in rounds[-1] if rounds else ():
+                with self.assertRaises(sqlite3.ProgrammingError):
+                    db.execute('SELECT 1')
+            rounds.append([])
+            return len(waits) > 2
+        self.app.review_wait = wait
+        self.app.review_tick = lambda: 7
+        self.app.follow_config = step
+        for name in ('model_check_kick', 'first_pass_step', 'review_step', 'profile_step', 'first_profile_step', 'orgs_backfill_step',
+                     'share_history_step', 'roles_backlog_step', 'recap_step', 'still_needed_step', 'blockers_step'):
+            setattr(self.app, name, lambda: None)
+        self.app.review_worker()
+        self.assertEqual(waits, [7, 7, 7])
+        self.assertEqual([len({id(db) for db in dbs}) for dbs in rounds], [1, 1, 0])
+        self.assertIsNot(rounds[0][0], rounds[1][0])
+        self.assertIsNone(getattr(timing._ROUND, 'value', None))
+
     def started(self):
         """One start through its worker: ({thread: connections it opened}, the connections, what was sent)."""
         opened, real, sent = {}, sqlite3.connect, []

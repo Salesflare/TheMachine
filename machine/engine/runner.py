@@ -14,8 +14,8 @@ import timeutil
 from machine import feature_flags
 from machine.engine import checks, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
-from machine.engine.route import after, route
-from machine.engine.tools import policy
+from machine.engine.route import after, more_there, route
+from machine.engine.tools import owner_settings, policy
 from machine.store import model_use, runtime_items
 
 LOG = logging.getLogger('personal-assistant')
@@ -23,10 +23,12 @@ FLAG = 'own_loop'
 OWNER_LIMIT = 40_000  # characters of USER.md, as the plugin gives (review-recovery.ts USER_MD_LIMIT)
 ROOT = Path(__file__).resolve().parents[2]
 GO_ON = '(The Machine started again in the middle of this. Go on from the last step above; what is done there is done.)'
+# How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
+NO_ANSWER = {'rate_limited', 'usage_limited', 'auth_failed', 'not_eligible', 'no_model', 'provider_error', 'connection_error'}
 RECENT = dt.timedelta(minutes=30)  # a run cut off longer ago isn't taken up again: what it was looking at has changed
 
 
-def instructions(config, now, kind=kinds.KINDS['preparation']):
+def instructions(config, now, kind=kinds.KINDS['preparation'], switched=None):
     """The same for every run of a kind on a day, the date last, so the model's prompt cache holds it."""
     def part(path, heading, limit):
         try:
@@ -36,7 +38,7 @@ def instructions(config, now, kind=kinds.KINDS['preparation']):
         return f'\n\n## {heading}\n' + (text if len(text) <= limit else text[:limit] + '\n[…shortened]')
     workspace = Path((config or {}).get('openclaw_workspace') or Path.home() / '.openclaw' / 'workspace').expanduser()
     parts = {'PREPARATION.md': (ROOT / 'PREPARATION.md', 'Preparation rules', 30_000), 'USER.md': (workspace / 'USER.md', 'About the owner (USER.md)', OWNER_LIMIT)}
-    has = {tool['name'] for tool in tools.tools_for(kind)}
+    has = {tool['name'] for tool in tools.tools_for(kind, switched)}
     return kind.who + ''.join(rules.fitting(part(*parts[name]), has) if name == 'PREPARATION.md' else part(*parts[name]) for name in kind.parts) + f'\n\nToday is {now:%A %Y-%m-%d} ({now.tzname()}).'
 
 
@@ -49,6 +51,7 @@ class Run:
         self.before = ()  # the session's items from before this run; after a restart, all there are
         self.ways, self.background = [], True  # its models so far, the last one its own now; and whether nobody asked for it
         self.kept, self.message, self.connect = None, '', None
+        self.switched = None  # what the owner switched off in OpenClaw (tools/owner_settings.py), as it was at the start
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.read, self.checked, self.held = [], False, None  # for checks.py: what it was given and read, and a save held back once
         self.closing, self.closed, self.blocked = threading.Lock(), False, False  # blocked: it ended on something the owner has to do
@@ -83,11 +86,25 @@ class Runner:
         """Whether this request is ours: a to-do's start while the flag is on, and whatever is about a run we started."""
         if request.get('action') != 'start':
             return request.get('job_id') in self.runs or self.ran(request.get('job_id'))
-        return (feature_flags.on(self.app.config, FLAG) and kinds.of(request.get('kind')) is not None and not request.get('attachments')
-                and self.route(request) is not None)
+        kind = kinds.of(request.get('kind'))
+        if not feature_flags.on(self.app.config, FLAG) or kind is None or request.get('attachments') or (way := self.route(request)) is None:
+            return False
+        kept = owner_settings.of(self.app.config, way).keeps(kind.tools)
+        if kept:
+            LOG.info('run stays with OpenClaw settings=%s', ', '.join(kept))
+        return not kept and not self.better_there(request)
+
+    def better_there(self, request):
+        """Whether this goes on in a session whose last run here ended because its model gave no answer, while OpenClaw has a
+        fallback for it that doesn't run here: the same start would end the same way."""
+        session = request.get('session_job_id')
+        if not session or session == request.get('job_id') or not more_there(self.app.config, self.background(request)):
+            return False
+        with self.app.store.connect() as db:
+            return runtime_items.last_error(db, session) in NO_ANSWER
 
     def tool_names(self, request):
-        return {tool['name'] for tool in tools.tools_for(kinds.of(request.get('kind')))}
+        return {tool['name'] for tool in tools.tools_for(kinds.of(request.get('kind')), owner_settings.of(self.app.config, self.route(request)))}
 
     def ran(self, job):
         with self.app.store.connect() as db:
@@ -145,8 +162,9 @@ class Runner:
     def ask(self, run, message):
         """The engine goes on with what is kept of this run's session, and this message."""
         way, kind, session = run.way, run.kind, run.session
+        run.switched = run.switched or owner_settings.of(self.app.config, run.way)
         told = {'route': way.told(), 'session': session,
-                'instructions': instructions(self.app.config, self.now().astimezone(), kind), 'items': run.kept.items(), 'tools': tools.tools_for(kind),
+                'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
                 'message': message,
                 'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': kind.seconds, 'rounds': kind.rounds,
                 'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True}

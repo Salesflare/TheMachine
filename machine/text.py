@@ -258,7 +258,7 @@ INVISIBLE = re.compile('[\u200b-\u200f\u2060\u034f\u00ad\ufeff\u2007\u180e]')
 
 def visible_text(text):
     text = INVISIBLE.sub('', text).replace('\r\n', '\n').replace('\r', '\n')
-    text = re.sub(r'[ \t]+\n', '\n', text)
+    text = re.sub(r'(?<![ \t])[ \t]+\n', '\n', text)  # from a gap's first space only: a wide gap is read once
     return re.sub(r'\n{3,}', '\n\n', re.sub(r'[ \t]{2,}', ' ', text)).strip()
 
 

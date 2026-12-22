@@ -7,6 +7,7 @@ A run here is anything with job, session (the job its session began with), kind 
 - `policy.py`: one table of what each kind of run may do, and the decision on one call;
 - `shell.py`, `addresses.py`: what a command does, and which web addresses a run nobody watches may open;
 - `js.py`: JavaScript's reading of a pattern and an address, since the same rules run in the OpenClaw plugin;
+- `owner_settings.py`: what the owner switched off in OpenClaw, which is off here too;
 - one module per tool, in MODULES. It never decides what is allowed (the gate did). It has:
   `has(name)`: whether this name is its;
   `tools(kind, owner_choices)`: what the model is told, [{'name', 'description', 'parameters'}];
@@ -20,16 +21,25 @@ import fnmatch
 import logging
 
 from machine.engine import gate
-from machine.engine.tools import commands, files, memory, signals
+from machine.engine.tools import browser, commands, files, mcp, memory, owner_settings, search, signals, web
 
 LAYER = 3
 LOG = logging.getLogger(__name__)
-MODULES = [signals, memory, files, commands]
+MODULES = [signals, memory, files, commands, search, web, browser, mcp]
 
 
 def _module(run, name):
     """The module of a tool this kind of run has. One its list doesn't name is no tool of it, whatever the model writes."""
-    return next((module for module in MODULES if module.has(name)), None) if _named(run.kind, name) else None
+    if not _named(run.kind, name) or switched(run).off(name):
+        return None
+    return next((module for module in MODULES if module.has(name)), None)
+
+
+def switched(run):
+    """What the owner switched off in OpenClaw, as it was when this run first asked."""
+    if getattr(run, 'switched', None) is None:
+        run.switched = owner_settings.of(run.config, getattr(run, 'way', None))
+    return run.switched
 
 
 def _named(kind, name):
@@ -38,10 +48,9 @@ def _named(kind, name):
 
 def tools_for(kind, owner_choices=None):
     """What the model is told it has: [{'name', 'description', 'parameters'}], in the same order every time, for the prompt
-    cache: the tools the kind names (a name, or `linear__*`). owner_choices: what the owner switched on or off (skills,
-    tool servers); nothing depends on it yet."""
+    cache: the tools the kind names (a name, or `linear__*`), less what is off in owner_choices (owner_settings.of)."""
     return [tool for module in MODULES for tool in module.tools(kind.name, owner_choices)
-            if _named(kind, tool['name'])]
+            if _named(kind, tool['name']) and not (owner_choices and owner_choices.off(tool['name']))]
 
 
 def together(run, name, arguments):

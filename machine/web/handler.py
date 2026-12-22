@@ -67,7 +67,7 @@ from machine.web.serving import (
     dashboard_csrf,
     tasks_key,
     dashboard_hosts,
-    dashboard_files,
+    dashboard_bytes,
     dashboard_status,
     dashboard_version,
     etag_matches,
@@ -492,11 +492,11 @@ def make_handler(app):
         def get_page(self, path):
             # its main script and the parts that load when first needed are files of their own (/app-<hash>.js and
             # /lazy-<group>-<hash>.js, below)
-            page = dashboard_files(app.token, app.config['tailscale_owner'], dashboard_base(app.config, self.headers.get('Host', '')))[0]
+            page = dashboard_bytes(app.token, app.config['tailscale_owner'], dashboard_base(app.config, self.headers.get('Host', '')))[0]
             # The installed app's service worker keeps a copy of this page and asks again with its ETag: an
             # unchanged page is a short 304 instead of the whole page over a phone's connection.
-            etag = '"' + hashlib.sha256(page.encode()).hexdigest()[:24] + '"'
-            coding = self.coding(page.encode(), 'text/html')
+            etag = '"' + hashlib.sha256(page).hexdigest()[:24] + '"'
+            coding = self.coding(page, 'text/html')
             if etag_matches(self.headers.get('If-None-Match'), etag):
                 self.send_response(304)
                 self.send_header('ETag', etag[:-1] + '-' + coding + '"' if coding else etag)
@@ -523,11 +523,11 @@ def make_handler(app):
                 self.output(status, page, 'text/html', referrer='same-origin')
 
         def get_script(self, path):
-            # The page's main script, or a group of parts that loads when first needed (dashboard_files): kept by
+            # The page's main script, or a group of parts that loads when first needed (dashboard_bytes): kept by
             # the browser for a year under its name, which changes with it. A name from another release (a page kept
             # by an older service worker) gets this release's file of that kind, not kept: the page then sees the
             # new release and loads it.
-            name, script = served_file(dashboard_files(app.token, app.config['tailscale_owner'], '/')[1], path.path[1:])
+            name, script = served_file(dashboard_bytes(app.token, app.config['tailscale_owner'], '/')[1], path.path[1:])
             if not name:
                 self.output(404, {'error': 'Not found'})
                 return

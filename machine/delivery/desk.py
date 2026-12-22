@@ -25,7 +25,7 @@ import secrets
 import sqlite3
 import threading
 
-import meet
+from machine.fleet import meet
 import meeting_notes
 import meeting_prep
 import notify

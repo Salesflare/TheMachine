@@ -1,33 +1,44 @@
-"""read and ls: files and folders on this computer, a page at a time, with the names and limits a run has in OpenClaw. The
-gate decided on the path; it is opened exactly as the gate read it (policy.Policy.at)."""
+"""read, ls, write and edit: files and folders on this computer, with the names a run has in OpenClaw. The gate decided on
+the path; it is opened exactly as the gate read it (policy.Policy.at). The work is in file_work.py.
+
+The app's service has a /tmp of its own; commands, the browser and the owner have the real one. A path in there is done
+by a small program outside the app, held as a command is (commands.py)."""
 from __future__ import annotations
 
 import json
 import os
-import stat
+import subprocess
+import sys
 import threading
 from pathlib import Path
 
-from machine.engine.tools import policy
+from machine.engine.tools import commands, file_work, policy
+from machine.engine.tools.file_work import BYTES, LINES, NAMES
 
-LINES, BYTES, NAMES = 2000, 50_000, 500
 SECONDS = 30  # a network drive that hangs never holds the run longer
-IMAGES = {b'\x89PNG': 'png', b'\xff\xd8\xff': 'jpeg', b'GIF8': 'gif', b'RIFF': 'webp'}
+OWN = ('/tmp', '/var/tmp')  # what PrivateTmp gives a service of its own
 
+_PATH = {'type': 'string', 'description': 'absolute, ~/ or from the workspace'}
 TOOLS = [
     {'name': 'read', 'description': f'Read a text file: at most {LINES} lines or {BYTES // 1000} KB at a time; the last line says how to go on.',
      'parameters': {'type': 'object', 'required': ['path'], 'properties': {
-         'path': {'type': 'string', 'description': 'absolute, ~/ or from the workspace'},
+         'path': _PATH,
          'offset': {'type': 'integer', 'description': 'first line, from 1'}, 'limit': {'type': 'integer', 'description': 'lines'},
          'cursor': {'type': 'integer', 'description': 'bytes to skip in that first line, for a very long line'}}}},
     {'name': 'ls', 'description': f'List a folder by name, at most {NAMES} at a time; / marks a folder.',
      'parameters': {'type': 'object', 'properties': {
          'path': {'type': 'string', 'description': 'default: the workspace'}, 'after': {'type': 'string', 'description': 'go on after this name'}}}},
+    {'name': 'write', 'description': 'Make a file, or replace all of it. Makes missing folders.',
+     'parameters': {'type': 'object', 'required': ['path', 'content'], 'properties': {'path': _PATH, 'content': {'type': 'string'}}}},
+    {'name': 'edit', 'description': 'Change part of a text file.',
+     'parameters': {'type': 'object', 'required': ['path', 'oldText', 'newText'], 'properties': {
+         'path': _PATH, 'oldText': {'type': 'string', 'description': 'what is there now, word for word, enough of it to be there once'},
+         'newText': {'type': 'string'}, 'replaceAll': {'type': 'boolean'}}}},
 ]
 
 
 def has(name):
-    return name in ('read', 'ls')
+    return name in ('read', 'ls', 'write', 'edit')
 
 
 def tools(kind, owner_choices=None):
@@ -35,7 +46,7 @@ def tools(kind, owner_choices=None):
 
 
 def looks(name, params):
-    return True
+    return name in ('read', 'ls')
 
 
 def do(run, name, params):
@@ -43,18 +54,27 @@ def do(run, name, params):
     if not path:
         raise ValueError('Which file? Give path.')
     full = policy.load(run.config_path, run.config).at(path)
-    work = (lambda: _ls(full, params.get('after'))) if name == 'ls' else (
-        lambda: _read(full, _number(params, 'offset', 1), min(_number(params, 'limit', LINES), LINES), _number(params, 'cursor', 0)))
-    return _within(SECONDS, run, full, work)
+    if _elsewhere(full):
+        return _outside(name, full, params)
+    return _within(SECONDS, run, full, lambda: file_work.act(name, full, params))
 
 
-def _number(params, key, usual):
-    value = params.get(key)
-    if value is None:
-        return usual
-    if isinstance(value, bool) or not isinstance(value, int) or value < min(usual, 1):
-        raise ValueError(f'{key} is a whole number from {min(usual, 1)}.')
-    return value
+def _elsewhere(full):
+    real = os.path.realpath(full)
+    return any(real == own or real.startswith(own + '/') for own in OWN) and commands._owner() is not None
+
+
+def _outside(name, full, params):
+    line = commands.unit_line(f'the-machine-file-{os.urandom(4).hex()}.service', commands._owner(), '/')
+    order = json.dumps({'name': name, 'path': full, 'params': params}).encode()
+    try:
+        done = subprocess.run([*line, '--', sys.executable, '-I', str(Path(file_work.__file__))], input=order, capture_output=True, timeout=SECONDS)
+        said = json.loads(done.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        raise ValueError(f'{full} could not be reached. Try it with a command.') from None
+    if 'refused' in said:
+        raise ValueError(said['refused'])
+    return said['text']
 
 
 def _within(seconds, run, full, work):
@@ -72,84 +92,7 @@ def _within(seconds, run, full, work):
     while not over.wait(0.25):
         waited += 0.25
         if waited >= seconds or run.stopped:
-            raise ValueError(f'{full} did not answer in {seconds} seconds (a network drive?). Go on without it.')
-    problem = said.get('problem')
-    if isinstance(problem, FileNotFoundError):
-        raise ValueError(_missing(full))
-    if isinstance(problem, OSError):
-        raise ValueError(f'{full}: {problem.strerror or type(problem).__name__}.')
-    if problem:
-        raise problem
+            raise ValueError(f'{full} did not answer in {seconds} seconds (a network drive?). Go on without it; what was being written may still arrive.')
+    if 'problem' in said:
+        raise said['problem']
     return said['text']
-
-
-def _missing(full):
-    folder = Path(full).parent
-    while not folder.is_dir() and folder != folder.parent:
-        folder = folder.parent
-    return f'There is no {full}. The nearest folder that exists is {folder}: list it with ls.'
-
-
-def _read(full, first, count, cursor):
-    kind = os.stat(full).st_mode
-    if stat.S_ISDIR(kind):
-        raise ValueError(f'{full} is a folder: list it with ls.')
-    if not stat.S_ISREG(kind):
-        raise ValueError(f'{full} is not an ordinary file, so it is not read.')
-    with open(full, 'rb') as file:
-        head = file.read(8192)
-        image = next((name for mark, name in IMAGES.items() if head.startswith(mark)), None)
-        if image or b'\0' in head:
-            raise ValueError(f'{full} is {f"an image ({image})" if image else "not text"}, {os.path.getsize(full)} bytes: read gives text only.')
-        file.seek(0)
-        for skipped in range(1, first):
-            if not _skip_line(file):
-                raise ValueError(f'{full} has {skipped - 1} lines; offset {first} is past its end.')
-        file.seek(cursor, os.SEEK_CUR)
-        kept, left, line = [], BYTES, first
-        while line < first + count:
-            part = file.readline(left + 1)
-            if not part:
-                return _shown(kept)
-            if len(part) > left:  # more than fits on this page
-                if kept:
-                    break
-                while left and part[left] & 0xC0 == 0x80:  # never half a character
-                    left -= 1
-                at = cursor + left
-                return _shown([part[:left]]) + f'\n[Line {line} goes on: offset={line}, cursor={at}]'
-            kept.append(part)
-            left -= len(part)
-            line += 1
-            cursor = 0
-        return _shown(kept) + (f'\n[Lines {first} to {line - 1}; the rest: offset={line}]' if file.read(1) or line < first + count else '')
-
-
-def _skip_line(file):
-    part = file.readline(1 << 20)
-    if not part:
-        return False
-    while part and not part.endswith(b'\n'):
-        part = file.readline(1 << 20)
-    return True
-
-
-def _shown(parts):
-    return b''.join(parts).decode('utf-8', 'replace') or '(empty)'
-
-
-def _ls(full, after):
-    if not os.path.isdir(full):
-        os.stat(full)
-        raise ValueError(f'{full} is a file: open it with read.')
-    with os.scandir(full) as found:
-        names = sorted((e.name, e.is_dir(follow_symlinks=False)) for e in found if not isinstance(after, str) or e.name > after)
-    lines, left = [], BYTES
-    for name, folder in names[:NAMES]:
-        line = json.dumps(name + '/' * folder, ensure_ascii=False)
-        left -= len(line.encode('utf-8', 'replace')) + 1
-        if left < 0:
-            break
-        lines.append(line)
-    more = f'\n[{len(names) - len(lines)} more: after={json.dumps(names[len(lines) - 1][0], ensure_ascii=False)}]' if len(lines) < len(names) else ''
-    return '\n'.join(lines) + more if names else '(empty folder)'

@@ -1,11 +1,13 @@
 """A one-shot call in our own engine: text in, text out, no tools, no session, nothing kept. The way of model_service.run
 while `own_loop` is on, before its other ways, with their contract (model_key.run): Down leaves the turn to them, and it
 is raised only while nothing of an answer had begun; after that the turn is never sent again: it would be paid twice.
+It can have pictures with it, or a look on the web by the provider itself: Down where this model or provider can't.
 
 What it shares with the direct calls of model_key.py: the check that the turn goes nowhere but where the owner's setup
 sends it (same_route), how many go at once, and the rest after a provider's "too many"."""
 from __future__ import annotations
 
+import base64
 import queue
 import time
 import uuid
@@ -27,7 +29,12 @@ def takes(config, model=None):
     return feature_flags.on(config, FLAG) and '/' in str(model or models.openclaw_model(config) or '')
 
 
-def way(config, model, thinking):
+def sees(config, found):
+    """Whether the model reads pictures: known from the owner's settings, or a key's own provider, whose models here all do."""
+    return found.kind() in ('openai', 'anthropic') or models.takes_images(config, f'{found.provider}/{found.model}')
+
+
+def way(config, model, thinking, images=(), search=False):
     """The Route of this turn, or Down: a provider the engine doesn't know, or an agent that could answer elsewhere."""
     ref = str(model or models.openclaw_model(config) or '')
     model_key.same_route(settings(config), ref)
@@ -38,19 +45,24 @@ def way(config, model, thinking):
         raise model_direct.Down('sign_in')  # the plan has its own way for these, asked before this one (machine/chatgpt_plan.py)
     if thinking not in (None, '', 'off'):
         raise model_direct.Down('level')
+    if images and not sees(config, found):
+        raise model_direct.Down('images')
+    if search and not found.searches():
+        raise model_direct.Down('search')
     return found
 
 
-def run(config, text, model=None, thinking=None, timeout=120, usage=None, purpose=None, on_text=None, engine=None):
-    """One turn's reply text. Raises Down (nothing answered) or help_chat.Unavailable (it had begun, or nobody knows)."""
+def run(config, text, model=None, thinking=None, timeout=120, usage=None, purpose=None, on_text=None, engine=None, images=(), search=False):
+    """One turn's reply text. images: (bytes, type) of each picture. search: the provider may look on the web for it.
+    Raises Down (nothing answered) or help_chat.Unavailable (it had begun, or nobody knows)."""
     try:
-        found = way(config, model, thinking)
+        found = way(config, model, thinking, images, search)
         if model_key.resting(found.base_url):
             raise model_direct.Down('resting')
         if not model_key.FREE.acquire(blocking=False):
             raise model_direct.Down('busy')
         try:
-            return _asked(engine or host.of(config), found, text, timeout, usage, purpose, on_text)
+            return _asked(engine or host.of(config), found, text, timeout, usage, purpose, on_text, images, search)
         finally:
             model_key.FREE.release()
     except model_direct.Down as down:
@@ -58,7 +70,7 @@ def run(config, text, model=None, thinking=None, timeout=120, usage=None, purpos
         raise
 
 
-def _asked(engine, found, text, timeout, usage, purpose, on_text):
+def _asked(engine, found, text, timeout, usage, purpose, on_text, images, search):
     kind, ref, rid, lines = kinds.KINDS['once'], f'{found.provider}/{found.model}', 'once-' + uuid.uuid4().hex, queue.SimpleQueue()
     until = time.monotonic() + float(timeout)
     try:
@@ -66,7 +78,8 @@ def _asked(engine, found, text, timeout, usage, purpose, on_text):
                            # the key is this Machine's own: hashed with the purpose, so no two Machines share one
                            'cache_key': model_direct.cache_key(found.key, purpose, ref), 'max_output': model_key.MAX_OUTPUT,
                            'seconds': float(timeout), 'rounds': kind.rounds, 'tries': 1, 'last': kind.last, 'fold': kind.fold,
-                           'stream': bool(on_text)}, lines.put)
+                           'stream': bool(on_text), 'images': [f'data:{mime};base64,{base64.b64encode(data).decode()}' for data, mime in images],
+                           'search': search}, lines.put)
     except (OSError, RuntimeError):
         raise model_direct.Down('engine') from None  # it isn't there: nothing was asked
     written, asked = '', {}

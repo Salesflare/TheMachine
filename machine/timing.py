@@ -192,6 +192,12 @@ def round_connections():
         _ROUND.value = before
 
 
+def let_go():
+    """In the middle of a round, before a long wait (and outside any connect): its kept connections close, and the next
+    store.connect opens one."""
+    close_kept(getattr(_ROUND, 'value', None))
+
+
 def rounds(stop, seconds):
     """A background worker's rounds: one every `seconds` until `stop` is set, each on its own round_connections."""
     while not stop.wait(seconds):

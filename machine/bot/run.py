@@ -11,7 +11,6 @@ import re
 
 import ai_access
 import i18n
-import locale_prefs
 from machine import owner_tools, todo_states
 from machine.bot import jobs
 from machine.cards import blocker_questions
@@ -42,16 +41,16 @@ def quick(text):
     """The words for a greeting, a thanks or help, which need no model, or None. Only the whole message, in any of the
     app's languages (i18n: the greetings and thanks each language lists); anything else goes to the model."""
     words = ' '.join(re.sub(r'[^\w\s]', ' ', str(text or '').casefold()).split())
-    if words in ('', 'help') or words in phrases(lambda lang: i18n.t('hi|hello|hey|hiya|hi there|hello there|good morning|good afternoon|good evening', lang=lang)):
+    if words in ('', 'help') or words in phrases(i18n.t_everywhere('hi|hello|hey|hiya|hi there|hello there|good morning|good afternoon|good evening')):
         return help_text()
-    if words in phrases(lambda lang: i18n.t('thanks|thank you|thanks a lot|thank you very much|thx|cheers|ok thanks|great thanks', lang=lang)):
+    if words in phrases(i18n.t_everywhere('thanks|thank you|thanks a lot|thank you very much|thx|cheers|ok thanks|great thanks')):
         return i18n.t('You’re welcome.')
     return None
 
 
 def phrases(listed):
     """The phrases of a | list in every language of the app (each catalog's own), folded as quick reads a message."""
-    return {' '.join(re.sub(r'[^\w\s]', ' ', phrase.casefold()).split()) for lang in locale_prefs.LANGUAGES for phrase in listed(lang).split('|')} - {''}
+    return {' '.join(re.sub(r'[^\w\s]', ' ', phrase.casefold()).split()) for texts in listed.values() for phrase in texts.split('|')} - {''}
 
 
 def card_of(entry):

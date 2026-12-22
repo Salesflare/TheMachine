@@ -223,15 +223,15 @@ class LoopTest(Base):
             self.assertEqual(db.execute('SELECT count(*) FROM runtime_items').fetchone()[0], 0)
 
     def test_deleted_while_a_line_is_being_kept(self):
-        real = runtime_items.journal_scrub.dumps
+        real = runtime_items.cleaned
 
-        def dumps(db, *args, **more):
+        def cleaned(item):
             with self.connect() as other:
                 runtime_items.forget(other, [self.job])
-            return real(db, *args, **more)
+            return real(item)
         with self.connect() as db:
             runtime_items.open_run(db, self.job, self.job, 'preparation', None, None, '')
-        with mock.patch.object(runtime_items.journal_scrub, 'dumps', dumps):
+        with mock.patch.object(runtime_items, 'cleaned', cleaned):
             runtime_items.Record(self.connect, self.job, self.job, lambda: '').add([{'type': 'message', 'role': 'user', 'text': 'About Dana'}])
         with self.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM runtime_items').fetchone()[0], 0)
@@ -430,6 +430,20 @@ class LoopTest(Base):
             self.assertLess(time.monotonic() - begun, 1)
             time.sleep(2)
         self.assertEqual(close.call_count, 1)
+
+    def test_what_stays_with_openclaw(self):
+        """A try again after our model gave no answer, when OpenClaw has a fallback that doesn't run here; and an owner's setting we don't follow."""
+        app, again = self.app(FakeModel()), {'action': 'start', 'job_id': 'c' * 32, 'session_job_id': self.job, 'provider': 'included', 'model': 'fake-model', 'message': 'Again'}
+        runs = runner.Runner(app, self.engine)
+        for error, there, ours in ((None, True, True), ('provider_error', True, False), ('provider_error', False, True), ('timed_out', True, True)):
+            with self.connect() as db:
+                runtime_items.open_run(db, self.job, self.job, 'preparation', 'included', 'fake-model', '2026-12-10')
+                runtime_items.mark(db, self.job, status='error' if error else 'ok', error=error)
+            with mock.patch.object(runner, 'more_there', lambda *_: there), self.subTest(error=error, there=there):
+                self.assertEqual(runs.takes(again), ours)
+        settings = json.loads((self.folder / 'openclaw.json').read_text())
+        (self.folder / 'openclaw.json').write_text(json.dumps({**settings, 'tools': {'deny': ['personal-assistant-bridge']}}))
+        self.assertFalse(runs.takes({**again, 'session_job_id': 'c' * 32}))
 
     def test_several_runs_at_once(self):
         def later(handler, body):

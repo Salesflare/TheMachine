@@ -65,7 +65,7 @@ from machine.store.events import MAIL_KINDS
 from machine.store.machine_cards import parked_redo
 from machine.text import _address, clamp, encoded, mail_people, quoted_history, shown_body
 from models import background_swap, claude_plan_route, job_model
-from machine.store import browsing_refs, done_checks, message_view, outcomes, promises, result_checks, send_later, todo_context
+from machine.store import browsing_refs, done_checks, message_view, open_drafts, outcomes, promises, result_checks, send_later, todo_context
 from outlook_snooze import snooze_send_status
 import recurring
 import run_record
@@ -113,7 +113,7 @@ class CardChatApp:
         if cursor is None:
             self.ready_soon([suggestion_id])  # opened: what a Do it or a first note on it needs (prep_context.py)
         with self.store.connect() as db:
-            job = db.execute('SELECT job_id,session_job_id,status,error,provider_wait FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
+            job = db.execute('SELECT job_id,session_job_id,status,error,provider_wait,decision_id FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
             owner, results = self.card_chat_service(db, suggestion_id)
             own = chat_model.card_choice(db, suggestion_id)  # this chat's own model and thinking level (chat_model.py)
             kinds = {r[0] for r in db.execute('SELECT status FROM preparation_runs WHERE session_job_id=?', (job['session_job_id'] or job['job_id'],))} if job else set()
@@ -134,6 +134,9 @@ class CardChatApp:
             result['status_note'] = provider_wait_note(job['status'], job['error'], job['provider_wait'])
         if not job or fix_only:  # fix_only: Do it ran a computer-log fix (Store.machine_fix), no AI session to read
             return {**result, 'items': chat_items([], owner, results), 'cursor': None}
+        if active and open_drafts.mine(job['decision_id']) and job['session_job_id'] in (None, '', job['job_id']):
+            # Written as they opened it (draft_on_open.py), with no session to read: said at once, before any Gateway answer
+            return {**result, 'items': chat_items([], owner, results), 'cursor': None, 'live': None, 'opened': True, 'step': {'title': PREPARING_DRAFT, 'at': None}}
         own_record = None
         if not active and run_record.reads(self.config):  # own_transcript_reads: ended runs from The Machine's own record
             with self.store.connect() as db:

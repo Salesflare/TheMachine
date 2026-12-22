@@ -65,15 +65,21 @@ def opened(text):
         return text
 
 
+def _has(run):
+    """The tools of this run, less what the owner switched off."""
+    off = getattr(run, 'switched', None)
+    return [tool for tool in run.kind.tools if not (off and off.off(tool))]
+
+
 def call(run, call_id, name, arguments, tool):
     """One call of the model's to a tool (a module of machine/engine/tools; None: no such tool). Returns the text it gets."""
     kind, step = run.kind.name, {'job_id': run.job, 'call_id': call_id}
     writes = policy.RULES[kind].journal
     try:
         if tool is None:
-            raise Refused(f'There is no tool {name[:60]}. You have: {", ".join(run.kind.tools)}.')
+            raise Refused(f'There is no tool {name[:60]}. You have: {", ".join(_has(run))}.')
         params = parsed(arguments)
-        said = policy.load(run.config_path, run.config).decide(kind, name, params, seen(run))
+        said = policy.load(run.config_path, run.config, web_search=lambda: 'web_search' in _has(run)).decide(kind, name, params, seen(run))
         if said.refused:
             raise Refused(said.refused)
         if writes:

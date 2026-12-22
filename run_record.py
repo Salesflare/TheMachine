@@ -149,6 +149,13 @@ def open_attempt(db, run_id, at, asked=None, reported=None, fallback=None):
     return number
 
 
+def read_in(usage):
+    """The input tokens in a message's usage as OpenClaw writes it, without what came from the provider's cache. What was
+    written to that cache is a count of its own there, but the model read it: it belongs here."""
+    count, written = usage.get('input'), usage.get('cacheWrite')
+    return count + written if type(count) is int and type(written) is int and written > 0 else count
+
+
 def end_attempt(db, run_id, attempt, status, at, fail_reason='', reported=None, tokens_in=None, tokens_out=None):
     """One try of a run that makes its tries itself ended (a photo's routes, run_stamp.tried): its outcome, a fixed code
     when it failed, what the runner said ran and what it used. False for a try that isn't kept or had ended."""
@@ -429,7 +436,7 @@ def heard(db, config, suggestion_id, messages, complete, at):
                 if message.get('role') != 'assistant' or isinstance(message.get('openclawStreamFallback'), dict):
                     continue
                 usage = message.get('usage') if isinstance(message.get('usage'), dict) else {}
-                report(db, run_id, at, message.get('provider'), message.get('model'), usage.get('input'), usage.get('output'))
+                report(db, run_id, at, message.get('provider'), message.get('model'), read_in(usage), usage.get('output'))
             for n, item in enumerate(i for i in chat_items(own or [], [], {}) if i.get('kind') == 'reply' and str(i.get('text') or '').strip()):
                 add_turn(db, run_id, 'reply', item['text'], _stamp(item.get('at'), at), f'history:{n}', 'history', '', suggestion_id)
             db.execute('UPDATE runs SET heard_at=? WHERE id=?', (at, run_id))
