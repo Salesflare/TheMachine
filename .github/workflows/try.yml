@@ -22,7 +22,7 @@ concurrency:
 jobs:
   try:
     # the slots kept for main and releases, idle most of the day: a try is short, and pull requests keep theirs
-    runs-on: ${{ fromJSON(vars.CI_PRIORITY_RUNNER || vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]') }}
+    runs-on: [self-hosted, linux, x64]  # both pools have these labels: any free slot, shared or priority
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
