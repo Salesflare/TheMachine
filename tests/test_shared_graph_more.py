@@ -843,6 +843,28 @@ class SharedGraphMore(base.SharedGraph):
         self.rounds()
         self.assertIn('The agency quote', self.received(self.own))
 
+    def test_a_role_read_in_mail_that_is_not_shared_stays_and_the_owners_own_goes(self):
+        """Lee writes to Olive at two companies: what the other company's mail says Lee is never goes to Acme."""
+        self.olive_mail()
+        self.side_company()
+        self.add(self.own, mail('side', 31, 'Lee Park <lee@client.example>', 'olive@sidecorp.example', 'The purchase', 'I am the acquisition counsel here.', 2, 't-counsel'),
+                 mail('side', 32, 'Olive <olive@sidecorp.example>', 'lee@client.example', 'Re: The purchase', 'Good.', 1, 't-counsel'))
+
+        def say(role, source, message=None):
+            with self.own.store.connect() as db:
+                node = db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND name='Lee Park'").fetchone()[0]
+                sg.graph.set_role(db, node, role, source, timeutil.now(), self.event_id(self.own, message) if message else None)
+            self.rounds()
+            return next(b['role'] for b in (json.loads(r['body']) for r in self.team(self.mem, 'team_records')) if b.get('name') == 'Lee Park')
+        self.assertIsNone(say('acquisition counsel', 'review', 'side-31'))
+        self.assertEqual(say('buyer', 'review', 'work-1'), 'buyer')  # read in the thread they share
+        self.assertIsNone(say('patient', 'review', 'work-3'))  # and in a sensitive one of the same mailbox
+        with self.own.store.connect() as db:
+            db.execute('DELETE FROM person_roles')
+        self.assertEqual(say('longtime buyer', 'review'), 'longtime buyer')  # no message on record: as before
+        self.assertIsNone(say('acquisition counsel', 'review', 'side-31'))
+        self.assertEqual(say('acquisition counsel', 'owner'), 'acquisition counsel')  # the owner said so themselves
+
     def test_the_dashboards_read_writes_nothing_and_a_busy_database_is_no_error(self):
         """GET /api/fleet (shared_view -> sharing) while another writer holds the database (a graph build after a
         restart): what it keeps on the way is unchanged, so nothing is written and nothing waits on the lock."""

@@ -953,6 +953,13 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
             since = at if mine else None
         return since
 
+    def role(node_id, info):
+        """A role the owner said goes; one read in a message only with that message (the same person can be another
+        company's contact too). One with no message on record goes, as it did."""
+        said = None if info.get('role_by') == 'owner' else db.execute(
+            'SELECT e.id FROM person_roles p JOIN events e ON e.id=p.event_id WHERE p.identifier=?', (info.get('role_id') or node_id,)).fetchone()
+        return info.get('role') if not said or deep.get(said[0]) == 'team' or said[0] in waiting else None
+
     records = {}
     people = {}
     top = [] if nodes is None else nodes.setdefault('top', [])  # the people it looked at
@@ -973,7 +980,7 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
         domains = sorted({e.rsplit('@', 1)[1] for e in emails} - graph.FREEMAIL)
         r = rid(row['id'])
         people[row['id']] = [h for e in emails for h in every('email:' + e)]
-        records[r] = {'r': r, 't': 'person', 'name': row['name'], 'name_hand': bool(kept), 'role': info.get('role'), 'role_hand': info.get('role_by') == 'owner',
+        records[r] = {'r': r, 't': 'person', 'name': row['name'], 'name_hand': bool(kept), 'role': role(row['id'], info), 'role_hand': info.get('role_by') == 'owner',
                       'org': {'name': org['name'], **({'d': keyed(key, 'domain:' + org_domain)} if org_domain else {})} if org else None,
                       'org_hand': info.get('org_by') == 'owner', 'ids': people[row['id']], 'd': [h for d in domains for h in every('domain:' + d)],
                       'score': round(row['strength'], 3), 'last': (last or row['last_at'] or '')[:10], 'timeline': timeline(row['id']),
@@ -986,7 +993,7 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
         if row['id'] not in shared_orgs or not scope.shareable(row['id']) or not domain or domain in graph.FREEMAIL or not outside('x@' + domain, scope.internal):
             continue
         r = rid(row['id'])
-        records[r] = {'r': r, 't': 'org', 'name': row['name'], 'name_hand': 'name' in (info.get('edited') or []), 'role': info.get('role'),
+        records[r] = {'r': r, 't': 'org', 'name': row['name'], 'name_hand': 'name' in (info.get('edited') or []), 'role': role(row['id'], info),
                       'role_hand': info.get('role_by') == 'owner', 'd': every('domain:' + domain), 'score': round(row['strength'], 3),
                       'last': (row['last_at'] or '')[:10], **owner_pick(info), **crm_fields.shared(db, row)}
         records[r].update(logos.org_logo(db, graph.org_card(db, domain)['logo']))  # never its own site's address
