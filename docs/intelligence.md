@@ -740,8 +740,18 @@ is one sealed row (`experiments`) and one to-do.
   under two weeks old, that its goal is active with experiments on, and that no running experiment measures the same
   thing. The state moves on with it, so an approval counts once. Telegram, voice, a connected AI, the CLI and agents
   can't approve.
-- What an approved one may do is a closed list (`ledger.STEPS`), today only `start`: the measuring begins. Anything
-  else, the owner does.
+- What an approved one may do is a closed list (`ledger.STEPS`): `start`, the measuring begins, and for a design that
+  carries `code`, `merge` before it. Anything else, the owner does.
+- With `code` (`repository.py`; nothing proposes it yet), the press sends that exact patch into the one GitHub repository
+  chosen on the goal, and nothing goes out before it. In order, each with a receipt (`experiment_steps`): one commit on
+  a new branch, a pull request, and once its checks pass a merge of that very commit, by squash, merge commit or merge
+  queue as the repository does it. A needed review is waited for (two weeks at most) and no protection is passed by.
+- Each step looks at GitHub first, so one cut off by a restart is found again, never done twice. A stop or pause comes
+  before any step not yet sent, and a stop closes the pull request.
+- It ends without a merge (`halted`, with a to-do saying why) when the patch no longer applies, a check fails, somebody
+  changed or closed the pull request, or the repository only rebases. Only text files: no links, submodules, dot files or
+  CI settings. After the merge the landed commit has to hold the approved patch exactly, or nothing is measured.
+- The measuring starts when GitHub reports a production deployment of that commit, or the owner presses It's live.
 - Its to-do carries no prepared step, so nothing that sends, merges or changes something finds one there. No agent
   works on it: Do it, its chat, a prepared-ahead run and a handoff to a coding agent are refused where they are queued
   (`todo_kinds.hands_off`), and so is every write of its words, evidence, draft or result by a review, a run or a
