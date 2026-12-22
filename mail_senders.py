@@ -82,8 +82,8 @@ def _addresses(text):
     return tuple((name.strip().strip('"'), addr.strip().lower()) for name, addr in email.utils.getaddresses([text]) if '@' in addr)
 
 
-QUOTED_NAME = re.compile(r'"(?:[^"\\]|\\.)*"')
-ANGLE_ADDRESS = re.compile(r'<\s*([^\s<>"\',;]+@[^\s<>"\',;]+?)\s*>')
+QUOTED_NAME = re.compile(r'"(?:[^"\\]|\\.)*("?)')  # its last mark is empty when it never closes
+ANGLE_ADDRESS = re.compile(r'<\s*((?=[^\s<>"\',;]+@[^\s<>"\',;])[^\s<>"\',;]+)\s*>')
 
 
 def header_address(value):
@@ -94,8 +94,8 @@ def header_address(value):
     first = next((a for _, a in addresses(text)), '')
     if first and first in text.lower() and not re.search(r'[\s<>",;()\[\]]', first):  # "A @ B" is a name, not a@b
         return first
-    angled = ANGLE_ADDRESS.findall(QUOTED_NAME.sub(' ', text))
-    found = angled[-1:] or re.findall(r'[^\s<>"\',;()\[\]]+@[^\s<>"\',;()\[\]]+', text)
+    angled = ANGLE_ADDRESS.findall(QUOTED_NAME.sub(lambda m: ' ' if m[1] else m[0], text))
+    found = angled[-1:] or re.findall(r'(?<![^\s<>"\',;()\[\]])[^\s<>"\',;()\[\]]+@[^\s<>"\',;()\[\]]+', text)
     return found[0].lower().removeprefix('mailto:') if found else ''
 
 

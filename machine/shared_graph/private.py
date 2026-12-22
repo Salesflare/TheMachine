@@ -9,7 +9,7 @@ import re
 import graph
 from machine.kinds import of
 
-ADDRESS = re.compile(r'[^@\s<>",;]+@[^@\s<>",;]+\.[^@\s<>",;]+')
+ADDRESS = re.compile(r'(?<![^@\s<>",;])[^@\s<>",;]+@[^@\s<>",;]+\.[^@\s<>",;]+')
 MAIL_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message', 'salesflare.email', 'intercom.conversation')
 # A project's timeline beyond its email threads: meetings and their notes, Intercom conversations and chats. On a board
 # the team sees, or one shared with chosen teammates, they count as shared by being on it (visibility).

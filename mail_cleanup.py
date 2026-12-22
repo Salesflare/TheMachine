@@ -272,7 +272,21 @@ def relay_ways(ways, original, relay, own=()):
 # An unsubscribe link in a mail's text, in the languages the app speaks: its words or its address say so
 _UNSUB_WORDS = re.compile(r'unsub|opt[\s_-]?out|afmeld|uitschrijv|d[ée]sinscri|d[ée]sabonn|abmeld|abbestell|darse de baja|'
                           r'disiscri|cancelar (?:a )?(?:subscri|inscri)|descadastr', re.I)
-_LINK = re.compile(r'<a\b[^>]*?\bhref\s*=\s*["\']([^"\']+)["\'][^>]*>(.*?)</a>', re.I | re.S)
+_LINK_END = re.compile(r'</a>', re.I)
+_LINK_START = re.compile(r'<a\b[^>]*>', re.I)
+_HREF = re.compile(r'\bhref\s*=\s*["\']([^"\']+)["\']', re.I)
+
+
+def _links(text):
+    """Each link in an HTML text: (address, label)."""
+    ends = [m.end() for m in _LINK_END.finditer(text)]
+    text, at = text[:ends[-1] if ends else 0], 0  # nothing after the last </a> is a link
+    while start := _LINK_START.search(text, at):
+        end = _LINK_END.search(text, start.end())
+        href = _HREF.search(start.group())
+        if end and href:
+            yield href[1], text[start.end():end.start()]
+        at = end.end() if end and href else start.end()
 
 
 def body_link(text, original, relay, own=()):
@@ -280,7 +294,7 @@ def body_link(text, original, relay, own=()):
     original sender's site and never at the relay's, a group service's or the owner's own (a list's footer has its own
     leave link). '' when there is none."""
     theirs, list_site = _site(_domain(original)), _site(_domain(relay))
-    for href, label in _LINK.findall(str(text or '')[:500_000]):
+    for href, label in _links(str(text or '')[:500_000]):
         href = html.unescape(href).strip()
         parts = urllib.parse.urlsplit(href)
         host = (parts.hostname or '').lower()

@@ -1196,7 +1196,7 @@ class ReviewStore:
         if mail_senders.owner_sent(m, own_addresses.mail_primaries(self.accounts)):
             return 3
         sender = _address(m.get('from'))
-        to = {x.lower() for x in re.findall(r'[^\s<>"\',;]+@[^\s<>"\',;]+', mail_senders.to_text(m))}
+        to = {x.lower() for x in re.findall(r'(?<![^\s<>"\',;])[^\s<>"\',;]+@[^\s<>"\',;]+', mail_senders.to_text(m))}
         if not sender or ROBOT_SENDER.match(sender) or labels & AUTOMATED_LABELS:
             return 3
         if own and (not own & to or len(to) > 2):

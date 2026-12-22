@@ -34,7 +34,7 @@ SPACES = ('li', 'wa', 'tg', 'sig', 'x')
 SURE = dt.timedelta(days=7)   # from the owner's link to the meeting, when something besides the first name agrees
 ASK = dt.timedelta(hours=72)  # ... when nothing does, and from a message both ways when there was no link
 LINK = re.compile(r'https?://[^\s<>"\'\])]+', re.I)
-ADDRESS = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
+ADDRESS = re.compile(r'(?:(?<![\w.+-])[\w.+-]+|[\w.+-]{1,64})@[\w-]+(?:\.[\w-]+)+')
 # Where booking pages live. A link there is a booking link, and a meeting whose text has one was booked on such a page.
 BOOKING = re.compile(
     r'https?://(?:[\w-]+\.)*(?:calendly\.com|cal\.com|cal\.eu|savvycal\.com|youcanbook\.me|tidycal\.com|zcal\.co|koalendar\.com|'

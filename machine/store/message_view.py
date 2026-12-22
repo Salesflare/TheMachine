@@ -64,7 +64,7 @@ MARKDOWN_KINDS = {'github.notification', 'github.ci', 'shortcut.move', 'trello.a
                   'obsidian.note'}
 
 # A Markdown task in a note ('- [ ] Call Pat', '- [x] Book the van'): its box, shown as one
-TASK_BOX = re.compile(r'(?m)^(\s*[-*+]\s+)\[([ xX])\]\s+')
+TASK_BOX = re.compile(r'(?m)^([^\S\n]*[-*+]\s+)\[([ xX])\]\s+')
 
 
 def _connector(kind):
@@ -1255,7 +1255,7 @@ def list_row(kind, title, body, m, occurred_at=''):
         o = shape(kind, {'title': title, 'body': text, 'from': str(m.get('from') or ''), 'occurred_at': occurred_at, 'url': None}, dict(m))
         title, text = ' '.join(str(o.get('title') or title).split()), o.get('body') or ''
         if o['format'] == 'markdown':  # a row is plain words: no ** or [label](url)
-            text = plain_markdown(text)
+            text = plain_markdown(text[:6000])  # the row keeps 2,000 characters
         if kind != 'calendar.event':  # a meeting's row says when, not who
             card = o.get('card') or {}
             # a Google Group's "'Sam Lee' via Sales" is Sam Lee

@@ -18,6 +18,7 @@ from machine import graph_lookups, people_names
 from machine.cards import undated_card
 from machine.sources.exclusions import calendar_title_excluded
 from machine.sources.rows import Skips
+from machine.text import without_tags
 import ms_graph
 import own_addresses
 from sources import SourceError, gog_read
@@ -100,7 +101,7 @@ def calendar_event(account, raw, timezone):
     # resource: a room or other thing booked on the invite (Google's flag), never a person
     attendees = [{k: a[k] for k in ('email', 'displayName', 'responseStatus', 'self', 'resource') if k in a}
                  for a in raw.get('attendees', [])]
-    description = html.unescape(re.sub(r'<[^>]+>', ' ', google_links.keep_links(raw.get('description', ''))))
+    description = html.unescape(without_tags(google_links.keep_links(raw.get('description', ''))))
     body = '\n'.join(filter(None, [description, raw.get('location'),
         'Participants: ' + ', '.join(a.get('email', a.get('displayName', '')) for a in attendees)
         if attendees else '']))
