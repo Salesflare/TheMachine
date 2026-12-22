@@ -283,8 +283,8 @@ try{
   await page.locator('#drawer-open').click();await settle(page);await page.locator('#side-cards a').first().click();await page.locator('#chat-log').waitFor();await settle(page);
   assert.ok(!(await isOpen(page)));assert.ok(!(await page.locator('#topbar').isVisible()),'the top bar steps aside in a chat');assert.ok(await page.locator('.chat-head').isVisible());
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'the chat fits at '+w);
-  // All tasks in the chat's ⋯ opens the same drawer
-  await page.locator('.chat-menu summary').click();await page.locator('.chat-menu-list [data-chat-drawer]').click();await settle(page);assert.ok(await isOpen(page),'All tasks opens the drawer');
+  // All to-dos in the chat's ⋯ opens the same drawer
+  await page.locator('.chat-menu summary').click();await page.locator('.chat-menu-list [data-chat-drawer]').click();await settle(page);assert.ok(await isOpen(page),'All to-dos opens the drawer');
   await page.keyboard.press('Escape');await settle(page);
   await page.goBack();await page.locator('#suggestions .chat-layout').waitFor({state:'detached'});assert.equal(new URL(page.url()).hash,'');
   assert.ok((await page.evaluate(()=>history.length))<=len+2,'the drawer left no stray history entries');

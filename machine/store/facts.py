@@ -313,7 +313,7 @@ def save_fact_vectors(db, key, facts, vectors):
 
 
 def fact_state(db, fact_id):
-    """A fact and who it is about as kept now, for an exact Undo of a connected AI's fact (ai_app.py); fact None: there
+    """A fact and who it is about as kept now, for an exact Undo of a connected AI's fact (machine/app/ai_access.py); fact None: there
     is no such fact."""
     row = db.execute('SELECT text,kind,fact_kind,valid_until,confirmed_at,removed_at,merged_into FROM facts WHERE id=?', (int(fact_id),)).fetchone()
     return {'id': int(fact_id), 'fact': dict(row) if row else None,
@@ -525,7 +525,7 @@ def general_count(db):
 
 
 def save_learned(db, text, storage, sort, until, decision_id, source, side):
-    """A general fact or rule a connected AI saved (save_learning, ai_app.py), about no one in the graph: decision_id
+    """A general fact or rule a connected AI saved (save_learning, machine/app/ai_access.py), about no one in the graph: decision_id
     'ai:<connection id>'. A fact has source 'ai:<name>' (its words stay that AI's claim: ai_fact_by) and its area; a
     rule comes only once the owner OKd it, so it has no source and is theirs. The same text current again is said
     again (confirmed_at), one the owner took out of this connection's is not saved again (ValueError). Its id."""
@@ -712,7 +712,7 @@ class FactsStore:
         one says what those said, the newer winning where they disagree, and they stay behind it as history the owner can
         restore (unmerge_fact). about: the graph node ids of who the fact is about (fact_about); a condensed fact keeps who
         its originals were about. Saying a current one again starts its decay over (confirmed_at). source: a connected AI
-        ('ai:<name>', ai_app.py) instead of a note: decision_id is then 'ai:<connection id>', it is about someone, and it
+        ('ai:<name>', machine/app/ai_access.py) instead of a note: decision_id is then 'ai:<connection id>', it is about someone, and it
         neither condenses nor makes a rule. side: its area, work or personal (an AI's fact only). said: the note is a
         message the owner wrote in their own chat (decision_id 'telegram-said:<message id>' or 'webchat-said:<id>', which the service
         vouches for: remember_fact_action), not one on a to-do. source 'notes:<file>' with decision_id 'notes:<file>:<id>':

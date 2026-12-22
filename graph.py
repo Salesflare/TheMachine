@@ -2959,7 +2959,7 @@ def person_shown(group, edited, looked_up, facts, photos):
 
 def edits_state(db, node_id):
     """The owner's own details on a person or organization as kept now (person_edits over the person's identities, or
-    the organization's org_edits row), for an exact Undo of a connected AI's change (ai_app.py): edits_restore puts
+    the organization's org_edits row), for an exact Undo of a connected AI's change (machine/app/ai_access.py): edits_restore puts
     this back as it was."""
     row = db.execute("SELECT kind,info FROM graph_nodes WHERE id=? AND kind IN ('person','org')", (str(node_id or ''),)).fetchone()
     if not row:

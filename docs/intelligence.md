@@ -542,7 +542,7 @@ one organization; the next build files them apart, and what you put on the share
   (`history_untie.py`, about 13,000 tokens for 100 notes; one entry under Learning, Changes, with Undo). A note you
   edited, tied or untied stays as it is, and so does one whose privacy isn't known (a company, a person of no known
   side). Undo puts back only the notes still as the pass left them; one you edited since stays yours.
-- **The page itself** offers ‹ Inbox when opened from an Inbox conversation, and ‹ People otherwise. This is the same
+- **The page itself** links back to the tab it was opened from (‹ Inbox, ‹ To-dos), and to ‹ People otherwise. This is the same
   on phones and computers. Each page has its own link, `#graph/<node id>`, and the browser's back button works. Its
   events come by day, coming up first.
 
@@ -632,7 +632,7 @@ example, three customers report one bug and another thread has the fix, or a fam
 review reads each message on its own, and the check above moves one project along. Its eval
 ([evals/opportunity-discovery](../evals/opportunity-discovery/README.md)) clears its bar.
 
-- Opt-in, as the **Connect the dots** routine template (`connect_dots_app.py`): every week at 7:30 on the weekday it was
+- Opt-in, as the **Connect the dots** routine template (`machine/app/connect_dots.py`): every week at 7:30 on the weekday it was
   added, or on Run now, with the routines' pause, spacing and controls. The pass and its tables are the same as below.
   A test run (Try it) makes no to-do and keeps no group as judged. Before it, config `opportunities` ran the pass from
   `SummariesApp.opportunity_step` once a week on a work day in the owner's hours. At start, that config becomes the
@@ -728,6 +728,46 @@ Set `goals` to `false` to hide Goals and stop its background run. Its eval:
 Tables: `goals` (the goals and their answers), `goal_evidence` (the two quotes of the owner's words each was found in,
 sealed, with the message or fact they came from, so deleting it takes the quote along), `goal_runs` (counts and a hash
 of what a run read).
+
+### Experiments on a goal
+
+`machine/experiments/`, off by default (config `goal_experiments`) and in development. A proposed test says what would
+change, why, its baseline, the one thing it is judged on, for how long, what would stop it and what could go wrong. It
+is one sealed row (`experiments`) and one to-do.
+
+- Only `experiment_approve` starts one: the owner's press on their dashboard, with the full SHA-256 of the design their
+  page showed. In one transaction it checks that the stored design still has that digest, that the proposal waits and is
+  under two weeks old, that its goal is active with experiments on, and that no running experiment measures the same
+  thing. The state moves on with it, so an approval counts once. Telegram, voice, a connected AI, the CLI and agents
+  can't approve.
+- What an approved one may do is a closed list (`ledger.STEPS`), today only `start`: the measuring begins. Anything
+  else, the owner does.
+- Its to-do carries no prepared step, so nothing that sends, merges or changes something finds one there. No agent
+  works on it: Do it, its chat, a prepared-ahead run and a handoff to a coding agent are refused where they are queued
+  (`todo_kinds.hands_off`), and so is every write of its words, evidence, draft or result by a review, a run or a
+  connected AI. Under those guards the database itself refuses such a write (`ledger.TRIGGERS`). This holds for these
+  to-dos only.
+- Thinking one up (`think.py`), at most weekly per goal and only when its words or the numbers changed: whether the goal
+  is about being named in AI answers, which topics leave room (competitors named, the brand hardly), and whether a test
+  over them can tell anything (`judge.feasible`, on the brand's own history). Only then are topics drawn by lot and a
+  page written for each, from the brand's own public pages, and a second turn checks its claims against them. Every
+  turn has no tools; plain code picks what it reads and checks its answer. A goal has a weekly token budget (120,000
+  unless changed) on top of the Machine's own limits. No proposal leaves a reason on the goal: nothing connected counts
+  it, too little history, too few topics (with the questions worth tracking first), or nothing to go on. What a look
+  used is kept before its proposal is made, so a refused one counts too and waits for the next week.
+- The brand's own site (`think.site`) is the one the service has for it, else the domain of the owner's mail in that same
+  company that is named after the brand, else the one the goal names. Without one, or with several brands and none named
+  in the goal, no page is written and the goal asks for it. Drafts hold no HTML and link only to that site.
+- One of the brand's pages is improved only when AI answers cite it for that topic alone, and never the home page. Any
+  other topic gets a new page. A topic without enough history is neither drawn nor compared with.
+- A proposal set aside with Not needed doesn't come back (`think.same_again`) until the goal is worded differently, the
+  brand's share on its questions moved ten points, or a quarter as many new questions came in.
+- With too few topics but competitors and a past to compare with, it proposes the smaller test, which can say the changed
+  topics rose more, never that the pages caused it.
+- Pause: nothing new can start, what runs is still measured. Stop, or the goal done or removed: all of it ends. Mark
+  done or Not needed on a proposal withdraws it in that same moment, never starts it. So do two weeks, turning the
+  feature off, and putting a backup or another computer's data in place.
+- Every start is a line in Activity and a notice on the phone and Telegram.
 
 ### Effective priority
 
@@ -1736,7 +1776,7 @@ when one doesn't.
 Someone who used OpenClaw before The Machine has notes in its workspace: `MEMORY.md` and `USER.md`. So does a Machine
 whose chat wrote its durable facts there, as earlier versions told it to. Chat can search
 them, and reviews and preparations read `USER.md` whole, but nothing in `MEMORY.md` reaches a review, a preparation, a
-brief or a connected AI as a fact. Bring these in (`bring_in.py`, `bring_in_app.py`) offers the lines worth keeping on
+brief or a connected AI as a fact. Bring these in (`bring_in.py`, `machine/app/bring_in.py`) offers the lines worth keeping on
 Learning, and saves only the ones the owner ticks.
 
 - The two files are only ever read. Nothing in the OpenClaw workspace is written, moved or deleted.
@@ -1804,7 +1844,7 @@ records.
 
 History brings in older messages after the first look, and on its own no model reads them. Once a connection's history
 (when it has any) and its live sync are in (`history_backfill.done_at`, `history.first_import_done`), one bounded pass
-(`history_notes.py`, `history_notes_app.py`) reads what the owner wrote themselves on it, by email or in a chat, and
+(`history_notes.py`, `machine/app/history_notes.py`) reads what the owner wrote themselves on it, by email or in a chat, and
 keeps their standing ways of working as notes: how they like things done, what they handle, rates and terms, who their
 accountant is, how a kind of task goes. Later passes read what came in since, from a cursor per connection, so it keeps
 learning from new messages and from older history that arrives later (a deeper History choice). A pass reads one
@@ -1964,7 +2004,7 @@ connections' first passes read together); a full pass stays within its 8 turns.
 ## Import from another AI
 
 Someone who used ChatGPT, Claude or Gemini has years of context there. Import from another AI (`memory_import.py`,
-`memory_import_app.py`, `dashboard/learning-import.js`) brings it in as facts the owner reviewed first. It is on the
+`machine/app/memory_import.py`, `dashboard/learning-import.js`) brings it in as facts the owner reviewed first. It is on the
 setup to-do (an optional row, closed with its × like any other), as a quiet button while the first look reads, and on
 top of Learning, What I've learned. It never blocks setup: nothing waits for it.
 

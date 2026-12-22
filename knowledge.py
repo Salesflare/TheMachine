@@ -7,7 +7,7 @@ so one could miss what another showed (Talk missed a person's WhatsApp messages 
 come from here now; each surface only formats them. The rules for who may see what come from the Caller:
 
 - the owner (the chat, Talk, the dashboard): every account, nothing held back;
-- a connected AI (ai_app.py): its connection's area (Work, Personal or both), never the owner's own record or a
+- a connected AI (machine/app/ai_access.py): its connection's area (Work, Personal or both), never the owner's own record or a
   teammate's, and messages without what the app holds back (an Only you board or project, threads judged sensitive or
   kept private, and with Work only, threads about the owner's own life).
 

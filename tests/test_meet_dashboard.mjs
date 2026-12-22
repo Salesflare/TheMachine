@@ -5,7 +5,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Scheduling between Machines (meet_app.py, dashboard/todos-meet.js): a time two Machines agreed is a to-do with Book
+// Scheduling between Machines (machine/app/meet.py, dashboard/todos-meet.js): a time two Machines agreed is a to-do with Book
 // it, Other time and Not needed, each the owner's own tap (meet_decide); after Book it the to-do waits for the other
 // person, and the invite goes out once both tapped. The setting sits in the Network pane, its Activity lines under
 // Settings. Never scrolls sideways (390px and 1280px, light and dark). Optional SHOT_DIR: screenshots of each.

@@ -164,9 +164,9 @@ document.addEventListener('selectionchange',()=>{if(!$('#send-rich').hidden)mail
  r.addEventListener('input',()=>{$('#send-error').textContent='';mailTools()})}
 $('#send-edit').onclick=()=>editSend();
 // Ask for changes inside the dialog: the same instruction as the card's, and the draft is redone from it.
-$('#send-ask-open').onclick=()=>{$('#send-act').hidden=true;$('#send-ask').hidden=false;$('#send-ask-text').focus()};
+$('#send-ask-open').onclick=()=>{$('#send-act').hidden=true;$('#send-ask').hidden=false;const x=$('#send-ask-text');x.placeholder=t(keyHint('Tell me what to change','Tell me what to change (Ctrl+Enter saves)'));x.focus()};
 $('#send-ask-back').onclick=()=>{$('#send-ask').hidden=true;$('#send-act').hidden=false};
-$('#send-ask-save').onclick=async()=>{const text=$('#send-ask-text').value.trim(),b=$('#send-ask-save');if(!text){$('#send-ask-text').focus();toast('Tell me what to change first.',true);return}
+$('#send-ask-save').onclick=async()=>{const text=$('#send-ask-text').value.trim(),b=$('#send-ask-save');if(!text){$('#send-ask-text').focus();toast('Tell me what to change first.');return}
  b.disabled=true;try{await saveDecision(sendTask,'other',text);$('#send-ask-text').value='';self.ktType?.();$('#send-dialog').close()}catch(e){errCaught(e);$('#send-error').textContent=e.message}finally{b.disabled=false}};
 $('#send-ask-text').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();$('#send-ask-save').click()}});
 $('#send-cancel').onclick=()=>$('#send-dialog').close();

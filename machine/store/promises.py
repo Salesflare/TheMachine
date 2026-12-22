@@ -774,7 +774,7 @@ class PromisesStore:
 
     def update_promise_in(self, db, args, digest_at='08:30', source='assistant'):
         """update_promise in the caller's transaction. source 'ai:<connection>': a connected AI's Done, Not needed or new
-        date, asked by the owner (ai_app.ai_tool_close_promise): as the dashboard's, its note the AI's words, the change
+        date, asked by the owner (machine.app.ai_access.ai_tool_close_promise): as the dashboard's, its note the AI's words, the change
         the AI's (change_log), and one that is a to-do now is closed through that to-do instead."""
         row = db.execute('SELECT p.*,e.occurred_at made_at FROM promises p JOIN events e ON e.id=p.event_id WHERE p.id=?', (args.get('id'),)).fetchone()
         if not row:

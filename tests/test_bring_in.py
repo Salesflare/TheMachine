@@ -198,7 +198,7 @@ class BringIn(unittest.TestCase):
         items = self.offered()
         bring_in.decide(self.store, keep=[items[0]['id']], dismiss=[items[1]['id']])
         self.assertEqual({p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.workspace.iterdir()}, before)
-        source = Path(bring_in.__file__).read_text() + Path(a.__file__).with_name('bring_in_app.py').read_text()
+        source = Path(bring_in.__file__).read_text() + Path(a.__file__).parent.joinpath('machine/app/bring_in.py').read_text()
         self.assertIsNone(re.search(r'write_text|write_bytes|\.unlink|\.rename|shutil|os\.remove|open\([^)]*[\'"][wa+]', source))
 
     def test_once_a_day_within_the_budget_and_only_the_owner_decides(self):

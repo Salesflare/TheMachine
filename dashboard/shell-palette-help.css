@@ -82,7 +82,7 @@ input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:v
 /* a steady height: the global textarea:focus grows it, which moved the panel under a click */
 #help-panel #bug-what,#help-panel #bug-what:focus,#help-panel #bug-what.filled{height:104px;min-height:0;margin:0;resize:none}
 /* The thread and the composer are the card chat's (.chat-msg, .bubble, .typing, .chat-box, .chat-send) */
-.help-log{--chat-meta:.75rem;--chat-quiet:color-mix(in srgb,var(--text) 55%,var(--bg));display:flex;flex-direction:column;gap:18px;min-height:0;max-height:min(52dvh,460px);overflow:auto;padding:2px 2px 4px;line-height:1.5}
+.help-log{--chat-meta:.75rem;--chat-quiet:var(--c-text-3);display:flex;flex-direction:column;gap:18px;min-height:0;max-height:min(52dvh,460px);overflow:auto;padding:2px 2px 4px;line-height:1.5}
 .help-log:empty{display:none}.help-log .chat-msg.you .bubble{white-space:pre-wrap;background:color-mix(in srgb,var(--text) 9%,var(--surface-2,var(--surface)))}  /* the card chat's pill, on the sheet's own color */
 .help-log .chat-msg.err .bubble{color:var(--muted)}.help-log .chat-files{margin-top:10px}
 /* A help article read here, in the app's language (help_chat.article): the site's page, plainly */
@@ -117,8 +117,7 @@ input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:v
 .card.todo .card-badges time{display:inline;margin:0;font:inherit;color:var(--faint)}
 .card.todo>.card-foot .card-chat-link{flex:none;margin-left:auto;font-size:inherit}
 @media (max-width:600px){.card.todo .card-badges a.chip.who{max-width:9em}.card.todo .card-badges a.chip.who.org{max-width:calc(min(13em,60vw) - 6px)}.card.todo .card-badges a.chip.project-link{max-width:100%;align-items:flex-start}.card.todo .card-badges a.chip.project-link svg.ci{margin-top:3px}.card.todo .card-badges a.chip.project-link>span{white-space:normal;overflow-wrap:anywhere}}
-.card.todo>.card-foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:10px;font-size:var(--fs-xs);color:var(--faint)}
-.card.todo>.card-foot .foot-links{margin-left:0;gap:16px}
+.card.todo>.card-foot{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:16px;margin-top:10px;font-size:var(--fs-xs);color:var(--faint)}
 .card.todo .card-foot .details-toggle{display:inline-flex;align-items:center;gap:6px;margin:0;padding:0;min-height:0;border:0;background:none;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
 .card.todo .card-foot .details-toggle::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
 .card.todo .card-foot .details-toggle[aria-expanded="true"]::after{transform:translateY(1px) rotate(-135deg)}
@@ -160,10 +159,9 @@ input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:v
 @media not (max-width:560px){.card .actions:not(.tight) .more-menu>[data-row-fold-menu=d]{display:none!important}}  /* on a phone Mark done (d) is always in the … */
 :is(.card,.rt) .more-actions>summary svg{width:20px;height:20px}
 .card .actions .more-menu>a.open{display:block;margin:0;padding:6px 12px;border-radius:8px;color:var(--text);font-size:.92rem;line-height:1.35;font-weight:500;text-decoration:none;white-space:nowrap}.card .actions .more-menu>a.open:hover{background:var(--tile)}
-.card .more-menu .mm-sub{display:flex;flex-direction:column;gap:1px}.card .more-menu .mm-sub[hidden]{display:none}
-.card .more-menu.mm-in>:not(.mm-sub){display:none}
-.card .more-menu .mm-head{display:flex;align-items:center;gap:4px;margin:0 0 2px;padding:0 4px 4px 0;border-bottom:1px solid var(--border);font:600 var(--fs-xs)/1.4 var(--sans);color:var(--muted)}
-.card .more-menu .mm-head>span{flex:1}.card .actions .more-menu .mm-back{flex:none;width:auto;min-width:32px;padding:2px 8px;font-size:1.15rem;line-height:1;color:var(--muted)}
+.mm-sub{display:flex;flex-direction:column;gap:1px}.mm-sub[hidden],.mm-in>:not(.mm-sub){display:none!important}
+:is(.more-menu,.chat-menu-list) .mm-head{display:flex;align-items:center;gap:4px;margin:0 0 2px;padding:0 4px 4px 0;border-bottom:1px solid var(--border);font:600 var(--fs-xs)/1.4 var(--sans);color:var(--muted)}
+.mm-head>span{flex:1}:is(.card .actions .more-menu,.chat-menu-list .mm-sub) .mm-back{border:0;background:none;flex:none;width:auto;min-width:32px;padding:2px 8px;font-size:1.15rem;line-height:1;color:var(--muted)}
 .card .more-menu>.mm-sep{width:100%;margin:3px 0;border:0;border-top:1px solid var(--border)}.card .more-menu>.mm-sep:first-child{display:none}
 @media(max-width:560px){
   .card .actions>[data-row-fold=d]{display:none!important}
@@ -173,7 +171,7 @@ input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:v
   .card .more-menu{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:91;width:auto;min-width:0;max-width:none;max-height:75vh;overflow-y:auto;box-sizing:border-box;padding:24px 10px calc(14px + env(safe-area-inset-bottom));border-width:1px 0 0;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px #0006}
   .card .more-menu::before{content:'';position:absolute;top:9px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--border-strong,var(--border))}
   .card .actions .more-menu :is(button,a.open){min-height:48px;padding:12px 14px;font-size:1rem;box-sizing:border-box}
-  .card .more-menu .mm-head{font-size:var(--fs-sm);padding-bottom:8px;margin-bottom:4px}
+  :is(.more-menu,.chat-menu-list) .mm-head{font-size:var(--fs-sm);padding-bottom:8px;margin-bottom:4px}
   .card .actions.two-rows:not(.result-actions)>:first-child{flex:1 1 100%}
   .card .actions.two-rows:not(.result-actions)>:is(button,a.open):not(:first-child){flex:1 1 auto;min-width:max-content;padding:8px 10px}
   .card .actions.two-rows:not(.result-actions)>.more-actions{flex:0 0 52px;min-width:52px}
@@ -185,7 +183,7 @@ input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:v
 .card-fields .field>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card-fields .field:hover{background:var(--tile-hover)}
 .card .actions>[hidden]{display:none!important}
 /* Chat is where the owner tells The Machine what to do instead: a clear pill at the end of the Details row. */
-.card.todo>.card-foot a.card-chat-link{padding:4px 11px 4px 9px;margin:-4px 0 -4px auto;background:var(--tile);color:var(--text);font-weight:600}.card.todo>.card-foot a.card-chat-link:hover{background:var(--tile-hover)}
+.card.todo>.card-foot a.card-chat-link{padding:4px 11px 4px 9px;margin:-3px 0 -3px auto;background:var(--tile);color:var(--text);font-weight:600}.card.todo>.card-foot a.card-chat-link:hover{background:var(--tile-hover)}
 .card.todo>.card-foot a.card-chat-link.had::after{left:19px;top:3px}
 .card h3 .title-link{cursor:text}
 .project-picker .pp-open{align-self:flex-start;font-size:var(--fs-xs);color:var(--muted)}

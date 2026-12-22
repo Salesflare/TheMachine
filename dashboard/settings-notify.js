@@ -9,7 +9,7 @@ async function sendPushTest(args,done='Test sent. It shows up in a moment.'){
  try{await notifyPost('push_test',args);toast(done);return true}
  // A rejected app test can mean the relay dropped this phone. Refresh to show Turn on again.
  catch(e){errCaught(e);toast(e.message,true);if(args.app_device&&e.status===400)await refresh();return false}}
-async function pushTest(done){if(!pushOn()){toast('Turn on notifications first.',true);return false}
+async function pushTest(done){if(!pushOn()){toast('Turn on notifications first.');return false}
  return sendPushTest({endpoint:devicePush.sub.endpoint},done)}
 const NOTIFY_KINDS=[['todo','New to-dos','Only what can’t wait: due today, a reply, urgent'],['result','Results and questions','A reply ready to send, a sign-in, a Fleet question'],
  ['reminder','Reminders','Snoozes and waits coming back'],['digest','Morning digest','Meetings, what’s due, what came in overnight'],['evening','Evening digest','']];
@@ -29,7 +29,7 @@ const recapRow=(r,cols)=>!r?'':html`<div class="notify-row" role="row"><span rol
 function renderNotify(){const n=state?.notify,box=$('#settings-notify');
  if(!box||!n){if(box)box.hidden=true;return}box.hidden=false;
  const cols=['phone','desktop',...(n.telegram?['telegram']:[]),...(n.email?['email']:[])],grid=$('#notify-grid');
- grid.style.setProperty('--notify-cols',cols.length);
+ grid.style.setProperty('--notify-cols',cols.length-1);
  // the digest row's line: its time (set in Work hours below) and Preview, shown on the page, nothing sent
  const h=state.hours||{},own=h.digest_at||n.digest_at||'08:30',at=digestTime(own,h),digest=html`<span>${at===own?t('Work days at {}',notifyHM(at)):t('Work days at {}, after snoozes land',notifyHM(at))}</span><span aria-hidden="true"> · </span><button type="button" class="notify-link" data-notify-preview>${$('#notify-preview').hidden?'Preview':'Hide preview'}</button>`;
  const cell=(kind,label,ch)=>{const p=n.prefs[kind]||{};if(!(ch in p))return html`<span class="notify-cell" role="cell"><span class="notify-na">–</span></span>`;
@@ -73,16 +73,17 @@ $('#settings-notify').addEventListener('click',async e=>{const b=e.target.closes
 function renderModelPanel(){const m=state.model_status,box=$('#settings-model');if(!box)return;box.hidden=!m&&!state.chat_model?.models?.length;if(!m)return;const now=Date.now()/1000,bg=state.chat_model?.background||m.model;
  // A row per model at work, with what it does: drafts prepared ahead on a model of their own (models.job_model:
  // Included AI's second one, or the owner's job_models) get their own row, its source only on the same provider
- const own=m.provider==='mistral',inc=m.provider==='included',dr=state.chat_model?.drafts,two=dr&&dr!==bg,src=[...m.chatgpt?[t('Signed in with ChatGPT'),{kept:t('Kept signed in by The Machine'),down:t('Sign-in service not running'),failing:t('Renewing the sign-in keeps failing')}[state.sign_in_service?.state]]:[m.claude_plan?t('Uses your Claude plan'):own?t('Uses your Mistral API key'):inc?t('Included AI'):m.provider],m.plan?t('plan: {}',m.plan):''],
-  head=html`<div class="list settings-list"><div><span class="grow"><strong title="${bg||''}">${modelName(bg)||'Model unknown'}</strong><small>${[two?t('Reading and to-dos'):t('Reading, to-dos and drafts'),...src].filter(Boolean).join(' · ')}</small></span><small class="model-checked" title="${m.checked_at?fmtDHM(m.checked_at,{day:'numeric',month:'short'}):''}">${t('Updated {}',ago(m.checked_at))}</small></div>${two?html`<div><span class="grow"><strong title="${dr}">${modelName(dr)}</strong><small>${[t('Drafts'),...dr.split('/')[0]==(bg+'').split('/')[0]?src:[]].filter(Boolean).join(' · ')}</small></span></div>`:''}</div>`;
+ const own=m.provider==='mistral',inc=m.provider==='included',dr=state.chat_model?.drafts,two=dr&&dr!==bg,src=[...m.chatgpt?[t('Signed in with ChatGPT'),{kept:t('Kept signed in by The Machine'),down:t('Sign-in service not running'),failing:t('Renewing the sign-in keeps failing')}[state.sign_in_service?.state]]:[m.claude_plan?t('Uses your Claude plan'):own?t('Uses your Mistral API key'):inc?t('Included AI'):m.provider],m.plan?t('{} plan',cap(m.plan)):''],
+  head=html`<div><span class="grow"><strong title="${bg||''}">${modelName(bg)||'Model unknown'}</strong><small>${[two?t('Reading and to-dos'):t('Reading, to-dos and drafts'),...src].filter(Boolean).join(' · ')}</small></span><small class="model-checked" title="${m.checked_at?fmtDHM(m.checked_at,{day:'numeric',month:'short'}):''}">${t('Updated {}',ago(m.checked_at))}</small></div>${two?html`<div><span class="grow"><strong title="${dr}">${modelName(dr)}</strong><small>${[t('Drafts'),...dr.split('/')[0]==(bg+'').split('/')[0]?src:[]].filter(Boolean).join(' · ')}</small></span></div>`:''}`;
  const bars=orEmpty(html`${(m.windows||[]).filter(w=>!(w.reset&&w.reset<now)).map(w=>html`<div class="usage${w.used>=100?html` full`:''}"><span>${t('{}: {}% used',windowLabel(w.label),+w.used|0)}${w.reset?' · '+t('resets in {}',untilText(w.reset)):''}</span><progress max="100" value="${+w.used|0}">${+w.used|0}%</progress></div>`)}`)||html`<p class="muted">No usage windows reported yet.</p>`;
  const r=m.resets,expiry=r?.credits?.find(c=>c.expires)?.expires;
  // Resets this computer can't count (no Codex CLI signed in to the same account): no "unknown" count, only the way to
  // ChatGPT's usage page (a team plan's resets are under its workspace there), or on a hosted Machine to its setup
  // page's Codex sign-in (reset_setup).
- const team=/team|business|enterprise|edu/i.test(m.plan||''),resets=r?html`<div class="list settings-list"><div><span class="grow"><strong>${t('Resets available: {}',r.available)}</strong><small>${r.available?t('A reset starts your ChatGPT usage limits over.')+(expiry?' '+t('The first one expires {}.',localeDate(new Date(expiry*1000),DL,{month:'short',day:'numeric',year:'numeric'})):''):t('Your plan has no usage limit resets right now.')}</small></span>${resetAction(m)}</div></div>`
-  :m.usage_page?html`<div class="list settings-list"><div><span class="grow"><strong>Usage limit resets</strong><small>${t(m.reset_setup?'Sign in to Codex on your Machine to see and use them here.':team?'ChatGPT shows them under your team workspace.':'ChatGPT shows them.')}</small></span>${resetAction(m)}</div></div>`:'';
+ const team=/team|business|enterprise|edu/i.test(m.plan||''),resets=r?html`<div><span class="grow"><strong>${t('Resets available: {}',r.available)}</strong><small>${r.available?t('A reset starts your ChatGPT usage limits over.')+(expiry?' '+t('The first one expires {}.',localeDate(new Date(expiry*1000),DL,{month:'short',day:'numeric',year:'numeric'})):''):t('Your plan has no usage limit resets right now.')}</small></span>${resetAction(m)}</div>`
+  :m.usage_page?html`<div><span class="grow"><strong>Usage limit resets</strong><small>${t(m.reset_setup?'Sign in to Codex on your Machine to see and use them here.':team?'ChatGPT shows them under your team workspace.':'ChatGPT shows them.')}</small></span>${resetAction(m)}</div>`:'';
  // A personal plan that trains on chats by default (machine/ai_training.py): one quiet line to the provider's own
  // switch, and Done, which hides it for good. Nothing for any other plan, a key or an unknown plan.
- const tr=state.ai_training,train=tr?.state==='todo'&&safeURL(tr.url)?html`<p class="ai-train"><a href="${safeURL(tr.url)}" target="_blank" rel="noopener">${t('Turn off training with your data')} ↗</a><button type="button" class="link" data-ai-train-done="${tr.provider}">${t('Done')}</button></p>`:'';
- setHTML($('#model-panel'),html`${head}${train}${limitNote(m,!!resets)}${m.claude_plan||own||inc?(m.windows||[]).length?bars:'':html`${bars}${resets}`}`)}
+ const tr=state.ai_training,train=tr?.state==='todo'&&safeURL(tr.url)?html`<div class="ai-train"><a href="${safeURL(tr.url)}" target="_blank" rel="noopener">${t('Turn off training with your data')} ↗</a><button type="button" class="link" data-ai-train-done="${tr.provider}">${t('Done')}</button></div>`:'';
+ const less=m.claude_plan||own||inc,lim=html`${limitNote(m,!!resets)}${less&&!m.windows?.length?'':bars}`;
+ setHTML($('#model-panel'),html`<div class="list settings-list">${head}${lim.s&&html`<div><span class="grow">${lim}</span></div>`}${less?'':resets}${train}</div>`)}

@@ -107,6 +107,24 @@ def brands(db, config, area):
     return [(r[0], r[1]) for r in db.execute('SELECT DISTINCT account_id,brand FROM ai_questions WHERE active=1 ORDER BY 1,2') if r[0] in mine]
 
 
+def site(db, config, account_id, brand):
+    """(the brand's own domain as the service gives it, or '', the domains of the owner's mail in that service's own company).
+    Another side's or company's mail never counts."""
+    import graph
+    import own_addresses
+    import todo_areas
+    areas = {a['id']: todo_areas.area_of_account(a) or '' for a in config.get('accounts', [])}
+    side, _, company = areas.get(account_id, '').partition(':')
+    mail = set()
+    for a in config.get('accounts', []):
+        its_side, _, its = areas[a['id']].partition(':')
+        if its_side == side and (its == company or not its or not company):
+            mail |= {own_addresses.email_domain(e) for e in (a.get('email'), *(a.get('owner_emails') or ()))}
+    row = db.execute('SELECT state FROM checkpoints WHERE account_id=?', (account_id,)).fetchone()
+    given = ((json.loads(row[0]) if row else {}).get('sites') or {}).get(brand)
+    return own_addresses.clean_domain(given), mail - {''} - graph.FREEMAIL
+
+
 def of(db, account_id, brand):
     """[{'id', 'text', 'topic', 'rivals', 'pages'}] of the active questions."""
     rows = db.execute('SELECT * FROM ai_questions WHERE account_id=? AND brand=? AND active=1 ORDER BY question_id', (account_id, brand)).fetchall()

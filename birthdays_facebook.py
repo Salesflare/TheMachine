@@ -1,7 +1,7 @@
 """Birthdays from Facebook (docs/help/routines.md, "Templates"): the owner's friends' birthdays, read once from
 Facebook's birthdays page in The Machine's own browser, matched to people in the Graph and kept only on the owner's OK.
 
-Only on the owner's tap, on the Birthdays template's one to-do (birthdays_facebook_app.py): never in the background,
+Only on the owner's tap, on the Birthdays template's one to-do (machine/app/birthdays_facebook.py): never in the background,
 never on a schedule. A new import is their tap again. Read through the browser the other readers already use (LinkedIn,
 X: the shared browser at browser_cdp_url, under the shared browser lease), the way the owner would: open the page in a
 tab of its own, scroll it to the end, read each friend's name and birthday as the page has them, close the tab. No

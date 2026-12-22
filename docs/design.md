@@ -119,7 +119,7 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
   icons (To-dos, Calendar, Graph, Fleet, Learning, Connections), Search (opens the palette, to-dos first), the to-dos by section (Done folded), and Browser, Help, Settings and the status at the bottom, which stay in view while the rest scrolls (a window under 640px high scrolls as one column, as the drawer does); it folds
   to icons (Ctrl/⌘+B). Graph has its own rows, People, Organizations and Projects, each a colored square and a count,
   under a fold that is remembered; a row opens that pane and the address keeps it (`#graph=orgs`). Below 1024px the
-  same sidebar is a drawer under a slim top bar with a menu button: a swipe from the left edge or All tasks in a chat
+  same sidebar is a drawer under a slim top bar with a menu button: a swipe from the left edge or All to-dos in a chat
   also opens it, and ✕, the shade, Esc, back or a swipe to the left closes it, as does picking a row. On a phone, the
   search icon in the top bar (on every page) opens the palette: one field, "Search or ask" (the sidebar's row says the same), with to-dos,
   the Graph, commands and a Messages group (the top matches from everything read, plus See all results, which opens the

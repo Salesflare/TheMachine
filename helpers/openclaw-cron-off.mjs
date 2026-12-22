@@ -1,4 +1,4 @@
-// Turn one old OpenClaw job off (routines_app.py routine_old_job), on the owner's tap only: the job stays in OpenClaw,
+// Turn one old OpenClaw job off (machine/app/routines.py routine_old_job), on the owner's tap only: the job stays in OpenClaw,
 // off, and can be turned on again there. Nothing else in OpenClaw changes. No credentials here.
 import {gatewayRuntime} from './openclaw-root.mjs';
 const {callGatewayFromCli}=await gatewayRuntime();

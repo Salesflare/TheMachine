@@ -1,7 +1,7 @@
 """Discoveries, the App's part: its routine template (routine_templates.Template), listed in machine/main.py's
 ROUTINE_TEMPLATES (docs/code-map.md). discoveries.py has the rules.
 
-Its run (run, from routines_app.routine_template_run, also once the owner edited its words: routine_templates.BOUND):
+Its run (run, from machine.app.routines.routine_template_run, also once the owner edited its words: routine_templates.BOUND):
 plain code reads what the owner works on; nothing there ends the run as nothing new, without a model. Else, in a
 thread of its own once the usage budget allows like any background turn (discover_pass), for each area on its own:
 one small model call picks what to look up, at most discoveries.SEARCHES web searches in all through the search

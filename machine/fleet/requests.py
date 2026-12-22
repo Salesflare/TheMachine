@@ -269,7 +269,7 @@ def question_text(kind, question, db=None):
         return t('An intro to someone at {}', fleet.org_label(question.get('about'), db) or '?') + (t(' (their note: “{}”)', question['note']) if question.get('note') else '')
     if kind == 'handoff':
         return (t('Can you take this on: {}? Their summary: “{}”', question.get('title', '?'), question.get('summary', ''))
-                + ('\n   ' + t('Contact: {}.', question['contact']) if question.get('contact') else '') + (' ' + t('Due {}.', question['when']) if question.get('when') else ''))
+                + (' ' + t('Contact: {}.', question['contact']) if question.get('contact') else '') + (' ' + t('Due {}.', question['when']) if question.get('when') else ''))
     parts = question.get('parts') or [{'name': t('a teammate'), 'what': i['what']} for i in question.get('items', [])]
     return (t('Follow-ups from {} on {}: ', question.get('title') or t('the meeting'), question.get('when', '?'))
             + '; '.join(f"{t('you') if p.get('mine') else p.get('name') or t('a teammate')}: {p['what']}" for p in parts))

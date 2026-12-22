@@ -115,7 +115,7 @@ class MemoryEndToEnd(unittest.TestCase):
         return self.app.action('remember_fact', {'text': saved, '_owner_chat': True, 'quote': said, **args})
 
     def ai_fact(self):
-        """A connected AI saves a fact about Ann (ai_app.py's path: source ai:<name>, an area, about someone)."""
+        """A connected AI saves a fact about Ann (machine/app/ai_access.py's path: source ai:<name>, an area, about someone)."""
         return self.store.remember_fact(AI_FACT, 'ai:c1', about=[ANN], source='ai:Helper', side='work')['id']
 
     # The surfaces, each read the way its own code path reads it

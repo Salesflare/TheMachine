@@ -34,7 +34,7 @@ Hover over a message or press and hold it to react from your linked Telegram acc
 
 On a phone, the form leads with **Get a code for your phone number**, since a QR code can't be scanned from the same screen. It says where Telegram sent the code: your Telegram app on another device, an SMS or your login email. No code? Press **Send the code again**.
 
-On your own computer you also need a Telegram app ID of your own. Create one at [my.telegram.org](https://my.telegram.org), under API development tools, and fill in its api_id and api_hash in the form.
+On your own computer you also need a Telegram app ID of your own. Create one at [my.telegram.org](https://my.telegram.org), under API development tools, and fill in its App ID (api_id) and App hash (api_hash) in the form.
 
 Or run `assistant connect telegram` in a terminal and scan the code it shows there.
 

@@ -59,6 +59,11 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
 
 - Reviews and preparations send relevant private evidence to the configured model provider. Choose that provider and
   its data settings accordingly.
+- Experiments on a goal (`goal_experiments`, off by default) start only with the owner's press on their dashboard on
+  exactly the proposal shown ([how](docs/intelligence.md#experiments-on-a-goal)). That boundary covers what experiments
+  do. It does not cover an ordinary Do it, chat or coding handoff on a self-hosted Machine: those run as the owner's own
+  account, can read this service's token and so could press for them, as they could already change files or push code
+  themselves. Every start gives a line in Activity and a notice, so one the owner didn't give can be seen.
 - With `meeting_prep_signin_search` on (the default; the owner's `false` turns it off) and no search provider set up, a first meeting's briefing searches
   the web on the owner's own ChatGPT or Claude account (OpenAI or Anthropic, which may use their own search partners):
   only the person's name, their organization's name and its website go out, never messages or email addresses. What

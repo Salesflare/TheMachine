@@ -35,15 +35,13 @@ const PAGE_TITLES={conversations:'Inbox',calendar:'Calendar',routines:'Routines'
 // The Graph's title is the pane on screen, with Graph as a quiet crumb and the same count as its row in the sidebar
 // A page's section, as its breadcrumb says: an organization opened from a project is under Organizations
 const graphNodePane=id=>id==='me'?'people':/^(team:)?org:/.test(id)?'orgs':/^(team:)?project:/.test(id)?'projects':/^note:/.test(id)?'':'people';  /* team:…: a record only teammates have */
-// A page opened from another tab leads back there in the crumb's place (graphBackLink)
-const graphCrumb=()=>(lazyIn('graph')?graphBackLink():'')||html`<p class="page-crumb">Graph</p>`;
-function graphHead(){if(/^promise:/.test(graphDrawn||''))return html`<div>${graphCrumb()}<h2 class="page-title">Promise</h2></div>`;const now=graphNow(),name=GRAPH_SUBS[graphDrawn?graphNodePane(graphDrawn):now];if(!name)return html`<h2 class="page-title">Graph</h2>`;const c=graphCounts||{},n={people:c.person,orgs:c.org,projects:c.project}[now];
+function graphHead(){if(/^promise:/.test(graphDrawn||''))return html`<div><p class="page-crumb">Graph</p><h2 class="page-title">Promise</h2></div>`;const now=graphNow(),name=GRAPH_SUBS[graphDrawn?graphNodePane(graphDrawn):now];if(!name)return html`<h2 class="page-title">Graph</h2>`;const c=graphCounts||{},n={people:c.person,orgs:c.org,projects:c.project}[now];
  const words={people:['{} person','{} people'],orgs:['{} organization','{} organizations'],projects:['{} open project','{} open projects']}[now];
  const mode=now==='projects'&&!graphDrawn&&graphBoards.length?html`<div class="view-mode" role="group" aria-label="View">${[['list','List'],['board','Board']].map(([v,t])=>html`<button type="button" data-proj-view="${v}" aria-pressed="${projView()===v}">${t}</button>`)}</div>`:'';
  const team=!graphDrawn&&['people','orgs','projects'].includes(now)&&teamOn()?html`<div class="view-mode" role="group" aria-label="Whose">${[['mine','Mine'],['team','Team']].map(([v,t])=>html`<button type="button" data-graph-team="${v}" aria-pressed="${(v==='team')===graphTeam}">${t}</button>`)}</div>`:'';
  const made={people:['person','New person'],orgs:['org','New organization'],projects:['project','New project']}[now];  /* a board has its own + New project */
  const add=made&&!graphDrawn&&!(now==='projects'&&projView()==='board')?html`<button type="button" class="ghost head-new" data-graph-new="${made[0]}">+ ${t(made[1])}</button>`:'';
- return html`<div>${graphCrumb()}<h2 class="page-title">${name}</h2>${n&&!graphDrawn&&words?html`<p class="page-sub">${t(words,n)}</p>`:''}</div>${team||mode||add?html`<div class="head-modes">${team}${mode}${add}</div>`:''}`}
+ return html`<div><p class="page-crumb">Graph</p><h2 class="page-title">${name}</h2>${n&&!graphDrawn&&words?html`<p class="page-sub">${t(words,n)}</p>`:''}</div>${team||mode||add?html`<div class="head-modes">${team}${mode}${add}</div>`:''}`}
 // The browser tab's title follows the page: the card in a chat, the person or pane on the Graph, else the tab's name
 function docTitle(tab=[...document.querySelectorAll('main>section')].find(x=>!x.hidden)?.id||'inbox'){
  const node=tab==='people'&&graphNode?document.querySelector('#people-view .graph-crumbs [aria-current]')?.textContent:'',card=tab==='inbox'&&chatId?(state&&cardOf(chatId))?.title:'';
@@ -160,8 +158,8 @@ if(b.dataset.smart){const a=taskActions(cardOf(id)).find(a=>a.revision===b.datas
 if(b.dataset.original||b.dataset.heldRead){openEmail(id,+b.dataset.heldRead).catch(e=>toast(e.message,true));return}
 if(b.dataset.evidence){openEvent(b.dataset.evidence,'');return}
 if(b.dataset.cardLearning){lazyRun('learning',()=>learnedShow(Number(b.dataset.cardLearning)));return}
-if(b.dataset.goalShow||b.dataset.takeCare){const c=cardOf(b.dataset.takeCare),seed=c&&{text:c.title,area:c.scope==='personal'?'personal':'work'};b.closest('details')?.removeAttribute('open');
- lazyRun('learning',()=>lazyRun('goals',()=>goalOpen(Number(b.dataset.goalShow),seed)));return}
+if(b.dataset.takeCare){const c=cardOf(b.dataset.takeCare);b.closest('details')?.removeAttribute('open');lazyOpen('care',()=>careOpen(c.title,c.scope==='personal'?'personal':'work'));return}
+if(b.dataset.goalShow){lazyRun('learning',()=>lazyRun('goals',()=>goalOpen(b.dataset.goalShow)));return}
 // Redo for this message: Ask for changes, with the ask already written (they can add to it before it goes)
 if(b.dataset.heldRedo!=null){changing.add(id);dismissing.delete(id);render();const f=$('#feedback-'+id);if(f&&!f.value.trim()){f.value=b.dataset.heldRedo?t('Redo the draft for the new message from {}.',b.dataset.heldRedo):t('Redo the draft for the new message.');f.classList.add('filled')}f?.focus();return}
 if(b.dataset.result){try{if(b.dataset.result==='copy')await copyResult(id);else await openResult(id,b.dataset.file?{name:b.dataset.fileName||'',path:b.dataset.file}:undefined)}catch(e){errCaught(e);toast(e.message,true)}return}
@@ -178,5 +176,5 @@ if(choice==='dismiss-pick'){const on=b.getAttribute('aria-pressed')!=='true';for
 if(choice==='dismiss-typed'){const card=b.closest('.dismiss-editor'),why=[card?.querySelector('.reason[aria-pressed="true"]')?.dataset.reason,($('#dismiss-'+id)?.value||'').trim()].filter(Boolean).join(': ');
  b.disabled=true;const stop=lateShow(()=>{b.setAttribute('aria-busy','true');b.textContent='Saving…'});try{await saveDecision(id,'reject',why);dismissing.delete(id);focusKept(render)}catch(e){errCaught(e);toast(e.message,true)}finally{stop();b.disabled=false;b.removeAttribute('aria-busy');b.textContent='Confirm not needed'}return}
 if(choice==='snooze'){openSnooze(id);return}
-const feedback=$('#feedback-'+id)?.value||'';if(choice==='other'&&!feedback.trim()){$('#feedback-'+id)?.focus();toast(b.dataset.answer?'Type your answer first.':'Tell me what to change first.',true);return}
+const feedback=$('#feedback-'+id)?.value||'';if(choice==='other'&&!feedback.trim()){$('#feedback-'+id)?.focus();toast(b.dataset.answer?'Type your answer first.':'Tell me what to change first.');return}
 b.disabled=true;try{await saveDecision(id,choice,feedback,!!b.dataset.answer)}catch(e){errCaught(e);toast(e.message,true)}finally{b.disabled=false}};

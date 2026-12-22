@@ -5,7 +5,7 @@ check moves a quiet project along. None of them puts separate threads together: 
 another thread has the fix; a supplier's price goes up and another supplier quoted less; a date in one thread clashes
 with a booking in another; two relatives need the same thing.
 
-Opt-in: the Connect the dots routine template (connect_dots_app.py) runs a pass (run_pass) each week, or on Run now.
+Opt-in: the Connect the dots routine template (machine/app/connect_dots.py) runs a pass (run_pass) each week, or on Run now.
 Before it, config `opportunities` turned on App.opportunity_step, once a week (EVERY_DAYS) on a work day within the
 owner's hours; that config now becomes the routine once, and the old step never runs while the routine exists. A pass:
 

@@ -63,7 +63,7 @@ const rtTrying=r=>html`<article class="rt rt-s rt-try" data-rt="${r.id}"><h3>${r
 // One added many times, each with its own setup (setup: Second-hand finds), opens its fields in the card on Add
 // (rtSetup: its key) and adds it with them.
 const rtTemplate=x=>x.setup&&rtSetup===x.key?rtSearchSetup(x):html`<article class="rt rt-tpl"><div><h3>${x.name}</h3><p class="rt-what">${x.what}</p>${x.needs?html`<p class="rt-needs">${t('Needs a connected mail account.')}</p>`:''}</div>${x.needs?html`<button type="button" class="ghost" data-connect-open="mail">${t('Connect mail')}</button>`:html`<button type="button" class="ghost" ${x.setup?html`data-rt-setup`:html`data-rt-tpl`}="${x.key}">${t('Add')}</button>`}</article>`;
-// Second-hand finds (secondhand_app.py): its setup (one search page, optional filters; each Add one more routine) and,
+// Second-hand finds (machine/app/secondhand.py): its setup (one search page, optional filters; each Add one more routine) and,
 // on each of its routines, the search with Change search (rtChanging: those open). The fields are [data-rt-own]: what
 // was typed stays when the page is drawn again (rtOwnKeep).
 const rtChanging=new Set();

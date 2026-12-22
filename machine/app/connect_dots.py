@@ -1,7 +1,7 @@
 """Connect the dots, the App's part: its routine template (routine_templates.Template), listed in machine/main.py's
 ROUTINE_TEMPLATES (docs/code-map.md).
 
-Its run (run, from routines_app.routine_template_run), every week or on Run now: the weekly pass across threads as it
+Its run (run, from machine.app.routines.routine_template_run), every week or on Run now: the weekly pass across threads as it
 was (opportunities.py through App.opportunity_pass), unchanged: the ledger of checked facts, candidate groups in code,
 two judging turns per area that must agree, never across Work and Personal, every quote, date and earlier join checked
 in code, at most opportunities.CAP to-dos. The same tables keep what was read, judged and made, so nothing the old

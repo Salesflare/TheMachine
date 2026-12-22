@@ -6,7 +6,7 @@ code: graph.py, crm.py, bounces.py, enrichment.py, record_log.py, dashboard.html
 order: 2
 translated: eb342b5dd8aba342
 ---
-Todas as pessoas com quem você mantém contato, começando pelas mais próximas, com base nas suas mensagens e reuniões. Newsletters, recibos e outros envios não adicionam ninguém até você responder. Eles ficam em Remetentes ocultos, abaixo da lista. **Mostrar como pessoa** adiciona alguém à lista. Os campos, as tags e a importação funcionam da mesma forma nas três listas, e cada lista tem seus próprios filtros: veja [O Graph](graph.md).
+Todas as pessoas com quem você mantém contato, começando pelas mais próximas, com base nas suas mensagens e reuniões. Newsletters, recibos e outros envios não adicionam ninguém até você responder. Eles ficam em Remetentes ocultos, abaixo da lista. **Mostrar como pessoa** adiciona alguém à lista. Os campos, as tags e a importação funcionam da mesma forma nas três listas, e cada lista tem seus próprios filtros: veja [Graph](graph.md).
 
 Uma caixa de entrada compartilhada (info@, atendimento ao cliente ou o nome de uma loja) é associada à organização, não a uma pessoa, mesmo depois que você escreve para ela.
 
@@ -18,7 +18,7 @@ Use **‹ Caixa de entrada** para voltar à conversa de onde você abriu a pági
 
 A página começa com a foto, o nome, o cargo, a organização e a localização da pessoa, além de uma linha sobre como vocês mantêm contato ("Conversa diária · último contato ontem · próxima reunião ter., 27 de out."). O contato recente aparece como "agora mesmo", "há 3 horas", "ontem" ou "há 3 dias". Para contatos mais antigos, aparece a data. Passe o cursor sobre ela para ver a data exata. Abaixo, você encontra:
 
-- **Contato**: telefones e e-mails da pessoa. Toque em um deles para ligar ou escrever, ou **Copiar**. O **Aniversário** também aparece aqui, junto com a origem da informação (contatos do Google, Google Calendar, Facebook, suas notas ou você): veja [O Graph](graph.md#birthday).
+- **Contato**: telefones e e-mails da pessoa. Toque em um deles para ligar ou escrever, ou **Copiar**. O **Aniversário** também aparece aqui, junto com a origem da informação (contatos do Google, Google Calendar, Facebook, suas notas ou você): veja [Graph](graph.md#birthday).
 - **Com você**: o que essa pessoa representa para você, se é um contato de Trabalho ou Pessoal, e a Família ou Fleet à qual pertence, com **Ver no Fleet**.
 - **Network** (em **Com você**): se nenhuma Machine for encontrada, **Convidar para a The Machine** permite criar um convite. No celular, o botão de convite fica abaixo do status.
 - **Documentos**: arquivos do Google Docs e Word de que a pessoa é proprietária ou que editou por último, do mais recente para o mais antigo. Veja [Documentos](docs.md#on-people-and-projects).
@@ -222,7 +222,7 @@ A seção **Mudanças recentes**, recolhida logo acima da linha do tempo de uma 
 
 Se algo estiver errado, use **⋯** na linha para corrigir ali mesmo: **Editar**, **Remover**, **Não é sobre** essa pessoa ou **Desfazer** para devolver um projeto ao lugar anterior. São exibidas três linhas. **Mostrar mais** mostra as demais.
 
-Uma pessoa cuja informação sua Machine atualizou hoje aparece com um pequeno ponto na lista de Pessoas, e **4 pessoas atualizadas hoje** no topo da lista mostra quem são. Veja [O Graph](graph.md).
+Uma pessoa cuja informação sua Machine atualizou hoje aparece com um pequeno ponto na lista de Pessoas, e **4 pessoas atualizadas hoje** no topo da lista mostra quem são. Veja [Graph](graph.md).
 
 ## Uma tarefa sobre alguém
 

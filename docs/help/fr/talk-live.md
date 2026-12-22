@@ -44,7 +44,7 @@ Le son passe par le micro et le haut-parleur de la montre, ou par les écouteurs
 
 Parler sur la montre ne compte pas comme la consultation d’un brouillon à l’écran. Pour le lire vous-même, ouvrez-le sur votre téléphone ou votre ordinateur.
 
-L’envoi suit exactement les mêmes règles : les brouillons sont lus en entier, avec chaque destinataire en Cc et Cci, l’objet, les fichiers et le texte. Un oui explicite est nécessaire. Le compte à rebours d’**Annuler** s’affiche sur l’écran de la montre et peut aussi être commandé à voix haute. Les brouillons trop longs attendent que vous passiez à l’écran. La montre affiche **En direct**, la tâche en cours, **Couper le micro**, **Terminer** et le compte à rebours de la dernière minute. La conversation continue même écran éteint et se termine quand vous dites au revoir. Consultez l’[Application Wear OS pour montre](wear-os.md).
+L’envoi suit exactement les mêmes règles : les brouillons sont lus en entier, avec chaque destinataire en Cc et Cci, l’objet, les fichiers et le texte. Un oui explicite est nécessaire. Le compte à rebours d’**Annuler** s’affiche sur l’écran de la montre et peut aussi être commandé à voix haute. Les brouillons trop longs attendent que vous passiez à l’écran. La montre affiche **En direct**, la tâche en cours, **Couper le micro**, **Terminer** et le compte à rebours de la dernière minute. La conversation continue même écran éteint et se termine quand vous dites au revoir. Consultez l’[Application Wear OS](wear-os.md).
 
 ## Demander des choses et envoyer après confirmation
 

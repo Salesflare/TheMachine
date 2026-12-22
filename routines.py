@@ -9,7 +9,7 @@ hour at `at`'s minute, or every n hours counted from `at`'s hour (Second-hand fi
 Each routine runs once per period: a run's key is (routine, period), so a restart, a retry or a second worker never
 makes a second result. A scheduled period is its date (its hour when hourly); Run now is 'now:<stamp>'. Periods
 missed while the Machine was off don't stack: only the newest missed one runs. A run reads with the review's read-only tools and ends with one
-routine_result (routines_app.py): Ready (a result), Nothing new, or Didn't work. A run that ends without one didn't work.
+routine_result (machine/app/routines.py): Ready (a result), Nothing new, or Didn't work. A run that ends without one didn't work.
 A run may follow the owner's skills that are on (instructions only, skills.py); its result names them (used).
 
 Script steps (the owner's, `steps`): Get data runs a command on the owner's Machine first, and its output (capped,
@@ -363,7 +363,7 @@ def _due(row, now_local):
 
 def _from_now(db, watch):
     """A watch that looks from now on: from the newest message, and with no last look yet, so its first look comes
-    right away (routines_app.routines_watch_due) and sets when it looked: what changed before that, while it was paused
+    right away (machine.app.routines.routines_watch_due) and sets when it looked: what changed before that, while it was paused
     or not there yet, never starts it."""
     return {**watch, 'seen': newest_event(db), 'looked': None, 'replies': {}}
 

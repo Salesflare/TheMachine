@@ -1,4 +1,4 @@
-// A trip's or an event's page (#graph/note:<id>), opened from its band in Calendar (note_pages_app.py note_page): its
+// A trip's or an event's page (#graph/note:<id>), opened from its band in Calendar (machine/app/note_pages.py note_page): its
 // dates and its lines, each with the message it came from and the to-do it points to. The Machine keeps it up to date
 // from booking and ticket mail; there is nothing to edit here.
 const NOTE_KIND={trip:'Trip',event:'Event'};

@@ -1,5 +1,5 @@
 """Stay in touch (docs/help/routines.md, "Templates"): now and then a nudge to reach out to someone the owner is close
-to, with a real reason, for the Stay in touch template (stay_in_touch_app.py). Plain code picks who and why; the model
+to, with a real reason, for the Stay in touch template (machine/app/stay_in_touch.py). Plain code picks who and why; the model
 only reads the one or two it picked.
 
 Who is in it: only the people the owner picked (touch_people), from a short list of their actual close people

@@ -20,7 +20,7 @@ function aiSourceDraw(){const d=upkeepCloud(),a=d?.ai,panel=$('#model-panel');if
   :!inc&&!a.own?html`<p class="limit-note">${t('Nothing of your own is connected yet. Included AI keeps working until you connect one.')}${hop(t('Connect your own model'),'primary')}</p>`
   :'';
  const h=html`<div class="list settings-list"><div><span class="grow"><strong>${t('AI')}</strong><small>${said}</small>${!inc&&a.own&&!moving?hop(t('Change sign-in'),'link'):''}${a.error?html`<small class="upkeep-error">${t('The switch didn’t finish.')} ${why} <button type="button" class="link" data-ai-retry${aiSrc.busy?raw(' disabled'):''}>${t('Try again')}</button></small>`:''}</span>
-<span class="seg" role="radiogroup" aria-label="${t('AI')}">${pick('included',t('Included'))}${pick('own',t('Your own'))}</span></div></div>${bar}${next}`;
+<span class="seg" role="radiogroup" aria-label="${t('AI')}">${pick('included',t('Included'))}${pick('own',t('Your own'))}</span></div>${bar||next?html`<div><span class="grow">${bar}${next}</span></div>`:''}</div>`;
  if(box.dataset.shown!==h.s){box.dataset.shown=h.s;setHTML(box,h)}
  clearTimeout(aiSrc.timer);if(moving)aiSrc.timer=setTimeout(()=>aiSourceCall(),10000)}
 // GET (no body) reads the view again while a switch is on its way; POST {source} switches

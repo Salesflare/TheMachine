@@ -201,6 +201,22 @@ def noise(rows, topics, others=()):
     return (spread, read) if spread else None
 
 
+def read_well(rows, topics):
+    """The topics with the history a test needs, those noise() counts: only these may be drawn or compared with."""
+    first, last = _span(rows)
+    if not first or (last - first).days + 1 < MIN_HISTORY:
+        return set()
+    before, after, _ = _placed(last, (last - first).days + 1)
+    return set(changes(series(rows), topics, before, after))
+
+
+def latest(rows, questions):
+    """The average share on these questions over the last BEFORE days, or None."""
+    _, last = _span(rows)
+    found = [s for q, day, s in rows if s is not None and q in questions and _day(day) > last - dt.timedelta(days=BEFORE)] if last else []
+    return fmean(found) if found else None
+
+
 def feasible(rows, topics, seed=0, others=()):
     """{'ok', 'why', 'topics', 'change', 'smallest', 'baseline', 'need'}. change: how many topics to change, the fewest that can
     show an effect a page may plausibly have. smallest: the smallest rise seen POWER of the time. why: 'history', 'topics' or

@@ -26,7 +26,7 @@ WHAT = {'icloud_calendar': 'Your iCloud meetings, so you go in prepared. Read-on
         'proton_calendar': 'Your Proton Calendar, through its share link. Read-only.',
         'ics': 'Any calendar link: published, school or sports calendars. Read-only.',
         'exchange': 'Meetings from your company’s own Exchange Server. Read-only.'}
-NOTES = {'icloud_calendar': 'Use an app-specific password, made at https://appleid.apple.com under Sign-In and Security. '
+NOTES = {'icloud_calendar': 'Use an app-specific password, made in your Apple Account under Sign-In and Security. '
                             'The one your iCloud Mail uses here works too.',
          'caldav': 'Many providers need an app password. Server settings are filled in for most.',
          'proton_calendar': 'In Proton Calendar on the web: Settings, All settings, Calendars, pick the calendar, then Share '

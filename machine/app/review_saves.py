@@ -177,7 +177,7 @@ class ReviewSavesApp:
         if isinstance(saved, dict) and saved.get('id') and args.get('skill_hint') and getattr(self, 'skills', None):
             saved['skill_hint'] = self.skills.hint(saved['id'], args['skill_hint'])  # "There's a skill for this", if it clearly helps
         if isinstance(saved, dict) and saved.get('id') and not saved.get('duplicate') and args.get('meet'):
-            saved['meet'] = self.meet_begin(saved['id'], args['meet'], args['event_ids'])  # their Machine, if any, agrees a time (meet_app.py)
+            saved['meet'] = self.meet_begin(saved['id'], args['meet'], args['event_ids'])  # their Machine, if any, agrees a time (machine/app/meet.py)
         if isinstance(saved, dict) and saved.get('id') and args.get('family_with') and getattr(self, 'fleet', None):
             # family coordination with someone the review knows is family: maybe a quiet "Invite them?" (machine/fleet/family_invites.py)
             try:

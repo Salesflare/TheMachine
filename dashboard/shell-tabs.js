@@ -224,7 +224,7 @@ sideSet(document.documentElement.dataset.side==='collapsed',false);
 $('#side-toggle').onclick=()=>sideSet(document.documentElement.dataset.side!=='collapsed');
 // Search, folded to its icon: opens the palette as the box does (shell-keys.js), the sidebar stays folded
 $('#side-search').addEventListener('click',e=>{if(document.documentElement.dataset.side==='collapsed'&&matchMedia('(min-width:1024px)').matches){e.preventDefault();palOpen({todos:true})}});
-// Below 1024px the sidebar is a drawer: the menu button, a swipe from the left edge or All tasks in a chat opens it; ✕,
+// Below 1024px the sidebar is a drawer: the menu button, a swipe from the left edge or All to-dos in a chat opens it; ✕,
 // the shade, Esc, a swipe to the left and the back button close it, and so does picking a row in it. While it is open
 // the rest of the page is inert, so focus stays in it.
 const DESK=matchMedia('(min-width:1024px)'),drawerIs=()=>document.documentElement.dataset.drawer==='open';

@@ -282,7 +282,7 @@ def save(db, item, found, current=None):
 
 def edit(db, node_id, text, current=None, source='owner'):
     """The owner's own description: it stays until they choose Keep it updated. Empty: none, and none written. source:
-    who wrote it, kept as its source ('ai:<connection>': a connected AI the owner asked, ai_app.ai_tool_update_record)."""
+    who wrote it, kept as its source ('ai:<connection>': a connected AI the owner asked, machine.app.ai_access.ai_tool_update_record)."""
     ensure(db)
     row = graph.project_row(db, node_id)
     if not isinstance(text, str):
@@ -296,7 +296,7 @@ def edit(db, node_id, text, current=None, source='owner'):
 
 
 def state(db, node_id):
-    """A project's description as Undo in Activity puts it back (ai_app: a connected AI's edit)."""
+    """A project's description as Undo in Activity puts it back (machine.app.ai_access: a connected AI's edit)."""
     ensure(db)
     row = graph.project_row(db, node_id)
     return dict(db.execute('SELECT about,about_sources,about_by,about_at FROM projects WHERE id=?', (row['id'],)).fetchone())
