@@ -25,7 +25,7 @@ import mail_senders
 from machine.meetings import meeting_mail
 import next_actions
 from machine.store.graph_history import live
-from machine.sources.calendar import all_day_span, calendar_owned, calendar_owner_name
+from machine.sources.calendar import all_day_span, calendar_owned, calendar_owner_name, shown_times
 from machine.sources.gateway import add_review_evidence
 from machine.sources.gmail import MAIL_KINDS
 from machine.sources.slack import slack_named, slack_named_out
@@ -361,7 +361,8 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
     if brief and not row.get('deleted') and bulk_kind(row['kind'], metadata, row['title'], owner_in_thread):
         return title_view(row, metadata)
     omit = kinds.KINDS.get(row['kind'], {}).get('apart', ())
-    compact, metadata_clipped = compact_metadata({k: v for k, v in metadata.items() if k not in omit and k != 'coding_turns'})
+    compact, metadata_clipped = compact_metadata({k: v for k, v in metadata.items() if k not in omit and k != 'coding_turns'
+                                                  and not (k == 'end_at' and row['kind'] == 'calendar.event')})  # its end is below, in the owner's time
     if row['kind'] in kinds.CODING_SESSIONS:
         from machine.sources.coding_chats import new_turns, note_body
         text = note_body(new_turns(metadata), metadata.get('coding_shortened', metadata.get('shortened')), metadata.get('coding_remote', False))
@@ -389,9 +390,13 @@ def review_view(row, preview=REVIEW_PREVIEW_CHARS, offset=0, earlier=None, brief
     if not row.get('deleted') and (files := attachment_evidence(row['kind'], metadata)):
         view['attachments'] = files
     if row['kind'] == 'calendar.event' and all_day_span(metadata):  # its date as the owner's calendar has it, not occurred_at's UTC day
-        view['all_day_on'] = all_day_span(metadata)[0]
+        view['all_day_on'], last = all_day_span(metadata)[0], shown_times(None, metadata)['end'][4:]
+        if last != view['all_day_on']:
+            view['all_day_until'] = last
     elif local := local_when(row['occurred_at']):
         view['local_time'] = local
+        if row['kind'] == 'calendar.event' and (end := local_when(metadata.get('end_at'))):
+            view['local_end'] = end
     if metadata_clipped:
         view['metadata_clipped'] = True
     for flag in ('deleted', 'history'):  # history: older than the signals, to search and read, never to act on

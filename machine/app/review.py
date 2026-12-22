@@ -1339,7 +1339,7 @@ class ReviewApp:
             score = dict(found)
             rows = marked(sorted(self.store.events(selected, event_ids=list(score)), key=lambda r: list(score).index(r['id'])), args.get('_prep_run'), owner=owner_dashboard)
             rows = coding_chats.reviewable(rows) if args.get('_review_read') else rows  # a review never reads an uploaded note
-            rows, known = read_once(self.run_reads, args, rows)  # a to-do's run: what it read whole already is a note
+            rows, known = read_once(self.run_reads, args, rows, embeddings.starts(found))  # a to-do's run: what it read whole already is a note
             result = event_page(rows, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), starts=embeddings.starts(found),
                                 owner_ids=self.store.owner_user_ids)
             for view in result['events']:
@@ -1377,7 +1377,8 @@ class ReviewApp:
             # No search by meaning on this Machine. Messages with every word come as they always did; when there is none (a
             # question rarely is one message's words), the ones with most of the words, each shown where they are.
             query, limit = ' '.join(embeddings.search_words(str(args['query']))), min(int(args.get('limit') or 40), WORDS_MOST)
-            if not self.store.events(selected, query, 1, kinds=args.get('kinds')):
+            whole = self.store.events(selected, query, limit, kinds=args.get('kinds'))
+            if not whole:
                 with self.store.connect() as db:
                     order = embeddings.fts_ids(db, selected, query, 40, kinds=args.get('kinds'))
                 there = {r['id']: r for r in self.store.events(selected, event_ids=order)} if order else {}
@@ -1385,6 +1386,7 @@ class ReviewApp:
                 starts = {event_id: at for event_id, at in found if at}
                 args, room = {**args, 'event_ids': [event_id for event_id, _ in found], 'query': ''}, WORDS_CHARS
             else:
+                starts = {event_id: at for event_id, at in embeddings.word_passages(whole, query) if at}
                 args = {**args, 'query': query}
         if name == 'events':
             kinds = args.get('kinds')
@@ -1402,8 +1404,8 @@ class ReviewApp:
                 if len(args.get('event_ids') or []) != 1 or len(rows) != 1:
                     raise ValueError('Read metadata with one explicit, available event_id')
                 return metadata_page(rows[0], int(args['metadata_offset']))
-            shown, known = read_once(self.run_reads, args, rows)  # a to-do's run: what it read whole already is a note
-            result = event_page(shown, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), room, starts=starts,
+            shown, known = read_once(self.run_reads, args, rows, starts)  # a to-do's run: what it read whole already is a note
+            result = event_page(shown, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), budget=room, starts=starts,
                                 owner_ids=self.store.owner_user_ids)
             if by_id:  # not for a search: that would name ids this reader can't see
                 result['unavailable_event_ids'] = sorted(set(args['event_ids']) - {r['id'] for r in rows})

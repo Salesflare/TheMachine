@@ -53,7 +53,7 @@ from machine.store import inbox_areas, inbox_state, list_refs, message_delivery,
 from machine.store.facts import suggestion_scope
 from machine.store.promises import who_named
 from machine.store.inbox_threads import (COLUMNS, EMAIL, KINDS, THREAD_IDS, THREAD_SQL,
-    _key, _latest, _meta, _thread_id_query, _thread_query, last_word, linked, thread_id)
+    _key, _latest, _meta, _thread_id_query, _thread_query, last_word, latest_of, linked, thread_id)
 from machine.store.review import intercom_admin_ids, intercom_admin_names, owner_wrote
 
 PAGE = 30          # threads per page
@@ -129,7 +129,7 @@ def direct_person(db, source, key, own):
     return {}
 
 
-# A filter's messages: only those of a thread an open to-do or promise has a message of (_open_threads), each found by
+# A filter's messages: only those of a thread an open to-do or promise on that side has a message of (_owes), each found by
 # its thread key's index (or by the open message's own id), newest first, never a pass over every conversation message.
 # Without it Waiting on me / on them walked the owner's whole history to fill a page (or to show there is no next one)
 CANDIDATES = ' UNION '.join(
@@ -188,10 +188,15 @@ def _todos(db, ids, current):
     keys = _todo_keys(db, ids)
     if not keys:
         return []
+    return _open_todos(db, current, sorted(keys))
+
+
+def _open_todos(db, current, keys=None):
+    """The open to-dos (keys: only these), newest first, with who they wait on."""
     rows = [dict(r) for r in db.execute(
         'SELECT id,title,status,event_ids,outcome,handled_hint,resume_status,snoozed_until,created_at FROM suggestions '
-        f'WHERE status IN {todo_states.sql(todo_states.OPEN)} AND id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC',
-        (json.dumps(sorted(keys)),))]
+        f'WHERE status IN {todo_states.sql(todo_states.OPEN)} ' + ('' if keys is None else 'AND id IN (SELECT value FROM json_each(?)) ')
+        + 'ORDER BY created_at DESC', () if keys is None else (json.dumps(keys),))]
     sides = [(r, _side(r)) for r in rows]
     still_needed.annotate(db, [r for r, side in sides if side == 'me'], current.isoformat(), timeutil.local_tz())
     return [(r, side) for r, side in sides if side and not (r.get('still_needed') or {}).get('folded')]
@@ -227,6 +232,24 @@ def _owed(db, ids, current):
     return todos, promises, waits, (min(asleep) if asleep else None)
 
 
+def _owes(db, current):
+    """{message id: the sides an awake open to-do or an open promise with that message is on}: _owed's waits for every
+    conversation at once, each being its messages' sides together."""
+    stamp, owes = current.isoformat(), {}
+    for todo, side in _open_todos(db, current):
+        if not _asleep(todo, stamp):
+            for i in _event_ids(todo['event_ids']):
+                owes.setdefault(i, set()).add(side)
+    for r in db.execute("SELECT event_id,direction FROM promises WHERE status='open'"):
+        owes.setdefault(r[0], set()).add(_promise_side(r[1]))
+    return owes
+
+
+def _promise_side(direction):
+    """'them' for a promise someone made the owner, 'me' for one of the owner's own."""
+    return 'them' if direction == 'theirs' else 'me'
+
+
 def _event_ids(text):
     try:
         return {int(i) for i in json.loads(text or '[]') if str(i).isdigit()}
@@ -235,9 +258,8 @@ def _event_ids(text):
 
 
 def _promised(db, ids):
-    """Who is owed something in these messages: 'them' for an open promise someone made the owner, 'me' for one of
-    the owner's own (the review's promises)."""
-    return {'them' if r[0] == 'theirs' else 'me' for r in db.execute(
+    """Who is owed something in these messages, by the review's open promises (_promise_side)."""
+    return {_promise_side(r[0]) for r in db.execute(
         "SELECT DISTINCT direction FROM promises WHERE status='open' AND event_id IN (SELECT value FROM json_each(?))", (json.dumps(ids),))}
 
 
@@ -409,10 +431,12 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', a
     active_filter = show in ('snoozed', 'done')
     sort_at = lambda r: r['sort_at'] if 'sort_at' in r.keys() else r['occurred_at']
     if not before or waits_filter:
-        ids, values, raw = _open_threads(db)
+        owes = _owes(db, current)
     if active_filter:
         rows = inbox_state.latest(db, show, picked_ids, kinds, before, stamp)
     elif waits_filter:
+        ids = {i for i, sides in owes.items() if show in sides}
+        values, raw = _thread_values(db, ids)
         may = _may(ids, values)
         rows = _candidates(db, picked_ids, kinds, before, ids, raw) if kinds and picked_ids else ()
     else:
@@ -423,7 +447,7 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', a
         rows = heapq.merge(rows, (r for r in woken if sort_at(r) > r['occurred_at']),
                            key=lambda r: (sort_at(r), r['id']), reverse=True)
     if not before:
-        counts = _counts(db, picked_ids, kinds, current, ids, keeps)
+        counts = _counts(db, picked_ids, kinds, current, owes, keeps)
     items, seen = [], set()
     for row in rows:
         if row['account_id'] not in picked_ids or row['kind'] not in kinds:
@@ -478,54 +502,45 @@ def in_area(db, accounts, area, seen=None):
     return lambda row, meta, key: not area or conversation_area(db, row, meta, thread_id(key), accounts, seen) == area
 
 
-def _counts(db, accounts, kinds, current, ids, keeps=lambda row, meta, key: True):
+def _counts(db, accounts, kinds, current, owes, keeps=lambda row, meta, key: True):
+    """How many conversations each view holds. owes: _owes. Its reads don't grow with the conversations (latest_of),
+    but for Slack's, whose to-dos go by the thread in the channel."""
     counts = dict.fromkeys(('me', 'them', 'snoozed'), 0)
     if not accounts or not kinds:
         return counts
     stamp = current.isoformat()
     counts['snoozed'] = sum(last_word(r['kind'], meta := _meta(r), r['title']) and keeps(r, meta, _key(r, meta))
                             for r in inbox_state.latest(db, 'snoozed', accounts, kinds, after=stamp))
-    seen = set()
-    for anchor in db.execute(f'SELECT {COLUMNS} FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))',
-                             (json.dumps(sorted(ids)),)):
-        if anchor['kind'] not in kinds or anchor['account_id'] not in accounts:
-            continue
-        thread = thread_id(_key(anchor, _meta(anchor)))
-        if thread in seen:
-            continue
-        seen.add(thread)
-        if inbox_state.status(inbox_state.get(db, thread), stamp) == 'open' and (latest := _latest(db, anchor)):
-            row, meta, key = latest
-            if not keeps(row, meta, key):
-                continue
-            evidence = _thread_ids(db, row, meta)
-            for side in _owed(db, evidence, current)[2]:  # the rows' own rule (outcome's waits)
+    found = latest_of(db, (r for r in db.execute(
+        f'SELECT {COLUMNS} FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(owes)),))
+        if r['kind'] in kinds and r['account_id'] in accounts))
+    saved = inbox_state.active(db, found)
+    for thread, (row, meta, key, ids) in found.items():
+        if inbox_state.status(saved.get(thread), stamp) == 'open' and keeps(row, meta, key):
+            evidence = _thread_ids(db, row, meta) if row['kind'] == 'slack.message' else ids
+            for side in set().union(*(owes.get(i, ()) for i in evidence)):  # the rows' own rule (outcome's waits)
                 counts[side] += 1
     return counts
 
 
 def _may(ids, values):
     """What a row alone tells about Waiting on me or on them, before any lookup: its thread is one an open to-do or
-    promise has a message of. Never narrower than the filter itself: outcome's waits still decides."""
+    promise on that side has a message of. Never narrower than the filter itself: outcome's waits still decides."""
     def may(row, meta):
         field = check_now.thread_field(row['kind'], meta)
         return str(field[1]) in values if field else row['id'] in ids
     return may
 
 
-def _open_threads(db):
-    """The open to-dos' and promises' messages: (their ids, every thread key value they have as text, the same values
-    as stored, for the index lookup). A row whose thread value is none of these has no open to-do or promise on its
-    thread (_thread_ids only finds messages with the row's own value)."""
-    ids = {r[0] for r in db.execute("SELECT event_id FROM promises WHERE status='open'")}
-    for (text,) in db.execute('SELECT event_ids FROM suggestions WHERE status IN (SELECT value FROM json_each(?))', (json.dumps(todo_states.OPEN),)):
-        ids |= _event_ids(text)
+def _thread_values(db, ids):
+    """(every thread key value these messages have as text, the same values as stored, for the index lookup). A row whose
+    thread value is none of these has none of them on its thread (_thread_ids only finds messages with the row's own value)."""
     raw = []
     for r in db.execute('SELECT metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ids)),)):
         meta = _meta(r)
         raw += [meta[k] for k in THREAD_SQL if meta.get(k) and isinstance(meta[k], (str, int))]
     raw = list(dict.fromkeys(raw))
-    return ids, {str(v) for v in raw}, raw
+    return {str(v) for v in raw}, raw
 
 
 def unnamed(what, who):

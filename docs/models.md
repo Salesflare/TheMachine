@@ -202,6 +202,13 @@ and counts toward your ChatGPT plan, as it does through OpenClaw. Do it runs and
   off isn't asked for twice, except in a **Do it**: nothing was sent, so its full run on OpenClaw writes the draft.
 - An account OpenAI says may not do this isn't asked again until you sign in again.
 
+## What each kind of call uses
+
+Every one-shot turn leaves one line in the service log, whichever way it went: `one-shot purpose=first_pass status=ok
+way=gateway model=… input=… cached=… output=… seconds=…`. `purpose` is a fixed word per place in the code, `input` leaves
+out what came from the provider's prompt cache (`cached`). A dash is a count nobody said: Claude Code's turns and the
+`openclaw infer` fallback say none. No text is ever in it. Runs with tools have their own record (`run_attempts`).
+
 ## Model and thinking for chats
 
 **Settings → Model → Chats** sets the model and thinking level for the owner's to-do chats (their Do it turns too) and Help; the pill under a chat's message box changes it for that chat only. The choices come from the running Gateway's `models.list` (the `configured` view, read every ten minutes, no model call): models whose provider is signed in (`available`) and that `agents.defaults.models` or `agents.defaults.modelPolicy.allow` allow, each with the thinking levels OpenClaw lists for it.

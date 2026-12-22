@@ -164,7 +164,7 @@ class SummariesApp:
                 answer = stand_in(self.config, text)
             else:
                 swap = background_model(self.config)
-                answer = model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.ABOUT_SECONDS)
+                answer = model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.ABOUT_SECONDS, purpose='project_about')
             found = project_about.parse(answer, pages)
             if found is None:
                 raise ValueError('unreadable answer')
@@ -233,7 +233,7 @@ class SummariesApp:
                 if stand_in:
                     return stand_in(self.config, text)
                 swap = background_model(self.config)
-                return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.STALL_SECONDS)
+                return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.STALL_SECONDS, purpose='project_stalled')
             answer = ask(text)
             with self.store.connect() as db:
                 steps = project_stall.parse(db, answer, found)
@@ -323,7 +323,7 @@ class SummariesApp:
             if stand_in:
                 return stand_in(self.config, text)
             swap = background_model(self.config)
-            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=opportunities.TIMEOUT)
+            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=opportunities.TIMEOUT, purpose='opportunities')
         try:
             aims = {}
             if goals.on(self.config):  # the owner's confirmed goals, each area its own: they only order what was proposed, in code

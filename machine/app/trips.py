@@ -54,7 +54,7 @@ class TripsApp:
             return stand_in(text)
         import model_service
         swap = background_model(self.config)
-        return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=EXTRACT_TURN_SECONDS)
+        return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=EXTRACT_TURN_SECONDS, purpose='trip_extract')
 
     def trip_extract_run(self):
         """One call over the newest mails waiting; what it reads is kept and the trips follow (trip_notes_step).

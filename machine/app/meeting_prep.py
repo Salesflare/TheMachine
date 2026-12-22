@@ -150,7 +150,7 @@ class MeetingPrepApp:
             return stand_in(self.config, text)
         import model_service
         swap = background_model(self.config)
-        return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=MEETING_PREP_TURN_SECONDS)
+        return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=MEETING_PREP_TURN_SECONDS, purpose='meeting_prep')
 
     def meeting_prep_search(self, ask):
         """One web search through OpenClaw (`openclaw infer web search`, the provider the owner set up), else, where none is

@@ -61,6 +61,13 @@ class GapNote(unittest.TestCase):
         self.assertNotIn('not synced here', lines)  # no sign she uses another channel
         self.assertNotIn('gap', self.card(card['id']))  # twelve days, and she wrote last: no line on the to-do yet
 
+    def test_days_are_the_owners_calendar_days_not_blocks_of_24_hours(self):
+        """An email of Thursday 13:00 is two days old on Saturday 12:00: 47 hours, and never "yesterday"."""
+        ask, = self.add(mail(47 / 24, 'Ann Example <ann@client.com>', 'sam@acme.com'))
+        self.build()
+        card = self.store.suggest('ann-1', 'Answer Ann', 'Ann asked.', [ask])
+        self.assertIn('last contact Thu, Oct 29 (2 days ago) by email', self.app.gap_lines(card['id']))
+
     def test_the_owner_wrote_last_with_no_reply_and_promises_both_ways(self):
         ask, reply = self.add(mail(9, 'Ann Example <ann@client.com>', 'sam@acme.com', thread='deal'),
                               mail(4, 'Sam <sam@acme.com>', 'Ann Example <ann@client.com>', ('SENT',), thread='deal'))

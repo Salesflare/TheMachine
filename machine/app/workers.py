@@ -723,7 +723,7 @@ class WorkersApp:
             for batch in state['batches']:
                 try:
                     replies.append(ask(batch['prompt']) if ask else model_service.run(
-                        self.config, batch['prompt'], '/'.join(model) if model else None, timeout=pass_.TIMEOUT))
+                        self.config, batch['prompt'], '/'.join(model) if model else None, timeout=pass_.TIMEOUT, purpose='fact_ties'))
                 except help_chat.Unavailable:
                     replies.append(None)
                 if pass_.read(replies[-1], batch) is None:
