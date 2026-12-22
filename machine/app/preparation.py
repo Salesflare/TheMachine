@@ -24,7 +24,7 @@ import github_route
 import i18n
 import models
 from machine.app.graph_actions import account_services
-from machine.app.prep_reads import browsing_block, inline_block, review_brief
+from machine.app.prep_reads import browsing_block, inline_block, newest, review_brief, thread_chars
 from machine.app.recall import recall
 from machine.app import prep_context, start_message, start_status
 from machine.app.prep_starts import PrepStartsApp, owner_limit
@@ -49,7 +49,7 @@ from machine.model_usage import node_bin, node_env
 from machine import action_basis, feature_flags, notify_again, run_status
 from machine.cards import still_waiting_on
 from machine.prompts import bias
-from machine.engine import runner as own_loop
+from machine.engine import runner as own_loop, sessions as own_sessions
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
@@ -94,9 +94,10 @@ PROMPT_LIMIT = 60000
 PREPARATION_PROBE_SECONDS = 120
 
 
-def evidence_line(config, account_ids, sources=()):
+def evidence_line(config, account_ids, sources=(), long=False):
     """The run's line naming the to-do's accounts and sources as the tools take them, so its first events or related
-    call is a valid one: account_ids are configured ids ("work-gmail"), never a service name ("gmail") or left out."""
+    call is a valid one: account_ids are configured ids ("work-gmail"), never a service name ("gmail") or left out.
+    long: its messages are too long together to read them all (prep_reads.thread_chars), so no call that does."""
     configured = [a['id'] for a in (config or {}).get('accounts') or []]
     try:
         own = json.loads(account_ids or '[]') if isinstance(account_ids, str) else list(account_ids or [])
@@ -108,7 +109,7 @@ def evidence_line(config, account_ids, sources=()):
     ids = [i for i, _ in sources or ()]
     return ('\n\nIts accounts (the ones its messages came from, not every connection the owner has): '
             + json.dumps(accounts) + '. events and related always take account_ids: these ids exactly, or ["all"] to '
-            'search every account' + ('; its sources are events args {account_ids: ' + json.dumps(accounts) + ', event_ids: ' + json.dumps(ids) + '}' if ids else '')
+            'search every account' + ('; its sources are events args {account_ids: ' + json.dumps(accounts) + ', event_ids: ' + json.dumps(ids) + '}' if ids and not long else '')
             + '. They take no suggestion_id: status gives a to-do\'s event_ids.')
 
 
@@ -204,9 +205,9 @@ def fast_browser_prompt(config):
 
 
 def card_sources(db, suggestion_id):
-    """The messages a to-do came from, [(event_id, account_id)] in its order (at most 20)."""
+    """The messages a to-do came from, [(event_id, account_id)] in its order (at most 20: the first and the newest)."""
     row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-    ids = [int(i) for i in browsing_refs.kept(db, json.loads(row['event_ids'] or '[]'))][:20] if row else []  # never the owner's browsing
+    ids = newest(db, [int(i) for i in browsing_refs.kept(db, json.loads(row['event_ids'] or '[]'))], 20) if row else []  # never the owner's browsing
     where = {r[0]: r[1] for r in db.execute('SELECT id,account_id FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)} if ids else {}
     return [(i, where[i]) for i in ids if i in where]
 
@@ -973,7 +974,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 error={'ok':'run_ended_without_preparation','timed_out':'ai_run_timed_out'}.get(status,'ai_run_failed')
                 refused=result.get('error') if status=='error' and result.get('error') in start_message.REFUSED else None
                 note_failed(db,current,result,error if status=='ok' else {'timed_out':'runtime_timeout','lost':'runtime_lost'}.get(status,'runtime_error'),self.store.code_version)
-                if preparation_state.retry_left(current) and not refused:
+                unsure=status=='lost' and own_sessions.unsure(db,job['job_id'])  # cut off in a step that may have gone through
+                if preparation_state.retry_left(current) and not refused and not unsure:
                     # Continue the retained session once, after a pause (preparation_state.AUTO_RETRY_BACKOFF). Its durable
                     # tool history must be read before further writes, including calls whose result was lost. A run cut
                     # off from outside (a Gateway restart) counts too: a restart never brings more runs than a failure.
@@ -989,6 +991,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 details={'run_ended_without_preparation':'The AI run ended without saving a result or a blocker.',
                          'ai_run_timed_out':'The AI run hit its time limit.'}.get(error,'The AI run failed (often a model timeout or overload).')+(
                          ' The automatic retry ended the same way.' if current['auto_retries'] else ' No more automatic retries until something new comes in.')
+                if unsure:
+                    reason='This was cut off in the middle of its last step, and I can’t see whether that step went through. Check it before you tap Try again.'
                 if refused:  # never a turn: the same start would be refused again, so no automatic retry
                     error,reason,details=refused,start_message.REFUSED_REASON.get(refused,start_message.REFUSED_ELSE),start_message.REFUSED_DETAILS[refused]
                 preparation_blocked(db,job,error,reason,details)
@@ -1085,9 +1089,10 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             with self.store.connect() as db:
                 row=db.execute('SELECT account_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
                 sources=card_sources(db,job['suggestion_id'])
+                long=bool(thread_chars(db,[i for i,_ in sources]))
                 unplaced=bool(owner_area_open(db,job['suggestion_id']))
             start.add('area',area_prompt(self.config,row['account_ids'] if row else '[]',sources,owner_started=True,unplaced=unplaced),start_message.HOW_TO_READ)  # their own message in its chat
-            start.add('evidence',evidence_line(self.config,row['account_ids'] if row else '[]',sources),start_message.HOW_TO_READ)
+            start.add('evidence',evidence_line(self.config,row['account_ids'] if row else '[]',sources,long),start_message.HOW_TO_READ)
         except Exception as error:LOG.error('area line error=%s',type(error).__name__)
         start.add('routine',self.routine_change_lines(job),start_message.OWNER)
         start.add('draft',self.one_turn_left(job),start_message.OWNER)  # what one turn saved since: the session doesn't have it
@@ -1130,10 +1135,11 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             with self.store.connect() as db:
                 row=db.execute('SELECT account_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
                 sources,unplaced=card_sources(db,job['suggestion_id']),bool(owner_area_open(db,job['suggestion_id']))
+                long=bool(thread_chars(db,[i for i,_ in sources]))
             start.add('sources',source_notes(account_services(self.config,[*(json.loads(row['account_ids'] or '[]') if row else []),*(a for _,a in sources)])),start_message.HOW_TO_READ)
             # its area, and asking to move it; a run the owner started (not prepared ahead) also reads its own sources
             start.add('area',area_prompt(self.config,row['account_ids'] if row else '[]',sources,owner_started=not job['ahead'],unplaced=unplaced),start_message.HOW_TO_READ)
-            start.add('evidence',evidence_line(self.config,row['account_ids'] if row else '[]',sources),start_message.HOW_TO_READ)
+            start.add('evidence',evidence_line(self.config,row['account_ids'] if row else '[]',sources,long),start_message.HOW_TO_READ)
         except Exception as error:LOG.error('source notes error=%s',type(error).__name__)
         if not job.get('finish'):
             try:  # what its review found (its messages, who and which thread), so the run looks up only what is missing
@@ -1201,7 +1207,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             try:  # short messages come whole, as events returns them: the run's first evidence read, done (prep_reads.inline_block).
                 # Last, so nothing above (the owner's skill) is sized around it; left out for its size, the run reads as before.
                 newer=request.get('_newer_reads') or ()
-                text,views=inline_block(self,job['suggestion_id'],newer)
+                text,views=inline_block(self,job['suggestion_id'],newer,part=True)
                 if text:  # what it holds goes with the request: the start that is sent marks them read
                     request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
                     request['_newer_whole']=[v['id'] for v in views if v['id'] in set(newer)]
@@ -1319,8 +1325,10 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         # In the running service (App.serve), a status check and a Do it's start go to one long-running helper with the
         # same handler (run_status.py); when it can't answer, and for everything else, the program runs as before.
         loop=self.own_loop()  # `own_loop`, off: a to-do's run in our own engine instead of OpenClaw (machine/engine)
-        receipt=(loop.handle(payload) if loop and loop.takes(payload) else
-                 run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program())
+        receipt=loop.handle(payload) if loop and loop.takes(payload) else None
+        if receipt is None:  # OpenClaw's, also when our engine couldn't start this run
+            payload=own_sessions.back(self.store.connect,payload,PROMPT_LIMIT)
+            receipt=run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program()
         self.observe_fallback(receipt)
         self.note_unavailable(request,receipt)
         if receipt.get('error')=='bridge_missing':  # the review's turn would have no assistant_signals (preparation-run.mjs)
