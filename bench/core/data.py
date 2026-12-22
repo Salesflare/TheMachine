@@ -118,11 +118,27 @@ class Text:
         return max(1, min(most, int(rnd.lognormvariate(0, .9) * middle)))
 
 
+VERSION = 2  # 2: thousands of names instead of 3,000 pairs; Slack and Teams chats of two marked as the connectors mark them
+
+
+def name(n):
+    """Person n's names. A few first names are common and most are rare, some 1,800 of them; 9,000 last names. The shares are
+    a guess, not taken from real contacts."""
+    rnd = random.Random(f'name-{n}')
+    a, b, c = ('Ma Le Jo Sa An Ka Ti No El Ro Da Mi Lu Fe Ha Be Vi So Ni Ta'.split(), 'ri na mi la vo de ra li ne to sha bi ko lle re'.split(),
+               ' n s a k r'.split(' '))
+    k = int(1800 * rnd.random() ** 2.2)
+    first = FIRST[k] if k < len(FIRST) else a[k % 20] + b[k // 20 % 15] + c[k // 300 % 6]
+    k = int(9000 * rnd.random() ** 1.6)
+    last = LAST[k] if k < len(LAST) else a[k % 20] + b[k // 20 % 15] + b[k // 300 % 15] + ('n', 's')[k // 4500]
+    return first, last
+
+
 class Person:
     __slots__ = ('n', 'name', 'work', 'home', 'phone', 'slack')
 
     def __init__(self, n, companies):
-        first, last = FIRST[n * 7 % len(FIRST)], LAST[(n // len(FIRST) + n * 3) % len(LAST)]
+        first, last = name(n)
         plain = first.lower().replace('é', 'e')
         colleague = n < 40
         self.n, self.name = n, f'{first} {last}'
@@ -242,14 +258,14 @@ class Maker:
         direct = rnd.random() < .45
         who = [self.people[int(40 * rnd.random() ** 1.5) % len(self.people)] for _ in range(1 if direct else 6)]
         n = who[0].n if direct else int(len(self.channels) * rnd.random() ** 2)
-        channel, name = (f'D{n:08d}', who[0].name) if direct else (f'C{n:08d}', self.channels[n])
+        channel, name = (f'D{n:08d}', f'DM {who[0].slack}') if direct else (f'C{n:08d}', self.channels[n])
         root, out = None, []
         for i, (at, mine, body) in enumerate(self.chat(rnd, at, 14)):
             writer = rnd.choice(who)
             stamp = f'{at.timestamp():.6f}'
             root = root or stamp
             thread = root if not direct and rnd.random() < .5 else stamp
-            meta = {'channel_id': channel, 'channel_name': name, 'conversation_type': 'im' if direct else 'channel', 'user_id': 'U00OWNER' if mine else writer.slack,
+            meta = {'channel_id': channel, 'channel_name': name, 'conversation_type': 'dm' if direct else 'channel', 'user_id': 'U00OWNER' if mine else writer.slack,
                     'bot_id': None, 'subtype': None, 'message_ts': stamp, 'thread_ts': thread, 'edited_at': None, 'reply_count': 0, 'latest_reply': None,
                     'sender_display': OWNER_NAME if mine else writer.name, 'source_url': f'https://harbor.example/archives/{channel}/p{stamp}', 'truncated': False,
                     'reaction_counts': []}
@@ -288,7 +304,8 @@ class Maker:
         for i, (at, mine, body) in enumerate(self.chat(rnd, at, 12)):
             writer = rnd.choice(who)
             meta = {'chat_id': f'19:{who[0].n if group is None else "g" + str(group)}@thread', 'chat_name': name, 'message_id': f'{key}.{i}', 'from_me': mine,
-                    'from': OWNER_NAME if mine else writer.name, 'from_email': OWNER if mine else writer.work, 'chat_type': 'oneOnOne' if group is None else 'group'}
+                    'from': OWNER_NAME if mine else writer.name, 'from_email': OWNER if mine else writer.work, 'chat_kind': 'oneOnOne' if group is None else 'group',
+                    'sender_display': OWNER_NAME if mine else writer.name, 'to': [p.work for p in who[:25]] if mine else [OWNER]}
             out.append(self.event(account, 'teams.message', f'teams:{key}.{i}', at, f'{name}: {body[:60]}', body, meta))
         return out
 
@@ -431,7 +448,7 @@ def finish(store, settings, maker, made, with_todos=True):
     with store.connect() as db:
         db.commit()
         db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
-    made.update(size=size, seed=maker.seed, megabytes=(folder / 'events.sqlite').stat().st_size >> 20)
+    made.update(size=size, seed=maker.seed, version=VERSION, megabytes=(folder / 'events.sqlite').stat().st_size >> 20)
     (folder / 'made.json').write_text(json.dumps(made, indent=1))
     return store
 
