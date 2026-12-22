@@ -1,0 +1,55 @@
+// What is on a page (pages.js, loaded with it): each kind of block as the Machine gives it, its numbers read just now.
+// Where it all comes from and how fresh it is: once for the whole page, the rest on a tap
+function pgSources(n){const off=n.services.find(s=>s.state==='off'),again=n.gone[0];
+ if(off)return html`<p class="page-sub pg-off">${t('{} can’t be read since {}. These are its last numbers.',off.name,closeDay(off.since.slice(0,10)))} <a href="#connections">${t('Reconnect')}</a></p>`;
+ if(again)return html`<p class="page-sub pg-off">${t('{} isn’t connected, so its numbers aren’t shown.',again.name)} <a href="#connect=${again.id}">${t('Connect {}',again.name)}</a></p>`;
+ const from=[...n.services.map(s=>s.name),...n.messages.length?[t('Your messages')]:[]];if(!from.length)return '';
+ const old=[n.read_at,...n.services.map(s=>s.updated)].filter(Boolean).sort()[0];
+ return html`<details class="page-sub pg-src"><summary>${from.join(', ')}${old?html` · ${sinceTime(old)}`:''}</summary>
+ <dl>${n.services.map(s=>html`<dt>${s.name}</dt><dd>${t('Numbers from {} to {}',closeDay(s.first),closeDay(s.last))} · <a href="#connect=${s.service}">${t('Open connection')}</a></dd>`)}
+ ${n.messages.length?html`<dt>${t('Your messages')}</dt><dd>${n.messages.map(m=>html`<button type="button" class="link" data-pg="source" data-id="${m.id}">${m.title}</button>`)}</dd>`:''}</dl></details>`}
+// The page's period, once for all of it; a chart given its own shows that in its head
+const pgPeriod=now=>html`<select class="pg-days" data-pg-days aria-label="${t('Period')}">${PG_DAYS().some(([d])=>d===now)?'':html`<option value="${now}" selected>${pgDays(now)}</option>`}${PG_DAYS().map(([d,s])=>html`<option value="${d}"${d===now?html` selected`:''}>${s}</option>`)}</select>`;
+function pgCard(b,i){
+ if(b.type==='text')return html`<section class="pg-b pg-text" data-key="${b.key}"><textarea rows="1" data-pg-text aria-label="${t('Your text')}">${b.text}</textarea>${pgMenu(b,i)}</section>`;
+ return html`<section class="pg-b pg-card" data-key="${b.key}"><div class="pg-h"><h3>${pgName(b)}</h3>${b.days?pgPeriod(b.days):''}${pgMenu(b,i)}</div>${b.type==='chart'?pgChart(b):PG_BODY[b.type](b)}</section>`}
+const pgName=b=>b.title||b.name||(b.type==='list'?t('List'):t('Text'));
+// How a number moved, in words: "down from 21.2%"; whole: "Down from 21.2% to 8.0% in 30 days"
+function pgMoved(c,unit,good,whole){if(!c)return '';const [a,z,days]=c,way=z>a?'up':z<a?'down':'',from=pgNum(a,unit),to=pgNum(z,unit);
+ return html`<span class="pg-way${!way||!good?'':way===good?' good':' bad'}">${way?html`<i aria-hidden="true">${way==='up'?'↑':'↓'}</i>`:''}${!way?whole?t('Unchanged at {} in {} days',to,days):t('unchanged'):whole?way==='up'?t('Up from {} to {} in {} days',from,to,days):t('Down from {} to {} in {} days',from,to,days):way==='up'?t('up from {}',from):t('down from {}',from)}</span>`}
+const pgCell=c=>/^\d{4}-\d\d-\d\d$/.test(c)?closeDay(c):c;
+const PG_BODY={
+ numbers:b=>html`<div class="pg-tiles">${b.tiles.map(x=>html`<div><small>${x.name}</small><strong>${pgNum(x.value,x.unit)}</strong>${pgMoved(x.change,x.unit,x.good)}${x.rank?html`<small>${t('No. {} of {} brands',x.rank[0],x.rank[1])}</small>`:''}</div>`)}</div>`,
+ table:b=>html`<div class="pg-scroll"><table><thead><tr>${b.columns.map(c=>html`<th>${c}</th>`)}</tr></thead><tbody>${b.rows.map((r,i)=>html`<tr${r[0]===b.own?html` class="pg-own"`:''}>${r.map((c,j)=>html`<td>${Array.isArray(c)?pgMoved(c.slice(0,3),c[3],c[4]):b.find&&j?html`<button type="button" class="pg-cell" data-pg="cell" data-at="${i},${j}" aria-label="${t('Change {}',b.columns[j]+', '+r[0])}">${pgCell(c)}</button>`:pgCell(c)}</td>`)}</tr>`)}</tbody></table></div>`,
+ list:b=>html`<div class="pg-items">${b.items.map((x,i)=>html`<div><input type="checkbox" data-pg-done="${i}" aria-label="${x.text}"${x.done?html` checked`:''}><textarea rows="1" data-pg-item="${i}" aria-label="${t('Item')}">${x.text}</textarea>${x.todo?html`<a href="#chat=${x.todo}">${t('In To-dos')}</a>`:''}</div>`)}
+ <div><i></i><textarea rows="1" data-pg-item="${b.items.length}" placeholder="${t('Add an item')}" aria-label="${t('Add an item')}"></textarea></div></div>`};
+// An empty page and what it waits for
+const pgWants=w=>html`<div class="pg-wants"><p>${w.why==='connect'?t('Connect {} to see this. The page then fills in by itself.',w.name):w.why==='reading'?t('{} is still reading. This page fills in by itself.',w.name):w.why==='working'?t('Making the page…'):t('Nothing about this in what you connected.')}</p>
+ ${w.why==='connect'?html`<button type="button" class="primary" data-pg="go" data-to="connect=${w.service}">${t('Connect {}',w.name)}</button>`:''}</div>`;
+// A chart: the owner's own line and up to three they compare it with, a scale at the
+// left, days below, and the day under the finger with its values in the names below. Shown as a table on request.
+// A brand keeps its color whatever else is on the chart: the place it was added in while it stays
+const pgHues=new Map();function pgHue(b,name){if(name===b.own)return 0;const m=pgHues.get(b.key)||new Map();pgHues.set(b.key,m);for(const k of [...m.keys()])if(!b.with.includes(k))m.delete(k);
+ if(!m.has(name))m.set(name,[1,2,3].find(h=>![...m.values()].includes(h))||3);return m.get(name)}
+const PG_X=raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>'),PG_TICK=raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
+const pgChart=b=>html`<p class="pg-lead">${pgMoved(b.change,b.unit,b.good,true)}</p>
+ ${b.as==='table'?html`<div class="pg-scroll pg-tall"><table><thead><tr><th>${t('Day')}</th>${b.series.map(s=>html`<th>${s.name}</th>`)}</tr></thead><tbody>${b.days_shown.map((d,i)=>html`<tr><td>${closeDay(d)}</td>${b.series.map(s=>html`<td>${s.values[i]==null?'':pgNum(s.values[i],b.unit)}</td>`)}</tr>`).reverse()}</tbody></table></div>`:html`<div class="pg-plot" data-plot="${b.key}"></div>`}
+ <div class="pg-legend">${b.series.map((s,i)=>html`<span class="pg-line s${pgHue(b,s.name)}">${b.as==='table'?'':html`<i></i>`}<span>${s.name}</span>${b.as==='table'?'':html`<b data-at="${i}"></b>`}${i?html`<button type="button" data-pg="without" data-brand="${s.name}" aria-label="${t('Remove {} from the chart',s.name)}">${PG_X}</button>`:''}</span>`)}
+ ${b.others.length>b.with.length&&b.with.length<3?html`<details class="fact-menu pg-with"><summary>+ ${t('Compare')}</summary><div class="fact-menu-list pg-pick" role="menu">${b.others.map(o=>{const on=b.with.includes(o);
+  return html`<button type="button" role="menuitemcheckbox" aria-checked="${on}" data-pg="${on?'without':'with'}" data-brand="${o}">${PG_TICK}<span>${o}</span></button>`})}</div></details>`:''}</div>
+ ${b.starts?html`<p class="pg-wait">${t('Its numbers start on {}.',closeDay(b.starts))}</p>`:''}`;
+function pgPlot(box){const b=pgBlock(box.dataset.plot),w=box.clientWidth,h=w<500?196:246;if(!b||!w)return;
+ const all=b.series.flatMap(s=>s.values).filter(v=>v!=null),top=Math.max(...all),n=b.days_shown.length,unit10=10**Math.floor(Math.log10(top/3||1)),step=[1,2,2.5,5,10].map(x=>x*unit10).find(x=>x*4>=top)||top||1,ticks=[];for(let v=0;ticks.length<2||v-step<top;v+=step)ticks.push(v);
+ const say=v=>v.toLocaleString(DL)+b.unit,L=12+7*Math.max(...ticks.map(v=>say(v).length)),R=8,T=18,B=24,x=i=>L+(w-L-R)*(n>1?i/(n-1):.5),y=v=>T+(h-T-B)*(1-v/ticks.at(-1)),day=i=>closeDay(b.days_shown[i]);
+ const at=[0,...n>4?[Math.round((n-1)/2)]:[],n-1].filter((v,i,a)=>a.indexOf(v)===i);
+ setHTML(box,html`<svg width="${w}" height="${h}" role="img" aria-label="${pgName(b)}" tabindex="0">${ticks.map(v=>html`<path d="M${L} ${y(v)}H${w-R}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${say(v)}</text>`)}
+ ${at.map((i,k)=>html`<text x="${x(i)}" y="${h-4}" text-anchor="${n===1?'middle':k===0?'start':i===n-1?'end':'middle'}">${day(i)}</text>`)}
+ ${b.series.map(s=>html`<path class="line s${pgHue(b,s.name)}" d="${s.values.map((v,i)=>v==null?'':(i&&s.values[i-1]!=null?'L':'M')+x(i)+' '+y(v)).join('')}"/>`).reverse()}
+ <path class="hair"/><text class="day" y="11"></text>${b.series.map(s=>html`<circle class="s${pgHue(b,s.name)}" r="4.5"/>`)}</svg>`);
+ const svg=box.firstElementChild,card=box.closest('.pg-b'),label=svg.querySelector('.day');let now=n-1;
+ const show=(i,held)=>{now=Math.max(0,Math.min(n-1,i));svg.querySelector('.hair').setAttribute('d',held?`M${x(now)} ${T}V${h-B}`:'');label.textContent=held?day(now):'';label.setAttribute('x',Math.max(L+20,Math.min(w-R-20,x(now))));
+  svg.querySelectorAll('circle').forEach((c,k)=>{const v=b.series[k].values[now];c.style.display=v==null?'none':'';if(v!=null){c.setAttribute('cx',x(now));c.setAttribute('cy',y(v))}});
+  card.querySelectorAll('[data-at]').forEach(e=>{const v=b.series[e.dataset.at].values[now];e.textContent=v==null?'–':pgNum(v,b.unit)})};
+ const near=e=>show(Math.round((e.clientX-svg.getBoundingClientRect().left-L)/(w-L-R)*(n-1)),true);
+ svg.onpointerdown=svg.onpointermove=near;svg.onpointerleave=svg.onpointercancel=e=>{if(e.pointerType==='mouse')show(n-1)};svg.onfocus=()=>show(now,true);svg.onblur=()=>show(n-1);
+ svg.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();show(now+d,true)}};show(n-1)}

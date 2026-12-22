@@ -5,6 +5,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import living_pages
 import machine.main as main
@@ -153,7 +154,7 @@ class Living(unittest.TestCase):
             return ''
         self.now = time.monotonic()
         self.app.routine_trigger_ask = ask
-        self.enterContext(unittest.mock.patch.object(living_pages.time, 'monotonic', lambda: self.now))
+        self.enterContext(patch.object(living_pages.time, 'monotonic', lambda: self.now))
         self.assertEqual(self.act('shape', id=node, say='add two'), dict(slow=True))
         self.assertEqual([round(x) for x in limits], [living_pages.LIMIT])
         self.assertEqual(len(self.blocks(node)), 1)

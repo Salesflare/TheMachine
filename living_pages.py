@@ -114,6 +114,9 @@ def shown(app, db, page, data, withheld):
         rows = app.store.events(accounts, event_ids=ids, search_db=db) if ids and accounts else []
         return {r['id']: {k: r[k] for k in ('id', 'title', 'kind', 'occurred_at')} for r in rows if not withheld(r) and r['kind'] not in kinds.BROWSING}
     out = shape.view(page, data, there)
+    wants = out['wants']
+    if wants and wants['why'] == 'connect' and wants['service'] not in data['not_connected']:
+        out['wants'] = dict(wants, why='reading')  # connected since
     items = [i for b in out['blocks'] if b['type'] == 'list' for i in b['items'] if i.get('todo')]
     status = {r['id']: r['status'] for r in db.execute('SELECT id,status FROM suggestions WHERE id IN (SELECT value FROM json_each(?))',
                                                        (json.dumps([i['todo'] for i in items]),))}

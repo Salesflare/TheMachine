@@ -86,6 +86,7 @@ def brand_source(service, account, brand, rows, several):
             cited = next(((v, c) for label, v, c in lines(row['body']) if label == 'Most cited sources'), None)
             if cited:
                 last = (row['metadata']['from'], row['metadata'].get('to') or day)
+            models = models or next((v for label, v, _ in lines(row['body']) if label.startswith('By AI model')), None)
             continue
         for label, values, _ in lines(row['body']):
             if values[0][0] is None:
