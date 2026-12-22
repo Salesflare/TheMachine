@@ -77,6 +77,7 @@ class Reviews(test_own_loop.Base):
         told = json.dumps(sent, ensure_ascii=False)
         self.assertIn('## Reviewing signals', told)
         self.assertIn('Robin likes short mails.', told)
+        self.assertNotIn('## Skills', told)
         for title in rules.NOT_FOR_REVIEWS:
             self.assertNotIn(f'\\n## {title}\\n', told)
         self.assertEqual({tool['name'] for tool in sent['tools']}, {'assistant_signals', 'memory_search', 'memory_get', 'read', 'ls'})

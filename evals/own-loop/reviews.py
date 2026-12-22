@@ -2,17 +2,21 @@
 (App.review_step and preparation_gateway), so only what runs the AI differs. REVIEWS.md has the pass marks.
 
     python3 evals/own-loop/reviews.py --arm own|openclaw --kind agent|batched --relay http://127.0.0.1:18080 --home DIR --openclaw DIR --out FILE
-    python3 evals/own-loop/reviews.py --compare OWN.json OPENCLAW.json
+    python3 evals/own-loop/reviews.py --judge OWN.json OPENCLAW.json --relay http://127.0.0.1:18080
+    python3 evals/own-loop/reviews.py --compare OWN.json OPENCLAW.json RELAY-FOLDER/calls.jsonl
 
 - agent: a review with lookups, as a run with tools. OpenClaw's has every tool our plugin lets a review have, as on a hosted Machine.
 - batched: a review as one-shot calls, which most reviews are.
 Under a faked clock (Friday 2026-11-20, 09:00 in Ghent), the day of the made-up mail."""
 import argparse
+import concurrent.futures
+import hashlib
 import importlib.util
 import json
 import os
 import random
 import signal
+import statistics
 import sys
 import tempfile
 import time
@@ -30,7 +34,10 @@ def load(name, path):
 
 
 rb = load('review_batch_run', HERE.parent / 'review-batch/run.py')
-SLACK = {'missed': 3, 'wrong': 3, 'promises_missed': 2}  # more than OpenClaw's, over three rounds of the 60 items (REVIEWS.md)
+sys.path.insert(0, str(HERE))
+judge, repeats = load('judge', HERE / 'judge.py'), load('repeats', HERE / 'repeats.py')
+MORE = 0.10  # the high end of the 90% range of the difference stays under this (REVIEWS.md)
+THIRD = 'gpt-6.1-terra'
 
 
 def one(A, run, a, machine, work, service, again):
@@ -60,34 +67,81 @@ def one(A, run, a, machine, work, service, again):
             right = s['did'] == want and (want in ('todo', 'none') or s['card'] == item.get('card'))
             needs = rb.DIRECTIONS.get(item.get('promise'))
             items.append({'item': item['id'], 'want': want, 'got': s['did'], 'right': right, 'missed': want != 'none' and s['did'] == 'none',
-                          'wrong': s['did'] != 'none' and not right, 'promise_missed': bool(needs) and needs not in s['promises'], 'text': s['text']})
-        return got, {'machine': machine['machine'], 'round': again, 'arm': a.arm, 'kind': a.kind, 'status': said, 'seconds': round(seconds, 1), 'left': left,
+                          'wrong': s['did'] != 'none' and not right, 'promise': bool(needs), 'promise_missed': bool(needs) and needs not in s['promises'], 'text': s['text']})
+        return {'machine': machine['machine'], 'round': again, 'arm': a.arm, 'kind': a.kind, 'status': said, 'seconds': round(seconds, 1), 'left': left,
                      'actions': [c[0] for c in log.calls], 'refused': [f'{c[0]}: {c[3]}'[:200] for c in log.calls if c[3]], 'items': items}
+
+
+def judged(runs, base):
+    """Each review's to-dos rated by two models that see neither the side nor the other's result, in an order drawn by hash. Where they
+    are more than a point apart, a third rates it too; the middle one counts."""
+    machines = {m['machine']: m for m in (json.loads(f.read_text()) for f in (rb.HERE / 'held-out').glob('*.json'))}
+    rows = [(name, r) for name in runs for r in json.loads(Path(name).read_text())]
+    rows.sort(key=lambda row: hashlib.sha256(f"{row[1]['machine']}/{row[1]['round']}/{row[1]['arm']}".encode()).hexdigest())
+
+    def rate(row):
+        machine, said = machines[row['machine']], {i['item']: i for i in row['items']}
+        signals = {s['key']: s for s in machine['signals']}
+        wanted = [i for i in machine['items'] if i['outcome'] in ('todo', 'update') and i.get('useful')]
+        shown = [{'item': i['id'], 'messages': [{'from': signals[k]['from'], 'subject': signals[k].get('subject'), 'body': signals[k]['body'][:1500]} for k in i['signals']],
+                  'expected': i['useful'], 'made': said[i['id']]['text'] if said[i['id']]['got'] in ('todo', 'update', 'wait') else None} for i in wanted]
+        votes = [judge.ask(base, model, shown, rb.JUDGE) for model in judge.JUDGES]
+        if any(abs(float(votes[0].get(i['id'], 0)) - float(votes[1].get(i['id'], 0))) > 1 for i in wanted):
+            votes.append(judge.ask(base, THIRD, shown, rb.JUDGE))
+        return {i['id']: statistics.median(float(v.get(i['id'], 0)) for v in votes) for i in wanted}
+    with concurrent.futures.ThreadPoolExecutor(6) as pool:
+        for (_, row), useful in zip(rows, pool.map(lambda named: rate(named[1]), rows)):
+            row['useful'] = useful
+    for name in runs:
+        Path(name).write_text(json.dumps([r for n, r in rows if n == name], ensure_ascii=False, indent=1))
 
 
 def total(rows):
     items = [i for r in rows for i in r['items']]
-    scores = [v for r in rows for v in r['useful'].values()]
     return {'reviews': len(rows), 'items': len(items), 'right': sum(i['right'] for i in items), 'missed': sum(i['missed'] for i in items), 'wrong': sum(i['wrong'] for i in items),
-            'promises_missed': sum(i['promise_missed'] for i in items), 'useful': round(sum(scores) / max(1, len(scores)), 2), 'left': sum(r['left'] for r in rows),
-            'not_ok': sum(r['status'] != 'ok' for r in rows), 'seconds': round(sum(r['seconds'] for r in rows) / max(1, len(rows)), 1)}
+            'promises_missed': sum(i['promise_missed'] for i in items), 'left': sum(r['left'] for r in rows), 'not_ok': sum(r['status'] != 'ok' for r in rows)}
 
 
-def compare(ours, theirs):
-    ours, theirs = (json.loads(Path(f).read_text()) for f in (ours, theirs))
-    both = {(r['machine'], r['round']) for r in ours} & {(r['machine'], r['round']) for r in theirs}
-    a, b = (total([r for r in rows if (r['machine'], r['round']) in both]) for rows in (ours, theirs))
-    share = a['items'] / 180
-    for key in a:
-        print(f'{key:16} ours {a[key]:>8}   OpenClaw {b[key]:>8}')
-    failed = [k for k, more in SLACK.items() if a[k] - b[k] > max(1, more * share)] + ['useful'] * (a['useful'] < b['useful'] - 0.15) + ['left'] * (a['left'] > b['left']) \
-        + ['not_ok'] * (a['not_ok'] > b['not_ok']) + ['seconds'] * (a['seconds'] > b['seconds'])
-    print('quality and time:', 'passed' if not failed else 'FAILED on ' + ', '.join(failed), '(tokens: the relay\'s calls.jsonl, by label)')
+def by_item(rows, value):
+    found = {}
+    for r in sorted(rows, key=lambda r: r['round']):
+        for item in value(r):
+            found.setdefault(f"{r['machine']}/{item[0]}", []).append(item[1])
+    return found
+
+
+def compare(ours, theirs, calls):
+    """The marks of REVIEWS.md. The item is one observation, not the run, as in repeats.py."""
+    kind = ours[0]['kind']
+    whole = {(r['machine'], r['round']) for r in ours}
+    if whole != {(r['machine'], r['round']) for r in theirs}:
+        sys.exit('both sides need the same reviews')
+    for key, value in total(ours).items():
+        print(f'{key:16} ours {value:>7}   OpenClaw {total(theirs)[key]:>7}')
+    marks = {}
+    for name, value, most in (('missed', lambda r: [(i['item'], i['missed']) for i in r['items'] if i['want'] != 'none'], MORE), ('wrong', lambda r: [(i['item'], i['wrong']) for i in r['items']], MORE),
+                              ('promises missed', lambda r: [(i['item'], i['promise_missed']) for i in r['items'] if i['promise']], 0.15), ('less useful', lambda r: [(k, -v) for k, v in r['useful'].items()], 0.4)):
+        got = repeats.verdict(by_item(ours, value), by_item(theirs, value))
+        marks[name] = got['high'] <= most
+        print(f"{name:16} ours {got['own']:.3f}   OpenClaw {got['openclaw']:.3f}   difference {got['gap']:+.3f}, 90% range {got['low']:+.3f} to {got['high']:+.3f}, at most {most}")
+    marks['read and finished'] = total(ours)['left'] <= total(theirs)['left'] and total(ours)['not_ok'] <= total(theirs)['not_ok']
+    calls = [json.loads(line) for line in Path(calls).read_text().splitlines()]
+    used = {arm: [c for c in calls if c['label'].startswith(f'{arm}:{kind}:')] for arm in ('own', 'openclaw')}
+    tokens = {arm: sum(c['input'] or 0 for c in found) for arm, found in used.items()}
+    paid = {arm: sum(c.get('dollars') or 0 for c in found) for arm, found in used.items()}
+    marks['tokens'] = tokens['own'] <= tokens['openclaw'] * (0.7 if kind == 'agent' else 1)
+    seconds = [statistics.fmean(r['seconds'] for r in rows) for rows in (ours, theirs)]
+    marks['time'] = seconds[0] <= seconds[1]
+    print(f"input tokens     ours {tokens['own']:,}   OpenClaw {tokens['openclaw']:,}\ndollars          ours {paid['own']:.3f}   OpenClaw {paid['openclaw']:.3f}")
+    print(f'seconds a review ours {seconds[0]:.1f}   OpenClaw {seconds[1]:.1f}')
+    print('PASSED' if all(marks.values()) else 'NOT PASSED: ' + ', '.join(k for k, ok in marks.items() if not ok))
 
 
 def main():
+    if '--judge' in sys.argv:
+        return judged(sys.argv[2:4], sys.argv[sys.argv.index('--relay') + 1] + '/v1')
     if '--compare' in sys.argv:
-        return compare(*sys.argv[sys.argv.index('--compare') + 1:][:2])
+        return compare(*(json.loads(Path(f).read_text()) for f in sys.argv[2:4]), sys.argv[4])
     run = load('own_loop_run', HERE / 'run.py')  # sets HOME to --home before the app is imported
     p = argparse.ArgumentParser()
     p.add_argument('--arm', choices=('own', 'openclaw'), required=True)
@@ -100,7 +154,6 @@ def main():
     p.add_argument('--port', type=int, default=18990)
     p.add_argument('--tools', default='full')
     p.add_argument('--model', default=run.MODEL)
-    p.add_argument('--judge', default='gpt-6.1-sol')
     p.add_argument('--rounds', type=int, default=3)
     p.add_argument('--only', default='')
     p.add_argument('--reserve', type=float, default=0, help='what must be left under the relay\'s stop to begin a review')
@@ -133,17 +186,14 @@ def main():
             if left['stopped'] or left['left'] < a.reserve:
                 print('stopped before', machine['machine'], left, flush=True)
                 break
-            got, row = one(A, run, a, machine, work, service, again)
-            run.post(a.relay + '/label', {'label': f"judge:{a.arm}:{a.kind}:{machine['machine']}:{again}"})
-            row['useful'] = rb.judge(machine, got, a.relay + '/v1', 'made-up', a.judge, rb.Spend(10**9))
+            row = one(A, run, a, machine, work, service, again)
             rows.append(row)
             out.write_text(json.dumps(rows, ensure_ascii=False, indent=1))
-            print(machine['machine'], again, row['status'], f"{row['seconds']}s", f"right {sum(i['right'] for i in row['items'])}/{len(row['items'])}", 'left', row['left'], row['actions'], row['refused'], flush=True)
+            print(machine['machine'], again, row['status'], f"{row['seconds']}s", flush=True)  # nothing of its answers before the end
     finally:
         if proc:
             proc.send_signal(signal.SIGTERM)
             proc.wait(30)
-    print(total(rows))
 
 
 if __name__ == '__main__':

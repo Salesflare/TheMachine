@@ -41,7 +41,7 @@ def instructions(config, now, kind=kinds.KINDS['preparation'], switched=None):
     parts = {'PREPARATION.md': (ROOT / 'PREPARATION.md', 'Preparation rules', 30_000),
              'AGENTS.md': (ROOT / 'AGENTS.md', 'Assistant instructions (AGENTS.md, the parts for reviews)', 50_000, rules.for_reviews), 'USER.md': (workspace / 'USER.md', 'About the owner (USER.md)', OWNER_LIMIT)}
     has = {tool['name'] for tool in tools.tools_for(kind, switched)}
-    offered = getattr(switched, 'skills', '') if 'read' in has else ''
+    offered = getattr(switched, 'skills', '') if 'read' in has and kind.name != 'review' else ''  # a review needs none (review-recovery.ts READ_ONLY_RUN)
     return kind.who + ''.join(rules.fitting(part(*parts[name]), has) if name == 'PREPARATION.md' else part(*parts[name]) for name in kind.parts) + (f'\n\n## Skills\n{offered}' if offered else '') + f'\n\nToday is {now:%A %Y-%m-%d} ({now.tzname()}).'
 
 
