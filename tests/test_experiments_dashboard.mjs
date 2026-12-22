@@ -70,6 +70,8 @@ try{
   suggestions=withCode({state:'landing',receipts:{open:{url:'https://github.com/acme/site/pull/7'}}});await page.evaluate(()=>refresh());
   await box.locator('a[href="https://github.com/acme/site/pull/7"]').waitFor();assert.equal(await box.locator('[data-xp-live],[data-xp-op=live]').count(),0);
   assert.ok((await box.innerText()).includes('Working…'));assert.deepEqual(await args('experiment_change',box.locator('[data-xp-op=end]')),{op:'end',id:'ex_1'});
+  suggestions=withCode({state:'landing',receipts:{open:{url:'https://github.com/acme/site/pull/7'},yours:{}}});await page.evaluate(()=>refresh());
+  await box.getByText('merge this one yourself').waitFor();assert.ok(!(await box.innerText()).includes('Working…'));assert.equal(await box.locator('a[href="https://github.com/acme/site/pull/7"]').count(),1);
   suggestions=withCode({state:'landing',receipts:{open:{url:'https://github.com/acme/site/pull/7'},landed:{}}});await page.evaluate(()=>refresh());
   await box.getByText('Merged.').waitFor();assert.deepEqual(await args('experiment_change',box.locator('[data-xp-op=live]')),{op:'live',id:'ex_1'});
   const result=page.locator('#task-'+told.id);

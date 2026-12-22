@@ -66,7 +66,7 @@ TODO_KEY = 'experiment:'  # + its id: the dedupe key of its to-do
 READY, RUNNING, FINISHED, STOPPED = 'ready', 'running', 'finished', 'stopped'
 DECLINED, REPLACED, EXPIRED = 'declined', 'replaced', 'expired'
 MERGED_ANYWAY = ('raced', 'other')  # why it halted after the merge
-AGAIN = ('moved', 'conflict')  # why it halted: the website changed, so a new proposal is made on it
+AGAIN = ('moved', 'conflict', 'reset')  # why it halted: the website changed, so a new proposal is made on it
 LANDING, HALTED = 'landing', 'halted'  # approved, its change on its way into the repository; it couldn't get there
 GOING, OPEN = (LANDING, RUNNING), (READY, LANDING, RUNNING)
 STEPS = ('merge', 'start')
@@ -382,7 +382,21 @@ def claim(db, config, experiment_id, step):
         raise repository.Wait('paused')
     if not chosen(goal, row['design']['code']['repo']):
         raise repository.Halt('repo')
-    db.execute('INSERT OR IGNORE INTO experiment_steps(experiment_id,step,claimed_at) VALUES(?,?,?)', (row['id'], step, timeutil.stamp()))
+    db.execute('INSERT INTO experiment_steps(experiment_id,step,claimed_at) VALUES(?,?,?) ON CONFLICT(experiment_id,step) DO UPDATE SET claimed_at=excluded.claimed_at', (row['id'], step, timeutil.stamp()))
+
+
+def free(db, experiment_id, now=False):
+    """GitHub says it isn't merged: no merge of it is under way, `now` (it refused) or once a call without an answer is long over."""
+    before = timeutil.clock() - dt.timedelta(minutes=0 if now else 5)
+    db.execute("DELETE FROM experiment_steps WHERE experiment_id=? AND step='merge' AND receipt IS NULL AND claimed_at<=?", (experiment_id, before.isoformat(timespec='seconds')))
+
+
+def going_live(db, column, value):
+    """What to say when a stop or pause comes while a merge is out (claimed, and GitHub didn't answer yet), else None. `column`: the
+    experiment's `id` or its `goal_id`. Asked with the write lock, before the stop: whichever comes first holds."""
+    out = _stepped(db) and db.execute(f"SELECT 1 FROM experiments e JOIN experiment_steps s ON s.experiment_id=e.id WHERE e.{column}=? AND e.state=? AND s.step='merge' "
+                                      "AND NOT EXISTS(SELECT 1 FROM experiment_steps l WHERE l.experiment_id=e.id AND l.step='landed')", (value, LANDING)).fetchone()
+    return i18n.t('This change is already going live, so I can’t stop it any more. I start nothing else.') if out else None
 
 
 def receipt(db, experiment_id, step, **said):
@@ -432,12 +446,12 @@ def closed(db, experiment_id):
 def end(db, experiment_id, state):
     """It ends now, in this state; its to-do closes. Only one that waits or runs."""
     row = get(db, experiment_id)
-    at = timeutil.stamp()
+    at, going = timeutil.stamp(), going_live(db, 'id', row['id'])
     if row['state'] not in OPEN:
         return False
     if not db.execute('UPDATE experiments SET state=?,ended_at=? WHERE id=? AND state=?', (state, at, row['id'], row['state'])).rowcount:
         return False
-    close(db, row['suggestion_id'], 'The test was stopped.' if state == STOPPED else 'The proposal was set aside.', at)
+    close(db, row['suggestion_id'], 'The test was stopped. Its change was already going live.' if going else 'The test was stopped.' if state == STOPPED else 'The proposal was set aside.', at)
     return True
 
 

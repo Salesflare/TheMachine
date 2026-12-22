@@ -26,7 +26,9 @@ The to-do shows the whole test: what would change, what it saw and how it’s ju
 
 With GitHub connected and Claude as your AI on your own Linux computer, **Edit** on the goal also asks for your **Website’s GitHub repository**. New tests then bring the change to your website’s code, ready to merge.
 
-**Code for** in the to-do shows every line. **Merge and start** makes a pull request with exactly that code and merges it once its checks pass, as your repository allows. If a review is needed, it waits for one. When a check fails, nothing is merged and a to-do says why.
+Only page files can change, like text, styles and templates, never packages, scripts or settings. Files that hold keys aren’t read.
+
+**Code for** in the to-do shows every line. **Merge and start** makes a pull request with exactly that code and merges it once its checks pass, as your repository allows. If a review is needed, it waits for one. If your repository uses a merge queue, you merge the pull request yourself. When a check fails, nothing is merged and a to-do says why.
 
 The code goes on top of your website’s newest version. When one of the same files was changed, renamed or deleted since, nothing is merged and a new proposal comes. In the rare case that happens at the very moment of the merge, a to-do says so and nothing is measured.
 
@@ -50,7 +52,7 @@ The goal says why: nothing connected counts it, there is too little history, you
 
 ## Pause or stop
 
-**Pause** on the goal: nothing new starts, and what runs is still measured. **Stop** ends one test. Untick **Run experiments** in **Edit** to end all of them. That is also how to turn it off on a goal where nothing can run yet: there is nothing to pause there.
+**Pause** on the goal: nothing new starts, and what runs is still measured. **Stop** ends one test. If a change is being merged at that very moment, it says so, because it can’t be stopped any more. Untick **Run experiments** in **Edit** to end all of them. That is also how to turn it off on a goal where nothing can run yet: there is nothing to pause there.
 
 ## What it can’t do
 

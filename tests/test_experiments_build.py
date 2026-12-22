@@ -157,7 +157,7 @@ class Building(Site):
 
     def test_a_built_page_becomes_a_patch_that_lands_as_it_is(self):
         code, used = self.made(lambda w: (w / 'costs.md').write_text(MADE))
-        self.assertEqual((used, code['base'], code['into'], code['repo']), (50, self.base, 'main', 'acme/site'))
+        self.assertEqual((used, code['base'], code['into'], code['repo'], code['repo_id']), (50, self.base, 'main', 'acme/site', '7'))
         self.assertEqual(self.hub.said, [])  # building sends nothing
         found = self.propose(code=code, steps=['merge', 'start'])
         self.press(found)
@@ -174,6 +174,22 @@ class Building(Site):
             with self.subTest():
                 self.assertEqual(self.made(do), (None, 50))
         self.assertEqual(self.made(lambda w: (w / 'costs.md').write_text(MADE), done=False), (None, 50))
+
+    def test_files_with_keys_never_reach_the_model(self):
+        key = 'gh' + 'p_' + 'a1B2' * 9
+        # The whole tree is plain files at the top (Site.commit), so each is one kind of file that stays out
+        out = {'.env': 'X=1\n', '.env.example': 'X=\n', '.npmrc': 'a\n', 'site.pem': 'a\n', 'site.crt': 'a\n', 'id_rsa': 'a\n', 'secrets.yml': 'a: b\n', 'app.js': f'const t="{key}"\n',
+               'notes.md': 'api_key: ' + 'a1b2c3d4' * 4 + '\n'}
+        self.base = self.commit({'index.md': '# Acme\n', 'tokens.css': ':root{--key-color:#123456}\n', 'keyboard.md': 'Press the return key.\n', **out})
+        seen = []
+
+        def do(w):
+            seen.extend(sorted(p.name for p in w.iterdir()))
+            (w / 'costs.md').write_text(MADE)
+        code, _ = self.made(do)
+        self.assertEqual(seen, ['index.md', 'keyboard.md', 'tokens.css'])
+        self.assertNotIn('deleted', code['patch'])  # what stayed out stays as it is
+        self.assertEqual(self.made(lambda w: [(w / 'costs.md').write_text(MADE), (w / 'notes.md').write_text('x')]), (None, 50))
 
     def test_the_repositorys_own_settings_do_not_reach_our_git(self):
         self.base = self.commit({'index.md': 'x\n', '.gitattributes': '*.md filter=evil diff=evil eol=crlf\n'})
@@ -193,7 +209,7 @@ class Building(Site):
     def test_the_goals_repository_and_budget(self):
         self.app.config['accounts'] = [*self.app.config['accounts'], {'id': 'github', 'service': 'github', 'boundary': 'work'}]
         found, job = {'change': PAGES, 'steps': ['start']}, {'choice': {'repo': 'acme/site'}}
-        code = {'repo': 'acme/site', 'into': 'main', 'base': self.base, 'patch': 'x'}
+        code = {'repo': 'acme/site', 'repo_id': '7', 'into': 'main', 'base': self.base, 'patch': 'x'}
         with mock.patch.object(build, 'build', return_value=(code, 9)) as built, mock.patch('claude_print.ref', return_value='anthropic/claude-x'):
             self.assertTrue(self.app.goals_view()['builds'])
             self.assertEqual(self.app.experiment_code(job, found), ({**found, 'code': code, 'steps': ['merge', 'start']}, 9))

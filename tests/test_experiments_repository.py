@@ -29,8 +29,8 @@ class GitHub(repository.Hub):
 
     def __init__(self, bare):
         self.gh, self.repo, self.url, self.bare = 'false', 'acme/site', str(bare), bare
-        self.said, self.pulls, self.settings = [], [], {'allow_squash_merge': True, 'allow_merge_commit': True, 'permissions': {'push': True}}
-        self.runs, self.state, self.queued, self.deployments, self.lands, self.before = [('completed', 'success')], 'clean', False, [], None, lambda step: None
+        self.said, self.pulls, self.settings = [], [], {'allow_squash_merge': True, 'allow_merge_commit': True, 'permissions': {'push': True}, 'id': 7, 'full_name': 'acme/site'}
+        self.runs, self.state, self.queued, self.deployments, self.lands, self.before, self.look = [('completed', 'success')], 'clean', False, [], None, lambda step: None, lambda path: None
 
     def ref(self, name):
         try:
@@ -54,16 +54,19 @@ class GitHub(repository.Hub):
 
     def api(self, path, method='GET', missing=None, **fields):
         path = path.replace('repos/acme/site', '').strip('/')
+        self.look(path)
         if method != 'GET' and not (path == 'graphql' and 'mergeQueue' in fields['query']):
             self.said.append((method, path.split('/')[0], fields.get('merge_method') or fields.get('state') or ''))
             self.before(path)
         if path == 'graphql':
             if 'mergeQueue' in fields['query']:
                 return {'data': {'repository': {'mergeQueue': {'id': 'q'} if self.queued else None}}}
-            self.enqueued = fields['variables']['c']
-            return {}
+            raise AssertionError('nothing is ever put in a queue')
         if not path:
             return self.settings
+        if path.startswith('compare/'):
+            found = subprocess.run(['git', 'merge-base', *re.match(r'compare/(\w+)\.\.\.(\w+)', path).groups()], cwd=self.bare, capture_output=True, text=True).stdout.strip()
+            return {'merge_base_commit': {'sha': found}} if found else missing
         if path.startswith('git/ref/heads/'):
             return {'object': {'sha': self.ref(path[14:])}} if self.ref(path[14:]) else missing
         if path.startswith('pulls?'):
@@ -71,7 +74,7 @@ class GitHub(repository.Hub):
         if path == 'pulls':
             number = len(self.pulls) + 1
             self.pulls.append({'number': number, 'node_id': 'P', 'html_url': f'https://github.com/acme/site/pull/{number}', 'state': 'open', 'merged': False, 'mergeable': True, 'title': fields['title'],
-                               'head': {'ref': fields['head'], 'sha': self.ref(fields['head'])}, 'base': {'ref': fields['base']}})
+                               'head': {'ref': fields['head'], 'sha': self.ref(fields['head'])}, 'base': {'ref': fields['base'], 'repo': {'id': 7}}})
             return {**self.pulls[-1], 'mergeable_state': self.state}
         if path.startswith('pulls/'):
             pull = self.pulls[int(path.split('/')[1]) - 1]
@@ -120,7 +123,7 @@ class Site(Case):
         return self.app.experiment_action('experiment_change', {'op': 'repo', 'goal': self.goal, 'repo': name}, True)
 
     def code(self, patch=PAGE, **more):
-        return {'code': {'repo': 'acme/site', 'into': 'main', 'base': self.base, 'patch': patch, **more}, 'steps': ['merge', 'start']}
+        return {'code': {'repo': 'acme/site', 'repo_id': '7', 'into': 'main', 'base': self.base, 'patch': patch, **more}, 'steps': ['merge', 'start']}
 
     def approved(self, patch=PAGE):
         found = self.propose(**self.code(patch))
@@ -149,6 +152,7 @@ class Landing(Site):
         self.assertEqual(self.hub.said, [])
         self.press(found)
         self.assertEqual(self.hub.said, [])  # the press itself waits for nothing
+        self.assertEqual([n['id'] for n in self.notices], [found])  # and always gives a notice
         self.app.experiments_land()
         self.assertEqual(self.hub.said, ['push', ('POST', 'pulls', ''), ('PUT', 'pulls', 'squash')])
         self.assertEqual(self.main('pages/pricing.md'), '# Pricing\nFrom 10 a month.')
@@ -218,15 +222,8 @@ class Landing(Site):
         self.assertEqual(self.hub.said, [])
 
     def test_a_change_right_before_the_last_look_stops_the_merge(self):
-        found, real = self.approved(HOME), self.hub.settings
-        test = self
-
-        class Settings(dict):  # read right before the last look
-            def get(self, *a):
-                if test.hub.ref('main') == test.base:
-                    test.commit(test.THEIRS)
-                return super().get(*a)
-        self.hub.settings = Settings(real)
+        found = self.approved(HOME)
+        self.hub.look = lambda path: path == 'graphql' and self.commit(self.THEIRS)  # the last thing asked before that look
         self.halted(found, 'moved')
         self.assertNotIn('PUT', [s[0] for s in self.hub.said])
 
@@ -279,12 +276,15 @@ class Landing(Site):
                 self.assertIn('landed', self.receipts(found))
 
     # As the repository merges ---------------------------------------------------------------------------------------------
-    def test_a_merge_queue_gets_exactly_this_commit(self):
-        self.hub.queued, self.hub.state = True, 'blocked'
+    def test_a_repository_with_a_merge_queue_is_left_to_its_owner(self):
+        self.hub.queued = True
         found = self.approved()
         self.app.experiments_land()
-        self.assertEqual(self.hub.enqueued, self.hub.pulls[-1]['head']['sha'])
-        self.assertNotIn('PUT', [s[0] for s in self.hub.said])
+        self.hub.queued = False  # once left to the owner it stays theirs
+        self.app.experiments_land()
+        self.assertEqual([s[0] for s in self.hub.said], ['p', 'POST'])
+        self.assertIn('yours', self.receipts(found))
+        self.assertIn('yourself', self.app.goals_view()['items'][0]['experiments']['running'][0]['line'])
         self.hub.land(self.hub.pulls[-1])
         self.app.experiments_land()
         self.assertIn('landed', self.receipts(found))
@@ -329,7 +329,8 @@ class Landing(Site):
 
     def test_somebody_changed_or_closed_it(self):
         for change, why in ((lambda: self.hub.pulls[-1].update(head={**self.hub.pulls[-1]['head'], 'sha': self.base}), 'changed'),
-                            (lambda: self.hub.pulls[-1].update(base={'ref': 'other'}), 'changed'),
+                            (lambda: self.hub.pulls[-1].update(base={'ref': 'other', 'repo': {'id': 7}}), 'changed'),
+                            (lambda: self.hub.pulls[-1].update(base={'ref': 'main', 'repo': {'id': 8}}), 'changed'),
                             (lambda: self.hub.pulls[-1].update(mergeable=False), 'conflict'),
                             (lambda: setattr(self.hub, 'state', 'behind'), 'behind'),
                             (lambda: self.hub.pulls[-1].update(state='closed'), 'closed')):
@@ -412,6 +413,115 @@ class Landing(Site):
             with self.assertRaises(OwnerError):
                 self.repo(name)
 
+    def test_a_renamed_or_remade_repository_is_another_one(self):
+        for change, why in (({'full_name': 'acme/site-old'}, 'gone'), ({'id': 8}, 'gone')):
+            with self.subTest(change=change):
+                found = self.approved()
+                was, self.hub.settings = self.hub.settings, {**self.hub.settings, **change}
+                self.halted(found, why)
+                self.assertEqual(self.hub.said, [])
+                if 'full_name' in change:
+                    with self.assertRaisesRegex(OwnerError, 'under this name'):
+                        self.repo('acme/site')
+                self.hub.settings = was
+
+    def test_the_destination_is_read_again_right_before_the_merge(self):
+        found, reads = self.approved(), []
+
+        def look(path):
+            if path == 'graphql':
+                reads.append(1)
+                self.hub.pulls[-1]['base'] = {'ref': 'release', 'repo': {'id': 7}}
+        self.hub.look = look
+        self.halted(found, 'changed')
+        self.assertTrue(reads)
+        self.assertNotIn('PUT', [s[0] for s in self.hub.said])
+
+    def test_a_stop_or_pause_while_the_merge_is_out_says_so(self):
+        def stop_one(found):
+            return self.app.experiment_action('experiment_change', {'op': 'end', 'id': found}, True)
+        for name, stop in (('one', stop_one), ('goal', lambda found: self.turn('stop')), ('pause', lambda found: self.turn('pause')),
+                           ('form', lambda found: self.app.goal_action('goal_change', {'op': 'edit', 'id': self.goal, 'text': 'Get named by AI assistants', 'area': 'work', 'experiments': ''}, True)),
+                           ('done', lambda found: self.app.goal_action('goal_change', {'op': 'done', 'id': self.goal}, True))):
+            with self.subTest(name=name):
+                git(self.bare, 'update-ref', 'refs/heads/main', self.base)
+                self.set("UPDATE goals SET status='active'")
+                self.set("UPDATE experiments SET state='stopped' WHERE state<>'ready'")
+                self.turn('on')
+                self.turn('resume')
+                self.repo('acme/site')
+                found, said = self.approved(), []
+                self.assertNotIn('going', self.app.goal_action('goal_change', {'op': 'edit', 'id': self.goal, 'text': 'Get named by AI assistants', 'area': 'work', 'experiments': 'normal'}, True)['goals'])
+                self.hub.before = lambda step, stop=stop, found=found: step.endswith('/merge') and said.append(stop(found)['goals'].get('going'))
+                self.app.experiments_land()
+                self.assertEqual(len(said), 1)
+                self.assertIn('already going live', said[0])
+                self.assertEqual(self.row(found)['state'], 'landing' if name == 'pause' else 'stopped')
+                self.assertIsNone(self.row(found)['starts_at'])
+                self.hub.before = lambda step: None
+                sent = len(self.hub.said)
+                self.app.experiments_land()
+                self.assertEqual(len(self.hub.said), sent)  # nothing more goes out
+
+    def test_a_merge_without_an_answer_counts_as_going_live_and_a_refused_one_does_not(self):
+        real = self.hub.api
+        for why, going in (('github', True), ('refused', False)):
+            with self.subTest(why=why):
+                self.set("UPDATE experiments SET state='stopped' WHERE state<>'ready'")
+                found = self.approved()
+
+                def api(path, method='GET', why=why, **fields):
+                    if path.endswith('/merge'):
+                        raise repository.Wait(why)
+                    return real(path, method=method, **fields)
+                self.hub.api = api
+                self.app.experiments_land()
+                self.assertEqual('going' in self.turn('pause')['goals'], going)
+                self.turn('resume')
+                if going:  # long over, and GitHub says it isn't merged: a stop is a stop again
+                    self.set("UPDATE experiment_steps SET claimed_at=? WHERE step='merge'", (timeutil.clock() - dt.timedelta(minutes=9)).isoformat(timespec='seconds'))
+                    self.hub.state = 'blocked'
+                    self.app.experiments_land()
+                    self.hub.state = 'clean'
+                    self.assertNotIn('going', self.turn('pause')['goals'])
+                    self.turn('resume')
+                self.hub.api = real
+
+    def test_a_branch_set_back_behind_the_approval_brings_nothing_back(self):
+        good = self.base
+        bad = self.commit({'index.md': '# Acme\nWe make plans.\nHello.\n', 'about.md': 'A mistake.\n'})
+        self.base = bad
+        for when in ('before the pull request', 'while it waits'):
+            with self.subTest(when=when):
+                git(self.bare, 'update-ref', 'refs/heads/main', bad)
+                self.hub.state = 'blocked'
+                found = self.approved(HOME)
+                if when == 'while it waits':
+                    self.app.experiments_land()
+                git(self.bare, 'update-ref', 'refs/heads/main', good)
+                self.hub.state = 'clean'
+                self.halted(found, 'reset')
+                self.assertEqual(self.hub.ref('main'), good)
+        git(self.bare, 'update-ref', 'refs/heads/main', bad)  # at the last moment: found after it
+        found = self.approved(HOME)
+        self.hub.before = lambda step: step.endswith('/merge') and git(self.bare, 'update-ref', 'refs/heads/main', good)
+        self.halted(found, 'raced')
+
+    def test_only_files_a_page_is_made_of(self):
+        ok, no = ('100644', '100644'), ('000000', '100644')
+        for path in ('index.html', 'pages/prices.mdx', 'src/pages/prices.astro', 'pages/prices.jsx', 'src/pages/[slug].tsx', 'templates/page.liquid', 'prices.php', 'css/site.scss', 'img/logo.svg',
+                     '_data/menu.yml', 'content/menu.json', 'robots.txt', 'sitemap.xml', 'blog/how-to-test-a-plan.md', 'tools/calculator.html', 'site/configuration.md'):
+            with self.subTest(path=path):
+                self.assertTrue(repository.checked([(*ok, path)]) and repository.checked([(*no, path)]))
+        for path in ('package.json', 'web/package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lockb', 'next.config.js', 'astro.config.mjs', 'vite.config.ts', 'tailwind.config.cjs', 'config.json', '_config.yml',
+                     'tsconfig.json', 'jest.setup.ts', 'src/a.test.js', 'Makefile', 'Dockerfile', 'docker-compose.yml', 'netlify.toml', 'vercel.json', 'hugo.toml', '.npmrc', '.github/x.yml', 'hooks/pre-commit', 'scripts/build.js',
+                     'bin/run.js', 'run.sh', 'a.py', 'a.mjs', 'Gemfile', 'composer.json', 'requirements.txt', 'gulpfile.js', 'gatsby-node.js', 'middleware.ts', 'functions/hello.js', 'node_modules/x/index.js', 'noending', 'a.'):
+            with self.subTest(path=path), self.assertRaises(repository.Halt):
+                repository.checked([(*ok, path)])
+        for modes in (('100755', '100755'), ('100755', '100644'), ('100644', '100755'), ('000000', '120000'), ('120000', '000000'), ('000000', '160000')):
+            with self.subTest(modes=modes), self.assertRaises(repository.Halt):
+                repository.checked([(*modes, 'index.html')])
+
     def test_code_changed_after_the_press_goes_nowhere(self):
         found = self.approved()
         design = {**self.row(found)['design'], **self.code(HOME)}
@@ -431,7 +541,7 @@ class Landing(Site):
         self.assertEqual((self.row(found)['state'], self.hub.said), ('stopped', []))
 
     def test_a_design_with_code_and_without(self):
-        for bad in ({'steps': ['merge', 'start']}, {**self.code(), 'steps': ['start']}, self.code(base='main'), self.code(into='../x'), self.code(repo='x'), self.code(patch='rm'), self.code(patch=None)):
+        for bad in ({'steps': ['merge', 'start']}, {**self.code(), 'steps': ['start']}, self.code(base='main'), self.code(into='../x'), self.code(repo='x'), self.code(repo_id='x'), self.code(repo_id='0'), self.code(patch='rm'), self.code(patch=None)):
             with self.assertRaises(ValueError):
                 self.propose(**bad)
 

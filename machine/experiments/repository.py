@@ -5,11 +5,12 @@ CI or a preview. Then, in this order, each once and each with a receipt (ledger.
 
     push    the approved patch on the approved commit, as one commit on a new branch of its own
     open    a pull request with it; its words are code's, never a model's
-    merge   that exact commit, the way the repository merges (squash, a merge commit, its merge queue), once its checks passed
+    merge   that exact commit, the way the repository merges (squash or a merge commit), once its checks passed. A repository with a
+            merge queue is left to its owner: a queued merge can land long after a stop
 
 Every step looks at GitHub first and acts only when the thing isn't there yet, so one that was cut off is found again,
 never done twice. The commit is the same whenever it is built (its dates are the approval's). What ends it (`Halt`): the change
-no longer applies, a file it touches changed since the approved commit (`still`), a check fails, somebody else changed the branch
+no longer applies, a file it touches changed since the approved commit or was set back behind it (`still`), a check fails, somebody else changed the branch
 or closed it, the repository only rebases. When other files changed it lands on top of them, as the to-do said. It is
 never forced: a needed review is waited for, protection is never passed by, and the patch is never made to fit.
 
@@ -17,8 +18,11 @@ GitHub takes the commit to merge, not the code it expects under it, so a change 
 last look and the merge can't be kept out. It is found right after: what landed is read back, and must be exactly the approved
 patch on files as they were approved, else nothing is measured and the owner is told.
 
+The approval is of one repository by GitHub's own number for it (`here`), so one that was renamed, moved or made anew under that
+name is another. Where the pull request goes is read again right before the merge (`ours`).
+
 Git runs without a checkout, so nothing of the repository (hooks, filters, scripts) runs on this computer. Only text
-files; no links, submodules, dot files or CI settings (`checked`)."""
+files a page is made of (`checked`)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -32,10 +36,17 @@ import timeutil
 
 REPO = re.compile(r'(?!-)[A-Za-z0-9-]{1,39}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}')
 SHA = re.compile(r'[0-9a-f]{40}')
-FIELDS = {'repo', 'into', 'base', 'patch'}  # a design's `code`: the repository, its branch, the commit the patch was made on, the patch
-# Settings a build or a deployment reads, in any folder; dot files and dot folders (.github, .husky, .gitmodules) are refused as a whole
-SETTINGS = {'jenkinsfile', 'azure-pipelines.yml', 'azure-pipelines.yaml', 'bitbucket-pipelines.yml', 'lefthook.yml', 'lefthook.yaml', 'netlify.toml',
-            'vercel.json', 'wrangler.toml', 'wrangler.json', 'wrangler.jsonc', 'cloudbuild.yaml', 'appveyor.yml', 'codeowners'}
+FIELDS = {'repo', 'repo_id', 'into', 'base', 'patch'}  # a design's `code`: the repository, GitHub's number for it, its branch, the commit the patch was made on, the patch
+# What a page is made of: its text, style and data, and the template languages sites are written in. Any other ending is refused, so are
+# files without one (Makefile, Dockerfile, a git hook), and dot files and dot folders (.github, .husky, .npmrc) as a whole.
+PAGES = set('html htm md mdx markdown mdoc txt rst adoc css scss sass less styl json yaml yml xml csv svg js jsx ts tsx astro vue svelte php '
+            'liquid njk nunjucks hbs handlebars mustache ejs pug twig erb haml slim'.split())
+# Of those endings, what a build, a check, a deployment or a developer's computer runs or reads its settings from
+RUNS = re.compile(r'(?:.*[.-])?(?:config|conf|setup|test|spec|lock|workspace)\.\w+|_config\.\w+|(?:package|composer|deno|bower|lerna|nx|turbo|project|angular|firebase|vercel|now|'
+                  r'npm-shrinkwrap|[tj]sconfig.*|babel.*)\.json|(?:docker-)?compose.*\.ya?ml|(?:mkdocs|render|serverless|app|amplify|buildspec|cloudbuild|taskfile|appveyor|lefthook|'
+                  r'(?:azure|bitbucket)-pipelines)\.ya?ml|(?:gulpfile|gruntfile|webpack|rollup|gatsby-|eleventy|metalsmith|ecosystem|server|middleware|instrumentation|_worker).*\.[jt]sx?|'
+                  r'requirements.*\.txt|cmakelists\.txt')
+RUN_FOLDERS = {'scripts', 'script', 'bin', 'hooks', 'ci', 'test', 'tests', '__tests__', 'e2e', 'functions', 'node_modules', 'vendor'}
 SETTLE = dt.timedelta(minutes=10)  # a push's checks may take this long to appear
 PATIENCE = dt.timedelta(days=14)  # for a review, slow checks, or GitHub that doesn't answer
 
@@ -52,7 +63,7 @@ def valid(code):
     """A design's code, or ValueError."""
     if not isinstance(code, dict) or set(code) != FIELDS or not all(isinstance(v, str) for v in code.values()):
         raise ValueError('code says its repo, branch, commit and patch')
-    if not REPO.fullmatch(code['repo']) or not SHA.fullmatch(code['base']) or not re.fullmatch(r'(?![-/.])(?!.*(?:\.\.|//|@\{|\.lock$))[\w./-]{1,100}', code['into']):
+    if not REPO.fullmatch(code['repo']) or not re.fullmatch(r'[1-9]\d{0,18}', code['repo_id']) or not SHA.fullmatch(code['base']) or not re.fullmatch(r'(?![-/.])(?!.*(?:\.\.|//|@\{|\.lock$))[\w./-]{1,100}', code['into']):
         raise ValueError('that isn’t a repository, a branch and a commit')
     if not code['patch'].startswith('diff --git ') or not code['patch'].endswith('\n'):
         raise ValueError('that isn’t a patch')
@@ -60,14 +71,15 @@ def valid(code):
 
 
 def checked(changes):
-    """[(old mode, new mode, path)] of a patch, or Halt: only plain text files a page is made of."""
+    """[(old mode, new mode, path)] of a patch, or Halt: only plain files a page is made of, nothing a build or a computer runs."""
     if not changes:
         raise Halt('patch')
     for old, new, path in changes:
         parts = path.casefold().split('/')
-        if new not in ('100644', '000000') and new != old or '120000' in (old, new) or '160000' in (old, new):
+        if not {old, new} <= {'100644', '000000'}:  # a program, a link, a submodule
             raise Halt('files')
-        if any(p.startswith('.') or not p or p != p.strip(' .') for p in parts) or parts[-1] in SETTINGS or re.search(r'[\x00-\x1f\\:"]', path):
+        if any(p.startswith('.') or not p or p != p.strip(' .') for p in parts) or parts[-1].rpartition('.')[2] not in PAGES or '.' not in parts[-1] \
+                or RUNS.fullmatch(parts[-1]) or RUN_FOLDERS & set(parts[:-1]) or re.search(r'[\x00-\x1f\\:"]', path):
             raise Halt('files')
     return changes
 
@@ -81,14 +93,14 @@ class Hub:
     def api(self, path, method='GET', missing=None, **fields):
         """The answer; `missing` for a 404. Wait for whatever may pass."""
         try:
-            done = subprocess.run([self.gh, 'api', '--method', method, path, *(['--input', '-'] if fields else [])], input=json.dumps(fields) if fields else None,
+            done = subprocess.run([self.gh, 'api', '--method', method, path, *(['--input', '-'] if fields else [])], input=json.dumps(fields) if fields else '',
                                   capture_output=True, text=True, timeout=60)
         except (OSError, subprocess.TimeoutExpired):
             raise Wait('github') from None
         if done.returncode:
             if missing is not None and 'HTTP 404' in done.stderr:
                 return missing
-            raise Wait('github')
+            raise Wait('refused' if re.search(r'HTTP 4\d\d', done.stderr) else 'github')
         try:
             return json.loads(done.stdout or 'null')
         except ValueError:
@@ -102,7 +114,7 @@ class Hub:
         clean = {k: os.environ[k] for k in ('PATH', 'HOME', 'XDG_CONFIG_HOME', 'GH_CONFIG_DIR', 'GH_TOKEN', 'GITHUB_TOKEN', 'DBUS_SESSION_BUS_ADDRESS', 'SSL_CERT_FILE') if k in os.environ}
         clean.update(GIT_DIR=folder, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1', GIT_TERMINAL_PROMPT='0', LC_ALL='C', **dict(env))
         helper = '!' + json.dumps(self.gh) + ' auth git-credential'
-        return subprocess.run(['git', '-c', 'core.hooksPath=' + os.devnull, '-c', 'credential.helper=', '-c', 'credential.helper=' + helper, *args],
+        return subprocess.run(['git', '-c', 'core.hooksPath=' + os.devnull, '-c', 'http.followRedirects=false', '-c', 'credential.helper=', '-c', 'credential.helper=' + helper, *args],
                               input=feed, capture_output=True, env=clean, cwd=folder, timeout=300)
 
     def fetch(self, folder, commit):
@@ -148,11 +160,27 @@ def same(hub, folder, base, now, touched):
     return not said
 
 
+def here(hub, number=None):
+    """The repository as GitHub has it now, or Halt when that name leads to another one than the one meant (`number`)."""
+    found = hub.of('', missing={})
+    if str(found.get('full_name') or '').casefold() != hub.repo.casefold() or number and str(found.get('id')) != number:
+        raise Halt('gone')
+    return found
+
+
+def follows(hub, base, now):
+    """Whether `now` has everything of `base` before it: a branch that was set back or rewritten hasn't."""
+    return now == base or ((hub.of(f'compare/{base}...{now}?per_page=1', missing={}) or {}).get('merge_base_commit') or {}).get('sha') == base
+
+
 def still(hub, folder, code, touched):
-    """Halt when a file the patch touches changed in the repository since the approved commit."""
+    """Halt when the branch was set back behind the approved commit (merging would bring back what was taken out), or a file the
+    patch touches changed since."""
     now = ((hub.of(f"git/ref/heads/{code['into']}", missing={}) or {}).get('object') or {}).get('sha')
     if not now:
         raise Halt('moved')
+    if not follows(hub, code['base'], now):
+        raise Halt('reset')
     hub.fetch(folder, now)
     if not same(hub, folder, code['base'], now, touched):
         raise Halt('moved')
@@ -184,24 +212,13 @@ def queue(hub, into):
     return bool((((said or {}).get('data') or {}).get('repository') or {}).get('mergeQueue'))
 
 
-def way(hub, into):
-    """How this repository merges: its queue, a squash or a merge commit."""
-    if queue(hub, into):
-        return 'queue'
-    allowed = hub.of('')
-    how = 'squash' if allowed.get('allow_squash_merge') else 'merge' if allowed.get('allow_merge_commit') else None
-    if not how:
-        raise Halt('rebase')
-    return how
-
-
-def merge(hub, found, commit, how, title):
-    """Ask GitHub to merge exactly this commit."""
-    if how == 'queue':
-        hub.api('graphql', method='POST', query='mutation($p:ID!,$c:GitObjectID!){enqueuePullRequest(input:{pullRequestId:$p,expectedHeadOid:$c}){clientMutationId}}',
-                variables={'p': found['node_id'], 'c': commit})
-        return
-    hub.of(f"pulls/{found['number']}/merge", method='PUT', sha=commit, merge_method=how, commit_title=f"{title} (#{found['number']})")
+def ours(found, code, commit):
+    """Halt unless the pull request holds exactly our commit and goes where the approval says."""
+    base = found['base']
+    if found['head']['sha'] != commit or base['ref'] != code['into'] or str(base['repo']['id']) != code['repo_id']:
+        raise Halt('other' if found.get('merged') else 'changed')
+    if found['state'] != 'open' and not found.get('merged'):
+        raise Halt('closed')
 
 
 def deployed(hub, commit):
@@ -214,18 +231,21 @@ def deployed(hub, commit):
     return False
 
 
-def land(hub, row, claim, receipt, have):
+def land(hub, row, claim, receipt, have, free):
     """As far as this experiment can go now: the merged commit. Raises Wait or Halt. `claim(step)` raises when it may not
-    be done any more (stopped, paused); `have` holds the receipts so far."""
+    be done any more (stopped, paused); `have` holds the receipts so far; `free()` says that no merge
+    is under way any more."""
     code, title, branch = row['design']['code'], row['design']['title'], branch_of(row)
     if have.get('landed'):
         return have['landed']['commit']
     if timeutil.clock() > dt.datetime.fromisoformat(row['approved_at']) + PATIENCE:
         raise Halt('slow')
+    allowed = here(hub, code['repo_id'])
     with tempfile.TemporaryDirectory(prefix='experiment-') as folder:
         commit, approved, touched = built(hub, folder, code, branch, title, row['approved_at'])
         found = pull(hub, branch)
         if not (found and found.get('merged')):
+            free()  # one that was cut off didn't go through
             still(hub, folder, code, touched)
         if not found:
             there = hub.of(f'git/ref/heads/{branch}', missing={})
@@ -237,33 +257,43 @@ def land(hub, row, claim, receipt, have):
                 raise Halt('changed')
             receipt('push', commit=commit, branch=branch)
             claim('open')
-            found = hub.of('pulls', method='POST', title=title, head=branch, base=code['into'], body='An experiment from The Machine, approved by its owner. It merges by itself once the checks pass.')
+            found = hub.of('pulls', method='POST', title=title, head=branch, base=code['into'], body='An experiment from The Machine, approved by its owner.')
         receipt('open', repo=hub.repo, number=found['number'], url=found['html_url'])
-        if found['head']['sha'] != commit or found['base']['ref'] != code['into']:
-            raise Halt('changed')
+        ours(found, code, commit)
         if not found.get('merged'):
-            if found['state'] != 'open':
-                raise Halt('closed')
             if found.get('mergeable') is False:
                 raise Halt('conflict')
             checks(hub, commit, dt.datetime.fromisoformat(have['push']['at']) if have.get('push') else dt.datetime.fromisoformat(row['approved_at']))
+            if have.get('yours') or queue(hub, code['into']):
+                receipt('yours')  # the owner merges it, and this goes on when it has landed
+                raise Wait('queue')
+            how = 'squash' if allowed.get('allow_squash_merge') else 'merge' if allowed.get('allow_merge_commit') else None
+            if not how:
+                raise Halt('rebase')
             state = found.get('mergeable_state')
             if state == 'behind':  # it only takes a branch with its newest code: another commit than the approved one
                 raise Halt('behind')
-            if state not in ('clean', 'has_hooks', 'unstable') and not (state == 'blocked' and queue(hub, code['into'])):
+            if state not in ('clean', 'has_hooks', 'unstable'):
                 raise Wait('review' if state == 'blocked' else 'github')
-            how = way(hub, code['into'])
-            still(hub, folder, code, touched)  # the last look: only the owner's stop comes between this and the merge
-            claim('merge')
-            merge(hub, found, commit, how, title)
-            found = hub.of(f"pulls/{found['number']}")
+            path = f"pulls/{found['number']}"
+            still(hub, folder, code, touched)
+            ours(hub.of(path), code, commit)
+            claim('merge')  # the last look at the owner's stop, and from here on a stop says that it is going live (ledger.going_live)
+            try:
+                hub.of(path + '/merge', method='PUT', sha=commit, merge_method=how, commit_title=f"{title} (#{found['number']})")
+            except Wait as wait:  # without an answer it may still go through: it counts as going live until a later look
+                if str(wait) == 'refused':
+                    free(now=True)
+            found = hub.of(path)
             if not found.get('merged'):
                 raise Wait('merge')
+            ours(found, code, commit)
         landed = str(found.get('merge_commit_sha') or '')
         if not SHA.fullmatch(landed):
             raise Wait('github')
         hub.fetch(folder, landed)
-        if not same(hub, folder, code['base'], landed + '^1', touched):
+        under = hub.git(folder, 'rev-parse', landed + '^1').stdout.decode().strip()
+        if not follows(hub, code['base'], under) or not same(hub, folder, code['base'], under, touched):
             raise Halt('raced')
         if hub.patch_id(folder, landed + '^1', landed) != approved:
             raise Halt('other')

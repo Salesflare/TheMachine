@@ -10,7 +10,6 @@ An id's history is one account's: a new connection takes an id with history only
 from __future__ import annotations
 
 import contextlib
-import datetime as dt
 import functools
 import json
 import sqlite3
@@ -21,6 +20,7 @@ import google_api
 WHO = ('team_id', 'user_id', 'workspace_id', 'workspace', 'admin_id', 'member_id', 'stripe_account', 'identity_sha256', 'login', 'node_id')
 FIELDS = ('id', 'service', 'email', 'signin', 'handle', 'owner_emails', 'calendar_id', *WHO, 'boundary', 'boundary_by')
 NEW = 'new_id'  # on an account onboarding.new_account just made, until settle
+OWN = 'own_id'  # on a connected account: its id held no other account's messages when it was connected
 
 
 def _said(account, field):
@@ -57,23 +57,35 @@ def _ask(config, sql, *args):
 
 
 def _used(config, account_id):
-    return _ask(config, 'SELECT 1 FROM events WHERE account_id=? LIMIT 1', account_id) != []
+    """Whether messages are kept under this id; None when they can't be read."""
+    rows = _ask(config, 'SELECT 1 FROM events WHERE account_id=? LIMIT 1', account_id)
+    return None if rows is None else bool(rows)
+
+
+def made(account, named):
+    """An account onboarding.new_account just made, maybe from another one here. named: its id was given, not chosen."""
+    return {**{k: v for k, v in account.items() if k != OWN}, **({} if named else {NEW: True})}
 
 
 def settle(config, account):
     """A new connection, now that it is known who it is: another id when its own has the history of another account, or of
-    one nobody can tell (disconnected before notes existed). The same account goes on under the id it had."""
+    one nobody can tell (disconnected before notes existed). The same account goes on under the id it had. Its own entry
+    keeps that the id held nothing but its own then (OWN)."""
     if not account.pop(NEW, None):
         return
     notes = everyone(config)
     before = [n for n in notes if n['id'] == account['id']]
-    if all(same(n, account) for n in before) if before else not _used(config, account['id']):
+    if before and all(same(n, account) for n in before):
+        if all(n.get('own') for n in before):
+            account[OWN] = True
         return
     taken = {a.get('id') for a in [*notes, *(config.get('accounts') or [])] if isinstance(a, dict)}
-    base, number = account['id'], 2
-    while f'{base}-{number}' in taken or _ask(config, 'SELECT 1 FROM events WHERE account_id=? LIMIT 1', f'{base}-{number}'):
-        number += 1
-    account['id'] = f'{base}-{number}'
+    base, number, used = account['id'], 2, before or _used(config, account['id'])
+    while used:
+        account['id'], number = f'{base}-{number}', number + 1
+        used = account['id'] in taken or _used(config, account['id'])
+    if used is not None:  # None: the messages can't be read now, so nobody knows
+        account[OWN] = True
 
 
 def settles(check):
@@ -87,22 +99,10 @@ def settles(check):
     return checked
 
 
-def _own(config, account, before):
-    """Whether all that is kept under this account's id came from this account: the id was connected once
-    (grant_history) and holds nothing older than that, or only this same account ever came back under it."""
-    if before:
-        return all(n.get('own') and same(n, account) for n in before)
-    rows = _ask(config, "SELECT change,at FROM grant_history WHERE target_kind='account' AND target_id=? AND setting='connected' ORDER BY id", account['id'])
-    if not rows or len(rows) != 1 or rows[0][0] != 'added':
-        return False
-    first = _ask(config, "SELECT MIN(CASE WHEN first_seen_at IS NOT NULL THEN first_seen_at WHEN version=1 THEN ingested_at ELSE '' END) "
-                         'FROM events WHERE account_id=?', account['id'])
-    if not first:
-        return False
-    try:
-        return first[0][0] is None or dt.datetime.fromisoformat(first[0][0]) >= dt.datetime.fromisoformat(rows[0][1])
-    except (ValueError, TypeError):
-        return False
+def _own(account, before):
+    """Whether all that is kept under this account's id came from this account: its id held nothing when it was connected
+    (settle), and only this same account ever came back under it. One connected before that was kept: not known."""
+    return bool(account.get(OWN)) and all(n.get('own') and same(n, account) for n in before)
 
 
 def saving(before, config, by):
@@ -123,7 +123,7 @@ def saving(before, config, by):
         earlier = [n for n in notes if n['id'] == account['id']]
         note = {k: account[k] for k in FIELDS if account.get(k)}
         note['order'] = max((n.get('order') or 0 for n in notes), default=0) + 1
-        if _own(config, account, earlier):
+        if _own(account, earlier):
             note['own'] = True
         kept[f"{account['id']}#{len(earlier) + 1}" if earlier else account['id']] = note
 
