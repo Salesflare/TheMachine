@@ -6,6 +6,7 @@ Each result is judged by itself, in an order drawn by hash, by two models that s
 only one of them names a serious mistake, a third decides. Nobody who knows the sides decides anything. Then the verdict:
 after each round of all cases, by a rule fixed before the first run. Until it says stop, only that is read, never an answer."""
 import argparse
+import concurrent.futures
 import hashlib
 import json
 import math
@@ -65,7 +66,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('--runs', nargs='+', required=True)
     p.add_argument('--cases', default='cases2.json')
-    p.add_argument('--third', required=True, help='a model that is none of ' + ', '.join(judge.JUDGES))
+    p.add_argument('--third', default='gpt-6.1-terra', help='a model that is none of ' + ', '.join(judge.JUDGES))
     p.add_argument('--base', default='http://127.0.0.1:18080/v1')
     p.add_argument('--out', required=True)
     a = p.parse_args()
@@ -75,15 +76,17 @@ def main():
     out = Path(a.out)
     rows = json.loads(out.read_text()) if out.exists() else []
     done = {(r['key'], r['run'], r['arm']) for r in rows}
-    for r in results:
-        if (r['key'], r['run'], r['arm']) in done:
-            continue
+
+    def judged(r):
         said = []
         for model in (*judge.JUDGES, a.third):
             if serious([s['serious'] for s in said]) is None:
                 said.append({'judge': model, **judge.ask(a.base, model, {**judge.shown(cases[r['key']]), 'result': r['results']}, ALONE)})
-        rows.append({'key': r['key'], 'run': r['run'], 'arm': r['arm'], 'said': said, 'serious': serious([s['serious'] for s in said])})
-        out.write_text(json.dumps(rows, ensure_ascii=False, indent=1))
+        return {'key': r['key'], 'run': r['run'], 'arm': r['arm'], 'said': said, 'serious': serious([s['serious'] for s in said])}
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        for row in pool.map(judged, [r for r in results if (r['key'], r['run'], r['arm']) not in done]):
+            rows.append(row)
+            out.write_text(json.dumps(rows, ensure_ascii=False, indent=1))
     sides = {'own': {}, 'openclaw': {}}
     for r in rows:
         sides[r['arm']].setdefault(r['key'], []).append(r['serious'])

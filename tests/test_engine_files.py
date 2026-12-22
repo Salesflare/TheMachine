@@ -28,7 +28,7 @@ class Files(Case):
 
     def ask(self, name, kind='review', **params):
         """(the text, or the error)"""
-        text = tools.call(run_of(kind), 'call', name, json.dumps(params))
+        text = tools.call(run_of(kind, tools=('read', 'ls', 'write', 'edit')), 'call', name, json.dumps(params))
         try:
             said = json.loads(text)
             return said['error'] if isinstance(said, dict) and 'error' in said else text

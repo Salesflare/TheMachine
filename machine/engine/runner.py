@@ -12,7 +12,7 @@ from pathlib import Path
 
 import timeutil
 from machine import feature_flags
-from machine.engine import finish, host, kinds, sessions, tools
+from machine.engine import checks, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
 from machine.engine.route import after, route
 from machine.engine.tools import policy
@@ -50,6 +50,8 @@ class Run:
         self.ways, self.background = [], True  # its models so far, the last one its own now; and whether nobody asked for it
         self.kept, self.message, self.connect = None, '', None
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
+        self.read, self.checked, self.held = [], False, None  # for checks.py: what it was given and read, and a save held back once
+        self.closing, self.closed, self.blocked = threading.Lock(), False, False  # blocked: it ended on something the owner has to do
         self.stopped, self.done, self.over, self.lines = False, None, threading.Event(), queue.SimpleQueue()
         self.asked = []  # each model call: its times and tokens (engine/src/run.rs `asked`)
         self.times = {'request': time.monotonic()}  # and when it went to the engine, and its first call came back
@@ -61,6 +63,13 @@ class Run:
     def end(self, said):
         self.done = self.done or said
         self.over.set()
+
+    def let_go(self):
+        """It is over: what its tools hold ends too, once. Not on the engine's reader: a tool may take a moment."""
+        with self.closing:
+            closed, self.closed = self.closed, True
+        if not closed:
+            tools.close(self, self.blocked)
 
 
 class Runner:
@@ -141,6 +150,7 @@ class Runner:
                 'message': message,
                 'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': kind.seconds, 'rounds': kind.rounds,
                 'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True}
+        run.read = checks.given(told)
         self.engine.start(run.job, told, lambda said: self.hear(run, said))
         run.times.setdefault('handed', time.monotonic())
 
@@ -159,6 +169,7 @@ class Runner:
             return None
         run = self.run(job, row['session'], kind)
         items, waiting, at, since = run.kept.left()
+        checks.taken_up(run, since)
         if row['status'] == 'lost':
             return None
         if row['status']:
@@ -177,6 +188,7 @@ class Runner:
                     runtime_items.mark(db, job, status='lost', error='cut_off')
                     return None
             if 'saved' in ended.values():
+                run.held = None  # a later save went through
                 self.over(run, {'status': 'ok', 'text': ''})
                 self.runs[job] = run
                 return run
@@ -215,8 +227,9 @@ class Runner:
         """On the one reader of all runs, so nothing here waits: not for the disk, not for a tool."""
         if said['type'] == 'done' and said['status'] == 'lost' and not run.stopped and not run.resumed:
             run.broke = True  # the engine ended: follow() goes on with it
-        elif said['type'] == 'done' and said['status'] != 'ok':
+        elif said['type'] == 'done' and said['status'] != 'ok' and (run.stopped or not run.held):
             run.end(said)  # stopped or broken: known at once, also with a tool still busy
+            threading.Thread(target=run.let_go, name='engine-run-over', daemon=True).start()  # that tool ends too
         run.lines.put(said)
 
     def follow(self, run):
@@ -228,6 +241,8 @@ class Runner:
             run.stopped = True
             self.engine.send({'type': 'stop', 'run': run.job})
             run.end({'status': 'lost'})
+        finally:
+            run.let_go()
 
     def lines(self, run):
         """Its lines in order: what to keep is kept before a call that comes after it is done."""
@@ -290,6 +305,7 @@ class Runner:
             return None
 
     def over(self, run, said):
+        self.save_held(run)
         with self.app.store.connect() as db:
             runtime_items.mark(db, run.job, status=said['status'], error=said.get('error'))
         run.end(said)
@@ -300,17 +316,32 @@ class Runner:
         if run.stopped or run.done or run.broke:
             return
         begun, broke = time.monotonic(), None
+        said = checks.instead(run, said)
+        output = checks.before(run, said['name'], said['arguments'], self.now())
+        run.held = said if output else run.held
         try:
-            output = tools.call(run, said['call'], said['name'], said['arguments'])
+            output = output or tools.call(run, said['call'], said['name'], said['arguments'])
         except Exception as error:  # noqa: BLE001 - a gate that breaks allows nothing
             broke = type(error).__name__
             LOG.error('engine call failed error=%s', broke)
             output = '{"error": "The Machine could not check this step, so it was not done."}'
+        if run.held is not said:
+            checks.after(run, said['name'], said['arguments'], output)
         with self.app.store.connect() as db:
             model_use.called(db, run.job, self.now().isoformat(), said['name'], int((time.monotonic() - begun) * 1000), broke)
         run.outputs[said['call']] = output
         end = finish.ends(run.kind, said['arguments'], output)
+        run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked
         self.engine.send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({} if end is None else {'end': end})})
+
+    @staticmethod
+    def save_held(run):
+        """A result checks.py held back, when the run ended without saving another: the owner gets it as it was."""
+        if run.held and not run.stopped:
+            try:
+                tools.call(run, run.held['call'] + '-held', run.held['name'], run.held['arguments'])
+            except Exception as error:  # noqa: BLE001 - the run ends either way
+                LOG.error('engine held save failed error=%s', type(error).__name__)
 
     def act(self, name, args):
         """An action as an agent's call gets it: Slack members by name, never their ids (machine/web/handler.py)."""
