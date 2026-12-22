@@ -19,6 +19,7 @@ Figures are exact numbers from services the owner connected, the best source the
 each as {"key":"trend","figure":"figure ID","title":"Visibility by day"}: its numbers are filled in for you, so never write
 them in rows. Give a figure with columns its own two short "columns". Title and columns are in the language of the request.
 After figures: records from payment and CRM services, then messages and notes.
+Dates are written like 2026-01-31, the app shows them the owner's way.
 Never write about the evidence, about what is missing or not shown, or that a page was visited, opened or connected.
 When the evidence holds no answer to the request, reply only {"missing":true}.
 1-12 blocks. Rows are arrays of strings (1-16 rows). table/comparison: 2-6 columns, options across for comparison.
@@ -38,7 +39,7 @@ def words(value, limit):
 
 
 def check(block, events, refs):
-    if not isinstance(block, dict) or block.keys() - {'key', 'type', 'title', 'columns', 'rows', 'sources', 'refs'}:
+    if not isinstance(block, dict) or block.keys() - {'key', 'type', 'title', 'columns', 'rows', 'sources', 'refs', 'own', 'moved'}:
         raise ValueError
     if not re.fullmatch('[a-z0-9_-]{1,48}', block['key']):
         raise ValueError
@@ -94,6 +95,7 @@ def clip(value, limit):
         value = format(value, 'g') if isinstance(value, float) else str(value)
     if not isinstance(value, str) or not value.strip():
         return None
+    value = re.sub(r'\b(\d{4}-\d\d-\d\d)T(\d\d:\d\d)\S*', r'\1 \2', value)  # the page writes dates the owner's way
     return value.strip()[:limit].strip()
 
 
@@ -102,7 +104,7 @@ def filled(block, figures):
     figure = figures.get(block['figure']) if isinstance(block['figure'], str) else None
     if not figure:
         return {k: v for k, v in block.items() if k != 'figure'}
-    out = dict(figure, key=block.get('key'), title=clip(block.get('title'), 90) or figure['title'])
+    out = dict({k: v for k, v in figure.items() if k not in ('own', 'moved')}, key=block.get('key'), title=clip(block.get('title'), 90) or figure['title'])
     unit = re.search(r' \([^()]{1,8}\)$', figure['title'])
     if figure['type'] == 'line' and unit and not out['title'].endswith(unit[0]):  # the chart reads its unit there
         out['title'] += unit[0]
@@ -214,10 +216,14 @@ def repair(reply, recipe, context, old):
     if recipe.get('services') and not any(b.get('figure') in list(figures) if isinstance(b, dict) else False for b in given) \
             and not any(b['pinned'] for b in old):
         given = [dict(key=f['title'], figure=i) for i, f in figures.items()][:6] + given  # a page about numbers shows them
+    # in one order on every page: the newest numbers, their course, the competitors, the most cited sources
+    given.sort(key=lambda b: list(figures).index(b['figure']) if isinstance(b, dict) and b.get('figure') in list(figures) else len(figures))
     for b in given:
+        figure = figures.get(b['figure']) if isinstance(b, dict) and isinstance(b.get('figure'), str) else None
         b = fix(filled(b, figures) if isinstance(b, dict) and 'figure' in b else b, events, refs, fixed)
         if not b:
             continue
+        b.update({k: figure[k] for k in ('own', 'moved') if k in figure} if figure else {})
         key, n = b['key'], 2
         while b['key'] in keys:  # a repeated key gets a number, so both blocks stay
             b['key'], n = f'{key[:44]}-{n}', n + 1
@@ -279,6 +285,7 @@ def edit(db, args, stamp):
         raise OwnerError('This block changed. Open it again before editing.')
     block.pop('pinned')
     block.pop('checked', None)
+    block.pop('moved', None)  # the numbers are the owner's now
     try:
         rows = args['rows']
         if len(rows) != len(block['rows']):

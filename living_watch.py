@@ -79,8 +79,9 @@ def waiting(db, config, recipe):
 
 def numbers(app, recipe, accounts):
     """The rows of the connected services with numbers of their own that this page is about: those its search terms find,
-    and the newest of the services the request needs. Reference rows (page_figures.SUMMARY) come apart."""
-    summary, records = [], {}
+    and the newest of the services the request needs. Reference rows (page_figures.SUMMARY) come apart,
+    with the last month's, which say how the newest numbers moved."""
+    summary, history, records = [], [], {}
     for service in figures.SERVICES:
         ids = [a['id'] for a in accounts if names.account_service(a) == service]
         if not ids:
@@ -90,11 +91,14 @@ def numbers(app, recipe, accounts):
         asked = service in recipe.get('services', [])
         if asked:
             found += [r for k in kinds for r in app.store.events(ids, limit=12, kinds=[k])]
-        rows = figures.newest([r for r in found if r['kind'] in figures.SUMMARY])
+        told = [k for k in kinds if k in figures.SUMMARY]
+        past = app.store.events(ids, limit=62, kinds=told) if any(r['kind'] in told for r in found) else []  # two brands' month
+        history += past
+        rows = figures.newest([r for r in found + past if r['kind'] in told])
         named = [r for r in rows if str(r['metadata'].get('brand') or '').casefold() in recipe['request'].casefold()]
         summary += (named or rows)[:4]
         records.update({r['id']: r for r in found if r['kind'] not in figures.SUMMARY})
-    return summary, records
+    return summary, history, records
 
 
 def context(app, recipe):
@@ -103,7 +107,7 @@ def context(app, recipe):
     accounts = [a for a in app.config['accounts'] if names.account_service(a) != 'browser']
     all_ids = [a['id'] for a in accounts]
     talk = [a['id'] for a in accounts if names.account_service(a) not in figures.SERVICES]
-    summary, records = numbers(app, recipe, accounts)
+    summary, history, records = numbers(app, recipe, accounts)
     found, hits = dict(records), dict.fromkeys(records, 9)
     words = [w for t in recipe['terms'] for w in t.split() if len(w) > 3]
     for terms in (recipe['terms'], words):  # no message with a whole term: its words apart
@@ -131,7 +135,7 @@ def context(app, recipe):
                     found[reply['id']] = reply
                     hits[reply['id']] = hits.get(row['id'], 1)
         withheld = event_store.message_check(db, app.config)
-        summary = [r for r in summary if not withheld(r)]
+        summary, history = ([r for r in found_ if not withheld(r)] for found_ in (summary, history))
         rows = [r for r in sorted(found.values(), key=lambda r: (hits.get(r['id'], 1), r['id']), reverse=True) if not withheld(r)][:16]
         keys = json.dumps([r['id'] for r in rows])
         records = {r['id']: r['name'] for r in db.execute(
@@ -147,7 +151,7 @@ def context(app, recipe):
                      date=r['occurred_at'], title=r['title'][:120], body=passages.excerpt(r['body'], ' '.join(recipe['terms']), 360),
                      thread=routine_triggers.key_hash(routine_triggers.thread_key(r))[:8]) for r in rows]
     basis = [[(r['id'], r['version']) for r in summary + rows], todos, states]
-    return dict(figures=figures.read(summary), messages=messages, records=records, todos=todos), hashlib.sha256(json.dumps(basis).encode()).hexdigest()
+    return dict(figures=figures.read(summary, history), messages=messages, records=records, todos=todos), hashlib.sha256(json.dumps(basis).encode()).hexdigest()
 
 
 def build(app, recipe, evidence, old):

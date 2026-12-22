@@ -32,10 +32,11 @@ const examples=[
  sources:{1:{id:1,kind:'gmail.message',title:['Garden design proposals',src.title,'April visibility report'][i]}}}));
 // By day for a month, and pages that wait for their source: one line and the one thing to do
 const month=Array.from({length:30},(_,i)=>[new Date(Date.UTC(2026,9,17+i)).toISOString().slice(0,10),(18+6*Math.sin(i/4)-i/6).toFixed(1)]);
-const numbers={id:'note:4',kind:'living',key:'numbers',name:'Larkspur AI visibility',updated_at:at,statuses:{},sources:{1:{id:1,kind:'rankshift.trend',title:'Larkspur AI visibility, last 30 days'}},blocks:[
- block('metrics','Now',[['Visibility',month[29][1]+'%'],['Share of voice','3.1%'],['Citation rate','12.3%'],['Average visibility','16.5%']]),
+const numbers={id:'note:4',kind:'living',key:'numbers',name:'Larkspur AI visibility',updated_at:at,statuses:{},sources:{1:{id:1,kind:'rankshift.trend',title:'Larkspur AI visibility, 2026-11-15'}},blocks:[
+ block('metrics','Now',[['Visibility',month[29][1]+'%'],['Share of voice','3.1%'],['Citation rate','12.3%'],['Mentions','25']],{moved:[[-11,30],[0.4,7],[0,7],null]}),
  block('line','Visibility, last 30 days (%)',month),
- block('table','Against competitors',[['Harbor Desk','68.2%'],['Finch CRM','41.0%'],['Larkspur','16.5%'],['Tidewell','9.8%']],{columns:['Brand','Average visibility']}),
+ block('table','Against competitors',[['Harbor Desk','68.2%'],['Finch CRM','41.0%'],['Larkspur','16.5%'],['Tidewell','9.8%']],{columns:['Brand','Average visibility'],own:2}),
+ block('table','Failed payments',[['Oak Studio','2026-11-15'],['https://oak.example/2026-11-15/invoice','Since 2026-11-14.']],{key:'dates',columns:['Customer','Date']}),
  block('table','Most cited sources',[['reviews.example','1,246'],['guides.example','812'],['forum.example','377']],{key:'cited',columns:['Site','Answers']})]};
 const waits=[['connect','rankshift','Rankshift','Connect Rankshift to see this.','Connect Rankshift'],['reading','rankshift','Rankshift','Rankshift is still reading. This page fills in when it’s done.',null],
  ['stuck','rankshift','Rankshift','Rankshift can’t be read right now. This page fills in when it’s back.','Open Connections'],['nothing',null,null,'Nothing about this yet. This page fills in when something comes in.','Open Connections']
@@ -119,7 +120,11 @@ try{
   await page.goto(base+'#pages/4');await page.locator('#page-head .page-title').filter({hasText:numbers.name}).waitFor();
   assert.equal(await page.locator('.lp-line circle').count(),2);
   assert.deepEqual(await page.locator('.lp-line .lp-scale span').evaluateAll(l=>l.map(e=>e.querySelector('b').textContent)),[month[0][1]+'%',month[29][1]+'%']);
-  assert.ok(!(await page.locator('.lp-line .lp-scale').textContent()).includes('2026-'));
+  // no ISO date anywhere but in a link: the owner's own short date, in source names and tables too
+  const seen=await page.locator('.lp-page').innerText();
+  assert.equal(seen.replace('/2026-11-15/','').match(/\d{4}-\d\d-\d\d/),null);assert.ok(seen.includes('AI visibility, Nov 15')&&seen.includes('Since Nov 14.'),seen);
+  assert.deepEqual(await page.locator('.lp-metrics .lp-body small').allTextContents(),['down 11 in 30 days','up 0.4 in 7 days','no change in 7 days']);
+  assert.ok(await page.locator('.lp-own td').first().evaluate(e=>e.textContent==='Larkspur'&&+getComputedStyle(e).fontWeight>=600));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await ready(page);if(shots)await page.screenshot({path:`${shots}/numbers-${tag}.png`,fullPage:true});
   // no content yet: what it waits for and one button at most, never "Last refreshed"

@@ -18,10 +18,10 @@
 .lp-page table{width:100%;border-collapse:collapse;text-align:left;line-height:1.4;font-variant-numeric:tabular-nums}
 .lp-block th,.lp-block td{padding:9px 8px;vertical-align:top;border-bottom:1px solid var(--border);min-width:80px}
 .lp-block th{color:var(--muted);font-weight:var(--fw-medium);background:var(--sunken)}
-.lp-block.lp-comparison td:first-child{font-weight:var(--fw-strong)}
+.lp-block .lp-own td,.lp-block.lp-comparison td:first-child{font-weight:var(--fw-strong)}
 .lp-metrics .lp-body>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px}
 .lp-metrics .lp-body>div>div{padding:10px;background:var(--sunken);border-radius:12px;color:var(--muted);font-size:var(--fs-xs)}
-.lp-metrics strong{display:block;color:var(--text);font-size:var(--fs-xl);font-variant-numeric:tabular-nums}
+.lp-metrics .lp-body small{font-size:inherit}.lp-metrics strong{display:block;color:var(--text);font-size:var(--fs-xl);font-variant-numeric:tabular-nums}
 .lp-scale span{flex:1;text-align:center}.lp-scale b{display:block;color:var(--text);font-size:var(--fs-sm);font-variant-numeric:tabular-nums}.lp-chart{width:100%;max-height:190px;display:block;color:var(--mint);fill:currentColor}
 /* The chart keeps its shape (320 by 116), so it and its labels share one width: each label sits under its point or bar */
 .lp-chart,.lp-chart+.lp-scale{max-width:524px;margin-inline:auto}

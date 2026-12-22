@@ -14,7 +14,7 @@ Choose **New page** and say what to track in your own words, in any language. Fo
 
 ## What a page is made from
 
-The Machine uses the best source for the subject. The numbers of a service you connected come first, like Rankshift, Trakkr, Stripe or Salesforce. Your messages, notes, appointments and linked records come next. A page about numbers shows them in tables and charts, each with its source. Pages in your browser history are never used.
+The Machine uses the best source for the subject. The numbers of a service you connected come first, like Rankshift, Trakkr, Stripe or Salesforce. Your messages, notes, appointments and linked records come next. A page about numbers shows the newest ones and how they moved, then charts and tables, each with its source. Pages in your browser history are never used.
 
 If there is nothing to show yet, the page says what it waits for, for example **Connect Rankshift to see this.** Connect it there. The page fills in by itself once the first read is done.
 

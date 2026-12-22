@@ -67,10 +67,11 @@ class Pages(unittest.TestCase):
 
     def assert_numbers(self, page):
         self.assertIsNone(page['wait'])
-        trend, now, rivals = page['blocks'][:3]
+        now, trend, rivals = page['blocks'][:3]  # in this order, whatever the model's
         self.assertEqual((trend['type'], trend['title'], len(trend['rows'])), ('line', 'Visibility (%)', 30))
         self.assertEqual(trend['rows'][-1], ['2026-11-15', '12.4'])
-        self.assertIn(['Visibility', '12.4%'], now['rows'])
+        self.assertEqual((now['rows'][0], now['moved']), (['Visibility', '12.4%'], [[0, 30]] * 3))
+        self.assertEqual(rivals['own'], 1)
         self.assertEqual((rivals['columns'], rivals['rows']),
                          (['Brand', 'Average'], [['Rival One', '30.0%'], ['Example Tools', '12.4%'], ['Rival Two', '5.0%']]))
         for block in page['blocks']:
@@ -183,13 +184,23 @@ class Figures(unittest.TestCase):
         row = dict(id=5, account_id='trakkr', kind='trakkr.trend', occurred_at='2026-11-15', body=TREND, metadata={'brand': 'Us', 'from': '2026-10-17'})
         day = dict(row, id=4, kind='trakkr.day', metadata={'brand': 'Us'},
                    body='Visibility score: 42.3 of 100\nPresence: 31.0% of AI answers mention it\nMentions: 1,120 across 5 AI models\nA line without numbers: here')
-        now, trend, rivals, models, cited = page_figures.read([row, day]).values()
+        now, trend, rivals, cited, models = page_figures.read([row, day]).values()
         self.assertEqual(now['rows'], [['Visibility score', '42.3'], ['Presence', '31.0%'], ['Mentions', '1,120']])
         self.assertEqual(now['sources'], [4])
         self.assertEqual((trend['title'], trend['rows'][0]), ('Visibility score by day', ['2026-11-13', '40.0']))
         self.assertEqual(models['rows'][0], ['ChatGPT', '50.0'])
         self.assertEqual(rivals['rows'], [['Rival, Inc', '61.0'], ['Us', '41.3'], ['Rival Two', '20.4']])
         self.assertEqual((cited['columns'], cited['rows'][0]), (['Name', 'Citations'], ['example.org', '1,246']))
+
+    def test_how_the_numbers_moved(self):
+        def day(n, body):
+            return dict(id=n, account_id='rankshift', kind='rankshift.day', occurred_at=f'2026-11-{n:02}T00:00:00+00:00', body=body, metadata={'brand': 'Us'})
+        trend = dict(day(15, 'Visibility by day: 2026-10-17 23.9%, 2026-11-15 12.4%\nAverage visibility: 16.5%'), id=99, kind='rankshift.trend', metadata={'brand': 'Us', 'from': '2026-10-17'})
+        new = day(15, 'Visibility: 12.4%\nShare of voice: 3.1%\nCitation rate: 6.2%\nMentions: 40')
+        old = [day(9, 'Share of voice: 2.7%\nCitation rate: 6.2%'), day(14, 'Mentions: 90')]
+        now = page_figures.read([trend, new], [new, *old])['f1']
+        # its series first, else its oldest day; a single day back says nothing
+        self.assertEqual(now['moved'], [[-12, 30], [0.4, 7], [0, 7], None])
 
     def test_every_service_with_numbers_can_be_offered(self):
         self.assertEqual(page_figures.SERVICES, tuple(s for s in services.SERVICES if any(r['service'] == s and r['figures'] for r in kinds.KINDS.values())))
