@@ -6,7 +6,7 @@ const {chromium}=await import('./browser.mjs');
 
 // Pages (living_pages): its own sidebar item, a page changed by saying it and by hand, what it says when it can't, and
 // nothing under the field at the bottom, on a phone and a computer, light and dark, from mocked answers. Off: nothing.
-const dashboard=await dashboardPage();
+const dashboard=(await dashboardPage()).replace('__BASE__','/');  // its links are #pages/<number>
 const shots=process.env.SHOTS;if(shots)await mkdir(shots,{recursive:true});
 const brand={'/brand/avatar.png':'app-icon-192.png','/brand/avatar-blink.png':'avatar-blink.png','/brand/favicon-32.png':'app-icon-192.png','/brand/thinking.webp':'thinking.webp'};
 const at=new Date(Date.now()-42*60000).toISOString(),days=Array.from({length:30},(_,i)=>new Date(Date.UTC(2026,9,17+i)).toISOString().slice(0,10));

@@ -42,7 +42,7 @@ const pgChart=b=>html`<p class="pg-lead">${pgMoved(b.change,b.unit,b.good,true)}
  ${b.starts?html`<p class="pg-wait">${t('Its numbers start on {}.',closeDay(b.starts))}</p>`:''}`;
 function pgPlot(box){const b=pgBlock(box.dataset.plot),w=box.clientWidth,h=w<500?196:246;if(!b||!w)return;
  const all=b.series.flatMap(s=>s.values).filter(v=>v!=null),top=Math.max(...all),n=b.days_shown.length,unit10=10**Math.floor(Math.log10(top/3||1)),step=[1,2,2.5,5,10].map(x=>x*unit10).find(x=>x*4>=top)||top||1,ticks=[];for(let v=0;ticks.length<2||v-step<top;v+=step)ticks.push(v);
- const say=v=>v.toLocaleString(DL)+b.unit,L=12+7*Math.max(...ticks.map(v=>say(v).length)),R=8,T=18,B=24,x=i=>L+(w-L-R)*(n>1?i/(n-1):.5),y=v=>T+(h-T-B)*(1-v/ticks.at(-1)),day=i=>closeDay(b.days_shown[i]);
+ const say=v=>v.toLocaleString(DL)+b.unit,L=14+8*Math.max(...ticks.map(v=>say(v).length)),R=8,T=18,B=24,x=i=>L+(w-L-R)*(n>1?i/(n-1):.5),y=v=>T+(h-T-B)*(1-v/ticks.at(-1)),day=i=>closeDay(b.days_shown[i]);
  const at=[0,...n>4?[Math.round((n-1)/2)]:[],n-1].filter((v,i,a)=>a.indexOf(v)===i);
  setHTML(box,html`<svg width="${w}" height="${h}" role="img" aria-label="${pgName(b)}" tabindex="0">${ticks.map(v=>html`<path d="M${L} ${y(v)}H${w-R}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${say(v)}</text>`)}
  ${at.map((i,k)=>html`<text x="${x(i)}" y="${h-4}" text-anchor="${n===1?'middle':k===0?'start':i===n-1?'end':'middle'}">${day(i)}</text>`)}
