@@ -14,6 +14,13 @@ NOTES = ('', 'Result saved. The service itself executed nothing.',
          'Result saved; the confirmed step went through, so the card is done.')
 
 
+def action(arguments):
+    try:
+        return json.loads(arguments or '{}').get('action')
+    except (ValueError, AttributeError):
+        return None
+
+
 def ends(kind, arguments, output):
     """True: the run is finished with this call. False: the model must read the answer first. None: a lookup, neither."""
     try:
@@ -22,10 +29,6 @@ def ends(kind, arguments, output):
         return False  # words after the answer: a remark, or cut
     if not isinstance(answer, dict) or answer.get('error'):
         return False
-    try:
-        action = json.loads(arguments or '{}').get('action')
-    except (ValueError, AttributeError):
-        return None
-    if action not in kind.ends_with:
+    if action(arguments) not in kind.ends_with:
         return None
     return set(answer) <= FIELDS and answer.get('status') in SAVED and (answer.get('note') or '') in NOTES

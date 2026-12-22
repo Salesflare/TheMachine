@@ -23,7 +23,7 @@ EFFORT = {'gpt-6-luna': 'none', 'gpt-6.1-terra': 'low'}  # what Included AI's ow
 # List prices, $ per million tokens: input, cache write, cache read, output (2026-12-22; Anthropic's price page, OpenAI's as the
 # owner's side gave them). A model that isn't here can't be called under a stop in dollars
 PRICES = {'claude-opus-5-5': (4, 5, .20, 20), 'claude-sonnet-5-6': (2, 2.5, .10, 10),
-          'gpt-6-luna': (.10, .125, .01, .50), 'gpt-6.2-sol': (2, 2.5, .10, 10), 'gpt-6.1-sol': (2, 2.5, .20, 10), 'DeepSeek-V4-Pro': (2, 2, 2, 10)}  # the last two: at or above what we found
+          'gpt-6-luna': (.10, .125, .01, .50), 'gpt-6.2-sol': (2, 2.5, .10, 10), 'gpt-6.1-sol': (2, 2.5, .20, 10), 'gpt-6.1-terra': (1, 1.25, .05, 5), 'DeepSeek-V4-Pro': (2, 2, 2, 10)}  # the last three: at or above what we found
 
 
 def dollars(model, fresh, written, read, output):
