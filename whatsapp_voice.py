@@ -313,6 +313,8 @@ def heard(db, row, event_id, size, length, text, stamp, run=(None, None)):
 def ready(config, run=openclaw_cli.try_run):
     """Whether OpenClaw has an audio provider that can write a clip down (its audio providers list). Raises
     openclaw_cli.SlotBusy when another `openclaw` command runs: not known yet, asked again on a later step."""
+    if voice_input.direct(config, picked=False):
+        return True
     try:
         result = run([str(config.get('openclaw') or 'openclaw'), 'infer', 'audio', 'providers', '--json'],
                      capture_output=True, text=True, timeout=90)
@@ -330,7 +332,18 @@ def transcribe(config, path, run=openclaw_cli.try_run, seen=None):
     stderr), so why is never guessed from words: the worker tells a provider that is down from one bad clip by
     whether different clips fail in a row (whatsapp_images_app.whatsapp_voice_take). seen: a dict that gets the
     provider and model OpenClaw says answered. Raises openclaw_cli.SlotBusy when another `openclaw` command runs: never
-    asked, so no miss counted (the worker tries again on a later step)."""
+    asked, so no miss counted (the worker tries again on a later step). Straight to OpenAI where that is the same
+    (voice_input.direct): sent once, and None when it fails, never through OpenClaw as well."""
+    way = voice_input.direct(config, picked=False)
+    if way:
+        from machine.engine import hearing
+        try:
+            text = hearing.written(way, Path(path).read_bytes(), 'ogg', timeout=TIMEOUT)
+        except (hearing.Failed, OSError):
+            return None
+        if isinstance(seen, dict):
+            seen.update(provider=way.provider, model=way.model)
+        return file_text.tidy(voice_input.clean(text), TEXT_LIMIT)
     command, low = voice_input.lowered([str(config.get('openclaw') or 'openclaw'), 'infer', 'audio', 'transcribe',
                                         '--file', str(path), '--json'])
     try:

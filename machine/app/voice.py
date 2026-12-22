@@ -109,7 +109,7 @@ class VoiceApp:
         if name in ('voice_status', 'voice_prefs'):
             view = self.voice_view(prefs, check=bool(args.get('settings')) or name == 'voice_prefs')
             if args.get('warm'):   # the mic was tapped: the engine in use loads while the owner talks
-                if view['use'] == 'openai':
+                if view['use'] == 'openai' and not voice_input.direct(self.config):
                     self.dictation_openai.warm()
                 elif view['use'] == 'local':
                     self.dictation.warm(prefs['model'])
@@ -148,6 +148,8 @@ class VoiceApp:
         local_ready = self.dictation.ready(prefs['model'])
         if engine == 'openai':
             try:
+                if voice_input.direct(self.config):  # nothing to load first, and no second way: it may have been heard
+                    return voice_input.openai_transcribe(self.config, self.dictation.root / 'clips', frames, prefs['language']), 'openai'
                 try:
                     return self.dictation_openai.transcribe(frames, prefs['language'], timeout=30 + seconds), 'openai'
                 except ValueError:   # it couldn't start or answer: the CLI, which also says why
