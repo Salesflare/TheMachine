@@ -158,11 +158,13 @@ def _open(call, timeout):
     return urllib.request.build_opener(NoRedirect(), *([urllib.request.ProxyHandler({})] if here else [])).open(call, timeout=timeout)
 
 
-def run(config, text, model=None, thinking=None, timeout=120, usage=None, on_text=None, opener=None):
+def run(config, text, model=None, thinking=None, timeout=120, usage=None, on_text=None, opener=None, work=None):
     """One turn's reply text. Raises Down (nothing answered: OpenClaw's path) or help_chat.Unavailable (its answer had
-    begun, or may be on its way: never sent again)."""
+    begun, or may be on its way: never sent again). work: what it is for, one word, said to Included AI only."""
     try:
         url, body, headers = request(config, text, model, thinking)
+        if work and str(model or models.openclaw_model(config)).startswith(models.INCLUDED + '/'):
+            headers['x-machine-purpose'] = work
         if _rests.get(url, 0) > time.monotonic():
             raise Down('resting')
         if not _free.acquire(blocking=False):
