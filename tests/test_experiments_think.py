@@ -230,6 +230,27 @@ class Thinking(Brand):
         self.assertTrue(self.look().startswith('ex_'))
         self.assertEqual(self.model.count('correct'), 1)
 
+    def test_a_claim_the_own_pages_say_in_other_words_stays(self):
+        self.turn('on')
+        self.data()
+        said = {'claim': 'We fit small teams', 'own_pages_say': 'For teams of 2 to 50', 'misleads': False}
+        self.model.wrong = [[said, {'claim': 'Ten awards', 'own_pages_say': '', 'misleads': True}], [said]]
+        self.assertTrue(self.look().startswith('ex_'))
+        self.assertEqual(self.model.count('correct'), 1)
+
+    def test_a_claim_in_the_title_goes_too(self):
+        page = {'title': 'Power flushing by Acme', 'text': 'x' * 500, 'topic': 't'}
+        fixed = think.corrected('Acme', page, ['Power flushing'], 'acme.example', lambda text: json.dumps({'title': 'Cold radiators', 'text': 'y' * 500}))
+        self.assertEqual((fixed['title'], fixed['text'], fixed['topic']), ('Cold radiators', 'y' * 500, 't'))
+        self.assertEqual(think.corrected('Acme', page, [], 'acme.example', lambda text: json.dumps({'text': 'y' * 500}))['title'], page['title'])
+
+    def test_taking_a_claim_out_may_take_two_goes(self):
+        self.turn('on')
+        self.data()
+        self.model.wrong = [['It has 10,000 customers'], ['Many customers'], []]
+        self.assertTrue(self.look().startswith('ex_'))
+        self.assertEqual(self.model.count('correct'), 2)
+
     def test_a_page_that_stays_unproven_means_no_proposal(self):
         self.turn('on')
         self.data()
@@ -253,6 +274,11 @@ class Company(Brand):
         self.data()
         with self.store.connect() as db:
             return think.site('Acme Tools', *questions.site(db, self.app.config, 't', 'Acme Tools'), goal.get('text', ''), {'Rival One'})
+
+    def test_a_brand_with_an_ampersand_has_its_site(self):
+        for domain in ('saltandpine.example', 'saltpine.example', 'salt-and-pine.example'):
+            self.assertEqual(think.site('Salt & Pine', '', {domain, 'other.example'}, '', []), domain)
+        self.assertEqual(think.site('Salt & Pine', '', {'and.example', 'pine.example'}, '', []), '')
 
     def test_only_the_brands_own_site(self):
         mail = lambda address, boundary: {'id': 'm:' + address, 'service': 'gmail', 'boundary': boundary, 'email': address}
