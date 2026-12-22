@@ -5,6 +5,7 @@
 Per version, on a copy of its own: a cold build, then builds after 100 new mails and after a merge of two people (a build
 after nothing changed is no case: the graph worker skips it, GRAPH_KEEP_SECONDS), REPEATS times over (medians). After each step its Graph must equal today's on the same rows."""
 import json
+import os
 import shutil
 import statistics
 import subprocess
@@ -75,8 +76,11 @@ def main():
             shutil.rmtree(folder, ignore_errors=True)
             shutil.copytree(made, folder)
             for step, what in enumerate(('cold', 'mail', 'merge')):
+                meant = os.environ.get('GRAPH_VECTORS') == '1' and __import__('vectors')
                 if what in ('mail', 'merge'):
                     python(CHANGE.format(here=str(HERE), folder=str(folder), what=what, step=run * 10 + step))
+                if meant:
+                    meant.fill(folder / 'events.sqlite')
                 found = built(folder, version)
                 times.setdefault((what, version), []).append(found)
                 if run == 0:

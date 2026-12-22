@@ -26,11 +26,20 @@ def ready(home):
         import data
         data.clock()
         size = json.loads((Path(home) / 'made.json').read_text())['size']
-        return types.SimpleNamespace(NOW=data.NOW, CONFIG=data.config(home, size))
+        return types.SimpleNamespace(NOW=data.NOW, CONFIG=meaning(data.config(home, size)))
     import graph_equality
     import timeutil
     timeutil.pin(graph_equality.NOW)
+    graph_equality.CONFIG = meaning(graph_equality.CONFIG)
     return graph_equality
+
+
+def meaning(config):
+    """GRAPH_VECTORS=1: with search by meaning on (vectors.py makes the vectors)."""
+    if os.environ.get('GRAPH_VECTORS') != '1':
+        return config
+    import vectors
+    return {**config, 'embeddings': vectors.SETTINGS}
 
 
 def database(folder):

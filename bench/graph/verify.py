@@ -8,6 +8,7 @@ before included); a copy taken just before is emptied of its Graph and built fro
 two must agree in every table a build writes, floats to the last bit. Each build is a process of its own."""
 import datetime as dt
 import json
+import os
 import random
 import shutil
 import subprocess
@@ -268,6 +269,10 @@ def main():
             if not db.execute("SELECT 1 FROM sqlite_master WHERE name='share_threads'").fetchone():
                 db.executescript(shared_graph.SCHEMA)
     now, undo, bad, log = h.NOW, [], 0, []
+    meaning = os.environ.get('GRAPH_VECTORS') == '1'
+    if meaning:
+        import vectors
+        vectors.fill(store.path)
     ran(store.path, version, now.isoformat())
     empty, reached = 0, {}
 
@@ -278,7 +283,7 @@ def main():
             seen = {'live rows': count('SELECT count(*) FROM events WHERE history=0'), 'history rows': count('SELECT count(*) FROM events WHERE history=1'),
                     'project links': count("SELECT count(*) FROM graph_events WHERE node_id LIKE 'project:%'"), 'put on projects': count('SELECT count(*) FROM event_projects'),
                     'decisions': count('SELECT count(*) FROM decisions'), 'judged': count('SELECT count(*) FROM share_threads'),
-                    'asked': count('SELECT count(*) FROM graph_same'), 'only called': count("SELECT count(*) FROM graph_nodes WHERE json_extract(info,'$.call_only') IS NOT NULL"),
+                    'asked': count('SELECT count(*) FROM graph_same'), 'probable': count('SELECT count(*) FROM graph_events WHERE probable=1'), 'unnamed': count('SELECT count(*) FROM graph_unnamed'), 'only called': count("SELECT count(*) FROM graph_nodes WHERE json_extract(info,'$.call_only') IS NOT NULL"),
                     **{'joined by ' + str(r[0]): r[1] for r in db.execute("SELECT json_extract(j.value,'$.by'),count(*) FROM graph_nodes n,json_each(n.info,'$.joined') j GROUP BY 1")}}
         for k, n in seen.items():
             reached[k] = max(n, reached.get(k, 0))
@@ -304,6 +309,8 @@ def main():
         if alive:  # reviewed, as on a Machine they came in on: an old one nobody reviewed becomes history as a store opens
             with store.connect() as db:
                 db.execute('UPDATE events SET analyzed_version=version WHERE history=0')
+        if meaning:
+            vectors.fill(store.path)
         fresh = h.scratch(store, folder / 'scratch')
         with fresh.connect() as db:  # and nothing a version kept
             for table in ('graph_day_parts', 'graph_day_edits', 'graph_day_links', 'graph_day_own'):
