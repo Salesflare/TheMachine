@@ -1071,8 +1071,11 @@ class ViewsStore(ConversationStore):
         pre=self.card_reads(db,cards)
         pre['areas']=todo_areas.areas(getattr(self,'accounts',None) or [])
         replies = sent_echo.todo_replies(db, [c['id'] for c in cards if c['status'] in todo_states.OPEN])
+        checking = {r['job_id'] for r in preparation_state.checking(db)}
         for suggestion in cards:
             job=found.get(suggestion['id'])
+            if job and job['job_id'] in checking and suggestion['status'] == 'prepared':  # its draft shows before Slack is read (draft_first.py)
+                suggestion['checking'] = i18n.t('Still checking Slack')
             if reply := replies.get(suggestion['id']):
                 if reply['todo_state'] == 'checking':
                     suggestion['conversation_reply'] = {**reply, 'text': i18n.t('Sent. Checking if this is done…')}

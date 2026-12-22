@@ -41,6 +41,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'draft-before-slack', 'date': '2026-12-23', 'weight': 2, 'title': 'Your draft shows right away',
+     'text': 'When you press Do it, I show the draft while I still check Slack. If something there changes it, I update it, unless you already edited or sent it.',
+     'art': 'chats'},
     {'id': 'draft-on-open', 'date': '2026-12-23', 'weight': 2, 'flag': 'draft_on_open', 'title': 'The draft is there when you open it',
      'text': 'Open a to-do that waits for your reply and I write the draft right away. You read it, change it and send it yourself.',
      'art': 'opened'},

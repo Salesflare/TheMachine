@@ -25,6 +25,7 @@ import i18n
 import meeting_prep
 from preparation_state import provider_wait_note
 from machine import action_basis, names as display_names
+from machine.app import draft_first
 from machine.browser import PREPARING_DRAFT, PREPARING_THINKING, preparation_steps, run_tab, same_browser
 from machine.cards import CHAT_HANDLE, blocker_questions
 from machine.delivery.push import NOTICE_DECISION
@@ -412,7 +413,7 @@ class CardChatApp:
                           'private_context': (i18n.t('Private note via {}', name) if name else
                                               i18n.t('Private note via a connected AI') if note['connection_id'] else i18n.t('Private file'))})
         loose = []  # notes saved before that: one a quick pick glued to its question comes apart below (chat_unglued)
-        for r in db.execute("SELECT id,choice,feedback,source,created_at FROM decisions WHERE suggestion_id=? AND (source IN ('dashboard','telegram','fleet','expiry','placed','intercom','intercom_replies','notion','linear','todoist','ticktick','ms_todo','google_tasks','handled','plan','correction') OR source LIKE 'ai:%' OR id LIKE 'outcome-wait:%' OR id LIKE 'done-check:%' OR id LIKE 'result-check:%' OR id LIKE 'still-owed:%' OR id LIKE 'wrote-again:%') "
+        for r in db.execute("SELECT id,choice,feedback,source,created_at FROM decisions WHERE suggestion_id=? AND (source IN ('dashboard','telegram','fleet','expiry','placed','intercom','intercom_replies','notion','linear','todoist','ticktick','ms_todo','google_tasks','handled','plan','correction') OR source LIKE 'ai:%' OR id LIKE 'outcome-wait:%' OR id LIKE 'done-check:%' OR id LIKE 'slack-check:%' OR id LIKE 'result-check:%' OR id LIKE 'still-owed:%' OR id LIKE 'wrote-again:%') "
                             'ORDER BY rowid', (suggestion_id,)):
             at, via = chat_ms(r['created_at']), (' in Telegram' if r['source'] == 'telegram' else '')
             if r['source'] == 'expiry':  # its moment passed (Store.expire_passed); Undo takes this back like a tap
@@ -452,6 +453,9 @@ class CardChatApp:
                 continue
             if result_checks.chat_line(r):  # what came was checked against what was agreed; the verdict is its text (result_checks.py)
                 owner.append({'kind': 'event', 'text': clamp(r['feedback'], 200), 'at': at})
+                continue
+            if came := draft_first.chat_line(r):  # what came in while the draft was in the owner's hands (draft_first.py)
+                owner.append({'kind': 'event', 'text': clamp(came, 300), 'at': at})
                 continue
             if done_checks.chat_line(r):  # its page was read before it came back: not there yet, or couldn't open it
                 owner.append({'kind': 'event', 'text': clamp(r['feedback'], 200), 'at': at})
