@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 45
+SCHEMA_VERSION = 46
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -66,10 +66,11 @@ MIGRATIONS = {
     43: 'try_log and try_state: Try next\'s picks and answers, its off switch and holdout group (machine/app/try_next.py), new tables, empty',
     44: 'inbox_areas: the owner\'s own Work or Personal per Inbox conversation (machine/store/inbox_areas.py), a new table, empty',
     45: 'seal_backfills: the seal guards in place over columns sealed through, by hash (message_seal.py), a new table, empty',
+    46: "ai_questions and ai_question_days: an AI visibility service's numbers per question, for experiments (machine/experiments/questions.py), new tables, empty",
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = 'b67f2532d2b6b4847b84eb79fb1f2f5c260c51026924c339d3151b7469160115'
+TABLES_DIGEST = '067e7124f9689279a14ab2f7e38f15f3ff9d22ad3efe8179bb48882c30e976a3'
 
 
 def tables_digest(names):

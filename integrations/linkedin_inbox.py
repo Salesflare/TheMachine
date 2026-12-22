@@ -969,8 +969,8 @@ def prior_send(token):
     entries, damaged=send_entries()
     resolved = False
     for e in reversed(entries_of(entries, token)):
-        if e.get('result') == 'reply-not-written':
-            resolved = True  # pre-POST check returned definitively; a later owner click can try again
+        if e.get('result') in ('reply-not-written', 'failed'):
+            resolved = True  # not written, or refused by LinkedIn: nothing went, so the owner's new approval can try again
         elif e.get('result') == 'intent' and resolved:
             resolved = False
             continue
@@ -1272,7 +1272,7 @@ def cmd_verify(a):
     if done:
         print(json.dumps({'found': True, 'message': done.get('message'), 'via': 'log'}))
         return
-    intent = next((e for e in mine if e.get('result') == 'intent'), None)
+    intent = next((e for e in reversed(mine) if e.get('result') == 'intent'), None)  # the last try's
     if not intent:
         print(json.dumps({'found': False, 'attempted': None, 'history_damaged': damaged}))
         return

@@ -120,6 +120,40 @@ class Wake(unittest.TestCase):
             self.assertEqual(app.action_step(transport, replies=False), 'sent')
             self.assertEqual(sent, ['First', 'First', 'Second', 'Automated fixture'])
 
+    def test_a_held_follow_up_lets_other_conversations_go_and_keeps_its_own_in_order(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app, event = setup(folder)
+            app.store.commit_page('li', {}, [{
+                'account_id': 'li', 'source_id': 'other-fixture', 'kind': 'linkedin.message', 'occurred_at': now(),
+                'title': 'Other conversation', 'body': 'And you?', 'deleted': False,
+                'metadata': {'conversation_id': CONVERSATION.replace('THREAD', 'OTHER'), 'chat_name': 'Other conversation', 'from_me': False,
+                             'sender_display': 'Other contact'}}])
+            with app.store.connect() as db:
+                other = db.execute("SELECT id FROM events WHERE source_id='other-fixture'").fetchone()[0]
+            approve(app, event, 'held', 'Follow-up')
+            approve(app, event, 'behind', 'Behind it')
+            approve(app, other, 'free', 'Other')
+            held_job, sent, holding = jobs(app)[0]['id'], [], [True]
+
+            class Transport:
+                def preflight(self, action):
+                    pass
+
+                def send(self, action, job):
+                    sent.append(action['body'])
+                    return {'message_id': 'urn:li:msg_message:' + job['id']}
+
+            later = '2999-01-01T00:00:00+00:00'
+            for rule in ('held_until', 'paused_send'):
+                holding[0] = True
+                with patch.object(action_runs.follow_ups, rule, lambda db, job, at: later if holding[0] and job == held_job else None):
+                    if rule == 'held_until':
+                        self.assertEqual(app.action_step(Transport(), replies=True), 'sent')
+                    self.assertEqual(sent, ['Other'])
+                    self.assertEqual([app.action_step(Transport(), replies=True) for _ in range(3)], ['waiting'] * 3)
+            self.assertEqual([app.action_step(Transport(), replies=True) for _ in range(3)], ['sent', 'sent', None])  # as soon as it ends
+            self.assertEqual(sent, ['Other', 'Follow-up', 'Behind it'])
+
 
 class WarmTab(unittest.TestCase):
     cdp = 'http://127.0.0.1:19001'

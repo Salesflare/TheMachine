@@ -26,13 +26,14 @@ async function msgRoute({ev,title,raw,local,run,docked,read}){const d=$('#email-
  if(v)return view();
  if(shown)d.close();lazyRun('replywin',()=>openReply(first.event_id))}
 const replyReady=id=>Promise.all(['compose','kept','replyctx','replybox','replymore','replymail','replygm','replyin','replyattach','replyinfo','pushed','msgview','mailtext','rx','msgcall','msgticks','threadend'].map(lazyPart).concat(lazyPart('emailframe').then(()=>originals.get('event='+id)||eventsFor('event='+id,{ids:[id]}))));
-// Draft it for me, a small ✨: beside a chat's box (replyChat puts it in the pill), in an email's toolbar
+// Draft it for me, a small ✨: beside a chat's box (replyChat puts it in the pill), in an email's toolbar. A draft that
+// comes back after its window closed is dropped (b is gone then): the box may be another conversation's by now
 function replyAsk(d,id,mail){const b=make('button',{type:'button',class:'reply-draft',id:'send-draft','aria-label':t('Draft it for me'),title:t('Draft it for me')});
  setHTML(b,html`<svg viewBox=".5 -1.25 24 24" aria-hidden="true"><path d="M12 3.5 13.8 9 19.5 11 13.8 13 12 18.5 10.2 13 4.5 11 10.2 9z"/><path d="M18.5 3v4M16.5 5h4"/></svg>`);
  mail?$('#send-rich .mail-tools').prepend(b):$('#send-body-label').before(b);d.addEventListener('close',()=>b.remove(),{once:true});
  b.onclick=async()=>{b.disabled=b.ariaBusy=true;$('#send-error').textContent='';
-  try{const x=await sharePost('message_reply',{event:id,draft:true});sendDraft.body=x.body;if(mail)mailLoad(x.body);else{$('#send-body').value=x.body;$('#send-body').dispatchEvent(new Event('input'))}}
-  catch(e){errCaught(e);$('#send-error').textContent=e.message}b.disabled=b.ariaBusy=false}}
+  try{const x=await sharePost('message_reply',{event:id,draft:true});if(!b.isConnected)return;sendDraft.body=x.body;if(mail)mailLoad(x.body);else{$('#send-body').value=x.body;$('#send-body').dispatchEvent(new Event('input'))}}
+  catch(e){errCaught(e);if(b.isConnected)$('#send-error').textContent=e.message}b.disabled=b.ariaBusy=false}}
 // A window's head as a chat app's (a chat's, an email's: replyMail): who's photo (else their initials) with the channel's
 // mark on it, the title, a line under it. All of it one button, as WhatsApp's: a tap anywhere on the head opens
 // Conversation info (events-pushed.js), where their page is.
@@ -42,7 +43,7 @@ function replyHead(h,s,title,sub){
 // so it gets it back.
 function replyChat(d,s){const h=$('#send-title'),name=h.textContent,label=$('#send-body-label'),pill=make('div',{class:'reply-pill'});
  replyHead(h,s,name,ciKind(s));
- const had=document.activeElement===$('#send-body');label.before(pill);pill.append(...[$('#send-draft'),label].filter(Boolean));if(had)$('#send-body').focus();
+ const had=document.activeElement;label.before(pill);pill.append($('#send-draft')||'',label);had?.focus();
  d.addEventListener('close',()=>{h.textContent=name;pill.replaceWith(label)},{once:true})}
 const replyDial=path=>html`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="${path}"/></svg>`;
 function replyMenuButton(label,art){const b=make('button',{type:'button',role:'menuitem'});setHTML(b,art);b.append(label);return b}

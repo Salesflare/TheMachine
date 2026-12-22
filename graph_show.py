@@ -90,16 +90,8 @@ def show_name(db, node_id):
         db.execute('UPDATE graph_nodes SET name=? WHERE id=?', (named[0][:200], node_id))
 
 
-def show_rename(db, node_id, done):
-    """After graph.rename: the new name on its node; a project renamed into another one is that one from now on (its
-    people and links go along)."""
-    if done.get('merged'):
-        old, new = str(node_id), done['node_id']
-        db.execute('UPDATE OR IGNORE graph_links SET b=? WHERE b=?', (new, old))
-        db.execute('UPDATE OR IGNORE graph_links SET a=? WHERE a=?', (new, old))
-        db.execute('DELETE FROM graph_links WHERE a=? OR b=?', (old, old))
-        db.execute('DELETE FROM graph_nodes WHERE id=?', (old,))
-        return
+def show_rename(db, node_id):
+    """After graph.rename: the new name on its node."""
     if db.execute("SELECT 1 FROM graph_nodes WHERE id=? AND kind='person'", (str(node_id),)).fetchone():
         show_person_edit(db, node_id, {'name'})
     else:

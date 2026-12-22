@@ -52,7 +52,10 @@ try{
   const rows=await page.locator('#ai-official>div').allInnerTexts();
   assert.equal(rows.length,3);assert.match(rows[0],/ChatGPT/);assert.match(rows[1],/Claude/);assert.match(rows[2],/Le Chat/);
   assert.deepEqual(await page.locator('#ai-official>div').evaluateAll(ds=>ds.map(d=>d.dataset.aiApp)),['chatgpt','claude','le-chat']);
-  assert.equal(await page.locator('#ai-official>div>svg.ai-mark').count(),3,'a mark on each row');
+  // each row wears its brand's own one-color mark from the shared set (dashboard/logos/mono/), not one drawn here
+  assert.deepEqual(await page.locator('#ai-official>div>.ai-mark').evaluateAll(ms=>ms.map(m=>[...m.classList].find(c=>c.startsWith('via-')&&c!=='via-ico'))),
+   ['via-openai','via-claude','via-mistral'],'a mark on each row');
+  assert.match(await page.locator('#ai-official .via-mistral').evaluate(m=>getComputedStyle(m).maskImage||getComputedStyle(m).webkitMaskImage),/logos\/mono\/mistral\.svg/);
   const le=page.locator('#ai-official a[data-ai-lechat]');
   assert.equal(await le.innerText(),'Add in Le Chat');assert.equal(await le.getAttribute('href'),LE_CHAT);assert.equal(await le.getAttribute('target'),'_blank');
   assert.equal(await le.getAttribute('data-ai-lechat'),SHARED,'it copies the shared address');

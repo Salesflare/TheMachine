@@ -98,6 +98,17 @@ class MobileShellTest(unittest.TestCase):
         self.assertIn('let type = Self.fileType(p)', swift)
         self.assertIn('$0.conforms(to: .data) && !$0.conforms(to: .url)', swift)
         self.assertIn('Self.fileName(p.suggestedName ?? "file", ut?.preferredFilenameExtension)', swift)
+        # iOS: two shares before the app opens are both there. Each keeps a folder of its own (Shared/ShareBox.swift, run by
+        # ios.yml's tests/ShareBoxTest.swift); the extension deletes nothing, and the app takes them only for a page that is in
+        self.assertNotIn('removeItem', swift)
+        self.assertIn('finish(ok: box.keep(dir, text: text, files: files))', swift)
+        plugin = (MOBILE / 'ios/App/App/MachineShellPlugin.swift').read_text()
+        page = plugin[plugin.index('private func onMachinePage('):]
+        self.assertLess(page.index('guard let webView = bridge?.webView'), page.index('ShareBox.shared()?.next()'))
+        self.assertEqual(plugin.count('ShareBox.shared()?.next()'), 1)
+        self.assertIn('tests/ShareBoxTest.swift', (MOBILE.parent / '.github/workflows/ios.yml').read_text())
+        self.assertEqual((MOBILE / 'ios/App/App.xcodeproj/project.pbxproj').read_text()
+                         .count('ShareBox.swift in Sources */ = {isa = PBXBuildFile'), 2)  # the app and the extension
 
     def test_exact_pins(self):
         pkg = json.loads((MOBILE / 'package.json').read_text())

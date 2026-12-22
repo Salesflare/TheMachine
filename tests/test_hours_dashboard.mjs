@@ -122,9 +122,15 @@ try{
  await page.reload();await navClick(page.locator('#open-settings'));await page.locator('#settings-tabs [data-settings-tab="notify"]').click();
  await page.locator('#hours-morning').fill('08:45');
  assert.match(await page.locator('#hours-digest-note').textContent(),/^Morning digest moved to 9:15\sAM, after snoozes land\.$/);
+ // Typed digit by digit the field passes through 01:00 on the way to 10:00: the digest keeps its half hour after the
+ // snoozes, and goes back with them
  locale=null;
  await page.reload();await navClick(page.locator('#open-settings'));await page.locator('#settings-tabs [data-settings-tab="notify"]').click();
- await page.locator('#hours-morning').fill('08:45');
+ {const box=page.locator('#hours-morning'),times=()=>page.evaluate(()=>[document.querySelector('#hours-morning').value,document.querySelector('#hours-digest').value,document.querySelector('#hours-digest-note').textContent]);
+  await box.focus();await page.keyboard.press('1');assert.deepEqual(await times(),['01:00','08:30','']);
+  await page.keyboard.press('0');assert.deepEqual(await times(),['10:00','10:30','Morning digest moved to 10:30, after snoozes land.']);
+  await box.fill('08:00');assert.deepEqual(await times(),['08:00','08:30','']);await box.blur()}
+ await page.locator('#hours-morning').fill('08:45');await page.locator('#hours-morning').blur();
  await page.locator('#hours-morning').fill('08:15');
  assert.equal(await page.locator('#hours-digest').inputValue(),'09:15');
  await page.locator('#hours-digest').fill('08:00');
