@@ -108,6 +108,7 @@ pub struct Request<'a> {
     pub may_call: bool, // false: words only, the tools stay in for the cache and for providers that want them with old calls
     pub effort: Option<&'a str>, // "none", "low", "medium", "high" ...; None: the provider's own default
     pub shape: Option<&'a Value>, // JSON Schema of the answer, closed (additionalProperties false, all required), where the provider can hold it to that
+    pub search: bool, // the provider may look on the web itself while it answers; only for those in SEARCHES of machine/engine/route.py
     pub max_output: u64,
     pub cache_key: &'a str,
 }
