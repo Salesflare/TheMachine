@@ -44,7 +44,7 @@ for(const[name,kind,before,after]of sources){
 const [page,files,sw,apps]=read(`
 import json
 from pathlib import Path
-import ai_apps
+from machine.ai import apps as ai_apps
 from machine.web import comments
 from machine.web.serving import dashboard_files
 print(json.dumps([*dashboard_files('token', 'owner', '/'), comments.cleaned('sw.js', Path('sw.js').read_text(encoding='utf-8')),

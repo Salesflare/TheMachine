@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// A suggested routine (routines.py) before Add: Edit and Change when in its ⋯ menu, like any routine (no Try it: Run
+// A suggested routine (machine/routines/core.py) before Add: Edit and Change when in its ⋯ menu, like any routine (no Try it: Run
 // again is on the card), and Run again runs its words now. The button waits while it runs (one run per press), and the
 // new result shows in place of the preview. Add and No thanks stay.
 //   SHOTS=<folder> also saves each step at 390 and 1440, light and dark.

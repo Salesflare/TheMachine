@@ -86,7 +86,7 @@ def readings(case, rng):
 
 
 def app_for(case, path, main):
-    import goals
+    from machine.routines import goals
     from machine.experiments import ledger, questions
     account = {'id': 'numbers', 'service': case['service'], 'boundary': 'work', 'email': ''}
     accounts = [{'id': 'mail', 'service': 'gmail', 'boundary': 'work', 'email': case['email']}, account]

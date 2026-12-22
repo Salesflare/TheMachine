@@ -1,4 +1,4 @@
-"""Where every table of The Machine's database goes in Knowledge for another AI (knowledge.py), or why it stays out.
+"""Where every table of The Machine's database goes in Knowledge for another AI (machine/knowledge/core.py), or why it stays out.
 
 tests/test_knowledge_export.py fails when a module creates a table that is in none of these, so new knowledge can't
 be added without deciding whether the export carries it. The full export (moving.py) carries every table as is."""
@@ -106,7 +106,7 @@ LEFT_OUT = {
                                                                                      'memory_seed_pages', 'memory_seed_state'},
     'a connected AI\'s own private notes on a to-do, for its next visit: kept by the full export': {'todo_private_notes'},
     'earlier versions of the owner\'s notes files (USER.md, MEMORY.md): kept by the full export': {'note_versions'},
-    'goals (goals.py): kept by the full export, not in the knowledge export yet': {'goals', 'goal_evidence', 'goal_runs', 'experiments', 'experiment_steps'},
+    'goals (machine/routines/goals.py): kept by the full export, not in the knowledge export yet': {'goals', 'goal_evidence', 'goal_runs', 'experiments', 'experiment_steps'},
     'an AI visibility service\'s numbers per question, for experiments on goals: kept by the full export': {'ai_questions', 'ai_question_days'},
     'in the owner\'s own GBrain already': {'gbrain_meta', 'gbrain_notes', 'gbrain_pages'},
     'Do it result files kept as records (whole drafts and reports): kept by the full export': {'result_files'},

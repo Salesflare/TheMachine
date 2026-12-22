@@ -144,7 +144,7 @@ def questions_of(app, db, account, brand):
 
 
 def against(metric, own, days):
-    import page_shape
+    from machine.knowledge import page_shape
     newest = max(s[-1][0] for s in metric['series'].values())
     rows = [(s[-1][1], n, page_shape.change(s, days)) for n, s in metric['series'].items() if s[-1][0] == newest]
     return [[n, shown(v, metric['unit']), [*c, metric['unit'], metric['good'] if n == own else ''] if c else ''] for v, n, c in

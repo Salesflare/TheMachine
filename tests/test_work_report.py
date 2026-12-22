@@ -30,7 +30,7 @@ class WorkReport(unittest.TestCase):
     def test_a_routine_run_that_was_ready_or_had_nothing_new_finished_well(self):
         # routines.finish writes 'ready' or 'nothing', never 'ok': counted as failed-only, the daily check said
         # "none finished well" for every Machine whose routines failed twice
-        import routines
+        from machine.routines import core as routines
         db = sqlite3.connect(':memory:')
         routines.ensure(db)
         rows = [('a', 'ready', None), ('b', 'nothing', None), ('c', 'failed', 'not_started'), ('d', 'failed', 'no_result'),

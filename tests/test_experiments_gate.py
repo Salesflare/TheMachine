@@ -11,7 +11,7 @@ from unittest import mock
 
 import activity_log
 import agent_jobs
-import goals
+from machine.routines import goals
 import test_ai_access
 import test_goals
 import timeutil

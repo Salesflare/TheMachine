@@ -1,4 +1,4 @@
-// The to-do app connected AIs draw (ai_apps.py, apps/), in a fake host (tests/apps-host.mjs) as Claude and ChatGPT
+// The to-do app connected AIs draw (machine/ai/apps.py, apps/), in a fake host (tests/apps-host.mjs) as Claude and ChatGPT
 // load it: a sandboxed frame on its own origin with the standard's strict CSP. The page starts the standard bridge,
 // draws the result as text (never <untrusted> or markup), fits its height, follows the host's theme and the owner's
 // language, and each button calls the tool that does the same through the host, then draws what it answered. With no

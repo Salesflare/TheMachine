@@ -31,7 +31,7 @@ import hmac
 import json
 import uuid
 
-import goals
+from machine.routines import goals
 import i18n
 import message_seal
 import next_actions

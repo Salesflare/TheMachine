@@ -1,4 +1,4 @@
-"""The Machine's own skills over MCP (ai_skill_serve.py, docs/ai-connections.md, Skills over MCP; SEP-2640): what
+"""The Machine's own skills over MCP (machine/ai/skill_serve.py, docs/ai-connections.md, Skills over MCP; SEP-2640): what
 skills/list says of a file is what resources/read gives, in both eras; off, nothing changes; and a connection that is
 off reads nothing."""
 import hashlib
@@ -7,8 +7,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import ai_access
-import ai_apps
-import ai_skill_serve
+from machine.ai import apps as ai_apps
+from machine.ai import skill_serve as ai_skill_serve
 from test_ai_access import LISTED, Base
 
 CORE = 'skill://the-machine/SKILL.md'

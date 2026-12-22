@@ -33,7 +33,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 
 import graph  # noqa: E402
 from pinned import pinned  # noqa: E402
-import knowledge as brain  # noqa: E402
+from machine.knowledge import core as brain  # noqa: E402
 import person_summary  # noqa: E402
 import shared_graph  # noqa: E402
 from machine.skills import core as skills  # noqa: E402
@@ -540,7 +540,7 @@ class KnowledgeExport(unittest.TestCase):
 
     def test_many_runs_read_in_linear_time(self):
         """Each run's tries and prompt parts are grouped once, not scanned per run (8k runs once took minutes). Counted
-        in lines run in knowledge.py, not seconds: four times the runs is about four times the lines, where a scan per
+        in lines run in machine/knowledge/core.py, not seconds: four times the runs is about four times the lines, where a scan per
         run is sixteen."""
         import sys
         temp = tempfile.TemporaryDirectory()

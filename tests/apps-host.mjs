@@ -1,4 +1,4 @@
-// A fake host for the apps connected AIs draw (ai_apps.py): it loads an assembled page the way Claude and ChatGPT do,
+// A fake host for the apps connected AIs draw (machine/ai/apps.py): it loads an assembled page the way Claude and ChatGPT do,
 // in a sandboxed frame on an origin of its own with the standard's strict CSP, and plays either host:
 //   'mcp'     MCP Apps' bridge (JSON-RPC over postMessage): answers ui/initialize, sends the tool result, takes calls
 //   'openai'  ChatGPT's window.openai, put in the page before it runs, with no answer to ui/initialize
@@ -11,9 +11,9 @@ const HOST = 'http://host.test/', APP = 'http://app.test/app.html';
 // the standard's default CSP for an app with no domains (ai_apps.Host.ui_meta)
 export const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
 
-// {app: [uri, page]}, assembled by ai_apps.py as the server serves them
+// {app: [uri, page]}, assembled by machine/ai/apps.py as the server serves them
 export function builtApps() {
-  return JSON.parse(execFileSync('python3', ['-c', 'import ai_apps,json;print(json.dumps(ai_apps.built()))'], {encoding: 'utf8'}));
+  return JSON.parse(execFileSync('python3', ['-c', 'import json;from machine.ai import apps as ai_apps;print(json.dumps(ai_apps.built()))'], {encoding: 'utf8'}));
 }
 
 const hostPage = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#888}

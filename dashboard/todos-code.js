@@ -1,4 +1,4 @@
-// Split fences before paragraphs, and keep code separate from prose. Also included by the connected AI app (ai_apps.py).
+// Split fences before paragraphs, and keep code separate from prose. Also included by the connected AI app (machine/ai/apps.py).
 // The same syntax in Python is in machine/text.py.
 function codeBlocks(v){const text=typeof v==='string'?v.replace(/\r\n?/g,'\n'):'',parts=[];let at=0;
  for(const m of text.matchAll(/(?:^[ \t]*)?```([^\n]*?)```|^[ \t]*```([^\n]*)(?:\n([\s\S]*?)(^[ \t]*```[ \t]*$|(?![\s\S])))?/gm)){

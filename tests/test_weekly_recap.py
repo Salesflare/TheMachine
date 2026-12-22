@@ -14,7 +14,7 @@ import timeutil
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt  # noqa: E402
 import sqlite3
-import goals
+from machine.routines import goals
 import machine.actions as machine_actions
 import machine.app.recap as machine_app_recap
 import machine.delivery.push as machine_delivery_push

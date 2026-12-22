@@ -224,7 +224,7 @@ class FleetApp:
         self.fleet_stop = stop = threading.Event()  # a new one: a loop from before Unpair never wakes up again
         threading.Thread(target=self.fleet.run, args=(stop,), name='fleet', daemon=True).start()
         threading.Thread(target=self.bug_queue_worker, name='bug-queue', daemon=True).start()
-        self.ai_reach_start(stop)  # its own address for AIs (ai_reach.py)
+        self.ai_reach_start(stop)  # its own address for AIs (machine/ai/reach.py)
         LOG.info('fleet started after pairing')
         return self.fleet
 

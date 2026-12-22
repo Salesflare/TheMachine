@@ -9,7 +9,7 @@ import sqlite3
 import threading
 import time
 
-import goals
+from machine.routines import goals
 import graph
 import locale_prefs
 from machine import model_reply

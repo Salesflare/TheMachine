@@ -1,4 +1,4 @@
-"""The experience in Knowledge for another AI (knowledge.py, schema version 2; docs/knowledge-export.md, "Experience"):
+"""The experience in Knowledge for another AI (machine/knowledge/core.py, schema version 2; docs/knowledge-export.md, "Experience"):
 what The Machine proposed, what the owner decided and changed, what was done, what came of it, and what a value was
 before it was replaced. On by default, like the rest of the export.
 

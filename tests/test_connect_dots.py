@@ -14,7 +14,7 @@ from unittest import mock
 import machine.main as machine_main
 from machine.routines import opportunities
 from machine.routines import templates as routine_templates
-import routines
+from machine.routines import core as routines
 import timeutil
 from pinned import pinned
 

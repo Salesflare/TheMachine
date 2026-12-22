@@ -7,7 +7,7 @@ import graph
 import meeting_prep
 import notify
 import priority
-import reading_digest
+from machine.routines import reading_digest
 import run_record
 import still_needed
 from machine import todo_states

@@ -3,7 +3,7 @@ import datetime as dt
 import unittest
 from unittest.mock import patch
 
-import ai_records
+from machine.ai import records as ai_records
 import graph
 from machine.projects import duplicates as project_duplicates
 import shared_graph

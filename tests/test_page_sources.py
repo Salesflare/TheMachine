@@ -7,9 +7,9 @@ from pathlib import Path
 
 import living_pages
 import machine.main as main
-import note_pages
+from machine.knowledge import note_pages
 import page_figures
-import page_shape
+from machine.knowledge import page_shape
 import timeutil
 from connectors import rankshift, trakkr
 from machine.experiments import questions

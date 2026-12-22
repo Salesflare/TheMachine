@@ -12,7 +12,7 @@ import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
 
 import bookings  # noqa: E402
-import note_pages  # noqa: E402
+from machine.knowledge import note_pages  # noqa: E402
 
 HOME = {'id': 'home', 'service': 'gmail', 'email': 'owner@example.com', 'boundary': 'personal'}
 JOB = {'id': 'job', 'service': 'gmail', 'email': 'owner@acme.example', 'boundary': 'work:Acme'}

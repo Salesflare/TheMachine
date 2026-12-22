@@ -40,7 +40,7 @@ import ai_learnings
 from machine.people import crm_fields
 import gbrain
 import graph
-import knowledge
+from machine.knowledge import core as knowledge
 import moving
 import person_summary
 import security_levels

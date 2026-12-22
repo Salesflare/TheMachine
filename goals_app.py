@@ -1,6 +1,6 @@
 """The owner's goals, the App's part: a domain mixin of App (only assistant.py composes it; docs/code-map.md).
 
-On by default (config `goals`, goals.py). Once a week from the service's ten-minute step, after the first
+On by default (config `goals`, machine/routines/goals.py). Once a week from the service's ten-minute step, after the first
 look and within the usage budget like every background turn (background_pause, background_spaced), a run reads the
 owner's own messages and finds at most one goal per area to ask about (goals.find). Each proposal gets one quiet
 to-do in its area (goals_todos), where the owner answers it inline; they can also answer on What I've learned, and
@@ -10,7 +10,7 @@ import logging
 import sqlite3
 import threading
 
-import goals
+from machine.routines import goals
 import locale_prefs
 import person_summary
 import priority

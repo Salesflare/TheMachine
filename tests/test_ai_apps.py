@@ -1,4 +1,4 @@
-"""Apps for connected AIs (ai_apps.py, docs/ai-connections.md, Apps): MCP resources on the server, the ui:// pages it
+"""Apps for connected AIs (machine/ai/apps.py, docs/ai-connections.md, Apps): MCP resources on the server, the ui:// pages it
 serves, and the _meta that links a tool to the page that draws it. Behind the ai_apps flag: with it off, nothing a
 connected AI sees changes. The page is self-contained (no fetch, no outside URL, no token), its URI changes with
 its content, and every result keeps its whole text for hosts that draw nothing."""
@@ -10,7 +10,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 
 import ai_access
-import ai_apps
+from machine.ai import apps as ai_apps
 import activity_log
 from unittest.mock import Mock, patch
 
