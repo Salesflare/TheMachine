@@ -5,6 +5,7 @@ machine/store/review_shadow.py: ids and an outcome per message. It never makes a
 - A batched review: the very prompt our engine got.
 - A review with tools: the batched prompt for its claim, made when our run claims it, before that run saved anything. Another way
   of reviewing, so a difference is a reason to look, not proof of a miss."""
+import json
 import logging
 import threading
 
@@ -45,8 +46,11 @@ class ReviewShadowApp:
         """A review with tools just claimed these messages: their batched prompt, made now. Never raises."""
         from machine.app.batch_review import BATCH_CHARS, chunks, message_room  # it imports most of the app
         from machine.prompts.batch_review import batch_prompt
+        if not self.shadow_on():
+            return
         try:
-            if not self.shadow_on() or not claim.get('analysis_id'):
+            claim = json.loads(claim)
+            if not claim.get('analysis_id'):
                 return
             with self.store.connect() as db:
                 ids = [row[0] for row in db.execute('SELECT ref FROM ref_analysis_events WHERE analysis_id=?', (claim['analysis_id'],)) if isinstance(row[0], int)]

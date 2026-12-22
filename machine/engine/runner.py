@@ -13,7 +13,7 @@ from pathlib import Path
 import run_record
 import timeutil
 from machine import feature_flags
-from machine.engine import checks, finish, gate, host, kinds, sessions, tools
+from machine.engine import checks, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
 from machine.engine.route import after, more_there, route
 from machine.engine.tools import owner_settings, policy
@@ -368,7 +368,7 @@ class Runner:
         run.outputs[said['call']] = output
         if run.kind.name == 'review' and finish.action(said['arguments']) == 'begin_analysis' and not run.shadowed and hasattr(self.app, 'shadow_claim'):
             run.shadowed = True  # before the model hears of these messages, so before anything is saved
-            self.app.shadow_claim(run.job, gate.parsed(output), (f'{run.way.provider}/{run.way.model}', None))
+            self.app.shadow_claim(run.job, output, (f'{run.way.provider}/{run.way.model}', None))
         end = finish.ends(run.kind, said['arguments'], output)
         run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked
         self.engine.send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({} if end is None else {'end': end})})
