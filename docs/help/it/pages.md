@@ -1,28 +1,41 @@
 ---
 title: Pagine
 area: graph
-summary: Pagine private che la tua Machine aggiorna in base ai tuoi messaggi e ai servizi collegati, come un confronto di preventivi o una panoramica di un progetto.
+summary: Pagine private che puoi creare come vuoi, con i dati dei servizi collegati, tabelle ricavate dai tuoi messaggi e parole tue.
 covers: tab:pages
-code: living_pages.py, living_watch.py, page_figures.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-edit.js
+code: living_pages.py, page_shape.py, page_figures.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: 86a67b043e87bdd9
+translated: 3135b079da768a7c
 ---
-**Pagine** è una funzione sperimentale. Quando è attiva sulla tua Machine, compare nella barra laterale.
+**Pagine** è una funzione sperimentale. Quando è attiva sulla tua Machine, compare nella barra laterale. Le pagine restano private.
 
 ## Crea una pagina
 
-Scegli **Nuova pagina** e descrivi a parole tue, in qualsiasi lingua, cosa vuoi monitorare. Per esempio, puoi creare un confronto tra i paesaggisti che ti hanno inviato un preventivo, una panoramica di un progetto o una pagina con i dati di un report mensile. Puoi anche chiedere una pagina nella chat di un’attività. Il nome della pagina corrisponde a ciò che monitora. Le pagine restano private.
+Scegli **Nuova pagina**. Nel campo in basso, descrivi cosa vuoi vedere, in qualsiasi lingua, per esempio «la nostra visibilità dell’IA rispetto a due concorrenti» o «una tabella dei preventivi per il giardino». Oppure inizia a scrivere. Puoi anche chiedere una pagina nella chat di un’attività.
 
-## Da dove arrivano i dati di una pagina
+La tua Machine crea la pagina migliore possibile in base alla tua richiesta, poi puoi modificarla. «I nostri due concorrenti principali» viene cercato nei dati. Se ti fa una domanda, rispondi nello stesso campo.
 
-La Machine usa la fonte migliore per l’argomento. Prima di tutto, usa i dati dei servizi che hai collegato, come Rankshift, Trakkr, Stripe o Salesforce. Poi usa i tuoi messaggi, le tue note, i tuoi appuntamenti e i record collegati. Le pagine sui dati mostrano i più recenti e come sono cambiati, poi grafici e tabelle, ciascuno con la propria fonte. Le pagine nella cronologia del browser non vengono mai usate.
+Il campo serve solo a modificare la pagina. Se chiedi un consiglio o qualcosa da fare, come «invia questa email ogni lunedì», ti propone **Apri nella chat**: crea una nuova attività con la tua frase già inserita, che non viene avviata finché non la aggiungi.
 
-Se non c’è ancora niente da mostrare, la pagina indica cosa manca, per esempio **Collega Rankshift per vedere questi dati.** Puoi collegarlo da lì. La pagina si aggiorna automaticamente dopo la prima lettura.
+## Modifica la pagina
 
-## Mantieni i dati corretti
+Descrivi cosa vuoi cambiare nello stesso campo: «ultimi 90 giorni», «sposta la tabella in cima», «rimuovi le fonti». Oppure modifica la pagina manualmente:
 
-Apri una fonte sotto un blocco per verificarla. Seleziona **Modifica** su un blocco e scegli **Salva e fissa** per conservare la tua versione, incluse tutte le celle del blocco. Anche spuntare un elemento fissa il blocco. **Aggiungi attività** aggiunge un elemento alla tua lista. Apri l’attività per seguire i consueti passaggi **Fallo** e **Invia**.
+- **Periodo**: selezionalo sotto il nome della pagina. Un grafico può avere un periodo diverso, selezionabile dal menu ⋯.
+- **Confronta**: aggiungi al grafico fino a tre concorrenti. Tocca × per rimuoverne uno.
+- **⋯** su un blocco: trascinalo per spostarlo oppure toccalo per spostarlo, rinominarlo o rimuoverlo, o per visualizzare un grafico come tabella.
+- **Parole tue**: scrivi sotto l’ultimo blocco. Le righe che iniziano con un trattino diventano un elenco. Dal menu ⋯ dell’elenco, **Aggiungi le attività aperte alle attività** crea delle attività a partire dalle voci aperte.
+- **Tabelle**: tocca una cella di una tabella creata dai tuoi messaggi per modificarla. La tua versione viene mantenuta.
+- **Ordine**: dì «ordina per data». Le voci più recenti vengono mostrate per prime, oppure quelle più vicine quando sono tutte future. Dì «prima le più vecchie» per invertire l’ordine.
 
-## Aggiornamenti
+Puoi annullare ogni modifica con **Annulla**. Se l’operazione richiede troppo tempo o non riesce, non cambia nulla e la tua frase resta nel campo, così puoi riprovare.
 
-La Machine controlla se ci sono modifiche dopo dieci minuti di inattività, fino a un massimo di quattro aggiornamenti automatici al giorno per pagina. Una pagina in attesa dei dati di un servizio si aggiorna non appena arrivano. I blocchi fissati restano come li hai lasciati. Controlla **Ultimo aggiornamento** in alto e l’ora di aggiornamento di ciascun blocco. Al massimo una volta alla settimana, potresti vedere qui un suggerimento per creare una pagina su un progetto con diverse conversazioni attive.
+## Da dove arrivano i dati
+
+I dati provengono dai servizi che hai collegato, come Rankshift, Trakkr, Stripe o Salesforce, e vengono letti ogni volta che apri la pagina. Le tabelle vengono create dai tuoi messaggi e dalle tue riunioni, individuati in base alle parole e al significato, e vengono aggiornate quando cambiano i messaggi.
+
+Tocca la riga sotto il nome della pagina per vedere le fonti e quanto sono aggiornate. La cronologia del browser non viene mai usata.
+
+Quando un obiettivo esegue [esperimenti](experiments.md), una pagina può mostrare anche le domande poste dal tuo servizio di visibilità dell’IA, mettendo per prime quelle in cui ti nominano meno.
+
+Se per una pagina serve un servizio che non hai collegato, la pagina ti dice quale. Collegalo direttamente da lì e la pagina si aggiornerà da sola al termine della prima lettura.

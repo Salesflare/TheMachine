@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Split up (project_split.py) on a project's page: Split up… in its ⋯ asks for a proposal (one call), the preview shows
+// Split up (machine/projects/split.py) on a project's page: Split up… in its ⋯ asks for a proposal (one call), the preview shows
 // each proposed project with its name, its line and its items, each with where it goes; the owner renames one, moves an
 // item, takes one off and confirms. The page then says what it was split into, with Undo. Made-up names.
 // At 390 and 1440, light and dark. SHOT_DIR=… saves screenshots.

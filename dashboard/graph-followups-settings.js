@@ -1,7 +1,7 @@
 // Part of the Graph's part that loads when first needed (dashboard_parts.LAZY 'graph'): a project's follow-ups and
 // Done when, and a board's follow-ups line; their links open the follow-up settings dialog (graph-followups-dialog.js).
 // A project's page: its board and stage, its next step, and the latest moves with the message each came from.
-// Done when (project_success.py): the project's success condition, the proof that met it (the message, and the live page
+// Done when (machine/projects/success.py): the project's success condition, the proof that met it (the message, and the live page
 // when the condition asks for one) or that it was marked done by hand, why a review's "done" isn't proven yet, and what
 // stands in its way with its one to-do. On no board, the box alone.
 const PS_WHY={'unlinked':'The page doesn’t link to you yet','unloaded':'The page didn’t load','unsaid':'The link isn’t in their message',

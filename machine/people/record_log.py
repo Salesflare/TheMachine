@@ -148,7 +148,7 @@ def _project(db, row, out, wanted):
     elif done and done['marked_at']:
         import graph
         project = db.execute('SELECT * FROM projects WHERE id=?', (project_id,)).fetchone()
-        item = {'kind': 'done', 'at': done['marked_at'], 'event': done['evidence_event_id'], 'deal': __import__('project_success').is_deal(db, project)}
+        item = {'kind': 'done', 'at': done['marked_at'], 'event': done['evidence_event_id'], 'deal': __import__('machine.projects.success', fromlist=['x']).is_deal(db, project)}
         if project['outcome'] == 'won':
             item['act'] = {'reopen': row['id']}  # Undo: open again, as the owner's own Reopen
         out.append(item)

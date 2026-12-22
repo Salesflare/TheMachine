@@ -17,7 +17,7 @@ import ai_access
 import browser_login
 import chat_files
 import chat_model
-import contact_facts
+from machine.people import contact_facts
 import corrections
 from machine.fleet import reviews as fleet_reviews
 import grant_history
@@ -716,7 +716,7 @@ class CardChatApp:
         quiet lines that open the learning on What I've learned. A fact says where it stands now: saved, removed
         (Undo), or condensed into another (`into`, that fact's id, or 0 when it went into a voice or a skill). One about a
         person, organization or project says which (`about`: id and name): it lives on that record's page. A contact
-        detail moved onto someone's record (contact_facts.py) says whose (`record`, `name`), with that move's Undo."""
+        detail moved onto someone's record (machine/people/contact_facts.py) says whose (`record`, `name`), with that move's Undo."""
         out, about = [], {}
         for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a JOIN graph_nodes n ON n.id=a.node_id JOIN facts f ON f.id=a.fact_id '
                             'JOIN decisions d ON d.id=f.decision_id WHERE d.suggestion_id=? AND a.removed_at IS NULL ORDER BY a.created_at,a.node_id', (suggestion_id,)):

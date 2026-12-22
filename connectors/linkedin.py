@@ -12,7 +12,7 @@ A second LinkedIn account needs a browser profile of its own (a browser holds on
 give that account "browser_profile": "<OpenClaw profile>" (and "browser_cdp": "<its DevTools address>" when
 read directly); without them the reader uses LINKEDIN_INBOX_BROWSER_PROFILE / _CDP, else "openclaw".
 
-Also, very slowly, the Connections list: titles and companies onto the Graph's people (linkedin_connections.py;
+Also, very slowly, the Connections list: titles and companies onto the Graph's people (machine/people/linkedin_connections.py;
 "connections": false turns it off).
 
 LinkedIn has no API for this, so reads stay rare and in waking hours. Optional: "active_hours":
@@ -111,7 +111,7 @@ class Source:
         return data
 
     def connections(self, start, count=40):
-        """One page of the owner's connections, newest first (linkedin_connections.py paces these): {'connections':
+        """One page of the owner's connections, newest first (machine/people/linkedin_connections.py paces these): {'connections':
         [{'name', 'headline', 'slug', 'member', 'connected_at'}], 'more'}."""
         data = self.run(['connections', '--start', str(int(start)), '--count', str(int(count))], timeout=180)
         if not isinstance(data.get('connections'), list) or type(data.get('more')) is not bool:

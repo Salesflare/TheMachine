@@ -4,9 +4,45 @@
   "days": [
    "2026-12-21"
   ],
-  "unreleased": [
-   "2026-12-21"
-  ]
+  "unreleased": [],
+  "summary": "Replies show what they answer; Desktop Zoom recording can capture meetings hosted by someone else.",
+  "highlights": [
+   {
+    "title": "Replies show what they answer",
+    "text": "A chat reply that quotes a message now shows it on top, as in WhatsApp.",
+    "refs": [
+     "o3434"
+    ],
+    "app": "conversations",
+    "help": "inbox"
+   },
+   {
+    "title": "Desktop Zoom recording",
+    "text": "Record Zoom meetings hosted by someone else from the desktop app.",
+    "refs": [
+     "o3440"
+    ],
+    "help": "zoom"
+   },
+   {
+    "title": "Calendar meeting rows",
+    "text": "Open meeting details from a calendar meeting row, or open its to-do from the to-do pill.",
+    "refs": [
+     "o3433"
+    ],
+    "app": "calendar",
+    "help": "calendar"
+   }
+  ],
+  "pointers": {
+   "2": {
+    "help": "zoom"
+   },
+   "10": {
+    "app": "calendar",
+    "help": "calendar"
+   }
+  }
  },
  "2026-12-14": {
   "stamp": "b6207203c494c33e735c9acd9d6149b4f738f3befadf1b2ecf159ca76ebdaea0",

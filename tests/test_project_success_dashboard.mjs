@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Done when (project_success.py) on a project's page: the success condition, the proof that met it (the message and
+// Done when (machine/projects/success.py) on a project's page: the success condition, the proof that met it (the message and
 // the live page) or "Marked done by hand", why a review's "done" isn't proven yet, and the blocker with its one to-do.
 // The project dialog edits the condition and its proof, and posts them only when they changed. Made-up names.
 // PS_SHOT=<dir> writes screenshots at 390 and 1280, light and dark.

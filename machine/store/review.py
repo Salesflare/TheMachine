@@ -15,9 +15,9 @@ import enrichment
 import experience
 import graph
 import graph_board_reviews
-import project_org_checks
-import project_next
-import project_spread
+from machine.projects import org_checks as project_org_checks
+from machine.projects import next as project_next
+from machine.projects import spread as project_spread
 from machine.config import LOG
 from machine.faults import db_busy
 from machine.mail_quotes import sends_on
@@ -35,7 +35,7 @@ from machine.text import UNREADABLE, _address, clamp, encoded, mail_people
 import own_addresses
 from machine.store import outcomes
 from machine.store import proposals
-import project_success
+from machine.projects import success as project_success
 import shared_graph
 from shared_connectors import received
 from timeutil import in_hours, is_work_day, local_tz, now
@@ -1630,7 +1630,7 @@ class ReviewStore:
         from machine.sources.coding_chats import private_evidence
         owner_run = service_run(owner_session, owner_run)
         released = set(released_ids or ())
-        # A move to a board's last stage proven by a live page: opened here, before the write transaction (project_success.py)
+        # A move to a board's last stage proven by a live page: opened here, before the write transaction (machine/projects/success.py)
         stage_moves = stages if isinstance(stages, list) else []
         if stage_moves and all(isinstance(m, dict) for m in stage_moves):
             with self.connect() as db:
@@ -1665,7 +1665,7 @@ class ReviewStore:
                 for name, ids in projects.items():
                     if not set(ids) <= batch:
                         raise OwnerError('Project event IDs must belong to this batch')
-                # through the catch-all guard: a thread with nobody on the project joins no catch-all (project_spread.py)
+                # through the catch-all guard: a thread with nobody on the project joins no catch-all (machine/projects/spread.py)
                 project_spread.label(db, {n: ids for n, ids in projects.items() if not (set(ids) & private)}, graph.Owner(self.own_config(), db), now())
             moved = []
             if stages is not None:

@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 import change_log
-import crm_fields
+from machine.people import crm_fields
 import enrichment
 import graph
 import learning_loop

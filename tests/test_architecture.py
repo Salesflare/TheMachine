@@ -399,7 +399,7 @@ OTHER_WRITERS = {
     'chats': {'telegram_mirror.py'},
     'checkpoints': {'machine/app/sync.py', 'sandbox/load.py'},
     'crm_fields': {'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: its own CRM fields
-    'crm_tags': {'crm_import.py', 'evals/marketplace-skills/run.py', 'evals/graph-filters/run.py'},  # the evals' made-up Machine: tags as a build leaves them
+    'crm_tags': {'machine/people/crm_import.py', 'evals/marketplace-skills/run.py', 'evals/graph-filters/run.py'},  # the evals' made-up Machine: tags as a build leaves them
     'decisions': {'graph.py', 'work_removal.py'},  # they delete and scrub; every row is written by machine/store/decision_rows.py (DecisionRows)
     'deliveries': {'machine/fleet/core.py', 'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/browser.py',
                    'machine/app/card_actions.py', 'machine/app/follow_ups.py', 'machine/app/preparation.py',
@@ -408,7 +408,7 @@ OTHER_WRITERS = {
     'draft_edits': {'graph.py'},
     'edits_offered': {'machine/app/review.py'},
     'enrich_prefs': {'security_levels.py'},
-    'event_projects': {'graph_board_reviews.py', 'project_split.py'},  # Split up moves threads between projects (graph.py is at its line budget); graph_board_reviews: Add on a maybe
+    'event_projects': {'graph_board_reviews.py', 'machine/projects/split.py'},  # Split up moves threads between projects (graph.py is at its line budget); graph_board_reviews: Add on a maybe
     'event_search': {'assistant.py'},
     'events': {'sandbox/load.py', 'work_removal.py'},
     'experiments': {'sandbox/load.py'},  # the sandbox's running test: started eleven days ago
@@ -431,10 +431,10 @@ OTHER_WRITERS = {
     'graph_edits': {'machine/stamps.py', 'graph_publish.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph); a publish fences older builds
     'graph_events': {'graph_publish.py',  # a build's publish, as the changes only (graph.py is at its line budget)
                      'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: which messages are whose
-    'graph_imports': {'crm_import.py'},
-    'graph_links': {'graph_publish.py', 'graph_show.py', 'project_split.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up members and projects; graph_show: an edit on its page before the next build (graph.py is at its line budget); project_split: a person taken off a project it splits up
-    'graph_names': {'crm.py', 'crm_import.py'},
-    'graph_nodes': {'crm.py', 'crm_fields.py', 'graph_publish.py', 'graph_show.py',
+    'graph_imports': {'machine/people/crm_import.py'},
+    'graph_links': {'graph_publish.py', 'graph_show.py', 'machine/projects/split.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up members and projects; graph_show: an edit on its page before the next build (graph.py is at its line budget); project_split: a person taken off a project it splits up
+    'graph_names': {'crm.py', 'machine/people/crm_import.py'},
+    'graph_nodes': {'crm.py', 'machine/people/crm_fields.py', 'graph_publish.py', 'graph_show.py',
                     'evals/learning-channels/run.py',  # the eval's made-up Machine: the people its owner knows
                     'evals/graph-filters/run.py',  # a made-up Graph to filter
                     'evals/skill-reads/run.py',  # and the organizations its made-up to-dos are about
@@ -447,7 +447,7 @@ OTHER_WRITERS = {
     'graph_unnamed': {'graph_publish.py'},
     'identity_names': {'assistant.py', 'evals/learning-channels/run.py', 'evals/historical-revisit/run.py'},  # the evals' made-up Slack members' names
     'slack_members': {'evals/learning-channels/run.py'},  # the eval's made-up Slack: who is in the owner's company and who is a guest
-    'manual_nodes': {'crm_import.py'},
+    'manual_nodes': {'machine/people/crm_import.py'},
     'meeting_moves': {'assistant.py'},
     'meeting_writes': {'machine/app/meeting_writes.py'},
     'merge_effects': {'machine/app/action_runs.py'},
@@ -456,11 +456,11 @@ OTHER_WRITERS = {
                    'machine/app/setup_nudge.py'},  # setup_nudge: today's suggestion, read and kept in one transaction
     'network_people': {'graph.py'},
     'network_request_nodes': {'machine/fleet/network.py'},
-    'org_edits': {'crm.py', 'crm_import.py'},
+    'org_edits': {'crm.py', 'machine/people/crm_import.py'},
     'org_profiles': {'enrichment.py', 'sandbox/load.py'},
     'outbox': {'telegram_mirror.py'},
-    'person_edits': {'contact_share.py', 'crm_import.py'},
-    'person_orgs': {'crm_import.py'},
+    'person_edits': {'contact_share.py', 'machine/people/crm_import.py'},
+    'person_orgs': {'machine/people/crm_import.py'},
     'person_photos': {'enrichment.py'},
     'person_profiles': {'bounces.py', 'enrichment.py'},
     'photo_asks': {'telegram_mirror.py'},
@@ -470,15 +470,15 @@ OTHER_WRITERS = {
                      'preparation_state.py'},
     'profile_runs': {'machine/fleet/learnings.py', 'learning_loop.py', 'machine/app/card_actions.py', 'machine/app/fleet.py',
                      'machine/app/profile.py', 'retention.py', 'machine/app/skills.py', 'team_learnings.py'},
-    'project_moves': {'crm_import.py', 'follow_ups.py'},
-    'project_people': {'project_split.py'},  # Split up moves people between projects (graph.py is at its line budget)
-    'projects': {'crm.py', 'crm_import.py', 'follow_ups.py', 'graph_board_reviews.py', 'machine/app/graph_actions.py', 'project_about.py', 'project_next.py', 'project_org_checks.py', 'project_split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (graph.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
+    'project_moves': {'machine/people/crm_import.py', 'follow_ups.py'},
+    'project_people': {'machine/projects/split.py'},  # Split up moves people between projects (graph.py is at its line budget)
+    'projects': {'crm.py', 'machine/people/crm_import.py', 'follow_ups.py', 'graph_board_reviews.py', 'machine/app/graph_actions.py', 'machine/projects/about.py', 'machine/projects/next.py', 'machine/projects/org_checks.py', 'machine/projects/split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (graph.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
     'promises': {'graph.py', 'machine/app/mail.py', 'machine/app/promise_checks.py', 'sandbox/load.py',
                  'evals/priority/run.py'},  # the eval's made-up promise of the owner's on an item (its set has no reply to record one from)
     'push_subscriptions': {'machine/app/notifications.py', 'machine/delivery/push.py', 'machine/export/hold.py'},
     'recap_items': {'machine/app/recap.py'},
     'recaps': {'machine/app/recap.py'},
-    'record_owners': {'crm_import.py'},
+    'record_owners': {'machine/people/crm_import.py'},
     'review_runs': {'machine/app/review.py', 'sandbox/load.py'},
     # kept_lessons: only deletes the 'Draft rule' line of a held rule that is removed or expires (it holds the rule's
     # text), also on a plain connection at service start (work_removal.prune), where there is no Store to ask

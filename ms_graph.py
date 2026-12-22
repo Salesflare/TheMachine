@@ -70,7 +70,7 @@ ANSWERS = {'User.Read': {'User.Read'}, 'Tasks.ReadWrite': {'Tasks.ReadWrite'}, '
            'OnlineMeetings.Read': {'OnlineMeetings.Read', 'OnlineMeetings.ReadWrite'},
            'OnlineMeetingTranscript.Read.All': {'OnlineMeetingTranscript.Read.All'},
            'OnlineMeetingAiInsight.Read.All': {'OnlineMeetingAiInsight.Read.All'},
-           # People's photos (ms_photos.py), asked with Outlook's consent and optional there
+           # People's photos (machine/people/ms_photos.py), asked with Outlook's consent and optional there
            'User.ReadBasic.All': {'User.ReadBasic.All', 'User.Read.All'}, 'Contacts.Read': {'Contacts.Read', 'Contacts.ReadWrite'}}
 
 # name -> (verb, path, scope)
@@ -116,7 +116,7 @@ READ = {
     'teams.transcript.content': ('GET', '/me/onlineMeetings/{meeting}/transcripts/{transcript}/content', 'OnlineMeetingTranscript.Read.All'),
     'teams.insights': ('GET', '/copilot/users/{user}/onlineMeetings/{meeting}/aiInsights', 'OnlineMeetingAiInsight.Read.All'),
     'teams.insight': ('GET', '/copilot/users/{user}/onlineMeetings/{meeting}/aiInsights/{insight}', 'OnlineMeetingAiInsight.Read.All'),
-    # People's photos (ms_photos.py): a colleague's small photo by address, the owner's Outlook contacts and theirs
+    # People's photos (machine/people/ms_photos.py): a colleague's small photo by address, the owner's Outlook contacts and theirs
     'organization': ('GET', '/organization', 'User.Read'),  # the tenant's verified domains: who counts as a colleague
     'users.photo': ('GET', '/users/{user}/photos/{size}/$value', 'User.ReadBasic.All'),
     'contacts.list': ('GET', '/me/contacts', 'Contacts.Read'),

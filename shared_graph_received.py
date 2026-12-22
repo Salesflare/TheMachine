@@ -5,10 +5,10 @@ import re
 import threading
 from datetime import timedelta
 
-import crm_fields
+from machine.people import crm_fields
 from machine.fleet import network_crypto as nc
-import person_birthday
-import project_about
+from machine.people import person_birthday
+from machine.projects import about as project_about
 import shared_graph_lines
 import shared_graph_logos as logos
 import timeutil

@@ -425,7 +425,7 @@ LEARNING_ACTIONS = {
     'set_learnings_vote',
 }
 OWNER_ACTIONS |= LEARNING_ACTIONS
-# The Graph as a CRM (crm.py, crm_import.py): who owns a record, one organization with several websites, and a
+# The Graph as a CRM (crm.py, machine/people/crm_import.py): who owns a record, one organization with several websites, and a
 # spreadsheet imported; the owner's own, from their dashboard only.
 CRM_ACTIONS = {
     'graph_birthday',

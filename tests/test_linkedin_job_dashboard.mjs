@@ -1,4 +1,4 @@
-// A new title or company LinkedIn shows (linkedin_connections.py) is a dated line in the person's timeline: "Now Head of
+// A new title or company LinkedIn shows (machine/people/linkedin_connections.py) is a dated line in the person's timeline: "Now Head of
 // Sales at Acme, was Sales Lead at Acme", in their language, and the line fits at 390px. Since when they're connected
 // shows under their LinkedIn link. Light and dark, English and Dutch. Made-up people, a local fixture server, nothing sent. SHOTS=<folder> saves screenshots.
 import assert from 'node:assert/strict';

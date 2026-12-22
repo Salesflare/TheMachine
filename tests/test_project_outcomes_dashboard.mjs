@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Outcomes for every project (project_success.py, 2026-11-11): a project on no board has Done when and Proof in its
+// Outcomes for every project (machine/projects/success.py, 2026-11-11): a project on no board has Done when and Proof in its
 // dialog and its Done when box on its page; work that isn't a deal ends Done (outcome 'won' underneath), a deal Won or
 // Lost; a proof that marked it done shows under Recent changes with Undo, which reopens it. A board without values is
 // not a pipeline: its tiles end Done too. Made-up names. PO_SHOT=<dir> writes screenshots at 390 and 1440, light and dark.

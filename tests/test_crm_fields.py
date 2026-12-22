@@ -7,7 +7,7 @@ import test_crm as tc
 import test_graph as tg
 
 graph = tg.graph
-import crm_fields  # noqa: E402
+from machine.people import crm_fields  # noqa: E402
 import shared_graph  # noqa: E402
 import machine.actions as machine_actions
 import machine.main as machine_main
@@ -24,7 +24,7 @@ class Fields(unittest.TestCase):
         plan = self.act('graph_field_save', kind='org', name='Plan', type='choice', choices='Starter\nPro\nPro')
         self.assertEqual(plan['choices'], ['Starter', 'Pro'])  # the same one once
         self.act('graph_field_save', kind='person', name='Start date', type='date')
-        with self.assertRaisesRegex(ValueError, 'built in'):  # a person's birthday is on their page (person_birthday.py)
+        with self.assertRaisesRegex(ValueError, 'built in'):  # a person's birthday is on their page (machine/people/person_birthday.py)
             self.act('graph_field_save', kind='person', name='Date of birth', type='date')
         with self.assertRaisesRegex(ValueError, 'already'):
             self.act('graph_field_save', kind='org', name='seats', type='text')

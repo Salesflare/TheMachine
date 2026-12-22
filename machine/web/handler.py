@@ -23,8 +23,8 @@ import calendar_writes
 import chat_files
 import chat_groups
 import crm
-import crm_fields
-import crm_import
+from machine.people import crm_fields
+from machine.people import crm_import
 import embeddings
 import enrichment
 from machine.fleet import core as fleet
@@ -80,9 +80,9 @@ from machine.web.serving import (
 import meeting_notes
 import next_actions
 import notify
-import places
+from machine.people import places
 import priority
-import record_log
+from machine.people import record_log
 import shared_graph
 import shared_graph_logos
 import task_sync
@@ -887,7 +887,7 @@ def make_handler(app):
                     found['documents'] = app.record_documents(found['id'])  # its Documents, on its side (doc_links.py)
                     if found.get('kind') == 'person':
                         found['invite'] = app.person_invite(found)  # Invite to The Machine (family_invites.person_invite)
-                    try:  # Recent changes: what The Machine changed or learned about it, each with its source (record_log.py)
+                    try:  # Recent changes: what The Machine changed or learned about it, each with its source (machine/people/record_log.py)
                         with app.store.connect() as db:
                             found['log'] = record_log.recent(db, graph.resolve(db, found['id']))
                     except (sqlite3.Error, ValueError, KeyError, TypeError) as error:

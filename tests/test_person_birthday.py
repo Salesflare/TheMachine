@@ -1,4 +1,4 @@
-"""A person's birthday (person_birthday.py, docs/help/graph.md "Birthday"): one value per person, on their page with
+"""A person's birthday (machine/people/person_birthday.py, docs/help/graph.md "Birthday"): one value per person, on their page with
 where it came from, and the same one the Birthdays routine reads. The owner's word wins and stays; a month and a day
 are enough, the year is optional; a Birthday date field made before is folded in; a birthday never goes to the team.
 Made-up people only."""
@@ -10,9 +10,9 @@ from unittest.mock import patch
 import test_birthdays as tb
 from test_birthdays import ago
 
-import crm_fields  # noqa: E402
+from machine.people import crm_fields  # noqa: E402
 import enrichment  # noqa: E402
-import person_birthday as pb  # noqa: E402
+from machine.people import person_birthday as pb  # noqa: E402
 import shared_graph  # noqa: E402
 import timeutil  # noqa: E402
 from pinned import pinned  # noqa: E402
@@ -150,7 +150,7 @@ class OnePlace(unittest.TestCase):
             self.assertIsNone(pb.get(db, 'email:nobody@mail.example'))
 
     def test_a_birthday_from_the_owners_notes_shows_and_counts_and_the_owners_word_still_wins(self):
-        with self.store.connect() as db:  # notes_people.py: a birthday a note gives, on the person, rank 2, by notes
+        with self.store.connect() as db:  # machine/people/notes_people.py: a birthday a note gives, on the person, rank 2, by notes
             self.assertTrue(enrichment.add_fact(db, SAM, 'birthday', '1990-12-09', 2, 'notes', ago(0)))
             self.assertEqual((pb.get(db, SAM)['value'], pb.get(db, SAM)['source']), ('1990-12-09', 'notes'))
         self.assertEqual(self.routine(dt.date(2026, 12, 9)), ['Sam Rivera'])

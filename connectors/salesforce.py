@@ -10,7 +10,7 @@ CRM (machine/sources/salesflare.py).
   phone numbers of the contacts on what was kept, as a record about them (enrichment.RECORD).
 
 Writes: only with Update contact details on (the card's switch, off by default, shown as a preview first): a PATCH of a
-Contact's job title, phone or LinkedIn field, planned by crm_sync.py (its rules: newer, only what changed, never a
+Contact's job title, phone or LinkedIn field, planned by machine/people/crm_sync.py (its rules: newer, only what changed, never a
 blank, never the email or account). Nothing else is ever written: no other object, method or field.
 
 The sign-in is the owner's own (OAuth web server flow with PKCE, scopes api and refresh_token) through The Machine's
@@ -412,7 +412,7 @@ def contacts_for(source, emails, extra=None):
 
 def plan_contacts(store, source, state, now):
     """What Update contact details would change now ([crm_sync.plan items]) and the LinkedIn field it would use."""
-    import crm_sync
+    from machine.people import crm_sync
     field = linkedin_field(source, state, now)
     with store.connect() as db:
         emails = crm_sync.emails_worth_checking(db)
@@ -431,7 +431,7 @@ REFUSED = {400: 'A rule in Salesforce refused it', 403: 'Your user may not edit 
 
 def apply_contacts(store, source, account, state, now, helpers):
     """Update contact details: the planned changes, each a PATCH of one Contact and a dated line on the person."""
-    import crm_sync
+    from machine.people import crm_sync
     items, field = plan_contacts(store, source, state, now)
     names = {**WRITABLE, **({'linkedin_url': field} if field else {})}
     done, failed = [], []
@@ -559,7 +559,7 @@ def sync(store, config, account, helpers):
 
 def preview(store, config, account, helpers):
     """What Update contact details would change now, for the card before it is turned on: nothing is written."""
-    import crm_sync
+    from machine.people import crm_sync
     source = Source(config, account, helpers)
     state = dict(store.checkpoint(account['id']) or {})
     items, _ = plan_contacts(store, source, state, stamp(helpers.now()))

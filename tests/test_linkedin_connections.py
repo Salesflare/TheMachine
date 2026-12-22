@@ -1,4 +1,4 @@
-"""LinkedIn connections onto the Graph's people (linkedin_connections.py): titles and companies from the Connections
+"""LinkedIn connections onto the Graph's people (machine/people/linkedin_connections.py): titles and companies from the Connections
 list, matched by profile link or by name and company, a line when someone moves on, and a slow pace. Made-up people,
 no live calls."""
 import datetime as dt
@@ -13,7 +13,7 @@ import test_ux as ux
 import crm
 import enrichment
 import graph
-import linkedin_connections as lc
+from machine.people import linkedin_connections as lc
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 import sources

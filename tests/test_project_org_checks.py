@@ -4,7 +4,7 @@ internet project with a friend's employer loses it, a trial at that company keep
 same way, a batch per review; what the owner set is never asked about; a drop is logged and can be undone."""
 import unittest
 
-import project_org_checks as poc
+from machine.projects import org_checks as poc
 import test_graph as tg
 from test_graph import NOW, graph, mail
 from machine.prompts.review import review_prompt

@@ -378,7 +378,7 @@ time passed.
 
 - Each move keeps its reason and message (`project_moves`); the tile shows "Moved to In review: … · Fri, Oct 23" and
   opens that message.
-- Done when (`project_success.py`, one workflow first: partner listings). A stages entry can carry `"condition"` (what
+- Done when (`machine/projects/success.py`, one workflow first: partner listings). A stages entry can carry `"condition"` (what
   finishes the project, in plain words) and `"proof"`: `"link"` or `"message"`; the owner's own condition, set under
   Edit, always stays. A move to the board's last stage needs that proof: its `"url"` must be in the move's message, load
   over https from a public address and link to one of the owner's domains (opened before the write transaction), or,
@@ -546,9 +546,9 @@ one organization; the next build files them apart, and what you put on the share
   with `remember_fact` `about`, picked from the to-do's own people and projects). You are never a node, and neither
   your own person record nor your own organization takes a fact (`fact_links.own`), so a fact about you stays in
   Learning, Facts, which lists only the general ones and one line with how many live on Graph pages. Facts learned
-  before this are tied once: by name with no model (`fact_links.py`), then the rest that have real candidates (records
+  before this are tied once: by name with no model (`machine/people/fact_links.py`), then the rest that have real candidates (records
   whose name shares a telling word with the fact, and the records on its own to-do) in one small background turn per
-  25 facts (`fact_ties.py`, about 9,000 tokens for 100 facts). Each pass leaves one entry under Learning, Changes,
+  25 facts (`machine/people/fact_ties.py`, about 9,000 tokens for 100 facts). Each pass leaves one entry under Learning, Changes,
   with Undo, and a link you removed stays removed. Notes from your own messages that were kept with whoever heard
   them but are only about you (your product, tools, home, family) are read once, 25 to a small background turn, and
   move off that page into Learning, Facts as yours, in the most private of the note's area and that person's
@@ -568,7 +568,7 @@ its rows stay in the database untouched and in the full export (`note_pages.KEPT
 
 ### Project descriptions
 
-`project_about.py` writes one or two sentences under a project's name on its page: what it is and where it stands now.
+`machine/projects/about.py` writes one or two sentences under a project's name on its page: what it is and where it stands now.
 
 - In the background only, a step after the person summaries in the worker loop (`SummariesApp.about_step`), never in a
   request: the page reads the saved text. It shares the background spacing and pause with the other background turns.
@@ -593,7 +593,7 @@ Columns: `projects.about` (sealed), `about_sources`, `about_by`, `about_at`, `ab
 
 ### Projects that went quiet
 
-`project_stall.py` proposes a next step for a project that stalled with nothing on it. The daily check
+`machine/projects/stall.py` proposes a next step for a project that stalled with nothing on it. The daily check
 (`project_success.monitor`) only covers projects with a Done when (an overdue promise, no reply in 10+ days), promises
 follow what someone promised, and reviews make to-dos for messages that need an answer.
 
@@ -1843,7 +1843,7 @@ Learning, and saves only the ones the owner ticks.
 - A connected AI can also save what the owner settled in a chat with it (`save_learning`,
   [ai-connections.md](ai-connections.md#learnings-and-the-brief)): a fact goes in as that AI's ("AI: <name>", Undo in
   Activity); a rule waits at the top of How to do things with Approve and Dismiss, and is the owner's own once approved.
-- Facts kept from notes then go where they belong (`notes_people.py`): after each batch the owner keeps, one small
+- Facts kept from notes then go where they belong (`machine/people/notes_people.py`): after each batch the owner keeps, one small
   background turn reads the new ones (once, too, for those kept before this). It is given real people only: those whose
   name shares a telling word with the fact, and family and friends by their role ("To you"). Per fact it picks the one
   person it is about or none, says it in the owner's words ("Your wife ...", not "The owner's wife ..."), and gives a

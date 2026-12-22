@@ -62,14 +62,14 @@ const liShort=u=>u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'');
 function personContact(n){const c=personContacts(n),p=n.profile||{};
  const rows=[...c.phones.map(x=>kv('Phone',html`<a href="tel:${x.value.replace(/[^\d+]/g,'')}">${phoneShown(x.value)}</a>`,copyBtn(x.value,'phone number'))),
   ...c.emails.map(x=>kv('Email',html`<a href="mailto:${x.value}">${breakable(x.value)}</a>${bounceNote(x.bounced_at)}`,copyBtn(x.value,'email address')))];
- const liLink=linkedinPath(p.linkedin_url)!=null,liSince=/^\d{4}-\d\d-\d\d$/.test(p.linkedin_since||'')?t('Connected since {}',localeDate(new Date(p.linkedin_since+'T12:00'),DL,{month:'short',year:'numeric'})):'';  /* linkedin_connections.py */
+ const liLink=linkedinPath(p.linkedin_url)!=null,liSince=/^\d{4}-\d\d-\d\d$/.test(p.linkedin_since||'')?t('Connected since {}',localeDate(new Date(p.linkedin_since+'T12:00'),DL,{month:'short',year:'numeric'})):'';  /* machine/people/linkedin_connections.py */
  if(liLink||liSince)rows.push(kv('LinkedIn',html`${liLink?linkedinLink(p.linkedin_url,undefined,' ↗'):''}${liLink&&liSince?html`<br>`:''}${liSince?html`<small class="muted">${liSince}</small>`:''}`));
  if(/^[A-Za-z0-9_]{1,15}$/.test(p.x||''))rows.push(kv('X',html`<a href="https://x.com/${p.x}" target="_blank" rel="noreferrer">@${p.x} ↗</a>`));
  if(/^https?:\/\/[^\s]+$/.test(p.website||''))rows.push(kv('Website',html`<a href="${safeHref(p.website)}" target="_blank" rel="noreferrer">${breakable(liShort(p.website))} ↗</a>`));
  if(n.birthday&&!n.team_only)rows.push(bdayRow(n));
  const also=[...new Set((n.ids||[]).filter(i=>!i.includes('@')&&!/^\+\d/.test(i)&&!(p.x&&i==='@'+p.x)))];const slack=n.slack_links||[];if(also.length)rows.push(kv('Also on',html`${also.map((a,i)=>html`${i?' · ':''}${a==='Slack'&&slack.length?slack.map((l,j)=>html`${j?' · ':''}<a href="${safeHref(l.url)}" target="_blank" rel="noreferrer" title="Open in Slack">${l.label} ↗</a>`):a}`)}`));
  return rows.length?html`<section class="detail-section person-contact"><h4>Contact</h4>${rows}</section>`:''}
-// Birthday (person_birthday.py): the one the Birthdays routine reads, with where it came from. Edit sets or corrects it
+// Birthday (machine/people/person_birthday.py): the one the Birthdays routine reads, with where it came from. Edit sets or corrects it
 // in the row: a month and a day, the year when known. Without one, Fields offers Add birthday, which opens the same row.
 const BDAY_FROM={google:'From Google contacts',google_calendar:'From Google Calendar',facebook:'From Facebook',notes:'From your notes',owner:'Added by you'};
 const bdayDate=(b,o)=>localeDate(new Date(b.year||2000,b.month-1,b.day,12),DL,{day:'numeric',month:'long',...(b.year?{year:'numeric'}:{}),...o});
@@ -319,7 +319,7 @@ const knownForm=(attr,who,text='')=>html`<form class="known-form" ${attr}><texta
 const knownAbout=n=>{const k=n.open?.known||[],who=shortName(n),adding=knownAdd===n.id;
  const row=f=>knownEdit===f.id?html`<li>${knownForm(html`data-known-save="${f.id}"`,who,f.text)}</li>`:html`<li><span>${f.text}${factMeta(f)}</span><details class="fact-menu"><summary aria-label="${t('Options for this fact')}" title="${t('Options')}">${DOTS}</summary><div class="fact-menu-list" role="menu"><button type="button" role="menuitem" data-known-edit="${f.id}">${t('Edit')}</button><button type="button" role="menuitem" data-fact-unlink="${f.id}">${t('Not about {}',who)}<small>${t('Keeps it as a general fact')}</small></button><button type="button" role="menuitem" class="danger" data-fact-forget="${f.id}" data-who="${who}">${t('Remove')}<small>${t('Deletes it everywhere')}</small></button></div></details></li>`;
  return html`<div class="section-head graph-known-head"><h2>${t('Known about {}',who)}</h2>${k.length?html`<span class="count">${k.length}</span>`:''}${adding?'':html`<button type="button" class="quiet known-add" data-known-add aria-label="${t('Add something you know about {}',who)}">${t('Add')}</button>`}</div>${adding?knownForm('data-known-new',who):''}${k.length?html`<ul class="graph-known">${k.map(row)}</ul>`:''}`};
-// Recent changes (record_log.py), folded above the Timeline; each ⋯ has the page's own fix. rcOpen keeps it open on redraws.
+// Recent changes (machine/people/record_log.py), folded above the Timeline; each ⋯ has the page's own fix. rcOpen keeps it open on redraws.
 let rcOpen='';
 const RC_SHOWN=3;
 const rcDay=v=>{const d=new Date(v);return localeDate(d,DL,{day:'numeric',month:'short',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})};

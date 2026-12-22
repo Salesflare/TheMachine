@@ -47,7 +47,7 @@ import json
 import math
 
 import embeddings
-import fact_links
+from machine.people import fact_links
 import memory_use
 from machine.app.review_facts import waiting
 from machine.config import LOG
