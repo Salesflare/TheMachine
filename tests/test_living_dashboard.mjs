@@ -94,7 +94,7 @@ try{
    next=[20,{ops:[{op:'period',days:30}]}];await note.getByRole('button',{name:'Try again'}).click();await note.filter({hasText:'Last 30 days'}).waitFor()}
   // it can't: one line and one way on
   await say('add Acme',20,{cannot:{why:'brand',name:'Rankshift',what:'Acme',has:'Harbor Desk, Finch CRM'}});await note.filter({hasText:'Rankshift doesn’t follow Acme. It follows Harbor Desk, Finch CRM.'}).waitFor();
-  await say('failed payments',20,{cannot:{why:'connect',service:'stripe',name:'Stripe'}});assert.equal(await note.locator('a').getAttribute('href'),'#connect=stripe');
+  await say('failed payments',20,{cannot:{why:'connect',service:'stripe',name:'Stripe'}});await note.filter({hasText:'That needs Stripe.'}).waitFor();assert.equal(await note.locator('a').getAttribute('href'),'#connect=stripe');
   // the source can't be read
   page1.services[0]={...page1.services[0],state:'off',since:at};await page.reload();await page.locator('.pg-off').filter({hasText:'Rankshift can’t be read since'}).waitFor();
   // a new page: blank at once; it waits for a service with one button

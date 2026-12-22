@@ -2,7 +2,7 @@
 // Where it all comes from and how fresh it is: once for the whole page, the rest on a tap
 function pgSources(n){const off=n.services.find(s=>s.state==='off'),again=n.gone[0];
  if(off)return html`<p class="page-sub pg-off">${t('{} can’t be read since {}. These are its last numbers.',off.name,closeDay(off.since.slice(0,10)))} <a href="#connections">${t('Reconnect')}</a></p>`;
- if(again)return html`<p class="page-sub pg-off">${t('{} isn’t connected, so its numbers aren’t shown.',again.name)} <a href="#connect=${again.id}">${t('Connect {}',again.name)}</a></p>`;
+ if(again)return html`<p class="page-sub pg-off">${t('{} isn’t connected, so its numbers aren’t shown.',again.name)} <a href="#connect=${again.id}">${t('Connect')}</a></p>`;
  const from=[...n.services.map(s=>s.name),...n.messages.length?[t('Your messages')]:[]];if(!from.length)return '';
  const old=[n.read_at,...n.services.map(s=>s.updated)].filter(Boolean).sort()[0];
  return html`<details class="page-sub pg-src"><summary>${from.join(', ')}${old?html` · ${sinceTime(old)}`:''}</summary>

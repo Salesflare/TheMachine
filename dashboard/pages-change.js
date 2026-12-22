@@ -22,7 +22,7 @@ async function pgDo(ask,quiet){const id=pagesShown.id,empty=!pagesShown.blocks.l
  if(el&&!empty){el.scrollIntoView({block:'nearest'});if(ask.say){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1700)}}
  return r}
 // Why (part of) a sentence couldn't be done, and the one thing that helps
-const pgCannot=c=>c.why==='connect'?html`${t('Connect {} to show this.',c.name)} <a href="#connect=${c.service}">${t('Connect {}',c.name)}</a>`
+const pgCannot=c=>c.why==='connect'?html`${t('That needs {}.',c.name)} <a href="#connect=${c.service}">${t('Connect')}</a>`
  :c.why==='reading'?t('{} is still reading. Try again when it’s done.',c.name)
  :c.why==='brand'?t('{} doesn’t follow {}. It follows {}.',c.name,c.what,c.has)
  :c.why==='many'?t('A chart compares up to {} at once.',c.what):c.why==='question'?t('This field changes the page. Ask questions in chat.')
