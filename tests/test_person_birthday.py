@@ -52,6 +52,11 @@ class OnePlace(unittest.TestCase):
         self.person(SAM, 'Sam Rivera', 3.4, events=[self.mail('sam@mail.example', True, 3)],
                     phones=[{'value': '+15550100', 'by': 'you'}])
 
+    def test_a_name_given_as_an_id_is_searched(self):
+        self.assertEqual([x['id'] for x in self.app.graph_read({'node_id': 'Sam Rivera'})['found']], [SAM])
+        with self.assertRaisesRegex(ValueError, 'Unknown node_id'):
+            self.app.graph_read({'node_id': 'email:nobody@mail.example'})
+
     def page(self):
         found = self.app.graph_read({'node_id': SAM, 'lines': False})
         return found.get('birthday')

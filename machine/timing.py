@@ -2,6 +2,7 @@
 import contextlib
 import queue
 import re
+import sqlite3
 import sys
 import threading
 import time
@@ -24,16 +25,33 @@ _WRITE = re.compile(r'^\s*(?:BEGIN\s+(?:IMMEDIATE|EXCLUSIVE)\b|'
                     r'(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)'
                     r'\s+(?!\s|temp\s*\.))', re.IGNORECASE)
 
+# The tables whose triggers write a full-text index, themselves or through another table (tests/test_search_index_writes.py
+# reads them from the triggers). Preparing a write to one opens that index; when another connection changed any table since
+# this one read the schema, SQLite drops the schema the write is being prepared with, and the write fails with "no such
+# table: events" or "vtable constructor failed", though nothing is wrong with the database.
+INDEXED_TABLES = ('doc_passages', 'events', 'facts', 'result_files', 'result_passages')
+_INDEXED_WRITE = re.compile(r'\s*(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)'
+                            rf'\s+"?(?:{'|'.join(INDEXED_TABLES)})\b', re.IGNORECASE)
+
+# It changes nothing, takes the write lock and has SQLite load the schema again if it changed. A write, not a read: a read
+# would open the transaction's snapshot first, and SQLite then refuses a lock another connection holds at once ("database
+# is locked") instead of waiting for it. A transaction that already read is refused at once with or without this.
+SCHEMA_CHECK = 'DELETE FROM sqlite_sequence WHERE 0'
+
 
 class StoreConnection(Connection):
-    """Time writes after SQLite grants the lock, excluding acquisition wait."""
+    """Time writes after SQLite grants the lock, excluding acquisition wait. The first write of a transaction to an indexed
+    table (INDEXED_TABLES) has the schema as it is then (SCHEMA_CHECK)."""
 
     _writer = None
     write_caller = None
     reads = None  # a worker's round keeps this connection for its next step: weak references to this step's cursors
+    _schema_read = False  # this transaction has the lock and the schema: nobody can change it before it ends
     queued_run = False  # this transaction queued a run: the preparation worker is woken once it is in (Store.connect)
 
     def _write_released(self):
+        if self._schema_read and not self.in_transaction:
+            self._schema_read = False
         if self._writer and not self.in_transaction:
             started, cpu, caller = self._writer
             self._writer = None
@@ -55,9 +73,35 @@ class StoreConnection(Connection):
             # For implicit writes SQLite exposes no timestamp within the statement. Time from its successful return.
             self._writer = time.monotonic(), time.thread_time(), self.write_caller or sys._getframe(2).f_code
 
+    def _indexed_write(self, sql):
+        """Before a transaction's first write to an indexed table: SCHEMA_CHECK. True when the connection has no
+        transaction (isolation_level None): one is made for this write only, and _write ends it."""
+        if self._schema_read or not _INDEXED_WRITE.match(sql):
+            return False
+        alone = not self.in_transaction and self.isolation_level is None
+        if alone:
+            super().execute('BEGIN IMMEDIATE')
+        try:
+            super().execute(SCHEMA_CHECK)
+            self._schema_read = True
+        except sqlite3.OperationalError as error:
+            if 'no such table' not in str(error):  # a database from before events had AUTOINCREMENT: written as it is
+                if alone and self.in_transaction:
+                    super().rollback()
+                raise
+        return alone
+
+    def _write(self, write, sql, parameters):
+        alone = self._indexed_write(sql)
+        try:
+            return write(sql, parameters)
+        finally:  # a write that failed left nothing of itself: ending its transaction lets the lock go, as without one
+            if alone and self.in_transaction:
+                super().commit()
+
     def execute(self, sql, parameters=(), /):
         try:
-            result = super().execute(sql, parameters)
+            result = self._write(super().execute, sql, parameters)
             if self.reads is not None:
                 self.reads.append(weakref.ref(result))
         finally:
@@ -66,8 +110,10 @@ class StoreConnection(Connection):
         return result
 
     def executemany(self, sql, parameters, /):
+        if not self.in_transaction and not isinstance(parameters, (list, tuple)):
+            parameters = list(parameters)  # worked out before the lock is taken, not under it
         try:
-            result = super().executemany(sql, parameters)
+            result = self._write(super().executemany, sql, parameters)
         finally:
             self._write_released()
         self._write_started(sql)

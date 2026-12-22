@@ -626,7 +626,7 @@ class HistoryNotes(unittest.TestCase):
         reply = self.model([{'kind': 'preference', 'text': 'You send contracts as PDF only.', 'quote': 'I only send contracts as PDF'}])
         sent = []
 
-        def run(config, prompt, model=None, thinking=None, timeout=None):
+        def run(config, prompt, model=None, thinking=None, timeout=None, purpose=None):
             sent.append((model, thinking))
             return reply(prompt)
         with patch.object(history_notes_app.model_service, 'run', run):

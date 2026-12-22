@@ -61,6 +61,21 @@ def _dict(value):
     return value if isinstance(value, dict) else {}
 
 
+def private_key(path):
+    """The one value in a file only this user can read, else Down."""
+    try:
+        with open(Path(str(path or '')).expanduser(), encoding='utf-8') as file:
+            info = os.fstat(file.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077 or info.st_uid != os.getuid():
+                raise Down('key_file')
+            key = file.read(4096).strip()
+    except (OSError, ValueError):
+        raise Down('key_file') from None
+    if not re.fullmatch(r'[!-~]+', key):
+        raise Down('key_file')
+    return key
+
+
 def _secret(settings, ref):
     """A key as openclaw.json gives it: written there, or in a private file of one value it points at. Else Down."""
     if isinstance(ref, str):
@@ -71,17 +86,7 @@ def _secret(settings, ref):
     source = _dict(_dict(_dict(settings.get('secrets')).get('providers')).get(ref.get('provider')))
     if ref.get('source') != 'file' or ref.get('id') != 'value' or source.get('source') != 'file' or source.get('mode') != 'singleValue':
         raise Down('key_form')
-    try:
-        with open(Path(str(source.get('path') or '')).expanduser(), encoding='utf-8') as file:
-            info = os.fstat(file.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077 or info.st_uid != os.getuid():
-                raise Down('key_file')
-            key = file.read(4096).strip()
-    except (OSError, ValueError):
-        raise Down('key_file') from None
-    if not re.fullmatch(r'[!-~]+', key):
-        raise Down('key_file')
-    return key
+    return private_key(source.get('path'))
 
 
 def same_route(settings, ref):

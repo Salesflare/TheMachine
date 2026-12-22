@@ -2180,7 +2180,7 @@ def stale_roles(db, now, limit=3, days=RECHECK_DAYS):
         old = (current - parse_time(checked)).days >= days and (r['last_at'] or '') > checked[:10]
         if new or old or not r['quote']:
             out.append({'id': r['effective_id'], 'name': r['name'], 'role': r['role'], 'quote': r['quote'], 'set_at': checked[:10],
-                        'why': ('new since: ' + ', '.join(new)) if new else f'read {(current - parse_time(checked)).days} days ago, in touch since' if old
+                        'why': ('new since: ' + ', '.join(new)) if new else f'read {timeutil.days_since(checked, current)} days ago, in touch since' if old
                         else 'saved without the line it came from'})
         if len(out) >= limit:
             break
