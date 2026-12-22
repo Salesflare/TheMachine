@@ -745,7 +745,7 @@ class PreparationApp:
                             wait = json.loads(job['provider_wait'])
                             wait['fallback'] = fallback if job['fallback_ready'] else None
                             if not wait['fallback']:
-                                wait['step'] = min(wait.get('step',0)+1,len(preparation_state.PROVIDER_BACKOFF)-1)
+                                wait['step'] = wait.get('step',0)+1
                             job['provider_wait'] = json.dumps(wait)
                         db.execute("UPDATE preparations SET status='starting',updated_at=?,started_at=coalesce(started_at,?),retry_at=NULL,"
                                    "provider_wait=?,attempts=attempts+1 WHERE job_id=?",(now(),now(),job['provider_wait'],job['job_id']))
@@ -955,8 +955,10 @@ class PreparationApp:
         if ended:
             provider_wait_ended(db, job)
             return
-        backoff = preparation_state.PROVIDER_BACKOFF
-        step = wait.get('step', 0)
+        ahead = db.execute('SELECT early FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()[0]
+        unasked = ahead or str(job['decision_id'] or '').startswith(corrections.REDO_PREFIX)
+        backoff = preparation_state.PROVIDER_BACKOFF if unasked else preparation_state.PROVIDER_BACKOFF_ASKED
+        step = min(wait.get('step', 0), len(backoff) - 1)
         retry_at = min(deadline, (current + dt.timedelta(seconds=backoff[step])).isoformat())
         # An explicitly tried fallback that also failed gets a real pause before returning to the original model.
         served = receipt.get('served_model') or wait.get('fallback') or ''
