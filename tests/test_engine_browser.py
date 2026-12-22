@@ -284,12 +284,31 @@ class Pages(unittest.TestCase):
     def test_a_long_page_is_given_in_parts_and_searched(self):
         said = self.open('/big')
         self.assertLess(len(said), browser.MOST + 800)
+        self.assertLess(len(said), browser.FIRST + 3500)
         start = int(re.search(r'snapshot from (\d+)', said)[1])
         self.assertIn('snapshot from', self.do('snapshot', **{'from': start}))
         said = self.do('snapshot', query='needle euro')
         self.assertIn('The needle costs 12 euro.', said)
         self.assertLess(len(said), 900)
         self.assertIn('The page has no "haystack"', self.do('snapshot', query='haystack'))
+
+    def test_a_long_page_opened_for_some_words_gives_only_those_parts(self):
+        said = self.do('open', url=self.origin + '/big', query='what the needle costs')
+        self.assertIn('The needle costs 12 euro.', said)
+        self.assertLess(len(said), 1500)
+        said = self.do('open', url=self.origin + '/big', query='haystack')
+        self.assertIn('The page has no "haystack"', said)
+        self.assertIn('snapshot from', said)
+
+    def test_a_link_opened_beside_its_page(self):
+        self.open('/plain')
+        first, link = self.b.tab.name, self.ref('next page')
+        said = self.do('open', ref=link)
+        self.assertIn('# The next page', said)
+        self.assertNotEqual(first, self.b.tab.name)
+        self.assertIn('is no link', self.do('open', ref=self.ref('Press')))
+        self.b.place = browser_start.Place(self.place.base)  # as where this computer's own addresses aren't opened
+        self.assertIn('private network', self.do('open', ref=link))
 
     def test_a_picture(self):
         self.open('/plain')

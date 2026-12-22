@@ -507,6 +507,8 @@ class Chrome:
                 self.pause(0.1)
                 if self.run(tab, tab.main, tab.session, '() => machine.at()') == at:
                     self.run(tab, tab.main, tab.session, '(k) => machine.scroll(k)', name)
+                # the page hears of a scroll at its next drawing, which is slow to come behind another tab
+                self.run(tab, tab.main, tab.session, '() => new Promise(r => { setTimeout(r, 2000); requestAnimationFrame(() => requestAnimationFrame(() => r())); })')
         except DialogOpen:
             pass
 
@@ -515,6 +517,14 @@ class Chrome:
         said = self.run(tab, frame, session, "(e, v) => e.tagName === 'SELECT' ? machine.choose(e, v) : 'not a native list: click it, then click the option'", element, values)
         if said:
             raise Trouble(f'Not done: {said}.')
+
+    def link(self, tab, ref):
+        """The address a link on the page leads to."""
+        element, frame, session = self.element(tab, ref)
+        found = self.run(tab, frame, session, "(e) => { const a = e.closest?.('a[href]'); return a ? String(a.href) : ''; }", element)
+        if not found:
+            raise Trouble(f'e{ref} is no link: click it.')
+        return found
 
     def scroll_to(self, tab, ref):
         element, _, session = self.element(tab, ref)

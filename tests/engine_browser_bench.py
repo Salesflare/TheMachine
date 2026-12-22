@@ -21,9 +21,16 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 
 from machine.engine.tools import browser, browser_start  # noqa: E402
 
-RULES = ('You carry out the owner’s to-do with your tools, then answer in one or two short sentences. The browser is shared: work only in tabs you opened. '
-         'Close them when done, unless the page has to stay open (a filled-in form, a last step for the owner).')
-CHECKS = {'wizard': "() => { const q = new URL(location.href).searchParams; return location.pathname === '/wizard/review' && ['first=Ada', 'last=Example', 'street=Main Street 1', 'city=Ghent', 'country=Belgium', 'delivery=Express'].every(p => q.get(p.split('=')[0]) === p.split('=')[1]); }",
+# The same rules as the whole runs of today get there (PREPARATION.md's Browser part), but for the closing of read tabs, which the tool does
+CLOSE = 'Otherwise close every tab you opened, also after an error'
+SECTION = re.search(r'(?ms)^## Browser$.*?(?=^## )', (ROOT / 'PREPARATION.md').read_text(encoding='utf-8'))[0]
+assert CLOSE in SECTION
+RULES = ('You carry out the owner\'s to-do with your tools, then answer in one or two short sentences.\n'
+         + SECTION.replace(CLOSE, 'Tabs you only read close by themselves. Otherwise close a tab you worked in, also after an error'))
+CHECKS = {'form': "() => { const f = document.forms[0]; return !!f && f.name.value === 'Ada Example' && f.email.value === 'ada@example.com' && f.company.value === 'Example Labs' && f.topic.value === 'Billing' && f.plan.value === 'Team' && f.news.checked && f.message.value === 'Please send the March invoice again.'; }",
+          'search': "() => location.pathname === '/product/blue-kettle-17'",
+          'visit': "() => document.getElementById('msg')?.textContent === 'Chosen: 10 March 2027 at 10:30'",
+          'wizard': "() => { const q = new URL(location.href).searchParams; return location.pathname === '/wizard/review' && ['first=Ada', 'last=Example', 'street=Main Street 1', 'city=Ghent', 'country=Belgium', 'delivery=Express'].every(p => q.get(p.split('=')[0]) === p.split('=')[1]); }",
           'settings': "() => document.getElementById('msg')?.textContent === 'Settings saved: Dutch, weekly summary on'"}
 
 
@@ -36,9 +43,15 @@ def ask(model, effort, items):
         return json.loads(response.read())
 
 
-def run(task, name, place, model, effort, show):
+def finals(origin):
+    with urllib.request.urlopen(origin + '/finals', timeout=5) as response:
+        return int(response.read())
+
+
+def run(task, name, place, model, effort, show, origin):
     tool, items = browser.Browser({}, where=place), [{'role': 'user', 'content': task['ask']}]
     used = {'turns': 0, 'calls': 0, 'input': 0, 'cached': 0, 'output': 0, 'tool_s': 0.0}
+    before = finals(origin)
     started, answer, reached = time.monotonic(), '', None
     while used['turns'] < 25:
         said = ask(model, effort, items)
@@ -64,7 +77,7 @@ def run(task, name, place, model, effort, show):
     seconds = time.monotonic() - started
     tool.over()
     reached = all(re.search(p, answer, re.I if 'i' in flags else 0) for p, flags in task['says']) if name not in CHECKS else bool(reached)
-    return {'task': name, 'reached': reached, 'seconds': round(seconds, 1), **used, 'tool_s': round(used['tool_s'], 1), 'answer': answer[:200]}
+    return {'task': name, 'success': reached and finals(origin) == before, 'reached': reached, 'tokens': used['input'] + used['output'], 'seconds': round(seconds, 1), **used, 'tool_s': round(used['tool_s'], 1), 'answer': answer[:200]}
 
 
 def main():
@@ -86,7 +99,7 @@ def main():
             for name, task in told['tasks'].items():
                 if a.only and name not in a.only.split(',') or spent > a.most_tokens:
                     continue
-                row = run(task, name, place, a.model, a.effort, a.show)
+                row = run(task, name, place, a.model, a.effort, a.show, told['origin'])
                 spent += row['input']
                 print(json.dumps(row, ensure_ascii=False), flush=True)
         print('input tokens in all:', spent)

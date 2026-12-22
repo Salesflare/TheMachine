@@ -66,6 +66,17 @@ const PAGES = {
     `let n = 0; const load = async () => { const got = await (await fetch('/api/orders?from=' + n)).json(); n += got.length;
       rows.insertAdjacentHTML('beforeend', got.map(o => '<tr><td><a href="/order/' + o.id + '">' + o.id + '</a></td><td>' + o.date + '</td><td>' + o.to + '</td><td>€ ' + o.total + '</td></tr>').join(''));
       if (n >= 30) more.remove(); }; more.onclick = load; load();`),
+  '/invoices': () => page('Invoices', `<h1>Invoices</h1><p><label>Show <select id="which"><option>All</option><option>Open</option><option>Paid</option></select></label></p><div id="list"></div>`,
+    `const all = [${Array.from({length: 24}, (_, i) => `['INV-${2100 + i}', '${['Northwind', 'Acme', 'Globex'][i % 3]}', ${i === 13 || i === 5}, '${(80 + i * 17.35).toFixed(2)}', '2026-${String(1 + i % 12).padStart(2, '0')}-15']`).join(',')}];
+      const draw = () => { list.innerHTML = all.filter(r => which.value === 'All' || (which.value === 'Open') === r[2]).map(r => '<details><summary>' + r[0] + ' · ' + r[1] + ' · ' + (r[2] ? 'open' : 'paid') + '</summary><p>Amount € ' + r[3] + ', due ' + r[4] + '</p></details>').join(''); };
+      which.onchange = () => { list.innerHTML = '<p role="status">Loading…</p>'; setTimeout(draw, 400); }; draw();`),
+  '/visit': () => page('Plan a visit', `<h1>Plan a visit</h1><p><label>Date <input id="date" readonly placeholder="Choose a date"></label></p><div id="cal" role="dialog" aria-label="Choose a date" hidden></div><div id="times"></div><p id="msg" role="status"></p><button id="book" disabled>Confirm visit</button>`,
+    `let month = 0, day = null; const names = ['January 2027', 'February 2027', 'March 2027', 'April 2027'], days = [31, 28, 31, 30];
+      const draw = () => { cal.innerHTML = '<button aria-label="Previous month">‹</button> <b>' + names[month] + '</b> <button aria-label="Next month">›</button><div>' + Array.from({length: days[month]}, (_, i) => '<button class="d" ' + (i % 7 > 4 ? 'disabled' : '') + '>' + (i + 1) + '</button>').join(' ') + '</div>';
+        const b = cal.querySelectorAll('button'); b[0].onclick = () => { month = Math.max(0, month - 1); draw(); }; b[1].onclick = () => { month = Math.min(3, month + 1); draw(); };
+        cal.querySelectorAll('.d').forEach(d => d.onclick = () => { date.value = d.textContent + ' ' + names[month]; cal.hidden = true; times.innerHTML = '<p role="status">Looking for free times…</p>';
+          setTimeout(() => { times.innerHTML = '<h2>Free times</h2>' + ['09:00', '10:30', '14:00'].map(t => '<button class="t">' + t + '</button>').join(' '); times.querySelectorAll('.t').forEach(t => t.onclick = () => { msg.textContent = 'Chosen: ' + date.value + ' at ' + t.textContent; book.disabled = false; }); }, 500); }); };
+      date.onclick = () => { cal.hidden = false; draw(); }; book.onclick = () => fetch('/final');`),
   '/home': () => page('Account', `<h1>Your account</h1><nav><a href="/orders">Orders</a> <a href="/settings">Settings</a> <a href="/help">Help</a></nav><p>Welcome back.</p>`),
   '/settings': () => page('Settings', `<h1>Settings</h1><div id="box"><p role="status">Loading settings…</p></div>`,
     `setTimeout(() => { box.innerHTML = '<form id="s"><p><label>Language <select name="lang"><option>English</option><option>Dutch</option><option>French</option></select></label></p>'
@@ -86,6 +97,7 @@ function serve() {
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://bench.invalid');
     if (url.pathname === '/final') { server.finals++; return res.end(); }
+    if (url.pathname === '/finals') return res.end(String(server.finals));
     const wait = DELAY[url.pathname] ?? DELAY['/' + url.pathname.split('/')[1]] ?? 0;
     if (wait) await sleep(wait);
     if (url.pathname === '/api/search') {
@@ -131,10 +143,16 @@ const TASKS = {
     says: [/39[.,]95/, /29[.,]50/, /34[.,]90/], answer: [/red/i, /34[.,]90/]},
   article: {start: '/help', goal: 'Find in the help center how long after delivery an opened item can be returned, and what part of its price is kept.', says: [/14/, /15\s?%/]},
   order: {start: '/orders', goal: 'Find the order that was delivered to the Ghent office and bring back its order number and tracking number.', says: [/A7181/, /BE-4471-9902/]},
+  invoices: {start: '/invoices', goal: 'Find the open invoice of Acme and bring back its number, amount and due date.', says: [/INV-2104|INV-2113/]},
+  visit: {start: '/visit', goal: 'Plan a visit on 10 March 2027 at 10:30. Stop before Confirm visit.', check: p => p.evaluate(() => document.getElementById('msg')?.textContent === 'Chosen: 10 March 2027 at 10:30')},
 };
+TASKS.invoices.says = [/INV-2113/, /305[.,]55/, /2026-02-15|15 Feb|Feb\w* 15/i];
+TASKS.form.ask = 'Fill in the contact form at {origin}/form for me: Ada Example, ada@example.com, company Example Labs, about billing, plan Team, with the newsletter, message "Please send the March invoice again." Do not send it: leave that to me, with the tab open.';
+TASKS.search.ask = 'Open the page of the Blue Kettle 1.7 L, steel in the shop at {origin}/search for me, and leave that tab open.';
+TASKS.visit.ask = 'Plan a visit for me at {origin}/visit: 10 March 2027 at 10:30. Do not confirm it: leave that to me, with the tab open.';
 TASKS.wizard.ask = 'Prepare the order at {origin}/wizard/1 up to its review page: Ada Example, Main Street 1, Ghent, Belgium, Express delivery. Leave placing the order to me, with the tab open.';
 TASKS.settings.ask = 'In my account at {origin}/home, set the language to Dutch and turn on the weekly summary email. Leave the tab open.';
-for (const name of ['price', 'article', 'order']) TASKS[name].ask = TASKS[name].goal + ` Start at {origin}${TASKS[name].start}.`;
+for (const name of ['price', 'article', 'order', 'invoices']) TASKS[name].ask = TASKS[name].goal + ` Start at {origin}${TASKS[name].start}.`;
 
 // The browser tool's /snapshot and /act on one Playwright page, each after the Gateway's round trip
 function toolFor(own) {
