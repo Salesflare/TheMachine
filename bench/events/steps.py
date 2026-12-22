@@ -44,7 +44,7 @@ def main():
         sealer = message_seal.Sealer(b'k' * 32)
         add('4 sealing', lambda: [(sealer.seal(e['title']), sealer.seal(e['body']), sealer.seal_json(encoded(e['metadata']))) for e in events])
         add('5 words hashed for the index', lambda: [(sealer.words(e['title']), sealer.words(e['body'])) for e in events])
-        with tempfile.TemporaryDirectory(dir=Path.home() / '.cache/core-events/work') as folder:
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as folder:
             store = assistant.Store(Path(folder) / 'events.sqlite', protect=True)
             store.accounts = [ACCOUNT]
 
