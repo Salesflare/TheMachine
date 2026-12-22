@@ -591,6 +591,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     topic_state: bookkeeping
     trip_state: a cursor
     voice_prefs: settings
+    tool_servers: names of the tool servers in OpenClaw's config, a run's session or a to-do's id, and a time
 '''.strip().splitlines()}
 LEDGER = _names('analyses events event_versions source_deletions private_gone')
 # The ids of a '[]' list as rows (machine/store/list_refs.py), {side table: (table, column)}: a deletion reaches the
