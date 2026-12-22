@@ -488,6 +488,8 @@ class StatusApp:
                     keep({'done': done, 'mark': mark, 'started': started, 'checked': started, 'result': result,
                           'next': time.monotonic() + STATUS_REST * cpu if cpu >= STATUS_HEAVY else 0.0})
                 kept['lock'].notify_all()
+        if not rest:
+            self.quality_later()
         return result
 
     def sign_in_service_report(self, db=None, config=None):
@@ -495,11 +497,28 @@ class StatusApp:
         signed out, failing or down): credentials/health.report, codes and times only. None with the flag off."""
         return credentials_health.report(config or self.config)
 
+    def quality_later(self):
+        """How it's going's figures (Store.quality_report) for the status: worked out after the answer, which shows the
+        ones before; the page's next poll has the new ones (status_fresh). Nobody waits for them, and each to-do pressed
+        and each new minute's build waited while two months of to-dos were counted again. Called once a build is handed
+        out, so no request waits for the count either. Not `once`: a to-do changed while they are counted is counted after."""
+        if '_status_quality' in self.__dict__:  # else the first ask since the start counts them (status_quality)
+            aside(self.status_quality_count, 'quality', once=False)
+
+    def status_quality_count(self):
+        self.__dict__['_status_quality'] = self.store.quality_report()
+
+    def status_quality(self):
+        if '_status_quality' not in self.__dict__:
+            self.status_quality_count()
+        return self.__dict__['_status_quality']
+
     def status_fresh(self, built):
         """The kept status with what changes without the database or config: the workers' and model's state in memory,
-        reviews and checks running, the heartbeat, what only the owner can fix (files outside the database) and the
+        reviews and checks running, the heartbeat, the quality figures, what only the owner can fix (files outside the database) and the
         skills and agents in use."""
         result = dict(built)
+        result['quality'] = self.status_quality()  # counted after the build (quality_later)
         result['browser_link'] = browser_link(self.config)  # the sign-in dialog's way out to the browser itself
         from machine.sources import phone_app
         checked = (result.get('review_health') or {}).get('model_check')

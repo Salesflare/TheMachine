@@ -1170,7 +1170,7 @@ class ViewsStore(ConversationStore):
         """The status. lean: without the dashboard's heaviest parts (promises, recent review runs, the quality report,
         the missed-work audit), for an agent's compact status (compact_status), which never reads them: a review asks
         for it on a busy Machine, where the whole status took longer than the tool's 30 seconds. connectors=False: an
-        empty list for them (the dashboard's status makes them apart, connector_views)."""
+        empty list for them and no quality report (the dashboard's status makes both apart: connector_views, quality_later)."""
         promises = [] if lean else self.promises()
         with self.connect() as db:
             result = {table: [dict(r) for r in db.execute('SELECT ' + what + ' FROM ' + table + ' ORDER BY ' + column + ' DESC LIMIT 100')]
@@ -1277,7 +1277,8 @@ class ViewsStore(ConversationStore):
                 review['recovered_count'] = sum(not i.get('excluded') for i in items) - outstanding if review['status']!='complete' else None
         if lean:
             return result
-        result['quality'] = self.quality_report()
+        if connectors:
+            result['quality'] = self.quality_report()
         result['missed_work'] = missed_work.status(self.connect)  # the weekly missed-work audit (missed_work.py)
         notes = bring_in.status(self.connect)  # lines of the owner's OpenClaw notes worth keeping (bring_in.py)
         if notes:  # nothing to bring in: nothing in the status, so nothing on the page

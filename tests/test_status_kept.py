@@ -46,6 +46,15 @@ class StatusKept(unittest.TestCase):
     def status(self):
         return self.app.action('status', {'full': True, 'done': 25})
 
+    def as_a_request(self):
+        """The status as a dashboard request asks for it: what is handed aside then runs on the side thread."""
+        timing._REQUEST_TIMING.value = spent = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0, 'read': True}
+        try:
+            return self.status()
+        finally:
+            timing._REQUEST_TIMING.value = None
+            timing.close_kept(spent)
+
     def test_asked_again_without_a_change_it_is_built_once(self):
         first = self.status()
         for _ in range(4):
@@ -53,6 +62,47 @@ class StatusKept(unittest.TestCase):
         self.assertEqual(self.builds, [])
         self.app.action('status', {'full': True})  # another Done page (the CLI): its own build
         self.assertEqual(self.builds, [None])
+
+    def test_the_quality_figures_are_counted_after_the_answer_and_the_next_poll_has_them(self):
+        """Nobody waits for How it's going's figures: an answer after a to-do changed has the ones before, and the next
+        poll the new ones. A to-do that changes while they are counted is counted too."""
+        self.store.commit_page('work', {}, [mail(1)])
+        cards = [self.store.suggest(f's{n}', f'Card {n}', 'Body', [1])['id'] for n in range(2)]
+        counted, going, go = self.store.quality_report, threading.Event(), threading.Event()
+        self.as_a_request(); timing.aside_settled(); before = self.as_a_request()['quality']  # the tables a status counts are watched by now
+
+        def slow():
+            going.set()
+            self.assertTrue(go.wait(10))
+            return counted()
+
+        answer = self.as_a_request
+        with patch.object(self.store, 'quality_report', slow):
+            self.store.decide(cards[0], 'reject', '', 'r0', 'dashboard')
+            self.assertEqual(answer()['quality'], before)  # answered while the figures wait
+            self.assertTrue(going.wait(10))
+            self.store.decide(cards[1], 'reject', '', 'r1', 'dashboard')
+            self.assertEqual(answer()['quality'], before)
+            go.set()
+            self.assertTrue(timing.aside_settled())
+        after = answer()['quality']  # the next poll, whatever it builds
+        self.assertEqual((after['dismissed'], after['open']), (before['dismissed'] + 2, before['open'] - 2))
+        self.assertEqual(after, counted())
+
+    def test_the_quality_figures_are_counted_once_the_status_is_handed_out(self):
+        """Also for a build made on the side: a request that waits for that build doesn't wait for the count."""
+        self.status()
+        busy, counted = [], self.store.quality_report
+        with patch.object(self.store, 'quality_report', lambda: busy.append(self.app._status_kept['busy']) or counted()):
+            self.store.commit_page('work', {}, [mail(2)])
+            self.store.suggest('late', 'Late', 'Body', [1])
+            self.builds.clear()
+            self.assertEqual(self.status()['quality']['open'], 1)
+        self.assertEqual((self.builds, busy), ([25], [False]))
+
+    def test_the_first_status_since_the_start_has_the_quality_figures(self):
+        del self.app.__dict__['_status_quality'], self.app.__dict__['_status_kept']
+        self.assertEqual(self.as_a_request()['quality'], self.store.quality_report())
 
     def test_the_command_line_s_status_does_not_take_the_dashboard_s_away(self):
         first = self.status()
