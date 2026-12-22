@@ -1,0 +1,165 @@
+"""A to-do's run starts without the tool servers no to-do used lately, and gets one back when it needs it
+(machine/app/tool_servers.py). Offline, made-up data and servers."""
+import datetime as dt
+import json
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import github_route
+import preparation_state
+from machine.app import tool_servers
+from machine.store import tool_server_use
+from tests import test_prep_reads
+from timeutil import now
+
+SERVERS = {'tidepool': {'url': 'https://mcp.tidepool.example/v1', 'transport': 'streamable-http'},
+           'depot-2': {'url': 'https://tools.parcelyard.example/mcp?key=marigold'},
+           'gbrain': {'command': 'gbrain', 'args': ['serve']}}
+
+
+def ago(days):
+    return (dt.datetime.fromisoformat(now()) - dt.timedelta(days=days)).isoformat()
+
+
+class ToolServers(unittest.TestCase):
+    suggest = test_prep_reads.ReadLess.suggest
+
+    def setUp(self):
+        test_prep_reads.ReadLess.setUp(self)
+        self.file = Path(self.temp.name) / 'openclaw.json'
+        self.app.config.update(openclaw_config=str(self.file), openclaw_workspace=self.temp.name)
+        self.servers(SERVERS)
+        ways = patch.object(github_route, 'access', return_value={'gh': None, 'mcp': None})
+        self.ways = ways.start(); self.addCleanup(ways.stop)
+
+    def servers(self, servers):
+        self.file.write_text(json.dumps({'mcp': {'servers': servers}}))
+
+    def history(self, runs=25, first=60, tool='exec', at=3):
+        """Runs on record: one long ago, the rest lately, and one call of `tool` `at` days ago."""
+        with self.store.connect() as db:
+            for i in range(runs):
+                started, name = (ago(first), 'exec') if not i else (ago(at), tool) if i == 1 else (ago(2), 'exec')
+                preparation_state.start_run(db, f'{i:032x}', 'older', f'{i:032x}', started)
+                preparation_state.end_run(db, f'{i:032x}', 'ok', started)
+                preparation_state.insert_call(db, {'job_id': f'{i:032x}', 'call_id': 'c', 'tool': name, 'params': {}}, started)
+
+    def start(self, sid=None, note='', status='admitted'):
+        """The start of this to-do's run as the runner gets it."""
+        if not sid:
+            sid = self.suggest()
+            self.store.decide(sid, 'accept', '', 'click-1', 'dashboard')
+        if note:
+            self.store.decide(sid, 'other', note, 'note-' + str(len(note)), 'dashboard')
+        sent = []
+        self.app.preparation_step(lambda r: sent.append(r) or {'status': status})
+        self.sid = sid
+        return next(r for r in sent if r['action'] == 'start')
+
+    def test_unused_and_unnamed_is_left_out_and_the_run_is_told(self):
+        self.history()
+        sent = self.start()
+        self.assertEqual(sent['servers_off'], ['tidepool', 'depot-2'])  # never what The Machine set up itself
+        self.assertIn('Tool servers not connected in this run, because no to-do used them lately: tidepool, depot-2.', sent['message'])
+        self.assertIn('tool_server=', sent['message'])
+        self.assertNotIn('marigold', sent['message'])
+        self.assertNotIn('gbrain', sent['message'].split('Tool servers not connected')[1])
+
+    def test_used_in_the_last_30_days_is_kept(self):
+        for tool, at, kept in (('tidepool__find', 29, True), ('Depot-2__track', 3, True), ('tidepool__find', 31, False)):
+            with self.subTest(tool=tool, at=at):
+                self.setUp()
+                self.history(tool=tool, at=at)
+                name = 'tidepool' if 'tide' in tool else 'depot-2'
+                self.assertEqual(name not in self.start()['servers_off'], kept)
+
+    def test_too_little_history_leaves_nothing_out(self):
+        for name, history in (('none', None), ('few runs', {'runs': 10}), ('only lately', {'first': 20})):
+            with self.subTest(name):
+                self.setUp()
+                if history:
+                    self.history(**history)
+                sent = self.start()
+                self.assertNotIn('servers_off', sent)
+                self.assertNotIn('Tool servers', sent['message'])
+
+    def test_a_server_added_later_has_no_history_of_its_own(self):
+        self.history()
+        self.servers({'tidepool': SERVERS['tidepool']})
+        self.assertEqual(self.start()['servers_off'], ['tidepool'])
+        self.servers(SERVERS)
+        with self.store.connect() as db:
+            self.assertNotEqual(tool_server_use.first_seen(db, SERVERS)['depot-2'], '')
+            preparation_state.end_run(db, db.execute('SELECT job_id FROM preparations').fetchone()[0], 'ok', now())
+        self.assertEqual(self.start(self.sid, 'Shorter')['servers_off'], ['tidepool'])
+
+    def test_named_is_kept(self):
+        with self.subTest('the owner on the to-do, by its service'):
+            self.history()
+            sid = self.suggest()
+            self.assertEqual(self.start(sid, 'Look it up in Parcelyard first')['servers_off'], ['tidepool'])
+        with self.subTest('the to-do'):
+            self.setUp(); self.history()
+            sid = self.app.action('suggest', {'dedupe_key': 'x', 'title': 'Update the Tidepool board', 'body': 'b', 'event_ids': [2]})['id']
+            self.store.decide(sid, 'accept', '', 'click-2', 'dashboard')
+            self.assertEqual(self.start(sid)['servers_off'], ['depot-2'])
+        with self.subTest('the message it came from'):
+            self.setUp(); self.history()
+            self.store.commit_page('work-mail', {}, [test_prep_reads.mail('m1', 'Signed quote', 'Tobias Brandt <tobias@fjordline.example>', 'th-41', 'It is in tidepool. ' * 900)])
+            self.assertEqual(self.start()['servers_off'], ['depot-2'])
+        with self.subTest('the owner\'s standing words'):
+            self.setUp(); self.history()
+            (Path(self.temp.name) / 'USER.md').write_text('Parcels: always check Parcelyard.')
+            self.assertEqual(self.start()['servers_off'], ['tidepool'])
+        with self.subTest('a skill in the run'):
+            self.setUp(); self.history()
+            skill = {'name': 'Quotes', 'slug': 'quotes', 'body': 'Read the price in tidepool.', 'path': '/x/SKILL.md', 'why': 'its name'}
+            with patch.object(type(self.app), 'prep_skills', return_value=([skill], [])):
+                self.assertEqual(self.start()['servers_off'], ['depot-2'])
+
+    def test_kept_too_when_switched_off_for_a_confirmed_step_and_for_github(self):
+        self.history()
+        self.app.config[tool_servers.CONFIG] = False
+        self.assertNotIn('servers_off', self.start())
+        self.setUp(); self.history()
+        self.ways.return_value = {'gh': None, 'mcp': 'depot-2'}
+        self.assertEqual(self.start()['servers_off'], ['tidepool'])
+        with self.store.connect() as db:
+            self.assertEqual(self.app._servers_unused(db, {'suggestion_id': self.sid, 'finish': {'kind': 'finish'}}, None, SERVERS, {}), [])
+
+    def test_a_run_gets_one_back_by_itself_and_the_to_do_keeps_it(self):
+        self.history()
+        first = self.start()
+        block = {'suggestion_id': self.sid, 'job_id': first['job_id'], 'reason': 'The board is there.'}
+        with self.assertRaisesRegex(ValueError, 'one of depot-2, tidepool'):
+            self.app.action('preparation_blocked', {**block, 'tool_server': 'gbrain'})
+        with self.assertRaisesRegex(ValueError, 'by itself'):
+            self.app.action('preparation_blocked', {**block, 'tool_server': 'tidepool', 'questions': [{'question': 'Which?'}]})
+        self.assertEqual(self.app.action('preparation_blocked', {**block, 'tool_server': 'tidepool'})['status'], 'resumed')
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM preparations').fetchone()[0], 'queued')  # nothing waits for the owner
+            preparation_state.end_run(db, first['job_id'], 'ok', now())
+        again = self.start(self.sid)
+        self.assertEqual(again['servers_off'], ['depot-2'])
+        self.assertEqual(again['session_job_id'], first['session_job_id'])
+        self.assertIn('The tool server tidepool is connected now', again['message'])
+        with self.assertRaisesRegex(ValueError, 'one of depot-2'):  # once: no loop
+            self.app.action('preparation_blocked', {**block, 'job_id': again['job_id'], 'tool_server': 'tidepool'})
+
+    def test_every_server_is_put_back_in_a_session_that_ran_without(self):
+        self.history()
+        first = self.start()
+        with self.store.connect() as db:
+            preparation_state.end_run(db, first['job_id'], 'ok', now())
+        self.app.config[tool_servers.CONFIG] = False
+        self.assertEqual(self.start(self.sid, 'Shorter')['servers_off'], [])
+
+    def test_words_never_come_from_what_holds_keys(self):
+        found = tool_servers.words('depot-2', {**SERVERS['depot-2'], 'headers': {'x': 'lavender'}, 'env': {'K': 'thistle'},
+                                               'command': '/usr/bin/npx', 'args': ['-y', '@corncrake/mcp-server', '--token=teasel', 'KEY=sorrel']})
+        self.assertEqual(found, {'depot', 'parcelyard', 'corncrake'})
+
+
+if __name__ == '__main__':
+    unittest.main()

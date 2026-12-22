@@ -28,6 +28,7 @@ from machine.app.prep_reads import browsing_block, inline_block, review_brief
 from machine.app.recall import recall
 from machine.app import prep_context, start_message, start_status
 from machine.app.prep_starts import PrepStartsApp, owner_limit
+from machine.app.tool_servers import ToolServersApp
 from machine.browser import (
     browser_lease_script,
     browser_link,
@@ -526,7 +527,7 @@ Drafts the owner edited themselves before sending. Write the next drafts the way
 {edits}''' if edits else '')
 
 
-class PreparationApp(PrepStartsApp):
+class PreparationApp(PrepStartsApp, ToolServersApp):
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'preparation_tool_intent': 'preparation_tool_action',
                'preparation_tool_result': 'preparation_tool_action', 'preparation_history': 'preparation_tool_action',
@@ -877,6 +878,8 @@ class PreparationApp(PrepStartsApp):
             elif str(job.get('decision_id') or '').startswith(talk_live.ASK_PREFIX):start.add('talk','\n\n'+talk_live.RELAY_NOTE+'\n'+talk_live.ASK_MACHINE_NOTE,start_message.HOW_TO_READ)  # Talk's ask_machine: its own new to-do
             try:start.add('agent',self.agent_work(job['suggestion_id']),start_message.OWNER)
             except Exception as error:LOG.error('agent work error=%s',type(error).__name__)
+            try:self.servers_left_out(job,request,start)  # tool servers no to-do used lately: not connected for this run
+            except Exception as error:LOG.error('tool servers error=%s',type(error).__name__)
             request['message']=start.text()
             request['_parts']=run_record.parts(start,request['message'])  # the parts that went, by name and hash (run_inputs)
             # Both the memory log and the skill's evidence use what was actually kept in the prompt.
@@ -1385,6 +1388,8 @@ class PreparationApp(PrepStartsApp):
         return {'id': proposal_id, 'url': root.rstrip('/') + '/approval?id=' + proposal_id}
 
     def preparation_blocked_action(self, name, args, owner_dashboard=False):
+        if args.get('tool_server') is not None:  # no blocker: it carries on by itself with that server connected
+            return self.tool_server_back(args)
         reading = self.slack_blocker_check(args)  # Slack reads still coming are a wait: refused, or resumed once they are in
         result = self.store.preparation_blocked(args['suggestion_id'],args['job_id'],args['reason'],args.get('details'),args.get('note_kind'),args.get('questions'),
                                                 args.get('move_to'),args.get('use_event_ids'),args.get('connect'))
