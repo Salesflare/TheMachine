@@ -15,7 +15,7 @@ from pathlib import Path
 
 from machine import openclaw_gateway
 from machine.engine import route
-from machine.engine.tools import search
+from machine.engine.tools import search, skill_list
 
 LAYER = 3
 AGENT, PLUGIN = 'main', 'personal-assistant-bridge'
@@ -44,6 +44,7 @@ class Settings:
     def __init__(self):
         self.search = ''  # who searches the web for this run (search.by)
         self.tool_servers = []  # the names of those that are on, for tools/mcp.py
+        self.skills = ''  # the skills OpenClaw offers, for the start of a run that has `read` (tools/skill_list.py)
         self.rules, self.closed, self.unmapped = [], set(), {}  # unmapped: {setting: the tools it is about, None for all}
 
     def off(self, name):
@@ -74,6 +75,9 @@ def of(config, way=None):
     try:
         _read(out, found)
         out.search = search.by(config, found, {**os.environ, **route.environment(config, found)}, way) if isinstance(found, dict) else ''
+        offered = skill_list.of(config, found or {}, state)
+        out.skills = offered.text
+        out.unmapped.update(offered.doubts)
     except (AttributeError, TypeError, ValueError):  # not the shape OpenClaw itself accepts
         out.unmapped['openclaw.json'] = None
     if out.search == 'model' and not way.searches():

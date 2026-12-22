@@ -70,7 +70,7 @@ class Checked(Settings):
         for name, note in routes.CHECKED.items():
             with self.subTest(name=name):
                 day, _, outcome = note.partition(': ')
-                self.assertLessEqual(datetime.date.fromisoformat(day), datetime.date.today())
+                self.assertLessEqual(datetime.date.fromisoformat(day.partition(',')[0]), datetime.date.today())
                 self.assertGreater(len(outcome), 20)
 
     def test_only_those_run_here(self):
@@ -81,6 +81,15 @@ class Checked(Settings):
             self.assertTrue(route(self.config, 'mistral', 'mistral-large-latest'))
         with mock.patch.dict(routes.CHECKED, clear=True):
             self.assertEqual([p for p, model in self.ALL.items() if route(self.config, p, model)], [])
+
+    def test_one_family_of_a_providers_models(self):
+        """OpenRouter has the models of many makers, and Gemini's own differ: each is on the list by itself."""
+        self.openclaw('openai/gpt-6-luna', profiles={p: (p, 'api_key') for p in self.ALL})
+        runs = lambda provider, model: bool(route(self.config, provider, model))
+        self.assertEqual([runs('google', m) for m in ('gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-pro-preview', 'gemini-2.5-flash')], [True, True, False, False])
+        self.assertEqual([runs('openrouter', m) for m in ('nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia/nemotron-3-ultra-550b-a55b', 'z-ai/glm-5.3:free', 'anthropic/claude-opus-5-6')], [True, True, False, False])
+        self.openclaw('openrouter/nvidia/nemotron-3-ultra-550b-a55b', providers={'openrouter': {'api': 'openai-completions', 'baseUrl': 'https://x.example/v1', 'apiKey': self.ref}})
+        self.assertIsNone(route(self.config))  # the same name at another address
 
     def test_the_owners_own_addresses(self):
         """Included AI and Azure run here. Any other address stays with OpenClaw, also under a name we know."""
