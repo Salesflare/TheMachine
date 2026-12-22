@@ -142,7 +142,8 @@ class Files(Case):
         self.assertIn('is a folder', self.ask('write', 'preparation', path='new', content='x'))
         self.assertIn('Give content', self.ask('write', 'preparation', path='x'))
         made.chmod(0o444)
-        self.assertIn('may not be written', self.ask('write', 'preparation', path='link', content='three'))
+        if os.getuid():  # root may write anywhere
+            self.assertIn('may not be written', self.ask('write', 'preparation', path='link', content='three'))
         self.assertEqual((made.read_text(), sorted(p.name for p in made.parent.iterdir())), ('two', ['a.txt']))
 
     def test_edit(self):
@@ -208,7 +209,7 @@ class RealTmp(Case):
         self.addCleanup(subprocess.run, ['systemctl', '--user', 'stop', slice_], capture_output=True, timeout=30)
         folder = tempfile.mkdtemp(dir='/tmp')
         self.addCleanup(shutil.rmtree, folder)
-        run, path = run_of('preparation'), folder + '/a.txt'
+        run, path = run_of('preparation', tools=('read', 'write')), folder + '/a.txt'
         with mock.patch.object(commands, '_owner', lambda: owner), mock.patch.object(commands, 'SLICE', slice_), mock.patch.dict(commands._known, limit=True):
             with mock.patch.object(files, '_within', side_effect=AssertionError('done in the app')):
                 self.assertIn('Made', tools.call(run, 'c', 'write', json.dumps({'path': path, 'content': 'één'})))
