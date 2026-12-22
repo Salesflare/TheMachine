@@ -262,7 +262,7 @@ class Living(unittest.TestCase):
         self.act('undo', id=node)
         self.assertEqual(order(), 'cadb')
         with self.assertRaises(OwnerError):
-            self.act('shape', id=node, ops=[dict(op='set', key=key, sort='Colour')])
+            self.act('shape', id=node, ops=[dict(op='set', key=key, sort='Color')])
         self.clock.move(days=-20)  # all still to come
         self.act('shape', id=node, ops=[dict(op='set', key=key, sort='date')])
         self.assertEqual(order(), 'acdb')
