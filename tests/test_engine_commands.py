@@ -45,15 +45,20 @@ class Held:
 
     def tearDown(self):
         for run in self.runs:
+            left = [one for one in commands.running() if one.job == run.job]
+            commands.forget(run.session)
             tools.close(run)
-            for one in run.commands.values():
+            for one in left:
                 self.gone(one.busy)
+        self.assertEqual((commands._sessions, commands._gone), ({}, {}))
         super().tearDown()
 
     def start(self):
         self.runs.append(run_of('preparation', len(self.runs)))
-        self.runs[-1].commands = {}
         return self.runs[-1]
+
+    def going(self, run):
+        return list(commands._going(run).values())
 
     def ask(self, run, name='exec', **params):
         text = tools.call(run, 'call', name, json.dumps(params))
@@ -89,7 +94,7 @@ class Held:
     def started(self, run, command='sleep 60', **more):
         said = self.ask(run, command=command, background=True, **more)
         self.assertIn('Still running', said)
-        return list(run.commands)[-1]
+        return self.going(run)[-1].id
 
     def test_long_output_is_cut_and_kept(self):
         run = self.start()
@@ -97,13 +102,13 @@ class Held:
         self.assertLess(len(said), sum(commands.SHOWN) + 300)
         self.assertTrue(said.startswith('1\n2\n'))
         self.assertTrue(said.endswith('199999\n200000\n'))
-        one = next(iter(run.commands.values()))
+        one = self.going(run)[0]
         self.assertIn(str(one.file), said)
         self.assertEqual(one.file.read_text(), ''.join(f'{n}\n' for n in range(1, 200001)))
         self.assertEqual(one.file.stat().st_mode & 0o777, 0o600)
         with mock.patch.object(commands, 'KEPT', 100_000):
             self.assertIn('the rest is not kept', self.ask(run, command='seq 1 200000'))
-            self.assertEqual(list(run.commands.values())[-1].file.stat().st_size, 100_000)
+            self.assertEqual(self.going(run)[-1].file.stat().st_size, 100_000)
         tools.close(run)
         self.gone(one.file.exists)
 
@@ -112,7 +117,7 @@ class Held:
         said = self.ask(run, command='echo first; sleep 1; echo second', yieldMs=300)
         self.assertIn('first', said)
         self.assertIn('Still running', said)
-        name = next(iter(run.commands))
+        name = self.going(run)[0].id
         self.assertIn('running', self.ask(run, 'process', action='list'))
         self.assertEqual(self.ask(run, 'process', action='poll', sessionId=name), 'second\n')
         self.assertEqual(self.ask(run, 'process', action='poll', sessionId=name), '(nothing new)')
@@ -125,18 +130,62 @@ class Held:
         self.assertIn('longer than its 1 s', said)
         self.gone(lambda: self.alive(mark))
 
-    def test_what_it_leaves_running_ends_with_the_run(self):
-        run, mark = self.start(), f'sleep 6{secrets.randbelow(10**6):06}'
-        began = time.monotonic()
-        said = self.ask(run, command=f'{mark} & echo done')
-        self.assertLess(time.monotonic() - began, 3)
-        self.assertTrue(said.startswith('done\n'), said)
-        self.assertIn('still runs', said)
-        self.assertTrue(self.alive(mark))
+    def ends(self, run, status):
+        """The run is over, as the runner says it. Returns without waiting."""
+        run.done = {'status': status}
         began = time.monotonic()
         tools.close(run)
         self.assertLess(time.monotonic() - began, 0.1)
+
+    def test_what_goes_on_after_the_run(self):
+        run, (asked, left, slow) = self.start(), (f'sleep 6{secrets.randbelow(10**6):06}' for _ in range(3))
+        name = self.started(run, f'echo up; {asked}')
+        began = time.monotonic()
+        said = self.ask(run, command=f'{left} & echo done')
+        self.assertLess(time.monotonic() - began, 3)
+        self.assertTrue(said.startswith('done\n'), said)
+        self.assertIn('goes on after this run', said)
+        self.ask(run, command=slow, yieldMs=300)
+        self.ends(run, 'ok')
+        self.gone(lambda: self.alive(slow))  # handed back only because it took long
+        self.assertTrue(self.alive(asked) and self.alive(left))
+        self.assertEqual(len(commands.running()), 2)
+
+        chat = run_of('preparation', 0)  # a later run in the same to-do, stopped: what was there before goes on
+        chat.job = 'e' * 32
+        self.assertIn(f'{name} running', self.ask(chat, 'process', action='list'))
+        self.assertIn('up\n', self.ask(chat, 'process', action='log', sessionId=name))
+        chat.stopped = True
+        self.ends(chat, 'aborted')
+        self.assertTrue(self.alive(asked))
+        chat.stopped = False
+        self.assertIn('Ended, as asked', self.ask(chat, 'process', action='kill', sessionId=name))
+        self.gone(lambda: self.alive(asked))
+        self.assertTrue(self.alive(left))
+        other = self.start()
+        self.assertEqual(self.ask(other, 'process', action='list'), 'No commands here.')
+
+    def test_a_run_that_is_stopped_or_breaks_takes_all_with_it(self):
+        for status in ('aborted', 'error', 'timed_out', 'lost', None):
+            run, mark = self.start(), f'sleep 6{secrets.randbelow(10**6):06}'
+            self.started(run, mark)
+            if status:
+                self.ends(run, status)
+            else:
+                tools.close(run)
+            self.gone(lambda: self.alive(mark))
+
+    def test_a_deleted_session(self):
+        run, mark = self.start(), f'sleep 6{secrets.randbelow(10**6):06}'
+        self.started(run, mark)
+        for session in (run.session, 'never ran one'):
+            commands.forget(session)
         self.gone(lambda: self.alive(mark))
+        self.assertIn('nothing was started', self.ask(run, command='echo no'))
+        commands._gone.pop('never ran one')
+        run.times = {'request': time.monotonic()}  # the next run in that to-do has the same session
+        self.assertEqual(self.ask(run, command='echo yes'), 'yes\n')
+        self.ends(run, 'ok')
 
     def test_killed_and_stopped(self):
         run, mark = self.start(), f'sleep 6{secrets.randbelow(10**6):06}'
@@ -147,14 +196,14 @@ class Held:
         run.stopped = True
         began = time.monotonic()
         with self.assertRaisesRegex(ValueError, 'was stopped'):
-            commands.do(run, 'process', {'action': 'poll', 'sessionId': list(run.commands)[-1]})
+            commands.do(run, 'process', {'action': 'poll', 'sessionId': self.going(run)[-1].id})
         self.assertLess(time.monotonic() - began, 1)
         self.gone(lambda: self.alive(mark))
 
     def test_closed_while_it_starts(self):
         run, mark = self.start(), f'sleep 6{secrets.randbelow(10**6):06}'
-        one = commands.Command(mark, str(self.work), {}, 60)
-        run.commands[one.id] = one
+        one = commands.Command(mark, str(self.work), {}, 60, run.job)
+        commands._sessions[run.session] = {one.id: one}
         tools.close(run)
         self.gone(one.busy)
         self.assertFalse(self.alive(mark))
@@ -217,13 +266,13 @@ class InAUnit(Held, Case):
             self.assertIn('over 200 MB of memory', said)
             self.assertIn('running', self.ask(run, 'process', action='list').splitlines()[0])
             self.assertEqual(self.ask(run, command='echo fine'), 'fine\n')
-        self.assertIn(name, run.commands)
+        self.assertIn(name, [one.id for one in commands.running()])
 
     def test_the_command_is_not_in_the_process_list_twice(self):
         """The unit's own line holds no text of the command: only its shell does, as anywhere."""
         run, mark = self.start(), 'made-up-' + secrets.token_hex(6)
         self.started(run, f'sleep 61 #{mark}')
-        shown = subprocess.run(['systemctl', '--user', 'show', next(iter(run.commands.values())).unit], capture_output=True, text=True, timeout=30).stdout
+        shown = subprocess.run(['systemctl', '--user', 'show', self.going(run)[0].unit], capture_output=True, text=True, timeout=30).stdout
         self.assertNotIn(mark, shown)
 
 

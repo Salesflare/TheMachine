@@ -3,7 +3,11 @@
 Each command runs outside the app, in a systemd unit of its own: without the app service's private /tmp and hardening
 (the Gateway has none), in one memory limit all commands share (`allowance`), and tied to the app's service, so systemd
 ends it and all it started when the app stops or dies. Elsewhere (a Mac, an app that is no service) leash.py holds it, with
-no memory limit, as in OpenClaw there. A command ends with its run (`over`); a stop ends it at once."""
+no memory limit, as in OpenClaw there.
+
+A stop ends a run's commands at once, and so does a run that breaks. After a normal end (`over`) only what was put in the
+background on purpose goes on, as in OpenClaw: with `background`, or left running by a command that ended (`server &`). The
+next run in that to-do finds it with process; `running` lists all of them, each in a unit with its own name."""
 from __future__ import annotations
 
 import contextlib
@@ -27,19 +31,24 @@ SECONDS = 1800         # a command that names no limit of its own
 WAIT = 120             # how long a call waits before it hands the command back, still running
 SHOWN = (8_000, 20_000)  # bytes of its output the model gets: the first and the last
 KEPT = 64 << 20        # bytes of output kept in all; the rest is dropped, and said
-AT_ONCE = 16           # commands one run may have going
+AT_ONCE, IN_ALL = 16, 64  # commands going, of one to-do's session and of all
 SLICE = 'app-themachine.slice'
 NEVER = re.compile(r'PATH|LD_.*|DYLD_.*', re.I)
 # $1 the shell, $2 where its exit code goes. The command comes on the input: not in the process list, not in the log
 WRAP = 'IFS= read -r -d "" c; "$1" -c "$c" </dev/null; echo $? >"$2"'
 
+_known = {}               # what is found out once: systemd's version, the limit set
+_lock = threading.RLock()  # over these two
+_sessions = {}            # session: {id: Command}, what ran in it since its last run ended or still runs
+_gone = {}                # session: when it was deleted, for a run still working in it
+
 TOOLS = [
     {'name': 'exec', 'description': (
         f'Run a shell command on this computer. It answers when the command ends, or after {WAIT} s with a sessionId for process. Long output is cut in '
-        'the middle and kept in a file. Everything a command starts ends when this run does.'),
+        'the middle and kept in a file. Only what you put in the background goes on after this run.'),
      'parameters': {'type': 'object', 'required': ['command'], 'properties': {
          'command': {'type': 'string'}, 'workdir': {'type': 'string', 'description': 'default: the workspace'},
-         'timeoutSeconds': {'type': 'integer', 'description': f'ends the command then; default {SECONDS}'},
+         'timeoutSeconds': {'type': 'integer', 'description': f'ends the command then; default {SECONDS}, in the background none'},
          'background': {'type': 'boolean', 'description': 'answer at once, for something to keep running'}}}},
     {'name': 'process', 'description': f'Commands still running: list them, poll one (waits up to {WAIT} s for its end; gives new output), log (its last output) or kill.',
      'parameters': {'type': 'object', 'required': ['action'], 'properties': {
@@ -65,15 +74,37 @@ def do(run, name, params):
 
 
 def over(run, blocked=False):
-    """The run is over: its commands are told to end, and nobody waits for it."""
-    for one in _going(run).values():
-        one.end(forget=True)
+    """The run is over: what may not go on is told to end, and nobody waits for it."""
+    well = not run.stopped and (getattr(run, 'done', None) or {}).get('status') == 'ok'
+    with _lock:
+        going = _sessions.get(run.session, {})
+        _gone.pop(run.session, None)
+        for one in list(going.values()):
+            if one.busy() and (one.job != run.job or well and one.lasting()):
+                continue  # an earlier run's goes on as well, also when this one is stopped
+            del going[one.id]
+            one.end(forget=True)
+        if not going:
+            _sessions.pop(run.session, None)
+
+
+def forget(session):
+    """The session is deleted: its commands end, and a run still working in it gets no new one. Never raises."""
+    with _lock:
+        _gone[session] = time.monotonic()
+        for one in _sessions.pop(session, {}).values():
+            one.end(forget=True)
+
+
+def running():
+    """What still runs, of every session: for the owner to see and to end (`Command.end`)."""
+    with _lock:
+        return [one for going in _sessions.values() for one in going.values() if one.busy()]
 
 
 def _going(run):
-    if getattr(run, 'commands', None) is None:
-        run.commands = {}
-    return run.commands
+    with _lock:
+        return dict(_sessions.get(run.session, {}))
 
 
 def _exec(run, going, params):
@@ -83,17 +114,19 @@ def _exec(run, going, params):
     env = params.get('env') or {}
     if not isinstance(env, dict) or any(NEVER.fullmatch(str(k)) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', str(k)) for k in env):
         raise ValueError('env sets variables by name, but not PATH, LD_* or DYLD_*: use the full path of the program in the command.')
-    if sum(one.busy() for one in going.values()) >= AT_ONCE:
-        raise ValueError(f'{AT_ONCE} commands are running already: end one with process kill first.')
+    if sum(one.busy() for one in going.values()) >= AT_ONCE or len(running()) >= IN_ALL:
+        raise ValueError('Too many commands are running already: end one with process kill first.')
     allowed = policy.load(run.config_path, run.config)
     folder = allowed.at(next((v for v in (params.get('cwd'), params.get('workdir')) if isinstance(v, str) and v), allowed.workspace))
     if not os.path.isdir(folder):
         raise ValueError(f'There is no folder {folder}: give another workdir.')
-    one = Command(text, folder, {k: str(v) for k, v in env.items()}, _seconds(params))
-    going[one.id] = one
-    if run.stopped:  # stopped while it started: over() may have looked already
-        one.end()
-    if params.get('background') is True:
+    background = params.get('background') is True
+    with _lock:
+        if run.stopped or getattr(run, 'times', {}).get('request', 0) < _gone.get(run.session, 0):
+            raise ValueError('This task was stopped, so nothing was started.')
+        one = Command(text, folder, {k: str(v) for k, v in env.items()}, _seconds(params, 0 if background else SECONDS), run.job, background)
+        _sessions.setdefault(run.session, {})[one.id] = one
+    if background:
         return one.said(0.3, run)
     if params.get('awaitResults') is True:
         return one.said(one.seconds + 15 if one.seconds else 86_400, run)
@@ -101,8 +134,8 @@ def _exec(run, going, params):
     return one.said(min(given / 1000, WAIT) if isinstance(given, (int, float)) and given > 0 else WAIT, run)
 
 
-def _seconds(params):
-    given = next((params[k] for k in ('timeoutSeconds', 'timeout') if params.get(k) is not None), SECONDS)
+def _seconds(params, usual):
+    given = next((params[k] for k in ('timeoutSeconds', 'timeout') if params.get(k) is not None), usual)
     if isinstance(given, bool) or not isinstance(given, (int, float)) or given < 0:
         raise ValueError('timeoutSeconds is a number of seconds; 0 is no limit.')
     return given
@@ -111,9 +144,9 @@ def _seconds(params):
 def _process(run, going, params):
     action, one = params.get('action'), going.get(str(params.get('sessionId') or ''))
     if action == 'list':
-        return '\n'.join(f'{i} {c.state()}: {c.text[:120]!r}' for i, c in going.items()) or 'No commands in this run.'
+        return '\n'.join(f'{i} {c.state()}: {c.text[:120]!r}' for i, c in going.items()) or 'No commands here.'
     if one is None:
-        raise ValueError(f'No command {str(params.get("sessionId"))[:20]!r} in this run. It has: {", ".join(going) or "none"}.')
+        raise ValueError(f'No command {str(params.get("sessionId"))[:20]!r} here. There are: {", ".join(going) or "none"}.')
     if action == 'poll':
         return one.said(WAIT, run)
     if action == 'log':
@@ -127,10 +160,11 @@ def _process(run, going, params):
 # ---------------------------------------------------------------- one command
 
 class Command:
-    def __init__(self, text, folder, env, seconds):
+    def __init__(self, text, folder, env, seconds, job='', background=False):
         self.id, self.text, self.seconds, self.begun = secrets.token_hex(3), text, seconds, time.monotonic()
         self.output, self.told, self.size, self.stored, self.ended, self.lock = bytearray(), 0, 0, 0, None, threading.Lock()
-        self.wanted = False  # its end was asked for
+        self.job, self.background = job, background
+        self.wanted = self.late = False  # its end was asked for; it took too long
         place = _place()
         self.status, self.file, self.kept = place / f'{self.id}.exit', place / f'{self.id}.txt', False
         env = {'OPENCLAW_SHELL': 'exec', **{k: os.environ[k] for k in ('PATH', 'ASSISTANT_CONFIG', 'OPENCLAW_WORKSPACE', 'OPENCLAW_STATE_DIR', 'SHELL')
@@ -140,17 +174,21 @@ class Command:
         shell = _shell()
         if owner:
             _limit()
-            line = ['systemd-run', '--user', '--quiet', '--collect', '--pipe', '--wait', f'--unit={self.unit}', '--description=A command of The Machine',
+            line = ['systemd-run', '--user', '--quiet', '--collect', '--pipe', '--wait', f'--unit={self.unit}', f'--description=The Machine: command {self.id} of a task',
                     '--service-type=exec', f'--slice={SLICE}', f'--working-directory={folder}', *(f'--property={p}' for p in (
                         f'BindsTo={owner}', f'After={owner}', 'KillMode=control-group', 'TimeoutStopSec=5', 'LimitCORE=0', 'OOMScoreAdjust=800',
-                        *(['ExitType=cgroup'] if _systemd() >= 250 else []), *([f'RuntimeMaxSec={seconds}'] if seconds else []))),
+                        *(['ExitType=cgroup'] if _systemd() >= 250 else []))),
                     *(f'--setenv={k}' for k in env), '--', shutil.which('bash') or '/bin/bash', '-c', WRAP, 'machine', shell, str(self.status)]
             order = text.encode() + b'\0'
         else:
             line = [sys.executable, '-I', str(Path(__file__).with_name('leash.py'))]
-            order = json.dumps({'shell': shell, 'command': text, 'seconds': seconds, 'status': str(self.status)}).encode() + b'\n'
+            order = json.dumps({'shell': shell, 'command': text, 'status': str(self.status)}).encode() + b'\n'
         self.proc = subprocess.Popen(line, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env={**os.environ, **env},
                                      cwd=None if owner else folder, start_new_session=True)
+        self.timer = threading.Timer(seconds, self._late) if seconds else None
+        if self.timer:
+            self.timer.daemon = True
+            self.timer.start()
         threading.Thread(target=self._read, name='engine-command', daemon=True).start()
         with contextlib.suppress(OSError):
             self.proc.stdin.write(order)
@@ -184,6 +222,8 @@ class Command:
                 file.close()
             self.proc.stdout.close()
             self.proc.wait()
+            if self.timer:
+                self.timer.cancel()
             with contextlib.suppress(OSError, ValueError):
                 self.proc.stdin.close()
 
@@ -207,6 +247,15 @@ class Command:
             if self.ended:
                 self.status.unlink(missing_ok=True)
         return self.ended and self.ended[0]
+
+    def _late(self):
+        if self.code() is None:  # what it left running on purpose has no limit
+            self.late = True
+            self.end()
+
+    def lasting(self):
+        """Whether it was put in the background on purpose: asked for, or left running by a command that ended itself."""
+        return self.background or self.code() is not None
 
     def busy(self):
         return self.proc.poll() is None
@@ -250,16 +299,17 @@ class Command:
     def _ending(self):
         code = self.code()
         if code is None:
-            limit = f'; it is ended after {self.seconds:g} s' if self.seconds else ''
+            limit = '; it goes on after this run' if self.background else ''
+            limit += f'; it is ended after {self.seconds:g} s' if self.seconds else ''
             return f'\n[Still running after {time.monotonic() - self.begun:.0f} s{limit}. sessionId {self.id}: process poll waits for it, kill ends it.]'
         if code < 0 or code in (137, 143):
+            if self.late:
+                return f'\n[Ended: it took longer than its {self.seconds:g} s. Check what it did before doing it again; timeoutSeconds gives more.]'
             if self.wanted:
                 return '\n[Ended, as asked.]'
-            if self.seconds and self.ended[1] >= self.seconds - 0.5:
-                return f'\n[Ended: it took longer than its {self.seconds:g} s. Check what it did before doing it again; timeoutSeconds gives more.]'
             most = f', most likely for using over {allowance()[0] >> 20} MB of memory (all commands together)' if self.unit else ''
             return f'\n[Something ended it before it was done{most}. Check what it did, then try it in smaller parts.]'
-        left = f'\n[Something it started still runs: sessionId {self.id}.]' if self.busy() else ''
+        left = f'\n[Something it started still runs, and goes on after this run: sessionId {self.id}.]' if self.busy() else ''
         return (f'\n[exit {code}]' if code else '') + left
 
     def end(self, forget=False):
@@ -301,9 +351,10 @@ def _place():
     """Where long output waits: only the owner's, outside backups; what a run left there is gone a day later."""
     place = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'the-machine-commands'
     place.mkdir(mode=0o700, parents=True, exist_ok=True)
+    there = {i for going in _sessions.values() for i in going}
     for old in place.iterdir():
         with contextlib.suppress(OSError):
-            if time.time() - old.stat().st_mtime > 86_400:
+            if old.stem not in there and time.time() - old.stat().st_mtime > 86_400:
                 old.unlink()
     return place
 
@@ -316,7 +367,6 @@ def allowance(total=None):
     return max(min(total // 4, (total - gateway) // 2), total - max(least, total // 8) - max(total // 8, gateway * 3 // 2), least), total // 4
 
 
-_known = {}
 
 
 def _systemd():
