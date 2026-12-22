@@ -52,6 +52,7 @@ class Tab:
         self.worlds, self.children, self.dialog, self.downloads = {}, {}, None, []
         self.loads, self.asked, self.refs, self.lines, self.offset, self.url, self.title = 0, set(), {}, None, 0, '', ''
         self.refs_of = -1   # the page (loads) that `refs` are of
+        self.keep = False   # to stay open for the owner
         self.unseen = None  # a click whose arrival wasn't seen
         self.shown = -1     # the page (loads) that `lines` are of
         self.acted = False  # something was clicked or typed here

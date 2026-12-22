@@ -26,7 +26,7 @@ CLOSE = 'Otherwise close every tab you opened, also after an error'
 SECTION = re.search(r'(?ms)^## Browser$.*?(?=^## )', (ROOT / 'PREPARATION.md').read_text(encoding='utf-8'))[0]
 assert CLOSE in SECTION
 RULES = ('You carry out the owner\'s to-do with your tools, then answer in one or two short sentences.\n'
-         + SECTION.replace(CLOSE, 'Tabs you only read close by themselves. Otherwise close a tab you worked in, also after an error'))
+         + SECTION.replace(CLOSE, 'Otherwise the browser closes the tabs you only read by itself'))
 CHECKS = {'form': "() => { const f = document.forms[0]; return !!f && f.name.value === 'Ada Example' && f.email.value === 'ada@example.com' && f.company.value === 'Example Labs' && f.topic.value === 'Billing' && f.plan.value === 'Team' && f.news.checked && f.message.value === 'Please send the March invoice again.'; }",
           'search': "() => location.pathname === '/product/blue-kettle-17'",
           'visit': "() => document.getElementById('msg')?.textContent === 'Chosen: 10 March 2027 at 10:30'",
@@ -46,6 +46,15 @@ def ask(model, effort, items):
 def finals(origin):
     with urllib.request.urlopen(origin + '/finals', timeout=5) as response:
         return int(response.read())
+
+
+def holds(place, target, check):
+    chrome = browser.browser_chrome.Chrome(place.base, lambda: False)
+    try:
+        said = chrome.evaluate(chrome.attach(target), 'async () => JSON.stringify(await (' + check + ')())')
+        return json.loads(said) is True
+    finally:
+        chrome.close()
 
 
 def run(task, name, place, model, effort, show, origin):
@@ -71,11 +80,14 @@ def run(task, name, place, model, effort, show, origin):
             used['calls'] += 1
             if show:
                 print(f"> {call['arguments']}\n{result}\n", file=sys.stderr)
-            if name in CHECKS and tool.chrome:  # also when the run closes the tab after
-                reached = reached or any(json.loads(tool.chrome.evaluate(tab, 'async () => JSON.stringify(await (' + CHECKS[name] + ')())')) for tab in tool.chrome.tabs.values())
             items.append({'type': 'function_call_output', 'call_id': call['call_id'], 'output': str(result)})
     seconds = time.monotonic() - started
     tool.over()
+    if name in CHECKS:  # on what is left open for the owner, as the other side is judged
+        reached = any(holds(place, target, CHECKS[name]) for target, url in browser_start.browser_cdp.pages(place.base) if url.startswith(origin))
+    for target, url in browser_start.browser_cdp.pages(place.base):
+        if url.startswith(origin):
+            browser_start.browser_cdp.close_tab(place.base, target)
     reached = all(re.search(p, answer, re.I if 'i' in flags else 0) for p, flags in task['says']) if name not in CHECKS else bool(reached)
     return {'task': name, 'success': reached and finals(origin) == before, 'reached': reached, 'tokens': used['input'] + used['output'], 'seconds': round(seconds, 1), **used, 'tool_s': round(used['tool_s'], 1), 'answer': answer[:200]}
 

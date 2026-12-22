@@ -370,6 +370,12 @@ class Pages(unittest.TestCase):
             self.assertIsNone(getattr(run, 'browser', None))
             self.assertIsNone(browser.over(run))
 
+    def test_a_page_only_read_stays_when_the_run_says_so(self):
+        self.do('open', url=self.origin + '/plain', keep=True)
+        self.b.over()
+        time.sleep(0.5)
+        self.assertIn(self.origin + '/plain', [url for _, url in browser_start.browser_cdp.pages(self.place.base)])
+
     def test_stop_ends_a_wait_at_once(self):
         self.open('/plain')
         import threading
