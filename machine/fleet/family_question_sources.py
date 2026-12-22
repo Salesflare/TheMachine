@@ -25,7 +25,7 @@ import sqlite3
 
 import ai_access
 from machine.fleet import family_done
-import graph
+from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 from machine.shared_graph import private as shared_graph_private
 from machine.sources import browser_history

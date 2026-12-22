@@ -14,7 +14,7 @@ import urllib.parse
 import abilities
 import agent_jobs
 from machine.fleet import core as fleet
-import graph
+from machine.graph import core as graph
 import i18n
 from machine import bot
 from machine.app import ai_signin, inbox, try_next

@@ -5,7 +5,7 @@ and its moves: some 2,400 queries for 600 projects on each Graph tab open. Those
 all projects at once; what a tile says is the same."""
 import json
 
-import graph
+from machine.graph import core as graph
 import graph_board_reviews
 import timeutil
 from machine.projects import duplicates as project_duplicates

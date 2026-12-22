@@ -468,7 +468,7 @@ class BatchedReview(unittest.TestCase):
         self.assertLess(first_look.index('\n\nStatus (the owner'), first_look.index(prompts.MEETING_RULE))
 
     def test_a_role_a_message_shows_is_set_in_the_graph(self):
-        import graph
+        from machine.graph import core as graph
         ids = self.commit(message('one', 'Your tax return', 'Here is your draft return.\n\nAnn Lee, accountant at Lee & Co', sender='Ann Lee <ann@lee.example>'))
         with self.store.connect() as db:
             graph.build(db, {'accounts': self.app.config['accounts'], 'embeddings': {'enabled': False}}, a.now())
@@ -914,7 +914,7 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(self.rows("SELECT kind FROM error_feed WHERE kind LIKE 'BatchReview.%'"), [])
 
     def board(self):
-        import graph
+        from machine.graph import core as graph
         with self.store.connect() as db:
             graph.board_row(db, 'Deals', ['Lead', 'Won'], 'owner', a.now())
 

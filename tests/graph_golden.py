@@ -1,5 +1,5 @@
 """The Graph built from the sandbox at a fixed moment, as rows: what tests/test_graph_golden.py compares with
-tests/graph_golden.json, so a change to how the Graph is built (graph.py) shows every row it changes.
+tests/graph_golden.json, so a change to how the Graph is built (machine/graph/core.py) shows every row it changes.
 
     python3 tests/graph_golden.py OUT        write the rows of every graph_* table to OUT
     python3 tests/graph_golden.py --write    store them as the snapshot, after a change meant to change the Graph
@@ -47,7 +47,7 @@ def build():
     with tempfile.TemporaryDirectory() as folder:
         config, _ = load.load(folder, load.parse_states('all'), base=BASE)  # imports assistant with HOME in the folder
         import assistant
-        import graph
+        from machine.graph import core as graph
         from machine.store import graph_history
         fixture = json.loads((ROOT / 'sandbox' / 'fixture.json').read_text())
         network = fixture['network']

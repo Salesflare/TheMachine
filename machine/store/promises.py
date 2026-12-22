@@ -11,7 +11,7 @@ import uuid
 import bounces
 import change_log
 import follow_ups
-import graph
+from machine.graph import core as graph
 import i18n
 import locale_prefs
 import mail_senders

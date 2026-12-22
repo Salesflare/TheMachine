@@ -113,7 +113,7 @@ def sandbox(folder):
         if home is not None:
             os.environ['HOME'] = home
     import assistant
-    import graph
+    from machine.graph import core as graph
     store = assistant.Store(config['database'])
     base = now()
     at = lambda hours: (base + dt.timedelta(hours=hours)).isoformat()
@@ -381,10 +381,10 @@ def _same(got, want):
 
 def _day(s, surface, moment):
     """The day a surface shows for a moment: the layer answers the moment itself (UTC); the graph's record (chat, MCP,
-    the page) keeps the owner's day, so a mail at 23:13 UTC is the next day in Amsterdam (graph.py, owner_tz)."""
+    the page) keeps the owner's day, so a mail at 23:13 UTC is the next day in Amsterdam (machine/graph/core.py, owner_tz)."""
     if surface == 'layer':
         return moment[:10]
-    import graph
+    from machine.graph import core as graph
     return dt.datetime.fromisoformat(moment).astimezone(graph.owner_tz(s.app.config)).date().isoformat()
 
 

@@ -6,7 +6,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-import graph
+from machine.graph import core as graph
 import graph_golden
 import machine.app.graph_actions as graph_actions
 import machine.main as machine_main

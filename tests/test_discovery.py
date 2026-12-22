@@ -14,7 +14,7 @@ import test_friends as tfr
 from test_fleet import CONFIG, NOW
 
 from machine.fleet import core as fleet  # noqa: E402
-import graph  # noqa: E402
+from machine.graph import core as graph  # noqa: E402
 import machine.sources.whatsapp as machine_sources_whatsapp
 import own_addresses
 import security_levels

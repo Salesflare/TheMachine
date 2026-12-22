@@ -48,7 +48,7 @@ Do it → one model turn when it is a plain reply with everything at hand (`one_
 | `install.sh`, `installer.py` | Install, upgrade and uninstall |
 | `config.example.json` | Every configuration key with example values |
 | `machine/search/embeddings.py` | Optional related signals by meaning, through a local embedding server |
-| `graph.py` | People and projects: a living graph rebuilt from signals, to-do decisions, project labels and merges |
+| `machine/graph/core.py` | People and projects: a living graph rebuilt from signals, to-do decisions, project labels and merges |
 | `machine/knowledge/core.py` | One brain behind every surface: who someone is, their latest messages, what is open with them and when you last talked, the same for the chat, Talk, connected AIs and the Graph pages, under each caller's rules (see below) |
 | `crm.py`, `machine/people/crm_import.py`, `crm_fixes.py` | The Graph as a CRM: owners, change history, filters and sorts done on the Machine, merged organizations with several websites, and CSV import with undo, easy fixes shown before and after, and a check by the owner's model (an `import` agent run that sees headers, a few values and unclear cells) |
 | `voice_input.py`, `voice_worker.py`, `pins/voice-requirements.txt` | [Voice input](voice.md): the mic in the dashboard's message boxes; speech to text with OpenAI when the Machine has it, else on the Machine (faster-whisper in its own virtualenv, without its media decoder, prepared ahead of time once the Machine is live and quiet) |

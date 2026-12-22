@@ -9,7 +9,7 @@ import math
 import graph_joins
 import mail_senders
 import verified_sender
-from graph import (
+from machine.graph.core import (
     FLOOR, FREEMAIL, GENERIC_NAMES, HALF_LIFE, SOURCE_NAMES, account_side, forgotten, hidden, not_resources, org_from_name,
     owner_tz, person_name, plain_name, relayed, resources, room_like, self_records, thread_key, touches,
 )

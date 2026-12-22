@@ -32,7 +32,7 @@ import attachment_passages
 import doc_links
 from machine.search import embeddings
 from machine.people import fact_links
-import graph
+from machine.graph import core as graph
 import memory_use
 from machine.search import passages
 import person_summary

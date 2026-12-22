@@ -6,7 +6,7 @@ import collections
 import json
 import re
 
-import graph
+from machine.graph import core as graph
 from machine.kinds import of
 
 ADDRESS = re.compile(r'[^@\s<>",;]+@[^@\s<>",;]+\.[^@\s<>",;]+')

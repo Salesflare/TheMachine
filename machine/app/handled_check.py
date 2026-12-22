@@ -21,7 +21,7 @@ import sqlite3
 import threading
 import time
 
-import graph
+from machine.graph import core as graph
 import i18n
 import next_actions
 import preparation_state

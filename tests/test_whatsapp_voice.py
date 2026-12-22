@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import graph
+from machine.graph import core as graph
 import run_stamp
 import sources
 import timeutil

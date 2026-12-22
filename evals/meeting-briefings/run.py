@@ -69,7 +69,7 @@ def meeting(source, start, title, body, guests, team=0, account='wcal', me='acce
 def prepare(case, text, folder, history=False):
     """The app with this case's signals, and the upcoming meeting's events id. {name} in a text is its filler. history: what
     came before is history, but for a case with a promise or to-do (history makes neither)."""
-    import graph
+    from machine.graph import core as graph
     import machine.main as main
     store = main.Store(Path(folder) / (case['id'] + '.sqlite'))
     store.accounts = ACCOUNTS

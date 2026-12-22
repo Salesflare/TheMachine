@@ -271,7 +271,7 @@ class PageQueries(unittest.TestCase):
         """Each Graph load tells the projects' organizations from the owner's colleagues (graph.colleagues): one pass
         over every person, kept until a person changes."""
         from unittest.mock import patch
-        import graph
+        from machine.graph import core as graph
         graph.KEPT.clear()
         with self.store.connect() as db:
             db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('email:lee@acme.example','person','Lee',1,0,?)",

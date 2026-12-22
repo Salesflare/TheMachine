@@ -5,7 +5,7 @@ nobody else) names none of them on its chip, and on a meeting with people from o
 import json
 import sqlite3
 
-from graph import addresses, relayed, resolve
+from machine.graph.core import addresses, relayed, resolve
 from machine import kinds
 
 MEETINGS = kinds.of(family=kinds.MEETING)

@@ -6,7 +6,7 @@ import datetime as dt
 import hashlib
 import math
 
-from graph import HALF_LIFE, Union, cosine, fade, load_vectors, owner_tz, thread_key
+from machine.graph.core import HALF_LIFE, Union, cosine, fade, load_vectors, owner_tz, thread_key
 from machine.graph import kept as kept_rows
 
 # Cosine between local embeddings (see machine/search/embeddings.py). Meaning alone groups by genre (every partnership

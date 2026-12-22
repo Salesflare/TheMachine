@@ -11,7 +11,7 @@ import datetime as dt
 import json
 
 import follow_ups
-import graph
+from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 import message_seal
 from machine.store.review import note_source

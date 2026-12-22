@@ -37,7 +37,7 @@ import json
 import re
 import urllib.parse
 
-import graph
+from machine.graph import core as graph
 import i18n
 from machine.cards import group_sender
 from machine.sources.gmail import gmail_link

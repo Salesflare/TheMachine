@@ -12,7 +12,7 @@ the optional extras that add to it ([Related signals](#related-signals-optional-
 
 A living map of who you deal with and what's going on, across every account.
 
-- `graph.py` rebuilds it from scratch every 30 minutes (and at once after your edits: a label, a merge, a new to-do),
+- `machine/graph/core.py` rebuilds it from scratch every 30 minutes (and at once after your edits: a label, a merge, a new to-do),
   as a pure function of the signals, your to-do decisions, project labels and merges. So a rule change also applies
   to the past. New people, new messages on their pages and looked-up profiles and photos show with the next timed
   rebuild, so up to 30 minutes later. A change to your Fleets follows within a minute, and so do new messages on a new

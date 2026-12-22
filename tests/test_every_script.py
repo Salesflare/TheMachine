@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 import enrichment
-import graph
+from machine.graph import core as graph
 import graph_joins
 import slack_send
 from machine import folding

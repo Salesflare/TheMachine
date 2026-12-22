@@ -14,7 +14,7 @@ import datetime as dt
 import difflib
 import re
 
-import graph
+from machine.graph import core as graph
 
 TYPES = {'spaces': 'Extra spaces', 'case': 'Capitals', 'split': 'Name and email in one cell', 'email': 'Email typos',
          'phone': 'Phone numbers', 'website': 'Websites', 'date': 'Dates', 'value': 'Values', 'tags': 'Tags',

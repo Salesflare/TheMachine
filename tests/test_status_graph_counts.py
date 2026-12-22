@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 
 NOW = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)

@@ -18,7 +18,7 @@ Nothing unless every one of these holds, and nothing says why there is no line:
 import datetime as dt
 import json
 
-import graph
+from machine.graph import core as graph
 import mail_senders
 import next_actions
 from machine.shared_graph import core as shared_graph

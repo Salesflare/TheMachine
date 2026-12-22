@@ -128,7 +128,7 @@ def make(folder, kind, n, live=None, seed=7):
 
 
 def build(store, now=NOW):
-    import graph
+    from machine.graph import core as graph
     with store.connect() as db:
         db.commit()  # graph.build opens its own transaction
         graph.build(db, CONFIG, now.isoformat(), history=True)
@@ -246,7 +246,7 @@ def _remove(store, rows):
 
 def _forget(store, rows):
     """The strongest person deleted permanently: never back, so nothing to undo."""
-    import graph
+    from machine.graph import core as graph
     with store.connect() as db:
         top = db.execute("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC, id LIMIT 1").fetchone()
         if top:
@@ -258,7 +258,7 @@ def _nothing(store, kept):
 
 
 def _merge(store, rows):
-    import graph
+    from machine.graph import core as graph
     with store.connect() as db:
         top = [r[0] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC, id LIMIT 2")]
         if len(top) == 2:
@@ -267,14 +267,14 @@ def _merge(store, rows):
 
 
 def _unmerge(store, top):
-    import graph
+    from machine.graph import core as graph
     if len(top) == 2:
         with store.connect() as db:
             graph.unmerge(db, top[0], top[1], NOW.isoformat())
 
 
 def _split(store, top):
-    import graph
+    from machine.graph import core as graph
     if len(top) == 2:
         with store.connect() as db:
             graph.merge(db, top[0], top[1], False, NOW.isoformat(), source='owner')

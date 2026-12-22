@@ -144,7 +144,7 @@ def choices(box, db, fleet):
     projects and their messages, the connections that feed the Fleet), who is the owner's own life (Personal, Family,
     Friends), the company's and the owner's addresses, and the threads that went and are now kept back (the owner's Only
     you, or the review's call no longer client). (a digest of all of it, the tags of those threads)."""
-    import graph
+    from machine.graph import core as graph
     from machine.shared_graph import core as sg
     secret = box.graph_secret()
     went = {r[0] for r in db.execute("SELECT key FROM share_out WHERE fleet=? AND kind='thread'", (fleet,))}

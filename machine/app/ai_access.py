@@ -38,7 +38,7 @@ from machine.people import crm_import
 from machine.search import embeddings
 from machine.fleet import core as fleet
 import follow_ups
-import graph
+from machine.graph import core as graph
 import graph_show
 import i18n
 from machine.knowledge import core as knowledge

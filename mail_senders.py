@@ -1,6 +1,6 @@
-"""Who sent a mail, for the Graph (graph.py): an address that is a system's, never a person (bulk, relay), mail a
+"""Who sent a mail, for the Graph (machine/graph/core.py): an address that is a system's, never a person (bulk, relay), mail a
 program sent (automated), the unsubscribes a mail app sends, a mailing's sender (mass_mail, unless the owner's word or
-work is on them: owner_kept), who a message went to (recipients, to_people) and the addresses in a header. graph.py imports these names, so graph.bulk and
+work is on them: owner_kept), who a message went to (recipients, to_people) and the addresses in a header. machine/graph/core.py imports these names, so graph.bulk and
 graph.relay still work."""
 import email.utils
 import functools
@@ -194,7 +194,7 @@ def person_shaped(name):
 
 
 # A shared inbox: an organization's address that whoever is on duty answers (info@, klantenservice@, bookings@), in the
-# languages the app speaks. graph.py reads it together with the name the mail came with and what the address sent
+# languages the app speaks. machine/graph/core.py reads it together with the name the mail came with and what the address sent
 # (shared_inbox), never from the word alone.
 SHARED_WORDS = frozenset('''info infos contact contacts hello hallo hi hey support help helpdesk service services customerservice customercare care
     klantenservice klantendienst kundenservice kundendienst servicio atencion atencionalcliente atendimento assistenza sav serviceclient serviceclients
@@ -357,7 +357,7 @@ def show(db, identifier, now):
 
 
 def shared_inbox(group, name, domain, listed, kept, company, registrable):
-    """Whether someone is an organization's shared inbox, not a person (graph.py): every identifier an email address at
+    """Whether someone is an organization's shared inbox, not a person (machine/graph/core.py): every identifier an email address at
     the organization's domain shaped like a shared inbox (shared_address), and either no person's full name on it
     ("Klantenservice", "INFO", "Wes", the company's name: company, as graph.org_from_name read it, or no name) or
     mailings sent from it (listed: List-Unsubscribe, List-Id, Precedence bulk), a shop's newsletter in someone's name.

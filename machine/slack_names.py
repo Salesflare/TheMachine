@@ -1,5 +1,5 @@
 """Slack member ids in text and titles: found, and replaced by the names given. Plain functions: no database, nothing
-from the Graph, so anything may use them; graph.slack_names looks the names up. graph.py hands them out too."""
+from the Graph, so anything may use them; graph.slack_names looks the names up. machine/graph/core.py hands them out too."""
 from __future__ import annotations
 
 import re

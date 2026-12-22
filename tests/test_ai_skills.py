@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import ai_access
-import graph
+from machine.graph import core as graph
 from machine.knowledge import core as privacy
 import preparation_state
 from machine.shared_graph import core as shared_graph

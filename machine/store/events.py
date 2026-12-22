@@ -17,7 +17,7 @@ import uuid
 import bounces
 import error_feed
 from machine.search import embeddings
-import graph
+from machine.graph import core as graph
 from machine.config import LOG
 from machine.sources import browser_history
 from machine import quotes, telegram_cache
