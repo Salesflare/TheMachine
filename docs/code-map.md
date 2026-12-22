@@ -295,6 +295,9 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     project nodes, relations, rows. `graph.py` keeps the transactions and the publish. `tests/test_graph_golden.py`
     holds every `graph_*` row a sandbox build writes, so a change to a pass shows each row it changes.
     `machine/graph/card_lead.py` is no pass: it orders a to-do's people (`graph.card_people`), who asked first.
+    `machine/graph/describe.py` is none either: a sentence in the Graph's search as the list's filters (its prompt is
+    `machine/prompts/graph_filter.py`, the dashboard's side `dashboard/graph-describe.js`), and the filters on job
+    title, role, city and country.
     `machine/graph/setup.py` is the setup before the passes (writes only what changed) and a build's mark, by which the
     graph worker skips a timed build while nothing it reads changed. `machine/graph/kept.py` is what a build keeps for
     the next one (`graph_probable`: each signal's probable projects and a mark of what they were computed from), so a

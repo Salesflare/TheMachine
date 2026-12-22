@@ -24,15 +24,27 @@ The page of a person, organization, project or promise has one back link, on a c
 
 The search field on People, Organizations or Projects looks through your whole Graph. What the page lists comes first, the rest under **Elsewhere in your Graph**.
 
+Or describe who or what you're looking for, in your own language: *software founders in Belgium I haven't spoken to since summer*. When nothing has that name, press Enter or **Filter people by “…”**, and your Machine sets the filters for you. They show above the list like any filter, so you see what it understood.
+
+What it can't filter on, or what nothing in your Graph matches, it says in one line, and the rest is applied. A new description replaces the filters you had. On **Team**, and without a model, the field only searches.
+
+Your model gets your sentence and the filter values you have, like your industries, tags and boards. It never gets the people, organizations or projects on the list.
+
 ## Updated today
 
 A quiet line on top of each list says what your Machine updated today, like **Updated 4 people today**. Tap it to see who and what changed; a name opens their page with **Recent changes** open. A small dot marks each row and board tile it changed today. It counts only your Machine's own changes, from midnight.
 
 ## Filter and sort
 
-**Filter**, next to the tabs, narrows the list. Each list has its own filters. People: closeness, last contact, organization, owner, tag and **Has an open project**. Organizations: industry, specialty, size, country, last contact, owner, tag and **Has an open project**. Projects: owner, board, stage, tag, organization, value, expected close date and **No reply in 10+ days**.
+**Filter**, next to the tabs, narrows the list. Each list has its own filters.
 
-The filters you picked show above the list, with **Clear**. On Projects, the list and the board share one Filter. On a phone they open as a sheet.
+- People: job title, what they are to you, organization, industry, country, city, closeness, last contact, owner, tag and **Has an open project**.
+- Organizations: industry, specialty, what they are to you, size, country, city, last contact, owner, tag and **Has an open project**.
+- Projects: owner, board, stage, tag, organization, value, expected close date and **No reply in 10+ days**.
+
+**Job title**, **What they are to you** and **City** take several words with commas, like *founder, CEO*. A person's industry is their organization's, and so are their country and city when their own aren't known. **In touch since** and **No contact since** take a date.
+
+The filters you picked show above the list. Tap one to change it, **×** to take it off, or **Clear** for all. On Projects, the list and the board share one Filter. On a phone they open as a sheet.
 
 The order menu sorts the list. People and Organizations go by closeness, newest or oldest contact and name, and Organizations also by size. Projects go by last activity, name, stage, **Value** and **Close date**. **Download CSV**, under the order menu, saves the tab you're on as a spreadsheet.
 

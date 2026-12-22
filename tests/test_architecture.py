@@ -399,7 +399,7 @@ OTHER_WRITERS = {
     'chats': {'telegram_mirror.py'},
     'checkpoints': {'machine/app/sync.py', 'sandbox/load.py'},
     'crm_fields': {'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: its own CRM fields
-    'crm_tags': {'crm_import.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: tags as a build leaves them
+    'crm_tags': {'crm_import.py', 'evals/marketplace-skills/run.py', 'evals/graph-filters/run.py'},  # the evals' made-up Machine: tags as a build leaves them
     'decisions': {'graph.py', 'work_removal.py'},  # they delete and scrub; every row is written by machine/store/decision_rows.py (DecisionRows)
     'deliveries': {'machine/fleet/core.py', 'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/browser.py',
                    'machine/app/card_actions.py', 'machine/app/follow_ups.py', 'machine/app/preparation.py',
@@ -436,6 +436,7 @@ OTHER_WRITERS = {
     'graph_names': {'crm.py', 'crm_import.py'},
     'graph_nodes': {'crm.py', 'crm_fields.py', 'graph_publish.py', 'graph_show.py',
                     'evals/learning-channels/run.py',  # the eval's made-up Machine: the people its owner knows
+                    'evals/graph-filters/run.py',  # a made-up Graph to filter
                     'evals/skill-reads/run.py',  # and the organizations its made-up to-dos are about
                     'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: the people its owner knows
     'graph_offers': {'assistant.py'},
@@ -1379,7 +1380,7 @@ MODEL_RUN_SITES = {
     'machine/app/recurring.py': 1, 'machine/app/reorder.py': 1, 'machine/app/routines.py': 1, 'machine/app/secondhand.py': 1, 'machine/app/stay_in_touch.py': 1, 'machine/app/subscriptions.py': 1,
     'machine/experiments/turns.py': 1,
     'machine/app/ai_drafts.py': 1, 'machine/app/batch_review.py': 1, 'machine/app/bot.py': 1, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1,
-    'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 2, 'machine/app/one_turn.py': 1,
+    'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 3, 'machine/app/one_turn.py': 1,
     'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/message_reply.py': 1,
     'machine/app/promise_checks.py': 3, 'machine/app/result_checks.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2,
     'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/workers.py': 1,

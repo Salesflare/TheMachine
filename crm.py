@@ -515,7 +515,7 @@ def _brief(row):
 # ------------------------------------------------------------------ lists: filters and sorts on the Machine
 
 FILTERS = ('owner', 'tag', 'board', 'stage', 'org', 'value_min', 'value_max', 'close_from', 'close_to', 'waiting',
-           'closeness', 'last_contact', 'open_project', 'industry', 'specialty', 'size', 'country')
+           'closeness', 'last_contact', 'last_from', 'last_to', 'open_project', 'title', 'role', 'industry', 'specialty', 'size', 'country', 'city')
 SORTS = ('value', 'close', 'size')
 # The orders each kind of list has: a project's value and close date on Projects only, like its filters.
 KIND_SORTS = {'person': ('closest', 'last', 'last_old', 'name'), 'org': ('closest', 'last', 'last_old', 'name', 'size'),
@@ -523,8 +523,8 @@ KIND_SORTS = {'person': ('closest', 'last', 'last_old', 'name'), 'org': ('closes
 # Which filters each kind of list has: a project's own facts on Projects; on People and Organizations what is about
 # them (how close, when last in touch, and an organization's industry, specialty, size and country), plus one "has an open project".
 KIND_FILTERS = {'project': ('owner', 'tag', 'board', 'stage', 'org', 'value_min', 'value_max', 'close_from', 'close_to', 'waiting'),
-                'person': ('owner', 'tag', 'org', 'closeness', 'last_contact', 'open_project'),
-                'org': ('owner', 'tag', 'industry', 'specialty', 'size', 'country', 'last_contact', 'open_project')}
+                'person': ('title', 'role', 'org', 'industry', 'country', 'city', 'closeness', 'last_contact', 'last_from', 'last_to', 'owner', 'tag', 'open_project'),
+                'org': ('industry', 'specialty', 'role', 'size', 'country', 'city', 'last_contact', 'last_from', 'last_to', 'owner', 'tag', 'open_project')}
 CLOSENESS = {'close': 'strength>=3', 'regular': 'strength>=1 AND strength<3', 'occasional': 'strength>=0.3 AND strength<1', 'faint': 'strength<0.3'}
 LAST_CONTACT = ('30', '90', 'older')  # in the last 30 days, 30 to 90 days ago, over 90 days ago
 SIZES = {'1-10': (1, 10), '11-50': (11, 50), '51-200': (51, 200), '201-1000': (201, 1000), '1000+': (1001, None)}
@@ -561,7 +561,8 @@ def clean_filters(raw, kind=None):
             if value not in LAST_CONTACT:
                 raise OwnerError('Last contact: 30, 90 or older')
         elif key == 'size':
-            if value not in SIZES:
+            value = ','.join(v for v in SIZES if v in [x.strip() for x in value.split(',')])
+            if not value:
                 raise OwnerError('Size: 1-10, 11-50, 51-200, 201-1000 or 1000+')
         elif key == 'country':
             if not re.fullmatch(r'[A-Za-z]{2}', value):
@@ -576,6 +577,11 @@ def clean_filters(raw, kind=None):
                 value = float(value.replace(',', '').replace(' ', '').lstrip('€$£'))
             except ValueError:
                 raise OwnerError('Value: a number, like 12000') from None
+        elif key in ('last_from', 'last_to'):
+            try:
+                value = dt.date.fromisoformat(value).isoformat()
+            except ValueError:
+                raise OwnerError('Last contact: a date, like 2026-12-15') from None
         elif key in ('close_from', 'close_to'):
             try:
                 value = dt.date.fromisoformat(value).isoformat()
@@ -668,17 +674,27 @@ def list_query(db, name, filters, sort):
         else:
             where.append('(last_at IS NULL OR last_at<?)')
             args.append(day90)
-    if 'industry' in filters:
+    if 'last_from' in filters:
+        where.append('last_at>=?')
+        args.append(filters['last_from'])
+    if 'last_to' in filters:  # no contact since that day: the last one then or before, or none
+        where.append('(last_at IS NULL OR last_at<?)')
+        args.append((dt.date.fromisoformat(filters['last_to']) + dt.timedelta(days=1)).isoformat())
+    from machine.graph import describe  # here: it reads this module
+    if any(k in filters for k in describe.ABOUT.get(kind, ())):  # what someone does and where they are
+        where.append('id IN (SELECT value FROM json_each(?))')
+        args.append(json.dumps(describe.about_ids(db, kind, filters)))
+    if 'industry' in filters and kind == 'org':
         where.append("json_extract(info,'$.profile.industry') LIKE ? ESCAPE '\\'")
         args.append('%' + re.sub(r'([\\%_])', r'\\\1', filters['industry']) + '%')
     if 'specialty' in filters:  # one of its looked-up specialties has these words (enrichment.specialties)
         where.append("EXISTS(SELECT 1 FROM json_each(graph_nodes.info,'$.profile.specialties') s WHERE s.value LIKE ? ESCAPE '\\')")
         args.append('%' + re.sub(r'([\\%_])', r'\\\1', filters['specialty']) + '%')
     if 'size' in filters:
-        low, high = SIZES[filters['size']]
-        where.append(f'{HEADCOUNT}>=?' + (f' AND {HEADCOUNT}<=?' if high else ''))
-        args += [low, high] if high else [low]
-    if 'country' in filters:
+        spans = [SIZES[s] for s in filters['size'].split(',')]  # one, or several next to each other ("more than 50 people")
+        where.append('(' + ' OR '.join(f'{HEADCOUNT} BETWEEN ? AND ?' for _ in spans) + ')')
+        args += [n for low, high in spans for n in (low, high or 10 ** 9)]
+    if 'country' in filters and kind == 'org':
         where.append("lower(json_extract(info,'$.profile.country'))=?")
         args.append(filters['country'])
     if 'owner' in filters:

@@ -261,6 +261,19 @@ the same rule ("last seen" for someone never in direct contact).
   gap and at least two weeks (and under a year).
 - Future meetings show as "next meeting" on people and projects. A project's "last signal" is never in the future.
 
+### Filtering a list by describing it
+
+The Graph's search also takes a sentence. Typing searches names, with no model. When nothing found has the typed words
+in its name or address, a row offers to filter by it; a press or Enter makes one turn on the sign-in's small model
+without thinking (the background model without one; `graph_describe`, prompt in `machine/prompts/graph_filter.py`),
+some 600 tokens. The prompt has the sentence, today's date and the values the filters have here (industries, tags,
+boards and stages, at most 30 of each, plus any the sentence names), never the list, a person or a teammate's name.
+
+`machine/graph/describe.py` checks the answer: only filters and orders this kind of list has (`crm.KIND_FILTERS`,
+`crm.KIND_SORTS`), only values something here has. A teammate or organization is matched here by the name the sentence
+says. What nothing here has (`none`) and what no filter covers (`cant`, only words the sentence has) is said in one
+line. No answer within 8 seconds, or none that can be read, leaves the plain search. `evals/graph-filters` measures it.
+
 ### Projects
 
 Projects are named by the review agent (`finish_analysis` `projects: {"name": [event_ids]}`, `suggest` `project`) and

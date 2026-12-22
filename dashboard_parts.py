@@ -139,7 +139,7 @@ LAZY = {
     'pages': ('pages.css', 'pages.js'),  # Pages (the living_pages experiment): drawn only on its own tab
     'pagesedit': ('pages-edit.css', 'pages-edit.js'),  # its forms, on New page and Edit; not in 'pages', which is at its budget
     'graph': ('graph-pages.css', 'graph-crm.css', 'graph-notes.css', 'graph-lists.js', 'graph-boards.js',
-              'graph-followups-settings.js', 'graph-record.js', 'graph-tabs.js', 'graph-crm.js', 'graph-notes.js'),
+              'graph-followups-settings.js', 'graph-record.js', 'graph-tabs.js', 'graph-crm.js', 'graph-describe.js', 'graph-notes.js'),
     'fudialog': ('graph-followups-dialog.js',),
     'help': ('help-panel.css', 'help-panel.js'),
     'split': ('graph-split.css', 'graph-split.js'),

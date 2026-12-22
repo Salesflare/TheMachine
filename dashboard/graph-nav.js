@@ -1,6 +1,7 @@
 // Graph's rows: People, Organizations and Projects open the Graph on that pane, the address says which (#graph=orgs), the
 // row of the pane on screen is lit, and the group folds (remembered).
 const GRAPH_SUBS={people:'People',orgs:'Organizations',projects:'Projects',held:'Held back'};let graphCounts=null;
+var graphDescribes=false;  // the search also takes a description (graph-describe.js), once the Graph says a model can read it
 const graphNow=()=>graphShown||graphPane||'people';  // the list on screen, or on its way
 // The counts come with the status (graph_counts) on every load and poll, and with the Graph once it is opened; the same
 // counts again change nothing
@@ -10,7 +11,7 @@ function graphSubSync(){pageHead();const on=!$('#people').hidden,graph=$('nav [d
  const shown=graphNode?!/^promise:/.test(graphNode)&&graphNodePane(graphNode):graphNow();  /* a promise is in none of them */
  for(const a of document.querySelectorAll('.side-sub a')){const me=on&&a.dataset.graphSub===shown;lit||=me;if(me)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}graph.classList.toggle('sub-on',lit);
  // The search says what the list on screen holds
- const q=$('#people-query'),pane=graphNow(),find=t(pane==='orgs'?'Find an organization':pane==='projects'?'Find a project':'Find a person');
+ const q=$('#people-query'),pane=graphNow(),say=graphDescribes&&!graphTeam,find=t(pane==='orgs'?say?'Find or describe organizations':'Find an organization':pane==='projects'?say?'Find or describe projects':'Find a project':say?'Find or describe people':'Find a person');
  if(q&&q.placeholder!==find){q.placeholder=find;q.setAttribute('aria-label',find)}}
 // A link to another pane that is drawn (#graph=projects just followed, its hashchange still to come) is left for
 // openTabLink: a redraw that started before it never puts the old pane back in the address. A pane the owner

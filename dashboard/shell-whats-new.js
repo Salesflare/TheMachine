@@ -40,6 +40,9 @@ const WN_ART={
  stop:()=>wnChat()+wnR('f',320,130,20,20,4),
  rxpick:()=>wnChat()+wnR('f',146,43,148,33,16)+wnTick(220,60),
  inbox:()=>wnChat()+wnR('c',14,10,70,160,12),
+ // A sentence in the search, the filters it became, and the two people they keep
+ describe:()=>wnR('c',60,14,320,38,19)+'<circle class="l" cx="82" cy="31" r="6"/><path class="l" d="m87 36 5 5"/>'+wnBar(104,30,196,'s')+wnR('t',60,64,92,24,12)+wnBar(74,73,50,'m')+wnR('t',160,64,76,24,12)+wnBar(174,73,34,'m')+wnR('t',244,64,108,24,12)+wnBar(258,73,66,'m')
+  +[104,140].map((y,i)=>wnR('c',60,y,320,30,10)+wnC('m',80,y+15,8)+wnBar(98,y+12,i?84:110,'s')+wnBar(i?200:226,y+12,i?90:70)).join(''),
  inboxwide:()=>WN_ART.inbox()+wnR('f',356,10,70,160,12),
  // A done mark between messages, beside a new dot and a linked promise.
  inboxhistory:()=>wnChat(true)+wnR('c',14,10,70,160,12)+wnC('m',29,36,4)+wnBar(40,33,32,'s')
