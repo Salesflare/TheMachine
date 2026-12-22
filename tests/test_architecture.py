@@ -405,6 +405,7 @@ OTHER_WRITERS = {
     'event_projects': {'graph_board_reviews.py', 'project_split.py'},  # Split up moves threads between projects (graph.py is at its line budget); graph_board_reviews: Add on a maybe
     'event_search': {'assistant.py'},
     'events': {'sandbox/load.py', 'work_removal.py'},
+    'experiments': {'sandbox/load.py'},  # the sandbox's running test: started eleven days ago
     # kept_lessons: detaches a lesson inside the removal's own transaction and deletes unkept ones, also on a plain
     # connection at service start (work_removal.prune), where there is no Store to ask
     'facts': {'kept_lessons.py', 'learning_loop.py', 'skills_app.py',
