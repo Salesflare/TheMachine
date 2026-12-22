@@ -70,6 +70,10 @@ class Held:
             time.sleep(0.05)
         self.assertFalse(there())
 
+    def there(self, *marks):
+        """They run, or come up within the time a busy computer needs."""
+        self.gone(lambda: not all(map(self.alive, marks)))
+
     def alive(self, mark):
         return subprocess.run(['pgrep', '-f', mark], capture_output=True).returncode == 0
 
@@ -148,7 +152,7 @@ class Held:
         self.ask(run, command=slow, yieldMs=300)
         self.ends(run, 'ok')
         self.gone(lambda: self.alive(slow))  # handed back only because it took long
-        self.assertTrue(self.alive(asked) and self.alive(left))
+        self.there(asked, left)
         self.assertEqual(len(commands.running()), 2)
 
         chat = run_of('preparation', 0, tools=('exec', 'process'))  # a later run in the same to-do, stopped: what was there before goes on
@@ -157,11 +161,11 @@ class Held:
         self.assertIn('up\n', self.ask(chat, 'process', action='log', sessionId=name))
         chat.stopped = True
         self.ends(chat, 'aborted')
-        self.assertTrue(self.alive(asked))
+        self.there(asked)
         chat.stopped = False
         self.assertIn('Ended, as asked', self.ask(chat, 'process', action='kill', sessionId=name))
         self.gone(lambda: self.alive(asked))
-        self.assertTrue(self.alive(left))
+        self.there(left)
         other = self.start()
         self.assertEqual(self.ask(other, 'process', action='list'), 'No commands here.')
 
@@ -213,16 +217,16 @@ class Leashed(Held, Case):
     def test_the_app_dies(self):
         mark = f'sleep 6{secrets.randbelow(10**6):06}'
         code = textwrap.dedent(f'''
-            import os, sys, time
+            import os, sys
             sys.path.insert(0, {str(ROOT)!r})
             from machine.engine.tools import commands
             commands._owner = lambda: None
             commands.Command({mark!r}, {str(self.work)!r}, {{}}, 60)
-            time.sleep(1)
+            sys.stdin.read()
             os._exit(9)''')
-        app = subprocess.Popen([sys.executable, '-c', code])
-        time.sleep(0.7)
-        self.assertTrue(self.alive(f'^{mark}'))
+        app = subprocess.Popen([sys.executable, '-c', code], stdin=subprocess.PIPE)
+        self.there(f'^{mark}')
+        app.stdin.close()
         app.wait(10)
         self.gone(lambda: self.alive(f'^{mark}'))
 
@@ -253,7 +257,7 @@ class InAUnit(Held, Case):
     def test_the_app_dies(self):
         run, mark = self.start(), f'sleep 6{secrets.randbelow(10**6):06}'
         self.started(run, f'setsid {mark} & {mark}')
-        self.assertTrue(self.alive(mark))
+        self.there(mark)
         subprocess.run(['systemctl', '--user', 'kill', '--signal=KILL', self.owner], check=True, timeout=30)
         self.gone(lambda: self.alive(mark))
 
