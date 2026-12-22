@@ -1,7 +1,7 @@
 """Which models the owner's keys and sign-ins offer, asked of the providers themselves: what OpenClaw's Gateway answers to
 `models.list`, without the Gateway. listing() gives the same rows, so chat_model.parse_catalog reads them as before.
 
-Each provider is asked at its own address for its list (free, no model call), with the key or token route() finds. Claude on a
+Each provider is asked at its own address for its list (free, no model call), with the key or token way_to() finds. Claude on a
 plan: the owner's own `claude` program says it, without a prompt. A provider that doesn't answer keeps its last list, and what
 the owner's settings name is always there, so a chosen model never goes missing."""
 from __future__ import annotations
@@ -154,16 +154,16 @@ def listing(config, opener=None, run=subprocess.run):
     defaults = chat_model.openclaw_settings(config)
     entries = {name: entry for name, entry in ((found.get('models') or {}).get('providers') or {}).items() if isinstance(entry, dict) and entry.get('baseUrl')}
     rows = [row(name, m['id'], m.get('name'), LEVELS if m.get('reasoning') else ()) for name, entry in entries.items()
-            for m in entry.get('models') or [] if isinstance(m, dict) and m.get('id') and routes.route(config, name, m['id'], False)]
+            for m in entry.get('models') or [] if isinstance(m, dict) and m.get('id') and routes.way_to(config, name, m['id'], False)]
     for provider in ASK:
-        way = None if provider in entries else routes.route(config, provider, 'any', False)
+        way = None if provider in entries else routes.way_to(config, provider, 'any', False)
         rows += asked(way, opener) if way else []
     if chat_model.claude_code(config, main) or chat_model.runtime(config, 'anthropic/*') == 'claude-cli':
         rows += of_claude(config, run)
     known = {(r['provider'], r['id']) for r in rows}
     named = [ref.split('@', 1)[0].partition('/') for ref in (main, *fallbacks, *(defaults.get('models') or {})) if '/' in ref and not ref.endswith('*')]
     for provider, _, model in dict.fromkeys(named):
-        if (provider, model) not in known and routes.route(config, provider, model, False):
+        if (provider, model) not in known and routes.way_to(config, provider, model, False):
             rows.insert(0, row(provider, model))
     return {'models': rows}
 
