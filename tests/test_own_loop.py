@@ -222,6 +222,20 @@ class LoopTest(Base):
         with self.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM runtime_items').fetchone()[0], 0)
 
+    def test_deleted_while_a_line_is_being_kept(self):
+        real = runtime_items.journal_scrub.dumps
+
+        def dumps(db, *args, **more):
+            with self.connect() as other:
+                runtime_items.forget(other, [self.job])
+            return real(db, *args, **more)
+        with self.connect() as db:
+            runtime_items.open_run(db, self.job, self.job, 'preparation', None, None, '')
+        with mock.patch.object(runtime_items.journal_scrub, 'dumps', dumps):
+            runtime_items.Record(self.connect, self.job, self.job, lambda: '').add([{'type': 'message', 'role': 'user', 'text': 'About Dana'}])
+        with self.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM runtime_items').fetchone()[0], 0)
+
     def test_what_is_kept_is_what_was_sent(self):
         """The next run sends the same bytes again, so the model's prompt cache holds them (journal_scrub's dedupe_key)."""
         first, second = FakeModel([says('Saved.')]), FakeModel([says('Shorter.')])
