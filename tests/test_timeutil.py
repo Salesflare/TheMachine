@@ -117,6 +117,22 @@ class TimeUtil(unittest.TestCase):
         self.assertEqual(floor('08:30', {'morning': '06:00', 'start': '05:00', 'end': '23:00'}), '08:30')
 
 
+    def test_days_since_counts_the_owners_days_not_blocks_of_24_hours(self):
+        for zone, value, current, days in (
+                ('Europe/Brussels', '2026-12-08T10:05:00+00:00', '2026-12-10T09:00:00+00:00', 2),   # 47 hours: not "yesterday"
+                ('Europe/Brussels', '2026-12-09T22:59:00+00:00', '2026-12-09T23:01:00+00:00', 1),   # two minutes, over midnight there
+                ('Europe/Brussels', '2026-12-08T23:30:00+00:00', '2026-12-09T22:30:00+00:00', 0),   # two UTC days, one of theirs
+                ('Europe/Brussels', '2026-10-24T22:30:00+00:00', '2026-10-25T22:30:00+00:00', 0),   # the 25-hour Sunday
+                ('Europe/Brussels', '2026-03-28T22:30:00+00:00', '2026-03-29T22:15:00+00:00', 2),   # the 23-hour one: Saturday to Monday
+                ('Pacific/Auckland', '2026-12-08T10:30:00+00:00', '2026-12-08T11:30:00+00:00', 1),  # 13 hours ahead of UTC
+                ('America/Los_Angeles', '2026-12-09T07:30:00+00:00', '2026-12-10T07:30:00+00:00', 1),
+                ('America/Los_Angeles', '2026-12-09T08:30:00+00:00', '2026-12-10T07:30:00+00:00', 0),
+                ('Europe/Brussels', '2026-12-11T09:00:00+00:00', '2026-12-10T09:00:00+00:00', 0)):  # still to come: never under 0
+            with self.subTest(zone, value=value):
+                timeutil.set_timezone(zone)
+                self.assertEqual(timeutil.days_since(value, dt.datetime.fromisoformat(current)), days)
+                self.assertEqual(timeutil.days_since(value, current), days)
+
     def test_local_day_keeps_an_all_day_event_on_its_date_east_and_west(self):
         """An all-day event stored at midnight in the owner's zone is the day before in UTC east of it (Brussels) and the
         same day west of it (Los Angeles): its date is its own either way, and a timed one is on the owner's day."""
