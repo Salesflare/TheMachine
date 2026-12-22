@@ -36,7 +36,7 @@ function gmCompose(d,s,list,redraw,stopFit,read,undo,on){const rich=$('#send-ric
    // its label after the pushed screen's own (events-pushed.js), which redoes it as the window's children move
    drop.hidden=!open;queueMicrotask(()=>x.ariaLabel=open&&!inl()?t('Back'):was);s.redraw?.();if(a&&d.contains(a)&&a!==document.activeElement)a.focus({preventScroll:true})},
   // a forward's cursor in To (gmBox)
-  go=m=>{opener=document.activeElement;open=1;stopFit();setHTML(me,personPic({name:s.from||'',profile:{}},true));place();if(m!=null)s.mode?.(String(m));
+  go=m=>{opener=document.activeElement;open=1;stopFit();setHTML(me,mePic(s));place();if(m!=null)s.mode?.(String(m));
    if(inl())card.scrollIntoView({block:'nearest'});else d.scrollTop=0;if(m!=='fwd')rich.focus({preventScroll:true})},
   shut=()=>{const i=inl(),k=[...list.querySelectorAll('button')].indexOf(opener);open=popped=0;place();s.boxReset?.();redraw(1);
    if(!i)return d.scrollTop=d.scrollHeight;(list.querySelector('[data-mg-draft]')||list.querySelectorAll('button')[k]||list.querySelector('[data-reply]'))?.focus()},

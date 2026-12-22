@@ -324,6 +324,7 @@ class MessageReplyApp:
             if nodes:
                 out['nodes'] = nodes
             out['senders'], out['signatures'] = self.message_reply_from(found)
+            out['me'] = self.message_reply_me(out['senders'])
         if args.get('draft') is True:
             out['body'] = self.message_reply_draft(event_id, view, found)
         if args.get('forward') is True and found['kind'] == 'email':  # Forward: the email as it goes (shown as sent) and its files
@@ -480,6 +481,15 @@ class MessageReplyApp:
                     choices.append({'account_id': a['id'], 'from': sender})
         said = {a['id']: signatures.text((signatures.get(self.config, a['id']) or {}).get('html'))[:600] for a in boxes}
         return choices, {k: v for k, v in said.items() if v}
+
+    def message_reply_me(self, senders):
+        """{'name', 'pic'} of the owner for their own messages and the compose: their photo when the Graph has one of
+        them at an address they send from (address_people), and their name for the initials else."""
+        with self.store.connect() as db:
+            people = message_view.address_people(db, [s['from'].lower() for s in senders])
+            name = owner_name.full_name(self.config, db)
+        pic = next((p['pic'] for p in people.values() if 'pic' in p), '')
+        return {'name': name, **({'pic': pic} if pic else {})}
 
     def message_reply_person(self, event_id):
         """{'node', 'pic'} of the one person a message is with, as their Graph page has them (message_view.event_people),

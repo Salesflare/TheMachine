@@ -104,7 +104,7 @@ a.cal-item:hover{background:var(--c-hover)}a.cal-item:hover+.cal-item::before,a.
 #cal-dialog label{display:block;margin:0 0 10px;color:var(--faint);font-size:.88rem}
 #cal-dialog :is(input,select,textarea){display:block;width:100%;margin-top:5px;box-sizing:border-box;background:var(--sunken);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:.98rem}
 #cal-dialog .cal-f-check{display:flex;align-items:center;gap:8px;color:var(--text)}#cal-dialog .cal-f-check input{width:auto;margin:0}
-.cal-f-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}.cal-f-row>label:first-child{grid-column:1/-1}.cal-f-row:has(.cal-f-until:not([hidden]))>label:first-child{grid-column:auto}
+.cal-f-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 8px}
 #cal-dialog .fine{margin:0 0 6px;font-size:.85rem;color:var(--faint)}#cal-f-error{margin:0;color:var(--orange);font-size:.9rem}#cal-f-error:empty{display:none}
 #cal-dialog .send-act{display:flex;gap:6px;margin-top:12px}
 #cal-dialog .send-act button{flex:1 1 0;min-height:46px;padding:8px 6px;border:0;border-radius:11px;background:var(--tile);color:var(--text);font-size:15px;font-weight:600}
@@ -182,7 +182,7 @@ a.cal-item:hover{background:var(--c-hover)}a.cal-item:hover+.cal-item::before,a.
 .cal-mday.today .cal-mnum{background:var(--c-accent);color:var(--c-accent-ink)}
 .cal-mday.gone:not(.today) .cal-mnum{color:var(--c-text-3)}
 .cal-mmore{align-self:flex-start;margin:0;padding:2px 6px;border:0;border-radius:var(--r-xs);background:none;box-shadow:none;color:var(--c-text-2);font:var(--fw-medium) var(--fs-xs)/1.2 var(--sans);cursor:pointer}
-.cal-mg.dots{margin-bottom:18px}
+.cal-mg.dots{margin-bottom:18px}.cal-mg.dots .cal-mg-head span{padding-inline:0;text-align:center}
 .cal-mg.dots .cal-mday{border-right:0;border-bottom:0;align-items:center;justify-content:flex-start;gap:5px;min-height:52px;margin:0;padding:7px 0 6px;border-radius:0;background:none;box-shadow:none;color:var(--text);font:var(--fw-medium) var(--fs-sm)/1 var(--sans);font-variant-numeric:tabular-nums;cursor:pointer}
 .cal-mg.dots .cal-mday.out{background:color-mix(in srgb,var(--c-sunken) 55%,transparent)}.cal-mg.dots .cal-mday.out b{opacity:.45}
 .cal-mg.dots .cal-mday b{display:grid;place-items:center;min-width:28px;height:28px;border-radius:50%;font-weight:inherit}

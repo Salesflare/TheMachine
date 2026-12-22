@@ -331,6 +331,8 @@ const LOGO_URL=/^https:\/\/[^\s"'<>\\]+$/,PHOTO_URL=/^api\/person-photo\?p=[0-9a
 const initials=name=>{const s=String(name||'').trim(),w=s.split(/\s+/).filter(x=>/^\p{L}/u.test(x));return s[0]==='#'?'#':((w[0]?.[0]||'?')+(w.length>1?w.at(-1)[0]:'')).toUpperCase()};
 const picImg=(u,px,cors)=>html`<img src="${u}" alt="" width="${px}" height="${px}" loading="lazy" decoding="async" referrerpolicy="no-referrer"${cors?html` crossorigin="anonymous"`:''}>`;
 const personPic=(n,big,cls='')=>{const u=PHOTO_URL.test(n.profile?.photo||'')?n.profile.photo:'';return html`<span class="person-pic${big?' big':''}${cls}" data-i="${initials(n.name)}" aria-hidden="true">${u?picImg(u,big?44:26):''}</span>`};
+// The owner's photo, else their initials (message_reply's me): their own message in an email's thread and the card they write in
+const mePic=s=>personPic({name:s.me?.name||s.from||'',profile:{photo:s.me?.pic}},true);
 // Small, the site's own square icon comes before a looked-up logo (often a wide wordmark); big, the other way round.
 const orgPic=(n,big,cls='')=>{const p=n.profile||{},u=(big?[p.logo,p.icon]:[p.icon,p.logo]).find(l=>LOGO_URL.test(l||'')||PHOTO_URL.test(l||''))||'';
  return html`<span class="org-pic${big?' big':''}${cls}" data-i="${(String(n.name||'').trim()[0]||'?').toUpperCase()}" aria-hidden="true">${u?picImg(u,big?44:26,LOGO_URL.test(u)):''}</span>`};

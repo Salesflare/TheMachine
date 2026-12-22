@@ -250,6 +250,14 @@ try{
   assert.ok(await page.locator('#calendar-view .cal-time',{hasText:/AM|PM/}).count(),'12-hour times at '+width);
   assert.deepEqual(clipped,[],'no clipped times at '+width);await fits(page,'agenda en-US '+width);await context.close()}
  clock12=false;
+ // A phone's month: each weekday's name over the middle of its days
+ {const {context,page}=await open(390,844);await showCal(page);await page.evaluate(()=>calSetMode('month'));await page.locator('.cal-mg.dots').waitFor();
+  const off=await page.evaluate(()=>{const mid=e=>{const r=document.createRange();r.selectNodeContents(e);const b=r.getBoundingClientRect();return b.left+b.width/2},days=[...document.querySelectorAll('.cal-mday b')];
+   return [...document.querySelectorAll('.cal-mg-head span')].map((e,i)=>Math.abs(mid(e)-mid(days[i])))});
+  assert.ok(off.length===7&&Math.max(...off)<=1,'weekday names over their days: '+off);
+  // New event: the dates in one column, the times in the other
+  assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.cal-f-row input')].map(i=>i.id)),['cal-f-date','cal-f-start','cal-f-until','cal-f-end']);
+  await context.close()}
  // Meetings that can't load: the cards stay, with one quiet line; a week with nothing: the clear state
  {calendarDown=true;const {context,page}=await open(390,844);await page.evaluate(()=>showTab('calendar'));await page.locator('.cal-note').waitFor();
   assert.equal(await page.locator('.cal-note').textContent(),'Meetings couldn’t load. To-dos and promises are here.');assert.ok(await page.locator('.cal-item',{hasText:'Send the revised quote'}).count());

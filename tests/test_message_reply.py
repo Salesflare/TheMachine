@@ -311,7 +311,7 @@ class MessageReply(unittest.TestCase):
                                              'subject': 'Re: Acme contract', 'from': 'owner@acme.example',
                                              'people': {'to': ['Sam Lee <sam@client.example>'], 'cc': [], 'all': False},
                                              'senders': [{'account_id': 'w', 'from': 'owner@acme.example'}], 'signatures': {},
-                                             'reply_thread': mail})
+                                             'me': {'name': ''}, 'reply_thread': mail})
         self.assertEqual(self.window('m2')['subject'], 'Re: Acme contract')  # one Re:
         self.assertTrue(self.window('m2')['follow_up'])
         self.assertEqual(self.window('wa1'), {'kind': 'whatsapp', 'to': 'Robin', 'follow_up': False, 'reply_thread': chat})
@@ -331,6 +331,17 @@ class MessageReply(unittest.TestCase):
                                                 chat_id='3163@s.whatsapp.net', chat_name='Robin', message_id='M4')])
         self.assertEqual(self.window('wa2', named=True), {'alone': False})
         self.assertEqual(self.window('wa3', named=True), {'alone': True})
+
+    def test_an_emails_window_has_the_owners_name_and_photo_for_their_own_messages(self):
+        self.app.config['owner_name'] = 'Owner Lane'
+        self.assertEqual(self.window('m1')['me'], {'name': 'Owner Lane'})  # no photo of them: their initials
+        pic = 'api/person-photo?p=' + 'b' * 32
+        with self.store.connect() as db:
+            graph.ensure(db)
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('email:owner@acme.example','person','Owner Lane',1,1,?)",
+                       (json.dumps({'identifiers': ['email:owner@acme.example'], 'profile': {'photo': pic}}),))
+        self.assertEqual(self.window('m1')['me'], {'name': 'Owner Lane', 'pic': pic})
+        self.assertNotIn('me', self.window('wa1'))  # a chat shows no photo of theirs
 
     def test_the_window_shows_the_photo_of_the_one_person_it_is_with(self):
         # the Graph's photo of the person, saved on this Machine, a chat's or an email's; none for a group, a guess or an
