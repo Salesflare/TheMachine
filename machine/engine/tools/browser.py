@@ -12,6 +12,7 @@ import threading
 import time
 from pathlib import Path
 
+from machine.browser import task_tabs
 from machine.engine.tools import browser_chrome, browser_start
 from machine.engine.tools.browser_chrome import DialogOpen, Trouble
 
@@ -461,6 +462,52 @@ class Browser:
             return any(url not in ('about:blank', 'chrome://newtab/') for _, url in browser_start.browser_cdp.pages(self.place.base, timeout=5))
         except browser_start.browser_cdp.CdpError:
             return True
+
+
+# --- one of machine/engine/tools' modules -------------------------------------------------------------------------------
+
+LOOKS = ('snapshot', 'tabs', 'screenshot')
+ONE = threading.Lock()
+
+
+def has(name):
+    return name == NAME
+
+
+def tools(kind, owner_choices=None):
+    return [TOOL]
+
+
+def looks(name, params):
+    return params.get('action') in LOOKS
+
+
+def do(run, name, params):
+    return of(run).call(params)
+
+
+def of(run):
+    """The one browser of this run, made at its first call: nothing is connected or started for a run that never browses."""
+    with ONE:
+        if getattr(run, 'browser', None) is None:
+            run.browser = Browser(run.config, lambda: earlier(run), lambda: run.stopped)
+        return run.browser
+
+
+def earlier(run):
+    connect = getattr(run, 'connect', None)
+    if connect is None:
+        return ()
+    with connect() as db:
+        return task_tabs(db, run.job)
+
+
+def over(run, blocked=False):
+    """The run ended. blocked: on something the owner has to do, perhaps in one of its tabs, so they all stay."""
+    with ONE:
+        browser = getattr(run, 'browser', None)
+    if browser is not None:
+        browser.over(keep=blocked)
 
 
 def number(ref):

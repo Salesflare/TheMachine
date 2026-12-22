@@ -1,5 +1,6 @@
 """The engine's browser tool (machine/engine/tools/browser*.py) on pages that do what real sites do, in a headless Chromium of
 its own behind the tests' fence."""
+import contextlib
 import json
 import os
 import re
@@ -10,6 +11,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,6 +19,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 
 import engine_pages  # noqa: E402
 import machine.browser as app_browser  # noqa: E402
+from machine.engine import tools  # noqa: E402
 from machine.engine.tools import browser, browser_start  # noqa: E402
 
 NODE = shutil.which('node')
@@ -312,6 +315,40 @@ class Pages(unittest.TestCase):
             time.sleep(0.1)
         self.assertIn(self.origin + '/form', left)
         self.assertNotIn(self.origin + '/plain', left)
+
+    def run_of(self, kind='preparation', **more):
+        self.asked = []
+        return SimpleNamespace(job='f' * 32, session='f' * 32, kind=SimpleNamespace(name=kind, session='s-', tools=('assistant_signals', 'browser')), config={}, config_path='', stopped=False,
+                               told=(self.origin + '/plain',), act=lambda name, args: self.asked.append((name, args)) or {'active': True}, **more)
+
+    def gated(self, run, **args):
+        return tools.call(run, 'c1', 'browser', json.dumps(args))
+
+    def test_through_the_gate_the_app_reads_the_steps_as_today(self):
+        with mock.patch.object(tools, 'MODULES', [browser]), mock.patch.object(browser_start, 'place', lambda config: self.place):
+            run = self.run_of()
+            self.assertEqual(['browser'], [t['name'] for t in tools.tools_for(run.kind)])
+            self.assertIn('# Plain page', self.gated(run, action='open', url=self.origin + '/plain'))
+            (intent, asked), (result, kept) = self.asked
+            self.assertEqual(('preparation_tool_intent', 'browser', 'open', 'preparation_tool_result'), (intent, asked['tool'], asked['tool_action'], result))
+            step = {'tool': 'browser', 'params': json.dumps(asked['params']), 'result': json.dumps(kept['result'])}
+            target = run.browser.tab.target
+            self.assertEqual(target, app_browser.opened_tab(step)[0])
+            browser.over(run, blocked=True)
+            with mock.patch.object(browser, 'task_tabs', lambda db, job: {target}):  # the to-do goes on after the owner's part
+                again = self.run_of(connect=lambda: contextlib.nullcontext())
+                self.assertIn('# Plain page', self.gated(again, action='snapshot', targetId=target))
+                browser.over(again)
+
+    def test_a_refused_step_never_reaches_the_browser(self):
+        with mock.patch.object(tools, 'MODULES', [browser]), mock.patch.object(browser_start, 'place', side_effect=AssertionError('touched')):
+            run = self.run_of('routine')
+            for args in ({'action': 'act', 'kind': 'click', 'ref': 'e1'}, {'action': 'act', 'kind': 'batch', 'actions': [{'kind': 'click', 'name': 'Buy'}]}, {'action': 'upload', 'paths': ['/tmp/x']}):
+                self.assertIn('never posts, sends or changes', self.gated(run, **args))
+            run = self.run_of()
+            run.act = lambda name, args: {'active': True, 'refused': 'Another to-do has the browser.'}
+            self.assertIn('Another to-do has the browser.', self.gated(run, action='open', url=self.origin + '/plain'))
+            self.assertIsNone(getattr(run, 'browser', None))
 
     def test_stop_ends_a_wait_at_once(self):
         self.open('/plain')
