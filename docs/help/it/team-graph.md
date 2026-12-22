@@ -1,127 +1,127 @@
 ---
 title: Graph del team
 area: fleet
-summary: Sperimentale. Condividi il lavoro con i clienti con la tua Fleet di lavoro, come in un CRM. Scopri cosa viene condiviso, cosa resta sempre privato e come mantenere qualcosa riservato.
+summary: Sperimentale. Condividi il lavoro con i clienti con la tua Fleet di lavoro, come in un CRM. Scopri cosa viene condiviso, cosa resta sempre privato e come mantenere qualcosa privato.
 covers: team-graph
-code: shared_graph.py, machine/fleet/trust.py, machine/app/teammate_line.py, dashboard.html
+code: machine/shared_graph/core.py, machine/fleet/trust.py, machine/app/teammate_line.py, dashboard.html
 order: 2
-translated: ace098b382312a56
+translated: 0f3c3db0b92c960f
 ---
-In una Fleet di lavoro, la tua Machine può condividere il lavoro con i clienti con le Machine dei tuoi colleghi, come in un CRM condiviso. È **Sperimentale** ed è disattivato per impostazione predefinita.
+In una Fleet di lavoro, la tua Machine può condividere il lavoro con i clienti con le Machine delle altre persone del team, come in un CRM condiviso. È **Sperimentale** e all’inizio è disattivata.
 
-## Attivarlo
+## Attivarla
 
-Un amministratore attiva **Condividi il Graph in questa Fleet** in **Cosa è condiviso** e conferma che l’azienda può condividere queste email e che ne ha informato le persone. Tutti possono vedere se la condivisione è attiva.
+Chi amministra attiva **Condividi il Graph in questa Fleet** in **Cosa è condiviso** e conferma che l’azienda può condividere queste email e che ha informato le persone interessate. Tutti possono vedere se la condivisione è attiva.
 
-Anche rendere obbligatoria l’email o il calendario di lavoro di tutti attiva la condivisione. Poi ogni persona sceglie cos’altro condividere in **Le tue connessioni**. La prima condivisione di un nuovo collega attende un’ora, così può prima mantenere privato ciò che vuole.
+Anche rendere obbligatori l’email o il calendario di lavoro di tutti attiva la condivisione. Poi ogni persona sceglie cos’altro condividere in **Le tue connessioni**. La prima condivisione di una nuova persona del team attende un’ora, così può prima mantenere qualcosa privato.
 
 ## Le tue connessioni
 
-**Le tue connessioni** in **Cosa è condiviso** mostra ogni connessione con un interruttore. Quelle di lavoro con il dominio della tua Fleet sono attive per impostazione predefinita. Quelle con il dominio di un’altra azienda sono disattivate e indicano «Altra azienda, non condivisa». Lo stesso vale per quelle della tua azienda se la Fleet appartiene a un cliente. Le connessioni personali non vengono mai condivise. Se ne disattivi una, i contenuti già condivisi vengono ritirati.
+In **Cosa è condiviso**, **Le tue connessioni** elenca ogni connessione con un interruttore. Le connessioni di lavoro con il dominio della Fleet sono attive fin dall’inizio. Quelle con il dominio di un’altra azienda sono disattivate e indicate come "Altra azienda, non condivisa". Lo stesso vale per quelle della tua azienda se la Fleet appartiene a un cliente. Le connessioni personali non vengono mai condivise. Se ne disattivi una, i contenuti già condivisi vengono ritirati.
 
-Il calendario di un’altra persona che consulti con il tuo accesso compare con il suo nome, come personale.
+Il calendario di un’altra persona che leggi accedendo con il tuo account appare con il suo nome ed è considerato personale.
 
-Anche quando una connessione è attiva, ogni thread viene classificato singolarmente. Lo Slack della tua azienda include solo le conversazioni con i colleghi. Solo una chat Slack Connect con un’altra azienda può essere lavoro con un cliente. I thread personali, con soli colleghi, sensibili o automatici restano esclusi, a meno che non ne condivida uno tu.
+Anche all’interno di una connessione attiva, ogni conversazione viene classificata. Lo Slack della tua azienda include solo le conversazioni con i colleghi. Solo una chat Slack Connect con un’altra azienda può riguardare il lavoro con i clienti. Le conversazioni personali, solo con colleghi, sensibili e automatiche restano escluse, a meno che tu non ne condivida una personalmente.
 
 ## Richiesto dalla Fleet
 
-Un amministratore può rendere obbligatorie l’**Email di lavoro** e il **Calendario di lavoro** di tutti con il dominio della Fleet, in **Richiesto dalla Fleet**, dopo aver confermato che l’azienda ha informato le persone. La posta di lavoro appartiene all’azienda, come in qualsiasi CRM. Le connessioni obbligatorie indicano «Richiesto dalla Fleet» e non possono essere disattivate. I thread che mantieni privati restano privati.
+Chi amministra può rendere obbligatori **Email di lavoro** e **Calendario di lavoro** di tutti, con il dominio della Fleet, in **Richiesto dalla Fleet**, dopo aver confermato che l’azienda ha informato le persone interessate. Le email di lavoro appartengono all’azienda, come in qualsiasi CRM. Le connessioni obbligatorie sono indicate come "Richiesto dalla" tua Fleet e non possono essere disattivate. Le conversazioni che mantieni private restano private.
 
 ## Cosa viene condiviso con il team
 
-- Thread con i clienti: email di lavoro con persone esterne all’azienda, allegati inclusi. Se la tua casella di posta non può fornire un allegato, il thread viene condiviso senza e indica «non disponibile».
-- Riunioni con i clienti: una breve voce nella Cronologia, non la riunione stessa.
-- Persone, organizzazioni e progetti di lavoro, con una breve cronologia. In **Cronologia**, **Miei** mostra le tue copie. **Team** aggiunge quelle che i colleghi hanno condiviso con te. Le copie dello stesso messaggio contano una sola volta e la tua copia conserva le sue azioni. Passa il puntatore o tocca **via … +3** per vedere tutti i colleghi che hanno condiviso il messaggio.
-- Una piccola copia del logo di un’organizzazione e della foto di lavoro di una persona, provenienti da una ricerca, Slack, LinkedIn, X, Salesflare o Microsoft. Mai immagini dai Contatti Google, WhatsApp, Telegram o Facebook, né immagini che hai modificato o rimosso.
-- In una bacheca Team, le riunioni di un progetto, le note di Zoom, le conversazioni di Intercom e le chat. I contenuti sensibili, come le trattative, e le chat con soli colleghi restano esclusi.
-- Il numero e le date delle attività nel [brief del team](fleet.md#brief-requests) di un collega.
-- Le risposte quando un collega chiede chi conosce qualcuno o vuole informazioni su una riunione. Vedi [Fleet](fleet.md#answered-by-itself-in-a-work-fleet).
+- Conversazioni con i clienti: email di lavoro con persone esterne alla tua azienda, allegati inclusi. Se la tua casella email non consente di allegarli, la conversazione viene condivisa senza e indica "non disponibile".
+- Riunioni con i clienti: una breve nota nella **Cronologia**, non la riunione vera e propria.
+- Persone, organizzazioni e progetti di lavoro, con una breve cronologia. In **Cronologia**, **Miei** mostra le tue copie. **Team** aggiunge i contenuti condivisi con te dalle altre persone del team. Le copie dello stesso messaggio vengono conteggiate una sola volta e la tua copia mantiene le sue azioni. Passa il puntatore o tocca **via … +3** per vedere tutte le persone del team che hanno condiviso quel messaggio.
+- Una piccola copia del logo di un’organizzazione e della foto di lavoro di una persona, presa da una ricerca, da Slack, LinkedIn, X, Salesflare o Microsoft. Mai immagini dai contatti Google, da WhatsApp, Telegram o Facebook, né immagini che hai modificato o rimosso.
+- In una bacheca Team, le riunioni di un progetto, le note Zoom, le conversazioni Intercom e le chat. Le conversazioni sensibili, come quelle sugli accordi, e le chat solo con colleghi restano escluse.
+- Il numero e le date delle attività del [brief del team](fleet.md#brief-requests) di una persona del team.
+- Le risposte quando una persona del team chiede chi conosce qualcuno o vuole informazioni su una riunione. Scopri di più in [Fleet](fleet.md#answered-by-itself-in-a-work-fleet).
 - [Apprendimenti del team](fleet.md#team-learnings): come lavora il team, senza nomi né dettagli sui clienti.
 
 ## Prima di scrivere a qualcuno
 
-Quando scrivi a un cliente con cui un collega ha appena avuto contatti, sopra il campo del messaggio compare una breve nota, per esempio «Ada gli ha scritto ieri». Compare quando rispondi dalla tua [Posta in arrivo](inbox.md), nella bozza di un’attività e quando scrivi una [nuova email](email-composer.md). Tocca la nota per leggere ciò che il collega ha condiviso. Non ti impedirà mai di inviare il messaggio.
+Quando scrivi a un cliente con cui una persona del team ha appena avuto uno scambio, sopra il campo del messaggio compare una nota discreta, per esempio "Ada gli ha scritto ieri". La nota appare nelle risposte della tua [Posta in arrivo](inbox.md), nelle bozze delle attività e nelle [nuove email](email-composer.md). Toccala per leggere cosa è stato condiviso. Non ritarda mai l’invio del messaggio.
 
-La nota compare se un collega è stato l’ultimo del team a scrivere o incontrare quella persona negli ultimi 7 giorni, in una conversazione a cui non partecipi. Scompare dopo che le hai scritto o l’hai incontrata.
+La nota appare se una persona del team è stata l’ultima del gruppo a scrivere o incontrare quel cliente, negli ultimi 7 giorni, in una conversazione a cui non partecipi. Scompare dopo che gli hai scritto o l’hai incontrato.
 
-Una riunione viene considerata solo se tutto il team può leggere i dettagli, per esempio perché si trova su una bacheca condivisa, e il collega era invitato.
+Una riunione viene considerata solo se tutto il team può leggere la riunione stessa, per esempio perché si trova su una bacheca condivisa, e la persona del team è stata invitata.
 
-La nota si basa solo su informazioni già disponibili a tutto il team, negli account di lavoro dell’azienda della Fleet. Una conversazione che hai spostato in Personale non genera una nota. Se due Fleet usano lo stesso dominio email, la nota compare solo negli account che hai assegnato all’azienda di quella Fleet. Un thread privato, personale, sensibile o condiviso con persone specifiche non genera una nota. Lo stesso vale per un collega che ha lasciato la Fleet o ha smesso di condividere, o se la condivisione della Fleet è disattivata.
+La funzione usa solo ciò che è già disponibile a tutto il team negli account di lavoro dell’azienda della Fleet. Se sposti una conversazione in Personale, la nota non appare. Se due Fleet usano lo stesso dominio email, la nota appare solo negli account che hai assegnato all’azienda di quella Fleet. Per le conversazioni private, personali, sensibili o condivise con persone specifiche la nota non appare. Non appare nemmeno per chi ha lasciato il team o ha smesso di condividere, né se la condivisione della Fleet è disattivata.
 
 ## Esclusi dalla condivisione automatica
 
-- Thread sensibili: acquisto o vendita di un’azienda, investimenti, trattative, risorse umane e assunzioni, questioni legali, salute, denaro e sicurezza. Non viene condiviso nemmeno il fatto che esistano.
+- Conversazioni sensibili: acquisto o vendita di un’azienda, investimenti, trattative, risorse umane e assunzioni, questioni legali, salute, denaro e sicurezza. Non viene condiviso nemmeno il fatto che esistano.
 - Email automatiche: ricevute, fatture, avvisi, newsletter e fatture dei fornitori.
-- Thread con soli colleghi, email personali e contenuti di account personali. I contenuti personali non vengono mai condivisi, nemmeno se tocchi Team.
-- Tutto ciò che hai contrassegnato con **Mantieni privato**, e le bacheche e i progetti impostati su Solo tu.
-- Una persona che per te è personale, come un familiare o un amico, e le sue email. Un progetto a cui partecipa viene comunque condiviso con la sua bacheca, ma senza includerla.
+- Conversazioni solo con colleghi, email personali e contenuti provenienti da account personali. I contenuti personali non vengono mai condivisi, nemmeno se tocchi Team.
+- Tutto ciò che hai contrassegnato con **Mantieni privato**, oltre a bacheche e progetti impostati su Solo tu.
+- Una persona che per te è personale, come un familiare o un’amicizia, e le sue email. Un progetto a cui partecipa viene comunque condiviso insieme alla sua bacheca, senza includere la persona.
 
-Ogni thread viene valutato in base al suo contenuto, ma la valutazione può essere sbagliata. Controlla cosa verrebbe condiviso e usa Mantieni privato per correggere la selezione. Se condividi un thread tu, con il team o con persone specifiche, la condivisione prevale sull’etichetta di contenuto sensibile. Controlla quindi chi potrà accedervi.
+Ogni conversazione viene classificata in base al contenuto, ma la classificazione può essere sbagliata. Controlla cosa verrebbe condiviso e usa **Mantieni privato** per correggere eventuali errori. Se condividi tu una conversazione con il team o con persone specifiche, questa scelta prevale sull’etichetta di contenuto sensibile. Controlla quindi chi può vederla.
 
 ## Condividere una bacheca con persone specifiche
 
-Nel menu **⋯** di una bacheca, tocca **Condividi bacheca…** e scegli i colleghi. Solo loro vedranno i progetti con la cronologia completa: email, riunioni e note di Zoom, conversazioni di Intercom, chat, attività e spostamenti. Verranno condivisi anche i contenuti sensibili, come le trattative.
+Nel menu **⋯** di una bacheca, tocca **Condividi bacheca…** e scegli le persone del team. Solo loro riceveranno i progetti della bacheca con la cronologia completa: email, riunioni e note Zoom, conversazioni Intercom, chat, attività e spostamenti. Verranno condivise anche le conversazioni sensibili, come quelle sugli accordi.
 
-I thread personali e quelli con soli colleghi restano esclusi, così come i contenuti dei tuoi familiari e amici, le email automatiche e le connessioni che non hai selezionato.
+Le conversazioni personali e quelle solo con colleghi restano escluse, così come i tuoi familiari e le tue amicizie, le email automatiche e le connessioni che non hai selezionato.
 
-- Anche i progetti aggiunti in seguito alla bacheca vengono condivisi. Quelli rimossi dalla bacheca vengono ritirati.
-- Se rimuovi una persona o non selezioni nessuno, i contenuti vengono ritirati dalla sua Machine.
-- Per condividere un singolo thread con persone specifiche, tocca la sua etichetta, poi **Condividi con…**. Puoi includere email di lavoro sensibili o automatiche, ma mai thread personali o con soli colleghi.
+- Anche i progetti aggiunti in seguito alla bacheca vengono condivisi. Se un progetto viene rimosso dalla bacheca, la condivisione viene ritirata.
+- Se rimuovi una persona o non selezioni nessuno, la condivisione viene ritirata dalla sua Machine.
+- Per condividere una singola conversazione con persone specifiche, tocca la sua etichetta, poi **Condividi con…**. Puoi includere email di lavoro sensibili o automatiche, ma non conversazioni personali o solo con colleghi.
 
-## Se non è chiaro, aspetta
+## In caso di dubbio, aspetta
 
-Quando la tua Machine non è sicura, non condivide. I thread in dubbio attendono in **Condividere questi?**, suddivisi per tipo, per esempio «Scambi con partner e annunci», e accompagnati da un suggerimento:
+Se la tua Machine non è sicura, non condivide. Le conversazioni in dubbio restano in **Condividere questi?**, raggruppate per tipo, per esempio "Scambi con partner e annunci", ciascuna con una proposta:
 
-- **Condividi con il team**: tutte le persone nella Fleet.
-- **Condividi con…**: solo i colleghi che scegli, per esempio una persona della bacheca per le trattative con gli investitori.
-- **Mantieni privato**: resta visibile solo a te.
+- **Condividi con il team**: tutte le persone della Fleet.
+- **Condividi con…**: solo le persone del team che scegli, per esempio una persona della bacheca per le trattative con investitori.
+- **Mantieni privato**: la conversazione resta solo tua.
 
-Basta un tocco per decidere per un intero gruppo. Apri un gruppo per deselezionare i thread che vuoi valutare uno per uno.
+Basta un tocco per decidere per un intero gruppo. Apri il gruppo per deselezionare le conversazioni che vuoi decidere una per una.
 
-Le conversazioni sull’acquisto, la vendita o gli investimenti in un’azienda e le questioni del consiglio di amministrazione sono sensibili, quindi non vengono messe in attesa qui. Il normale lavoro con un’azienda partner viene considerato lavoro con un cliente.
+Le conversazioni su acquisto, vendita o investimenti in un’azienda e le questioni relative al consiglio di amministrazione sono sensibili, quindi non restano in attesa qui. Le normali attività con un’azienda partner riguardano il lavoro con i clienti.
 
 ## Prima della prima condivisione
 
-La tua prima condivisione parte automaticamente un’ora dopo che la tua Machine te lo comunica. Entro quell’ora, apri **Fleet**, poi **Cosa è condiviso** per vedere i thread con i clienti che verrebbero condivisi, raggruppati per organizzazione. Tocca **Mantieni privato** su quelli da escludere oppure **Condividi ora** per inviarli subito. Gli amministratori possono vedere chi non ha ancora condiviso.
+La prima condivisione viene inviata automaticamente un’ora dopo che la tua Machine ti avvisa. Durante quell’ora, apri **Fleet**, poi **Cosa è condiviso** per vedere, organizzate per azienda, le conversazioni con i clienti che verrebbero condivise. Tocca **Mantieni privato** su quelle da escludere, oppure **Condividi ora** per inviarle subito. Chi amministra può vedere chi non ha ancora condiviso.
 
 ## Cosa è condiviso
 
-Mentre la condivisione è attiva, in **Fleet** › **Cosa è condiviso** trovi tutto: il numero di elementi per tipo, ogni thread condiviso e il motivo, i thread in **Condividere questi?** e ciò che mantieni privato. Tocca un oggetto per leggere il thread. Anche **Impostazioni** e l’etichetta di ogni thread rimandano a questa pagina.
+Mentre la condivisione è attiva, **Fleet** › **Cosa è condiviso** mostra tutto: il numero di elementi per tipo, ogni conversazione condivisa e il motivo della condivisione, quelle in **Condividere questi?** e quelle che mantieni private. Tocca un oggetto per leggerlo. Anche **Impostazioni** e l’etichetta di ogni conversazione rimandano qui.
 
-Un nuovo thread con un cliente attende un’ora prima di essere condiviso, così hai il tempo di cambiare idea. Dopo quell’ora, viene condiviso entro mezz’ora. Le modifiche per annullare una condivisione o mantenere un contenuto privato raggiungono il team entro 5 minuti.
+Una nuova conversazione con un cliente attende un’ora prima di essere condivisa, così hai il tempo di cambiare idea. Dopo, viene condivisa entro mezz’ora. La revoca della condivisione e l’opzione **Mantieni privato** vengono applicate al team entro 5 minuti.
 
-## Annullare una condivisione
+## Annullare la condivisione
 
-Tocca l’etichetta **Team** su un thread, poi **Annulla condivisione**. La Machine di ogni collega elimina il thread, i suoi allegati e le relative voci nella cronologia, oppure lo farà quando tornerà online. Qualcuno potrebbe averlo già letto.
+Tocca l’etichetta **Team** su una conversazione, poi **Annulla condivisione**. La Machine di ogni persona del team elimina la conversazione, i suoi allegati e le relative voci nella cronologia, oppure lo fa quando torna online. Qualcuno potrebbe averla già letta.
 
-Se tocchi **Mantieni privato** su una persona, un’organizzazione o un progetto, ne annulli la condivisione completa.
+Se selezioni **Mantieni privato** per una persona, un’organizzazione o un progetto, ne annulli la condivisione completa.
 
-Se mantieni privati due thread con la stessa azienda, la tua Machine ti chiede una volta se vuoi mantenere sempre privata quell’azienda.
+Se mantieni private due conversazioni con la stessa azienda, la tua Machine ti chiede una volta se vuoi mantenere sempre privata quell’azienda.
 
-## Chi può vedere i contenuti
+## Chi può vederlo
 
-Solo le Machine dei tuoi colleghi. I contenuti sono crittografati end-to-end. The Machine Network li trasmette, ma non può leggerli.
+Solo le Machine delle altre persone del team. I contenuti sono crittografati end-to-end. The Machine Network li trasmette, ma non può leggerli.
 
-## Aggiungere persone e nuovi dispositivi
+## Accesso di nuove persone e nuovi dispositivi
 
-Un amministratore autorizza ogni persona una sola volta. La richiesta compare in **Attività** per tutti gli amministratori e vale la prima risposta. Da quel momento, non servono altre approvazioni per condividere.
+Chi amministra autorizza ogni persona una sola volta. La richiesta appare in **Attività** per tutte le persone che amministrano, e vale la prima risposta. Dopo, non servono altre approvazioni per condividere.
 
-Fino ad allora, il Graph e la Fleet della nuova persona indicano quali amministratori devono ancora rispondere. **Miei** e **Team** compaiono pochi secondi dopo l’approvazione, senza dover ricaricare la pagina.
+Nel frattempo, nel Graph e nella Fleet della nuova persona viene indicato quali persone che amministrano devono ancora approvare la richiesta. **Miei** e **Team** appaiono pochi secondi dopo l’approvazione, senza ricaricare la pagina.
 
-Dopo 24 ore, la nuova Machine di una persona già ammessa riceve il Graph del team. Nel frattempo, gli amministratori possono toccare **Non suo** per escluderla.
+Una nuova Machine di una persona già nel team riceve il Graph del team dopo 24 ore. Nel frattempo, chi amministra può toccare **Non suo** per escluderlo.
 
 ## Quando una persona lascia il team
 
-Da quel momento non riceve più nulla di nuovo. Ciò che ha condiviso resta al team. Un amministratore può anche **Escludi** una persona e **Condividi di nuovo** in seguito.
+Da quel momento non riceve più nuovi contenuti. Quelli che ha condiviso restano al team. Chi amministra può anche **Escludi** una persona e **Condividi di nuovo** in seguito.
 
 ## Disattivare la condivisione per tutti
 
-Un amministratore disattiva **Condividi il Graph in questa Fleet** in **Cosa è condiviso**. Non viene condiviso più nulla e la pagina lo indica.
+Chi amministra disattiva **Condividi il Graph in questa Fleet** in **Cosa è condiviso**. Non viene condiviso più nulla e la pagina lo indica.
 
-**Disattiva** lascia ciò che i colleghi hanno già ricevuto. **Disattiva e rimuovi i dati condivisi** li fa eliminare da ogni Machine. Quando la condivisione viene riattivata, ogni persona deve prima ricontrollare i contenuti.
+**Disattiva** mantiene i contenuti già ricevuti dalle altre persone del team. **Disattiva e rimuovi i dati condivisi** fa sì che ogni Machine li elimini. Quando la condivisione viene riattivata, ogni persona controlla di nuovo i contenuti prima che vengano condivisi.
 
-## Interrompere la condivisione del proprio lavoro
+## Smettere di condividere il proprio lavoro
 
-Disattiva le connessioni in **Le tue connessioni**, a meno che la Fleet non le renda obbligatorie. I contenuti già condivisi vengono ritirati.
+Disattiva le connessioni in **Le tue connessioni**, a meno che la Fleet non le renda obbligatorie. I contenuti che hanno condiviso vengono ritirati.
 
 Vedi anche [Fleet](fleet.md) e [Sicurezza e privacy](security-and-privacy.md).
