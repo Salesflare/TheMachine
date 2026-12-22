@@ -8,7 +8,9 @@
 install() puts it in place of today's functions for this process: product code is untouched on this branch."""
 import base64
 import functools
+import gc
 import json
+import re
 import sys
 
 import graph
@@ -79,8 +81,26 @@ def stream(db, horizon):
         yield event_id, same(account, account), same(kind, kind), graph.parse_time(at), m
 
 
+# An ordinary entry of a From, To or Cc line: Name <address>, or an address. No quotes, comments, groups, routes, escapes
+# or odd spaces: those go to Python's own parser (email.utils.getaddresses), 10 to 20 times slower.
+WORD = r'[^\s()<>@,:;\\"\[\]]+'
+ENTRY = re.compile(rf"(?:({WORD}(?: {WORD})*) <([\w+'=-]+(?:\.[\w+'=-]+)*@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)>|"
+                   rf"([\w+'=-]+(?:\.[\w+'=-]+)*@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*))".replace(r'\w', 'A-Za-z0-9_'))
+
+
+@functools.lru_cache(maxsize=65536)
+def entry(text):
+    found = ENTRY.fullmatch(text)
+    return found and ((found[1], found[2].lower()) if found[1] is not None else ('', found[3].lower()))
+
+
 def fast_addresses():
-    parsed, listed = mail_senders._addresses, mail_senders.recipients
+    slow, listed = mail_senders._addresses, mail_senders.recipients
+
+    @functools.lru_cache(maxsize=16384)
+    def parsed(text):
+        out = [entry(one) for one in text.split(', ')]
+        return tuple(out) if all(out) else slow(text)
 
     def addresses(value):
         if type(value) is str and '[' not in value:  # a header as it is: recipients() gives it back unchanged
@@ -90,6 +110,9 @@ def fast_addresses():
 
 
 def install():
+    # The build's process keeps what it reads until it ends: looking for garbage among it finds nothing. No higher peak
+    # (measured). Version "today" keeps the collector; profile_build.py --no-gc shows what it alone gives today's code.
+    gc.disable()
     memo = functools.lru_cache(maxsize=65536)
     swap(mail_senders.addresses, fast_addresses())
     header = mail_senders.header_address

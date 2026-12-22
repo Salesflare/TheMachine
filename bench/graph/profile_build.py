@@ -13,6 +13,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import stores  # noqa: E402
+if '--no-gc' in sys.argv:  # what Python's own garbage collector costs a build: everything is kept until the end anyway
+    import gc
+    gc.disable()
 
 
 def held():
@@ -32,7 +35,7 @@ def main():
     for name in [a.removeprefix('--with=') for a in sys.argv if a.startswith('--with=') and a != '--with=today']:  # a version of the experiment
         name, _, kernel = name.partition(':')  # days:rust
         __import__(name).install(*([kernel] if kernel else []))
-    path = folder / 'store' / 'events.sqlite'
+    path = stores.database(folder)
     cpu, memory, parts = {}, {}, {}
 
     class Laps(laps.Laps):
@@ -70,7 +73,7 @@ def main():
         pstats.Stats(profile, stream=sys.stderr).sort_stats('tottime').print_stats(45)
     else:
         found = graph.build(db, harness.CONFIG, harness.NOW.isoformat(), history=True)
-    out = {'store': folder.name, 'version': next((a[7:] for a in sys.argv if a.startswith('--with=')), 'today'), 'cpu_ms': round((time.process_time() - start) * 1000), 'wall_ms': round((time.perf_counter() - wall) * 1000),
+    out = {'store': folder.name, 'gc': '--no-gc' not in sys.argv, 'version': next((a[7:] for a in sys.argv if a.startswith('--with=')), 'today'), 'cpu_ms': round((time.process_time() - start) * 1000), 'wall_ms': round((time.perf_counter() - wall) * 1000),
            'before_mb': round(before), 'peak_mb': round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024),
            'pass_cpu_ms': cpu, 'held_mb': memory, 'parts_cpu_ms': {k: round(v) for k, v in parts.items()},
            'counts': {k: found[k] for k in ('people', 'links', 'signals', 'history', 'same')}}

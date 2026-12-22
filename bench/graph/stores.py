@@ -5,9 +5,11 @@
 
 KIND h (one-to-one mail), g (busy groups) or p (many distinct pairs); N history rows (31 to 395 days old); LIVE signals
 of the last 29 days. Made once, then copied by the benchmarks (a build changes a store)."""
+import json
 import os
 import sys
 import time
+import types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -15,13 +17,24 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 
 
 def ready(home):
-    """The clock and HOME a synthetic store needs, before anything of the app is imported."""
+    """The clock and HOME a synthetic store needs, before anything of the app is imported. Returns where NOW and CONFIG
+    are: tests/graph_equality.py, or for a store of stream M's (bench/core/data.py: a folder with made.json) its own."""
     os.environ['HOME'] = str(home)
     os.chdir(ROOT)
+    if (Path(home) / 'made.json').exists():
+        sys.path.insert(0, str(ROOT / 'bench' / 'core'))
+        import data
+        data.clock()
+        size = json.loads((Path(home) / 'made.json').read_text())['size']
+        return types.SimpleNamespace(NOW=data.NOW, CONFIG=data.config(home, size))
     import graph_equality
     import timeutil
     timeutil.pin(graph_equality.NOW)
     return graph_equality
+
+
+def database(folder):
+    return folder / 'events.sqlite' if (folder / 'made.json').exists() else folder / 'store' / 'events.sqlite'
 
 
 if __name__ == '__main__':

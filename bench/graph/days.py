@@ -31,6 +31,7 @@ TABLES = (
     'CREATE TABLE IF NOT EXISTS graph_day_edits(day TEXT PRIMARY KEY,n INTEGER NOT NULL) WITHOUT ROWID',
     'CREATE TABLE IF NOT EXISTS graph_day_parts(day TEXT PRIMARY KEY,n INTEGER NOT NULL,floor TEXT NOT NULL,owner BLOB NOT NULL,'
     'digest BLOB NOT NULL,scan BLOB NOT NULL,sums BLOB NOT NULL,events BLOB NOT NULL,published BLOB)',
+    'CREATE TABLE IF NOT EXISTS graph_day_links(id INTEGER PRIMARY KEY CHECK(id=1),n INTEGER NOT NULL)',
     'CREATE INDEX IF NOT EXISTS graph_day_rows ON events(occurred_at) WHERE history=1')
 CHANGED = ' OR '.join(f'old.{c} IS NOT new.{c}' for c in ('account_id', 'kind', 'occurred_at', 'title', 'metadata', 'deleted', 'history'))
 
@@ -94,6 +95,7 @@ class History:
         start = graph_history.since(db)
         self.low = max(start, horizon) if start else None
         self.parts = []
+        self.kernel = None  # rust: this build's, with what it asked of Python
 
     def __iter__(self):  # graph._build_in asks for the event ids (past): none, the rows are not among the signals' entries
         return iter(())
@@ -151,13 +153,17 @@ class History:
                     self.open(part)
             if part.sums is None:
                 found = part.rows.sums(ctx, {'copy': set(copies), 'unsub': set(part.scan['unsub'])})
+                written_out = getattr(part.rows, 'text', None)  # rust: the summary and its events, as text already
+                events = None if written_out else found.pop('events')
                 part.rows = None
-                part.events = found.pop('events')
                 found['made'] = now
                 part.sums, part.fresh = found, True
                 part.digest = self.mark(part, ctx, written, copies)
-                part.sealed = (pack(self.sealer, part.scan), pack(self.sealer, found), pack(self.sealer, part.events))
-                part.events = None  # opened again where a pass needs them: a year of them is never held
+                if written_out:
+                    seal = self.kernel[0].seal if self.sealer else str
+                    part.sealed = (pack(self.sealer, part.scan), *map(seal, written_out))
+                else:
+                    part.sealed = (pack(self.sealer, part.scan), pack(self.sealer, found), pack(self.sealer, events))
 
     def mark(self, part, ctx, written, copies):
         """What decided this day's meaning from outside it, as a digest."""
@@ -300,8 +306,11 @@ class Mailings(mail_senders.Hidden):
 
 def make_day(db, found, owner):
     if KERNEL == 'rust':
-        import rust_day
-        return rust_day.Day(db, found, owner)
+        import rust_kernel
+        history = CURRENT['read']
+        if history.kernel is None:
+            history.kernel = rust_kernel.make(db, owner)
+        return rust_kernel.Day(*history.kernel, db, found, owner)
     import day_kernel
     opened = onepass.opener(db)
     out = []
@@ -617,6 +626,12 @@ def event_and_unnamed_rows(db, nodes, links, kept, *rest):
     return found
 
 
+def links_written(db):
+    """How often graph_history_events was written, by anyone (machine/stamps.py's own counter)."""
+    row = db.execute("SELECT n FROM data_stamps WHERE name='graph_history_events'").fetchone()
+    return row[0] if row else -1
+
+
 def publish(db, history_rows):
     """graph_history.publish for the days whose links changed: their rows, or who one of their identifiers is."""
     history = CURRENT['history']
@@ -626,10 +641,12 @@ def publish(db, history_rows):
                'at TEXT NOT NULL,direct INTEGER NOT NULL,PRIMARY KEY(node_id,event_id))')
     db.execute('DELETE FROM temp.staged_history_events')
     same, write = [], []
+    # Somebody else wrote the links since (a build by the other code, a person removed): nothing published counts as there
+    ours = db.execute('SELECT 1 FROM graph_day_links WHERE id=1 AND n=?', (links_written(db),)).fetchone()
     for part in history.parts:
         nodes = [shown[n] for n in part.place]
         mark = hashlib.blake2b('\n'.join(nodes).encode(), digest_size=16).digest()
-        if mark == part.published and not part.fresh:
+        if ours and mark == part.published and not part.fresh:
             same.append(part.day)
             continue
         write.append((part, mark))
@@ -659,6 +676,7 @@ def publish(db, history_rows):
             db.execute('UPDATE graph_day_parts SET published=? WHERE day=? AND n=?', (mark, part.day, part.n))
     if history.parts:
         db.execute('DELETE FROM graph_day_parts WHERE day<?', (history.parts[0].day,))
+    db.execute('INSERT OR REPLACE INTO graph_day_links(id,n) VALUES(1,?)', (links_written(db),))
     history.lap('publish_ms', at)
     STATS.update(days=len(history.parts), again=sum(p.fresh for p in history.parts), linked=len(write))
 
