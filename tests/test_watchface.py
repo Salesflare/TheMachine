@@ -104,6 +104,21 @@ class WatchFaceTest(unittest.TestCase):
                 self.assertLessEqual(abs(int(y) + int(h) / 2 - 66), 1)
         self.assertNotIn('<PartText x="8" y="46" width="94"', self.xml)
 
+    def test_action_buttons_center_their_label(self):
+        """A round screen's edge cuts the corners of a button at the bottom, and with them the first letter of a label
+        that starts at the left ("ry again"): every action button and Home row uses the centered label. Only
+        the banners at the top of Home, clear of the edge, start at the left."""
+        code = (FACE.parents[3] / 'wear/src/main/java/computer/themachine/app/wear/WearScreens.kt').read_text()
+        left = {'ListeningBanner', 'ActiveRecordingBanner', 'ActiveLiveTalkBanner'}
+        centered = 0
+        for part in re.split(r'\nfun |\nprivate fun ', code)[1:]:
+            name = re.match(r'(?:\w+\.)?(\w+)', part)[1]
+            for indent, body in re.findall(r'\n( +)(?:Button|FilledTonalButton|OutlinedButton)\(\n(.*?)\n\1\)', part, re.S):
+                if name not in left:
+                    self.assertIn('ActionLabel(', body, name)
+                    centered += 1
+        self.assertGreater(centered, 20)
+
     def test_robot_animation_frames_cover_the_whole_canvas(self):
         """The face runtime drew a cropped WebP frame blown up and shifted (the sleepy Machine rested on one): every
         frame of the face's animations is the full canvas."""

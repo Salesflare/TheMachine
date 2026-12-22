@@ -276,7 +276,7 @@ class OtherGraphRounds(t.Base):
         self.assertTrue(sources.transient(got.exception))  # only reported when it keeps happening
 
     def test_photos_and_birthdays_read_inside_a_round(self):
-        import birthdays_app
+        from machine.app import birthdays as birthdays_app
         import ms_photos
         rounds = []
 

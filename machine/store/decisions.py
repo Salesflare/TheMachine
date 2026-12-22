@@ -317,7 +317,7 @@ def follows_sources(db, suggestion_id, area, accounts):
     return bool(found) and todo_areas.sources_area(found, accounts) == area
 
 
-MACHINE_OWN = ('routine.draft',)  # evidence the Machine wrote itself (routines_app.routine_draft_todo), from no one
+MACHINE_OWN = ('routine.draft',)  # evidence the Machine wrote itself (machine.app.routines.routine_draft_todo), from no one
 
 
 def draft_saved(db, suggestion_id, action, at=None):
@@ -504,7 +504,7 @@ def queue_preparation(db, suggestion_id, decision_id, action_id=None, resume_act
     if isinstance(db, StoreConnection):
         db.queued_run = True  # looked at once this transaction is in (Store.connect)
     spent = old['retries_spent'] if old and keep_retries else 0
-    session_job_id = old['session_job_id'] if old else None
+    session_job_id = old['session_job_id'] or None if old else None  # '': its last run had no session (one_turn.py)
     if resume_action and old:action_id=old['action_id']
     # New work replaces a confirmed final step that never saved its result. It may have
     # gone through already, so a later Confirm checks the source first, never resubmits blindly.
@@ -889,7 +889,7 @@ class DecisionsStore:
                reviewed=None, files=None, check=None, then=None):
         """check: called with the transaction's connection before the decision, raising to refuse it, so what it
         checked still holds when the decision is made; then: with it and the result after, in the same transaction
-        (a connected AI's Mark done and its Undo: ai_app.py)."""
+        (a connected AI's Mark done and its Undo: machine/app/ai_access.py)."""
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if check:

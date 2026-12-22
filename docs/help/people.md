@@ -13,7 +13,7 @@ Someone is listed once their name comes through. A chat whose sender has no name
 
 ## Someone's page
 
-Use **‹ Inbox** to return to the conversation you opened the page from. Otherwise, **‹ People** goes to the People list. The same link appears on a computer and a phone.
+The link at the top goes back to where you opened the page: **Inbox**, **To-dos** or **Calendar**, or **People** from the People list. It is the same on a computer and a phone.
 
 It starts with their photo, name, title, organization and place, and one line on how you're in touch ("Talk daily · last contact yesterday · next meeting Tue, Oct 27"). Recent contact reads like "just now", "3 hours ago", "yesterday" or "3 days ago", and older contact as a date; hover it for the exact date. Below that:
 

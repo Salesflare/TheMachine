@@ -312,7 +312,7 @@ class StatusCarriesThem(unittest.TestCase):
         self.assertIn('const connTitle=c=>c.card_title||', js)
         # the row: its name, then the subtitle, which is only ever the Machine's: a page-side fallback once read "Acme"
         # over "Work · Acme"
-        row = '<span class="conn-name">${connTitle(c)}</span><small>${c.card_subtitle?html`<span class="conn-sub">${c.card_subtitle}</span> · `:\'\'}'
+        row = '<span class="conn-name">${connTitle(c)}</span><small>${c.card_subtitle?html`<span class="conn-sub">${c.card_subtitle}</span>&nbsp;· `:\'\'}'
         self.assertIn(row, js)
         self.assertNotIn('connSubtitle', js)
         self.assertIn('display_names.account_card(', (ROOT / 'machine' / 'app' / 'status.py').read_text(encoding='utf-8'))

@@ -17,7 +17,7 @@ On unless the config says ai_apps: false. With it off, tools/list, initialize an
 as before, and resources/* are unknown methods.
 
 A leaf module apart from i18n, locale_prefs and the comment scanner (the pages go out without comments): the App
-(ai_app.py) builds a Host per request and hands it to ai_access.handle."""
+(machine/app/ai_access.py) builds a Host per request and hands it to ai_access.handle."""
 from __future__ import annotations
 
 import hashlib
@@ -311,7 +311,7 @@ class Host:
 
     def result_meta(self, connection, tool, result):
         """A result's extras for the to-do app, under the-machine/app: the owner's language and the page's words in it
-        (catalog), list totals by section, and each to-do's section, buttons and links (extras: ai_app.ai_apps_meta).
+        (catalog), list totals by section, and each to-do's section, buttons and links (extras: machine.app.ai_access.ai_apps_meta).
         None for any other tool, and when they cannot be read: the AI's answer goes out without them."""
         if tool not in META_TOOLS:
             return None
@@ -325,7 +325,7 @@ class Host:
 
 def change_pills(draft):
     """The short changes the draft offers as chips (its response_options.change_pills, as the dashboard's changePills
-    shows them), at most CHANGE_PILLS: each one's text is the change asked for. draft: ai_app.ai_changeable's, or None."""
+    shows them), at most CHANGE_PILLS: each one's text is the change asked for. draft: machine.app.ai_access.ai_changeable's, or None."""
     options = (draft or {}).get('response_options')
     pills = options.get('change_pills') if isinstance(options, dict) else None
     return [str(p['text'])[:80] for p in pills or () if isinstance(p, dict) and str(p.get('text') or '').strip()][:CHANGE_PILLS]

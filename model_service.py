@@ -343,7 +343,7 @@ def takes(config, model=None, thinking=None):
     return main_agent()
 
 
-def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usage=None, purpose=None):
+def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usage=None, purpose=None, on_text=None):
     """One model turn, as help_chat.openclaw_model_run (same arguments, same reply and errors), through the helper;
     through the CLI, once, when the helper can't take it. A Claude sign-in goes straight there: the helper's Gateway
     call never takes the Claude CLI route (claude_print.py). With the sign-in service on, a turn on the ChatGPT sign-in
@@ -352,11 +352,13 @@ def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usag
     turns say it, a CLI turn doesn't. `purpose` (a fixed name: batch_review, first_pass, ...) gives a sign-in service
     turn its Machine's prompt cache key for that purpose (model_direct.cache_key); the helper's and the CLI's turns keep
     OpenClaw's own, a new session each: the Gateway's `agent` call takes no cache key apart from its session, and a
-    session used again could carry its earlier turns into the next."""
+    session used again could carry its earlier turns into the next. `on_text` gets the text so far while it is written, on
+    the sign-in service's turns only: the other ways answer at once."""
     if model_direct.takes(config, model):
         start = time.monotonic()
         try:
-            return model_direct.run(config, text, model, thinking, timeout=timeout, usage=usage, purpose=purpose)
+            return model_direct.run(config, text, model, thinking, timeout=timeout, usage=usage, purpose=purpose,
+                                    **({'on_text': on_text} if on_text else {}))
         except model_direct.Down:
             timeout = float(timeout) - (time.monotonic() - start)
             if timeout < CLI_MIN_SECONDS:

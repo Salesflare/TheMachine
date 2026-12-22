@@ -260,7 +260,7 @@ def read_state(config):
 
 def taken(db, config, today, tz=None):
     """The ids of the jobs routine_imports takes: the ones it offers now, and the ones a routine or a recurring to-do
-    was sorted from (routines.sorted_origins, recurring_offers), the same checks routines_app makes."""
+    was sorted from (routines.sorted_origins, recurring_offers), the same checks machine.app.routines makes."""
     import routines
     ids = {j['id'] for j in routine_imports.jobs(config, today, tz, strict=True)}  # unread: sqlite3.Error, not "none taken"
     with contextlib.suppress(sqlite3.OperationalError):  # a database without routines yet

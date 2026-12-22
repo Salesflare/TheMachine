@@ -1,14 +1,14 @@
 """Subscriptions and trials, the App's part: its routine template (routine_templates.Template), listed in
 machine/main.py's ROUTINE_TEMPLATES (docs/code-map.md).
 
-The template's own run (subs_template_run, from routines_app.routine_template_run), every month: plain code finds
+The template's own run (subs_template_run, from machine.app.routines.routine_template_run), every month: plain code finds
 the candidates (subscriptions.scan) and leaves out what the owner decided (subscriptions.fresh); none ends the run as
 nothing new, without a model. Else one small model call confirms and labels them (subs_pass: the background model, no
 agent, no tools), once the usage budget allows like any background turn. What it confirms, checked against the mail,
 becomes one to-do, quiet like the cleanup to-dos: it waits in the list and the morning summary, no buzz. A new monthly
 to-do replaces the open one. A test run only shows its rows.
 
-Between monthly runs, a daily check (subs_soon_step, its step in routines_app.routines_worker) does the same in plain code
+Between monthly runs, a daily check (subs_soon_step, its step in machine.app.routines.routines_worker) does the same in plain code
 over a shorter look back, for a trial that converts or a renewal that charges within SOON_DAYS and wasn't on a to-do
 with that date: only then a model call, and a to-do with just those. Nothing due: no model, no to-do.
 

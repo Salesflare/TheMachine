@@ -659,7 +659,7 @@ class CardActionsApp:
             return chat_files.save(db, self.config, sid, args.get('name'), args.get('data'), now())
 
     def decide_action(self, name, args, owner_dashboard=False, ai=None, check=None, then=None):
-        """ai: a connected AI's connection id, for its Do it, Mark done, Snooze or Not needed (ai_app.ai_decide). Never from a
+        """ai: a connected AI's connection id, for its Do it, Mark done, Snooze or Not needed (machine.app.ai_access.ai_decide). Never from a
         request: App.action passes only the name, the args and whether it is the owner's dashboard. Its row is the AI's
         (source ai:<id>), so nothing reads it as the owner's own tap or words (the learning loop reads only the owner's).
         check, then: run inside the decision's transaction, before and after it (Store.decide)."""
@@ -818,7 +818,7 @@ class CardActionsApp:
         if not owner_dashboard:
             raise OwnerError('Cards are added, renamed and merged by the owner, on the dashboard')
         if name == 'card_new':
-            return self.card_new_repeating(args)  # recurring_app.py: Repeats, or a rhythm in the words
+            return self.card_new_repeating(args)  # machine/app/recurring.py: Repeats, or a rhythm in the words
         if name == 'card_project':  # the to-do's project, by hand ('' for none): graph.set_card_project
             with self.store.connect() as db:
                 return {'id': str(args.get('suggestion_id') or ''), 'project': graph.set_card_project(db, args.get('suggestion_id'), args.get('project'))}

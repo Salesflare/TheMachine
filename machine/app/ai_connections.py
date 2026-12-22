@@ -1,4 +1,4 @@
-"""What a connected AI learns about the owner's sources (list_connections, ai_app.py; docs/ai-connections.md): the ones
+"""What a connected AI learns about the owner's sources (list_connections, machine/app/ai_access.py; docs/ai-connections.md): the ones
 they connected, each with how it is doing (connection_state.py), and the ones this Machine can add.
 
 Only the owner's own connections in the connection's area, never one shared with them from a Fleet, their browsing

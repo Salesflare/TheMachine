@@ -1,4 +1,4 @@
-"""Old OpenClaw jobs as routine suggestions (routine_imports.py, routines.py, routines_app.py, docs/help/routines.md).
+"""Old OpenClaw jobs as routine suggestions (routine_imports.py, routines.py, machine/app/routines.py, docs/help/routines.md).
 OpenClaw's state is only read: a job's schedule becomes a routine's rhythm, OpenClaw's own upkeep never qualifies,
 tokens never reach a run. Jobs are sorted one at a time while fewer than three suggestions wait; a sorting run makes a
 suggestion with a real preview, a recurring to-do offer, or nothing, and a job is sorted once. Add and No thanks are

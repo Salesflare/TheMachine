@@ -257,7 +257,7 @@ class HistoryApp:
 
     def first_look_holds(self, db, current=None):
         """The first look hasn't ended, so work that can wait spends nothing it needs (history here, a memory import's
-        model turn in memory_import_app.py): no first_dig_done yet, and no source read yet, a first look running, or
+        model turn in machine/app/memory_import.py): no first_dig_done yet, and no source read yet, a first look running, or
         the first read under FIRST_LOOK_GRACE ago (a Machine from before the first look is held that long at most)."""
         if db.execute("SELECT 1 FROM milestones WHERE name='first_dig_done'").fetchone():
             return False

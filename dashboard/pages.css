@@ -1,4 +1,8 @@
 /*@lazy*/
+/* A page's way back in its head, ‹ Pages: as a record's. On a phone its text sits low in the tap target, near the title */
+.page-back{display:flex;align-items:center;gap:6px;width:max-content;margin:0 0 2px;color:var(--muted);font-size:var(--fs-sm);font-weight:var(--fw-medium);text-decoration:none}
+.page-back::before{content:'‹';content:'‹'/'';font-size:1.5em;line-height:1;margin-top:-2px}
+@media(max-width:560px){.page-back{min-height:44px;margin-left:-6px;padding:18px 14px 0 6px;font-size:var(--fs-md)}}
 .lp-page,.lp-list{overflow-wrap:anywhere;min-width:0}
 .lp-list{display:block;padding:0;overflow:hidden}
 .lp-list>a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:10px 20px;color:var(--text);text-decoration:none;font-weight:var(--fw-medium)}

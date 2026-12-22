@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {callAfter} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Tests of a goal (dashboard/todos-experiment.js): the to-do shows the whole design it gets, its one main button sends
@@ -58,15 +59,12 @@ try{
   assert.ok(plain.includes('HEAD-ONE')&&plain.includes('ITEM')&&!plain.includes('#'));
   await page.evaluate(()=>{navigator.clipboard.write=async()=>{throw Error('no')}});
   assert.equal(await copied(),plain);
-  await live.click();
-  await page.waitForFunction(()=>true);await page.waitForTimeout(300);
-  assert.deepEqual(posted.shift(),['experiment_approve',{id:'ex_1',digest}]);
-  await box.locator('[data-xp-op=another]').click();await page.waitForTimeout(300);
-  assert.deepEqual(posted.shift(),['experiment_change',{op:'another',id:'ex_1'}]);
+  const args=async(action,button)=>(await callAfter(page,c=>(c.action||c.name)===action,()=>button.click())).args;
+  assert.deepEqual(await args('experiment_approve',live),{id:'ex_1',digest});
+  assert.deepEqual(await args('experiment_change',box.locator('[data-xp-op=another]')),{op:'another',id:'ex_1'});
   const result=page.locator('#task-'+told.id);
   assert.ok((await result.innerText()).includes('RESULT-SENTENCE'));
-  await result.locator('[data-xp-op=seen]').click();await page.waitForTimeout(300);
-  assert.deepEqual(posted.shift(),['experiment_change',{op:'seen',id:'ex_0'}]);
+  assert.deepEqual(await args('experiment_change',result.locator('[data-xp-op=seen]')),{op:'seen',id:'ex_0'});
 
   await page.goto(root+'/#learning=learned');
   const row=page.locator('#goal-1');
@@ -77,11 +75,10 @@ try{
   // Pause and Stop end where Done does
   const right=s=>row.locator(s).evaluate(e=>{const r=document.createRange();r.selectNodeContents(e);return Math.round(r.getBoundingClientRect().right)});
   assert.equal(await right('[data-xp-op=pause]'),await right('[data-goal-op=done]'));assert.equal(await right('[data-xp-op=end]'),await right('[data-goal-op=done]'));
-  await row.locator('[data-xp-op=end]').click();await page.waitForTimeout(300);
-  assert.deepEqual(posted.shift(),['experiment_change',{op:'end',id:'ex_2'}]);
-  await row.locator('[data-xp-op=pause]').click();
+  assert.deepEqual(await args('experiment_change',row.locator('[data-xp-op=end]')),{op:'end',id:'ex_2'});
+  assert.deepEqual(await args('experiment_change',row.locator('[data-xp-op=pause]')),{op:'pause',goal:1});
   await row.locator('[data-xp-op=resume]').waitFor();
-  assert.deepEqual(posted.shift(),['experiment_change',{op:'pause',goal:1}]);
+  posted.length=0;
 
   // nothing can run: nothing to pause
   goals.items[0].experiments={state:'on',budget:'low',line:'NOTHING-COUNTS',blocked:true,running:[],learned:[],more:[]};await page.evaluate(()=>refresh());

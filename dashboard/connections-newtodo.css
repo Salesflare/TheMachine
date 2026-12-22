@@ -1,6 +1,6 @@
 /* Saved sign-ins (Connections, Sign-ins): one calm row per site, a letter tile, the username, a faint "Password saved"
    line and a quiet Forget; the explainer sits under the heading. */
-.logins-head{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 12px}.logins-head p{margin:0;grid-column:1/-1}.logins-head p span{display:block}.logins-import{min-height:0;padding:6px 14px;font-size:var(--fs-sm)}
+.logins-head{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 12px}.logins-head p{margin:0}.logins-head p span{display:block}.logins-import{min-height:0;padding:6px 14px;font-size:var(--fs-sm)}
 .saved-logins>.saved-login{flex-wrap:nowrap;gap:14px;padding:14px 12px 14px 16px}
 .login-mark{flex:none;width:36px;height:36px;border-radius:var(--r-md);display:grid;place-items:center;background:var(--sunken);color:var(--muted);font:var(--fw-strong) var(--fs-md)/1 var(--sans)}
 .login-user{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -134,7 +134,7 @@ body.m-browser :is(#page-head,#needs-you,#notice,#limit-banner,#fixed-notice){di
 .merge-offer>span{flex:1 1 220px;min-width:0}
 .merge-offer button{min-height:30px;margin:0;padding:4px 12px}
 .chat-panel .merge-offer{margin:12px 0}
-.still-needed small{color:var(--muted);font-size:.8rem}.merge-offer>.still-acts{display:flex;gap:8px;flex:0 0 auto}
+.still-needed small{color:var(--muted);font-size:.8rem}.merge-offer>.still-acts{margin-left:-13px;display:flex;gap:8px;flex:0 0 auto}
 /* Already did this (Family): one quiet line, no box */
 .done-elsewhere{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 8px;color:var(--muted);font-size:.86rem}
 .done-elsewhere>span:first-child{flex:1 1 180px;min-width:0}

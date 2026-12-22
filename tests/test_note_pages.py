@@ -1,4 +1,4 @@
-"""Trips and events (note_pages.py, note_pages_app.py): how sync keeps them under Trips with what an owner changed
+"""Trips and events (note_pages.py, machine/app/note_pages.py): how sync keeps them under Trips with what an owner changed
 before on top, their Calendar bands and their page; and the notes of the Notes feature that is gone, which stay in
 the database untouched and show nowhere. Made-up data only."""
 import json

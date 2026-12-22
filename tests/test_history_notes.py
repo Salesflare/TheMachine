@@ -19,7 +19,7 @@ spec = importlib.util.spec_from_file_location('history_notes_assistant', ROOT / 
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 import help_chat  # noqa: E402
 import history_notes  # noqa: E402
-import history_notes_app  # noqa: E402
+from machine.app import history_notes as history_notes_app  # noqa: E402
 import team_learnings  # noqa: E402
 from machine.store import history as history_store  # noqa: E402
 from machine.store.facts import history_fact  # noqa: E402

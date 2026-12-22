@@ -23,7 +23,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import ai_access
-import ai_app
+from machine.app import ai_access as ai_app
 import types
 import ai_reach
 from machine.fleet import core as fleet
@@ -580,7 +580,7 @@ class WithoutCryptography(Base):
         self.app.fleet.relay = type('Relay', (), {'call': lambda *args, **kwargs: {'username': 'pat', 'hosted': False}})()
 
     def test_settings_says_so_and_nothing_starts(self):
-        with patch.object(ai_reach, 'AVAILABLE', False), patch('ai_app.threading.Thread') as thread:
+        with patch.object(ai_reach, 'AVAILABLE', False), patch('machine.app.ai_access.threading.Thread') as thread:
             reach = self.app.ai_reach()
             self.assertEqual((reach['address'], reach['tls']), (f'https://{HOST}/mcp', 'missing'))
             self.assertIsNone(self.app.ai_reach_start(threading.Event()))

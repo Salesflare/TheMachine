@@ -248,7 +248,7 @@ def keep(config, config_path, token):
 
 
 def leave(config, token):
-    """The account disconnects this Machine, as Unpair on the dashboard asks (ai_app.ai_unpair). True when it did or no
+    """The account disconnects this Machine, as Unpair on the dashboard asks (machine.app.ai_access.ai_unpair). True when it did or no
     longer knew it; False when it can't be asked now. token: reads the kept one."""
     home = fleet.settings(config)
     try:

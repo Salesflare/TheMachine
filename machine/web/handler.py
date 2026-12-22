@@ -369,7 +369,7 @@ def make_handler(app):
             return ok
 
         def ai(self, method):
-            """/mcp, /oauth/token, /oauth/register, /oauth/revoke and the OAuth metadata (ai_app.py): a connected AI's own
+            """/mcp, /oauth/token, /oauth/register, /oauth/revoke and the OAuth metadata (machine/app/ai_access.py): a connected AI's own
             token or key, never the owner's sign-in or the service's token. Nothing about the request is logged."""
             try:
                 length = int(self.headers.get('Content-Length') or 0) if method == 'POST' else 0
@@ -508,7 +508,7 @@ def make_handler(app):
             self.output(200, page, 'text/html', packed=coding and app.packed_page(etag, coding, page))
 
         def get_ai_authorize(self, path):
-            # a connected AI's sign-in: the owner's own consent page (ai_app.py)
+            # a connected AI's sign-in: the owner's own consent page (machine/app/ai_access.py)
             status, page = app.ai_consent_page(path.query, dashboard_csrf(app.token, app.config['tailscale_owner']),
                                               self.headers.get(ai_access.GATE_HEADER, ''))
             if status == 303 and not ai_access.location_ok(page):
@@ -745,7 +745,7 @@ def make_handler(app):
                 self.output(400, {'error': 'Ask for a window of at most 43 days'})
 
         def get_api_routines(self, path):
-            # the Routines page: each routine with its last runs (routines_app.py)
+            # the Routines page: each routine with its last runs (machine/app/routines.py)
             self.output(200, app.routines_view())
 
         def get_api_meeting(self, path):
@@ -869,7 +869,7 @@ def make_handler(app):
                 elif query.strip():
                     asked = urllib.parse.parse_qs(path.query)
                     self.output(200, app.graph_find(query, asked.get('cursor', ['0'])[0] or 0, kind=asked.get('kind', [''])[0]))
-                elif node.startswith('note:'):  # a trip's or an event's page, from its band in Calendar (note_pages_app.py)
+                elif node.startswith('note:'):  # a trip's or an event's page, from its band in Calendar (machine/app/note_pages.py)
                     self.output(200, app.note_page(node))
                 elif node and app.about_you_node(node):  # the owner's own record, also by one of their addresses
                     self.output(200, {**app.about_you(), 'can_share': app.contact_shareable()})  # Share my contact

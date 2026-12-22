@@ -1,4 +1,4 @@
-"""Scheduling between Machines, the App's part (meet_app.py): a meeting request only looks up an address from the
+"""Scheduling between Machines, the App's part (machine/app/meet.py): a meeting request only looks up an address from the
 to-do's own evidence, the other side's to-do, Book it as the owner's own calendar write with the invite, and the
 owner's taps and setting from the dashboard only. Synthetic data only: a stand-in Fleet, no Network, no calendar
 write reaches Google."""
