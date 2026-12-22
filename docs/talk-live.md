@@ -109,13 +109,18 @@ says a reply is over, so `talk_live.live_answer` goes by the session's own clock
 The page has the answer judged as soon as the owner has spoken (`gptJudge`) and tells the voice after a clear yes. The
 backend's `send_answer` then gets the same result.
 
-**Talked over.** The provider's model stops quickly, but up to 2 seconds of its sound is already on the way, so the page
-quiets the voice itself (`gptHear`, 60 ms apart, from the levels in the connection's own stats):
+**Talked over.** The provider's model stops quickly, but up to 2 seconds of its sound is already on the way, and it has no
+event for "someone started to speak". So the page quiets the voice itself (`gptHear`, every 60 ms):
 
-- Any sound from the owner over the voice turns it down to 5%. A cough, "mhm", "okay" or "yes" turns it up again once its
-  text is in, or after 1.5 seconds. The provider goes on meanwhile, so that bit is very soft, not gone.
-- Words silence it, until it has something new to say and the old sound has run out.
-- A browser that can't set the volume (iPhone and iPad) or doesn't report the microphone's level only does the second step.
+- Speech over the voice fades it to 55%, once there has been about a quarter of a second of it (`gptVoiced`): clearly louder
+  than the room has been, and repeating itself 75 to 350 times a second, as speech does. Without words it is back half a
+  second later. Keys, a chair, a cough, a door, a cup or a passing car do nothing. The page listens to the microphone for
+  this, since the connection's own level is only the peak of the last 100 ms: one key looks like speech there.
+- Words silence it, until it has something new to say and the old sound has run out. "Okay" or "mhm" doesn't.
+- A browser that can't set the volume (iPhone and iPad) only does the second step.
+- The connection's level still decides what was said over the question (`v.overAt`): there a noise too many only means it is
+  asked again. A page too slow to read it often enough doesn't guess (`v.blind`): what is said within 2.5 seconds of the
+  voice's last sound counts as over it (`gptOver`).
 
 **Sound without words.** Now and then the voice makes speech-like sound that is no language and never shows up in its
 text. In 11 minutes of calls that kept their sound it happened once: 1.9 seconds, in Dutch with Marin, before the backend was
@@ -136,7 +141,7 @@ The choice is kept apart from the Realtime one (`talk_voice_live`).
 
 **Measured** on 2026-12-22 against Azure's `gpt-live-1.2` with generated speech and made-up to-dos, over a socket from a
 desktop in Europe, in all eleven languages (47 turns), and in three calls from the Talk page over WebRTC with this service
-judging the yes. Not yet measured: a phone, a real voice, a noisy room.
+judging the yes. Not yet measured: a phone, a real voice.
 
 | | Median | Worst |
 | --- | --- | --- |
@@ -148,11 +153,29 @@ In the call from the page: 1.6 s from the press until it listens, 1.7 to 2.5 s f
 0.4 s to hang up. Of the 2.4 s after "Yes, send it", about 1.1 s is the provider deciding that the owner is done, 0.9 s the
 last words coming in, our check and the note to the voice, and 0.4 s until it is heard.
 
-Talked over, in two more calls from the page (six times): the voice was at 5% after 0.04 to 0.14 s. The three times it was
-words, it was silent after 1.1 to 1.4 s, when their text came in; without this the provider's sound went on for up to 2.7 s.
-Two times "Okay" turned it down for 0.8 and 1.1 s, a cough for 1.9 s. No reply lost its first words, and both times a lone
-"Yes" was heard. The browser's own buffer held 25 to 80 ms: the rest waits at the provider, so no browser setting shortens
-it. Echo from a loudspeaker is not measured: the calls ran without one.
+Talked over, in calls from the page: words silence the voice after 1.1 to 1.4 s, when their text comes in; without this the
+provider's sound went on for up to 2.7 s. The browser's own buffer held 25 to 80 ms: the rest waits at the provider, so no
+browser setting shortens it.
+
+Noise, on 2026-12-23 with made-up sounds, through Chrome's own echo cancellation, noise suppression and automatic gain, with
+a headset and with a loudspeaker 60 ms away. Until then any sound turned the voice to 5%:
+
+| Sound over the voice | Before | Now |
+| --- | --- | --- |
+| Keyboard, chair, cough, door, cup | 5% for 1.9 to 4.4 s (a door once: nothing) | nothing |
+| Street noise | 5% for 6.4 to 6.7 s | nothing |
+| Someone talking in the background, a quiet "mhm" | 5% for 1.2 to 6.3 s | nothing, or 55% for 0.7 to 2.8 s |
+| "Wat wil Sam precies?" | 5% after 0.1 s, silent after 1.2 s | 55% after 0.3 to 0.6 s, silent after 1.2 s |
+| "Wait, stop. What about…" | 5% after 0.1 s, silent after 1.2 s | silent after 1.2 s |
+
+- The words came 1.2 s after the first sound here, as in the real calls; that step is unchanged.
+- "Wait, stop" has too little voice in its first second for the first step. Of 51 made-up lines in eleven languages, half
+  were noticed within 0.3 s and nine in ten within 0.7 s; of 82 recordings of noise, none.
+- Automatic gain is why a slight noise counted: a key at 0.09 reached the page at 0.73.
+- Chrome's echo cancellation left 0.01 of the voice in the microphone, 0.12 without it. Without it the voice would still turn
+  itself down.
+- Chrome didn't play the voice softer during a noise, and the provider's voice read on through all of them.
+- Not measured: a phone, a real room, real noises.
 
 The backend runs without reasoning (`effort: none`): the same tools were picked as with `low`. `gpt-6-luna` and
 `gpt-6.2-sol` were slower.
