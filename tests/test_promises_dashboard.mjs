@@ -21,7 +21,7 @@ const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(failNext){failNext=false;res.statusCode=400;res.end(JSON.stringify({error:'This promise is no longer open'}));return}
   res.end(call.action==='promise_todo'?JSON.stringify({id:call.args.id,card:'c'+call.args.id,existing:call.args.id===2}):'{"status":"kept"}');return}
  if(url.pathname.startsWith('/brand/')||url.pathname.startsWith('/assets/')){res.statusCode=404;res.end();return}

@@ -18,7 +18,7 @@ const calls=[];
 const server=createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url==='/api/status'){res.end(JSON.stringify(state));return}
- if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='fleet_learning_remove')card.team_learnings_used=card.team_learnings_used.filter(l=>l.fp!==call.args.fp);  // gone for the Fleet: no longer usable, so not shown
   res.end('{"ok":true,"result":{"removed":true}}');return}
  if(req.url.startsWith('/api/fleet')){res.end(JSON.stringify({on:true,fleets:[],waiting:[],asked:[],log:[],notices:[]}));return}

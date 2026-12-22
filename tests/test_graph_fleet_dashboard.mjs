@@ -39,7 +39,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:todos,promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],fleet:{on:true,waiting:0}}));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('node')===nia.id?nia:url.searchParams.get('node')===sky.id?sky:url.searchParams.get('node')?kim:{projects:[],people:[kim,alex,nia,pat,sky],quiet:[],new:[],orgs:[]}));return}
  if(url.pathname==='/api/fleet'){res.end(JSON.stringify(view));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='person_invite_draft'){todos.push({id:'bbbbbbbbbbbbbbb2',title:'Invite Sky Rivers to The Machine',body:'An invite to The Machine, from their page.',status:'prepared',scope:'personal',event_ids:[],sources:[],
     next_action:mailDraft('sky@home.example','Have a look at The Machine','Hi Sky,\n\nI use The Machine, an AI assistant that turns my email and chats into to-dos and prepares the work. I think you would like it: https://themachine.computer','bbbbbbbbbbb2')});
    res.end(JSON.stringify({suggestion_id:'bbbbbbbbbbbbbbb2',revision:'bbbbbbbbbbb2'}));return}

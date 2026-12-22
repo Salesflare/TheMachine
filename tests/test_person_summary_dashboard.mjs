@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('node')?person:{projects:[],people:[person],quiet:[],new:[],orgs:[]}));return}
  if(url.pathname==='/api/originals'){const ids=(url.searchParams.get('events')||'').split(',');opened.push(ids);
   res.end(JSON.stringify({originals:ids.map((id,i)=>({event_id:+id,kind:'whatsapp',chat:'Mara Ellison',from:i?'You':'Mara Ellison',body:'Message '+id,occurred_at:day(-3)}))}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   const a=call.args;
   if(a.op==='edit')person={...person,summary:{lines:a.lines.map(text=>({kind:'',text,sources:[{type:'owner'}]})),by:'owner',at:day(0),
    proposal:[{kind:'now',text:'Course dates agreed; the venue is booked.',sources:[{type:'event',id:43,kind:'email',at:day(0)}]}]}};

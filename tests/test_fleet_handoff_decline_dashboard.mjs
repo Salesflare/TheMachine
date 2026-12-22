@@ -19,7 +19,7 @@ const calls=[];
 const server=createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url==='/api/status'){res.end(JSON.stringify(state));return}
- if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='fleet_handoff_mine')card.fleet_handoff={...card.fleet_handoff,back:false};
   if(call.action==='fleet_decide')view.waiting=[];
   res.end(JSON.stringify({status:call.action==='fleet_decide'?'declined':'ok'}));return}

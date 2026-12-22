@@ -22,7 +22,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],
   locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'auto',hour12:true,auto_hour12:true,date_locale:'en-US',languages:{en:'English'},saveable:true}}));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('node')?person:{projects:[],people:[person],quiet:[],new:[],orgs:[]}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='graph_birthday'){const a=call.args;
    if(a.remove){delete person.birthday}else{const year=a.year?+a.year:null;person.birthday={value:year?`${year}-${String(a.month).padStart(2,'0')}-${String(a.day).padStart(2,'0')}`:`--${String(a.month).padStart(2,'0')}-${String(a.day).padStart(2,'0')}`,month:a.month,day:a.day,year,source:'owner',at:'2026-11-10'}}}
   res.end('{}');return}
