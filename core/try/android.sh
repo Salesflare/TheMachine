@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 ndk=$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)
 echo "NDK $ndk"
 bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
-t() { local name=$1 start; shift; start=$(date +%s.%N); "$@"; echo "TIME $name $(echo "$(date +%s.%N) - $start" | bc) s"; }
+t() { local name=$1 start; shift; start=$(date +%s); "$@"; echo "TIME $name $(($(date +%s) - start)) s"; }
 [ -f Cargo.lock ] || cargo generate-lockfile
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$bin/aarch64-linux-android24-clang"
 export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$bin/armv7a-linux-androideabi24-clang"
@@ -29,7 +29,7 @@ find try/android/app/build/outputs -name '*.apk' -exec ls -l {} +
 unzip -lv try/android/app/build/outputs/apk/release/*.apk | grep '\.so'
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
 image='system-images;android-35;google_apis;x86_64'
-yes | "$sdk/sdkmanager" --install "$image" emulator platform-tools >/dev/null
+(yes || true) | "$sdk/sdkmanager" --install "$image" emulator platform-tools >/dev/null
 echo no | "$sdk/avdmanager" create avd -n core -k "$image" --force >/dev/null
 sudo chmod 666 /dev/kvm
 "$ANDROID_HOME/emulator/emulator" -avd core -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &

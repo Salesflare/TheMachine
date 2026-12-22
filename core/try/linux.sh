@@ -10,7 +10,7 @@ rustup toolchain install >/dev/null 2>&1 || true  # rust-toolchain.toml
 rustup target add "$arch-unknown-linux-musl"
 mkdir -p out
 python=/opt/python/cp312-cp312/bin/python3
-t() { local name=$1 start; shift; start=$(date +%s.%N); "$@"; echo "TIME $name $(echo "$(date +%s.%N) - $start" | bc) s"; }
+t() { local name=$1 start; shift; start=$(date +%s); "$@"; echo "TIME $name $(($(date +%s) - start)) s"; }
 export PYO3_PYTHON=$python
 [ -f Cargo.lock ] || cargo generate-lockfile
 t kernel-tests cargo test --release -p machine-core
