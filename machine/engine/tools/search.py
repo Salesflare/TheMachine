@@ -19,7 +19,8 @@ import time
 import urllib.parse
 import uuid
 
-from machine import openclaw_cli, signin_search, timeutil
+import timeutil
+from machine import openclaw_cli, signin_search
 from machine.config import LOG
 from machine.engine import host
 from machine.store import model_use
