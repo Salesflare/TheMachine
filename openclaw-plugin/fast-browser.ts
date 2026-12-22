@@ -364,7 +364,7 @@ async function drive({goal, targetId, browser: gateway, model: small, maxSteps =
     return [...new Set(links.map(c => /^https?:/i.test(c.to) ? c.href : base && linked(c.to, obs.url, base)).filter((u): u is string => !!u && !ACTS.test(u)))];
   };
   // The pages behind these links, side by side, each in a tab of its own that is closed again
-  const tabScope = session ? {tabScope: {sessionKey: session}} : {};  // among the run's own tabs, so a restart closes them too
+  const tabScope = session ? {tabScope: {sessionKey: session}} : {};  // among the run's own tabs once open, so its cleanup has them after a restart too (not one still opening)
   const closeTab = (id: string) => gateway({method: 'DELETE', path: `/tabs/${encodeURIComponent(id)}`, query: {profile: PROFILE}, ...tabScope}).catch(() => undefined);
   const readLinks = async (urls: string[]) => {
     const at = performance.now();
