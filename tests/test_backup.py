@@ -647,7 +647,7 @@ class Settings(Machine):
             message_seal.open_with_recovery(sealed, key)
 
 
-@unittest.skipUnless(HAS_OPENSSL and HAS_RESTIC, 'openssl or restic not installed')
+@unittest.skipUnless(HAS_OPENSSL and HAS_RESTIC or os.environ.get('THE_MACHINE_NEEDS_RESTIC'), 'openssl or restic not installed')  # CI has both
 class RealRestic(Machine):
     """The same restore with restic itself: a real repository, encrypted with the password the key derives."""
     restic = backup.Restic
@@ -662,7 +662,7 @@ class RealRestic(Machine):
         self.after_the_snapshot()
         self.assertTrue(backup.push_journal(self.config_path, NOW)['ok'])
         done = self.restore(key)
-        self.assertEqual((done['applied']['people'], done['applied']['events'], done['applied']['revoked']), (1, 1, 2))
+        self.assertEqual({k: v for k, v in done['applied'].items() if v}, {'people': 1, 'facts': 1, 'events': 1, 'connections': 1, 'revoked': 2})
         _, store = self.restored()
         self.assertEqual({e['source_id'] for e in store.events(['work'], limit=10)} & {'m1', 'm3'}, {'m3'})
         self.assertNotIn(CANARY.encode(), files_of(self.repo))
