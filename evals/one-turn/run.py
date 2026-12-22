@@ -138,7 +138,7 @@ def seed(A, case, folder):
     if newer:
         add(newer)
     if case.get('skill'):
-        import skills
+        from machine.skills import core as skills
         k = case['skill']
         skills.Skills(store.connect, folder).save(None, k['name'], k['description'], k['body'])
 

@@ -372,7 +372,7 @@ class Lookups(unittest.TestCase):
             (folder / file).write_text(body)
 
     def with_skills(self):
-        import skills
+        from machine.skills import core as skills
         with self.store.connect() as db:
             db.executescript(skills.SCHEMA)
 
