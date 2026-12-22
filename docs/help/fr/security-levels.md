@@ -22,7 +22,7 @@ Un niveau sert de point de départ. Modifiez ensuite les paramètres de votre ch
 - **Proposer d’enregistrer les identifiants** désactivé. Les sessions des sites pour lesquels vous avez enregistré vos identifiants restent actives jusqu’à ce que vous touchiez **Oublier tous les identifiants enregistrés**.
 - **Rechercher les contacts pro**, **Proposer de partager des apprentissages** et **Partager ce qu’on demande à l’aide** désactivés.
 - **Vérifier lesquels de mes contacts ont une Machine** et **Laisser les personnes qui ont mon e-mail me trouver** désactivés.
-- **Ce que d’autres Machines peuvent demander à la mienne** réglé sur **Désactivé** : aucune planification avec d’autres Machines. Consultez l’article [Amis et Network](friends.md#scheduling-with-other-machines).
+- **Ce que d’autres Machines peuvent demander à la mienne** réglé sur **Désactivé** : aucune planification avec d’autres Machines. Consultez l’article [Les amis et le Network](friends.md#scheduling-with-other-machines).
 - Dans une Fleet Famille, les disponibilités vous sont soumises pour approbation. Avec vos amis, le contexte des réunions est refusé.
 
 Le niveau **Prudent** conserve votre historique comme **Standard** : les traces du travail effectué par votre Machine restent jusqu’à ce que vous supprimiez les éléments concernés. Elles sont protégées sur le disque de la même façon.
