@@ -84,7 +84,8 @@ LEFT_OUT = {
         'share_rules', 'team_asks', 'team_blobs', 'team_files', 'team_pending', 'team_records', 'team_sources', 'team_wants',
         'contact_shares', 'family_invite_log', 'family_invite_offers',
     },
-    'our own engine\'s working copy of a to-do\'s session, gone a month after its to-do closed (the run\'s own record is run_turns)': {'runtime_items'},
+    'our own engine\'s working copy of a to-do\'s session, gone a month after its to-do closed (the run\'s own record is run_turns)': {'runtime_items', 'runtime_runs'},
+    'counts of what the AI work used: calls, tokens and times, no content': {'runtime_calls', 'model_use'},
     'messages to the bot and its replies, gone after a week (what they led to is in the to-dos)': {'bot_jobs', 'bot_conversations', 'bot_outbox'},
     'settings, kept by the full export': {
         'enrich_prefs', 'error_feed_prefs', 'follow_up_rules', 'handoff_mail_prefs', 'meet_prefs', 'notify_prefs', 'pacing_prefs',
@@ -113,6 +114,8 @@ LEFT_OUT = {
     'Do it result files kept as records (whole drafts and reports): kept by the full export': {'result_files'},
     'their parts and word index, found by later work (result_search.py): made again from result_files': {
         'result_passages', 'result_passage_state', 'result_passage_search'},
+    'what our own engine\'s memory_search finds (machine/search/recall_index.py): made again from the notes files, run_turns and talk_lines': {
+        'recall_files', 'recall_passages', 'recall_vectors', 'recall_search'},
     'the R0 eval\'s own run database, outside the data folder; it purges itself after 14 days': {
         'r0_meta', 'r0_units', 'r0_calls', 'r0_findings', 'r0_clusters', 'r0_review', 'r0_heldout', 'r0_left_out',
     },
