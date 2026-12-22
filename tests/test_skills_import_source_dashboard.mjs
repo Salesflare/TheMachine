@@ -15,7 +15,7 @@ const server=createServer((req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],connectors:[],skills}));return}
- if(url.pathname==='/api/action'){let body='';req.on('data',c=>body+=c);req.on('end',()=>{const {action,args}=JSON.parse(body);calls.push({action,args});
+ if(url.pathname==='/api/action'){let body='';req.on('data',c=>body+=c);req.on('end',()=>{const {action,args}=JSON.parse(body);if(action!=='todo_ready')calls.push({action,args});
    if(action==='skill_installed'){res.end(JSON.stringify({installed:[],checked_at:null,error:''}));return}
    if(action==='skill_import_find'){list={token:'tok1',items:[],errors:[],finding:{run_id:'r1',status:'running'},browser:{},local:true,
      sources:[{key:'local',state:'done',found:0},{key:'chatgpt',state:'starting',found:0}]};res.end(JSON.stringify(list));return}

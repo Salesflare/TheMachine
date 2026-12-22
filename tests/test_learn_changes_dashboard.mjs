@@ -23,7 +23,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],review_runs:[],
   voices:[{channel:'Email',text:changes[0].undone?changes[0].before:changes[0].text,updated_at:t(25)}],
   facts:[{id:9,kind:'fact',text:'Vendor newsletters never need a to-do.',created_at:t(25),merged:0}],learning_changes:changes}));return}
- if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);posts.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='learning_undo'){changes=changes.map(c=>c.id===args.id?{...c,undone:true}:c);res.end(JSON.stringify({undone:args.id}));return}}
  res.statusCode=404;res.end('{}');
 });

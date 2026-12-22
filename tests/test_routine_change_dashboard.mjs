@@ -20,7 +20,7 @@ const state=()=>({suggestions:cards,promises:[],suggestion_counts:{},decisions:[
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
- if(url.pathname==='/api/action'){const b=JSON.parse(body);posted.push(b);
+ if(url.pathname==='/api/action'){const b=JSON.parse(body);if(b.action!=='todo_ready')posted.push(b);
   if(b.action.startsWith('routine_change_'))delete cards.find(c=>c.id===b.args.suggestion_id).routine_change;
   res.end(JSON.stringify(b.action==='routine_change_save'?{saved:true,line:'Changed the routine Check what shipped'}:{kept:true}));return}
  if(url.pathname.startsWith('/brand/')){res.statusCode=404;res.end();return}

@@ -21,7 +21,7 @@ const state=()=>({suggestions:cards,promises:[],suggestion_counts:{},decisions:[
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
- if(url.pathname==='/api/action'&&req.method==='POST'){const call=JSON.parse(body||'{}');posts.push(call);
+ if(url.pathname==='/api/action'&&req.method==='POST'){const call=JSON.parse(body||'{}');if(call.action!=='todo_ready')posts.push(call);
   if(call.action==='decide'&&call.args?.choice==='other')cards[0]={...cards[0],status:'instructions',preparation_status:'running',preparation_started_at:new Date().toISOString(),latest_feedback:{feedback:call.args.feedback,created_at:new Date().toISOString()}};
   res.end(call.action==='decide'?'{"status":"instructions"}':'{}');return}
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});

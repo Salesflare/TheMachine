@@ -22,7 +22,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify({projects:[],people:[],quiet:[],new:[],orgs:[],boards:[board],board_suggestions:[],project_names:[],teammates}));return}
- if(url.pathname==='/api/action'){const c=JSON.parse(body||'{}');calls.push(c);const a=c.args;
+ if(url.pathname==='/api/action'){const c=JSON.parse(body||'{}');if(c.action!=='todo_ready')calls.push(c);const a=c.args;
   if(c.action==='graph_board_share'){const chosen=teammates.filter(t=>a.people.some(p=>p.fleet===t.fleet&&p.member===t.member));
    board={...board,visibility:chosen.length?'people':'only_you',shared_with:chosen};res.end(JSON.stringify({ok:true,visibility:board.visibility,shared_with:chosen.map(x=>x.name)}));return}
   if(c.action==='board_save'){board={...board,name:a.name,about:a.about,visibility:a.visibility};res.end(JSON.stringify({board_id:board.id,name:a.name,added:0,moved:[],visibility:a.visibility}));return}

@@ -19,7 +19,7 @@ const server=createServer((req,res)=>{
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],
    review_runs:[{run_id:'r1',status:'error',error:'rate_limited',error_phase:'provider',started_at:new Date().toISOString(),attempts:1}],
    model_usage:[{provider:'openai',name:'OpenAI',windows:status?.windows||[]}],model_status:status}));return}
- if(url.pathname==='/api/action'){let body='';req.on('data',c=>body+=c);req.on('end',()=>{const {action,args}=JSON.parse(body);posts.push({action,args});
+ if(url.pathname==='/api/action'){let body='';req.on('data',c=>body+=c);req.on('end',()=>{const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
    if(action==='model_reset'){status={...status,limit_reached:false,limit_resets_at:null,windows:status.windows.map(w=>({...w,used:0})),resets:{...status.resets,available:1},can_reset:true};
      res.end(JSON.stringify({outcome:'reset',model_status:status}));return}
    res.end(JSON.stringify({model_status:status}))});return}

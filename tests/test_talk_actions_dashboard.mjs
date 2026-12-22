@@ -31,7 +31,7 @@ const actions=[],outbox=[];let focus=null,asked=null,looks=0,statusHits=0;const 
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){statusHits++;res.end(JSON.stringify(state()));return}
- if(url.pathname==='/api/action'){const r=JSON.parse(body);actions.push(r);const a=r.args||{},card=cards.find(c=>c.id===a.suggestion_id);
+ if(url.pathname==='/api/action'){const r=JSON.parse(body);if(r.action!=='todo_ready')actions.push(r);const a=r.args||{},card=cards.find(c=>c.id===a.suggestion_id);
   const answer={
    talk_start:()=>({id:'feedfeedfeedfeed',via:'signin',limit:1800,warn:1740,main:!!a.main,tools:[],instructions:'You are The Machine.',languages:['en','nl'],turn:{type:'semantic_vad',eagerness:'low',create_response:true,interrupt_response:true},
     notes:{queued:'Joins.',done:'The chat of the to-do "{title}" finished what you asked. Its answer: "{answer}"',stopped:'The chat of the to-do "{title}" stopped before it answered "{request}".',again:'AGAIN: Say only: "Sorry, say that again?"',sent:'The Machine’s outbox confirms it went out ({what}, at {at}). Say only: "Sent."',not_sent:'Not sent ({what}): {why}'}}),

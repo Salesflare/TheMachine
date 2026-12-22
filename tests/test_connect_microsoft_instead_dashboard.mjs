@@ -14,7 +14,7 @@ const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);calls.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);if(action!=='todo_ready')calls.push({action,args});
   if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:null,paired:true,sources:[
    {name:'exchange',service:'exchange',label:'Exchange Server',what:'Meetings from your company’s own Exchange Server. Read-only.',connected:0,broker:false,
     form:{ask:[['email','Email address']],secret:'Password',scope:true,company:'',learn:'exchange',advanced:[['username','Username (DOMAIN\\name)'],['ews_url','Exchange server']]}},

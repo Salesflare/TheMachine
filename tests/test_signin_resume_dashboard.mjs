@@ -22,7 +22,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const b of req)
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/progress'){res.end(JSON.stringify({status:prep,steps:[],browser:null,peek:false}));return}
  if(url.pathname==='/browser/'){res.setHeader('Content-Type','text/html');res.end('<body><p id="viewer">viewer</p></body>');return}
- if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body);posts.push({action,args});
+ if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='browser_login_check'){checks++;if(resumeOnCheck&&prep==='blocked'){prep='queued';signedIn=true;res.end(JSON.stringify({resumed:[ID]}));return}res.end(JSON.stringify({resumed:[]}));return}
   if(action==='browser_focus'){res.end(JSON.stringify({shown:true}));return}
   if(action==='decide'&&args.choice==='retry'){  // as Store._decide answers it

@@ -17,7 +17,7 @@ let calls,lists;
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
- if(url.pathname==='/api/action'){calls.push(JSON.parse(body));res.end(JSON.stringify({identifier:JSON.parse(body).args.identifier,shown:true}));return}
+ if(url.pathname==='/api/action'){if(!body.includes('"todo_ready"'))calls.push(JSON.parse(body));res.end(JSON.stringify({identifier:JSON.parse(body).args.identifier,shown:true}));return}
  if(url.pathname==='/api/graph/list'){const list=url.searchParams.get('list');lists.push(list);
   res.end(JSON.stringify(list==='hidden_senders'?{items:HIDDEN,next:null,total:3}:list==='people'?{items:[person('email:ann@client.example','Ann Lee'),person('email:bo@client.example','Bo Ray')],next:null,total:2}:{items:[],next:null,total:0}));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify({list_counts:{people:2,quiet:0,new:0,work:0,personal:0,orgs:0,warmup:0,projects:0,projects_done:0},counts:{},

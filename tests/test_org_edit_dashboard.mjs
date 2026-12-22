@@ -21,7 +21,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('node')?org:{projects:[],people:[],quiet:[],new:[],orgs:[org],whos:[]}));return}
- if(url.pathname==='/api/action'){let b='';for await(const c of req)b+=c;const call=JSON.parse(b);calls.push(call);
+ if(url.pathname==='/api/action'){let b='';for await(const c of req)b+=c;const call=JSON.parse(b);if(call.action!=='todo_ready')calls.push(call);
   if(call.args.fields?.location==='server says no'){res.statusCode=400;res.end('{"error":"Location is up to 120 characters"}');return}
   res.end('{"node_id":"org:labs.example","edited":[]}');return}
  if(url.pathname.startsWith('/brand/')||url.pathname.startsWith('/assets/')){res.statusCode=404;res.end();return}

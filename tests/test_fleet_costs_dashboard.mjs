@@ -33,7 +33,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(req.url==='/_machine/account-hop'){hops.push(Object.fromEntries(new URLSearchParams(body)));res.setHeader('Content-Type','text/html');res.end('<p>hop</p>');return}
  if(req.url==='/_machine/fleet-costs'){
   if(req.method!=='POST'){res.end(JSON.stringify(view()));return}
-  const d=JSON.parse(body);posts.push({...d,origin:req.headers.origin});
+  const d=JSON.parse(body);if(d.action!=='todo_ready')posts.push({...d,origin:req.headers.origin});
   if(d.do==='billing'&&d.vat==='XX'){res.statusCode=400;res.end('{"error":"That VAT number does not look right."}');return}
   if(d.do==='ask-pay')asked=true;
   if(d.do==='ask-withdraw')asked=false;

@@ -11,7 +11,7 @@ const server=createServer(async(req,res)=>{res.setHeader('Content-Type','applica
  if(req.url==='/'){res.setHeader('Content-Type','text/html');return res.end(dashboard)}
  if(req.url==='/api/status')return res.end(JSON.stringify({suggestions:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],fleet:{on:true,waiting:0}}));
  if(req.url.startsWith('/api/fleet')){const body=JSON.stringify(view);if(hold)return pending.push(()=>res.end(body));return res.end(body)}
- if(req.url==='/api/action'){let body='';for await(const part of req)body+=part;calls.push(JSON.parse(body));return res.end('{"ok":true}')}
+ if(req.url==='/api/action'){let body='';for await(const part of req)body+=part;if(!body.includes('"todo_ready"'))calls.push(JSON.parse(body));return res.end('{"ok":true}')}
  res.statusCode=404;res.end('{}');});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
