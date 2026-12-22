@@ -39,6 +39,7 @@ import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and 
 from connectors import shop
 from machine import feature_flags, openclaw_cli
 from machine import services as service_registry
+from machine.fleet import left_accounts
 from machine.owner_error import OwnerError
 from machine.sources import calendar_setup, groups, imap_setup, imessage, phone_words, teams_setup
 from machine.dashboard_link import dashboard_address
@@ -741,6 +742,7 @@ def save(path, config, by='owner'):
     before = path.read_text() if path.exists() else None
     if before is not None:
         write_private(path.with_name(path.name + '.bak'), before)
+        if by == 'owner': left_accounts.note(before, config)  # noqa: E701
     write_private(path, json.dumps(config, indent=2) + '\n')
     grant_history.config_saved(before, config, by, 'onboarding.save')
 

@@ -560,6 +560,10 @@ personal sources stay. The invite page says so before you join, and the confirma
   folders The Machine made for Claude Code and Codex, Change prompt receipts, and their own secret when no other
   account uses it. Claude Code's and Codex's own session transcripts in their home folders stay. Google and Microsoft
   access through a hosted Machine's account page is revoked.
+- **Accounts you disconnected before leaving:** a disconnect keeps what the account brought in. Your Machine notes the
+  account's id, service, address and Work or Personal marking (`left_accounts` in config.json), and leaving sorts it by the
+  same rules, with the same safety copy. What it can't tell stays, listed as `past` in the result: an account that may be
+  the company's, one you connected again in another way, and one disconnected before these notes existed.
 - **What your Machine learned from that work goes with it:** facts and rules it kept from your notes on those to-dos
   are deleted with them, except the few that are only about how you work, which wait for you to decide on; see
   [below](#lessons-about-how-you-work).

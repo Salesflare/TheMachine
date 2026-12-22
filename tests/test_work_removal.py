@@ -10,6 +10,7 @@ import unittest
 from unittest import mock
 from machine.fleet import core as fleet
 import machine.main as machine_main
+import onboarding
 import sources
 
 import work_removal  # noqa: E402
@@ -461,6 +462,65 @@ class Removal(unittest.TestCase):
         self.assertNotIn('acme-gmail', [a['id'] for a in result['accounts']])
         self.assertEqual(result['signins'], 0)
         self.assertIn('acme-gmail', [a['id'] for a in json.loads(self.path.read_text())['accounts']])
+
+    def disconnect(self, *ids):
+        for account in ids:
+            onboarding.disconnect(self.path, account)
+
+    def test_an_account_disconnected_before_leaving_goes_by_the_same_rules(self):
+        self.store.commit_page('other-slack', {}, [event('other-slack', 'other-slack-1', 'theirs')])
+        self.disconnect('acme-gmail', 'acme-intercom', 'personal-gmail', 'other-slack')
+        saved = json.loads(self.path.read_text())
+        self.assertEqual(saved['left_accounts']['acme-intercom'], {'id': 'acme-intercom', 'service': 'intercom', 'boundary': 'work:Acme'})  # no credential
+        self.assertEqual(len(self.rows('SELECT 1 FROM events')), 7)  # a disconnect alone keeps what they brought in
+        result = work_removal.remove(self.path, ['acme.com'], ['Acme'], store=self.store)
+        self.assertEqual({a['id'] for a in result['accounts']}, {'acme-calendar', 'acme-gmail', 'acme-intercom'})
+        self.assertEqual((result['events'], result['cards'], result['past']), (4, 1, []))
+        self.assertEqual(self.rows('SELECT DISTINCT account_id FROM events ORDER BY 1'), [('other-slack',), ('personal-gmail',)])
+        self.assertEqual(set(json.loads(self.path.read_text())['left_accounts']), {'personal-gmail', 'other-slack'})
+        copy = self.dir / 'work-removal-backups' / result['backup']  # and it can be undone for 7 days
+        with contextlib.closing(sqlite3.connect(copy / 'events.sqlite')) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM events WHERE account_id LIKE 'acme-%'").fetchone()[0], 4)
+        self.assertIn('acme-gmail', json.loads((copy / 'config.json').read_text())['left_accounts'])
+
+    def test_with_only_disconnected_accounts_left_theirs_still_goes(self):
+        self.disconnect('acme-gmail', 'acme-calendar', 'acme-intercom')
+        result = work_removal.remove(self.path, ['acme.com'], ['Acme'], store=self.store)
+        self.assertEqual({a['id'] for a in result['accounts']}, {'acme-gmail', 'acme-intercom'})  # the calendar brought nothing in
+        self.assertEqual(self.rows('SELECT DISTINCT account_id FROM events'), [('personal-gmail',)])
+
+    def test_history_of_accounts_it_cannot_judge_stays_and_is_named(self):
+        """One disconnected before accounts were noted, and one that only may be the company's."""
+        self.store.commit_page('acme-old', {}, [event('acme-old', 'acme-old-1', 'old')])
+        config = json.loads(self.path.read_text())
+        config['accounts'].append({'id': 'labs', 'service': 'gmail', 'email': 'alex@labs.example', 'boundary': 'work:Acme Labs'})
+        self.path.write_text(json.dumps(config))
+        self.store.commit_page('labs', {}, [event('labs', 'labs-1', 'labs')])
+        self.disconnect('labs')
+        result = work_removal.remove(self.path, ['acme.com'], ['Acme'], store=self.store)
+        self.assertEqual(result['past'], [{'id': 'labs', 'service': 'gmail', 'email': 'alex@labs.example'}, {'id': 'acme-old', 'service': 'gmail', 'email': ''}])
+        self.assertEqual(self.rows("SELECT DISTINCT account_id FROM events WHERE account_id IN ('labs','acme-old') ORDER BY 1"), [('acme-old',), ('labs',)])
+
+    def test_a_mailbox_connected_again_and_marked_the_owners_keeps_its_earlier_history(self):
+        self.disconnect('acme-gmail')
+        config = json.loads(self.path.read_text())
+        config['accounts'].append({'id': 'mine', 'service': 'gmail', 'email': 'alex@acme.com', 'boundary': 'personal:me', 'boundary_by': 'owner'})
+        self.path.write_text(json.dumps(config))
+        result = work_removal.remove(self.path, ['acme.com'], ['Acme'], store=self.store)
+        self.assertNotIn('acme-gmail', {a['id'] for a in result['accounts']})
+        self.assertEqual([a['id'] for a in result['past']], ['acme-gmail'])
+        self.assertEqual(len(self.rows("SELECT 1 FROM events WHERE account_id='acme-gmail'")), 2)
+
+    def test_a_name_used_again_keeps_both_notes_and_goes_only_when_both_do(self):
+        self.disconnect('acme-gmail')
+        config = json.loads(self.path.read_text())
+        config['accounts'].append({'id': 'acme-gmail', 'service': 'gmail', 'email': 'alex@own.example', 'boundary': 'personal:me'})
+        self.path.write_text(json.dumps(config))
+        self.disconnect('acme-gmail')
+        self.assertEqual(set(json.loads(self.path.read_text())['left_accounts']), {'acme-gmail', 'acme-gmail#2'})
+        result = work_removal.remove(self.path, ['acme.com'], ['Acme'], store=self.store)
+        self.assertEqual([a['id'] for a in result['past']], ['acme-gmail'])
+        self.assertEqual(len(self.rows("SELECT 1 FROM events WHERE account_id='acme-gmail'")), 2)
 
     def test_no_match_changes_nothing(self):
         before = self.path.read_text()

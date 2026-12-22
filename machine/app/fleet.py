@@ -582,7 +582,7 @@ class FleetApp:
                                      stays=item.get('stays'), unsure=item.get('unsure') or [])
         with self.store.connect() as db:  # also when no account was the Fleet's: what was said to the bot through it
             bot_jobs.forget(db, work_removal.fleet_ids(item.get('fleet_id')))
-        LOG.info('work removal accounts=%s kept=%s events=%s cards=%s', len(result['accounts']), len(result.get('kept') or []), result['events'], result['cards'])
+        LOG.info('work removal accounts=%s kept=%s past=%s events=%s cards=%s', len(result['accounts']), len(result.get('kept') or []), len(result.get('past') or []), result['events'], result['cards'])
         if result['accounts']:
             result['restarting'] = restart_self(5)
         return result
