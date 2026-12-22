@@ -198,12 +198,12 @@ a second. Set `"place_search": false` to keep searches local.
 
 To use your own Photon server, set `"place_search": {"url": "http://localhost:2322/api"}` in `config.json`.
 Use the full search URL, including the path, without query parameters. If the server requires an API key,
-use HTTPS and name an environment variable available to the service. For example, with ChibiGeo:
+use HTTPS and set `key_env` to the name of the environment variable that holds the key.
 
 ```json
 {
   "place_search": {
-    "url": "https://app.chibigeo.com/v1/photon/api",
+    "url": "https://photon.example.com/api",
     "key_env": "PHOTON_API_KEY"
   }
 }
