@@ -74,12 +74,12 @@ class DaysAhead(unittest.TestCase):
         sent, today = dt.datetime(2026, 12, 9, 15), NOW.date()
         with self.store.connect() as db:
             read = lambda words: days_ahead.block(db, self.app.config, NOW, BRUSSELS, [dt.date(2026, 12, 14)], (), None, days_ahead.times_named([(words, sent, 1)], today))  # noqa: E731
-            self.assertIn('10:00-12:30 taken (private); 16:00-16:30 taken (private); so 11:00 is taken until 12:30; so 14:00 is open until 16:00', read('Monday at 11:00, or 2 pm?'))
+            self.assertIn('10:00-12:30 taken (private); 16:00-16:30 taken (private); so 11:00 is taken until 12:30<', read('Monday at 11:00, or 2 pm?').replace('</', '<'))
             for words, says in (('I am off on Monday. Could you take my demo at 11:00?', 'so 11:00 is taken until 12:30'), ('Lundi à 9 h 30 ?', 'so 09:30 is open until 10:00'), ('Maandag om 10u?', 'so 10:00 is taken'),
-                                ('Montag um 16.30 Uhr?', 'so 16:30 is open<'), ('Monday, from 9:00 to 12:30', 'so 12:30 is open until 16:00')):
+                                ('Montag um 16.30 Uhr?', 'so 16:30 is open<'), ('Monday at 2 pm?', 'so 14:00 is open until 16:00')):
                 with self.subTest(words):
                     self.assertIn(says, read(words).replace('</', '<'))
-            for words in ('Maandag om half 10 uur?', 'Monday?', 'Monday, it takes 2 hours'):
+            for words in ('Monday from 14:00 to 16:00?', 'Monday between 9:00 and 13:00', 'Maandag om half 10 uur?', 'Monday?', 'Monday, it takes 2 hours'):
                 self.assertNotIn('so ', read(words))
         self.assertEqual(days_ahead.times_named([('Friday at 9:00 or Monday at 11:00?', sent, 1)], today), {})  # whose time is whose can't be told
         self.assertEqual(days_ahead.times_named([('Friday at 9:00 is fine.\nMonday at 11:00 as well.', sent, 1)], today), {dt.date(2026, 12, 11): [dt.time(9)], dt.date(2026, 12, 14): [dt.time(11)]})

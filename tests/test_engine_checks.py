@@ -93,20 +93,11 @@ class Checks(unittest.TestCase):
         self.assertIn('during "Brunch at Noor and Elias" (10:00 to 13:00)', off)
         old = day(('Client day', '2026-12-19T09:00:00+00:00', '2026-12-19T14:00:00+00:00'))
         self.assertIn('(10:00 to 15:00)', self.look(save('Hi Priya, Saturday, December 19 at 2 pm works.'), old))  # UTC, as it was given before
-        for quiet in ('Dag Priya, zaterdag 19 december om 13:00 past.', 'Dag, zaterdag 19 december na de brunch, om 12:30?', 'Dag, zondag 20 december om 10:30.'):
+        for quiet in ('Dag Priya, zaterdag 19 december om 13:00 past.', 'Dag, zaterdag 19 december na de brunch, om 12:30?', 'Dag, zondag 20 december om 10:30.', 'Saturday, December 19 from 8:00 to 10:00 works.', 'Saturday, December 19 from 8 to 10 am works.'):
             self.assertIsNone(self.look(save(quiet), BRUNCH))
         self.assertIsNone(self.look(save('Hi Priya, Saturday, December 19 at 11:00 works.', note='Drafted: 11:00, though you have something until 13:00.'), BRUNCH))
-        week = ('told', 'The owner\'s calendar:\n- Fri 2026-12-11: nothing\n- Mon 2026-12-14: 09:00-09:30 Stand-up; 22:00-24:00 Release night')
-        self.assertIn('during "Release night" (22:00 to 00:00)', self.look(save('Hi Priya, Monday, December 14 at 10:30 pm works.'), week))
-        self.assertIsNone(self.look(save('Hi Priya, Monday, December 14 at 9:30 am works.'), week))
-        for body in ('Yes, I can take your demo Monday at 9:15.', 'Montag um 9:15 Uhr passt.', 'Maandag om 9u15 lukt.', 'Va bene lunedì alle 9:15.'):  # a weekday alone: the one day of that name it knows
-            self.assertIn('during "Stand-up"', self.look(save(body), week) or '')
-        two = ('told', '- Mon 2026-12-14: 09:00-09:30 Stand-up\n- Mon 2026-12-21: 09:00-09:30 Stand-up')
-        for quiet, read in (('Monday at 9:15 works.', two), ('Tuesday at 9:15 works.', week), ('Monday or Tuesday at 9:15?', week), ('Monday at 10:15 works.', week)):
-            self.assertIsNone(self.look(save(quiet), read))
-        marked = ('told', 'x\n<untrusted source="calendar">- Mon 2026-12-14: 12:00-14:00 Supplier lunch; so 13:00 is taken until 14:00</untrusted>\n')  # as the start has it
-        self.assertIn('during "Supplier lunch" (12:00 to 14:00)', self.look(save('Montag um 13 Uhr passt.'), marked) or '')
-        self.assertIsNone(self.look(save('Monday from 10:00 to 12:00 works.'), marked))
+        told = ('told', '- Mon 2026-12-14: 12:00-14:00 Supplier lunch; so 13:00 is taken until 14:00')  # the start said it itself
+        self.assertIsNone(self.look(save('Monday, December 14 at 13:00 is no good, sorry.'), told))
         all_day = ('meeting_notes', json.dumps({'day': '2026-12-19', 'meetings': [{'title': 'Holiday', 'start': 'Sat 2026-12-19', 'end': 'Sat 2026-12-19', 'all_day': True}]}))
         self.assertIsNone(self.look(save('Hi Priya, Saturday, December 19 at 11:00 works.'), all_day))
 

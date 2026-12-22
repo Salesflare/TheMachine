@@ -141,11 +141,15 @@ def block(db, config, current, tz, days, ids=(), area=None, asked=None):
         for a, b, i, _, _ in rows:
             at.setdefault((max(a, day), min(b, after)), []).append(' '.join(str(titles.get(i) or 'taken (private)').split())[:TITLE])
         parts = [('all day' if (a, b) == (day, after) else f'{clock(a)}-{clock(b)}') + ' ' + ' / '.join(dict.fromkeys(at[a, b])) for a, b in sorted(at)]
-        for said in (asked or {}).get(date, ())[:MOST] if parts else ():
+        named = (asked or {}).get(date, ()) if parts else ()
+        for said in named[:MOST]:
             moment = dt.datetime.combine(date, said, tz)
             in_it = [b for a, b in at if a <= moment < b]
             after_it = [a for a, _ in at if a > moment]
-            parts.append(f'so {said:%H:%M} is ' + (f'taken until {clock(max(in_it))}' if in_it else 'open' + (f' until {clock(min(after_it))}' if after_it else '')))
+            if len(named) == 1:
+                parts.append(f'so {said:%H:%M} is ' + (f'taken until {clock(max(in_it))}' if in_it else 'open' + (f' until {clock(min(after_it))}' if after_it else '')))
+            elif in_it and moment not in {a for a, _ in at}:  # one of several can be where a span ends: only what is true either way
+                parts.append(f'so {said:%H:%M} is taken until {clock(max(in_it))}')
         lines.append(f'- {day:%a %Y-%m-%d}: ' + ('; '.join(parts) or 'nothing planned'))
     if not lines:
         return ''

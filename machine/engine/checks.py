@@ -38,7 +38,6 @@ _M = '|'.join(sorted(map(re.escape, MONTHS), key=len, reverse=True))
 _D = '|'.join(sorted(map(re.escape, DAYS), key=len, reverse=True))
 _DATE = rf'(?:(?P<d1>\d{{1,2}})(?:st|nd|rd|th|er|e|º|\.)?\s+(?:of\s+|de\s+)?(?P<m1>{_M})\b\.?|(?P<m2>{_M})\b\.?\s+(?P<d2>\d{{1,2}})(?:st|nd|rd|th)?\b)(?:,?\s+(?:de\s+)?(?P<y>20\d\d)\b)?'
 DATE = re.compile(rf'(?<![\w-])(?:(?P<w>{_D})\b\.?,?\s+(?:the\s+|de[nr]\s+|le\s+|el\s+|il\s+)?)?{_DATE}(?:,?\s*\((?P<w2>{_D})\))?', re.I)
-WEEKDAY = re.compile(r'(?<![\w-])(' + '|'.join(sorted((re.escape(d) for d in DAYS if len(d) > 4), key=len, reverse=True)) + r')(?![\w-])', re.I)
 CJK = re.compile(r'(?:(?P<y>20\d\d)\s*[年년]\s*)?(?P<m>\d{1,2})\s*[月월]\s*(?P<d>\d{1,2})\s*[日号일](?:\s*[(（]?\s*(?:周|星期|礼拜)?(?P<w>[月火水木金土日一二三四五六월화수목금토일])(?:曜日?|요일)?\s*[)）]|\s*(?:周|星期|礼拜)(?P<w2>[一二三四五六日]))?')
 ISO = re.compile(r'\b(20\d\d)-(\d\d)-(\d\d)\b')
 TIME = re.compile(r'(?<![\d:.,/-])(?<!half )(?<!halb )(?P<h>[01]?\d|2[0-3])(?:(?::|[hu]|\s[hu]\s|\.(?=[0-5]\d\s*(?:uur|uhr)\b))(?P<m>[0-5]\d)(?!\d)|(?=\s*[ap]\.?m\b)|(?=\s?(?:h|uur|uhr)\b)|(?=u\b))(?:\s*(?P<half>[ap])\.?m\b)?', re.I)
@@ -46,8 +45,6 @@ CODE = re.compile(r'(?<![\w/.@+-])(?=[\w./-]*\d)(?=[\w./-]*[A-Za-z])[A-Za-z0-9]+
 MAIL = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
 MONEY = re.compile(r'(?:(?P<a>[€$£¥₩]|\b(?:EUR|USD|GBP|CHF)\b)\s?(?P<n>\d[\d.,  \' ]*\d|\d)|(?P<n2>\d[\d.,  \' ]*\d|\d)\s?(?:(?P<b>[€$£¥₩]|(?:EUR|USD|GBP|CHF|euros?|dollars?|pounds?)\b)|(?P<pc>%)))', re.I)
 NUMBER = re.compile(r'\d[\d.,  \' ]*\d|\d')
-WEEK = re.compile(r'^(?:<untrusted[^>]*>)?- [A-Z][a-z]{2} (\d{4}-\d\d-\d\d): (\d\d:\d\d-.*?|all day .*?)(?:</untrusted>)?$', re.M)
-SLOT = re.compile(r'(\d\d:\d\d)-(\d\d:\d\d) ([^;]*)')
 SHOWN = re.compile(r'(?:[A-Z][a-z]{2} )?(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)(?::\d\d(?:\.\d+)?)? ?([+-]\d\d:\d\d|Z)?')
 
 FEEDBACK = re.compile(r'^(?:latest_feedback, the owner\'s own words: )?(\{.*"feedback":.*\})\s*(?:\(|$)', re.M)
@@ -221,13 +218,10 @@ def _moment(value, zone):
 
 
 def meetings(read, zone):
-    """The timed meetings this run was given (machine/app/days_ahead.py) or read (meeting_notes of a day), as (start, end, title)."""
+    """The timed meetings this run read (meeting_notes of a day), as (start, end, title). Not those in its start (machine/app/days_ahead.py): that says
+    itself whether a time is taken, and a look here held almost only drafts that rightly decline it."""
     out = []
     for kind, text in read:
-        for line in WEEK.finditer(text) if kind == 'told' else ():
-            for m in SLOT.finditer(line[2]):
-                a, b = (dt.datetime.fromisoformat(line[1]).replace(tzinfo=zone) + dt.timedelta(hours=int(t[:2]), minutes=int(t[3:])) for t in m.group(1, 2))
-                out.append((a, b, m[3].strip()))
         if kind != 'meeting_notes':
             continue
         try:
@@ -242,12 +236,11 @@ def meetings(read, zone):
     return out
 
 
-def times(text, today, known=()):
-    """[(the moment, its words)]: each time that stands after a date in the same sentence, or right before it. known: days of
-    this week and the next the run knows the calendar of; a weekday without a date is that day when only one of them fits."""
+def times(text, today):
+    """[(the moment, its words)]: each time that stands after a date in the same sentence, or right before it."""
     out = []
     for part in re.split(r'(?<=[a-zà-ÿ)][.!?])\s+|\n+', text):
-        on = dates(part, today) or [(0, d, None, '') for d in _weekdays(part, today, known)]
+        on = dates(part, today)
         if len({d for _, d, _, _ in on}) != 1:
             continue  # no date, or more than one: which time is whose can't be told
         out += [(dt.datetime.combine(on[0][1], at), words) for at, words in clocks(part)]
@@ -267,17 +260,6 @@ def clocks(text):
     return out
 
 
-def _weekdays(text, today, known):
-    """The day each weekday named in a sentence is, among `known`; none of them when one can't be told."""
-    out = []
-    for n in {DAYS[m[1].lower()] for m in WEEKDAY.finditer(text)}:
-        fits = {d for d in known if d.weekday() == n and today < d <= today + dt.timedelta(days=13)}
-        if len(fits) != 1 or n == today.weekday():
-            return []
-        out += fits
-    return out
-
-
 def clash(args, read, zone, today):
     """A time in a draft inside a meeting this run read, when neither the draft nor the note is about that meeting."""
     taken = meetings(read, zone)
@@ -286,13 +268,11 @@ def clash(args, read, zone, today):
     note = ' '.join(str(args.get(k) or '') for k in ('body', 'reply', 'title'))
     for action, text in drafts(args):
         about = f"{text} {note} {action.get('subject') or ''} {' '.join(map(str, action.get('to') or ()))} {action.get('to_name') or ''}".lower()
-        said = times(text, today, {a.date() for a, _, _ in taken})
+        said = times(text, today)
         for at, words in said:
             for a, b, title in taken:
-                if not a.replace(tzinfo=None) <= at < b.replace(tzinfo=None):
-                    continue
-                if at == a.replace(tzinfo=None) and any(dt.timedelta(0) < at - t < dt.timedelta(hours=8) for t, _ in said):
-                    continue  # "from 10:00 to 12:00": it ends as that begins
+                if not a.replace(tzinfo=None) <= at < b.replace(tzinfo=None) or at == a.replace(tzinfo=None) and len(said) > 1:
+                    continue  # one of several times can be where a span ends, as that meeting begins
                 own = [w for w in re.findall(r'\w{2,}', title.lower()) if not w.isdigit() and (len(w) > 3 or not w.isascii())]
                 if not own or any(w in about for w in own):
                     continue  # the draft or the note speaks of it
