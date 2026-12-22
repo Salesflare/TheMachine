@@ -11,6 +11,7 @@ from machine import main
 from machine.engine import finish, kinds, runner, sessions
 from machine.engine.kinds import once, rules
 from machine.store import runtime_items
+from machine.store.review import REVIEW_SESSION_PREFIX
 from test_own_loop import FakeModel, calls, says
 
 START = {'kind': 'review', 'action': 'start', 'message': 'Review'}
@@ -60,7 +61,7 @@ class Reviews(test_own_loop.Base):
         self.assertEqual(self.review(app), 'ok')
         self.assertEqual(len(fake.asked), 3)  # the save ended it: no call more to hear that it was saved
         self.assertEqual(self.rows(app, 'SELECT title FROM suggestions'), [('Order the chairs',)])
-        self.assertEqual(self.rows(app, 'SELECT status,owner_session FROM analyses'), [('complete', main.REVIEW_SESSION_PREFIX + self.rows(app, 'SELECT run_id FROM review_runs')[0][0])])
+        self.assertEqual(self.rows(app, 'SELECT status,owner_session FROM analyses'), [('complete', REVIEW_SESSION_PREFIX + self.rows(app, 'SELECT run_id FROM review_runs')[0][0])])
         self.assertEqual(self.rows(app, 'SELECT count(*) FROM events WHERE analyzed_version<version'), [(0,)])
         self.assertEqual(self.rows(app, "SELECT kind,status FROM runtime_runs"), [('review', 'ok')])
         # its model and tokens are in The Machine's own record, as for a review by OpenClaw
@@ -103,8 +104,8 @@ class Reviews(test_own_loop.Base):
             call = lambda action: {'id': 'call_1', 'name': 'assistant_signals', 'arguments': json.dumps({'action': action})}
             self.assertEqual(sessions.reviewed(db, 'job', call('suggest')), sessions.UNSURE)
             self.assertEqual(sessions.reviewed(db, 'job', call('finish_analysis')), sessions.NOT_DONE)
-            claim = app.store.begin_analysis(['work'], 120, main.REVIEW_SESSION_PREFIX + 'job', 'job')
-            app.store.finish_analysis(claim['analysis_id'], 'Reviewed', main.REVIEW_SESSION_PREFIX + 'job', 'job')
+            claim = app.store.begin_analysis(['work'], 120, REVIEW_SESSION_PREFIX + 'job', 'job')
+            app.store.finish_analysis(claim['analysis_id'], 'Reviewed', REVIEW_SESSION_PREFIX + 'job', 'job')
             self.assertEqual(sessions.reviewed(db, 'job', call('finish_analysis')), 'saved')
 
     def test_the_app_ended_in_the_middle(self):
@@ -116,7 +117,7 @@ class Reviews(test_own_loop.Base):
         app.preparation_gateway = lambda request: {'status': 'admitted'}
         self.assertEqual(app.review_step(app.preparation_gateway), 'admitted')
         job = self.rows(app, 'SELECT run_id FROM review_runs')[0][0]
-        session = main.REVIEW_SESSION_PREFIX + job
+        session = REVIEW_SESSION_PREFIX + job
         claim = app.store.begin_analysis(['work'], 120, session, job)
         ours = runner.Runner(app)
         self.addCleanup(ours.engine.close)
