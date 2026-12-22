@@ -166,6 +166,16 @@
     <string name="tile_todos_label">To-do\'s</string>
     <string name="tile_todos_desc">Je top 3 to-do\'s van The Machine</string>
     <string name="complication_label">To-do\'s</string>
+    <string name="tile_robot_desc">Je Machine in één oogopslag</string>
+    <string name="robot_all_done">Alles gedaan</string>
+    <string name="watch_face_use">The Machine als wijzerplaat gebruiken</string>
+    <string name="watch_face_set">The Machine is nu je wijzerplaat.</string>
+    <string name="watch_face_pick_hint">Houd je wijzerplaat ingedrukt en kies The Machine.</string>
+    <string name="robot_preparing">Bezig met voorbereiden…</string>
+    <plurals name="robot_need_you">
+        <item quantity="one">%d wacht op jou</item>
+        <item quantity="other">%d wachten op jou</item>
+    </plurals>
     <string name="complication_empty">Alles bij</string>
     <string name="talk_reconnecting">Opnieuw verbinden…</string>
     <string name="talk_open_elsewhere">Talk staat open op een ander apparaat.</string>

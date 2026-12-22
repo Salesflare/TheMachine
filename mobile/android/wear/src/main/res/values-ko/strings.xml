@@ -159,6 +159,15 @@
     <string name="tile_todos_label">할 일</string>
     <string name="tile_todos_desc">The Machine의 상위 할 일 3개</string>
     <string name="complication_label">할 일</string>
+    <string name="tile_robot_desc">Machine 한눈에 보기</string>
+    <string name="robot_all_done">모두 완료</string>
+    <string name="watch_face_use">The Machine 워치 페이스 사용</string>
+    <string name="watch_face_set">이제 The Machine이 워치 페이스입니다.</string>
+    <string name="watch_face_pick_hint">워치 페이스를 길게 누른 뒤 The Machine을 선택하세요.</string>
+    <string name="robot_preparing">준비 중…</string>
+    <plurals name="robot_need_you">
+        <item quantity="other">%d개가 기다리고 있어요</item>
+    </plurals>
     <string name="complication_empty">모두 완료했어요</string>
     <string name="talk_reconnecting">다시 연결 중…</string>
     <string name="talk_open_elsewhere">Talk가 다른 기기에서 열려 있어요.</string>

@@ -275,6 +275,21 @@ class WearBridgeLogicTest {
     }
 
     @Test
+    fun howManyArePreparingReachesTheWatchsRobotWithinTheCount() {
+        val (logic, machine, pair) = build()
+        val watch = pair.second
+        machine.answers["wear_todos"] = WearBridgeLogic.Answer(200, mapOf("count" to 2, "preparing" to 1, "todos" to emptyList<Any>(), "updated_at" to "t1"))
+        assertTrue(logic.refreshTodos(force = true))
+        assertEquals(1, watch.snapshots.last().preparing)
+        machine.answers["wear_todos"] = WearBridgeLogic.Answer(200, mapOf("count" to 2, "preparing" to 9, "todos" to emptyList<Any>(), "updated_at" to "t2"))
+        assertTrue(logic.refreshTodos(force = true))
+        assertEquals(2, watch.snapshots.last().preparing)
+        machine.answers["wear_todos"] = WearBridgeLogic.Answer(200, mapOf("count" to 2, "todos" to emptyList<Any>(), "updated_at" to "t3"))
+        assertTrue(logic.refreshTodos(force = true))
+        assertEquals(0, watch.snapshots.last().preparing) // an older Machine says nothing: never busy
+    }
+
+    @Test
     fun listenAllDayReachesTheWatchOnlyWhenTheMachineSaysSo() {
         val (logic, machine, pair) = build()
         val watch = pair.second

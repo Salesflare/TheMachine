@@ -291,7 +291,7 @@ class TalkTileService : TileService() {
         private const val RES_MIC = "ic_mic"
         private const val RES_RECORD = "ic_record"
 
-        internal const val COLOR_BG = 0xFF131518.toInt()
+        internal const val COLOR_BG = 0xFF000000.toInt()
         internal const val COLOR_SURFACE = 0xFF1E2226.toInt()
         internal const val COLOR_PRIMARY = 0xFFBCCBA8.toInt()
         internal const val COLOR_ON_PRIMARY = 0xFF131518.toInt()

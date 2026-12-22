@@ -1,0 +1,49 @@
+apply plugin: 'com.android.application'
+
+// The Machine watch face (Watch Face Format): resources only, no code. The wear app carries it as its default watch
+// face (Watch Face Push, Wear OS 6): it builds this, validates it and puts it in its assets (see wear/build.gradle).
+// The package name follows Watch Face Push's rule: <the wear app's package>.watchfacepush.<name>.
+// Signed with its own key when -PwatchFaceKeystore (plus -PwatchFaceKeystorePassword, -PwatchFaceKeyAlias,
+// -PwatchFaceKeyPassword) is given, as Watch Face Push asks; with the debug key otherwise.
+android {
+    namespace = "computer.themachine.app.watchfacepush.machine"
+    compileSdk = rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        applicationId "computer.themachine.app.watchfacepush.machine"
+        minSdk = 34 // Wear OS 5: Watch Face Format 2 (weather); Watch Face Push itself needs Wear OS 6
+        targetSdk = rootProject.ext.targetSdkVersion
+        versionCode rootProject.ext.wearVersionCode
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        face {
+            if (project.hasProperty('watchFaceKeystore')) {
+                storeFile file(project.property('watchFaceKeystore'))
+                storePassword project.property('watchFaceKeystorePassword')
+                keyAlias project.property('watchFaceKeyAlias')
+                keyPassword project.property('watchFaceKeyPassword')
+            }
+        }
+    }
+
+    // Watch Face Push accepts only the manifest, resources and signature: no code, no Kotlin metadata.
+    packaging {
+        resources {
+            excludes += ['kotlin/**', 'META-INF/*.version', 'META-INF/*.kotlin_module', 'DebugProbesKt.bin']
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true // no code is kept, so no classes.dex (only the R class would be there)
+            signingConfig project.hasProperty('watchFaceKeystore') ? signingConfigs.face : signingConfigs.debug
+        }
+    }
+}
+
+// AGP adds the Kotlin standard library to every module; a watch face has no code to use it.
+configurations.matching { it.name.endsWith('RuntimeClasspath') || it.name.endsWith('CompileClasspath') }.configureEach {
+    exclude group: 'org.jetbrains.kotlin'
+}

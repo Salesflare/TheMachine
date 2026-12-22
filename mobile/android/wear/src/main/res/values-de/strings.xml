@@ -165,6 +165,16 @@
     <string name="tile_todos_label">Aufgaben</string>
     <string name="tile_todos_desc">Deine Top 3 Aufgaben von The Machine</string>
     <string name="complication_label">Aufgaben</string>
+    <string name="tile_robot_desc">Deine Machine auf einen Blick</string>
+    <string name="robot_all_done">Alles erledigt</string>
+    <string name="watch_face_use">The Machine als Zifferblatt verwenden</string>
+    <string name="watch_face_set">The Machine ist jetzt das Zifferblatt.</string>
+    <string name="watch_face_pick_hint">Zifferblatt gedrückt halten und The Machine wählen.</string>
+    <string name="robot_preparing">Bereitet vor…</string>
+    <plurals name="robot_need_you">
+        <item quantity="one">%d braucht dich</item>
+        <item quantity="other">%d brauchen dich</item>
+    </plurals>
     <string name="complication_empty">Alles erledigt</string>
     <string name="talk_reconnecting">Neu verbinden…</string>
     <string name="talk_open_elsewhere">Talk ist auf einem anderen Gerät offen.</string>

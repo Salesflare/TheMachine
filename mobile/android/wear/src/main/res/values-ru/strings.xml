@@ -167,6 +167,18 @@
     <string name="tile_todos_label">Задачи</string>
     <string name="tile_todos_desc">Три главные задачи из The Machine</string>
     <string name="complication_label">Задачи</string>
+    <string name="tile_robot_desc">Ваша Machine с одного взгляда</string>
+    <string name="robot_all_done">Всё сделано</string>
+    <string name="watch_face_use">Использовать циферблат The Machine</string>
+    <string name="watch_face_set">Теперь ваш циферблат: The Machine.</string>
+    <string name="watch_face_pick_hint">Нажмите и удерживайте циферблат, затем выберите The Machine.</string>
+    <string name="robot_preparing">Готовит…</string>
+    <plurals name="robot_need_you">
+        <item quantity="one">%d ждёт вас</item>
+        <item quantity="few">%d ждут вас</item>
+        <item quantity="many">%d ждут вас</item>
+        <item quantity="other">%d ждут вас</item>
+    </plurals>
     <string name="complication_empty">Всё готово</string>
     <string name="talk_reconnecting">Переподключение…</string>
     <string name="talk_open_elsewhere">Talk открыт на другом устройстве.</string>

@@ -166,6 +166,17 @@
     <string name="tile_todos_label">Tareas</string>
     <string name="tile_todos_desc">Tus 3 tareas principales de The Machine</string>
     <string name="complication_label">Tareas</string>
+    <string name="tile_robot_desc">Tu Machine de un vistazo</string>
+    <string name="robot_all_done">Todo hecho</string>
+    <string name="watch_face_use">Usar la esfera de The Machine</string>
+    <string name="watch_face_set">The Machine ya es tu esfera.</string>
+    <string name="watch_face_pick_hint">Mantén pulsada la esfera y elige The Machine.</string>
+    <string name="robot_preparing">Preparando…</string>
+    <plurals name="robot_need_you">
+        <item quantity="one">%d te necesita</item>
+        <item quantity="many">%d te necesitan</item>
+        <item quantity="other">%d te necesitan</item>
+    </plurals>
     <string name="complication_empty">Todo al día</string>
     <string name="talk_reconnecting">Reconectando…</string>
     <string name="talk_open_elsewhere">Talk está abierto en otro dispositivo.</string>

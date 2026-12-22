@@ -160,6 +160,7 @@ object WearSync {
             val request = PutDataMapRequest.create(WearBridgeLogic.DATA_TODOS).apply {
                 dataMap.putBoolean("signed_in", snapshot.signedIn)
                 dataMap.putInt("count", snapshot.count)
+                dataMap.putInt("preparing", snapshot.preparing)
                 dataMap.putString("todos_json", arr.toString())
                 dataMap.putString("updated_at", snapshot.updatedAt)
                 dataMap.putString("pairing", snapshot.pairing)
