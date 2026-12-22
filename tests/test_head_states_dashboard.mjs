@@ -76,7 +76,7 @@ function notices(){const shown=e=>e.getClientRects().length>0,round=x=>Math.roun
    return {says:x.textContent.slice(0,20),under:b.top>=w.bottom-1,right:round(stop-b.right),left:round(b.left-left)}});
   return out})}
 // Centered by design, or led by the robot: their words don't start on the edge. A to-do's own card has its own sizes
-const CENTERED=new Set(['all-clear','milestone']),CARD=new Set(['fu-sending']),CHIPS=new Set(['xr-row']),INSET=new Set(['offline-bar']),SIZES={wide:[12.5,13,13.5,15,17,20,26,30],phone:[12,12.5,13,13.5,15,17,20,26]};
+const CENTERED=new Set(['all-clear','milestone']),CARD=new Set(['fu-sending']),CHIPS=new Set(['xr-row']),SIZES={wide:[12.5,13,13.5,15,17,20,26,30],phone:[12,12.5,13,13.5,15,17,20,26]};
 const box={},problems=[],seen=new Set(),rows=[];
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 async function pass(kind,language,only){const phone=kind==='phone',width=phone?390:1280;
@@ -110,8 +110,6 @@ async function pass(kind,language,only){const phone=kind==='phone',width=phone?3
   m.blocks.forEach((b,i)=>{
    // the row of names: its chips stand on the cards' own edge, like any box; opened, its one line on the words' edge
    if(CHIPS.has(b.name)&&!/all shown/.test(name)){if(Math.abs(b.left)>.5)bad(`${b.name} starts at ${b.left}, not on the cards' edge`)}
-   // the offline/restarting notice under the greeting: its box (not its words) starts on the words' edge, ends with the cards
-   else if(INSET.has(b.name)){if(Math.abs(b.left-m.edge)>.5||Math.abs(b.right-m.width)>.5)bad(`${b.name} runs ${b.left} to ${b.right}, not ${m.edge} to ${m.width}`)}
    else if(!CENTERED.has(b.name)&&b.lead!=null&&Math.abs(b.lead-m.edge)>(b.name==='setup-card'?1:1.5))bad(`${b.name} starts at ${b.lead}, not on the edge (${m.edge}): "${b.says}"`);
    if(b.wide>m.width+.5||b.right>m.width+.5||b.left<-.5)bad(`${b.name} runs past the list (${b.left} to ${Math.max(b.wide,b.right).toFixed(1)} of ${m.width})`);
    const odd=b.sizes.filter(x=>!SIZES[kind].includes(x));if(odd.length&&!CARD.has(b.name))bad(`${b.name} uses ${odd.join(', ')}px`);

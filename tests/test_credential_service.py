@@ -500,7 +500,7 @@ class StatusTest(unittest.TestCase):
         app = object.__new__(app_status.StatusApp)
         app.config, app.store = {'accounts': []}, unittest.mock.Mock()
         for name in ('chat_model_view', 'model_pause', 'review_pause', 'reset_nudge', 'check_view', 'mail_check_view',
-                     'review_live', 'started_at', 'heartbeat_health'):
+                     'review_live', 'started_at', 'heartbeat_health', 'presses_shown'):
             setattr(app, name, unittest.mock.Mock(return_value=None))
         views = {'state': 'down'}
         with unittest.mock.patch.object(app_status.credentials_health, 'report', lambda config: dict(views)), \

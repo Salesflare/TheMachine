@@ -982,7 +982,7 @@ class Collector(unittest.TestCase):
                                                       {'id': 'D1', 'name': 'DM ' + BOT, 'type': 'dm', 'threads': []}], 'bot_users': {BOT: True}}, [])
         source, got = self.Source(self.pages(), self.CHANNELS), []
         app.slack_source = lambda account: source
-        app.history_keep = lambda account, events: (got.extend(e['body'] for e in events) or len(events), None)
+        app.history_keep = lambda account, events, state=None: (got.extend(e['body'] for e in events) or len(events), None)
         app.collector_rest_until = {'slack': time.monotonic() + 1e6}
         source.limited_gap = lambda: 0
         state = {'target': timeutil.stamp(), 'upper': timeutil.stamp()}

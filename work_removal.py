@@ -2,12 +2,14 @@
 Fleet and keeps their Machine. The control plane asks for it: a hosted Machine through its agent, a self-hosted one
 through the Network (machine/fleet/core.py, /removals). Personal sources stay.
 
-What goes:
+What goes (sorted_out):
 - the accounts whose address is at one of the company's email domains (alex@acme.com, also @eu.acme.com);
-- the accounts in that company's boundary (work:Acme, matched to the Fleet's name or a company domain) that have no
-  address elsewhere: the company Slack, Intercom, Salesflare or GitHub org;
+- the accounts in that company's boundary (work:Acme, exactly the Fleet's name or its domain's) that have no address
+  elsewhere: the company Slack, Intercom, Salesflare or GitHub org;
 - the accounts the owner marked Work for that company themselves (onboarding.set_boundary), whatever their address;
-  one they marked Personal never goes;
+  one they marked Personal, or another company's, never goes;
+Never an account of a Work Fleet the owner stays in, nor one that only may be the company's (its name is a bit like it,
+its domain is the owner's own): those stay and are named in the result (kept), so the owner can disconnect one by hand.
 - what they brought in: their messages and events, the cards and drafts made only from those, the promises, graph
   entries, search entries and sync state that came from them, their WhatsApp photos, the files added to those cards
   and their Do it jobs' attachments folders, the job folders The Machine made for Claude Code and Codex
@@ -39,6 +41,7 @@ import re
 import shutil
 import sqlite3
 import time
+import unicodedata
 from pathlib import Path
 
 import change_log
@@ -54,16 +57,22 @@ import timeutil
 from machine import stamps
 from machine.bot import jobs as bot_jobs
 from machine.store import entities, review_whys
+from work_or_personal import ADDRESS_SCOPE, company_of
 
 LOG = logging.getLogger('personal-assistant')
 BACKUP_DAYS = 7
 PENDING = 'work-removal-pending.json'
+OWN_ADDRESS = {*ADDRESS_SCOPE, 'docs', 'google_meet'}  # their address is the account; elsewhere (Slack, a CRM) it is only who signs in
 FLEET_ID = re.compile(r'fl_[0-9a-f]{16}')  # fleet.FLEET_ID, a Work Fleet's
 CORE_CREDENTIALS = {'api-token', 'owner-token', 'gog-password', 'fleet', 'network', 'openai', 'anthropic'}
 
 
 def _norm(text):
-    return re.sub(r'[^a-z0-9]', '', str(text or '').casefold())
+    """A company's name for comparing: letters and digits of any script, without accents or its legal form (Acme, ACME BV)."""
+    import graph  # noqa: PLC0415
+    text = unicodedata.normalize('NFKD', graph.ORG_LEGAL.sub('', str(text or '').strip()))
+    text = unicodedata.normalize('NFC', re.sub('[\u0300-\u036f]', '', text)).casefold()
+    return ''.join(c for c in text if c.isalnum() or unicodedata.category(c)[0] == 'M')
 
 
 def _clean_domains(domains):
@@ -85,10 +94,14 @@ def _at(address, domains):
     return any(host == d or host.endswith('.' + d) for d in domains)
 
 
-def _named(name, names):
-    """A boundary's company name is the Fleet's company: the same, or one holds the other (Acme, Acme HQ)."""
-    name = _norm(name)
-    return bool(name) and any(name == n or (min(len(name), len(n)) >= 4 and (n in name or name in n)) for n in names)
+def _names(domains, companies):
+    """The names a company goes by in a boundary: its Fleet's, and its email domains' (alex@eu.acme.com: Acme)."""
+    return ({_norm(c) for c in companies or []} | {_norm(company_of('x@' + d)) for d in domains}) - {''}
+
+
+def _like(name, names):
+    """A name that may be the company's: one holds the other (Acme, Acme Labs). Never enough to remove anything."""
+    return any(min(len(name), len(n)) >= 4 and (n in name or name in n) for n in names)
 
 
 def marked(account):
@@ -96,36 +109,94 @@ def marked(account):
     return account.get('boundary_by') == 'owner'
 
 
-def matching(config, domains=(), companies=()):
-    """The accounts to remove: [(account, why)], why 'marked', 'address' or 'boundary'. The owner's own marking comes
-    first: one they marked Work for this company goes, one they marked Personal (or another company) stays, whatever
-    its address. Unmarked: an account at the company's domains goes; one in the company's boundary goes when it has no
-    address elsewhere (someone's personal Gmail filed under work stays). A task app goes only by its address."""
-    domains = _clean_domains(domains)
-    names = {_norm(c) for c in companies or [] if _norm(c)} | {_norm(d.split('.')[0]) for d in domains}
-    names.discard('')
-    accounts = [a for a in config.get('accounts', []) if isinstance(a, dict) and a.get('id')]
-    at_company = [a for a in accounts if any(_at(e, domains) for e in _addresses(a))]
-    # The company's boundaries: the work ones its addresses are in (not one the owner marked as another company's),
-    # and the ones named like it (Acme, Acme HQ)
-    # (a task app's boundary says nothing: it holds every area, so it never names one)
-    boundaries = {str(a.get('boundary')) for a in at_company if str(a.get('boundary') or '').startswith('work:') and not marked(a)
-                  and a.get('service') not in task_sync.SERVICES}
-    boundaries |= {str(a.get('boundary')) for a in accounts if str(a.get('boundary') or '').startswith('work:')
-                   and _named(str(a['boundary']).split(':', 1)[1], names)}
-    out = []
-    for a in accounts:
-        if a.get('service') in task_sync.SERVICES:
-            if a in at_company:  # a task app holds Personal tasks too: it goes only when it is the company's own sign-in
-                out.append((a, 'address'))
-        elif marked(a):
-            if str(a.get('boundary') or '') in boundaries:
-                out.append((a, 'marked'))
-        elif a in at_company:
-            out.append((a, 'address'))
-        elif str(a.get('boundary') or '') in boundaries and all(_at(e, domains) for e in _addresses(a)):
-            out.append((a, 'boundary'))
+def other_fleets(config, fleet_id=None, companies=()):
+    """The Work Fleets the owner is still in, from the directory this Machine keeps: {'domains': [...], 'companies':
+    [...]}. A Fleet's domains are its owner's and those two of its members share. fleet_id: the Fleet left, which the
+    directory may still list; without it (an older control plane) its name says which."""
+    import graph  # noqa: PLC0415
+    out = {'domains': [], 'companies': []}
+    path = Path(str(config.get('database') or '')).expanduser()
+    if not config.get('database') or not path.is_file():
+        return out
+    try:
+        with contextlib.closing(sqlite3.connect(path, timeout=60)) as db:
+            row = db.execute("SELECT value FROM fleet_meta WHERE key='directory'").fetchone()
+        fleets = (json.loads(row[0] if row else '{}') or {}).get('fleets') or []
+    except (sqlite3.Error, ValueError, AttributeError):
+        return out  # never in a Fleet here
+    for fleet in fleets:
+        if not isinstance(fleet, dict) or fleet.get('kind') != 'work':
+            continue
+        if fleet.get('id') == fleet_id if fleet_id else _norm(fleet.get('name')) in {_norm(c) for c in companies}:
+            continue
+        people = [(m.get('role'), str(m.get('account_email') or '').lower().rpartition('@')[2]) for m in fleet.get('members') or [] if isinstance(m, dict)]
+        found = [d for _, d in people]
+        out['domains'] += _clean_domains({d for role, d in people if d not in graph.FREEMAIL and (role == 'owner' or found.count(d) >= 2)})
+        out['companies'].append(str(fleet.get('name') or ''))
     return out
+
+
+def sorted_out(config, domains=(), companies=(), stays=None, unsure=(), fleet_id=None):
+    """(going, kept). going: the accounts to remove, [(account, why)], why 'marked', 'address' or 'boundary'. kept: the
+    ones that may be the company's and stay, to name to the owner.
+
+    The owner's own marking comes first: one they marked Work for exactly this company goes, one they marked Personal
+    or another company's stays, whatever its address. Unmarked: a mailbox or calendar at the company's domains goes,
+    unless its own boundary names another company; a workspace (Slack, Teams, a CRM, a code host) only when it is in the
+    company's own boundary, since a company address signs in to a partner's too; one in that boundary goes when it has no
+    address elsewhere (someone's personal Gmail filed under work stays). A task app goes only by its address. An account of a Work Fleet the owner stays in never goes.
+
+    stays: those Fleets' domains and names as the control plane knows them, next to this Machine's own directory
+    (other_fleets). unsure: domains it could not tell are the company's. A control plane from before sends neither, and
+    its domains can be the owner's own company's: then only a domain with the Fleet's own name counts."""
+    domains, unsure = _clean_domains(domains), _clean_domains(unsure)
+    here = other_fleets(config, fleet_id, companies)
+    if isinstance(stays, dict):
+        here = {k: [*here[k], *(v for v in stays.get(k) or [] if isinstance(v, str))] for k in here}
+    else:
+        said = {_norm(c) for c in companies or []} - {''}
+        unsure += [d for d in domains if _norm(company_of('x@' + d)) not in said]
+        domains = [d for d in domains if d not in unsure]
+    other_domains = _clean_domains(here['domains'])
+    # The company of the Fleet left can be in one of theirs too (the owner's own domain there): those stay as well
+    domains, unsure = [d for d in domains if not _at('x@' + d, other_domains)], [*unsure, *(d for d in domains if _at('x@' + d, other_domains))]
+    others = _names(other_domains, here['companies'])
+    names = _names(domains, companies)
+    going, kept = [], []
+    for a in config.get('accounts', []):
+        if not isinstance(a, dict) or not a.get('id'):
+            continue
+        boundary, addresses = str(a.get('boundary') or ''), _addresses(a)
+        at_company, elsewhere = any(_at(e, domains) for e in addresses), any(_at(e, other_domains) for e in addresses)
+        maybe = at_company or any(_at(e, unsure) for e in addresses)
+        if a.get('service') in task_sync.SERVICES:
+            if at_company and not elsewhere:  # it holds Personal tasks too: it goes only when it is the company's own sign-in
+                going.append((a, 'address'))
+            elif maybe:
+                kept.append(a)
+            continue
+        if marked(a) and not boundary.startswith('work:'):
+            continue  # marked Personal: theirs
+        name = _norm(boundary.split(':', 1)[1]) if boundary.startswith('work:') else ''
+        exact = name in names - others
+        if elsewhere or (marked(a) and not exact):
+            why = None
+        elif marked(a):
+            why = 'marked'
+        elif at_company:
+            why = 'address' if exact or a.get('service', 'gmail') in OWN_ADDRESS and name in ('', 'main') else None
+        else:
+            why = 'boundary' if exact and not addresses else None
+        if why:
+            going.append((a, why))
+        elif maybe or name and (name in names or _like(name, names)):
+            kept.append(a)
+    return going, kept
+
+
+def matching(config, domains=(), companies=(), **more):
+    """The accounts to remove: sorted_out's first."""
+    return sorted_out(config, domains, companies, **more)[0]
 
 
 def _data_dir(config):
@@ -234,6 +305,8 @@ def _drop_files(config, dropped, jobs):
     backup takes them. A photo or chat file a crash leaves behind is a stray their own sweep removes
     (portable.drop_strays)."""
     import mail_attachments  # noqa: PLC0415
+    if config.get('database'):  # a press noted on one of them (machine/app/presses.py): one still going in needs no note
+        portable.shred_tree(Path(config['database']).expanduser().parent / 'presses')
     folders = _file_folders()
     for table, keys in dropped.items():
         _, folder, name_of = folders[table]
@@ -446,18 +519,23 @@ def _forget_google(config, removed, run=None):
     return gone
 
 
-def remove(config_path, domains=(), companies=(), restart=None, store=None, run=None, ask=None, fleet_id=None):
+def _told(accounts):
+    return [{'id': a['id'], 'service': a.get('service', 'gmail'), 'email': (_addresses(a) or [''])[0]} for a in accounts]
+
+
+def remove(config_path, domains=(), companies=(), restart=None, store=None, run=None, ask=None, fleet_id=None, stays=None, unsure=()):
     """The whole removal: backup, accounts out of config.json with their own sign-ins (gog keyring, Outlook token
     file; personal ones stay), their data deleted, a note for settle, then restart() (when given). fleet_id: the Work
-    Fleet left (fleet_ids), so another Work Fleet's grant history and kept decisions stay. Returns
-    {accounts: [{id, service, email}], events, cards, drafts, graph, secrets, signins, backup, kept_days}."""
+    Fleet left (fleet_ids), so another Work Fleet's grant history and kept decisions stay. stays, unsure: sorted_out.
+    Returns {accounts: [{id, service, email}], kept: [the same, for those that may be the company's and stay], events,
+    cards, drafts, graph, secrets, signins, backup, kept_days}."""
     import onboarding
     config_path = Path(config_path)
     config = onboarding.load(config_path)
     prune(config)
-    found = [a for a, _ in matching(config, domains, companies)]
-    out = {'accounts': [{'id': a['id'], 'service': a.get('service', 'gmail'), 'email': (_addresses(a) or [''])[0]} for a in found],
-           'events': 0, 'cards': 0, 'drafts': 0, 'graph': 0, 'secrets': 0, 'signins': 0}
+    going, kept = sorted_out(config, domains, companies, stays, unsure, next(iter(fleet_ids(fleet_id) or []), None))
+    found = [a for a, _ in going]
+    out = {'accounts': _told(found), 'kept': _told(kept), 'events': 0, 'cards': 0, 'drafts': 0, 'graph': 0, 'secrets': 0, 'signins': 0}
     if not found:
         return out
     folder = backup(config_path, config)

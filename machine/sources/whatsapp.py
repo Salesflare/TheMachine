@@ -18,6 +18,7 @@ from machine.sources import live_arrival, phone_calls
 from machine.sources.connectors import load_connector
 from machine import quotes, reactions
 from machine.sources.rows import Skips
+from machine.sources import read_gaps
 from machine.text import encoded
 from sources import NO_PROGRAM, SourceError
 from timeutil import local_tz, now
@@ -501,7 +502,15 @@ def sync_whatsapp(store, config, account, source=None):
     start, full = live_arrival.window(store, config, account, stamp, full_seconds=86400, overlap_seconds=60)
     # A message that reached wacli late with an older time (the phone's offline backlog) pulls the start back to it,
     # asked before the window is read so nothing arriving in between is passed over.
-    late, changes = arrived_late(source, (store.checkpoint(account['id']) or {}).get('changes'), retained_start)
+    # After an outage longer than the window that backlog is older than it: read in the background (read_gaps).
+    read_gaps.outage(store, config, account['id'], stamp)
+    with store.connect() as db:
+        floor = min(read_gaps.arriving(db, account['id'], stamp) or retained_start, retained_start)
+    late, changes = arrived_late(source, (store.checkpoint(account['id']) or {}).get('changes'), floor)
+    if late and late < retained_start:
+        with store.connect() as db:
+            read_gaps.arrived(db, account['id'], late, retained_start, stamp)
+        late = retained_start
     start = min(start, late or start)
     def read_window(start, end):
         rows = page_rows(source.read(['messages','list','--after',start.isoformat(),'--before',end.isoformat(),'--limit','1000']))

@@ -27,6 +27,8 @@ An event kind's row:
   (machine/store/review.review_view)
 - notes: the owner's own notes or knowledge pages (a "second brain"): a to-do's run gets the ones that bear on it and
   searches them with note-find (machine/app/obsidian.py NOTE_KINDS). A new notes connector's kind says notes and joins.
+- figures: the service's own numbers, what a page about numbers is made from first (page_figures.py): 'summary', a row
+  that says its numbers in lines ("Label: 12%", "Label: Name 12%, Name 8%"); 'records', one payment or deal per row
 """
 
 LAYER = 0  # every kind of event and of message, with what the code knows of each (a leaf)
@@ -36,7 +38,7 @@ FAMILIES = (MAIL, CHAT, MEETING, NOTIFICATION, CARD)
 VIEWS = ('email', 'chat', 'notification', 'card')
 TIMELINE_GROUPS = ('email', 'meetings', 'intercom', 'chats', 'other')
 
-_NO = {'reactions': None, 'react': None, 'via': None, 'send': None, 'timeline': 'other', 'markdown': False, 'media': False, 'messenger': False, 'notes': False, 'apart': (), 'receipts': False, 'body_spacing_reread': False}
+_NO = {'reactions': None, 'react': None, 'via': None, 'send': None, 'timeline': 'other', 'markdown': False, 'media': False, 'messenger': False, 'notes': False, 'apart': (), 'receipts': False, 'body_spacing_reread': False, 'figures': None}
 
 KINDS = {
     # mail
@@ -112,17 +114,17 @@ KINDS = {
     'google_tasks.task': {**_NO, 'service': 'google_tasks', 'name': 'Google Tasks task', 'view': 'card', 'family': CARD, 'mark': 'google_tasks'},
     'shortcut.move': {**_NO, 'service': 'shortcut', 'name': 'Shortcut', 'view': 'card', 'family': CARD, 'mark': 'shortcut', 'markdown': True},
     'trello.action': {**_NO, 'service': 'trello', 'name': 'Trello', 'view': 'card', 'family': CARD, 'mark': 'trello', 'markdown': True},
-    'stripe.event': {**_NO, 'service': 'stripe', 'name': 'Stripe', 'view': 'card', 'family': CARD, 'mark': 'stripe'},
-    'salesforce.opportunity': {**_NO, 'service': 'salesforce', 'name': 'CRM deal', 'view': 'card', 'family': CARD, 'mark': 'salesforce'},
+    'stripe.event': {**_NO, 'figures': 'records', 'service': 'stripe', 'name': 'Stripe', 'view': 'card', 'family': CARD, 'mark': 'stripe'},
+    'salesforce.opportunity': {**_NO, 'figures': 'records', 'service': 'salesforce', 'name': 'CRM deal', 'view': 'card', 'family': CARD, 'mark': 'salesforce'},
     'salesforce.task': {**_NO, 'service': 'salesforce', 'name': 'CRM task', 'view': 'card', 'family': CARD, 'mark': 'salesforce'},
     'salesforce.activity': {**_NO, 'service': 'salesforce', 'name': 'CRM activity', 'view': 'card', 'family': CARD, 'mark': 'salesforce'},
     'rss.item': {**_NO, 'service': 'rss', 'name': 'feed', 'view': 'card', 'family': CARD, 'mark': 'rss'},
     'web_page.change': {**_NO, 'service': 'web_page', 'name': 'web page', 'view': 'card', 'family': CARD, 'mark': 'web_page'},
     # AI search visibility numbers: reference, never news (connectors/rankshift.py stores them as reviewed)
-    'rankshift.day': {**_NO, 'service': 'rankshift', 'name': 'Rankshift', 'view': 'card', 'family': CARD, 'mark': 'rankshift'},
-    'rankshift.trend': {**_NO, 'service': 'rankshift', 'name': 'Rankshift', 'view': 'card', 'family': CARD, 'mark': 'rankshift'},
-    'trakkr.day': {**_NO, 'service': 'trakkr', 'name': 'Trakkr', 'view': 'card', 'family': CARD, 'mark': 'trakkr'},
-    'trakkr.trend': {**_NO, 'service': 'trakkr', 'name': 'Trakkr', 'view': 'card', 'family': CARD, 'mark': 'trakkr'},
+    'rankshift.day': {**_NO, 'figures': 'summary', 'service': 'rankshift', 'name': 'Rankshift', 'view': 'card', 'family': CARD, 'mark': 'rankshift'},
+    'rankshift.trend': {**_NO, 'figures': 'summary', 'service': 'rankshift', 'name': 'Rankshift', 'view': 'card', 'family': CARD, 'mark': 'rankshift'},
+    'trakkr.day': {**_NO, 'figures': 'summary', 'service': 'trakkr', 'name': 'Trakkr', 'view': 'card', 'family': CARD, 'mark': 'trakkr'},
+    'trakkr.trend': {**_NO, 'figures': 'summary', 'service': 'trakkr', 'name': 'Trakkr', 'view': 'card', 'family': CARD, 'mark': 'trakkr'},
     # the owner's own browsing (machine/sources/browser_history.py): context, never a signal
     'browser.visit': {**_NO, 'service': 'browser', 'name': None, 'view': 'card', 'family': CARD, 'mark': 'browser'},
     'browser.search': {**_NO, 'service': 'browser', 'name': None, 'view': 'card', 'family': CARD, 'mark': 'browser'},

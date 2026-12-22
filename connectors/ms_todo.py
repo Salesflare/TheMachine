@@ -386,11 +386,21 @@ def sync_round(store, source):
             lid, raw_info = round_['lists'][0]
             list_info = (raw_info if isinstance(raw_info, dict)
                          else {'kind': raw_info, 'owner': True, 'shared': False, 'machine': own_lists(state).get(lid)})
-            events, next_link, delta = read_page(source, lid, list_info, round_['next'] or cursors.get(lid),
-                                                 known, links, refs, round_, now, settled)
+            try:
+                events, next_link, delta = read_page(source, lid, list_info, round_['next'] or cursors.get(lid),
+                                                     known, links, refs, round_, now, settled)
+            except source.helpers.SourceError as error:
+                if error.category != 'ms_todo_http' or error.status != 404:
+                    raise
+                # The list was deleted since the round began: its tasks are gone, unless a move took them elsewhere.
+                events, next_link, delta = [], None, None
+                round_['removed'][lid] = sorted(remote for where, remote in refs if where == lid)
+                state['lists'].pop(lid, None)
+                cursors.pop(lid, None)
             round_['next'] = next_link
             if delta:
                 cursors[lid] = delta
+            if not next_link:
                 round_['lists'].pop(0)
         else:
             # A move with our link in the destination has already replaced the old reference. Retire only IDs
@@ -490,14 +500,10 @@ def destination(source, state, lists, side):
 
 
 def due_body(link):
-    """Graph dateTimeTimeZone in UTC for a to-do's due date (or None)."""
-    if link['due_at']:
-        with contextlib.suppress(ValueError):
-            when = dt.datetime.fromisoformat(str(link['due_at']).replace('Z', '+00:00')).astimezone(dt.timezone.utc)
-            return {'dateTime': when.strftime('%Y-%m-%dT%H:%M:%S'), 'timeZone': 'UTC'}
-    if re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(link['due'] or '')):
-        return {'dateTime': f"{link['due']}T00:00:00", 'timeZone': 'UTC'}
-    return None
+    """Graph dateTimeTimeZone for a to-do's due date (or None): the owner's own day at midnight, as 'park' sends it. To Do
+    keeps the date as it is sent and drops the time, whatever the time zone says: a time in UTC showed another day."""
+    day = task_sync.local_due(link['due'], link['due_at'])[0]
+    return {'dateTime': f'{day}T00:00:00', 'timeZone': 'UTC'} if re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(day or '')) else None
 
 
 def moved_body(link, ask, fresh=None, tidy=False):

@@ -175,7 +175,9 @@ function slowPaint(){const on=(netSlow||netWaits>0)&&!netOut&&!(netDown&&netRest
 const setupUnderway=()=>{const live=state?.review_live||{};return !!(live.ai_connecting||live.first_look||(live.runs||[]).some(r=>r.auto&&r.preview))};
 // rev: the to-do's version this page has on screen, so the decision says which one it answered (the status gives it;
 // machine/store/decision_rows.py). A change that waits on the device keeps the one from its tap (decideOrWait).
-const decidePost=(sid,args)=>inTime(signal=>request('api/action',{method:'POST',restartWait:false,signal,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'decide',args:{suggestion_id:sid,rev:cardOf(sid)?.rev,...args}})}));
+const decidePost=async(sid,args)=>{const r=await inTime(signal=>request('api/action',{method:'POST',restartWait:false,signal,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'decide',args:{suggestion_id:sid,rev:cardOf(sid)?.rev,...args}})}));if(r?.noted)pressNoted.add(args.decision_id);return r};
+// A press the Machine noted and carries out as soon as it can (machine/app/presses.py): should it be refused after all, the next status says so
+const pressNoted=new Set(),pressSaid=()=>{for(const f of state?.press_failed||[])if(pressNoted.delete(f.id))toast(f.error||'That didn’t go through. Reload the page and try again.',true)};
 const outboxLoaded=localCache.read('outbox').then(hit=>{const kept=Array.isArray(hit?.value)?hit.value.filter(x=>x&&x.id&&x.sid&&Array.isArray(x.steps)&&x.steps.length):[];
  for(const x of kept)if(!outbox.items.some(y=>y.id===x.id))outbox.items.push({...x,sending:false});if(kept.length){netPaint();outboxFlush()}}).catch(()=>{});
 async function outboxSave(){const saved=await localCache.put('outbox',outbox.items.map(({sending,...x})=>x));netPaint();if(state?.suggestions)focusKept(render);return saved}
@@ -226,7 +228,7 @@ const netShown=()=>netOut||outbox.items.length>0;
 const netTs=()=>netCut&&netOut&&!netRestarting&&('manage_url' in state?!state.manage_url:/\.ts\.net$|^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|^\[fd7a:115c:a1e0:/i.test(location.hostname));
 const TS_GET=/Android/.test(navigator.userAgent)?'https://play.google.com/store/apps/details?id=com.tailscale.ipn':/iPhone|iPad/.test(navigator.userAgent)?'https://apps.apple.com/app/tailscale/id1470499037':'';
 function netText(){const n=outbox.items.length;
- const head=!netOut?'':netRestarting?(netSetup?t('Setting up…'):t('Your Machine is restarting.')):netTs()?t('Can’t reach your Machine. Tailscale may be off on this device.'):shownAt||staleAt?t('Offline. Showing what was here at {}.',hhmm(shownAt||staleAt)):t('Offline.');
+ const head=!netOut?'':netRestarting?(netSetup?t('Setting up…'):t('Your Machine is restarting.')):netTs()?t('Can’t reach your Machine. Tailscale may be off on this device.'):shownAt||staleAt?t('Offline. Showing what was here at {}.',hhmm(shownAt||staleAt)):navigator.onLine===false?t('Offline.'):t('Can’t reach your Machine right now. Try again in a moment.');
  const waits=n?t(['{} change waits to send.','{} changes wait to send.'],n):'';
  return [head,waits].filter(Boolean).join(' ')}
 // A restart is a wait of seconds (it tries again by itself): no Try now, and a calm working dot, not the warning one

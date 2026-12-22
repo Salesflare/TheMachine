@@ -37,17 +37,17 @@ const PAGE_TITLES={conversations:'Inbox',calendar:'Calendar',routines:'Routines'
 const graphNodePane=id=>id==='me'?'people':/^(team:)?org:/.test(id)?'orgs':/^(team:)?project:/.test(id)?'projects':/^note:/.test(id)?'':'people';  /* team:…: a record only teammates have */
 // A page opened from another tab leads back there in the crumb's place (graphBackLink)
 const graphCrumb=()=>(lazyIn('graph')?graphBackLink():'')||html`<p class="page-crumb">Graph</p>`;
-function graphHead(){if(/^promise:/.test(graphDrawn||''))return html`<div>${graphCrumb()}<h2 class="page-title">Promise</h2></div>`;const name=GRAPH_SUBS[graphDrawn?graphNodePane(graphDrawn):graphShown];if(!name)return html`<h2 class="page-title">Graph</h2>`;const c=graphCounts||{},n={people:c.person,orgs:c.org,projects:c.project}[graphShown];
- const words={people:['{} person','{} people'],orgs:['{} organization','{} organizations'],projects:['{} open project','{} open projects']}[graphShown];
- const mode=graphShown==='projects'&&!graphDrawn&&graphBoards.length?html`<div class="view-mode" role="group" aria-label="View">${[['list','List'],['board','Board']].map(([v,t])=>html`<button type="button" data-proj-view="${v}" aria-pressed="${projView()===v}">${t}</button>`)}</div>`:'';
- const team=!graphDrawn&&['people','orgs','projects'].includes(graphShown)&&teamOn()?html`<div class="view-mode" role="group" aria-label="Whose">${[['mine','Mine'],['team','Team']].map(([v,t])=>html`<button type="button" data-graph-team="${v}" aria-pressed="${(v==='team')===graphTeam}">${t}</button>`)}</div>`:'';
- const made={people:['person','New person'],orgs:['org','New organization'],projects:['project','New project']}[graphShown];  /* a board has its own + New project */
- const add=made&&!graphDrawn&&!(graphShown==='projects'&&projView()==='board')?html`<button type="button" class="ghost head-new" data-graph-new="${made[0]}">+ ${t(made[1])}</button>`:'';
+function graphHead(){if(/^promise:/.test(graphDrawn||''))return html`<div>${graphCrumb()}<h2 class="page-title">Promise</h2></div>`;const now=graphNow(),name=GRAPH_SUBS[graphDrawn?graphNodePane(graphDrawn):now];if(!name)return html`<h2 class="page-title">Graph</h2>`;const c=graphCounts||{},n={people:c.person,orgs:c.org,projects:c.project}[now];
+ const words={people:['{} person','{} people'],orgs:['{} organization','{} organizations'],projects:['{} open project','{} open projects']}[now];
+ const mode=now==='projects'&&!graphDrawn&&graphBoards.length?html`<div class="view-mode" role="group" aria-label="View">${[['list','List'],['board','Board']].map(([v,t])=>html`<button type="button" data-proj-view="${v}" aria-pressed="${projView()===v}">${t}</button>`)}</div>`:'';
+ const team=!graphDrawn&&['people','orgs','projects'].includes(now)&&teamOn()?html`<div class="view-mode" role="group" aria-label="Whose">${[['mine','Mine'],['team','Team']].map(([v,t])=>html`<button type="button" data-graph-team="${v}" aria-pressed="${(v==='team')===graphTeam}">${t}</button>`)}</div>`:'';
+ const made={people:['person','New person'],orgs:['org','New organization'],projects:['project','New project']}[now];  /* a board has its own + New project */
+ const add=made&&!graphDrawn&&!(now==='projects'&&projView()==='board')?html`<button type="button" class="ghost head-new" data-graph-new="${made[0]}">+ ${t(made[1])}</button>`:'';
  return html`<div>${graphCrumb()}<h2 class="page-title">${name}</h2>${n&&!graphDrawn&&words?html`<p class="page-sub">${t(words,n)}</p>`:''}</div>${team||mode||add?html`<div class="head-modes">${team}${mode}${add}</div>`:''}`}
 // The browser tab's title follows the page: the card in a chat, the person or pane on the Graph, else the tab's name
 function docTitle(tab=[...document.querySelectorAll('main>section')].find(x=>!x.hidden)?.id||'inbox'){
  const node=tab==='people'&&graphNode?document.querySelector('#people-view .graph-crumbs [aria-current]')?.textContent:'',card=tab==='inbox'&&chatId?(state&&cardOf(chatId))?.title:'';
- const title='The Machine · '+(card||node||t(tab==='inbox'?'To-dos':tab==='people'?GRAPH_SUBS[graphShown]||'Graph':PAGE_TITLES[tab]||'To-dos'));if(document.title!==title)document.title=title}
+ const title='The Machine · '+(card||node||t(tab==='inbox'?'To-dos':tab==='people'?GRAPH_SUBS[graphNow()]||'Graph':PAGE_TITLES[tab]||'To-dos'));if(document.title!==title)document.title=title}
 // The hello on a new owner's first views (Store.greeting): their first name, and who has waited longest on them, from
 // their own Machine, linked to that to-do. Just the name while nothing is ready; gone after their first day or to-do.
 function helloLine(g){const d=g?.line&&new Date(g.line.since);if(!d||isNaN(d))return '';const n=new Date(),p=g.line.person,
@@ -116,6 +116,12 @@ async function decideAtOnce(id,step,said){const s=cardOf(id),before={status:s.st
 // Do it on a to-do that waits for it (no note being typed for it): it shows as being prepared, with its toast, in the
 // frame after the click (the to-dos only; the rest of the page follows once the Machine has it). Should the Machine not
 // take it, it goes back as it was and the error shows.
+// A to-do with a Do it that is open or under the pointer (now), or on screen: the Machine reads what it needs ahead
+// (machine/app/prep_context.py), once in ten minutes each. Quiet: a failure only means it is read at the press.
+const readied=new Map(),readyUp=(ids,opened)=>{const at=Date.now(),go=ids.filter(id=>id&&!(at-(readied.get(id+opened)||0)<6e5)).slice(0,3);if(!go.length||document.hidden)return;
+ for(const id of go)readied.set(id+opened,at);sharePost('todo_ready',{ids:go,opened}).catch(()=>{})};
+for(const ev of ['pointerover','focusin','touchstart'])document.addEventListener(ev,e=>{const b=e.target.closest?.('[data-choice="accept"][data-id]');if(b)readyUp([b.dataset.id],true)},{passive:true});
+const readyShown=()=>readyUp([...document.querySelectorAll('#suggestions [data-choice="accept"][data-id]')].slice(0,3).map(b=>b.dataset.id),false);
 async function acceptAtOnce(id,feedback){const s=cardOf(id),before=s.status;
  s.status='accepted';localEdits++;focusKept(()=>render('view'));toast(todoSaid('accept'));
  let saved;try{saved=await decidePost(id,{choice:'accept',feedback,decision_id:crypto.randomUUID()})}

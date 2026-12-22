@@ -1,5 +1,5 @@
 /* Routines (routines-page.js) */
-#routines-view{display:flex;flex-direction:column;gap:var(--sp-4);max-width:760px}
+#routines-view{display:flex;flex-direction:column;gap:var(--sp-4)}
 /*@lazy*/
 .rt-new{display:flex;gap:8px}.rt-new input{flex:1;min-width:0}
 #rt-words{flex:1}
@@ -83,7 +83,7 @@
 /* A template's edited routine: Back to the template after Cancel, on a line of its own when they don't fit */
 .rt-form-acts{flex-wrap:wrap}.rt-form-acts>button{flex:none}
 /* Templates (routine_templates.py): a name, one line, Add */
-.rt-tpl{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-3) var(--sp-5)}.rt-tpl>div{flex:1;min-width:0}.rt-tpl h3{margin:0}.rt-tpl .rt-what{margin:2px 0 0;color:var(--c-text-2)}.rt-tpl>button{flex:none}.rt-tpl .rt-needs{margin:4px 0 0;color:var(--c-text-3);font-size:var(--fs-xs)}
+.rt-tpl{display:flex;align-items:center;gap:var(--sp-4);padding-block:var(--sp-3)}.rt-tpl>div{flex:1;min-width:0}.rt-tpl h3{margin:0}.rt-tpl .rt-what{margin:2px 0 0;color:var(--c-text-2)}.rt-tpl>button{flex:none}.rt-tpl .rt-needs{margin:4px 0 0;color:var(--c-text-3);font-size:var(--fs-xs)}
 /* Second-hand finds: its setup in the template's card, and the search on each of its routines with Change search */
 .rt-setup{display:block}.rt-setup form{display:block}.rt-setup .rt-what{margin:4px 0 0}.rt-field input.rt-plain{font-family:var(--sans)}
 .rt-setup-fine{margin:8px 0 0;color:var(--c-text-3);font-size:var(--fs-xs)}

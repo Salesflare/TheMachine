@@ -97,7 +97,7 @@ class Depth(Base):
         self.assertTrue(self.app.history_step())
         since, until, _ = FakeLinkedIn.calls[0]
         self.assertEqual(since, ms('2026-08-08T09:00:00+00:00'))
-        self.assertEqual(until, ms('2026-10-29T09:00:00+00:00'))  # the live sync's week, a day apart
+        self.assertEqual(until, ms('2026-10-30T09:00:00+00:00'))  # where the live sync's week begins: no day between them
 
 
 class BothLanes(Base):

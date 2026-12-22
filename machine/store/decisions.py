@@ -59,6 +59,7 @@ from machine.store import inbox_state, send_later, todo_moves
 from machine.store import proposals
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
+from machine.timing import StoreConnection
 
 
 LOOKS_DONE_HOURS = 24  # how long a to-do looks done before it closes by itself (Store.close_looks_done)
@@ -500,6 +501,8 @@ def queue_preparation(db, suggestion_id, decision_id, action_id=None, resume_act
     old = db.execute('SELECT * FROM preparations WHERE suggestion_id=?',(suggestion_id,)).fetchone()
     if old and old['status'] in ('queued','starting','running'):
         return
+    if isinstance(db, StoreConnection):
+        db.queued_run = True  # looked at once this transaction is in (Store.connect)
     spent = old['retries_spent'] if old and keep_retries else 0
     session_job_id = old['session_job_id'] if old else None
     if resume_action and old:action_id=old['action_id']
@@ -1549,9 +1552,11 @@ class DecisionsStore:
                     fact = intercom_handled(metadata, dict(row), owners[e['account_id']])
                     if fact and fact[0] == 'answered' and (part := metadata['team_reply'].get('id')):
                         # This exact reply has a meaning-based check for this to-do; sync must not decide again.
-                        if db.execute("SELECT 1 FROM action_jobs j JOIN decisions d ON d.id IN ('reply-sent:'||j.id,'reply-wait:'||j.id) "
-                                      "WHERE j.status='sent' AND j.message_id=? AND d.suggestion_id=? AND json_extract(j.payload,'$.account_id')=?",
-                                      (f"intercom:{metadata.get('conversation_id')}:{part}", row['id'], e['account_id'])).fetchone():
+                        # The payload opens as it is read: SQL sees only its kind under message protection.
+                        if any(json.loads(sent['payload']).get('account_id') == e['account_id'] for sent in db.execute(
+                                "SELECT j.payload FROM action_jobs j JOIN decisions d ON d.id IN ('reply-sent:'||j.id,'reply-wait:'||j.id) "
+                                "WHERE j.status='sent' AND j.message_id=? AND d.suggestion_id=?",
+                                (f"intercom:{metadata.get('conversation_id')}:{part}", row['id']))):
                             fact = None
                     facts.append(fact)
                 if not facts or not all(facts):

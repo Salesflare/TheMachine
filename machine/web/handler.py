@@ -867,7 +867,8 @@ def make_handler(app):
                     with app.store.connect() as db:
                         self.output(200, {'projects': graph.project_choices(db)})
                 elif query.strip():
-                    self.output(200, app.graph_find(query, urllib.parse.parse_qs(path.query).get('cursor', ['0'])[0] or 0))
+                    asked = urllib.parse.parse_qs(path.query)
+                    self.output(200, app.graph_find(query, asked.get('cursor', ['0'])[0] or 0, kind=asked.get('kind', [''])[0]))
                 elif node.startswith('note:'):  # a trip's or an event's page, from its band in Calendar (note_pages_app.py)
                     self.output(200, app.note_page(node))
                 elif node and app.about_you_node(node):  # the owner's own record, also by one of their addresses
@@ -1570,14 +1571,15 @@ def make_handler(app):
                         request['args']['automated'] = bool(AUTOMATED_AGENT.search(self.headers.get('User-Agent') or ''))
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
-                marks_status = dashboard and request['action'] != 'notify_active'  # a periodic presence ping is not an owner action
+                marks_status = dashboard and request['action'] not in ('notify_active', 'todo_ready')  # neither is an owner's change
                 if marks_status:  # the status asked after the owner's action shows it (status_written), as it starts and ends
                     app.status_written()
                 try:
                     # an agent's call: the run it works for, as the plugin named it (run_stamp.py), out of its arguments
                     with decision_rows.tapped(request.get('args') if dashboard else None, self.headers.get('User-Agent')), \
                             run_stamp.bound(None if dashboard else request.get('args')):
-                        result = app.action(request['action'], request.get('args', {}), owner_dashboard=bool(dashboard))
+                        result = (app.press(request.get('args', {}), self.headers.get('User-Agent')) if dashboard and request['action'] == 'decide' else
+                                  app.action(request['action'], request.get('args', {}), owner_dashboard=bool(dashboard)))  # answered within a second (presses.py)
                 finally:
                     if marks_status:
                         app.status_written()

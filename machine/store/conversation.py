@@ -191,7 +191,7 @@ class ConversationStore:
             key = CONTEXT_KEYS[anchor['kind']]
             conversation = _meta(anchor)[key]
             rows = db.execute(
-                'SELECT id,kind,account_id,metadata FROM events WHERE account_id=? AND kind=? '
+                'SELECT id,kind,account_id,metadata FROM events WHERE +account_id=? AND +kind=? '
                 'AND deleted=0 AND id IN (SELECT value FROM json_each(?))',
                 (anchor['account_id'], anchor['kind'], json.dumps(ids[:message_delivery.REFRESH_LIMIT])),
             )

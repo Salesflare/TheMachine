@@ -56,6 +56,7 @@ import urllib.request
 
 import grant_history
 import graph
+from machine.fleet import companies
 from machine.fleet.brief import BRIEF_SHOWN, QUIET_MIN_DAYS, assemble_brief, brief_items, brief_text, gmail_search, settled
 from machine import kinds as event_kinds
 from machine import stamps
@@ -1915,27 +1916,9 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                 and self.hours.get('in_hours', lambda _: True)(local))
 
     def fleet_accounts(self, fleet):
-        """The work accounts a Fleet may hear about. An account with an address at a domain none of the Fleet's members
-        work at (another company of the owner's) never goes to it; an address at a free mail domain only when it is a
-        teammate's or the one the owner joined with. In several Work Fleets, an account without an address only when its work: boundary is named like
-        the Fleet, so one Fleet never hears about another's customers; none match, nothing is shared."""
-        work = work_accounts(self.config)
-        found = self.fleets().get(self.ref(fleet)) or {}
-        name = str(found.get('name') or '').strip().casefold()
-        # The Fleet's domains: where the teammates work, and the address the owner joined with. Not every address the
-        # owner's own member entry lists: that one names their other companies too.
-        joined = {str(m.get('account_email') or '').strip().lower() for m in found.get('members') or () if m.get('me')} - {''}
-        members = {str(e).strip().lower() for m in found.get('members') or () if not m.get('me') for e in m.get('emails') or () if '@' in str(e)}
-        members |= joined
-        domains = {e.rsplit('@', 1)[1] for e in members if '@' in e} - graph.FREEMAIL
-        several = len(self.work_fleets()) > 1
-
-        def fits(account):
-            address = str(account.get('email') or '').strip().lower()
-            if graph.EMAIL.fullmatch(address):  # not a handle like @name
-                return address.rsplit('@', 1)[1] in domains or address in members
-            return not several or (name and str(account.get('boundary') or '').casefold() == 'work:' + name)
-        return [a['id'] for a in self.config.get('accounts', []) if a['id'] in work and fits(a)]
+        """The work accounts a Fleet may hear about: its own company's only (machine/fleet/companies.py)."""
+        fleets = self.fleets()
+        return companies.accounts(self.config, set(work_accounts(self.config)), fleets.get(self.ref(fleet)) or {}, fleets.values(), self.own_domains())
 
     def internal(self, fleet):
         """The owner's and this Fleet's own domains: never a company in a brief."""
@@ -1976,12 +1959,15 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
 
     def compute(self, db, kind, question, details, fleet=None, scope=None, only=True, ok=None):
         """ok: who knows someone and meeting context answered by themselves in a Work Fleet, from only what the Team
-        Graph shares (team_gate), in the accounts that Fleet hears about."""
+        Graph shares (team_gate). A Work Fleet hears only about its own company's work accounts, also when the owner
+        shares an answer themselves (Share once, Always); with Only work accounts off, their personal ones too."""
         if kind == family_questions.KIND:  # never computed: its draft has a path of its own, and the owner sends it
             raise ValueError('question computed')
         accounts, keep = scope_accounts(self.config, scope), scope and scope_keep(scope, only)
-        if ok is not None:
-            accounts = [a for a in accounts if a in self.fleet_accounts(fleet or 'work')]
+        if self.kind_of(fleet or 'work') == 'work':
+            ours = set(self.fleet_accounts(fleet or 'work'))
+            others = set(work_accounts(self.config)) - ours
+            accounts = [a for a in accounts if a in ours or ok is None and a not in others]
         if kind == 'brief':
             secret = (self.fleets().get(self.ref(fleet or 'work')) or {}).get('secret') or ''
             team = [e for m in self.teammates(fleet or 'work') for e in m.get('emails', [])]
@@ -2825,8 +2811,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         ids = json.loads(card['event_ids'] or '[]')
         if not ids:
             return None
-        for event in db.execute(f"SELECT metadata FROM events WHERE kind='gmail.message' AND deleted=0 AND id IN ({','.join('?' * len(ids))}) "
-                                'ORDER BY occurred_at DESC', ids):
+        for event in db.execute(f"SELECT metadata FROM events WHERE +kind='gmail.message' AND deleted=0 AND id IN ({','.join('?' * len(ids))}) "
+                                'ORDER BY +occurred_at DESC', ids):
             m = json.loads(event['metadata'] or '{}')
             message_id = str(m.get('message-id') or '').strip().strip('<>').lower()
             people = {a for _, a in graph.addresses(m.get('to')) + graph.addresses(m.get('cc')) + graph.addresses(m.get('from'))}
@@ -2842,8 +2828,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         if not ids or not accounts or card['area'] == 'personal':
             return None
         team = {e for m, _, _ in members for e in m.get('emails', [])}
-        for event in db.execute(f"SELECT metadata FROM events WHERE kind='gmail.message' AND deleted=0 AND id IN ({','.join('?' * len(ids))}) "
-                                f"AND account_id IN ({','.join('?' * len(accounts))}) ORDER BY occurred_at DESC", (*ids, *accounts)):
+        for event in db.execute(f"SELECT metadata FROM events WHERE +kind='gmail.message' AND deleted=0 AND id IN ({','.join('?' * len(ids))}) "
+                                f"AND +account_id IN ({','.join('?' * len(accounts))}) ORDER BY +occurred_at DESC", (*ids, *accounts)):
             meta = json.loads(event['metadata'] or '{}')
             message_id = str(meta.get('message-id') or '').strip().strip('<>').lower()
             people = {a for _, a in graph.addresses(meta.get('to')) + graph.addresses(meta.get('cc')) + graph.addresses(meta.get('from'))}
@@ -2952,8 +2938,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         team = {e.lower() for m in self.teammates(ref) for e in m.get('emails', [])}
         domains = {e.rsplit('@', 1)[1] for e in team if '@' in e} - graph.FREEMAIL
         mine, found = self.my_emails(), []
-        for event in db.execute(f"SELECT metadata FROM events WHERE kind='gmail.message' AND deleted=0 AND id IN ({','.join('?' * len(ids))}) "
-                                f"AND account_id IN ({','.join('?' * len(accounts))}) ORDER BY occurred_at DESC", (*ids, *accounts)):
+        for event in db.execute(f"SELECT metadata FROM events WHERE +kind='gmail.message' AND deleted=0 AND id IN ({','.join('?' * len(ids))}) "
+                                f"AND +account_id IN ({','.join('?' * len(accounts))}) ORDER BY +occurred_at DESC", (*ids, *accounts)):
             meta = json.loads(event['metadata'] or '{}')
             message_id = str(meta.get('message-id') or '').strip().strip('<>').lower()
             people = {a for _, a in graph.addresses(meta.get('to')) + graph.addresses(meta.get('cc')) + graph.addresses(meta.get('from'))}
@@ -3262,7 +3248,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             return []
         self.last['removals'] = stamp
         try:
-            found = self.relay.call('GET', '/removals', timeout=30)
+            found = self.relay.call('GET', '/removals?exact=1', timeout=30)  # exact: another company's accounts stay (work_removal.sorted_out)
         except (Off, Unavailable, OSError, ValueError):
             return []
         done = []

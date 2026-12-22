@@ -60,7 +60,7 @@ def _names(text):
 # Every table The Machine creates (CREATE TABLE in the code), by part. An index (search, similarity) is exported too:
 # rebuilding it would cost hours on a big mailbox.
 _BY_PART = {
-    'messages': _names('''events event_versions source_deletions private_gone checkpoints sync_activity sync_daily coverage_spans coverage_span_counts history_backfill android_inbox browser_inbox obsidian_notes imessage_receipts
+    'messages': _names('''events event_versions source_deletions private_gone checkpoints sync_activity sync_daily coverage_spans coverage_span_counts history_backfill read_gaps android_inbox browser_inbox obsidian_notes imessage_receipts
         android_receipts android_feed_health chats messages state outbox signal_state signal_chats signal_messages signal_outbox signal_receipts photo_asks group_asks chat_groups email_bounce_events email_bounce_scan email_bounce_cc email_bounce_cc_scan
         email_bounces email_bounce_backfill own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
@@ -278,6 +278,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     handoff_mails todo:card_id
     hidden_domains message:event_id- account:account_id
     history_backfill account:account_id
+    read_gaps account:account_id
     identity_names person:identifier
     leaddelta_people account:account_id person:node
     learned_drafts todo:suggestion_id
@@ -653,6 +654,10 @@ DATA_FILES = {
     'notes.txt': 'memories', 'slack-rounds.json': 'messages', 'bug-queue.json': 'activity', 'bug-offers.json': 'activity',
     'integrations': 'settings', 'connectors': 'settings', 'git': 'settings', 'model-discovery.json': 'settings',
 }
+
+# In the data folder and never moved, backed up or restored: presses on their way into the database (machine/app/presses.py),
+# there for seconds. One in a copy would act on to-dos as they were.
+DATA_STAYS = {'presses'}
 
 # Under the home folder, outside the data folder: (path relative to home, part, what it is). Files there move along
 # and come back to the same place; OpenClaw's databases are merged with the new install's sign-ins (moving.py).

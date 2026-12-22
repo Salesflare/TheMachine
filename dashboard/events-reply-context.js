@@ -14,17 +14,18 @@ async function replyContext(id,hit=self.ibChatHit?.(id)||id){const key='event='+
   box.mails=box.mix?.(all)||all;setHTML(content,chat?chatThreadHTML(box.mails.filter(isChat),{main:td?.ids||[first.event_id],quiet:!td,head:false}):mailQuote([...all].reverse()));self.replySentMark?.(box);box.cancelPosts?.()};box.rd=draw;d.ctx=box;
  // older ones, near the far end or while there is nothing to scroll yet; what was in view stays in view
  const older=async()=>{const c=around.get(key),from=c?.before.find(o=>o.event_id!=null)?.event_id??c?.event_id;
-  if(!more||busy||from==null||!box.offsetParent||(chat?sc.scrollTop:sc.scrollHeight-sc.scrollTop-sc.clientHeight)>80&&sc.scrollHeight>sc.clientHeight)return;busy=true;
+  if(!more||busy||from==null||!box.offsetParent||(chat?sc.scrollTop:sc.scrollHeight-sc.scrollTop-sc.clientHeight)>80&&sc.scrollHeight>sc.clientHeight)return;busy=1;
   try{const r=(await request(`api/originals?${key}&before=${encodeURIComponent(from)}`)).around,seen=new Set(c.before.map(o=>o.event_id));
    c.before=[...(r?.before||[]).filter(o=>o.event_id==null||!seen.has(o.event_id)),...c.before];c.earlier=Boolean(r?.earlier);
-   const h=sc.scrollHeight;draw();if(chat)sc.scrollTop+=sc.scrollHeight-h}catch(e){errCaught(e);more=false}busy=false;older()};
+   const h=sc.scrollHeight;draw();if(chat)sc.scrollTop+=sc.scrollHeight-h}catch(e){errCaught(e);more=0}busy=0;older()};
  // a chat's box: a line, growing as it's typed in (an email's page grows by itself)
  const text=$('#send-body'),grow=()=>{text.style.height='auto';text.style.height=Math.min(text.scrollHeight+2,Math.round(innerHeight*.4))+'px'};
  draw();sc.addEventListener('scroll',older);if(chat)$('#send-editor').before(box);else $('#send-rich').after(box);sendDraft.named=`reply|${first.kind}|${first.chat}`;sendDraft.key=chat?`reply|${first.kind}|${sendDraft.thread}`:key;replyBox(d,chat,box);
  text.rows=1;text.addEventListener('input',grow);grow();if(chat)followReply(d,box,content,hit,rows=>{added.push(...rows);draw()},hit!==id);older();
  d.addEventListener('close',()=>{sc.removeEventListener('scroll',older);box.remove();text.removeEventListener('input',grow);text.style.height='';text.removeAttribute('rows')},{once:true})}
-// The window couldn't open (the message can't be answered, the Machine didn't answer): it opens with only why, over
-// whatever is open (the message viewer), where a toast would sit behind it unseen
-function replyFail(why){const d=$('#send-dialog');if(d.open)d.close();
- for(const x of 'step recipients bounce files ask editor preview subject-label confirm later edit ask-open mailapp fine'.split(' '))$('#send-'+x).hidden=true;
- $('#send-head').replaceChildren();$('#send-title').textContent=t('Reply');$('#send-act').hidden=false;$('#send-cancel').textContent=t('Close');$('#send-error').textContent=why;d.showModal()}
+// The window couldn't open (the message can't be answered, the Machine didn't answer): it opens with only who it is with
+// (its Inbox row's name), why and Try again (reply-failed hides the rest), over whatever is open (the message viewer),
+// where a toast would sit behind it unseen
+async function replyFail(why,id,inbox,todo){const d=$('#send-dialog'),b=make('button',{type:'button'},t('Try again')),c=d.classList;if(d.open)d.close();await d.closing;
+ b.onclick=()=>{b.disabled=1;openReply(id,0,inbox,todo)};c.add('reply-failed');d.addEventListener('close',()=>c.remove('reply-failed'),{once:true});
+ $('#send-title').textContent=$(`[data-ib-event="${id}"] b`)?.textContent||t('Reply');$('#send-error').replaceChildren(why,b);d.showModal()}

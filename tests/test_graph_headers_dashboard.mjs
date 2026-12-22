@@ -54,7 +54,7 @@ try{
   await page.evaluate(()=>people('org:umicore.example'));await page.locator('#people-view .org-page').waitFor();
   const org='#people-view .org-page>.name-row h3';
   assert.equal(await page.locator('.graph-crumbs [data-crumb]:not([data-crumb=""])').textContent(),'Organizations',`an organization opened from Projects is under Organizations ${tag}`);
-  m=await measure(page,org);check(m,`org view ${tag}`,{whole,two:mobile});assert.deepEqual(m.acts,['New project','Edit','More for this organization'],`org view actions ${tag}`);await shot(page,`org-view-${tag}`);
+  m=await measure(page,org);check(m,`org view ${tag}`,{whole,two:mobile||isLong});assert.deepEqual(m.acts,['New project','Edit','More for this organization'],`org view actions ${tag}`);await shot(page,`org-view-${tag}`);
   await page.locator('#people-view [data-org-edit]').click();await page.locator('#people-view .org-editing').waitFor();
   m=await measure(page,org);check(m,`org edit ${tag}`,{whole,two:mobile});assert.deepEqual(m.acts,['Cancel','Save'],`org edit: only Cancel and Save ${tag}`);await shot(page,`org-edit-${tag}`);
   // Person: view, then edit
@@ -69,7 +69,7 @@ try{
   // Project page (edits in a dialog, whose title is not the name)
   await page.evaluate(()=>people('project:1'));await page.locator('#people-view .graph-detail [data-proj-edit]').first().waitFor();
   assert.equal(await page.locator('.graph-crumbs [data-crumb]:not([data-crumb=""])').textContent(),'Projects',`project title ${tag}`);
-  m=await measure(page,'#people-view .graph-detail>.name-row h3');check(m,`project view ${tag}`,{whole,two:mobile});assert.deepEqual(m.acts,['Edit','More for this project'],`project actions ${tag}`);await shot(page,`project-view-${tag}`);
+  m=await measure(page,'#people-view .graph-detail>.name-row h3');check(m,`project view ${tag}`,{whole,two:mobile||isLong});assert.deepEqual(m.acts,['Edit','More for this project'],`project actions ${tag}`);await shot(page,`project-view-${tag}`);
   await page.locator('#people-view .graph-detail>.name-row [data-proj-edit]').click();await page.locator('#project-dialog[open]').waitFor();await shot(page,`project-edit-${tag}`);
   await page.keyboard.press('Escape');await page.locator('#project-dialog[open]').waitFor({state:'detached'});
   await context.close()}

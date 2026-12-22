@@ -66,12 +66,20 @@ class Signal:
             found = [c for c in found if all(w in c['name'].casefold() for w in words)]
         return found[:limit]
 
-    def messages(self, after):
+    def arrived(self, row):
+        """(the store's newest message row, when the oldest message it took after `row` was sent, else None)."""
+        _, db, _ = self.open()
+        with contextlib.closing(db):
+            return (db.execute('SELECT coalesce(max(rowid),0) FROM signal_messages').fetchone()[0],
+                    db.execute('SELECT min(occurred_at) FROM signal_messages WHERE rowid>?', (row,)).fetchone()[0] if row is not None else None)
+
+    def messages(self, after, before='9'):
         ss, db, seal = self.open()
         with contextlib.closing(db):
             rows = db.execute('SELECT m.*, c.name chat_name, c.kind chat_kind FROM signal_messages m LEFT JOIN signal_chats c ON c.id=m.chat_id '
                               # older rows too once deleted (for everyone, or a disappearing message's timer): their text goes here as well
-                              'WHERE m.occurred_at>=? OR m.deleted=1 ORDER BY m.occurred_at LIMIT 20000', (after,)).fetchall()
+                              'WHERE (m.occurred_at>=? OR m.deleted=1) AND m.occurred_at<? ORDER BY m.occurred_at DESC LIMIT 20000', (after, before)).fetchall()
+        rows.reverse()
         return [{**dict(r), 'text': seal.open(r['text']) if r['text'] is not None else None,
                  'sender_name': seal.open(r['sender_name']), 'chat_name': seal.open(r['chat_name']) if r['chat_name'] is not None else None}
                 for r in rows]
@@ -133,10 +141,11 @@ def sync_signal(store, config, account, source=None):
     stamp = dt.datetime.fromisoformat(now())
     after = (stamp - dt.timedelta(days=config.get('bootstrap_days', 7))).isoformat()
     start, full = live_arrival.window(store, config, account, stamp)  # woken by a new message: only what is new
+    checkpoint = store.checkpoint(account['id']) or {}
+    live_arrival.note_gap(store, config, account, source, checkpoint, stamp)
     rows = source.messages(start.isoformat())
     skipped = Skips('signal_invalid_message')  # a row it can't take is counted, never failing the poll
     events = list({e['source_id']: e for e, _ in skipped.every(rows, signal_event, account)}.values())
-    checkpoint = store.checkpoint(account['id']) or {}
     if full:
         skipped.check().note(checkpoint)
     else:

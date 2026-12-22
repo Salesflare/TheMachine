@@ -10,7 +10,7 @@ const {chromium}=await import('./browser.mjs');
 // no calendar, "Connect your calendar" with Connect to the calendar of the mail they have. Its × puts it away for good,
 // kept on the Machine (setup_dismiss 'mail' and 'calendar'). Only chats connected: the mail step still shows, with the
 // same ×. On a self-hosted Machine that isn't paired, the sign-in says to pair first, with "Use your own app" open
-// beside it. A hosted Machine still on its setup page has the Needs you line instead, and a frame shows nothing.
+// beside it. A hosted Machine still missing its AI or mail has that step on the card, and a frame shows nothing.
 // SHOTS=<folder> saves screenshots (390 and 1280, light and dark) and the card's measurements (measurements.json).
 const dashboard=await dashboardPage();
 const now=new Date().toISOString();
@@ -67,7 +67,7 @@ const measure=page=>page.evaluate(()=>{const r=e=>e?.getBoundingClientRect(),el=
  return {card_left:f(c.left),list_left:f(list.left),text_left:f(line.left),button_left:f(bs[0].left),button_bottoms:bs.map(b=>f(b.bottom)),button_tops:bs.map(b=>f(b.top)),
   x_right:f(x.right),card_inner_right:f(c.right-pad),x_center_y:f(x.top+x.height/2),first_line_center_y:f(line.top+line.height/2),head_center_y:f(head.top+head.height/2)}});
 const shot=async(page,name)=>{if(shots){await page.evaluate(()=>scrollTo(0,0));await page.waitForTimeout(150);await page.screenshot({path:`${shots}/${name}.png`});
- if(await page.evaluate(()=>!!document.querySelector('#setup-card.sf-mail')))measured[name]=await measure(page)}};
+ if(await page.evaluate(()=>!!document.querySelector('#setup-card.sf-mail:not(.sf-step)')))measured[name]=await measure(page)}};
 const signin=page=>page.evaluate(()=>{const p=document.querySelector('#connect-add .connect-signin');return p?{head:p.querySelector('h3')?.textContent,text:p.innerText.replace(/\s+/g,' '),
  other:p.querySelector('details.connect-other')?.open??null,primary:p.querySelector('button.primary')?.textContent}:null});
 // The card's own ×: its center this far inside the card's border, the line "Today so far" has its × on
@@ -177,10 +177,19 @@ try{
   await page.locator('#setup-card .setup-main[data-setup-dismiss]').click();await posted('setup_dismiss',2);
   const c=await card(page);assert.equal(c.first,false);assert.ok(c.shown&&c.rows.length>0,'the usual setup to-do');await context.close()}
 
- // A hosted Machine still on its setup page: the Needs you line says it, not a second card.
- {reset({manage:'https://app.example.test/setup',reviewsOn:false,live:{runs:[],first_look:{why:'sources'}}});const {context,page}=await open();
-  assert.equal((await card(page)).shown,false);
-  assert.match(await page.locator('#needs-you').innerText(),/Connect your mail to get your first to-dos\./);await context.close()}
+ // A hosted Machine still missing its AI or its mail: that one step on the same card, one main button to its place on the
+ // setup page, no ×; not said again in Needs you on To-dos (Connections keeps the line), and nothing "while you wait".
+ for(const [width,height] of sizes)for(const scheme of schemes)for(const [name,first_look,cs,text,action,at] of [
+   ['ai',{state:'waiting',why:'model'},[MAIL,CAL],'Pick your AI to get your first to-dos.','Pick your AI','#model'],
+   ['ai-failed',{state:'waiting',why:'model_check',error:'HTTP 401'},[MAIL,CAL],'Your AI didn’t answer a short test. Sign in again or use another AI.','Pick your AI','#model'],
+   ['mail',{state:'waiting',why:'sources'},[],MAIL_ONLY,'Connect mail','#google']]){
+  reset({manage:'https://app.example.test/setup',reviewsOn:false,connectors:cs,live:{runs:[],first_look}});const {context,page}=await open({width,height,scheme});
+  const s=await page.evaluate(()=>{const seen=e=>!!e&&e.getClientRects().length>0,c=document.querySelector('#setup-card'),b=[...c.querySelectorAll('.primary')];
+   return {head:c.querySelector('.setup-head strong').textContent,main:b.map(x=>[x.textContent,x.getAttribute('href')]),tall:b[0].getBoundingClientRect().height,x:!!c.querySelector('.setup-x'),
+    needs:seen(document.querySelector('#needs-you')),empty:[...document.querySelectorAll('#suggestions .all-clear,#first-look')].some(seen),wait:[...document.querySelectorAll('[data-memory-import]')].some(seen),wide:document.documentElement.scrollWidth>innerWidth}});
+  assert.deepEqual(s,{head:text,main:[[action,'https://app.example.test/setup'+at]],tall:width<600?44:40,x:false,needs:false,empty:false,wait:false,wide:false},name+width);
+  await shot(page,`hosted-${name}-${width}-${scheme}`);
+  await page.evaluate(()=>showTab('health'));assert.ok((await page.locator('#needs-you').innerText()).includes(text),'on Connections the line stays');await context.close()}
 
  // In a frame: nothing.
  {reset();const {context,page}=await open({url:base+'frame'});const frame=page.frames().find(f=>f!==page.mainFrame());

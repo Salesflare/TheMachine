@@ -20,6 +20,11 @@ nav button{flex:1;display:inline-flex;align-items:center;justify-content:center;
 button,input,textarea,select{font:inherit;padding:8px 14px;background:var(--surface-2)}
 button{cursor:pointer}
 button:disabled{opacity:.5;cursor:default}
+/* Touch screens: pills, small buttons and switches keep their look and take a tap over 44px of height (never wider, so a
+   neighbor keeps its own). Another small button joins by its selector here; one with a ::before of its own can't. --tap:
+   the room a scrolling row of pills keeps for it, taken back from its margin. */
+:root{--tap:0px}
+@media(pointer:coarse){:root{--tap:4px}:where(:is(.fleet-tabs,.sub-tabs,.actions) button,.lookup-switch,button.ghost,button.quiet,.head-link,.btn-link){position:relative}:where(:is(.fleet-tabs,.sub-tabs,.actions) button,.lookup-switch,button.ghost,button.quiet,.head-link,.btn-link)::before{content:"";position:absolute;inset:min(0px,50% - 22px) 0}.seg input{top:min(0px,50% - 22px);height:max(100%,44px)}}
 .talk-sample{flex:none;width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:50%;color:var(--text)}button.quiet.talk-sample{border-color:var(--border);background:var(--surface,transparent)}.talk-sample svg{width:15px;height:15px;fill:currentColor}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline-offset:2px}
 input::placeholder,textarea::placeholder{color:var(--faint)}
@@ -40,7 +45,7 @@ select{appearance:none;padding-right:34px;background:var(--surface-2) url("data:
 a.btn-link{flex:0 0 auto;white-space:nowrap;padding:8px 14px}
 a.btn-link[hidden]{display:none}
 #settings-account>div{flex-wrap:wrap}#settings-more{min-width:120px}#settings-cloud{margin-left:auto}.account-actions:not(:has(>:not([hidden]))){display:none}
-.alpha{margin-left:6px;padding:1px 7px;border-radius:999px;text-transform:uppercase;background:#eca45b33;color:var(--amber);vertical-align:middle}
+.alpha{margin-left:6px;padding:1px 7px;border-radius:999px;color:var(--muted);vertical-align:middle}
 .lead{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.9rem;margin:0 0 14px}
 .summary-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .summary-row .lead{margin:0}

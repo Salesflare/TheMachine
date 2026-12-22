@@ -13,7 +13,7 @@ const dashboard=await dashboardPage(),shots=process.env.SHOTS;
 const NOW=Date.parse('2026-12-07T10:00:00-05:00');
 // `free`: a free-tier key at its limit (model_check.free_tier), 'look' while the first look waits on its check, 'on' once
 // checks run (model_pause): Needs you says what helps, with the account's AI step and Use Included AI
-let ai=null,hosted=true,signedOut=false,free=null;const posted=[];
+let ai=null,hosted=true,signedOut=false,free=null,card=false;const posted=[];
 // 'key': the owner's own API key refused (model_check.key_refused): the first look waits for a new key or another AI
 const FL={look:{state:'waiting',why:'model_check',error:'needs a short break',limit:'limit',free_tier:true},on:{state:'done'},
  key:{state:'waiting',why:'model_check',error:'HTTP 401: Incorrect API key provided.',key_refused:true},
@@ -25,6 +25,7 @@ const status=()=>({suggestions:[],promises:[],connectors:[{id:'work',display_nam
  model_pause:free==='on'?{window:'limit',until:(NOW/1000|0)+1800,name:'Gemini Test',free_tier:true}:null,
  needs_you:signedOut?[{id:'model-signed-out',text:'Your main model, openai/gpt-6-sol, can’t run: nothing is signed in for it. Nothing gets checked until it can.',
   url:hosted?manage+'#model':null,action:hosted?'Fix it':'Run: openclaw models auth login',stay:true}]:[],
+ ...(card?{setup_card:{closed:false,dismissed:[],phones:0,whatsapp:false,calendar:true,mail_accounts:1,more:false,memory:true,since:new Date(NOW).toISOString()}}:{}),
  ...(hosted?{manage_url:manage,account_url:'https://account.example/account'}:{})});
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');let body='';for await(const c of req)body+=c;
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -92,6 +93,17 @@ try{
   assert.ok(!r.lines.some(l=>l.includes('Pick your AI'))&&!r.button,JSON.stringify(r.lines));
   assert.equal(await page.evaluate(()=>flWait(state.review_live.first_look)),'Your AI didn’t answer yet. It tries again in a few minutes.');
   free=null;
+  // A Machine that sends its setup card has the step there, once: Use Included AI as the main button while no AI was picked,
+  // their own a link beside it; an AI that failed the other way around; and its own words while it is being set up
+  card=true;const step=async(over,name)=>{await show({hosted:true,signedOut:false,...over});await page.waitForFunction(()=>document.querySelector('#setup-card.sf-step'));
+   const c=await page.evaluate(()=>{const c=document.querySelector('#setup-card'),x=e=>e?.textContent??null;return {head:x(c.querySelector('strong')),main:x(c.querySelector('.primary')),other:x(c.querySelector('.setup-more')),
+    needs:!document.querySelector('#needs-you').hidden,wide:document.documentElement.scrollWidth>innerWidth}});await shot('card-'+name);return c};
+  assert.deepEqual(await step({ai:view()},'pick'),{head:'Pick your AI to get your first to-dos.',main:'Use Included AI',other:'Pick your AI',needs:false,wide:false});
+  assert.deepEqual(await step({ai:view({lapsed:'Claude'})},'lapsed'),{head:'Your Claude sign-in didn’t finish.',main:'Use Included AI',other:'Sign in again',needs:false,wide:false});
+  free='key';assert.deepEqual(await step({ai:view()},'key'),{head:'Your API key stopped working. Check its credits, add a new key or use another AI.',main:'Pick your AI',other:'Use Included AI',needs:false,wide:false});
+  free=null;await step({ai:view()},'again');posted.length=0;await page.click('#setup-card [data-ai-offer]');
+  await page.waitForFunction(()=>document.querySelector('#setup-card strong').textContent==='Setting up Included AI…'&&!document.querySelector('#setup-card .primary'));
+  assert.deepEqual(posted,[{source:'included'}]);card=false;
   await context.close()}
  assert.deepEqual(errors,[]);
  console.log('ai offer dashboard ok');

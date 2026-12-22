@@ -69,15 +69,15 @@ article.kb-on.kb-on{outline:0;border-color:color-mix(in srgb,var(--c-accent) 45%
 .skeleton .sk-card,.skeleton .sk-head{animation:sk-breathe 1.8s ease-in-out infinite}@keyframes sk-breathe{50%{opacity:.55}}
 @media(prefers-reduced-motion:reduce){.skeleton .sk-card,.skeleton .sk-head{animation:none}}
 .stale-note{margin:var(--sp-2) 0 0;padding-left:var(--head-text);color:var(--c-text-3);font-size:var(--head-meta)}@media(min-width:1024px){.stale-note{display:none}}.stale-note.covered{display:none}
-.offline-bar{border-color:transparent;background:color-mix(in srgb,var(--orange) 12%,transparent);box-shadow:none}.chat-offline{margin:0 0 8px}.offline-bar[hidden]{display:none}
-.offline-bar .offline-text::before,.stale-note::before{background:var(--orange)}.offline-bar.working{background:color-mix(in srgb,var(--lavender) 14%,transparent)}.offline-bar.working .offline-text::before{background:var(--lavender);animation:backfill-pulse 1.6s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.offline-bar.working .offline-text::before{animation:none}}.outbox-wait .link{min-height:0;height:auto;padding:0 2px;border:0;background:none;box-shadow:none;color:var(--text);font:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px;cursor:pointer}
+.offline-bar{background:color-mix(in srgb,var(--orange) 12%,var(--surface))}.chat-offline{margin:0 0 8px}.offline-bar[hidden]{display:none}
+.offline-bar .offline-text::before,.stale-note::before{background:var(--orange)}.offline-bar.working{background:color-mix(in srgb,var(--lavender) 14%,var(--surface))}.offline-bar.working .offline-text::before{background:var(--lavender);animation:backfill-pulse 1.6s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.offline-bar.working .offline-text::before{animation:none}}.outbox-wait .link{min-height:0;height:auto;padding:0 2px;border:0;background:none;box-shadow:none;color:var(--text);font:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px;cursor:pointer}
 .outbox-wait{color:var(--c-text-3)}.outbox-wait::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--orange);margin-right:8px;vertical-align:1px}.outbox-wait .nowrap{white-space:nowrap}.outbox-wait button.link{margin-left:8px}
 .chat-msg.outbox-msg .bubble{opacity:.7}.chat-msg .outbox-note{display:block;text-align:right}.chat-msg .outbox-note .link{font-size:inherit}
 /* Checkboxes, radios and range sliders in the app green, both themes, never the browser blue */
 input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:var(--c-accent)}
 /* Help (help_chat.py): ask how The Machine works, and Report a bug, which shows everything before it goes */
 #help-panel{display:none;flex-direction:column;gap:14px}#help-panel[open]{display:flex}#help-panel .snooze-heading{margin:0}
-#help-panel .sub-tabs{margin:0}#help-panel .sub-tabs button{flex:none}
+#help-panel .sub-tabs{margin:calc(-1*var(--tap)) 0}#help-panel .sub-tabs button{flex:none}
 #help-ask-pane:not([hidden]){display:flex;flex-direction:column;gap:12px;min-height:0}
 /* a steady height: the global textarea:focus grows it, which moved the panel under a click */
 #help-panel #bug-what,#help-panel #bug-what:focus,#help-panel #bug-what.filled{height:104px;min-height:0;margin:0;resize:none}

@@ -426,7 +426,9 @@ try{
   {const r=rows.find(x=>x.channel==='email');refuse=true;await page.evaluate(id=>openEvent(String(id),''),r.id);
    await page.waitForFunction(()=>document.querySelector('#send-dialog').open&&/can’t be answered/.test(document.querySelector('#send-error').textContent));
    assert.ok(await win.locator('#send-editor').isHidden()&&await win.locator('#send-confirm').isHidden(),'nothing to write or send');
-   assert.equal(await win.locator('#send-cancel').innerText(),'Close');
+   assert.deepEqual(await win.locator('button:visible').allInnerTexts().then(l=>l.filter(x=>/\w/.test(x))),['Try again'],'the one thing to do; Back or × closes it');
+   refuse=false;await win.locator('#send-error button').click();await page.locator('#send-dialog.reply-mail').waitFor();assert.ok(await win.evaluate(d=>!d.classList.contains('reply-failed')),'Try again opens it');
+   await shut('#send-dialog');refuse=true;await page.evaluate(id=>openReply(id),r.id);await page.locator('#send-error button').waitFor();await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
    assert.ok(await page.evaluate(()=>{const e=document.querySelector('#send-error').getBoundingClientRect();return document.elementFromPoint(e.left+4,e.top+4)?.id==='send-error'}),'it is on top, not behind the viewer');
    await shot('reply-error');refuse=false;await shut('#send-dialog');await shut('#email-dialog')}
   await context.close();

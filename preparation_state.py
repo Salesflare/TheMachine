@@ -27,7 +27,10 @@ REVIEW_REASONS = {'mcp_runtime_limit','context_overflow','model_unavailable','au
 # one is never split up or blamed on a signal (machine/store/review_split.py).
 PROVIDER_REASONS = {'provider_overloaded', 'provider_error'}
 ACCOUNT_REASONS = {'mcp_runtime_limit','model_unavailable','auth_failed','auth_missing','billing'} | PROVIDER_REASONS
+# Seconds before a run the AI service failed goes again: an overload is often over in seconds, so one the owner waits for
+# goes again soon at first; work nobody asked for yet gives a busy service its minute.
 PROVIDER_BACKOFF = (60, 120, 300, 900)
+PROVIDER_BACKOFF_ASKED = (5, 20, 60, 120, 300, 900)
 PROVIDER_DEADLINE = datetime.timedelta(hours=6)
 PREPARATION_WAITING = 'Waiting for the AI to come back. Then I’ll carry on.'
 PROVIDER_NAMES = {'openai': 'OpenAI', 'openai-codex': 'OpenAI', 'azure-openai': 'Azure OpenAI', 'anthropic': 'Anthropic',

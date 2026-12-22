@@ -27,6 +27,7 @@ from machine.services import PHONE_READ_KINDS
 from machine.sources.gateway import sync_gateway
 from machine.sources.gmail import sync_gmail
 from machine.sources.rows import Skips
+from machine.sources import read_gaps
 from machine.sources.salesflare import salesflare_progress, sync_salesflare
 from machine.sources.slack import (Slack, slack_error, slack_event, slack_first_import_plan,
                                    slack_asked_turn, slack_interval, slack_next_due, slack_order, slack_page_names, slack_prune,
@@ -82,6 +83,7 @@ OWN_EMPTY_LIMIT = 3  # consecutive continuation rounds without a new or changed 
 QUICK_RETRY_MAX = 60  # a Retry-After longer than this waits in the checkpoint instead
 
 
+SLACK_ROUND_DAYS = 2
 SLACK_STUCK_AFTER = 5  # failed tries in a row at one conversation's read before the others get their turn
 
 
@@ -131,6 +133,16 @@ def slack_read_failed(store, config, account, state, channel, scan, params, erro
     return False
 
 
+def note_slack_gap(store, config, account, state):
+    """After longer than the live window without a good read: what each conversation missed since its own last read is
+    read behind the live messages, in history's slow lane (HistoryApp.history_slack). At one read a minute it takes the
+    live reads up to days to get round to every conversation, hence SLACK_ROUND_DAYS inside the window."""
+    stamp = dt.datetime.fromtimestamp(time.time(), dt.timezone.utc)
+    earliest = time.time() - read_gaps.GAP_DAYS * 86400
+    read_gaps.outage(store, config, account['id'], stamp, margin_days=SLACK_ROUND_DAYS, state={
+        'from': {c['id']: max(earliest, float(c.get('last_scan') or state.get('after') or 0)) for c in state.get('channels') or [] if not c.get('error')}})
+
+
 def sync_slack(store, config, account, source=None):
     source = source or Slack(config, account)
     source.profile()
@@ -141,6 +153,7 @@ def sync_slack(store, config, account, source=None):
         state = {'mode': 'bootstrap', 'phase': 'discover', 'channels': [],
                  'after': f'{time.time() - config.get("bootstrap_days", 7) * 86400:.6f}'}
         store.commit_page(account['id'], state, [], record_sync=False)
+    note_slack_gap(store, config, account, state)
     if state['phase'] == 'discover':
         params = {'user': account['user_id'], 'types': 'public_channel,private_channel,im,mpim',
                   'exclude_archived': 'true', 'limit': 100}

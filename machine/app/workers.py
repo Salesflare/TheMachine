@@ -40,7 +40,7 @@ from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
-from machine import feature_flags, update_watch
+from machine import backup_watch, feature_flags, update_watch
 import message_seal
 from models import background_model, openclaw_model
 import ms_photos
@@ -200,6 +200,12 @@ def account_settings(app, accounts, keys, inside):
             app.store.exclusions[account['id']] = rules
         if account.get('service') == 'slack' and account.get('user_id'):
             app.store.owner_user_ids.update(app.store.own_slack_ids([account]))
+
+
+def own_notes_account(config):
+    """The source The Machine's own notes go under: the Gateway's, else the first one."""
+    accounts = [a for a in config.get('accounts', []) if isinstance(a, dict) and a.get('id')]
+    return next((a['id'] for a in accounts if a.get('service') == 'gateway'), accounts[0]['id'] if accounts else 'machine')
 
 
 class WorkersApp:
@@ -417,6 +423,8 @@ class WorkersApp:
             try:  # the built-in backup, when it is on: before retention, so a copy made before a change is kept as a snapshot first (backup.py)
                 if backup.settings(self.config)['on'] and getattr(self, 'config_path', None):
                     backup.step(self.config_path, timeutil.clock(), local_tz())
+                on = backup.settings(self.config)['on']
+                self.store.backup_card(own_notes_account(self.config), backup_watch.check(on, backup.load_state(self.config['database']) if on else {}, timeutil.clock()))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('backup error=%s', type(error).__name__)
             try:
@@ -648,9 +656,7 @@ class WorkersApp:
         self._update_watch_at = time.monotonic() + every
         try:
             found = update_watch.check(self.config, next_actions.app_dir(self.config), timeutil.clock())
-            accounts = [a.get('id') for a in self.config.get('accounts', []) if isinstance(a, dict) and a.get('id')]
-            gateway = next((a['id'] for a in self.config.get('accounts', []) if isinstance(a, dict) and a.get('service') == 'gateway'), None)
-            self.store.update_watch_card(gateway or (accounts or ['machine'])[0], found)
+            self.store.update_watch_card(own_notes_account(self.config), found)
             if (found or {}).get('status') == 'needs':
                 with self.store.connect() as db:
                     for kind, message in update_watch.signatures(found):

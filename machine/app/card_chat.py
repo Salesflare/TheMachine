@@ -109,6 +109,9 @@ class CardChatApp:
             card = db.execute('SELECT title,title_suggested FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             if not card:
                 raise ValueError('Unknown suggestion')
+        if cursor is None:
+            self.ready_soon([suggestion_id])  # opened: what a Do it or a first note on it needs (prep_context.py)
+        with self.store.connect() as db:
             job = db.execute('SELECT job_id,session_job_id,status,error,provider_wait FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
             owner, results = self.card_chat_service(db, suggestion_id)
             own = chat_model.card_choice(db, suggestion_id)  # this chat's own model and thinking level (chat_model.py)

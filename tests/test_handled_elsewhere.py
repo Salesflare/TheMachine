@@ -182,6 +182,36 @@ class HandledElsewhere(unittest.TestCase):
             lines = [i['text'] for i in app.card_chat_service(db, sid)[0] if i['kind'] == 'event']
         self.assertIn('Closed by itself: Sam already said yes in the group chat on Monday.', lines)
 
+    def test_slack_reads_while_the_run_works_so_its_save_is_not_held(self):
+        sid, app = self.card(), self.app()
+        app.handled_ask(sid, 'job1')  # as the run starts
+        self.assertEqual(self.asked(), {'G0TRIO0001'})
+        yes = self.slack_reads()  # its turn comes while the run works
+        slack_source.READ_NOW.clear()
+        found = app.handled_gate(sid, 'job1', self.HANDOFF)
+        self.assertNotIsInstance(found, handled_check.Hold)
+        self.assertIn(f'event {yes}', found)  # the run hasn't seen that answer: it still reads it first
+        self.assertEqual(self.asked(), set())
+
+    def test_a_read_since_the_start_counts_only_for_a_run_that_is_not_long(self):
+        for since, held in ((500, False), (700, True)):
+            sid, app = self.card(), self.app()
+            app.handled_ask(sid, 'job1')
+            app._handled_waits['start:job:job1'] -= since
+            self.commit([], trio_scan=time.time() - since + 30)  # read right after the start, over FRESH_SECONDS ago
+            self.assertEqual(isinstance(app.handled_gate(sid, 'job1', self.HANDOFF), handled_check.Hold), held, since)
+
+    def test_a_save_is_not_sent_back_for_messages_the_run_has_whole(self):
+        sid, app = self.card(), self.app()
+        yes = self.slack_reads()
+        both = [self.event('U0RILEY001', TRIO, latest=True), yes]
+        app.handled_told('job1', both)  # in its start
+        self.assertIsNone(app.handled_gate(sid, 'job1', self.HANDOFF))
+        self.assertTrue(app.handled_close(sid, 'job1', 'Sam already said yes in the group chat on Monday.'))  # done that way still closes
+        app.run_reads.mark('job2', [{'id': i, 'version': 1} for i in both])  # it read them itself
+        self.assertIsNone(app.handled_gate(sid, 'job2', self.HANDOFF))
+        self.assertIn(f'event {yes}', app.handled_gate(sid, 'job3', self.HANDOFF))  # another run still reads them first
+
     def test_an_answer_in_the_source_s_own_old_thread_is_read_before_the_save(self):
         """The to-do comes from a three-day-old thread and the owner answered in it after the conversation's last read: no
         page of the conversation shows that, only the thread's own read."""

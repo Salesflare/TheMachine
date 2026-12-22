@@ -184,6 +184,17 @@ class ZoomTests(unittest.TestCase):
         self.assertEqual(self.store.checkpoint(ACCOUNT['id'])['skipped_rows'], {'zoom_invalid_summary': 1})
         self.assertEqual(self.sync()['read'], 0)  # passed: not read again on every poll
 
+    def test_a_summary_closed_to_this_sign_in_is_skipped_and_the_window_moves_on(self):
+        def respond(request, timeout):
+            if request.full_url.endswith('/meeting_summary'):
+                raise urllib.error.HTTPError(request.full_url, 403, 'no', {}, None)
+            return self.respond(request, timeout)
+        with patch('urllib.request.urlopen', side_effect=respond):
+            result = self.sync()
+        self.assertEqual((result['events'], result['skipped'], result['more']), (0, 1, False))
+        state = self.store.checkpoint(ACCOUNT['id'])
+        self.assertEqual((state['since'], state['skipped_rows']), (NOW, {'zoom_http_403': 1}))
+
     def test_a_summary_and_its_transcript_are_stored_once_and_the_rotated_sign_in_kept(self):
         self.assertEqual(self.sync()['events'], 2)
         summary, transcript = self.rows()

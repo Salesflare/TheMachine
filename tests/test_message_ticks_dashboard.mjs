@@ -123,7 +123,10 @@ try{
   await p.evaluate(()=>threadRefresh());
   await unknownBubble.locator('.msg-tick[data-delivery="read"]').waitFor();
   assert.equal(await ctx.locator('.msg-tick[data-delivery="read"]').count(),3,'delivered and previously unknown receipts advanced');
-  assert.deepEqual([await unknownBubble.boundingBox(),await unknownTime.boundingBox()],before,'the bubble and time did not move');
+  const now=[await unknownBubble.boundingBox(),await unknownTime.boundingBox()],edge=([b,t])=>b.x+b.width-t.x-t.width;
+  const [a,b]=[before[0],now[0]];
+  assert.ok(Math.abs(b.x+b.width-a.x-a.width)<.6&&b.y===a.y&&b.height===a.height&&Math.abs(b.width-a.width-19)<.6,`the bubble keeps its place and grows by the tick alone: ${JSON.stringify([a,b])}`);
+  assert.ok(Math.abs(edge(before)-12)<.6&&Math.abs(edge(now)-31)<.6,`the time ends at the bubble's edge until its tick comes in: ${edge(before)} ${edge(now)}`);
   assert.ok(receiptReads>reads,'existing thread refresh asked for receipt-only changes');
   assert.equal(await p.evaluate(()=>window.tickBubble.isConnected&&window.tickBubble.textContent),stable);
   const pill=ctx.locator('button.thread-new');assert.equal(await pill.isVisible(),false);
@@ -143,6 +146,10 @@ try{
    const style=ctx.locator(`[data-tick-style="${channel}"]`);
    await style.last().waitFor({state:'attached'});
    assert.equal(await ctx.locator('.convo-turn:not(.me) [data-delivery-id]').count(),0);
+   // the room for the time is the time's own: its last words never run into it, whatever stands beside the time
+   const over=await ctx.locator('.convo-say:has(>.convo-t)').evaluateAll(says=>says.map(s=>{const r=document.createRange();r.selectNodeContents(s.querySelector('.convo-said'));
+    const l=[...r.getClientRects()].at(-1),t=s.querySelector('.convo-t time').getBoundingClientRect();return l.bottom>t.top+2&&t.left-l.right<4?s.textContent:''}).filter(Boolean));
+   assert.deepEqual(over,[],`${channel}: a time over the words`);
    const states=await style.evaluateAll(nodes=>nodes.map(n=>n.dataset.delivery||null));
    if(channel==='signal'){
     assert.deepEqual(states,['read','delivered','sent',null,'sent']);

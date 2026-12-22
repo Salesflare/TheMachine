@@ -430,7 +430,7 @@ class Reviews(Journeys):
         app = object.__new__(machine_main.App)
         app.batch_review_on = lambda: False  # the agent turn (batched runs: test_review_batch_calls.py)
         app.store, app.status_helper, app.quick_first_review = store, helper, lambda db: 0
-        app.config = self.config(review_worker={'enabled': True, 'min_signals': 1, 'max_wait_minutes': 0, 'gap_seconds': 0, 'timeout_seconds': 1500})
+        app.config = self.config(accounts=[{'id': 'work'}], review_worker={'enabled': True, 'min_signals': 1, 'max_wait_minutes': 0, 'gap_seconds': 0, 'timeout_seconds': 1500})
         old = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2)).isoformat()
         with store.connect() as db:
             db.execute("UPDATE milestones SET at=? WHERE name='tracking_since'", (old,))

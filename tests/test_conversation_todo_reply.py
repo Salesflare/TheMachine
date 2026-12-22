@@ -107,7 +107,7 @@ class ConversationTodoReply(unittest.TestCase):
             copies = db.execute("SELECT version,analyzed_version FROM events WHERE source_id='li-synced'").fetchall()
             self.assertEqual(len(copies), 1)
             self.assertEqual(copies[0]['version'], copies[0]['analyzed_version'])
-            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='li' AND body=?", (MESSAGE,)).fetchone()[0], 1)
+            self.assertEqual([r['body'] for r in db.execute("SELECT body FROM events WHERE account_id='li'")].count(MESSAGE), 1)
         self.assertEqual(self.where(draft)['todo_state'], 'waiting')
 
     def test_email_reply_opened_from_inbox_uses_the_waiting_todo_in_that_thread(self):
@@ -154,7 +154,7 @@ class ConversationTodoReply(unittest.TestCase):
                     self.store.card_views(db, [card])
                 self.assertEqual(card['conversation_reply']['todo_state'], 'checking')
                 with self.store.connect() as db:
-                    sent = db.execute("SELECT id FROM events WHERE account_id='mail' AND body=?", (words,)).fetchone()[0]
+                    sent = next(r['id'] for r in db.execute("SELECT id,body FROM events WHERE account_id='mail'") if r['body'] == words)
                 asked = []
                 self.app.handled_check_model = lambda config, prompt: (asked.append(prompt), json.dumps([
                     {'todo': sid, 'state': 'done' if closes else 'open', 'event_id': sent, 'reason': 'Sent the price'}]))[1]

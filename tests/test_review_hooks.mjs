@@ -254,6 +254,18 @@ assert.equal(await prepOutcome('exec',{},{toolKind:'code_mode_exec'}),'run');  /
  const refusing={};registerReviewRecovery({on(name,fn){refusing[name]=fn}},async()=>{throw new Error('Unknown action')});
  assert.equal(await refusing.llm_output(output,prepCtx),undefined);
 }
+{ // How long a to-do run's model call took reaches the service as numbers; a review's sends none, an older service breaks nothing
+ const before=calls.length,ended={runId:'trusted-run',outcome:'completed',durationMs:1500,timeToFirstByteMs:400,model:'gpt-made-up'};
+ await hooks.model_call_ended(ended,prepCtx);
+ assert.equal(calls.at(-1).action,'preparation_model_call');
+ assert.deepEqual(calls.at(-1).args,{job_id:'trusted-run',duration_ms:1500,ok:true,first_byte_ms:400});
+ await hooks.model_call_ended({...ended,outcome:'error',timeToFirstByteMs:undefined},prepCtx);
+ assert.deepEqual(calls.at(-1).args,{job_id:'trusted-run',duration_ms:1500,ok:false});
+ await hooks.model_call_ended(ended,main);
+ assert.equal(calls.length,before+2);
+ const refusing={};registerReviewRecovery({on(name,fn){refusing[name]=fn}},async()=>{throw new Error('Unknown action')});
+ assert.equal(await refusing.model_call_ended(ended,prepCtx),undefined);
+}
 // No ask tier any more (October 12): approvals can't reach a background run, so everything not blocked runs.
 await expect('run',[['sessions_spawn',{}],['browser',{action:'act',request:{kind:'click'}}],['browser',{}],
   ['exec',{command:'python3 assistant.py call'}],['exec',{command:'npm test'}],['exec',{command:'cat $(ls)'}],

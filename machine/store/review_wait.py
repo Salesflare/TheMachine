@@ -13,6 +13,7 @@ import datetime as dt
 import json
 import re
 
+import abilities
 import graph
 from machine.store.events import SET_ASIDE_AFTER
 
@@ -159,12 +160,23 @@ def can_wait(row, people=None):
     return None
 
 
-def oldest(db, limit):
+# Only what a connected source brought in counts as waiting: what a removed one left behind, or one that is paused
+# (signals off), would wait for good and keep starting reviews that find nothing. It stays unchecked for when the
+# source is back. Goes with one parameter, connected().
+CONNECTED = 'account_id IN (SELECT value FROM json_each(?))'
+
+
+def connected(accounts, coding=()):
+    """CONNECTED's parameter: the ids of the connections that bring in signals, with the coding chats' own."""
+    return json.dumps([a['id'] for a in accounts or () if abilities.signals_on(a)] + list(coding))
+
+
+def oldest(db, limit, accounts):
     """The oldest waiting signal from a person and the oldest that can wait, by when each came in (ISO text or None),
-    among the `limit` that came in first. Signals set aside (SET_ASIDE_AFTER) don't count, as before."""
+    among the `limit` that came in first. Signals set aside (SET_ASIDE_AFTER) don't count, as before. accounts: connected()."""
     people, person, batch = People(db), None, None
     for row in db.execute('SELECT kind,title,metadata,deleted,ingested_at FROM events WHERE analyzed_version<version AND deferrals<? '
-                          'ORDER BY ingested_at LIMIT ?', (SET_ASIDE_AFTER, max(int(limit), 1))):
+                          f'AND {CONNECTED} ORDER BY ingested_at LIMIT ?', (SET_ASIDE_AFTER, accounts, max(int(limit), 1))):
         try:
             waits = can_wait(row, people)
         except (ValueError, TypeError):
@@ -184,16 +196,16 @@ def batch_wait(settings):
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0 else 0
 
 
-def hold(db, settings, max_wait, limit=200):
+def hold(db, settings, max_wait, accounts, limit=200):
     """When the waiting signals' review is due by age (a datetime, None when nothing waits): the oldest person's
     signal once it waited max_wait minutes, the oldest batchable one once it waited batch_wait minutes. Without a
-    batch (batch_wait 0) every signal is a person's, as before."""
+    batch (batch_wait 0) every signal is a person's, as before. accounts: connected()."""
     wait = batch_wait(settings)
     if not wait:
-        found = db.execute('SELECT min(ingested_at) FROM events WHERE analyzed_version<version AND deferrals<?',
-                           (SET_ASIDE_AFTER,)).fetchone()[0]
+        found = db.execute(f'SELECT min(ingested_at) FROM events WHERE analyzed_version<version AND deferrals<? AND {CONNECTED}',
+                           (SET_ASIDE_AFTER, accounts)).fetchone()[0]
         return dt.datetime.fromisoformat(found) + dt.timedelta(minutes=max_wait) if found else None
-    person, batch = oldest(db, limit)
+    person, batch = oldest(db, limit, accounts)
     due = [dt.datetime.fromisoformat(person) + dt.timedelta(minutes=max_wait)] if person else []
     if batch:
         due.append(dt.datetime.fromisoformat(batch) + dt.timedelta(minutes=max(wait, max_wait)))

@@ -150,13 +150,18 @@ def _size(root):
     return total
 
 
-def _files(root, skip_top=(), left_out=None, live=None):
+def _files(root, skip_top=(), left_out=None, live=None, unreadable=None):
     """The files under root worth moving. Folders any computer rebuilds (REBUILDABLE) and hand-made copies stay out;
     left_out, when given, counts their bytes by name so the export can say what it skipped. `live`: root is the data
     folder and this its main database: database files in a folder of copies stay out too (inventory.is_copy), and
-    the main database always comes, whatever its name."""
+    the main database always comes, whatever its name. `unreadable`, when given, collects the folders that could not
+    be opened."""
     found = []
-    for base, dirs, names in os.walk(root):
+
+    def closed(error):
+        if unreadable is not None and isinstance(error, PermissionError):
+            unreadable.append(str(error.filename))
+    for base, dirs, names in os.walk(root, onerror=closed):
         here = Path(base)
         for name in list(dirs):
             path = here / name
@@ -173,7 +178,8 @@ def _files(root, skip_top=(), left_out=None, live=None):
             copy = (inventory.is_copy(path.relative_to(root)) and path.resolve() != live.resolve()) if live else COPY_NAME.search(name)
             if copy:
                 if left_out is not None:
-                    left_out[COPIES] = left_out.get(COPIES, 0) + path.stat().st_size
+                    with suppress(FileNotFoundError):  # gone just now
+                        left_out[COPIES] = left_out.get(COPIES, 0) + path.stat().st_size
                 continue
             found.append((path, path.relative_to(root)))
     return sorted(found)
@@ -235,11 +241,30 @@ def _mirror_stores(items, config):
     return out
 
 
-def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=None):
+CONFIGS = ('config/config.json', 'secrets/openclaw/openclaw.json')  # an export without one is no export
+
+
+def reachable(kind, path, entry, unreadable):
+    """Whether a planned file can still be read. Minutes can pass between listing the files and packing them, so an
+    ordinary file that is gone by now is skipped; one this computer won't let us read is added to `unreadable`, by its
+    name in the archive. A database or a config file always has to come: reading it fails as it did."""
+    if kind in ('db', 'openclaw-db', 'store-db') or (kind == 'secret' and is_db(path)) or entry in CONFIGS:
+        return True
+    try:
+        with open(path, 'rb'):
+            return True
+    except FileNotFoundError:
+        return False
+    except OSError:
+        unreadable.append(entry.removeprefix('secrets/'))
+        return False
+
+
+def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=None, unreadable=None):
     """What an export holds: [(kind, source path, name in the archive)]. kind is db, file, secret, store-db (a Telegram
     mirror's database outside the data folder, _mirror_stores) or openclaw-db (an OpenClaw database, its sign-in tables
     emptied without keys). left_out, when given, collects the bytes of what was
-    skipped as rebuildable (see _files)."""
+    skipped as rebuildable, and unreadable the folders that could not be opened (see _files)."""
     config_path = Path(config_path).expanduser()
     config = json.loads(config_path.read_text())
     data = config_path.parent
@@ -251,7 +276,7 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
     hosted = {Path(p).expanduser().resolve() for name, p in (config.get('credentials') or {}).items() if name in HOSTED_ONLY}
     items = [('file', config_path, 'config/config.json')]
     main = Path(config.get('database') or data / 'events.sqlite').expanduser()
-    for path, relative in _files(data, left_out=left_out, live=main):
+    for path, relative in _files(data, inventory.DATA_STAYS, left_out=left_out, live=main, unreadable=unreadable):
         resolved = path.resolve()
         # the message key sealed with the recovery key opens nothing after an import (it seals with a key of its own):
         # the built-in backup carries it apart (backup.py)
@@ -272,7 +297,7 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
                           else f'secrets/elsewhere/{path.name}'))
     space = _workspace(workspace)
     if space.is_dir():
-        for path, relative in _files(space, WORKSPACE_SKIP, left_out):
+        for path, relative in _files(space, WORKSPACE_SKIP, left_out, unreadable=unreadable):
             if path.resolve() in hosted or path.name == 'machine-token':
                 continue
             secret = path.resolve() in keys or _secretish(path, relative)
@@ -427,6 +452,7 @@ def parts(files, tables):
 KEPT_BACK_LISTED = 200  # files a keyless export leaves out, listed one by one up to this many
 
 
+UNREADABLE = "it could not be read on this computer"
 BROWSING = "Browser history"
 
 
@@ -448,9 +474,10 @@ def _without_browsing(copy, config):
         db.execute('VACUUM')
 
 
-def not_exported(config, keys, emptied, kept_back=()):
+def not_exported(config, keys, emptied, kept_back=(), unreadable=()):
     """What this export could not take, and why: inventory.NOT_EXPORTED as true for this install, each file without
-    keys left out as a key or token (`kept_back`: their names in the archive), and Browser history."""
+    keys left out as a key or token (`kept_back`: their names in the archive), each file or folder that could not be
+    read (`unreadable`), and Browser history."""
     services = {a.get('service') for a in config.get('accounts') or []}
     brokered = any(a.get('transport') == 'broker' for a in config.get('accounts') or [])
     out = []
@@ -477,6 +504,10 @@ def not_exported(config, keys, emptied, kept_back=()):
     if len(kept_back) > KEPT_BACK_LISTED:
         out.append({'what': 'More keys and tokens', 'why': 'a key or token: it comes along only when you include keys', 'after': '',
                     'count': len(kept_back) - KEPT_BACK_LISTED})  # the files this one line stands for
+    unreadable = sorted(unreadable)
+    out += [{'what': name, 'why': UNREADABLE, 'after': ''} for name in unreadable[:KEPT_BACK_LISTED]]
+    if len(unreadable) > KEPT_BACK_LISTED:
+        out.append({'what': 'More files', 'why': UNREADABLE, 'after': '', 'count': len(unreadable) - KEPT_BACK_LISTED})
     return out
 
 
@@ -526,8 +557,8 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
     config = json.loads(config_path.read_text())
     secrets_too = bool(keys)
     code = None if passphrase is not None else new_code()
-    left_out = {}
-    planned = plan(config_path, workspace, openclaw_home, left_out, home)
+    left_out, unreadable = {}, []
+    planned = plan(config_path, workspace, openclaw_home, left_out, home, unreadable)
     items = [i for i in planned if secrets_too or i[0] != 'secret']
     kept_back = [] if secrets_too else [entry for kind, _, entry in planned if kind == 'secret']
     now = now or timeutil.clock()
@@ -549,6 +580,8 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
             with tarfile.open(fileobj=proc.stdin, mode='w|gz') as archive:
                 _add_bytes(archive, 'README.txt', readme(manifest).encode())
                 for kind, path, entry in items:
+                    if not reachable(kind, path, entry, unreadable):
+                        continue
                     database = kind in ('db', 'openclaw-db', 'store-db') or (kind == 'secret' and is_db(path))
                     moved = None if database else _moved_sealed_file(path, entry, config, mirror_keys)
                     if moved is not None:  # a mirror's session, sealed with the move's key
@@ -581,7 +614,7 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
                     finally:
                         portable.shred(copy)
                 manifest.update(files=files, tables=tables, schema_versions=versions, parts=parts(files, tables),
-                                not_exported=not_exported(config, secrets_too, emptied, kept_back))
+                                not_exported=not_exported(config, secrets_too, emptied, kept_back, unreadable))
                 inside = {**manifest, 'mirror_keys': mirror_keys} if mirror_keys else manifest  # never shown, never outside
                 _add_bytes(archive, 'manifest.json', json.dumps(inside, indent=2).encode())  # last: it has the checksums
             proc.stdin.close()
@@ -1315,6 +1348,8 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
         elif own and data.is_dir():  # a clean install's few files
             shutil.copytree(data, before, symlinks=True)
         data.mkdir(mode=0o700, parents=True, exist_ok=True)
+        for name in inventory.DATA_STAYS:  # what waited here was for the database this import replaces
+            portable.shred_tree(data / name)
         try:
             if fresh:  # after the copy it is taken back from
                 _install_key(config, key)

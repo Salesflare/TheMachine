@@ -145,7 +145,7 @@ class TheLine(Base):
         pending = self.store.events([MAIL['id']], pending=True, limit=100)
         self.assertEqual([r['id'] for r in pending], [self.new])
         with self.store.connect() as db:
-            self.assertEqual(check_now.waiting(db), 1)
+            self.assertEqual(check_now.waiting(db, json.dumps([MAIL['id']])), 1)
             self.assertEqual(db.execute('SELECT count(*) FROM events WHERE analyzed_version=0').fetchone()[0], 1)  # the first look's own
         connector = next(c for c in self.store_status()['connectors'] if c['id'] == MAIL['id'])
         self.assertEqual(connector['signals_24h'], 1)  # history in today is no "new" signal
@@ -392,6 +392,50 @@ class MailHistory(Base):
             found = history.get(db, 'work')
         self.assertTrue(found['done_at'])
         self.assertEqual(found['state']['skipped_rows'], {'invalid_message': 1})  # counted, never the message itself
+
+    def imap_history(self, state, kept):
+        self.first_look_over()
+        account = {**MAIL, 'service': 'imap'}
+        self.app.config['accounts'] = [account]
+        with self.store.connect() as db:
+            db.execute('INSERT INTO checkpoints(account_id,state) VALUES(?,?)', ('work', json.dumps({'mode': 'incremental', 'after': 1793350800})))
+            history.save(db, 'work', state, NOW, kept, '2026-09-01T00:00:00+00:00', state.get('token') is None, 365)
+        FakeGmail.messages = {'m1': mail(1, '2026-10-20T10:00:00+00:00'), 'm3': mail(3, '2026-02-01T10:00:00+00:00')}
+        FakeGmail.pages = {None: {'messages': [{'id': 'm1'}], 'nextPageToken': 'p2'}, 'p2': {'messages': [{'id': 'm3'}]}}
+
+    def test_an_imap_history_cut_at_the_newest_messages_is_walked_once_more(self):
+        done = {'upper': '2026-10-30T09:00:00+00:00', 'target': '2025-11-06T09:00:00+00:00', 'token': None, 'bookings': {'version': 1, 'done': True}}
+        self.imap_history(done, 5200)
+        self.store.commit_page('work', None, [a.message_event(MAIL, mail(1, '2026-10-20T10:00:00+00:00'))], record_sync=False, history=True)
+        with mock.patch.object(self.app, 'history_bookings', return_value=False):
+            self.assertTrue(self.app.history_step())
+            self.assertTrue(self.app.history_step())
+            self.assertFalse(self.app.history_step())  # once
+        self.assertEqual([r for r, _ in FakeGmail.reads], ['messages', 'messages', 'messages/m3'])  # what is here is only listed
+        with self.store.connect() as db:
+            found = history.get(db, 'work')
+        self.assertTrue(found['done_at'])
+        self.assertEqual(found['state']['bookings'], done['bookings'])
+
+    def test_a_small_imap_history_stays_done(self):
+        self.imap_history({'upper': '2026-10-30T09:00:00+00:00', 'target': '2025-11-06T09:00:00+00:00', 'token': None}, 40)
+        with mock.patch.object(self.app, 'history_bookings', return_value=False):
+            self.assertFalse(self.app.history_step())
+        self.assertEqual(FakeGmail.reads, [])
+
+    def test_a_refused_page_token_starts_from_the_top(self):
+        self.imap_history({'upper': '2026-10-30T09:00:00+00:00', 'target': '2025-11-06T09:00:00+00:00', 'token': 'gone'}, 3)
+        get = FakeGmail.get
+
+        def refusing(source, resource, params=None):
+            if (params or {}).get('pageToken') == 'gone':
+                raise a.SourceError('imap_uidvalidity_reset', 400)
+            return get(source, resource, params)
+        with mock.patch.object(FakeGmail, 'get', refusing), mock.patch.object(self.app, 'history_bookings', return_value=False):
+            for _ in range(3):
+                self.assertTrue(self.app.history_step())
+            self.assertFalse(self.app.history_step())
+        self.assertEqual(self.rows('SELECT source_id FROM events ORDER BY source_id'), [('m1',), ('m3',)])
 
     def test_outlook_reads_the_same_window(self):
         calls = []
@@ -685,7 +729,7 @@ class TeamsHistory(Base):
         self.first_look_over()
         with self.store.connect() as db:
             db.execute("INSERT INTO milestones(name,at) VALUES('first_import:teams',?)", (NOW,))
-            history.save(db, 'teams', {'chats': [], 'upper': '2026-10-29T09:00:00+00:00', 'target': '2025-11-06T09:00:00+00:00'},
+            history.save(db, 'teams', {'joined': True, 'chats': [], 'upper': '2026-10-29T09:00:00+00:00', 'target': '2025-11-06T09:00:00+00:00'},
                          NOW, 5, '2026-01-01T00:00:00+00:00', True, 365)
         seen = []
 
@@ -878,7 +922,7 @@ class AllHistory(Base):
         self.app.config['accounts'] = [WA]
         with self.store.connect() as db:
             history.choose(db, 'wa', 'all', NOW)
-            history.save(db, 'wa', {'upper': '2026-10-29T09:00:00+00:00', 'target': history.FLOOR,
+            history.save(db, 'wa', {'joined': True, 'upper': '2026-10-29T09:00:00+00:00', 'target': history.FLOOR,
                                     'cursor': '2020-01-01T00:00:00+00:00', 'span': 112}, NOW, 0, None, False, history.ALL_DAYS)
         FakeWhatsApp.rows = [wa_row(n, f'2019-12-{1 + n % 28:02d}T10:{n % 60:02d}:{n // 60 % 60:02d}Z') for n in range(app_history.WHATSAPP_LIMIT)]
         self.assertTrue(self.app.history_step())

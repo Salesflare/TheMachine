@@ -11,13 +11,14 @@ const {chromium}=await import('./browser.mjs');
 const dashboard=await dashboardPage();
 const day=n=>new Date(Date.now()-n*864e5).toISOString();
 const person={id:'person:a',kind:'person',name:'Ada Lovelace',strength:2,last_at:day(1),signals:3,ids:[],links:[],recent:[],around:[],open:{},profile:{title:'Head of procurement'}};
-let fail=true,asked=0,lang='en';
+let fail=true,asked=0,lang='en',listAnswer=null;
 const localeView=()=>({locale:'en-BE',region:'BE',language:lang,language_set:true,clock:'auto',hour12:false,auto_hour12:false,date_locale:lang==='en'?'en-US':lang+'-BE',languages:{en:'English',nl:'Nederlands'},saveable:true});
 const server=createServer(async(req,res)=>{for await(const _ of req);const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  const cat=/^\/i18n\/([a-zA-Z-]+)\.json$/.exec(url.pathname);if(cat){try{res.end(await readFile(new URL(`../i18n/${cat[1]}.json`,import.meta.url)))}catch{res.statusCode=404;res.end('{}')}return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],locale:localeView()}));return}
  if(url.pathname==='/api/graph'){const n=url.searchParams.get('node');if(n){asked++;if(fail){res.statusCode=500;res.end(JSON.stringify({error:'Something went wrong on your Machine. Try again.'}));return}res.end(JSON.stringify(person));return}
+  if(listAnswer)res.statusCode=await listAnswer;
   res.end(JSON.stringify({projects:[],people:[],quiet:[],new:[],orgs:[],whos:[],boards:[],person_names:[],project_names:[]}));return}
  res.statusCode=url.pathname.startsWith('/brand/')||url.pathname.startsWith('/assets/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -48,6 +49,13 @@ try{
   for(const end=Date.now()+20000;asked===before&&Date.now()<end;)await page.waitForTimeout(50);assert.ok(asked>before,tag);await page.waitForTimeout(200);  // and its failed answer is in
   assert.equal(await page.locator('#people-view .person-page').count(),1,`a failed quiet refresh keeps the page ${tag}`);
   await context.close()}
+ // A list on its way says Loading… under its own name, on the page's first open; the answer takes it away, an error too
+ for(const status of [200,500]){let answer;listAnswer=new Promise(r=>answer=r);lang='en';const context=await browser.newContext({viewport:{width:390,height:844},locale:'en-US'}),page=await context.newPage();
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());await page.goto(base+'#graph=orgs');
+  await page.locator('#people-view .pager-loading').waitFor();assert.equal(await page.locator('#page-head .page-title').textContent(),'Organizations','the list has its name while it loads');
+  answer(status);await page.locator('#people-view .pager-loading').waitFor({state:'detached'});
+  if(status===200)await page.locator('#people-view [data-graph-panel="orgs"]').waitFor();await context.close()}
+ listAnswer=null;
  assert.deepEqual(errors,[]);
  console.log('graph load error: a page that fails says so with Try again in the owner\'s language, Try again loads it, a quiet refresh keeps the page');
 }finally{await browser?.close();server.close()}

@@ -16,6 +16,7 @@ import error_feed
 import model_budget as b
 import models
 from machine.app import model_pacing
+from machine.app.prep_starts import owner_limit
 from seams import patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('budget_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
@@ -353,20 +354,20 @@ class Checks(unittest.TestCase):
         return card.get('preparation_hold')
 
     def test_a_queued_to_do_says_why_it_waits_and_until_when(self):
-        accepted = []
-        for n in range(4):
+        accepted, room = [], owner_limit(3)  # what the owner asked for may go some over the limit
+        for n in range(room + 1):
             sid = self.store.suggest(f'task{n}', f'Reply {n}', 'I can draft it.', [1])['id']
             self.store.decide(sid, 'accept', '', f'click{n}', 'dashboard')
             accepted.append(sid)
         self.app.config['preparation_concurrency'] = 3
         self.app.preparation_step(lambda r: {'status': 'admitted' if r['action'] == 'start' else 'pending'})
-        self.assertEqual([self.hold(s) for s in accepted[:3]], [None] * 3)  # running
-        self.assertEqual(self.hold(accepted[3]), {'why': 'busy'})  # every slot taken: starts when one finishes
+        self.assertEqual([self.hold(s) for s in accepted[:room]], [None] * room)  # running
+        self.assertEqual(self.hold(accepted[room]), {'why': 'busy'})  # every slot taken: starts when one finishes
         # A usage limit: it waits for the reset and says when
         until = int(time.time()) + HOUR
         self.app.usage_limit = {'until': until, 'at': int(time.time())}
         self.app.preparation_step(lambda r: {'status': 'pending'})
-        self.assertEqual(self.hold(accepted[3]), {'why': 'limit', 'until': until})
+        self.assertEqual(self.hold(accepted[room]), {'why': 'limit', 'until': until})
         # A slot free and no limit: no reason, it starts on this tick
         self.app.usage_limit = None
         with self.store.connect() as db:
@@ -375,9 +376,9 @@ class Checks(unittest.TestCase):
         calls = []
         self.app.preparation_step(lambda r: calls.append(r) or {'status': 'admitted' if r['action'] == 'start' else 'pending'})
         with self.store.connect() as db:
-            job_id = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (accepted[3],)).fetchone()[0]
+            job_id = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (accepted[room],)).fetchone()[0]
         self.assertEqual([c['job_id'] for c in calls if c['action'] == 'start'], [job_id])
-        self.assertIsNone(self.hold(accepted[3]))
+        self.assertIsNone(self.hold(accepted[room]))
 
     def test_a_draft_prepared_ahead_held_by_the_budget_says_so(self):
         with self.store.connect() as db:
