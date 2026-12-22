@@ -92,7 +92,7 @@ class ModelKey(unittest.TestCase):
         self.assertIsNone(said())
         self.run_it(work='review')
         self.assertEqual(said(), 'review')
-        for purpose, work, word in (('batch_review', None, 'review'), ('one_turn', 'draft', 'draft'), ('goals', None, 'other'), (None, None, 'other')):
+        for purpose, work, word in (('batch_review', None, 'review'), ('one_turn', 'draft', 'draft'), ('goals', None, 'other'), (None, None, None)):
             self.assertEqual(model_service.run(self.config, 'Say ready', purpose=purpose, work=work), 'Ready')
             self.assertEqual(said(), word)
         self.settings()

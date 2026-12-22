@@ -23,7 +23,7 @@ const word = async (sessionKey, answer) => {
   return [provider.resolveTransportTurnState({sessionId: 's1'})?.headers['X-Machine-Purpose'], asked.length];
 };
 for (const [key, said] of [[session('signals'), 'review'], [session('routine'), 'routine'], [session('profile'), 'other'],
-  [session('skills'), 'other'], ['agent:main:main', 'chat'], ['agent:main:explicit:model-run-1', 'other'], ['', 'other']])
+  [session('skills'), 'other'], ['agent:main:main', 'chat'], ['agent:main:explicit:model-run-1', undefined], ['agent:main:subagent:1', undefined], ['', undefined]])
   assert.deepEqual(await word(key), [said, 0], key);
 for (const said of ['draft', 'do_it', 'change', 'chat']) assert.deepEqual(await word(session('preparation'), async () => ({purpose: said})), [said, 1]);
 // What the app can't say, or says too late: no header, so the control plane counts it as unknown, and the run goes on

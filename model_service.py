@@ -347,7 +347,7 @@ def takes(config, model=None, thinking=None):
     return main_agent()
 
 
-# What a one-shot is for on Included AI's count, by its `purpose` (openclaw-plugin/purpose.ts has the words); the rest: other
+# What a one-shot is for on Included AI's count, by its `purpose` (openclaw-plugin/purpose.ts has the words); any other that names itself: other
 WORK = {'batch_review': 'review', 'first_pass': 'review', 'draft_check': 'do_it', 'one_turn_change': 'change', 'routine_trigger': 'routine'}
 
 
@@ -356,7 +356,7 @@ def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usag
     it used: counts and fixed words, never a text. work: its word on Included AI's count, when `purpose` can't say (WORK). A dash is a count nobody said (the CLI's and Claude Code's turns)."""
     start, used, way, status = time.monotonic(), [], [], 'error'
     try:
-        answer = _turn(config, text, model, thinking, timeout, used, purpose, on_text, asked, way, work or WORK.get(purpose, 'other'))
+        answer = _turn(config, text, model, thinking, timeout, used, purpose, on_text, asked, way, work or (WORK.get(purpose, 'other') if purpose else None))
         status = 'ok'
         return answer
     finally:
@@ -367,7 +367,7 @@ def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usag
             usage.extend(used)
 
 
-def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked, way, work='other'):
+def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked, way, work=None):
     """One model turn, as help_chat.openclaw_model_run (same arguments, same reply and errors), through the helper;
     through the CLI, once, when the helper can't take it. A Claude sign-in goes straight there: the helper's Gateway
     call never takes the Claude CLI route (claude_print.py). With the sign-in service on, a turn on the ChatGPT sign-in

@@ -1274,8 +1274,13 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         return 'change' if changing or any(str(a.get('body') or '').strip() for a in drafted) else 'chat'
 
     def run_purpose_action(self, name, args, owner_dashboard=False):
-        """What a run is for, for the count of its model calls (openclaw-plugin/purpose.ts). In memory: after a restart, unknown."""
-        return {'purpose': self.__dict__.get('run_purposes', {}).get(str(args.get('job_id') or ''))}
+        """What a run is for, for the count of its model calls (openclaw-plugin/purpose.ts): as its start said, after a restart worked out again. None when the app doesn't know the run."""
+        job_id=str(args.get('job_id') or '')
+        known=self.__dict__.get('run_purposes',{}).get(job_id)
+        if known:return {'purpose':known}
+        with self.store.connect() as db:
+            job=db.execute('SELECT p.*,s.early AS ahead FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.job_id=?',(job_id,)).fetchone()
+        return {'purpose':self.run_purpose(dict(job),self.follow_up_change_note(dict(job))) if job else None}
 
     def preparation_gateway(self, request):
         """One call to preparation-run.mjs. A start sends exactly what the first start under its run id sent

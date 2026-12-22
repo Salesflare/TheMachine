@@ -67,6 +67,21 @@ class Purpose(unittest.TestCase):
         self.assertEqual([s['job_id'][0] for s in sent if s['action'] == 'start'], ['a', 'b'])
         self.assertEqual((ask('a' * 32), ask('b' * 32), ask(None)), ({'purpose': 'do_it'}, {'purpose': None}, {'purpose': None}))
 
+    def test_after_a_restart_it_is_worked_out_again(self):
+        self.app.config['one_turn_changes'] = None
+        for draft, words, word in ((True, 'Make it shorter', 'change'), (False, 'What did they ask?', 'chat')):
+            with self.subTest(word):
+                self.setUp()
+                self.app.config['one_turn_changes'] = None
+                if not draft:
+                    self.no_draft()
+                job = self.change(said=words)[0]['job_id']
+                self.app.__dict__.pop('run_purposes', None)
+                self.assertEqual(self.app.action('run_purpose', {'job_id': job}), {'purpose': word})
+                with self.store.connect() as db:
+                    db.execute('UPDATE suggestions SET early=1 WHERE id=?', (self.sid,))
+                self.assertEqual(self.app.action('run_purpose', {'job_id': job}), {'purpose': 'draft'})
+
 
 if __name__ == '__main__':
     unittest.main()

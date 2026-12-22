@@ -12,7 +12,7 @@ export async function purposeOf(ctx: any, call: (action: string, args?: any) => 
   const key = String(ctx.sessionKey || '');
   if (key === 'agent:main:main') return 'chat';
   const kind = /^agent:main:assistant-review-(signals|routine|profile|skills|preparation)-/.exec(key)?.[1];
-  if (kind !== 'preparation') return kind ? KINDS[kind] : 'other';
+  if (kind !== 'preparation') return kind && KINDS[kind];  // any other session: no word, never a guess
   // A draft made ahead, a Do it, a change and a chat turn share one kind of session: the app knows which this run is
   let timer: any;
   const late = new Promise<any>(done => { timer = setTimeout(() => done({}), ASK_MS); });
