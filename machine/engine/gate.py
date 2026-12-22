@@ -1,38 +1,15 @@
-"""The one tool a to-do's run has, and what is checked before each call: the same tool, the same refusals and the same
-journal as the OpenClaw plugin's (openclaw-plugin/index.ts and review-recovery.ts), kept equal by
-tests/test_own_loop.py. There is no browser, shell or file tool here, so nothing to check for them."""
+"""The gate every tool call passes: decided on by the one table (tools/policy.py), written into a to-do's steps where today's
+runs are, done, and written down again. Without its yes nothing is done, and a gate that breaks allows nothing."""
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
-import run_stamp
+from machine.engine.tools import addresses, policy
+from machine.engine.tools.signals import ACTIONS, HOST, NAME, READS, TOOL  # noqa: F401 - what the engine's own tests compare with the plugin
 
-NAME = 'assistant_signals'
-ACTIONS = ('status', 'events', 'begin_analysis', 'analysis_page', 'finish_analysis', 'suggest', 'prepare', 'preparation_blocked',
-           'preparation_history', 'remember_fact', 'looks_handled', 'handoff_on_it', 'meeting_notes', 'promise', 'related', 'graph',
-           'profile_evidence', 'save_profile', 'skills_found', 'correction_sources', 'fix_source', 'bug_offer', 'mail_attachment',
-           'slack_read', 'routine_result', 'read_around', 'filter_messages', 'shop_search')
-ELSEWHERE = ('begin_analysis', 'analysis_page', 'finish_analysis', 'profile_evidence', 'save_profile', 'skills_found', 'routine_result')
-READS = ('status', 'events', 'preparation_history', 'correction_sources', 'shop_search')
-# Lookups that change nothing: those asked for in one answer run side by side (runner.py); anything else in its turn
-TOGETHER = (*READS, 'related', 'read_around', 'filter_messages')
-# Which argument tells the service whose run is asking: set here, whatever the model wrote
-BY_JOB = ('preparation_history', 'mail_attachment', 'slack_read')
-BY_RUN = ('events', 'related', 'graph', 'status', 'shop_search', 'read_around', 'filter_messages')
-STAMPED = ('suggest', 'remember_fact', 'promise', 'graph')
-HOST = ('full', '_folder', '_review_session', '_review_read', '_review_run', '_profile_session', '_skills_session', '_notes_session',
-        '_routine_session', '_owner_chat', '_prep_run', '_wait', '_held', '_session', '_run', '_released_ids')
 JOURNAL = 22_000  # bytes of one call kept in the to-do's steps
 RESULT = 60_000   # characters of one result the model gets
-
-TOOL = {'name': NAME,
-        'description': (Path(__file__).parent / 'assistant_signals.txt').read_text(encoding='utf-8').strip(),
-        'parameters': {'type': 'object', 'additionalProperties': True, 'required': ['action'], 'properties': {
-            'action': {'type': 'string', 'enum': list(ACTIONS)},
-            'args': {'type': 'object', 'additionalProperties': True, 'description': (
-                "For prepare, wait for a date with outcome:'snoozed' and snooze_until; recheck:true runs the check then. Wait for someone with "
-                "outcome:'waiting' and optional wait_until (local date/time). Only promise a check you scheduled.")}}}}
+OVER = 'This task is no longer running. End this turn.'
 
 
 class Refused(Exception):
@@ -40,76 +17,86 @@ class Refused(Exception):
 
 
 def journal(value):
-    text = json.dumps(value, ensure_ascii=False, default=str)
-    return value if len(text.encode()) <= JOURNAL else {'clipped': True, 'preview': text[:5000], 'full': 'retained session transcript'}
-
-
-def host_args(action, args, job, session):
-    """The model's arguments without any that only the host may set, and with the ones it does set."""
-    args = {k: v for k, v in args.items() if k not in HOST}
-    if action in BY_JOB or (action == 'prepare' and args.get('send_now') not in (None, False)):
-        args['job_id'] = job
-    if action in BY_RUN:
-        args['_prep_run'] = job
-    if action in ('events', 'related'):
-        args['_review_read'] = True
-    if action == 'graph':
-        args['_review_session'] = session
-    if action == 'meeting_notes':
-        args['_notes_session'] = session
-    if action in STAMPED:
-        args.update(_session=session, _run=job)
-    return args
+    text = json.dumps(value, ensure_ascii=False, separators=(',', ':'), default=str)
+    return value if len(text.encode('utf-8', 'replace')) <= JOURNAL else {'clipped': True, 'preview': text[:5000], 'full': 'retained session transcript'}
 
 
 def words(problem):
-    """A failed action as the model reads it, like the service's own endpoint says it (machine/web/handler.py): its refusals
+    """A failed step as the model reads it, like the service's own endpoint says it (machine/web/handler.py): its refusals
     are ValueErrors in words meant to be read; of anything else only the kind."""
     if isinstance(problem, KeyError) and problem.args:
         return f'Missing argument {str(problem.args[0])[:60]}: add it and call again.'
     return str(problem)[:2000] if isinstance(problem, ValueError) else f'The Machine could not do this ({type(problem).__name__}).'
 
 
-def together(name, arguments):
-    try:
-        return parsed(name, arguments)[0] in TOGETHER
-    except Refused:
-        return True
-
-
-def parsed(name, arguments):
+def parsed(arguments):
     try:
         given = json.loads(arguments or '{}')
     except ValueError:
         raise Refused('The arguments were not valid JSON. Send the call again.') from None
-    if name != NAME or not isinstance(given, dict):
-        raise Refused(f'There is no such tool. The only one is {NAME}.')
-    action = given.pop('action', None)
-    if action not in ACTIONS or action in ELSEWHERE:
-        raise Refused('That action is not for a to-do’s run.')
-    nested = given.pop('args', None)
-    return action, {**given, **(nested if isinstance(nested, dict) else {})}
+    if not isinstance(given, dict):
+        raise Refused('The arguments must be one JSON object. Send the call again.')
+    return given
 
 
-def call(app_action, job, session, call_id, name, arguments):
-    """One tool call of the model's: checked, journaled, run, journaled again. Returns the text the model gets."""
+def seen(run):
+    """The addresses this run read: what it was told, its session's earlier results, and each result as it comes. The
+    messages in what it was told count too, as they do in the plugin (outbound-urls.ts notePrompt)."""
+    if getattr(run, 'seen', None) is None:
+        read, asked = addresses.Seen(), {}
+        read.prompt(*run.told)
+        for item in getattr(run, 'before', ()):
+            if item.get('type') == 'message' and item.get('role') == 'user':
+                read.prompt(item.get('text'))
+            elif item.get('type') == 'call':
+                asked[item.get('id')] = item
+            elif item.get('type') == 'result' and item.get('call') in asked:
+                call = asked[item['call']]
+                read.result(call['name'], call.get('arguments'), opened(item.get('output')))
+        run.seen = read
+    return run.seen
+
+
+def opened(text):
+    """A result as the tool gave it: its addresses and the page it came from are read from the fields."""
     try:
-        action, args = parsed(name, arguments)
-        step = {'job_id': job, 'call_id': call_id}
-        admitted = app_action('preparation_tool_intent', {**step, 'tool': NAME, 'tool_action': action,
-                                                          'params': journal({'action': action, 'args': args}), 'read_only': action in READS})
-        if not admitted.get('active') or admitted.get('refused'):
-            raise Refused(str(admitted.get('refused') or admitted.get('reason') or 'This task is no longer running. End this turn.'))
+        return json.loads(text)
+    except (TypeError, ValueError):
+        return text
+
+
+def call(run, call_id, name, arguments, tool):
+    """One call of the model's to a tool (a module of machine/engine/tools; None: no such tool). Returns the text it gets."""
+    kind, step = run.kind.name, {'job_id': run.job, 'call_id': call_id}
+    writes = policy.RULES[kind].journal
+    try:
+        if tool is None:
+            raise Refused(f'There is no tool {name[:60]}. You have: {", ".join(run.kind.tools)}.')
+        params = parsed(arguments)
+        said = policy.load(run.config_path, run.config).decide(kind, name, params, seen(run))
+        if said.refused:
+            raise Refused(said.refused)
+        if writes:
+            action = params.get('action')
+            admitted = run.act('preparation_tool_intent', {**step, 'tool': policy.plain_name(name), 'tool_action': action if isinstance(action, str) else None,
+                                                           'params': journal(params), **said.marks})
+            if not admitted.get('active') or admitted.get('refused'):
+                raise Refused(str(admitted.get('refused') or admitted.get('reason') or OVER))
+            if said.awaited:
+                params['timeoutSeconds'] = policy.command_seconds(kind, params, admitted.get('ahead') is True)
+        elif said.awaited:
+            params['timeoutSeconds'] = policy.command_seconds(kind, params, True)
+        if getattr(run, 'stopped', False):  # stopped while this was decided
+            raise Refused(OVER)
     except Refused as refused:
         return json.dumps({'error': str(refused)}, ensure_ascii=False)
-    error, result = None, None
+    error = None
     try:
-        sent = host_args(action, args, job, session)
-        with run_stamp.bound(sent):
-            result = app_action(action, sent)
-        text = json.dumps(result, ensure_ascii=False, default=str)
+        text = tool.do(run, name, params)
+        run.seen.result(name, params, opened(text))
     except Exception as problem:  # noqa: BLE001 - a failed step is the model's to work with, never the end of the run
         error = words(problem)
         text = json.dumps({'error': error}, ensure_ascii=False)
-    app_action('preparation_tool_result', {**step, 'result': journal({'content': [{'type': 'text', 'text': text}]}) if error is None else None, 'error': error})
+    if writes:
+        run.act('preparation_tool_result', {**step, **({'result': None, 'error': error[:2000]} if error else {'result': journal({'content': [{'type': 'text', 'text': text}]})})})
     return text if len(text) <= RESULT else text[:RESULT] + '\n[… cut here: ask for less at a time, or for the next page]'
