@@ -322,6 +322,11 @@ class Living(unittest.TestCase):
         with patch.object(embeddings, 'related', side_effect=AssertionError):
             self.app.living_tick('')  # the clock never asks for a vector
         self.assertEqual(self.asked, [])
+        with patch.object(embeddings, 'related', side_effect=AssertionError):  # a service named but not connected: Connect, nothing that is like it
+            self.found, got = dict(missing=True), self.say(self.new(), 'our Stripe payments', dict(ops=[dict(FIND, find='Stripe payments', terms=['quote'])]))
+            self.assertEqual(got['cannot']['why'], 'connect')
+        self.found = dict(QUOTES, sources=[1])
+        self.asked.clear()
         with patch.object(embeddings, 'related', side_effect=embeddings.EmbeddingError('timeout')):
             self.say(self.new(), 'who is unhappy', dict(ops=[dict(FIND, find='unhappy customers', terms=['quote'])]))
         self.assertNotIn('charged us twice', self.asked[1])

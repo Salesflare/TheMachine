@@ -36,7 +36,7 @@ Reply only with JSON: {"title":"short name","columns":["Firm","Price"],"rows":[[
 Every date as 2026-01-31, with a time as 2026-01-31 14:30. Title and columns in sentence case: Customer complaints. "" where DATA doesn't say, never words for that. Only facts in DATA. When DATA has only a part of what is asked,
 show that part. When ASKED names a period, or what is next, only what falls in it, counted from TODAY. sources: the ids of the messages the rows come from, at most 8.
 The sender of a meeting is who else is in it. Never write about the data itself, or that a page was visited or opened.
-When nothing in DATA is about it: {"missing":true}.
+When nothing in DATA is about it, or only something like it: {"missing":true}.
 """
 
 
@@ -182,7 +182,7 @@ def say(app, node, request, waited=False):
     filled, missed, known = [], False, shape.name_words((), [*request.split()[1:], *brands(told)])
     for op in ops:
         if op.get('find'):
-            op['found'] = look_up(app, run, op, known=known)
+            op['found'] = look_up(app, run, op, known=known, near=not by_name)  # a service that isn't connected: only messages that say so
             if not op['found']:
                 missed = True
                 cannot = cannot or (dict(why='connect', what=by_name[0]) if by_name else dict(why='data'))
@@ -365,13 +365,13 @@ def found_prompt(block, keep, messages):
                       f'Write the title, the columns and your own words in {block.get("language") or "the language of ASKED"}.'])
 
 
-def look_up(app, run, op, before=None, known=()):
+def look_up(app, run, op, before=None, known=(), near=True):
     """A table's rows from the owner's messages (FOUND), or None when they hold no answer. before: the table as it was, whose
-    columns stay. known: words that are names, which grows by the ones in the messages."""
+    columns stay. known: words that are names, which grows by the ones in the messages. near: by meaning too."""
     block = dict(find=shape.line(op['find'], 300), terms=shape.strings(op.get('terms'), 8, 60), sources=(before or {}).get('sources', []),
                  **{'from': [s for s in shape.strings(op.get('from'), 4, 40) if s in figures.RECORDS or s in talks(app)]},
                  **({'language': shape.line(op['language'], 30)} if isinstance(op.get('language'), str) and op['language'].strip() else {}))
-    messages, _ = evidence(app, block, by_meaning(app, block))
+    messages, _ = evidence(app, block, by_meaning(app, block) if near else ())
     if not messages:
         return None
     keep = dict(columns=before['columns'], names=[r[0] for r in before['rows']]) if before else None
