@@ -35,9 +35,9 @@ WAYS = {'openai-responses': 'responses', 'azure-openai-responses': 'responses', 
         'anthropic-messages': 'messages', 'ollama': 'ollama'}  # `api` in a provider entry of openclaw.json
 CHECKED = {  # what may run here, with the day and the outcome of its last check with real calls; all else stays with OpenClaw
     # A provider, or `<provider> <how its model's name begins>`; `<provider> search` and `<provider> sound` for those
+    # Not `openai`: Azure passed, but OpenAI's own address has had no real call. evals/own-loop/check_provider.py does one, for all three
     'included': '2026-12-22: ten calls on our own test Machine: plain, tools, two at once, a stop, a long stream, the cache',
     'azure': '2026-12-22: GPT-6 Luna and GPT-6.1 Terra, two tools at once and thoughts given back; through our own gateway to Azure',
-    'openai': '2026-12-22: by the Azure check, which speaks the same format; its own address has not been called yet',
     'anthropic': '2026-12-22: Haiku 5.5 on everything, Opus 5.6 on tools and thoughts, Opus 5.5 on the cache, Haiku 4.5 on tools',
     'anthropic search': '2026-12-22: one look on the web with Haiku 5.5',
     'azure search': '2026-12-22: one look on the web with GPT-6 Luna, through our own gateway to Azure',
