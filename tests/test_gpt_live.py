@@ -114,14 +114,15 @@ class Live(unittest.TestCase):
         self.app._talk.ready = None
         self.assertTrue(self.app.talk_ready())
         status = self.act('talk_status', {})
-        self.assertEqual((status['ready'], status['voices']), (True, ['marin', 'cedar', 'gleam', 'meridian']))
+        self.assertEqual((status['ready'], status['voices']), (True, ['cedar', 'marin', 'gleam', 'meridian']))
 
     def test_four_voices_for_every_language_and_the_choice_is_kept_apart(self):
         for language in locale_prefs.LANGUAGE_TABLE:
             offered = voice_input.live_voices(language)
             self.assertEqual(len(set(offered)), 4, language)
             self.assertFalse(set(offered) & {'senda', 'lino', 'sandeul', 'bailin', 'tanyang'})   # refused on Azure
-        self.assertEqual(self.act('talk_start', {'suggestion_id': SID})['voice'], 'marin')
+        self.assertEqual(self.act('talk_start', {'suggestion_id': SID})['voice'], 'cedar')
+        self.assertEqual(self.act('voice_prefs', {'talk_voice': 'marin'})['talk']['voice'], 'marin')   # one they picked stays
         saved = self.act('voice_prefs', {'talk_voice': 'gleam'})
         self.assertEqual((saved['talk']['voice'], saved['talk_voice']), ('gleam', 'gleam'))
         with self.store.connect() as db:

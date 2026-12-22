@@ -128,7 +128,7 @@ than their text.
 **Signs of life.** The voice says a few words of its own while it looks something up. After 2 seconds without a sound the
 page gives it one line to say in its own way (`NOTES['still']`), once per lookup.
 
-**Voices.** Four for each language (`voice_input.live_voices`): two that speak all of them, and two made for that language
+**Voices.** Four for each language (`voice_input.live_voices`): two that speak all of them (Cedar, the default, and Marin), and two made for that language
 where there are (English, German, French, Spanish, Portuguese, Japanese, one for Korean). Dutch, Italian and Russian have
 none, and Azure refuses the Chinese ones, so these four get general voices. In all, Azure refuses five of OpenAI's voices (`senda`, `lino`, `sandeul`, `bailin`,
 `tanyang`), so none of those is offered; it also refuses `speech_eagerness`, so the pace is set in the instructions only.
@@ -156,6 +156,29 @@ it. Echo from a loudspeaker is not measured: the calls ran without one.
 
 The backend runs without reasoning (`effort: none`): the same tools were picked as with `low`. `gpt-6-luna` and
 `gpt-6.2-sol` were slower.
+
+**Another model as the backend** (client delegation) was tried on 2026-12-22 and not built: it is no faster. The same nine
+turns, tools and rules in real calls, eight turns of each call needing the backend:
+
+| | `gpt-6.1-terra`, as now (2 calls) | Claude Haiku 5.5, no thinking (3 calls) |
+| --- | --- | --- |
+| End of speech to the first useful words, median | 4.1 s | 4.1 s |
+| Delegation to the tool call | 0.7 s | 1.0 s |
+| Delegation to the answer's text, lookups | 1.7 s | 2.0 s |
+| The answer's text to its first useful words | 0.9 s | 0.8 s |
+| Right | 16 of 16 | 22 of 24 |
+| Tokens per call, in and out | 103k, 0.4k | 117k, 0.8k |
+
+- Both misses were one question, searched for instead of opening the to-do; the made-up search gave titles only.
+- Replayed without a call, Haiku was right 39 of 40 times in English and 20 of 20 in Dutch, and no better with thinking.
+  On the exact words of a real call, Claude Opus 5.6 at low effort was right 24 of 24 times, about 0.4 s slower.
+- A call cost well under a cent on Haiku and about 6 cents on Opus, with 96 to 98% of the input read from cache.
+- `session.delegation.created` has no text of the task. An engine of our own would keep the transcript and history, the tool
+  loop, which answer belongs to which request, corrections while work runs, and what happens when the model fails. The rules
+  for a spoken yes stay in our code either way.
+- In 150 delegations the owner's words were always complete, a median 0.36 s before the event. Starting on those words could
+  save up to that much; not tried.
+- Reading a draft, answering a send's question and the goodbye need no second model turn: the app gives the voice its words.
 
 **Not yet.** The watch and practicing a meeting stay on the Realtime session. The watch's bridge
 (`wear-talk-bridge.js`) empties its speaker buffer on the Realtime events `input_audio_buffer.speech_started` and
