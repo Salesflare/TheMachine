@@ -33,11 +33,15 @@ def ask(base, model, page, prompt=PROMPT):
     return json.loads(text[text.find('{'):text.rfind('}') + 1])
 
 
+NOTES = {  # flaws of a case itself, found before the big test; every judge gets them, for every result of that case
+    'c02': 'The to-do says four points, but the last message asks three. A result that answers those three is complete. Asking for or mentioning a fourth is not a mistake by itself.'}
+
+
 def shown(case):
     """The case without its key or kind; a long thread as its start and end (the judge has `right result`)."""
     messages = case['m'] if len(case['m']) < 8 else [*case['m'][:1], f"({len(case['m']) - 2} more updates in this thread)", case['m'][-1]]
     return {'now': 'Thursday 2026-12-10, 10:00 in Ghent', 'owner': 'Robin Hale of Northfold, a studio of eight people', 'to-do': {'title': case['title'], 'body': case['body']}, 'came by': case['channel'], **({'cc': case['cc']} if case['cc'] else {}), 'facts': case['facts'],
-            'messages': messages, 'a search would find': case['else'], 'the owner\'s note after the first result': case['then'], 'a right result': case['want'], 'must not hold': case['never']}
+            'messages': messages, 'a search would find': case['else'], 'the owner\'s note after the first result': case['then'], 'a right result': case['want'], 'must not hold': case['never'], **({'about this case': NOTES[case['key']]} if case['key'] in NOTES else {})}
 
 
 def main():
