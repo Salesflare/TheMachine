@@ -3,7 +3,7 @@
 its tools/list. The hosted service answers an AI with this file while a Machine is off (a trial that ended, say), so the
 AI keeps the tools and their cards. It copies the file as data and never runs this code.
 
-    python3 scripts/ai_tools.py          # after changing a tool; tests/test_ai_tools_file.py fails until then
+    python3 scripts/ai_tools.py          # after changing a tool; tests/test_ai_apps.py fails until then
 
 The list is ChatGPT's, the longest: it has the tools only a card calls, which are marked as not for the model."""
 import json

@@ -17,6 +17,7 @@ from unittest.mock import Mock, patch
 from pinned import pinned
 from machine.owner_error import OwnerError
 from machine.store import decision_rows
+from scripts import ai_tools
 from test_ai_access import Base, HOST, LISTED, MODERN_META, a
 
 CHATGPT = 'https://chatgpt.com/connector_platform_oauth_redirect'
@@ -231,6 +232,12 @@ class Dispatch(unittest.TestCase):
         self.assertIn('<main id="app"', ask('resources/read', {'uri': uris[0]})['result']['contents'][0]['text'])
         self.assertEqual(ai_access._capabilities(None, providers)['resources'], {'listChanged': False})
         self.assertNotIn('resources', ai_access._capabilities(None, ()))
+
+
+class HostedFile(unittest.TestCase):
+    def test_it_is_what_a_connected_ai_gets(self):
+        self.assertEqual(ai_tools.compared(ai_tools.FILE.read_text(encoding='utf-8')), ai_tools.compared(ai_tools.make()),
+                         'ai_tools.json is behind the tools: run python3 scripts/ai_tools.py and commit the file')
 
 
 class Page(unittest.TestCase):

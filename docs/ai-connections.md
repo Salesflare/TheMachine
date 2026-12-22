@@ -732,7 +732,7 @@ spec 2026-01-26), which both run (`ai_apps.py`). **On by default; `"ai_apps": fa
   budget in `dashboard/budgets.json` (`apps`), at most 40 KB.
 - **While a hosted Machine is off** the hosted service answers with `ai_tools.json`: the capabilities and tools listed
   here, copied as data. After changing a tool, run `python3 scripts/ai_tools.py` and commit the file
-  (`tests/test_ai_tools_file.py` says when).
+  (`tests/test_ai_apps.py` says when).
 - **The link.** A tool whose result an app draws gets `_meta.ui.resourceUri` in `tools/list`, plus ChatGPT's alias
   `openai/outputTemplate`, `openai/widgetAccessible` and its two short status lines. The page's `_meta.ui` asks for a
   border and names no domains in its CSP (the standard's default: nothing loads). Its frame's domain is the AI's: for
