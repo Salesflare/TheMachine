@@ -1,5 +1,6 @@
 """One-shot calls in our own engine (machine/engine/kinds/once.py), and the program's host: what goes to the provider, what is
 left to the other ways, what is never asked twice, and an engine that isn't there or keeps ending."""
+import base64
 import json
 import sys
 import threading
@@ -13,7 +14,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import help_chat  # noqa: E402
 import model_key  # noqa: E402
 import model_service  # noqa: E402
-from machine.engine import host, kinds  # noqa: E402
+from machine.engine import host, kinds, route  # noqa: E402
 from machine.engine.kinds import once  # noqa: E402
 from model_direct import Down  # noqa: E402
 import test_own_loop  # noqa: E402
@@ -51,6 +52,27 @@ class OnceTest(test_own_loop.Base):
         self.assertEqual(fake.asked, [])
         self.assertFalse(once.takes({**self.config, 'own_loop': False}))
         self.assertIsNone(kinds.of('once'))  # no request of the app's can start one as a run
+
+    def test_a_picture(self):
+        """To a model that is known to see; else nothing is sent and today's way reads it."""
+        fake = FakeModel([says('A receipt.')])
+        with self.assertRaisesRegex(Down, '^images$'):
+            self.ask(fake, images=[(b'a photo', 'image/jpeg')])
+        self.assertEqual(fake.asked, [])
+        with mock.patch.object(once.models, 'takes_images', lambda config, ref: ref == 'included/fake-model'):
+            self.assertEqual(self.ask(fake, images=[(b'a photo', 'image/jpeg')]), 'A receipt.')
+        self.assertEqual([part.get('image_url') for part in fake.asked[0]['input'][0]['content']], [None, 'data:image/jpeg;base64,' + base64.b64encode(b'a photo').decode()])
+
+    def test_a_look_on_the_web(self):
+        """Only where a provider's own search was checked with real calls, and only when asked for."""
+        fake = FakeModel([says('Found.')], [says('Yes.')])
+        with self.assertRaisesRegex(Down, '^search$'):
+            self.ask(fake, search=True)
+        self.assertEqual(fake.asked, [])
+        with mock.patch.dict(route.CHECKED, {'included search': 'a test'}):
+            self.assertEqual(self.ask(fake, search=True), 'Found.')
+            self.assertEqual(once.run(self.config, 'And?', engine=self.engine), 'Yes.')
+        self.assertEqual([sent.get('tools') for sent in fake.asked], [[{'type': 'web_search'}], None])
 
     def test_a_refusal_goes_on_elsewhere_and_a_limit_rests(self):
         fake = FakeModel(503, [says('x')])
