@@ -61,6 +61,7 @@ try{
   const text=await page.locator('.promise-page').innerText();
   for(const want of ['Send the written recap','Promised to Wren Fairhaven · due','Open','Came from','Pilot call Tuesday','About','Harborline pilot','To-do','Send Wren the pilot recap','History','Promised to Wren Fairhaven in an email','Noted by a check','Date moved to'])
    assert.ok(text.includes(want),'the page shows '+want);
+  assert.ok(await page.locator('.promise-page .ge-day').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize)<14),'the day over its message is a small line, as on a timeline');
   // Its card is a link, never the page itself; the message opens in its app; people and the project open their pages
   assert.equal(await page.locator('.promise-card a').getAttribute('href'),'#card='+'a'.repeat(16));
   assert.equal(await page.locator('.promise-page a[target="_blank"]').getAttribute('href'),page7.source[0].source_url);

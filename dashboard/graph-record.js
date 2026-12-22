@@ -52,7 +52,8 @@ const relLine=n=>{const gap=n.quiet?'Gone quiet':n.usual_gap_days?talkEvery(n.us
  return parts.length?html`${parts.map((x,i)=>html`${i?' · ':''}${x}`)}`:''};
 // Phones and emails as the server lists them (the messages', less what the owner took off, plus what they added).
 const personContacts=n=>({phones:n.phones||(n.ids||[]).filter(i=>/^\+\d/.test(i)).map(value=>({value,by:'messages'})),emails:n.emails||(n.ids||[]).filter(i=>i.includes('@')).map(value=>({value,by:'messages'}))});
-const breakable=t=>html`${String(t).split('@').map((x,i)=>i?html`@<wbr>${x}`:x)}`;
+// An address or website breaks after its @ or before a dot, not inside a word
+const breakable=t=>html`${(String(t).match(/@|[^@.]+|\.[^@.]*/g)||[]).map((x,i,all)=>i&&(x[0]==='.'||all[i-1]==='@')?html`<wbr>${x}`:x)}`;
 const kv=(k,v,acts='',cls='')=>html`<div class="kv${cls?' '+cls:''}"><span class="k">${k}</span><span class="v">${v}</span>${acts?html`<span class="acts">${acts}</span>`:''}</div>`;
 const copyBtn=(t,what)=>html`<button type="button" class="ghost" data-copy-command="${t}" aria-label="Copy ${what}">Copy</button>`;
 // Hide opaque IDs in Edit too; the existing defaultValue check keeps an untouched field, and clearing it still works.
