@@ -32,6 +32,7 @@ from pathlib import Path
 import claude_print
 import help_chat
 import model_direct
+import model_key
 from machine.model_usage import node_bin, node_env
 
 ROOT = Path(__file__).resolve().parent
@@ -347,18 +348,27 @@ def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usag
     """One model turn, as help_chat.openclaw_model_run (same arguments, same reply and errors), through the helper;
     through the CLI, once, when the helper can't take it. A Claude sign-in goes straight there: the helper's Gateway
     call never takes the Claude CLI route (claude_print.py). With the sign-in service on, a turn on the ChatGPT sign-in
-    goes straight to it first (model_direct.py), and this way only when that one did not send it. A caller that passes
+    goes straight to it first (model_direct.py), and this way only when that one did not send it; with `direct_key_calls`
+    so does one on Included AI or an API key (model_key.py). A caller that passes
     a list as `usage` gets what an answered turn used added to it (counted): the helper's and the sign-in service's
     turns say it, a CLI turn doesn't. `purpose` (a fixed name: batch_review, first_pass, ...) gives a sign-in service
     turn its Machine's prompt cache key for that purpose (model_direct.cache_key); the helper's and the CLI's turns keep
     OpenClaw's own, a new session each: the Gateway's `agent` call takes no cache key apart from its session, and a
     session used again could carry its earlier turns into the next. `on_text` gets the text so far while it is written, on
-    the sign-in service's turns only: the other ways answer at once."""
+    the turns that go straight to the provider only: the other ways answer at once."""
     if model_direct.takes(config, model):
         start = time.monotonic()
         try:
             return model_direct.run(config, text, model, thinking, timeout=timeout, usage=usage, purpose=purpose,
                                     **({'on_text': on_text} if on_text else {}))
+        except model_direct.Down:
+            timeout = float(timeout) - (time.monotonic() - start)
+            if timeout < CLI_MIN_SECONDS:
+                raise late(timeout) from None
+    if model_key.takes(config, model):  # Included AI or an API key, straight to the provider
+        start = time.monotonic()
+        try:
+            return model_key.run(config, text, model, thinking, timeout=timeout, usage=usage, on_text=on_text)
         except model_direct.Down:
             timeout = float(timeout) - (time.monotonic() - start)
             if timeout < CLI_MIN_SECONDS:
