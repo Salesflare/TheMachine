@@ -5,6 +5,7 @@ import datetime as dt
 import hashlib
 import logging
 import queue
+import socket
 import threading
 import time
 from pathlib import Path
@@ -12,6 +13,7 @@ from pathlib import Path
 import timeutil
 from machine import feature_flags
 from machine.engine import finish, host, kinds, sessions, tools
+from machine.engine.kinds import rules
 from machine.engine.route import route
 from machine.store import model_use, runtime_items
 
@@ -33,7 +35,8 @@ def instructions(config, now, kind=kinds.KINDS['preparation']):
         return f'\n\n## {heading}\n' + (text if len(text) <= limit else text[:limit] + '\n[…shortened]')
     workspace = Path((config or {}).get('openclaw_workspace') or Path.home() / '.openclaw' / 'workspace').expanduser()
     parts = {'PREPARATION.md': (ROOT / 'PREPARATION.md', 'Preparation rules', 30_000), 'USER.md': (workspace / 'USER.md', 'About the owner (USER.md)', OWNER_LIMIT)}
-    return kind.who + ''.join(part(*parts[name]) for name in kind.parts) + f'\n\nToday is {now:%A %Y-%m-%d} ({now.tzname()}).'
+    has = {tool['name'] for tool in tools.tools_for(kind)}
+    return kind.who + ''.join(rules.fitting(part(*parts[name]), has) if name == 'PREPARATION.md' else part(*parts[name]) for name in kind.parts) + f'\n\nToday is {now:%A %Y-%m-%d} ({now.tzname()}).'
 
 
 class Run:
@@ -67,6 +70,9 @@ class Runner:
             return request.get('job_id') in self.runs or self.ran(request.get('job_id'))
         return (feature_flags.on(self.app.config, FLAG) and kinds.of(request.get('kind')) is not None and not request.get('attachments')
                 and self.route(request) is not None)
+
+    def tool_names(self, request):
+        return {tool['name'] for tool in tools.tools_for(kinds.of(request.get('kind')))}
 
     def ran(self, job):
         with self.app.store.connect() as db:
@@ -118,7 +124,7 @@ class Runner:
         told = {'route': way.told(), 'session': session,
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind), 'items': run.kept.items(), 'tools': tools.tools_for(kind),
                 'message': message,
-                'cache_key': 'todo-' + hashlib.sha256(session.encode()).hexdigest()[:32], 'seconds': kind.seconds, 'rounds': kind.rounds,
+                'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': kind.seconds, 'rounds': kind.rounds,
                 'last': kind.last, 'fold': kind.fold, 'stream': kind.stream}
         self.engine.start(run.job, told, lambda said: self.hear(run, said))
         run.times.setdefault('handed', time.monotonic())

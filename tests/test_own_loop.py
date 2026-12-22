@@ -5,6 +5,7 @@ import dataclasses
 import datetime as dt
 import http.server
 import json
+import os
 import re
 import sqlite3
 import subprocess
@@ -22,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import engine_program  # noqa: E402
 from machine.engine import gate, host, kinds, runner  # noqa: E402
+from machine.engine.kinds import rules  # noqa: E402
 from machine.engine.route import Route, route  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
 
@@ -158,7 +160,7 @@ class LoopTest(Base):
     def test_only_what_a_run_may_do(self):
         shell = {**calls('events', 1), 'name': 'exec'}
         broken = {**calls('events', 5), 'arguments': '{"action":'}
-        fake = FakeModel([shell, calls('decide', 2, choice='complete'), calls('save_profile', 3), calls('routine_result', 4), broken], [says('Stopped.')])
+        fake = FakeModel([shell, calls('decide', 2, choice='complete'), calls('skills_found', 3), calls('routine_result', 4), broken], [says('Stopped.')])
         self.go(fake)
         self.assertEqual(self.ran(), [])
         for item in fake.asked[1]['input'][-5:]:
@@ -420,6 +422,36 @@ class LoopTest(Base):
         rules = (ROOT / 'openclaw-plugin/review-recovery.ts').read_text(encoding='utf-8')
         reads = re.search(r"name!=='assistant_signals' \|\| \[(.*?)\]", rules).group(1)
         self.assertEqual(re.findall(r"'([a-z_]+)'", reads), list(gate.READS))
+
+
+class StartMessage(unittest.TestCase):
+    def test_the_same_rules_first_and_only_for_tools_it_has(self):
+        """Two to-dos share the long start of their message (the model's prompt cache); this job, its ids and the time come after."""
+        from machine.app import preparation
+        said = [preparation.preparation_prompt({'job_id': c * 32, 'suggestion_id': c * 16}, fact, {}, tools={'assistant_signals'}) for c, fact in (('a', ''), ('b', 'Robin has 14 chairs.'))]
+        shared = os.path.commonprefix(said)
+        self.assertGreater(len(shared), 12_000)
+        self.assertNotIn('it is now', shared)
+        for text, own in zip(said, 'ab'):
+            self.assertIn(f'suggestion_id={own * 16}, job_id={own * 32}', text)
+            self.assertNotIn('assistant_browser_step', text)
+        self.assertIn('assistant_browser_step', preparation.preparation_prompt({'job_id': 'a' * 32, 'suggestion_id': 'a' * 16}, '', {}))
+
+
+    def test_rules_only_for_tools_it_has(self):
+        whole = (runner.ROOT / 'PREPARATION.md').read_text()
+        lines = whole.split('\n')
+        for part in rules.PARTS:
+            self.assertEqual(lines.count(part), 1, part)
+        for begin in rules.LINES:
+            self.assertEqual(sum(line.startswith(begin) for line in lines), 1, begin)
+        self.assertEqual(rules.fitting(whole, {'browser', 'exec'}), whole)
+        less = rules.fitting(whole, {'assistant_signals'})
+        self.assertLess(len(less), len(whole) - 5000)
+        left_out = [line for line in lines if line and line not in less.split('\n')]
+        self.assertFalse([line for line in left_out if line.startswith('## ') and line != '## Browser'], left_out)
+        for stays in ('## Authority', '## Get it right the first time', '### The last step: Submit, Pay, Book…', '- When the step posts a message', '## Saving'):
+            self.assertIn('\n' + stays, less)
 
 
 class RunnerTest(Base):
