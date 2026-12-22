@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS runtime_runs(
   status TEXT,error TEXT);
 CREATE INDEX IF NOT EXISTS runtime_runs_session ON runtime_runs(session);'''
 KEEP_DAYS = 30
+FOLD = 2  # `folded` of what a fold wrote: in view; 1: replaced by it, out of view
 LOST = 'Interrupted before its result was known. Check what is there now before doing it again.'
 
 
@@ -58,7 +59,7 @@ class Record:
         """The session so far. A call whose result never came (the app stopped in the middle) gets one that says so:
         the API refuses a call without."""
         with self.connect() as db:
-            items = [json.loads(row[0]) for row in db.execute('SELECT item FROM runtime_items WHERE session=? AND folded=0 ORDER BY id', (self.session,))]
+            items = [json.loads(row[0]) for row in db.execute('SELECT item FROM runtime_items WHERE session=? AND folded<>1 ORDER BY id', (self.session,))]
         answered = {i['call'] for i in items if i.get('type') == 'result'}
         out = []
         for item in items:
@@ -68,12 +69,13 @@ class Record:
         return out
 
     def left(self):
-        """Of this run, still in view: (its items, the calls among them without a result, when the last was kept)."""
+        """Of this run, still in view: (its items, the calls among them without a result, when the last was kept, and the items
+        since its last fold: what a fold kept can be an earlier run's, its finished save too, so it never says how this one ended)."""
         with self.connect() as db:
-            rows = db.execute('SELECT item,at FROM runtime_items WHERE run_id=? AND folded=0 ORDER BY id', (self.run_id,)).fetchall()
+            rows = db.execute('SELECT item,at,folded FROM runtime_items WHERE run_id=? AND folded<>1 ORDER BY id', (self.run_id,)).fetchall()
         items = [json.loads(row[0]) for row in rows]
         answered = {i['call'] for i in items if i.get('type') == 'result'}
-        return items, [i for i in items if i.get('type') == 'call' and i['id'] not in answered], rows[-1][1] if rows else None
+        return items, [i for i in items if i.get('type') == 'call' and i['id'] not in answered], rows[-1][1] if rows else None, [i for i, row in zip(items, rows) if not row[2]]
 
     def add(self, items):
         with self.connect() as db:
@@ -83,14 +85,14 @@ class Record:
         """These items in the place of everything so far (engine/src/run.rs fold)."""
         with self.connect() as db:
             db.execute('UPDATE runtime_items SET folded=1 WHERE session=?', (self.session,))
-            self._write(db, items)
+            self._write(db, items, FOLD)
 
-    def _write(self, db, items):
+    def _write(self, db, items, folded=0):
         if self.began and not db.execute('SELECT 1 FROM runtime_items WHERE run_id=? LIMIT 1', (self.run_id,)).fetchone():
             return  # deleted while it ran: what this run still says may repeat it
         self.began = True
-        db.executemany('INSERT INTO runtime_items(session,run_id,item,at) VALUES(?,?,?,?)',
-                       [(self.session, self.run_id, journal_scrub.dumps(db, item, keep=('id', 'call', 'type', 'name'), ensure_ascii=False), self.now())
+        db.executemany('INSERT INTO runtime_items(session,run_id,folded,item,at) VALUES(?,?,?,?,?)',
+                       [(self.session, self.run_id, folded, journal_scrub.dumps(db, item, keep=('id', 'call', 'type', 'name'), ensure_ascii=False), self.now())
                         for item in items if item.get('type') != 'thought'])
 
 

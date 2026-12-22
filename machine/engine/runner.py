@@ -145,13 +145,13 @@ class Runner:
         if not kind:
             return None
         run = self.run(job, row['session'], kind)
-        items, waiting, at = run.kept.left()
+        items, waiting, at, since = run.kept.left()
         if row['status'] == 'lost':
             return None
         if row['status']:
             run.end({'status': row['status'], 'error': row['error']})
-        elif not waiting and self.answered(run, items):
-            self.over(run, self.answered(run, items))
+        elif not waiting and self.answered(run, since):
+            self.over(run, self.answered(run, since))
         else:
             run.way = self.route(row)
             ended = {}
@@ -254,7 +254,7 @@ class Runner:
         its end when it had ended, None when it is lost."""
         try:
             run.kept.add([{'type': 'result', 'call': i['id'], 'output': run.outputs.get(i['id'], sessions.NOT_DONE)} for i in run.kept.left()[1]])
-            ended = self.answered(run, run.kept.left()[0])
+            ended = self.answered(run, run.kept.left()[3])
             if ended:
                 return {'type': 'done', **ended}
             self.again(run)

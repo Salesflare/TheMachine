@@ -472,6 +472,24 @@ class RunnerTest(Base):
         self.assertTrue(again.takes({'action': 'status', 'job_id': self.job}))
         self.assertEqual(again.handle({'action': 'status', 'job_id': self.job})['status'], 'ok')  # as its record says, after a restart
 
+    def test_an_earlier_save_kept_by_a_fold_is_not_the_end_of_this_run(self):
+        """The app ended just after a long chat was folded: the last step kept is the save of the run before."""
+        fake = FakeModel([says('Changed as you asked.')])
+        save, kind = json.dumps({'action': 'prepare', 'args': {}}), kinds.KINDS['preparation']
+        later = lambda: dt.datetime.now(dt.timezone.utc).isoformat()  # noqa: E731
+        with self.connect() as db:
+            runtime_items.open_run(db, self.job, 'c' * 32, kind.name, None, None, later())
+        kept = runtime_items.Record(self.connect, 'c' * 32, self.job, later)
+        steps = [{'type': 'message', 'role': 'user', 'text': 'Make it shorter'}, {'type': 'message', 'role': 'user', 'text': 'Your notes of the work so far: …'},
+                 {'type': 'call', 'id': 'call_0', 'name': gate.NAME, 'arguments': json.dumps({'action': 'events'})}, {'type': 'result', 'call': 'call_0', 'output': '{}'},
+                 {'type': 'call', 'id': 'call_1', 'name': gate.NAME, 'arguments': save}, {'type': 'result', 'call': 'call_1', 'output': '{"status": "prepared"}'}]
+        kept.add(steps[:1])
+        kept.fold(steps)
+        self.assertEqual(kept.items(), steps)
+        runs = runner.Runner(self.app(fake), self.engine)
+        self.assertEqual(self.wait(runs)['status'], 'ok')
+        self.assertEqual(len(fake.asked), 1)  # it went on, and only then ended
+
     def test_what_stays_with_openclaw(self):
         fake = FakeModel()
         start = {'action': 'start', 'job_id': self.job, 'message': 'Do it'}
