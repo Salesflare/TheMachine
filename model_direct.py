@@ -264,6 +264,30 @@ def _answer(response, deadline, said=None, on_text=None):
     raise ValueError('ended before response.completed')
 
 
+def finish(response, deadline, ref, usage=None, on_text=None):
+    """The answer of a call that was taken, read whole (_answer), here and in model_key.run. Down when it failed before any of
+    it came; else, once it has begun, Unavailable: never sent again. ref: (provider, model), for what it says it used."""
+    said = {}
+    try:
+        with response:
+            answer = _answer(response, deadline, said, on_text)
+    except _Refused as refused:
+        raise Down(f'refused_{refused}') from None  # failed before any of the answer: OpenClaw's path takes it
+    except (socket.timeout, TimeoutError):
+        raise too_long() from None
+    except (OSError, ValueError, AttributeError, http.client.HTTPException):  # IncompleteRead, a broken stream
+        raise gone() from None
+    if not answer:
+        raise gone()
+    if usage is not None and said:
+        usage.append({**dict(zip(('provider', 'model'), ref)), **said})
+    return answer
+
+
+def gone():
+    return Unavailable(t('Help can’t reach your model right now.'))
+
+
 def run(config, text, model=None, thinking=None, timeout=120, opener=urllib.request.urlopen, url=None, now=time.time, usage=None,
         purpose=None, on_text=None):
     """One turn's reply text. Raises Down (not sent, or not answered: OpenClaw's path) or help_chat's Unavailable
@@ -289,19 +313,5 @@ def run(config, text, model=None, thinking=None, timeout=120, opener=urllib.requ
     except urllib.error.URLError as error:  # urllib wraps the connect and send: OpenAI never had the whole turn
         raise Down(type(error.reason).__name__) from None
     except (OSError, http.client.HTTPException):  # sent, then the connection dropped before a status: never again
-        raise Unavailable(t('Help can’t reach your model right now.')) from None
-    said = {}
-    try:
-        with response:
-            answer = _answer(response, deadline, said, on_text)
-    except _Refused as refused:
-        raise Down(f'refused_{refused}') from None  # failed before any of the answer: OpenClaw's path takes it
-    except (socket.timeout, TimeoutError):
-        raise too_long() from None
-    except (OSError, ValueError, AttributeError, http.client.HTTPException):  # IncompleteRead, a broken stream
-        raise Unavailable(t('Help can’t reach your model right now.')) from None
-    if not answer:
-        raise Unavailable(t('Help can’t reach your model right now.'))
-    if usage is not None and said:
-        usage.append({**dict(zip(('provider', 'model'), chatgpt_ref(config, model) or ())), **said})
-    return answer
+        raise gone() from None
+    return finish(response, deadline, chatgpt_ref(config, model) or (), usage, on_text)
