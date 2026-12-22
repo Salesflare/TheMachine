@@ -50,6 +50,25 @@ class Context(unittest.TestCase):
         self.assertFalse(both.broken)
         self.assertEqual(len(sent), 1)
 
+    def test_a_slow_search_in_email_files_does_not_hold_the_start(self):
+        go, sent = threading.Event(), []
+        self.addCleanup(go.set)
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        with patch.object(prep_context, 'FILES_WAIT', 0.1), patch('attachment_passages.prep_lines', lambda *a: go.wait(30) and 'FILE LINES'):
+            self.app.preparation_step(lambda r: sent.append(r) or {'status': 'admitted'})
+            self.assertFalse(go.is_set())
+        self.assertIn('RELATED', sent[0]['message'])
+        self.assertIn(prep_context.FILES_LATE.strip(), sent[0]['message'])
+        self.assertNotIn('FILE LINES', sent[0]['message'])
+
+    def test_email_files_found_in_time_are_in_the_start(self):
+        sent = []
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        with patch('attachment_passages.prep_lines', lambda *a: 'FILE LINES'):
+            self.app.preparation_step(lambda r: sent.append(r) or {'status': 'admitted'})
+        self.assertIn('FILE LINES', sent[0]['message'])
+        self.assertNotIn(prep_context.FILES_LATE.strip(), sent[0]['message'])
+
     def test_a_part_that_fails_leaves_the_others(self):
         self.app.related_lines = lambda sid: 1 / 0
         self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
