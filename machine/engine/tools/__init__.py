@@ -11,16 +11,20 @@ A run here is anything with job, session (the job its session began with), kind 
   `has(name)`: whether this name is its;
   `tools(kind, owner_choices)`: what the model is told, [{'name', 'description', 'parameters'}];
   `looks(name, params)`: whether the call only looks, so it may run beside others;
-  `do(run, name, params)`: does it and returns the text the model gets; a ValueError's words go to the model."""
+  `do(run, name, params)`: does it and returns the text the model gets; a ValueError's words go to the model;
+  and, if it needs them, `over(run, blocked)`: the run is over, let go of what it held, without waiting;
+  `unwrapped(name, arguments)`: the tool really called, when the call came wrapped in another."""
 from __future__ import annotations
 
 import fnmatch
+import logging
 
 from machine.engine import gate
-from machine.engine.tools import signals
+from machine.engine.tools import commands, signals
 
 LAYER = 3
-MODULES = [signals]
+LOG = logging.getLogger(__name__)
+MODULES = [signals, commands]
 
 
 def _module(name):
@@ -37,6 +41,7 @@ def tools_for(kind, owner_choices=None):
 
 def together(run, name, arguments):
     """Whether this call only looks: it may run beside others asked for in the same answer."""
+    name, arguments = _unwrapped(name, arguments)
     module = _module(name)
     try:
         return module is None or module.looks(name, gate.parsed(arguments))
@@ -46,4 +51,22 @@ def together(run, name, arguments):
 
 def call(run, call_id, name, arguments):
     """One tool call of the model's: decided on, written down and done. Returns the text the model gets."""
+    name, arguments = _unwrapped(name, arguments)
     return gate.call(run, call_id, name, arguments, _module(name))
+
+
+def close(run, blocked=False):
+    """The run is over, for whatever reason: what its tools still hold ends too (its commands). Never raises, never waits."""
+    for module in MODULES:
+        try:
+            getattr(module, 'over', lambda *_: None)(run, blocked)
+        except Exception as error:  # noqa: BLE001 - the others still have to let go
+            LOG.error('engine tool close failed module=%s error=%s', module.__name__, type(error).__name__)
+
+
+def _unwrapped(name, arguments):
+    """The tool a call is really for, before the gate and the to-do's steps see it (a tool found by the small search)."""
+    for module in MODULES:
+        if hasattr(module, 'unwrapped'):
+            name, arguments = module.unwrapped(name, arguments)
+    return name, arguments
