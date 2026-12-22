@@ -359,6 +359,21 @@ class LoopTest(Base):
         self.assertEqual(runs.handle({'action': 'stop', 'job_id': self.job})['status'], 'aborted')
         self.assertLess(time.monotonic() - begun, 1)
 
+    def test_a_stopped_answer_is_counted_by_its_size(self):
+        """The provider bills what it read, also when it never got to say how much."""
+        fake = FakeModel([calls('events', 1)], lambda handler, body: time.sleep(5))
+        result = self.go(fake, 'Do it. ' + 'word ' * 3000, seconds=1)
+        self.assertEqual(result.status, 'timed_out')
+        self.assertGreater(result.tokens_in, 100 + 4000)
+
+    def test_each_request_only_adds_to_the_one_before(self):
+        """Otherwise the provider's cache misses, and every call of a run is paid in full (idea: nanopi's cache test)."""
+        fake = FakeModel([calls('events', 1)], [calls('events', 2)], [says('Done.')])
+        self.assertEqual(self.go(fake, 'Do it').status, 'ok')
+        for before, after in zip(fake.asked, fake.asked[1:]):
+            self.assertEqual(after['input'][:len(before['input'])], before['input'])
+            self.assertEqual([after[k] for k in ('instructions', 'tools', 'prompt_cache_key')], [before[k] for k in ('instructions', 'tools', 'prompt_cache_key')])
+
     def test_nothing_after_stop(self):
         self.slow = 0.5
         fake = FakeModel([calls('events', 1), calls('prepare', 2, body='x')])

@@ -113,6 +113,8 @@ LEFT_OUT = {
     'Do it result files kept as records (whole drafts and reports): kept by the full export': {'result_files'},
     'their parts and word index, found by later work (result_search.py): made again from result_files': {
         'result_passages', 'result_passage_state', 'result_passage_search'},
+    'what our own engine\'s memory_search finds (machine/search/recall_index.py): made again from the notes files, run_turns and talk_lines': {
+        'recall_files', 'recall_passages', 'recall_vectors', 'recall_search'},
     'the R0 eval\'s own run database, outside the data folder; it purges itself after 14 days': {
         'r0_meta', 'r0_units', 'r0_calls', 'r0_findings', 'r0_clusters', 'r0_review', 'r0_heldout', 'r0_left_out',
     },
