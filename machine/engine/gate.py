@@ -16,6 +16,8 @@ ACTIONS = ('status', 'events', 'begin_analysis', 'analysis_page', 'finish_analys
            'slack_read', 'routine_result', 'read_around', 'filter_messages', 'shop_search')
 ELSEWHERE = ('begin_analysis', 'analysis_page', 'finish_analysis', 'profile_evidence', 'save_profile', 'skills_found', 'routine_result')
 READS = ('status', 'events', 'preparation_history', 'correction_sources', 'shop_search')
+# Lookups that change nothing: those asked for in one answer run side by side (runner.py); anything else in its turn
+TOGETHER = (*READS, 'related', 'read_around', 'filter_messages')
 # Which argument tells the service whose run is asking: set here, whatever the model wrote
 BY_JOB = ('preparation_history', 'mail_attachment', 'slack_read')
 BY_RUN = ('events', 'related', 'graph', 'status', 'shop_search', 'read_around', 'filter_messages')
@@ -67,6 +69,13 @@ def words(problem):
     if isinstance(problem, KeyError) and problem.args:
         return f'Missing argument {str(problem.args[0])[:60]}: add it and call again.'
     return str(problem)[:2000] if isinstance(problem, ValueError) else f'The Machine could not do this ({type(problem).__name__}).'
+
+
+def together(name, arguments):
+    try:
+        return parsed(name, arguments)[0] in TOGETHER
+    except Refused:
+        return True
 
 
 def parsed(name, arguments):

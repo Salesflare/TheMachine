@@ -41,7 +41,7 @@ class Record:
             self._write(db, items)
 
     def fold(self, items):
-        """These items in the place of everything so far (loop.compact)."""
+        """These items in the place of everything so far (engine/src/run.rs fold)."""
         with self.connect() as db:
             db.execute('UPDATE runtime_items SET folded=1 WHERE session=?', (self.session,))
             self._write(db, items)

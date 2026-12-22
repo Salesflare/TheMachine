@@ -1,24 +1,29 @@
-"""The Machine's own agent loop (machine/runtime), against a fake model server: what it sends, what it lets a run do,
-how it stops, carries on, folds a long session and fails."""
+"""The Machine's own agent loop, whole: the engine (engine/, Rust) driven by the app's half (machine/engine) against a fake
+model server. What it sends, what it lets a run do, how it stops, carries on, folds a long session and fails."""
+import contextlib
 import datetime as dt
 import http.server
 import json
 import re
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import threading
 import time
 import types
 import unittest
+import uuid
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-from machine.runtime import gate, loop, model, record, runner  # noqa: E402
-from machine.runtime.route import Route, route  # noqa: E402
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+import engine_program  # noqa: E402
+from machine.engine import gate, host, record, runner  # noqa: E402
+from machine.engine.route import Route, route  # noqa: E402
 
-JOB, SESSION = 'a' * 32, 'b' * 32
+SESSION = 'b' * 32
 
 
 def says(text):
@@ -69,13 +74,23 @@ class FakeModel:
 
 
 class Base(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.program = engine_program.built()
+        if not cls.program:
+            raise unittest.SkipTest('no Rust here')
+        cls.engine = host.Host([cls.program])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.engine.close()
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
-        self.done = []
-        self.refuse = {}
-        self.stop = model.Stop()
+        self.done, self.refuse, self.slow = [], {}, 0
+        self.job = uuid.uuid4().hex
 
     def connect(self):
         db = sqlite3.connect(self.folder / 'x.sqlite', check_same_thread=False)
@@ -86,29 +101,53 @@ class Base(unittest.TestCase):
         self.done.append((name, dict(args)))
         if name == 'preparation_tool_intent':
             return self.refuse or {'active': True}
+        time.sleep(self.slow)
         if name == 'events' and args.get('fail'):
             raise ValueError('No event 9')
         return {'ok': name}
 
     def ran(self):
-        return [name for name, _ in self.done if not name.startswith('preparation_tool')]
+        return [name for name, _ in self.done if name not in ('preparation_tool_intent', 'preparation_tool_result', 'preparation_run_said')]
 
-    def run_loop(self, fake, text='Do it', job=JOB, **more):
+    def app(self, fake, **config):
         self.addCleanup(fake.close)
-        kept = record.Record(self.connect, SESSION, job, lambda: '2026-12-22T10:00:00+00:00')
-        return loop.run(fake.route, 'Rules', text, kept, self.act, self.stop, 'todo-1', **more)
+        (self.folder / 'key').write_text('fake-key\n')
+        (self.folder / 'openclaw.json').write_text(json.dumps({
+            'agents': {'defaults': {'model': {'primary': 'included/fake-model'}}},
+            'secrets': {'providers': {'k': {'source': 'file', 'mode': 'singleValue', 'path': str(self.folder / 'key')}}},
+            'models': {'providers': {'included': {'api': 'openai-responses', 'baseUrl': fake.route.base_url, 'models': [{'id': 'fake-model', 'contextWindow': 40_000}],
+                                                  'apiKey': {'source': 'file', 'provider': 'k', 'id': 'value'}}}}}))
+        (self.folder / 'USER.md').write_text('Robin likes short mails.')
+        return types.SimpleNamespace(config={'own_loop': True, 'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_workspace': str(self.folder), **config},
+                                     store=types.SimpleNamespace(connect=self.connect, slack_named_out=lambda result: result), action=self.act)
+
+    def wait(self, runs, job=None):
+        for _ in range(400):
+            receipt = runs.handle({'action': 'status', 'job_id': job or self.job})
+            if receipt['status'] != 'pending':
+                return receipt
+            time.sleep(0.02)
+        self.fail('still running')
+
+    def go(self, fake, text='Do it', job=None, **more):
+        """One run to its end: its receipt with what the engine said of it."""
+        runs, job = runner.Runner(self.app(fake), self.engine), job or self.job
+        with mock.patch.multiple(runner, **more) if more else contextlib.nullcontext():
+            runs.handle({'action': 'start', 'job_id': job, 'session_job_id': SESSION, 'message': text})
+        receipt = self.wait(runs, job)
+        return types.SimpleNamespace(**{**runs.runs[job].done, 'status': receipt['status'], 'error': receipt.get('error', '')})
 
 
 class LoopTest(Base):
     def test_tool_then_answer(self):
         fake = FakeModel([calls('events', 1, event_ids=[1]), calls('graph', 2, _run='made up', about='Dana')], [says('Saved.')])
-        result = self.run_loop(fake)
+        result = self.go(fake)
         self.assertEqual((result.status, result.text, result.rounds, result.tokens_in), ('ok', 'Saved.', 2, 200))
         sent = fake.asked[1]
         self.assertEqual([i['type'] for i in sent['input']], ['message', 'function_call', 'function_call', 'function_call_output', 'function_call_output'])
         self.assertFalse(any('id' in i or 'status' in i for i in sent['input']))
-        self.assertEqual((sent['store'], sent['stream'], sent['model'], sent['prompt_cache_key']), (False, True, 'fake-model', 'todo-1'))
-        self.assertEqual(dict(self.done)['events'], {'event_ids': [1], '_prep_run': JOB, '_review_read': True})
+        self.assertEqual((sent['store'], sent['stream'], sent['model'], sent['prompt_cache_key']), (False, True, 'fake-model', fake.asked[0]['prompt_cache_key']))
+        self.assertEqual(dict(self.done)['events'], {'event_ids': [1], '_prep_run': self.job, '_review_read': True})
         self.assertNotIn('_run', dict(self.done)['graph'])  # the host's, taken out by run_stamp.bound; never the model's
         self.assertEqual(len([1 for name, _ in self.done if name == 'preparation_tool_result']), 2)
 
@@ -116,7 +155,7 @@ class LoopTest(Base):
         shell = {**calls('events', 1), 'name': 'exec'}
         broken = {**calls('events', 5), 'arguments': '{"action":'}
         fake = FakeModel([shell, calls('decide', 2, choice='complete'), calls('save_profile', 3), calls('routine_result', 4), broken], [says('Stopped.')])
-        self.run_loop(fake)
+        self.go(fake)
         self.assertEqual(self.ran(), [])
         for item in fake.asked[1]['input'][-5:]:
             self.assertIn('error', json.loads(item['output']))
@@ -124,33 +163,33 @@ class LoopTest(Base):
     def test_refused_by_the_service(self):
         self.refuse = {'active': False, 'reason': 'The owner changed or stopped this task. End this run.'}
         fake = FakeModel([calls('prepare', 1, body='x')], [says('Ended.')])
-        self.run_loop(fake)
+        self.go(fake)
         self.assertEqual(self.ran(), [])
         self.assertIn('The owner changed', fake.asked[1]['input'][-1]['output'])
 
     def test_tool_error_goes_to_the_model(self):
         fake = FakeModel([calls('events', 1, fail=True)], [says('Not there.')])
-        self.assertEqual(self.run_loop(fake).status, 'ok')
+        self.assertEqual(self.go(fake).status, 'ok')
         self.assertEqual(json.loads(fake.asked[1]['input'][-1]['output']), {'error': 'No event 9'})
-        self.assertEqual(self.done[-1][1]['error'], 'No event 9')
+        self.assertEqual([a['error'] for n, a in self.done if n == 'preparation_tool_result'], ['No event 9'])
 
     def test_next_run_carries_on(self):
         thought = {'type': 'reasoning', 'id': 'rs_1', 'summary': [], 'encrypted_content': 'secret-thought'}
-        self.run_loop(FakeModel([thought, calls('prepare', 1, body='Draft')], [says('Saved.')]))
+        self.go(FakeModel([thought, calls('prepare', 1, body='Draft')], [says('Saved.')]))
         with self.connect() as db:
-            db.execute("INSERT INTO runtime_items(session,run_id,item,at) VALUES(?,?,?,'')", (SESSION, JOB, json.dumps(calls('prepare', 7))))
+            db.execute("INSERT INTO runtime_items(session,run_id,item,at) VALUES(?,?,?,'')", (SESSION, self.job, json.dumps(calls('prepare', 7))))
         fake = FakeModel([says('Shorter.')])
-        self.run_loop(fake, 'Make it shorter', 'c' * 32)
+        self.go(fake, 'Make it shorter', 'c' * 32)
         items = fake.asked[0]['input']
         self.assertEqual([i['type'] for i in items], ['message', 'function_call', 'function_call_output', 'message', 'function_call', 'function_call_output', 'message'])
         self.assertIn('Interrupted', items[5]['output'])
         self.assertNotIn('secret-thought', json.dumps(items))
-        self.assertTrue(record.known(self.connect, JOB))
+        self.assertTrue(record.known(self.connect, self.job))
         self.assertFalse(record.known(self.connect, 'd' * 32))
 
     def test_long_session_is_folded(self):
-        big = FakeModel([calls('events', 1)], [says('Dana wants 14 chairs (event 5).')], [says('Saved.')], tokens=lambda b: 15_000 if len(b['input']) < 3 and b['tools'] else 300)
-        result = self.run_loop(big, 'Do it for Dana')
+        big = FakeModel([calls('events', 1)], [says('Dana wants 14 chairs (event 5).')], [says('Saved.')], tokens=lambda b: 30_000 if len(b['input']) < 3 and b['tools'] else 300)
+        result = self.go(big, 'Do it for Dana')
         self.assertEqual((result.status, result.folds), ('ok', 1))
         self.assertEqual(big.asked[1]['tools'], [])
         after = big.asked[2]['input']
@@ -162,14 +201,14 @@ class LoopTest(Base):
 
     def test_context_refusal_folds_once(self):
         full = (400, '{"error":{"code":"context_length_exceeded"}}')
-        self.assertEqual(self.run_loop(FakeModel(full, [says('Notes.')], [says('Saved.')])).folds, 1)
-        self.assertEqual(self.run_loop(FakeModel(full, [says('Notes.')], full)).error, 'context_overflow')
+        self.assertEqual(self.go(FakeModel(full, [says('Notes.')], [says('Saved.')])).folds, 1)
+        self.assertEqual(self.go(FakeModel(full, [says('Notes.')], full), job='c' * 32).error, 'context_overflow')
 
     def test_tries_again_only_what_can_pass(self):
         fake = FakeModel(429, 503, [says('Done.')])
-        self.assertEqual((self.run_loop(fake).status, len(fake.asked)), ('ok', 3))
+        self.assertEqual((self.go(fake).status, len(fake.asked)), ('ok', 3))
         fake = FakeModel(401)
-        result = self.run_loop(fake)
+        result = self.go(fake, job='c' * 32)
         self.assertEqual((result.status, result.error, len(fake.asked)), ('error', 'auth_failed', 1))
 
     def test_broken_answer_does_nothing(self):
@@ -177,18 +216,18 @@ class LoopTest(Base):
             handler.send_response(200)
             handler.end_headers()
             handler.wfile.write(b'data: ' + json.dumps({'type': 'response.output_item.done', 'item': calls('prepare', 1, body='x')}).encode() + b'\n\n')
-        self.assertEqual(self.run_loop(FakeModel(half, [says('Done.')])).status, 'ok')
+        self.assertEqual(self.go(FakeModel(half, [says('Done.')])).status, 'ok')
         self.assertEqual(self.ran(), [])
 
     def test_rounds_end_with_a_last_step(self):
         fake = FakeModel(*[[calls('events', n)] for n in range(1, 4)])
-        result = self.run_loop(fake, rounds=2)
+        result = self.go(fake, ROUNDS=2)
         self.assertEqual((result.status, result.rounds), ('ok', 3))
         self.assertEqual(fake.asked[2]['input'][-1]['role'], 'developer')
 
     def test_time_is_up(self):
         late = lambda handler, body: time.sleep(1.2)
-        self.assertEqual(self.run_loop(FakeModel(late), seconds=1).status, 'timed_out')
+        self.assertEqual(self.go(FakeModel(late), SECONDS=1).status, 'timed_out')
 
     def test_stop_in_the_middle_of_an_answer(self):
         def slow(handler, body):
@@ -201,10 +240,77 @@ class LoopTest(Base):
                 except OSError:
                     return
                 time.sleep(0.1)
-        threading.Timer(0.4, self.stop.press).start()
+        runs = runner.Runner(self.app(FakeModel(slow)), self.engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        time.sleep(0.4)
         begun = time.monotonic()
-        self.assertEqual(self.run_loop(FakeModel(slow)).status, 'aborted')
-        self.assertLess(time.monotonic() - begun, 1.4)
+        self.assertEqual(runs.handle({'action': 'stop', 'job_id': self.job})['status'], 'aborted')
+        self.assertLess(time.monotonic() - begun, 1)
+
+    def test_nothing_after_stop(self):
+        self.slow = 0.5
+        fake = FakeModel([calls('events', 1), calls('prepare', 2, body='x')])
+        runs = runner.Runner(self.app(fake), self.engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        while not self.ran():
+            time.sleep(0.01)
+        self.assertEqual(runs.handle({'action': 'stop', 'job_id': self.job})['status'], 'aborted')
+        time.sleep(1)
+        self.assertEqual((self.ran(), len(fake.asked)), (['events'], 1))
+
+    def test_several_runs_at_once(self):
+        def later(handler, body):
+            time.sleep(0.5)
+            return [says(body['input'][-1]['content'][0]['text'])]
+        fake = FakeModel(*[later] * 4)
+        runs, jobs = runner.Runner(self.app(fake), self.engine), [uuid.uuid4().hex for _ in range(4)]
+        begun = time.monotonic()
+        for job in jobs:
+            runs.handle({'action': 'start', 'job_id': job, 'message': job})
+        self.assertEqual([self.wait(runs, job)['status'] for job in jobs], ['ok'] * 4)
+        self.assertEqual([runs.runs[job].done['text'] for job in jobs], jobs)
+        self.assertLess(time.monotonic() - begun, 1.7)
+
+    def test_the_engine_gone(self):
+        """Killed in the middle: the run is lost, nothing more of it is done, and the next start brings the program back."""
+        engine = host.Host([self.program])
+        self.addCleanup(engine.close)
+        fake = FakeModel(lambda handler, body: time.sleep(3), [says('Done.')])
+        runs = runner.Runner(self.app(fake), engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        time.sleep(0.3)
+        engine.proc.kill()
+        self.assertEqual(self.wait(runs)['status'], 'lost')
+        job = uuid.uuid4().hex
+        runs.handle({'action': 'start', 'job_id': job, 'message': 'Again'})
+        self.assertEqual(self.wait(runs, job)['status'], 'ok')
+
+    def test_the_app_gone(self):
+        """Its stdin closed: the engine ends at once, also with a call waiting for an answer."""
+        fake = FakeModel([calls('prepare', 1, body='x')])
+        self.addCleanup(fake.close)
+        proc = subprocess.Popen([self.program], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env={})
+        self.addCleanup(proc.stdout.close)
+        told = {'type': 'start', 'run': 'r', 'route': {'base_url': fake.route.base_url, 'key': 'fake-key', 'model': 'm', 'window': 9000}, 'instructions': '', 'items': [], 'message': 'x', 'tool': gate.TOOL}
+        proc.stdin.write(json.dumps(told) + '\n')
+        proc.stdin.flush()
+        while json.loads(proc.stdout.readline())['type'] != 'call':
+            pass
+        proc.stdin.close()
+        self.assertEqual(proc.wait(2), 0)
+        self.assertEqual(len(fake.asked), 1)
+
+    def test_the_key_stays_in_the_pipe(self):
+        fake = FakeModel(lambda handler, body: time.sleep(0.6), [says('Done.')])
+        runs = runner.Runner(self.app(fake), self.engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        time.sleep(0.2)
+        proc = Path(f'/proc/{self.engine.proc.pid}')
+        if proc.exists():
+            self.assertNotIn(b'fake-key', (proc / 'cmdline').read_bytes() + (proc / 'environ').read_bytes())
+        self.wait(runs)
+        with self.connect() as db:
+            self.assertNotIn('fake-key', '\n'.join(db.iterdump()))
 
     def test_same_tool_as_the_plugin(self):
         source = (ROOT / 'openclaw-plugin/index.ts').read_text(encoding='utf-8')
@@ -219,51 +325,36 @@ class LoopTest(Base):
 
 
 class RunnerTest(Base):
-    def app(self, fake, **config):
-        (self.folder / 'key').write_text('fake-key\n')
-        (self.folder / 'openclaw.json').write_text(json.dumps({
-            'agents': {'defaults': {'model': {'primary': 'included/fake-model'}}},
-            'secrets': {'providers': {'k': {'source': 'file', 'mode': 'singleValue', 'path': str(self.folder / 'key')}}},
-            'models': {'providers': {'included': {'api': 'openai-responses', 'baseUrl': fake.route.base_url, 'models': [{'id': 'fake-model'}],
-                                                  'apiKey': {'source': 'file', 'provider': 'k', 'id': 'value'}}}}}))
-        (self.folder / 'USER.md').write_text('Robin likes short mails.')
-        return types.SimpleNamespace(config={'own_loop': True, 'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_workspace': str(self.folder), **config},
-                                     store=types.SimpleNamespace(connect=self.connect, slack_named_out=lambda result: result), action=self.act)
-
-    def wait(self, runs):
-        for _ in range(100):
-            receipt = runs.handle({'action': 'status', 'job_id': JOB})
-            if receipt['status'] != 'pending':
-                return receipt
-            time.sleep(0.05)
-
     def test_a_run_from_start_to_receipt(self):
         fake = FakeModel([calls('prepare', 1, body='x')], [says('Saved.')])
-        self.addCleanup(fake.close)
-        runs = runner.Runner(self.app(fake), lambda: dt.datetime(2026, 12, 22, 10, tzinfo=dt.timezone.utc))
-        start = {'action': 'start', 'job_id': JOB, 'message': 'Do it'}
+        runs = runner.Runner(self.app(fake), self.engine, lambda: dt.datetime(2026, 12, 22, 10, tzinfo=dt.timezone.utc))
+        start = {'action': 'start', 'job_id': self.job, 'message': 'Do it'}
         self.assertTrue(runs.takes(start))
-        self.assertEqual(runs.handle(start), {'run_id': JOB, 'status': 'admitted'})
+        self.assertEqual(runs.handle(start), {'run_id': self.job, 'status': 'admitted'})
         runs.handle(start)
-        self.assertEqual(self.wait(runs), {'run_id': JOB, 'status': 'ok'})
-        self.assertEqual((len(fake.asked), self.ran()[0]), (2, 'prepare'))
+        self.assertEqual(self.wait(runs), {'run_id': self.job, 'status': 'ok'})
+        self.assertEqual((len(fake.asked), self.ran()), (2, ['prepare']))
         self.assertIn('Robin likes short mails.', fake.asked[0]['instructions'])
         self.assertIn('# Preparation rules', fake.asked[0]['instructions'])
-        again = runner.Runner(self.app(fake))
-        self.assertTrue(again.takes({'action': 'status', 'job_id': JOB}))
-        self.assertEqual(again.handle({'action': 'status', 'job_id': JOB})['status'], 'lost')
+        again = runner.Runner(self.app(fake), self.engine)
+        self.assertTrue(again.takes({'action': 'status', 'job_id': self.job}))
+        self.assertEqual(again.handle({'action': 'status', 'job_id': self.job})['status'], 'lost')
 
     def test_what_stays_with_openclaw(self):
         fake = FakeModel()
-        self.addCleanup(fake.close)
-        start = {'action': 'start', 'job_id': JOB, 'message': 'Do it'}
-        self.assertFalse(runner.Runner(self.app(fake, own_loop=False)).takes(start))
-        runs = runner.Runner(self.app(fake))
+        start = {'action': 'start', 'job_id': self.job, 'message': 'Do it'}
+        self.assertFalse(runner.Runner(self.app(fake, own_loop=False), self.engine).takes(start))
+        runs = runner.Runner(self.app(fake), self.engine)
         self.assertFalse(runs.takes({**start, 'kind': 'review'}))
         self.assertFalse(runs.takes({**start, 'attachments': [{}]}))
         self.assertFalse(runs.takes({**start, 'provider': 'openai', 'model': 'gpt-6.2-sol'}))
         self.assertFalse(runs.takes({'action': 'status', 'job_id': 'e' * 32}))
         self.assertIsNone(route({'openclaw_config': str(self.folder / 'none.json')}))
+
+    def test_no_program(self):
+        """Not there: nothing ran, so the app tries again later, as with a Gateway that is away."""
+        runs = runner.Runner(self.app(FakeModel()), host.Host([str(self.folder / 'none')]))
+        self.assertEqual(runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})['status'], 'unavailable')
 
 
 if __name__ == '__main__':

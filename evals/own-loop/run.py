@@ -3,8 +3,8 @@ steps (App.preparation_step and preparation_gateway), so only what runs the agen
 
     python3 evals/own-loop/run.py --arm own|pi|openclaw --relay http://127.0.0.1:18080 --home DIR --openclaw DIR --out FILE [--only a01]
 
-- own: machine/runtime in this process (`own_loop` on).
-- pi: the same runner and gate, with pi's own engine in one long-lived host (pi/) instead of our loop.
+- own: our engine (engine/, Rust, built: --engine) with the app's half in this process (`own_loop` on).
+- pi: the same app half and line protocol, with pi's engine in one long-lived host (pi/) instead of ours.
 - openclaw: a real Gateway with our plugin, started once and kept, reached through helpers/ as the app does. Its tools are
   limited to assistant_signals, the one tool every side has.
 
@@ -47,6 +47,7 @@ def openclaw_json(a, work):
     """The same model entry as a hosted Machine's Included AI (agent custom_provider), at the relay."""
     key = work / 'model.key'
     key.write_text('made-up\n')
+    key.chmod(0o600)  # OpenClaw reads no other
     provider = {'baseUrl': a.relay + '/v1', 'api': 'openai-responses', 'apiKey': {'source': 'file', 'provider': 'tm-included', 'id': 'value'},
                 'models': [{'id': MODEL, 'name': MODEL, 'api': 'openai-responses'}]}
     folder = work / '.openclaw'
@@ -152,15 +153,16 @@ def one_run(app, sid, seen, say):
             'status': status, 'calls': [{'action': s[1], 'refused': s[2]} for s in steps], 'say': say}
 
 
-def run_case(A, a, case, work, service, roots, pi_side, pi_host):
+def run_case(A, a, case, work, service, roots, engine):
     with tempfile.TemporaryDirectory(dir=work) as folder:
         app, sid = ot.seed(A, case, folder)
         (work / 'workspace' / 'USER.md').write_text((Path(folder) / 'USER.md').read_text())
         app.config.update(openclaw_workspace=str(work / 'workspace'), one_turn_replies=False, own_loop=a.arm != 'openclaw', openclaw_config=str(work / '.openclaw/openclaw.json'),
                           openclaw_package_dir=a.openclaw, node=a.node, port=service.port, credentials={'api-token': str(work / 'api-token')}, app_dir=str(ROOT))
         app.status_helper = True
-        if a.arm == 'pi':
-            app._own_loop = pi_side.PiRunner(app, pi_host)
+        if engine:
+            from machine.engine.runner import Runner
+            app._own_loop = Runner(app, engine)
         (work / 'config.json').write_text(json.dumps(app.config))
         seen, original = [], app.action
 
@@ -189,6 +191,9 @@ def run_case(A, a, case, work, service, roots, pi_side, pi_host):
             else:
                 app.store.decide(sid, 'accept', '', 'eval-doit-' + case['key'], 'dashboard')
             out.append(one_run(app, sid, seen, said))
+            if engine:
+                last = list(app._own_loop.runs.values())[-1]
+                out[-1]['asked'], out[-1]['handed'] = last.asked, round(last.times['handed'] - last.times['request'], 4)
             results.append(ot.left(app, sid))
         stop.set()
         with app.store.connect() as db:
@@ -204,6 +209,7 @@ def main():
     p.add_argument('--home', required=True)
     p.add_argument('--openclaw', required=True)
     p.add_argument('--node', default='/usr/bin/node')
+    p.add_argument('--engine', help='our built engine')
     p.add_argument('--pi', help='the folder of @earendil-works/pi-coding-agent')
     p.add_argument('--port', type=int, default=18990)
     p.add_argument('--tools', choices=('same', 'full'), default='same', help='openclaw: only assistant_signals, or every tool as in production')
@@ -219,26 +225,26 @@ def main():
     (work / 'config.json').write_text(json.dumps({'port': service.port, 'credentials': {'api-token': str(work / 'api-token')}, 'app_dir': str(ROOT)}))
     A = ot.pi.load()[0]
     proc, started = gateway(a, work) if a.arm == 'openclaw' else (None, 0)
-    pi_side = pi_host = None
-    if a.arm == 'pi':
-        sys.path.insert(0, str(HERE / 'pi'))
-        import side as pi_side
-        from machine.runtime.route import route
+    engine = None
+    if a.arm != 'openclaw':  # started now, as a kept one would be there already
+        from machine.engine import host
+        (work / 'pi').mkdir(exist_ok=True)
+        engine = host.Host([a.engine] if a.arm == 'own' else [a.node, str(HERE / 'pi/host.mjs'), a.pi, str(work / 'pi')],
+                           {} if a.arm == 'own' else {'HOME': str(work), 'PI_OFFLINE': '1', 'PI_SKIP_VERSION_CHECK': '1', 'PI_CODING_AGENT_DIR': str(work / 'pi')}, open(work / 'engine.log', 'ab'))
         begun = time.monotonic()
-        pi_host = pi_side.Host(a.node, a.pi, work / 'pi', route({'openclaw_config': str(work / '.openclaw/openclaw.json')}), open(work / 'pi.log', 'ab'))
-        proc, started = pi_host.proc, time.monotonic() - begun
-    roots = lambda: [os.getpid()]  # the Gateway, pi's host and the helpers are under this process
+        proc, started = engine.running(), time.monotonic() - begun
+    roots = lambda: [os.getpid()]  # the Gateway, an engine and the helpers are under this process
     out = Path(a.out)
     rows = json.loads(out.read_text()) if out.exists() else []
     done = {r['key'] for r in rows}
     time.sleep(3)
-    print('started', round(started, 1), 's; idle memory', memory(roots()), 'MB', flush=True)
+    print('started', round(started, 3), 's; idle memory', memory(roots()), 'MB', flush=True)
     try:
         for case in json.loads((HERE / 'cases.json').read_text()):
             if case['key'] in done or (a.only and case['key'] not in a.only.split(',')):
                 continue
-            row = run_case(A, a, case, work, service, roots, pi_side, pi_host)
-            rows.append({**row, 'gateway_start': round(started, 1)})
+            row = run_case(A, a, case, work, service, roots, engine)
+            rows.append({**row, 'engine_start': round(started, 3)})
             out.write_text(json.dumps(rows, ensure_ascii=False, indent=1))
             print(case['key'], *(f"{r['seconds']}s first={r['first_action']} last={r['last_action']} {r['status']} {[c['action'] + (' ! ' + c['refused'] if c['refused'] else '') for c in r['calls']]}" for r in row['runs']), 'mem', row['memory_most'], flush=True)
     finally:

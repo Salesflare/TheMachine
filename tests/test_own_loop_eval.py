@@ -15,6 +15,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'tests'))
+import engine_program  # noqa: E402
 OPENCLAW = os.environ.get('OPENCLAW_PACKAGE_DIR')
 PI = os.environ.get('PI_PACKAGE_DIR')
 PI_VERSION = '1.11.0'
@@ -83,13 +85,13 @@ class CompareTest(unittest.TestCase):
         self.addCleanup(relay.server.server_close)
         self.addCleanup(relay.server.shutdown)
         with tempfile.TemporaryDirectory() as folder:
-            env = {'PATH': os.environ['PATH'], 'LANG': 'C.UTF-8', 'HOME': folder, 'TMPDIR': folder, 'PYTHONWARNINGS': 'ignore', 'TZ': 'Europe/Brussels'}
+            env = {'PATH': os.environ['PATH'], 'LANG': 'C.UTF-8', 'HOME': folder, 'TMPDIR': folder, 'PYTHONWARNINGS': 'ignore', 'PYTHONFAULTHANDLER': '1', 'TZ': 'Europe/Brussels'}
             out = Path(folder) / 'out.json'
             ran = subprocess.run([sys.executable, str(ROOT / 'evals/own-loop/run.py'), '--arm', name, '--relay', f'http://127.0.0.1:{relay.server.server_port}', '--home', folder + '/home',
                                   '--openclaw', OPENCLAW or folder, '--node', shutil.which('node') or 'node', '--only', 'a01,d01', '--out', str(out), *more],
                                  env=env, capture_output=True, text=True, timeout=600)
-            logs = [Path(folder) / 'home' / name for name in ('gateway.log', 'pi.log')]
-            told = ran.stdout[-3000:] + ran.stderr[-3000:] + ''.join(log.read_text(errors='replace')[-3000:] for log in logs if log.exists())
+            logs = [Path(folder) / 'home' / name for name in ('gateway.log', 'engine.log')]
+            told = ran.stdout[-3000:] + ''.join('\nError trace: ' + line for line in ran.stderr[-6000:].splitlines()[-45:]) + ''.join(log.read_text(errors='replace')[-3000:] for log in logs if log.exists())
             self.assertEqual(ran.returncode, 0, told)
             rows = json.loads(out.read_text()) if out.exists() else []
         print(f'\nok {name} {more}: ' + ran.stdout.strip().replace('\n', '\nok   '))
@@ -103,8 +105,17 @@ class CompareTest(unittest.TestCase):
         self.assertEqual([len(r['runs']) for r in rows], [1, 2])
         return rows, relay.calls
 
+    def speed(self, *which):
+        ran = subprocess.run([sys.executable, str(ROOT / 'evals/own-loop/speed.py'), *which], capture_output=True, text=True, timeout=300)
+        self.assertEqual(ran.returncode, 0, ran.stderr[-2000:])
+        print('\nok speed ' + ran.stdout.strip())
+
     def test_own_loop(self):
-        rows, calls = self.arm('own')
+        program = engine_program.built()
+        if not program:
+            self.skipTest('no Rust here')
+        self.speed('--engine', program)
+        rows, calls = self.arm('own', '--engine', program)
         self.assertTrue(all(c['names'] == ['assistant_signals'] for c in calls))
 
     def test_pi(self):
@@ -116,6 +127,7 @@ class CompareTest(unittest.TestCase):
             self.addCleanup(folder.cleanup)
             subprocess.run(['npm', 'install', '--prefix', folder.name, '--ignore-scripts', '--no-audit', '--no-fund', '@earendil-works/pi-coding-agent@' + PI_VERSION], check=True, capture_output=True, timeout=300)
             package = folder.name + '/node_modules/@earendil-works/pi-coding-agent'
+        self.speed('--pi', package)
         rows, calls = self.arm('pi', '--pi', package)
         self.assertTrue(all(c['names'] == ['assistant_signals'] for c in calls))
 

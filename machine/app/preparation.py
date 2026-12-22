@@ -49,7 +49,7 @@ from machine.model_usage import node_bin, node_env
 from machine import action_basis, feature_flags, notify_again, run_status
 from machine.cards import still_waiting_on
 from machine.prompts import bias
-from machine.runtime import runner as own_loop
+from machine.engine import runner as own_loop
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
@@ -1292,7 +1292,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             except subprocess.TimeoutExpired:return {'status':'unavailable','reason':'runner_timeout'}
         # In the running service (App.serve), a status check and a Do it's start go to one long-running helper with the
         # same handler (run_status.py); when it can't answer, and for everything else, the program runs as before.
-        loop=self.own_loop()  # `own_loop`, off: a to-do's run in this process instead of OpenClaw (machine/runtime)
+        loop=self.own_loop()  # `own_loop`, off: a to-do's run in our own engine instead of OpenClaw (machine/engine)
         receipt=(loop.handle(payload) if loop and loop.takes(payload) else
                  run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program())
         self.observe_fallback(receipt)
