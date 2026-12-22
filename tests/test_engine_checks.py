@@ -4,6 +4,7 @@ import datetime as dt
 import json
 import types
 import unittest
+from unittest import mock
 from zoneinfo import ZoneInfo
 
 from machine.engine import checks, kinds, runner
@@ -196,6 +197,18 @@ class InARun(Base):
                 runs = runner.Runner(self.app(FakeModel([says('Fine as it is.')])), self.engine)
                 self.assertEqual(self.wait(runs, job)['status'], 'ok')
                 self.assertEqual(len(self.saves()), saved)
+
+    def test_after_a_restart_a_later_save_stands(self):
+        """The second save was done, only its answer wasn't kept: the held one never comes in its place."""
+        later = lambda: dt.datetime.now(dt.timezone.utc).isoformat()  # noqa: E731
+        with self.connect() as db:
+            runtime_items.open_run(db, self.job, self.job, 'preparation', None, None, later())
+        call = lambda n, args: {'type': 'call', 'id': f'call_{n}', 'name': 'assistant_signals', 'arguments': json.dumps({'action': 'prepare', 'args': args})}  # noqa: E731
+        runtime_items.Record(self.connect, self.job, self.job, later).add([
+            call(1, self.WRONG), {'type': 'result', 'call': 'call_1', 'output': json.dumps({'error': checks.LINE.format('x')})}, call(2, self.RIGHT)])
+        with mock.patch.object(runner.sessions, 'outcome', lambda *a: 'saved'):
+            self.assertEqual(self.wait(runner.Runner(self.app(FakeModel()), self.engine))['status'], 'ok')
+        self.assertEqual(self.saves(), [])
 
     def test_after_the_owners_stop_a_held_result_is_not_saved(self):
         """Also when the run broke first: until its end is written down, a stop counts."""
