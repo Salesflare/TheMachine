@@ -4,144 +4,104 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Pages (living_pages): its own sidebar item, an empty list with New page, and each block kind drawn on a phone and a
-// computer, light and dark, from mocked answers. Off: no sidebar item and nothing drawn.
+// Pages (living_pages): its own sidebar item, a page changed by saying it and by hand, what it says when it can't, and
+// nothing under the field at the bottom, on a phone and a computer, light and dark, from mocked answers. Off: nothing.
 const dashboard=await dashboardPage();
 const shots=process.env.SHOTS;if(shots)await mkdir(shots,{recursive:true});
 const brand={'/brand/avatar.png':'app-icon-192.png','/brand/avatar-blink.png':'avatar-blink.png','/brand/favicon-32.png':'app-icon-192.png','/brand/thinking.webp':'thinking.webp'};
-const fixture=JSON.parse(await readFile(new URL('../sandbox/fixture.json',import.meta.url)));
-const at=new Date(Date.now()-42*60000).toISOString(),src=fixture.events.find(e=>e.key==='story:pricing:2');
-const block=(type,title,rows,extra={})=>({type,title,key:type,rows,sources:[1],updated:at,...extra});
-const examples=[
- ['comparison','Landscape architects',[
- block('comparison','Quotes',[['Fee','$3,200','$3,850','$4,100'],['Site visits','2 included','4 included','3 included'],['First plan','May 8','May 16','May 12'],['Planting plan','Separate','Included','Included']],{columns:['Scope','Oak Studio','Fern Works','Birch & Co']}),
- block('text','What sets them apart',[['Oak can start a week earlier. Fern includes the planting plan and two more visits.']]),
- block('timeline','Appointments',[['May 2','Site visit with Oak Studio'],['May 6','Call with Fern Works']]),
- block('checklist','Before choosing',[['Confirm the planting budget'],['Ask Birch & Co for references']],{checked:[0],pinned:true})]],
- ['project',fixture.projects[0],[
- block('metrics','Progress',[['Done','7 of 12'],['Open decisions','2'],['Days left','18']]),
- block('timeline','Milestones',[['Now','25 seats with onboarding'],['Month end','Decision expected'],['Next fall','Potential expansion to 40 seats']]),
- block('table','Decisions',[['Annual rate','€29 per seat'],['Onboarding','Included']],{columns:['Decision','Outcome'],refs:['project:1','event:1']}),
- block('links','Outstanding work',[[fixture.projects[0]],['Reply with annual pricing'],['Northwind Analytics']],{refs:['project:1','todo:123','org:northwind']})]],
- ['metrics','AI visibility',[
- block('metrics','This month',[['Mentions','128'],['Share of answers','32%'],['Citations','47']]),
- block('line','Share of answers (%)',[['Jan','12'],['Feb','21'],['Mar','18'],['Apr','32']]),
- block('bar','Citations by source',[['Guides','24'],['Reviews','15'],['Partners','8']]),
- block('checklist','Outreach',[['Ask the two partner directories to update their listings'],['Send the comparison guide to the review sites']])]]
-].map(([key,name,blocks],i)=>({id:'note:'+(i+1),kind:'living',key,name,blocks,updated_at:at,statuses:{123:'prepared'},
- sources:{1:{id:1,kind:'gmail.message',title:['Garden design proposals',src.title,'April visibility report'][i]}}}));
-// By day for a month, and pages that wait for their source: one line and the one thing to do
-const month=Array.from({length:30},(_,i)=>[new Date(Date.UTC(2026,9,17+i)).toISOString().slice(0,10),(18+6*Math.sin(i/4)-i/6).toFixed(1)]);
-const numbers={id:'note:4',kind:'living',key:'numbers',name:'Larkspur AI visibility',updated_at:at,statuses:{},sources:{1:{id:1,kind:'rankshift.trend',title:'Larkspur AI visibility, 2026-11-15'}},blocks:[
- block('metrics','Now',[['Visibility',month[29][1]+'%'],['Share of voice','3.1%'],['Citation rate','12.3%'],['Mentions','25']],{moved:[[-11,30],[0.4,7],[0,7],null]}),
- block('line','Visibility, last 30 days (%)',month),
- block('table','Against competitors',[['Harbor Desk','68.2%'],['Finch CRM','41.0%'],['Larkspur','16.5%'],['Tidewell','9.8%']],{columns:['Brand','Average visibility'],own:2}),
- block('table','Failed payments',[['Oak Studio','2026-11-15'],['https://oak.example/2026-11-15/invoice','Since 2026-11-14.']],{key:'dates',columns:['Customer','Date']}),
- block('table','Most cited sources',[['reviews.example','1,246'],['guides.example','812'],['forum.example','377']],{key:'cited',columns:['Site','Answers']})]};
-const waits=[['connect','rankshift','Rankshift','Connect Rankshift to see this.','Connect Rankshift'],['reading','rankshift','Rankshift','Rankshift is still reading. This page fills in when it’s done.',null],
- ['stuck','rankshift','Rankshift','Rankshift can’t be read right now. This page fills in when it’s back.','Open Connections'],['nothing',null,null,'Nothing about this yet. This page fills in when something comes in.','Open Connections']
-].map(([state,service,name,line,button],i)=>({line,button,page:{id:'note:'+(5+i),kind:'living',name:'AI visibility',updated_at:at,statuses:{},sources:{},blocks:[],wait:{state,service,name}}}));
-let enabled=false,pages=[],posts=[];
-const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
+const at=new Date(Date.now()-42*60000).toISOString(),days=Array.from({length:30},(_,i)=>new Date(Date.UTC(2026,9,17+i)).toISOString().slice(0,10));
+const line=(from,step)=>days.map((_,i)=>+(from+step*i+Math.sin(i/2)).toFixed(1)),brands=['Harbor Desk','Finch CRM','Tidewell','Marlow'];
+const series=(b)=>['Lumen Labs',...b.with].map((name,k)=>({name,values:name==='Tidewell'?line(9,.1).map((v,i)=>i<10?null:v):line(20+9*k,.2)}));
+const chart=b=>({key:'b2',type:'chart',title:'',name:'AI visibility',metric:'m',days:null,as:'line',unit:'%',good:'up',own:'Lumen Labs',others:brands,days_shown:days,change:[20,26.1,30],starts:null,...b,series:series(b)});
+const whole=()=>({id:'note:1',title:'AI visibility',days:30,timed:true,undo:false,wants:null,read_at:at,gone:[],
+ services:[{id:'rankshift',service:'rankshift',name:'Rankshift',state:'ok',updated:at,since:null,first:days[0],last:days[29]}],messages:[{id:7,title:'Quote for the garden',kind:'gmail.message',occurred_at:at}],
+ blocks:[{key:'b1',type:'numbers',title:'',name:'Latest numbers',tiles:[{name:'AI visibility',unit:'%',value:26.1,good:'up',change:[20,26.1,30],rank:[3,5]},{name:'Average rank',unit:'',value:2.4,good:'down',change:null,rank:null}]},chart({with:[]}),
+  {key:'b3',type:'table',find:true,title:'',name:'Quotes',columns:['Firm','Fee'],rows:[['Oak Studio','$3,200'],['Fern Works','$3,850']],at},
+  {key:'b4',type:'list',title:'Before choosing',name:'',items:[{text:'Confirm the budget'},{text:'Ask for references',done:true}]},{key:'b5',type:'text',text:'Decide before January.'}]});
+let enabled=false,page1=whole(),made=null,past=[],posts=[],next=null;
+const blank=()=>({...whole(),id:'note:2',title:'',timed:false,services:[],messages:[],blocks:[]});
+// What the Machine does with an operation, as far as this test presses it (page_shape.apply is tested in Python)
+const DO={period:(p,o)=>{p.days=o.days;return ['period',o.days]},rename:(p,o)=>{p.title=o.title;return ['renamed','']},
+ move:(p,o)=>{const i=p.blocks.findIndex(b=>b.key===o.key);p.blocks.splice(o.to,0,...p.blocks.splice(i,1));return ['moved',o.key]},
+ remove:(p,o)=>{const b=p.blocks.find(b=>b.key===o.key);p.blocks=p.blocks.filter(x=>x!==b);return ['removed',b.title||b.name]},
+ add:(p,o)=>{const b=o.type==='list'?{key:'n'+p.blocks.length,type:'list',title:'',name:'',items:o.items.map(text=>({text}))}:{key:'n'+p.blocks.length,type:'text',text:o.text};p.blocks.push(b);return ['added',b.key]},
+ set:(p,o)=>{const i=p.blocks.findIndex(b=>b.key===o.key),{op,key,cell,value,...rest}=o;let b={...p.blocks[i],...rest};if(cell)b.rows=b.rows.map(r=>r[0]===cell[0]?r.map((c,j)=>b.columns[j]===cell[1]?value:c):r);if(b.type==='chart')b=chart(b);p.blocks[i]=b;return ['changed',key]}};
+const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');const send=x=>res.end(JSON.stringify(x));
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
- if(url.pathname==='/api/status'){res.end(JSON.stringify({living_pages:enabled,suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
- if(url.pathname==='/api/action'){let raw='';for await(const chunk of req)raw+=chunk;const p=JSON.parse(raw);if(p.action!=='todo_ready')posts.push(p);
-  if(p.args.op==='create')pages=examples;
-  res.end(JSON.stringify(p.args.op==='list'?{items:pages.map(x=>({id:x.id,name:x.name,updated_at:x.updated_at})),offer:null}:{id:'note:1'}));return}
- if(url.pathname==='/api/graph'&&url.searchParams.has('node')){res.end(JSON.stringify([...examples,numbers,...waits.map(w=>w.page)].find(x=>x.id===url.searchParams.get('node'))));return}
- if(brand[url.pathname]){res.setHeader('Content-Type',url.pathname.endsWith('.webp')?'image/webp':'image/png');res.end(await readFile(new URL('../brand/'+brand[url.pathname],import.meta.url)));return}  // as machine/config.py serves it
+ if(url.pathname==='/api/status')return send({living_pages:enabled,suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]});
+ if(url.pathname==='/api/action'){let raw='';for await(const chunk of req)raw+=chunk;const p=JSON.parse(raw),a=p.args||{};if(p.action!=='living_page')return send({});posts.push(a);
+  const now=a.id==='note:2'?made:page1,copy=()=>past.push(structuredClone(now));
+  if(a.op==='list')return send({items:(page1?[page1]:[]).concat(made?[made]:[]).map(x=>({id:x.id,name:x.title,changed:at}))});
+  if(a.op==='new'){made=blank();return send({id:made.id})}
+  if(a.op==='read')return send({page:now,done:[],cannot:null,starts:now.blocks.length?[]:['AI visibility against Harbor Desk, last 30 days']});
+  if(a.op==='undo'){const was=past.pop();a.id==='note:2'?made=was:page1=was;return send({page:was,done:[],cannot:null})}
+  if(a.op==='shape'){if(a.say!=null){const [wait,answer]=next;await new Promise(r=>setTimeout(r,wait));if(answer==='fail'){res.statusCode=500;return send({error:'no'})}if(answer.slow)return send({slow:true});if(answer.wants){now.wants=answer.wants;now.title='Failed payments';return send({page:now,done:[],cannot:null})}
+    if(!answer.ops)return send({page:now,done:[],cannot:answer.cannot});copy();a.ops=answer.ops}else copy();
+   const done=a.ops.map(o=>DO[o.op](now,o));now.undo=true;return send({page:now,done,cannot:null})}
+  return send({})}
+ if(brand[url.pathname]){res.setHeader('Content-Type',url.pathname.endsWith('.webp')?'image/webp':'image/png');res.end(await readFile(new URL('../brand/'+brand[url.pathname],import.meta.url)));return}
  res.statusCode=url.pathname.startsWith('/brand/')||url.pathname.startsWith('/assets/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/',errors=[];let browser;
-// Fonts, pictures and transitions done: what a screenshot shows has settled
-const still=page=>page.waitForFunction(()=>[...document.images].every(i=>i.complete)&&document.getAnimations().every(a=>a.playState!=='running'));
-const ready=async page=>{await page.evaluate(()=>document.fonts.ready);await still(page)};
-// Where text ink starts and ends: a range around the element's text, not its box (padding, hover tint)
-const ink=(page,sel)=>page.evaluate(sel=>{const g=document.createRange();g.selectNodeContents(document.querySelector(sel));const b=g.getBoundingClientRect();return [Math.round(b.left),Math.round(b.right)]},sel);
-const edge=(page,sel)=>page.evaluate(sel=>Math.round(document.querySelector(sel).getBoundingClientRect().right),sel);
+const still=page=>page.waitForFunction(()=>[...document.images].every(i=>i.complete)&&document.getAnimations().every(a=>a.playState!=='running'||a.effect.getTiming().iterations===Infinity));
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- for(const scheme of ['light','dark'])for(const [width,height] of [[390,844],[1440,900]]){const mobile=width<600,tag=`${width}-${scheme}`,lines={};
-  const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,locale:'en-GB',colorScheme:scheme}),page=await context.newPage();
+ for(const scheme of ['light','dark'])for(const [width,height] of [[390,844],[1440,900]]){const phone=width<600,tag=`${width}-${scheme}`;
+  const context=await browser.newContext({viewport:{width,height},isMobile:phone,hasTouch:phone,locale:'en-GB',colorScheme:scheme}),page=await context.newPage();
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
-  page.on('pageerror',e=>errors.push(width+': '+e.message));
-  page.setDefaultTimeout(8000);
-  // off: no Pages in the sidebar
-  enabled=false;pages=[];posts=[];await page.goto(base+'#pages');await page.locator('#suggestions').waitFor();await page.waitForFunction(()=>typeof state==='object'&&state!==null);
-  assert.equal(await page.locator('#tab-pages').isHidden(),true);
-  assert.equal(await page.locator('#pages').isHidden(),true);
-  assert.equal(posts.length,0);
-  // on, nothing yet: the sidebar item and the empty list with New page
-  enabled=true;await page.reload();await page.locator('.lp-empty [data-lp-new]').waitFor();
-  await page.locator('#tab-pages').waitFor({state:mobile?'attached':'visible'});
-  assert.equal(await page.locator('#tab-pages').getAttribute('hidden'),null);
-  assert.equal(await page.locator('#tab-pages').getAttribute('aria-current'),'page');
-  assert.equal(await page.locator('#page-head .page-title').textContent(),'Pages');
-  await ready(page);if(shots)await page.screenshot({path:`${shots}/empty-${tag}.png`});
-  if(mobile){await page.locator('#drawer-open').click();await page.locator('#tab-pages').waitFor({state:'visible'});await still(page);
-   if(shots)await page.screenshot({path:`${shots}/menu-${tag}.png`});await page.keyboard.press('Escape');await page.locator('#tab-pages').waitFor({state:'hidden'});await still(page)}
-  // New page: the request in the owner's words, then the page it made
-  await page.locator('.lp-empty [data-lp-new]').click();
-  await page.locator('[data-lp-create] textarea').fill('Vergelijk de offertes van de tuinarchitecten');
-  await ready(page);if(shots)await page.screenshot({path:`${shots}/new-${tag}.png`});
-  await page.locator('[data-lp-create] button.primary').click();
-  await page.waitForURL(/#pages\/1$/);
-  assert.equal(posts.findLast(p=>p.args.op==='create').args.request,'Vergelijk de offertes van de tuinarchitecten');
-  for(const x of examples){
-   if(x!==examples[0])await page.goto(base+'#pages/'+x.id.slice(5));
-   await page.locator('#page-head .page-title').filter({hasText:x.name}).waitFor();
-   await page.locator('.lp-block').first().waitFor();
-   for(const b of x.blocks)assert.ok(await page.locator('.lp-'+b.type+' .note-src').count()>=1,b.type);
-   if(x.key==='metrics')assert.equal(await page.locator('.lp-page svg circle,.lp-page svg rect').count(),7);
-   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-   if(x.key==='metrics'){// each label sits under its point
-    const off=await page.evaluate(()=>{const c=[...document.querySelectorAll('.lp-chart circle')].map(e=>e.getBoundingClientRect()),s=[...document.querySelector('.lp-chart+.lp-scale').children].map(e=>e.getBoundingClientRect());
-     return Math.max(...c.map((r,i)=>Math.abs(r.left+r.width/2-(s[i].left+s[i].width/2))))});
-    assert.ok(off<=1,`a label is ${off}px off its point`);
-    // the value, with the title's unit, stands apart from its label, so "Apr 32" can't read as a date
-    assert.deepEqual(await page.locator('.lp-line .lp-scale span').first().evaluate(e=>[e.querySelector('b').textContent,e.lastChild.textContent]),['12%','Jan']);
-    assert.equal(await page.locator('.lp-bar .lp-scale b').first().textContent(),'24')}
-   await page.evaluate(()=>scrollTo(0,0));await ready(page);if(shots)await page.screenshot({path:`${shots}/${x.key}-${tag}.png`,fullPage:true});
-   if(x.key==='comparison'){
-    // a block's title and the list's names start on one line; Add to-do's text ends on Edit's edge
-    lines.title=(await ink(page,'.lp-block h3'))[0];lines.edge=await edge(page,'.lp-block [data-lp-edit]');
-    assert.equal((await ink(page,'.lp-check [data-lp-todo]'))[1],lines.edge);
-    await page.locator('[data-lp-edit]').first().click();
-    await page.locator('[name=cell]').nth(1).fill('$4,000');
-    await page.locator('[data-lp-save] button').first().click();
-    await page.locator('[data-lp-save]').waitFor({state:'detached'});
-    assert.equal(posts.findLast(p=>p.args.op==='edit').args.rows[0][1],'$4,000')
-    // Cancel puts a list block back as it was (rows render as one piece of html)
-    await page.locator('.lp-checklist [data-lp-edit]').first().click();
-    await page.locator('.lp-checklist [data-lp-cancel]').first().click();
-    await page.locator('.lp-checklist .lp-check').first().waitFor();
-    assert.ok(await page.locator('.lp-checklist [data-lp-edit]').first().isVisible())}}
-  // a month of numbers: its line has a dot and a day at its ends only
-  await page.goto(base+'#pages/4');await page.locator('#page-head .page-title').filter({hasText:numbers.name}).waitFor();
-  assert.equal(await page.locator('.lp-line circle').count(),2);
-  assert.deepEqual(await page.locator('.lp-line .lp-scale span').evaluateAll(l=>l.map(e=>e.querySelector('b').textContent)),[month[0][1]+'%',month[29][1]+'%']);
-  // no ISO date anywhere but in a link: the owner's own short date, in source names and tables too
-  const seen=await page.locator('.lp-page').innerText();
-  assert.equal(seen.replace('/2026-11-15/','').match(/\d{4}-\d\d-\d\d/),null);assert.ok(seen.includes('AI visibility, Nov 15')&&seen.includes('Since Nov 14.'),seen);
-  assert.deepEqual(await page.locator('.lp-metrics .lp-body small').allTextContents(),['down 11 in 30 days','up 0.4 in 7 days','no change in 7 days']);
-  assert.ok(await page.locator('.lp-own td').first().evaluate(e=>e.textContent==='Larkspur'&&+getComputedStyle(e).fontWeight>=600));
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  await ready(page);if(shots)await page.screenshot({path:`${shots}/numbers-${tag}.png`,fullPage:true});
-  // no content yet: what it waits for and one button at most, never "Last refreshed"
-  for(const w of waits){
-   await page.goto(base+'#pages/'+w.page.id.slice(5));await page.locator('.lp-empty').filter({hasText:w.line}).waitFor();
-   assert.deepEqual(await page.locator('.lp-empty button').allTextContents(),w.button?[w.button]:[]);
-   assert.equal(await page.locator('#page-head .page-sub').count(),0);assert.equal(await page.locator('.lp-block').count(),0);
-   await ready(page);if(shots)await page.screenshot({path:`${shots}/wait-${w.page.wait.state}-${tag}.png`})}
-  // the list, with the sidebar's Pages back to it
-  await page.goto(base+'#pages');await page.locator('.lp-list a').first().waitFor();
-  assert.equal(await page.locator('.lp-list a').count(),3);
-  assert.equal((await ink(page,'.lp-list a span'))[0],lines.title);assert.equal((await ink(page,'.lp-list a small'))[1],lines.edge);
-  await ready(page);if(shots)await page.screenshot({path:`${shots}/list-${tag}.png`});
-  // the phone's + menu offers New page first on Pages, and it opens the request form
-  if(mobile){await page.locator('#new-card-top').click();const first=page.locator('#new-menu [data-new-what]').first();
-   assert.equal(await first.getAttribute('data-new-what'),'page');await first.click();await page.locator('[data-lp-create]').waitFor();
-   assert.equal(await page.evaluate(()=>document.activeElement?.id),'lp-request')}
+  page.on('pageerror',e=>errors.push(tag+': '+e.message));page.setDefaultTimeout(10000);
+  const shot=async n=>{await page.evaluate(()=>document.fonts.ready);await still(page);if(shots)await page.screenshot({path:`${shots}/${n}-${tag}.png`})};
+  const card=k=>page.locator(`[data-key="${k}"]`),note=page.locator('.pg-note'),field=page.locator('#pg-ask'),send=page.locator('.pg-say .chat-send');
+  const menu=async(k,name)=>{await card(k).locator('.pg-grip>summary').click();await card(k).locator('.pg-grip').getByRole('menuitem',{name,exact:true}).click()};
+  const say=async(text,wait,answer)=>{next=[wait,answer];await field.fill(text);await send.click()};
+  const last=()=>posts.findLast(a=>a.op==='shape');
+  // off: no Pages in the sidebar, nothing asked
+  enabled=false;page1=whole();made=null;past=[];posts=[];await page.goto(base+'#pages');await page.locator('#suggestions').waitFor();await page.waitForFunction(()=>typeof state==='object'&&state!==null);
+  assert.equal(await page.locator('#tab-pages').isHidden(),true);assert.equal(await page.locator('#pages').isHidden(),true);assert.equal(posts.length,0);
+  // on: the list, then the page
+  enabled=true;await page.reload();await page.locator('.pg-list a').waitFor();assert.equal(await page.locator('#tab-pages').getAttribute('aria-current'),'page');await shot('list');
+  await page.locator('.pg-list a').click();await page.locator('.pg-plot svg').waitFor();
+  assert.equal(await page.locator('[data-pg-title]').inputValue(),'AI visibility');assert.match(await page.locator('.pg-src>summary').innerText(),/^Rankshift, Your messages · /);
+  assert.equal(await page.locator('.pg-lead').innerText(),'↑Up from 20.0% to 26.1% in 30 days');assert.equal(await page.locator('.pg-plot path.line').count(),1);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot('page');
+  // the day under the finger, in the names below
+  const box=await page.locator('.pg-plot svg').boundingBox();await page.locator('.pg-plot svg').dispatchEvent('pointerdown',{clientX:box.x+box.width/2,clientY:box.y+50,pointerType:'touch'});
+  assert.match(await page.locator('.pg-plot .day').textContent(),/Oct|Nov/);
+  // a brand compared: a second line, a gap where it has no numbers, and off again
+  await card('b2').locator('.pg-with>summary').click();await card('b2').locator('.pg-with [data-brand="Tidewell"]').click();await page.waitForFunction(()=>document.querySelectorAll('.pg-plot path.line').length===2);
+  assert.deepEqual(last().ops,[{key:'b2',op:'set',with:['Tidewell']}]);assert.ok((await page.locator('.pg-plot path.line.s1').getAttribute('d')).startsWith('M'));
+  await card('b2').locator('.pg-line [data-brand="Tidewell"]').click();await page.waitForFunction(()=>document.querySelectorAll('.pg-plot path.line').length===1);
+  // by hand: period, order, name, removed and back
+  await page.locator('.pg-sub select').selectOption('90');await note.filter({hasText:'Last 90 days'}).waitFor();
+  await menu('b4','Move up');await page.waitForFunction(()=>document.querySelectorAll('.pg-b')[2].dataset.key==='b4');
+  await menu('b2','Rename');await card('b2').locator('h3 textarea').fill('How visible');await card('b2').locator('h3 textarea').press('Enter');await card('b2').locator('h3').filter({hasText:'How visible'}).waitFor();
+  await menu('b1','Remove');await card('b1').waitFor({state:'detached'});await shot('undo');await note.getByRole('button',{name:'Undo'}).click();await card('b1').waitFor();
+  // a cell of a table read from messages, the owner's words, an item
+  await card('b3').locator('.pg-cell').first().click();await card('b3').locator('td textarea').fill('$2,950');await card('b3').locator('td textarea').press('Enter');await card('b3').getByText('$2,950').waitFor();
+  assert.deepEqual(last().ops,[{op:'set',key:'b3',cell:['Oak Studio','Fee'],value:'$2,950'}]);
+  await page.locator('[data-pg-write]').fill('- Script\n- Pick a date');await page.locator('[data-pg-write]').blur();await page.waitForFunction(()=>document.querySelectorAll('.pg-items').length===2);assert.deepEqual(last().ops[0].items,['Script','Pick a date']);
+  await card('b4').locator('[data-pg-done="0"]').check();await page.waitForFunction(()=>pagesShown.blocks.find(b=>b.key==='b4').items[0].done);
+  // the end of the page and the line with Undo stay clear of each other
+  await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
+  const [end,strip]=await page.evaluate(()=>[document.querySelector('.pg-write').getBoundingClientRect().bottom,document.querySelector('.pg-say').getBoundingClientRect().top]);assert.ok(end<=strip+1,`${end} under ${strip}`);assert.ok(await note.isVisible());
+  // said: the page stays usable meanwhile
+  await say('compare with Harbor Desk',1200,{ops:[{op:'set',key:'b2',with:['Harbor Desk']}]});await note.filter({hasText:'Changing the page'}).waitFor();
+  await page.locator('.pg-sub select').selectOption('7');await page.waitForFunction(()=>pagesShown.days===7);assert.ok(await page.locator('.pg-work').isVisible());
+  await note.filter({hasText:'Changed: How visible'}).waitFor();assert.equal(await field.inputValue(),'');assert.equal(await page.evaluate(()=>pagesShown.days),7);await shot('said');
+  // too slow, and not reached: nothing changed, the words are still there, Try again sends them
+  for(const [answer,text] of [[{slow:true},'That took too long, so nothing changed.'],['fail','That didn’t work, so nothing changed.']]){
+   await say('last month',20,answer);await note.filter({hasText:text}).waitFor();assert.equal(await field.inputValue(),'last month');if(answer.slow)await shot('slow');
+   next=[20,{ops:[{op:'period',days:30}]}];await note.getByRole('button',{name:'Try again'}).click();await note.filter({hasText:'Last 30 days'}).waitFor()}
+  // it can't: one line and one way on
+  await say('add Acme',20,{cannot:{why:'brand',name:'Rankshift',what:'Acme',has:'Harbor Desk, Finch CRM'}});await note.filter({hasText:'Rankshift doesn’t follow Acme. It follows Harbor Desk, Finch CRM.'}).waitFor();
+  await say('failed payments',20,{cannot:{why:'connect',service:'stripe',name:'Stripe'}});assert.equal(await note.locator('a').getAttribute('href'),'#connect=stripe');
+  // the source can't be read
+  page1.services[0]={...page1.services[0],state:'off',since:at};await page.reload();await page.locator('.pg-off').filter({hasText:'Rankshift can’t be read since'}).waitFor();
+  // a new page: blank at once; it waits for a service with one button
+  await page.goto(base+'#pages');await page.locator('.pg-list a').first().waitFor();
+  if(phone){await page.locator('#new-card-top').click();const first=page.locator('#new-menu [data-new-what]').first();assert.equal(await first.getAttribute('data-new-what'),'page');await first.click()}else await page.locator('.head-modes [data-pg=new]').click();
+  await page.locator('.pg-say .chat-say').waitFor();assert.equal(await page.locator('.pg-b').count(),0);await shot('new');
+  await say('our failed payments',20,{wants:{say:'our failed payments',why:'connect',service:'stripe',name:'Stripe'}});await page.locator('.pg-wants').filter({hasText:'Connect Stripe to see this.'}).waitFor();assert.equal(await page.locator('.pg-wants button').count(),1);await shot('waits');
   await context.close()}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}

@@ -1,4 +1,5 @@
 /*@lazy*/
+.pg textarea:is(textarea,:hover,:focus){display:block;width:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;resize:none;overflow:hidden;color:inherit;transition:none}
 .pg-src[open]{flex-basis:100%}.pg-src>summary{font-weight:400;cursor:pointer;list-style:none;width:max-content;max-width:100%}.pg-src>summary::-webkit-details-marker{display:none}.pg-src>summary::before{content:none}.pg-src>summary:hover{color:var(--text)}
 .pg-src dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0 0;font-size:var(--fs-sm)}.pg-src dt{color:var(--text)}.pg-src dd{margin:0}.pg-src button.link{display:block;min-height:28px;padding:0;border:0;background:none;box-shadow:none;font:inherit;text-align:left}
 .pg-off{color:var(--orange)!important}.pg-off a,.pg-src a,.pg-src button.link{color:inherit;text-decoration:underline;text-underline-offset:3px}

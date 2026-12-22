@@ -8,6 +8,8 @@ function pgSources(n){const off=n.services.find(s=>s.state==='off'),again=n.gone
  return html`<details class="page-sub pg-src"><summary>${from.join(', ')}${old?html` · ${sinceTime(old)}`:''}</summary>
  <dl>${n.services.map(s=>html`<dt>${s.name}</dt><dd>${t('Numbers from {} to {}',closeDay(s.first),closeDay(s.last))} · <a href="#connect=${s.service}">${t('Open connection')}</a></dd>`)}
  ${n.messages.length?html`<dt>${t('Your messages')}</dt><dd>${n.messages.map(m=>html`<button type="button" class="link" data-pg="source" data-id="${m.id}">${m.title}</button>`)}</dd>`:''}</dl></details>`}
+const pgBody=n=>html`<div class="pg">${n.wants?pgWants(n.wants):''}${n.blocks.map(pgCard)}
+ <textarea class="pg-write" rows="1" data-pg-write placeholder="${n.blocks.length||n.wants?t('Write something'):t('Write here, or say below what this page should show')}" aria-label="${t('Write something')}"></textarea></div>`;
 // The page's period, once for all of it; a chart given its own shows that in its head
 const pgPeriod=now=>html`<select class="pg-days" data-pg-days aria-label="${t('Period')}">${PG_DAYS().some(([d])=>d===now)?'':html`<option value="${now}" selected>${pgDays(now)}</option>`}${PG_DAYS().map(([d,s])=>html`<option value="${d}"${d===now?html` selected`:''}>${s}</option>`)}</select>`;
 function pgCard(b,i){

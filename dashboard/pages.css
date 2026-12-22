@@ -9,9 +9,7 @@
 .pg-none{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
 /* The page's name is its own field; what it shows and when it was read is one quiet line under it */
 .pg-top{flex:1;min-width:0;max-width:var(--measure)}.pg-name{display:flex;align-items:center;gap:8px}
-:is(.pg-name,.pg) textarea:is(textarea,:hover,:focus){display:block;width:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;resize:none;overflow:hidden;color:inherit;transition:none}
+.pg-name textarea:is(textarea,:hover,:focus){display:block;width:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;resize:none;overflow:hidden;color:inherit;transition:none}
 .pg-name textarea{font:inherit;font-family:var(--serif);font-size:clamp(26px,4vw,32px);line-height:1.25;flex:1}.pg-name textarea::placeholder{color:var(--faint)}
 .pg-sub{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;min-height:32px}.pg-sub .page-sub{margin:0;flex:1 1 auto}
-/* The field that changes the page stays at the bottom of the window */
-#pages:has(>.pg-say){display:flex;flex-direction:column;min-height:calc(100dvh - var(--pg-top,200px))}main:has(>#pages:not([hidden])>.pg-say){padding-bottom:0}#pages[hidden]{display:none!important}
 @media(max-width:560px){.pg-list>a{padding:10px 14px}.pg-name .fact-menu>summary{width:36px;height:40px}}

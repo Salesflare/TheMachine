@@ -1,27 +1,31 @@
 ---
 title: Pages
 area: graph
-summary: Private pages your Machine keeps up to date from your messages and connected services, like a comparison of quotes or a project overview.
+summary: Private pages you shape yourself, with the numbers of your connected services, tables from your messages and your own words.
 covers: tab:pages
-code: living_pages.py, living_watch.py, page_figures.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-edit.js
+code: living_pages.py, page_shape.py, page_figures.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
 ---
-**Pages** is an experiment. When it's on for your Machine, it shows in the sidebar.
+**Pages** is an experiment. When it's on for your Machine, it shows in the sidebar. Pages stay private.
 
 ## Make a page
 
-Choose **New page** and say what to track in your own words, in any language. For example: a comparison of the landscape architects who sent quotes, an overview of a project, or the numbers from a monthly report. You can also ask for a page in a to-do's chat. A page is named after what it tracks. Pages stay private.
+Choose **New page**. Say in the field at the bottom what it should show, in any language, like "our AI visibility against two competitors" or "a table of the garden quotes". Or start writing. You can also ask for a page in a to-do's chat.
 
-## What a page is made from
+## Change it
 
-The Machine uses the best source for the subject. The numbers of a service you connected come first, like Rankshift, Trakkr, Stripe or Salesforce. Your messages, notes, appointments and linked records come next. A page about numbers shows the newest ones and how they moved, then charts and tables, each with its source. Pages in your browser history are never used.
+Say what to change in the same field: "last 90 days", "put the table first", "drop the sources". Or do it by hand:
 
-If there is nothing to show yet, the page says what it waits for, for example **Connect Rankshift to see this.** Connect it there. The page fills in by itself once the first read is done.
+- **Period**: pick it under the page's name. A chart can have its own, in its ⋯ menu.
+- **Compare**: add up to three competitors to a chart. The × takes one off.
+- **⋯** on a block: drag it to move the block, or tap it to move, rename or remove it, or to show a chart as a table.
+- **Your own words**: type below the last block. Lines that start with a dash become a list. **Add open ones to To-dos** in the list's ⋯ menu makes to-dos of it.
+- **Tables**: tap a cell in one made from your messages to correct it. Your version stays.
 
-## Keep it right
+Every change has **Undo**. If something takes too long or fails, nothing changes and your sentence stays in the field, so you can try again.
 
-Open a source below a block to check it. **Edit** a block and choose **Save and pin** to keep your version, including every cell in that block. Checking an item also pins the block. **Add to-do** puts an item on your list. Open the to-do for the usual **Do it** and **Send** steps.
+## Where it comes from
 
-## Updates
+Numbers come from the services you connected, like Rankshift, Trakkr, Stripe or Salesforce, and are read each time you open the page. Tables are made from your messages and read again when those messages change. Tap the line under the page's name to see its sources and how fresh they are. Your browser history is never used.
 
-The Machine looks for changes after ten quiet minutes, up to four automatic updates a day per page. A page that waits for a service fills in as soon as its numbers are in. Pinned blocks stay as you left them. Check **Last refreshed** at the top and each block's update time. At most once a week, a project with several active conversations may get a page suggestion here.
+If a page needs a service you haven't connected, it says which one. Connect it there, and the page fills in by itself once the first read is done.

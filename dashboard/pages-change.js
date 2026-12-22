@@ -1,5 +1,11 @@
 // A page changed (pages.js, loaded with it): by saying it in the field at the bottom, or by hand: each block's ⋯ (its actions; dragged, it moves the block), the owner's
 // own words typed in place, a cell of a table read from messages corrected, and items ticked.
+// The field at the bottom, with a few sentences to start from while the page is empty
+const PG_SEND=raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+const pgSayForm=(n,said)=>html`<form class="pg-say" data-pg-say>${n.blocks.length||n.wants||pgBusy||pgSay||!pgStarts.length?'':html`<div class="chat-picks">${pgStarts.map(s=>html`<button type="button" class="chat-say" data-pg="start">${s}</button>`)}</div>`}
+ <div class="pg-note" role="status"></div>
+ <div class="chat-box"><textarea id="pg-ask" rows="1" maxlength="1000" placeholder="${n.blocks.length?t('Say what to change'):t('What should this page show?')}" aria-label="${t('Say what to change')}"${pgBusy?html` readonly`:''}>${said}</textarea>
+ <button class="chat-send" aria-label="${t('Change')}" title="${t('Change')}">${PG_SEND}</button></div></form>`;
 // The line above the field: what is going on, what a change did (with Undo), or why it didn't
 const pgTell=()=>{const x=pgView.querySelector('.pg-note');if(x)setHTML(x,pgBusy?html`<span class="pg-work">${pgBusy>1?t('Still working. You can go on with the page.'):pagesShown.blocks.length?t('Changing the page…'):t('Making the page…')}</span>`:pgSay||'')};
 // What a change did, in a few words, next to Undo
