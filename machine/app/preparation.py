@@ -782,6 +782,7 @@ class PreparationApp(PrepStartsApp):
         begun=time.monotonic()
         kept=None
         if action=='start':
+            if getattr(self,'status_helper',False):run_status.warm(self.config)  # what sends it gets ready meanwhile
             with self.store.connect() as db:kept=preparation_state.kept_start(db,request)
         if kept and not start_message.too_long(kept['message'],PROMPT_LIMIT):request=kept
         elif action=='start':
@@ -1247,8 +1248,8 @@ class PreparationApp(PrepStartsApp):
                 return json.loads(result.stdout) if result.returncode==0 else {'status':'unavailable','reason':'runner_failed'}
             except ValueError:return {'status':'unavailable','reason':'runner_failed'}
             except subprocess.TimeoutExpired:return {'status':'unavailable','reason':'runner_timeout'}
-        # In the running service (App.serve), a status check goes to one long-running helper with the same handler
-        # (run_status.py); when it can't answer, and for every start and stop, the program runs as before.
+        # In the running service (App.serve), a status check and a Do it's start go to one long-running helper with the
+        # same handler (run_status.py); when it can't answer, and for everything else, the program runs as before.
         receipt=run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program()
         self.observe_fallback(receipt)
         self.note_unavailable(request,receipt)

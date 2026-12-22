@@ -45,7 +45,7 @@
 | `auto_update` | `true` | Installs from git (Linux, Windows through WSL2, macOS): install each new signed release nightly when nothing runs ([Update and rollback](operations.md#update-and-rollback)). Off also stops the to-do about a failed or late update. Rerun `./install.sh` after changing it |
 | `openclaw_update_keep_days` | `7` | How long the copies an OpenClaw update or going back left stay once it ended, verified (`~/.local/share/openclaw-before-update`, the package's copy beside it, the live set put aside); the nightly pass removes them after, and going back to the OpenClaw from before goes with them ([Update and rollback](operations.md#update-and-rollback)) |
 | `openclaw`, `node` | `openclaw` / next to it | CLI paths for the Node helpers |
-| `status_service` | `true` | Status checks on a running review or preparation go through one long-lived Node helper, not a new process per check. `false`: a new process per check, as before ([Operations](operations.md#operations)) |
+| `status_service` | `true` | Status checks on a running review or preparation, and Do it starts, go through one long-lived Node helper, not a new process each. `false`: a new process each, as before ([Operations](operations.md#operations)) |
 | `openclaw_package_dir` | `<node prefix>/lib/node_modules/openclaw` | Installed OpenClaw package (Gateway SDK) |
 | `openclaw_state`, `agent_db` | OpenClaw defaults | OpenClaw state and agent transcript databases (read-only: Telegram receipts, progress steps) |
 | `gog`, `wacli` | `gog`, `wacli` | Binaries for Google and WhatsApp |
