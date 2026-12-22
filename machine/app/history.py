@@ -418,7 +418,7 @@ class HistoryApp:
             if kept or done:
                 LOG.info('history account=%s kept=%d done=%s', account['id'], kept, done)
             return True
-        if (repair and self.history_mail_spacing(None)) or self.history_bookings(stamp) or (not turn and self.history_attachments()):
+        if (repair and self.history_mail_spacing(None)) or self.history_set_aside(stamp) or self.history_bookings(stamp) or (not turn and self.history_attachments()):
             self.history_waits(None)
             return True
         return self.history_waits(reading or 'done')
@@ -858,6 +858,44 @@ class HistoryApp:
         state['span'] = WHATSAPP_DAYS if found else min(span * 2, WHATSAPP_WIDE_DAYS)
         return kept, oldest, start <= target
 
+    def history_set_aside(self, stamp):
+        """Reads the older messages a finished walk passed by because the service failed on them once more, a day later."""
+        for account in self.history_accounts():
+            with self.store.connect() as db:
+                found = history.get(db, account['id'])
+            aside = (found or {}).get('state', {}).get('set_aside') or {}
+            if not found or not found['done_at'] or not aside or max(aside.values()) > history.before(stamp, 1):
+                continue
+            reader, event = self.HISTORY_SOURCES['mail']
+            source, events = reader(self.config, account), []
+            skipped = Skips('invalid_message')
+            try:
+                source.profile()  # the right mailbox, as every sync checks
+                for ref in list(aside)[:MAIL_PAGE]:
+                    try:
+                        raw = source.get('messages/' + ref, {'format': 'full'})
+                    except SourceError as error:
+                        if error.status != 404 and (error.status or 0) < 500:
+                            raise
+                        continue
+                    read = skipped.take(event, account, raw, self.config)
+                    if read and read is not SKIPPED:
+                        events.append(read)
+            except SourceError as error:
+                LOG.info('history account=%s waits error=%s', account['id'], error)
+                self.history_rest(error)
+                return False
+            kept, _ = self.history_keep(account, events)
+            state = {k: v for k, v in found['state'].items() if k != 'set_aside'}
+            if left := dict(list(aside.items())[MAIL_PAGE:]):
+                state['set_aside'] = left
+            with self.account_fence(account) as live, self.store.connect() as db:
+                if live:
+                    history.set_state(db, account['id'], state)
+            LOG.info('history account=%s read again=%d kept=%d', account['id'], len(aside) - len(left), kept)
+            return True
+        return False
+
     def history_connector(self, account, state):
         """One step of a connector's older messages (its history_page: Teams chats, LinkedIn and X messages), newest
         first, back to the target. Only what happened before `upper` is kept: the live sync owns the rest."""
@@ -992,6 +1030,7 @@ class HistoryApp:
                 state['failing'] = {'id': failed[0], 'tries': tries, 'kept': kept}
                 raise failed[1]
             skipped['failed_message'] += 1
+            state['set_aside'] = {**state.get('set_aside', {}), failed[0]: now()}  # read once more later (history_set_aside)
         if skipped.check().note(state):
             LOG.info('history account=%s skipped=%s', account['id'], ','.join(f'{k}:{n}' for k, n in sorted(skipped.items())))
         state['token'] = page.get('nextPageToken')

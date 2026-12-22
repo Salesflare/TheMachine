@@ -438,6 +438,16 @@ class MailHistory(Base):
         self.assertEqual((found['kept'], found['state']['skipped_rows']), (3, {'failed_message': 1}))
         self.assertNotIn('failing', found['state'])
 
+    def test_a_message_passed_by_is_read_once_more_a_day_later(self):
+        self.failing_walk({'m2'}, app_history.MESSAGE_TRIES + 1)
+        later = (dt.datetime.fromisoformat(NOW) + dt.timedelta(days=3)).isoformat()
+        with mock.patch.object(self.app, 'history_bookings', return_value=False), patch_everywhere(a, 'now', return_value=later):
+            self.assertTrue(self.app.history_step(dt.datetime.fromisoformat(later)))
+            self.assertFalse(self.app.history_step(dt.datetime.fromisoformat(later)))  # once
+        self.assertEqual([r[0] for r in self.rows()], ['m1', 'm2', 'm3', 'm4'])
+        with self.store.connect() as db:
+            self.assertNotIn('set_aside', history.get(db, 'work')['state'])
+
     def test_when_more_messages_fail_the_service_is_down_and_none_is_passed_by(self):
         kept, found = self.failing_walk({'m1', 'm2', 'm3', 'm4'}, app_history.MESSAGE_TRIES + 2)
         self.assertEqual((kept, found['done_at'], found['state'].get('skipped_rows')), ([], None, None))
