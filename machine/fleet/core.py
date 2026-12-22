@@ -3248,7 +3248,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             return []
         self.last['removals'] = stamp
         try:
-            found = self.relay.call('GET', '/removals', timeout=30)
+            found = self.relay.call('GET', '/removals?exact=1', timeout=30)  # exact: another company's accounts stay (work_removal.sorted_out)
         except (Off, Unavailable, OSError, ValueError):
             return []
         done = []
