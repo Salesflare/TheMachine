@@ -28,12 +28,17 @@ t apk ../mobile/android/gradlew --no-daemon -q -p try/android :app:assembleRelea
 find try/android/app/build/outputs -name '*.apk' -exec ls -l {} +
 unzip -lv try/android/app/build/outputs/apk/release/*.apk | grep '\.so'
 sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
-image='system-images;android-35;google_apis;x86_64'
+image='system-images;android-35;default;x86_64'
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+trap 'tail -30 emulator.log' EXIT
 (yes || true) | "$sdk/sdkmanager" --install "$image" emulator platform-tools >/dev/null
 echo no | "$sdk/avdmanager" create avd -n core -k "$image" --force >/dev/null
 sudo chmod 666 /dev/kvm
-"$ANDROID_HOME/emulator/emulator" -avd core -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
-timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+"$ANDROID_HOME/emulator/emulator" -avd core -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -partition-size 2048 -memory 2048 >emulator.log 2>&1 &
+sleep 20
+"$ANDROID_HOME/platform-tools/adb" devices
+timeout 420 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
 t emulator-test ../mobile/android/gradlew --no-daemon -q -p try/android :app:connectedDebugAndroidTest
 "$ANDROID_HOME/platform-tools/adb" logcat -d -s CoreTest
 "$ANDROID_HOME/platform-tools/adb" emu kill || true
