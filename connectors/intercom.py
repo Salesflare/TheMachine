@@ -547,7 +547,9 @@ def sync(store, config, account, helpers, source=None):
         cid = str((row or {}).get('id', '')) if isinstance(row, dict) else ''
         if not re.fullmatch(r'[0-9]{1,20}', cid):
             raise SourceError('intercom_invalid_conversation')
-        detail = source.request('GET', '/conversations/' + cid)
+        detail = skipped.read(source.request, 'GET', '/conversations/' + cid)
+        if detail is skipped.SKIPPED:
+            continue  # deleted since the search
         if str(detail.get('id')) != cid:
             raise SourceError('intercom_conversation_identity_mismatch')
         found = skipped.take(event, account, detail, helpers)

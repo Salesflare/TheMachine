@@ -44,6 +44,19 @@ class SkipsTests(unittest.TestCase):
         with self.assertRaises(KeyError):  # without a malformed reason, a missing field still raises
             Skips().take(lambda: {}['n'])
 
+    def test_one_item_gone_or_closed_is_counted_and_a_stopped_connection_still_raises(self):
+        def fail(*args, **more):
+            raise sources.SourceError(*args, **more)
+        skipped = Skips()
+        self.assertEqual(skipped.read(lambda n: n + 1, 1), 2)
+        for status in (403, 404, 410, 404):
+            self.assertIs(skipped.read(fail, 'sample_http', status), SKIPPED)
+        self.assertEqual(dict(skipped), {'sample_http_403': 1, 'sample_http_404': 2, 'sample_http_410': 1})
+        for args, more in ((('sample_http', 401), {}), (('sample_http', 429), {}), (('sample_http', 503), {}), (('sample_http', 403), {'retry_after': 60}),
+                           (('sample_not_connected', 403), {}), (('network:TimeoutError:sample',), {}), (('sample_invalid_page',), {})):
+            with self.subTest(args=args), self.assertRaises(sources.SourceError):
+                skipped.read(lambda: fail(*args, **more))
+
     def test_a_page_of_only_refused_rows_fails_visibly(self):
         skipped = Skips('sample_malformed')
         self.assertEqual(skipped.every([{}] * 9, lambda row: row['n']), [])

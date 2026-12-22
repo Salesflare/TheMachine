@@ -348,7 +348,7 @@ def sync(store, config, account, helpers):
         return {'since': since.isoformat(), 'until': now.isoformat()}
 
     window = state.get('catchup') or fresh()
-    count = read = 0
+    count = read = left = 0
     reset = False
     seen = set()
     for _ in range(PAGES):
@@ -374,9 +374,11 @@ def sync(store, config, account, helpers):
         cursor = continuation(page.get('next'), helpers)
         if cursor and (not page['data'] or cursor == window.get('cursor') or cursor in seen):
             raise helpers.SourceError('shortcut_invalid_cursor')
-        events = []
+        events, skipped = [], helpers.Skips()
         for story in page['data']:
-            events.extend(moves(source, story, window, member, helpers))
+            found = skipped.read(moves, source, story, window, member, helpers)  # one deleted since the search is counted
+            events.extend([] if found is skipped.SKIPPED else found)
+        left += skipped.note(state)
         count += len(events)
         read += len(page['data'])
         more = bool(cursor)
@@ -392,7 +394,7 @@ def sync(store, config, account, helpers):
         store.commit_page(account['id'], state, events)
         if not more:
             break
-    return {'mode': 'incremental', 'events': count, 'read': read, 'more': more}
+    return {'mode': 'incremental', 'events': count, 'read': read, 'more': more, 'skipped': left}
 
 
 def check(config, account, helpers):

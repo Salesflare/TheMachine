@@ -10,6 +10,7 @@ import urllib.error
 import urllib.parse
 from pathlib import Path
 from unittest.mock import Mock, patch
+from zoneinfo import ZoneInfo
 
 import abilities
 import activity_log
@@ -476,7 +477,7 @@ class MicrosoftToDo(unittest.TestCase):
         self.assertEqual(self.writes_of('POST', '/lists'), [])
         [(path, body)] = self.writes_of('POST', '/tasks')
         self.assertEqual(path, '/me/todo/lists/M/tasks')
-        self.assertEqual(body['dueDateTime'], {'dateTime': '2026-12-05T15:00:00', 'timeZone': 'UTC'})
+        self.assertEqual(body['dueDateTime'], {'dateTime': '2026-12-05T00:00:00', 'timeZone': 'UTC'})  # the day: To Do keeps no time
         self.assertNotIn('webUrl', body['linkedResources'][0])  # no dashboard_host: still sets marker without webUrl
         self.assertEqual(self.card_by_id(sid1)['status'], 'pending')
         self.lists = [row for row in self.lists if row['id'] != 'M']
@@ -522,6 +523,46 @@ class MicrosoftToDo(unittest.TestCase):
         self.change('M', cursor, [task(remote, **{'title': 'Call the plumber about the leak', 'linkedResources': [marker],
                                                   'body': {'contentType': 'text', 'content': ''}, 'dueDateTime': None, **fields})], after)
         self.responses['M', after] = page('M', [], after)
+
+    def test_a_to_do_with_a_time_shows_on_the_owners_day_and_the_sync_never_moves_it(self):
+        """Microsoft To Do keeps the date as sent and drops the time, whatever the time zone: a UTC time showed the next
+        or the previous day. Read back, that day is The Machine's own, so the to-do keeps its due day and time."""
+        for zone, due_at, day in (('America/Los_Angeles', '2026-12-11T01:30+00:00', '2026-12-10'), ('Asia/Tokyo', '2026-12-09T23:30+00:00', '2026-12-10')):
+            with self.subTest(zone=zone), patch('timeutil.local_tz', return_value=ZoneInfo(zone)), patch('task_sync.local_tz', return_value=ZoneInfo(zone)), \
+                    patch('machine.store.decisions.local_tz', return_value=ZoneInfo(zone)):
+                sid = self.new_todo('Call ' + zone, due=day, due_at=due_at)
+                self.sync()
+                sent = self.writes_of('POST', '/tasks')[-1][1]
+                shown = {'dateTime': f'{day}T00:00:00', 'timeZone': 'UTC'}
+                self.assertEqual(sent['dueDateTime'], shown)
+                self.store.follow_tasks('ms_todo')
+                key = next(k for k, link in self.links().items() if link['suggestion_id'] == sid)
+                self.assertEqual(json.loads(self.row(key)['metadata'])['due'], day)
+                # snoozed and back: its own day again, and the day read back is no move of the owner's
+                with self.store.connect() as db:
+                    db.execute("UPDATE suggestions SET status='snoozed',snoozed_until='2026-12-20T09:00:00+00:00' WHERE id=?", (sid,))
+                self.sync()
+                with self.store.connect() as db:
+                    db.execute("UPDATE suggestions SET status='pending',snoozed_until=NULL WHERE id=?", (sid,))
+                self.sync()
+                remote = json.loads(self.row(key)['metadata'])['remote_id']
+                self.assertEqual(self.writes_of('PATCH', remote)[-1][1]['dueDateTime'], shown)
+                self.read_back(key, 'm', 'm-' + key, title='Call ' + zone, dueDateTime=shown)
+                self.sync()
+                self.responses['M', 'm'] = page('M', [], 'm')
+                self.assertEqual(self.store.follow_tasks('ms_todo')['edited'], 0)
+                card = self.card_by_id(sid)
+                self.assertEqual((card['status'], card['due'], card['due_at']), ('pending', day, due_at))
+
+    def test_a_list_deleted_during_a_round_is_passed(self):
+        self.change('A', '', [task('a-1')], 'a')
+        self.sync()
+        with patch.object(ms_todo, 'MAX_PAGES', 1):
+            self.assertTrue(self.sync()['more'])  # A read, B still to come
+        self.lists = [row for row in self.lists if row['id'] != 'B']
+        self.responses['B', 'b'] = 404
+        self.assertFalse(self.sync()['more'])
+        self.assertFalse(self.row('a-1')['deleted'])
 
     def test_a_snoozed_or_waiting_to_do_keeps_its_copy_open_with_its_date_moved_until_it_is_back(self):
         sid = self.new_todo(due='2026-12-05')
