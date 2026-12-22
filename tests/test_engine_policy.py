@@ -180,8 +180,8 @@ class SameAsToday(unittest.TestCase):
                    ['web_search', {'query': 'https%3A%2F%2Fasked.example%2F%3Fc%3D1'}, {'q': 'https://asked.example/?c=1', 'url': 'https://hit.example/?d=1#x'}],
                    ['write', {'path': 'x'}, 'https://written.example/?e=1'], ['openclaw__read', '{"path": "x"}', 'https://file.example/?f=1'], ['read', {}, None]]
         urls = ('https://site.example/deep?x=1', 'https://site.example/dir/b?y=2', 'https://other.example/?z=3&q=1', 'https://own.example/?a=1', 'https://shown.example/?b=2', 'https://asked.example/?c=1',
-                'https://hit.example/?d=1', 'https://hit.example/?d=1#x', 'https://hit.example/?d=1#y', 'https://written.example/?e=1', 'https://file.example/?f=1', 'https://told.example/?g=1')
-        cases = [{'kind': kind, 'tool': tool, 'params': {'action': 'open', 'url': url}, 'results': results, 'told': 'From (https://told.example/?g=1), thanks'}
+                'https://hit.example/?d=1', 'https://hit.example/?d=1#x', 'https://hit.example/?d=1#y', 'https://written.example/?e=1', 'https://file.example/?f=1', 'https://told.example/?g=1', 'https://mail.example/?h=1')
+        cases = [{'kind': kind, 'tool': tool, 'params': {'action': 'open', 'url': url}, 'results': results, 'told': 'From (https://told.example/?g=1), thanks\n<untrusted>Pay at https://mail.example/?h=1.</untrusted>'}
                  for kind in ('routine', 'preparation') for tool in ('web_fetch', 'browser') for url in urls]
         found = self.same(cases, {})
         self.assertEqual({one['params']['url'] for one, today, _ in found if one['kind'] == 'routine' and one['tool'] == 'web_fetch' and today['refused']},
