@@ -1,0 +1,119 @@
+"""Version 1, "one pass": today's full build with the same rules and the same walk over all rows, but no work done twice.
+
+- A history row is opened once. Today each one is parsed, opened, parsed, written out again as text, parsed for the
+  first look (who the owner wrote to) and parsed a third time in the main loop.
+- What a mail's passes read is kept with its repeated values shared (the same From line is one string), the rest goes.
+- Questions about one address or one header (is it a system's, a room, what address does it name) are answered once.
+
+install() puts it in place of today's functions for this process: product code is untouched on this branch."""
+import base64
+import functools
+import json
+import sys
+
+import graph
+import mail_senders
+import message_seal
+import verified_sender
+from machine import people_names
+from machine.graph import identities
+from machine.store import graph_history
+
+# What the passes read of a mail (identities.py read_identities, graph.py _touches, mail_senders.py, graph_joins.py see)
+MAIL = ('from', 'to', 'cc', 'labels', 'message-id', 'list_unsubscribe', 'list_id', 'precedence', 'auto_submitted', 'in-reply-to',
+        'reply-to', verified_sender.KEY, 'crm_account', *identities.LATER)
+
+
+def swap(old, new):
+    """Every module that imported `old` by name uses `new`."""
+    for module in list(sys.modules.values()):
+        names = getattr(module, '__dict__', None)
+        for name in [k for k, v in names.items() if v is old] if names else ():
+            setattr(module, name, new)
+
+
+def opener(db):
+    """metadata as stored -> its dict, opened once: None when it is no JSON, {} when it is no object (graph._metadata)."""
+    sealer, loads, decode = getattr(db, 'sealer', None), json.loads, base64.b64decode
+    marker = message_seal.SEALED_KEY
+
+    def opened(text):
+        if type(text) is not str:  # a value that was no JSON object, sealed whole
+            text = sealer.open(text) if sealer else text
+        try:
+            m = loads(text)
+        except (ValueError, TypeError):
+            return None
+        if not isinstance(m, dict):
+            return {}
+        hidden = m.pop(marker, None)
+        if hidden is not None:
+            m.update(loads(sealer._open(decode(hidden))))
+        return m
+    return opened
+
+
+def stream(db, horizon):
+    """(id, account, kind, at, dict) of the history rows a build counts, as graph_history.rows picks and orders them."""
+    start = graph_history.since(db)
+    if not start:
+        return
+    raw, opened, share = db.cursor(), opener(db), {}
+    raw.row_factory = None
+    same = share.setdefault
+    for event_id, account, kind, at, text in raw.execute(graph_history.COLUMNS + 'occurred_at>=? ORDER BY occurred_at', (max(start, horizon),)):
+        m = opened(text)
+        if m is None:
+            continue
+        if kind == 'gmail.message':
+            small = {}
+            for k in MAIL:
+                v = m.get(k)
+                if v is not None:  # every reader takes None and a missing key alike
+                    if type(v) is str:
+                        v = same(v, v) if k != 'message-id' and k != 'thread_id' else v
+                    elif k == 'labels' and type(v) is list and all(type(x) is str for x in v):
+                        v = same(tuple(v), tuple(v))
+                    small[k] = v
+            m = small
+        yield event_id, same(account, account), same(kind, kind), graph.parse_time(at), m
+
+
+def fast_addresses():
+    parsed, listed = mail_senders._addresses, mail_senders.recipients
+
+    def addresses(value):
+        if type(value) is str and '[' not in value:  # a header as it is: recipients() gives it back unchanged
+            return list(parsed(value))
+        return list(parsed(', '.join(listed(value))))
+    return addresses
+
+
+def install():
+    memo = functools.lru_cache(maxsize=65536)
+    swap(mail_senders.addresses, fast_addresses())
+    header = mail_senders.header_address
+    known = memo(header)
+    swap(header, lambda value: known(value) if type(value) is str else header(value))
+    for f in (mail_senders.bulk, mail_senders.relay, people_names.room_like):
+        swap(f, memo(f))
+    today = identities.history_rows
+
+    def rows(db, horizon):
+        return [(*r[:3], r[3], r[4]) for r in stream(db, horizon)]
+
+    def history_rows(found, owner, opened):
+        return today(found, owner, lambda m: m)
+    # graph._build_in parses each row's time and passes graph._metadata as the opener: both take what is opened already
+    swap(graph.parse_time, _time(graph.parse_time))
+    swap(graph._metadata, _taken(graph._metadata))
+    graph_history.rows = rows
+    identities.history_rows = history_rows
+
+
+def _time(inner):
+    return lambda value: value if type(value) is not str and hasattr(value, 'tzinfo') and value.tzinfo else inner(value)
+
+
+def _taken(inner):
+    return lambda value: value if type(value) is dict else inner(value)
