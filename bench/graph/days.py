@@ -9,11 +9,13 @@ same code as a full build. A day also counts again when something outside it cha
 to one of its people for the first time, a copy of a mail in another mailbox, a room, a warm-up domain): its digest.
 
 install(kernel): in place of today's functions, for this process. kernel 'python' (day_kernel.py) or 'rust' (rust/)."""
+import array
 import base64
 import collections
 import datetime as dt
 import hashlib
 import json
+import os
 import time
 
 import graph
@@ -49,6 +51,7 @@ TRIGGERS = {
                         f"AND ({CHANGED}) BEGIN {_drops('old')}{_drops('new')}END",
     'graph_day_forget': 'AFTER INSERT ON forgotten_people BEGIN DELETE FROM graph_day_parts; END'}
 STATS = {}
+OPEN = int(os.environ.get('DAYS_OPEN', 32_000_000))  # (DAYS_OPEN=0: tests read every one again) bytes of summaries, as stored, kept open as Python objects (5 to 6 times that); the others are read again, a day at a time
 KERNEL = 'python'
 
 
@@ -77,12 +80,31 @@ def unpack(sealer, blob):
 
 class Part:
     """One day in this build: what was kept, or its rows opened again."""
-    __slots__ = ('day', 'n', 'floor', 'scan', 'sums', 'events', 'sealed', 'rows', 'again', 'digest', 'published', 'place', 'fresh')
+    __slots__ = ('history', 'day', 'n', 'floor', 'scan', 'held', 'rows', 'again', 'digest', 'published', 'place', 'fresh')
 
-    def __init__(self, day, n, floor):
-        self.day, self.n, self.floor = day, n, floor
-        self.scan = self.sums = self.events = self.sealed = self.rows = self.digest = self.published = self.place = None
+    def __init__(self, history, day, n, floor):
+        self.history, self.day, self.n, self.floor = history, day, n, floor
+        self.scan = self.held = self.rows = self.digest = self.published = self.place = None
         self.again = self.fresh = False
+
+    @property
+    def sums(self):
+        """The day's summary: held, the one read last, or read again."""
+        h = self.history
+        if self.held is not None:
+            return self.held
+        if h.last[0] is not self:
+            h.last = (None, None)  # the one before goes first
+            h.last = (self, unpack(h.sealer, h.stored(self, 'sums')))
+        return h.last[1]
+
+    def hold(self, sums, size):
+        h = self.history
+        if h.open + size <= OPEN:
+            h.open += size
+            self.held = sums
+        else:
+            h.last = (self, sums)
 
 
 class History:
@@ -96,6 +118,7 @@ class History:
         self.low = max(start, horizon) if start else None
         self.parts = []
         self.kernel = None  # rust: this build's, with what it asked of Python
+        self.open, self.last = 0, (None, None)
 
     def __iter__(self):  # graph._build_in asks for the event ids (past): none, the rows are not among the signals' entries
         return iter(())
@@ -114,15 +137,15 @@ class History:
                                                 sorted((str(a.get('id')), graph.account_side(a) or '') for a in config.get('accounts', [])))).encode(), digest_size=16).digest()
         self.owner = owner
         for day, n in self.raw.execute('SELECT day,n FROM graph_day_edits WHERE day>=? ORDER BY day', (first,)).fetchall():
-            part = Part(day, n, self.low if day == first else '')
+            part = Part(self, day, n, self.low if day == first else '')
             row = kept.get(day)
             if row and row[0] == n and row[1] == part.floor and row[2] == self.owner_mark:
                 part.digest, part.scan, part.published = row[3], unpack(self.sealer, row[4]), row[5]
             else:
-                self.open(part)
+                self.reopen(part)
             self.parts.append(part)
 
-    def open(self, part):
+    def reopen(self, part):
         """The day's rows, opened, and what other days need to know of them."""
         found = self.raw.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events INDEXED BY graph_day_rows WHERE history=1 AND deleted=0 '
                                  'AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at,id', (part.floor or part.day, part.day + '~')).fetchall()
@@ -140,44 +163,54 @@ class History:
         seen = {m['message-id'] for _, _, kind, _, m in signals if kind == 'gmail.message' and m.get('message-id')}
         written = {'email:' + a for a in ctx.wrote_to}
         now = ctx.current.isoformat()
+        # This build's new summaries wait here, sealed, until the publish: never held in memory all at once
+        self.raw.execute('CREATE TEMP TABLE IF NOT EXISTS graph_day_new(day TEXT PRIMARY KEY,scan BLOB,sums BLOB,events BLOB)')
+        self.raw.execute('DELETE FROM temp.graph_day_new')
         for part in self.parts:
             own = {i for _, i in part.scan['msg']}
             copies = [e for e, i in part.scan['msg'] if i in seen] if not seen.isdisjoint(own) else []
             seen |= own
-            row = None
             if not part.again:
-                row = self.raw.execute('SELECT sums FROM graph_day_parts WHERE day=?', (part.day,)).fetchone()
-                part.sums = unpack(self.sealer, row[0])
-                if part.sums['future'] or part.sums['made'] > now or self.mark(part, ctx, written, copies) != part.digest:
-                    part.sums = None
-                    self.open(part)
-            if part.sums is None:
+                stored = self.stored(part, 'sums')
+                sums = unpack(self.sealer, stored)
+                if sums['future'] or sums['made'] > now or self.mark(sums, ctx, written, copies) != part.digest:
+                    self.reopen(part)
+                else:
+                    part.hold(sums, len(stored))
+            if part.again:
                 found = part.rows.sums(ctx, {'copy': set(copies), 'unsub': set(part.scan['unsub'])})
                 written_out = getattr(part.rows, 'text', None)  # rust: the summary and its events, as text already
                 events = None if written_out else found.pop('events')
                 part.rows = None
                 found['made'] = now
-                part.sums, part.fresh = found, True
-                part.digest = self.mark(part, ctx, written, copies)
+                part.fresh = True
+                part.digest = self.mark(found, ctx, written, copies)
                 if written_out:
                     seal = self.kernel[0].seal if self.sealer else str
-                    part.sealed = (pack(self.sealer, part.scan), *map(seal, written_out))
+                    sealed = (pack(self.sealer, part.scan), *map(seal, written_out))
                 else:
-                    part.sealed = (pack(self.sealer, part.scan), pack(self.sealer, found), pack(self.sealer, events))
+                    sealed = (pack(self.sealer, part.scan), pack(self.sealer, found), pack(self.sealer, events))
+                self.raw.execute('INSERT INTO temp.graph_day_new(day,scan,sums,events) VALUES(?,?,?,?)', (part.day, *sealed))
+                part.hold(found, len(sealed[1]))
+                del found, events, written_out, sealed
+        self.kernel = None  # what it kept of names and header lines goes with it
 
-    def mark(self, part, ctx, written, copies):
+    def mark(self, sums, ctx, written, copies):
         """What decided this day's meaning from outside it, as a digest."""
-        who, extra = part.sums['ids'], part.sums['extra']
+        who, extra = sums['ids'], sums['extra']
         both = lambda known: sorted(known.intersection(who) | known.intersection(extra)) if known else []
-        parts = [both(written), sorted(ctx.kept.intersection(part.sums['mailers'])), both(ctx.rooms), both(ctx.people_kept),
+        parts = [both(written), sorted(ctx.kept.intersection(sums['mailers'])), both(ctx.rooms), both(ctx.people_kept),
                  sorted(ctx.warmup.intersection(i.rsplit('@', 1)[-1] for i in (*who, *extra))) if ctx.warmup else [],
-                 sorted(ctx.kept.intersection(part.sums['mailer_events'])), copies]
+                 sorted(ctx.kept.intersection(sums['mailer_events'])), copies]
         return hashlib.blake2b(repr(parts).encode(), digest_size=16).digest()
 
     def entries(self, part):
-        if part.sealed:
-            return unpack(self.sealer, part.sealed[2])
-        return unpack(self.sealer, self.raw.execute('SELECT events FROM graph_day_parts WHERE day=?', (part.day,)).fetchone()[0])
+        return unpack(self.sealer, self.stored(part, 'events'))
+
+    def stored(self, part, what):
+        sql = {('sums', True): 'SELECT sums FROM temp.graph_day_new WHERE day=?', ('sums', False): 'SELECT sums FROM graph_day_parts WHERE day=?',
+               ('events', True): 'SELECT events FROM temp.graph_day_new WHERE day=?', ('events', False): 'SELECT events FROM graph_day_parts WHERE day=?'}
+        return self.raw.execute(sql[what, part.fresh], (part.day,)).fetchone()[0]
 
     def number(self):
         """Every identifier's number in this build, and each day's list of them."""
@@ -190,7 +223,7 @@ class History:
                     n = self.numbers[i] = len(self.names)
                     self.names.append(i)
                 place.append(n)
-            part.place = place
+            part.place = array.array('I', place)
 
     def day_of(self, event_id):
         row = self.raw.execute('SELECT substr(occurred_at,1,10) FROM events WHERE id=? AND history=1 AND deleted=0', (event_id,)).fetchone()
@@ -669,16 +702,19 @@ def publish(db, history_rows):
     for part, mark in write:
         if current.get(part.day) != part.n:
             continue
-        if part.sealed:
-            db.execute('INSERT OR REPLACE INTO graph_day_parts(day,n,floor,owner,digest,scan,sums,events,published) VALUES(?,?,?,?,?,?,?,?,?)',
-                       (part.day, part.n, part.floor, history.owner_mark, part.digest, *part.sealed, mark))
+        if part.fresh:
+            db.execute('INSERT OR REPLACE INTO graph_day_parts(day,n,floor,owner,digest,scan,sums,events,published) '
+                       'SELECT day,?,?,?,?,scan,sums,events,? FROM temp.graph_day_new WHERE day=?',
+                       (part.n, part.floor, history.owner_mark, part.digest, mark, part.day))
         else:
             db.execute('UPDATE graph_day_parts SET published=? WHERE day=? AND n=?', (mark, part.day, part.n))
     if history.parts:
         db.execute('DELETE FROM graph_day_parts WHERE day<?', (history.parts[0].day,))
     db.execute('INSERT OR REPLACE INTO graph_day_links(id,n) VALUES(1,?)', (links_written(db),))
+    if history.parts:
+        db.execute('DROP TABLE IF EXISTS temp.graph_day_new')
     history.lap('publish_ms', at)
-    STATS.update(days=len(history.parts), again=sum(p.fresh for p in history.parts), linked=len(write))
+    STATS.update(open_mb=round(history.open / 1e6), days=len(history.parts), again=sum(p.fresh for p in history.parts), linked=len(write))
 
 
 TODAY, CURRENT = {}, {}
