@@ -124,7 +124,7 @@ class TeammateLineApp:
     @staticmethod
     def _chat_person(db, event_ids, account, named=None):
         """[Graph id] of the one person these chat messages are with; [] for a group, several people or someone unknown."""
-        rows = db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) AND account_id=? AND deleted=0',
+        rows = db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) AND +account_id=? AND deleted=0',
                           (json.dumps(event_ids), account)).fetchall()
         one = [r['id'] for r in rows if not message_view.in_group(r['kind'], json.loads(r['metadata'] or '{}'))]
         found = {p['node'] for p in message_view.event_people(db, one).values() if p.get('node')} if len(one) == len(rows) and one else set()
