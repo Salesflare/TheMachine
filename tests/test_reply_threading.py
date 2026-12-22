@@ -85,7 +85,7 @@ class SameGmailMailbox(unittest.TestCase):
         self.assertEqual(real['in_reply_to'], '<other@shop.test>')
         with self.assertRaisesRegex(ValueError, 'Save again without thread_id'):  # nobody here to answer: what to do now
             save(draft(to=['new@else.test'], subject='A question', label='Send', thread_id='samshop'), [SHOP])
-        with self.assertRaisesRegex(ValueError, 'Leave thread_id out'):
+        with self.assertRaisesRegex(ValueError, 'as a new email with no Re:'):
             save(draft(to=['new@else.test'], subject='A question', label='Send', thread_id='beef01'), [SHOP])
 
     def test_a_new_email_stays_new(self):
