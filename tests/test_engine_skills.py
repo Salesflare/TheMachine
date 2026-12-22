@@ -1,5 +1,7 @@
 """The skills a run in our own engine is told of are the ones OpenClaw offers (machine/engine/tools/skill_list.py): with an
 OpenClaw here, its own list for made-up folders is what ours is compared with."""
+import dataclasses
+import datetime as dt
 import json
 import os
 import shutil
@@ -11,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import installer  # noqa: E402
-from machine.engine import tools  # noqa: E402
+from machine.engine import kinds, runner, tools  # noqa: E402
 from machine.engine.tools import owner_settings, skill_list  # noqa: E402
 from test_engine_gate import Case, run_of  # noqa: E402
 
@@ -142,6 +144,16 @@ class Skills(Case):
         self.assertTrue({'s-0', 's-1', 's-2', 's-4', 's-5', 'twice'} <= set(files) and not {'s-3', 'for-people', 'needs'} & set(files))
         for name in ('s-1', 's-5', 'twice', next(r['name'] for r in rows if r['modelVisible'] and r['bundled'])):
             self.assertEqual(os.path.realpath(files[name]), os.path.realpath(ask('info', name)['filePath']), name)
+
+    def test_a_runs_instructions_list_them_only_when_it_can_open_them(self):
+        switched = owner_settings.Settings()
+        switched.skills = '- trips: Plan a trip (/skills/trips/SKILL.md)'
+        kind, now = kinds.KINDS['preparation'], dt.datetime(2026, 12, 10, 9, tzinfo=dt.timezone.utc)
+        reads = dataclasses.replace(kind, tools=(*kind.tools, 'read'))
+        said = runner.instructions(self.config, now, reads, switched)
+        self.assertIn('## Skills\n- trips', said)
+        self.assertGreater(said.index('Today is'), said.index('## Skills'))  # what changes every day comes last
+        self.assertNotIn('## Skills', runner.instructions(self.config, now, dataclasses.replace(kind, tools=tuple(n for n in kind.tools if n != 'read')), switched))
 
 
 if __name__ == '__main__':
