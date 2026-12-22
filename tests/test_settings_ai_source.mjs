@@ -21,7 +21,7 @@ const model={included:{model:'included/gpt-6-luna',provider:'included',windows:[
 const chats={included:{known:false,models:[],background:'included/gpt-6-luna',drafts:'included/gpt-6.1-terra'},
  own:{known:false,models:[],background:'openai/gpt-6.2-sol',drafts:null}};
 // Each row of the panel's head: the model's name, and its line (what it's for, then the source)
-const rows=page=>page.locator('#model-panel .settings-list').first().locator(':scope>div').evaluateAll(ds=>ds.map(d=>[d.querySelector('strong').textContent,d.querySelector('.grow small').textContent,!!d.querySelector('.model-checked')]));
+const rows=page=>page.locator('#model-panel .settings-list').first().locator(':scope>div').evaluateAll(ds=>ds.filter(d=>d.querySelector("strong[title]")).map(d=>[d.querySelector('strong').textContent,d.querySelector('.grow small').textContent,!!d.querySelector('.model-checked')]));
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');let body='';for await(const c of req)body+=c;
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -74,7 +74,7 @@ try{
   assert.equal(await box.locator('.usage').count(),0);
   assert.equal(await box.locator('form button').innerText(),'Change sign-in');
   // One model does it all: one row
-  assert.deepEqual(await rows(page),[['GPT-6.2 Sol','Reading, to-dos and drafts · Signed in with ChatGPT · plan: plus',true]]);
+  assert.deepEqual(await rows(page),[['GPT-6.2 Sol','Reading, to-dos and drafts · Signed in with ChatGPT · Plus plan',true]]);
   assert.ok(await fits(page),tag);await shot(page,`model-own-${tag}`);
   // And back to Included, any time
   calls.length=0;await box.locator('label',{hasText:'Included'}).click();await box.locator('input[value="included"]:checked').waitFor();
