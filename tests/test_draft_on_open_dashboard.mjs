@@ -39,13 +39,17 @@ try{
   reset();
   const context=await browser.newContext({viewport:{width,height},locale:'en-US',timezoneId:'Europe/Brussels',hasTouch:tag==='phone',isMobile:tag==='phone',colorScheme:scheme});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
-  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
-  const shot=async n=>{if(process.env.SHOT_DIR){await page.waitForTimeout(400);await page.screenshot({path:`${process.env.SHOT_DIR}/${n}-${tag}-${scheme}.png`})}};
-  const open=id=>page.evaluate(id=>chatGo(id),id),quiet=()=>page.waitForTimeout(2200);
+  const page=await context.newPage();
+  // The test's clock also replaces performance: how the page was loaded (a reload) stays the browser's own answer
+  await page.addInitScript(()=>{window.realPerformance=performance});await page.clock.install();
+  await page.addInitScript(()=>{performance.getEntriesByType=type=>realPerformance.getEntriesByType(type)});
+  page.on('pageerror',e=>errors.push(e.message));
+  const shot=async n=>{if(process.env.SHOT_DIR)await page.screenshot({path:`${process.env.SHOT_DIR}/${n}-${tag}-${scheme}.png`,animations:'disabled'})};
+  const open=id=>page.evaluate(id=>chatGo(id),id),quiet=()=>page.clock.runFor(2200);  // the page's own clock: longer than the stay that counts
   const doIt=page.locator('.chat-main [data-choice="accept"]:visible'),say=page.locator('#chat-log .chat-live .chat-live-say');
   await page.goto(home);await page.locator('#task-'+ID).waitFor();
   await quiet();assert.deepEqual(asked,[],'the list asks for nothing');
-  await open(TWO);await page.waitForTimeout(300);await page.evaluate(()=>{location.hash=''});await quiet();
+  await open(TWO);await page.clock.runFor(300);await page.evaluate(()=>{location.hash=''});await quiet();
   assert.deepEqual(asked,[],'one left at once is not drafted');
   await open(ID);await doIt.waitFor();await shot('before');
   await say.filter({hasText:'Writing the draft'}).waitFor({timeout:9000});
