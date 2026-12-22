@@ -101,21 +101,51 @@ def queue(db, event_id, account_id, occurred_at, text=None):
                (event_id, account_id, occurred_at, (text or '')[:bookings_mail.MAIL_CHARS * 2] or None))
 
 
-def collect(db, limit=BATCH):
+def _booked(r):
+    """(its bookings, whether it looks like a booking without them): what one mail is to collect."""
+    meta = _meta(r['metadata'])
+    found = meta.get('bookings')
+    return found, not found and bookings_mail.looks_booked(r['title'], meta.get('from'), r['body'])
+
+
+def _cursor(db):
+    return (db.execute('SELECT cursor FROM trip_state WHERE id=1').fetchone() or [0])[0]
+
+
+_MAIL = 'SELECT id,account_id,occurred_at,title,body,metadata FROM events WHERE '
+
+
+def look(db, limit=BATCH):
+    """(the cursor, the new mails since that are for collect, the last one looked at): the slow part of collect, seconds
+    for a full batch, for a caller to do before it takes the write lock."""
+    cursor, last, found = _cursor(db), None, []
+    for r in db.execute(_MAIL + f"id>? AND kind IN ({','.join('?' * len(mail_cleanup.MAIL_KINDS))}) ORDER BY id LIMIT ?",
+                        (cursor, *mail_cleanup.MAIL_KINDS, limit)):
+        last = r['id']
+        if any(_booked(r)):
+            found.append(last)
+    return cursor, found, last
+
+
+def collect(db, looked=None):
     """New mail since the cursor: each one with bookings is kept, one that looks like a booking without them waits for
-    the model (trip_pending). Returns how many mails had some."""
-    cursor = (db.execute('SELECT cursor FROM trip_state WHERE id=1').fetchone() or [0])[0]
-    rows = db.execute(f"SELECT id,account_id,occurred_at,title,body,metadata FROM events WHERE id>? AND kind IN ({','.join('?' * len(mail_cleanup.MAIL_KINDS))}) "
-                      'ORDER BY id LIMIT ?', (cursor, *mail_cleanup.MAIL_KINDS, limit)).fetchall()
+    the model (trip_pending). Returns how many mails had some. looked: from look() just before, outside this
+    transaction; those mails are read again here, so one deleted or changed since counts as it is now."""
+    if looked is None or looked[0] != _cursor(db):
+        looked = look(db)
+    _, found, last = looked
     kept = 0
-    for r in rows:
-        meta = _meta(r['metadata'])
-        if meta.get('bookings'):
-            kept += keep(db, r['id'], r['account_id'], r['occurred_at'], meta['bookings'])
-        elif bookings_mail.looks_booked(r['title'], meta.get('from'), r['body']):
+    for event_id in found:
+        r = db.execute(_MAIL + 'id=?', (event_id,)).fetchone()
+        if not r:
+            continue
+        bookings, looks = _booked(r)
+        if bookings:
+            kept += keep(db, r['id'], r['account_id'], r['occurred_at'], bookings)
+        elif looks:
             queue(db, r['id'], r['account_id'], r['occurred_at'])
-    if rows:
-        db.execute('INSERT INTO trip_state(id,cursor) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET cursor=excluded.cursor', (rows[-1]['id'],))
+    if last is not None:
+        db.execute('INSERT INTO trip_state(id,cursor) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET cursor=excluded.cursor', (last,))
     return kept
 
 
