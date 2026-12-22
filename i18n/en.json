@@ -9763,6 +9763,7 @@
  "not all known: {}": "not all known: {}",
  "not an inbox cursor": "not an inbox cursor",
  "not an object": "not an object",
+ "not available": "not available",
  "not checked": "not checked",
  "not from a confirmed member": "not from a confirmed member",
  "not from a confirmed member yet": "not from a confirmed member yet",
@@ -10879,6 +10880,14 @@
  "{} threads": {
   "one": "{} thread",
   "other": "{} threads"
+ },
+ "{} threads are too large to share.": {
+  "one": "{} thread is too large to share.",
+  "other": "{} threads are too large to share."
+ },
+ "{} threads went without their attachments: your mailbox didn’t give them.": {
+  "one": "{} thread went without its attachments: your mailbox didn’t give them.",
+  "other": "{} threads went without their attachments: your mailbox didn’t give them."
  },
  "{} tickets (to an event)": {
   "one": "{} ticket",
