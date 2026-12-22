@@ -45,6 +45,8 @@ SETUP = {
     'account_page': 'source-google_meet',
     'hints': {'google_meet_not_connected': 'Connect Google Meet again',
               'google_meet_signin_expired': 'Connect Google Meet again'}}
+# Google's reasons for a 403 about one document (also given without a reason); any other is about the connection
+ACCESS_REASONS = ('forbidden', 'insufficientFilePermissions', 'notFound')
 PAGE_SIZE = 10
 ENTRY_PAGE = 100     # transcript entries per request (Google's most)
 ENTRY_PAGES = 60     # at most 6,000 entries of one transcript
@@ -104,6 +106,8 @@ class Source:
                 raise helpers.SourceError('google_meet_cursor_expired') from None
             if status:
                 wait = getattr(error, 'retry_after', None)  # Google's Retry-After, when it gave one
+                if status == 403 and getattr(error, 'reason', None) not in (None, *ACCESS_REASONS):
+                    wait = wait or 60  # a quota or a switched-off API: the whole connection, not this one document
                 raise helpers.SourceError('google_meet_http', status, retry_after=wait or (60 if status == 429 else None)) from None
             raise helpers.SourceError('google_meet_network') from None
         try:
@@ -244,8 +248,10 @@ def window(now, days, since=None):
             'collection': 'transcripts', 'artifact_token': ''}
 
 
-def collect_page(source, account, current):
-    """Advance one list page. The checkpoint keeps only opaque IDs and times."""
+def collect_page(source, account, current, skipped):
+    """Advance one list page. The checkpoint keeps only opaque IDs and times. A notes doc or a conference that is gone,
+    or no longer the owner's to open, is counted in `skipped` (helpers.Skips) and passed; while its meeting is in the
+    window it is tried again."""
     if not current['pending']:
         params = {'pageSize': PAGE_SIZE,
                   'filter': f'start_time>="{current["after"]}" AND start_time<="{current["before"]}"'}
@@ -270,9 +276,11 @@ def collect_page(source, account, current):
     params = {'pageSize': PAGE_SIZE}
     if current['artifact_token']:
         params['pageToken'] = current['artifact_token']
-    items, token = source.page('meet.conferenceRecords.' + collection + '.list',
-                               {'conference': conference['name'].split('/', 1)[1], **params}, collection)
-    events = [event for item in items if (event := artifact_event(source, account, conference, item, collection))]
+    listed = skipped.read(source.page, 'meet.conferenceRecords.' + collection + '.list',
+                          {'conference': conference['name'].split('/', 1)[1], **params}, collection)
+    items, token = ([], '') if listed is skipped.SKIPPED else listed
+    events = [event for item in items if (event := skipped.read(artifact_event, source, account, conference, item, collection))
+              and event is not skipped.SKIPPED]
     current['artifact_token'] = token
     if not token:
         if collection == 'transcripts':
@@ -301,11 +309,12 @@ def sync(store, config, account, helpers):
         if since is not None and since < now - dt.timedelta(days=30):
             state['coverage_gap'] = 'Collection was offline beyond Meet\'s 30-day retention; older meetings may be missing.'
         state['window'] = window(now, days, since)
-    count, resets = 0, 0
+    count, resets, left = 0, 0, 0
     for _ in range(PAGES):
         current = state['window']
+        skipped = helpers.Skips()
         try:
-            events = collect_page(source, account, current)
+            events = collect_page(source, account, current, skipped)
         except helpers.SourceError as error:
             if error.category != 'google_meet_cursor_expired' or resets:
                 raise
@@ -322,10 +331,11 @@ def sync(store, config, account, helpers):
         if done:
             state['since'] = current['before']
             del state['window']
+        left += skipped.note(state)
         store.commit_page(account['id'], state, events)
         if done:
             break
-    return {'mode': 'incremental', 'events': count, 'more': 'window' in state}
+    return {'mode': 'incremental', 'events': count, 'more': 'window' in state, 'skipped': left}
 
 
 def check(config, account, helpers):
@@ -349,4 +359,4 @@ def check(config, account, helpers):
             items, _ = source.page('meet.conferenceRecords.' + collection + '.list',
                                    {'conference': name.split('/', 1)[1], 'pageSize': 1}, collection)
             for item in items:
-                artifact_event(source, account, record, item, collection)
+                helpers.Skips().read(artifact_event, source, account, record, item, collection)

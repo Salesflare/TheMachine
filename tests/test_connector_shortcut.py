@@ -44,7 +44,7 @@ class ShortcutTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.store = machine_main.Store(Path(self.temp.name) / 'events.sqlite')
         self.credential = Mock(return_value='fixture-token')
-        self.helpers = types.SimpleNamespace(SourceError=sources.SourceError, now=lambda: NOW,
+        self.helpers = types.SimpleNamespace(SourceError=sources.SourceError, now=lambda: NOW, Skips=machine_sources_connectors.CONNECTOR_HELPERS.Skips,
                                              iso=machine_sources_connectors.CONNECTOR_HELPERS.iso, credential=self.credential)
         self.member = copy.deepcopy(MEMBER)
         self.pages = [{'data': [story()], 'next': None, 'total': 1}]
@@ -99,7 +99,7 @@ class ShortcutTests(unittest.TestCase):
         self.histories[1] = [history(2, old=20, new=30, date='2026-10-19T12:00:00Z'), history(), noise, same,
                              history(5, date='2026-10-01T00:00:00Z'), history(6, date='2026-10-21T00:00:00Z')]
         result = self.sync()
-        self.assertEqual(result, {'mode': 'incremental', 'events': 2, 'read': 1, 'more': False})
+        self.assertEqual(result, {'mode': 'incremental', 'events': 2, 'read': 1, 'more': False, 'skipped': 0})
         rows = self.rows()
         self.assertEqual(len(rows), 2)
         first = rows[0]
@@ -189,6 +189,14 @@ class ShortcutTests(unittest.TestCase):
         with self.assertRaises(sources.SourceError) as caught:
             self.sync()
         self.assertEqual(caught.exception.retry_after, 60)
+
+    def test_a_story_deleted_since_the_search_is_skipped(self):
+        self.pages = [{'data': [story(2), story()], 'next': None, 'total': 2}]
+        self.histories[2] = urllib.error.HTTPError('unused', 404, 'gone', {}, None)
+        result = self.sync()
+        self.assertEqual((result['events'], result['skipped']), (1, 1))
+        state = self.store.checkpoint(ACCOUNT['id'])
+        self.assertEqual((state['since'], state['skipped_rows']), (NOW, {'shortcut_http_404': 1}))
 
     def test_malformed_payloads_never_commit(self):
         for response, label in ((b'not json', 'shortcut_invalid_json'), ([], 'shortcut_invalid_page'),

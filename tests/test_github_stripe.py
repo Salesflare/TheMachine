@@ -195,6 +195,37 @@ class GitHub(Base):
         self.assertTrue(all(c == 'user' or c.startswith(('notifications?', 'repos/')) for c in source.calls))
         self.assertIn('participating=true', next(c for c in source.calls if c.startswith('notifications?')))
 
+    def test_a_thread_whose_issue_is_gone_is_kept_by_its_title_and_the_rest_comes_in(self):
+        for status in (404, 403, 410):
+            for gone, detail in (('/issues/7', False), ('/issues/comments/', True)):
+                with self.subTest(status=status, gone=gone):
+                    self.store = a.Store(Path(self.tmp.name) / f'gone-{status}-{detail}.sqlite3')
+                    source = FakeGitHub(self.NOTES)
+
+                    def get(path, read=source.get):
+                        if gone in path:
+                            raise a.SourceError('github', status)
+                        return read(path)
+                    source.get = get
+                    self.assertEqual(github.sync(self.store, {}, GITHUB, H, source)['events'], 2)
+                    issue, pr = self.stored()
+                    self.assertEqual((issue['title'], pr['title']), ('[app] Login fails on Safari', '[app] Add export'))
+                    self.assertEqual(issue['metadata']['source_url'], 'https://github.com/org/app/issues/7' + ('' if detail else '#issuecomment-1'))
+                    state = self.store.checkpoint('test-github')
+                    self.assertEqual((state['since'], state['skipped_rows']), ('2026-10-15T11:00:00Z', {f'github_{status}': 1}))
+
+    def test_an_outage_or_a_rate_limit_on_one_thread_still_stops_the_read(self):
+        source = FakeGitHub(self.NOTES)
+        source.get = lambda path, read=source.get: read(path) if '/issues/7' not in path else (_ for _ in ()).throw(a.SourceError('github', 502))
+        with self.assertRaises(a.SourceError):
+            github.sync(self.store, {}, GITHUB, H, source)
+        self.assertEqual(self.stored(), [])
+        # GitHub says a rate limit with a 403
+        said = 'gh: API rate limit exceeded for user ID 1. (HTTP 403)'
+        with patch('subprocess.run', return_value=subprocess.CompletedProcess([], 1, '', said)), self.assertRaises(a.SourceError) as caught:
+            github.Source({}, GITHUB, H).get('repos/org/app/issues/7')
+        self.assertEqual((caught.exception.status, caught.exception.retry_after), (429, 600))
+
     def test_the_profiles_name_names_its_card(self):
         github.sync(self.store, {}, GITHUB, H, FakeGitHub(self.NOTES))
         self.assertNotIn('account_name', self.store.checkpoint('test-github'))  # no name on the profile: its handle stays

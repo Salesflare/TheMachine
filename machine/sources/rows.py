@@ -5,14 +5,16 @@ out of the page it was on, so the source failed every poll and nothing after it 
 counted in the checkpoint and the sync log. Only a page where every one of many rows is refused still fails visibly:
 that points at a changed source, not at a few unsupported rows.
 
-Only for turning rows already read into events: a failed read (a network error, an HTTP status) is no odd row and
-still raises, so it is retried as before."""
+Turning rows already read into events is take's: a failed read (a network error, an HTTP status) is no odd row and
+still raises, so it is retried as before. read is for the read of one item (a document, an issue): one that was deleted
+or closed to the owner is set aside the same way, as reading it again would stop the source there on every poll."""
 import collections
 
 from sources import SourceError
 
 ALL_REFUSED = 10  # a page of at least this many rows, every one refused: the source changed, so it fails visibly
 SKIPPED = object()  # what Skips.take gives for a row it set aside
+GONE = (403, 404, 410)  # what a service answers for one item that was deleted, or that this sign-in may not open
 # a field missing or of the wrong type, or a row nested deeper than a reader can follow
 MALFORMED = (KeyError, TypeError, ValueError, AttributeError, IndexError, RecursionError)
 
@@ -43,6 +45,18 @@ class Skips(collections.Counter):
             return SKIPPED
         self.taken += 1
         return result
+
+    def read(self, get, *args):
+        """get(*args), the read of one item, or SKIPPED (counted, as its label and status) when the service says that one
+        item is gone or closed to this sign-in. What stops the whole connection still raises: a sign-in, a rate limit or
+        an outage, and a 403 that says so (it comes with a wait, or as "not connected")."""
+        try:
+            return get(*args)
+        except SourceError as error:
+            if error.status not in GONE or error.retry_after or str(error.category).endswith('_not_connected'):
+                raise
+            self[f'{error.category}_{error.status}'] += 1
+            return SKIPPED
 
     def every(self, rows, convert, *args):
         """[(convert(*args, row), row)] for each row it took, the rest counted."""

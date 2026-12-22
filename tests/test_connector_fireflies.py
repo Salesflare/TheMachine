@@ -180,6 +180,26 @@ class FirefliesTests(unittest.TestCase):
         self.assertEqual((caught.exception.category, caught.exception.status), ('fireflies_http', 502))
         self.assertTrue(sources.transient(caught.exception))
 
+    def test_a_meeting_closed_to_this_key_is_skipped_but_a_plan_without_the_api_still_says_so(self):
+        for code, skips in (('forbidden', True), ('require_elevated_privilege', True), ('paid_required', False), ('account_cancelled', False)):
+            with self.subTest(code=code):
+                self.store = machine_main.Store(Path(self.temp.name) / f'{code}.sqlite')
+                refused = urllib.error.HTTPError('unused', 403, 'no', {}, io.BytesIO(json.dumps({'errors': [{'code': code}]}).encode()))
+
+                def respond(request, timeout):
+                    if json.loads(request.data)['variables'].get('id') == 'CLOSEDFIXTURE001':
+                        raise refused
+                    return self.respond(request, timeout)
+                self.pages = [[{'id': 'CLOSEDFIXTURE001', 'date': 1794733200000}, {'id': ID, 'date': self.meetings[ID]['date']}]]
+                with patch('urllib.request.OpenerDirector.open', side_effect=respond):
+                    if skips:
+                        result = self.sync()
+                        self.assertEqual((result['events'], result['skipped'], result['more']), (2, 1, False))
+                        self.assertEqual(self.store.checkpoint('fireflies')['since'], NOW)
+                    else:
+                        with self.assertRaisesRegex(sources.SourceError, '^fireflies_http:HTTP_403$'):
+                            self.sync()
+
     def test_a_meeting_gone_before_it_was_read_is_passed(self):
         self.pages = [[{'id': 'GONEFIXTURE0001', 'date': 1794733200000}]]
         self.assertEqual(self.sync()['events'], 0)

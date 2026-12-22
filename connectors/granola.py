@@ -173,7 +173,7 @@ class Source:
 
     def note(self, note_id):
         """One note with its transcript inline, or with the transcript read in pages when it is too large for that.
-        None when it is gone or no longer this key's to read."""
+        None when it is gone."""
         try:
             return self.get(f'/v1/notes/{note_id}', {'include': 'transcript'})
         except self.helpers.SourceError as error:
@@ -359,9 +359,11 @@ def sync(store, config, account, helpers):
         if deleted:
             events = gone(account, note_id, now) if note_id in seen else []
         else:
-            found = source.note(note_id)
+            found = skipped.read(source.note, note_id)
             read += 1
-            if not isinstance(found, dict):
+            if found is skipped.SKIPPED:
+                events = []  # no longer this key's to read: what was read stays
+            elif not isinstance(found, dict):
                 events = gone(account, note_id, now) if note_id in seen else []
             else:
                 events = skipped.take(events_for, account, found, mine, helpers)

@@ -52,7 +52,7 @@ def document(text):
 
 
 def helpers_for(now=NOW):
-    return types.SimpleNamespace(SourceError=a.SourceError, now=lambda: now,
+    return types.SimpleNamespace(SourceError=a.SourceError, Skips=a.CONNECTOR_HELPERS.Skips, now=lambda: now,
                                  credential=lambda config, name: 'machine-token' if name == 'google_meet-broker' else 1 / 0)
 
 
@@ -136,12 +136,12 @@ class GoogleMeetTests(unittest.TestCase):
         with self.store.connect() as db:
             return [dict(row) for row in db.execute('SELECT * FROM events ORDER BY kind,source_id')]
 
-    def error(self, code=400):
-        return urllib.error.HTTPError('https://example.invalid/', code, 'private error text', {}, io.BytesIO(b'{"private": 1}'))
+    def error(self, code=400, body=b'{"private": 1}'):
+        return urllib.error.HTTPError('https://docs.googleapis.com/', code, 'private error text', {}, io.BytesIO(body))
 
     def test_notes_and_transcripts_with_the_two_read_only_scopes_only(self):
         result = self.sync()
-        self.assertEqual(result, {'mode': 'incremental', 'events': 2, 'more': False})
+        self.assertEqual(result, {'mode': 'incremental', 'events': 2, 'more': False, 'skipped': 0})
         notes, transcript = self.rows()
         self.assertEqual((notes['kind'], transcript['kind']), ('google_meet.notes', 'google_meet.transcript'))
         self.assertEqual(notes['body'], 'Summary: Example release.\nNext step: Review the checklist. ✓')
@@ -294,6 +294,41 @@ class GoogleMeetTests(unittest.TestCase):
                 self.assertEqual(str(caught.exception), label)
                 self.assertEqual(caught.exception.retry_after, delay)
                 self.assertEqual(self.store.checkpoint(ACCOUNT['id']), state)
+
+    def test_a_notes_doc_that_can_no_longer_be_opened_is_skipped_and_the_rest_comes_in(self):
+        newer = {**copy.deepcopy(RECORD), 'name': 'conferenceRecords/record-2'}
+        self.fake.conferences['']['conferenceRecords'].append(newer)
+        for collection, of in (('transcripts', []), ('smartNotes', [{**artifact('smartNotes', 2), 'name': newer['name'] + '/smartNotes/artifact-2'}])):
+            self.fake.overrides[(f"/v2/{newer['name']}/{collection}", '')] = {collection: of}
+        self.fake.documents['smartNotes-doc-2'] = {**document('Summary: the newer meeting.'), 'title': 'Newer meeting'}
+        for n, code in enumerate((404, 403, 410)):
+            with self.subTest(code=code):
+                self.fake.overrides[('/v1/documents/smartNotes-doc-1', '')] = self.error(code)
+                self.assertFalse(self.sync()['more'])
+                self.assertEqual({r['title'] for r in self.rows()}, {'Meeting transcript · 2026-10-27', 'Newer meeting'})
+                state = self.store.checkpoint(ACCOUNT['id'])
+                self.assertEqual(state['since'], NOW)
+                self.assertEqual(state['skipped_rows'][f'google_meet_http_{code}'], 1)
+        self.fake.overrides.pop(('/v1/documents/smartNotes-doc-1', ''))  # shared again within the window: read after all
+        self.sync()
+        self.assertEqual(len(self.rows()), 3)
+
+    def test_a_conference_whose_records_are_gone_is_passed(self):
+        self.fake.overrides[(f"/v2/{RECORD['name']}/transcripts", '')] = self.error(404)
+        self.assertFalse(self.sync()['more'])
+        self.assertEqual([r['kind'] for r in self.rows()], ['google_meet.notes'])
+
+    def test_a_403_about_the_whole_connection_still_stops_the_read(self):
+        for reason in (b'SERVICE_DISABLED', b'rateLimitExceeded'):
+            with self.subTest(reason=reason):
+                self.fake.overrides[('/v1/documents/smartNotes-doc-1', '')] = self.error(403, b'{"error": {"code": 403, "reason": "' + reason + b'"}}')
+                with self.assertRaisesRegex(a.SourceError, '^google_meet_http:HTTP_403$'):
+                    self.sync()
+                self.assertNotIn('since', self.store.checkpoint(ACCOUNT['id']) or {})
+
+    def test_connecting_works_when_the_latest_notes_doc_is_gone(self):
+        self.fake.overrides[('/v1/documents/smartNotes-doc-1', '')] = self.error(404)
+        meet.check(self.config, ACCOUNT, self.helpers)
 
     def test_a_400_without_a_page_token_is_no_cursor_expiry(self):
         self.fake.overrides[('/v2/conferenceRecords', '')] = self.error(400)

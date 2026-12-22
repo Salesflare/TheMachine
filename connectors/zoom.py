@@ -656,7 +656,7 @@ def sync(store, config, account, helpers):
     skipped = helpers.Skips('zoom_invalid_summary')
     for uuid, edited in todo[:MAX_MEETINGS]:
         key = source_id('summary', uuid)
-        found = source.summary(uuid)
+        found = skipped.read(source.summary, uuid)  # one closed to this sign-in is counted and passed
         read += 1
         tried.add(key)
         if not isinstance(found, dict) or not found.get('meeting_uuid'):

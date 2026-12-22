@@ -80,6 +80,7 @@ TOKEN = re.compile(r'[\x21-\x7e]{8,4000}')  # opaque: any printable text without
 EMAIL = re.compile(r'[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+')
 KEY_REFUSED = {'auth_failed', 'invalid_api_key', 'unauthenticated'}
 NOT_ALLOWED = {'forbidden', 'paid_required', 'account_cancelled', 'feature_disabled', 'require_elevated_privilege'}
+NOT_THIS_ONE = {'forbidden', 'require_elevated_privilege'}  # of those, what it says of one meeting; the others are the plan's
 _last = [0.0]
 
 
@@ -183,7 +184,7 @@ class Source:
         if code == 'object_not_found':
             raise self.helpers.SourceError('fireflies_not_found', 404)
         if code in NOT_ALLOWED:
-            raise self.helpers.SourceError('fireflies_http', 403)
+            raise self.helpers.SourceError('fireflies_http', 403, retry_after=None if code in NOT_THIS_ONE else 3600)
         if status != 200 or first:
             raise self.helpers.SourceError('fireflies_http', status if status != 200 else int(extensions.get('status') or 400))
         if not isinstance(body, dict) or not isinstance(body.get('data'), dict):
@@ -212,7 +213,7 @@ class Source:
         return found, skip
 
     def meeting(self, meeting_id):
-        """One meeting with its summary and sentences, or None when it is gone or no longer this key's to read."""
+        """One meeting with its summary and sentences, or None when it is gone."""
         try:
             found = self.ask('one', {'id': meeting_id}).get('transcript')
         except self.helpers.SourceError as error:
@@ -373,10 +374,10 @@ def sync(store, config, account, helpers):
     count = read = waiting = 0
     todo = [x for x in pending if x[0] not in seen]
     for meeting_id, date in todo[:MAX_READS]:
-        found = source.meeting(meeting_id)
+        found = skipped.read(source.meeting, meeting_id)
         read += 1
         if not isinstance(found, dict):
-            events = []  # gone before it was read, or no longer this key's
+            events = []  # gone before it was read, or not this key's to read (counted)
         else:
             made = from_ms(found.get('date')) or from_ms(date)
             if not ready(found) and made and now - made < dt.timedelta(hours=SETTLE_HOURS):
