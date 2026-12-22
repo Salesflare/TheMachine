@@ -9,6 +9,7 @@ import re
 from dataclasses import dataclass, field
 
 import run_record
+from machine import key_files
 from machine.engine.tools import addresses, js, shell
 
 SIGNALS = 'assistant_signals'
@@ -154,6 +155,7 @@ class Policy:
     def __init__(self, home, workspace, config_path, config, skills='', web_search=lambda: False):
         self.home, self.workspace, self.skills, self.web_search = home, workspace, skills, web_search
         given, config = config, config or {}
+        self.config = config
         data = home + '/.local/share/personal-assistant'
         kept = [os.path.dirname(config_path), *(_dirname(js.text(v)) for v in (config.get('credentials') or {}).values())] if given is not None else []
         self.secrets = [data, *(home + p for p in ('/.openclaw/secrets', '/.openclaw/credentials', '/.config/gogcli', '/.ssh', '/.gnupg')), *kept]
@@ -243,6 +245,10 @@ class Policy:
     def decide(self, kind, tool, params, seen):
         """Whether a run of this kind may make this call now. seen: the addresses it read (addresses.Seen)."""
         rule, tool, params = RULES[kind], plain_name(tool), params if isinstance(params, dict) else {}
+        # `block_key_files`: before anything else, in every kind; a tool inside tool_call comes by here itself
+        key_file = '' if tool in SEARCH_TOOLS else key_files.refused(tool, params, self.workspace, self.config)
+        if key_file:
+            return Decision(key_file)
         if self._repeats_rules(tool, params):
             return Decision(REPEATS)
         if tool in SEARCH_TOOLS and rule.tools is not None:

@@ -18,8 +18,9 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+import follow_ups  # noqa: E402
 from machine.engine import tools  # noqa: E402
-from machine.engine.tools import commands, files  # noqa: E402
+from machine.engine.tools import commands, files, policy  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
 from test_engine_commands import manager  # noqa: E402
 from test_engine_gate import Case, run_of  # noqa: E402
@@ -45,6 +46,20 @@ class Files(Case):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(text if isinstance(text, bytes) else text.encode())
         return path
+
+    def test_a_skill_of_the_machine_opens_by_the_place_the_app_names(self):
+        """The app names a skill that fits with the place of its file (follow_ups.prep_skill_note): `read` opens it whole."""
+        body = 'Begin with what is in it for them.\n' + ''.join(f'{n}. A step of the made-up skill, for data only: <x> & "y".\n' for n in range(1, 120)) + 'End of the skill.'
+        path = self.put('skills/the-machine/short-intro/SKILL.md', f'---\nname: short-intro\ndescription: How they introduce people\n---\n\n{body}\n')
+        listed = follow_ups.prep_skill_note([], [{'name': 'short-intro', 'slug': 'short-intro', 'description': 'How they introduce people', 'path': str(path)}])
+        self.assertIn(str(path.parent.parent), listed)
+        self.assertIn('(short-intro)', listed)
+        for kind in policy.RULES:
+            for place in (str(path), '~/.openclaw/workspace/skills/the-machine/short-intro/SKILL.md', 'skills/the-machine/short-intro/SKILL.md'):
+                with self.subTest(kind, place=place):
+                    said = self.ask('read', kind, path=place)
+                    self.assertIn('Begin with what is in it for them.', said)
+                    self.assertIn('End of the skill.', said)
 
     def test_pages_join_to_the_whole_file(self):
         whole = ''.join(f'line {n} é\n' for n in range(1, 4501))

@@ -331,7 +331,11 @@ impl Reader for Answer {
         let used = &event["usage"];
         if used["prompt_tokens"].is_u64() {
             let from = &used["prompt_tokens_details"];
-            self.usage = Some(Usage { input: number(&used["prompt_tokens"]), cached: number(&from["cached_tokens"]), written: number(&from["cache_write_tokens"]), output: number(&used["completion_tokens"]) });
+            let (input, mut output) = (number(&used["prompt_tokens"]), number(&used["completion_tokens"]));
+            if self.at == At::Gemini {
+                output = output.max(number(&used["total_tokens"]).saturating_sub(input)); // its thoughts are only in the total (seen 2026-12-22)
+            }
+            self.usage = Some(Usage { input, cached: number(&from["cached_tokens"]), written: number(&from["cache_write_tokens"]), output });
         }
         let mut choice = event["choices"].get_mut(0).map(Value::take).unwrap_or_default(); // the counts come without one
         let mut delta = choice["delta"].take();

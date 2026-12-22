@@ -350,7 +350,7 @@ class SecondhandTemplate(routine_templates.Template):
         return secondhand.check_reply(text) if text else None
 
     def secondhand_photo_ask(self, prompt, data, ext):
-        """The prompt with one photo (`openclaw infer image describe`): the reply's text, or None. The photo's copy lives
+        """The prompt with one photo (`openclaw infer image describe`, or our own engine while `own_loop` is on): the reply's text, or None. The photo's copy lives
         in a private folder only while the model reads it. A Claude model on Claude Code's route reads it through Claude
         Code instead (claude_print.image: the photo inside the message, no tools). Background work: raises
         openclaw_cli.SlotBusy while another `openclaw` command runs."""
@@ -373,6 +373,9 @@ class SecondhandTemplate(routine_templates.Template):
                         return None
                     except subprocess.TimeoutExpired:
                         return None
+                said = whatsapp_images.by_our_engine(self.config, prompt, path, model, CHECK_TIMEOUT, 'secondhand')
+                if said is not None:
+                    return said or None
                 command =[str(self.config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path),
                            '--prompt', prompt, '--timeout-ms', str(CHECK_TIMEOUT * 1000), '--json', *(['--model', model] if model else [])]
                 try:

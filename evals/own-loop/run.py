@@ -179,7 +179,7 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
         app, sid = ot.seed(A, case, folder)
         (work / 'workspace' / 'USER.md').write_text((Path(folder) / 'USER.md').read_text())
         app.config.update(openclaw_workspace=str(work / 'workspace'), one_turn_replies=False, own_loop=a.arm != 'openclaw', openclaw_config=str(work / '.openclaw/openclaw.json'),
-                          openclaw_package_dir=a.openclaw, node=a.node, port=service.port, credentials={'api-token': str(work / 'api-token')}, app_dir=str(ROOT))
+                          openclaw_package_dir=a.openclaw, node=a.node, port=service.port, credentials={'api-token': str(work / 'api-token')}, app_dir=str(ROOT), **json.loads(a.config))
         app.status_helper = a.arm == 'openclaw'  # the kept Node helper is for asking the Gateway
         if engine:
             from machine.engine.runner import Runner
@@ -241,6 +241,7 @@ def main():
     p.add_argument('--port', type=int, default=18990)
     p.add_argument('--tools', choices=('same', 'full', 'direct'), default='same',
                    help='openclaw: only assistant_signals, every tool as in production, or that with ours given directly')
+    p.add_argument('--config', default='{}', help='more settings of the made-up Machine, as JSON: one side of a round with a flag on')
     p.add_argument('--only', default='')
     p.add_argument('--cases', default='cases.json', help='cases2.json: the fresh ones, for repeated runs')
     p.add_argument('--runs', type=int, default=1, help='how often each case runs, one round after the other')

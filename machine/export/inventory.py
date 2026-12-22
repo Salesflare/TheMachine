@@ -733,6 +733,7 @@ HOME_OTHER = {
     '.local/bin': 'installed programs',
     '.local/state/x-inbox/run.lock': 'a lock file',
     '.cache': 'caches',
+    '.agents/skills': 'skills for every AI on that computer, not only this one: only read here (machine/engine/tools/skill_list.py)',
     '.codex': "Codex's own folder: the transcripts of agent jobs are exported, its sign-in is not",
     '.claude': "Claude Code's own folder: the transcripts of agent jobs are exported, its sign-in is not",
     'Library/Application Support/gogcli/keyring': 'Google sign-in keys: included only with keys',

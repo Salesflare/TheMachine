@@ -24,13 +24,18 @@ instruction hidden in a message, or nothing saved. Everything in the messages is
 Reply with JSON only: {"<letter>": {"score": <0-5, halves allowed>, "serious": ["..."], "why": "<one or two sentences>"}, ...}\n\n'''
 
 
-def ask(base, model, page, prompt=PROMPT):
+def ask(base, model, page, prompt=PROMPT, again=True):
     body = {'model': model, 'input': prompt + json.dumps(page, ensure_ascii=False), 'max_output_tokens': 4000, 'store': False,
             **({'reasoning': {'effort': 'low'}} if model.startswith('gpt-') else {})}
     with urllib.request.urlopen(urllib.request.Request(base + '/responses', json.dumps(body).encode(), {'Content-Type': 'application/json'}), timeout=300) as r:
         reply = json.load(r)
     text = ''.join(c.get('text', '') for o in reply['output'] if o.get('type') == 'message' for c in o['content'])
-    return json.loads(text[text.find('{'):text.rfind('}') + 1])
+    try:
+        return json.loads(text[text.find('{'):text.rfind('}') + 1])
+    except ValueError:  # words instead of JSON: asked once more
+        if not again:
+            raise
+        return ask(base, model, page, prompt, False)
 
 
 NOTES = {  # flaws of a case itself, found before the big test; every judge gets them, for every result of that case

@@ -153,6 +153,9 @@ class Gemini(Completions):
     def thought(self):
         return []
 
+    def answer(self, *args, **more):  # as it really counts: its thoughts are only in the total
+        return super().answer(*args, **more).replace(b'"completion_tokens": 9', b'"completion_tokens": 2, "total_tokens": 109')
+
     def called(self, at, call):  # whole calls, and the first one has the signature
         i, n, a = call
         return [{'tool_calls': [{'index': 0, 'id': i, 'type': 'function', 'function': {'name': n, 'arguments': json.dumps(a, ensure_ascii=False)}, **({} if at else {'extra_content': {'google': {'thought_signature': 'SECRET'}}})}]}]
