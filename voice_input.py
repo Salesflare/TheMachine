@@ -552,7 +552,9 @@ def openai_transcribe(config, root, frames, language, run=openclaw_cli.run):
             return {'text': hearing.written(way, wav_bytes(frames), 'wav', language or None),
                     'language': language or None}
         except hearing.Failed as error:
-            raise OwnerError(('Azure' if way.kind() == 'azure' else 'OpenAI') + ' didn’t answer. Try again, or use this Machine for voice in Settings.') from error
+            if way.kind() == 'azure':
+                raise OwnerError('Azure didn’t answer. Try again, or use this Machine for voice in Settings.') from error
+            raise OwnerError('OpenAI didn’t answer. Try again, or use this Machine for voice in Settings.') from error
     Path(root).mkdir(parents=True, exist_ok=True, mode=0o700)
     folder = Path(tempfile.mkdtemp(prefix='clip-', dir=root))
     clip = folder / (secrets.token_hex(8) + '.wav')

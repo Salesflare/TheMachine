@@ -5198,6 +5198,7 @@
  "Open: {}": "開く：{}",
  "OpenAI": "OpenAI",
  "OpenAI charges your API key per minute of talk.": "OpenAIでは、会話1分ごとにAPIキーに料金が発生します。",
+ "Azure didn’t answer. Try again, or use this Machine for voice in Settings.": "Azureから応答がありませんでした。もう一度お試しいただくか、設定で音声にこのMachineを使用してください。",
  "OpenAI didn’t answer. Try again, or use this Machine for voice in Settings.": "OpenAIから応答がありませんでした。もう一度お試しいただくか、設定で音声にこのMachineを使用してください。",
  "OpenAI needs an API key, or a ChatGPT sign-in that allows audio.": "OpenAIを利用するには、APIキーか、音声を利用できるChatGPTへのログインが必要です。",
  "OpenAI turns the code down?": "OpenAIがコードを拒否していますか？",

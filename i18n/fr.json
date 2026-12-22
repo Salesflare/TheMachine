@@ -5264,6 +5264,7 @@
  "Open: {}": "Ouvert : {}",
  "OpenAI": "OpenAI",
  "OpenAI charges your API key per minute of talk.": "OpenAI facture votre clé API à la minute de conversation.",
+ "Azure didn’t answer. Try again, or use this Machine for voice in Settings.": "Azure n’a pas répondu. Réessayez, ou utilisez cette Machine pour la voix dans les Paramètres.",
  "OpenAI didn’t answer. Try again, or use this Machine for voice in Settings.": "OpenAI n’a pas répondu. Réessayez, ou utilisez cette Machine pour la voix dans les Paramètres.",
  "OpenAI needs an API key, or a ChatGPT sign-in that allows audio.": "OpenAI demande une clé API, ou une connexion ChatGPT qui autorise l’audio.",
  "OpenAI turns the code down?": "OpenAI refuse le code ?",

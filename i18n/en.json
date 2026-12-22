@@ -5273,6 +5273,7 @@
  "Open: {}": "Open: {}",
  "OpenAI": "OpenAI",
  "OpenAI charges your API key per minute of talk.": "OpenAI charges your API key per minute of talk.",
+ "Azure didn’t answer. Try again, or use this Machine for voice in Settings.": "Azure didn’t answer. Try again, or use this Machine for voice in Settings.",
  "OpenAI didn’t answer. Try again, or use this Machine for voice in Settings.": "OpenAI didn’t answer. Try again, or use this Machine for voice in Settings.",
  "OpenAI needs an API key, or a ChatGPT sign-in that allows audio.": "OpenAI needs an API key, or a ChatGPT sign-in that allows audio.",
  "OpenAI turns the code down?": "OpenAI turns the code down?",
