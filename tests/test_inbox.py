@@ -858,7 +858,7 @@ class Inbox(unittest.TestCase):
             self.assertEqual((row['id'], key), (inbox._latest(db, anchor)[0]['id'], inbox._latest(db, anchor)[2]))
             self.assertEqual(ids, [r['id'] for r in inbox._thread_id_query(db, anchor, ('thread_id', 'long'))])
             for sql in inbox_threads.MANY_THREAD_IDS.values():
-                plan = ' '.join(str(tuple(r)) for r in db.execute('EXPLAIN QUERY PLAN ' + sql, ('[["work","long",["gmail.message"]]]',)))
+                plan = ' '.join(str(tuple(r)) for r in db.execute('EXPLAIN QUERY PLAN ' + sql, ('["gmail.message"]', '[["work","long"]]')))
                 self.assertNotIn('events_account_time', plan)
                 self.assertIn('USING INDEX events_', plan)
 

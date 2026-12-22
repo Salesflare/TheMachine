@@ -195,8 +195,8 @@ def _open_todos(db, current, keys=None):
     """The open to-dos (keys: only these), newest first, with who they wait on."""
     rows = [dict(r) for r in db.execute(
         'SELECT id,title,status,event_ids,outcome,handled_hint,resume_status,snoozed_until,created_at FROM suggestions '
-        f'WHERE status IN {todo_states.sql(todo_states.OPEN)} AND (:keys IS NULL OR id IN (SELECT value FROM json_each(:keys))) '
-        'ORDER BY created_at DESC', {'keys': None if keys is None else json.dumps(keys)})]
+        f'WHERE status IN {todo_states.sql(todo_states.OPEN)} ' + ('' if keys is None else 'AND id IN (SELECT value FROM json_each(?)) ')
+        + 'ORDER BY created_at DESC', () if keys is None else (json.dumps(keys),))]
     sides = [(r, _side(r)) for r in rows]
     still_needed.annotate(db, [r for r, side in sides if side == 'me'], current.isoformat(), timeutil.local_tz())
     return [(r, side) for r, side in sides if side and not (r.get('still_needed') or {}).get('folded')]
