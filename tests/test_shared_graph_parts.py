@@ -147,7 +147,7 @@ class Parts(base.SharedGraph):
         state = self.own.meta('graph_out:' + FLEET, {}) or {}
         self.own.set_meta('graph_out:' + FLEET, {**state, 'snapshot_at': 0})  # its daily snapshot is due
         row = next(r for r in self.team(self.mem, 'team_sources') if r['member'] == 'own1')
-        with patch.object(sg.parts, 'BLOB', 8000):
+        with patch.object(sg.parts, 'BLOB', 4000):
             self.own.graph_round(force=True)
         seqs, records, source = self.last_weeks_reader(self.net.graph_get('mem3', 0)['items'], dict(row), {})
         self.assertEqual(seqs[0], 'snapshot')
