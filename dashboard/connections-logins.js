@@ -10,10 +10,10 @@ const loginWho=(l,list)=>{const user=String(l.username||''),a=String(l.account||
 const loginPass=l=>{const on=savedOn(l.saved_at);return html`<small class="login-pass">${l.password_saved?LOCK:''}<span>${l.password_saved?'Password saved':'No password saved'}${on?` · ${on}`:''}</span></small>`};
 const loginForget=(l,label)=>html`<button type="button" class="quiet" data-forget-login="${l.id||l.site}" aria-label="${t('Forget {}',label)}">Forget</button>`;
 // A long site name breaks before a dot, never inside a word
-const siteName=s=>s.split(".").map((x,i)=>html`${i?".":""}${x}<wbr>`);
+const loginSite=s=>s.split(".").map((x,i)=>html`${i?".":""}${x}<wbr>`);
 function savedLoginRow([site,list]){const mark=html`<span class="login-mark" aria-hidden="true">${(site.replace(/^www\./,'')[0]||'?').toUpperCase()}</span>`;
- if(list.length===1){const l=list[0];return html`<div class="saved-login">${mark}<span class="grow"><strong title="${site}">${siteName(site)}</strong>${loginWho(l,list)}</span>${loginForget(l,site)}</div>`}
- return html`<div class="saved-login many">${mark}<span class="grow"><strong title="${site}">${siteName(site)}</strong><span class="login-accts">${list.map(l=>html`<span class="login-acct"><span class="grow">${loginWho(l,list)}</span>${loginForget(l,l.username||site)}</span>`)}</span></span></div>`}
+ if(list.length===1){const l=list[0];return html`<div class="saved-login">${mark}<span class="grow"><strong title="${site}">${loginSite(site)}</strong>${loginWho(l,list)}</span>${loginForget(l,site)}</div>`}
+ return html`<div class="saved-login many">${mark}<span class="grow"><strong title="${site}">${loginSite(site)}</strong><span class="login-accts">${list.map(l=>html`<span class="login-acct"><span class="grow">${loginWho(l,list)}</span>${loginForget(l,l.username||site)}</span>`)}</span></span></div>`}
 const loginSites=logins=>{const by=new Map();for(const l of logins){const s=String(l.site||'');if(!by.has(s))by.set(s,[]);by.get(s).push(l)}return [...by]};
 async function savedLoginsDraw(){try{const r=await signinPost('browser_logins',{}),logins=Array.isArray(r.logins)?r.logins:[];if(savedLoginCount!==logins.length){savedLoginCount=logins.length;if(lazyIn('connections'))renderHealthTabs()}
  $('#saved-logins').classList.toggle('empty',!logins.length);

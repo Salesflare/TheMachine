@@ -25,7 +25,7 @@ function sharedHTML(work,g,d){const n=x=>d?Number(x||0).toLocaleString(DL):'\u00
  if(g?.admin)h.push(html`<div class="shared-require"><strong>Required by the Fleet</strong><small>Members can't turn these off. Threads they keep private stay private.</small>${Object.entries(REQ).map(([k,l])=>html`<label><input type="checkbox" data-graph-require="${k}" data-fleet="${fleet}"${req.includes(k)?html` checked`:''}> ${l}</label>`)}</div>`);
  else if(req.length)h.push(html`<p class="fleet-fine">${t(req.length>1?'{} requires your Work email and Work calendar.':req[0]==='mail'?'{} requires your Work email.':'{} requires your Work calendar.',work.name)} ${t('They belong to the company. Threads you keep private stay private.')}</p>`);
  h.push(html`${on?html`<div class="shared-tiles"${d?'':html` aria-busy="true"`}>${SHARED_TILES.map(([k,label,hint,about])=>html`<div class="shared-tile" title="${t(about)}"><b>${n(d?.sorted[k])}</b><span>${t(label)}</span><small>${t(hint)}</small></div>`)}<div class="shared-tile"><b>${n(d?.unsorted)}</b><span>Not sorted yet</span><small>stays with you</small></div><div class="shared-tile sent"><b>${n(d?.sent)}</b><span>Sent</span><small>threads the team has</small></div></div>`:''}</div>`);
- const wk=g?.week||{};
+ const wk=on&&g?.week||{};
  if(wk.no_files)h.push(html`<p class="fleet-fine">${t('{} threads went without their attachments: your mailbox didn’t give them.',wk.no_files)}</p>`);
  if(wk.too_large)h.push(html`<p class="fleet-fine">${t('{} threads are too large to share.',wk.too_large)}</p>`);
  const conns=g?.connections||[];
