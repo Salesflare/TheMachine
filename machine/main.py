@@ -66,6 +66,7 @@ from machine.app.message_reads import MessageReadsApp
 from machine.app.done_checks import DoneChecksApp
 from machine.app.result_checks import ResultChecksApp
 from machine.app.preparation import PreparationApp
+from machine.app.presses import PressesApp
 from machine.app.profile import ProfileApp
 from machine.app.handled_check import HandledCheckApp
 from machine.app.done_elsewhere import DoneElsewhereApp
@@ -162,7 +163,7 @@ APP_MIXINS += (FollowUpsApp, GraphActionsApp, KnowledgeExportApp, MeetingWritesA
                VoiceApp)
 APP_MIXINS += (CardChatApp, ConversationApp, ExportApp, FirstLookApp, FleetApp, PreparationApp, RecapApp, ReviewApp, TalkApp)
 APP_MIXINS += (RunTimingApp,)
-APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp)
+APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp, PressesApp)
 APP_MIXINS += (ServeApp,)
 APP_MIXINS += (NewCardsApp,)
 APP_MIXINS += (MailApp,)

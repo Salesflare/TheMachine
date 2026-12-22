@@ -112,6 +112,7 @@ class ServeApp:
             shared_connectors.merge_covered(self.config['accounts'], self.store)
         except Exception as error:  # noqa: BLE001 - never stops the service; the next start tries again
             LOG.error('shared connector merge error=%s', type(error).__name__)
+        self.presses_resume()  # a press the last stop cut off (presses.py)
         self.watch_first_look()
         for account in self.config['accounts']:
             if shared_connectors.covered_by(self.config['accounts'], account):

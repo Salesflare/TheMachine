@@ -1578,7 +1578,8 @@ def make_handler(app):
                     # an agent's call: the run it works for, as the plugin named it (run_stamp.py), out of its arguments
                     with decision_rows.tapped(request.get('args') if dashboard else None, self.headers.get('User-Agent')), \
                             run_stamp.bound(None if dashboard else request.get('args')):
-                        result = app.action(request['action'], request.get('args', {}), owner_dashboard=bool(dashboard))
+                        result = (app.press(request.get('args', {}), self.headers.get('User-Agent')) if dashboard and request['action'] == 'decide' else
+                                  app.action(request['action'], request.get('args', {}), owner_dashboard=bool(dashboard)))  # answered within a second (presses.py)
                 finally:
                     if marks_status:
                         app.status_written()
