@@ -87,7 +87,7 @@ import talk_live
 import voice_input
 import whatsapp_images
 import security_levels
-import skills
+from machine.skills import core as skills
 import handoff_mail
 import task_invites
 import task_pages

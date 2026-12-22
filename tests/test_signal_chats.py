@@ -26,7 +26,7 @@ import message_seal  # noqa: E402
 import next_actions as n  # noqa: E402
 import onboarding  # noqa: E402
 import signal_mirror as sm  # noqa: E402
-import signal_release as sr  # noqa: E402
+from machine.setup import signal_release as sr  # noqa: E402
 import signal_send  # noqa: E402
 import signal_store as ss  # noqa: E402
 from machine.sources import groups  # noqa: E402

@@ -1,4 +1,4 @@
-// Learning, Skills (skills.py), which loads when that tab first shows (dashboard_parts.LAZY 'skills'; what the rest of the
+// Learning, Skills (machine/skills/core.py), which loads when that tab first shows (dashboard_parts.LAZY 'skills'; what the rest of the
 // page uses is in settings-shared.js): the owner's how-tos, written to OpenClaw's workspace; shared ones are read here and
 // installed by the owner.
 function skillMeta(s){if(s.status==='incoming')return `${esc(t(s.update?'Update by {} · version {}':'Shared by {} · version {}',s.author||t('a teammate'),s.version))}${s.note?` · <span translate="no">“${esc(s.note)}”</span>`:''}`;
@@ -17,7 +17,7 @@ function renderSkills(){const v=state.skills,box=$('#learn-skills');if(!box)retu
  $('#skill-example').hidden=v.skills.length>0;
  for(const id of ['#skills-find','#skills-yours-head','#skills-hub'])$(id).hidden=!v.openclaw;renderSkillHints();
  if(v.openclaw&&!installedView)loadInstalled();filterSkills()}
-// Everything else OpenClaw has (skills.py Catalog): shown read-only. On/off is OpenClaw's own setting; a ClawHub skill
+// Everything else OpenClaw has (machine/skills/core.py Catalog): shown read-only. On/off is OpenClaw's own setting; a ClawHub skill
 // is installed with OpenClaw's own command, only by the owner's tap after reading it.
 let installedView=null,installedLoading=false,lookShown=null;
 const skillCall=(action,args)=>request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action,args})});
@@ -118,7 +118,7 @@ $('#skill-editor').addEventListener('submit',async e=>{e.preventDefault();$('#sk
 $('#skill-share').addEventListener('submit',async e=>{e.preventDefault();const [fleetRef,member]=$('#skill-share-to').value.split('|');$('#skill-share-send').disabled=true;
  try{const v=await skillAct('skill_share',{id:skillSharing,fleet:fleetRef,...(member?{to:[member]}:{}),note:$('#skill-share-note').value});$('#skill-share').hidden=true;notice(t(v.sent===1?'Sent. They read it and decide.':'Sent to {}. They read it and decide.',v.sent))}
  catch(err){errCaught(err);$('#skill-share-error').textContent=err.message}finally{$('#skill-share-send').disabled=false}});
-// Import from Claude or ChatGPT (skills.py Importer): listed for the owner to tick. Only instructions come in; a
+// Import from Claude or ChatGPT (machine/skills/core.py Importer): listed for the owner to tick. Only instructions come in; a
 // skill that needs its scripts can be installed in OpenClaw instead, after reading it, like ClawHub.
 let importView=null,importTimer=null,importShown=null;
 // A short list first: Recommended, then Yours; the rest in closed groups with counts; what can't come in last.

@@ -1,4 +1,4 @@
-"""Skills (skills.py): the owner's own, proposed by the agent, and shared over the Network. Written as OpenClaw
+"""Skills (machine/skills/core.py): the owner's own, proposed by the agent, and shared over the Network. Written as OpenClaw
 workspace skills with only a name and a description up top (no metadata, so a skill can't widen what the Machine
 may do), in The Machine's own folder, installed only by the owner. A fake relay stands in for the Network; nothing
 is sent anywhere."""
@@ -10,7 +10,7 @@ from pathlib import Path
 import test_fleet as tf
 from test_fleet import fleet
 
-import skills
+from machine.skills import core as skills
 import machine.actions as machine_actions
 import machine.main as machine_main
 BODY = 'Read the thread first.\n\n1. Find the answer.\n2. Draft a reply for the owner.'

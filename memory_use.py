@@ -37,9 +37,9 @@ from timeutil import now
 LOG = logging.getLogger('personal-assistant')
 
 KEEP_DAYS = 60   # with keep_experience off, a use older than this is gone (the same at every security level)
-# The prompt it went into; run: no prompt, what a run itself did with a skill (learned_skills.py), with a how of its own:
+# The prompt it went into; run: no prompt, what a run itself did with a skill (machine/skills/learned.py), with a how of its own:
 # opened (it read its SKILL.md), failed (it did, and said its steps no longer work), ran (it got the skill's one-call
-# reads, skill_reads.py; chars: their size).
+# reads, machine/skills/reads.py; chars: their size).
 PURPOSES = ('review', 'preparation', 'ask', 'routine', 'talk', 'chat', 'todo_chat', 'run')
 # What a piece of memory is, by the table its row id is in:
 # fact, rule: facts (kind fact, draft); promise: promises; history: suggestions (the owner's recent to-dos, 30 days);

@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-import signal_release  # noqa: E402
+from machine.setup import signal_release  # noqa: E402
 
 TAG = re.compile(r'v([0-9]+\.[0-9]+\.[0-9]+)')
 NOTICES = ROOT / 'THIRD_PARTY_NOTICES.md'

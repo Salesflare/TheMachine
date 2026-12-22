@@ -25,8 +25,8 @@ from machine.store.voices import sentences
 from machine.store import todo_moves
 from machine import todo_states
 import recurring
-import skills as skills_module
-import skills
+from machine.skills import core as skills_module
+from machine.skills import core as skills
 import journal_scrub
 from timeutil import now
 from machine.owner_error import OwnerError

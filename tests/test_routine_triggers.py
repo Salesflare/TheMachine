@@ -14,7 +14,7 @@ from unittest.mock import patch
 import machine.main as machine_main
 import routine_triggers as tr
 import routines as rt
-import skills
+from machine.skills import core as skills
 import timeutil
 
 ACCOUNTS = [{'id': 'w', 'service': 'gmail', 'email': 'sam@acme.example', 'boundary': 'work:acme.example'},

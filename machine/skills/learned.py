@@ -1,7 +1,7 @@
 """Learned skills (docs/skills.md#learned-from-your-tasks): a skill with a stricter shape, written from a Do it task that
 went well, so later tasks on the same site or in the same workflow, also unrelated ones, do it the way that worked.
 
-A procedure is a normal skill (skills.py) of origin 'learned'. Its name is a plain verb phrase of the method, never
+A procedure is a normal skill (machine/skills/core.py) of origin 'learned'. Its name is a plain verb phrase of the method, never
 whose it is (name_of); its description names the site or workflow ("Use when working on portal.example.com: ...",
 "Use for expense report tasks: ...") and then what kind of task it is for, never the name again (use_of), so OpenClaw
 and a preparation's skill list match it to later tasks by meaning; its instructions follow one template: Steps, Didn't work, Workarounds, Done when.
@@ -44,7 +44,7 @@ import secrets
 import urllib.parse
 
 import mail_senders
-import skills
+from machine.skills import core as skills
 import team_learnings as tl
 import timeutil
 

@@ -15,8 +15,8 @@ import urllib.parse
 import browser_login
 import error_feed
 import browser_viewer
-import login_export_mail
-import login_import
+from machine.setup import login_export_mail
+from machine.setup import login_import
 import todo_areas
 from machine.browser import (browser_lease_script, browser_link, browser_wait, preparation_steps, run_tab,
                              same_site, signin_address, signin_handoff, signin_kind, signin_look, signin_name, signin_rejected, signin_step, SIGNIN_WATCH,
@@ -59,7 +59,7 @@ class BrowserApp:
                'browser_login_import': 'browser_login_import_action'}
 
     def browser_login_import_action(self, name, args, owner_dashboard=False):
-        """Bringing sign-ins in from a password manager (login_import.py): an export file, the manager's export page in
+        """Bringing sign-ins in from a password manager (machine/setup/login_import.py): an export file, the manager's export page in
         the Machine's browser (export: the owner signs in and exports there; export_check picks up the file), or
         1Password's op or LastPass's lpass when the owner has signed in to it on this computer, then a review where the
         owner ticks which to keep. Owner, dashboard only; passwords never come back in an answer."""

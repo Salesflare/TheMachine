@@ -1,4 +1,4 @@
-"""Learned skills (learned_skills.py): a Do it run that got its task done hands in how it is done on a site or in a
+"""Learned skills (machine/skills/learned.py): a Do it run that got its task done hands in how it is done on a site or in a
 workflow; after a check by meaning it is a skill of origin 'learned', written to SKILL.md like any other, that a later,
 unrelated to-do on the same site gets. Personal details are taken out, the owner's own rules and skills stay as they were
 (an edit makes a learned one theirs), it never widens what a run may do, and a step that came from a page's own
@@ -17,11 +17,11 @@ from unittest.mock import patch
 import graph
 import help_chat
 import machine.main as machine_main
-import learned_renames
-import learned_skills as p
+from machine.skills import learned_renames
+from machine.skills import learned as p
 import memory_use
 import retention
-import skills
+from machine.skills import core as skills
 import timeutil
 import work_removal
 from machine.app import retained_facts

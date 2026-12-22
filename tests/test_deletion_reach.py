@@ -165,7 +165,8 @@ def make_tables(db):
     from machine.fleet import family_invites
     import gbrain, goals, meet, meeting_prep, meeting_writer, missed_work, ms_photos  # noqa: E401
     from machine.fleet import core as fleet, learnings as fleet_learnings, requests as fleet_requests
-    import opportunities, project_stall, reorder, secondhand, shared_graph, skills, stay_in_touch, subscriptions  # noqa: E401
+    import opportunities, project_stall, reorder, secondhand, shared_graph, stay_in_touch, subscriptions  # noqa: E401
+    from machine.skills import core as skills
     from machine.app import reconnect_asks
     from machine.experiments import ledger, questions
     from machine.store import entities, first_pass, review_saves

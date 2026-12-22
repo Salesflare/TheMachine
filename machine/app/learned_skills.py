@@ -2,8 +2,8 @@
 
 A run's procedure on prepare (learned_check before the save, learned_saved after it), the skills a run opened and what it
 says of them (learned_used, after either save), and the check turn for what runs handed in (learned_step, learned_run),
-which writes what it kept as skills of origin 'learned' (skills.Skills.learn). The rules are in learned_skills.py; the
-skills table is skills.py's."""
+which writes what it kept as skills of origin 'learned' (skills.Skills.learn). The rules are in machine/skills/learned.py; the
+skills table is machine/skills/core.py's."""
 import logging
 import threading
 
@@ -11,9 +11,9 @@ import json
 
 import help_chat
 import model_service
-import learned_skills
+from machine.skills import learned as learned_skills
 import preparation_state
-import skill_reads
+from machine.skills import reads as skill_reads
 from machine import cards
 from machine.app.prep_reads import ALREADY_READ
 from machine.store.review import REVIEW_PAGE_CHARS
@@ -29,7 +29,7 @@ NOT_RUN = 'These reads were not run for this to-do (an input it lacks, a read th
 
 
 class LearnedSkillsApp:
-    ACTIONS = {}  # no actions of its own: learned skills show, change and go in the Skills list (skills.py)
+    ACTIONS = {}  # no actions of its own: learned skills show, change and go in the Skills list (machine/skills/core.py)
 
     def learned_used(self, suggestion_id, job_id, failed=None):
         """A run saved its result or its blocker: the skills it opened go in the log (memory_use: opened), and the learned
@@ -156,7 +156,7 @@ class LearnedSkillsApp:
         LOG.info('learned skills check written=%s dropped=%s mine=%s waiting=%s', len(written), dropped, mine, waiting)
         return {'written': written, 'dropped': dropped, 'mine': mine, 'waiting': waiting}
 
-    # -- one-call reads (skill_reads.py), behind skill_reads (off)
+    # -- one-call reads (machine/skills/reads.py), behind skill_reads (off)
     def skill_reads_on(self):
         return (getattr(self, 'config', None) or {}).get('skill_reads') is True
 

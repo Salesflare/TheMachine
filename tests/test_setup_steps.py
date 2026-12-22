@@ -1,4 +1,4 @@
-"""setup_steps.py: ./install.sh --plan and --step, in a throwaway HOME with stub programs (test_installer.py's)."""
+"""machine/setup/steps.py: ./install.sh --plan and --step, in a throwaway HOME with stub programs (test_installer.py's)."""
 import http.server
 import json
 import os
@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 import installer
-import setup_steps
+from machine.setup import steps as setup_steps
 from test_installer import ROOT, InstallerTest as Base
 
 

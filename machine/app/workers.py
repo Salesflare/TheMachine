@@ -18,7 +18,7 @@ import error_feed
 import fact_ties
 import google_api
 import history_untie
-import learned_renames
+from machine.skills import learned_renames
 import help_chat
 import model_service
 import help_topics
@@ -708,7 +708,7 @@ class WorkersApp:
                 db.execute('BEGIN IMMEDIATE')
                 found = pass_.conclude(db, state, replies)
             if found.get('renamed') and getattr(self, 'skills', None):
-                self.skills.sync()  # learned_renames.py: the renamed skills' SKILL.md files say so too
+                self.skills.sync()  # machine/skills/learned_renames.py: the renamed skills' SKILL.md files say so too
         except Exception as error:  # noqa: BLE001 - a pass that fails is tried again later; nothing depends on it
             LOG.info('%s error=%s', pass_.__name__, type(error).__name__)
             return {'error': type(error).__name__}
@@ -742,7 +742,7 @@ class WorkersApp:
             self.store.tune_due()  # keep learning from edits, dismissals, snoozes and chat corrections (learning_loop.py)
             self.fact_ties_step()  # one time, after the name pass: loose facts tied to who they are about (fact_ties.py)
             self.fact_ties_step(history_untie, 'history-untie')  # one time: notes about the owner off the pages of whoever heard them
-            self.learned_step()  # what Do it runs handed in, checked by meaning before it becomes a skill (learned_skills.py)
+            self.learned_step()  # what Do it runs handed in, checked by meaning before it becomes a skill (machine/skills/learned.py)
             self.fact_ties_step(learned_renames, 'learned-renames')  # one time: learned skills named before the naming rules get a plain name
             self.bring_in_step({'model': background_model})  # once a day at most: new lines in the owner's OpenClaw notes worth keeping (bring_in.py)
             self.notes_people_step({'model': background_model})  # facts kept from those notes: on who they are about, in the owner's words (notes_people.py)

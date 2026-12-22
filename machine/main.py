@@ -146,7 +146,7 @@ from machine.app.recurring import RecurringApp
 import routine_templates
 from machine.app.routines import RoutinesApp
 from shared_graph_app import SharedGraphApp
-import skills
+from machine.skills import core as skills
 from machine.app.skills import SkillsApp
 from sources import credential, owner_credential
 from machine.app.support import SupportApp
@@ -324,7 +324,7 @@ class App(*APP_MIXINS):
         self.chat_catalog = chat_model.Catalog()  # the models a chat can pick, from the Gateway (chat_model.py)
         # The Fleet (machine/fleet/core.py): only when the control plane put this Machine in one.
         self.fleet_attach()
-        # Skills (skills.py): the owner's how-tos, written to the OpenClaw workspace; shared ones come in through the Fleet.
+        # Skills (machine/skills/core.py): the owner's how-tos, written to the OpenClaw workspace; shared ones come in through the Fleet.
         self.skills = skills.Skills(self.store.connect, config.get('openclaw_workspace') or WORKSPACE, self.fleet, config=config)
         self.skills.finder = self.skills_find_start
         # Hand to Claude Code / Hand to Codex on a card (agent_jobs.py): only where the tool is there to hand to.

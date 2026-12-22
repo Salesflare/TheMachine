@@ -20,7 +20,7 @@ whose origin is one of them: never a lookalike, a subdomain or plain http. They 
 .v2.enc without a message key). The first save, or the service's start, writes that file from the older one (one site,
 one sign-in), each becoming a "Default" account bound to https://site and https://www.site (the older key had dropped
 the www and the scheme). The older file stays as it was, as the backup: revert() removes the newer file and the older
-one is used again, and Forget takes a sign-in out of both. login_import.py brings sign-ins in from a password
+one is used again, and Forget takes a sign-in out of both. machine/setup/login_import.py brings sign-ins in from a password
 manager's export or its command-line tool.
 """
 import datetime as dt, hashlib, json, os, re, secrets, subprocess, sys, threading, time, urllib.parse

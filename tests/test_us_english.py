@@ -23,10 +23,10 @@ UK = re.compile(r'(?<![\w.$#/-])((?:re)?organis(?:e|ed|es|ing|er|ers|ation|ation
 SKIP = {'LICENSE', 'THIRD_PARTY_NOTICES.md', 'TRADEMARKS.md', 'package-lock.json', 'package.json', 'pins/wacli-pin.json', 'tests/test_us_english.py',
         'tests/click-speed-fixture.json'}  # the Machine's recorded answers (stored values, like sandbox/fixtures/)
 SUFFIXES = {'.py', '.md', '.html', '.mjs', '.js', '.ts', '.json', '.sh', '.ps1', '.webmanifest', '.yml', '.yaml', '.txt'}
-# (file, words on the line): kept on purpose
+# (file name or path, words on the line): kept on purpose
 ALLOWED = [
     ('chat.py', 'learned|learnt|remembered'),  # matches what the model writes (machine/chat.py)
-    ('skills.py', "'LICENCE'"),  # a file name in third-party skills
+    ('machine/skills/core.py', "'LICENCE'"),  # a file name in third-party skills
     ('shell-palette-actions.js', "keywords:'organisation organization"),  # the palette finds it typed either way (dashboard/)
     ('test_dismiss_and_snooze.py', "I didn't realise"),  # a reason as the owner types it
     ('test_crm.py', "'Organisation'"),  # a spreadsheet's column header as it may be written
@@ -68,7 +68,7 @@ def problems(path, text):
         found = hits(text, True)
     lines = text.split('\n')
     return [f'{path.relative_to(ROOT)}:{n + 1}: {w}' for n, w in found
-            if not any(path.name == f and words in lines[n] for f, words in ALLOWED)]
+            if not any(f in (path.name, path.relative_to(ROOT).as_posix()) and words in lines[n] for f, words in ALLOWED)]
 
 
 class UsEnglish(unittest.TestCase):

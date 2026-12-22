@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The Telegram chats mirror: the one process that holds the owner's Telegram session (Telethon, from the pinned
-libraries telegram_release.py unpacks), as a logged-in device of their own account, like Telegram Desktop.
+libraries machine/setup/telegram_release.py unpacks), as a logged-in device of their own account, like Telegram Desktop.
 
     telegram_mirror.py --store DIR --app FILE --lib DIR login [--phone +32...]   log in (QR code, or a code by phone)
     telegram_mirror.py --store DIR --app FILE --lib DIR follow                  keep the store in step (a user service)
@@ -727,7 +727,7 @@ def main(argv=None):
     parser.add_argument('command', choices=('login', 'follow', 'logout', 'version'))
     parser.add_argument('--phone')
     args = parser.parse_args(argv)
-    import telegram_release
+    from machine.setup import telegram_release
     try:  # this pin's libraries, unpacked once (an update with a new pin unpacks the new one here)
         lib = telegram_release.installed(Path(args.lib).expanduser()) or telegram_release.install(Path(args.lib).expanduser())
     except (OSError, RuntimeError) as error:

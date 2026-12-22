@@ -50,7 +50,7 @@ import next_actions
 import preparation_state
 from machine.store import action_effects, action_outcomes, decision_rows, done_tally, outcomes
 from machine.store.review import intercom_handled
-import skills
+from machine.skills import core as skills
 import task_sync
 from timeutil import local_tz, now
 import todo_areas

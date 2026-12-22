@@ -1,4 +1,4 @@
-"""The export page's guide (login_export_guide.py) in a real headless browser, on made-up pages that look like LastPass's
+"""The export page's guide (machine/setup/login_export_guide.py) in a real headless browser, on made-up pages that look like LastPass's
 vault, Bitwarden's web vault and Google Password Manager's settings when signed in: the script clicks on to the export
 step and stops at the master password, the owner's part (played here by the test) brings the download, which is read
 once and deleted; a page that changed gets the manual steps; nothing from the page reaches an answer or a log. Fake data
@@ -10,9 +10,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 import browser_login
-import login_export_guide
-import login_export_mail
-import login_import
+from machine.setup import login_export_guide
+from machine.setup import login_export_mail
+from machine.setup import login_import
 
 ON_PAGE = 'FIXTURE-VAULT-ITEM-Q7xz'  # shown on every fixture page: must never leave it
 MASTER = 'fake-master-pass-55Lp'  # what the owner types (the test plays the owner): never read by the guide

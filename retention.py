@@ -52,7 +52,7 @@ import time
 import ai_access
 import change_log
 import experience
-import learned_skills
+from machine.skills import learned as learned_skills
 import memory_use
 import message_seal
 import preparation_state

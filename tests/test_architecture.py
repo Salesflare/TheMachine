@@ -311,7 +311,7 @@ CLOCK_FREE_DIRS = ('tests/', 'scripts/', 'sandbox/')
 # Modules `import installer` loads: they import timeutil inside a function, since timeutil reads the time zone when it
 # loads and the installer imports them before it checks the time zone. The list may only shrink.
 LOCAL_TIMEUTIL = frozenset({'caldav_calendar.py', 'grant_history.py', 'imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'mail_grants.py', 'message_seal.py',
-                            'ms_graph.py', 'onboarding.py', 'signal_setup.py'})
+                            'ms_graph.py', 'onboarding.py', 'machine/setup/signal_setup.py'})
 
 
 def clock_reads(tree_nodes):
@@ -335,7 +335,7 @@ def clock_reads(tree_nodes):
 # (install, backup, moving, support: they copy or rewrite the file) stay; the list may only shrink.
 CONFIG_FILE_READ = re.compile(r'config_path|\.config\b|config\.json')
 RAW_CONFIG_READERS = frozenset({'assistant.py', 'backup.py', 'backup_review.py', 'installer.py', 'machine/app/backup_settings.py',
-                                'moving.py', 'retention.py', 'setup_steps.py', 'support.py'})
+                                'moving.py', 'retention.py', 'machine/setup/steps.py', 'support.py'})
 
 
 def raw_config_reads(tree_nodes):

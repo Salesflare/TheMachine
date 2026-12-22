@@ -12,7 +12,7 @@ import time
 from contextlib import closing
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 LINK_WAIT = 900  # seconds a link waits for the owner to scan the code
 
 
@@ -55,7 +55,7 @@ def unit(account):
 
 
 def install(config):
-    import signal_release
+    from machine.setup import signal_release
     if config.get('signal_cli') and Path(config['signal_cli']).exists():
         return config['signal_cli']
     try:

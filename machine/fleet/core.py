@@ -82,7 +82,7 @@ from machine.fleet.network import Limited, NetworkNotPaired, NetworkUnavailable,
 import security_levels
 import shared_connectors
 import shared_graph
-import skills
+from machine.skills import core as skills
 from machine.fleet import trust as fleet_trust
 from machine.fleet import learnings as fleet_learnings
 from machine.fleet import promises as fleet_promises
@@ -187,7 +187,7 @@ RULE_KINDS['family'] += family.KINDS + family.RULE_ONLY
 KIND_LABEL.update(family.LABELS)
 NO_DETAILS += family.REQUESTS + family.RULE_ONLY
 KIND_RULES[family.DONE] = ('always', 'never')  # only who and when, for a to-do both have: no Ask me first
-# Skills (skills.py): a teammate or friend shares a skill; the owner reads it and installs or declines it. Never by rule.
+# Skills (machine/skills/core.py): a teammate or friend shares a skill; the owner reads it and installs or declines it. Never by rule.
 for _kind in ('work', 'family', 'friends'):
     ASKS[_kind] = ASKS[_kind] + ('skill',)
 # A shared contact (contact_share.py): one teammate, friend or Family member gets a name and the fields picked; their
@@ -2073,7 +2073,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             return self.take_question(ask, teammate, fleet, question, name)
         if kind in fleet_requests.STAGED:  # a request to do something: its own path
             return self.take_request(ask, teammate, fleet, kind, question, name)
-        if kind == 'skill':  # a shared skill: kept for the owner to read (skills.py), never installed by itself
+        if kind == 'skill':  # a shared skill: kept for the owner to read (machine/skills/core.py), never installed by itself
             return self.take_skill(ask, teammate, fleet, name)
         if kind == contact_share.KIND:  # a shared contact: kept for the owner's Add or Dismiss (contact_share.py)
             return self.take_contact(ask, teammate, fleet, name)

@@ -1302,7 +1302,7 @@ class ReviewApp:
         # reading signals (events, related) and starting a review (begin_analysis), on explicit accounts only; never
         # Browser history stays out of the general events and related tools (browser_history.readable).
         if name == 'events' and args.get('skill_reads') is not None and not owner_dashboard:
-            return self.skill_reads_action(args)  # a skill's one-call reads, each made through this same path (skill_reads.py)
+            return self.skill_reads_action(args)  # a skill's one-call reads, each made through this same path (machine/skills/reads.py)
         if name in ('events', 'related'):
             args = read_args(args)
         accounts = browser_history.readable(self.config['accounts'])
