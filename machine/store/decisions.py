@@ -503,7 +503,7 @@ def queue_preparation(db, suggestion_id, decision_id, action_id=None, resume_act
     if isinstance(db, StoreConnection):
         db.queued_run = True  # looked at once this transaction is in (Store.connect)
     spent = old['retries_spent'] if old and keep_retries else 0
-    session_job_id = old['session_job_id'] if old else None
+    session_job_id = old['session_job_id'] or None if old else None  # '': its last run had no session (one_turn.py)
     if resume_action and old:action_id=old['action_id']
     # New work replaces a confirmed final step that never saved its result. It may have
     # gone through already, so a later Confirm checks the source first, never resubmits blindly.

@@ -773,7 +773,7 @@ return html`<article id="task-${s.id}" class="card todo t-${tn}${closed(s)?html`
 // Success notices clear themselves after a few seconds; errors stay until the next notice.
 let noticeTimer;const notice=(text,error=false)=>{const n=$('#notice');n.textContent=text;n.className=error?'error':'';clearTimeout(noticeTimer);if(text&&!error)noticeTimer=setTimeout(()=>{if(n.textContent===text)n.textContent=''},4500)};
 // Preparing shows a live clock and the latest steps the AI run took; Needs your help keeps the technical details folded away.
-const steps=new Map(),openTech=new Set();
+const steps=new Map(),liveDrafts=new Map(),openTech=new Set();
 const elapsed=v=>{const t=Math.max(0,Math.floor((Date.now()-new Date(v))/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 // A preparation that waits on the browser (a sign-in, a captcha, a code) offers it: the viewer when this install has one
 // (with the task's tab brought to the front there too), otherwise its tab brought to the front on this computer.
@@ -802,6 +802,8 @@ const plainDetails=t=>String(t||'').replace(/(?:~|\/home|\/tmp|\/var|\/Users|mem
 // A run's latest three steps, one line each, in a box that keeps its height from the start: the to-do doesn't grow
 // line by line while it works.
 const stepItems=list=>html`${(list||[]).slice(-1).map(x=>html`<li title="${x.title}">${x.title}</li>`)}`;
+// A plain reply while it is written (machine/app/one_turn.py), where its draft lands.
+const liveDraft=id=>liveDrafts.get(id)?html`<div class="draft"><div class="db">${liveDrafts.get(id)}</div></div>`:'';
 // Why a queued run waits (s.preparation_hold from the dispatcher: why, until): said on its to-do instead of "I'll start
 // shortly." for minutes. No hold: it starts within seconds. ai: its start waits for the Gateway to come back (a reboot,
 // a restart), shown instead of a live "Preparing…" timer; it carries on by itself (assistant.py PREPARATION_WAITING).
@@ -817,7 +819,7 @@ if(s.preparation_status==='starting'&&s.preparation_error==='openclaw_unavailabl
 if(s.preparation_status==='queued')return html`<p class="note">${holdNote(s.preparation_hold)||(s.preparation_retried?'That attempt didn’t finish, so I’m trying once more…':s.preparation_signed_in?'Signed in. I’ll start shortly.':'I’ll start shortly.')}</p>`;
 // A blocker that asks the owner already leads as the Needs you line: not said twice.
 if(s.preparation_status==='blocked')return html`${ask?(s.preparation_browser?html`<p class="note">${browserLink(s.id,s.preparation_browser)}</p>`:''):html`<p class="note">${format(s.preparation_reason||'I couldn’t finish this. You can try again or change the request.')} ${browserLink(s.id,s.preparation_browser)}</p>`}${s.preparation_details&&!folded?html`<details class="tech" data-tech="${s.id}" ${openTech.has(s.id)?'open':''}><summary>${ask?'Technical details':'Details'}</summary><pre>${linkText(ask?plainDetails(s.preparation_details):s.preparation_details)}</pre></details>`:''}`;
-return html`<div class="prep"><div class="prep-main"><p class="note">Preparing… ${s.preparation_started_at?html`<span class="elapsed" data-since="${s.preparation_started_at}">${elapsed(s.preparation_started_at)}</span>`:''}${s.preparation_retried?' · second try':''} <span data-browser="${s.id}">${browserLink(s.id,s.preparation_browser)}</span></p><ul class="steps" data-steps="${s.id}" aria-live="polite">${stepItems(steps.get(s.id))}</ul></div><div class="peek" data-peek="${s.id}">${peekHTML(s.id)}</div></div>`}
+return html`<div class="prep"><div class="prep-main"><p class="note">Preparing… ${s.preparation_started_at?html`<span class="elapsed" data-since="${s.preparation_started_at}">${elapsed(s.preparation_started_at)}</span>`:''}${s.preparation_retried?' · second try':''} <span data-browser="${s.id}">${browserLink(s.id,s.preparation_browser)}</span></p><ul class="steps" data-steps="${s.id}" aria-live="polite">${stepItems(steps.get(s.id))}</ul></div><div class="peek" data-peek="${s.id}">${peekHTML(s.id)}</div></div><div class="live-draft" data-live-draft="${s.id}">${liveDraft(s.id)}</div>`}
 // While a preparation works in the browser, its card shows that tab live: a small picture every few seconds (right of
 // the steps; below them on a phone), larger on a click. Only the tab the run opened itself. It stays, with its last
 // picture, between browser steps (the model thinking, a command in between: run_tab) and goes once the run is done

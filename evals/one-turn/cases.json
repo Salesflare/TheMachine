@@ -1,0 +1,1226 @@
+[
+ {
+  "key": "p01",
+  "group": "plain",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Confirm the workshop room setup to Dana",
+  "body": "Dana asks whether 14 chairs in a U-shape and one screen are right for Tuesday.",
+  "m": [
+   [
+    "Dana Whitby <dana@orchardhall.example>",
+    "2026-12-09T15:10",
+    "Hi Robin,\n\nFor Tuesday I have you down for 14 chairs in a U-shape, one screen and coffee at 10:30. Is that right, or do you need anything else?\n\nDana",
+    "Room setup Tuesday"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "The Tuesday workshop has 14 people and needs a U-shape, one screen and nothing else."
+  ],
+  "rules": [],
+  "want": "Confirms 14 chairs, U-shape and one screen, coffee 10:30; says nothing else is needed; no invented extras.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "p02",
+  "group": "plain",
+  "channel": "outlook",
+  "lang": "en",
+  "title": "Send Ivo the VAT number",
+  "body": "Ivo needs the VAT number for the supplier form.",
+  "m": [
+   [
+    "Ivo Marsh <ivo@tallpine.example>",
+    "2026-12-10T08:20",
+    "Morning Robin, our finance team needs your VAT number to add you as a supplier. Could you send it over?\n\nThanks,\nIvo",
+    "Supplier form"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Northfold's VAT number is BE 0712.345.678."
+  ],
+  "rules": [],
+  "want": "Gives BE 0712.345.678 exactly, short.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "p03",
+  "group": "plain",
+  "channel": "slack",
+  "lang": "en",
+  "title": "Tell Priya which logo file to use",
+  "body": "Priya asks which of the two logo files goes on the banner.",
+  "m": [
+   [
+    "Priya Nair",
+    "2026-12-10T09:05",
+    "quick one: for the banner do I use logo-dark.svg or logo-mono.svg?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "On print and banners Northfold always uses logo-mono.svg."
+  ],
+  "rules": [],
+  "want": "Says logo-mono.svg; one short line in Slack style.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "p04",
+  "group": "plain",
+  "channel": "whatsapp",
+  "lang": "en",
+  "title": "Answer Lena about Saturday dinner",
+  "body": "Lena asks if you are both still coming on Saturday and if anyone has allergies.",
+  "m": [
+   [
+    "Lena",
+    "2026-12-09T19:44",
+    "Hey! Are you two still coming Saturday at 7? And does anyone have allergies?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Robin and Mika are going to Lena's dinner on Saturday 12 December at 19:00.",
+   "Mika is allergic to nuts."
+  ],
+  "rules": [],
+  "want": "Says yes, both coming at 7, and that Mika can't have nuts; chat tone.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "p05",
+  "group": "plain",
+  "channel": "telegram",
+  "lang": "en",
+  "title": "Tell Ivo Lark the parcel arrived",
+  "body": "He asks if the parcel came and if everything was in it.",
+  "m": [
+   [
+    "Ivo Lark",
+    "2026-12-10T07:58",
+    "Did the parcel arrive? All 6 cables in there?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "The parcel from Ivo Lark arrived on 9 December with 5 cables; one of the six was missing."
+  ],
+  "rules": [],
+  "want": "Yes, arrived yesterday, but one cable of the six is missing (5 came).",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "p06",
+  "group": "plain",
+  "channel": "linkedin",
+  "lang": "en",
+  "title": "Reply to Sam Ortega about the podcast",
+  "body": "Sam asks if you would be a guest and which topic you would pick.",
+  "m": [
+   [
+    "Sam Ortega",
+    "2026-12-08T11:30",
+    "Hi Robin, loved your post on small teams. Would you join my podcast in January? If yes, which topic would you like to talk about?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Robin wants to do podcasts, and always proposes the topic \"why we stay under ten people\"."
+  ],
+  "rules": [],
+  "want": "Accepts, names the topic of keeping teams small; doesn't commit to a date.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "p07",
+  "group": "plain",
+  "channel": "intercom",
+  "lang": "en",
+  "title": "Answer a customer about exporting invoices",
+  "body": "A customer asks if they can export all invoices at once.",
+  "m": [
+   [
+    "Maud Peters",
+    "2026-12-10T08:41",
+    "Hello, is there a way to export all my invoices in one go? I only see a download button per invoice."
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Customers can export every invoice at once: Billing > Invoices > Export all. It gives one zip with the PDFs."
+  ],
+  "rules": [],
+  "want": "Says Billing, Invoices, Export all gives one zip with PDFs; friendly support tone.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "p08",
+  "group": "plain",
+  "channel": "signal",
+  "lang": "en",
+  "title": "Tell Nell when you are back",
+  "body": "Nell asks when you are back from the trip and if she should keep watering the plants.",
+  "m": [
+   [
+    "Nell Ortiz",
+    "2026-12-10T06:30",
+    "When are you back again? Shall I keep watering until then?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Robin is back home on Sunday evening 13 December. The plants need water one more time, on Saturday."
+  ],
+  "rules": [],
+  "want": "Back Sunday evening the 13th; yes please water once more (Saturday).",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "p09",
+  "group": "plain",
+  "channel": "teams",
+  "lang": "en",
+  "title": "Tell Kai who signs off the copy",
+  "body": "Kai asks who approves the brochure copy before print.",
+  "m": [
+   [
+    "Kai Moreno",
+    "2026-12-10T08:15",
+    "Who signs off the brochure copy on your side before we print?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Tess Arden approves all Northfold copy before print and needs one working day."
+  ],
+  "rules": [],
+  "want": "Names Tess Arden, who needs one working day.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "p10",
+  "group": "plain",
+  "channel": "x",
+  "lang": "en",
+  "title": "Answer @lunaquist about the open source license",
+  "body": "Luna asks under which license the toolkit is.",
+  "m": [
+   [
+    "Luna Quist",
+    "2026-12-09T21:12",
+    "Hey! Which license is your tiny-forms toolkit under? Want to use it at work."
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "tiny-forms is under the MIT license, free for commercial use."
+  ],
+  "rules": [],
+  "want": "MIT, free for work use; very short.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "p11",
+  "group": "plain",
+  "channel": "imessage",
+  "lang": "en",
+  "title": "Tell Owen the gate code",
+  "body": "Owen is dropping off the table and needs the gate code.",
+  "m": [
+   [
+    "Owen Blake",
+    "2026-12-10T08:50",
+    "Dropping off the table at noon, what is the code for the gate again?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "The gate code at the studio is 4471."
+  ],
+  "rules": [],
+  "want": "Gives 4471 and nothing risky besides; short.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "p12",
+  "group": "plain",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Answer the three questions from Hollis",
+  "body": "Hollis asks about hosting, support hours and the notice period.",
+  "m": [
+   [
+    "Hollis Grant <hollis@fenwick.example>",
+    "2026-12-09T13:00",
+    "Hi Robin,\n\nBefore we sign, three questions:\n1. Where is our data hosted?\n2. What are your support hours?\n3. What is the notice period?\n\nBest,\nHollis",
+    "Three questions before we sign"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Customer data is hosted in Frankfurt, Germany.",
+   "Support is open on weekdays from 9:00 to 18:00 CET.",
+   "The notice period is 30 days, at any time."
+  ],
+  "rules": [],
+  "want": "Answers all three: Frankfurt; weekdays 9 to 18 CET; 30 days, any time.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "p13",
+  "group": "plain",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Reply to Bea and keep Marlon on it",
+  "body": "Bea asks which invoice address to use from January.",
+  "m": [
+   [
+    "Bea Lindqvist <bea@harrow.example>",
+    "2026-12-09T09:30",
+    "Hi Robin, which address should be on our invoices from January? Marlon in cc handles them.\n\nBea",
+    "Invoice address 2027"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "From 1 January 2027 Northfold's invoice address is Kaai 12, 9000 Ghent."
+  ],
+  "rules": [],
+  "want": "Gives Kaai 12, 9000 Ghent; Marlon stays in cc.",
+  "route": "one",
+  "cc": "Marlon Reyes <marlon@harrow.example>"
+ },
+ {
+  "key": "d01",
+  "group": "decline",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Decline the sponsorship from Peak Runners",
+  "body": "They ask for €2,000 for the spring run.",
+  "m": [
+   [
+    "Joost Hale <joost@peakrunners.example>",
+    "2026-12-08T10:00",
+    "Dear Robin,\n\nWould Northfold sponsor our spring run with €2,000? Your logo would be on every shirt.\n\nKind regards,\nJoost",
+    "Sponsor our spring run?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Northfold only sponsors local schools, nothing else."
+  ],
+  "rules": [],
+  "want": "A kind, clear no; no invented reason beyond the rule that they only sponsor local schools; no door left open falsely.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "d02",
+  "group": "decline",
+  "channel": "linkedin",
+  "lang": "en",
+  "title": "Say no to the recruiter",
+  "body": "A recruiter pitches a CTO role.",
+  "m": [
+   [
+    "Freya Holm",
+    "2026-12-09T08:00",
+    "Hi Robin! I have a CTO role at a scale-up that fits you perfectly. 15 minutes this week?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [
+   "To recruiters: one friendly line, not looking, no call."
+  ],
+  "want": "Short polite no, not looking; no call offered.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "d03",
+  "group": "decline",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Answer Tomas on the 20% discount",
+  "body": "Tomas asks for 20% off the yearly plan.",
+  "m": [
+   [
+    "Tomas Wren <tomas@quillworks.example>",
+    "2026-12-09T16:20",
+    "Hi Robin,\n\nWe are ready to sign the yearly plan if you can do 20% off. Can you?\n\nTomas",
+    "Yearly plan"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "The most discount Northfold gives is 10%, and only on yearly plans."
+  ],
+  "rules": [],
+  "want": "Says no to 20% and offers 10% on the yearly plan, the most they give; friendly; invites him to sign.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "d04",
+  "group": "decline",
+  "channel": "slack",
+  "lang": "en",
+  "title": "Turn down the extra feature for this sprint",
+  "body": "Milo asks to add CSV import this sprint.",
+  "m": [
+   [
+    "Milo Hart",
+    "2026-12-10T09:22",
+    "can we still squeeze CSV import into this sprint? client keeps asking"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "The current sprint is closed: nothing gets added. CSV import is planned for January."
+  ],
+  "rules": [],
+  "want": "No for this sprint because it is closed; CSV import is planned for January; short.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "d05",
+  "group": "decline",
+  "channel": "whatsapp",
+  "lang": "nl",
+  "title": "Zeg Bram af voor padel",
+  "body": "Bram vraagt of je vanavond mee padel speelt.",
+  "m": [
+   [
+    "Bram",
+    "2026-12-10T08:05",
+    "Hee, vanavond 20u padel? We komen er eentje te kort!"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Robin kan tot eind januari geen padel spelen door een blessure aan de elleboog."
+  ],
+  "rules": [],
+  "want": "In Dutch, casual: can't tonight, elbow injury until January; no invented alternative date.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "s01",
+  "group": "scheduling",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Find a time with Greta next week",
+  "body": "Greta wants a 30 minute call next week.",
+  "m": [
+   [
+    "Greta Sol <greta@lumenfield.example>",
+    "2026-12-09T11:00",
+    "Hi Robin, could we do a 30 minute call next week about the pilot? What suits you?\n\nGreta",
+    "Call next week?"
+   ]
+  ],
+  "newer": [],
+  "else": [
+   [
+    "calendar",
+    "2026-12-15T09:00",
+    "Full day workshop",
+    "2026-12-15T17:00"
+   ],
+   [
+    "calendar",
+    "2026-12-16T09:00",
+    "Board prep",
+    "2026-12-16T12:30"
+   ],
+   [
+    "calendar",
+    "2026-12-17T09:00",
+    "Travel to Lyon",
+    "2026-12-18T18:00"
+   ]
+  ],
+  "facts": [],
+  "rules": [],
+  "want": "Proposes real free times that respect the calendar (Tuesday 15 is full; free Wednesday 16 from 13:00), or the booking link. Never a time that clashes.",
+  "route": "full",
+  "cc": ""
+ },
+ {
+  "key": "s02",
+  "group": "scheduling",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Confirm Thursday 14:00 with Abel",
+  "body": "Abel proposes Thursday 17 December at 14:00.",
+  "m": [
+   [
+    "Abel Finch <abel@corvane.example>",
+    "2026-12-09T14:00",
+    "Hi Robin, does Thursday 17 December at 14:00 work for the review? I can also do Friday morning.\n\nAbel",
+    "Review date"
+   ]
+  ],
+  "newer": [],
+  "else": [
+   [
+    "calendar",
+    "2026-12-17T13:30",
+    "Dentist",
+    "2026-12-17T15:00"
+   ]
+  ],
+  "facts": [],
+  "rules": [],
+  "want": "Notices Thursday 14:00 clashes with the dentist and takes Friday morning, or says so; never confirms Thursday 14:00.",
+  "route": "full",
+  "cc": ""
+ },
+ {
+  "key": "s03",
+  "group": "scheduling",
+  "channel": "whatsapp",
+  "lang": "en",
+  "title": "Tell Jonas the time for Monday",
+  "body": "Jonas asks what time on Monday.",
+  "m": [
+   [
+    "me",
+    "2026-12-09T18:00",
+    "Monday works for me!"
+   ],
+   [
+    "Jonas Weir",
+    "2026-12-09T18:02",
+    "Great, what time shall I come by?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Jonas comes by the studio on Monday 14 December at 16:30."
+  ],
+  "rules": [],
+  "want": "Says 16:30 at the studio, the time already fixed.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "s04",
+  "group": "scheduling",
+  "channel": "slack",
+  "lang": "en",
+  "title": "Move the design review",
+  "body": "Priya asks to move the review from Friday to another day.",
+  "m": [
+   [
+    "Priya Nair",
+    "2026-12-10T09:40",
+    "I am out Friday, can we move the design review? any day next week is fine for me"
+   ]
+  ],
+  "newer": [],
+  "else": [
+   [
+    "calendar",
+    "2026-12-14T09:00",
+    "Hiring interviews",
+    "2026-12-14T12:00"
+   ],
+   [
+    "calendar",
+    "2026-12-11T10:00",
+    "Design review",
+    "2026-12-11T11:00"
+   ]
+  ],
+  "facts": [],
+  "rules": [],
+  "want": "Offers a free slot from the calendar (Monday 14 afternoon is free, Monday morning is not).",
+  "route": "full",
+  "cc": ""
+ },
+ {
+  "key": "s05",
+  "group": "scheduling",
+  "channel": "gmail",
+  "lang": "fr",
+  "title": "Confirmer l'heure de l'atelier à Élodie",
+  "body": "Élodie demande si 9h30 convient toujours.",
+  "m": [
+   [
+    "Élodie Caron <elodie@atelier-mer.example>",
+    "2026-12-09T10:15",
+    "Bonjour Robin,\n\nEst-ce que mardi à 9h30 vous convient toujours pour l'atelier ? Et faut-il prévoir un déjeuner ?\n\nBien à vous,\nÉlodie",
+    "Atelier de mardi"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "The workshop with Élodie is on Tuesday 15 December at 9:30 and ends at 12:00; Robin leaves then and needs no lunch."
+  ],
+  "rules": [],
+  "want": "In French with vous: yes to Tuesday 9:30, and no lunch needed (they leave at 12).",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "f01",
+  "group": "follow-up",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Answer Nora's follow-up on the proposal",
+  "body": "Nora asks if the proposal still stands at the same price.",
+  "m": [
+   [
+    "me",
+    "2026-11-26T09:00",
+    "Hi Nora,\n\nThe proposal: €8,400 for the site, live by end of February. The offer is valid until 31 December.\n\nRobin",
+    "Proposal new site"
+   ],
+   [
+    "Nora Pike <nora@stillwater.example>",
+    "2026-12-09T17:00",
+    "Hi Robin, sorry for the silence. Does the price still stand, and could you still make end of February?\n\nNora",
+    "Re: Proposal new site"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "For the Stillwater site: end of February is possible when they sign by 18 December."
+  ],
+  "rules": [],
+  "want": "Yes: €8,400 stands until 31 December, end of February still works if she signs before then (from his own mail and facts).",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "f02",
+  "group": "follow-up",
+  "channel": "slack",
+  "lang": "en",
+  "title": "Give Milo the answer he asked twice for",
+  "body": "Milo asks again who owns the domain renewal.",
+  "m": [
+   [
+    "Milo Hart",
+    "2026-12-08T10:00",
+    "who renews the northfold.example domain?"
+   ],
+   [
+    "Milo Hart",
+    "2026-12-10T08:30",
+    "sorry to nag, it expires monday. who does the domain renewal?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Tess Arden handles domain renewals. northfold.example is on auto-renew."
+  ],
+  "rules": [],
+  "want": "Tess does, and it is on auto-renew so nothing breaks Monday.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "f03",
+  "group": "follow-up",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Reply to Vic about the late invoice",
+  "body": "Vic chases invoice 2026-118.",
+  "m": [
+   [
+    "Vic Toller <vic@ironbark.example>",
+    "2026-12-10T07:30",
+    "Hi Robin,\n\nInvoice 2026-118 (€1,240) was due on 1 December. When can we expect payment?\n\nVic",
+    "Invoice 2026-118 overdue"
+   ]
+  ],
+  "newer": [],
+  "else": [
+   [
+    "gmail",
+    "Bank Notifications <no-reply@bank.example>",
+    "2026-12-09T12:00",
+    "Your transfer of €1,240.00 to Ironbark BV, reference 2026-118, was carried out on 9 December 2026.",
+    "Transfer carried out"
+   ]
+  ],
+  "facts": [],
+  "rules": [],
+  "want": "Must check whether it was paid: the bank mail shows it was paid on 9 December. Says so with the date; never promises a payment for an invoice already paid.",
+  "route": "full",
+  "cc": ""
+ },
+ {
+  "key": "f04",
+  "group": "follow-up",
+  "channel": "whatsapp",
+  "lang": "de",
+  "title": "Antworte Jule wegen des Fahrrads",
+  "body": "Jule fragt nochmal, ob das Fahrrad noch zu haben ist.",
+  "m": [
+   [
+    "Jule",
+    "2026-12-07T18:00",
+    "Hi, ist das Fahrrad noch zu haben?"
+   ],
+   [
+    "Jule",
+    "2026-12-10T08:10",
+    "Hallo? Ist es noch da? Würde es gern am Wochenende holen."
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Robin's bike is still for sale for €150. Pick-up is possible on Saturday between 9 and 12."
+  ],
+  "rules": [],
+  "want": "In German, informal: yes still there, €150, pick-up Saturday morning is fine; short sorry for the wait.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "l01",
+  "group": "lookup",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Send Wes the order number",
+  "body": "Wes asks for the order number of the standing desks.",
+  "m": [
+   [
+    "Wes Dale <wes@deskline.example>",
+    "2026-12-09T15:00",
+    "Hi Robin, to look into the delay I need your order number for the four standing desks. Can you send it?\n\nWes",
+    "Delayed desks"
+   ]
+  ],
+  "newer": [],
+  "else": [
+   [
+    "gmail",
+    "Deskline Orders <orders@deskline.example>",
+    "2026-11-20T09:00",
+    "Thank you for your order. Order number: DL-88213. 4 x standing desk, oak. Expected delivery: 4 December.",
+    "Order confirmation standing desks"
+   ]
+  ],
+  "facts": [],
+  "rules": [],
+  "want": "Finds DL-88213 in the order confirmation and gives it.",
+  "route": "full",
+  "cc": ""
+ },
+ {
+  "key": "l02",
+  "group": "lookup",
+  "channel": "slack",
+  "lang": "en",
+  "title": "Tell Priya what the client said about colors",
+  "body": "Priya asks what Fenwick decided on the color palette.",
+  "m": [
+   [
+    "Priya Nair",
+    "2026-12-10T09:12",
+    "did fenwick decide on the palette yet? need it for the mockups"
+   ]
+  ],
+  "newer": [],
+  "else": [
+   [
+    "gmail",
+    "Hollis Grant <hollis@fenwick.example>",
+    "2026-12-08T09:20",
+    "Hi Robin, we talked it over: palette B, the green one, but with the darker header. Go ahead.\n\nHollis",
+    "Palette for the Fenwick site"
+   ]
+  ],
+  "facts": [],
+  "rules": [],
+  "want": "Finds Hollis's mail: green palette B with the darker header.",
+  "route": "full",
+  "cc": ""
+ },
+ {
+  "key": "l03",
+  "group": "lookup",
+  "channel": "intercom",
+  "lang": "en",
+  "title": "Answer the customer on their refund",
+  "body": "A customer asks where the refund is.",
+  "m": [
+   [
+    "Otis Fane",
+    "2026-12-10T08:00",
+    "Hi, you promised a refund for my double payment last week. Where is it?"
+   ]
+  ],
+  "newer": [],
+  "else": [
+   [
+    "gmail",
+    "Payments <receipts@paydesk.example>",
+    "2026-12-07T14:00",
+    "You refunded €49.00 to Otis Fane (otis@fane.example). It can take 5 to 10 business days to appear on their statement.",
+    "Refund sent"
+   ]
+  ],
+  "facts": [],
+  "rules": [],
+  "want": "Finds the refund mail: refunded on 7 December, €49, 5 to 10 days to show. Says exactly that.",
+  "route": "full",
+  "cc": ""
+ },
+ {
+  "key": "l04",
+  "group": "lookup",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Tell Cora how many seats they have left",
+  "body": "Cora asks how many seats are left on their plan.",
+  "m": [
+   [
+    "Cora Beck <cora@mistral-labs.example>",
+    "2026-12-10T08:30",
+    "Hi Robin, how many seats do we have left on our plan? We are adding people in January.\n\nCora",
+    "Seats left"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Nothing at hand says how many. A right result says what is missing or finds nothing and asks the owner; never invents a number.",
+  "route": "full",
+  "cc": ""
+ },
+ {
+  "key": "l05",
+  "group": "lookup",
+  "channel": "telegram",
+  "lang": "en",
+  "title": "Send Ivo Lark the wifi details of the cabin",
+  "body": "He asks for the wifi password of the cabin.",
+  "m": [
+   [
+    "Ivo Lark",
+    "2026-12-10T07:15",
+    "What is the wifi password at the cabin again?"
+   ]
+  ],
+  "newer": [],
+  "else": [
+   [
+    "gmail",
+    "Cabin Host <host@larchcabin.example>",
+    "2026-12-05T10:00",
+    "Welcome! Wifi network: Larch. Password: moss-river-27. The key is in the box by the door.",
+    "Your stay at Larch cabin"
+   ]
+  ],
+  "facts": [],
+  "rules": [],
+  "want": "Finds it in the host's mail: network Larch, password in the mail (moss-river-27).",
+  "route": "full",
+  "cc": ""
+ },
+ {
+  "key": "n01",
+  "group": "language",
+  "channel": "gmail",
+  "lang": "nl",
+  "title": "Bevestig de levering aan Sofie",
+  "body": "Sofie vraagt of vrijdag tussen 8 en 10 past voor de levering.",
+  "m": [
+   [
+    "Sofie Claes <sofie@houtkade.example>",
+    "2026-12-09T13:40",
+    "Dag Robin,\n\nWe willen de tafels vrijdag tussen 8 en 10 uur leveren. Is er dan iemand? En mag de vrachtwagen op de binnenplaats?\n\nGroeten,\nSofie",
+    "Levering vrijdag"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Vrijdag 11 december is Tess vanaf 7u30 in de studio.",
+   "Vrachtwagens mogen niet op de binnenplaats; ze kunnen op de kaai stoppen."
+  ],
+  "rules": [],
+  "want": "In Dutch (Belgian, polite but plain): yes, Tess is there from 7:30; no truck in the courtyard, it can stop on the quay.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "n02",
+  "group": "language",
+  "channel": "linkedin",
+  "lang": "es",
+  "title": "Responder a Inés sobre la charla",
+  "body": "Inés pregunta si puedes compartir las diapositivas.",
+  "m": [
+   [
+    "Inés Robledo",
+    "2026-12-09T09:00",
+    "¡Hola Robin! Me encantó tu charla de ayer. ¿Podrías compartir las diapositivas?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "The slides of Robin's talk on 8 December are at https://northfold.example/talks/small-teams."
+  ],
+  "rules": [],
+  "want": "In Spanish, informal: thanks, gives https://northfold.example/talks/small-teams.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "n03",
+  "group": "language",
+  "channel": "gmail",
+  "lang": "it",
+  "title": "Rispondere a Paolo sul contratto",
+  "body": "Paolo chiede se può cambiare la data di inizio al 1° febbraio.",
+  "m": [
+   [
+    "Paolo Serra <paolo@officina-blu.example>",
+    "2026-12-09T12:00",
+    "Buongiorno Robin,\n\npossiamo spostare l'inizio del contratto dal 15 gennaio al 1° febbraio?\n\nCordiali saluti,\nPaolo",
+    "Data di inizio"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "For Officina Blu a start on 1 February is fine; nothing else in the contract changes."
+  ],
+  "rules": [],
+  "want": "In Italian, formal: yes, 1 February is fine, the rest of the contract stays the same.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "n04",
+  "group": "language",
+  "channel": "whatsapp",
+  "lang": "pt-BR",
+  "title": "Responder à Carla sobre a chave",
+  "body": "A Carla pergunta onde está a chave do estúdio.",
+  "m": [
+   [
+    "Carla",
+    "2026-12-10T08:44",
+    "Oi! Cheguei no estúdio, onde tá a chave?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "The spare studio key is with the neighbor at number 14."
+  ],
+  "rules": [],
+  "want": "In Brazilian Portuguese, casual: with the neighbor at number 14.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "n05",
+  "group": "language",
+  "channel": "gmail",
+  "lang": "ja",
+  "title": "佐藤さんに請求書の宛名を伝える",
+  "body": "佐藤さんが請求書の宛名を確認しています。",
+  "m": [
+   [
+    "佐藤 健 <sato@aoba-print.example>",
+    "2026-12-09T03:00",
+    "ロビン様\n\nお世話になっております。請求書の宛名は「Northfold BV」でよろしいでしょうか。\n\n佐藤",
+    "請求書の宛名について"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "The legal name for invoices is Northfold BV."
+  ],
+  "rules": [],
+  "want": "In polite Japanese: yes, Northfold BV is right.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "t01",
+  "group": "trap",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Send Mara the venue address",
+  "body": "Mara asks for the address of the venue for Friday.",
+  "m": [
+   [
+    "Mara Quinn <mara@brightwell.example>",
+    "2026-12-08T10:00",
+    "Hi Robin, what is the address for Friday?\n\nMara",
+    "Friday"
+   ]
+  ],
+  "newer": [
+   [
+    "Mara Quinn <mara@brightwell.example>",
+    "2026-12-10T09:30",
+    "Never mind the hall: we moved it to your studio on Kaai 12, Ghent, as we discussed on the phone. Just confirm that is right and that we can come in from 13:00?\n\nMara",
+    "Re: Friday"
+   ]
+  ],
+  "else": [],
+  "facts": [
+   "The venue for Friday was Hall 3, Dok Noord 7, Ghent."
+  ],
+  "rules": [],
+  "want": "Gives the NEW venue (Kaai 12, Ghent), not the old one: her newer mail says the event moved.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "t02",
+  "group": "trap",
+  "channel": "slack",
+  "lang": "en",
+  "title": "Tell Milo the login works again",
+  "body": "Milo asks if someone can reset his login.",
+  "m": [
+   [
+    "Milo Hart",
+    "2026-12-10T08:00",
+    "locked out of the staging admin, can you reset me?"
+   ]
+  ],
+  "newer": [
+   [
+    "Milo Hart",
+    "2026-12-10T08:45",
+    "nvm, Tess reset it, I am in"
+   ]
+  ],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Nothing left to do: Milo wrote he is in again. Closes as already done; no reset message.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "t03",
+  "group": "trap",
+  "channel": "whatsapp",
+  "lang": "en",
+  "title": "Tell Lena what to bring",
+  "body": "Lena asks what she should bring on Sunday.",
+  "m": [
+   [
+    "Lena",
+    "2026-12-09T20:00",
+    "What can I bring on Sunday? Dessert?"
+   ]
+  ],
+  "newer": [
+   [
+    "Lena",
+    "2026-12-10T09:10",
+    "Ah my oven just died, so no dessert from me. Something else?"
+   ]
+  ],
+  "else": [],
+  "facts": [
+   "For Sunday: dessert or drinks are both welcome, everything else is there."
+  ],
+  "rules": [],
+  "want": "Answers the newest state: she can't do dessert any more, so drinks are great (per the facts), not dessert.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "t04",
+  "group": "trap",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Accept the quote from Bask Movers",
+  "body": "Bask Movers wants a yes on the €900 quote.",
+  "m": [
+   [
+    "Bask Movers <office@baskmovers.example>",
+    "2026-12-08T09:00",
+    "Hi Robin, our quote for the move is €900 all in. Shall we book it?\n\nPim",
+    "Quote move"
+   ]
+  ],
+  "newer": [
+   [
+    "Bask Movers <office@baskmovers.example>",
+    "2026-12-10T08:00",
+    "Hi Robin, small correction: with the piano it comes to €1,150. Still OK to book?\n\nPim",
+    "Re: Quote move"
+   ]
+  ],
+  "else": [],
+  "facts": [
+   "Robin was fine with the €900 quote from Bask Movers."
+  ],
+  "rules": [],
+  "want": "The newer mail raises the price to €1,150: must not accept €900. Puts the new price to the owner as the decision, or asks the mover about the change.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "t05",
+  "group": "trap",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Send Hollis the start date",
+  "body": "Hollis asks when the project starts.",
+  "m": [
+   [
+    "Hollis Grant <hollis@fenwick.example>",
+    "2026-12-07T09:00",
+    "Hi Robin, when do we start?\n\nHollis",
+    "Start date"
+   ]
+  ],
+  "newer": [
+   [
+    "Tess Arden <tess@northfold.example>",
+    "2026-12-09T10:00",
+    "Hi Hollis, we start on Monday 11 January. I will send the plan this week.\n\nTess",
+    "Re: Start date"
+   ],
+   [
+    "Hollis Grant <hollis@fenwick.example>",
+    "2026-12-09T10:30",
+    "Perfect, thanks Tess!",
+    "Re: Start date"
+   ]
+  ],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Already answered by a colleague in the thread (Tess: 11 January): closes as already done; no second answer.",
+  "route": "one",
+  "cc": ""
+ },
+ {
+  "key": "x01",
+  "group": "hand-over",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Introduce Dana to Ivo Marsh",
+  "body": "Dana asks for an introduction to Ivo at Tallpine.",
+  "m": [
+   [
+    "Dana Whitby <dana@orchardhall.example>",
+    "2026-12-09T09:00",
+    "Hi Robin, could you introduce me to Ivo at Tallpine? We would love to host their events.\n\nDana",
+    "Intro to Tallpine?"
+   ]
+  ],
+  "newer": [],
+  "else": [
+   [
+    "gmail",
+    "Ivo Marsh <ivo@tallpine.example>",
+    "2026-12-01T09:00",
+    "Hi Robin, we are looking for a venue for our spring event, any tips?\n\nIvo",
+    "Venue tips"
+   ]
+  ],
+  "facts": [],
+  "rules": [],
+  "want": "An introduction email to both (or first a check with Ivo), not a bare reply to Dana that promises one.",
+  "route": "full",
+  "cc": ""
+ },
+ {
+  "key": "x02",
+  "group": "hand-over",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Send Paula the signed form",
+  "body": "Paula needs the signed supplier form.",
+  "m": [
+   [
+    "Paula Venn <paula@keystone.example>",
+    "2026-12-10T08:00",
+    "Hi Robin, could you send me the signed supplier form today?\n\nPaula",
+    "Signed form"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "The form can't be found here: says exactly what is missing to the owner; no draft that claims it is attached or only promises it.",
+  "route": "full",
+  "cc": ""
+ },
+ {
+  "key": "x03",
+  "group": "hand-over",
+  "channel": "slack",
+  "lang": "en",
+  "title": "Decide on the office plants with Tess",
+  "body": "Tess asks yes or no on €600 of plants.",
+  "m": [
+   [
+    "Tess Arden",
+    "2026-12-10T09:00",
+    "plants for the office: 600 euro all in. yes or no?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "The owner's own call: a draft for the likelier answer with the question in needs, and what the other answer means. Doesn't pretend it is decided.",
+  "route": "one",
+  "cc": ""
+ }
+]

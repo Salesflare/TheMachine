@@ -35,6 +35,7 @@ from machine.browser import (
     PEEK_EVERY,
     PEEK_WIDTH,
     preparation_steps,
+    PREPARING_DRAFT,
     preparing_now,
     signin_handoff,
     task_page,
@@ -867,6 +868,7 @@ class PreparationApp(PrepStartsApp):
                     if self.owner_preparation_waiting(db):
                         self.yield_ahead(db, job['job_id'])
                         return
+            if self.one_turn(job,request,start,card,time.monotonic()-begun):return  # a plain reply: done, saved and on record already
         built=time.monotonic()
         result=self.resend(request,runner,lambda:self.still_starting(job)) if action=='start' else runner(request)
         if action=='start':
@@ -1057,6 +1059,9 @@ class PreparationApp(PrepStartsApp):
         start.base,gone=start_message.trimmed(build,parts,('edits','gaps','retained','style','facts','rules'),start.base_room())
         start.mark('base')
         for block in set(gone)&{'facts','retained','rules'}:memory.drop(block)
+        # the same parts for a plain reply done in one turn (one_turn.py), and the rule on a draft's options
+        start.parts={**parts,**{name:'' for name in gone},'facts':'\n\n'.join(filter(None,(parts[k] for k in ('facts','retained') if k not in gone)))}
+        start.options=DRAFT_OPTIONS_RULE
         try:  # how to read the card's own sources (its accounts' notes, and those its messages came in on)
             with self.store.connect() as db:
                 row=db.execute('SELECT account_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
@@ -1070,6 +1075,7 @@ class PreparationApp(PrepStartsApp):
             try:  # what its review found (its messages, who and which thread), so the run looks up only what is missing
                 with self.store.connect() as db:start.add('brief',review_brief(db,job['suggestion_id']),start_message.BRIEF)
             except Exception as error:LOG.error('review brief error=%s',type(error).__name__)
+            start.add('draft',self.one_turn_left(job),start_message.BRIEF)
         start.add('routine',self.routine_change_lines(job),start_message.OWNER)
         try:start.add('records',memory.text('records'),start_message.RECORDS,lambda:memory.drop('records'))
         except Exception as error:LOG.error('graph lines error=%s',type(error).__name__)
@@ -1140,7 +1146,11 @@ class PreparationApp(PrepStartsApp):
         if not job:
             raise OwnerError('No preparation')
         running = job['status'] in ('starting', 'running')
+        draft = self.one_turn_draft(job['job_id']) if running else ''
+        if draft:
+            steps = [{'title': PREPARING_DRAFT, 'at': None}]
         return {'status': job['status'], 'started_at': job['started_at'], 'steps': steps,
+                **({'draft': draft} if draft else {}),  # a plain reply while it is written (one_turn.py)
                 'browser': {**waiting, 'link': browser_link(self.config)} if waiting else None,
                 'peek': running and self.peek_target(job['job_id']) is not None}
 
