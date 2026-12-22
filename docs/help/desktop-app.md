@@ -38,7 +38,7 @@ The AppImage and the .deb are signed. The AppImage updates itself when it is in 
 
 ## Updates
 
-On Windows, on a Mac outside the store, and as an AppImage, the app looks for a new version every few hours and downloads it. It installs it when that interrupts nothing: when you quit the app, right after it starts, or once none of its windows has been open for half an hour. It never installs while a window of it is open.
+On Windows, on a Mac outside the store, and as an AppImage, the app looks for a new version every few hours and downloads it. It installs it when that interrupts nothing: when you quit the app, right after it starts, or once none of its windows has been open for half an hour. It never installs while a window of it is open, or while it records a meeting: then the update waits until the recording is done.
 
 To install it right away, use the app's icon by the clock, or its Settings. After an update, its Settings say so.
 

@@ -142,6 +142,8 @@ struct MacAudio {
 }
 
 static LIVE: Mutex<Option<Live>> = Mutex::new(None);
+/// The recording that just ended, or clips that waited, go to the Machine at this moment.
+static SENDING: AtomicBool = AtomicBool::new(false);
 static PROBLEM: Mutex<Option<String>> = Mutex::new(None);
 /// The meeting offered now, and what was offered or turned down this run.
 static OFFERED: Mutex<(Option<Call>, Vec<String>)> = Mutex::new((None, Vec::new()));
@@ -387,6 +389,7 @@ impl Job {
         #[cfg(target_os = "macos")]
         let open = ended.as_ref().is_err_and(|problem| matches!(problem.as_str(), "record_mac_mic_privacy" | "record_mic_lost"));
         *PROBLEM.lock().unwrap() = ended.err();
+        SENDING.store(true, Ordering::Relaxed); // before it stops being live, until the round that wake() starts is over
         *LIVE.lock().unwrap() = None;
         crate::notify::gone(RECORDING);
         tell(app);
@@ -542,8 +545,13 @@ pub fn tray_action(saved: &Saved) -> (Option<&'static str>, bool) {
     (tray_item(&state), state.paused)
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", feature = "updates"))]
 pub fn active() -> bool { LIVE.lock().unwrap().is_some() }
+
+/// A meeting is being recorded, or finished: the app doesn't put an update in place now (updates.rs). A recording that
+/// only waits for a connection, or for its Machine, doesn't count between its tries.
+#[cfg(feature = "updates")]
+pub fn busy() -> bool { active() || SENDING.load(Ordering::Relaxed) }
 
 // What is kept
 
@@ -669,7 +677,9 @@ pub fn send(app: &AppHandle) {
         *SENDER.lock().unwrap() = Some(std::thread::current());
         let mut tries = 0;
         loop {
+            SENDING.store(true, Ordering::Relaxed);
             let held = round(&app);
+            SENDING.store(false, Ordering::Relaxed);
             *HELD.lock().unwrap() = held.clone();
             tell(&app);
             match held {

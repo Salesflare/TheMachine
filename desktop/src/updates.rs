@@ -1,6 +1,7 @@
 //! A newer version: looked for every few hours, fetched, and put in place on its own when that interrupts nothing: right
 //! after it starts, once none of its windows has been open for a while, or as the person quits it. Never while a window of
 //! it is open or the Machine's browser goes out through it. Settings and the tray's "Update ready…" put it in place at once.
+//! None of these while a meeting is recorded or finished (record.rs): one asked for in Settings goes in right after.
 //! What isn't signed with the key in tauri.conf.json is never used. The look asks the one address there, and says nothing
 //! of this computer or who uses it.
 //! Only where the app can replace itself: an app of its own on a Mac, as its installer put it on Windows, and an AppImage in
@@ -113,6 +114,8 @@ mod there {
     const TICK: Duration = Duration::from_secs(60);
     const QUIET: Duration = Duration::from_secs(30 * 60);
 
+    /// Restart to update was pressed while a meeting was recorded.
+    static ASKED: AtomicBool = AtomicBool::new(false);
     pub static STUCK: AtomicBool = AtomicBool::new(false);
     /// Where a release's files are, as tauri.conf.json's address has it; what a package needs is one of them.
     pub const FILES: &str = "https://github.com/Salesflare/TheMachine/releases/latest/download/";
@@ -201,7 +204,8 @@ mod there {
             }
             let now = SystemTime::now();
             quiet_since = if quiet(app) { quiet_since.or(Some(now)) } else { None };
-            if how == How::Replaces && super::ready().is_some() && due(quiet_since, start, now, auto()) {
+            let now_or_asked = goes(crate::record::busy(), ASKED.load(Ordering::Relaxed), due(quiet_since, start, now, auto()));
+            if how == How::Replaces && super::ready().is_some() && now_or_asked {
                 if apply(app).is_ok() {
                     return;
                 }
@@ -219,6 +223,11 @@ mod there {
         start || now.duration_since(since).unwrap_or_default() >= after
     }
 
+    /// Never while a meeting is recorded or finished: a restart would end it. What was asked for meanwhile goes in after.
+    fn goes(recording: bool, asked: bool, due: bool) -> bool {
+        !recording && (asked || due)
+    }
+
     /// How long it must be quiet. A sandbox build only does it on its own when smoke/updates.py says so (with its own
     /// while): elsewhere a sandbox app must never put a release in place of itself.
     fn auto() -> Option<Duration> {
@@ -228,22 +237,23 @@ mod there {
         std::env::var("MACHINE_SANDBOX_UPDATES_QUIET").ok()?.parse().ok().map(Duration::from_secs)
     }
 
-    /// Nothing of it is in use: no window of it open but the robot (a minimized one is put away), and the Machine's
-    /// browser doesn't go out through it.
+    /// Nothing of it is in use: no window of it open but the robot (a minimized one is put away), no meeting recorded, and
+    /// the Machine's browser doesn't go out through it.
     fn quiet(app: &AppHandle) -> bool {
         !crate::exit::carrying()
+            && !crate::record::busy()
             && app.webview_windows().iter().all(|(label, window)| {
                 label == "robot" || !window.is_visible().unwrap_or(true) || window.is_minimized().unwrap_or(false)
             })
     }
 
     /// The person quits: put in place, and it doesn't start again (on Windows the installer takes over, and ends it here).
+    /// Quit during a recording only quits: what was recorded is kept first (main.rs, Exit), and the update is found again.
     pub fn as_it_quits(app: &AppHandle) {
-        if auto().is_none() {
+        if auto().is_none() || crate::record::busy() {
             return;
         }
         let Some((update, bytes)) = READY.lock().unwrap().take() else { return };
-        crate::record::quitting();
         crate::notify::quits();
         app.state::<crate::Shared>().save();
         if let Err(error) = update.restart_after_install(false).install(&bytes) {
@@ -295,8 +305,12 @@ mod there {
             let file = if out.how == "arch" { "PKGBUILD" } else { "the-machine-desktop-amd64.deb" };
             return app.opener().open_url(format!("{FILES}{file}"), None::<&str>).map_err(|_| "browser".to_string());
         }
+        let recording = crate::record::busy();
+        ASKED.store(recording, Ordering::Relaxed); // watch puts it in place once that is over
+        if recording {
+            return Err("recording".into());
+        }
         let Some((update, bytes)) = READY.lock().unwrap().take() else { return Err("failed".into()) };
-        crate::record::quitting();
         crate::notify::quits();
         app.state::<crate::Shared>().save();
         if let Err(error) = update.install(&bytes) {
@@ -362,6 +376,14 @@ mod there {
             if !cfg!(feature = "sandbox") {
                 assert_eq!(auto(), Some(QUIET));
             }
+        }
+
+        #[test]
+        fn never_while_a_meeting_is_recorded() {
+            assert!(!goes(true, false, true), "quiet for long, as only the robot is open during a call");
+            assert!(!goes(true, true, true), "asked for in Settings: not now");
+            assert!(goes(false, true, false), "asked for: once the recording is over, with a window open too");
+            assert!(goes(false, false, true) && !goes(false, false, false));
         }
 
         #[test]

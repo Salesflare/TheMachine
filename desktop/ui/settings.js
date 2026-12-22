@@ -52,7 +52,7 @@
     $('error').textContent = '';
     $('update').disabled = true;
     const opens = $('update').textContent === t.setGet; // a package's file, in the browser: it stays
-    try { await invoke('update_apply'); if (opens) $('update').disabled = false; } catch { $('error').textContent = t.errors.update; $('update').disabled = false; }
+    try { await invoke('update_apply'); if (opens) $('update').disabled = false; } catch (e) { $('error').textContent = e === 'recording' ? t.errors.updateRecording : t.errors.update; $('update').disabled = false; }
   });
   // Obsidian (src/vault.rs): a vault Obsidian knows, another folder, or none; the folders left out
   for (const [id, text] of Object.entries({'vault-name': t.setVault, 'vault-skip-name': t.setVaultSkip, 'vault-save': t.setVaultSave})) $(id).textContent = text;
