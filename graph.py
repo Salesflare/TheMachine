@@ -934,7 +934,13 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
             db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed))
         if not locked:
             graph_publish.stage_events(db, event_rows)
-            event_rows = None  # already staged on this connection, still inside the read snapshot
+            graph_history.stage(db, history_rows)
+            event_rows = history_rows = None  # already staged on this connection, still inside the read snapshot
+        hidden = mailings.hidden(nodes)
+        if not locked:  # what the publish will write, found in the snapshot too
+            compared = graph_publish.compare(db, same_rows, nodes, links, unnamed_rows)
+            graph_history.compare(db)
+            lap('compare')
         took = int((timeutil.clock() - started).total_seconds() * 1000)
     except sqlite3.DatabaseError as error:
         if not locked and getattr(error, 'sqlite_errorcode', None) == sqlite3.SQLITE_AUTH:  # a write refused by this try's guard: the next try locks
@@ -948,18 +954,20 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
         db.execute('BEGIN IMMEDIATE')
         if _edits(db) != seen:
             raise Outdated()
+        lap('wait')  # for the lock: what follows is how long the publish holds it
     pre = setup.counters(db)
+    holds = not locked and graph_publish.holds(before, pre)
     side_rows = side_changes(db, nodes, now)
     if side_rows is not None:
         db.executemany('INSERT OR REPLACE INTO side_changes(node_id,rule,before,after,why,at) VALUES(?,?,?,?,?,?)', side_rows)
         db.execute('INSERT OR REPLACE INTO side_rule(id,rule,at) VALUES(1,?,?)', (SIDE_RULE, now))
     private = graph_joins.private_parts(db, union, kept)  # Keep private follows a person this build tells apart
-    graph_publish.publish(db, same_rows, nodes, links, event_rows, unnamed_rows)  # only what changed: a short write lock
+    graph_publish.publish(db, same_rows, nodes, links, event_rows, unnamed_rows, compared if holds else None)  # only what changed: a short write lock
     stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links) if entities.on(config) else entities.settle(db)  # permanent ids (entity_ids, off by default)
     graph_joins.keep_private(db, private)
-    graph_history.publish(db, history_rows)
+    graph_history.publish(db, history_rows, holds)
     graph_kept.publish_probable(db, probable_rows)  # what the next build need not compare again (machine/graph/kept.py)
-    mailings.publish(db, nodes)  # Hidden senders, under People
+    mailings.publish(db, hidden)  # Hidden senders, under People
     db.execute('INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,?,?)', (now, len(signals), took))
     fill_orgs(db, now)  # projects with no organization yet get their people's, where that is clear
     mark = setup.mark(before, pre, setup.counters(db))  # before the fold: what it changes, the next build reads

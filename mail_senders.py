@@ -313,15 +313,20 @@ class Hidden:
             self.found[identifier][4] = self.faded(days)
         self.days, self.latest, self.named = {}, {}, {}
 
-    def publish(self, db, nodes):
-        """Keep the list of the ones nobody's a person by: another mail (or the owner) may have made them one anyway."""
+    def hidden(self, nodes):
+        """The ones nobody's a person by, as mail_hidden's rows: another mail (or the owner) may have made them one anyway."""
         people = set()
         for n in nodes:
             info = n[9] if isinstance(n[9], dict) else json.loads(n[9] or '{}')
             people |= {n[0], *(info.get('identifiers') or ())}
-        db.execute('DELETE FROM mail_hidden')
-        db.executemany('INSERT INTO mail_hidden(identifier,name,why,mails,last_at) VALUES(?,?,?,?,?)',
-                       [(i, *row[:4]) for i, row in self.found.items() if i not in people and row[4] >= self.floor])
+        return [(i, *row[:4]) for i, row in self.found.items() if i not in people and row[4] >= self.floor]
+
+    def publish(self, db, rows):
+        """Keep the list (hidden): only the rows that changed."""
+        have = {r[0]: tuple(r) for r in db.execute('SELECT identifier,name,why,mails,last_at FROM mail_hidden')}
+        db.executemany('DELETE FROM mail_hidden WHERE identifier=?', [(i,) for i in have.keys() - {row[0] for row in rows}])
+        db.executemany('INSERT OR REPLACE INTO mail_hidden(identifier,name,why,mails,last_at) VALUES(?,?,?,?,?)',
+                       [row for row in rows if have.get(row[0]) != row])
 
 
 def hidden_count(db):
