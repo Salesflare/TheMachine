@@ -497,6 +497,8 @@ class GraphActionsApp:
             marks = self.graph_fleet_marks(db)
             if args.get('boards') or (args.get('board') and not args.get('project')):  # what a claim's boards leave out
                 return claim_reply.lookup(db, args.get('board'))
+            if args.get('node_id') and ':' not in str(args['node_id']) and not graph.detail(db, str(args['node_id']), 1):
+                args = {**args, 'node_id': None, 'query': str(args['node_id'])}  # a name, not an id: search it
             if args.get('node_id'):
                 found = graph.detail(db, str(args['node_id']), max(1, min(int(args.get('events') or 12), 120)))
                 if not found:

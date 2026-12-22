@@ -597,9 +597,11 @@ def blocker_questions(value, strict=False):
     none. strict (a run saving them): raises on anything malformed; otherwise (stored JSON) []."""
     if not value:
         return []
+    wrong = ''
     try:
         items = json.loads(value) if isinstance(value, str) else value
         if not isinstance(items, list) or len(items) > 3:
+            wrong = f'{len(items)} given, ask the 3 that matter most' if isinstance(items, list) else 'not a list'
             raise ValueError
         out = []
         for item in items:
@@ -611,6 +613,8 @@ def blocker_questions(value, strict=False):
             options = [str(o).strip() for o in raw if str(o).strip()]
             suggestion = ' '.join(str(item.get('suggestion') or '').split())
             if not question or len(question) > 200 or len(options) > 4 or any(len(o) > 60 for o in options) or len(suggestion) > 120:
+                wrong = (f'"{question[:40]}" has ' + (f'{len(options)} options' if len(options) > 4 else 'an option of over 60 chars' if any(len(o) > 60 for o in options)
+                         else f'a suggestion of {len(suggestion)} chars' if len(suggestion) > 120 else f'{len(question)} chars'))
                 raise ValueError
             out.append({'question': question, **({'options': options} if options else {}),
                         **({'suggestion': suggestion} if suggestion and not options else {})})
@@ -619,7 +623,7 @@ def blocker_questions(value, strict=False):
         if not strict:
             return []
         raise ValueError('questions: at most 3 of {question (max 200 chars), options (at most 4, max 60 chars each), '
-                         'suggestion (max 120 chars)}')
+                         'suggestion (max 120 chars)}' + (f'. Here {wrong}' if wrong else ''))
 
 
 def ask_blocked(row):
