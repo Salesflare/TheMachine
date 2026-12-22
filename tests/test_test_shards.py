@@ -195,7 +195,7 @@ class Workflow(unittest.TestCase):
     """Evaluate the workflow expressions that choose concurrency groups, jobs, and runners."""
 
     WORKFLOW = (ROOT / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8')
-    TOKEN = re.compile(r"\s*('(?:[^']|'')*'|&&|\|\||==|!=|!|\(|\)|,|[A-Za-z_][\w.]*)")
+    TOKEN = re.compile(r"\s*('(?:[^']|'')*'|&&|\|\||==|!=|!|\(|\)|,|[A-Za-z_][\w.*]*)")
 
     def evaluate(self, expression, context):
         """GitHub's expressions as these jobs use them (&&, || and ! as Python's and, or and not; a missing value null)."""
@@ -210,11 +210,12 @@ class Workflow(unittest.TestCase):
                 out.append({'&&': ' and ', '||': ' or ', '!': ' not '}[token])
             elif token in ('==', '!=', '(', ')', ','):
                 out.append(f' {token} ')
-            elif token in ('always', 'cancelled', 'format', 'fromJSON', 'startsWith'):
+            elif token in ('always', 'cancelled', 'contains', 'format', 'fromJSON', 'startsWith'):
                 out.append(token)
             else:
                 out.append(f'context.get({token!r})')
         return eval(''.join(out), {'always': lambda: True, 'cancelled': lambda: False, 'format': str.format,
+                                   'contains': lambda items, item: item in (items or []),
                                    'fromJSON': json.loads, 'startsWith': lambda s, prefix: (s or '').startswith(prefix),
                                    'context': context})  # noqa: S307
 
@@ -258,6 +259,11 @@ class Workflow(unittest.TestCase):
         for context, expected in (
                 ({'github.event_name': 'push'}, linux),
                 ({'github.event_name': 'pull_request', 'needs.plan.outputs.full': 'false'}, {'plan': None, 'tests': None, 'gate': required}),
+                # on hold: no plan, so nothing runs and the gate, which judges a skipped plan, stays red
+                ({'github.event_name': 'pull_request', 'github.event.pull_request.labels.*.name': ['hold'],
+                  'needs.plan.outputs.shards': '[]', 'needs.plan.outputs.full': 'false'}, {'gate': required}),
+                ({'github.event_name': 'pull_request', 'github.event.pull_request.labels.*.name': ['other'],
+                  'needs.plan.outputs.full': 'false'}, {'plan': None, 'tests': None, 'gate': required}),
                 ({'github.event_name': 'merge_group'}, {'plan': None, 'tests': None, 'gate': required}),
                 ({'github.event_name': 'schedule', 'github.event.schedule': '23 1 * * *'}, {**linux, 'nightly-alert': None}),
                 ({'github.event_name': 'schedule', 'github.event.schedule': '17 5 * * 1'}, {**linux, 'nightly-alert': None, 'portable': both}),
