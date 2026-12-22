@@ -12,6 +12,7 @@ import help_chat
 import model_service
 from machine import chatgpt_plan
 from machine.app import one_turn, search_ask
+from machine.app.chatgpt_own import ASKED, BACKGROUND, ChatGPTOwnApp
 from machine.credentials import own_chatgpt as own
 from model_direct import Down
 
@@ -177,6 +178,44 @@ class Plan(unittest.TestCase):
             self.down('no_background', asked=False)
         self.assertNotIn('access-secret', ' '.join(logs.output))
         self.assertNotIn('Hello', ' '.join(logs.output))
+
+    def test_the_card_signs_in_changes_the_second_choice_and_signs_out(self):
+        own.sign_out(self.config)
+        app = ChatGPTOwnApp()
+        app.config = self.config
+        act = lambda **args: app.chatgpt_own_action('chatgpt_own', args, owner_dashboard=True)  # noqa: E731
+        with self.assertRaises(ValueError):
+            app.chatgpt_own_action('chatgpt_own', {'do': 'sign_in'})
+        first = act(do='sign_in')
+        self.assertTrue(first['chatgpt_own']['waiting'])
+        answer = act(do='sign_in', background=True)  # pressed again: the earlier page no longer counts
+        with self.assertRaises(OSError):
+            self.openai.browser(first['url'])
+        attempt = app._chatgpt_attempt
+        self.openai.browser(answer['url'], None)
+        self.assertTrue(attempt.done.wait(5))
+        view = app.chatgpt_own_view()
+        self.assertEqual([view[k] for k in ('signed_in', 'plan', 'background', 'welcome', 'waiting', 'limited', 'problem')], [True, True, True, True, False, False, None])
+        self.assertEqual(own._record(own.vault(self.config))['said'][-1]['words'], ASKED + ' ' + BACKGROUND)
+        self.assertNotIn('secret', json.dumps(view))
+        self.assertFalse(act(do='seen')['chatgpt_own']['welcome'])
+        self.assertFalse(act(do='background', on=False)['chatgpt_own']['background'])
+        self.assertEqual(act(do='sign_out')['confirmed'], True)
+        self.assertFalse(app.chatgpt_own_view()['signed_in'])
+        with self.assertRaises(ValueError):
+            act(do='background', on=True)
+        waiting = act(do='sign_in')
+        self.assertFalse(act(do='cancel')['chatgpt_own']['waiting'])
+        self.assertIsNone(app.chatgpt_own_view()['problem'])
+        self.assertIn('auth.openai.com', waiting['url'])
+        # nothing of it where it can't be used
+        self.openclaw.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'anthropic/claude-x'}}}}))
+        self.assertIsNone(app.chatgpt_own_view())
+        for change in ({own.FLAG: False}, {'manage_url': 'https://box.example/_manage'}):
+            app.config = {**self.config, **change}
+            self.assertIsNone(app.chatgpt_own_view())
+            with self.assertRaises(ValueError):
+                act(do='sign_in')
 
     def test_a_pressed_do_it_is_asked_for_and_a_draft_ahead_is_not(self):
         import sqlite3

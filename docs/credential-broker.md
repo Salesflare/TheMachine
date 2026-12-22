@@ -260,14 +260,14 @@ needs neither the service above nor a take-over.
 
 - **Off by default**: `"chatgpt_own_sign_in": true` turns it on. A hosted Machine never offers it, whatever the flag says:
   OpenAI does not allow these tokens in a managed environment.
-- **Signing in**: `python3 -m machine.credentials chatgpt-sign-in` opens OpenAI's page in the browser of this computer.
+- **Signing in**: **Continue with ChatGPT** in Settings, Model, or `python3 -m machine.credentials chatgpt-sign-in`, opens OpenAI's page in the browser of this computer.
   The person signs in there, and accepts OpenAI's terms there, themselves. The first sign-in registers The Machine for
   that account and brings back a client id, used again at every later sign-in. `--another` starts with another account.
   The answer comes back to `http://127.0.0.1:<port>/auth/callback`, so the browser has to run on the same computer.
 - **Checked** before anything is kept: the attempt's own state and PKCE verifier, and the ID token's signature against
   OpenAI's published keys, its issuer, audience, end and nonce. A sign-in for another account than before is refused.
 - **Two choices**: signing in covers what the person asks for. Work The Machine does by itself (reviews, briefs, drafts
-  ahead) needs a second yes (`--background`), off until given. Each is kept with its date and the words they saw.
+  ahead) needs a second yes (a switch in Settings, `--background` for the command), off until given. Each is kept with its date and the words they saw.
 - **Kept** in the sealed vault only, under a key of its own the service's code doesn't touch. The ID token is not kept.
   No token goes into a log, an error, a status, an address or a command, and none into a backup or an export.
 - **Renewed** in the last ten minutes of an access token's hour, one at a time across processes, with the new pair on

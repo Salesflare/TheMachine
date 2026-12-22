@@ -1,5 +1,5 @@
 {
-  "first_load": 297820,
+  "first_load": 297900,
   "lazy": {
     "touch": 1300,
     "looks": 2300,
@@ -31,6 +31,7 @@
     "aitools": 1000,
     "aioffer": 1100,
     "aisource": 1800,
+    "chatgptown": 2300,
     "standin": 900,
     "desk": 600,
     "emailframe": 3800,

@@ -1,0 +1,3 @@
+/* Settings, Model: Continue with ChatGPT (settings-chatgpt.js), black with the logo as OpenAI asks. */
+/*@lazy*/
+#chatgpt-own .cg-go{display:inline-flex;align-items:center;gap:8px;background:var(--text);color:var(--bg);border-color:transparent;white-space:nowrap}#chatgpt-own .cg-go .ai-mark{width:16px;height:16px;color:inherit}#chatgpt-own .settings-list>div{flex-wrap:wrap}#chatgpt-own .settings-list>div>.grow{flex:1 1 200px}#chatgpt-own{margin-top:var(--sp-3)}#chatgpt-own a{white-space:nowrap}#chatgpt-own a.primary{padding:8px 14px;border-radius:var(--r-sm);background:var(--mint);color:var(--charcoal);text-decoration:none}

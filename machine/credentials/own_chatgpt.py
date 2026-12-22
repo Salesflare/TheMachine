@@ -71,6 +71,7 @@ def offered(config):
 
 
 _vaults, _vaults_lock = {}, threading.Lock()
+_shown = {}  # vault folder: (the vault's time, what status() says of it), no value in it
 _unsaved = {}  # vault folder: a renewed record the disk would not take, written before anything else happens
 
 
@@ -269,7 +270,7 @@ class Attempt:
             now = int(self.now())
             record = {'host_id': self.before['host_id'], 'client_id': client, 'subject': claims['sub'],
                       'email': str(claims.get('email') or '')[:200], 'signed_in_at': now,
-                      'background': self.choice['background'],
+                      'background': self.choice['background'], 'welcomed': self.before.get('welcomed') is True,
                       'said': [*(_record(self.store).get('said') or []), {'at': now, **self.choice}][-20:]}
             self.kept = _pair(answer, record, now, skew)
             _save(self.store, self.kept)
@@ -468,6 +469,13 @@ def _end(token, client_id, opener):
     _ask(_published('revocation_endpoint', opener), {'token': token, 'token_type_hint': 'refresh_token', 'client_id': client_id}, opener)
 
 
+def seen(config):
+    """They read that the plan is in use now (said once, after the first sign-in)."""
+    store = vault(config)
+    with store.locked(name=LOCK):
+        _save(store, {**_record(store), 'welcomed': True})
+
+
 def sign_out(config, opener=None, sleep=time.sleep):
     """Ends it at OpenAI, then here, whatever OpenAI says. Returns whether OpenAI confirmed. The client id and this
     computer's id stay for a later sign-in; both choices start over then."""
@@ -483,7 +491,7 @@ def sign_out(config, opener=None, sleep=time.sleep):
             except RefreshError as error:
                 if error.kind != 'transient':
                     break
-        kept = {k: record[k] for k in ('host_id', 'client_id', 'subject', 'said') if record.get(k)}
+        kept = {k: record[k] for k in ('host_id', 'client_id', 'subject', 'said', 'welcomed') if record.get(k)}
         _save(store, {**kept, 'state': 'signed_out', 'background': False})
         _unsaved.pop(store.base, None)
     return confirmed or not record.get('refresh_token')
@@ -494,9 +502,16 @@ def status(config):
     if not offered(config):
         return {'offered': False}
     try:
-        record = _record(vault(config))
+        store = vault(config)
+        stamp = store.path.stat().st_mtime_ns if store.exists() else 0
+        if _shown.get(store.base, (None,))[0] != stamp:  # the dashboard asks often: opened again only when it changed
+            _shown[store.base] = (stamp, _view(_record(store)))
     except (VaultError, OSError):
         return {'offered': True, 'signed_in': False, 'vault': False}
+    return dict(_shown[store.base][1])
+
+
+def _view(record):
     return {'offered': True, 'signed_in': record.get('state') == 'ok', 'plan': record.get('plan') is True and record.get('eligible') is not False, 'background': record.get('background') is True,
-            'email': record.get('email'), 'signed_in_at': record.get('signed_in_at'), 'failing': record.get('failures', 0) >= 5,
+            'email': record.get('email'), 'welcome': record.get('state') == 'ok' and record.get('welcomed') is not True, 'signed_in_at': record.get('signed_in_at'), 'failing': record.get('failures', 0) >= 5,
             'ended': record.get('state') == 'signed_out' and bool(record.get('last_error'))}

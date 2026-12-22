@@ -32,6 +32,7 @@ CONNECT_ACTIONS = (
 OWNER_ACTIONS = {
     *CONNECT_ACTIONS,
     'ai_training_done',
+    'chatgpt_own',
     'bind_feedback_prompt',
     'board_default',
     'board_delete',
@@ -607,6 +608,7 @@ DASHBOARD_ACTIONS = frozenset({
     *VOICE_ACTIONS,
     *WEAR_ACTIONS,
     'ai_training_done',
+    'chatgpt_own',
     'app_push_register',
     'app_push_unregister',
     'area_digest',
