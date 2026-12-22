@@ -27,8 +27,13 @@ LOG = logging.getLogger(__name__)
 MODULES = [signals, memory, files, commands]
 
 
-def _module(name):
-    return next((module for module in MODULES if module.has(name)), None)
+def _module(run, name):
+    """The module of a tool this kind of run has. One its list doesn't name is no tool of it, whatever the model writes."""
+    return next((module for module in MODULES if module.has(name)), None) if _named(run.kind, name) else None
+
+
+def _named(kind, name):
+    return any(fnmatch.fnmatchcase(name, named) for named in kind.tools)
 
 
 def tools_for(kind, owner_choices=None):
@@ -36,13 +41,13 @@ def tools_for(kind, owner_choices=None):
     cache: the tools the kind names (a name, or `linear__*`). owner_choices: what the owner switched on or off (skills,
     tool servers); nothing depends on it yet."""
     return [tool for module in MODULES for tool in module.tools(kind.name, owner_choices)
-            if any(fnmatch.fnmatchcase(tool['name'], named) for named in kind.tools)]
+            if _named(kind, tool['name'])]
 
 
 def together(run, name, arguments):
     """Whether this call only looks: it may run beside others asked for in the same answer."""
     name, arguments = _unwrapped(name, arguments)
-    module = _module(name)
+    module = _module(run, name)
     try:
         return module is None or module.looks(name, gate.parsed(arguments))
     except gate.Refused:
@@ -52,7 +57,7 @@ def together(run, name, arguments):
 def call(run, call_id, name, arguments):
     """One tool call of the model's: decided on, written down and done. Returns the text the model gets."""
     name, arguments = _unwrapped(name, arguments)
-    return gate.call(run, call_id, name, arguments, _module(name))
+    return gate.call(run, call_id, name, arguments, _module(run, name))
 
 
 def close(run, blocked=False):
