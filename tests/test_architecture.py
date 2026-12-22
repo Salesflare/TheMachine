@@ -1535,6 +1535,7 @@ OPENCLAW_DIRECT = {
     'browser_viewer.py:install': 'a setup step run from the command line, not by the running app',
     'integrations/linkedin_inbox.py:oc': 'a reader run as a program of its own; it cannot import the app',
     'integrations/x_inbox.py:oc': 'a reader run as a program of its own; it cannot import the app',
+    'machine/engine/tools/search.py:_provider': "holds an openclaw_cli.slot and starts through child_oom; its own Popen, so that the run's Stop ends it",
 }
 
 

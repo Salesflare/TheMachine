@@ -14,13 +14,14 @@ import re
 import signal
 import sqlite3
 import subprocess
+import sys
 import threading
 import time
 import urllib.parse
 import uuid
 
 import timeutil
-from machine import openclaw_cli, signin_search
+from machine import child_oom, openclaw_cli, signin_search
 from machine.config import LOG
 from machine.engine import host
 from machine.store import model_use
@@ -154,8 +155,11 @@ def _counted(run, way, said):
 # ------------------------------------------------------------------ a provider set up in OpenClaw
 
 def _provider(run, query):
-    """OpenClaw's own command: it knows the provider and holds its key."""
+    """OpenClaw's own command: it knows the provider and holds its key. In a slot, as openclaw_cli.run, but started here so that
+    the run's Stop ends it."""
     args = [str((run.config or {}).get('openclaw') or 'openclaw'), 'infer', 'web', 'search', '--json', '--limit', str(ROWS), f'--query={query}']
+    if sys.platform == 'linux':
+        args = [sys.executable, '-IS', child_oom.__file__, *args]  # out of memory: this goes before the server
     until = time.monotonic() + SECONDS
     try:
         with openclaw_cli.slot(SECONDS):
