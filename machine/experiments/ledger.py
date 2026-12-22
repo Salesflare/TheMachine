@@ -388,7 +388,9 @@ def claim(db, config, experiment_id, step):
 def free(db, experiment_id, now=False):
     """GitHub says it isn't merged: no merge of it is under way, `now` (it refused) or once a call without an answer is long over."""
     before = timeutil.clock() - dt.timedelta(minutes=0 if now else 5)
-    db.execute("DELETE FROM experiment_steps WHERE experiment_id=? AND step='merge' AND receipt IS NULL AND claimed_at<=?", (experiment_id, before.isoformat(timespec='seconds')))
+    claim = db.execute("SELECT claimed_at FROM experiment_steps WHERE experiment_id=? AND step='merge' AND receipt IS NULL", (experiment_id,)).fetchone()
+    if claim and claim['claimed_at'] <= before.isoformat(timespec='seconds'):  # only this claim, not one made since
+        db.execute("DELETE FROM experiment_steps WHERE experiment_id=? AND step='merge' AND receipt IS NULL AND claimed_at=?", (experiment_id, claim['claimed_at']))
 
 
 def going_live(db, column, value):

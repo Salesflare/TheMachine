@@ -165,6 +165,13 @@ fun Modifier.roundSafeText(): Modifier {
     return padding(horizontal = if (config.isScreenRound) (config.screenWidthDp * 0.1f).dp else 4.dp)
 }
 
+/** A small watch at the largest text sizes: a screen leaves out what can wait, so its main button is whole on opening. */
+@Composable
+private fun isCrowded(): Boolean {
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    return config.screenWidthDp < 210 && config.fontScale > 1.1f
+}
+
 @Composable
 private fun ConnectionBanner(
     phoneConnected: Boolean,
@@ -296,11 +303,6 @@ fun HomeScreen(
         if (notice != null) {
             item { NoticeChip(notice, onNoticeClick) }
         }
-        if (!phoneConnected || !todosState.signedIn || queuedCount > 0) {
-            item {
-                ConnectionBanner(phoneConnected, todosState.signedIn, queuedCount)
-            }
-        }
         if (liveTalkState is LiveTalkUiState.Live) {
             item {
                 ActiveLiveTalkBanner(
@@ -341,6 +343,12 @@ fun HomeScreen(
                     )
                 },
             )
+        }
+        // Under the main button, which works without the phone too (the to-do waits on the watch)
+        if (!phoneConnected || !todosState.signedIn || queuedCount > 0) {
+            item {
+                ConnectionBanner(phoneConnected, todosState.signedIn, queuedCount)
+            }
         }
         if (liveTalkState !is LiveTalkUiState.Live) {
             item {
@@ -721,7 +729,7 @@ fun LiveTalkScreen(
                     Text(
                         text = state.message,
                         color = WearColors.OfflineAmber,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = if (isCrowded()) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.roundSafeText(),
                     )
@@ -1013,7 +1021,7 @@ private fun TodoRowText(todo: WatchTodo, summary: Boolean) {
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
-        if (summary && todo.summary.isNotEmpty() && todo.summary != todo.title) {
+        if (summary && !isCrowded() && todo.summary.isNotEmpty() && todo.summary != todo.title) {
             Text(
                 text = todo.summary,
                 color = WearColors.OnSurfaceDim,
@@ -1044,24 +1052,25 @@ fun TodosListScreen(
     queuedCount: Int,
     onTodoClick: (WatchTodo) -> Unit,
 ) {
+    val crowded = isCrowded()
+    val banner = !phoneConnected || !todosState.signedIn || queuedCount > 0
     WearListScreen {
-        item {
-            ListHeader {
+        // Without the phone its line takes the title's place, so the first to-do is whole when the list opens (crowded: it comes last)
+        if (banner && !crowded) {
+            item {
+                ConnectionBanner(phoneConnected, todosState.signedIn, queuedCount)
+            }
+        } else {
+            item {
                 val title = if (todosState.signedIn && !todosState.updating) {
                     "${stringResource(R.string.todos_label)} · ${todosState.count}"
                 } else {
                     stringResource(R.string.todos_label)
                 }
-                Text(
-                    text = title,
-                    color = WearColors.Primary,
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
-        }
-        if (!phoneConnected || !todosState.signedIn || queuedCount > 0) {
-            item {
-                ConnectionBanner(phoneConnected, todosState.signedIn, queuedCount)
+                val text = @Composable {
+                    Text(text = title, color = WearColors.Primary, style = MaterialTheme.typography.titleSmall)
+                }
+                if (crowded) text() else ListHeader { text() }
             }
         }
         // In For you but not on this list: the Fleet's asks, and past the phone's limit (WearBridgeLogic.TODOS_MAX)
@@ -1097,6 +1106,9 @@ fun TodosListScreen(
                 )
             }
         }
+        if (banner && crowded) {
+            item { ConnectionBanner(phoneConnected, todosState.signedIn, queuedCount) }
+        }
     }
 }
 
@@ -1113,15 +1125,6 @@ fun TodoDetailScreen(
     onTalkClick: ((WatchTodo) -> Unit)? = null,
 ) {
     WearListScreen {
-        if (!phoneConnected) {
-            item {
-                StatusChip(
-                    text = stringResource(R.string.phone_not_connected),
-                    tint = WearColors.OfflineAmber,
-                    iconRes = R.drawable.ic_phone_off,
-                )
-            }
-        }
         item {
             Column(
                 modifier = Modifier
@@ -1176,6 +1179,15 @@ fun TodoDetailScreen(
                 )
             }
         }
+        if (!phoneConnected) {
+            item {
+                StatusChip(
+                    text = stringResource(R.string.phone_not_connected),
+                    tint = WearColors.OfflineAmber,
+                    iconRes = R.drawable.ic_phone_off,
+                )
+            }
+        }
         item {
             FilledTonalButton(
                 onClick = { onMarkDone(todo) },
@@ -1224,19 +1236,50 @@ fun RecordScreen(
     onSendPending: () -> Unit = {},
     onDiscardPending: (String) -> Unit = {},
 ) {
+    val crowded = isCrowded()
     WearListScreen {
         when (recordingState) {
             RecordingUiState.Idle -> {
                 if (pending.isNotEmpty()) {
                     pendingRecordingItems(pending, phoneConnected, onSendPending, onDiscardPending)
                 }
+                // The button comes right after the consent line, so it is whole and readable when the screen opens
+                if (phoneConnected && !crowded) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.record_meeting),
+                            color = WearColors.OnSurfaceDim,
+                            style = MaterialTheme.typography.labelMedium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
                 item {
                     Text(
-                        text = stringResource(R.string.record_meeting),
-                        color = WearColors.OnSurfaceDim,
-                        style = MaterialTheme.typography.labelMedium,
+                        text = stringResource(R.string.record_consent),
+                        color = WearColors.OnSurface,
+                        style = if (crowded) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 2.dp),
+                        modifier = Modifier.roundSafeText(),
+                    )
+                }
+                item {
+                    Button(
+                        onClick = onStartRecording,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = WearColors.RecordRed,
+                            contentColor = WearColors.OnRecordRed,
+                        ),
+                        label = {
+                            ActionLabel(
+                                if (micGranted) stringResource(R.string.record_start) else stringResource(R.string.record_allow_mic),
+                                fontWeight = FontWeight.SemiBold,
+                                icon = if (crowded) null else R.drawable.ic_record,
+                            )
+                        },
                     )
                 }
                 if (!phoneConnected) {
@@ -1250,40 +1293,11 @@ fun RecordScreen(
                 }
                 item {
                     Text(
-                        text = stringResource(R.string.record_consent),
-                        color = WearColors.OnSurface,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.roundSafeText(),
-                    )
-                }
-                item {
-                    Text(
                         text = stringResource(R.string.record_privacy_note),
                         color = WearColors.OnSurfaceDim,
                         style = MaterialTheme.typography.labelSmall,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.roundSafeText(),
-                    )
-                }
-                item {
-                    Button(
-                        onClick = onStartRecording,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = WearColors.RecordRed,
-                            contentColor = WearColors.OnRecordRed,
-                        ),
-                        label = {
-                            ActionLabel(
-                                if (micGranted) stringResource(R.string.record_start) else stringResource(R.string.record_allow_mic),
-                                fontWeight = FontWeight.SemiBold,
-                                icon = R.drawable.ic_record,
-                            )
-                        },
+                        modifier = Modifier.padding(top = 8.dp).roundSafeText().padding(horizontal = 8.dp),
                     )
                 }
             }
@@ -1426,6 +1440,7 @@ private fun ActiveRecordingContent(
         }
     }
     val tint = if (recording.paused) WearColors.OnSurfaceDim else WearColors.RecordRed
+    val crowded = isCrowded()
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1452,15 +1467,17 @@ private fun ActiveRecordingContent(
         Text(
             text = WatchProtocol.formatElapsed(elapsed),
             color = WearColors.OnSurface,
-            style = MaterialTheme.typography.displaySmall,
+            style = if (crowded) MaterialTheme.typography.titleLarge else MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold,
         )
-        Text(
-            text = stringResource(R.string.record_max_label),
-            color = WearColors.OnSurfaceDim,
-            style = MaterialTheme.typography.labelSmall,
-        )
-        Spacer(Modifier.height(6.dp))
+        if (!crowded) {
+            Text(
+                text = stringResource(R.string.record_max_label),
+                color = WearColors.OnSurfaceDim,
+                style = MaterialTheme.typography.labelSmall,
+            )
+            Spacer(Modifier.height(6.dp))
+        }
         Text(
             text = if (recording.resumeFailed) {
                 stringResource(R.string.record_resume_failed)

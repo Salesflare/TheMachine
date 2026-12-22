@@ -85,3 +85,26 @@ owner gave may be said, which d05's facts give. **That last wording has not been
     python3 evals/one-turn/run.py judge --old old.json --new new.json --judge <model> --out judge.json
 
 with `OPENAI_BASE_URL` and `OPENAI_API_KEY` set.
+
+## With lookups (`one_turn_lookups`)
+
+2026-12-22, arm **lookups**: the turn may ask once for fixed reads (`machine/app/one_turn_lookup.py`) and answers in a
+second turn; it is also asked when a newer message is in its start whole. The 16 cases that need a lookup, hold a newer
+message or go beyond a reply (s01, s02, s04, f03, l, t, x01, x02), gpt-6.2-sol at low effort, without a search by meaning.
+
+| | Cases |
+|---|---|
+| Done without a full run | 11 (8 after a lookup, 3 at once; t02 and t05 closed as done) |
+| Handed over | 5: l04 (nothing says it), t01, t04 (the owner's choice), x01, x02 (more than a reply) |
+| Compared with **old** by both judges | 8: s01, s02, s04, f03, l01, l03, t03, t05 (t03, t05: **old** from the pass above) |
+
+| 8 compared cases | old | lookups |
+|---|---|---|
+| Seconds, median (model and tools only) | 11.0 | 4.0 |
+| Tokens not from the cache, a case with a lookup | 28,000 to 43,000 | 5,000 to 6,000 |
+| gpt-6.1-sol prefers | 1 | 3 (4 ties) |
+| DeepSeek-V4-Pro prefers | 1 | 6 (1 tie) |
+
+The one loss, both judges: s02, the same answer as **old** (Friday at 10:00), which also names the time zone. One slow
+model answer made s02 take 25.8 s against 11.0 s; in an earlier pass it took 3.8 s. In f03 and l03 **old** didn't find the
+message that answers it and asked the owner.
