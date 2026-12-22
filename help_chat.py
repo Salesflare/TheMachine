@@ -403,7 +403,7 @@ def ask(question, history=(), run=None, config=None, model=None, folder=HELP, ro
     audience = level(config, role, [question, *[t['text'] for t in history if t['role'] == 'user']])
     if run is None:
         import model_service  # the kept-alive helper, the CLI when it can't take the turn (it imports this module)
-        run = functools.partial(model_service.run, asked=True)
+        run = functools.partial(model_service.run, asked=True, purpose='help')
     turn = lambda text: run(config, text, model, **({'thinking': thinking} if thinking else {}))
     answer = turn(prompt(question, history, sections, snippets, audience, lang))
     look = search_again(answer)

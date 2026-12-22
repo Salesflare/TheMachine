@@ -288,6 +288,28 @@ class ReadLess(unittest.TestCase):
         reads.mark('r', [{'id': 1}, {'id': 2, 'body_offset': 400}, {'id': 3, 'body_matched': True}, {'id': 4, 'body_offset': 0, 'body_clipped': True}])
         self.assertEqual(reads.split('r', [{'id': i} for i in (1, 2, 3, 4)]), ([{'id': 2}, {'id': 3}], [1, 4]))
 
+    def test_a_search_shows_what_was_clipped_off_a_message_read_before(self):
+        """Twenty long mails read in one call show the start of each. A search that finds the answer further on gave only
+        "already read above", for words the run never got; now it gives that passage, and once."""
+        fact = 'The odd window seat is 137 centimeters wide.'
+        long = [mail(f'log{n}', f'Site log {n}', 'Ward Claes <ward@claesbuild.example>', f'th-log{n}',
+                     ' '.join(f'On day {n} line {i} the crew went on with the storage room.' for i in range(60)) + (' ' + fact if n == 7 else '')
+                     + ' ' + ' '.join(f'Later on day {n} they cleaned up, part {i}.' for i in range(60))) for n in range(20)]
+        self.store.commit_page('work-mail', {}, long)
+        with self.store.connect() as db:
+            ids = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id LIKE '%log%' ORDER BY id")]
+        first = self.events('run-a', event_ids=ids)
+        self.assertEqual(len(first['events']), 20)
+        self.assertTrue(all(e['body_clipped'] for e in first['events']))
+        self.assertNotIn(fact, str(first))
+        self.assertEqual(len(self.events('run-a', event_ids=ids)['already_read']), 20)  # asked again as before: still only the ids
+        ask = {'query': 'how wide is the odd window seat in centimeters', 'semantic': True}
+        found = self.events('run-a', **ask)
+        self.assertIn(fact, str(found['events']))
+        whole = self.events('run-a', event_ids=[ids[7]], body_offset=first['events'][0]['body_next_offset'])
+        self.assertIsNone(whole['events'][0]['body_next_offset'])
+        self.assertIn(ids[7], self.events('run-a', **ask)['already_read'])  # read to its end now
+
     def test_a_message_edited_in_place_during_the_run_reads_whole_again(self):
         reads = prep_reads.RunReads()
         reads.mark('r', [{'id': 1, 'version': 1, 'body': 'Old words'}])

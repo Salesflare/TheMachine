@@ -197,6 +197,7 @@ WAITS = {
     'tests/test_startup_cache_dashboard.mjs': 3,
     'tests/test_tab_links_dashboard.mjs': 1,
     'tests/test_talk_actions_dashboard.mjs': 6,
+    'tests/test_talk_gpt_dashboard.mjs': 3,
     'tests/test_talk_hearing_dashboard.mjs': 7,
     'tests/test_talk_live_dashboard.mjs': 17,
     'tests/test_talk_main_dashboard.mjs': 28,

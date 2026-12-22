@@ -7,6 +7,7 @@ use tokio::sync::{mpsc::UnboundedReceiver, oneshot};
 use tokio::time::{sleep, timeout};
 
 const PATIENCE: u64 = 300; // seconds: a provider that asks for a longer wait has said no
+const RECENT: u64 = 20_000; // tokens of its last steps that stay word for word then, at most an eighth of the context
 const FULL: f64 = 0.7; // of the model's context: past this the session is folded into notes
 const TOOL_KEPT: usize = 750; // characters kept of each end of an older tool result, for making the notes
 const ROUTES: u32 = 8; // other ways to a model tried in one run at most
@@ -58,6 +59,7 @@ struct Run {
     instructions: String,
     tools: Vec<Tool>,
     effort: Option<String>,
+    shape: Option<Value>, // of its answer, for a run that must give one
     max_output: u64,
     cache_key: String,
     last: String, // said with the last round it may take
@@ -82,13 +84,16 @@ struct Answer {
     end: End,
 }
 
+const PICTURE: u64 = 1_500; // tokens, about
+
 /// Tokens of this, roughly: only until the model has counted them itself.
 fn estimate(value: &str) -> u64 {
     value.chars().count() as u64 / 3
 }
 
 fn size(items: &[Item]) -> u64 {
-    items.iter().map(|item| estimate(&item.json().to_string())).sum()
+    let pictures = |item: &Item| if let What::Message { images, .. } = &item.what { images.len() as u64 } else { 0 };
+    items.iter().map(|item| estimate(&item.json().to_string()) + PICTURE * pictures(item)).sum()
 }
 
 fn said(items: &[Item]) -> String {
@@ -109,19 +114,31 @@ fn shortened(item: &Item) -> Item {
     item
 }
 
-/// The last tool call with its result, when the session ends in one.
-fn last_step(items: &[Item]) -> Vec<Item> {
-    let Some(result) = items.last() else { return vec![] };
-    let What::Result { call, .. } = &result.what else { return vec![] };
-    let asked = items.iter().find(|item| matches!(&item.what, What::Call { id, .. } if id == call));
-    asked.map(|asked| vec![asked.clone(), result.clone()]).unwrap_or_default()
+/// The end of the session that stays word for word when the rest is folded: as many whole steps (an answer with its calls
+/// and all their results) as fit in `most` tokens, and always the last one.
+fn recent(items: &[Item], most: u64) -> &[Item] {
+    let begins = |at: usize| {
+        !matches!(items[at].what, What::Result { .. }) && (at == 0 || matches!(items[at - 1].what, What::Result { .. } | What::Message { role: Role::User, .. }))
+    };
+    let (mut from, mut tokens) = (items.len(), 0);
+    for at in (0..items.len()).rev() {
+        tokens += size(&items[at..=at]);
+        if tokens > most && from < items.len() {
+            break;
+        }
+        if begins(at) {
+            from = at;
+        }
+    }
+    &items[from..]
 }
 
 impl Run {
     fn new(told: &Value, id: String, heard: UnboundedReceiver<Told>, client: reqwest::Client, say: Say) -> Result<Run, Failed> {
         let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
         let route = &told["route"];
-        let start = Item::message(Role::User, told["message"].as_str().unwrap_or_default());
+        let images = told["images"].as_array().into_iter().flatten().map(text).collect();
+        let start: Item = What::Message { role: Role::User, text: text(&told["message"]), phase: None, images }.into();
         let mut items: Vec<Item> = told["items"].as_array().into_iter().flatten().filter_map(Item::read).collect();
         items.push(start.clone());
         let tool = |tool: &Value| Tool { name: text(&tool["name"]), description: text(&tool["description"]), parameters: tool["parameters"].clone() };
@@ -133,6 +150,7 @@ impl Run {
             instructions: text(&told["instructions"]),
             tools: told["tools"].as_array().into_iter().flatten().map(tool).collect(),
             effort: route["effort"].as_str().map(str::to_string),
+            shape: told.get("shape").filter(|shape| shape.is_object()).cloned(),
             max_output: told["max_output"].as_u64().unwrap_or(16_000),
             cache_key: text(&told["cache_key"]),
             last: text(&told["last"]),
@@ -276,6 +294,7 @@ impl Run {
                 tools: &self.tools,
                 may_call,
                 effort: self.effort.as_deref(),
+                shape: self.shape.as_ref().filter(|_| may_call),
                 max_output: self.max_output,
                 cache_key: &self.cache_key,
             };
@@ -304,7 +323,7 @@ impl Run {
         }
     }
 
-    /// The session goes on with this run's start as it was, the model's own notes of everything else, and its last step whole.
+    /// The session goes on with this run's start as it was, the model's own notes of everything else, and its last steps whole.
     async fn fold(&mut self) -> Result<(), Failed> {
         if self.fold.is_empty() {
             return Err("context_overflow".into()); // a run of one answer: nothing to go on with
@@ -316,9 +335,10 @@ impl Run {
             return Err("context_overflow".into()); // no notes, or half of them: going on would lose the rest unseen
         }
         self.folds += 1;
-        let step = last_step(&self.items);
+        let after = self.items.iter().rposition(|item| *item == self.start).map_or(0, |at| at + 1); // the start stands first anyway
+        let steps = recent(&self.items[after..], RECENT.min(self.window / 8)).to_vec();
         self.items = vec![self.start.clone(), Item::message(Role::User, &format!("Your notes of the work so far:\n\n{notes}"))];
-        self.items.extend(step);
+        self.items.extend(steps);
         self.keep("fold", &self.items);
         Ok(())
     }

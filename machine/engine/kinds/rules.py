@@ -11,7 +11,7 @@ PARTS = {'## Browser': BROWSER, '### Fixing The Machine itself': SHELL}
 LINES = {
     '- When a native tool fails': SHELL,
     '- Before building something, check': SHELL,
-    '- Calendar and Drive changes use gog': SHELL,
+    '- Drive changes use gog': SHELL,
     '- When an attachment comes back incomplete, read the raw message': SHELL,
     '- To create or change a skill, propose it:': SHELL,
     '- Look at files you make before offering them.': SHELL,

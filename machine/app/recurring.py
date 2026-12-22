@@ -266,7 +266,7 @@ class RecurringApp:
             return None
         prompt = recurring.owner_tasks_prompt(texts)
         try:
-            reply = ask(prompt) if ask else model_service.run(self.config, prompt, model[0], model[1], timeout=JUDGE_TIMEOUT)
+            reply = ask(prompt) if ask else model_service.run(self.config, prompt, model[0], model[1], timeout=JUDGE_TIMEOUT, purpose='recurring')
         except Exception as error:
             LOG.info('recurring note judge error=%s', type(error).__name__)
             return None
