@@ -129,6 +129,10 @@ class Plan(unittest.TestCase):
                         self.assertEqual(found.exception.reason, 'plan_limit')
                 self.assertEqual(len(self.sent()), 1)  # not asked again right away
                 self.assertTrue(chatgpt_plan.limited(self.config))
+                self.assertIsNone(chatgpt_plan.pause(self.config))  # its own work doesn't run on this plan
+                own.set_background(self.config, True, 'Also by itself.')
+                self.assertTrue(chatgpt_plan.pause(self.config)['limited'])
+                own.set_background(self.config, False)
                 self.assertIn('ChatGPT', search_ask.ask_error('planned', found.exception)['message'])
                 self.openai.fail, self.openai.stream = {}, before
                 with mock.patch.object(chatgpt_plan.time, 'monotonic', return_value=time.monotonic() + chatgpt_plan.LIMIT_REST + 1):
@@ -166,6 +170,9 @@ class Plan(unittest.TestCase):
             self.run_turn()
         self.openai.stream = [('response.failed', {'response': {'error': {'code': 'server_error'}}})]
         self.down('refused_response.failed')
+        chatgpt_plan.forget()
+        self.openai.stream = [('response.incomplete', {'response': {}})]  # over before a word of it
+        self.down('refused_response.incomplete')
         with mock.patch.object(own, 'send', side_effect=ConnectionRefusedError):
             chatgpt_plan.forget()
             self.down('models')

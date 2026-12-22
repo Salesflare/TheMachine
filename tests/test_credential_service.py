@@ -682,6 +682,8 @@ class DirectTest(Base):
             model_direct.run(self.config, 'x', timeout=5, opener=self.opener(*cut))
         with self.assertRaises(help_chat.Unavailable):
             model_direct.run(self.config, 'x', timeout=5, opener=self.opener(*cut, {'type': 'response.incomplete'}))
+        with self.assertRaises(model_direct.Down):  # nothing of it came: OpenClaw's path takes it
+            model_direct.run(self.config, 'x', timeout=5, opener=self.opener({'type': 'response.incomplete'}))
 
         class Broken(io.BytesIO):
             def __iter__(self):

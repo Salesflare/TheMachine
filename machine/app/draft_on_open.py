@@ -14,6 +14,7 @@ import datetime as dt
 import re
 
 import follow_ups
+from machine import chatgpt_plan
 from machine.app import one_turn
 from machine.config import LOG
 from machine.owner_error import OwnerError
@@ -90,7 +91,8 @@ class DraftOnOpenApp:
             db.execute('BEGIN IMMEDIATE')
             found = open_drafts.put_back(db, job['job_id'], now())
         if found and found != 'back':  # they pressed Do it meanwhile: the full run, with no second try of the turn
-            self.one_turn_never(found)
+            if not chatgpt_plan.limited(self.config):  # at the plan's limit the turn says so, and no full run starts
+                self.one_turn_never(found)
             self.store.preparation_wake.set()
         LOG.info('draft on opening ended result=%s', 'full_run' if found and found != 'back' else found or 'moved_on')
         return True

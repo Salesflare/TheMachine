@@ -160,6 +160,48 @@ class OwnSignIn(unittest.TestCase):
         self.refused('no_background', self.access, background=True)
         self.assertEqual([(s['background'], s['words']) for s in self.record()['said'][1:]], [(True, 'Also for work it does by itself.'), (False, '')])
 
+    def test_a_cancel_or_sign_out_while_its_answer_is_on_the_way_keeps_nothing(self):
+        def meanwhile(act):
+            """The next attempt, with `act` run once the tokens are in and the keys are still being fetched."""
+            def opener(request, timeout=None):
+                answer = self.openai.open(request, timeout=timeout)
+                if request.full_url == own.TOKEN and b'authorization_code' in request.data:
+                    act(attempt)
+                return answer
+            attempt = own.Attempt(self.config, opener=opener, now=self.now)
+            self.addCleanup(attempt.cancel)
+            with contextlib.suppress(OSError):  # its listener is gone
+                self.openai.browser(attempt.url)
+            return attempt.wait(5)
+        out = lambda attempt: own.sign_out(self.config, opener=self.openai.open, sleep=lambda s: None)  # noqa: E731
+        for name, act in (('cancel', lambda attempt: attempt.cancel()), ('sign out', out)):
+            with self.subTest(name):
+                self.assertEqual(meanwhile(act), 'canceled')
+                self.assertIsNone(self.record().get('access_token'))
+                self.assertFalse(self.openai.live)  # what it was given ended at OpenAI
+        self.sign_in()
+        self.assertEqual(meanwhile(out), 'canceled')
+        self.refused('signed_out', self.access)
+        done = self.sign_in()
+        done.cancel()  # too late to cancel: it is a sign-in, with Sign out
+        self.assertEqual((done.outcome, bool(self.access())), ('signed_in', True))
+
+    def test_a_yes_taken_back_while_a_renewal_waits_counts(self):
+        self.sign_in(background=True)
+        self.at += 3300  # near its end: the next call renews it
+        renew = own.renew
+
+        def later(*args, **kw):  # as a turn that waited for the lock finds it
+            own.set_background(self.config, False, now=self.now)
+            return renew(*args, **kw)
+        with mock.patch.object(own, 'renew', later):
+            self.refused('no_background', self.access, background=True)
+        self.assertTrue(self.access())
+
+    def test_without_the_signature_package_no_sign_in_starts(self):
+        with mock.patch.object(own.importlib.util, 'find_spec', return_value=None):
+            self.refused('not_offered', own.Attempt, self.config)
+
     def test_off_and_hosted_machines_have_none_of_it(self):
         self.sign_in()
         for change in ({own.FLAG: False}, {own.FLAG: 'yes'}, {'manage_url': 'https://box.example/_manage'}):

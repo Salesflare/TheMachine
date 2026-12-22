@@ -25,6 +25,7 @@ import contextlib
 import hashlib
 import hmac
 import http.server
+import importlib.util
 import json
 import secrets
 import threading
@@ -188,6 +189,11 @@ def _pair(answer, record, now, skew):
             'renewing': None}
 
 
+def can_sign_in():
+    """Whether this computer can check OpenAI's signature on who signed in: that takes the `cryptography` package."""
+    return importlib.util.find_spec('cryptography') is not None
+
+
 # ------------------------------------------------------------------ signing in
 class Attempt:
     """One sign-in: `url` is what the owner's browser on this computer opens; `wait()` ends with status(). Nothing of an
@@ -195,7 +201,7 @@ class Attempt:
     `another`: a different ChatGPT account, registered anew."""
 
     def __init__(self, config, background=False, words='', another=False, opener=None, now=time.time):
-        if not offered(config):
+        if not offered(config) or not can_sign_in():
             raise Refused('not_offered')
         self.store, self.opener, self.now = vault(config), opener, now
         self.choice = {'background': bool(background), 'words': str(words)[:500]}
@@ -208,8 +214,8 @@ class Attempt:
                     self.before['host_id'] = f'urn:uuid:{uuid.uuid4()}'
                     _save(self.store, self.before)
         self.client_id = None if another else self.before.get('client_id')
-        self.outcome, self.done = None, threading.Event()
-        self.taking = threading.Lock()
+        self.outcome, self.done, self.kept = None, threading.Event(), None
+        self.taking, self.saving = threading.Lock(), threading.Lock()
         self.server = _Listener(('127.0.0.1', 0), _Callback)
         self.server.attempt = self
         self.redirect = f'http://127.0.0.1:{self.server.server_address[1]}{CALLBACK}'
@@ -265,15 +271,25 @@ class Attempt:
         claims = identity(answer.get('id_token'), client, self.nonce, keys if isinstance(keys, list) else [], self.now() + skew)
         if self.client_id and self.before.get('subject') and claims['sub'] != self.before['subject']:
             raise Refused('other_account')
-        with self.store.locked(name=LOCK):
-            now = int(self.now())
-            record = {'host_id': self.before['host_id'], 'client_id': client, 'subject': claims['sub'],
-                      'email': str(claims.get('email') or '')[:200], 'signed_in_at': now,
-                      'background': self.choice['background'],
-                      'said': [*(_record(self.store).get('said') or []), {'at': now, **self.choice}][-20:]}
-            self.kept = _pair(answer, record, now, skew)
-            _save(self.store, self.kept)
-            _unsaved.pop(self.store.base, None)
+        with self.saving, self.store.locked(name=LOCK):  # cancel() takes `saving` too, sign_out() the vault's lock
+            now, there = int(self.now()), _record(self.store)
+            gone = self.outcome if self.done.is_set() else 'canceled' if there.get('outs', 0) != self.before.get('outs', 0) else None
+            if not gone:
+                record = {'host_id': self.before['host_id'], 'client_id': client, 'subject': claims['sub'],
+                          'email': str(claims.get('email') or '')[:200], 'signed_in_at': now,
+                          'background': self.choice['background'], 'outs': there.get('outs', 0),
+                          'said': [*(there.get('said') or []), {'at': now, **self.choice}][-20:]}
+                kept = _pair(answer, record, now, skew)
+                _save(self.store, kept)
+                self.kept = kept
+                _unsaved.pop(self.store.base, None)
+        if gone:  # canceled or signed out meanwhile: what OpenAI just gave ends there, and nothing is kept
+            if isinstance(answer.get('refresh_token'), str):
+                try:
+                    _end(answer['refresh_token'], client, self.opener)
+                except RefreshError:
+                    pass
+            raise Refused(gone)
         old = self.before.get('refresh_token')
         if old and old != self.kept['refresh_token']:  # the sign-in this one takes the place of ends at OpenAI too
             try:
@@ -282,9 +298,10 @@ class Attempt:
                 pass  # it runs out by itself
 
     def cancel(self, why='canceled'):
-        if not self.done.is_set():
-            self.outcome = why
-            self.done.set()
+        with self.saving:
+            if not self.done.is_set() and not self.kept:  # kept already: it is a sign-in, and sign_out() ends those
+                self.outcome = why
+                self.done.set()
         self.close()
 
     def close(self):
@@ -295,8 +312,7 @@ class Attempt:
     def wait(self, seconds=WAIT):
         """How it ended: signed_in, no_plan, declined, expired, canceled, or what went wrong. Its listener is gone then."""
         if not self.done.wait(seconds):
-            self.outcome = 'expired'
-            self.done.set()
+            self.cancel('expired')
         self.server.told.wait(2)  # the browser hears the end before the listener goes
         self.close()
         return self.outcome
@@ -405,6 +421,17 @@ def _failed(record, error, at):
     return {**record, 'retry_at': int(at + (refresh.backoff(failures) if error.kind == 'transient' else 3600))}
 
 
+def _may(record, background):
+    if record.get('state') != 'ok':
+        raise Refused('signed_out')
+    if not record.get('plan'):
+        raise Refused('no_plan')
+    if record.get('eligible') is False:
+        raise Refused('not_eligible')
+    if background and record.get('background') is not True:
+        raise Refused('no_background')
+
+
 def access(config, background, opener=None, now=time.time, refused=None):
     """(access token, client id) for one call. `background`: the Machine's own work, which needs its own yes. `refused`: the one
     OpenAI just turned down, never given again. Raises Refused."""
@@ -412,20 +439,12 @@ def access(config, background, opener=None, now=time.time, refused=None):
         raise Refused('not_offered')
     try:
         record = _record(vault(config))
-        if record.get('state') != 'ok':
-            raise Refused('signed_out')
-        if not record.get('plan'):
-            raise Refused('no_plan')
-        if record.get('eligible') is False:
-            raise Refused('not_eligible')
-        if background and record.get('background') is not True:
-            raise Refused('no_background')
+        _may(record, background)
         if refused or record['expires_at'] - now() <= RENEW_LEFT or vault(config).base in _unsaved:
             record = renew(config, refused, opener=opener, now=now)
     except (VaultError, OSError):
         raise Refused('vault') from None
-    if not record.get('plan'):
-        raise Refused('no_plan')
+    _may(record, background)  # it may have changed while this waited for the lock: another account, or that yes taken back
     if record['expires_at'] - now() < MARGIN or record['access_token'] == refused:
         raise Refused('ending')
     return record['access_token'], record['client_id']
@@ -484,7 +503,8 @@ def sign_out(config, opener=None, sleep=time.sleep):
                 if error.kind != 'transient':
                     break
         kept = {k: record[k] for k in ('host_id', 'client_id', 'subject', 'said') if record.get(k)}
-        _save(store, {**kept, 'state': 'signed_out', 'background': False})
+        # `outs`: a sign-in begun before this one ended sees it and keeps nothing (Attempt._keep)
+        _save(store, {**kept, 'outs': record.get('outs', 0) + 1, 'state': 'signed_out', 'background': False})
         _unsaved.pop(store.base, None)
     return confirmed or not record.get('refresh_token')
 
