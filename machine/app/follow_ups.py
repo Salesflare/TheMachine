@@ -70,7 +70,8 @@ def newer_activity(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
             continue  # a channel message outside a thread: the channel holds many other matters
         field = 'thread_id' if row['kind'] == 'gmail.message' else 'channel_id' if row['kind'] == 'slack.message' else 'chat_id' if m.get('chat_id') else 'conversation_id'
         latest, found_here = max(moments.of(row['account_id'], row['kind'], m), after), []
-        for e in db.execute(f"SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM events e WHERE {thread_rows.account(db, field, key, 'e.account_id')}=? AND e.kind=? AND e.deleted=0 "
+        plus = thread_rows.plus(db, field, key)
+        for e in db.execute(f"SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM events e WHERE {plus}e.account_id=? AND {plus}e.kind=? AND e.deleted=0 "
                             f"AND e.occurred_at>? AND e.occurred_at<=? AND json_extract(e.metadata,'$.{field}')=? {narrow[0]} ORDER BY e.occurred_at DESC LIMIT ?",
                             (row['account_id'], row['kind'], latest, until, key, *narrow[1], 50 if keep is None else WINDOW_ROWS)):
             if e['id'] in seen:

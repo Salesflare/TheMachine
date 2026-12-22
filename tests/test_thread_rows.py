@@ -53,6 +53,21 @@ class ThreadRowsTests(unittest.TestCase):
                 self.assertEqual('events_account_time' in plan, not by_key, (side, key, plan))
                 self.assertNotIn('SCAN events', plan)
 
+    def test_an_answer_in_a_thread_is_found_by_the_thread(self):
+        """Not by the index on kind and time that mail and Slack have, which walks every later message."""
+        plans = []
+        with self.store.connect() as db:
+            class Spy:
+                def execute(self, sql, params=()):
+                    if 'e.occurred_at>?' in sql:
+                        plans.append(' '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql, params)))
+                    return db.execute(sql, params)
+            for a in self.anchors(db):
+                newer_activity(Spy(), [a['id']])
+        self.assertEqual(len(plans), len(KINDS))
+        for plan, index in zip(plans, ('events_thread_id', 'events_channel', 'events_chat', 'events_conversation')):
+            self.assertIn(index, plan)
+
     def test_the_look_for_changed_messages_reads_an_index(self):
         trigger = {'kinds': ['gmail.message'], 'when': 'mail comes in'}
         with self.store.connect() as db:

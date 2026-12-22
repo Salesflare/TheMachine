@@ -1052,7 +1052,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         import check_now
         import missed_work
         import sealed_sql_scan
-        from machine.store import conversation, events as event_store, message_view, review_last_look, voices
+        from machine.store import conversation, events as event_store, message_view, review_last_look, thread_rows, voices
         with tempfile.TemporaryDirectory() as temp:
             with machine_main.Store(Path(temp) / 'events.sqlite').connect() as db:
                 make_source_tables(db)
@@ -1071,7 +1071,8 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         RUN_TIME_KEYS = {
             'machine/app/follow_ups.py': (1, 'thread_id, channel_id, chat_id or conversation_id, picked in the line above'),
             'machine/store/inbox_threads.py': (1, 'a key of check_now.THREAD_FIELDS (thread_field)'),
-            'machine/store/conversation.py': (2, 'a bound path made from conversation.CONTEXT_KEYS'),
+            'machine/store/conversation.py': (1, 'a key of thread_rows.KEYS'),
+            'machine/store/thread_rows.py': (1, 'a key of thread_rows.KEYS'),
             'machine/store/events.py': (1, 'a key of events.THREAD_KEYS (conversation_ids)'),
             'machine/store/message_view.py': (1, 'a key of message_view._CONVERSATION'),
             'machine/store/review.py': (1, "channel_id, chat_id or conversation_id from the function's own `keys`"),
@@ -1084,7 +1085,8 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         plain = set(message_seal.PLAIN_METADATA)
         self.assertLessEqual(set(event_store.THREAD_KEYS), plain)
         self.assertLessEqual({key for keys in check_now.THREAD_FIELDS.values() for key in keys}, plain)
-        self.assertLessEqual(set(conversation.CONTEXT_KEYS.values()), plain)
+        self.assertLessEqual(set(conversation.CONTEXT_KEYS.values()), set(thread_rows.KEYS))
+        self.assertLessEqual(set(thread_rows.KEYS), plain)
         self.assertLessEqual({key for keys in voices.CONVERSATION_KEYS.values() for key in keys}, plain)
         self.assertLessEqual({key for key, _ in missed_work.THREAD_KEYS}, plain)
         self.assertLessEqual(set(review_last_look.THREAD_KEYS), plain)

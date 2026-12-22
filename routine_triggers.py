@@ -302,7 +302,7 @@ SCOPE = ('SELECT * FROM events WHERE account_id IN (SELECT value FROM json_each(
          'AND deleted=0 ')
 # a message seen before that changed since the last look. history=0: history never starts a run, and events_signal_counts
 # then answers it, where it was a pass over every message of the accounts each minute
-UPDATED = 'AND history=0 AND id<=? AND version>1 AND ingested_at>? '
+UPDATED = 'AND events.history=0 AND id<=? AND version>1 AND ingested_at>? '
 
 
 def updated(db, trigger, account_ids, watch):

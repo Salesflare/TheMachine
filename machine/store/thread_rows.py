@@ -13,7 +13,8 @@ def short(db, key, value):
     return db.execute(_SOME[key], (value,)).fetchone()[0] <= SHORT
 
 
-def account(db, key, value, column='account_id'):
-    """The account column for a query on one conversation: +account_id (no index on it, so the key's is taken) when it
-    is short, else plain, for the walk in time order. The rows are the same either way."""
-    return '+' + column if short(db, key, value) else column
+def plus(db, key, value):
+    """What goes before the account and kind columns in a query on one conversation: '+' (SQLite then uses no index on
+    them, so the key's is taken) when it is short, else nothing, for the walk in time order. The kind too: mail and Slack
+    have an index on kind and time (events_background_mail_time). The rows are the same either way."""
+    return '+' if short(db, key, value) else ''

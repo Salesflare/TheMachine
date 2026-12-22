@@ -28,7 +28,7 @@ THREAD_MAX = 20  # a Slack thread reply: its thread's earlier messages shown at 
 SCAN = 400  # candidate rows read on each side; a busy channel's threads are filtered out in Python
 # One fixed query per side, key and way to find them (thread_rows: by the key's index, or a walk of the account in time order)
 _SIDES = {'before': ('<', 'DESC'), 'after': ('>', 'ASC')}
-_SIDE_SQL = {(side, key, by_key): 'SELECT id,occurred_at,metadata FROM events WHERE ' + ('+account_id' if by_key else 'account_id') + '=? AND kind IN (?,?) '
+_SIDE_SQL = {(side, key, by_key): 'SELECT id,occurred_at,metadata FROM events WHERE ' + ('+account_id=? AND +kind' if by_key else 'account_id=? AND kind') + ' IN (?,?) '
              "AND deleted=0 AND " + ('' if by_key else '+') + f"json_extract(metadata,'$.{key}')=? "
              f'AND (occurred_at {than} ? OR (occurred_at=? AND id {than} ?)) ORDER BY occurred_at {order},id {order} LIMIT ?'
              for side, (than, order) in _SIDES.items() for key in thread_rows.KEYS for by_key in (True, False)}
