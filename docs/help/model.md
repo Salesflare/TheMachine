@@ -40,7 +40,7 @@ On a computer of your own, your Machine can offer **Continue with ChatGPT** unde
 
 Sign in with a browser on the computer your Machine runs on. You do that on ChatGPT's own page, and your Machine keeps the sign-in on that computer only.
 
-**Also for work it does by itself** is a second choice, off until you turn it on: reviews, briefs and drafts it prepares.
+Once you're signed in, **Also for work it does by itself** is a second choice, off until you turn it on: reviews, briefs and drafts it prepares.
 
 **Manage usage** opens ChatGPT's settings, where you see what your apps used and can set a limit for each. When it says **Usage limit reached**, those answers wait until ChatGPT has room again.
 

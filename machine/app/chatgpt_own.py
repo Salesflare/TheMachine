@@ -9,7 +9,7 @@ from machine.credentials import own_chatgpt
 from machine.credentials.vault import VaultError
 from machine.owner_error import OwnerError
 
-# What the two choices say, on the card and in the record of what the person agreed to
+# What the two choices mean, kept in the record of what the person agreed to
 ASKED = 'The Machine sends what you ask it straight to ChatGPT, on your plan.'
 BACKGROUND = 'Also for work it does by itself: reviews, briefs and drafts it prepares.'
 OVER = {'declined', 'canceled', 'expired'}  # they stopped it themselves: nothing went wrong
