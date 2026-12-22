@@ -71,7 +71,8 @@ def call(run, call_id, name, arguments, tool):
     writes = policy.RULES[kind].journal
     try:
         if tool is None:
-            raise Refused(f'There is no tool {name[:60]}. You have: {", ".join(run.kind.tools)}.')
+            has = [t for t in run.kind.tools if not (getattr(run, 'switched', None) and run.switched.off(t))]
+            raise Refused(f'There is no tool {name[:60]}. You have: {", ".join(has)}.')
         params = parsed(arguments)
         said = policy.load(run.config_path, run.config).decide(kind, name, params, seen(run))
         if said.refused:
