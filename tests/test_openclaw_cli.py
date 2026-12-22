@@ -255,8 +255,11 @@ class ChildOOM(unittest.TestCase):
                     gate(args, timeout=5)
                     start.assert_called_once_with([sys.executable, '-IS', child_oom.__file__, *args], timeout=5)
                     write.assert_not_called()  # the server's own score is untouched
-                    execvp.side_effect = lambda *_: self.assert_oom_write(write)
-                    child_oom.main(start.call_args.args[0][3:])
+                    execvp.side_effect = lambda *_: (self.assert_oom_write(write), given.append(child_oom.os.environ['NODE_OPTIONS']))
+                    given = []
+                    with patch.dict(child_oom.os.environ, {'NODE_OPTIONS': '--no-warnings'}):
+                        child_oom.main(start.call_args.args[0][3:])
+                    self.assertEqual(given, ['--no-warnings --max-semi-space-size=2'])  # less memory; the owner's own options stay
                     execvp.assert_called_once_with(args[0], args)
 
     def test_a_command_the_kernel_stopped_is_named_without_what_it_was_given(self):
