@@ -18,7 +18,7 @@ try{
   await context.addInitScript(()=>{const w=window.__reads={side:0,focus:null};
    // scrollTop read on the sidebar's boxes before anything scrolled them
    const d=Object.getOwnPropertyDescriptor(Element.prototype,'scrollTop');
-   Object.defineProperty(Element.prototype,'scrollTop',{configurable:true,get(){if(this.matches('#side-cards,.app-side'))w.side++;return d.get.call(this)},set(v){d.set.call(this,v)}});
+   Object.defineProperty(Element.prototype,'scrollTop',{configurable:true,get(){if(this.matches('#side-cards,.side-scroll,.app-side'))w.side++;return d.get.call(this)},set(v){d.set.call(this,v)}});
    // whether the first focus on a to-do ran inside an animation frame's callbacks (before that frame's paint)
    const raf=window.requestAnimationFrame;let inFrame=0;
    window.requestAnimationFrame=cb=>raf.call(window,t=>{inFrame++;try{return cb(t)}finally{inFrame--}});
@@ -34,7 +34,7 @@ try{
   // Scrolled, the keeper reads again: a redraw keeps the row in view where it was
   // (its scroll event comes with the next frame, later on a busy computer: waited for, not a fixed time)
   // (no scroll event within 10 s says so here, not as the file's 600 s limit)
-  if(width===1440){assert.ok(await page.evaluate(()=>Promise.race([new Promise(ok=>{const s=document.querySelector('.app-side');s.addEventListener('scroll',()=>ok(s.scrollTop>0),{once:true});s.scrollTop=s.scrollHeight}),
+  if(width===1440){assert.ok(await page.evaluate(()=>Promise.race([new Promise(ok=>{const s=document.querySelector('.side-scroll');s.addEventListener('scroll',()=>ok(s.scrollTop>0),{once:true});s.scrollTop=s.scrollHeight}),
    new Promise(ok=>setTimeout(()=>ok(false),10000))])),'the sidebar scrolled (its scroll event came, within 10 s)');
    await page.evaluate(()=>{window.__reads.side=0;sideHTML='';sideCards()});
    assert.ok(await page.evaluate(()=>window.__reads.side)>0,'a scrolled sidebar is read again')}
