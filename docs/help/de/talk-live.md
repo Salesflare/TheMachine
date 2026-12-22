@@ -44,7 +44,7 @@ Für den Ton werden Mikrofon und Lautsprecher der Uhr verwendet. Wenn Bluetooth-
 
 Ein Gespräch über die Uhr zählt nicht als Entwurf, den du auf dem Bildschirm angesehen hast. Um einen Entwurf selbst zu lesen, öffne ihn auf deinem Handy oder Computer.
 
-Beim Senden gelten genau dieselben Regeln: Entwürfe werden vollständig vorgelesen, mit allen Cc, Bcc, Betreffzeilen, Dateien und Texten. Eine eindeutige Zustimmung ist erforderlich. **Rückgängig** zeigt auf dem Bildschirm der Uhr einen Countdown an und funktioniert auch per Sprache. Zu lange Entwürfe warten auf dem Bildschirm. Die Uhr zeigt **Live**, die aktuelle Aufgabe, **Stummschalten**, **Beenden** und den Countdown der letzten Minute an. Das Gespräch läuft auch bei ausgeschaltetem Bildschirm weiter und endet, wenn du dich verabschiedest. Weitere Informationen findest du unter [Wear OS-Uhren-App](wear-os.md).
+Beim Senden gelten genau dieselben Regeln: Entwürfe werden vollständig vorgelesen, mit allen Cc, Bcc, Betreffzeilen, Dateien und Texten. Eine eindeutige Zustimmung ist erforderlich. **Rückgängig** zeigt auf dem Bildschirm der Uhr einen Countdown an und funktioniert auch per Sprache. Zu lange Entwürfe warten auf dem Bildschirm. Die Uhr zeigt **Live**, die aktuelle Aufgabe, **Stummschalten**, **Beenden** und den Countdown der letzten Minute an. Das Gespräch läuft auch bei ausgeschaltetem Bildschirm weiter und endet, wenn du dich verabschiedest. Weitere Informationen findest du unter [Wear OS-Uhr-App](wear-os.md).
 
 ## Fragen stellen und mit Zustimmung senden
 
