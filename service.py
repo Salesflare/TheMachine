@@ -320,6 +320,47 @@ def machine_units(root, base=None):
     return units
 
 
+VERSIONED = re.compile(r'python3\.\d+')
+
+
+def python(program=None):
+    """The Python a unit starts: this one, by its name without a version (/usr/bin/python3, not /usr/bin/python3.12) where
+    that is the same Python now. A system upgrade takes the versioned program away and points python3 at the newer one,
+    so the unit still starts. Where python3 is another Python (older, or somebody's virtual environment), the name as it
+    is."""
+    own = Path(program or sys.executable)
+    if not VERSIONED.fullmatch(own.name):
+        return str(own)
+    beside, found = own.with_name('python3'), shutil.which('python3')
+    if found and (Path(found).parent.parent / 'pyvenv.cfg').exists():
+        found = None
+    for name in filter(None, (str(beside), found)):
+        try:
+            if Path(name).resolve(strict=True) == own.resolve(strict=True):
+                return name
+        except OSError:
+            pass
+    return str(own)
+
+
+def renew_python(unit, base=None):
+    """A unit written before python(), or whose Python is gone, starts with python() from now on; the rest of it stays as
+    it is. Whether its file changed (systemd and launchd still have to read it again)."""
+    path = definition_path(unit, base)
+    program = unit_program(path)
+    if not program or not VERSIONED.fullmatch(Path(program[0]).name):
+        return False
+    new = python(program[0]) if Path(program[0]).exists() else python()
+    if new == program[0]:
+        return False
+    text = path.read_text()
+    if path.suffix == '.plist':
+        path.write_bytes(plistlib.dumps({**plistlib.loads(text.encode()), 'ProgramArguments': [new, *program[1:]]}, sort_keys=False))
+    else:
+        path.write_text(text.replace(program[0], new, 1))
+    return True
+
+
 def restart_later(unit=UNIT_NAME, delay=5):
     """Restart the service a few seconds from now, from outside its own process. Returns whether it was scheduled."""
     if manager() == 'launchd':

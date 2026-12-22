@@ -34,13 +34,12 @@ function renderAi(){if(!aiView)return;const v=aiView,list=v.connections||[],both
 // address's state. Folded under Or add it by address (aiAddresses): the shared address and this Machine's own one
 // (end to end, docs/ai-connections.md), each with Copy, and the steps to add one by hand. Coding tools have their own fold
 // above it (settings-ai-tools.js). Unpair is in Settings, General, Account (settings-general.js), next to Open account: the official apps just work, so pairing has no section here.
-// Each row has its AI's mark (AI_MARKS, one color, thin) and data-ai-app, where Try next's Try it lands (try_next.py
-// AIS). Claude's listing is The Machine's plugin: the connector and the skills in one Add (the skill's zip stays in the
-// fold, for the address). Le Chat has no listing yet: Add in Le Chat copies the shared address and opens its Connectors.
-const AI_MARKS={chatgpt:'<g fill="none"><rect x="9" y="3" width="6" height="18" rx="3"/><rect x="9" y="3" width="6" height="18" rx="3" transform="rotate(60 12 12)"/><rect x="9" y="3" width="6" height="18" rx="3" transform="rotate(120 12 12)"/></g>',
- claude:'<path d="M12 12V3.5M12 12v8.5M12 12H3.5M12 12h8.5M12 12 6 6M12 12l6 6M12 12l6-6M12 12l-6 6"/>',
- 'le-chat':'<path class="fill" d="M3 4h3.6v3.2H3zM17.4 4H21v3.2h-3.6zM3 7.2h7.2v3.2H3zM13.8 7.2H21v3.2h-7.2zM3 10.4h18v3.2H3zM3 13.6h3.6v3.2H3zM10.2 13.6h3.6v3.2h-3.6zM17.4 13.6H21v3.2h-3.6zM3 16.8h3.6V20H3zM17.4 16.8H21V20h-3.6z"/>'};
-const aiMark=k=>`<svg class="ai-mark" viewBox="0 0 24 24" aria-hidden="true">${AI_MARKS[k]}</svg>`;
+// Each row has its AI's mark and data-ai-app, where Try next's Try it lands (try_next.py AIS). The marks are the brands'
+// own from the one-color set every row uses (todos-logos.js MONO, dashboard/logos/mono/): OpenAI's knot, Claude's spark,
+// Mistral's pixel M. Claude's listing is The Machine's plugin: the connector and the skills in one Add (the skill's zip
+// stays in the fold, for the address). Le Chat has no listing yet: Add in Le Chat copies the shared address and opens its Connectors.
+const AI_MARKS={chatgpt:'openai',claude:'claude','le-chat':'mistral'};
+const aiMark=k=>`<i class="ai-mark via-ico via-${AI_MARKS[k]}" aria-hidden="true"></i>`;
 const LE_CHAT='https://chat.mistral.ai/connections';
 function aiApps(ready,shared){
  if(!ready)return '<div class="ai-later" data-ai-app="chatgpt claude le-chat"><span class="grow"><strong translate="no">ChatGPT · Claude · Le Chat</strong><small>Ready once this Machine has its address.</small></span></div>';

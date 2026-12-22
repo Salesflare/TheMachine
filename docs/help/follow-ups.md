@@ -59,7 +59,7 @@ Follow-ups stop when they reply, when the project is won, lost, archived or move
 
 One also closes when someone already wrote again in that same conversation. Another project's follow-up never counts. When your Machine thinks one isn't needed for another reason, the to-do stays open and says why: you decide.
 
-**Pause** in **Follow-ups…** holds a board or project without turning follow-ups off: nothing is drafted or sent, no round ends, and open follow-up to-dos stay open. Pick a day to resume on, or tap **Resume** when ready. The wait picks up where it was, and what was due comes one by one. It shows **Paused** meanwhile.
+**Pause** in **Follow-ups…** holds a board or project without turning follow-ups off: nothing is drafted or sent, no round ends, and open follow-up to-dos stay open. Pick a day to resume on, or tap **Resume** when ready. The wait picks up where it was, and what was due comes one by one. It shows **Paused** meanwhile. Your other messages still go out.
 
 After the last follow-up with no reply, the project shows "No reply after 3 follow-ups" and moves to Stalled or declined if that's on. Stopped before any went out, it says "Follow-ups stopped" and stays in its stage.
 

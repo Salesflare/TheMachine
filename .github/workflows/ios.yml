@@ -37,6 +37,11 @@ jobs:
           npm ci --ignore-scripts
           npm test
           npm run cap -- sync ios
+      - name: What the share sheet hands over (ShareBox)
+        working-directory: mobile/ios/App
+        run: |
+          swiftc -o "$RUNNER_TEMP/share-box-test" Shared/ShareBox.swift tests/ShareBoxTest.swift
+          "$RUNNER_TEMP/share-box-test"
       - name: Build for the simulator
         if: ${{ !inputs.upload }}
         working-directory: mobile/ios/App
