@@ -101,7 +101,8 @@ says a reply is over, so `talk_live.live_answer` goes by the session's own clock
 - Nothing counts before the page had the question asked (`v.askClock`), and the voice must have asked it.
 - Words that began before the question ended never count as a yes: the voice asks again. A "no" there is a no.
 - The sound runs up to 2 seconds behind the session's clock. What the owner starts to say while the voice still sounds is
-  kept as said before the question's end (`v.overAt`).
+  kept as said before the question's end (`v.overAt`). The question goes to the voice only once the draft before it has
+  sounded, and until half of the question has sounded too, no answer counts as one to it (`gptUnheard`).
 - Everything the owner says after the question is judged together, so "Yes" and then "but change the day" sends nothing,
   and neither does a yes to something the voice said later.
 
@@ -115,6 +116,14 @@ quiets the voice itself (`gptHear`, 60 ms apart, from the levels in the connecti
   text is in, or after 1.5 seconds. The provider goes on meanwhile, so that bit is very soft, not gone.
 - Words silence it, until it has something new to say and the old sound has run out.
 - A browser that can't set the volume (iPhone and iPad) or doesn't report the microphone's level only does the second step.
+
+**Sound without words.** Now and then the voice makes speech-like sound that is no language and never shows up in its
+text. In 11 minutes of calls that kept their sound it happened once: 1.9 seconds, in Dutch with Marin, before the backend was
+asked anything and with nothing appended, so it is the model's own. Cedar didn't do it in 4 minutes, which is too little to
+say it can't. Text always comes before its sound (150 other stretches; the longest wait since a word was 2.1 seconds), so
+the page silences a stretch that starts more than 2.6 seconds after the last word, after a quarter of a second, until words
+have come. Such sound right after real words is not caught. It also makes the words after it sound up to 2 seconds later
+than their text.
 
 **Signs of life.** The voice says a few words of its own while it looks something up. After 2 seconds without a sound the
 page gives it one line to say in its own way (`NOTES['still']`), once per lookup.
