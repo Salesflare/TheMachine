@@ -319,9 +319,14 @@ def todos(store, maker):
                                          'ORDER BY occurred_at DESC LIMIT ?', (maker.todos * 4,))]
     made = 0
     for n in range(min(maker.todos, len(rows) // 2)):
-        store.suggest(f'bench-{n}', maker.text.some(rnd, rnd.randint(3, 8)), maker.text.some(rnd, rnd.randint(10, 60)), rows[n * 2:n * 2 + rnd.randint(1, 2)])
+        title, body = maker.text.some(rnd, rnd.randint(3, 8))[:88], maker.text.some(rnd, rnd.randint(10, 60))[:690]
+        about = rows[n * 2:n * 2 + rnd.randint(1, 2)]
+        with store.connect() as db:
+            there = db.execute('SELECT status FROM suggestions WHERE dedupe_key=?', (f'bench-{n}',)).fetchone()
+        if not there:  # there: a run that was cut off goes on where it was
+            store.suggest(f'bench-{n}', title, body, about)
         made += 1
-        if n >= 25:
+        if n >= 25 and not (there and there[0] == 'completed'):
             with store.connect() as db:
                 name = db.execute('SELECT id FROM suggestions WHERE dedupe_key=?', (f'bench-{n}',)).fetchone()
             if name:
