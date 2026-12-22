@@ -66,6 +66,18 @@ def about(messages, today):
     return days if len(days) <= MOST else []
 
 
+def times_named(messages, today):
+    """{day: the times of day its messages name for it}: of a message about one day all its times, else a sentence's about one day."""
+    out = {}
+    for words, at, i in messages:
+        whole = about([(words, at, i)], today)
+        for part in [words] if len(whole) == 1 else re.split(r'(?<=[a-zà-ÿ)][.!?])\s+|\n+', words):
+            days = about([(part, at, i)], today)
+            if len(days) == 1:
+                out.setdefault(days[0], []).extend(t for t, _ in checks.clocks(part))
+    return {day: sorted(set(found)) for day, found in out.items()}
+
+
 def meant(messages, today):
     """The line that says which day "tomorrow" is in messages from before today, or ''."""
     lines = []
@@ -96,7 +108,7 @@ def lines(app, shown, side, current, tz, ours=False):
     here, ids, _ = side or (None, (), None)
     with app.store.connect() as db:
         messages, today = sent_words(db, shown, tz), current.astimezone(tz).date()
-        return meant(messages, today) + block(db, app.config, current, tz, about(messages, today), ids, here)
+        return meant(messages, today) + block(db, app.config, current, tz, about(messages, today), ids, here, times_named(messages, today))
 
 
 def taken(db, config, start, end):
@@ -114,8 +126,9 @@ def taken(db, config, start, end):
     return out
 
 
-def block(db, config, current, tz, days, ids=(), area=None):
-    """The lines for the start message, or '' when none of these days is known. ids, area: the to-do's own side (lookup_side)."""
+def block(db, config, current, tz, days, ids=(), area=None, asked=None):
+    """The lines for the start message, or '' when none of these days is known. ids, area: the to-do's own side (lookup_side). asked:
+    {day: times} the messages name (times_named): whether each is taken is worked out here, since runs get that wrong."""
     lines, midnight = [], lambda day: dt.datetime.combine(day, dt.time(), tz)
     for date in days:
         day, after = midnight(date), midnight(date + dt.timedelta(days=1))
@@ -128,9 +141,12 @@ def block(db, config, current, tz, days, ids=(), area=None):
         for a, b, i, _, _ in rows:
             at.setdefault((max(a, day), min(b, after)), []).append(' '.join(str(titles.get(i) or 'taken (private)').split())[:TITLE])
         parts = [('all day' if (a, b) == (day, after) else f'{clock(a)}-{clock(b)}') + ' ' + ' / '.join(dict.fromkeys(at[a, b])) for a, b in sorted(at)]
-        if parts and not any((a, b) == (day, after) for a, b in at):  # said outright: runs took a call at 16:00 for a full day
-            parts.append('free the rest of the day')
-        lines.append(f'- {day:%a %Y-%m-%d}: ' + ('; '.join(parts) or 'nothing planned, free all day'))
+        for said in (asked or {}).get(date, ())[:MOST] if parts else ():
+            moment = dt.datetime.combine(date, said, tz)
+            in_it = [b for a, b in at if a <= moment < b]
+            after_it = [a for a, _ in at if a > moment]
+            parts.append(f'so {said:%H:%M} is ' + (f'taken until {clock(max(in_it))}' if in_it else 'open' + (f' until {clock(min(after_it))}' if after_it else '')))
+        lines.append(f'- {day:%a %Y-%m-%d}: ' + ('; '.join(parts) or 'nothing planned'))
     if not lines:
         return ''
     return (f'\n\nThe owner\'s calendar on the days this is about, in their own time ({getattr(tz, "key", tz)}), read already; any other day: '

@@ -35,7 +35,7 @@ class DaysAhead(unittest.TestCase):
                         meeting('c5', 'work-cal', '2026-12-14T12:00:00+00:00', '2026-12-14T13:00:00+00:00', 'Another day')],
                        [meeting('c6', 'home-cal', '2026-12-12T09:00:00+00:00', '2026-12-12T12:00:00+00:00', 'Dentist')])
         found = self.block(10, 11, 12)
-        self.assertIn('- Thu 2026-12-10: 14:00-15:00 Budget round; free the rest of the day\n- Fri 2026-12-11: nothing planned, free all day\n- Sat 2026-12-12: 10:00-13:00 taken (private); free the rest of the day', found)
+        self.assertIn('- Thu 2026-12-10: 14:00-15:00 Budget round\n- Fri 2026-12-11: nothing planned\n- Sat 2026-12-12: 10:00-13:00 taken (private)', found)
         for hidden in ('Dentist', 'Turned down', 'Lunch hold', 'Another day'):
             self.assertNotIn(hidden, found)
         self.assertLess(len(found), 520)  # three days: about 130 tokens
@@ -46,7 +46,7 @@ class DaysAhead(unittest.TestCase):
     def test_several_days_and_a_night(self):
         self.calendars([meeting('c1', 'work-cal', '2026-12-08T23:00:00+00:00', '2026-12-12T23:00:00+00:00', 'Fair', all_day=True, transparency='opaque'),
                         meeting('c2', 'work-cal', '2026-12-14T21:00:00+00:00', '2026-12-15T01:00:00+00:00', 'Release')])
-        self.assertIn('- Sat 2026-12-12: all day Fair\n- Sun 2026-12-13: nothing planned, free all day\n- Mon 2026-12-14: 22:00-24:00 Release; free the rest of the day\n- Tue 2026-12-15: 00:00-02:00 Release', self.block(12, 13, 14, 15))
+        self.assertIn('- Sat 2026-12-12: all day Fair\n- Sun 2026-12-13: nothing planned\n- Mon 2026-12-14: 22:00-24:00 Release\n- Tue 2026-12-15: 00:00-02:00 Release', self.block(12, 13, 14, 15))
 
     def test_only_days_that_are_known(self):
         one = meeting('c1', 'work-cal', '2026-12-10T13:00:00+00:00', '2026-12-10T14:00:00+00:00', 'Budget round')
@@ -68,6 +68,21 @@ class DaysAhead(unittest.TestCase):
                             ('Monday, Tuesday, Wednesday, Thursday or Friday?', [])):
             with self.subTest(words):
                 self.assertEqual([d.day for d in days_ahead.about([(words, sent, 1)], today)], days)
+
+    def test_the_times_a_message_names_are_worked_out(self):
+        self.calendars([meeting('c1', 'work-cal', '2026-12-14T09:00:00+00:00', '2026-12-14T11:30:00+00:00', 'Board'), meeting('c2', 'work-cal', '2026-12-14T15:00:00+00:00', '2026-12-14T15:30:00+00:00', 'Bank')])
+        sent, today = dt.datetime(2026, 12, 9, 15), NOW.date()
+        with self.store.connect() as db:
+            read = lambda words: days_ahead.block(db, self.app.config, NOW, BRUSSELS, [dt.date(2026, 12, 14)], (), None, days_ahead.times_named([(words, sent, 1)], today))  # noqa: E731
+            self.assertIn('10:00-12:30 taken (private); 16:00-16:30 taken (private); so 11:00 is taken until 12:30; so 14:00 is open until 16:00', read('Monday at 11:00, or 2 pm?'))
+            for words, says in (('I am off on Monday. Could you take my demo at 11:00?', 'so 11:00 is taken until 12:30'), ('Lundi à 9 h 30 ?', 'so 09:30 is open until 10:00'), ('Maandag om 10u?', 'so 10:00 is taken'),
+                                ('Montag um 16.30 Uhr?', 'so 16:30 is open<'), ('Monday, from 9:00 to 12:30', 'so 12:30 is open until 16:00')):
+                with self.subTest(words):
+                    self.assertIn(says, read(words).replace('</', '<'))
+            for words in ('Maandag om half 10 uur?', 'Monday?', 'Monday, it takes 2 hours'):
+                self.assertNotIn('so ', read(words))
+        self.assertEqual(days_ahead.times_named([('Friday at 9:00 or Monday at 11:00?', sent, 1)], today), {})  # whose time is whose can't be told
+        self.assertEqual(days_ahead.times_named([('Friday at 9:00 is fine.\nMonday at 11:00 as well.', sent, 1)], today), {dt.date(2026, 12, 11): [dt.time(9)], dt.date(2026, 12, 14): [dt.time(11)]})
 
     def test_tomorrow_in_an_older_message(self):
         sent, today = dt.datetime(2026, 12, 8, 22, 10), dt.date(2026, 12, 10)
