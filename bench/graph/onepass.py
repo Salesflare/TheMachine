@@ -10,6 +10,7 @@ import base64
 import functools
 import gc
 import json
+import os
 import re
 import sys
 
@@ -135,18 +136,28 @@ def signature_pairs(db, senders, best, known):
     return pairs
 
 
+PARTS = ('pairs', 'gc', 'header', 'known', 'once')  # ONEPASS=header,known: only these (each one's own gain, parts.sh)
+
+
 def install():
-    swap(graph.signature_pairs, signature_pairs)
+    parts = os.environ.get('ONEPASS', ','.join(PARTS)).split(',')
+    if 'pairs' in parts:
+        swap(graph.signature_pairs, signature_pairs)
     # The build's process keeps what it reads until it ends: looking for garbage among it finds nothing. No higher peak
     # (measured). Version "today" keeps the collector; profile_build.py --no-gc shows what it alone gives today's code.
-    gc.disable()
+    if 'gc' in parts:
+        gc.disable()
     memo = functools.lru_cache(maxsize=65536)
-    swap(mail_senders.addresses, fast_addresses())
-    header = mail_senders.header_address
-    known = memo(header)
-    swap(header, lambda value: known(value) if type(value) is str else header(value))
-    for f in (mail_senders.bulk, mail_senders.relay, people_names.room_like):
-        swap(f, memo(f))
+    if 'header' in parts:
+        swap(mail_senders.addresses, fast_addresses())
+    if 'known' in parts:
+        header = mail_senders.header_address
+        known = memo(header)
+        swap(header, lambda value: known(value) if type(value) is str else header(value))
+        for f in (mail_senders.bulk, mail_senders.relay, people_names.room_like):
+            swap(f, memo(f))
+    if 'once' not in parts:
+        return
     today = identities.history_rows
 
     def rows(db, horizon):
