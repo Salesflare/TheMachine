@@ -187,8 +187,8 @@ def fast_browser_prompt(config):
     main = chat_model.main(config or {})[0]
     if (config or {}).get('fast_browser') is False or (main and main.split('/')[0] not in models.SMALL_MODELS):
         return ''
-    # In OpenClaw's Code Mode a run never sees the tool's description, so what it is for has to stand here (2026-12-22: runs
-    # told only about forms searched and read pages one click per model turn)
+    # In OpenClaw's Code Mode a run never sees the tool's description, so what it is for, and how a
+    # script calls it, has to stand here
     return ("\n- Browser work goes through assistant_browser_step, not one browser call per click: searching a site, clicking through, "
             "reading pages for facts, comparing results, filling in forms, picking options, wizards. One call does many clicks and pages in seconds. "
             "Open your own tab and start it in the same script (no tab list or snapshot first): "

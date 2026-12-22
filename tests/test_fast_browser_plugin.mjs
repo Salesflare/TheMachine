@@ -41,6 +41,9 @@ try {
   assert.match(page.text, /Contact us/);
   assert.notEqual(observe(FORM.replace('old@', 'new@'), page.url).fingerprint, page.fingerprint);
 
+  // OpenClaw marks what appeared since its last snapshot ([new]): the same page read again is the same page
+  assert.equal(observe(FORM.replace('[ref=e7]', '[ref=e7] [new]'), page.url).fingerprint, page.fingerprint);
+
   // Lines Playwright writes YAML-quoted, because the name holds ": " (copied from a real ariaSnapshot({mode: 'ai'})):
   // their controls are seen like any other, in every role, with quotes and backslashes in the name kept
   const QUOTED = `- generic [active] [ref=e1]:
@@ -444,9 +447,11 @@ try {
   assert.equal(payloads[1].text, undefined);
   assert.equal(payloads[2].reasoning, undefined);
 
-  // Offered only to a to-do's own run, with fast_browser not turned off and a step model
+  // Offered only to a to-do's own run, with fast_browser not turned off and a step model; before the run is known, as
+  // OpenClaw builds a run's tools first, and refused when called without one
   const factories = [], logged = [];
-  registerFastBrowser({...api, logger: {info: line => logged.push(line)}, registerTool: (factory, options) => factories.push([factory, options])}, key => key.endsWith('-run') ? 'job1' : null,
+  let known = false;
+  registerFastBrowser({...api, logger: {info: line => logged.push(line)}, registerTool: (factory, options) => factories.push([factory, options])}, key => known && key.endsWith('-run') ? 'job1' : undefined,
     async () => ({ok: true, snapshot: '', url: ''}), sdk);
   const [[factory, options]] = factories;
   assert.equal(options.name, TOOL);
@@ -456,10 +461,12 @@ try {
   await writeFile(config, JSON.stringify({}));
   assert.equal(factory(run).name, TOOL);  // on by default
   for (const other of [{...run, sessionKey: 'agent:main:main'}, {...run, sessionKey: 'agent:main:assistant-review-signals-abc-run'},
-    {...run, sessionKey: 'agent:main:assistant-review-preparation-abc'}, {...run, agentId: 'other'}, {...run, sandboxed: true}]) {
+    {...run, agentId: 'other'}, {...run, sandboxed: true}]) {
     assert.equal(factory(other), null, JSON.stringify(other));
   }
   const tool = factory(run);
+  await assert.rejects(tool.execute('c1', {goal: 'g', target_id: 'T1'}), /current run/);
+  known = true;
   await assert.rejects(tool.execute('c1', {goal: 'g'}), /target_id and goal/);
   const ran = await tool.execute('c1', {goal: 'g', target_id: 'T1'}), out = JSON.parse(ran.content[0].text);
   // Code Mode hands a script `details` and checks it against the declared answer: every key declared, none missing

@@ -128,9 +128,10 @@ export function observe(snapshot: string, url = '') {
     const depth = Math.floor(indent.length / 2);
     let ref: string | undefined;
     const states: string[] = [];
+    // [new] is OpenClaw's mark on what appeared since its last snapshot: gone at the next read, so no state of the control
     for (const [, key = '', given] of attributes.matchAll(ATTR)) {
       if (key === 'ref') ref = given;
-      else if (key !== 'cursor' && key !== 'box') states.push(given === undefined ? key : `${key}=${given}`);
+      else if (!['cursor', 'box', 'new'].includes(key)) states.push(given === undefined ? key : `${key}=${given}`);
     }
     const parentRef = refs.slice(0, depth).findLast((r: any) => r !== undefined);
     refs.length = depth; refs[depth] = ref;
@@ -202,7 +203,7 @@ export function pageWindow(outline: string[], from: number, most = WINDOW) {
 }
 
 // What a page says, without the snapshot's own refs and the addresses behind its links
-const saidOn = (raw: string) => String(raw).split('\n').filter(line => !/^\s*- \/url: /.test(line)).join('\n').replace(/ \[(ref|level|cursor|box)=[^\]]*\]/g, '');
+const saidOn = (raw: string) => String(raw).split('\n').filter(line => !/^\s*- \/url: /.test(line)).join('\n').replace(/ \[(ref|level|cursor|box)=[^\]]*\]| \[new\]/g, '');
 // Whether a page carries a note: its numbers, and for one without numbers its words (a word's start counts: "delivery" for "delivered")
 export function carries(note: string, page: string): boolean {
   if (digits(note).length) return !unread(note, page);
@@ -553,7 +554,9 @@ export const OUTPUT = {type: 'object', additionalProperties: false, required: ['
 export function registerFastBrowser(api: any, currentRun: (key: string) => any, browser = gatewayBrowser, sdk = completionRuntime) {
   api.registerTool((context: any) => {
     const key = context.sessionKey || '';
-    if (context.agentId !== 'main' || context.sandboxed || !/^agent:main:assistant-review-preparation-/.test(key) || !currentRun(key) || !on()) return null;
+    // By the session's name alone: OpenClaw builds a run's tools before before_prompt_build names its run (currentRun), so
+    // asking for the run here left the step out of nearly every Do it (2026-12-22). execute asks for it
+    if (context.agentId !== 'main' || context.sandboxed || !/^agent:main:assistant-review-preparation-/.test(key) || !on()) return null;
     const step = stepModel(api.runtime.config.current());
     if (!step) return null;
     return {
