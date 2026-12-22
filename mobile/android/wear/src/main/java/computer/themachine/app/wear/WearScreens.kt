@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -107,10 +108,9 @@ private fun ActionNote(text: String, color: Color = Color.Unspecified, maxLines:
     )
 }
 
-/** Whether a list has shown its first rows since the app started: until then the splash stays (MainActivity). */
-object WearListReady {
-    @Volatile
-    var shown = false
+/** Whether a list has shown its first rows since the app started. */
+private object FirstList {
+    var shown by mutableStateOf(false)
 }
 
 /**
@@ -131,7 +131,7 @@ fun WearListScreen(
     )
     LaunchedEffect(columnState) {
         snapshotFlow { columnState.state.layoutInfo.visibleItemsInfo.isNotEmpty() }.first { it }
-        WearListReady.shown = true
+        FirstList.shown = true
     }
     ScreenScaffold(
         scrollState = columnState.state,
@@ -144,6 +144,14 @@ fun WearListScreen(
             modifier = Modifier.fillMaxSize(),
             content = content,
         )
+        // A slow watch takes seconds to lay out the first rows after the splash: the Machine stays instead of black
+        if (!FirstList.shown) {
+            Image(
+                painter = painterResource(R.drawable.robot_wave),
+                contentDescription = null,
+                modifier = Modifier.align(Alignment.Center).size(48.dp),
+            )
+        }
     }
 }
 
