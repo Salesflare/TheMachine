@@ -51,7 +51,7 @@ KIND_LISTS = {
     'machine/fleet/requests.py': 4,
     'follow_ups.py': 2,
     'gap_note.py': 1,
-    'graph.py': 13,
+    'graph.py': 12,
     'graph_board_reviews.py': 1,
     'machine/app/action_runs.py': 2,
     'machine/app/card_actions.py': 2,
@@ -103,6 +103,7 @@ KIND_LISTS = {
     'dashboard/shell-palette-actions.js': 1,
     'dashboard/todos-cards.js': 1,
     'dashboard/todos-logos.js': 1,
+    'machine/people_names.py': 1,
 }
 
 
