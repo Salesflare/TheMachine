@@ -154,8 +154,11 @@ def seed(A, machine, folder, batch, owner_md=False):
     cards, later = {}, (dt.datetime.fromisoformat(machine['now']) + dt.timedelta(days=4)).astimezone(dt.timezone.utc).isoformat()
     for todo in machine['todos']:
         saved = store.suggest('eval:' + todo['key'], todo['title'], todo['body'], [ids[k] for k in todo['evidence']], 'digest', '08:30',
-                              work=todo['area'] == 'work', personal=todo['area'] == 'personal', waiting_on=todo.get('waiting_on'))
+                              work=todo['area'] == 'work', personal=todo['area'] == 'personal')
         cards[todo['key']] = saved['id']
+        if todo.get('waiting_on'):  # as a review says it: on the to-do that is already there
+            store.suggest('eval:' + todo['key'], todo['title'], todo['body'], [ids[k] for k in todo['evidence']], 'digest', '08:30', card_id=saved['id'],
+                          work=todo['area'] == 'work', personal=todo['area'] == 'personal', waiting_on=todo['waiting_on'])
         if todo['status'] == 'snoozed':  # as the owner left it, through the Store's own decision path
             store.decide(saved['id'], 'snooze', '', 'eval-snooze-' + todo['key'], 'dashboard', snoozed_until=later)
         elif todo['status'] == 'done':
