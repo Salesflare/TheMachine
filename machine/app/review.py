@@ -1368,6 +1368,12 @@ class ReviewApp:
                 with self.store.connect() as db:
                     order = embeddings.words_lead(order, embeddings.best_word_hits(db, selected, str(args['query']), 1), 3)
             args = {**args, 'event_ids': order, 'query': ''}
+        elif name == 'events' and args.get('semantic') and str(args.get('query') or '').strip() and args.get('event_ids') is None:
+            # No search by meaning on this Machine: the messages with most of the words. The plain search below wants every word, and a question finds nothing.
+            with self.store.connect() as db:
+                order = embeddings.best_word_hits(db, selected, str(args['query']), min(int(args.get('limit') or 40), 40))
+            starts = embeddings.word_starts(self.store.events(selected, event_ids=order), str(args['query']))
+            args = {**args, 'event_ids': order, 'query': ''}
         if name == 'events':
             kinds = args.get('kinds')
             if kinds is not None and not (isinstance(kinds, list) and all(isinstance(k, str) and re.fullmatch(r'[a-z_]+\.[a-z_]+', k) for k in kinds)):

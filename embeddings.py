@@ -20,6 +20,7 @@ so it never blocks the others."""
 from __future__ import annotations
 
 import array
+import collections
 import contextlib
 import heapq
 import http.client
@@ -954,6 +955,23 @@ def best_word_hits(db, accounts, query, n, pool=30):
                for r in db.execute('SELECT id,title,body FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)}
         ids = sorted(ids, key=lambda i: -len(has.get(i, ())))
     return (titled + [i for i in ids if i not in titled])[:n]
+
+
+def word_starts(rows, query, width=1200):
+    """{event_id: offset} of the part of each long body with most of the words asked, a word few of these rows have
+    weighing more: where a search by words matched, as `starts` is for one by meaning. Offsets as review_view reads a body."""
+    asked = {w.casefold() for w in search_words(query)}
+    texts = {r['id']: re.sub(r'\s+', ' ', r['body'] or '').strip() for r in rows}
+    places = {i: [(m.start(), m.group().casefold()) for m in re.finditer(r'\w+', text) if m.group().casefold() in asked] for i, text in texts.items()}
+    in_rows = collections.Counter(w for found in places.values() for w in {word for _, word in found})
+    out = {}
+    for i, found in places.items():
+        best = 0
+        for n, (at, _) in enumerate(found):
+            worth = sum(1 / in_rows[w] for w in {word for place, word in found[n:n + 200] if place < at + width})
+            if worth > best + 1e-9:
+                best, out[i] = worth, max(0, at - 100)
+    return {i: at for i, at in out.items() if at and len(texts[i]) > width}
 
 
 def words_lead(order, word_hits, room):
