@@ -1,55 +1,55 @@
 ---
 title: Salesforce
 area: connections
-summary: Les affaires, tâches et activités Salesforce dans vos fiches de personnes et vos projets. Votre Machine peut aussi tenir les coordonnées à jour dans Salesforce, si vous activez cette option.
+summary: Opportunités, tâches et activité Salesforce sur vos personnes et projets. Votre Machine peut aussi y mettre à jour les coordonnées, si vous activez cette option.
 covers: connector:salesforce
-code: connectors/salesforce.py, crm_sync.py, onboarding.py
+code: connectors/salesforce.py, machine/people/crm_sync.py, onboarding.py
 site: Connect Salesforce, More sources, Remove, Sign in with Salesforce
-translated: c278286d0e0e73a5
+translated: 1df4c098db540112
 ---
-## Ce qu’elle lit
+## Ce que lit la connexion
 
-Les nouvelles affaires, ainsi que celles qui passent à une autre étape ou dont le montant change. Vos tâches ouvertes, vos appels et les autres tâches marquées comme faites avec des notes, ainsi que les réunions avec une description. Les données des 7 derniers jours à la connexion, puis les nouveautés toutes les 15 minutes.
+Les nouvelles opportunités, ainsi que celles qui passent à une autre étape ou dont le montant change. Vos tâches en cours, vos appels et les autres tâches marquées comme faites avec des notes, ainsi que les réunions avec une description. Les 7 derniers jours au moment de la connexion, puis les nouvelles données toutes les 15 minutes.
 
-Chaque affaire devient un projet dans votre Graph. Les contacts associés apparaissent sur les fiches des personnes correspondantes, en tant que contacts Salesforce dans leur compte.
+Chaque opportunité devient un projet dans votre Graph, et les contacts associés apparaissent sur leur fiche, comme contacts Salesforce rattachés à leur compte.
 
 ## Ce qu’elle peut modifier
 
-Rien, tant que vous n’activez pas **Mettre à jour les coordonnées**. Vos identifiants Salesforce restent sur votre Machine.
+Rien tant que vous n’activez pas **Mettre à jour les coordonnées**. Vos identifiants Salesforce restent sur votre Machine.
 
-## Connecter Salesforce
+## Connecter la connexion
 
-Sur votre Machine hébergée :
+Sur une Machine hébergée :
 
-1. Ouvrez votre page de configuration sur app.themachine.computer/setup, puis accédez à **Autres sources**.
-2. Ouvrez Salesforce et appuyez sur **Connecter Salesforce**.
+1. Ouvrez votre page de configuration à l’adresse app.themachine.computer/setup, puis accédez à **Autres sources**.
+2. Ouvrez Salesforce et cliquez sur **Connecter Salesforce**.
 3. Connectez-vous à Salesforce et autorisez The Machine (créée par Salesflare).
 
-Vous pouvez aussi passer par le tableau de bord : **Connexions**, **Clients**, sélectionnez Salesforce, puis appuyez sur **Se connecter avec Salesforce**. Sur votre propre ordinateur, associez d’abord votre Machine à votre compte.
+Ou, dans le tableau de bord : **Connexions**, **Clients**, sélectionnez Salesforce et cliquez sur **Se connecter avec Salesforce**. Sur votre propre ordinateur, associez d’abord votre compte à la Machine.
 
-Votre compte utilisateur Salesforce doit avoir accès à l’API, ce qui est le cas de la plupart des éditions.
+Votre utilisateur Salesforce doit avoir accès à l’API, ce qui est inclus dans la plupart des éditions.
 
 ## Mettre à jour les coordonnées
 
-Lorsque votre Machine connaît des informations plus récentes sur l’un de vos contacts Salesforce, elle peut mettre à jour sa fiche : son poste, son numéro de téléphone et le lien LinkedIn, si votre organisation dispose d’un champ LinkedIn pour les contacts.
+Lorsque votre Machine trouve des informations plus récentes sur l’un de vos contacts Salesforce, elle peut mettre à jour sa fiche : fonction, téléphone et lien LinkedIn, si votre organisation a un champ LinkedIn sur les contacts.
 
-1. Dans **Connexions**, ouvrez Salesforce, puis **Mettre à jour les coordonnées** sur sa carte et appuyez sur **Voir ce qui changerait**.
-2. Vérifiez la liste, puis appuyez sur **Activer** ou sur **Pas maintenant**.
+1. Dans **Connexions**, ouvrez Salesforce, puis **Mettre à jour les coordonnées** sur sa carte, et cliquez sur **Voir ce qui changerait**.
+2. Vérifiez la liste, puis cliquez sur **Activer** ou **Pas maintenant**.
 
-Voici les règles appliquées :
+Voici ce qui est pris en compte :
 
-- Seules les informations formulées par la personne elle-même, par exemple sur son profil LinkedIn ou Slack, ou celles que vous avez ajoutées à sa fiche. Aucune supposition.
-- Une information est mise à jour uniquement si elle est plus récente que la dernière modification du contact dans Salesforce. Une modification effectuée dans Salesforce est prioritaire.
-- Seuls les champs différents sont modifiés, jamais les champs vides. L’adresse e-mail et le compte ne sont jamais modifiés.
+- Uniquement les informations formulées par la personne elle-même, comme celles de son profil LinkedIn ou Slack, ou celles que vous avez ajoutées à sa fiche. Aucune supposition.
+- Uniquement si l’information est plus récente que la dernière modification du contact dans Salesforce. Toute modification faite dans Salesforce est prioritaire.
+- Uniquement les champs qui diffèrent, jamais les champs vides. L’adresse e-mail et le compte ne sont jamais modifiés.
 - Chaque modification apparaît sous forme de ligne datée sur la fiche de la personne.
 
-Appuyez sur **Désactiver** pour arrêter. Une connexion partagée par votre Fleet permet uniquement la lecture.
+Cliquez sur **Désactiver** pour arrêter. Une connexion partagée par votre Fleet est en lecture seule.
 
-## Supprimer Salesforce
+## Supprimer la connexion
 
-- Dans le tableau de bord : **Connexions**, ouvrez Salesforce, puis **Détails** et **Déconnecter**. Les données déjà importées sont conservées.
-- Sur une Machine hébergée, **Déconnecter ↗** ouvre votre page de configuration : appuyez sur **Retirer** à côté de Salesforce.
+- Dans le tableau de bord : **Connexions**, ouvrez Salesforce, puis **Détails** et **Déconnecter**. Les données déjà importées restent.
+- Sur une Machine hébergée, cliquez sur **Déconnecter ↗** pour ouvrir votre page de configuration, puis cliquez sur **Retirer** à côté de Salesforce.
 
 ## Révoquer l’accès dans Salesforce
 
-Dans Salesforce, ouvrez vos paramètres personnels, puis Utilisation OAuth des applications connectées, ou demandez à votre administrateur de révoquer l’accès de The Machine. Elle ne pourra alors plus rien lire ni modifier.
+Dans Salesforce, ouvrez vos paramètres personnels, puis Connected Apps OAuth Usage, ou demandez à votre administrateur de révoquer l’accès de The Machine. Elle ne pourra alors plus rien lire ni modifier.

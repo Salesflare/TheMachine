@@ -107,7 +107,7 @@ def ask(config):
     """The second check's model turn: the main model, in a session of its own with no tools (help_chat)."""
     def run(page):
         import model_service
-        return model_service.run(config, page, timeout=CHECK_SECONDS)
+        return model_service.run(config, page, timeout=CHECK_SECONDS, purpose='bug_gate')
     return run
 
 

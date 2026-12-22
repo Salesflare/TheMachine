@@ -1,55 +1,55 @@
 ---
 title: Salesforce
 area: connections
-summary: Negócios, tarefas e atividades do Salesforce sobre suas pessoas e projetos. A The Machine pode manter os dados de contato atualizados por lá, se você ativar essa opção.
+summary: Negócios, tarefas e atividades do Salesforce associados às suas pessoas e projetos. Se você ativar, sua Machine pode manter os dados de contato atualizados no Salesforce.
 covers: connector:salesforce
-code: connectors/salesforce.py, crm_sync.py, onboarding.py
+code: connectors/salesforce.py, machine/people/crm_sync.py, onboarding.py
 site: Connect Salesforce, More sources, Remove, Sign in with Salesforce
-translated: c278286d0e0e73a5
+translated: 1df4c098db540112
 ---
 ## O que ela lê
 
-Novos negócios e negócios que mudam de etapa ou de valor. Suas tarefas em aberto, ligações e outras tarefas registradas como concluídas com notas, além de reuniões com descrição. Os últimos 7 dias ao conectar e, depois, novos dados a cada 15 minutos.
+Novos negócios e negócios que mudam de etapa ou de valor. Suas tarefas em aberto, chamadas e outras tarefas marcadas como concluídas com anotações, além de reuniões com descrição. Os últimos 7 dias quando você conecta, e depois, novos itens a cada 15 minutos.
 
-Cada negócio vira um projeto no seu Graph, e os contatos associados aparecem nas páginas das pessoas correspondentes, como contatos do Salesforce na conta delas.
+Cada negócio vira um projeto no seu Graph, e os contatos associados aparecem nas páginas das pessoas, como contatos do Salesforce na conta delas.
 
 ## O que ela pode alterar
 
-Nada, até você ativar **Atualizar dados de contato**. Seu login do Salesforce fica na sua Machine.
+Nada, até você ativar **Atualizar dados de contato**. O login do Salesforce continua na sua Machine.
 
 ## Conectar
 
 Em uma Machine hospedada:
 
-1. Acesse sua página de configuração em app.themachine.computer/setup e vá até **Mais fontes**.
-2. Abra o Salesforce e selecione **Conectar ao Salesforce**.
-3. Entre no Salesforce e autorize a The Machine, criada pela Salesflare.
+1. Abra sua página de configuração em app.themachine.computer/setup e acesse **Mais fontes**.
+2. Abra o Salesforce e clique em **Conectar ao Salesforce**.
+3. Entre no Salesforce e autorize a The Machine (criada pela Salesflare).
 
-Ou, no painel: **Conexões**, **Clientes**, selecione Salesforce e escolha **Entrar com o Salesforce**. No seu próprio computador, primeiro conecte a Machine à sua conta.
+Ou, no painel: **Conexões**, **Clientes**, selecione Salesforce e clique em **Entrar com o Salesforce**. No seu próprio computador, primeiro faça a associação com sua conta.
 
 Seu usuário do Salesforce precisa ter acesso à API, incluído na maioria das edições.
 
 ## Atualizar dados de contato
 
-Quando sua Machine tiver informações mais recentes sobre um dos seus contatos do Salesforce, ela poderá atualizar o contato por lá: cargo, telefone e link do LinkedIn, se a sua organização tiver um campo do LinkedIn nos contatos.
+Quando sua Machine encontra dados mais recentes de um dos seus contatos do Salesforce, ela pode atualizar o contato por lá: cargo, telefone e link do LinkedIn, se sua organização tiver um campo de LinkedIn nos contatos.
 
-1. Em **Conexões**, abra o Salesforce, selecione **Atualizar dados de contato** no cartão e escolha **Ver o que mudaria**.
-2. Confira a lista e escolha **Ativar** ou **Agora não**.
+1. Em **Conexões**, abra o Salesforce e, no cartão dele, acesse **Atualizar dados de contato**. Depois, clique em **Ver o que mudaria**.
+2. Confira a lista e clique em **Ativar** ou **Agora não**.
 
-Ela segue estas regras:
+O que ela considera:
 
-- Só usa informações escritas pela própria pessoa, como no perfil do LinkedIn ou do Slack, ou definidas por você na página dela. Nunca faz suposições.
-- Só atualiza se a informação for mais recente do que a última alteração do contato no Salesforce. Uma edição feita por lá tem prioridade.
-- Só altera campos diferentes e nunca os deixa em branco. Nunca altera o endereço de e-mail nem a conta.
+- Apenas dados escritos pela própria pessoa, como no perfil do LinkedIn ou Slack, ou que você adicionou à página dela. Nunca algo presumido.
+- Apenas quando o dado é mais recente do que a última alteração do contato no Salesforce. Uma edição feita por lá prevalece.
+- Apenas campos diferentes e nunca um campo vazio. Ela nunca altera o endereço de e-mail nem a conta.
 - Cada alteração aparece como uma linha com data na página da pessoa.
 
-Escolha **Desativar** para interromper. Uma conexão compartilhada pelo seu Fleet só permite leitura.
+Clique em **Desativar** para interromper. Uma conexão compartilhada pelo seu Fleet só permite leitura.
 
 ## Remover a conexão
 
-- No painel: **Conexões**, abra o Salesforce, selecione **Detalhes** e depois **Desconectar**. O que já foi importado continua na Machine.
-- Em uma Machine hospedada, **Desconectar ↗** abre sua página de configuração. Selecione **Remover** ao lado do Salesforce.
+- No painel: **Conexões**, abra o Salesforce, acesse **Detalhes** e clique em **Desconectar**. O que já foi importado continua lá.
+- Em uma Machine hospedada, **Desconectar ↗** abre sua página de configuração: clique em **Remover** ao lado do Salesforce.
 
 ## Revogar o acesso no Salesforce
 
-No Salesforce, abra suas configurações pessoais e acesse Connected Apps OAuth Usage. Você também pode pedir ao administrador para revogar o acesso da The Machine. Depois disso, ela não poderá mais ler nem alterar nada.
+No Salesforce, abra suas configurações pessoais e acesse Connected Apps OAuth Usage, ou peça ajuda à pessoa que administra sua conta, e revogue a autorização da The Machine. Ela não poderá mais ler nem alterar nada.

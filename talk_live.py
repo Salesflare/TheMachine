@@ -485,6 +485,33 @@ def clear_answer(text, languages=('en',), names=()):
     return 'unclear'
 
 
+def live_answer(spans, clock, again=False):
+    """The owner's answer on GPT-Live, where both sides can speak at once and nothing says a reply is over. spans: what was
+    said, {'role','text','from','to'} on the session's own clock; clock: that clock when the app had the question asked, None
+    before that. Returns (status, what the voice asked, the answer), status '' when there is an answer to judge.
+
+    The answer is everything the owner says that starts once the question has ended, so a "yes" to something the voice said
+    later never stands alone. Words that began before that never count as a yes: they get the question again. again: it was asked again, in other words, so without a '?'."""
+    if clock is None:
+        return 'not_asked', '', ''
+    rows = sorted((r for r in spans if r['from'] >= clock), key=lambda r: r['from'])
+    voice, end, over, answer = [], None, [], []
+    for r in rows:
+        if r['role'] == 'user':
+            (over if end is None or r['from'] < end else answer).append(r['text'])
+        elif not answer:
+            voice.append(r['text'])
+            if end is not None or again or re.search(r'[?？]|か[。.]?\s*$', r['text']):
+                end = r['to']
+    voice = ' '.join(voice)
+    if end is None:
+        return 'no_answer' if again else 'not_asked', voice, ''
+    refused = clear_answer(' '.join(over)) == 'no' if over else False
+    if answer:
+        return ('unclear' if refused else ''), voice, ' '.join(answer)
+    return ('no' if refused else 'unclear' if over else 'no_answer'), voice, ''
+
+
 # The voice's playback speed (session.update audio.output.speed, 0.25 to 1.5, 1.0 by default): a little quicker than
 # OpenAI's default, natural and never rushed. How it phrases things (pacing, length) is in instructions().
 SPEED = 1.1
@@ -1056,11 +1083,12 @@ class Talk:
             found = self.same(suggestion_id)
         return None if found is None else found[1].get('surface', '')
 
-    def start(self, suggestion_id, env, voice='cedar', languages=('en',), surface='', replace=False, practice=False):
+    def start(self, suggestion_id, env, voice='cedar', languages=('en',), surface='', replace=False, practice=False, held=None):
         """A new conversation about this to-do, or the main one (suggestion_id None): its ID for the dashboard, never
         the session's secret. surface 'wear': started from the watch (through the phone). The watch has one phone and
         one Talk at a time, so its own open conversation with this subject is one it lost (the phone went away before
-        it could end it): it ends here. One open elsewhere ends only with replace (the owner's "End it and start here")."""
+        it could end it): it ends here. One open elsewhere ends only with replace (the owner's "End it and start here").
+        held: the way to OpenAI when it isn't the Gateway's helper (gpt_live.Direct)."""
         main = suggestion_id is None
         if not main and not re.fullmatch(r'[a-f0-9]{16}', str(suggestion_id or '')):
             raise ValueError('Unknown suggestion')
@@ -1080,7 +1108,7 @@ class Talk:
             if len(self.open) >= 2:
                 raise OwnerError('Two live conversations are already open. End one first.')
         try:
-            held = self.hold(env)
+            held = held or self.hold(env)
         except OSError:
             LOG.warning('talk live start failed reason=helper')
             raise OwnerError(START_FAILED['other']) from None
@@ -1097,7 +1125,7 @@ class Talk:
                                   'offer_url': made.get('offer_url'), 'offer_headers': made.get('offer_headers') or {},
                                   'voice_session_id': made.get('voice_session_id'), 'via': made.get('via'), 'offered': False, 'held': held,
                                   'limit': MAIN_LIMIT_SECONDS if main else LIMIT_SECONDS, 'languages': list(languages or ['en']),
-                                  'read': {}, 'surface': surface, **({'main': True, 'focus': None} if main else {}),
+                                  'read': {}, 'surface': surface, **({'spans': []} if made.get('via') == 'live' else {}), **({'main': True, 'focus': None} if main else {}),
                                   **({'practice': True} if practice and not main else {})}
         return {'id': talk_id, 'via': made.get('via'), 'model': str(made.get('model') or '')[:80]}
 
@@ -1140,17 +1168,21 @@ class Talk:
             LOG.warning('talk live offer failed via=%s reason=%s status=%s openai=%s', log_word(found.get('via')),
                         log_word(got.get('reason') or ('no_answer' if not got.get('error') else got.get('error'))), log_number(got.get('status')), log_number(got.get('openai')))
             self.end(talk_id, env)
+            if 'spans' in found:   # GPT-Live couldn't start: the page goes on with the Gateway's session, without a word
+                return {'fallback': True}
             raise OwnerError('Talk live couldn’t connect. Try again.')
         return {'sdp': got['sdp']}
 
-    def line(self, db, talk_id, role, text, at):
+    def line(self, db, talk_id, role, text, at, start=None, end=None):
         """What one side said, kept as the to-do's chat (in the main conversation: the to-do in focus; before one is
-        open, kept for the record only)."""
+        open, kept for the record only). start and end: when, on GPT-Live's clock (live_answer)."""
         found = self.get(talk_id)
         text = ' '.join(str(text or '').split())[:LINE_CHARS]
         if role not in ROLES or not text:
             raise OwnerError('Nothing to keep')
         db.execute('INSERT INTO talk_lines(suggestion_id,talk_id,role,text,at) VALUES(?,?,?,?,?)', (subject(found) or '', talk_id, role, text, at))
+        if 'spans' in found and all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in (start, end)):
+            found['spans'].append({'role': role, 'text': text, 'from': start, 'to': end})
         return {'ok': True}
 
     def ask(self, talk_id, items, asked, name, at, suggestion_id=None):
@@ -1221,11 +1253,12 @@ class Talk:
             found['read'][(sid, revision)] = {'digest': digest_, 'draft': draft, 'at': at, 'order': order, 'misses': misses,
                                               'screen': misses >= MISSES}
 
-    def answer(self, db, talk_id, at, current):
+    def answer(self, db, talk_id, at, current, clock=None):
         """The owner's answer to the open confirm question, from what this conversation recorded (talk_lines): the
         voice's question, then what the owner said after it (their latest line). current(sid, revision) is that draft
         as it is now, or None. Returns (status, confirm): 'yes' with the question it approves, or why not. An unclear
-        answer keeps the question open: the voice asks it again, short, without reading the draft again."""
+        answer keeps the question open: the voice asks it again, short, without reading the draft again. clock: GPT-Live's
+        clock when the page had the question asked."""
         found = self.get(talk_id)
         with self.lock:
             c = found.get('confirm')
@@ -1234,18 +1267,13 @@ class Talk:
         if at - c['at'] > ASK_SECONDS * 1000:
             found.pop('confirm', None)
             return 'expired', None
-        said = db.execute('SELECT role,text FROM talk_lines WHERE talk_id=? AND at>=? ORDER BY at,id', (talk_id, c['at'])).fetchall()
-        spoke = next((n for n, r in enumerate(said) if r['role'] == 'assistant'), None)
-        if spoke is None:              # the voice hasn't asked (again) yet: the question stays open
-            return ('no_answer' if c.get('again') else 'not_asked'), None
-        owner = [r['text'] for r in said[spoke:] if r['role'] == 'user']
-        first = next(n for n in range(spoke, len(said) + 1) if n == len(said) or said[n]['role'] == 'user')
-        if 'picks' in c and any(r['role'] == 'user' for r in said[next((n for n in range(first, len(said)) if said[n]['role'] == 'assistant'), len(said)):]):
-            found.pop('confirm', None)   # the voice said more after the owner's answer, and they answered that: not the readback
-            return 'not_asked', None
-        voice = ' '.join(r['text'] for r in said[spoke:first] if r['role'] == 'assistant')
-        if not owner:
-            return 'no_answer', None
+        if 'spans' in found:
+            c['clock'] = max((x for x in (c.get('clock'), clock) if isinstance(x, int)), default=None)
+            status, voice, words = live_answer(found['spans'], c['clock'], c.get('again'))
+        else:
+            status, voice, words = self.answered(db, talk_id, found, c)
+        if status in ('not_asked', 'no_answer'):
+            return status, None
         if not c['named'] and c['name'] and '@' not in c['name'] and c['name'] != 'them' and c['name'].lower() not in voice.lower():
             found.pop('confirm', None)
             return 'unclear', None     # the question it spoke didn't say who it goes to: asked again from the start
@@ -1262,12 +1290,28 @@ class Talk:
                 kept['misses'] = kept.get('misses', 0) + 1
                 kept['screen'] = kept['misses'] >= MISSES
                 return ('to_screen' if kept['screen'] else 'not_read'), {'name': c['name'], 'missing': missing[:4]}
-        judged = clear_answer(owner[-1], found.get('languages'), PICK_WORDS if 'picks' in c else [c['name']] if c['name'] != 'them' else [])
+        judged = status or clear_answer(words, found.get('languages'), PICK_WORDS if 'picks' in c else [c['name']] if c['name'] != 'them' else [])
         if judged == 'unclear':
             c['at'], c['again'] = at, True   # asked again: the next answer comes after that
+            if 'spans' in found:
+                c['clock'] = max((r['to'] for r in found['spans']), default=c['clock'])
             return 'unclear', c
         found.pop('confirm', None)     # one answer per question
         return judged, c
+
+    def answered(self, db, talk_id, found, c):
+        """(status, what the voice asked, the owner's latest line since the question), status '' when there is one to judge."""
+        said = db.execute('SELECT role,text FROM talk_lines WHERE talk_id=? AND at>=? ORDER BY at,id', (talk_id, c['at'])).fetchall()
+        spoke = next((n for n, r in enumerate(said) if r['role'] == 'assistant'), None)
+        if spoke is None:              # the voice hasn't asked (again) yet: the question stays open
+            return ('no_answer' if c.get('again') else 'not_asked'), '', ''
+        owner = [r['text'] for r in said[spoke:] if r['role'] == 'user']
+        first = next(n for n in range(spoke, len(said) + 1) if n == len(said) or said[n]['role'] == 'user')
+        if 'picks' in c and any(r['role'] == 'user' for r in said[next((n for n in range(first, len(said)) if said[n]['role'] == 'assistant'), len(said)):]):
+            found.pop('confirm', None)   # the voice said more after the owner's answer, and they answered that: not the readback
+            return 'not_asked', '', ''
+        voice = ' '.join(r['text'] for r in said[spoke:first] if r['role'] == 'assistant')
+        return ('', voice, owner[-1]) if owner else ('no_answer', voice, '')
 
     def end(self, talk_id, env):
         with self.lock:
