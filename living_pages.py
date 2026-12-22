@@ -177,6 +177,8 @@ def say(app, node, request, waited=False):
         ops, cannot = shape.ask(run, page, request, told)
     except shape.Refused:
         raise OwnerError('That didn’t work, so nothing changed.') from None
+    if cannot and cannot.get('why') == 'brand' and str(cannot.get('what') or '-').casefold() not in request.casefold():
+        cannot = None if ops else dict(why='data')  # no brand they named
     filled, missed, known = [], False, shape.name_words((), [*request.split()[1:], *brands(told)])
     for op in ops:
         if op.get('find'):

@@ -282,6 +282,10 @@ class Living(unittest.TestCase):
         messages, _ = living_pages.evidence(self.app, dict(find='my meetings next week', terms=[], **{'from': ['calendar']}))
         self.assertEqual({m['title']: m['sender'] for m in messages}, {f'Call {i}': f'Guest {i}' for i in range(30)})
 
+    def test_a_brand_they_did_not_name_is_never_said_to_be_missing(self):
+        got = self.say(self.new(), 'my words', dict(ops=[dict(op='add', type='text', text='Mine')], cannot=dict(why='brand', what='The request is not followed.')))
+        self.assertEqual((len(got['done']), got['cannot']), (1, None))
+
     def test_what_is_said_after_nothing_was_found_goes_on_with_it(self):
         node = self.new()
         self.say(node, 'customers who complained', dict(ops=[FIND]))
