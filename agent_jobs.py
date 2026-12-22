@@ -56,7 +56,7 @@ import urllib.parse
 import error_feed
 import i18n
 import timeutil
-from machine import names, todo_kinds, todo_states
+from machine import key_files, names, todo_kinds, todo_states
 from machine.owner_error import OwnerError
 from machine.kinds import TO_PERSON
 from machine.prompts.email import SIGN_OFF
@@ -495,9 +495,16 @@ class Local:
 
 
 class LocalClaude(Local):
+    def __init__(self, command, config_dir=None, deny=()):
+        super().__init__(command, config_dir)
+        self.deny = list(deny)
+
     def argv(self, job, resume):
-        # The owner's own settings decide permissions, plugins and MCP servers: no --permission-mode, no --bare.
-        return [self.command, '-p', '--output-format', 'stream-json', '--verbose', *(['--resume', resume] if resume else [])]
+        # The owner's own settings decide permissions, plugins and MCP servers: no --permission-mode, no --bare. Only the
+        # key files no AI run reads come on top (key_files.claude_deny, empty unless block_key_files).
+        return [self.command, '-p', '--output-format', 'stream-json', '--verbose',
+                *(['--settings', json.dumps({'permissions': {'deny': self.deny}})] if self.deny else []),
+                *(['--resume', resume] if resume else [])]
 
     @staticmethod
     def event(event, state):
@@ -640,9 +647,10 @@ class BackgroundClaude:
     supported way to read session state, and reads the result from the session's transcript."""
     POLL = 3
 
-    def __init__(self, command, config_dir=None):
+    def __init__(self, command, config_dir=None, deny=()):
         self.command = command
         self.config_dir = config_dir
+        self.settings = json.dumps({**json.loads(RC_ON), **({'permissions': {'deny': list(deny)}} if deny else {})})
 
     def agents(self):
         out = subprocess.run([self.command, 'agents', '--json', '--all'], capture_output=True, text=True, timeout=30,
@@ -663,7 +671,7 @@ class BackgroundClaude:
         name = job_name(job)
         # Remote Control on for this session (the owner's `disableRemoteControl` still wins): it is what puts the session
         # in claude.ai/code and the Claude apps, where the owner reads it and keeps talking to it.
-        argv = [self.command, *(['--resume', resume] if resume else []), '--bg', '--settings', RC_ON, *([] if resume else ['--name', name]), '--', prompt]
+        argv = [self.command, *(['--resume', resume] if resume else []), '--bg', '--settings', self.settings, *([] if resume else ['--name', name]), '--', prompt]
         started = time.time()
         out = subprocess.run(argv, cwd=folder, capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL,
                              env=run_env(self.config_dir))
@@ -1988,7 +1996,8 @@ class AgentJobs:
             # or when the config says `"background": false` / `"app_server": false`.
             if row['tool'] == 'claude':
                 home = own.get('config_dir') if isinstance(own.get('config_dir'), str) else None
-                return BackgroundClaude(command, home) if own.get('background', True) is not False else LocalClaude(command, home)
+                deny = key_files.claude_deny(self.config)
+                return (BackgroundClaude if own.get('background', True) is not False else LocalClaude)(command, home, deny)
             server = None if own.get('command') else desktop_codex()
             if own.get('app_server', True) is False:
                 return LocalCodex(command, bool(shutil.which('git')))
@@ -2062,7 +2071,8 @@ class AgentJobs:
         except (Untrusted, NoAppServer) as why:
             LOG.info('agent job fallback=%s', type(why).__name__)
             command = runner.command
-            plain = LocalClaude(command, getattr(runner, 'config_dir', None)) if isinstance(why, Untrusted) else LocalCodex(command, bool(shutil.which('git')))
+            plain = (LocalClaude(command, getattr(runner, 'config_dir', None), key_files.claude_deny(self.config)) if isinstance(why, Untrusted)
+                     else LocalCodex(command, bool(shutil.which('git'))))
             with self.connect() as db:
                 db.execute('UPDATE agent_jobs SET url=NULL WHERE id=?', (job_id,))
             return plain.run(self.named(row), prompt, resume, self.work(job_id), transcript, self.timeout, on_progress,

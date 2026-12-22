@@ -510,7 +510,7 @@ def _const_strings(node):
 def _is_t(node):
     import ast
     return isinstance(node, ast.Call) and (isinstance(node.func, ast.Name) and node.func.id == 't'
-                                           or isinstance(node.func, ast.Attribute) and node.func.attr == 't')
+                                           or isinstance(node.func, ast.Attribute) and node.func.attr in ('t', 't_everywhere'))
 
 
 def _owner_error(node):

@@ -531,30 +531,40 @@ def of_cards(db, config, cards):
 def sweep(db, config, accounts, settled=None):
     """Photos of messages that are gone, and of connections that were removed, go; kept files follow message protection
     (sealed in place once it is on, opened again once it is off). accounts: the ids of this Machine's WhatsApp connections.
-    settled: a photo noted after it may still wait for its sync to store its message, so it stays."""
-    ids = list(accounts)
-    gone = [r[0] for r in db.execute(
-        'SELECT p.id FROM whatsapp_photos p WHERE p.account_id NOT IN (SELECT value FROM json_each(?)) '
-        "OR (NOT EXISTS(SELECT 1 FROM events e WHERE e.account_id=p.account_id AND e.source_id=p.source_id AND e.deleted=0) "
-        "AND (p.status<>'waiting' OR p.created_at<?))", (json.dumps(ids), settled or '9999'))]
+    settled: a photo noted after it may still wait for its sync to store its message, so it stays.
+    It runs every few seconds and almost always finds nothing, so it looks without the write lock, the folder and its
+    files included, and takes the lock only for what it found, looking again under it."""
+    stale = ('p.account_id NOT IN (SELECT value FROM json_each(?)) '
+             'OR (NOT EXISTS(SELECT 1 FROM events e WHERE e.account_id=p.account_id AND e.source_id=p.source_id AND e.deleted=0) '
+             "AND (p.status<>'waiting' OR p.created_at<?))")
+    left = 'account_id NOT IN (SELECT value FROM json_each(?)) OR at<?'
+    ids = json.dumps(list(accounts))
+    # left-out marks (suppress) of removed connections, and those past the sync's reread window (left_out_days)
+    marks = (ids, (dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(days=left_out_days(config))).isoformat())
+    portable.drop_strays(folder(config), {r[0] for r in db.execute('SELECT id FROM whatsapp_photos').fetchall()})  # rows that went without their file
+    key = getattr(db, 'sealer', None)
+
+    def unlike():
+        """The kept files that don't follow message protection as it is now, and whether it is on."""
+        protected = message_seal.is_protected(db)
+        paths = [folder(config) / r[0] for r in db.execute("SELECT id FROM whatsapp_photos WHERE status IN ('kept','read','unread')").fetchall()]
+        return [p for p in paths if message_seal.is_sealed_file(p) != protected and p.exists()], protected
+    files = unlike()[0] if key else []
+    if not (files or db.execute(f'SELECT 1 FROM whatsapp_photos p WHERE {stale} LIMIT 1', (ids, settled or '9999')).fetchall()
+            or db.execute(f'SELECT 1 FROM whatsapp_media_left_out WHERE {left} LIMIT 1', marks).fetchall()):
+        return 0
+    if not db.in_transaction:
+        db.execute('BEGIN IMMEDIATE')
+    gone = [r[0] for r in db.execute(f'SELECT p.id FROM whatsapp_photos p WHERE {stale}', (ids, settled or '9999')).fetchall()]
     for photo in gone:
         db.execute('DELETE FROM whatsapp_photos WHERE id=?', (photo,))
         (folder(config) / photo).unlink(missing_ok=True)
-    portable.drop_strays(folder(config), {r[0] for r in db.execute('SELECT id FROM whatsapp_photos')})  # rows that went without their file
-    # left-out marks (suppress) of removed connections, and those past the sync's reread window (left_out_days)
-    db.execute('DELETE FROM whatsapp_media_left_out WHERE account_id NOT IN (SELECT value FROM json_each(?)) OR at<?',
-               (json.dumps(ids), (dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(days=left_out_days(config))).isoformat()))
-    key = getattr(db, 'sealer', None)
-    seal = key if key and message_seal.is_protected(db) else None
-    if key:
-        for (photo,) in db.execute("SELECT id FROM whatsapp_photos WHERE status IN ('kept','read','unread')").fetchall():
-            path = folder(config) / photo
+    db.execute(f'DELETE FROM whatsapp_media_left_out WHERE {left}', marks)
+    if files:
+        files, protected = unlike()
+        for path in files:
             try:
-                sealed = message_seal.is_sealed_file(path)
-                if seal and not sealed:
-                    mail_attachments._write(path, seal.seal_bytes(path.read_bytes()), scrub=True)
-                elif sealed and not seal:
-                    mail_attachments._write(path, key.open_bytes(path.read_bytes()))
+                mail_attachments._write(path, (key.seal_bytes if protected else key.open_bytes)(path.read_bytes()), scrub=protected)
             except (OSError, message_seal.SealError):
                 pass
     return len(gone)

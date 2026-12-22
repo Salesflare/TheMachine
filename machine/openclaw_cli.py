@@ -1,7 +1,7 @@
 """How many heavy children The Machine runs at once, and which go first.
 
-Each `openclaw` command loads all of OpenClaw: about 520 MB including the launcher, main process, and the directory
-watch and read-only SQLite workers. A hosted 4 GB Machine gives this service a 900 MB memory ceiling. Even one command
+Each `openclaw` command loads all of OpenClaw: up to about 370 MB on Linux (520 without child_oom.SMALL_YOUNG)
+including the launcher, main process, and the directory watch and read-only SQLite workers. A hosted 4 GB Machine gives this service a 900 MB memory ceiling. Even one command
 alongside a graph rebuild or Shared Graph collect can put the service over that ceiling. On Linux these children raise
 their own OOM score so the kernel prefers killing them to killing the server.
 

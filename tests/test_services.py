@@ -174,11 +174,11 @@ BEFORE = {
                            'salesforce': 'customers'},
     'onboarding.GRANT_SERVICES': {'google': ('gmail', 'calendar'), 'microsoft': ('outlook', 'outlook_calendar'), 'zoom': ('zoom',),
                                   'stripe': ('stripe',), 'slack': ('slack',), 'google_meet': ('google_meet',), 'google_tasks': ('google_tasks',), 'salesforce': ('salesforce',)},
-    'meet.VIDEO': {'zoom': 'Zoom', 'meet': 'Google Meet', 'teams': 'Teams'},
-    'meet.VIDEO_LINKS': {'zoom': ('zoom.us/',), 'meet': ('meet.google.com/',), 'teams': ('teams.microsoft.com/', 'teams.live.com/')},
+    'machine.meetings.video_links.VIDEO': {'zoom': 'Zoom', 'meet': 'Google Meet', 'teams': 'Teams'},
+    'machine.meetings.video_links.VIDEO_LINKS': {'zoom': ('zoom.us/',), 'meet': ('meet.google.com/',), 'teams': ('teams.microsoft.com/', 'teams.live.com/')},
 }
 # dicts whose order the code reads: meet.video_habit gives a tie to the first video service
-ORDERED = {'meet.VIDEO': ['zoom', 'meet', 'teams'], 'meet.VIDEO_LINKS': ['zoom', 'meet', 'teams']}
+ORDERED = {'machine.meetings.video_links.VIDEO': ['zoom', 'meet', 'teams'], 'machine.meetings.video_links.VIDEO_LINKS': ['zoom', 'meet', 'teams']}
 
 
 # The dashboard's maps machine/services.py replaced, as they were in its scripts, with the names settled as above

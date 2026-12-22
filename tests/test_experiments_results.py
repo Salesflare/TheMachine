@@ -3,6 +3,7 @@ proposal, on made-up brands: one that worked, one that can't be told, and a goal
 more than its kind of test allows."""
 import datetime as dt
 import json
+import random
 import unittest
 from unittest import mock
 
@@ -13,6 +14,15 @@ from test_experiments_think import Brand
 
 
 class Results(Brand):
+    def setUp(self):
+        super().setUp()
+        # The real lottery falls differently every run, and by design about 1 in 20 looks like an effect by chance alone:
+        # a fixed one here, so a verdict is about the numbers (test_experiments_judge.py tests the real lottery)
+        real, pick = judge.draw, random.Random(1)
+        fixed = mock.patch.object(judge, 'draw', lambda topics, n, choose=None: real(topics, n, choose or pick.sample))
+        fixed.start()
+        self.addCleanup(fixed.stop)
+
     def save(self, experiments, **args):
         return self.app.goal_action('goal_change', {'op': 'edit', 'id': self.goal, 'text': 'Get named by AI assistants', 'area': 'work', 'experiments': experiments, **args}, True)
 

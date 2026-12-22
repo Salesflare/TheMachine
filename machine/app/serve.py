@@ -38,14 +38,14 @@ class ServeApp:
     def packed_page(self, etag, coding, page):
         """The dashboard page compressed in `coding`, made once per page (its ETag) and coding: the best compression,
         since it goes to every device opening the app. Also its main script and each group of parts that loads later
-        (machine/web/serving.py dashboard_files, one per dashboard_parts.LAZY group): enough kept for all of them in a coding or two, a page or
+        (machine/web/serving.py dashboard_bytes, one per dashboard_parts.LAZY group): enough kept for all of them in a coding or two, a page or
         two, so a fresh page's files are never compressed again (with 6, they pushed each other out on every load)."""
         key = (etag, coding)
         with self._packed_lock:
             if key in self._packed:
                 self._packed[key] = self._packed.pop(key)  # the least recently used goes first
                 return coding, self._packed[key]
-        data = compress_body(page.encode(), coding, best=True)
+        data = compress_body(page, coding, best=True)
         with self._packed_lock:
             self._packed[key] = data
             while len(self._packed) > PACKED_KEEP:
