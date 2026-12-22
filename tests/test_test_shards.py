@@ -273,7 +273,9 @@ class Reuse(unittest.TestCase):
         self.assertIsNone(self.reuse())
 
     def test_a_change_to_how_tests_run_is_always_tested(self):
-        for path in ('.github/workflows/ci.yml', '.github/workflows/new.yml', 'scripts/ci_runs.py', 'scripts/test.py', 'scripts/test_select.py'):
+        # names put together here: the selection takes a whole file name for a use of that file
+        scripts = [f'scripts/{name}.py' for name in ('ci_runs', 'test', 'test_select', 'test_shards', 'test_impact')]
+        for path in ('.github/workflows/ci.yml', '.github/workflows/new.yml', *scripts):
             self.assertIsNone(self.reuse(changed=('machine/app.py', path)), path)
 
     def test_the_command_reuses_nothing_when_anything_goes_wrong(self):
