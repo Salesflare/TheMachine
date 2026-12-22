@@ -1174,6 +1174,8 @@ def main():
             print(response.read().decode())
         return
     if args.command == 'serve':
+        from machine import freed_memory
+        freed_memory.few_pools()  # before any thread starts
         if staged_import.apply_confirmed(args.config, config):  # Settings, Export: Replace with this export, before serving
             config = json.loads(args.config.read_text())
         lock = Path(config['database']).parent / 'service.lock'
