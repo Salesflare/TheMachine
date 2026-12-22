@@ -163,6 +163,14 @@ class RankshiftTests(unittest.TestCase):
         self.assertEqual({s for _, _, s in found}, {.25})
         self.assertEqual({n: {(q, s) for q, _, s in r} for n, r in rivals.items()}, {'Rival One': {('5', .75), ('6', 0)}})  # one never named isn't kept
 
+    def test_the_brands_own_site_only_where_the_project_lists_it(self):
+        self.sync({'goal_experiments': True})
+        self.assertEqual(self.store.checkpoint(ACCOUNT['id'])['sites'], {})
+        self.meta = {'cubes': [*META['cubes'], {'name': 'tracked_terms', 'dimensions': [{'name': 'tracked_terms.term'}, {'name': 'tracked_terms.domain'}]}]}
+        self.terms = [{**t, 'tracked_terms.domain': f'site{t["tracked_terms.id"]}.example'} for t in TERMS]
+        self.sync({'goal_experiments': True})
+        self.assertEqual(self.store.checkpoint(ACCOUNT['id'])['sites'], {'Example Tools': 'site1.example'})
+
     def test_a_later_run_rereads_only_the_last_days(self):
         self.sync()
         self.queries.clear()

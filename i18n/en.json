@@ -186,6 +186,7 @@
  "A new version now installs by itself when you quit the desktop app or leave it alone for a while. Never mid-use.": "A new version now installs by itself when you quit the desktop app or leave it alone for a while. Never mid-use.",
  "A newer decision replaced this action": "A newer decision replaced this action",
  "A newer version is ready.": "A newer version is ready.",
+ "A page that answers these questions gets {} named in AI answers where others are named now.": "A page that answers these questions gets {} named in AI answers where others are named now.",
  "A paragraph that starts with a tab can’t become a list item here. Change it in the doc itself": "A paragraph that starts with a tab can’t become a list item here. Change it in the doc itself",
  "A passkey was added on your computer, for connecting AIs to your Machine. Not you? Run: assistant passkey reset": "A passkey was added on your computer, for connecting AIs to your Machine. Not you? Run: assistant passkey reset",
  "A payment was disputed": "A payment was disputed",
@@ -3182,6 +3183,7 @@
  "It couldn’t be turned on. Your Machine tries again by itself.": "It couldn’t be turned on. Your Machine tries again by itself.",
  "It couldn’t start today.": "It couldn’t start today.",
  "It ends before it starts.": "It ends before it starts.",
+ "It ends early when the topics with a new page clearly drop against the others.": "It ends early when the topics with a new page clearly drop against the others.",
  "It failed and has not started again since, so what it does is not running.": "It failed and has not started again since, so what it does is not running.",
  "It failed several times in a row, so this computer stopped trying. It stays off until it is started again.": "It failed several times in a row, so this computer stopped trying. It stays off until it is started again.",
  "It finished without a result.": "It finished without a result.",
@@ -4832,6 +4834,7 @@
  "One click from ChatGPT’s plugins.": "One click from ChatGPT’s plugins.",
  "One click from Claude’s directory, with its skills.": "One click from Claude’s directory, with its skills.",
  "One click from Claude’s directory.": "One click from Claude’s directory.",
+ "One look, after {} days. The first {} days don’t count: a page has to be found first.": "One look, after {} days. The first {} days don’t count: a page has to be found first.",
  "One more look on {}": "One more look on {}",
  "One more look with the next check": "One more look with the next check",
  "One more website of {}, like its .io next to its .com. People with an address there join it.": "One more website of {}, like its .io next to its .com. People with an address there join it.",
@@ -4863,6 +4866,7 @@
  "Only a ready email draft can be changed from here. Open the to-do in The Machine.": "Only a ready email draft can be changed from here. Open the to-do in The Machine.",
  "Only a real owner-approved email can use the email transport": "Only a real owner-approved email can use the email transport",
  "Only a reply in an existing thread can be snoozed after sending": "Only a reply in an existing thread can be snoozed after sending",
+ "Only a rise of about {} points or more shows. Being named more isn’t the same as more customers.": "Only a rise of about {} points or more shows. Being named more isn’t the same as more customers.",
  "Only a routine that runs when something happens has a daily limit": "Only a routine that runs when something happens has a daily limit",
  "Only a to-do that waits for the owner can be started. Open it in The Machine.": "Only a to-do that waits for the owner can be started. Open it in The Machine.",
  "Only about": "Only about",
@@ -8166,6 +8170,7 @@
  "This is not a merge proposal": "This is not a merge proposal",
  "This is not an export of The Machine, or it is damaged": "This is not an export of The Machine, or it is damaged",
  "This is taking longer than it should. Try again.": "This is taking longer than it should. Try again.",
+ "This is the smaller test: it can show that these topics rose more than the others and than competitors, not that the pages caused it.": "This is the smaller test: it can show that these topics rose more than the others and than competitors, not that the pages caused it.",
  "This isn’t {}. It came from {}, not {}.": "This isn’t {}. It came from {}, not {}.",
  "This item is already done": "This item is already done",
  "This job has no session to continue. Hand it off again instead.": "This job has no session to continue. Hand it off again instead.",
@@ -10725,6 +10730,10 @@
  "{} pages": {
   "one": "{} page",
   "other": "{} pages"
+ },
+ "{} pages to get named by AI": {
+  "one": "{} page to get named by AI",
+  "other": "{} pages to get named by AI"
  },
  "{} pages, {} kept as you edited them": "{} pages, {} kept as you edited them",
  "{} passkeys": {

@@ -747,6 +747,23 @@ is one sealed row (`experiments`) and one to-do.
   (`todo_kinds.hands_off`), and so is every write of its words, evidence, draft or result by a review, a run or a
   connected AI. Under those guards the database itself refuses such a write (`ledger.TRIGGERS`). This holds for these
   to-dos only.
+- Thinking one up (`think.py`), at most weekly per goal and only when its words or the numbers changed: whether the goal
+  is about being named in AI answers, which topics leave room (competitors named, the brand hardly), and whether a test
+  over them can tell anything (`judge.feasible`, on the brand's own history). Only then are topics drawn by lot and a
+  page written for each, from the brand's own public pages, and a second turn checks its claims against them. Every
+  turn has no tools; plain code picks what it reads and checks its answer. A goal has a weekly token budget (120,000
+  unless changed) on top of the Machine's own limits. No proposal leaves a reason on the goal: nothing connected counts
+  it, too little history, too few topics (with the questions worth tracking first), or nothing to go on. What a look
+  used is kept before its proposal is made, so a refused one counts too and waits for the next week.
+- The brand's own site (`think.site`) is the one the service has for it, else the domain of the owner's mail in that same
+  company that is named after the brand, else the one the goal names. Without one, or with several brands and none named
+  in the goal, no page is written and the goal asks for it. Drafts hold no HTML and link only to that site.
+- One of the brand's pages is improved only when AI answers cite it for that topic alone, and never the home page. Any
+  other topic gets a new page. A topic without enough history is neither drawn nor compared with.
+- A proposal set aside with Not needed doesn't come back (`think.same_again`) until the goal is worded differently, the
+  brand's share on its questions moved ten points, or a quarter as many new questions came in.
+- With too few topics but competitors and a past to compare with, it proposes the smaller test, which can say the changed
+  topics rose more, never that the pages caused it.
 - Pause: nothing new can start, what runs is still measured. Stop, or the goal done or removed: all of it ends. Mark
   done or Not needed on a proposal withdraws it in that same moment, never starts it. So do two weeks, turning the
   feature off, and putting a backup or another computer's data in place.

@@ -27,6 +27,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import threading
 
 import chat_model
 from i18n import t
@@ -39,6 +40,8 @@ CLEAR_ENV = ('ANTHROPIC_API_KEY', 'ANTHROPIC_API_KEY_OLD', 'ANTHROPIC_API_TOKEN'
              'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_OAUTH_REFRESH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN',
              'CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_FOUNDRY',
              'CLAUDE_CODE_USE_VERTEX', 'MAX_THINKING_TOKENS')
+# Nothing but the message: no system prompt of its own, MCP servers, commands, saved session or settings files
+ALONE = ('--system-prompt', SYSTEM, '--strict-mcp-config', '--disable-slash-commands', '--no-session-persistence', '--setting-sources', '')
 # OpenClaw's thinking levels as Claude Code's effort
 EFFORT = {'off': 'low', 'minimal': 'low', 'low': 'low', 'medium': 'medium', 'adaptive': 'medium', 'high': 'high',
           'xhigh': 'xhigh', 'max': 'max', 'ultra': 'max'}
@@ -134,8 +137,7 @@ def _call(config, text, model, how, thinking, timeout, call, hand_on=True):
     claude = binary(config)
     if not claude:
         raise Failed(t('Claude Code is not installed.'))
-    args = [str(claude), '-p', '--model', model.split('/', 1)[-1], *how, '--system-prompt', SYSTEM, '--strict-mcp-config',
-            '--disable-slash-commands', '--no-session-persistence', '--setting-sources', '']
+    args = [str(claude), '-p', '--model', model.split('/', 1)[-1], *how, *ALONE]
     if EFFORT.get(thinking):
         args += ['--effort', EFFORT[thinking]]
     with tempfile.TemporaryDirectory(prefix='claude-turn-') as folder:
@@ -143,6 +145,68 @@ def _call(config, text, model, how, thinking, timeout, call, hand_on=True):
             return (call or subprocess.run)(args, input=text, capture_output=True, text=True, timeout=timeout, env=env(hand_on), cwd=folder)
         except OSError:
             raise Failed(t('Claude Code could not be started.')) from None
+
+
+class HasTools(Failed):
+    """Claude Code said it has tools in a turn that must have none: stopped, and its answer not used."""
+
+
+def without_tools(config, text, model, timeout=90, start=None):
+    """run(), for text that may try to talk the model into something. The command line leaves it no tools and no
+    MCP servers (--tools '' and --strict-mcp-config without a config), nor settings or hooks. A second lock: its init line, before it
+    asks the model, has to say so too, or it is stopped. Raises HasTools, Failed and
+    subprocess.TimeoutExpired."""
+    claude = binary(config)
+    if not claude:
+        raise Failed(t('Claude Code is not installed.'))
+    args = [str(claude), '-p', '--model', model.split('/', 1)[-1], '--output-format', 'stream-json', '--verbose', '--tools', '', *ALONE]
+    with tempfile.TemporaryDirectory(prefix='claude-turn-') as folder:
+        try:
+            proc = (start or subprocess.Popen)(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env(), cwd=folder)
+        except OSError:
+            raise Failed(t('Claude Code could not be started.')) from None
+        late, timer = threading.Event(), None
+        try:
+            timer = threading.Timer(timeout, lambda: (late.set(), proc.kill()))
+            timer.start()
+            threading.Thread(target=_say, args=(proc.stdin, text), daemon=True).start()
+            clear, answer, error = False, '', ''
+            for line in proc.stdout:
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(row, dict):
+                    continue
+                if row.get('type') == 'system' and row.get('subtype') == 'init':
+                    if row.get('tools') != [] or row.get('mcp_servers') != []:
+                        raise HasTools('tools')
+                    clear = True
+                elif not clear and row.get('type') in ('assistant', 'result'):
+                    raise HasTools('unsaid')  # it never said: no proof
+                elif row.get('type') == 'result' and isinstance(row.get('result'), str):
+                    answer, error = ('', row['result']) if row.get('is_error') else (row['result'].strip(), '')
+            proc.wait()
+        finally:
+            if timer:
+                timer.cancel()
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+            proc.stdout.close()
+        if late.is_set():
+            raise subprocess.TimeoutExpired(args[:1], timeout)
+    if not answer:
+        raise Failed(error or 'Claude Code gave an empty answer.')
+    return answer
+
+
+def _say(pipe, text):
+    try:
+        pipe.write(text)
+        pipe.close()
+    except (OSError, ValueError):
+        pass  # it ended first
 
 
 def search(config, text, model, timeout=90, call=None):

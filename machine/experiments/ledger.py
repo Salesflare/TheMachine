@@ -150,6 +150,37 @@ def option(goal):
     return json.loads(goal['experiments']) if 'experiments' in goal.keys() and goal['experiments'] else None
 
 
+def looks(db):
+    """The active goals with experiments on and nothing waiting or running: [(goal, option)], the one longest not looked at
+    first."""
+    if not has(db) or not goals.has_column(db, 'experiments'):
+        return []
+    out = [(dict(g), option(g)) for g in db.execute("SELECT * FROM goals WHERE status='active' AND experiments IS NOT NULL")
+           if not db.execute('SELECT 1 FROM experiments WHERE goal_id=? AND state IN (?,?)', (g['id'], READY, RUNNING)).fetchone()]
+    return sorted((x for x in out if x[1]['state'] == 'on'), key=lambda x: x[1].get('looked') or '')
+
+
+def note(db, goal_id, **facts):
+    """What a look at the goal found (`why` no proposal, when it `looked`, what it had `seen`, the tokens it `used`), kept
+    with the owner's choice. Nothing when they turned it off meanwhile."""
+    row = db.execute('SELECT * FROM goals WHERE id=?', (goal_id,)).fetchone()
+    now = option(row) if row else None
+    if now:
+        goals.save_experiments(db, goal_id, {**now, **facts})
+
+
+def earlier(db, measures):
+    """[(topic, result)] of the topics earlier experiments on this changed."""
+    rows = db.execute("SELECT design,result FROM experiments WHERE measures=? AND approved_at IS NOT NULL", (measures,)).fetchall()
+    return [(page['topic'], (json.loads(r['result']) if r['result'] else {}).get('result')) for r in rows for page in json.loads(r['design'])['change']]
+
+
+def set_aside(db, goal_id):
+    """The goal's newest proposal when the owner set it aside (Not needed), else None."""
+    row = db.execute('SELECT * FROM experiments WHERE goal_id=? ORDER BY created_at DESC,rowid DESC LIMIT 1', (goal_id,)).fetchone() if has(db) else None
+    return dict(row, design=json.loads(row['design'])) if row and row['state'] == DECLINED else None
+
+
 def change(db, goal_id, op):
     """The owner's choice for a goal: on, pause (nothing new is thought up or approved; what runs is still measured),
     resume, or stop (all of it ends)."""

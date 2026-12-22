@@ -123,6 +123,7 @@ class Source:
             raise helpers.SourceError('trakkr_credential_unavailable')
         self.headers = {'Authorization': 'Bearer ' + secret, 'Accept': 'application/json', 'User-Agent': 'TheMachine/1'}
         self.opener = urllib.request.build_opener(NoRedirect())
+        self.sites = {}  # {brand: its website}, as get-brands gives it
 
     def get(self, path, **params):
         """One GET of one of PATHS. Never another path, host or method."""
@@ -159,6 +160,8 @@ class Source:
         for row in found if isinstance(found, list) else ():
             if isinstance(row, dict) and row.get('active', True) is not False and row.get('id') and text(row.get('name')):
                 out.append((str(row['id']), text(row['name'])))
+                if text(row.get('website')):
+                    self.sites[text(row['name'])] = text(row['website'], 200)
         return out[:BRANDS]
 
     def days(self, brand_id, days):
@@ -325,6 +328,8 @@ def sync(store, config, account, helpers):
                            'occurred_at': last + 'T00:00:00+00:00', 'title': f'{name} AI visibility, last {TREND_DAYS} days',
                            'body': body, 'metadata': {'brand': name, 'from': window, 'to': last, 'source_url': SITE},
                            'deleted': False, 'reviewed': True})
+    if questions.on(config):
+        state['sites'] = source.sites
     names = [name for _, name in brands]
     state.update(through=last, mode='incremental', coverage_complete=True, page_token=None,
                  account_name=names[0] if len(names) == 1 else ', '.join(names[:3]))
