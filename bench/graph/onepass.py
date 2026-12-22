@@ -109,7 +109,34 @@ def fast_addresses():
     return addresses
 
 
+def signature_pairs(db, senders, best, known):
+    """graph.signature_pairs, where every sender is compared with every WhatsApp name. graph.name_match needs the same
+    first name, or one that begins with the other, both of two letters or more: the first two letters always agree, so
+    only the names that share them are compared. The rest is today's."""
+    phones, near, names = {}, {}, {}
+    for identifier in known:
+        if identifier.startswith('wa:') and identifier[3:].isdigit() and len(identifier) >= 12:
+            phones.setdefault(identifier[-9:], []).append(identifier)
+            names[identifier] = words = graph.name_words(best(identifier), identifier)
+            if words and len(words[0]) >= 2:
+                near.setdefault(words[0][:2], []).append(words)
+    wanted = {}
+    for identifier, mails in senders.items():
+        words = graph.name_words(best(identifier), identifier)
+        if words and any(graph.name_match(words, w) for w in near.get(words[0][:2], ())):
+            wanted[identifier] = (words, [e for _, e in sorted(mails, reverse=True)[:graph.SIGNATURE_MAILS]])
+    event_ids, bodies, pairs = sorted({e for _, ids in wanted.values() for e in ids}), {}, []
+    for start in range(0, len(event_ids), 500):
+        chunk = event_ids[start:start + 500]
+        bodies.update({r[0]: r[1] for r in db.execute(f"SELECT id,body FROM events WHERE id IN ({','.join('?' * len(chunk))})", chunk)})
+    for identifier, (words, ids) in sorted(wanted.items()):
+        numbers = {re.sub(r'\D', '', p)[-9:] for e in ids for p in graph.PHONE.findall(graph.own_text(bodies.get(e))) if len(re.sub(r'\D', '', p)) >= 9}
+        pairs += [(identifier, wa) for number in sorted(numbers) for wa in phones.get(number, ()) if graph.name_match(words, names[wa])]
+    return pairs
+
+
 def install():
+    swap(graph.signature_pairs, signature_pairs)
     # The build's process keeps what it reads until it ends: looking for garbage among it finds nothing. No higher peak
     # (measured). Version "today" keeps the collector; profile_build.py --no-gc shows what it alone gives today's code.
     gc.disable()
