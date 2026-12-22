@@ -43,7 +43,15 @@ class WearRoundEdgeTest {
 
     @Test
     @Config(sdk = [34], qualifiers = "w192dp-h192dp-round-watch-night-xhdpi")
+    fun smallWatchNormalTextOpens() = checkOpenings(1f)
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w192dp-h192dp-round-watch-night-xhdpi")
     fun smallWatchLargestText() = check(1.24f)
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w192dp-h192dp-round-watch-night-xhdpi")
+    fun smallWatchLargestTextOpens() = checkOpenings(1.24f)
 
     @Test
     @Config(sdk = [34], qualifiers = "w227dp-h227dp-round-watch-night-xhdpi")
@@ -51,7 +59,15 @@ class WearRoundEdgeTest {
 
     @Test
     @Config(sdk = [34], qualifiers = "w227dp-h227dp-round-watch-night-xhdpi")
+    fun largeWatchNormalTextOpens() = checkOpenings(1f)
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w227dp-h227dp-round-watch-night-xhdpi")
     fun largeWatchLargestText() = check(1.24f)
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w227dp-h227dp-round-watch-night-xhdpi")
+    fun largeWatchLargestTextOpens() = checkOpenings(1.24f)
 
     @Composable
     private fun Home(connected: Boolean = true, listen: ListenState = ListenState.OFF, battery: String? = null, recording: RecordingUiState = RecordingUiState.Idle) = HomeScreen(
@@ -70,7 +86,7 @@ class WearRoundEdgeTest {
     )
 
     @Composable
-    private fun Record(state: RecordingUiState, connected: Boolean = true) = RecordScreen(
+    private fun Record(state: RecordingUiState, connected: Boolean = true, waiting: Boolean = true) = RecordScreen(
         recordingState = state,
         phoneConnected = connected,
         micGranted = true,
@@ -78,7 +94,7 @@ class WearRoundEdgeTest {
         onStartRecording = {},
         onStopRecording = {},
         onDone = {},
-        pending = listOf(PendingRecording("rec1", "2026-12-07T11:02:00Z")),
+        pending = if (waiting) listOf(PendingRecording("rec1", "2026-12-07T11:02:00Z")) else emptyList(),
     )
 
     private val screens: Map<String, @Composable () -> Unit> = mapOf(
@@ -92,6 +108,53 @@ class WearRoundEdgeTest {
         "record" to { Record(RecordingUiState.Idle) },
         "record, no phone" to { Record(RecordingUiState.Idle, connected = false) },
     )
+
+    @Composable
+    private fun Talk(state: LiveTalkUiState) = LiveTalkScreen(
+        state = state,
+        onMuteToggle = {},
+        onEnd = {},
+        onUndo = {},
+        onStartAgain = { _, _, _ -> },
+        onRequestMic = { _, _, _ -> },
+        onDone = {},
+        onTakeOver = { _, _, _ -> },
+    )
+
+    /** What the screens show when they open: the main button of each must be whole, or null when it has none. */
+    private val openings: Map<String, Pair<String?, @Composable () -> Unit>> = mapOf(
+        "home" to ("Add a to-do" to { Home() }),
+        "home, no phone" to ("Add a to-do" to { Home(connected = false) }),
+        "to-dos" to (null to { TodosListScreen(SampleWatchTodos, true, 0) {} }),
+        "to-dos, no phone" to (null to { TodosListScreen(SampleWatchTodos, false, 0) {} }),
+        "to-do" to ("Talk" to { TodoDetailScreen(SampleWatchTodos.todos.first(), true, {}, {}, {}) }),
+        "to-do, no phone" to ("Talk" to { TodoDetailScreen(SampleWatchTodos.todos.first(), false, {}, {}, {}) }),
+        "record" to ("Start recording" to { Record(RecordingUiState.Idle, waiting = false) }),
+        "record, no phone" to ("Start recording" to { Record(RecordingUiState.Idle, connected = false, waiting = false) }),
+        "recording" to ("Pause" to { Record(RecordingUiState.Recording("rec1", 0L, "2026-12-07T10:00:00Z")) }),
+        "recording, no phone" to ("Pause" to { Record(RecordingUiState.Recording("rec1", 0L, "2026-12-07T10:00:00Z"), connected = false) }),
+        "talk, no phone" to ("Try again" to { Talk(LiveTalkUiState.PhoneNotConnected()) }),
+        "talk, not ready" to ("Try again" to { Talk(LiveTalkUiState.Error("Talk live isn’t ready on your Machine. Check Settings, General, Voice input.", main = true)) }),
+        "talk, microphone" to ("Allow mic" to { Talk(LiveTalkUiState.Error(rule.activity.getString(R.string.talk_mic_required), main = true, needsMicPermission = true)) }),
+    )
+
+    private fun checkOpenings(fontScale: Float) {
+        RuntimeEnvironment.setFontScale(fontScale)
+        var shown by mutableStateOf(openings.keys.first())
+        rule.setContent { MachineWearTheme { AppScaffold(timeText = {}) { key(shown) { openings.getValue(shown).second() } } } }
+        val cut = mutableListOf<String>()
+        for ((name, opening) in openings) {
+            rule.runOnIdle { shown = name }
+            rule.waitForIdle()
+            val lines = lines(1.5f)
+            // a row that comes in at the bottom is drawn smaller and dimmer; what is at (nearly) full size must be whole
+            for (line in lines) if (!line.inside && line.scale > 0.9f) cut += "$name: ${line.text} (${line.height}%, ${line.scale})"
+            val main = opening.first ?: continue
+            val label = lines.filter { it.whole == main }
+            if (label.isEmpty() || label.any { !it.inside }) cut += "$name: button $main ${label.map { "${it.height}%, ${it.scale}" }}"
+        }
+        assertEquals("cut when the screen opens at $fontScale", "", cut.joinToString("; "))
+    }
 
     private fun check(fontScale: Float) {
         RuntimeEnvironment.setFontScale(fontScale)
@@ -119,10 +182,10 @@ class WearRoundEdgeTest {
         assertEquals("cut by the round edge at $fontScale", emptyMap<String, Int>(), cut)
     }
 
-    private class Line(val text: String, val top: Float, val height: Int, val inside: Boolean)
+    private class Line(val text: String, val whole: String, val top: Float, val height: Int, val scale: Float, val inside: Boolean)
 
     /** The lines of text that stand whole in the middle of the screen, and whether each lies inside the circle. */
-    private fun lines(): List<Line> {
+    private fun lines(within: Float = 0.7f): List<Line> {
         val radius = rule.activity.window.decorView.rootView.width / 2f
         val texts = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
         return rule.onAllNodes(texts, useUnmergedTree = true).fetchSemanticsNodes().flatMap { node ->
@@ -134,10 +197,10 @@ class WearRoundEdgeTest {
                     val a = at.localToRoot(Offset(layout.getLineLeft(i), layout.getLineTop(i)))
                     val b = at.localToRoot(Offset(layout.getLineRight(i), layout.getLineBottom(i)))
                     val far = maxOf(abs(a.y - radius), abs(b.y - radius))
-                    if (far > radius * 0.7f) return@mapNotNull null
+                    if (far > radius * within || abs(a.y - radius) > radius && abs(b.y - radius) > radius) return@mapNotNull null
                     val side = maxOf(abs(a.x - radius), abs(b.x - radius))
                     val text = layout.layoutInput.text.text.substring(layout.getLineStart(i), layout.getLineEnd(i))
-                    Line(text.trim(), a.y, (far / radius * 100).toInt(), hypot(side, far) <= radius)
+                    Line(text.trim(), layout.layoutInput.text.text, a.y, (far / radius * 100).toInt(), (b.y - a.y) / (layout.getLineBottom(i) - layout.getLineTop(i)), hypot(side, far) <= radius)
                 }
             }
         }
