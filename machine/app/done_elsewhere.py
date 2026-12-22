@@ -260,7 +260,7 @@ class DoneElsewhereApp:
             if stand_in:
                 return stand_in(self.config, text)
             swap = background_model(self.config)
-            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.DONE_ELSEWHERE_SECONDS)
+            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.DONE_ELSEWHERE_SECONDS, purpose='done_elsewhere')
         try:
             answers = model_reply.ask(turn, prompt, lambda reply: {str(x['todo']): x for x in model_reply.rows(reply, 'todo')})
         except help_chat.Unavailable:

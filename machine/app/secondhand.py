@@ -344,7 +344,7 @@ class SecondhandTemplate(routine_templates.Template):
                 text = self.secondhand_photo_ask(prompt, *pic)
             else:
                 model = models.background_model(self.config)
-                text = model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=CHECK_TIMEOUT)
+                text = model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=CHECK_TIMEOUT, purpose='secondhand')
         except help_chat.Unavailable:
             text = None
         return secondhand.check_reply(text) if text else None

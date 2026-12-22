@@ -65,7 +65,7 @@ class HistoryNotesApp:
                 # the nearest level the model has, none while its levels are unknown: the Gateway refuses any other
                 # (Included AI's models take only off), and without one the model's own default goes, as for extract turns
                 thinking = chat_model.nearest(thinking, levels) if thinking else None
-                return model_service.run(self.config, prompt, ref, thinking=thinking, timeout=history_notes.TIMEOUT)
+                return model_service.run(self.config, prompt, ref, thinking=thinking, timeout=history_notes.TIMEOUT, purpose='history_notes')
         answered = []
 
         def ask(prompt, thinking=None):

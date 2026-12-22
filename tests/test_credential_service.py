@@ -703,7 +703,7 @@ class DirectTest(Base):
         self.assertEqual(model_direct.run(self.config, 'x', 'openai/gpt-fake', timeout=5, usage=used, opener=self.opener(
             {'type': 'response.output_text.delta', 'delta': 'Whole'}, completed)), 'Whole')
         # as OpenClaw counts it for a review's session: input without the cached part
-        self.assertEqual(used, [{'provider': 'openai', 'model': 'gpt-fake', 'input': 1500, 'output': 120}])
+        self.assertEqual(used, [{'provider': 'openai', 'model': 'gpt-fake', 'input': 1500, 'cached': 8000, 'output': 120}])
         model_direct.run(self.config, 'x', 'openai/gpt-fake', timeout=5, usage=used, opener=self.opener(
             {'type': 'response.output_text.delta', 'delta': 'Whole'}, {'type': 'response.completed', 'response': {}}))
         self.assertEqual(len(used), 1)  # said nothing: nothing added

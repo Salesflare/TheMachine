@@ -66,7 +66,7 @@ export function text(response) {
 }
 
 // What the turn used, as the Gateway counted it (its agentMeta: the provider and model that answered, OpenClaw's
-// normalized usage: input without cache reads, output): {provider?, model?, input?, output?}, or null when it says none.
+// normalized usage: input without cache reads, output, those reads): {provider?, model?, input?, output?, cached?}, or null when it says none.
 // The service records it on the run that asked (batch_review.py), as a review's own session carries it.
 export function usage(response) {
   const meta = response?.result?.meta?.agentMeta;
@@ -77,6 +77,8 @@ export function usage(response) {
     const count = meta.usage?.[key];
     if (Number.isInteger(count) && count >= 0) found[key] = count;
   }
+  const cached = meta.usage?.cacheRead;
+  if (Number.isInteger(cached) && cached >= 0) found.cached = cached;
   return Object.keys(found).length ? found : null;
 }
 
