@@ -271,7 +271,6 @@ def _error_code(error):
 # Microsoft's error codes (AADSTS...) for an organization's own rules keeping the app out: Conditional Access, a device
 # or place it wants, an app its admin turned off or lets only some people use. The same list as the token broker's.
 COMPANY_RULES = frozenset({50005, 50105, 50131, 53000, 53001, 53002, 53003, 53011, 530032, 530034, 530035, 7000112})
-BLOCKED = 'microsoft_signin_blocked'
 BLOCKED_RETRY = 900  # seconds: connecting again can't help, so it only looks whether the admin allows it by now
 
 
@@ -291,7 +290,7 @@ def _broker(config, credential, payload, timeout=20):
     except urllib.error.HTTPError as error:
         reason = _error_body(error).get('reason')
         if reason == 'company_rules':
-            raise GraphError(BLOCKED, retry_after=BLOCKED_RETRY) from None
+            raise GraphError('microsoft_signin_blocked', retry_after=BLOCKED_RETRY) from None
         if error.code == 401 and payload.get('scope'):
             raise GraphError('outlook:microsoft_signin_expired', 401, retry_after=3600) from None
         if error.code in (429, 503):  # the broker says when to ask again (a grant Microsoft is still settling, say)
@@ -409,7 +408,7 @@ def _direct(config, account, scope):
         except urllib.error.HTTPError as error:
             body = _error_body(error)
             if _by_company_rules(body):
-                raise GraphError(BLOCKED, retry_after=BLOCKED_RETRY) from None
+                raise GraphError('microsoft_signin_blocked', retry_after=BLOCKED_RETRY) from None
             if body.get('error') in ('invalid_grant', 'interaction_required'):
                 raise GraphError('outlook:microsoft_signin_expired', error.code, retry_after=3600) from None
             raise GraphError('microsoft_signin', error.code) from None
@@ -1309,7 +1308,7 @@ def device_signin(app, scopes_wanted, say, wait=900, poll=None, seen=None):
             body = _error_body(error)
             code = body.get('error')
             if _by_company_rules(body):
-                raise GraphError(BLOCKED) from None
+                raise GraphError('microsoft_signin_blocked') from None
             if code == 'authorization_pending':
                 continue
             if code == 'slow_down':

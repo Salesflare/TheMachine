@@ -335,8 +335,8 @@ class Microsoft:
             route = ((self.api.WRITE if write.get('write') else self.api.READ).get(method) or (None, None))[1]
             if method == 'drives.item' and error.category == 'outlook' and error.status in (404, 410):
                 raise self.helpers.SourceError('docs_gone', error.status, route=route) from None  # Graph's own answer: gone
-            if error.category == self.api.BLOCKED:
-                raise self.helpers.SourceError(self.api.BLOCKED, retry_after=error.retry_after, route=route) from None
+            if error.category == 'microsoft_signin_blocked':
+                raise self.helpers.SourceError('microsoft_signin_blocked', retry_after=error.retry_after, route=route) from None
             if error.category == 'microsoft_scope_not_granted' or error.status == 403:
                 raise self.helpers.SourceError('docs_not_connected', error.status, route=route) from None
             if 'signin_expired' in error.category or error.status == 401:

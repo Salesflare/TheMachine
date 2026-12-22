@@ -2070,7 +2070,7 @@ def step_microsoft(config, account, ui):
         seen = {}
         refresh, granted, signed_in = ms_graph.device_signin(app, sorted(wanted - ({'Mail.Read'} if send else set())), ui.say, seen=seen)
     except ms_graph.GraphError as error:
-        if error.category == ms_graph.BLOCKED:
+        if error.category == 'microsoft_signin_blocked':
             raise SetupError('Your organization’s Microsoft rules don’t let this app in', 'ask your admin to allow it, then connect again', code=error)
         raise SetupError('Microsoft sign-in failed', 'rerun: assistant connect outlook', code=error)
     if signed_in != email:

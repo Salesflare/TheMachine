@@ -198,7 +198,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#health .conn-cat[aria-selected="true"]')?.dataset.healthPane==='work',null,{timeout:5000});
   assert.equal(await picked(),'work');
   // Kept out by the organization's own rules: one line for mail and calendar, who can fix it, and no Reconnect anywhere
-  connectors=['outlook','outlook_calendar'].map(service=>({id:'acme-'+service,service,display_name:'Work',email:'alex@acme.example',error:'microsoft_signin_blocked',failures:3,
+  connectors=['outlook','outlook_calendar'].map(service=>({id:'acme-'+service,service,group:'mail',display_name:'Work',email:'alex@acme.example',error:'microsoft_signin_blocked',failures:3,
    account_page:MANAGE+'#microsoft',hosted_signin:'microsoft',last_success:'2026-10-20T08:00:00+00:00'}));
   await page.goto('about:blank');await page.goto(base+'/');
   const kept=page.locator('#needs-you li',{hasText:'Your organization blocks alex@acme.example. Ask your admin to allow The Machine.'});
@@ -207,6 +207,7 @@ try{
   assert.equal(await page.locator('#needs-you [data-hosted-reconnect]').count(),0);
   await shot(page,`blocked-needs-you-${tag}`);
   await kept.getByText('Show').click();await page.evaluate(()=>showHealthPane('mail'));
+  await page.locator('[data-conn="acme-outlook"]').waitFor({state:'attached',timeout:10000});
   const card=page.locator('[data-conn="acme-outlook"]');
   await card.getByText('Blocked by your organization').waitFor({timeout:10000});
   await card.locator('p.alert',{hasText:'Ask your admin to allow The Machine. It starts again by itself.'}).waitFor();

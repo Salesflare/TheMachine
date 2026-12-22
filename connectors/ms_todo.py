@@ -110,7 +110,7 @@ class Source:
                                  body=body, write=write, headers=headers, timeout=30)
         except ms_graph.GraphError as error:
             category = error.category
-            if category in ('outlook:microsoft_signin_pending', 'microsoft_broker_busy', ms_graph.BLOCKED):
+            if category in ('outlook:microsoft_signin_pending', 'microsoft_broker_busy', 'microsoft_signin_blocked'):
                 code = category
             elif 'signin_expired' in category or error.status == 401:
                 code = 'ms_todo_signin_expired'
