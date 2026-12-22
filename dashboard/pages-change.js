@@ -7,7 +7,7 @@ const pgSayForm=(n,said)=>html`<form class="pg-say" data-pg-say>${n.blocks.lengt
  <div class="chat-box"><textarea id="pg-ask" rows="1" maxlength="1000" placeholder="${n.blocks.length?t('Say what to change'):t('What should this page show?')}" aria-label="${t('Say what to change')}"${pgBusy?html` readonly`:''}>${said}</textarea>
  <button class="chat-send" aria-label="${t('Change')}" title="${t('Change')}">${PG_SEND}</button></div></form>`;
 // The line above the field: what is going on, what a change did (with Undo), or why it didn't
-const pgTell=()=>{const x=pgView.querySelector('.pg-note');if(x)setHTML(x,pgBusy?html`<span class="pg-work">${pgBusy>1?t('Still working. You can go on with the page.'):pagesShown.blocks.length?t('Changing the page…'):t('Making the page…')}</span>`:pgSay||'')};
+const pgTell=()=>{const x=pgView.querySelector('.pg-note');if(x)setHTML(x,pgBusy?html`<span class="pg-work">${pgBusy>1?t('Still working. You can go on with the page.'):pagesShown.blocks.length?t('Changing the page…'):t('Making the page…')}</span>`:html`${pgSay||''}`)};
 // What a change did, in a few words, next to Undo
 function pgDone(done,fresh){if(fresh&&done.some(d=>d[0]==='added'))return t('Page made');if(done.length>1)return t('{} changes made',done.length);
  const [what,x]=done[0];if(what==='period')return pgDays(x);const b=pgBlock(x),name=b&&pgName(b);

@@ -16,8 +16,7 @@ async function pagesDraw(again){const v=pgView,id=/^#pages\/(\d+)$/.exec(locatio
  catch(e){if(ask!==pgAsk||again)return;errCaught(e);pagesShown=null;setHTML(v,html`<div class="empty graph-load-failed" role="alert"><div><strong>${t('Couldn’t load this page.')}</strong></div><button data-pg="again">${t('Try again')}</button></div>`)}
  pageHead();pgFit()}
 // A page as the Machine gave it, on screen. One that waits for a service looks again by itself
-function pgTake(got){pagesShown=got.page;pgStarts=got.starts||[];pgRead=Date.now();const w=pagesShown.wants;if(w?.why==='data'&&!pgSay)pgSaid=w.say;pgPaint();pageHead();
- document.title='The Machine · '+(pagesShown.title||t('New page'));clearTimeout(pgTimer);if(w&&w.why!=='data'||pagesShown.services.some(s=>s.state==='reading'))pgTimer=setTimeout(pgAgain,15000)}
+function pgTake(got){pagesShown=got.page;pgStarts=got.starts||[];pgRead=Date.now();const w=pagesShown.wants;if(w?.why==='data'&&!pgSay)pgSaid=w.say;pgPaint();pageHead();clearTimeout(pgTimer);if(w&&w.why!=='data'||pagesShown.services.some(s=>s.state==='reading'))pgTimer=setTimeout(pgAgain,15000)}
 const pgAgain=()=>{if(!pgView.hidden&&pagesShown&&!pgBusy&&!pgEditing())pagesDraw(true)};
 addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-pgRead>60000)pgAgain()});
 const pgEditing=()=>document.activeElement?.matches('#pages textarea,.pg-name textarea')&&(document.activeElement.id!=='pg-ask'||document.activeElement.value);
@@ -26,6 +25,7 @@ const pagesIndex=p=>p.items.length?html`<div class="list pg-list">${p.items.map(
  :html`<div class="empty all-clear pg-none"><img class="sticker" src="brand/thinking.webp" alt=""><div><strong>${t('No pages yet.')}</strong>${t('Your numbers and your own words on one page. You say what it shows.')}</div><button class="primary" data-pg="new">${t('New page')}</button></div>`;
 function pagesHead(){const n=pagesShown;
  if(!n)return html`<div><h2 class="page-title">${t('Pages')}</h2></div>${pagesList?.items.length?html`<div class="head-modes"><button class="ghost head-new" data-pg="new">+ ${t('New page')}</button></div>`:''}`;
+ document.title='The Machine · '+(n.title||t('New page'));
  return html`<div class="pg-top"><a class="page-back" href="#pages">${t('Pages')}</a>
  <div class="pg-name"><textarea class="page-title" rows="1" data-pg-title maxlength="120" aria-label="${t('Page name')}" placeholder="${t('New page')}">${n.title}</textarea>
  <details class="fact-menu"><summary aria-label="${t('Page actions')}" title="${t('Actions')}">⋯</summary><div class="fact-menu-list" role="menu">

@@ -63,7 +63,7 @@ try{
   await page.locator('.pg-list a').click();await page.locator('.pg-plot svg').waitFor();
   assert.equal(await page.locator('[data-pg-title]').inputValue(),'AI visibility');assert.match(await page.locator('.pg-src>summary').innerText(),/^Rankshift, Your messages · /);
   assert.equal(await page.locator('.pg-lead').innerText(),'↑Up from 20.0% to 26.1% in 30 days');assert.equal(await page.locator('.pg-plot path.line').count(),1);
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot('page');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth)<=width);await shot('page');
   // the day under the finger, in the names below
   const box=await page.locator('.pg-plot svg').boundingBox();await page.locator('.pg-plot svg').dispatchEvent('pointerdown',{clientX:box.x+box.width/2,clientY:box.y+50,pointerType:'touch'});
   assert.match(await page.locator('.pg-plot .day').textContent(),/Oct|Nov/);
