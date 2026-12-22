@@ -6,6 +6,7 @@ import io
 import json
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -60,6 +61,49 @@ class Check(test_own_loop.Base):
         code, said = self.ran(401, 401, heard=('Hello', 'Hello'))
         self.assertEqual(code, 1)
         self.assertIn('tools: auth_failed', said)
+
+    def plan(self, *script, signed=True, main='openai/gpt-6.2-sol'):
+        fake, folder, out, asked = FakeModel(*script), Path(tempfile.mkdtemp(dir=self.folder)), io.StringIO(), []
+        self.addCleanup(fake.close)
+        (folder / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'model': {'primary': main}, 'thinkingDefault': 'low'}}}))
+        (folder / 'config.json').write_text(json.dumps({'openclaw_config': str(folder / 'openclaw.json')}))
+
+        class Refused(Exception):
+            pass
+
+        def access(config, background, refused=None):
+            asked.append(background)
+            if not signed:
+                raise Refused('signed_out')
+            return KEY, 'client'
+        own = types.SimpleNamespace(access=access, Refused=Refused)
+        with mock.patch.dict(sys.modules, {'machine.credentials.own_chatgpt': own}), \
+                mock.patch.dict(check.PROVIDERS, {'openai': ('responses', fake.route.base_url, ())}), contextlib.redirect_stdout(out):
+            code = check.main(['chatgpt', '--config', str(folder / 'config.json'), '--engine', self.program])
+        self.assertNotIn(KEY, out.getvalue())
+        return code, out.getvalue(), fake.asked, asked
+
+    def test_the_owners_chatgpt_plan(self):
+        code, said, sent, asked = self.plan(BOTH, ANSWER)
+        self.assertEqual((code, asked), (0, [False]))  # a call they asked for, not work it does by itself
+        self.assertIn('gpt-6.2-sol, thinking low', said)
+        self.assertIn("'chatgpt': '", said)
+        self.assertEqual(len(sent), 2)  # two calls to the model in all, no web search
+        for body in sent:
+            self.assertEqual((body['model'], body['reasoning'], body['store']), ('gpt-6.2-sol', {'effort': 'low'}, False))
+            self.assertNotIn('max_output_tokens', body)  # the plan refuses it
+            self.assertEqual([t['type'] for t in body['tools']], ['namespace'])
+
+    def test_no_chatgpt_sign_in_or_another_main_model(self):
+        for more in ({'signed': False}, {'main': 'anthropic/claude-x'}):
+            code, said, sent, _ = self.plan(**more)
+            self.assertEqual((code, sent), (1, []))
+            self.assertIn('no ChatGPT sign-in', said)
+
+    def test_a_plan_that_answers_wrong_gets_no_line(self):
+        code, said, _, _ = self.plan([call(1, 'mail')], [call(2, 'events')], ANSWER)
+        self.assertEqual(code, 1)
+        self.assertNotIn("'chatgpt': '", said)
 
 
 if __name__ == '__main__':
