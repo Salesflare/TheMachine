@@ -46,7 +46,7 @@ class Place:
 
 def place(config):
     """Where the assistant's browser is, by OpenClaw's config."""
-    state = Path((config or {}).get('openclaw_state') or Path.home() / '.openclaw').expanduser()
+    state = Path(os.environ.get('OPENCLAW_STATE_DIR', '').strip() or Path.home() / '.openclaw').expanduser()
     try:
         said = json.loads(Path((config or {}).get('openclaw_config') or state / 'openclaw.json').expanduser().read_text(encoding='utf-8'))
     except (OSError, ValueError):
