@@ -959,19 +959,37 @@ def best_word_hits(db, accounts, query, n, pool=30):
 
 def word_passages(rows, query, width=1200):
     """[(event_id, offset)] of these signals, best first, each with the part of its body that answers the query best by its
-    words: a word counts for as much as it is rare in all of these texts, so what every mail of a long thread repeats
-    weighs next to nothing. offset is 0 at a body's start; offsets as review_view reads a body (`starts`)."""
+    words. A word counts for as much as it is rare in all of these texts, and a sentence that returns in them (quoted
+    history, a signature, a fixed line) as said once in all. offset is 0 at a body's start; offsets as review_view reads
+    a body (`starts`)."""
     asked = {w.casefold() for w in search_words(query)}
-    places = {r['id']: [(m.start(), m.group().casefold()) for m in re.finditer(r'\w+', re.sub(r'\s+', ' ', r['body'] or '').strip()) if m.group().casefold() in asked] for r in rows}
-    often = collections.Counter(word for found in places.values() for _, word in found)
+    places, returns = {}, collections.Counter()
+    for r in rows:
+        text, found = re.sub(r'\s+', ' ', r['body'] or '').strip(), []
+        for sentence in re.finditer(r'.+?(?:[.!?](?= )|$)', text):
+            shape = re.sub(r'\d+', '#', sentence.group().strip().casefold())
+            returns[shape] += 1
+            found += [(sentence.start() + m.start(), m.group().casefold(), shape) for m in re.finditer(r'\w+', sentence.group()) if m.group().casefold() in asked]
+        places[r['id']] = found
+    often = collections.Counter()
+    for found in places.values():
+        for _, word, shape in found:
+            often[word] += 1 / returns[shape]
     ranked = []
     for n, r in enumerate(rows):
-        found, best, start = places[r['id']], sum(1 / (1 + often[w]) for w in asked & {w.casefold() for w in re.findall(r'\w+', r['title'] or '')}), 0
-        titled = best
-        for i, (at, _) in enumerate(found):
-            words = {word for place, word in itertools.takewhile(lambda x: x[0] < at + width, found[i:])}
-            if (worth := titled + sum(1 / often[w] for w in words)) >= best - 1e-9 and words:  # the latest start that has as much
-                best, start = worth, at - 300 if at > 600 else 0
+        found, titled = places[r['id']], sum(1 / (1 + often[w]) for w in asked & {w.casefold() for w in re.findall(r'\w+', r['title'] or '')})
+        worth = []
+        for i, (at, _, _) in enumerate(found):
+            words = {}
+            for _, word, shape in itertools.takewhile(lambda x: x[0] < at + width, itertools.islice(found, i, None)):
+                words[word] = max(words.get(word, 0), 1 / returns[shape])
+            worth.append(sum(share / often[w] for w, share in words.items()))
+        best, start = max(worth, default=0), 0
+        if worth:  # from as late as keeps nearly all of it: the answer stands near its start, not past its end
+            first = worth.index(best)
+            at = max(at for (at, _, _), much in zip(found[first:], worth[first:]) if at < found[first][0] + width and much >= 0.9 * best)
+            start = at - 300 if at > 600 else 0
+        best += titled
         ranked.append((-best, n, r['id'], start))
     return [(event_id, start) for _, _, event_id, start in sorted(ranked)]
 

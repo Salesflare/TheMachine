@@ -43,6 +43,8 @@ BROWSING_ROWS = 6
 BROWSING_DAYS = 30
 RUNS = 200            # runs remembered at once
 RUN_SECONDS = 4 * 3600
+SEEN_PAST = 600      # characters from a search's match that must have been shown for it to count as read
+EVERYTHING = 10 ** 9  # how far a body was shown that was shown to its end
 
 INLINE_HEAD = ('Read for you already, as events returns them now, every body whole (none clipped): messages {ids}, the '
                'messages this to-do came from. Don\'t read these again. This replaces the line above about reading the '
@@ -290,20 +292,38 @@ class RunReads:
         """A message as read: its id and version, so one edited in place since (a new version) reads whole again."""
         return 'event', row['id'], row.get('version') if hasattr(row, 'get') else None
 
-    def split(self, run, rows):
-        """(rows not read whole yet in this run, ids of the ones that were, at the version read)."""
+    def split(self, run, rows, starts=None):
+        """(rows to show in this run, ids of the ones it read, at the version read). starts: {id: where a search matched in a
+        long body}. A message shown up to there only, its rest clipped, is shown again from the match: the run has the
+        id, not those words."""
         if not run:
             return rows, []
         with self.lock:
             ids = set(self._ids(run))
-        return [r for r in rows if self._read(r) not in ids], [r['id'] for r in rows if self._read(r) in ids]
+        upto = {}
+        for key in ids:
+            if key[0] == 'part':
+                upto[key[1:3]] = max(key[3], upto.get(key[1:3], 0))
+
+        def known(row):
+            read = self._read(row)
+            return read in ids and (starts or {}).get(row['id'], 0) + SEEN_PAST <= upto.get(read[1:], EVERYTHING)
+        return [r for r in rows if not known(r)], [r['id'] for r in rows if known(r)]
 
     def mark(self, run, views):
         """The events a result showed from the start of their body (not a later part, not a passage a search matched)."""
         if not run:
             return
         with self.lock:
-            self._ids(run).update(self._read(v) for v in views if not v.get('body_offset') and not v.get('body_matched'))
+            ids = self._ids(run)
+            for v in views:
+                read, at = self._read(v), v.get('body_offset') or 0
+                if v.get('body_matched') or at and not any(k[0] == 'part' and k[1:] == (*read[1:], at) for k in ids):
+                    continue  # a passage, or a later part than the one that comes next
+                if not at:
+                    ids.add(read)
+                if v.get('body_clipped') or at:
+                    ids.add(('part', *read[1:], v.get('body_next_offset') or EVERYTHING))
 
     def has(self, run, event_id):
         """Whether this run got this message whole (any version: an edit since is not a newer message)."""
@@ -315,7 +335,8 @@ class RunReads:
         if not run:
             return
         with self.lock:
-            self._ids(run).difference_update(self._read(v) for v in views)
+            ids, gone = self._ids(run), {self._read(v)[1:] for v in views}
+            ids -= {k for k in ids if k[0] in ('event', 'part') and k[1:3] in gone}
 
     def before(self, run, keys):
         """Of these keys (tuples: a history page, a Slack message listed), the ones this run got before; all are marked
@@ -348,14 +369,14 @@ def history_once(reads, run, args, result):
     return {'unchanged': True, 'next_offset': result.get('next_offset'), 'note': HISTORY_UNCHANGED}
 
 
-def read_once(reads, args, rows):
+def read_once(reads, args, rows, starts=None):
     """For an events or related call: (rows to show, ids left out as already read). Only a run's first page of bodies
     is checked: a later body part (body_offset), metadata, a later row page or again:true reads as asked."""
     run = args.get('_prep_run')
     if (not run or args.get('again') is True or args.get('full') or args.get('metadata_offset') is not None
             or int(args.get('body_offset') or 0) or int(args.get('row_offset') or 0)):
         return rows, []
-    return reads.split(str(run), rows)
+    return reads.split(str(run), rows, starts)
 
 
 def record_reply(store, name, args, result):

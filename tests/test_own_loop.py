@@ -241,6 +241,17 @@ class LoopTest(Base):
         with self.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM runtime_items WHERE folded=1').fetchone()[0], 3)
 
+    def test_the_last_steps_stay_word_for_word_when_folded(self):
+        """As many whole steps as fit in an eighth of the context, and never a result without its call."""
+        step = lambda n, *more: [calls('events', n, query=f'step {n} ' + 'x' * 3000), *more]
+        fake = FakeModel(step(1), step(2), step(3), step(4, calls('graph', 9, about='Dana')), step(5), step(6), [says('Notes of steps 1 and 2.')], [says('Saved.')],
+                         tokens=lambda b: 30_000 if len(b['input']) == 13 and 'tool_choice' not in b else 300)
+        result = self.go(fake)
+        self.assertEqual((result.status, result.folds), ('ok', 1))
+        after = fake.asked[-1]['input']
+        self.assertEqual([i.get('call_id') for i in after], [None, None, 'call_3', 'call_3', 'call_4', 'call_9', 'call_4', 'call_9', 'call_5', 'call_5', 'call_6', 'call_6'])
+        self.assertIn('Notes of steps 1 and 2', json.dumps(after[1]))
+
     def test_context_refusal_folds_once(self):
         full = (400, '{"error":{"code":"context_length_exceeded"}}')
         self.assertEqual(self.go(FakeModel(full, [says('Notes.')], [says('Saved.')])).folds, 1)

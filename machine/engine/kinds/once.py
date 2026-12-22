@@ -34,6 +34,8 @@ def way(config, model, thinking):
     found = route(config, *ref.split('/', 1))
     if found is None:
         raise model_direct.Down('route')
+    if found.api == 'chatgpt':
+        raise model_direct.Down('sign_in')  # the plan has its own way for these, asked before this one (machine/chatgpt_plan.py)
     if thinking not in (None, '', 'off'):
         raise model_direct.Down('level')
     return found

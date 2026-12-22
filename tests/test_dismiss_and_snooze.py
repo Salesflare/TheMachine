@@ -1,3 +1,4 @@
+import re
 import datetime as dt
 import json
 import unittest
@@ -328,6 +329,9 @@ class AskConcretely(unittest.TestCase):
         for bad in ([{'question':'Q?','options':'a, b'}],[{'question':'Q?','suggestion':'x'*121}]):
             with self.subTest(bad=bad):
                 self.assertRaises(ValueError,machine_cards.blocker_questions,bad,True)
+        for bad, says in (([{'question':'Q?'}]*4,'4 given'),([{'question':'Q?','suggestion':'x'*121}],'"Q?" has a suggestion of 121 chars'),
+                          ([{'question':'Q?','options':['x'*61]}],'an option of over 60 chars')):
+            with self.assertRaisesRegex(ValueError,re.escape(says)):machine_cards.blocker_questions(bad,True)
     def test_several_questions_each_with_their_own_answer(self):
         # Each question keeps its own options; an open one its suggestion (prefilled on the card), never beside options
         asks=[{'question':'How many tickets should I order?','options':['1','2','3','None']},

@@ -133,7 +133,7 @@ class Lookups(unittest.TestCase):
         with patch.object(knowledge, 'held', lambda db, rows, area=None: {r['id'] for r in rows} & {private}):
             self.do(look(days=[day]), draft())
         self.assertNotIn('Osprey', self.asked[1])
-        self.assertIn(f'{day}T', self.asked[1])
+        self.assertIn(f'{day} 10:00 +', self.asked[1])
         self.assertEqual(self.asked[1].count('Taken (private)'), 1)
         self.assertIn('Budget round', self.asked[1])
         self.assertNotIn('4821', self.asked[1])

@@ -2,6 +2,7 @@
 it never stays "running". Each point runs TIMES times (10 in the full check, REPEAT=10). And a chat that goes from one
 runtime to the other. The model is a script; the app that is killed is this file, started as a program."""
 import contextlib
+import dataclasses
 import json
 import os
 import signal
@@ -178,6 +179,28 @@ class Restart(test_own_loop.Base):
             self.assertEqual(self.wait(runs)['status'], 'lost')
         self.assertEqual(self.actions(), [])
 
+    def test_another_model_is_kept_when_the_engine_is_killed(self):
+        """The first model refuses, the second answers: the run goes on with the second, for the owner who asked for it."""
+        self.model()
+        self.fresh('events')
+        engine, seen = host.Host([self.program]), []
+        runs = runner.Runner(App(self.folder), engine)
+        good = runs.route({})
+        bad = dataclasses.replace(good, base_url='http://127.0.0.1:9/v1', model='first')
+
+        def after(config, tried, error, background):
+            seen.append(([way.model for way in tried], background))
+            return good
+        with mock.patch.object(runner, 'route', lambda *args: bad), mock.patch.object(runner, 'after', after):
+            runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it', 'background': False})
+            self.reach('events')
+            engine.proc.kill()
+            self.assertEqual(self.wait(runs)['status'], 'ok')
+        self.assertEqual((seen, self.actions()), ([(['first'], False)], ['events', 'prepare']))
+        with self.connect() as db:
+            self.assertFalse(runtime_items.run(db, self.job)['background'])
+        engine.close()
+
     def test_an_engine_that_cannot_start_leaves_the_run_to_openclaw(self):
         self.model()
         runs = runner.Runner(App(self.folder), host.Host([str(self.folder / 'none')]))
@@ -207,7 +230,7 @@ class Shortened(Restart):
     """The second run of a chat that is too long: killed while its notes are written ('fold'), and just after they are kept
     ('folded'). The run before ended in a save, and that save is never taken for this run's."""
     test_the_engine_is_killed = test_once_only_and_not_after_a_stop_or_long_ago = None
-    test_what_cannot_be_kept_ends_the_run = test_an_engine_that_cannot_start_leaves_the_run_to_openclaw = None
+    test_what_cannot_be_kept_ends_the_run = test_an_engine_that_cannot_start_leaves_the_run_to_openclaw = test_another_model_is_kept_when_the_engine_is_killed = None
 
     def begin(self, point):
         self.fresh(point)
@@ -271,7 +294,7 @@ class Shortened(Restart):
 class AppKilled(Restart):
     """The real app, killed while the model thinks, in a lookup, and just before and just after its save is there."""
     test_the_engine_is_killed = test_once_only_and_not_after_a_stop_or_long_ago = None
-    test_what_cannot_be_kept_ends_the_run = test_an_engine_that_cannot_start_leaves_the_run_to_openclaw = None
+    test_what_cannot_be_kept_ends_the_run = test_an_engine_that_cannot_start_leaves_the_run_to_openclaw = test_another_model_is_kept_when_the_engine_is_killed = None
 
     def begin(self, point):
         self.fresh(point)

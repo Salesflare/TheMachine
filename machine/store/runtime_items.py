@@ -21,7 +21,7 @@ CREATE INDEX IF NOT EXISTS runtime_items_session ON runtime_items(session,folded
 CREATE INDEX IF NOT EXISTS runtime_items_run ON runtime_items(run_id);
 CREATE TABLE IF NOT EXISTS runtime_runs(
   id TEXT PRIMARY KEY,session TEXT NOT NULL,kind TEXT NOT NULL,provider TEXT,model TEXT,at TEXT NOT NULL,resumed INTEGER NOT NULL DEFAULT 0,
-  status TEXT,error TEXT,gone INTEGER NOT NULL DEFAULT 0);
+  status TEXT,error TEXT,gone INTEGER NOT NULL DEFAULT 0,background INTEGER NOT NULL DEFAULT 1);
 CREATE INDEX IF NOT EXISTS runtime_runs_session ON runtime_runs(session);'''
 KEEP_DAYS = 30
 FOLD = 2  # `folded` of what a fold wrote: in view; 1: replaced by it, out of view
@@ -34,14 +34,14 @@ def ensure(db):
     model_use.ensure(db)
 
 
-def open_run(db, run_id, session, kind, provider, model, at):
+def open_run(db, run_id, session, kind, provider, model, at, background=True):
     """A run our engine takes. Its row says so for good (known), what became of it (status), and that it went on once."""
-    db.execute('INSERT OR REPLACE INTO runtime_runs(id,session,kind,provider,model,at) VALUES(?,?,?,?,?,?)', (run_id, session, kind, provider, model, at))
+    db.execute('INSERT OR REPLACE INTO runtime_runs(id,session,kind,provider,model,at,background) VALUES(?,?,?,?,?,?,?)', (run_id, session, kind, provider, model, at, background))
 
 
 def run(db, run_id):
-    row = db.execute('SELECT session,kind,provider,model,resumed,status,error FROM runtime_runs WHERE id=?', (run_id,)).fetchone()
-    return dict(zip(('session', 'kind', 'provider', 'model', 'resumed', 'status', 'error'), row)) if row else None
+    row = db.execute('SELECT session,kind,provider,model,resumed,status,error,background FROM runtime_runs WHERE id=?', (run_id,)).fetchone()
+    return {**dict(zip(('session', 'kind', 'provider', 'model', 'resumed', 'status', 'error'), row)), 'background': bool(row[7])} if row else None
 
 
 def mark(db, run_id, **values):
