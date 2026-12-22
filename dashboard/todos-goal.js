@@ -1,4 +1,4 @@
-// A lazy part (dashboard_parts.LAZY 'goal'): a goal proposal's to-do (goals.py make_todos), through lazyIn('goal') in
+// A lazy part (dashboard_parts.LAZY 'goal'): a goal proposal's to-do (machine/routines/goals.py make_todos), through lazyIn('goal') in
 // todos-cards.js, in the card's own styles. The goal's words and quotes, read live; then its step now: Yes, Edit (its
 // words, then Yes) or Not a goal; how important it is; what success would look like. Each answer is goal_answer, as on
 // What I've learned; once the questions are over the to-do closes by itself.

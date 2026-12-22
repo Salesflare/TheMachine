@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import ai_access
 import notify
 from machine.routines import offers as routine_offers
-import routines
+from machine.routines import core as routines
 import timeutil
 from machine.app import ai_propose
 from test_ai_access import Base

@@ -2,7 +2,7 @@
 
 Trips (trip_notes.py) and events (event_notes.py) come in from booking and ticket mail in plain code and show in
 Calendar as bands (calendar_notes); a band opens its page (note_page, read through /api/graph), each line with the
-message it came from. They are kept in note_pages.py's tables. The Notes feature that used those tables too is gone:
+message it came from. They are kept in machine/knowledge/note_pages.py's tables. The Notes feature that used those tables too is gone:
 its notes stay in the database untouched (note_pages, note_page_lines, note_page_links and the tables listed under
 "Notes in the Graph" in machine/export/coverage.py), and no code reads or writes them."""
 import json
@@ -13,7 +13,7 @@ from time import monotonic
 
 import event_notes
 import living_pages
-import note_pages
+from machine.knowledge import note_pages
 from machine.owner_error import OwnerError
 import todo_areas
 import trip_notes

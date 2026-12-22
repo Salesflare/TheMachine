@@ -31,7 +31,7 @@ import hashlib
 
 import own_addresses
 from machine.routines import offers as routine_offers
-import routines
+from machine.routines import core as routines
 from machine import services
 from machine.app import setup_nudge
 from machine.sources.suggest import suggestions

@@ -38,7 +38,7 @@ import i18n
 import model_check
 import models
 from machine.routines import templates as routine_templates
-import routines
+from machine.routines import core as routines
 from machine.routines import secondhand
 import todo_areas
 import timeutil

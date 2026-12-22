@@ -1,4 +1,4 @@
-"""Connected AIs: settled promises with how they were settled, and a person's kept summary and facts (ai_records.py,
+"""Connected AIs: settled promises with how they were settled, and a person's kept summary and facts (machine/ai/records.py,
 docs/ai-connections.md): only in the connection's area, never words that rest on a message kept private, other people's
 words marked, and nothing written from messages with Messages off."""
 import datetime as dt

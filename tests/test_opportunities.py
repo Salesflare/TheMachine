@@ -265,7 +265,7 @@ class Opportunities(unittest.TestCase):
 
     def test_goals_order_proposals_in_code_and_never_reach_a_prompt_or_a_draft(self):
         """With goals on, a Personal goal and a Work one: no judging prompt, to-do title or draft carries their words."""
-        import goals
+        from machine.routines import goals
         self.app.config['goals'] = True
         with self.store.connect() as db:
             goals.change(db, 'add', {'text': 'Get pregnant before the summer', 'area': 'personal'})
@@ -289,7 +289,7 @@ class Opportunities(unittest.TestCase):
         a, b = self.boxes()
         proposal = self.proposal(a, b)
         self.verdict = lambda events, sample: proposal if {a, b} <= events else None
-        with mock.patch('goals.confirmed', side_effect=sqlite3.OperationalError), self.assertLogs('personal-assistant', 'WARNING') as log:
+        with mock.patch('machine.routines.goals.confirmed', side_effect=sqlite3.OperationalError), self.assertLogs('personal-assistant', 'WARNING') as log:
             made, cards = self.run_once()
         self.assertEqual(made, 1)
         self.assertEqual(cards[0]['title'], proposal['title'])

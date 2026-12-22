@@ -1,4 +1,4 @@
-// A lazy part (dashboard_parts.LAZY 'digest'): the Daily digest (reading_digest.py). On its to-do (todos-cards.js, through
+// A lazy part (dashboard_parts.LAZY 'digest'): the Daily digest (machine/routines/reading_digest.py). On its to-do (todos-cards.js, through
 // lazyIn('digest')): each pick with why it matters, its mail to open (the original, read only), More or Less like this.
 // On its routine's card (routines-page.js): what it picks for, a short list the owner sees and edits.
 function digestRow(s,i){const fb=(to,label)=>html`<button type="button" data-dg="${s.id}" data-dg-n="${i.n}" data-dg-to="${to}" aria-pressed="${i.feedback===to}">${t(label)}</button>`;

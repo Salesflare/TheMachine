@@ -18,7 +18,7 @@ import sqlite3
 
 import ai_access
 import journal_scrub
-import knowledge
+from machine.knowledge import core as knowledge
 import meet
 
 SOURCE = 'calendar'

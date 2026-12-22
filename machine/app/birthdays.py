@@ -15,7 +15,7 @@ from machine.routines import birthdays
 import i18n
 import ms_graph
 from machine.routines import templates as routine_templates
-import routines
+from machine.routines import core as routines
 from sources import SourceError, credential, gog_read
 from timeutil import local_tz
 import timeutil

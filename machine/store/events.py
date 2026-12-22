@@ -68,7 +68,7 @@ def message_check(db, config, area=None, *, owner=None):
     shown, or None. An account that left this Machine, an exclusion rule of today (machine/sources/exclusions.py),
     someone deleted permanently (graph.from_forgotten), a thread kept private or judged sensitive or on an Only you
     board or project (knowledge.held). A check that cannot run hides."""
-    import knowledge  # knowledge.py reads the store's modules
+    from machine.knowledge import core as knowledge  # machine/knowledge/core.py reads the store's modules
     config = config if isinstance(config, dict) else {}
     accounts = {a['id']: a for a in config.get('accounts') or [] if isinstance(a, dict) and a.get('id')}
     rules = {i: routine_rules((a.get('exclude') or []) + default_exclusions(config, a))[0] for i, a in accounts.items()}

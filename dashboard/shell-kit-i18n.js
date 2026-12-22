@@ -1,4 +1,4 @@
-// The kit the dashboard shares with the apps connected AIs draw (ai_apps.py): t() over I18N (shell-i18n.js, or the
+// The kit the dashboard shares with the apps connected AIs draw (machine/ai/apps.py): t() over I18N (shell-i18n.js, or the
 // app's own: the strings its tool result carries).
 const i18nPlural=(n,lang)=>{try{return new Intl.PluralRules(lang).select(Math.abs(+n))}catch{return +n===1?'one':'other'}};
 function i18nFill(s,args){let i=0;return String(s).replace(/\{(\d*)\}/g,(m,d)=>{const k=d===''?i++:+d;return k<args.length?String(args[k]):m})}

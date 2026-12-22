@@ -1,4 +1,4 @@
-// The page's one way out: the host it is drawn in (ai_apps.py). MCP Apps' own bridge (io.modelcontextprotocol/ui,
+// The page's one way out: the host it is drawn in (machine/ai/apps.py). MCP Apps' own bridge (io.modelcontextprotocol/ui,
 // JSON-RPC over postMessage with the parent frame) first; ChatGPT's window.openai when the host never answers
 // ui/initialize. Nothing here fetches or holds a token: a button's tool call goes to the host, which calls the
 // Machine on its own connection. Each app sees one interface:

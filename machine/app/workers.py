@@ -767,7 +767,7 @@ class WorkersApp:
         self.stall_step()  # once a week: a next step for a few projects that went quiet with nothing on them (machine/projects/stall.py)
         self.opportunity_step()  # once a week, when turned on: work that only shows across separate threads (machine/routines/opportunities.py)
         try:
-            self.goals_step()  # a weekly goal from the owner's own words (goals.py)
+            self.goals_step()  # a weekly goal from the owner's own words (machine/routines/goals.py)
         except Exception as error:
             LOG.warning('goals step error=%s', type(error).__name__)
         try:

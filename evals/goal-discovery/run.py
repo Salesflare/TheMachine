@@ -1,4 +1,4 @@
-"""Goal discovery: does the weekly goals run (goals.py) propose only the owner's real goals, never obligations,
+"""Goal discovery: does the weekly goals run (machine/routines/goals.py) propose only the owner's real goals, never obligations,
 interests, wishes, one-off plans or other people's goals? Made-up owners, a real model, a second model grades.
 Nothing is sent; throwaway stores.
 
@@ -88,7 +88,7 @@ def load(m, path, main):
 
 def run_one(app, turn, dropped):
     """The shipped run: (labeled [{area, text}], shipped [{area, text}])."""
-    import goals
+    from machine.routines import goals
     labeled = []
 
     def model(config, text):

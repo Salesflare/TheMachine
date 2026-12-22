@@ -28,7 +28,7 @@ _spec = importlib.util.spec_from_file_location('onboarding', Path(__file__).reso
 onboarding = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(onboarding)
 onboarding._assistant = assistant
-import ai_reach  # noqa: E402
+from machine.ai import reach as ai_reach  # noqa: E402
 import google_pair  # noqa: E402
 import notify  # noqa: E402
 import office_files  # noqa: E402

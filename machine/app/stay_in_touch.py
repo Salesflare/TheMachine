@@ -22,7 +22,7 @@ import help_chat
 import model_service
 import i18n
 from machine.routines import templates as routine_templates
-import routines
+from machine.routines import core as routines
 from machine.routines import stay_in_touch
 from machine.owner_error import OwnerError
 from models import background_model

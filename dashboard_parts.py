@@ -155,7 +155,7 @@ LAZY = {
     'skillwhen': ('learning-skill-when.css', 'learning-skill-when.js'),  # a skill's Run when, loaded on its press
     'skillupdate': ('learning-skill-update.js',),
     'learning': ('learning-missed.css', 'learning-bring.js', 'learning-share.js', 'learning-missed.js'),
-    'goals': ('learning-goals.css', 'learning-goals.js'),  # Goals on What I've learned, drawn through goalsBox (goals.py)
+    'goals': ('learning-goals.css', 'learning-goals.js'),  # Goals on What I've learned, drawn through goalsBox (machine/routines/goals.py)
     'care': ('learning-care.css', 'learning-care.js'),  # Take care of this from a to-do or a project: its sheet
     'memimport': ('learning-import.css', 'learning-import.js'),
     'mailcheck': ('todos-mail-check.css', 'todos-reset-nudge.css', 'todos-mail-check.js', 'todos-reset-nudge.js'),
@@ -185,7 +185,7 @@ LAZY = {
     'secondhand': ('todos-secondhand.css', 'todos-secondhand.js'),
     'subs': ('todos-subs.css', 'todos-subs.js'),
     'reorder': ('todos-reorder.css', 'todos-reorder.js'),
-    # a goal proposal's to-do: its questions inline (goals.py); and a test of a goal: its to-do, and what a goal shows of
+    # a goal proposal's to-do: its questions inline (machine/routines/goals.py); and a test of a goal: its to-do, and what a goal shows of
     # its tests (machine/experiments). One group: a second one costs every first load its name and hash
     'goal': ('todos-experiment.css', 'todos-goal.js', 'todos-experiment.js'),
     'buy': ('todos-shop.css', 'todos-shop.js'),

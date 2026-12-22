@@ -14,7 +14,7 @@ import random
 import urllib.parse
 import urllib.request
 
-import ai_reach
+from machine.ai import reach as ai_reach
 import i18n
 import timeutil
 from machine.app import passkey_notice

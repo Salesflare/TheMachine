@@ -26,7 +26,7 @@ import graph
 import graph_show
 import history_untie
 import i18n
-import knowledge
+from machine.knowledge import core as knowledge
 import person_summary
 from machine.projects import about as project_about
 from machine import todo_states

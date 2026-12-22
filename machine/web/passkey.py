@@ -1,4 +1,4 @@
-"""A passkey for a self-hosted Machine's address for AIs, https://<name>.mcp.themachine.computer (ai_reach.py), so an AI
+"""A passkey for a self-hosted Machine's address for AIs, https://<name>.mcp.themachine.computer (machine/ai/reach.py), so an AI
 can be let in from a browser that is not on the owner's Tailscale network (docs/ai-connections.md, "A passkey").
 This module adds one, keeps it, and checks what it signs; machine/web/passkey_consent.py asks for it.
 

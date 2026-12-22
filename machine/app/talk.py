@@ -14,7 +14,7 @@ import ai_access
 import doc_writes
 import enrichment
 import graph
-import knowledge
+from machine.knowledge import core as knowledge
 import locale_prefs
 import meeting_rehearsal
 import memory_use

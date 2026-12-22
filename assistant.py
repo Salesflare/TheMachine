@@ -54,7 +54,7 @@ import gbrain
 import gap_note
 import github_route
 import graph
-import knowledge
+from machine.knowledge import core as knowledge
 import own_addresses
 import parked_fixes
 from machine.projects import success as project_success

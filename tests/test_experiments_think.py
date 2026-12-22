@@ -7,7 +7,7 @@ import re
 import unittest
 from unittest import mock
 
-import goals
+from machine.routines import goals
 import timeutil
 from machine import model_reply
 from machine.experiments import judge, ledger, questions, think

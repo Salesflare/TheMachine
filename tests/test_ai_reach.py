@@ -1,4 +1,4 @@
-"""A self-hosted Machine's own address for AIs (ai_reach.py): the certificate from Let's Encrypt over ACME with
+"""A self-hosted Machine's own address for AIs (machine/ai/reach.py): the certificate from Let's Encrypt over ACME with
 TLS-ALPN-01 (a fake CA here that checks the challenge certificate through the Machine's own TLS) on an account with
 no contact, backoff after a failure or a rate limit, renewal timing, request bodies (Content-Length or chunked), and
 the dial-back through a fake cloud: only the public paths answer, with the mcp host as issuer and no owner sign-in;
@@ -25,7 +25,7 @@ from unittest.mock import patch
 import ai_access
 from machine.app import ai_access as ai_app
 import types
-import ai_reach
+from machine.ai import reach as ai_reach
 from machine.fleet import core as fleet
 
 spec = importlib.util.spec_from_file_location('reach_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))

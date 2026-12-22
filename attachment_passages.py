@@ -569,7 +569,7 @@ def prep_lines(app, suggestion_id):
     side's; a thread judged Personal on a Work mailbox reaches a Personal to-do. Found by the words of its title and its
     emails' subjects, up to PREP_FILES short lines in PREP_FILES_CHARS. '' when none. File text is untrusted."""
     import ai_access  # noqa: PLC0415
-    import knowledge  # noqa: PLC0415
+    from machine.knowledge import core as knowledge  # noqa: PLC0415
     import memory_use  # noqa: PLC0415
     import todo_areas  # noqa: PLC0415
     from machine.app.graph_actions import related_query  # noqa: PLC0415

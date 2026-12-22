@@ -683,7 +683,7 @@ Tables: `opportunity_runs` (counts only), `opportunity_items` (which to-do joine
 
 ### Goals
 
-`goals.py` finds what the owner is working toward, asks them about it and uses the goals they confirm. On by default.
+`machine/routines/goals.py` finds what the owner is working toward, asks them about it and uses the goals they confirm. On by default.
 Set `goals` to `false` to hide Goals and stop its background run. Its eval:
 [evals/goal-discovery](../evals/goal-discovery/README.md).
 

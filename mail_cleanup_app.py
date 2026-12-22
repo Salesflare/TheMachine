@@ -50,7 +50,7 @@ import ms_graph
 import next_actions
 from machine.routines import offers as routine_offers
 from machine.routines import templates as routine_templates
-import routines
+from machine.routines import core as routines
 import todo_areas
 from machine.routines import unsubscribe_page
 from enrichment import _Pinned

@@ -373,7 +373,7 @@ AI](intelligence.md#import-from-another-ai)).
 
 ### Settled promises and a person's record
 
-`ai_records.py` reads records and runs `add_record` through the Graph and CRM helpers, with the Activity write for Undo in
+`machine/ai/records.py` reads records and runs `add_record` through the Graph and CRM helpers, with the Activity write for Undo in
 the same transaction. It has no table of its own.
 
 **Settled promises** (`list_promises` with `status` settled, and `settled_promises` on a record) add to what an open one
@@ -522,7 +522,7 @@ It keeps keys, counts, times and which AI (`offers`, `offers_shown`), never a me
 ## Kept experience
 
 What The Machine already keeps about its own work, read through the helpers that apply today's rules
-(`ai_experience.py`, no table of its own).
+(`machine/ai/experience.py`, no table of its own).
 
 **get_todo with `history`** (off unless `history` is true) adds:
 
@@ -639,7 +639,7 @@ through `Store.events` (never deleted messages), in the connection's area. Never
 - a message today's rules hide (`events.message_check`): an exclusion rule, someone deleted permanently, or an account
   that left.
 
-<a id="meeting-notes"></a>**Meeting notes** (`ai_meetings.py`). Messages includes the notes of the owner's meetings: the ones they added, the ones
+<a id="meeting-notes"></a>**Meeting notes** (`machine/ai/meetings.py`). Messages includes the notes of the owner's meetings: the ones they added, the ones
 The Machine wrote, and those of Zoom, Google Meet, Teams, Granola, Fireflies and Notion. `list_events` names them on the
 meeting, `search_messages` finds them (channel `meeting`, also by `person`), and `read_thread` reads one. Never a
 transcript: neither its own record, nor notes with five or more lines of one in them. The notes pass every rule above, and
@@ -665,7 +665,7 @@ Read connections are unaffected, and so is a Read & edit one with Messages off.
 
 ## Events
 
-MCP Events (webhook delivery, `ai_events.py`): an AI subscribes to an event and the Machine wakes it with a signed
+MCP Events (webhook delivery, `machine/ai/events.py`): an AI subscribes to an event and the Machine wakes it with a signed
 request when one happens, so ChatGPT (and later any MCP client) can start on new work without being asked. Generic: no
 client is special-cased.
 
@@ -717,7 +717,7 @@ never wakes it.
 ## Apps
 
 The Machine's own cards drawn inside Claude and ChatGPT, with the open MCP Apps standard (`io.modelcontextprotocol/ui`,
-spec 2026-01-26), which both run (`ai_apps.py`). **On by default; `"ai_apps": false` turns it off:** with it off,
+spec 2026-01-26), which both run (`machine/ai/apps.py`). **On by default; `"ai_apps": false` turns it off:** with it off,
 `initialize`, `tools/list` and every result are exactly as before and `resources/*` are unknown methods.
 
 - **Resources.** With the flag on, `initialize` (and `server/discover`) say `resources: {listChanged: false}`, and
@@ -877,7 +877,7 @@ now and Activity as any connection.
 
 **On unless `ai_skills_mcp` is false.** An AI that supports the MCP extension
 `io.modelcontextprotocol/skills` (SEP-2640) gets The Machine's own skills over the connection, with nothing to install
-(`ai_skill_serve.py`). They are the files `claude-plugin/skills/files.txt` names, of the release this Machine runs, so they
+(`machine/ai/skill_serve.py`). They are the files `claude-plugin/skills/files.txt` names, of the release this Machine runs, so they
 fit its tools. Nothing else in that folder goes out, nor a listed name that is a symlink.
 
 - `initialize` and `server/discover` name the extension, without directory reads.
@@ -947,7 +947,7 @@ only: nothing gets in without the owner approving that AI on the Machine's own c
 **TLS passthrough.** `*.mcp.themachine.computer` goes to a router in the cloud that forwards the encrypted connection by
 its name (SNI) and never ends TLS ([The cloud forwards, never reads](network.md#the-cloud-forwards-never-reads)). The
 Machine holds the certificate and key for its name. A hosted Machine gets its certificate in its Caddy (Let's Encrypt
-only, no email address). A paired self-hosted one does it in `ai_reach.py`:
+only, no email address). A paired self-hosted one does it in `machine/ai/reach.py`:
 
 - **Dial-back.** It has no public port, so it asks: `GET /api/fleet/mcp-wait?wait=25` with its device token answers
   `{conns: [id]}`. For each it opens `GET /api/fleet/mcp-stream/<id>` (`Connection: Upgrade`, `Upgrade:

@@ -7,7 +7,7 @@ from pathlib import Path
 import sqlite3
 import unittest
 
-import goals
+from machine.routines import goals
 import machine.main as machine_main
 import message_seal
 import moving

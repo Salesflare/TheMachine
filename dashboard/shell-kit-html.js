@@ -1,4 +1,4 @@
-// The kit the dashboard shares with the apps connected AIs draw (ai_apps.py): esc and the html`` builder.
+// The kit the dashboard shares with the apps connected AIs draw (machine/ai/apps.py): esc and the html`` builder.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Markup that escapes by construction: in html`...` every ${} is escaped (as esc() does) unless it is itself an html``
 // result, or raw() of a vetted constant (raw() is for constants in this file only, never for data); an array's items
