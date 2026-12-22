@@ -87,9 +87,12 @@ class Says(unittest.TestCase):
 
     def test_a_menu_on_every_page_is_not_more_text(self):  # as the first real build made it: refused then
         menu = '<nav><a href="index.html">Home</a> <a href="prices.html">Prices</a> <a href="about.html">About us</a> <a href="team.html">Team</a>'
-        lines = ['+' + line for line in MADE.splitlines()] + [f'-{menu}</nav>', f'+{menu} <a href="costs.html">Costs</a></nav>'] * 5
-        self.assertTrue(build.says('\n'.join(lines), PAGES))
-        self.assertFalse(build.says('\n'.join([*lines, '+' + 'We are the best of all. ' * 20]), PAGES))
+        page, link = ['diff --git a/costs.md b/costs.md', *('+' + line for line in MADE.splitlines())], ' <a href="what-acme-costs.html">What Acme costs</a></nav>'
+        edit = lambda n, more='': [f'diff --git a/{n}.html b/{n}.html', f'-{menu}</nav>', f'+{menu}{link}{more}']
+        for pages in (1, 5, 60):
+            self.assertTrue(build.says('\n'.join([*page, *(line for n in range(pages) for line in edit(n))]), PAGES), pages)
+        self.assertFalse(build.says('\n'.join([*page, *edit(1, 'We are the best of all. ' * 20)]), PAGES))
+        self.assertFalse(build.says('\n'.join([*page, *(line for n in range(20) for line in edit(n, f'Another claim number {n} here.'))]), PAGES))
 
 
 # Stands in for Claude Code: says what tools it has, uses the server it was given as the real one does, and ends
