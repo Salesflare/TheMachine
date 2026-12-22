@@ -183,6 +183,12 @@ def start_settled(db, job_id):
     db.execute('DELETE FROM gateway_starts WHERE job_id=?', (job_id,))
 
 
+def no_session(db, job_id):
+    """The preparation ended with no session to carry on (machine/app/one_turn.py): the next run starts its own. '' says
+    so: NULL is filled in as the service starts."""
+    db.execute("UPDATE preparations SET session_job_id='' WHERE job_id=?", (job_id,))
+
+
 def event_ids(values):
     return {int(i) for i in values if str(i).isdigit()}
 

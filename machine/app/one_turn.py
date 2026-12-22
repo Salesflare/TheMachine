@@ -162,7 +162,7 @@ class OneTurnApp:
         _, draft, details = answer
         found = targets.get(details['reply_to'])
         if not found:
-            raise ValueError('answers no listed message')
+            raise ValueError('reply_to_unlisted')
         action = {**reply_target.fields(found), 'label': 'Send reply' if found.get('in_reply_to') or found['kind'] != 'email' else 'Send', 'body': draft}
         if found['kind'] == 'email' and (found.get('people') or {}).get('all'):
             action['cc'] = [a for _, a in mail_senders.addresses(found['people']['cc'])]
@@ -199,5 +199,5 @@ class OneTurnApp:
             run_record.report(db, job['job_id'], stamp, spent.get('provider') or provider, spent.get('model') or name, spent.get('input'), spent.get('output'))
             preparation_state.end_run(db, job['job_id'], 'ok', stamp)
             run_record.capture(db, self.config, request, {'status': 'ok'}, self.store.code_version, stamp)
-            db.execute("UPDATE preparations SET session_job_id='' WHERE job_id=?", (job['job_id'],))
+            preparation_state.no_session(db, job['job_id'])
         self.run_timed(job['job_id'], 'ok')

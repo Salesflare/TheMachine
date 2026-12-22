@@ -28,13 +28,12 @@ pi = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pi)
 rb = pi.rb
 POST = rb.post
+import timeutil  # noqa: E402 - the line above puts the app on the path
+from machine.kinds import KINDS  # noqa: E402
+from machine.store.review import remember_name  # noqa: E402
 
 NOW = '2026-12-10T09:00:00+00:00'
 OWNER = {'name': 'Robin Hale', 'company': 'Northfold', 'language': 'en', 'email': 'robin@northfold.example'}
-SERVICES = {'gmail': ('gmail', 'gmail.message'), 'outlook': ('outlook', 'outlook.message'), 'slack': ('slack', 'slack.message'),
-            'whatsapp': ('whatsapp', 'whatsapp.message'), 'telegram': ('telegram', 'telegram.message'), 'linkedin': ('linkedin', 'linkedin.message'),
-            'intercom': ('intercom', 'intercom.conversation'), 'signal': ('signal', 'signal.message'), 'teams': ('teams', 'teams.message'),
-            'x': ('x', 'x.dm'), 'imessage': ('imessage', 'imessage.message'), 'calendar': ('calendar', 'calendar.event')}
 JUDGE = '''You compare two results of an assistant that was asked to do a to-do for its owner: what it left on the to-do for the
 owner to read, change and send (nothing was sent). You get the owner's facts and rules, the messages, what a search would
 have found, what a right result does, and results A and B in random order.
@@ -59,7 +58,7 @@ def utc(stamp):
 def event(channel, m, n, key, thread, cc=''):
     """One message as its source stores it."""
     who, at, text, *rest = m
-    service, kind = SERVICES[channel]
+    service, kind = channel, next(k for k, row in KINDS.items() if row['service'] == channel)  # its messages' own kind comes first
     mine = who == 'me' or 'northfold.example' in who
     name = 'Robin Hale' if who == 'me' else who.split(' <')[0]
     base = {'account_id': service, 'source_id': f'{key}-{n}', 'kind': kind, 'occurred_at': utc(at), 'body': text, 'deleted': False}
@@ -86,7 +85,7 @@ def seed(A, case, folder):
     store = A.Store(Path(folder) / 'events.sqlite')
     app = object.__new__(A.App)
     app.store = store
-    services = {SERVICES[case['channel']][0], 'gmail', 'calendar'}
+    services = {case['channel'], 'gmail', 'calendar'}
     app.config = {'accounts': [{'id': s, 'service': s, 'boundary': 'work:Northfold', 'transport': 'gog' if s == 'gmail' else 'maton',
                                 **({'email': OWNER['email'] if s != 'outlook' else 'robin@northfold-uk.example'} if s in ('gmail', 'outlook', 'calendar') else {}),
                                 **({'user_id': 'U0ROBIN001'} if s == 'slack' else {}), **({'handle': 'robinhale'} if s == 'x' else {}),
@@ -121,10 +120,10 @@ def seed(A, case, folder):
     add([*fill, *others, *own])
     with store.connect() as db:
         for user, name in people.items():
-            db.execute('INSERT OR REPLACE INTO identity_names(identifier,name,email,checked_at) VALUES(?,?,?,?)', ('slack:' + user, name, '', NOW))
-        for n, (kind, text) in enumerate([*(('fact', f) for f in case['facts']), *(('draft', r) for r in case['rules'])]):
-            db.execute('INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind) VALUES(?,?,NULL,?,?)', (text, f'told-{n}', '2026-12-01T09:00:00+00:00', kind))
+            remember_name(db, 'slack:' + user, name, '')
         ids = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id LIKE ? ORDER BY occurred_at", (case['key'] + '-m%',))]
+    for n, (kind, text) in enumerate([*(('fact', f) for f in case['facts']), *(('draft', r) for r in case['rules'])]):
+        store.remember_fact(text, f'notes:eval.md:{n}', kind=kind, source='notes:eval.md')  # the owner's own notes, ticked
     sid = store.suggest('eval:' + case['key'], case['title'], case['body'], ids)['id']
     if newer:
         add(newer)
@@ -145,7 +144,6 @@ def left(app, sid):
 
 
 def run_case(A, case, arm, base, key, model, effort, spend, turn_only=False):
-    import timeutil
     post = POST
     rb.post = pi.rb.post = lambda base, key, body, *a, **k: post(base, key, {**body, 'prompt_cache_key': f"one-turn-{arm}-{case['key']}"}, *a, **k)  # as a session's calls share one
     from seams import patch_everywhere
