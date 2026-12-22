@@ -36,7 +36,7 @@ A personal ChatGPT or Claude plan may train on your chats by default: **Turn off
 
 ## Straight to ChatGPT
 
-On a computer of your own, your Machine can offer **Continue with ChatGPT** under **Settings**, **Model** (off for now, `chatgpt_own_sign_in` in config.json). What you ask then goes straight to ChatGPT, so answers come sooner: replies, questions in Search and Help, changes to a draft. It counts toward your ChatGPT plan, as before.
+On a computer of your own, your Machine can offer **Continue with ChatGPT** under **Settings**, **Model** (off for now, `chatgpt_own_sign_in` in config.json). What you ask then goes straight to ChatGPT, so answers come sooner: replies, questions in Search and Help, changes to a draft. It counts toward your ChatGPT plan, as before. Your question and the messages needed to answer it go to OpenAI. A question someone in your Family asks never uses this sign-in.
 
 Sign in with a browser on the computer your Machine runs on. You do that on ChatGPT's own page, and your Machine keeps the sign-in on that computer only.
 
