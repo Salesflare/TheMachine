@@ -18,7 +18,7 @@ const state=()=>({suggestions:[{id:'a1'.repeat(8),title:'Answer about API limits
 const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
- if(url.pathname==='/api/action'){let body='';req.on('data',c=>body+=c);req.on('end',()=>{posted.push(JSON.parse(body));res.end('{"outcome":"reset"}')});return}
+ if(url.pathname==='/api/action'){let body='';req.on('data',c=>body+=c);req.on('end',()=>{if(!body.includes('"todo_ready"'))posted.push(JSON.parse(body));res.end('{"outcome":"reset"}')});return}
  if(url.pathname.startsWith('/brand/')){res.statusCode=404;res.end();return}
  res.end(url.pathname==='/api/events'?'[]':'{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));

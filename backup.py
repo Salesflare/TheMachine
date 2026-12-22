@@ -18,6 +18,10 @@ to write down, print or store, and sets config.json `backup` ({"on": true, "repo
 - the journal: what was deleted and revoked, without content (journal()), goes to the repository within ten
   minutes of a change, so a restore applies it whatever snapshot it starts from.
 
+A restic that was cut off (a power cut, a crash) leaves its lock in the repository, which stops the clean-up and the
+check: each run first removes stale locks (_alone). A night that failed is tried again hours later (RETRY_HOURS), and
+the owner gets one to-do when none succeeded for three days (machine/backup_watch.py).
+
 `assistant backup restore` puts a snapshot back on a clean install with the printed recovery key only: it opens the
 repository (its password is derived from the key), opens the message key, puts everything in place the way an
 import does (moving.apply_staged: what waited to go out stays waiting), seals the messages again with the new
@@ -66,6 +70,8 @@ TIMEOUT = 6 * 3600    # one restic command at most
 PASSWORD_NAME = 'repository.password'
 ENV_NAME = 'restic.env'
 STATE_NAME = 'state.json'
+LOCK_NAME = 'restic.lock'
+RETRY_HOURS = (2, 4, 8, 12)  # after the first, second, ... failed night in a row; the last one from then on
 # A hosted Machine's: the repository password derived from the owner's recovery key, waiting for the server's agent to
 # add it to this Machine's repository (restic key add), which then removes it (hosted_key)
 OWNER_KEY_NAME = 'owner-key.password'
@@ -168,6 +174,11 @@ class Restic:
     def forget(self, tag, *policy, group_by=''):
         self.run('forget', '--tag', tag, '--group-by', group_by, *policy, timeout=3600)
 
+    def unlock(self):
+        """Remove stale locks only: restic keeps one whose process still runs here, or that was refreshed in the last
+        half hour (another computer's)."""
+        self.run('unlock', timeout=600)
+
     def prune(self):
         self.run('prune')
 
@@ -208,12 +219,34 @@ def load_state(database):
         return {}
 
 
+@contextlib.contextmanager
+def _alone(database, restic):
+    """One run of ours at a time in the repository, also across processes (the service and `assistant backup now`): the
+    next one waits. Nothing of ours runs then, so a lock an earlier restic left when it was cut off can go first."""
+    place = folder(database)
+    place.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with open(place / LOCK_NAME, 'w') as handle:
+        portable.lock(handle)
+        try:
+            with contextlib.suppress(BackupError):  # the run itself says what is wrong with the repository
+                restic.unlock()
+            yield
+        finally:
+            portable.unlock(handle)
+
+
 def _note(database, kind, ok, now, **fields):
     state = load_state(database)
     run = {'kind': kind, 'at': now.isoformat(timespec='seconds'), 'ok': bool(ok), **fields}
     state['runs'] = ([run] + list(state.get('runs') or []))[:RUNS]
+    failed = {k: v for k, v in (state.get('failed') or {}).items() if k != kind}
     if ok:
         state[kind] = run
+    else:  # failures in a row, so the next try can wait longer
+        before = (state.get('failed') or {}).get(kind) or {}
+        failed[kind] = {'tries': int(before.get('tries') or 0) + 1, 'since': before.get('since') or run['at'], 'at': run['at'],
+                        'error': fields.get('error')}
+    state['failed'] = failed
     _write_private(folder(database) / STATE_NAME, json.dumps(state, indent=1) + '\n')
     return run
 
@@ -227,6 +260,21 @@ def status(config, database):
             'recovery_key': (message_seal.recovery_info(database) or {}).get('id'),
             'nightly': state.get(NIGHTLY), 'check': state.get('check'), 'journal': state.get(JOURNAL),
             'last_failure': next((r for r in runs if not r.get('ok')), None)}
+
+
+def _since(now, at):
+    return now - dt.datetime.fromisoformat(at)
+
+
+def due(state, now, zone):
+    """Whether tonight's snapshot is due (retention.quiet), once the wait after a failed one is over."""
+    import retention  # noqa: PLC0415
+    last, failed = (state.get(NIGHTLY) or {}).get('at'), (state.get('failed') or {}).get(NIGHTLY)
+    if failed and _since(now, failed['at']) < dt.timedelta(hours=RETRY_HOURS[min(failed['tries'], len(RETRY_HOURS)) - 1]):
+        return False
+    if failed and not last and _since(now, failed['since']) >= dt.timedelta(hours=retention.OVERDUE_HOURS):
+        return True  # none was ever made: not only at night any more
+    return retention.quiet(now, zone, last)
 
 
 # ------------------------------------------------------------------ the journal: what was deleted and revoked
@@ -937,7 +985,8 @@ def _clear(place):
 def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None):
     """Put a snapshot together in `place`: export/ as a full export lays it out (hard links), copies/ the databases
     (consistent copies, still sealed) and any file that could not be linked, meta/ what a restore needs (backup.json,
-    the journal, the message key sealed with the recovery key). Returns backup.json's content."""
+    the journal, the message key sealed with the recovery key). An ordinary file gone since it was listed is skipped;
+    one that can't be read is named in backup.json's `unreadable`. Returns backup.json's content."""
     import moving  # noqa: PLC0415
     from machine.export import home as elsewhere  # noqa: PLC0415
     from machine.main import Store  # noqa: PLC0415
@@ -947,8 +996,10 @@ def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None
     _clear(place)
     for name in ('export', 'copies', 'meta'):
         (place / name).mkdir(mode=0o700, parents=True, exist_ok=True)
-    entries = []
-    for kind, path, entry in moving.plan(config_path, workspace, openclaw_home, home=home):
+    entries, unreadable = [], []
+    for kind, path, entry in moving.plan(config_path, workspace, openclaw_home, home=home, unreadable=unreadable):
+        if not moving.reachable(kind, path, entry, unreadable):
+            continue
         if kind in ('db', 'store-db') or (kind == 'secret' and moving.is_db(path)):  # a key's database too (signal-keys/)
             chat_mirrors.scrubbed_copy(path, place / 'copies' / 'db.tmp')  # group asks: a passing cache, never kept
             (place / 'copies' / entry).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -966,7 +1017,7 @@ def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None
     (place / 'meta' / 'journal.json').write_text(json.dumps(found))
     if message_seal.recovery_path(database).is_file():
         shutil.copyfile(message_seal.recovery_path(database), place / 'meta' / message_seal.RECOVERY_NAME)
-    meta = {'format': FORMAT, 'created_at': now.isoformat(timespec='seconds'), 'data_dir': str(config_path.parent),
+    meta = {'format': FORMAT, 'created_at': now.isoformat(timespec='seconds'), 'data_dir': str(config_path.parent), 'unreadable': unreadable,
             'workspace_dir': str(moving._workspace(workspace)), 'database': str(database), 'entries': len(entries),
             'telegram': moving.telegram(openclaw_home), 'reconnect': moving.reconnect(config, True),
             'protected': message_seal.state(database)[0] is True, 'journal': journal_digest(found)}
@@ -1013,23 +1064,21 @@ def snapshot_before_change(restic, database, now, live=()):
 
 def nightly(config_path, now, restic=None, workspace=None, openclaw_home=None, home=None):
     """Tonight's backup: before-change copies, then the snapshot, then restic's keep policy. Returns the run."""
-    with RUNNING:
-        return _nightly(config_path, now, restic, workspace, openclaw_home, home)
-
-
-def _nightly(config_path, now, restic, workspace, openclaw_home, home):
     config_path = Path(config_path).expanduser()
     config = json.loads(config_path.read_text())
     database = Path(config['database']).expanduser()
     restic = restic or restic_for(database, config)
+    with RUNNING, _alone(database, restic):
+        return _nightly(config_path, database, now, restic, workspace, openclaw_home, home)
+
+
+def _nightly(config_path, database, now, restic, workspace, openclaw_home, home):
     place = folder(database)
     try:
         before = snapshot_before_change(restic, database, now)
         meta = stage(config_path, place / 'snapshot', now, workspace, openclaw_home, home)
         made = restic.backup([place / 'snapshot'], [NIGHTLY])
-        restic.forget(NIGHTLY, *POLICY)
-        restic.forget(BEFORE, '--keep-last', str(KEEP_BEFORE), group_by='tags')
-    except (BackupError, OSError, sqlite3.Error) as error:
+    except Exception as error:  # noqa: BLE001 - whatever it was: noted, so the next try waits
         return _note(database, NIGHTLY, False, now, error=type(error).__name__ if not isinstance(error, BackupError) else str(error))
     finally:
         _clear(place / 'snapshot')
@@ -1037,9 +1086,15 @@ def _nightly(config_path, now, restic, workspace, openclaw_home, home):
             (place / 'snapshot').rmdir()
     state = load_state(database)
     state_journal = (state.get(JOURNAL) or {}).get('digest')
-    run = _note(database, NIGHTLY, True, now, snapshot=(made['id'] or '')[:12], bytes=made['bytes'], added=made['added'], before_change=before)
+    run = _note(database, NIGHTLY, True, now, snapshot=(made['id'] or '')[:12], bytes=made['bytes'], added=made['added'], before_change=before,
+                unreadable=len(meta['unreadable']))
     if state_journal != meta['journal']:  # the snapshot carries the newest journal: no separate push needed for it
         _note(database, JOURNAL, True, now, digest=meta['journal'], snapshot=(made['id'] or '')[:12])
+    try:  # after the snapshot is noted: a clean-up that fails neither hides it nor makes another one
+        restic.forget(NIGHTLY, *POLICY)
+        restic.forget(BEFORE, '--keep-last', str(KEEP_BEFORE), group_by='tags')
+    except BackupError as error:
+        _note(database, 'clean-up', False, now, error=str(error))
     return run
 
 
@@ -1056,16 +1111,19 @@ def push_journal(config_path, now, restic=None):
         return None
     restic = restic or restic_for(database, config)
     place = folder(database) / 'journal'
-    try:
-        _write_private(place / 'journal.json', json.dumps(found))
-        sealed = message_seal.recovery_path(database)  # what keyed its lists, sealed with the recovery key (restore)
-        if sealed.is_file():
-            _write_private(place / message_seal.RECOVERY_NAME, sealed.read_text())
-        made = restic.backup([place], [JOURNAL])
-        restic.forget(JOURNAL, '--keep-last', str(KEEP_JOURNALS))
-    except (BackupError, OSError) as error:
-        return _note(database, JOURNAL, False, now, error=str(error) if isinstance(error, BackupError) else type(error).__name__)
-    return _note(database, JOURNAL, True, now, digest=digest, snapshot=(made['id'] or '')[:12])
+    with _alone(database, restic):
+        try:
+            _write_private(place / 'journal.json', json.dumps(found))
+            sealed = message_seal.recovery_path(database)  # what keyed its lists, sealed with the recovery key (restore)
+            if sealed.is_file():
+                _write_private(place / message_seal.RECOVERY_NAME, sealed.read_text())
+            made = restic.backup([place], [JOURNAL])
+        except (BackupError, OSError) as error:
+            return _note(database, JOURNAL, False, now, error=str(error) if isinstance(error, BackupError) else type(error).__name__)
+        run = _note(database, JOURNAL, True, now, digest=digest, snapshot=(made['id'] or '')[:12])
+        with contextlib.suppress(BackupError):  # the next journal cleans up
+            restic.forget(JOURNAL, '--keep-last', str(KEEP_JOURNALS))
+    return run
 
 
 def check(config_path, now, restic=None):
@@ -1075,6 +1133,11 @@ def check(config_path, now, restic=None):
     config = json.loads(Path(config_path).expanduser().read_text())
     database = Path(config['database']).expanduser()
     restic = restic or restic_for(database, config)
+    with _alone(database, restic):
+        return _check(database, now, restic)
+
+
+def _check(database, now, restic):
     work = None
     try:
         restic.check(f'{now.month}/12')
@@ -1114,8 +1177,7 @@ def check(config_path, now, restic=None):
 
 def step(config_path, now, zone):
     """The service's ten-minute look (machine/app/workers.py), when backup is on: the journal when it changed, the
-    nightly snapshot when it is due (retention.quiet), the restore check about once a month. Never raises."""
-    import retention  # noqa: PLC0415
+    nightly snapshot when it is due (due), the restore check about once a month. Never raises."""
     done = []
     try:
         config = json.loads(Path(config_path).expanduser().read_text())
@@ -1123,13 +1185,12 @@ def step(config_path, now, zone):
             return done
         database = Path(config['database']).expanduser()
         state = load_state(database)
-        last = (state.get(NIGHTLY) or {}).get('at')
-        if retention.quiet(now, zone, last):
+        if due(state, now, zone):
             done.append(nightly(config_path, now))
             last_check = (state.get('check') or {}).get('at')
-            if not last_check or now - dt.datetime.fromisoformat(last_check) >= dt.timedelta(days=CHECK_DAYS):
+            if done[0]['ok'] and (not last_check or _since(now, last_check) >= dt.timedelta(days=CHECK_DAYS)):
                 done.append(check(config_path, now))
-        elif last:
+        elif state.get(NIGHTLY):
             pushed = push_journal(config_path, now)
             if pushed:
                 done.append(pushed)
@@ -1342,6 +1403,8 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
     try:
         _write_private(work / 'password', password + '\n')
         restic = Restic(str(repository), work / 'password', binary, env_file, cache_dir)
+        with contextlib.suppress(BackupError):  # a lock the lost computer left; the next line says what else is wrong
+            restic.unlock()
         snaps = restic.snapshots(NIGHTLY)
         chosen = [s for s in snaps if not snapshot or str(s.get('id', '')).startswith(snapshot) or s.get('short_id') == snapshot]
         if not chosen:

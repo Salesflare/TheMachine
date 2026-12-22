@@ -99,7 +99,7 @@ async function frSend(id,quiet){const r=fr,s=state.suggestions.find(x=>x.id===id
  r.sending.add(id);frPatch(s);
  try{await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'confirm_action',args:{suggestion_id:id,revision:a.revision,approval_id:crypto.randomUUID()}})})}
  finally{r.sending.delete(id);if(fr===r)frPatch(s)}
- if(fr!==r){toast(t(['{} follow-up on its way','{} follow-ups on their way'],1));refresh().catch(()=>{});return true}
+ if(fr!==r||!$('#fu-review').open){toast(t(['{} follow-up on its way','{} follow-ups on their way'],1));refresh().catch(()=>{});return true}
  r.gone.add(id);r.undo.delete(id);r.shown.delete(id);r.sent++;return true}
 // The Change box opens and closes in place: the drafts, their scroll and any rewrite under way stay as they are
 function frBoxOpen(){const d=$('#fu-review');if(!fr.box){const n=frList().filter(s=>fr.checked.has(s.id)&&frReady(s)).length;fr.box={text:'',scope:n?'all':'one',one:fr.cur}}

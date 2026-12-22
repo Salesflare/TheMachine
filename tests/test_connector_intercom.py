@@ -527,6 +527,16 @@ class IntercomTests(unittest.TestCase):
         self.assertEqual(len(self.rows()), 1)
         self.assertEqual(self.store.checkpoint(ACCOUNT['id'])['skipped_rows'], {'intercom_missing_parts': 1})
 
+    def test_a_conversation_deleted_since_the_search_is_skipped(self):
+        self.pages = [{'type': 'conversation.list', 'conversations': [{'id': '2'}, {'id': '1'}], 'total_count': 2,
+                       'pages': {'type': 'pages', 'page': 1, 'total_pages': 1}}]
+        self.details['2'] = urllib.error.HTTPError('unused', 404, 'gone', {}, None)
+        result = self.sync()
+        self.assertEqual((result['events'], result['skipped']), (1, 1))
+        state = self.store.checkpoint(ACCOUNT['id'])
+        self.assertEqual(state['skipped_rows'], {'intercom_404': 1})
+        self.assertIn('watermark', state)
+
     def test_malformed_answers_never_commit(self):
         for page, label in (({'conversations': {}, 'pages': {}}, 'intercom_invalid_page'),
                             ({'conversations': [{'id': '../me'}], 'pages': {}}, 'intercom_invalid_conversation'),

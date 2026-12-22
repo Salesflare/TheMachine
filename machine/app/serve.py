@@ -112,6 +112,7 @@ class ServeApp:
             shared_connectors.merge_covered(self.config['accounts'], self.store)
         except Exception as error:  # noqa: BLE001 - never stops the service; the next start tries again
             LOG.error('shared connector merge error=%s', type(error).__name__)
+        self.presses_resume()  # a press the last stop cut off (presses.py)
         self.watch_first_look()
         for account in self.config['accounts']:
             if shared_connectors.covered_by(self.config['accounts'], account):
@@ -127,10 +128,14 @@ class ServeApp:
         # The running service checks on its Machine turns through one long-running helper (run_status.py); an App
         # made elsewhere (tests, tools) runs the program for each check, as before.
         self.status_helper = True
+        self.prep_apart = True  # each start on its own thread, a press looked at right away (prep_starts.py)
+        self.ready_ahead = True  # what an opened to-do's Do it needs is read ahead (prep_context.py)
         threading.Thread(target=self.preparation_worker, daemon=True).start()
+        threading.Thread(target=self.preparation_press_worker, name='preparation-press', daemon=True).start()
         threading.Thread(target=self.whatsapp_photo_worker, name='whatsapp-photos', daemon=True).start()
         threading.Thread(target=self.voice_warm_worker, name='voice-warm', daemon=True).start()
         threading.Thread(target=self.action_worker, daemon=True).start()
+        threading.Thread(target=self.follow_worker, name='follow', daemon=True).start()
         for lane in self.reply_wakes:
             name = 'approved-replies' if lane is True else 'approved-' + lane
             worker = threading.Thread(target=self.reply_worker, args=(lane,), daemon=True, name=name)

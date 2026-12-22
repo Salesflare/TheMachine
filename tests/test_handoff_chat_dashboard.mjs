@@ -49,7 +49,7 @@ const calls=[];
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;res.setHeader('Content-Type','application/json');
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url==='/api/status'){res.end(JSON.stringify(state()));return}
- if(req.url==='/api/action'){const call=JSON.parse(body);calls.push(call);
+ if(req.url==='/api/action'){const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='card_chat'){res.end(JSON.stringify({session:false,active:false,status:null,cursor:null,items:items[call.args.suggestion_id]||[]}));return}
   if(call.action==='fleet_handoff_draft'&&call.args.suggestion_id===redirect.id){res.end(JSON.stringify({suggestion_id:redirect.id,title:redirect.title,summary:'Can you pick up Lou’s account recovery on Monday?',contact:'',sources:[],
    fleets:[{id:'fl1',name:'Acme',members:[{member_id:'kim1',name:'Kim Doe'},{member_id:'pat1',name:'Pat Lee'}]}]}));return}

@@ -48,7 +48,10 @@ try{
   assert.deepEqual(primaries.filter(([,n])=>n).map(([h])=>h),['Team Graph','Shared connections','Who knows someone?']);
   // The safety number: folded under its name, the code itself out of sight
   const fps=pane.locator('details.share-fp');
-  assert.equal(await fps.count(),4);
+  assert.equal(await fps.count(),3);
+  // Who takes the Fleet over is a question of its own under Manage, not one of the shared connections
+  assert.equal(await pane.locator('#share-s3').count(),0);
+  assert.match(await page.locator('[data-pane="manage"] .fleet-box',{hasText:'Next owner'}).textContent(),/If you delete your account, Kim Ray owns Acme\. Confirm them\?/);
   for(const d of await fps.all()){assert.equal(await d.evaluate(e=>e.open),false);assert.equal(await d.locator('summary').innerText(),"Their Machine's safety number")}
   assert.equal(await pane.getByText(FP).filter({visible:true}).count(),0,`${tag}: a raw safety number in the open`);
   await fps.first().locator('summary').click();assert.equal(await fps.first().locator('.mono').innerText(),FP);

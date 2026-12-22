@@ -28,7 +28,7 @@ An admin can require everyone's **Work email** and **Work calendar** at the Flee
 
 ## What goes to the team
 
-- Client threads: work email with people outside your company, with attachments.
+- Client threads: work email with people outside your company, with attachments. When your mailbox can't give one, the thread goes without it and shows "not available".
 - Meetings with clients: a short line on the Timeline, not the meeting itself.
 - Work people, organizations and projects, with a short timeline. In **Timeline**, **Mine** shows your copies. **Team** adds what teammates shared with you. Copies of the same message count once, and your copy keeps its actions. Hover or tap **via … +3** for all the teammates who shared that message.
 - A small copy of an organization's logo and of a person's work photo: from a look-up, Slack, LinkedIn, X, Salesflare or Microsoft. Never a Google contacts, WhatsApp, Telegram or Facebook picture, or a picture you changed or removed.
@@ -75,7 +75,7 @@ Your first share goes by itself an hour after your Machine tells you. In that ho
 
 ## What's shared
 
-**Fleet** › **What's shared** shows it all: counts per kind, each shared thread and why it went, the ones under **Share these?**, and what you keep private. Tap a subject to read it. **Settings** and each thread's label link here too.
+While sharing is on, **Fleet** › **What's shared** shows it all: counts per kind, each shared thread and why it went, the ones under **Share these?**, and what you keep private. Tap a subject to read it. **Settings** and each thread's label link here too.
 
 A new client thread waits an hour before it goes, so there's time to change your mind. It goes within half an hour after that. Unsharing and **Keep private** reach your team within 5 minutes.
 
@@ -105,7 +105,7 @@ They get nothing new from that moment. What they shared stays with the team. An 
 
 ## Turn it off for everyone
 
-An admin turns off **Share the Graph in this Fleet** on **What's shared**. Nothing new goes.
+An admin turns off **Share the Graph in this Fleet** on **What's shared**. Nothing new goes, and the page says so.
 
 **Turn off** keeps what teammates already have. **Turn off and remove shared data** makes every Machine delete it. When sharing comes back on, each person looks it over again first.
 

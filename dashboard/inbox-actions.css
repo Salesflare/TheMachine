@@ -1,5 +1,5 @@
 .ib-action-list .ib-item{position:relative;touch-action:pan-y}
-.ib-actions{display:inline-flex;gap:4px}
+.ib-actions{display:inline-flex;flex:none;gap:4px}
 .ib-actions button{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:var(--r-sm);color:var(--muted);background:var(--sunken);cursor:pointer}
 .ib-actions button:hover,.ib-actions button:focus-visible{color:var(--text);background:var(--c-line)}
 .ib-actions svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -8,11 +8,8 @@
 .ib-item>.ib-actions{position:absolute;top:6px;right:11px;opacity:0;pointer-events:none}
 .ib-item:has(:focus-visible)>.ib-actions{opacity:1;pointer-events:auto}
 .ib-item:has(:focus-visible) .ib-at{visibility:hidden}
-#ib-list .ib-item:has(:focus-visible)>.ib-row{grid-template-columns:45px minmax(0,1fr) var(--ib-act-w,72px)}.ib-item:has(:focus-visible) .ib-what{grid-column:2}
+#ib-list .ib-item:has(:focus-visible)>.ib-row{grid-template-columns:45px minmax(0,1fr) 72px}.ib-item:has(:focus-visible) .ib-what{grid-column:2}
 @media(hover:hover){.ib-item:hover>.ib-actions{opacity:1;pointer-events:auto}.ib-action-list .ib-item:hover .ib-at{visibility:hidden}
- .ib-action-list #ib-list .ib-item:hover>.ib-row{grid-template-columns:45px minmax(0,1fr) var(--ib-act-w,72px)}.ib-action-list .ib-item:hover .ib-what{grid-column:2}}
-.snooze-heading>.ib-actions{margin-inline-start:auto;flex:none}
+ .ib-action-list #ib-list .ib-item:hover>.ib-row{grid-template-columns:45px minmax(0,1fr) 72px}.ib-action-list .ib-item:hover .ib-what{grid-column:2}}
+.snooze-heading>.ib-actions{margin-inline-start:auto}.snooze-heading>.ib-actions button{background:none}
 .snooze-heading:has(>.ib-actions+.reply-kebab){column-gap:4px}.ib-actions+.reply-kebab{margin:0}
-@media(max-width:560px){
- .ib-actions button{width:38px;height:38px}#ib-list{--ib-act-w:80px}
-}

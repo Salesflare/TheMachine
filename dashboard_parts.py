@@ -40,7 +40,9 @@ KINDS = ('js', 'css', 'html')
 # The page fetches them in this order: what a tap on To-dos opens comes first (New to-do, Search, Send, a sign-in).
 LAZY = {
     'newtodo': ('new-todo-dialog.js', 'shell-speed.js'),  # shell-speed.js: first in line, so it runs soon after the page is quiet
+    'touch': ('shell-touch.css', 'shell-touch.js'),  # 44px to press on a touch screen; early, so it's in before a chat opens
     'palette': ('shell-palette.js',),
+    'palacts': ('shell-palette-actions.js',),  # the palette's actions without a key; loaded with it (lazyPeer)
     'snooze': ('todos-snooze.js',),
     'compose': ('todos-send.js', 'todos-compose.js'),
     'kept': ('todos-kept.css', 'todos-kept.js'),
@@ -134,6 +136,7 @@ LAZY = {
     'game': ('todos-game.css', 'todos-game.js'),  # Catch the Zzz: its scene is drawn and styled only as it opens
     'followups': ('graph-followups-review.css', 'graph-followups-review.js'),
     'pages': ('pages.css', 'pages.js'),  # Pages (the living_pages experiment): drawn only on its own tab
+    'pagesedit': ('pages-edit.css', 'pages-edit.js'),  # its forms, on New page and Edit; not in 'pages', which is at its budget
     'graph': ('graph-pages.css', 'graph-crm.css', 'graph-notes.css', 'graph-lists.js', 'graph-boards.js',
               'graph-followups-settings.js', 'graph-record.js', 'graph-tabs.js', 'graph-crm.js', 'graph-notes.js'),
     'fudialog': ('graph-followups-dialog.js',),
@@ -213,9 +216,9 @@ LAZY_WITH = {
     # (a to-do's kind box isn't here: todos-cards.js reads it as self[box+'Box'] once lazyIn(box))
     '': ('talk', 'voice', 'followups', 'settings', 'help'),
     # drawn or opened only by that part
-    'aiedit': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',),
+    'aiedit': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',), 'pagesedit': ('pages',),
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'pages': ('graph',),
-    'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia'),
+    'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia', 'replychat'),  # replychat: only viewHead, which the viewer runs after its menu's
     'reactpick': ('rx',),  # lazyPart('rx') waits for both before drawing a message
     'mention': ('compose',),  # only the send dialog's editSend and sendOpen run it
     'convpeople': ('msgview', 'compose'),
@@ -240,7 +243,7 @@ LAZY_WITH = {
     'compose': ('mailhtml', 'kept', 'replyin'),  # mail editing uses its peer; replyRestore is called from replyin
     'sendlater': ('compose',),  # the send dialog keeps the batch it approves
     'replywin': ('compose', 'msgview'),  # openReply waits for it; replyBar runs in the viewer, which has msgview
-    'replyctx': ('compose', 'emailframe', 'msgview', 'msgticks', 'rx', 'replybox', 'threadend'),  # replyReady loads the conversation renderers before openReply shows it
+    'replyctx': ('replywin', 'compose', 'emailframe', 'msgview', 'msgticks', 'rx', 'replybox', 'threadend'),  # replyReady loads the conversation renderers before openReply shows it
     'clearrun': ('clearlive', 'keys'),  # every use is in Go through's open dialog, which openClearRun opens once clearlive and keys are in
     'clearlive': ('clearrun',),  # only openClearRun loads it
     'keys': ('clearrun', 'clearlive', 'snooze'),  # each runs only in its own open dialog, once that part is in
@@ -271,7 +274,7 @@ LAZY_WITH = {
     'replyinfo': ('pushed',),  # replyReady and the viewer load it before opening the manual panel
     'ciview': ('msgmedia', 'emailframe', 'convpeople'),  # the windows load these before rendering their info
     'replychat': ('compose', 'emailframe'),  # replyAsk and replyChat only in openReply's window (replyReady)
-    'viewer': ('replychat', 'emailframe', 'replyinfo'),  # viewMore runs here, with the menu's helpers
+    'viewer': ('msgview', 'replychat', 'emailframe', 'replyinfo'),  # viewMore runs here, with the menu's helpers
     # todoOpen loads the viewer's parts before anything here runs (emailOpen, viewMore, the marker's style)
     'msgtodo': ('emailframe', 'msgview'),
     'mailtodo': ('msgtodo',),  # only todoOpen loads it

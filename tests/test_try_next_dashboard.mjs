@@ -23,7 +23,7 @@ const status=()=>({suggestions:[{id:'cd'.repeat(8),title:'Reply to Robin about t
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
- if(url.pathname==='/api/action'){const a=JSON.parse(body||'{}');posted.push(a);
+ if(url.pathname==='/api/action'){const a=JSON.parse(body||'{}');if(a.action!=='todo_ready')posted.push(a);
   if(a.action==='try_answer'&&a.args?.answer==='seen'){res.end(JSON.stringify({try_next:tryNext,try_next_on:true}));return}
   if(a.action==='try_answer'){tryNext=null;res.end(JSON.stringify({try_next:null,try_next_on:true}));return}
   if(a.action==='ai_connections'){res.end(JSON.stringify({connections:[],areas:['work'],reach:{hosted:true,shared:'https://mcp.themachine.computer/mcp',address:'https://pat.mcp.themachine.computer/mcp'}}));return}}

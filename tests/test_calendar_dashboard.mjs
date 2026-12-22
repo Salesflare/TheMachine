@@ -56,7 +56,7 @@ const state=()=>({...(clock12?{locale:{date_locale:'en-US',hour12:true}}:{}),sug
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(brand[url.pathname]){res.setHeader('Content-Type',url.pathname.endsWith('.png')?'image/png':'font/woff2');res.end(await readFile(new URL('../'+brand[url.pathname],import.meta.url)));return}
- if(req.method!=='GET')calls.push(url.pathname+' '+body);
+ if(req.method!=='GET'&&!body.includes('"todo_ready"'))calls.push(url.pathname+' '+body);  // todo_ready only reads ahead
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/calendar'){calendarMostAtOnce=Math.max(calendarMostAtOnce,++calendarBusy);await new Promise(r=>setTimeout(r,150));calendarBusy--;calendarAsks.push(Object.fromEntries(url.searchParams));if(calendarDown||failFrom&&new Date(url.searchParams.get('from'))>=failFrom){res.statusCode=500;res.end('{"error":"down"}');return}res.end(JSON.stringify({meetings:empty?[]:meetings}));return}
  if(url.pathname==='/api/promise'){const p=promises.find(p=>String(p.id)===url.searchParams.get('id'));res.end(JSON.stringify({...p,links:[],history:[]}));return}
@@ -250,9 +250,20 @@ try{
   assert.ok(await page.locator('#calendar-view .cal-time',{hasText:/AM|PM/}).count(),'12-hour times at '+width);
   assert.deepEqual(clipped,[],'no clipped times at '+width);await fits(page,'agenda en-US '+width);await context.close()}
  clock12=false;
+ // A phone's month: each weekday's name over the middle of its days
+ {const {context,page}=await open(390,844);await showCal(page);await page.evaluate(()=>calSetMode('month'));await page.locator('.cal-mg.dots').waitFor();
+  const off=await page.evaluate(()=>{const mid=e=>{const r=document.createRange();r.selectNodeContents(e);const b=r.getBoundingClientRect();return b.left+b.width/2},days=[...document.querySelectorAll('.cal-mday b')];
+   return [...document.querySelectorAll('.cal-mg-head span')].map((e,i)=>Math.abs(mid(e)-mid(days[i])))});
+  assert.ok(off.length===7&&Math.max(...off)<=1,'weekday names over their days: '+off);
+  // New event: the dates in one column, the times in the other
+  assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.cal-f-row input')].map(i=>i.id)),['cal-f-date','cal-f-start','cal-f-until','cal-f-end']);
+  await context.close()}
  // Meetings that can't load: the cards stay, with one quiet line; a week with nothing: the clear state
  {calendarDown=true;const {context,page}=await open(390,844);await page.evaluate(()=>showTab('calendar'));await page.locator('.cal-note').waitFor();
-  assert.equal(await page.locator('.cal-note').textContent(),'Meetings couldn’t load. To-dos and promises are here.');assert.ok(await page.locator('.cal-item',{hasText:'Send the revised quote'}).count());
+  assert.equal(await page.locator('.cal-note').textContent(),'Meetings couldn’t load. To-dos and promises are here. Try again');
+  assert.ok(await page.evaluate(()=>{const n=document.querySelector('.cal-note').getBoundingClientRect().bottom;return [...document.querySelectorAll('.cal-block')].filter(b=>b.classList.contains('late')||b.dataset.day>=localDay(new Date())).every(b=>b.getBoundingClientRect().top>=n)}),'it stands above Overdue and Today');
+  calendarDown=false;await page.locator('[data-cal-again]').click();await page.waitForFunction(()=>!document.querySelector('.cal-note'));await page.evaluate(()=>calWeeks.clear());
+assert.ok(await page.locator('.cal-item',{hasText:'Send the revised quote'}).count());
   calendarDown=false;empty=true;await page.evaluate(()=>{calMeetings=null;return refresh()});await page.evaluate(()=>calendarView(true));await page.locator('.cal-clear').waitFor();
   assert.match(await page.locator('.cal-clear').textContent(),/A clear week/);
   if(process.env.CALENDAR_SHOT)await page.screenshot({path:`${process.env.CALENDAR_SHOT}/calendar-390-dark-empty.png`});

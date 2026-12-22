@@ -30,7 +30,7 @@ const server=createServer((req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[card],promises:[],suggestion_counts:{pending:1},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],connectors:[],skills:skills()}));return}
- if(url.pathname==='/api/action'){let body='';req.on('data',c=>body+=c);req.on('end',()=>{const {action,args}=JSON.parse(body);calls.push({action,args});
+ if(url.pathname==='/api/action'){let body='';req.on('data',c=>body+=c);req.on('end',()=>{const {action,args}=JSON.parse(body);if(action!=='todo_ready')calls.push({action,args});
    if(action==='skill_installed'){res.end(JSON.stringify(view()));return}
    if(action==='skill_installed_get'){res.end(JSON.stringify({name:args.name,description:'Manage Trello boards',source:'Bundled with The Machine',state:'off',needs:'Needs TRELLO_API_KEY',body:'# Trello\nUse the API.',install_steps:[],homepage:''}));return}
    if(action==='skill_installed_toggle'){installed=installed.map(i=>i.name===args.name?{...i,on:args.on,state:args.on?'setup':'off'}:i);res.end(JSON.stringify(view()));return}

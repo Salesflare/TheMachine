@@ -33,7 +33,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/chat-file'){res.setHeader('Content-Type','image/png');res.end(PNG);return}
- if(url.pathname==='/api/action'){const r=JSON.parse(body);actions.push({...r,upload:req.headers['x-upload']||null});
+ if(url.pathname==='/api/action'){const r=JSON.parse(body);if(r.action!=='todo_ready')actions.push({...r,upload:req.headers['x-upload']||null});
   if(r.action==='card_chat'){const list=[...items];
    if(stopped)list.push({kind:'reply',text:'Here is a reply: Hi Sam, Tuesday…',drafts:[],files:[],stopped:true,at:t0+2000});
    if(sent)list.push({kind:'you',text:sent.text,files:sent.files,at:t0+3000});

@@ -848,7 +848,8 @@ class Preparation(unittest.TestCase):
         self.accept();cards=[]
         for n in range(3):
             sid=self.store.suggest(f'other-{n}',f'Task {n}','I can do this.',[1])['id'];self.store.decide(sid,'accept','',f'click-{n}','telegram');cards.append(sid)
-        self.app.config={'accounts':[],'preparation_concurrency':3}
+        self.app.config={'accounts':[],'preparation_concurrency':2}
+        cores=patch('machine.app.prep_starts.os.cpu_count',return_value=2);cores.start();self.addCleanup(cores.stop)  # what the owner asks for: one over it
         calls=[];self.app.preparation_step(lambda r:calls.append(r) or {'status':'admitted'})
         self.assertEqual([c['action'] for c in calls],['start']*3)
         with self.store.connect() as db:

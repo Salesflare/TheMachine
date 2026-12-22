@@ -32,7 +32,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:cards,promises:[],suggestion_counts:{},done_counts:{all:1,work:1,personal:0},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
  if(url.pathname==='/api/cards/done'){res.end(JSON.stringify({cards:[],next:null,total:1}));return}
  if(url.pathname==='/api/graph'){if(holdProjects)await holdProjects;res.end(JSON.stringify({projects:[{id:'proj:listing',name:'Editorial listing exchange'},{id:'proj:other',name:'Other'}]}));return}
- if(url.pathname==='/api/action'){actions.push(JSON.parse(body||'{}'));res.end('{}');return}
+ if(url.pathname==='/api/action'){if(!body.includes('"todo_ready"'))actions.push(JSON.parse(body||'{}'));res.end('{}');return}
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;

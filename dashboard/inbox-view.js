@@ -38,7 +38,7 @@ function inboxView(fresh){const v=$('#conversations');if(!v)return;if(!lazyIn('i
  if(list.dataset.key!==key){list.dataset.key=key;setHTML(list,html`${scopeNote(false)}${pagerSlot(key,t(IB_EMPTY[ib.show]))}`)}
  // wide: the list and the open one side by side; new messages come in on their own (inbox-fresh.js)
  pagerMount(list);if(!p.items.length&&p.next!=null&&!p.busy)pagerMore(key);
- lazyRun('ibsplit',()=>ibSplit());lazyRun('ibfresh',()=>ibFreshStart());lazyPart('ibswipe').catch(errCaught)}
+ lazyRun('ibsplit',()=>ibSplit());lazyRun('ibfresh',()=>ibFreshStart());for(const x of ['ibswipe','touch'])lazyPart(x).catch(errCaught)}
 // A filter changed: the list starts over from the newest
 function ibPick(k,v){if(ib[k]===v)return;ib[k]=v;if(!self.ibSearching?.())pagerDrop('inbox');inboxView()}
 document.addEventListener('click',e=>{const n=e.target.closest('#ib-list .scope-note [data-scope]');if(n)scopeSet(n.dataset.scope);
@@ -47,7 +47,8 @@ document.addEventListener('click',e=>{const n=e.target.closest('#ib-list .scope-
 // (events-reply-window.js), a chat as its chat, an email as its thread with Reply under it, nothing out until Send;
 // any other in the message viewer, a line where the box would be saying why (the row's why, machine/reply_target.py
 // answer), gone as it closes
-function ibOpenRow(row,id=+row.dataset.ibEvent,reply='ibReply' in row.dataset){if(reply)return lazyRun('replywin',()=>openReply(id,0,1));
+// (its phone's Back in first, as the reply window's: events-pushed.js)
+function ibOpenRow(row,id=+row.dataset.ibEvent,reply='ibReply' in row.dataset){if(reply)return lazyRun('replywin',()=>openReply(id,0,1));if(!lazyIn('pushed'))return lazyRun('pushed',()=>ibOpenRow(row,id,0));
  const d=$('#email-dialog'),w=row.dataset.ibWhy;$('.ib-why')?.remove();ibHeader(d,id);openEvent(row.dataset.ibHit||''+id,row.querySelector('.ib-what').textContent);
  if(w){d.append(make('p',{class:'ib-why'},w));d.addEventListener('close',()=>$('.ib-why')?.remove(),{once:true})}}
 document.addEventListener('click',e=>{const row=e.target.closest('#conversations [data-ib-event]');if(row)ibOpenRow(row)});

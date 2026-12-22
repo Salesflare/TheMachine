@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{res.setHeader('Content-Type','applica
  if(brand[req.url]){res.setHeader('Content-Type',req.url.endsWith('.png')?'image/png':'font/woff2');res.end(await readFile(new URL('../'+brand[req.url],import.meta.url)));return}
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url.startsWith('/api/status'))return res.end(JSON.stringify({suggestions:[],connectors,suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],fleet:{on:true,waiting:0}}));
- if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='connect_sources')return res.end(JSON.stringify({sources,manage_url:null,saveable:true,paired:true,pair_url:'https://app.example/pair'}));
   if(call.action==='fleet_share'){view.shared.shares=[{fleet:FL,fleet_name:'Acme',service:'stripe',label:'Stripe',workspace:'Acme Billing',by:'Sam Doe',held_by:[],mine:true,have:true,admin:true}];view.shared.accounts=[];return res.end(JSON.stringify({ok:true,shared_with:2}))}
   return res.end(JSON.stringify({ok:true,done:true}))}

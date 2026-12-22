@@ -22,7 +22,7 @@ const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
- if(url.pathname==='/api/action'){let b='';for await(const c of req)b+=c;const call=JSON.parse(b);calls.push(call);
+ if(url.pathname==='/api/action'){let b='';for await(const c of req)b+=c;const call=JSON.parse(b);if(call.action!=='todo_ready')calls.push(call);
   res.end(JSON.stringify(call.action==='connect_sources'?{sources:[{name:'github',label:'GitHub',service:'github',signin:true,what:'Review requests, mentions, assignments and failed CI runs.'}],saveable:true,paired:true}:{status:'queued'}));return}
  res.statusCode=url.pathname.startsWith('/api/')?200:404;res.end('{}');
 });

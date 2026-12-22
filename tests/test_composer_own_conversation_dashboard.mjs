@@ -22,7 +22,7 @@ const server=createServer(async(q,s)=>{let raw='';for await(const c of q)raw+=c;
  if(u.pathname==='/api/session')return json({csrf:'f'.repeat(64)});
  if(u.pathname==='/api/originals'){const id=+u.searchParams.get('event'),[kind,chat]=CHATS[id]||[];
   return json(u.searchParams.has('after')?{after:[]}:{originals:[{event_id:id,view:'chat',kind,source:kind+'.message',chat,from:chat,occurred_at:iso,title:chat,body:'hello from number '+id,format:'text',attachments:[],reply:'reply'}]})}
- if(u.pathname==='/api/action'){const {action,args}=JSON.parse(raw||'{}');calls.push({action,args});
+ if(u.pathname==='/api/action'){const {action,args}=JSON.parse(raw||'{}');if(action!=='todo_ready')calls.push({action,args});
   if(action==='card_chat')return json({session:true,status:'ok',active:false,items:[]});
   if(action==='decide'){await hold;return refuse?json({error:'This to-do changed. Look again.'},400):json({status:'instructions'})}
   if(action==='message_reply'){if(args.named)return json({alone});if(args.draft){await hold;return json({body:'Drafted for number '+args.event})}

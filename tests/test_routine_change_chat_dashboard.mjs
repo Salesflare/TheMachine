@@ -29,7 +29,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],
   fleet:{on:false,fleets:[]},facts:[],moved:[]}));return}
- if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body);posts.push({action,args});
+ if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='card_chat'){res.end(JSON.stringify({session:true,status:'ok',active:false,cursor:'k'+posts.length,items:items(args.suggestion_id)}));return}
   if(action.startsWith('routine_change_')){delete cards.find(c=>c.id===args.suggestion_id).routine_change;saved=action==='routine_change_save';
    res.end(JSON.stringify(saved?{saved:true,line:'Changed the routine Ship notes on X'}:{kept:true}));return}

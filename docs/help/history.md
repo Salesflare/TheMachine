@@ -22,7 +22,7 @@ It counts about the last 13 months. Older history is there to search and read.
 
 History alone never makes a to-do or a promise, never counts as new, never starts a check and never adds to a project. Personal history stays personal, like personal mail.
 
-Mail older than a month that turns up only now counts as history too, for example old messages you archive or move to another folder. To-dos made from such mail before this, that you haven't touched, close once as Not needed, with Undo for a day.
+A message older than a month that turns up only now counts as history too, for example old mail you archive or move to another folder. To-dos made from such mail before this, that you haven't touched, close once as Not needed, with Undo for a day.
 
 Apart from Search by meaning, your AI model reads it in these places:
 
@@ -39,6 +39,10 @@ It starts after the first look at your messages, and for each connection only on
 Once a mailbox's history is in, your Machine reads the mail it keeps once more for booking and ticket details, so older bookings show under [trips and events](calendar.md#trips-and-events) too. It goes just as slowly and pauses for the same reasons.
 
 It uses the access each connection already has. Nothing new to approve.
+
+## After time away
+
+When a connection couldn't be read for more than a week, like a computer that was off for the holidays, the last week comes in first. Then your Machine reads back to where it stopped, up to 90 days, a little at a time. What is less than a month old can still become a to-do; older messages are kept as history.
 
 ## Notes from your own messages
 

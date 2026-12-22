@@ -16,7 +16,7 @@ const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);calls.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);if(action!=='todo_ready')calls.push({action,args});
   if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:null,paired:true,sources:[{name:'trello',service:'trello',label:'Trello',what:'Your boards.',connected:0,broker:false}],...(tile?{gbrain:{on:!!state.on}}:{})}));return}
   if(action==='gbrain_status'){res.end(JSON.stringify(state));return}
   if(action==='gbrain_on'){if(args.consent!==true){res.statusCode=400;res.end(JSON.stringify({error:'Agree to what goes into GBrain first'}));return}state={...ON,work:args.work===true,pages:0,kept:0,last_sync:null};res.end(JSON.stringify(state));return}

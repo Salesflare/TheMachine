@@ -23,7 +23,7 @@ const status=()=>({suggestions:todos?[{id:CARD,title:'Reply to Robin about the g
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
- if(url.pathname==='/api/action'){const a=JSON.parse(body||'{}');posted.push(a);
+ if(url.pathname==='/api/action'){const a=JSON.parse(body||'{}');if(a.action!=='todo_ready')posted.push(a);
   if(a.action==='connect_sources'){res.end(JSON.stringify({sources:[],suggested:[],manage_url:'https://app.example.test/setup'}));return}
   if(a.action==='setup_dismiss'){setup={...setup,dismissed:[...setup.dismissed,a.args.step],nudge:null};res.end(JSON.stringify({setup_card:setup}));return}}
  res.end('{}')});

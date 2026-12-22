@@ -26,7 +26,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/manifest.webmanifest'){res.setHeader('Content-Type','application/manifest+json');res.end(manifest);return}
  if(url.pathname==='/share-target'){posted++;res.statusCode=303;res.setHeader('Location','./');res.end();return}  // only when sw.js didn't take it
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
- if(url.pathname==='/api/action'){const r=JSON.parse(body);if(r.action!=='card_chat')actions.push(r);
+ if(url.pathname==='/api/action'){const r=JSON.parse(body);if(!['card_chat','todo_ready'].includes(r.action))actions.push(r);
   if(r.action==='chat_upload'){const id='cf_'+String(Object.keys(uploaded).length+1).padStart(20,'0');
    uploaded[id]={id,name:r.args.name,type:/\.pdf$/.test(r.args.name)?'application/pdf':'text/plain',size:Buffer.from(r.args.data,'base64').length,data:r.args.data};res.end(JSON.stringify(uploaded[id]));return}
   if(r.action==='card_new'){const files=(r.args.files||[]).map(id=>uploaded[id]);

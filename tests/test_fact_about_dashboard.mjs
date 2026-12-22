@@ -26,7 +26,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],review_runs:[],
   voices:[],facts,learning_changes:changes}));return}
- if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);posts.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='graph_fact_unlink'){facts=facts.map(f=>f.id===args.fact_id?{...f,about:f.about.filter(a=>a.id!==args.node_id)}:f);res.end(JSON.stringify({ok:true}));return}
   if(action==='learning_undo'){changes=changes.map(c=>({...c,undone:true}));facts=facts.map(f=>({...f,about:[]}));res.end(JSON.stringify({undone:args.id}));return}}
  res.statusCode=404;res.end('{}');

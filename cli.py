@@ -914,6 +914,8 @@ def cmd_backup(config, args):
             for kind, label in (('nightly', 'Last snapshot'), ('check', 'Last restore check'), ('journal', 'Last deletions sent')):
                 if found[kind]:
                     print(f'{label}: {found[kind]["at"]}')
+            if (found['nightly'] or {}).get('unreadable'):
+                print(f'Not in it, they could not be read: {found["nightly"]["unreadable"]} files or folders')
             if found['last_failure']:
                 print(f'Last failure: {found["last_failure"]["kind"]} at {found["last_failure"]["at"]}: {found["last_failure"].get("error")}')
             return

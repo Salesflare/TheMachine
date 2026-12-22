@@ -25,7 +25,7 @@ const calls=[];let holding=false,checkinFails=false;
 const server=createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url==='/api/status'){res.end(JSON.stringify(state));return}
- if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='fleet_handoff_draft'){res.end(JSON.stringify({suggestion_id:'c1',title:'Send Sam the pricing',summary:'Sam asked for pricing.',contact:'sam@client.example',due:null,task:'Send Sam the pricing',note:'',sources:[{label:'Email from Sam Lee · Thu 22 Oct',kind:'email'}],
    fleets:[{id:FL,name:'Acme',members:[{member_id:'p',name:'Pat'}]}],holding:holding?[{fleet:FL,member_id:'p'}]:[]}));return}
   if(call.action==='fleet_handoff_checkin'&&checkinFails){res.statusCode=400;res.end(JSON.stringify({error:'Pat’s Machine is offline. Try again later.'}));return}

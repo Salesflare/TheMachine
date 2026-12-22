@@ -27,7 +27,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[todo],promises:[],connectors:[],suggestion_counts:{pending:1},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('node')?person:{projects:[],people:[person],quiet:[],new:[],orgs:[]}));return}
- if(url.pathname==='/api/action'){let b='';for await(const c of req)b+=c;const call=JSON.parse(b);calls.push(call);
+ if(url.pathname==='/api/action'){let b='';for await(const c of req)b+=c;const call=JSON.parse(b);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='compose_from'){res.end(JSON.stringify(mailboxes?offer(call.args.to):{from:[],to_name:'',node_id:null}));return}
   if(call.action==='compose_email'){res.end(JSON.stringify({suggestion_id:'aaaaaaaaaaaaaaaa',revision:'bbbbbbbbbbbb',from_options:[work,alias]}));return}
   res.end(JSON.stringify({status:'queued'}));return}

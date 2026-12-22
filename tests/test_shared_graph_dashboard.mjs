@@ -67,7 +67,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   return res.end(JSON.stringify({projects:[],quiet:[],new:[],orgs:[],boards:[],sharing,people:team?(noTeam?[]:[lee,robin]):[{...lee,via:undefined}],...(team?{team:true,held:[]}:{})}))}
  if(url.pathname==='/api/fleet')return res.end(JSON.stringify(fleet));
  if(url.pathname==='/api/originals'){opened.push(url.searchParams.get('event'));return res.end(JSON.stringify({originals:[]}))}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);calls.push(call);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='graph_share'){share={share:call.args.share,fixed:false,why:'By hand'};if(call.args.event_id===41&&call.args.share==='only_you')return res.end(JSON.stringify({ok:true,suggest:{key:'@client.example',name:'Client Co',choice:'private'}}))}
   if(call.action==='graph_start')sharing[0].started=true;
   if(call.action==='graph_connection'){await new Promise(r=>setTimeout(r,connWait));if(connFail){res.statusCode=400;return res.end(JSON.stringify({error:'Could not save that.'}))}sharing[0].connections.find(c=>c.id===call.args.account).on=call.args.on}
@@ -400,7 +400,10 @@ try{
   // a member, in a Fleet where nobody turned it on yet: off by default, experimental, only an admin switches it
   if(width===1440){Object.assign(sharing[0],{paused:{default:true},admin:false,people:[]});await fleetPaneReload(page);
    const st=pane.locator('.shared-status');await st.locator('.sub',{hasText:'experimental'}).waitFor();
-   assert.match(await st.innerText(),/^What's shared with Acme\s+Off\. It's experimental, so it starts off until an admin turns it on\.\s+Share the Graph in this Fleet\s*Experimental\s+Off for everyone\. New and still changing\. Only an admin can change this\.\s+Acme requires your Work email and Work calendar\. They belong to the company\. Threads you keep private stay private\./);
+   assert.match(await st.innerText(),/^What's shared with Acme\s+Off\. Nothing from your Graph is shared with the team\. It's experimental, so it starts off until an admin turns it on\.\s+Share the Graph in this Fleet\s*Experimental\s+Off for everyone\. New and still changing\. Only an admin can change this\.\s+Acme requires your Work email and Work calendar\. They belong to the company\. Threads you keep private stay private\.$/);
+   // off: nothing counts, lists or asks about what would go
+   assert.equal(await pane.locator('.shared-tiles,.shared-first,.shared-ask,.shared-out').count(),0);
+   assert.doesNotMatch(await pane.innerText(),/within the hour|goes to the team|go to the team|Share now/i);
    assert.equal(await pane.locator('[data-graph-switch]').isDisabled(),true);
    await shot(st,(process.env.SHOTS||'/tmp')+'/shared-member-off-1440.png');
    Object.assign(sharing[0],{paused:null,admin:true,people:[{member:'m_kim',name:'Kim Lee',state:'not_started'}]})}

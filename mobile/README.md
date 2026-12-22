@@ -397,6 +397,9 @@ The workflow **iOS app build** (Actions, Run workflow) checks the native code co
 never runs on its own, since macOS minutes cost 10x. With **upload** ticked it archives a signed build and uploads it
 to TestFlight instead, signed through the App Store Connect API key in the repo secrets (`ASC_KEY_ID`,
 `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`); the build number is the run number.
+With a **review_version** (`1.0.9`) and its **review_build** it builds nothing and shows that version in App Store
+Connect; with **submit** ticked too it makes the version, writes **whats_new**, attaches the build and sends it to App
+Review. Apple releases it once approved.
 
 ## Store details
 

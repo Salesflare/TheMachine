@@ -145,7 +145,7 @@ class TheLine(Base):
         pending = self.store.events([MAIL['id']], pending=True, limit=100)
         self.assertEqual([r['id'] for r in pending], [self.new])
         with self.store.connect() as db:
-            self.assertEqual(check_now.waiting(db), 1)
+            self.assertEqual(check_now.waiting(db, json.dumps([MAIL['id']])), 1)
             self.assertEqual(db.execute('SELECT count(*) FROM events WHERE analyzed_version=0').fetchone()[0], 1)  # the first look's own
         connector = next(c for c in self.store_status()['connectors'] if c['id'] == MAIL['id'])
         self.assertEqual(connector['signals_24h'], 1)  # history in today is no "new" signal
@@ -729,7 +729,7 @@ class TeamsHistory(Base):
         self.first_look_over()
         with self.store.connect() as db:
             db.execute("INSERT INTO milestones(name,at) VALUES('first_import:teams',?)", (NOW,))
-            history.save(db, 'teams', {'chats': [], 'upper': '2026-10-29T09:00:00+00:00', 'target': '2025-11-06T09:00:00+00:00'},
+            history.save(db, 'teams', {'joined': True, 'chats': [], 'upper': '2026-10-29T09:00:00+00:00', 'target': '2025-11-06T09:00:00+00:00'},
                          NOW, 5, '2026-01-01T00:00:00+00:00', True, 365)
         seen = []
 
@@ -922,7 +922,7 @@ class AllHistory(Base):
         self.app.config['accounts'] = [WA]
         with self.store.connect() as db:
             history.choose(db, 'wa', 'all', NOW)
-            history.save(db, 'wa', {'upper': '2026-10-29T09:00:00+00:00', 'target': history.FLOOR,
+            history.save(db, 'wa', {'joined': True, 'upper': '2026-10-29T09:00:00+00:00', 'target': history.FLOOR,
                                     'cursor': '2020-01-01T00:00:00+00:00', 'span': 112}, NOW, 0, None, False, history.ALL_DAYS)
         FakeWhatsApp.rows = [wa_row(n, f'2019-12-{1 + n % 28:02d}T10:{n % 60:02d}:{n // 60 % 60:02d}Z') for n in range(app_history.WHATSAPP_LIMIT)]
         self.assertTrue(self.app.history_step())

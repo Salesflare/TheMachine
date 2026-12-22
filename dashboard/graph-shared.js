@@ -67,7 +67,6 @@ const promiseHref=p=>'#promise/'+encodeURIComponent(p.id);
 // Promise links, and card links on Graph pages, stay in the page, also when the page's base is another path.
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#promise/"],#people-view a[href^="#card="]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.defaultPrevented)return;e.preventDefault();const href=a.getAttribute('href');if(location.hash===href)graphRoute();else location.hash=href});
 // Graph links: #graph/<node id> opens a person, project or organization; the browser's back goes to where you were.
-const GRAPH_KIND_PANE={person:['people','People'],project:['projects','Projects'],org:['orgs','Organizations']};
 const graphHash=id=>'#graph/'+encodeURIComponent(id);
 // A fact that lives on a record's page (a to-do chat's Saved line): that page, with the fact's editor open on Edit
 let knownEdit=null;
@@ -85,9 +84,9 @@ function graphRoute(load){const pm=/^#promise\/(\d+)$/.exec(location.hash),m=/^#
 // A record's page from the first frame: its trail, and Loading… past a moment, never the list or page shown before it
 // (the Graph's last list waited behind the hidden tab and showed on the way). A page already drawn, or one with a form
 // open (the owner's typing), stays until the new page is there.
-function graphLoading(id){const v=$('#people-view'),pane=/^promise:/.test(id)?'':graphNodePane(id);if(graphDrawn===id&&/node|loading/.test(v.dataset.mode)||[...v.querySelectorAll('form:not([hidden])')].some(f=>f.checkVisibility()))return;graphDrawn=id;v.dataset.mode='loading';$('#people').classList.add('graph-on-node');
- setHTML(v,lazyIn('graph')&&pane==='people'&&id!=='me'&&!id.startsWith('team:')?personTrail():html`<div class="graph-crumbs" role="navigation" aria-label="Breadcrumb"><a href="#graph" data-crumb="">Graph</a>${pane?html`<span aria-hidden="true">›</span><a href="#graph=${pane}" data-crumb="${pane}">${GRAPH_SUBS[pane]}</a>`:''}</div>`);if(!$('#people').hidden)pageHead();
- const c=v.lastChild;lateShow(()=>{if(v.lastChild===c&&c.isConnected)v.insertAdjacentHTML('beforeend','<p class="pager-loading" role="status">Loading…</p>')})}
+function graphLoading(id){const v=$('#people-view');if(graphDrawn===id&&/node|loading/.test(v.dataset.mode)||[...v.querySelectorAll('form:not([hidden])')].some(f=>f.checkVisibility()))return;graphDrawn=id;v.dataset.mode='loading';$('#people').classList.add('graph-on-node');
+ setHTML(v,lazyIn('graph')?graphTrail(id):'');if(!$('#people').hidden)pageHead();
+ const c=v.lastChild;lateShow(()=>{if(v.lastChild===c)v.insertAdjacentHTML('beforeend','<p class="pager-loading" role="status">Loading…</p>')})}
 // Back or Forward onto an entry the app pushed (Settings, a card's chat) fires popstate but no hashchange, so a tab link
 // like #graph=people is opened here too, not only at the next refresh.
 // A hash link fires popstate and then hashchange, which opens it; so wait a tick and open it only when none came.

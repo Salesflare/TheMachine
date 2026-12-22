@@ -1,5 +1,5 @@
 /*@lazy*/
-[data-delivery-id]:not([data-tick-style=linkedin]),.ib-what .msg-tick{display:inline-block;width:15px;height:10px;margin-inline-start:4px;vertical-align:-1.75px}
+[data-delivery-id]:not([data-tick-style=linkedin],:empty),.ib-what .msg-tick{display:inline-block;width:15px;height:10px;margin-inline-start:4px;vertical-align:-1.75px}
 .ib-what .msg-tick{margin-inline:0 4px}
 .msg-tick.whatsapp[data-delivery=read]{color:#12689e}
 [data-theme=dark] .msg-tick.whatsapp[data-delivery=read]{color:#53bdeb}

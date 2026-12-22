@@ -310,7 +310,7 @@ try{
  const many=n=>Array.from({length:n},(_,i)=>card(10+i,['Acme pilot','Bolt trial','Cobalt rollout','Delta renewal','Ember labs','Fjord studio','Grove co','Harbor works'][i],
   `Hi ${['Sam','Kim','Lee','Ana','Bo','Cy','Di','Ed'][i]},\n\n`+Array.from({length:1+(i*3)%5},()=>para).join('\n\n')+'\n\nRegards,\n\nAlex'));
  const scrollers=page=>page.evaluate(()=>[...document.querySelectorAll('#fu-review, #fu-review *')].filter(el=>{const o=getComputedStyle(el).overflowY;return (o==='auto'||o==='scroll')&&el.scrollHeight>el.clientHeight+1}).map(el=>el.className||el.id));
- const inner=page=>page.evaluate(()=>[...document.querySelectorAll('#fu-review .fr-item, #fu-review .fr-item *')].filter(el=>{const o=getComputedStyle(el).overflowY;return o==='auto'||o==='scroll'||el.scrollHeight>el.clientHeight+1&&o!=='visible'}).map(el=>el.className||el.tagName));
+ const inner=page=>page.evaluate(()=>[...document.querySelectorAll('#fu-review .fr-item, #fu-review .fr-item *')].filter(el=>{const o=getComputedStyle(el).overflowY;return getComputedStyle(el).visibility!=='hidden'&&(o==='auto'||o==='scroll'||el.scrollHeight>el.clientHeight+1&&o!=='visible')}).map(el=>el.className||el.tagName));
  for(const [width,height] of [[1440,900],[1440,700],[390,844]])for(const scheme of ['light','dark'])for(const n of [3,8]){
   reset();suggestions=[...many(n),...suggestions.filter(s=>!s.follow_up)];const {context,page}=await open(width,height,scheme);
   await page.locator('#suggestions .fu-group button.primary').click();const dlg=page.locator('#fu-review');await dlg.locator('.fr-item').first().waitFor();

@@ -286,6 +286,8 @@ shared**.
 
 **What's shared**, a pane per Work Fleet on the Fleet tab (also in Settings):
 
+- with sharing off, only that nothing is shared (and how many threads the team still has, if it was on before), the
+  connections and what is kept private: no counts or lists of what would go;
 - counts per kind;
 - the first-share look, with **Keep private** and **Share now**;
 - **Share these?**: the review's unsure threads in groups of one kind, named by the review with a suggested choice
@@ -441,7 +443,7 @@ A record (JSON, inside a blob):
 person:  {r, t: person, name, name_hand, role, role_hand, org: {name, d}, ids: [hash], d, photo_h + photo_img?, score, last, timeline: [{at, line}]}
 org:     {r, t: org, name, role, role_hand, d, logo | logo_h + logo_img?, score, last}
 project: {r, t: project, name, board, board_seen, stages, stage, stage_hand, stage_at, why, next, about, org: {name, d, logo}, people: [hash], score, last, timeline}
-mail:    {tag, subject, messages: [{at, from, to, cc, body, attachments: [{name, size, mime, file | too_large}]}]}
+mail:    {tag, subject, messages: [{at, from, to, cc, body, attachments: [{name, size, mime, file | too_large | unavailable}]}]}
 file:    {name, mime, data}                                   (one attachment; `file` above is its tag)
 ask:     {off, asked}                                         (a member asks to stop sharing, or not any more)
 ```
@@ -554,8 +556,13 @@ since, and the newest of each thread and file), so it can pass them on.
   one back, and an offline teammate gets the removal when catching up.
 - Two teammates answering the same want is fine: the Network skips a blob already waiting for that Machine, and the
   receiver drops what it has.
-- A failure listing a thread's attachments leaves the thread unfinished for a retry; files already shared aren't
-  downloaded twice.
+- **One bad item never holds up the rest** (`machine/fleet/graph_parts.py`). When a mailbox doesn't give a thread's
+  attachments, the older threads go on. That thread is tried again on the next rounds, and after 3 tries (at once when
+  the message is gone from its folder) goes without them, marked "not available". It is tried again each day until they
+  are there; files already shared aren't downloaded twice. A thread the Network refuses as too large is skipped and
+  tried again after a day. What's shared counts both.
+- **Records of any number arrive**: a snapshot or delta over one blob's 4 MB goes in parts, the rest as deltas in order,
+  which a Machine from before takes too.
 
 ### Matching and conflicts
 

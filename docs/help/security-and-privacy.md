@@ -36,6 +36,8 @@ They are a safety net, so keep your own copy of what you can't lose: **Everythin
 
 On your own computer, turn on **Backup** in **Settings** › **General** › **Export**. Every night an encrypted copy goes to another disk or a server you pick, and we have no copy. You see a recovery key once: print it or save it away from this computer. Without it the backup can't be opened.
 
+A night that fails, because the disk is unplugged for example, is tried again a few hours later. After three days without a backup you get one to-do, **Your backup needs a look**, with the reason.
+
 New recovery keys have 14 groups of four. Existing keys with nine groups still work.
 
 A restore never brings back what you deleted or turned off after the backup. When it can't tell what changed after the backup, it stops, says why and changes nothing. If it fails or is stopped half way, it takes back all it put in place. After a crash or power cut, the restore says so: move the data folder aside, then restore again.

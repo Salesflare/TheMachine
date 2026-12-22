@@ -32,7 +32,7 @@ const actions=[];
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'||url.pathname==='/frame'){res.setHeader('Content-Type','text/html');res.end(url.pathname==='/'?dashboard:'<!doctype html><iframe src="/" style="width:1200px;height:800px"></iframe>');return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
- if(url.pathname==='/api/action'){const r=JSON.parse(body);actions.push(r);
+ if(url.pathname==='/api/action'){const r=JSON.parse(body);if(r.action!=='todo_ready')actions.push(r);
   if(r.action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:null,paired,pair_url:'https://app.example.test/pair',sources:SOURCES}));return}
   // the Machine keeps a step put away (setup_card.setup_dismiss): every device gets it with its next state
   if(r.action==='setup_dismiss'){setup={...setup,dismissed:[...new Set([...setup.dismissed,r.args.step])].sort()};res.end(JSON.stringify({setup_card:setup}));return}

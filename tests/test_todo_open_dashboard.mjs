@@ -207,7 +207,9 @@ try{
     const [d,m]=await Promise.all([done.boundingBox(),more.boundingBox()]);
     const gap=m.x-(d.x+d.width);
     await snap('inbox-header',heading);
-    assert.ok(gap>=0&&gap<=4,`${k} ${width}px: gap between Mark done and menu is ${gap}px`);
+    // on a touch screen Mark done stands clear of its neighbors (shell-touch.css)
+    const clear=await page.evaluate(()=>matchMedia('(pointer:coarse)').matches);
+    assert.ok(clear?gap===14:gap>=0&&gap<=4,`${k} ${width}px: gap between Mark done and menu is ${gap}px`);
    }
    await win.locator('.reply-kebab').click();
    assert.equal(await link.count(),0,'no jump from the Inbox itself');await snap('inbox-menu');await page.keyboard.press('Escape');

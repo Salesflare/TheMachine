@@ -1,0 +1,141 @@
+"""A start's parts are read side by side, and the slow ones ahead when the owner opens a to-do; a part read ahead is used
+only while it is still true (machine/app/prep_context.py)."""
+from pathlib import Path
+import tempfile
+import threading
+import time
+import unittest
+from unittest.mock import patch
+
+import embeddings
+import memory_use
+import machine.main as machine_main
+from machine.app import prep_context
+from machine.owner_error import OwnerError
+import timeutil
+
+
+class Context(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.store = machine_main.Store(Path(temp.name) / 'events.sqlite')
+        self.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': f'm{n}', 'kind': 'gmail.message', 'occurred_at': timeutil.now(),
+                                             'title': f'Mail {n}', 'body': 'Body', 'metadata': {}, 'deleted': False} for n in (1, 2)])
+        self.sid = self.store.suggest('task', 'Prepare a draft', 'I can draft this.', [1])['id']
+        self.app = object.__new__(machine_main.App)
+        self.app.store, self.app.config, self.app.stop = self.store, {'accounts': []}, threading.Event()
+        self.reads = []
+
+        def related(sid):
+            self.reads.append(sid)
+            memory_use.note('signal', 2, 'line', 'closeness')
+            return 'RELATED'
+        for name in ('note_lines',):
+            patcher = patch.object(machine_main.App, name, lambda *a: '')
+            patcher.start(); self.addCleanup(patcher.stop)
+        self.app.related_lines = related
+
+    def do(self, sql, *args):
+        with self.store.connect() as db:
+            db.execute(sql, args)
+
+    def test_parts_that_need_nothing_of_each_other_are_read_at_the_same_time(self):
+        both = threading.Barrier(2, timeout=10)  # passes only while two parts are being read
+        self.app.related_lines = lambda sid: both.wait() and '' or ''
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        sent = []
+        with patch.object(machine_main.App, 'note_lines', lambda *a: both.wait() and '' or ''):
+            self.app.preparation_step(lambda r: sent.append(r) or {'status': 'admitted'})
+        self.assertFalse(both.broken)
+        self.assertEqual(len(sent), 1)
+
+    def test_a_part_that_fails_leaves_the_others(self):
+        self.app.related_lines = lambda sid: 1 / 0
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        sent = []
+        with patch.object(machine_main.App, 'note_lines', lambda *a: '\n\nTHE NOTES'):
+            self.app.preparation_step(lambda r: sent.append(r) or {'status': 'admitted'})
+        self.assertIn('THE NOTES', sent[0]['message'])
+
+    def test_an_opened_to_do_starts_from_what_was_read_ahead(self):
+        self.assertTrue(self.app.make_ready(self.sid))
+        self.assertFalse(self.app.make_ready(self.sid))  # ready already: not read twice
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        sent = []
+        self.app.preparation_step(lambda r: sent.append(r) or {'status': 'admitted'})
+        self.assertEqual(self.reads, [self.sid])
+        self.assertIn('RELATED', sent[0]['message'])
+        with self.store.connect() as db:  # and the log says what the prompt read, as for a part read at the press
+            self.assertEqual(db.execute("SELECT count(*) FROM memory_use WHERE kind='signal' AND row_id='2'").fetchone()[0], 1)
+
+    def test_a_part_read_while_the_embedding_server_was_down_is_not_kept(self):
+        def by_words(sid):  # as App.related does: the call fails, its words answer
+            try:
+                embeddings.embed({'url': 'http://127.0.0.1:9', 'model': 'm'}, ['x'], timeout=1)
+            except embeddings.EmbeddingError:
+                return 'BY WORDS'
+        self.app.related_lines = by_words
+        with patch.object(embeddings, 'request', side_effect=embeddings.EmbeddingError('unreachable')):
+            self.app.make_ready(self.sid)
+        parts = self.app.ready_parts(self.sid)
+        self.assertNotIn('related', parts)
+        self.assertIn('notes', parts)
+
+    def test_what_changed_since_is_read_again(self):
+        changes = {'the to-do': ("UPDATE suggestions SET title='Another title'",),
+                   'the owner\'s note': ("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('n',?,'other','Shorter','dashboard','2026-12-01')", self.sid),
+                   'what was learned': ("INSERT INTO facts(text,decision_id,created_at) VALUES('New','d','2026-12-01')",),
+                   'a removed fact': ("UPDATE facts SET removed_at='2026-12-02'",)}
+        for what, change in changes.items():
+            with self.subTest(what):
+                self.app.make_ready(self.sid)
+                self.assertIn('related', self.app.ready_parts(self.sid))
+                self.do(*change)
+                self.assertEqual(self.app.ready_parts(self.sid), {})
+
+    def test_a_deleted_or_edited_message_takes_its_part_only(self):
+        for change in ("UPDATE events SET version=version+1 WHERE id=2", "DELETE FROM events WHERE id=2"):
+            self.app.make_ready(self.sid)
+            self.do(change)
+            parts = self.app.ready_parts(self.sid)
+            self.assertNotIn('related', parts)
+            self.assertIn('rules', parts)
+            self.app._ready()['kept'].clear()
+
+    def test_it_lasts_a_while_and_only_for_a_few(self):
+        self.app.make_ready(self.sid)
+        with patch.object(prep_context, 'READY_SECONDS', -1):
+            self.assertEqual(self.app.ready_parts(self.sid), {})
+        with patch.object(prep_context, 'READY_KEPT', 1):
+            other = self.store.suggest('other', 'Another', 'Text', [1])['id']
+            self.app.make_ready(self.sid), self.app.make_ready(other)
+        self.assertEqual(list(self.app._ready()['kept']), [other])
+        self.do("UPDATE suggestions SET status='completed'")
+        self.assertFalse(self.app.make_ready(self.sid))
+
+    def test_only_the_owner_asks_and_a_small_machine_only_for_what_is_open(self):
+        with self.assertRaises(OwnerError):
+            self.app.action('todo_ready', {'ids': [self.sid], 'opened': True})
+        for cores, opened, asked in ((2, False, 0), (2, True, 1), (8, False, 1)):
+            with patch.object(prep_context.os, 'cpu_count', return_value=cores), patch.object(self.app, 'ready_soon', create=True) as soon:
+                self.app.action('todo_ready', {'ids': [self.sid, 5, 'x'], 'opened': opened}, owner_dashboard=True)
+                self.assertEqual(soon.call_count, asked, (cores, opened))
+
+    def test_asked_twice_it_is_read_once_on_its_own_thread(self):
+        self.app.ready_soon([self.sid])  # not the running service
+        self.assertEqual(self.reads, [])
+        self.app.ready_ahead = True
+        self.app.ready_soon([self.sid])
+        self.app.ready_soon([self.sid])
+        end = time.monotonic() + 10
+        while self.app._ready()['asked'] and time.monotonic() < end:
+            time.sleep(0.01)
+        self.assertEqual(self.reads, [self.sid])
+
+    def test_two_at_once_on_a_small_machine(self):
+        self.assertEqual([prep_context.workers(c) for c in (1, 2, 4, 8)], [2, 2, 2, 4])
+
+
+if __name__ == '__main__':
+    unittest.main()

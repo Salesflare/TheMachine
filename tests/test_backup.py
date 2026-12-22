@@ -9,9 +9,12 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import sqlite3
+import subprocess
 import tempfile
 import threading
+import time
 import unittest
 from contextlib import closing
 from unittest.mock import patch
@@ -20,6 +23,7 @@ import ai_access
 import backup
 import graph
 import machine.main as machine_main
+from machine import backup_watch
 from machine.app import backup_settings, graph_actions
 from machine.owner_error import OwnerError
 from machine.store import events as event_store
@@ -43,8 +47,10 @@ def mail(n, sender, to='Sam <sam@acme.example>', labels=('INBOX',)):
 
 class FakeRestic(backup.Restic):
     """restic's commands as backup.py uses them, on a folder: each snapshot is a copy of its paths. The password is
-    checked against the one the repository was made with, as restic does (exit 12 on a wrong one)."""
+    checked against the one the repository was made with, as restic does (exit 12 on a wrong one). A `lock` file in the
+    repository is one a killed restic left: what needs the repository alone exits 11 until unlock."""
     made = 0
+    broken = None  # the exit code every backup ends with
 
     def run(self, *args, timeout=None):
         repo, password = Path(self.repository), Path(self.password_file).read_text().strip()
@@ -57,6 +63,13 @@ class FakeRestic(backup.Restic):
             raise backup.BackupError(f'restic {command} failed (exit 1)')
         if (repo / 'config').read_text() != digest:
             raise backup.BackupError('The recovery key does not open this backup repository')
+        if command == 'unlock':
+            (repo / 'lock').unlink(missing_ok=True)
+            return ''
+        if command in ('forget', 'check', 'prune') and (repo / 'lock').exists():
+            raise backup.BackupError(f'restic {command} failed (exit 11)')
+        if command == 'backup' and self.broken:
+            raise backup.BackupError(f'restic backup failed (exit {self.broken})')
         snaps = sorted((json.loads(p.read_text()) for p in (repo / 'snaps').glob('*.json')), key=lambda s: s['time'])
         if command == 'backup':
             tags = [args[i + 1] for i, a in enumerate(args) if a == '--tag']
@@ -396,7 +409,7 @@ class Nightly(Machine):
         before = (self.space / 'USER.md').read_bytes()
         self.assertTrue(self.nightly()['ok'])
         self.assertEqual((self.space / 'USER.md').read_bytes(), before)  # linked, never shredded through the link
-        self.assertEqual(sorted(p.name for p in backup.folder(self.db).iterdir()), [backup.PASSWORD_NAME, backup.STATE_NAME])
+        self.assertEqual(sorted(p.name for p in backup.folder(self.db).iterdir()), [backup.PASSWORD_NAME, backup.LOCK_NAME, backup.STATE_NAME])
 
     def test_a_failure_is_kept_without_content(self):
         self.setup_backup()
@@ -405,6 +418,138 @@ class Nightly(Machine):
         self.assertFalse(run['ok'])
         self.assertEqual(backup.status(self.config, self.db)['last_failure']['kind'], 'nightly')
         self.assertNotIn(str(self.tmp), json.dumps(backup.load_state(self.db)))
+
+    def step(self, when):
+        return [(r['kind'], r['ok']) for r in backup.step(self.config_path, when, dt.timezone.utc)]
+
+    def snapshots(self):
+        return backup.Restic(str(self.repo), backup.folder(self.db) / backup.PASSWORD_NAME).snapshots('nightly')
+
+    def test_a_lock_a_killed_restic_left_goes_before_the_next_run(self):
+        self.setup_backup()
+        (self.repo / 'lock').write_text('left by a power cut')
+        self.assertEqual(self.step(NOW.replace(hour=3)), [('nightly', True), ('check', True)])
+        self.assertFalse((self.repo / 'lock').exists())
+        self.assertIsNone(backup.status(self.config, self.db)['last_failure'])
+
+    def test_no_lock_is_touched_while_a_run_of_ours_is_busy(self):
+        self.setup_backup()
+        order = []
+        real = FakeRestic.run
+
+        def run(restic, *args, **extra):
+            order.append((args[0], 'start'))
+            if args[0] == 'backup':
+                time.sleep(.2)
+            try:
+                return real(restic, *args, **extra)
+            finally:
+                order.append((args[0], 'end'))
+        with patch.object(FakeRestic, 'run', run):
+            other = threading.Thread(target=backup.check, args=(self.config_path, NOW))
+            first = threading.Thread(target=self.nightly)
+            first.start()
+            while ('backup', 'start') not in order:
+                time.sleep(.01)
+            other.start()
+            first.join()
+            other.join()
+        steps = [name for name, state in order if state == 'start']
+        self.assertEqual([order[i] for i in range(0, len(order), 2)], [(n, 'start') for n in steps])  # never two at once
+        self.assertEqual([order[i][0] for i in range(1, len(order), 2)], steps)
+        self.assertEqual(steps[:2], ['unlock', 'backup'])
+        self.assertEqual(steps.index('unlock', 1), len(steps) - steps[::-1].index('forget'))  # the check's, after the night's last step
+
+    def test_a_clean_up_that_fails_neither_hides_the_snapshot_nor_repeats_it(self):
+        self.setup_backup()
+        with patch.object(FakeRestic, 'forget', side_effect=backup.BackupError('restic forget failed (exit 11)')):
+            self.assertEqual(self.step(NOW.replace(hour=3)), [('nightly', True), ('check', True)])
+            self.assertEqual(self.step(NOW.replace(hour=3, minute=10)), [])
+        state = backup.status(self.config, self.db)
+        self.assertEqual((state['nightly']['ok'], state['last_failure']['kind']), (True, 'clean-up'))
+        self.assertEqual(len(self.snapshots()), 1)
+
+    def test_a_failed_night_waits_hours_and_longer_each_time(self):
+        self.setup_backup()
+        start, tries = NOW.replace(hour=3), []
+        with patch.object(FakeRestic, 'broken', 1):
+            for minutes in range(0, 5 * 24 * 60, 10):
+                if self.step(start + dt.timedelta(minutes=minutes)):
+                    tries.append(minutes // 60)
+        # 03:00 and 05:00 the first night, then once a night; after 3 days without one also by day, 12 hours apart
+        self.assertEqual(tries, [0, 2, 24, 48, 72, 84, 96, 108])
+        self.assertEqual(self.step(start + dt.timedelta(days=5)), [('nightly', True), ('check', True)])
+        self.assertEqual(backup.load_state(self.db)['failed'], {})
+
+    def test_three_days_without_a_backup_bring_one_to_do_and_the_next_backup_closes_it(self):
+        self.setup_backup()
+        start = NOW.replace(hour=3)
+        made = lambda when: self.store.backup_card('work', backup_watch.check(True, backup.load_state(self.db), when))
+
+        def cards():
+            with self.store.connect() as db:
+                rows = [tuple(r) for r in db.execute('SELECT title,body,status FROM suggestions')]  # sealed: compared once read
+            return [r for r in rows if r[0] == 'Your backup needs a look']
+        self.assertFalse(made(start))  # nothing known yet
+        self.step(start)
+        with patch.object(FakeRestic, 'broken', 1):
+            days = []
+            for hours in range(24, 9 * 24):
+                when = start + dt.timedelta(hours=hours)
+                self.step(when)
+                if made(when):
+                    days.append(hours / 24)
+        self.assertEqual(len(days), 1)
+        self.assertGreaterEqual(days[0], 3)
+        self.assertLess(days[0], 4)
+        [(_, body, status)] = cards()
+        self.assertEqual(status, 'pending')
+        self.assertIn('the disk may be full or unplugged', body)
+        self.assertNotIn('exit', body)
+        self.assertEqual(self.step(start + dt.timedelta(days=10)), [('nightly', True)])  # the monthly check ran on day 0
+        self.assertFalse(made(start + dt.timedelta(days=10)))
+        self.assertEqual([c[2] for c in cards()], ['completed'])
+        self.assertEqual(self.step(start + dt.timedelta(days=backup.CHECK_DAYS)), [('nightly', True), ('check', True)])  # not put off
+
+    def test_a_computer_that_was_only_off_brings_no_to_do(self):
+        self.setup_backup()
+        self.step(NOW.replace(hour=3))
+        with patch.object(FakeRestic, 'broken', 1):
+            self.step(NOW.replace(hour=3) + dt.timedelta(days=1))
+        self.assertIsNone(backup_watch.check(True, backup.load_state(self.db), NOW + dt.timedelta(days=20)))
+        self.assertEqual(backup_watch.check(False, {}, NOW), {'status': 'off'})
+
+    def test_a_file_gone_since_it_was_listed_is_skipped_and_an_unreadable_one_is_named(self):
+        self.setup_backup()
+        gone, closed = self.space / 'memory/page.html', self.space / 'memory/closed.md'
+        gone.write_text('a page the agent rewrites\n')
+        closed.write_text('left by a container\n')
+        listed = moving.plan(self.config_path, self.space, self.claw)
+        gone.unlink()
+        real = open
+
+        def opened(path, *args, **extra):
+            if str(path) == str(closed):
+                raise PermissionError(13, 'Permission denied', str(path))
+            return real(path, *args, **extra)
+        with patch.object(moving, 'plan', lambda *a, **k: listed), patch.object(moving, 'open', opened, create=True):
+            run = self.nightly()
+        self.assertEqual((run['ok'], run['unreadable']), (True, 1))
+        [snapshot] = self.snapshots()
+        inside = self.repo / 'snaps' / snapshot['id'] / snapshot['paths'][0].lstrip('/')
+        self.assertEqual(json.loads((inside / 'meta/backup.json').read_text())['unreadable'], ['workspace/memory/closed.md'])
+        self.assertTrue((inside / 'export/workspace/USER.md').is_file())
+        self.assertNotIn('closed', json.dumps(backup.load_state(self.db)))  # the state names no file
+
+    def test_a_missing_database_still_fails(self):
+        self.setup_backup()
+        extra = self.data / 'extra.sqlite'
+        with closing(sqlite3.connect(extra)) as db:
+            db.execute('CREATE TABLE t(a)')
+        listed = moving.plan(self.config_path, self.space, self.claw)
+        extra.unlink()
+        with patch.object(moving, 'plan', lambda *a, **k: listed):
+            self.assertFalse(self.nightly()['ok'])
 
 
 class Dashboard(backup_settings.BackupApp):
@@ -503,7 +648,7 @@ class Settings(Machine):
             message_seal.open_with_recovery(sealed, key)
 
 
-@unittest.skipUnless(HAS_OPENSSL and HAS_RESTIC, 'openssl or restic not installed')
+@unittest.skipUnless(HAS_OPENSSL and HAS_RESTIC or os.environ.get('THE_MACHINE_NEEDS_RESTIC'), 'openssl or restic not installed')  # CI has both
 class RealRestic(Machine):
     """The same restore with restic itself: a real repository, encrypted with the password the key derives."""
     restic = backup.Restic
@@ -518,11 +663,34 @@ class RealRestic(Machine):
         self.after_the_snapshot()
         self.assertTrue(backup.push_journal(self.config_path, NOW)['ok'])
         done = self.restore(key)
-        self.assertEqual((done['applied']['people'], done['applied']['events'], done['applied']['revoked']), (1, 1, 3))
+        self.assertEqual({k: v for k, v in done['applied'].items() if v}, {'people': 1, 'facts': 1, 'events': 1, 'connections': 1, 'revoked': 2})
         _, store = self.restored()
         self.assertEqual({e['source_id'] for e in store.events(['work'], limit=10)} & {'m1', 'm3'}, {'m3'})
         self.assertNotIn(CANARY.encode(), files_of(self.repo))
         self.assertTrue(backup.check(self.config_path, NOW)['ok'])
+
+    def test_a_restic_killed_half_way_does_not_stop_the_next_nights(self):
+        self.setup_backup()
+        self.assertTrue(self.nightly()['ok'])
+        restic = backup.restic_for(self.db, self.config)
+        big = self.tmp / 'big'
+        big.write_bytes(os.urandom(64 * 1024 * 1024))
+        proc = subprocess.Popen(['restic', '--limit-upload', '512', 'backup', str(big)], env=restic.env(), stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL)
+        for _ in range(600):
+            if any((self.repo / 'locks').iterdir()):
+                break
+            time.sleep(.05)
+        proc.send_signal(signal.SIGKILL)
+        proc.wait()
+        self.assertTrue(any((self.repo / 'locks').iterdir()))
+        with self.assertRaises(backup.BackupError):
+            restic.forget('nightly', '--keep-last', '9')
+        night = NOW.replace(hour=3) + dt.timedelta(days=2)
+        runs = backup.step(self.config_path, night, dt.timezone.utc)
+        self.assertEqual([(r['kind'], r['ok'], r.get('error')) for r in runs], [('nightly', True, None), ('check', True, None)])
+        self.assertEqual(backup.step(self.config_path, night + dt.timedelta(minutes=10), dt.timezone.utc), [])
+        self.assertEqual(list((self.repo / 'locks').iterdir()), [])
 
 
 if __name__ == '__main__':

@@ -16,7 +16,7 @@ const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
- if(url.pathname==='/api/action'){let b='';for await(const c of req)b+=c;const call=JSON.parse(b);calls.push(call);
+ if(url.pathname==='/api/action'){let b='';for await(const c of req)b+=c;const call=JSON.parse(b);if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='connect_sources'){res.end(JSON.stringify({sources:[{name:'docs',service:'docs',label:'Docs',signin:'microsoft_docs'}],manage_url:null,paired:true}));return}
   if(call.action==='connect_signin'){res.end(JSON.stringify({state:'unavailable'}));return}  // no tab opens in the test
   if(call.action==='connect_signin_state'){res.end(JSON.stringify({state:'none'}));return}

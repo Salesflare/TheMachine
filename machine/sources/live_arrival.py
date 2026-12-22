@@ -15,6 +15,8 @@ from pathlib import Path
 import sqlite3
 import time
 
+from machine.sources import read_gaps
+
 LOOK_SECONDS = 3
 WAKE_GAP = 10  # seconds between two wakes of one source
 QUICK_MARGIN = 600  # a woken read reads back this far before the last read began
@@ -101,6 +103,20 @@ def window(store, config, account, stamp, *, full_seconds=None, overlap_seconds=
         return max(full_after, last - dt.timedelta(seconds=overlap_seconds)), False
     except (KeyError, TypeError, ValueError):
         return full_after, True
+
+
+def note_gap(store, config, account, source, state, stamp):
+    """For a mirror's read as it begins (Telegram, Signal): the time since the last good read, when that is longer ago
+    than its window, and later the backlog of that time as the service hands it over: the messages the store took since
+    the last read (state['row'], its newest row then) that are older than the window."""
+    read_gaps.outage(store, config, account['id'], stamp)
+    if not hasattr(source, 'arrived'):
+        return
+    before, (state['row'], oldest) = state.get('row'), source.arrived(state.get('row'))
+    start = stamp - dt.timedelta(days=config.get('bootstrap_days', 7))
+    if before is not None and oldest and dt.datetime.fromisoformat(oldest) < start:
+        with store.connect() as db:
+            read_gaps.arrived(db, account['id'], dt.datetime.fromisoformat(oldest), start, stamp)
 
 
 def keep_read(state, full, after, before, found, **full_only):

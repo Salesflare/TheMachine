@@ -286,6 +286,8 @@ VOICE_ACTIONS = {
     'voice_transcribe',
 }
 OWNER_ACTIONS |= VOICE_ACTIONS
+# What a to-do's Do it needs, read before the press (machine/app/prep_context.py): reads only, from the dashboard only
+OWNER_ACTIONS |= {'todo_ready'}
 # Talk live (talk_live.py): a spoken conversation about a to-do, from the owner's dashboard only. It reads, asks the
 # to-do's chat as a typed message would, and sends one draft on screen only after a confirm question and a clear yes.
 TALK_ACTIONS = {
@@ -729,6 +731,7 @@ DASHBOARD_ACTIONS = frozenset({
     'setup_dismiss',
     'setup_restore',
     'tip_done',
+    'todo_ready',
     'try_answer',
     'try_setting',
     'undo_merge',

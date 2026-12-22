@@ -14,7 +14,7 @@ import os
 import re
 import shutil
 import sqlite3
-from contextlib import closing
+from contextlib import closing, suppress
 from pathlib import Path
 
 from machine.export import inventory
@@ -50,7 +50,8 @@ def items(openclaw_home, home=None, main_db=None, config=None, left_out=None):
             for path in _files_under(folder) if folder.is_dir() and not folder.is_symlink() else []:
                 if DELETED.search(path.name):
                     if left_out is not None:
-                        left_out['deleted conversations'] = left_out.get('deleted conversations', 0) + path.stat().st_size
+                        with suppress(FileNotFoundError):  # gone just now
+                            left_out['deleted conversations'] = left_out.get('deleted conversations', 0) + path.stat().st_size
                     continue
                 found.append(('file', path, f'openclaw/{path.relative_to(openclaw_home)}'))
     for name in HOME_FILES:

@@ -47,7 +47,7 @@ follow_up_basis.basis follow_up_cards.channel follow_up_cards.why follow_up_hold
 follow_up_rules.settings follow_up_sends.batch follow_up_sends.grp forgotten_people.digest forgotten_salt.salt forgotten_salt.chats_owed
 grant_history.grantor grant_history.setting grant_history.scope grant_history.change grant_history.was grant_history.now grant_history.basis
 discover_topics.area gbrain_pages.section graph_imports.counts graph_links.a graph_links.b graph_merges.a graph_merges.b graph_relations.a graph_relations.b
-graph_relations.relation graph_same.a graph_same.b history_backfill.oldest learned_drafts.claim
+graph_relations.relation graph_same.a graph_same.b history_backfill.oldest read_gaps.after read_gaps.before learned_drafts.claim
 learning_signals.ref learning_claims.ref learning_change_signals.ref learning_change_signals.basis learning_outdated.reason learning_outdated.effect load_speed.metric load_speed.bins mail_cleanup_items.how mail_hidden.why meet_links.pick_card meet_log.what
 meet_log.outcome meet_pins.fingerprint meet_seen.msg meet_sessions.keys meet_sessions.start meet_sessions.slot
 meet_sessions.video meet_sessions.rejected meet_sessions.note meet_sessions.deadline meeting_preps.verdict
@@ -120,7 +120,7 @@ WORDS = {
         contact_photo_links.url contact_shares.name digest_items.address email_bounce_cc.address email_bounce_events.address email_bounces.address
         family_invite_log.person family_invite_log.name family_invite_offers.person family_invite_offers.name fleet_claims.holder_name fleet_in.name
         fleet_log.name fleet_out.name fleet_questions.asked fleet_requests.name fleet_reviews.name follow_up_changes.route follow_up_holds.news
-        follow_up_threads.sends facebook_birthdays.data history_backfill.state fleet_splits.proposer gbrain_notes.slug gbrain_pages.slug graph_identifiers.identifier graph_imports.name graph_names.name
+        follow_up_threads.sends facebook_birthdays.data history_backfill.state read_gaps.state fleet_splits.proposer gbrain_notes.slug gbrain_pages.slug graph_identifiers.identifier graph_imports.name graph_names.name
         graph_nodes.name graph_nodes.info graph_org_asks.identifier graph_resources.identifier graph_resources.name graph_same.why graph_role_asks.identifier graph_unnamed.people
         hidden_domains.domain hidden_domains.name identity_names.identifier identity_names.name identity_names.email
         leaddelta_people.name leaddelta_people.emails

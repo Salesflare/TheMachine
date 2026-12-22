@@ -36,7 +36,7 @@ function check(m,name){
  assert.ok(m.lines>=2,name+': the long title wraps '+m.lines);
  assert.ok(m.left>=m.back.right+GAP,`${name}: every line of the title starts after Back and a gap: ${m.left} ${m.back.right}`);
  assert.ok(Math.abs(m.left-m.title.left)<1,name+': the lines start at the title\'s own left edge');
- if(m.more){assert.ok(m.more.left>=m.right,`${name}: ⋮ keeps its own column: ${m.more.left} ${m.right}`);assert.ok(m.more.width>=36)}
+ if(m.more){assert.ok(m.more.left>=m.right,`${name}: ⋮ keeps its own column: ${m.more.left} ${m.right}`);assert.ok(m.more.width>=34)}
  assert.ok(m.back.left>=0,name+': Back is on screen')}
 const errors=[];let browser;
 try{

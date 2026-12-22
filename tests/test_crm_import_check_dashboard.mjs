@@ -30,7 +30,7 @@ let calls=[],status=0;
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
- if(url.pathname==='/api/action'){const b=JSON.parse(body);calls.push(b);
+ if(url.pathname==='/api/action'){const b=JSON.parse(body);if(b.action!=='todo_ready')calls.push(b);
   const out=b.action==='graph_import_preview'?preview(b.args):b.action==='graph_import_ai'?{ai:true,run_id:'r1',cells:1}
    :b.action==='graph_import_ai_status'?{status:++status<3?'running':'ok',columns:2,fixes:1}:b.action==='graph_import_run'?{import_id:9,kind:'project',new:2,updated:0,skipped:1}:{ok:true};
   res.end(JSON.stringify(out));return}
