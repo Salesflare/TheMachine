@@ -730,6 +730,9 @@ spec 2026-01-26), which both run (`ai_apps.py`). **On by default; `"ai_apps": fa
   styles and one inline script, no outside URL, no fetch, no token. Its URI carries a hash of the page
   (`ui://the-machine/todos.<hash>.html`), so a host that keeps the page sees a release as a new one. Each page has a size
   budget in `dashboard/budgets.json` (`apps`), at most 40 KB.
+- **While a hosted Machine is off** the hosted service answers with `ai_tools.json`: the capabilities and tools listed
+  here, copied as data. After changing a tool, run `python3 scripts/ai_tools.py` and commit the file
+  (`tests/test_ai_tools_file.py` says when).
 - **The link.** A tool whose result an app draws gets `_meta.ui.resourceUri` in `tools/list`, plus ChatGPT's alias
   `openai/outputTemplate`, `openai/widgetAccessible` and its two short status lines. The page's `_meta.ui` asks for a
   border and names no domains in its CSP (the standard's default: nothing loads). Its frame's domain is the AI's: for
