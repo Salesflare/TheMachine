@@ -12,15 +12,17 @@ approve() is the only way one starts. It takes the digest the owner's page showe
 and checks in one transaction that the stored design still has it, that the experiment waits for approval, isn't too
 old, and that its goal is active with experiments on and nothing else is measured on the same thing. Its state then
 moves on, so the same approval never counts twice. STEPS lists what an approved experiment may do; anything else is
-refused when it is proposed. Today that is `start`: the measuring begins. Whatever else has to happen, the owner does.
+refused when it is proposed: `start`, the measuring begins, and before it `merge`, for a design with `code` (repository.py): that
+patch goes into the one repository the owner chose on the goal. Whatever else has to happen, the owner does.
 
 What this can't cover: a program running as the owner's own account (an ordinary Do it or handoff on a self-hosted
 Machine) can act as their dashboard. Experiments never start one, and every approval leaves a line in Activity and
 a notice (app.py), so one the owner didn't give shows.
 
-    ready --approve--> running -> finished
-      |                   |
-      declined, replaced, expired     stopped"""
+    ready --approve--> (landing ->) running -> finished
+      |                   |  |         |
+      declined, replaced,    |  halted    stopped
+      expired                stopped"""
 from __future__ import annotations
 
 import datetime as dt
@@ -36,6 +38,7 @@ import next_actions
 import responsibilities
 import timeutil
 from machine import feature_flags, todo_states
+from machine.experiments import repository
 from machine.owner_error import OwnerError
 from machine.store import decision_rows, machine_cards
 
@@ -47,6 +50,9 @@ CREATE TABLE IF NOT EXISTS experiments(id TEXT PRIMARY KEY,goal_id INTEGER NOT N
 CREATE INDEX IF NOT EXISTS experiments_goal ON experiments(goal_id,created_at);
 CREATE INDEX IF NOT EXISTS experiments_todo ON experiments(suggestion_id);
 '''
+# What went out for an experiment with code, one row a step (repository.py): claimed right before, its receipt after
+STEPS_TABLE = ('CREATE TABLE IF NOT EXISTS experiment_steps(experiment_id TEXT NOT NULL,step TEXT NOT NULL,claimed_at TEXT NOT NULL,'
+               'receipt TEXT,PRIMARY KEY(experiment_id,step))')
 # The floor under every guard: whatever code tries, the database itself refuses to put words, a draft, a result or work on
 # an experiment's to-do. Sealing the words it has (message_seal: a blob) is not a change of them.
 _OURS, _STOP = "OLD.dedupe_key>='experiment:' AND OLD.dedupe_key<'experiment;'", "BEGIN SELECT RAISE(ABORT,'an experiment''s to-do is only its own code''s to write'); END"
@@ -59,7 +65,11 @@ TRIGGERS = {
 TODO_KEY = 'experiment:'  # + its id: the dedupe key of its to-do
 READY, RUNNING, FINISHED, STOPPED = 'ready', 'running', 'finished', 'stopped'
 DECLINED, REPLACED, EXPIRED = 'declined', 'replaced', 'expired'
-STEPS = ('start',)
+MERGED_ANYWAY = ('raced', 'other')  # why it halted after the merge
+AGAIN = ('moved', 'conflict', 'reset')  # why it halted: the website changed, so a new proposal is made on it
+LANDING, HALTED = 'landing', 'halted'  # approved, its change on its way into the repository; it couldn't get there
+GOING, OPEN = (LANDING, RUNNING), (READY, LANDING, RUNNING)
+STEPS = ('merge', 'start')
 KEEP_DAYS = 14  # a proposal waits this long: its baseline and what it found grow old
 DAYS = (7, 120)  # how long one may measure
 DESIGN_MAX = 60_000
@@ -77,28 +87,35 @@ def has(db):
 
 
 def ensure(db):
-    if has(db):
+    if has(db) and _stepped(db):
         have = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'experiment_todo_%'")}
         for name, sql in TRIGGERS.items():
             if name not in have:
                 db.execute(sql)
     else:
-        db.executescript(SCHEMA)
-        for sql in TRIGGERS.values():
-            db.execute(sql)
+        new = not has(db)
+        db.execute(STEPS_TABLE)
+        if new:
+            db.executescript(SCHEMA)
+            for sql in TRIGGERS.values():
+                db.execute(sql)
         if message_seal.is_protected(db):
             message_seal.ensure_triggers(db)
 
 
 def checked(design):
     """The design with exactly the fields it needs, or ValueError. Its steps only from STEPS."""
-    if not isinstance(design, dict) or set(design) != set(FIELDS):
+    if not isinstance(design, dict) or set(design) - {'code'} != set(FIELDS):
         raise ValueError('an experiment says all of: ' + ', '.join(FIELDS))
     for name, kind in FIELDS.items():
         if type(design[name]) is not kind or not design[name]:
             raise ValueError(f'an experiment needs its {name}')
     if design['steps'][-1] != 'start' or len(set(map(str, design['steps']))) != len(design['steps']) or any(s not in STEPS for s in design['steps']):
         raise ValueError('an experiment can’t do that')
+    if ('merge' in design['steps']) != ('code' in design):
+        raise ValueError('a merge and its code come together')
+    if 'code' in design:
+        repository.valid(design['code'])
     if not DAYS[0] <= design['days'] <= DAYS[1] or len(design['title']) > 70:
         raise ValueError('that period or title doesn’t fit')
     if len(next_actions.canonical(design)) > DESIGN_MAX:
@@ -143,7 +160,10 @@ def todo_view(db, suggestion_id):
         return None
     if row['suggestion_id'] != suggestion_id:  # its result's to-do: the words are the to-do's own text
         return {'id': row['id'], 'goal_id': row['goal_id'], 'state': row['state'], 'result': True}
-    return {k: row[k] for k in ('id', 'goal_id', 'state', 'design', 'digest', 'starts_at', 'ends_at')}
+    out = {k: row[k] for k in ('id', 'goal_id', 'state', 'design', 'digest', 'starts_at', 'ends_at')}
+    if 'code' in row['design'] and row['state'] != READY:
+        out['receipts'] = receipts(db, row['id'])
+    return out
 
 
 # On a goal ---------------------------------------------------------------------------------------------------------------
@@ -159,7 +179,7 @@ def looks(db):
     if not has(db) or not goals.has_column(db, 'experiments'):
         return []
     out = [(dict(g), option(g)) for g in db.execute("SELECT * FROM goals WHERE status='active' AND experiments IS NOT NULL")
-           if not db.execute('SELECT 1 FROM experiments WHERE goal_id=? AND state IN (?,?)', (g['id'], READY, RUNNING)).fetchone()]
+           if not db.execute('SELECT 1 FROM experiments WHERE goal_id=? AND state IN (?,?,?)', (g['id'], *OPEN)).fetchone()]
     return sorted((x for x in out if x[1]['state'] == 'on'), key=lambda x: x[1].get('looked') or '')
 
 
@@ -172,9 +192,14 @@ def note(db, goal_id, **facts):
         goals.save_experiments(db, goal_id, {**now, **facts})
 
 
+def _never_merged(result):
+    return result.get('result') == 'halted' and result.get('why') not in MERGED_ANYWAY
+
+
 def earlier(db, measures):
-    """[(topic, result)] of the topics earlier experiments on this changed."""
-    rows = db.execute("SELECT design,result FROM experiments WHERE measures=? AND approved_at IS NOT NULL", (measures,)).fetchall()
+    """[(topic, result)] of the topics earlier experiments on this changed. One that was never merged changed none."""
+    rows = [r for r in db.execute("SELECT design,result FROM experiments WHERE measures=? AND approved_at IS NOT NULL", (measures,)).fetchall()
+            if not _never_merged(json.loads(r['result'] or '{}'))]
     return [(page['topic'], (json.loads(r['result']) if r['result'] else {}).get('result')) for r in rows for page in json.loads(r['design'])['change']]
 
 
@@ -187,9 +212,9 @@ def set_aside(db, goal_id):
 BUDGETS = ('low', 'normal', 'high')
 
 
-def change(db, goal_id, op, budget=None):
+def change(db, goal_id, op, budget=None, repo=None):
     """The owner's choice for a goal: on (with how much AI it may use), pause (nothing new is thought up or approved; what runs is still measured),
-    resume, or stop (all of it ends)."""
+    resume, stop (all of it ends), or repo: the one repository its changes may go into ('' for none)."""
     goals.ensure_experiments(db)
     ensure(db)
     if message_seal.is_protected(db):
@@ -200,8 +225,12 @@ def change(db, goal_id, op, budget=None):
         if goal['status'] != 'active':
             raise OwnerError('Choose an active goal.')
         now = {**(now or {'state': 'on'}), **({'budget': budget} if budget in BUDGETS else {})}
-    elif not now or op not in ('pause', 'resume', 'stop'):
+    elif not now or op not in ('pause', 'resume', 'stop', 'repo'):
         raise OwnerError('Experiments are off for this goal.')
+    elif op == 'repo':
+        if repo and not repository.REPO.fullmatch(str(repo)):
+            raise OwnerError('Name it as GitHub does: owner/repository.')
+        now = {**now, 'repo': repo or None}
     else:
         now = None if op == 'stop' else dict(now, state='paused' if op == 'pause' else 'on')
     goals.save_experiments(db, goal['id'], now)
@@ -231,8 +260,8 @@ def running(db):
 
 
 def end_all(db, goal_id):
-    for row in db.execute('SELECT id,state FROM experiments WHERE goal_id=? AND state IN (?,?)', (goal_id, READY, RUNNING)).fetchall():
-        end(db, row['id'], STOPPED if row['state'] == RUNNING else DECLINED)
+    for row in db.execute('SELECT id,state FROM experiments WHERE goal_id=? AND state IN (?,?,?)', (goal_id, *OPEN)).fetchall():
+        end(db, row['id'], STOPPED if row['state'] in GOING else DECLINED)
 
 
 def follow(db, goal_id):
@@ -248,6 +277,11 @@ def follow(db, goal_id):
         goals.save_experiments(db, goal_id, None)
     if not goal or goal['status'] == 'removed':
         todos = [r[0] for r in db.execute('SELECT suggestion_id FROM experiments WHERE goal_id=?', (goal_id,))]
+        if _stepped(db):  # a pull request still open keeps its number until it is closed (closed)
+            waits = [i for i, *_ in left_open(db)]
+            for (gone,) in db.execute('SELECT id FROM experiments WHERE goal_id=?', (goal_id,)).fetchall():
+                if gone not in waits:
+                    db.execute('DELETE FROM experiment_steps WHERE experiment_id=?', (gone,))
         db.execute('DELETE FROM experiments WHERE goal_id=?', (goal_id,))
         machine_cards.reword_gone(db, todos, i18n.t('A test for a removed goal'))
 
@@ -266,7 +300,7 @@ def propose(store, config, goal_id, design, parent_id=None):
             return None
         if parent_id:
             before = get(db, parent_id)
-            if before['goal_id'] != goal_id or before['state'] == RUNNING:
+            if before['goal_id'] != goal_id or before['state'] in GOING:
                 return None
             if before['state'] == READY:
                 end(db, parent_id, REPLACED)
@@ -297,26 +331,127 @@ def approve(db, config, experiment_id, shown):
     goal = db.execute("SELECT * FROM goals WHERE id=? AND status='active'", (row['goal_id'],)).fetchone()
     if not goal or (option(goal) or {}).get('state') != 'on':
         raise OwnerError('Experiments are paused or off for this goal.')
-    if db.execute('SELECT 1 FROM experiments WHERE state=? AND measures=?', (RUNNING, row['measures'])).fetchone():
+    code = row['design'].get('code')
+    if code and not chosen(goal, code['repo']):
+        raise OwnerError('This change is for another repository than the one on your goal.')
+    if db.execute('SELECT 1 FROM experiments WHERE state IN (?,?) AND measures=?', (*GOING, row['measures'])).fetchone():
         raise OwnerError('Another experiment is measuring the same thing. This one can start when it ends.')
-    at, ends = now.isoformat(timespec='seconds'), (now + dt.timedelta(days=row['design']['days'])).isoformat(timespec='seconds')
+    at = now.isoformat(timespec='seconds')
+    starts, ends = (None, None) if code else (at, _ends(row, now))  # with code the measuring begins once it is live (begin)
     if db.execute('UPDATE experiments SET state=?,approved_at=?,starts_at=?,ends_at=? WHERE id=? AND state=? AND digest=?',
-                  (RUNNING, at, at, ends, row['id'], READY, stored)).rowcount != 1:
+                  (LANDING if code else RUNNING, at, starts, ends, row['id'], READY, stored)).rowcount != 1:
         raise OwnerError('That experiment isn’t waiting for your OK any more.')
     decision_rows.write(db, 'experiment:' + row['id'], row['suggestion_id'], 'experiment', '', 'dashboard', at, who=decision_rows.AS_NAMED)
-    close(db, row['suggestion_id'], 'The test started.', at)
+    if not code:
+        close(db, row['suggestion_id'], 'The test started.', at)
     return get(db, row['id'])
+
+
+# With code: the way into the repository ------------------------------------------------------------------------------
+
+def _ends(row, now):
+    return (now + dt.timedelta(days=row['design']['days'])).isoformat(timespec='seconds')
+
+
+def chosen(goal, repo):
+    """Whether this is the repository the owner chose on the goal."""
+    return str((option(goal) or {}).get('repo') or '').casefold() == repo.casefold()
+
+
+def landing(db):
+    return [dict(r, design=json.loads(r['design'])) for r in db.execute('SELECT * FROM experiments WHERE state=? ORDER BY approved_at', (LANDING,))] if has(db) else []
+
+
+def _stepped(db):
+    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='experiment_steps'").fetchone())
+
+
+def receipts(db, experiment_id):
+    """{step: what GitHub said, with `at`} of the steps that are done."""
+    return {r['step']: json.loads(r['receipt']) for r in db.execute('SELECT step,receipt FROM experiment_steps WHERE experiment_id=? AND receipt IS NOT NULL', (experiment_id,))}
+
+
+def claim(db, config, experiment_id, step):
+    """Right before a step goes out, with the write lock: whether it may still. A stop, a pause, another repository on the goal
+    or a design that changed comes first; a step that went out before a stop can't be called back."""
+    row = get(db, experiment_id)
+    goal = db.execute("SELECT * FROM goals WHERE id=? AND status='active'", (row['goal_id'],)).fetchone()
+    if row['state'] != LANDING or not hmac.compare_digest(row['digest'], digest(row['id'], row['goal_id'], checked(row['design']))):
+        raise repository.Halt('stopped')
+    if not on(config) or not goal or (option(goal) or {}).get('state') != 'on':
+        raise repository.Wait('paused')
+    if not chosen(goal, row['design']['code']['repo']):
+        raise repository.Halt('repo')
+    db.execute('INSERT INTO experiment_steps(experiment_id,step,claimed_at) VALUES(?,?,?) ON CONFLICT(experiment_id,step) DO UPDATE SET claimed_at=excluded.claimed_at', (row['id'], step, timeutil.stamp()))
+
+
+def free(db, experiment_id, now=False):
+    """GitHub says it isn't merged: no merge of it is under way, `now` (it refused) or once a call without an answer is long over."""
+    before = timeutil.clock() - dt.timedelta(minutes=0 if now else 5)
+    db.execute("DELETE FROM experiment_steps WHERE experiment_id=? AND step='merge' AND receipt IS NULL AND claimed_at<=?", (experiment_id, before.isoformat(timespec='seconds')))
+
+
+def going_live(db, column, value):
+    """What to say when a stop or pause comes while a merge is out (claimed, and GitHub didn't answer yet), else None. `column`: the
+    experiment's `id` or its `goal_id`. Asked with the write lock, before the stop: whichever comes first holds."""
+    out = _stepped(db) and db.execute(f"SELECT 1 FROM experiments e JOIN experiment_steps s ON s.experiment_id=e.id WHERE e.{column}=? AND e.state=? AND s.step='merge' "
+                                      "AND NOT EXISTS(SELECT 1 FROM experiment_steps l WHERE l.experiment_id=e.id AND l.step='landed')", (value, LANDING)).fetchone()
+    return i18n.t('This change is already going live, so I can’t stop it any more. I start nothing else.') if out else None
+
+
+def receipt(db, experiment_id, step, **said):
+    at = timeutil.stamp()
+    db.execute('INSERT INTO experiment_steps(experiment_id,step,claimed_at,receipt) VALUES(?,?,?,?) ON CONFLICT(experiment_id,step) DO UPDATE SET receipt=COALESCE(receipt,excluded.receipt)',
+               (experiment_id, step, at, json.dumps({**said, 'at': at})))
+
+
+def begin(db, experiment_id):
+    """Its change is live (GitHub said so of that commit, or the owner did): the measuring starts now. Only once it landed."""
+    row, now = get(db, experiment_id), timeutil.clock()
+    if row['state'] != LANDING or 'landed' not in receipts(db, row['id']):
+        raise OwnerError('That change isn’t merged yet.')
+    at = now.isoformat(timespec='seconds')
+    if db.execute('UPDATE experiments SET state=?,starts_at=?,ends_at=? WHERE id=? AND state=?', (RUNNING, at, _ends(row, now), row['id'], LANDING)).rowcount:
+        close(db, row['suggestion_id'], 'The test started.', at)
+
+
+def halt(store, config, experiment_id, why):
+    """It couldn't get into the repository: nothing is measured, and a to-do says why. When the website changed under it, its goal
+    is looked at anew at the next step, within its week's budget."""
+    from machine.experiments import results
+    with store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        row = get(db, experiment_id)
+        if row['state'] == LANDING and end(db, row['id'], HALTED):
+            db.execute('UPDATE experiments SET result=? WHERE id=?', (json.dumps({'result': 'halted', 'why': why}), row['id']))
+            _tell(store, db, config, row, i18n.t('Not started: {}', row['design']['title']), results.halted(why))
+            if why in AGAIN:
+                note(db, row['goal_id'], looked=None, seen=None)
+
+
+def left_open(db):
+    """[(id, repo, number)] of the pull requests of experiments that ended, or went with their goal, before their merge."""
+    rows = db.execute("SELECT s.experiment_id id,s.receipt FROM experiment_steps s LEFT JOIN experiments e ON e.id=s.experiment_id WHERE s.step='open' AND s.receipt IS NOT NULL "
+                      "AND (e.id IS NULL OR e.state IN (?,?)) AND NOT EXISTS(SELECT 1 FROM experiment_steps d WHERE d.experiment_id=s.experiment_id AND d.step IN ('landed','closed') "
+                      "AND d.receipt IS NOT NULL)", (STOPPED, HALTED)).fetchall() if _stepped(db) else []
+    return [(r['id'], json.loads(r['receipt'])['repo'], json.loads(r['receipt'])['number']) for r in rows]
+
+
+def closed(db, experiment_id):
+    """Its pull request is closed: nothing more to do, and nothing kept of one that went with its goal."""
+    receipt(db, experiment_id, 'closed')
+    db.execute('DELETE FROM experiment_steps WHERE experiment_id=? AND NOT EXISTS(SELECT 1 FROM experiments WHERE id=?)', (experiment_id, experiment_id))
 
 
 def end(db, experiment_id, state):
     """It ends now, in this state; its to-do closes. Only one that waits or runs."""
     row = get(db, experiment_id)
-    at = timeutil.stamp()
-    if row['state'] not in (READY, RUNNING):
+    at, going = timeutil.stamp(), going_live(db, 'id', row['id'])
+    if row['state'] not in OPEN:
         return False
     if not db.execute('UPDATE experiments SET state=?,ended_at=? WHERE id=? AND state=?', (state, at, row['id'], row['state'])).rowcount:
         return False
-    close(db, row['suggestion_id'], 'The test was stopped.' if state == STOPPED else 'The proposal was set aside.', at)
+    close(db, row['suggestion_id'], 'The test was stopped. Its change was already going live.' if going else 'The test was stopped.' if state == STOPPED else 'The proposal was set aside.', at)
     return True
 
 
@@ -331,7 +466,8 @@ def moved(db, suggestion_id, to):
     if to in (todo_states.ACCEPTED, todo_states.PREPARED, todo_states.INSTRUCTIONS):
         raise OwnerError(i18n.t('Start it or set it aside on the to-do.'))
     if to in todo_states.CLOSED and has(db):
-        db.execute('UPDATE experiments SET state=?,ended_at=? WHERE suggestion_id=? AND state=?', (DECLINED, timeutil.stamp(), suggestion_id, READY))
+        for now, then in ((READY, DECLINED), (LANDING, STOPPED)):
+            db.execute('UPDATE experiments SET state=?,ended_at=? WHERE suggestion_id=? AND state=?', (then, timeutil.stamp(), suggestion_id, now))
 
 
 def withdraw(db, before=None):
@@ -344,8 +480,10 @@ def withdraw(db, before=None):
 
 def restored(db):
     """A backup or another computer's data: what waited for the owner's OK then was maybe answered since. It is proposed
-    again, never approved from there."""
+    again, never approved from there. A change on its way into a repository stops too: it may have been stopped since."""
     withdraw(db)
+    for row in landing(db):
+        end(db, row['id'], STOPPED)
 
 
 def step(db, config):
@@ -362,12 +500,16 @@ def finish(store, config, experiment_id, result):
         if not db.execute('UPDATE experiments SET state=?,ended_at=?,result=? WHERE id=? AND state=?',
                           (STOPPED if result['result'] == 'harm' else FINISHED, at, json.dumps(result), row['id'], RUNNING)).rowcount:
             return False
-        goal = db.execute('SELECT * FROM goals WHERE id=?', (row['goal_id'],)).fetchone()
-        accounts = responsibilities.watched({'boundary': goal['area']}, config) if goal else []
-        if accounts:
-            _todo(store, db, accounts[0], goal, TODO_KEY + row['id'] + ':result', i18n.t('Result: {}', row['design']['title'])[:90],
-                  results.sentence(row['design'], result)[:699], at)
+        _tell(store, db, config, row, i18n.t('Result: {}', row['design']['title']), results.sentence(row['design'], result))
         return True
+
+
+def _tell(store, db, config, row, title, body):
+    """The to-do that says how it ended."""
+    goal = db.execute('SELECT * FROM goals WHERE id=?', (row['goal_id'],)).fetchone()
+    accounts = responsibilities.watched({'boundary': goal['area']}, config) if goal else []
+    if accounts:
+        _todo(store, db, accounts[0], goal, TODO_KEY + row['id'] + ':result', title[:90], body[:699], timeutil.stamp())
 
 
 def _todo(store, db, account, goal, key, title, body, at):
