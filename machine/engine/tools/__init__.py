@@ -43,7 +43,7 @@ def switched(run):
 
 
 def _named(kind, name):
-    return any(fnmatch.fnmatchcase(name, named) for named in kind.tools) or '__' in name and mcp.CALL in kind.tools  # a tool server's, called through it
+    return any(fnmatch.fnmatchcase(name, named) for named in kind.tools)
 
 
 def tools_for(kind, owner_choices=None):

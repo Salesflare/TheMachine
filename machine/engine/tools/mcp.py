@@ -1,6 +1,7 @@
 """The owner's tool servers in a run of our own engine. Nothing of them is in the model's list but one small search and one way to
 call what it found: `tool_search` gives names with what they take, `tool_call` calls one. The gate decides on that call under
-the tool's own name (`unwrapped`), as if the model had it in its list.
+the tool's own name (`unwrapped`), as if the model had it in its list; so a kind of run that may use them names all three:
+`tool_search`, `tool_call` and `*__*`.
 
 No run waits for a server it doesn't use: one is started or reached at the first search or call that needs it, by whichever
 run comes first, kept while it is used and closed after IDLE. One that is slow or dead costs a search at most FIRST seconds,
@@ -137,8 +138,8 @@ def has(name):
 
 
 def tools(kind, owner_choices=None):
-    """The two tools, for a run whose owner has tool servers. owner_choices.tool_servers: their names."""
-    names = getattr(owner_choices, 'tool_servers', ())
+    """The two tools, for a run whose owner has tool servers. owner_choices' `tool_servers`: their names."""
+    names = (owner_choices.get('tool_servers') if isinstance(owner_choices, dict) else getattr(owner_choices, 'tool_servers', None)) or ()
     if not names:
         return []
     listed = ', '.join(' '.join(str(n).split())[:60] for n in list(names)[:30])

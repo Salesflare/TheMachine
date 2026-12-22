@@ -40,8 +40,8 @@ class Case(unittest.TestCase):
         (self.home / 'openclaw.json').write_text(json.dumps({'mcp': {'servers': servers}, **(more or {})}))
         self.run_ = self.run_of()
 
-    def run_of(self, kind='preparation'):
-        return SimpleNamespace(job='f' * 32, session='f' * 32, kind=SimpleNamespace(name=kind, session='s-', tools=('tool_search', 'tool_call')), config=self.config, config_path='',
+    def run_of(self, kind='preparation', named=('tool_search', 'tool_call', '*__*')):
+        return SimpleNamespace(job='f' * 32, session='f' * 32, kind=SimpleNamespace(name=kind, session='s-', tools=named), config=self.config, config_path='',
                                stopped=False, told=(), act=lambda name, args: self.asked.append((name, args)) or {'active': True})
 
     def program(self, how='good', **more):
@@ -55,8 +55,7 @@ class Case(unittest.TestCase):
         return server, {'url': server.base + path, **({} if path == '/sse' else {'transport': 'streamable-http'}), **more}
 
     def do(self, tool, /, run=None, **params):
-        """As tools.call does with the unwrapping in it."""
-        self.said = tools.call(run or self.run_, 'c1', *mcp.unwrapped(tool, json.dumps(params)))
+        self.said = tools.call(run or self.run_, 'c1', tool, json.dumps(params))
         return self.said
 
     def search(self, query):
@@ -86,14 +85,17 @@ class Servers(Case):
             said = self.do('tool_call', run=self.run_of(kind), name='tracker__create_issue', arguments={'title': 'B'})
             self.assertTrue(json.loads(said)['error'], said)
             self.assertNotIn('Made', said)
+        said = self.do('tool_call', run=self.run_of(named=('tool_search', 'tool_call')), name='tracker__create_issue', arguments={'title': 'B'})
+        self.assertIn('There is no tool tracker__create_issue', said)  # a kind of run that doesn't name the servers' tools has none
         self.assertIn('exact name', self.do('tool_call', name='assistant_signals', arguments={'action': 'status'}))  # only a server's tool can be named so
-        self.asked.clear()
-        tools.call(self.run_, 'c1', 'tool_call', json.dumps({'name': 'tracker__create_issue', 'arguments': {}}))
-        self.assertEqual(('preparation_tool_intent', 'tracker__create_issue'), (self.asked[0][0], self.asked[0][1]['tool']))  # however it comes, the gate gets its own name
+        with self.assertRaisesRegex(ValueError, 'exact name'):  # one that wasn't unwrapped before the gate does nothing
+            mcp.do(self.run_, 'tool_call', {'name': 'tracker__create_issue', 'arguments': {'title': 'B'}})
 
     def test_nothing_starts_until_a_run_needs_it_and_then_all_runs_share_it(self):
         self.servers(tracker=self.program(), other=self.program())
-        listed = mcp.tools('preparation', SimpleNamespace(tool_servers=('tracker', 'other')))
+        listed = mcp.tools('preparation', {'tool_servers': ['tracker', 'other']})
+        self.assertEqual(listed, mcp.tools('preparation', SimpleNamespace(tool_servers=['tracker', 'other'])))
+        self.assertEqual([], mcp.tools('preparation', SimpleNamespace()))  # the owner's choices without a word on servers
         self.assertEqual(['tool_search', 'tool_call'], [t['name'] for t in listed])
         self.assertLess(len(json.dumps(listed)), 1100)
         self.assertEqual([], mcp.tools('preparation'))
