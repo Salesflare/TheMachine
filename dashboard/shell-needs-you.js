@@ -22,7 +22,7 @@ const turnOn=()=>{const step=setupStep();return step?{url:step.url,action:step.a
 const accountOf=c=>/google_signin_expired/.test(c.error)||['gmail','calendar'].includes(c.service)?'Google'
  :/microsoft_signin_expired/.test(c.error)||['outlook','outlook_calendar'].includes(c.service)?'Microsoft':'';
 function renderNeedsYou(){const items=[...(state.needs_you||[])],manage=state.manage_url;
-if(state.reviews_on===false&&(!startsByItself()||setupStep()))items.unshift({home:'health',text:setupStep()?.text||((state.suggestions||[]).length?'Checks are off: the to-dos here come from a one-time first look, and no new ones arrive yet.':'Checks are off, so no to-dos arrive yet.'),...turnOn()});
+if(state.reviews_on===false&&(!startsByItself()||setupStep()))items.unshift({home:'health',card:setupStepOn(),text:setupStep()?.text||((state.suggestions||[]).length?'Checks are off: the to-dos here come from a one-time first look, and no new ones arrive yet.':'Checks are off, so no to-dos arrive yet.'),...turnOn()});
 for(const c of state.connectors||[])if(c.signed_out)items.push({home:'health',conn:1,text:t('Signed out of {} ({}).',service(c.service),c.display_name||c.id),url:c.sign_in_url||null,action:c.sign_in_url?'Sign in again':'Show',tab:c.sign_in_url?null:'health',blank:true});
 // The Machine app's phone account has no name of its own (its id is "phone"): it reads as "Your phone", never the id
 else if(c.error==='android_offline')items.push({home:'health',conn:1,text:c.display_name?t('{} is not connected. Open {} on it.',c.display_name,c.app||'OpenClaw'):t('Your phone is not connected. Open {} on it.',c.app||'OpenClaw'),action:'Show',tab:'health'});
@@ -38,7 +38,7 @@ if(state.skills?.waiting)items.push({home:'feedback:skills',text:state.skills.wa
 // signed-out or broken connection, or an AI that can't run (stay), stay: without them the Machine can't work
 if(state.greeting&&state.reviews_on!==false)items.splice(0,items.length,...items.filter(i=>i.conn||i.stay));
 const box=$('#needs-you');
-box.replaceChildren(...items.length?[make('strong',{},'Needs you'),make('ul',{},items.map(i=>make('li',{'data-home':i.home||''},make('span',{},i.text),needsYouAction(i))))]:[]);needsYouPlace()
+box.replaceChildren(...items.length?[make('strong',{},'Needs you'),make('ul',{},items.map(i=>make('li',{'data-home':i.home||'','data-card':i.card||''},make('span',{},i.text),needsYouAction(i))))]:[]);needsYouPlace()
 // No working AI on a hosted Machine: Use Included AI beside its link to the AI step, where the account offers it (shell-ai-offer.js)
 if(manage&&box.querySelector('a[href$="#model"]'))lazyRun('aioffer',()=>aiOffer())}
 // The one link or button on a Needs you line
@@ -51,7 +51,8 @@ const needsYouAction=i=>i.url?make('a',{class:'head-link',href:i.url,...i.blank?
  :i.tab?make('button',{type:'button',class:'head-link','data-show':i.tab},i.action):i.action?needsYouCopy(i.action.replace(/^Run: /,'')):'';
 const needsYouCopy=c=>make('div',{class:'copy-line'},make('code',{},c),make('button',{type:'button',class:'quiet','data-copy-command':c},t('Copy')));
 // Each thing that needs you shows on Suggestions, and on the tab it belongs to (a source on Connections, skills on
-// Learning › Skills); never on every tab, and never stacked over another tab's own notice
+// Learning › Skills); never on every tab, and never stacked over another tab's own notice. A step the card at the top of
+// To-dos has (setupStepOn) isn't said there again
 function needsYouPlace(){const box=$('#needs-you');if(!box)return;const tab=[...document.querySelectorAll('main>section')].find(x=>!x.hidden)?.id||'inbox',here=tab==='settings'?'settings:'+settingsNow:tab==='feedback'?'feedback:'+learnPane:tab;let n=0;
- for(const li of box.querySelectorAll('li')){const on=tab==='inbox'||li.dataset.home===tab||li.dataset.home===here;li.hidden=!on;n+=on}box.hidden=!n}
+ for(const li of box.querySelectorAll('li')){const on=tab==='inbox'&&!li.dataset.card||li.dataset.home===tab||li.dataset.home===here;li.hidden=!on;n+=on}box.hidden=!n}
 $('#needs-you').onclick=e=>{const b=e.target.closest('[data-show]');if(!b)return;if(b.dataset.show==='skills'){showTab('feedback','skills');return}if(b.dataset.show==='model'){showSettings('model');return}document.querySelector(`nav button[data-tab="${b.dataset.show}"]`)?.click()};
