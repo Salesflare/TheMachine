@@ -1,4 +1,4 @@
-"""Scheduling between Machines (meet.py, docs/scheduling-between-machines.md): two sandbox Machines that share no Fleet
+"""Scheduling between Machines (machine/fleet/meet.py, docs/scheduling-between-machines.md): two sandbox Machines that share no Fleet
 talk through a local stand-in for the Network's meet route. It finds a Machine by a hash of an address, routes sealed
 envelopes it can't read, and passes on each sender's verified addresses, as the cloud does. No network, no calendar
 writes: booking is a hook that records what it was asked."""
@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 from machine.fleet import core as fleet
-import meet
+from machine.fleet import meet
 from machine.fleet import network_crypto as nc
 import security_levels
 

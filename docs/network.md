@@ -148,7 +148,7 @@ every Machine took it, or after 30 days; it can't read, change or add to them. T
 Two owners who are not in the same Fleet can find a meeting time: their Machines trade free/busy times (never what
 is on a calendar) sealed end to end, and each owner taps Book it before an invite goes out. Only Machines whose owners
 emailed each other both ways can ask. The design is in [Scheduling between Machines](scheduling-between-machines.md).
-Code: `meet.py`.
+Code: `machine/fleet/meet.py`.
 
 ## Reliability
 
