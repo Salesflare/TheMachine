@@ -29,6 +29,7 @@ import json
 import math
 import os
 import re
+import sqlite3
 import struct
 import sys
 import threading
@@ -39,6 +40,7 @@ import urllib.parse
 import urllib.request
 
 import message_seal
+from machine.search import compare_orders
 
 SCHEMA = '''CREATE TABLE IF NOT EXISTS event_vectors(event_id INTEGER PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,
   version INTEGER NOT NULL,model TEXT NOT NULL,dims INTEGER NOT NULL,vector BLOB NOT NULL)'''
@@ -1229,10 +1231,20 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
     semantic = [i for _, _, i in scored[:keep]]
     if not query.strip():
         return [hit(i) for i in semantic[:limit]]
-    if settings.get('closeness_ranking') is True and semantic:
+    ranking = settings.get('closeness_ranking')
+
+    def by_closeness():
         with (contextlib.nullcontext(search_db) if search_db is not None else connect()) as db:
-            share = words_share(db, query, {*semantic, *keyword})
-        best = joined((semantic, keyword), margins, share)[:limit]
+            return joined((semantic, keyword), margins, words_share(db, query, {*semantic, *keyword}))
+    if ranking is True and semantic:
+        best = by_closeness()[:limit]
     else:
-        best = fuse((semantic, keyword), similarity)[:limit]
+        best = fuse((semantic, keyword), similarity)
+        if ranking == 'compare' and semantic and compare_orders.wanted():
+            started = time.monotonic()
+            try:
+                compare_orders.add(best[:limit], by_closeness()[:limit], time.monotonic() - started)
+            except (sqlite3.Error, ValueError):
+                pass  # only the comparison misses this search
+        best = best[:limit]
     return [hit(i) for i in best]

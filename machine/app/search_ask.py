@@ -19,7 +19,7 @@ import logging
 import re
 import sqlite3
 
-from machine.search import embeddings
+from machine.search import compare_orders, embeddings
 from machine.graph import core as graph
 import help_search
 import i18n
@@ -191,7 +191,9 @@ class SearchAskApp:
             order, starts = [i for i, _ in found], embeddings.starts(found)
             if semantic and not days:  # the best matches by words go in too: a name or place asked is never left out
                 with self.store.connect() as db:
-                    order = embeddings.words_lead(order, embeddings.best_word_hits(db, accounts, question, WORD_LEADS), search_ask.SOURCES)
+                    leads = embeddings.best_word_hits(db, accounts, question, WORD_LEADS)
+                    order = embeddings.words_lead(order, leads, search_ask.SOURCES)
+                    compare_orders.then(lambda ids: embeddings.words_lead(ids, leads, search_ask.SOURCES))
         if days or not order:
             with self.store.connect() as db:
                 order += [i for i in embeddings.fts_ids(db, accounts, question, FOUND_IN_DAYS if days else FOUND) if i not in order]
@@ -622,9 +624,10 @@ class SearchAskApp:
             with self.store.connect() as db:
                 mine = self.search_ask_owner(db)
             hits = {}
-            rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before) if read else (None, None)
-            if scope is None:
-                rows = self.search_ask_rows((read or {}).get('about') or question, area, hits=hits)
+            with compare_orders.question(embeddings.settings(self.config)) as orders:
+                rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before) if read else (None, None)
+                if scope is None:
+                    rows = self.search_ask_rows((read or {}).get('about') or question, area, hits=hits)
         except (sqlite3.Error, ValueError, embeddings.EmbeddingError) as error:
             LOG.warning('search ask not searched error=%s', type(error).__name__)
             return {'error': True}
@@ -658,6 +661,8 @@ class SearchAskApp:
             memory_use.record(self.store, 'ask', memory.rows())  # what its prompt held: ids only
         except (search_ask.Unavailable, help_chat.Unavailable) as error:
             return ask_error('answered', error)
+        if orders:
+            self.search_ask_compared(orders, found, rows, area, bool(scope), today)
         if found and scope:
             cited = {s['id'] for s in found['sources']}
             rest = sorted((s for s in search_ask.sources(rows, lambda b: shown_body(b)[0], search_ask.SCOPED_SOURCES, mine,
@@ -669,6 +674,20 @@ class SearchAskApp:
             found = {**found, 'answer': found['answer'] + ' ' + i18n.t('Older mail in {} could not be searched just now.', names)} if found else \
                 {'answer': i18n.t('I found nothing about it. Older mail in {} could not be searched just now.', names), 'sources': []}
         return found or {'none': True}
+
+    def search_ask_compared(self, orders, found, rows, area, narrowed, today):
+        """Count where the messages an answer cites stand in the two orders of search (machine/search/compare_orders.py): counts
+        only. Never fails an answer."""
+        try:
+            unread = None
+            if not narrowed:
+                given = {s['id'] for s in search_ask.sources(rows or [])}
+                first = {i for _, new, _ in orders for i in new[:3]} - given
+                unread = bool(first) and bool(self.search_ask_keep(
+                    self.store.events(self.search_ask_within(area), event_ids=list(first), kinds=graph.MESSAGE_KINDS), area))
+            compare_orders.note(self.store.connect, orders, [s['id'] for s in found['sources']] if found else [], today, unread)
+        except Exception as error:  # noqa: BLE001 - a comparison, not part of the answer
+            LOG.warning('search orders not compared error=%s', type(error).__name__)
 
     def search_ask_mailbox(self, question, plan, area, scope, rows):
         """(rows, names of the mailboxes that couldn't be searched) for a question nothing kept here answers: the

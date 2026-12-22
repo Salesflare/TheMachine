@@ -1026,7 +1026,8 @@ differently, the same topic in another source, an answer that already came in.
   ranking is fused with full-text ranking; `events` with `semantic:true` uses the same. With `closeness_ranking: true` in
   the `embeddings` block (off by default) what either one finds is ordered by its closeness plus 0.3 times the share of
   the words asked that it has, rare words counting more, instead of by its places in the two lists: on made-up questions
-  in eight languages the answer was in the first 3 for 84% instead of 71% ([evals/meaning-search](../evals/meaning-search/README.md)). Without embeddings
+  in eight languages the answer was in the first 3 for 84% instead of 71% ([evals/meaning-search](../evals/meaning-search/README.md)), and
+  [Which order is better](#which-order-is-better) compares both on real use. Without embeddings
   it searches by words: messages with every word, or, when none has them all, up to 12 with most of the rarer ones,
   each shown where they are (`embeddings.word_passages`). `account_ids:["all"]` searches
   every account (for `events` and `related` only).
@@ -1052,6 +1053,20 @@ differently, the same topic in another source, an answer that already came in.
 - **What was learned, per task.** The facts and draft rules you taught it get a vector each too (`fact_vectors`). Once
   there are more than a few, a Do it run gets the ones learned on its to-do plus up to 8 closest in meaning (cosine 0.3
   or more), not the whole list. Without embeddings it picks by words and then by how much each fact still matters.
+
+### Which order is better
+
+`"closeness_ranking": "compare"` in the `embeddings` block finds out on real use, before the new order goes on. Search keeps
+today's order. For a question asked in search, both orders are worked out from the same found messages, and once the answer is
+there, the Machine counts where the messages it cites stood in each.
+
+- **What is kept:** a number per day and kind of place (first, first 3, first 10, lower, not there), plus the extra time in five
+  steps. Never a question, a word, a title, a message's id, an account, a person or a time of day, and no row per question. It
+  stays on the Machine and goes after 60 days.
+- **When it ends:** by itself, at 200 cited messages or 4 weeks after the first question.
+- **See it:** `python3 assistant.py search-orders`.
+- **It favors today's order:** an answer can only cite what that order let it read. So it also counts how often the new order's
+  first 3 had a message the answer never got to read.
 
 ### Costs
 
