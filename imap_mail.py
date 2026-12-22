@@ -16,6 +16,7 @@ said is matched, never kept."""
 import base64
 import datetime as dt
 import email
+import email.parser
 import email.policy
 import hashlib
 import imaplib
@@ -525,7 +526,7 @@ def labels(key, flags):
 
 
 def _headers(mime):
-    message = email.message_from_bytes(mime, policy=email.policy.compat32)
+    message = email.parser.BytesHeaderParser(policy=email.policy.compat32).parsebytes(mime)
     return {k.lower(): ms_graph._header(k, v) for k, v in message.items()}
 
 

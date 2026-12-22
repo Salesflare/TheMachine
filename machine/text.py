@@ -28,6 +28,16 @@ def encoded(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
 
 
+def storable(value):
+    """value as the database can hold it: half an emoji (a text another program cut in the middle of one) becomes \ufffd."""
+    text = encoded(value)
+    try:
+        text.encode()
+        return value
+    except UnicodeEncodeError:
+        return json.loads(text.encode('utf-16', 'surrogatepass').decode('utf-16', 'replace'))
+
+
 def in_order(value):
     """Compact JSON that keeps each mapping's order: a connector's checkpoint, whose lists of what it read (seen) are
     trimmed to their newest entries by that order. Sorted keys (encoded) would make the trim drop entries by name."""
