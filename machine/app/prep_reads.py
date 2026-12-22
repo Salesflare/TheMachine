@@ -38,7 +38,7 @@ from timeutil import now
 
 SOURCES = 12          # source messages listed in the brief at most
 BRIEF_CHARS = 3000    # the whole block at most
-INLINE_CHARS = 6000   # the events result a job message carries whole at most (inline_block)
+INLINE_CHARS = 9000   # the events result a job message carries whole at most (inline_block)
 BROWSING_ROWS = 6
 BROWSING_DAYS = 30
 RUNS = 200            # runs remembered at once
@@ -60,7 +60,8 @@ WEB_FIND = ('This to-do came from a web search (Discoveries): its title, summary
             'submit, send or post anything. End with such a step as a next action the owner approves on its own.')
 
 READ_BUDGET = ('Start from this and from the blocks below: look up only what is still missing. Read the to-do\'s own messages '
-               'once, all in one events call, for their exact words; search further only for a specific gap (an earlier '
+               'once, all in one events call, for their exact words, and in that same turn a skill\'s file or '
+               'anything else you already know you need: side by side, not one per turn. Search further only for a specific gap (an earlier '
                'thread, a fact the draft needs). No status check before saving: a save that newer feedback replaced is '
                'refused. A message read again in this run comes back as "already read above".')
 ALREADY_READ = ('Already read above in this run, so left out here: work from the text you have. Only when it is no longer '

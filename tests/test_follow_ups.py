@@ -800,8 +800,8 @@ class FollowUps(unittest.TestCase):
         lines = app.prep_skill_lines(board)
         self.assertIn('Open with early access, then the ask.', lines)  # fits by its project's board, in full
         self.assertIn("Apply the one that fits this to-do without being asked", lines)
-        self.assertIn('- Support replies: Answer customer support threads (', lines)  # the rest: an index to judge by meaning
-        self.assertIn(str(Path(self.tmp.name) / 'skills' / skills.FOLDER / 'support-replies' / 'SKILL.md'), lines)
+        self.assertIn('- Support replies: Answer customer support threads (support-replies)', lines)  # the rest: an index to judge by meaning
+        self.assertIn(str(Path(self.tmp.name) / 'skills' / skills.FOLDER) + '/<its folder, in brackets>/SKILL.md', lines)  # the folder once, not on every line
         self.assertNotIn('Check the status page first.', lines)
         crm = self.store.suggest('crm-kim', 'Update the CRM for Kim', 'New stage.', [self.ev['in2']])['id']
         lines = app.prep_skill_lines(crm)

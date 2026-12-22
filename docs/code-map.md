@@ -329,7 +329,8 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     block: one line per sender of the claimed batch the Graph knows something specific about.
   - `machine/app/start_message.py`: a run's start message, put together within the runner's limit: what always goes is
     set aside first, the rest by rank. A new block of a preparation's start is an `add` there, never appended to the
-    message. Also the codes of a start that can never go out (`REFUSED`).
+    message. Also the codes of a start that can never go out (`REFUSED`). The rules for the owner's own notes
+    (`preparation.note_rules`) are in it only when the to-do has one, and in every chat turn.
   - `machine/app/review_facts.py` (`ReviewFacts`): which facts a review gets once they no longer all fit its cap: the
     standing ones first, then each waiting signal's nearest fact and the closest to the waiting signals (stored
     vectors), and a turn for the one a review saw longest ago.
@@ -341,7 +342,8 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     found" block (the to-do as saved and a header line per message it came from, no text); `inline_block` (with the newer messages in its conversations when they fit) adds what
     `events` returns for the messages it came from when they come whole within
     `INLINE_CHARS`: one read through the run's own read gates, its own accounts in its own area only, Slack members by
-    name as a run gets them, marked untrusted. Added last and dropped first when the start runs out of room; the start
+    name as a run gets them, marked untrusted. When the start runs out of room it goes after the blocks that only may
+    bear on the to-do; the start
     that is sent marks them read (`preparation_gateway`). `RunReads` keeps
     which messages each run got whole from `events` or `related`, so a repeat read gets `already_read` and a note.
     `history_once` does the same for `preparation_history` pages, and `slack_read` uses it to list only new messages.
