@@ -63,9 +63,9 @@ import openclaw_records
 from mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 import person_summary
 from machine import services as service_registry, stamps, todo_states
+from machine.graph_lookups import not_resources, resources, slack_names, SOURCE_NAMES  # noqa: F401 (handed out as graph.<name> too)
 from machine.kinds import BROWSING, KINDS, of
 from machine.store import browsing_refs
-from machine.names import SERVICES
 from machine.owner_error import OwnerError
 from machine.people_names import (  # noqa: F401 (handed out as graph.<name> too)
     address_shown, DOMAIN_NAME, folded_words, FREEMAIL, GENERIC_NAMES, HANDLE_NAME, handle_shown, incomplete_name,
@@ -535,40 +535,6 @@ def remember_slack_member(db, user_id, outside, at, label=None):
     person in the graph (an app or bot, the owner themselves, someone whose account is gone)."""
     db.execute('INSERT OR REPLACE INTO slack_members(user_id,outside,checked_at,label) VALUES(?,?,?,?)',
                (user_id, int(bool(outside)), at, (str(label).strip()[:200] or None) if label else None))
-
-
-# Never a person's name: each kind's ("Slack", "GitHub", machine/kinds.py) and each service's ("Stripe", machine/names.py)
-SOURCE_NAMES = frozenset({row['name'] for row in KINDS.values() if row['name']} | set(SERVICES.values()))
-
-
-def slack_names(db, ids):
-    """{Slack member id: name}: the name the people graph shows for them (the name from their mail over a lower-case
-    Slack handle; one matched by their email too), else the one Slack's users.info gave (identity_names), else the
-    name kept for one who is no person (slack_members.label: an app, the owner, a former member). Unknown ones are left
-    out."""
-    ids = sorted({i for i in ids if isinstance(i, str) and re.fullmatch(r'[UW][A-Z0-9]{8,11}', i)})
-    if not ids:
-        return {}
-    marks = ','.join('?' * len(ids))
-    try:
-        found_rows = db.execute(f'SELECT identifier,name,email FROM identity_names WHERE identifier IN ({marks})',
-                                ['slack:' + i for i in ids]).fetchall()
-        names = {r[0].split(':', 1)[1]: r[1] for r in found_rows if r[1]}
-        emails = {r[0].split(':', 1)[1]: str(r[2]).lower() for r in found_rows if r[2]}
-        likes = ['%"slack:' + i + '"%' for i in ids] + ['%"email:' + e + '"%' for e in sorted(set(emails.values()))]
-        rows = graph_identifiers.rows(db, 'n.name,n.info', ['slack:' + i for i in ids] + ['email:' + e for e in sorted(set(emails.values()))],
-                                      "SELECT name,info FROM graph_nodes WHERE kind='person' AND (" + ' OR '.join(['info LIKE ?'] * len(likes)) + ')', likes)
-        labels = {r[0]: r[1] for r in db.execute(f"SELECT user_id,label FROM slack_members WHERE label>'' AND user_id IN ({marks})", ids)}
-    except sqlite3.OperationalError:
-        return {}  # no graph tables yet
-    for name, info in rows:
-        try:
-            found = set(json.loads(info or '{}').get('identifiers') or ())
-        except ValueError:
-            continue
-        if name and name not in SOURCE_NAMES and not SLACK_MEMBER.fullmatch(name):
-            names.update({i: name for i in ids if 'slack:' + i in found or ('email:' + emails[i] if i in emails else None) in found})
-    return {**{i: label for i, label in labels.items() if label}, **names}
 
 
 def thread_key(kind, m):
@@ -2128,22 +2094,6 @@ def hide_warmup(db, node_id, warmup, source, now, event_id=None):
     db.execute('INSERT OR REPLACE INTO hidden_domains(domain,hidden,source,event_id,name,created_at) VALUES(?,?,?,?,?,?)',
                (domain, int(bool(warmup)), source, event_id, row['name'] if row else current['name'], now))
     return {'warmup': bool(warmup), 'domain': domain}
-
-
-def not_resources(db):
-    """Identifiers the owner said are no meeting room (graph resource false): a room-like address or name stays a person."""
-    try:
-        return {r[0] for r in db.execute("SELECT identifier FROM graph_resources WHERE resource=0 AND source='owner'")}
-    except sqlite3.OperationalError:
-        return set()
-
-
-def resources(db):
-    """Identifiers (email:…) of meeting rooms and other things booked on invites: never people in the graph."""
-    try:
-        return {r[0] for r in db.execute('SELECT identifier FROM graph_resources WHERE resource=1')}
-    except sqlite3.OperationalError:
-        return set()
 
 
 def mark_resource(db, node_id, resource, source, now, event_id=None):

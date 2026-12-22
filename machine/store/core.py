@@ -1207,6 +1207,11 @@ class StoreCore:
     AHEAD_BLOCKERS = ("FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.status='cancelled' "
                       "AND trim(coalesce(p.reason,''))<>'' AND (s.status='pending' OR s.status='snoozed' AND s.resume_status='pending')")
 
+    def keep_linked_number(self, jid):
+        """graph.keep_linked_number, for the WhatsApp source."""
+        with self.connect() as db:
+            graph.keep_linked_number(db, jid, now())
+
     def fix_done(self, name):
         with self.connect() as db:
             return fix_done(db, name)

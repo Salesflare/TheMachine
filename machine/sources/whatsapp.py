@@ -13,7 +13,6 @@ import subprocess
 import time
 
 import chat_groups
-import graph
 from machine.sources import live_arrival, phone_calls
 from machine.sources.connectors import load_connector
 from machine import quotes, reactions
@@ -492,8 +491,7 @@ def sync_whatsapp(store, config, account, source=None):
     source = source or WhatsApp(config, account)
     linked = source.profile()
     if isinstance(linked, dict) and linked.get('linked_jid'):
-        with store.connect() as db:  # the owner's own number: theirs in the graph, findable on the Network (hashed)
-            graph.keep_linked_number(db, linked['linked_jid'], now())
+        store.keep_linked_number(linked['linked_jid'])  # the owner's own number: theirs in the graph, findable on the Network (hashed)
     stamp = dt.datetime.fromisoformat(now())
     retained_start = stamp - dt.timedelta(days=config.get('bootstrap_days', 7))
     before = stamp.isoformat()
