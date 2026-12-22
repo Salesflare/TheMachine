@@ -761,7 +761,8 @@ is one sealed row (`experiments`) and one to-do.
   is about being named in AI answers, which topics leave room (competitors named, the brand hardly), and whether a test
   over them can tell anything (`judge.feasible`, on the brand's own history). Only then are topics drawn by lot and a
   page written for each, from the brand's own public pages, and a second turn checks its claims against them. Every
-  turn has no tools; plain code picks what it reads and checks its answer. A goal has a weekly token budget (120,000
+  turn has no tools; plain code picks what it reads and checks its answer. [evals/goal-experiments](../evals/goal-experiments/README.md)
+  runs all of it with a real model on made-up brands. A goal has a weekly token budget (120,000
   unless changed) on top of the Machine's own limits. No proposal leaves a reason on the goal: nothing connected counts
   it, too little history, too few topics (with the questions worth tracking first), or nothing to go on. What a look
   used is kept before its proposal is made, so a refused one counts too and waits for the next week.
