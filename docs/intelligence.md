@@ -742,7 +742,13 @@ is one sealed row (`experiments`) and one to-do.
   can't approve.
 - What an approved one may do is a closed list (`ledger.STEPS`): `start`, the measuring begins, and for a design that
   carries `code`, `merge` before it. Anything else, the owner does.
-- With `code` (`repository.py`; nothing proposes it yet), the press sends that exact patch into the one GitHub repository
+- With a repository on the goal, GitHub connected and Claude Code as the AI, `build.py` puts the approved-to-be pages into the
+  site's own code before the proposal is made (`code`, a patch). Claude Code gets one tool, a shell in the box (`box.py`) with the
+  repository's files, no history, network or sign-ins; its first line has to say it has no other tool, or it is stopped.
+- After its last command only plain files are read out, by name and size, and our own git makes the patch against the commit we
+  fetched. It must hold the pages' own words and little else, and pass the rules of a merge. Any no leaves the proposal
+  without code, with its text to copy. What it used counts toward the goal's week.
+- With `code` (`repository.py`), the press sends that exact patch into the one GitHub repository
   chosen on the goal, and nothing goes out before it. In order, each with a receipt (`experiment_steps`): one commit on
   a new branch, a pull request, and once its checks pass a merge of that very commit, by squash, merge commit or merge
   queue as the repository does it. A needed review is waited for (two weeks at most) and no protection is passed by.
