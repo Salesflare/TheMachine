@@ -330,7 +330,7 @@ def session_models(session_key, agent_db):
                     message = _message(text, packed)
                     if message:
                         usage = message.get('usage') if isinstance(message.get('usage'), dict) else {}
-                        found.append((message.get('provider'), message.get('model'), usage.get('input'), usage.get('output')))
+                        found.append((message.get('provider'), message.get('model'), run_record.read_in(usage), usage.get('output')))
                     if len(found) >= MESSAGES_LIMIT:
                         return found
     except sqlite3.Error:

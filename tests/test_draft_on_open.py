@@ -120,6 +120,75 @@ class DraftOnOpen(unittest.TestCase):
             db.execute("UPDATE events SET version=version+1 WHERE id IN (SELECT value FROM json_each((SELECT event_ids FROM suggestions WHERE id=?)))", (sid,))
         self.assertTrue(self.open(sid))
 
+    def test_a_failed_try_is_not_the_to_dos_one_try(self):
+        def down():
+            raise help_chat.Unavailable('no')
+        sid = self.todo()
+        for reply in ('words only', down):
+            self.reply = reply
+            self.assertTrue(self.open(sid)); self.step()
+            self.assertEqual(self.row(sid)['status'], 'pending')
+        self.reply = draft()
+        self.assertTrue(self.open(sid)); self.step()
+        self.assertEqual((self.row(sid)['status'], len(self.asked)), ('prepared', 3))
+
+    def test_failed_tries_end(self):
+        sid, self.reply = self.todo(), 'words only'
+        for n in range(open_drafts.TRIES):
+            self.assertTrue(self.open(sid), n); self.step()
+        self.assertFalse(self.open(sid))
+        self.start()
+        self.assertFalse(self.open(sid))  # also after a restart
+        self.assertEqual(len(self.asked), open_drafts.TRIES)
+        other = self.todo(2)  # a failed one, then the turn's own answer: that was its try
+        self.assertTrue(self.open(other)); self.step()
+        self.reply = 'MORE: a calendar'
+        self.assertTrue(self.open(other)); self.step()
+        self.assertFalse(self.open(other))
+
+    def test_one_that_found_no_place_in_time_may_start_later(self):
+        sid = self.todo()
+        self.open(sid)
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET created_at='2026-01-01T00:00:00+00:00' WHERE suggestion_id=?", (sid,))
+        self.step()
+        self.assertTrue(self.open(sid)); self.step()
+        self.assertEqual(self.row(sid)['status'], 'prepared')
+
+    def test_included_ai_counts_it_as_the_turn_it_is(self):
+        current = dt.datetime.fromisoformat(timeutil.now())
+        budget = {'used': 1.0, 'drafts_used': 0.0, 'cap': 10.0, 'resets_at': current.timestamp() + 20 * 86400, 'used_up': False, 'at': timeutil.now()}
+        with mock.patch.object(self.app, 'drafts_included', return_value=True):
+            self.app.included_budget_seen = (0, budget)
+            room = self.app.included_per_day()
+            for n in range(1, 4):  # more than the drafts model's one every few days
+                sid = self.todo(n)
+                self.reply = draft(reply_to=n)
+                self.assertTrue(self.open(sid), n); self.step()
+                self.assertEqual(self.row(sid)['status'], 'prepared')
+            self.assertEqual(self.app.included_per_day(), room)  # and it takes nothing from those
+            sid = self.todo(4)
+            for change in ({'used_up': True}, {'used': 9.995}, {'resets_at': 0}):
+                self.app.included_budget_seen = (0, {**budget, **change})
+                self.assertFalse(self.open(sid), change)
+            self.app.included_budget_seen = (0, None)
+            self.assertFalse(self.open(sid))
+
+    def test_the_line_says_writing_the_draft_from_the_start(self):
+        sid, said = self.todo(), []
+        chat = lambda: self.app.card_chat(sid)  # noqa: E731
+        with mock.patch.object(self.app, 'card_chat_gateway', create=True, side_effect=AssertionError('asked the Gateway')), \
+                mock.patch.object(self.app, 'ready_soon', create=True):
+            def writing():
+                said.extend((chat()['step']['title'], self.app.preparation_progress(sid)['steps'][0]['title']))
+                return draft()
+            self.reply = writing
+            self.open(sid)
+            self.assertTrue(chat()['opened'])  # the page keeps Do it, also before its list has caught up
+            said.append(chat()['step']['title'])  # before its run has begun
+            self.step()
+        self.assertEqual(said, ['Writing the draft'] * 3)
+
     def test_not_possible_leaves_the_to_do_as_it_was(self):
         def down():
             raise help_chat.Unavailable('no')

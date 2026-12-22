@@ -43,6 +43,9 @@ assert.equal(text({status: 'completed', result: {payloads: [{text: 'Hi'}]}}), 'H
 assert.equal(text({status: 'error', result: {payloads: [{text: 'Agent failed: secret detail'}]}}), null);  // the CLI fails on it
 
 // What the turn used, as the Gateway counted it: the model that answered and its tokens (no text)
+// What was written to the provider's cache was read by the model: it is input
+assert.deepEqual(usage({result: {meta: {agentMeta: {provider: 'included', model: 'gpt-6-luna', usage: {input: 3, output: 109, cacheWrite: 2877, total: 2989}}}}}),
+  {provider: 'included', model: 'gpt-6-luna', input: 2880, output: 109});
 const meta = {sessionId: 'x', provider: 'openai', model: 'gpt-5.5', usage: {input: 1200, output: 80, cacheRead: 9000, total: 10280}};
 assert.deepEqual(usage({result: {meta: {agentMeta: meta}}}), {provider: 'openai', model: 'gpt-5.5', input: 1200, output: 80, cached: 9000});
 assert.deepEqual(usage({result: {meta: {agentMeta: {usage: {input: 5, output: -1}}}}}), {input: 5});
