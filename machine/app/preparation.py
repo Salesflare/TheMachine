@@ -532,7 +532,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'preparation_tool_intent': 'preparation_tool_action',
                'preparation_tool_result': 'preparation_tool_action', 'preparation_history': 'preparation_tool_action',
-               'preparation_run_said': 'preparation_tool_action',
+               'preparation_run_said': 'preparation_tool_action', 'run_purpose': 'run_purpose_action',
                'tool_approval_proposal': 'tool_approval_proposal_action',
                'preparation_blocked': 'preparation_blocked_action'}
 
@@ -874,6 +874,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             start=start_message.StartMessage(PROMPT_LIMIT,self.start_tail(job,request))
             start.spans['before']=start.marked-begun  # the card, the confirmed step, the model and the files it carries
             chat=str(job.get('decision_id') or '').startswith('chat-') and request['session_job_id']!=job['job_id'] and not job.get('finish') and not job['ahead'] and not changing
+            request['purpose']=self.run_purpose(job,changing)
             memory=(self.chat_start if chat else self.full_start)(job,request,start,changing)
             if not job.get('finish'):
                 with self.store.connect() as db:
@@ -1255,6 +1256,21 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             peeks[key] = (time.monotonic(), view)
             return view
 
+    def run_purpose(self, job, changing=''):
+        """What a to-do's run is for, one word, counted with its model calls on Included AI (openclaw-plugin/purpose.ts): `draft`
+        (prepared ahead), `change` (the owner's words on a to-do with a draft), `chat` (their words on another), else `do_it`."""
+        if job['ahead']:return 'draft'
+        with self.store.connect() as db:
+            words=db.execute("SELECT 1 FROM decisions WHERE id=? AND choice='other'",(job.get('decision_id'),)).fetchone()
+            row=db.execute('SELECT next_action FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
+        if not (words or changing):return 'do_it'
+        drafted=next_actions.actions(row['next_action']) if row and row['next_action'] else []
+        return 'change' if changing or any(str(a.get('body') or '').strip() for a in drafted) else 'chat'
+
+    def run_purpose_action(self, name, args, owner_dashboard=False):
+        """What a run is for, for the count of its model calls (openclaw-plugin/purpose.ts). In memory: after a restart, unknown."""
+        return {'purpose': self.__dict__.get('run_purposes', {}).get(str(args.get('job_id') or ''))}
+
     def preparation_gateway(self, request):
         """One call to preparation-run.mjs. A start sends exactly what the first start under its run id sent
         (preparation_state.same_start), with fresh, private browsing context outside its stored message."""
@@ -1275,6 +1291,10 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             if start_message.too_long(sent.get('message'),PROMPT_LIMIT):  # the runner would refuse it on every retry
                 LOG.error('start refused kind=%s error=prompt_too_long chars=%s limit=%s',request.get('kind') or 'preparation',len(sent['message']),PROMPT_LIMIT)
                 return {'run_id':request['job_id'],'status':'error','error':'prompt_too_long','error_phase':'runtime'}
+        if sent.get('action')=='start' and sent.get('purpose'):
+            purposes=self.__dict__.setdefault('run_purposes',{})
+            purposes[sent['job_id']]=sent['purpose']
+            for old in list(purposes)[:-200]:purposes.pop(old,None)
         payload={k:v for k,v in sent.items() if not k.startswith('_')}
         if browsing_for and sent.get('action') == 'start' and sent.get('kind', 'preparation') == 'preparation':
             try:

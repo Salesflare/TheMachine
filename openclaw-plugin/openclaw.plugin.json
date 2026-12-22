@@ -12,6 +12,9 @@
       "assistant_feedback"
     ]
   },
+  "providers": [
+    "included"
+  ],
   "contracts": {
     "tools": [
       "assistant_signals",

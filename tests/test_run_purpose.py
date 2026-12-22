@@ -1,0 +1,55 @@
+"""What each to-do run is for, one word (Preparation.run_purpose), and that the plugin gets it by the run's id
+(openclaw-plugin/purpose.ts, tests/test_purpose.mjs). No model and no Gateway."""
+import json
+import subprocess
+import unittest
+from unittest.mock import patch
+
+from machine.app import preparation
+from tests import test_one_turn_change as change
+from tests.test_one_turn_change import rewrite  # noqa: F401  (the same made-up to-do with a draft)
+
+
+class Purpose(unittest.TestCase):
+    setUp = change.Change.setUp
+    model, change, row = change.Change.model, change.Change.change, change.Change.row
+
+    def job(self, **more):
+        return {'suggestion_id': self.sid, 'job_id': 'a' * 32, 'ahead': False, 'decision_id': 'none', **more}
+
+    def no_draft(self):
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET next_action=NULL WHERE id=?', (self.sid,))
+
+    def test_the_word_a_start_carries(self):
+        self.app.config['one_turn_changes'] = None  # the full run
+        self.assertEqual([r['purpose'] for r in self.change()], ['change'])
+        self.setUp()
+        self.no_draft()
+        self.assertEqual([r['purpose'] for r in self.change(said='What did they ask?')], ['chat'])
+
+    def test_a_do_it_is_one_in_any_session(self):
+        self.assertEqual(self.app.run_purpose(self.job()), 'do_it')
+        self.assertEqual(self.app.run_purpose(self.job(session_job_id='b' * 32)), 'do_it')  # after a draft made ahead: the same session
+        self.assertEqual(self.app.run_purpose(self.job(ahead=True)), 'draft')
+        self.no_draft()
+        self.assertEqual(self.app.run_purpose(self.job(), 'a follow-up review wants it changed'), 'change')
+
+    def test_the_plugin_gets_it_by_the_runs_id(self):
+        sent = []
+
+        def program(command, input=None, **more):
+            sent.append(json.loads(input))
+            return subprocess.CompletedProcess(command, 0, json.dumps({'run_id': 'a' * 32, 'status': 'unavailable'}), '')
+        ask = lambda job: self.app.action('run_purpose', {'job_id': job})  # noqa: E731
+        self.assertEqual(ask('a' * 32), {'purpose': None})
+        request = {'action': 'start', 'job_id': 'a' * 32, 'session_job_id': 'a' * 32, 'message': 'made up'}
+        with patch.object(preparation.subprocess, 'run', program):
+            self.app.preparation_gateway({**request, 'purpose': 'do_it'})
+            self.app.preparation_gateway({**request, 'job_id': 'b' * 32})  # one that doesn't say: it goes all the same
+        self.assertEqual([s['job_id'][0] for s in sent if s['action'] == 'start'], ['a', 'b'])
+        self.assertEqual((ask('a' * 32), ask('b' * 32), ask(None)), ({'purpose': 'do_it'}, {'purpose': None}, {'purpose': None}))
+
+
+if __name__ == '__main__':
+    unittest.main()
