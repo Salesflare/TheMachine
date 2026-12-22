@@ -5,9 +5,9 @@ function ibButton(id,choice,label,path){return html`<button type="button" aria-l
 // Back from snooze and not opened yet: when it was snoozed, as Gmail's ("Snoozed 3 days ago"); its time is when it came back.
 // A to-do under Later leaves its conversation where it is, the row says until when and which ("To-do snoozed until Mon 09:00 · Send the deck")
 function ibRowActions(r){return html`${r.snoozed_at?html`<small class="ib-event ib-back">${t('Snoozed {}',ago(r.snoozed_at))}</small>`:r.conversation_state==='snoozed'?html`<small class="ib-event">${t('Snoozed until {}',chatUntil(r.snoozed_until))}</small>`:r.conversation_state==='done'&&r.state!=='done'?html`<small class="ib-event">${t('Marked done')}</small>`:'todo_snoozed_until' in r?html`<small class="ib-event ib-todo-later">${r.todo_snoozed_until?t('To-do snoozed until {}',chatUntil(r.todo_snoozed_until)):t('To-do snoozed')}${r.todo_snoozed_title?' · '+r.todo_snoozed_title:''}</small>`:''}${ibButtons(r.id,r.conversation_state)}`}
-function ibHeader(d,id){const head=d.querySelector('.snooze-heading'),draw=r=>{if(!r)return;head.querySelector('.ib-actions')?.remove();(head.ibKebab?.parentElement===head?head.ibKebab:head.lastElementChild).before(htmlNodes(ibButtons(r.id,r.conversation_state)))};
+function ibHeader(d,id){const head=d.querySelector('.snooze-heading'),draw=r=>{if(!r)return;d.ibRow=r;head.querySelector('.ib-actions')?.remove();(head.ibKebab?.parentElement===head?head.ibKebab:head.lastElementChild).before(htmlNodes(ibButtons(r.id,r.conversation_state)))};
  const row=self.ibSearchRow?.(id)||pagers.get(ibKey())?.items.find(r=>r.id===id);if(row)draw(row);else request('api/inbox?event='+id).then(r=>{if(d.open)draw(r.row)}).catch(errCaught);
- d.addEventListener('close',()=>head.querySelector('.ib-actions')?.remove(),{once:true});lazyRun('ibmove',()=>ibMove(d,id))}
+ d.addEventListener('close',()=>{d.ibRow=null;head.querySelector('.ib-actions')?.remove()},{once:true});lazyRun('ibmove',()=>ibMove(d,id))}
 // The Inbox actions may have drawn before the menu was ready.
 function ibMenu(more){const head=more.parentElement;head.ibKebab=more;const actions=head.querySelector('.ib-actions');if(actions)more.before(actions)}
 // Done, Snooze, Reopen and Undo load their code on the first press (inbox-save.js, part 'ibsave'); a swipe waits for it

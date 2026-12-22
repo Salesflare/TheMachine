@@ -1,6 +1,7 @@
 {
   "first_load": 297820,
   "lazy": {
+    "touch": 1300,
     "looks": 2300,
     "holiday": 4400,
     "areadigest": 3200,

@@ -10,7 +10,6 @@
 .reply-badge{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--surface);color:var(--muted)}
 .reply-badge .via-ico{width:12px;height:12px}
 .reply-names{display:flex;flex-direction:column;min-width:0;line-height:1.2}
-.reply-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :is(.reply-sub,.cp-pop small){font:400 .78rem/1.35 var(--sans);color:var(--muted)}
 .reply-pill{flex:1 1 auto;min-width:0;display:flex;align-items:flex-end;padding:0 3px;border:1px solid var(--border-strong);border-radius:23px;background:var(--surface)}
 [data-theme="dark"] .reply-pill{background:var(--sunken)}

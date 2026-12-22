@@ -111,6 +111,10 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
   cap-height center line, and a long title ends in an ellipsis before the right button. Every page starts the same
   space below the top bar as its side padding (`--page-top` in `dashboard/shell-sidebar.css`), so no title sits right
   under the bar; Calendar's sticky header reaches up to the bar and keeps its title at that same line.
+- **Room for a finger**: a control that looks smaller than 44px (Snooze, Mark done and ⋮ in a conversation's head, the
+  Inbox's pills, the Calendar's ‹ › and views) keeps its look and takes a tap over 44px of height on a touch screen,
+  never wider (`dashboard/shell-touch.css`). Mark done stands 14px clear of its neighbors.
+- **Text that steps back** (a past meeting) takes the tertiary text color, never an opacity: it stays readable.
 - **Sidebar**: one component for every width. From 1024px it is a column on the left: the tabs as quiet rows with
   icons (To-dos, Calendar, Graph, Fleet, Learning, Connections), Search (opens the palette, to-dos first), the to-dos by section (Done folded), and Browser, Settings and the status at the bottom; it folds
   to icons (Ctrl/⌘+B). Graph has its own rows, People, Organizations and Projects, each a colored square and a count,

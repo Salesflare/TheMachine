@@ -144,22 +144,22 @@ function calParts(it){const hm=v=>humanHM(new Date(v)),late=it.day==='overdue';
 // Who a due card is with, never its status: the person it waits on, or the promise it came from
 function calCardWho(s){let w={};try{w=JSON.parse(s.awaiting||'{}')||{}}catch{}const name=s.handoff_wait?.name||w.name;if(name)return t('Waiting on {}',name);
  const p=(state.promises||[]).find(p=>p.suggestion_id===s.id);return p?calSaid(p):''}
-function calRow(it){const x=calParts(it),tag=x.href||x.edit||x.view?'a':'div',attrs=x.href?` href="${esc(x.href)}"`:x.edit?` role="button" tabindex="0" data-cal-edit="${esc(x.edit)}"`:x.view?` role="button" tabindex="0" data-cal-view="${esc(x.view)}"`:'';
+// The element of an item and how it opens: a link, the event's form or its details
+const calTag=x=>x.href?['a',` href="${esc(x.href)}"`]:x.edit||x.view?['a',` role="button" tabindex="0" data-cal-${x.edit?'edit':'view'}="${esc(x.edit||x.view)}"`]:['div',''];
+function calRow(it){const x=calParts(it),[tag,attrs]=calTag(x);
  return `<${tag} class="cal-item k-${x.tone}${it.past?' past':''}"${attrs}><span class="cal-time">${esc(x.time)}</span><span class="cal-dot" aria-hidden="true"></span><span class="cal-main"><span class="cal-title">${x.owner?`<span class="cal-owner">${esc(x.owner)}</span> `:''}<span translate="no">${esc(x.title)}</span></span>${x.sub||x.prep?`<span class="cal-sub">${x.prep?`<span class="cal-prep">${esc(x.prep)}${x.sub?' · ':''}</span>`:''}${esc(x.sub)}</span>`:''}${(x.said||[]).map(t=>`<span class="cal-sub cal-said">${esc(t)}</span>`).join('')}</span><span class="cal-end">${x.badge||''}${x.href||x.edit||x.view?'<span class="cal-go" aria-hidden="true">›</span>':''}</span></${tag}>`}
 // A dated note in the Week and Month grids: one band across its days, a piece per day joined edge to edge, its name at
 // its start and again where a week's row begins (rowStart, rowEnd: the day is the first or last of its row)
 function calBand(it,rowStart,rowEnd){const x=calParts(it),n=it.n,head=it.day===n.starts||rowStart,tail=it.day===(n.ends||n.starts)||rowEnd;
  return `<a class="cal-chip cal-band k-${x.tone}${head?' b-head':''}${tail?' b-tail':''}" href="${esc(x.href)}" title="${esc(x.title+(x.sub?' · '+x.sub:''))}"${head?'':' aria-hidden="true" tabindex="-1"'}><span class="n" translate="no">${head?esc(x.title):''}</span></a>`}
-function calChip(it,rowStart=false,rowEnd=false){if(it.kind==='note')return calBand(it,rowStart===true,rowEnd===true);const x=calParts(it),tag=x.href||x.edit||x.view?'a':'div',attrs=x.href?` href="${esc(x.href)}"`:x.edit?` role="button" tabindex="0" data-cal-edit="${esc(x.edit)}"`:x.view?` role="button" tabindex="0" data-cal-view="${esc(x.view)}"`:'';
+function calChip(it,rowStart=false,rowEnd=false){if(it.kind==='note')return calBand(it,rowStart===true,rowEnd===true);const x=calParts(it),[tag,attrs]=calTag(x);
  return `<${tag} class="cal-chip k-${x.tone}${it.past?' past':''}"${attrs} title="${esc([x.owner,x.title].filter(Boolean).join(' ')+(x.sub?' · '+x.sub:'')+(x.said||[]).map(t=>' · '+t).join(''))}"><span class="t">${esc(x.owner||x.time)}</span><span class="n" translate="no">${esc(x.title)}</span></${tag}>`}
 const calDate=(k,o={weekday:'short',day:'numeric',month:'short'})=>localeDate(calOf(k),DL,o);  // Sat, Oct 24 (in the owner's date format, DL)
-const calMon=d=>localeDate(d,DL,{month:'short'}).replace(/\.$/,'');
 // A run of days in the owner's date format (DL), as the day headings: "Oct 26 – Nov 1, 2026" in the US, "26 Oct – 1 Nov
 // 2026" day first. The year once, or on both sides when it changes. Plain spaces, as some engines put thin ones round the dash.
-function calSpan(a,n=7){const b=calAdd(a,n-1),y=', '+b.getFullYear();
- try{return new Intl.DateTimeFormat(DL,{day:'numeric',month:'short',year:'numeric'}).formatRange(a,b).replace(/\s/g,' ')}catch{}
- return a.getFullYear()!==b.getFullYear()?`${calMon(a)} ${a.getDate()}, ${a.getFullYear()} – ${calMon(b)} ${b.getDate()}, ${b.getFullYear()}`:
-  a.getMonth()!==b.getMonth()?`${calMon(a)} ${a.getDate()} – ${calMon(b)} ${b.getDate()}${y}`:`${calMon(b)} ${a.getDate()} – ${b.getDate()}${y}`}
+// A browser without formatRange gets both dates whole.
+function calSpan(a,n=7){const b=calAdd(a,n-1),o={day:'numeric',month:'short',year:'numeric'};
+ try{return new Intl.DateTimeFormat(DL,o).formatRange(a,b).replace(/\s/g,' ')}catch{return localeDate(a,DL,o)+' – '+localeDate(b,DL,o)}}
 const calMonthName=m=>localeDate(m,DL,{month:'long',year:'numeric'});
 const calLabel=()=>calMode==='month'?calMonthName(calMonth):calThree()?calSpan(calStart,3):calSpan(calAt);
 const calStepName=()=>calMode==='month'?'month':calThree()?'days':'week';
@@ -205,7 +205,7 @@ function calLay(list,k,abreast=1){const ev=list.map(it=>{let s,e;if(it.kind==='m
  for(const x of shown)for(const y of shown){if(y===x)break;if(y.s<x.s&&x.s<y.ve&&x.s>=y.e&&(x.n===1||y.n===1||x.col===y.col))x.ind=Math.max(x.ind,y.ind+1)}
  return {shown,more}}
 // A block: its start time, then its title, on as many lines as it has room for (two at least)
-function calBlock(b){const x=calParts(b.it),tag=x.href||x.edit||x.view?'a':'div',attrs=x.href?` href="${esc(x.href)}"`:x.edit?` role="button" tabindex="0" data-cal-edit="${esc(x.edit)}"`:x.view?` role="button" tabindex="0" data-cal-view="${esc(x.view)}"`:'',h=(b.ve-b.s)*CAL_HOUR/60-2,off=b.ind*12,rail=b.rail?(DESK.matches?26:20):0;
+function calBlock(b){const x=calParts(b.it),[tag,attrs]=calTag(x),h=(b.ve-b.s)*CAL_HOUR/60-2,off=b.ind*12,rail=b.rail?(DESK.matches?26:20):0;
  return `<${tag} class="cal-blk k-${x.tone}${b.it.past?' past':''}${b.n>1?' side':''}"${attrs} style="top:${b.s*CAL_HOUR/60}px;height:${h}px;left:calc(${b.col} * (100% - ${rail}px) / ${b.n} + ${off}px);width:calc((100% - ${rail}px) / ${b.n} - ${3+off}px);z-index:${1+b.ind};--lines:${Math.max(2,Math.floor((h-4)/14))}" title="${esc([x.time,x.owner,x.title].filter(Boolean).join(' ')+(x.sub?' · '+x.sub:'')+(x.said||[]).map(t=>' · '+t).join(''))}"><span class="c"><span class="t">${esc(x.time)}</span> <span class="n">${x.owner?esc(x.owner)+' ':''}<span translate="no">${esc(x.title)}</span></span></span></${tag}>`}
 const calMoreBlock=(m,k)=>`<button type="button" class="cal-tg-more" data-cal-open="${k}" style="top:${m.s*CAL_HOUR/60}px" aria-label="${esc(t('{} more, open the day',m.n))}">+${m.n}</button>`;
 // How many overlapping items sit side by side in a day's column: each keeps a third of the column and at least 56px
@@ -232,16 +232,16 @@ function calRender(){const box=$('#calendar-view');if(!box||!state)return;const 
  const cals=(state.connectors||[]).some(c=>CALENDAR_SERVICES.includes(c.service)),failed=calFailedIn(from,to);
  // No calendar yet: a button that connects one (Connections, + Add, at Google or Outlook Calendar, by the mail connected)
  const connect=cls=>`<button type="button" class="${cls}" data-connect-open="${(state.connectors||[]).some(c=>c.service==='outlook')?'outlook_calendar':'calendar'}">${esc(t('Connect your calendar'))}</button>`;
- const note=failed?'<p class="cal-note">Meetings couldn’t load. To-dos and promises are here.</p>':!cals?`<p class="cal-note cal-connect"><span>No calendar connected, so no meetings yet.</span>${connect('ghost')}</p>`:'';
- const edge=calBefore(from)&&!failed&&cals,lateBlock=late.length?`<section class="cal-block late" aria-label="Overdue"><h3 class="cal-day"><span>Overdue</span><span class="count">${late.length}</span></h3>${late.map(calRow).join('')}</section>`:'';
+ const missed=failed?'<p class="cal-note cal-start"><span>Meetings couldn’t load. To-dos and promises are here.</span> <button type="button" class="cal-v-retry" data-cal-again>Try again</button></p>':'',note=!cals&&!failed?`<p class="cal-note cal-connect"><span>No calendar connected, so no meetings yet.</span>${connect('ghost')}</p>`:'';
+ const edge=calBefore(from)&&!failed&&cals,lateBlock=missed+(late.length?`<section class="cal-block late" aria-label="Overdue"><h3 class="cal-day"><span>Overdue</span><span class="count">${late.length}</span></h3>${late.map(calRow).join('')}</section>`:'');
  let html='';
  if(calMode==='month')html=(edge?calStartLine():'')+lateBlock+calMonthGrid(days,byDay,today);
  else if(!list)html=(edge?calStartLine():'')+lateBlock+calTimeGrid(days,byDay,today);
  else if(!items.length&&!cals&&!failed)html=`<div class="all-clear cal-clear"><img src="brand/avatar.png" alt="" width="64" height="64"><div><strong>No calendar yet</strong><span>Connect one to see your meetings here, with due to-dos and promises.</span></div>${connect('primary')}</div>`;
  else if(!items.length&&calMeetings&&!failed&&!edge)html=`<div class="all-clear cal-clear"><img src="brand/avatar.png" alt="" width="64" height="64"><div><strong>A clear week</strong><span>Meetings, due to-dos and promises show here.</span></div></div>`+calMoreRow('down',true);
  else{const shown=edge?days.filter(k=>k>=calStarts.day||byDay(k).length):days;  // the days before it only for a to-do or promise dated then
-  html=(edge?calStartLine():calMoreRow('up'))+shown.map((k,i)=>(i&&calOf(k).getDay()===1?`<p class="cal-wk">${esc(calSpan(calOf(k)))}</p>`:'')+calDayBlock(k,byDay(k),lateBlock,today)).join('')+calMoreRow('down')}
- if(!(list&&!items.length&&!cals))html+=note;if(!calMeetings&&!items.length&&cals)html='<p class="cal-note">Loading…</p>';
+  html=(edge?calStartLine():calMoreRow('up'))+(shown.includes(today)?'':missed)+shown.map((k,i)=>(i&&calOf(k).getDay()===1?`<p class="cal-wk">${esc(calSpan(calOf(k)))}</p>`:'')+calDayBlock(k,byDay(k),lateBlock,today)).join('')+calMoreRow('down')}
+ if(!(list&&!items.length&&!cals))html+=note;if(!calMeetings&&!items.length&&cals&&!failed)html='<p class="cal-note">Loading…</p>';
  // Earlier days coming in above, or a week's meetings arriving, never move what is on screen; the time grid keeps its hour
  const keep=list&&!$('#calendar').hidden?calAnchor(box):null,pane=box.querySelector('.cal-tg-scroll'),hash=calHash(),y=pane&&calGridShown===hash?pane.scrollTop:null;
  if(box.innerHTML!==html){box.innerHTML=html;if(keep){const el=box.querySelector(`[data-day="${keep.day}"]`),d=el?el.getBoundingClientRect().top-keep.top:0;if(Math.abs(d)>.5)scrollBy(0,d)}calObserve(box)}
@@ -327,6 +327,7 @@ addEventListener('keydown',e=>{if($('#calendar').hidden||e.ctrlKey||e.metaKey||e
 const CAL_OPEN='[data-cal-todo],[data-cal-edit],[data-cal-view]';
 $('#calendar').addEventListener('click',e=>{const ed=e.target.closest(CAL_OPEN);if(ed){e.preventDefault();calOpen(ed);return}
  const more=e.target.closest('[data-cal-more] button');if(more){const dir=more.parentElement.dataset.calMore;calMoreFailed[dir]=false;calUp=dir==='up';calMore(dir);return}
+ const again=e.target.closest('[data-cal-again]');if(again){again.disabled=true;calFetch(true).then(calRender);return}
  const pick=e.target.closest('[data-cal-pick]');if(pick){calPick=pick.dataset.calPick;calRender();return}
  const day=e.target.closest('[data-cal-open]');if(day){calSetMode('agenda',calOf(day.dataset.calOpen));return}
  const a=e.target.closest('a[href^="#"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;const href=a.getAttribute('href');e.preventDefault();

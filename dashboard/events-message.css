@@ -1,5 +1,6 @@
 /*@lazy*/
 #email-dialog .convo-chat{position:sticky;top:calc(var(--head-line) - 1px);z-index:2;margin:-6px 0 var(--sp-2);padding:8px 0;background:var(--surface-2);box-shadow:0 1px 0 var(--border)}
+#email-dialog:has(.reply-head) .convo:first-child>.convo-chat{display:none}
 #email-dialog[data-line]:has(#email-content>.convo:only-child>.convo-chat){--head-rule:transparent}
 .convo-chat~:is(a,button),.convo-chat~* :is(a,button){scroll-margin-top:36px}
 .convo-chat>span[translate]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
@@ -28,7 +29,10 @@
 :is(#email-content,#send-ctx) .convo-im .convo-turn.me>.convo-say:first-of-type{border-top-right-radius:16px}
 :is(#email-content,#send-ctx) .convo-im .convo-turn.me>.convo-say:last-child{border-bottom-right-radius:16px}
 .convo-said,.convo-said>p:last-child{display:inline}:is(#email-content,#send-ctx) .convo-im .convo-say>*{line-height:1.5}.convo-say>.reply-send-state{display:block;text-align:end}
-:is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say:where(:not(.convo-say-media):has(>.convo-t))::after{content:"";display:inline-block;width:38px;height:14px}:is(#email-content,#send-ctx) .convo-im .me .convo-say::after{width:58px}
+/* The room a bubble keeps for its time: the time itself, unseen, with its tick or LinkedIn's
+   Sent once it has one. */
+:is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say:where(:not(.convo-say-media):has(>.convo-t))::after{content:attr(data-t) var(--sent);visibility:hidden;display:inline-block;padding-left:7px;overflow:hidden;font-size:11px;line-height:14px;font-variant-numeric:tabular-nums}
+.convo-say:has(.msg-tick)::after{padding-right:19px}.convo-say:not(:has(.msg-sent)){--sent:""}
 .convo-said>p+p:last-child::before{content:"";display:block;height:var(--sp-2)}
 .convo-said>.attachments{margin:6px 0 2px}
 .convo-said>.attachments:first-child{margin-top:0}
