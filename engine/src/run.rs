@@ -152,7 +152,7 @@ impl Run {
             tools: told["tools"].as_array().into_iter().flatten().map(tool).collect(),
             effort: route["effort"].as_str().map(str::to_string),
             shape: told.get("shape").filter(|shape| shape.is_object()).cloned(),
-            search: told["search"] == true,
+            search: told["search"] == true && told["tools"].as_array().is_none_or(Vec::is_empty), // never with tools that see the owner's data
             max_output: told["max_output"].as_u64().unwrap_or(16_000),
             cache_key: text(&told["cache_key"]),
             last: text(&told["last"]),

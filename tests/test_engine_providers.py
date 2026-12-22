@@ -370,6 +370,11 @@ class Providers(unittest.TestCase):
                 self.assertEqual((said[-1]['status'], said[-1]['text']), ('ok', 'Found.'))
                 self.assertFalse([line for line in said if line['type'] == 'call'])
                 self.assertEqual([t['type'] for t in server.asked[0]['tools']], [tool])
+                server = self.server(speaks.answer('Hi.'), speaks.answer('Hi.'))
+                self.run_of(server.route(speaks), tools=[])
+                self.run_of(server.route(speaks), search=True)  # with tools of ours: never both
+                self.assertNotIn('tools', server.asked[0])
+                self.assertNotIn('web_search', json.dumps(server.asked[1]['tools']))
 
     def test_an_answer_cut_off_does_nothing(self):
         for speaks in SPEAKS:
