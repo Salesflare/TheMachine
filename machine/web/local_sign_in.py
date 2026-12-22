@@ -229,5 +229,6 @@ class LocalPages:
 def file_page(url):
     """A page that goes to the link, for a system where the link must stay out of a program's arguments (macOS, WSL)."""
     parts = urllib.parse.urlsplit(url)
-    assert parts.scheme == 'http' and parts.hostname == '127.0.0.1'
+    if parts.scheme != 'http' or parts.hostname != '127.0.0.1':
+        raise ValueError  # only a link to this computer
     return f'<!doctype html><meta charset="utf-8"><title>The Machine</title><script>location.replace({json.dumps(url)})</script>\n'

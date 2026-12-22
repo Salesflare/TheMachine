@@ -30,7 +30,8 @@ for wanted, a, x, b, y in cases:
     for index, offer in enumerate([False, True, useful(body)]):
         scores[index] += offer == wanted
 print(f'Correct offers or abstentions out of {len(cases)} (main, all, practice):', scores)
-assert scores[2] > max(scores[:2])
+if scores[2] <= max(scores[:2]):
+    raise SystemExit('The practice offer does not beat main and all')
 
 args = {'pairs': [{'question': 'How big is the pilot?', 'answer': 'Two stores, then we expand.'}], 'finish': True}
 good = dict(answer='then we expand', quote='Who signs off on a wider rollout?', missed='Expansion still needs a decision.',
@@ -39,7 +40,8 @@ brief = '**Agreed earlier:** Two stores will test the scanner.\n\n**Open questio
 checks = [good, dict(good, quote='The budget has doubled.'), dict(good, answer='Three sites'), dict(good, stronger=''), {}]
 shown = [bool(turn(lambda _: json.dumps(reply), brief, args, 'en')) for reply in checks]
 print('Feedback shown (supported, invented evidence, invented answer, incomplete, empty):', shown)
-assert shown == [True, False, False, False, False]
+if shown != [True, False, False, False, False]:
+    raise SystemExit('Typed practice feedback check failed')
 
 # A spoken run (Talk live): its last eight exchanges get the same evidence check as typed practice
 spoken = {'finish': True, 'pairs': [{'question': f'Point {n}?', 'answer': f'Answer {n}'} for n in range(5)]
@@ -47,4 +49,5 @@ spoken = {'finish': True, 'pairs': [{'question': f'Point {n}?', 'answer': f'Answ
 checks = [dict(good, answer='we expand after two stores'), dict(good, answer='we expand to ten stores'), dict(good, quote='The CFO approves.')]
 shown = [bool(turn(lambda _: json.dumps(reply), brief, spoken, 'en')) for reply in checks]
 print('Spoken-run feedback shown (supported, invented answer, invented evidence):', shown)
-assert shown == [True, False, False]
+if shown != [True, False, False]:
+    raise SystemExit('Spoken-run feedback check failed')

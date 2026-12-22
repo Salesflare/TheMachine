@@ -26,6 +26,7 @@ for(const [k,name] of [['gmail','Gmail'],['calendar',SERVICE_NAMES.calendar],['g
 assert.equal(syncError('ms_todo_http:HTTP_400'),'Microsoft To Do turned down a request');
 assert.equal(syncError('ms_todo_invalid_page'),'Couldn’t read Microsoft To Do');
 assert.equal(syncError('ms_todo_signin_expired'),'Connect Microsoft To Do again');
+assert.equal(syncError('microsoft_signin_blocked'),'Blocked by your organization');
 assert.equal(syncError('google_tasks_unreachable'),'Couldn’t reach Google Tasks');
 assert.equal(syncError('todoist_http:HTTP_400'),'Todoist turned down a request');
 assert.equal(syncError('mystery_code'),'Sync error');

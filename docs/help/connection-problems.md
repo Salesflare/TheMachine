@@ -15,6 +15,7 @@ Open **Connections**. Each source says how it's doing:
 - **Reads again at** 07:00: X and LinkedIn only read during the day. Nothing to do.
 - **Not set up yet**: nobody signed in to it here yet. Press **Connect**. It starts within a minute after.
 - **Needs your help**: open **Details**. It says what went wrong and what to do.
+- **Blocked by your organization**: your company's Microsoft rules keep The Machine out. Ask your admin. See [If your organization blocks it](microsoft.md#if-your-organization-blocks-it).
 - **Phone disconnected**: your Android phone isn't reaching your Machine. Open the OpenClaw app on it.
 
 A source that brings in nothing for longer than usual says **Waiting for a fresh sync**. It clears by itself once a sync gets through.
