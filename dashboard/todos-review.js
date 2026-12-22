@@ -10,7 +10,7 @@ const reviewChip=(v,n,d)=>d.dropped?.includes(n)?'':html`<span class="agent-get"
 // The picker: who (one person), what goes (the draft or the to-do's text, shown as it is), its sources as chips, a note.
 function reviewEditor(s){const d=reviewing.get(s.id);if(!d||closed(s))return'';const id=s.id;
  const who=d.fleets.flatMap(f=>f.members.map(m=>[f.id+'|'+m.member_id,d.fleets.length>1?`${m.name} (${f.name})`:m.name,m.name]));
- const pick=who.length<=4?html`<span class="agent-switch" role="radiogroup" aria-label="${t('Ask to review')}">${who.map(([v,n])=>html`<label><input type="radio" name="to" value="${v}"${d.to===v?html` checked`:''}><span>${n}</span></label>`)}</span>`
+ const pick=who.length<=4?html`<span class="agent-switch" role="radiogroup" aria-label="${t('Ask to review')}">${who.map(([v,n])=>html`<label><input type="radio" name="to" value="${v}"${d.to===v?html` checked`:''}><span class="sg">${n}</span></label>`)}</span>`
   :html`<select name="to" class="review-pick" aria-label="${t('Ask to review')}">${who.map(([v,n])=>html`<option value="${v}"${d.to===v?html` selected`:''}>${n}</option>`)}</select>`;
  const name=firstName((who.find(([v])=>v===d.to)||[])[2]||'');
  const chips=orEmpty(html`${(d.sources||[]).map((v,n)=>reviewChip(v,n,d))}`);

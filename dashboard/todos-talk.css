@@ -1,7 +1,7 @@
 /* Talk's own view: one column like a chat, the to-do it is about on top (with its draft), the transcript, the bar at the bottom */
 /* Talk fills the window under the header, and the page itself doesn't scroll: the to-do at the top (a long draft
    scrolls in its own box), the transcript scrolls on its own and the bar stays at the bottom (--talk-h: talkFit) */
-.talk-view{--chat-col:min(100%,680px);display:flex;flex-direction:column;height:var(--talk-h,calc(100dvh - 170px));min-height:300px}.talk-view[hidden]{display:none}
+.talk-view{--chat-col:min(100%,680px);display:flex;flex-direction:column;height:var(--talk-h,calc(100dvh - 170px));min-height:300px}
 .talk-head{display:flex;align-items:center;gap:12px;width:var(--chat-col);margin:0 auto}.talk-head h2{flex:1;margin:0}.talk-head button{width:auto;margin:0}
 /* The to-do sits above the transcript, in the page's flow: never over it (a sticky card covered the newest lines on a
    phone, and its draft scrolled on its own under To:) */
@@ -22,7 +22,7 @@
 .talk-record strong{font-weight:600;overflow-wrap:anywhere}.talk-record strong a{color:inherit}
 .talk-record-open{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .talk-record small{color:var(--muted);overflow-wrap:anywhere}
-.talk-again{display:flex;align-items:center;justify-content:center;gap:14px;min-height:52px}.talk-again[hidden]{display:none}.talk-again .talk-mark{margin:0}
+.talk-again{display:flex;align-items:center;justify-content:center;gap:14px;min-height:52px}.talk-again .talk-mark{margin:0}
 .talk-foot{flex:none;z-index:5;width:var(--chat-col);margin:0 auto;padding:8px 0 calc(12px + env(safe-area-inset-bottom,0px))}.talk-foot .talk{margin:0}  /* on the wash: the transcript scrolls in its own box above it, nothing passes under it */
 /* Talk (the main conversation) outside a to-do's chat: the same bar, floating at the bottom of the page */
 #talk-dock{position:fixed;z-index:60;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100vw - 32px));margin:0;transform:translateX(-50%)}
@@ -41,14 +41,14 @@
 .mic-spin{flex:none;width:16px;height:16px;margin-left:4px;border:2px solid color-mix(in srgb,var(--text) 18%,transparent);border-top-color:var(--c-accent);border-radius:50%;animation:spin .8s linear infinite}.mic-bar[data-k^="wait|"] .mic-spin{display:none}
 .mic-err{display:block;color:var(--orange);font-size:.86rem;font-weight:600;line-height:1.25;white-space:normal}
 .mic-retry{flex:none;width:auto;min-height:30px;margin:0;padding:4px 12px;border:1px solid var(--c-line-strong);border-radius:999px;background:none;box-shadow:none;color:var(--text);font:500 .84rem/1.2 var(--sans);white-space:nowrap;cursor:pointer}
-.mic-prog{position:absolute;left:48px;right:18px;bottom:7px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--text) 10%,transparent);overflow:hidden}.mic-prog[hidden]{display:none}
+.mic-prog{position:absolute;left:48px;right:18px;bottom:7px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--text) 10%,transparent);overflow:hidden}
 .mic-prog i{display:block;width:0;height:100%;border-radius:2px;background:var(--c-accent);transition:width .4s}.mic-prog.busy i{width:35%!important;animation:mic-busy 1.3s ease-in-out infinite}
 @keyframes mic-pulse{50%{opacity:.3}}
 @keyframes mic-busy{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
 .mic-hint.mic-heard{color:var(--text);text-overflow:clip}
 @media(max-width:420px){.mic-wave~.mic-hint{display:none}.mic-wave~.mic-hint.mic-heard{display:block}.mic-live:has(.mic-heard) .mic-wave{display:none}}
 @media(prefers-reduced-motion:reduce){.talk-dot,.mic-dot,.mic-prog.busy i{animation:none}}
-.chat-tray{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.chat-tray[hidden]{display:none}
+.chat-tray{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
 .chat-att{position:relative;display:flex;align-items:center;gap:8px;max-width:240px;height:52px;padding:0 30px 0 6px;border:1px solid var(--c-line-strong);border-radius:14px;background:var(--surface);font-size:.82rem;line-height:1.3}
 .chat-att.img{width:52px;padding:0;overflow:hidden}.chat-att.img img{width:100%;height:100%;object-fit:cover;display:block}.chat-att.img .chat-att-name{display:none}
 .chat-att.up{opacity:.6}.chat-att.up::after{content:'';position:absolute;inset:auto 6px 5px 6px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--c-accent) 40%,transparent 40%);background-size:200% 100%;animation:chat-up 1s linear infinite}
@@ -59,7 +59,7 @@
 .chat-att:not(.img) .chat-att-x,.reply-tray .chat-att-x{background:none;color:var(--chat-quiet,var(--muted));font-size:18px}
 .chat-tray .chat-att:not(.img) .chat-att-x{top:50%;right:6px;transform:translateY(-50%)}
 .chat-att:not(.img) .chat-att-x:hover,.reply-tray .chat-att-x:hover{color:var(--text)}
-.chat-file-error{margin:0 0 8px;font-size:var(--chat-meta);color:var(--orange);font-weight:600}.chat-file-error[hidden]{display:none}
+.chat-file-error{margin:0 0 8px;font-size:var(--chat-meta);color:var(--orange);font-weight:600}
 .chat-layout.chat-drop .chat-box{border-color:var(--c-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--c-accent) 25%,transparent)}
 .chat-drop-hint{display:none}.chat-layout.chat-drop .chat-drop-hint{display:block;margin:0 0 8px;font-size:var(--chat-meta);color:var(--c-accent);font-weight:600;text-align:center}
 .chat-you-files{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;margin:0 0 6px}.chat-you-files .chat-files{margin:0;justify-content:flex-end}
@@ -129,4 +129,4 @@ main{padding-top:calc(28px + env(safe-area-inset-top));padding-left:max(24px,env
 @media(max-width:520px){.agents-list>div{flex-wrap:wrap}.agents-list label.grow{flex-basis:100%}.agents-list input{flex:1 1 100%}}
 #agents-connector-note{margin-top:8px}#agents-connector{overflow-wrap:anywhere}
 /* The folded sidebar's tooltip: a small pill to the right of the row, the theme's text color as its ground */
-#side-tip{position:fixed;z-index:1000;transform:translateY(-50%);padding:5px 9px;border-radius:7px;background:var(--text);color:var(--bg);font:500 var(--fs-xs)/1.25 var(--sans);white-space:nowrap;pointer-events:none;box-shadow:0 6px 18px -6px #0006}#side-tip[hidden]{display:none}
+#side-tip{position:fixed;z-index:1000;transform:translateY(-50%);padding:5px 9px;border-radius:7px;background:var(--text);color:var(--bg);font:500 var(--fs-xs)/1.25 var(--sans);white-space:nowrap;pointer-events:none;box-shadow:0 6px 18px -6px #0006}

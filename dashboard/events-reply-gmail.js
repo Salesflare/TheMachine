@@ -54,7 +54,7 @@ function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('di
   const top=()=>{const msg=d.ibJump&&list.querySelector(`[data-ev="${s.event}"]`)?.parentElement||list.querySelector('.reply-last');
    d.scrollTop+=msg.getBoundingClientRect().top-d.querySelector('.snooze-heading').getBoundingClientRect().bottom+1};
   fit=keep!==1&&d.classList.contains('mail-read')&&top;fit&&fit()};
- d.classList.add('mail-read');$('#send-dialog .send-top').before(list);undo.push(()=>list.remove());draw();
+ d.classList.add('mail-read');$('#send-dialog .send-top').before(list);d.classList.add('gm-on');undo.push(()=>{list.remove();d.classList.remove('gm-on')});draw();
  const ro=new ResizeObserver(()=>fit&&d.classList.contains('mail-read')&&fit());for(const c of d.children)ro.observe(c);undo.push(()=>ro.disconnect());
  for(const e of['wheel','keydown','pointerdown'])on(d,e,()=>fit=0);
  // the compose (gmCompose, events-reply-inline.js): a card under the thread on a computer, the whole pane on a phone

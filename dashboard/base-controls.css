@@ -43,7 +43,6 @@ select{appearance:none;padding-right:34px;background:var(--surface-2) url("data:
 .section-head{display:flex}
 .day-head{margin:14px 0 6px}
 a.btn-link{flex:0 0 auto;white-space:nowrap;padding:8px 14px}
-a.btn-link[hidden]{display:none}
 #settings-account>div{flex-wrap:wrap}#settings-more{min-width:120px}#settings-cloud{margin-left:auto}.account-actions:not(:has(>:not([hidden]))){display:none}
 .alpha{margin-left:6px;padding:1px 7px;border-radius:999px;color:var(--muted);vertical-align:middle}
 .lead{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.9rem;margin:0 0 14px}
