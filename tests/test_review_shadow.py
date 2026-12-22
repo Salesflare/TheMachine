@@ -19,6 +19,7 @@ class Shadow(test_engine_reviews.Reviews):
         """Our engine reviews one mail and makes nothing of it; the shadow is asked too. (app, what the shadow was asked)."""
         finish = lambda handler, body: [calls('finish_analysis', 2, analysis_id=test_engine_reviews.claimed(body)['analysis_id'], summary='Nothing', reviewed_ids=[1])]
         app, asked = self.machine(FakeModel([calls('begin_analysis', 1, account_ids=['work'], limit=120)], finish), **config), []
+        app.config['accounts'][0].update(boundary='work:Acme', email='robin@acme.example')
 
         def run(config, text, *args, **more):
             asked.append((config.get('own_loop'), more.get('purpose'), text))
