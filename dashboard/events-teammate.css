@@ -1,4 +1,5 @@
 /*@lazy*/
 /* The quiet line over the box: a teammate was just in touch with who this goes to (events-teammate.js) */
-.send-mate{display:block;grid-column:1/-1;justify-self:start;max-width:100%;margin:8px 0 0;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:var(--fs-sm);line-height:1.4;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.send-mate{position:relative;display:block;grid-column:1/-1;justify-self:start;max-width:100%;margin:8px 0 0;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:var(--fs-sm);line-height:1.4;text-align:left;overflow-wrap:anywhere;cursor:pointer}
 .send-mate:hover{color:var(--text);background:none;text-decoration:underline}
+@media(pointer:coarse){.send-mate::after{content:'';position:absolute;inset:-10px 0}}

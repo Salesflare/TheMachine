@@ -35,7 +35,7 @@ const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('thread')?{subject:'Quote',messages:[{at:yesterday,from:'Ada <ada@acme.example>',to:sam,cc:'',body:'The quote is attached.',attachments:[]}]}:{}));return}
  if(url.pathname==='/api/originals'){const a=data.originals[`event=${url.searchParams.get('event')}`];if(!a){res.statusCode=404;res.end('{"error":"x"}');return}res.end(JSON.stringify(a));return}
  if(req.method==='POST'){let s='';req.on('data',c=>s+=c);req.on('end',async()=>{const b=JSON.parse(s||'{}');
-  if(b.action==='teammate_line'){asked.push(b.args);const said=answer(b.args);await hold;if(said===null){res.statusCode=500;res.end('{"error":"no"}');return}res.end(JSON.stringify(said));return}
+  if(b.action==='teammate_line'){asked.push(b.args);const said=answer(b.args);await hold;if(said===null){res.statusCode=500;res.end('{"error":"Held back here"}');return}res.end(JSON.stringify(said));return}
   if(b.action==='compose_from'){res.end(JSON.stringify({from:[{account_id:'work',from:work,area:'Work'},{account_id:'home',from:home,area:'Personal'}],default:work,to_name:'Sam Lee',node_id:null}));return}
   const a=b.action==='message_reply'&&data.reply[b.args?.event];if(!a){res.statusCode=400;res.end('{"error":"Not in this test"}');return}res.end(JSON.stringify(a))});return}
  if(url.pathname.startsWith('/brand/')){res.statusCode=404;res.end();return}
@@ -64,7 +64,7 @@ try{
   assert.equal(asked.at(-1).account_id,'home');assert.equal(await mate.count(),0);
   await close();
   // Nothing to say, or an error: no line, no message
-  for(const said of [()=>({}),()=>null]){answer=said;await compose();await settle();assert.equal(await mate.count(),0);assert.equal(await page.locator('#toast.show').count(),0);await close()}
+  for(const said of [()=>({}),()=>null]){answer=said;await compose();await settle();assert.equal(await mate.count(),0);assert.doesNotMatch(await page.locator('#toast').textContent(),/Held back here/);await close()}
   // An answer that comes after the window closed never lands on the next one
   hold=new Promise(r=>free=r);answer=()=>({line:EMAIL});await compose();await settle();await close();const late=free;hold=null;answer=()=>({});await compose();late();await settle();
   assert.equal(await mate.count(),0);await close();
