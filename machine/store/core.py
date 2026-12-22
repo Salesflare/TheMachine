@@ -710,6 +710,10 @@ class StoreCore:
                         "CREATE INDEX IF NOT EXISTS events_kind_docs_page ON events(source_id) WHERE kind='docs.page'"):
                 db.execute(sql)
             db.execute('CREATE INDEX IF NOT EXISTS analyses_owner ON analyses(owner_run,owner_session)')
+            # Each status poll and each round of the review worker asks for the last or the running reviews. status comes after
+            # the review's list of messages, so without these a look read every review ever made, whole.
+            db.execute('CREATE INDEX IF NOT EXISTS analyses_status ON analyses(status,finished_at)')
+            db.execute('CREATE INDEX IF NOT EXISTS review_runs_status ON review_runs(status,finished_at)')
             # Status asks each connection for its last failed read and its failures today. Most never fail, so without
             # this each ask walked all that connection's reads (hundreds of thousands for the phone feed) and found none.
             db.execute("CREATE INDEX IF NOT EXISTS sync_activity_failed ON sync_activity(account_id,at) WHERE status='failed'")
