@@ -7,8 +7,8 @@ It listens on 127.0.0.1 only (reach it from a server with ssh -R). Every request
 times since the press) and its body in DIR/bodies/. A call that could pass the cap, by the size of its text with what is still
 under way, and everything after one 429 from the model, is refused: 403. A call whose usage never came counts by its size.
 
-For Claude (/v1/messages): --claude KEYFILE --dollars 5, without the key program, and in a folder of its own. The stop is in
-dollars then: a call goes only when it fits at the full price of its text and of the longest answer it may give."""
+--dollars 20 instead of --cap: the stop is in dollars at list price, in a new folder per round. A call goes only when it fits at the
+full price of its text and of the longest answer it may give. For Claude (/v1/messages): also --claude KEYFILE, without the key program."""
 import argparse
 import http.client
 import http.server
@@ -20,11 +20,14 @@ import urllib.parse
 from pathlib import Path
 
 EFFORT = {'gpt-6-luna': 'none', 'gpt-6.1-terra': 'low'}  # what Included AI's own proxy sets (cloud/included_ai.py)
-CLAUDE = {'claude-opus-5-5': (4, 5, .20, 20), 'claude-sonnet-5-6': (2, 2.5, .10, 10)}  # $ per million tokens: input, cache write (5 minutes), cache read, output (Anthropic's price page, 2026-12-22)
+# List prices, $ per million tokens: input, cache write, cache read, output (2026-12-22; Anthropic's price page, OpenAI's as the
+# owner's side gave them). A model that isn't here can't be called under a stop in dollars
+PRICES = {'claude-opus-5-5': (4, 5, .20, 20), 'claude-sonnet-5-6': (2, 2.5, .10, 10),
+          'gpt-6-luna': (.10, .125, .01, .50), 'gpt-6.2-sol': (2, 2.5, .10, 10), 'gpt-6.1-sol': (2, 2.5, .20, 10), 'DeepSeek-V4-Pro': (2, 2, 2, 10)}  # the last two: at or above what we found
 
 
 def dollars(model, fresh, written, read, output):
-    return sum(n * price for n, price in zip((fresh, written, read, output), CLAUDE[model])) / 1e6
+    return sum(n * price for n, price in zip((fresh, written, read, output), PRICES[model])) / 1e6
 
 
 class State:
@@ -87,11 +90,11 @@ def handler(state, base, key, claude=False):
                 state.label = (str(body['label']), time.time())  # the press: a run's times count from here
                 return self.reply(200, {})
             path = '/messages' if claude else '/responses'
-            if not self.path.endswith(path) or claude and body.get('model') not in CLAUDE:
+            if not self.path.endswith(path) or claude != str(body.get('model')).startswith('claude-') or state.unit == 'dollars' and body.get('model') not in PRICES:
                 return self.reply(404, {'error': {'message': 'not here'}})
             size = len(json.dumps([body.get('instructions'), body.get('tools'), body.get('input')], ensure_ascii=False)) * 2 // 7  # tokens, never less than it turned out in the pilot
-            if claude:
-                size = dollars(body['model'], 0, len(json.dumps(body, ensure_ascii=False)) / 2, 0, body.get('max_tokens') or 64000)
+            if state.unit == 'dollars':  # the longest answer: what it may give, or for a model without that limit far more than any so far
+                size = dollars(body['model'], 0, size * (1.75 if claude else 1), 0, body.get('max_tokens') or body.get('max_output_tokens') or 16000)
             admitted = state.admit(size)
             if not admitted:
                 return self.reply(403, {'error': {'message': 'eval stopped: ' + state.stopped}})
@@ -146,7 +149,7 @@ def handler(state, base, key, claude=False):
                 fresh, output = usage.get('input_tokens') or 0, usage.get('output_tokens') or 0  # Claude's counts without the cached ones
                 state.done({'n': n, 'label': label, 'model': body.get('model'), 'began': begun - pressed, 'ended': time.time() - pressed, 'first': first, 'seconds': time.time() - begun, 'status': status, 'failed': failed,
                             'input': fresh + read + written if claude else fresh, 'cached': read, 'output': output,
-                            **({'written': written, 'dollars': dollars(body['model'], fresh, written, read, output)} if claude else {})}, size)
+                            **({'written': written, 'dollars': dollars(body['model'], fresh if claude else fresh - read, written, read, output)} if body.get('model') in PRICES else {})}, size)
     return Handler
 
 
@@ -157,11 +160,11 @@ def main():
     p.add_argument('--cap', type=int, default=5_000_000, help='input tokens in all, cached ones included')
     p.add_argument('--gap', type=float, default=1.0, help='seconds between two calls, at least')
     p.add_argument('--claude', help='the file with an Anthropic API key: the calls go to Claude')
-    p.add_argument('--dollars', type=float, help='for Claude, in all')
+    p.add_argument('--dollars', type=float, help='at list price in all, in place of --cap')
     a = p.parse_args()
     if a.claude and a.dollars is None:
         p.error('--claude needs --dollars')
-    state = State(a.folder, a.dollars, a.gap, 'dollars') if a.claude else State(a.folder, a.cap, a.gap)
+    state = State(a.folder, a.dollars, a.gap, 'dollars') if a.dollars is not None else State(a.folder, a.cap, a.gap)
     base, key = ('https://api.anthropic.com/v1', Path(a.claude).read_text().strip()) if a.claude else (os.environ['OPENAI_BASE_URL'].rstrip('/'), os.environ['OPENAI_API_KEY'])
     server = http.server.ThreadingHTTPServer(('127.0.0.1', a.port), handler(state, base, key, bool(a.claude)))
     print('relay on', a.port, 'used', state.used, flush=True)
