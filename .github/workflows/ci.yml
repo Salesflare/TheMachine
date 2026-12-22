@@ -8,7 +8,10 @@ on:
   # opens an issue). The full matrix, Windows and macOS run weekly and on demand.
   # The merge queue tests the pull requests together, on top of main as it will be, before they land: the tests every
   # repository-wide check needs (ALWAYS in scripts/test_select.py) and the ones the group's changes need, one Linux run.
+  # A pull request labeled `hold` waits for something else (a batch, the owner's word), so it runs nothing: its gate stays
+  # red until the label goes, and that starts its run. Pick tests on the way there with the "Try tests on a branch" workflow.
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   merge_group:
     types: [checks_requested]
   push:
@@ -68,6 +71,7 @@ jobs:
     # same shards: as one job, the weekly run's pinned versions took 44 of the 45 minutes on a slow one of them.
     # Each run on main's commits names what it tested in an artifact (tested-full, tested-since-<sha>): what
     # scripts/ci_runs.py and scripts/release.py read.
+    if: github.event_name != 'pull_request' || !contains(github.event.pull_request.labels.*.name, 'hold')
     runs-on: &linux-runner >-
       ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || inputs.own_runner)
           && fromJSON(vars.CI_PRIORITY_RUNNER || vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]')
