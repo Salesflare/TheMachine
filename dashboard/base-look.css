@@ -17,9 +17,8 @@
 /* The phone's chat is a solid column over the page (todos-talk.css): the same wash is in it */
 body::before,body.m-chat .chat-main::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:calc(var(--wash-k)*var(--wash-a));
   background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.75' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='200' height='200' filter='url(%23n)' opacity='.2'/></svg>"),radial-gradient(55vw 85vh at 6% 20%,var(--wash-1),#0000 70%),radial-gradient(45vw 80vh at 90% 38%,var(--wash-2),#0000 70%),radial-gradient(60vw 55vh at 42% 108%,var(--wash-3),#0000 70%)}
-@media(min-width:861px){body.m-chat .chat-main::before{content:none}}
-/* With a scrollbar that takes room of its own (base-design.css keeps it), nothing can be drawn in its strip: the wash ends softly before it */
-@media(pointer:fine){:root:not(.look-glass) body::before{mask:linear-gradient(270deg,#0000,#000 120px)}}
+/* A scrollbar with room of its own (base-design.css keeps it): nothing can be drawn in its strip, so the wash ends softly before it */
+@media(min-width:861px){body.m-chat .chat-main::before{content:none}body::before{mask:linear-gradient(270deg,#0000,#000 120px)}}
 .card .draft p{max-width:74ch}
 /* Calendar's header (calendar-view.js) stays on top while the days scroll: Today (quiet when this week is on show), ‹ ›, the week.
    Once it sticks it is a bar like the phone's top bar (--chrome, --blur), edge to edge of the page area (--sb, the
