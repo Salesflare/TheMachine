@@ -260,7 +260,7 @@ def judged(case, old, new, base, key, model, spend):
     a, b = (new, old) if flip else (old, new)
     page = {'now': 'Thursday 2026-12-10, 10:00', 'owner': 'Robin Hale, Northfold (a studio of eight people in Ghent)', 'facts': case['facts'], 'rules': case['rules'],
             'to-do': {'title': case['title'], 'body': case['body']}, 'channel': case['channel'], 'cc': case['cc'], 'messages': case['m'], 'newer messages': case['newer'],
-            'a search would find': case['else'] + case.get('mailbox', []), 'an earlier result, and what the owner said to it': case.get('before'), 'the owner\'s skill': case.get('skill'), 
+            'a search would find': case['else'] + case.get('mailbox', []), 'an earlier result, and what the owner said to it': case.get('before'), 'the owner\'s skill': case.get('skill'),
             **({'the draft before': case['first']['draft'], 'what the owner asked to change': case['change'], 'what that teaches for later': case['teach'] or 'nothing'} if case.get('change') else {}),
             'a right result': case['want'], 'A': a['result'], 'B': b['result']}
     reply = rb.post(base, key, {'model': model, 'input': (JUDGE_CHANGE if case.get('change') else JUDGE) + json.dumps(page, ensure_ascii=False), **({'reasoning': {'effort': 'low'}} if model.startswith('gpt-') else {}), 'max_output_tokens': 3000})
