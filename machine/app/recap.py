@@ -3,6 +3,7 @@ buttons, the step that makes one and pushes it, and the owner's choices on it. M
 mixin of assistant.App (APP_MIXINS)."""
 import collections
 import datetime as dt
+import hashlib
 import json
 import re
 import secrets
@@ -22,7 +23,7 @@ from machine.delivery.telegram import DeliveryNotSent, telegram_request
 from machine.model_usage import telegram_account, telegram_on
 from machine.sources.android import android_app_shown
 from machine.sources.calendar import calendar_keys, calendar_owned
-from machine import names as display_names
+from machine import feature_flags, names as display_names
 from machine.sources.connectors import UNNAMED
 from machine.sources.exclusions import default_exclusions
 from machine.app.recap_settings import recap_settings
@@ -401,16 +402,44 @@ RECAP_CHOICES_NOTE = 'Choices follow below. Nothing changes until you tap.'
 RECAP_MAIL_SUBJECT = 'Your week with The Machine'
 
 
-def recap_mail_text(text):
-    """The recap as a plain email: its lines kept, bold and italics dropped, a link as its words with the address after."""
+RECAP_MAIL_FLAG = 'recap_email'  # config.json, off by default (machine/feature_flags.py)
+
+
+def recap_mail_text(text, root=''):
+    """The recap as the control plane's mailer lays it out (its notify_mail.py), like the digest's: the subject is its
+    headline, a section's name the title of its list, a link stays [words](address), and the Open line is its button, with
+    what was read as the small print under it. Bold and italics are dropped, and what the owner wrote stays as written.
+    Too long, it loses its last lines, never the button: without it the mailer shows every address in full."""
     out = []
     for line in str(text or '').split('\n'):
-        kept = []  # what recap_escape escaped is the owner's own text: kept as written
-        line = re.sub(r'\\(.)', lambda m: kept.append(m.group(1)) or f'\x00{len(kept) - 1}\x00', line)
-        line = re.sub(r'\[([^\]]+)\]\(([^)\s]+)\)', r'\1 (\2)', line)
+        kept = []  # what recap_escape escaped is the owner's own text: kept as written; so is each link
+
+        def keep(value):
+            kept.append(value)
+            return f'\x00{len(kept) - 1}\x00'
+
+        def back(value):
+            return re.sub('\x00(\\d+)\x00', lambda m: kept[int(m.group(1))], value)
+        line = re.sub(r'\\(.)', lambda m: keep(m.group(1)), line)
+        line = re.sub(r'\[([^\]]+)\]\(([^)\s]+)\)', lambda m: keep(f"[{back(m.group(1)).replace('[', '(').replace(']', ')')}]({m.group(2)})"), line)
         line = re.sub(r'\*\*|(?<!\w)_|_(?!\w)', '', line)
-        out.append(re.sub('\x00(\\d+)\x00', lambda m: kept[int(m.group(1))], line).rstrip())
-    return '\n'.join(out).strip()
+        out.append(back(line).rstrip())
+    if out[0].startswith(i18n.t(RECAP_MAIL_SUBJECT) + ' · '):
+        out[0] = out[0].split(' · ', 1)[1]  # the headline says the rest
+    last = [out.pop()] if len(out) > 1 and not out[-1].startswith('•') else []
+    tail = ([i18n.t('Open The Machine: {}', root)] if root else []) + last
+    whole = lambda: '\n'.join(['\n'.join(out).strip(), '', *tail]).strip()  # noqa: E731
+    while len(whole()) > notify.MAIL_TEXT and out:
+        out.pop()
+        while out and not out[-1].startswith('•'):
+            out.pop()  # a title without its list
+    return whole()
+
+
+def recap_delivery(week):
+    """The recap's id for the control plane's mailer, which sends one id once for this Machine: another try in the same
+    week never mails it twice. As the digest's (notify.digest_delivery)."""
+    return hashlib.sha256(('recap:' + week).encode()).hexdigest()[:32]
 
 
 def weekly_recap(store, config, current=None):
@@ -446,9 +475,11 @@ class RecapApp:
         return {'messageId': 'web-recap-' + week}
 
     def recap_mail(self, text, week, mail=None):
-        """The recap by email too, when the owner's email notifications for the digest are on (Settings, Notifications),
-        through the control plane's mailer like the digest. Not with Careful or notification text off: the text would
-        pass the mailer in the clear. True when the mailer took it."""
+        """The recap by email too, on a Machine with the `recap_email` flag, when the owner's email notifications for the
+        digest are on (Settings, Notifications), through the control plane's mailer like the digest. Not with Careful or
+        notification text off: the text would pass the mailer in the clear. True when the mailer took it."""
+        if not feature_flags.on(self.config, RECAP_MAIL_FLAG):
+            return False
         with self.store.connect() as db:
             notify.ensure(db)
             on, show = notify.allowed(db, 'digest', 'email'), security_levels.notify_text(db)
@@ -457,13 +488,17 @@ class RecapApp:
             if on:
                 LOG.info('recap email skipped reason=%s', 'careful' if not show else 'not_paired')
             return False
-        return bool((mail or notify.mail)(target[0], target[1], i18n.t(RECAP_MAIL_SUBJECT), recap_mail_text(text), delivery='recap-' + week))
+        took = bool((mail or notify.mail)(target[0], target[1], i18n.t(RECAP_MAIL_SUBJECT), recap_mail_text(text, dashboard_link(self.config)),
+                                          delivery=recap_delivery(week)))
+        if not took:  # why is in notify.mail's own line just above
+            LOG.warning('recap email not sent week=%s', week)
+        return took
 
     def recap_step(self, sender=None, current=None, mail=None):
         """Send the weekly recap once, Fridays from 16:00 (on unless the owner turned it off: recap_settings): the
         recap, then each choice as its own short message with its own buttons. Its choices are stored with it, so a tap
         on a button is checked against the message it came from. It goes on Telegram, else by push to the dashboard app
-        and the phone, and also by email when the owner's email notifications are on (recap_mail). sender(message,
+        and the phone, and also by email where that is on (recap_mail). sender(message,
         buttons) and mail stand in for the delivery (tests)."""
         settings = recap_settings(self.config)
         if not settings.get('enabled'):
