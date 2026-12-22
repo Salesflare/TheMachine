@@ -123,7 +123,7 @@ class Recalled:
         if purpose not in PURPOSES:
             raise ValueError('unknown_purpose')
         self.purpose, self.about, self.budget = purpose, dict(about or {}), int(budget or 0)
-        self.pickers, self.blocks = {}, {}
+        self.pickers, self.blocks, self.under_way = {}, {}, {}
 
     def add(self, block, picker):
         self.pickers[block] = picker
@@ -131,15 +131,24 @@ class Recalled:
 
     def read(self, block, *args, **kwargs):
         """Runs the block's picker and returns what it returns, keeping what it noted. A picker that raises does so
-        here, as it did for the builder before, and leaves nothing behind."""
+        here, as it did for the builder before, and leaves nothing behind. One under way (ahead) is waited for."""
+        under_way = None if args or kwargs else self.under_way.pop(block, None)
+        out, bag = under_way() if under_way else self.pick(block, *args, **kwargs)
+        self.blocks[block] = bag
+        return out
+
+    def pick(self, block, *args, **kwargs):
+        """(what the block's picker returns, what it noted), on whichever thread asks; the prompt has it only once read."""
         bag = []
         token = _OPEN.set(bag)
         try:
-            out = self.pickers[block](*args, **kwargs)
+            return self.pickers[block](*args, **kwargs), bag
         finally:
             _OPEN.reset(token)
-        self.blocks[block] = bag
-        return out
+
+    def ahead(self, block, result):
+        """This block is being read elsewhere: result() gives what pick would, or raises as it would."""
+        self.under_way[block] = result
 
     text = read  # most pickers return the prompt's text for their block
 

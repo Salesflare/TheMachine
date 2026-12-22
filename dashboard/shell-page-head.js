@@ -116,6 +116,12 @@ async function decideAtOnce(id,step,said){const s=cardOf(id),before={status:s.st
 // Do it on a to-do that waits for it (no note being typed for it): it shows as being prepared, with its toast, in the
 // frame after the click (the to-dos only; the rest of the page follows once the Machine has it). Should the Machine not
 // take it, it goes back as it was and the error shows.
+// A to-do with a Do it that is open or under the pointer (now), or on screen: the Machine reads what it needs ahead
+// (machine/app/prep_context.py), once in ten minutes each. Quiet: a failure only means it is read at the press.
+const readied=new Map(),readyUp=(ids,opened)=>{const at=Date.now(),go=ids.filter(id=>id&&!(at-(readied.get(id+opened)||0)<6e5)).slice(0,3);if(!go.length||document.hidden)return;
+ for(const id of go)readied.set(id+opened,at);sharePost('todo_ready',{ids:go,opened}).catch(()=>{})};
+for(const ev of ['pointerover','focusin','touchstart'])document.addEventListener(ev,e=>{const b=e.target.closest?.('[data-choice="accept"][data-id]');if(b)readyUp([b.dataset.id],true)},{passive:true});
+const readyShown=()=>readyUp([...document.querySelectorAll('#suggestions [data-choice="accept"][data-id]')].slice(0,3).map(b=>b.dataset.id),false);
 async function acceptAtOnce(id,feedback){const s=cardOf(id),before=s.status;
  s.status='accepted';localEdits++;focusKept(()=>render('view'));toast(todoSaid('accept'));
  let saved;try{saved=await decidePost(id,{choice:'accept',feedback,decision_id:crypto.randomUUID()})}
