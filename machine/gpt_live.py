@@ -264,4 +264,3 @@ class Direct:
 def per_use(config):
     """Whether the bar says OpenAI charges for it: a key of OpenAI's own (an Azure resource has its own bill)."""
     return urllib.parse.urlsplit((settings(config) or {}).get('url') or URL).hostname == 'api.openai.com'
-
