@@ -267,6 +267,38 @@ class LoopTest(Base):
         self.assertEqual(self.wait(runs)['status'], 'ok')
         self.assertEqual((runs.runs[self.job].done['text'], fake.asked[1]['input'][-1]['content'][0]['text']), ('Saved with 14.', 'Make it 14 chairs'))
 
+    def engine_run(self, fake, answers=(), **told):
+        """A run straight on the engine, without the app's half: its lines, with an answer to each `route` line."""
+        self.addCleanup(fake.close)
+        lines, over, answers, job = [], threading.Event(), list(answers), uuid.uuid4().hex
+
+        def hear(said):
+            lines.append(said)
+            if said['type'] == 'route':
+                self.engine.send({'type': 'route', 'run': job, 'route': answers.pop(0)})
+            if said['type'] == 'done':
+                over.set()
+        self.engine.start(job, {'route': fake.route.told(), 'message': 'x', 'tries': 1, **told}, hear)
+        self.assertTrue(over.wait(10))
+        return lines
+
+    def test_another_model_or_token_in_the_middle(self):
+        other = FakeModel([says('Here.')])
+        self.addCleanup(other.close)
+        done = self.engine_run(FakeModel(401, 401), [{**other.route.told(), 'model': 'second'}], routes=True)[-1]
+        self.assertEqual((done['status'], done['text'], other.asked[0]['model']), ('ok', 'Here.', 'second'))
+        self.assertEqual(self.engine_run(FakeModel(401), [None], routes=True)[-1]['error'], 'auth_failed')
+        self.assertNotIn('route', [line['type'] for line in self.engine_run(FakeModel(401))])
+        self.assertNotIn('route', [line['type'] for line in self.engine_run(FakeModel(400), routes=True)])  # a refusal is the same everywhere
+
+    def test_one_answer_only(self):
+        """No tools, no rules, no notes: the fields stay out, a cut answer says so and a too long one ends."""
+        fake = FakeModel([says('Half')])
+        self.assertFalse(self.engine_run(fake)[-1]['cut'])
+        self.assertFalse({'tools', 'instructions', 'prompt_cache_key'} & set(fake.asked[0]))
+        long = FakeModel((400, '{"error":{"code":"context_length_exceeded"}}'), [says('Notes.')])
+        self.assertEqual((self.engine_run(long)[-1]['error'], len(long.asked)), ('context_overflow', 1))
+
     def test_an_engine_of_another_protocol(self):
         script = self.folder / 'other.py'
         script.write_text("import sys\nprint('{\"type\": \"ready\", \"protocol\": 99}', flush=True)\nsys.stdin.read()\n")

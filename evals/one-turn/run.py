@@ -94,7 +94,7 @@ def seed(A, case, folder):
     store = A.Store(Path(folder) / 'events.sqlite')
     app = object.__new__(A.App)
     app.store = store
-    services = {case['channel'], 'gmail', 'calendar'}
+    services = {case['channel'], 'gmail', 'calendar', *(m[0] for m in case['else'])}  # what a message came from is connected, or nobody can read it
     app.config = {'accounts': [{'id': s, 'service': s, 'boundary': 'work:Northfold', 'transport': 'gog' if s == 'gmail' else 'maton',
                                 **({'email': OWNER['email'] if s != 'outlook' else 'robin@northfold-uk.example'} if s in ('gmail', 'outlook', 'calendar') else {}),
                                 **({'user_id': 'U0ROBIN001'} if s == 'slack' else {}), **({'handle': 'robinhale'} if s == 'x' else {}),
@@ -115,7 +115,7 @@ def seed(A, case, folder):
     fill = [event('gmail', ('Newsletter <news@digest.example>', f'2026-12-0{d}T06:00', 'This week in small business: five tips on planning.', f'Weekly digest {d}'), f'f{d}', case['key'], f'news{d}') for d in (2, 5)]
     own = [event(case['channel'], m, f'm{n}', case['key'], thread, case['cc']) for n, m in enumerate(case['m'])]
     newer = [event(case['channel'], m, f'n{n}', case['key'], thread, case['cc']) for n, m in enumerate(case['newer'])]
-    people = {e['metadata'].get('user_id'): e['metadata'].get('sender_display') for e in own + newer if e['kind'] == 'slack.message'}
+    people = {e['metadata'].get('user_id'): e['metadata'].get('sender_display') for e in own + newer + others if e['kind'] == 'slack.message'}
     if case['channel'] in ('gmail', 'outlook'):  # the owner's own went to the other person, a teammate's to both
         for e in own + newer:
             if not e['metadata']['to'] or 'northfold' in e['metadata']['from']:

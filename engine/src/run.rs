@@ -9,12 +9,15 @@ use tokio::time::{sleep, timeout};
 const PATIENCE: u64 = 300; // seconds: a provider that asks for a longer wait has said no
 const FULL: f64 = 0.7; // of the model's context: past this the session is folded into notes
 const TOOL_KEPT: usize = 750; // characters kept of each end of an older tool result, for making the notes
+const ROUTES: u32 = 8; // other ways to a model tried in one run at most
+const ELSEWHERE: [&str; 7] = ["rate_limited", "usage_limited", "auth_failed", "not_eligible", "no_model", "provider_error", "connection_error"]; // failures another model or a fresh token can get past
 const SILENT: Duration = Duration::from_secs(120); // without any answer from the app: its calls count as refused, and the run ends
 
 /// What the app says into a run that is going on.
 pub enum Told {
     Result(String, String), // of a tool call: its id and output
     Words(String),
+    Route(Option<Value>), // another way to a model after the last one failed, or none
 }
 
 /// A run to its end: what goes in the app's `done`. Stop and the time limit drop it where it stands: the model's connection
@@ -35,12 +38,13 @@ pub async fn whole(told: Value, id: String, stopped: oneshot::Receiver<()>, hear
             Err(failed) => ("error", String::new(), failed.code),
         },
     };
-    json!({"status": status, "text": text, "error": error, "rounds": run.rounds, "folds": run.folds,
+    json!({"status": status, "text": text, "error": error, "rounds": run.rounds, "folds": run.folds, "cut": run.cut,
         "tokens_in": run.tokens[0], "tokens_cached": run.tokens[1], "tokens_out": run.tokens[2]})
 }
 
 struct Run {
     id: String,
+    client: reqwest::Client,
     provider: Box<dyn Provider>,
     window: u64,
     instructions: String,
@@ -50,6 +54,8 @@ struct Run {
     cache_key: String,
     last: String, // said with the last round it may take
     fold: String, // asks for the notes of a session that gets too long
+    routes: u32,  // how often it may still go on with another model or token: 0 unless the app says it has them
+    cut: bool,    // its last answer ran into the length limit
     stream: bool, // the app shows the words as they come
     start: Item,  // the message this run began with
     items: Vec<Item>,
@@ -113,7 +119,8 @@ impl Run {
         let tool = |tool: &Value| Tool { name: text(&tool["name"]), description: text(&tool["description"]), parameters: tool["parameters"].clone() };
         Ok(Run {
             id,
-            provider: providers::provider(route, client)?,
+            provider: providers::provider(route, client.clone())?,
+            client,
             window: route["window"].as_u64().unwrap_or(200_000),
             instructions: text(&told["instructions"]),
             tools: told["tools"].as_array().into_iter().flatten().map(tool).collect(),
@@ -122,6 +129,8 @@ impl Run {
             cache_key: text(&told["cache_key"]),
             last: text(&told["last"]),
             fold: text(&told["fold"]),
+            routes: if told["routes"] == true { ROUTES } else { 0 },
+            cut: false,
             stream: told["stream"] == true,
             start,
             items,
@@ -146,7 +155,7 @@ impl Run {
             }
             let last = self.rounds >= self.most;
             let note = last.then(|| Item::message(Role::Host, &self.last));
-            let answer = match self.asked(note, true).await {
+            let answer = match self.answered(note, true).await {
                 Err(Failed { code: "context_overflow", .. }) if self.folds == 0 => {
                     full = u64::MAX / 2; // the model counts differently than we did: folded once for that
                     continue;
@@ -154,6 +163,7 @@ impl Run {
                 other => other?,
             };
             self.rounds += 1;
+            self.cut = answer.end.why == Why::Cut;
             full = self.count(&answer);
             let mut items = answer.items;
             if answer.end.why != Why::Done {
@@ -219,6 +229,29 @@ impl Run {
         Ok(waits.into_iter().map(|(call, output)| What::Result { call, output: output.unwrap_or_default() }.into()).collect())
     }
 
+    /// An answer, from another model or with a fresh token when the app has one for this failure.
+    async fn answered(&mut self, note: Option<Item>, may_call: bool) -> Result<Answer, Failed> {
+        loop {
+            let failed = match self.asked(note.clone(), may_call).await {
+                Err(failed) if self.routes > 0 && ELSEWHERE.contains(&failed.code) => failed,
+                other => return other,
+            };
+            self.routes -= 1;
+            self.tell("route", json!({"error": failed.code, "wait": failed.wait, "began": failed.began}));
+            let route = loop {
+                match timeout(SILENT, self.heard.recv()).await {
+                    Ok(Some(Told::Route(route))) => break route,
+                    Ok(Some(told)) => self.hear(told),
+                    _ => return Err(failed),
+                }
+            };
+            let Some(route) = route else { return Err(failed) };
+            self.provider = providers::provider(&route, self.client.clone())?;
+            self.window = route["window"].as_u64().unwrap_or(200_000);
+            self.effort = route["effort"].as_str().map(str::to_string);
+        }
+    }
+
     /// One answer of the model's, asked again when that can help: nothing it said has been acted on before it is whole.
     async fn asked(&self, note: Option<Item>, may_call: bool) -> Result<Answer, Failed> {
         let items = if note.is_some() || !may_call { [if may_call { self.items.clone() } else { self.items.iter().filter(|item| item.what != What::Thought).map(shortened).collect() }, note.into_iter().collect()].concat() } else { vec![] };
@@ -262,7 +295,10 @@ impl Run {
 
     /// The session goes on with this run's start as it was, the model's own notes of everything else, and its last step whole.
     async fn fold(&mut self) -> Result<(), Failed> {
-        let answer = self.asked(Some(Item::message(Role::User, &self.fold)), false).await?;
+        if self.fold.is_empty() {
+            return Err("context_overflow".into()); // a run of one answer: nothing to go on with
+        }
+        let answer = self.answered(Some(Item::message(Role::User, &self.fold)), false).await?;
         self.count(&answer);
         let notes = said(&answer.items);
         if notes.is_empty() || answer.end.why != Why::Done {

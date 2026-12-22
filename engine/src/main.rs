@@ -2,10 +2,10 @@
 //! over its own stdin and stdout, one JSON object a line, and to the model's provider; to nothing else.
 //!
 //! In:  hello (protocol), start (run, route, instructions, items, message, tools, ...), result (run, call, output), tell (run,
-//!      text: words into a run that is going on), stop (run).
+//!      text: words into a run that is going on), route (run, route or null: the answer to ours), stop (run).
 //! Out: ready (protocol), items and fold (what to keep of a run, in order), call (a tool call, for the app to decide on, do
 //!      and answer), text (a piece of what the model writes, for a run started with `stream`), asked (one model call: its
-//!      times and tokens), done (how a run ended).
+//!      times and tokens), route (the model can't be reached: another one or a fresh token, for a start with `routes`), done (how a run ended).
 //! Both begin with the protocol they speak: the app doesn't work with an engine of another one. New lines and new fields
 //! don't change it: either side passes over what it doesn't know.
 //!
@@ -86,10 +86,14 @@ async fn main() {
                     let _ = ended.send(id);
                 });
             }
-            Some(kind @ ("result" | "tell")) => {
+            Some(kind @ ("result" | "tell" | "route")) => {
                 if let Some(run) = going.get(&id) {
                     let text = |key: &str| told[key].as_str().unwrap_or_default().to_string();
-                    let _ = run.hears.send(if kind == "tell" { run::Told::Words(text("text")) } else { run::Told::Result(text("call"), text("output")) });
+                    let _ = run.hears.send(match kind {
+                        "tell" => run::Told::Words(text("text")),
+                        "route" => run::Told::Route(told["route"].is_object().then(|| told["route"].clone())),
+                        _ => run::Told::Result(text("call"), text("output")),
+                    });
                 }
             }
             Some("stop") => {
