@@ -59,7 +59,13 @@ def app_of(folder):
     data.clock()
     folder = Path(folder).resolve()
     os.environ['HOME'] = str(folder)
-    logging.disable(logging.ERROR)
+    if os.environ.get('BENCH_LOG') == 'all':  # every write lock held over 0.2 s, none left out
+        from machine import timing
+        timing.SLOW_WRITE_SECONDS, timing.SLOW_WRITE_WINDOW = .2, 0
+    if os.environ.get('BENCH_LOG'):  # the app's own lines on standard error, such as who held the write lock over 2 s
+        logging.basicConfig(level=logging.WARNING)
+    else:
+        logging.disable(logging.ERROR)
     import assistant
     made = json.loads((folder / 'made.json').read_text())
     return assistant.App({**data.config(folder, made['size']), **({'embeddings': data.MODEL} if made.get('vectors') else {})})
@@ -287,7 +293,7 @@ def requests(folder, how, count=60):
         PAGES = tuple(p + word if p.endswith('q=') else p for p in PAGES)
         for path in PAGES:
             ask(path)
-        for work in (writer, *((busy, building) if how == 'busy' else ())):
+        for work in (writer, *{'busy': (busy, building), 'steps': (busy,), 'builds': (building,)}.get(how, ())):
             threading.Thread(target=work, daemon=True).start()
         fresh_peak()
         took, codes = {p: [] for p in PAGES}, {}
