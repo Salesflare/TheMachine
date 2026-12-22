@@ -606,7 +606,7 @@ class Preparations(Journeys):
     def test_a_preparation_runs_to_its_end(self):
         seen = self.same([{}, {}, {}, self.ends({'status': 'ok', 'endedAt': 1})], 'p-finish')
         self.assertEqual(seen, [('running', None, 'running')] * 3 + [('queued', 'run_ended_without_preparation', 'ok')])
-        self.assertEqual(len(self.loads('preparation-run.mjs')), 1 + 4, 'with the helper only the start; before, every check too')
+        self.assertEqual(len(self.loads('preparation-run.mjs')), 4, 'none with the helper; before, the start and every check')
 
     def test_a_preparation_on_a_signed_out_claude_fails_as_before(self):
         self.assertEqual(self.same([{}, {}, self.ends(SIGNED_OUT)], 'p-claude')[-1], ('queued', 'ai_run_failed', 'error'))
