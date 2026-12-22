@@ -93,6 +93,7 @@ class Results(Brand):
         self.assertIsNone(self.look())
         shown = self.shown()
         self.assertIn('Nothing connected counts this', shown['line'])
+        self.assertTrue(shown['blocked'])
         self.assertEqual((shown['running'], shown['learned'], self.model.prompts), ([], [], []))
 
     def test_too_few_questions_says_which_to_track(self):
@@ -101,6 +102,7 @@ class Results(Brand):
         self.look()
         shown = self.shown()
         self.assertRegex(shown['line'], r'^Too few topics for a real test: 5 of about \d+\.$')
+        self.assertTrue(shown['blocked'])
         self.assertTrue(shown['more'])
 
     def test_days_never_read_are_not_a_result(self):

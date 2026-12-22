@@ -4,8 +4,10 @@
 // What is open stays open when the list draws again: a page's text is read and copied for a while
 const xpOpen=new Set();document.addEventListener('toggle',e=>{const k=e.target.dataset?.xpKey;if(k)xpOpen[e.target.open?'add':'delete'](k)},true);
 const xpList=(key,title,rows)=>html`<details class="xp" data-xp-key="${key}"${xpOpen.has(key)?html` open`:''}><summary>${title}</summary><div>${rows}</div></details>`,xpPct=v=>Math.round(v*100)+'%';
+// A page's text as its website will show it: chatMarkdown (todos-chat-thread.js), with real headings for the CMS it's pasted in
+const xpText=v=>v.split(/^(#{1,6} .+)$/m).map((x,i)=>{if(!(i%2))return chatMarkdown(x);const [,n,h]=/^(#+) +(.+)$/.exec(x),said=h.replace(/\*\*/g,'');return n==='#'?html`<h1>${said}</h1>`:n==='##'?html`<h2>${said}</h2>`:html`<h3>${said}</h3>`});
 const xpPage=id=>(p,n)=>xpList(id+n,html`<span><strong translate="no">${p.title}</strong><small>${p.where?t('Improves {}',p.where.replace(/^https?:\/\//,'')):t('New page')} · <span translate="no">${p.topic}</span></small></span>`,
- html`<ul translate="no">${p.questions.map(q=>html`<li>${q}</li>`)}</ul><pre class="xp-text" translate="no">${p.text}</pre><button type="button" class="ghost" data-xp-copy>${t('Copy')}</button>`);
+ html`<ul translate="no">${p.questions.map(q=>html`<li>${q}</li>`)}</ul><div class="xp-text" translate="no">${xpText(p.text)}</div><button type="button" class="ghost" data-xp-copy>${t('Copy')}</button>`);
 function xpBox(s,x){const d=x.design;if(x.result)return html`<p>${s.body}</p>${closed(s)?'':html`<div class="actions"><button type="button" class="primary" data-xp-op="seen" data-id="${x.id}">${t('Done')}</button></div>`}`;
  if(closed(s))return x.state==='running'?html`<p class="note">${t('Started. How it goes shows on your goal.')}</p>`:'';
  const b=d.baseline,rest=[...new Set(Object.values(b.topics))].filter(k=>!b.changed.includes(k)),lot=d.kind==='randomized';
@@ -20,11 +22,13 @@ function xpOption(i){const x=i?.experiments,on=x&&x.state!=='off';
 const xpArgs=f=>f.elements.experiments?{experiments:f.elements.experiments.checked?f.elements.budget.value:''}:{};
 document.addEventListener('change',e=>{if(e.target.name==='experiments')e.target.closest('form').querySelector('.xp-ai').hidden=!e.target.checked});
 function xpGoal(i){const x=i.experiments;if(!x)return '';const paused=x.state==='paused',off=x.state==='off';
- return html`<div class="goal-progress"><div class="xp-head"><strong>${t(paused?'Experiments paused':'Experiments')}</strong>${off?'':html`<button type="button" class="quiet" data-xp-op="${paused?'resume':'pause'}" data-goal="${i.id}">${t(paused?'Resume':'Pause')}</button>`}</div>${x.running.map(r=>html`<div class="xp-head"><span><span translate="no">${r.title}</span><small>${r.line}</small></span><button type="button" class="quiet" data-xp-op="end" data-id="${r.id}">${t('Stop')}</button></div>`)}
+ return html`<div class="goal-progress"><div class="xp-head"><strong>${t(paused?'Experiments paused':'Experiments')}</strong>${off||x.blocked&&!paused?'':html`<button type="button" class="quiet" data-xp-op="${paused?'resume':'pause'}" data-goal="${i.id}">${t(paused?'Resume':'Pause')}</button>`}</div>${x.running.map(r=>html`<div class="xp-head"><span><span translate="no">${r.title}</span><small>${r.line}</small></span><button type="button" class="quiet" data-xp-op="end" data-id="${r.id}">${t('Stop')}</button></div>`)}
  ${x.waiting?html`<span><a href="#card=${x.waiting.id}">${x.waiting.title}</a><small>${t('Waiting for you')}</small></span>`:''}${x.line&&!paused?html`<span>${x.line}</span>`:''}
  ${x.more?.length?xpList(i.id+'more',t('Questions to track first'),html`<ul translate="no">${x.more.map(q=>html`<li>${q}</li>`)}</ul>`):''}
  ${x.learned.length?xpList(i.id+'learned',t('What I learned ({})',x.learned.length),x.learned.map(l=>html`<p><strong translate="no">${l.topics.join(', ')}</strong><br>${l.line}</p>`)):''}</div>`}
-document.addEventListener('click',async e=>{const c=e.target.closest('[data-xp-copy]');if(c){await navigator.clipboard.writeText(c.previousElementSibling.textContent);toast(t('Copied'));return}
+document.addEventListener('click',async e=>{const c=e.target.closest('[data-xp-copy]');if(c){const x=c.previousElementSibling,put=(type,v)=>({[type]:new Blob([v],{type})});
+  try{try{await navigator.clipboard.write([new ClipboardItem({...put('text/html',x.innerHTML),...put('text/plain',x.innerText)})])}catch{await navigator.clipboard.writeText(x.innerText)}toast(t('Copied.'))}  // a WebView may take plain text only
+  catch(err){errCaught(err);toast(t('Couldn’t copy automatically. Select the text to copy it.'),true)}return}
  const live=e.target.closest('[data-xp-live]'),b=live||e.target.closest('[data-xp-op]');if(!b)return;b.disabled=true;
  try{const r=await sharePost(live?'experiment_approve':'experiment_change',live?{id:live.dataset.xpLive,digest:live.dataset.digest}:{op:b.dataset.xpOp,...(b.dataset.goal?{goal:Number(b.dataset.goal)}:{id:b.dataset.id})});
   state.goals=r.goals;if(!b.closest('.card')&&typeof goalDraw==='function')goalDraw();if(live)toast(t('Started. I measure for 6 weeks and tell you what came of it.'));else if(b.dataset.xpOp==='another')toast(t('Set aside. I look for another one.'));await refresh()}

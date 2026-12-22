@@ -8,7 +8,7 @@ const {chromium}=await import('./browser.mjs');
 // that design's digest, and the goal's form and row turn them on, pause them and show what came of them. All mocked.
 const dashboard=await dashboardPage(),now=new Date().toISOString(),digest='d'.repeat(64);
 const design={title:'2 pages to get named by AI',hypothesis:'HYPOTHESIS',evidence:[{topic:'TOPIC-A',share:.04,rivals:['RIVAL'],cited:['cited.example']},{topic:'TOPIC-B',share:.1,rivals:['OTHER'],cited:[]}],
- change:[{topic:'TOPIC-A',where:'',title:'PAGE-ONE',text:'TEXT-ONE <b>x</b>',questions:['QUESTION-ONE?']},{topic:'TOPIC-B',where:'https://acme.example/plan',title:'PAGE-TWO',text:'TEXT-TWO',questions:['QUESTION-TWO?']}],
+ change:[{topic:'TOPIC-A',where:'',title:'PAGE-ONE',text:'# HEAD-ONE\n\nTEXT-ONE <b>x</b> and **BOLD**.\n\n## HEAD-TWO\n- ITEM',questions:['QUESTION-ONE?']},{topic:'TOPIC-B',where:'https://acme.example/plan',title:'PAGE-TWO',text:'TEXT-TWO',questions:['QUESTION-TWO?']}],
  baseline:{brand:'BRAND',share:.15,smallest:.12,topics:{a:'TOPIC-A',b:'TOPIC-B',c:'UNTOUCHED'},changed:['TOPIC-A','TOPIC-B']},kind:'randomized',days:42,guardrails:['GUARDRAIL'],stop:'STOPPING',risks:'RISKS',steps:['start']};
 const card=(id,title,experiment)=>({id,title,body:'Nothing happens until you start it.',status:'pending',scope:'work',created_at:now,event_ids:[1],experiment});
 const proposal=card('f1e2d3c4b5a69788',design.title,{id:'ex_1',goal_id:1,state:'ready',design,digest});
@@ -44,11 +44,20 @@ try{
   assert.equal(await box.locator('button.primary:visible').count(),1);
   assert.equal(await box.locator('[data-decision=complete],[data-action=complete]').count(),0);  // Mark done would withdraw it
   assert.ok(await box.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  assert.ok(!text.includes('# HEAD')&&!text.includes('**'));  // formatted, never as its marks
   // a page's text that is open stays open when something else on the to-do changes
   await box.locator('details.xp>summary').first().click();
   suggestions=[{...proposal,body:'Changed.',title:'2 pages, renamed'},told];await page.evaluate(()=>refresh());
   await box.locator('h3',{hasText:'renamed'}).waitFor();
   assert.deepEqual(await box.locator('details.xp').evaluateAll(x=>x.map(d=>d.open)),[true,false,false,false]);
+  // Copy takes the formatted text for a CMS, and the plain one; where only plain text goes, that one
+  const copied=async()=>{await box.locator('[data-xp-copy]').first().click();await page.waitForFunction(()=>self.copied);return page.evaluate(()=>{const c=self.copied;self.copied=null;return c})};
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{write:async([i])=>{self.copied=await Promise.all(['text/html','text/plain'].map(async k=>(await i.getType(k)).text()))},writeText:async v=>{self.copied=v}}}));
+  const [rich,plain]=await copied();
+  assert.match(rich,/^<h1>HEAD-ONE<\/h1><p>TEXT-ONE &lt;b&gt;x&lt;\/b&gt; and <(b|strong)>BOLD<\/\1>\.<\/p><h2>HEAD-TWO<\/h2><ul><li>ITEM<\/li><\/ul>$/);
+  assert.ok(plain.includes('HEAD-ONE')&&plain.includes('ITEM')&&!plain.includes('#'));
+  await page.evaluate(()=>{navigator.clipboard.write=async()=>{throw Error('no')}});
+  assert.equal(await copied(),plain);
   await live.click();
   await page.waitForFunction(()=>true);await page.waitForTimeout(300);
   assert.deepEqual(posted.shift(),['experiment_approve',{id:'ex_1',digest}]);
@@ -65,11 +74,18 @@ try{
   const shown=await row.evaluate(e=>e.textContent);
   for(const word of ['WAITING','RUNNING','Day 3 of 42','LEARNED','TOPIC-C','TRACK-THIS?'])assert.ok(shown.includes(word),word);
   assert.equal(await row.locator('a[href="#card='+proposal.id+'"]').count(),1);
+  // Pause and Stop end where Done does
+  const right=s=>row.locator(s).evaluate(e=>{const r=document.createRange();r.selectNodeContents(e);return Math.round(r.getBoundingClientRect().right)});
+  assert.equal(await right('[data-xp-op=pause]'),await right('[data-goal-op=done]'));assert.equal(await right('[data-xp-op=end]'),await right('[data-goal-op=done]'));
   await row.locator('[data-xp-op=end]').click();await page.waitForTimeout(300);
   assert.deepEqual(posted.shift(),['experiment_change',{op:'end',id:'ex_2'}]);
   await row.locator('[data-xp-op=pause]').click();
   await row.locator('[data-xp-op=resume]').waitFor();
   assert.deepEqual(posted.shift(),['experiment_change',{op:'pause',goal:1}]);
+
+  // nothing can run: nothing to pause
+  goals.items[0].experiments={state:'on',budget:'low',line:'NOTHING-COUNTS',blocked:true,running:[],learned:[],more:[]};await page.evaluate(()=>refresh());
+  await row.getByText('NOTHING-COUNTS').waitFor();assert.equal(await row.locator('[data-xp-op]').count(),0);
 
   const form=page.locator('[data-goal-form="1"]'),edit=async()=>{await page.locator('[data-goal-edit="1"]').click();await form.waitFor()};
   await edit();

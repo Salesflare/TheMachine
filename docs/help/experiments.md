@@ -19,7 +19,7 @@ About once a week it looks at your numbers for topics where competitors are name
 
 The to-do shows the whole test: what would change, what it saw and how it’s judged. Which topics get a page is drawn by lot, and the others stay as they are, to compare with.
 
-1. Open each page, press **Copy** and put it on your website.
+1. Open each page, press **Copy** and paste it on your website. Its headings and bold text come along.
 2. Press **It’s live**. That only starts the measuring. The Machine publishes and sends nothing.
 
 **Suggest another** sets it aside for a different one. **Not needed** just sets it aside. A proposal you leave alone goes away after two weeks.
@@ -38,7 +38,7 @@ The goal says why: nothing connected counts it, there is too little history, or 
 
 ## Pause or stop
 
-**Pause** on the goal: nothing new starts, and what runs is still measured. **Stop** ends one test. Untick **Run experiments** in **Edit** to end all of them.
+**Pause** on the goal: nothing new starts, and what runs is still measured. **Stop** ends one test. Untick **Run experiments** in **Edit** to end all of them. That is also how to turn it off on a goal where nothing can run yet: there is nothing to pause there.
 
 ## What it can’t do
 

@@ -78,7 +78,7 @@ def why(choice):
 
 def goal_view(db, goal):
     """What a goal shows: None with experiments never turned on, else {'state', 'budget', 'line', 'more', 'waiting', 'running',
-    'learned'}."""
+    'learned', 'blocked'}; blocked: nothing can run until the owner connects or tracks more, so there is nothing to pause."""
     choice = ledger.option(goal)
     rows = ([dict(r, design=json.loads(r['design']), result=json.loads(r['result']) if r['result'] else None) for r in
              db.execute('SELECT * FROM experiments WHERE goal_id=? AND approved_at IS NOT NULL OR goal_id=? AND state=? ORDER BY created_at DESC LIMIT 20',
@@ -98,5 +98,6 @@ def goal_view(db, goal):
                                    'topics': [p['topic'] for p in design['change']]})
     if choice and choice['state'] == 'on' and not out['running'] and not out.get('waiting'):
         out['line'] = why(choice)
+        out['blocked'] = choice.get('why') in ('nothing_counts', 'other_goal', 'topics')
     out['more'] = [m['question'] for m in ((choice or {}).get('facts') or {}).get('more') or ()] if choice else []
     return out
