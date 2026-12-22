@@ -3,14 +3,14 @@ title: Set up a hosted Machine
 area: getting-started
 summary: Sign in, start your free days, connect your mail and pick your AI. It takes a few minutes.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Copy link, Sign in with Google, Sign in with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
+site: Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
 ---
 A hosted Machine runs in the cloud, in the EU, just for you. We keep it running and updated.
 
 ## Sign up
 
-1. At app.themachine.computer, press **Sign in with Google** or **Sign in with Microsoft**. This makes your account. With Google, the same screen asks for your Gmail and Calendar. Allow them and your mail is connected, with no second Google screen. Left Gmail unticked? The next screen asks once more. **Skip for now** leaves it for later.
+1. At app.themachine.computer, press **Continue with Google** or **Continue with Microsoft**. This makes your account. With Google, the same screen asks for your Gmail and Calendar. Allow them and your mail is connected, with no second Google screen. Left Gmail unticked? The next screen asks once more. **Skip for now** leaves it for later.
 2. Pick your Machine's size and address. The first {trial_days} days are free and nothing is charged before they end. If setup doesn't ask for a payment card, add one on your account page before then.
 3. Press **Add a passkey** and use your fingerprint, face or device PIN. Computer without one? Press **Use your phone** and scan the code your browser shows. Prefer an authenticator app? Open **Use an authenticator app instead**, scan the code, type the six digits and press **Turn on**. Canceled the passkey? The step shows the other ways.
 
