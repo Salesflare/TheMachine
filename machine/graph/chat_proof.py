@@ -17,7 +17,7 @@ a question only with one of those, and nothing without.
 Anybody can call themselves Sam in a chat and write, or book with, the address of a Sam the owner already deals with. So
 an address the owner was in touch with before (mail both ways, or a meeting) joins only on more than the chat's own word:
 the surname on both (never between a work contact and a personal chat, where a full name is no proof either:
-graph_joins.py), or their company named in the chat by the owner. Else it is a question. A guest's "accepted" is no proof:
+machine/graph/join_keys.py), or their company named in the chat by the owner. Else it is a question. A guest's "accepted" is no proof:
 booking tools set it for whoever is typed in."""
 import collections
 import datetime as dt

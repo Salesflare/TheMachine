@@ -46,7 +46,7 @@ import browser_cdp  # noqa: E402
 from machine.people import crm_import  # noqa: E402
 import enrichment  # noqa: E402
 from machine.graph import core as graph  # noqa: E402
-import graph_show  # noqa: E402
+from machine.graph import show as graph_show  # noqa: E402
 from machine.people import person_birthday  # noqa: E402
 import timeutil
 
@@ -496,7 +496,7 @@ def to_photos(db, data):
 def save_photos(connect, picks, stamp, fetch=None, pause=PHOTO_PAUSE, wait=None):
     """The pictures to_photos found, one at a time with a pause: each downloaded (enrichment.download_photo: https to
     a public address, small, only an image), then saved in a short write of its own (enrichment.keep_photo, which
-    checks again that they still show none) and put on their page at once (graph_show). Returns how many were saved."""
+    checks again that they still show none) and put on their page at once (machine.graph.show). Returns how many were saved."""
     fetch, wait = fetch or enrichment.download_photo, wait or time.sleep
     saved = 0
     for n, pick in enumerate(picks):
@@ -660,7 +660,7 @@ def add(db, data, stamp):
     """Add the friends nobody in the Graph has (addable: at most ADD_MAX, none the owner deleted) as people, in the caller's transaction:
     each as if added by hand (graph.create_record), Type Personal (the owner's word, as on their page), with their
     birthday (source facebook). Matched against the Graph again first: a name that now has a person, or more than one,
-    is skipped. They show on their own pages at once (graph_show), in one write. Returns [{node_id, name}]."""
+    is skipped. They show on their own pages at once (machine.graph.show), in one write. Returns [{node_id, name}]."""
     names = {o['name']: o['date'] for o in addable(db, data)}
     made = []
     for other in match(db, names)['others']:

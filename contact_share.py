@@ -293,7 +293,7 @@ class ContactShare:
         if choice not in ('add', 'dismiss'):
             raise OwnerError('Choose add or dismiss')
         from machine.graph import core as graph
-        import graph_show
+        from machine.graph import show as graph_show
         stamp = now()
         with self.connect() as db:
             ensure(db)

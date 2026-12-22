@@ -52,7 +52,7 @@ KIND_LISTS = {
     'follow_ups.py': 2,
     'gap_note.py': 1,
     'machine/graph/core.py': 12,
-    'graph_board_reviews.py': 1,
+    'machine/graph/board_reviews.py': 1,
     'machine/app/action_runs.py': 2,
     'machine/app/card_actions.py': 2,
     'machine/app/first_look.py': 1,

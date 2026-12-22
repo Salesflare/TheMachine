@@ -377,7 +377,7 @@ button.inline-node{display:inline;min-height:0;box-shadow:none;border-radius:0;p
 #board-dialog h2,#project-dialog h2,#record-dialog h2,#crm-dialog h2,#share-people h2{margin:0;color:var(--text);font-size:1.2rem}
 :is(#project-form,#record-form,#crm-form){display:flex;flex-direction:column;gap:14px}:is(#project-form,#record-form,#crm-form) .snooze-heading{margin:0}
 /*@lazy*/
-/* What The Machine updated today (graph_updates.py): a still dot on a row it changed, one quiet line that opens the list */
+/* What The Machine updated today (machine/graph/updates.py): a still dot on a row it changed, one quiet line that opens the list */
 /* Possible doubles: the shared notice card with the Needs you line's amber dot, Review opens the pairs */
 .pairs-line::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--amber)}.pairs-line>span{font-weight:var(--fw-medium)}
 .today-mark{flex:none;width:6px;height:6px;border-radius:50%;background:var(--mint);align-self:center}.tile-row .today-mark{align-self:flex-start;margin-top:8px}

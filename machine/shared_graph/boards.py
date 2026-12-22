@@ -104,7 +104,7 @@ class TeamBoards:
             else:
                 tile['yours'], tile['needs_you'] = self._yours(db, e, rec, me_ids, my_mail, todos)
                 board['projects'].append(tile)
-        for b in boards.values():  # the owner's board's order: the newest move first (graph_boards.boards)
+        for b in boards.values():  # the owner's board's order: the newest move first (machine.graph.boards.boards)
             b['projects'].sort(key=lambda p: str(p.get('since') or p.get('at') or ''), reverse=True)
             b['stuck'] = sum(1 for p in b['projects'] if (p.get('no_reply_days') or 0) >= graph.STUCK_DAYS and p['stage'] != graph.STALLED)
         out = [b for b in boards.values() if b['projects']]

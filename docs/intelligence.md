@@ -147,7 +147,7 @@ The time a meeting was put on the calendar is the calendar's own (Google, Outloo
 beside it, never a new version; for one read before, it is the first mail with that address. Messages keep their account:
 a personal chat stays personal, out of work briefings and never shared, and Keep private goes with the joined person.
 
-A shared address is never what joins people (`graph_joins.py`): a role or team inbox (info@, sales@, team@), an
+A shared address is never what joins people (`machine/graph/join_keys.py`): a role or team inbox (info@, sales@, team@), an
 automated sender, a mailing list (the address its List-Id names), or an address seen under two or more people's names
 (a group's "Ann via Founders", a mailbox two colleagues answer). The people who wrote through it stay themselves, and
 the address goes by its address.

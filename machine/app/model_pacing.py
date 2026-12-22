@@ -10,7 +10,7 @@ import time
 
 from machine.search import embeddings
 from machine.graph import core as graph
-import graph_board_reviews
+from machine.graph import board_reviews as graph_board_reviews
 from machine import ai_training, claude_signin
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage
 from machine.upkeep import model_discovery
@@ -368,7 +368,7 @@ class ModelPacingApp:
         return scores
 
     def backfill_text(self, run_id, chars=graph_board_reviews.BACKFILL_CHARS):
-        """The next round of a new board's look through the history for this review (graph_board_reviews.backfill_brief), ranked by
+        """The next round of a new board's look through the history for this review (machine.graph.board_reviews.backfill_brief), ranked by
         meaning first when there are local embeddings, in about chars characters (the room the review's prompt has left).
         Empty while the model's limits are nearly used."""
         try:

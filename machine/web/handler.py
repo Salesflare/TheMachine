@@ -29,7 +29,7 @@ from machine.search import embeddings
 import enrichment
 from machine.fleet import core as fleet
 from machine.graph import core as graph
-import graph_updates
+from machine.graph import updates as graph_updates
 import i18n
 import locale_prefs
 from machine.setup import login_import
@@ -945,7 +945,7 @@ def make_handler(app):
                         found['org_countries'] = crm.countries_in_use(db)  # the Organizations filter's Country
                         found['describe'] = app.can_describe()  # the search field also takes a description (graph_describe)
                         found['currency'] = app.currency()  # project values are in it
-                        try:  # what The Machine updated today: the quiet line on top of each list (graph_updates.py)
+                        try:  # what The Machine updated today: the quiet line on top of each list (machine/graph/updates.py)
                             found['updated_today'] = graph_updates.today(db)
                         except (sqlite3.Error, ValueError) as error:
                             LOG.info('updated today error=%s', type(error).__name__)

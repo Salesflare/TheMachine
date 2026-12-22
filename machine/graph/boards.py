@@ -6,7 +6,7 @@ all projects at once; what a tile says is the same."""
 import json
 
 from machine.graph import core as graph
-import graph_board_reviews
+from machine.graph import board_reviews as graph_board_reviews
 import timeutil
 from machine.projects import duplicates as project_duplicates
 from machine.projects import next as project_next

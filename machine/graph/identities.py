@@ -6,7 +6,7 @@ import collections
 import itertools
 import math
 
-import graph_joins
+from machine.graph import join_keys as graph_joins
 import mail_senders
 import verified_sender
 from machine.graph.core import (

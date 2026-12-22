@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from machine import stamps
 from machine.shared_graph import core as sg
-import shared_graph_apart as apart
+from machine.shared_graph import apart
 from machine.shared_graph import since
 import test_shared_graph as base  # by module: its test classes run in its own file, not again here
 from test_shared_graph import BODY, FLEET, mail

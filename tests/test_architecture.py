@@ -389,10 +389,10 @@ OTHER_WRITERS = {
     'agent_jobs': {'agent_remote.py', 'assistant.py', 'sandbox/load.py'},
     'agent_result_receipts': {'agent_remote.py'},
     'analyses': {'machine/graph/core.py', 'machine/app/review.py', 'sandbox/load.py', 'work_removal.py'},
-    'board_backfill_asks': {'graph_board_reviews.py'},  # a review's board checks, moved out of machine/graph/core.py (its line budget)
-    'board_backfills': {'graph_board_reviews.py', 'sandbox/load.py'},
-    'board_fit_undo': {'graph_board_reviews.py'},
-    'board_fits': {'graph_board_reviews.py'},
+    'board_backfill_asks': {'machine/graph/board_reviews.py'},  # a review's board checks, moved out of machine/graph/core.py (its line budget)
+    'board_backfills': {'machine/graph/board_reviews.py', 'sandbox/load.py'},
+    'board_fit_undo': {'machine/graph/board_reviews.py'},
+    'board_fits': {'machine/graph/board_reviews.py'},
     'board_offers': {'assistant.py'},
     'boards': {'machine/shared_graph/core.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: a board for its projects
     'calendar_writes': {'machine/app/meeting_writes.py'},
@@ -408,7 +408,7 @@ OTHER_WRITERS = {
     'draft_edits': {'machine/graph/core.py'},
     'edits_offered': {'machine/app/review.py'},
     'enrich_prefs': {'security_levels.py'},
-    'event_projects': {'graph_board_reviews.py', 'machine/projects/split.py'},  # Split up moves threads between projects (machine/graph/core.py is at its line budget); graph_board_reviews: Add on a maybe
+    'event_projects': {'machine/graph/board_reviews.py', 'machine/projects/split.py'},  # Split up moves threads between projects (machine/graph/core.py is at its line budget); graph_board_reviews: Add on a maybe
     'event_search': {'assistant.py'},
     'events': {'sandbox/load.py', 'work_removal.py'},
     'experiments': {'sandbox/load.py'},  # the sandbox's running test: started eleven days ago
@@ -428,13 +428,13 @@ OTHER_WRITERS = {
     'fleet_learnings': {'machine/shared_graph/core.py'},
     'fleet_meta': {'machine/fleet/family.py', 'machine/fleet/requests.py', 'security_levels.py', 'machine/shared_graph/core.py'},
     'fleet_rules': {'machine/fleet/requests.py'},
-    'graph_edits': {'machine/stamps.py', 'graph_publish.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph); a publish fences older builds
-    'graph_events': {'graph_publish.py',  # a build's publish, as the changes only (machine/graph/core.py is at its line budget)
+    'graph_edits': {'machine/stamps.py', 'machine/graph/publish.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph); a publish fences older builds
+    'graph_events': {'machine/graph/publish.py',  # a build's publish, as the changes only (machine/graph/core.py is at its line budget)
                      'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: which messages are whose
     'graph_imports': {'machine/people/crm_import.py'},
-    'graph_links': {'graph_publish.py', 'graph_show.py', 'machine/projects/split.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up members and projects; graph_show: an edit on its page before the next build (machine/graph/core.py is at its line budget); project_split: a person taken off a project it splits up
+    'graph_links': {'machine/graph/publish.py', 'machine/graph/show.py', 'machine/projects/split.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up members and projects; graph_show: an edit on its page before the next build (machine/graph/core.py is at its line budget); project_split: a person taken off a project it splits up
     'graph_names': {'crm.py', 'machine/people/crm_import.py'},
-    'graph_nodes': {'crm.py', 'machine/people/crm_fields.py', 'graph_publish.py', 'graph_show.py',
+    'graph_nodes': {'crm.py', 'machine/people/crm_fields.py', 'machine/graph/publish.py', 'machine/graph/show.py',
                     'evals/learning-channels/run.py',  # the eval's made-up Machine: the people its owner knows
                     'evals/graph-filters/run.py',  # a made-up Graph to filter
                     'evals/skill-reads/run.py',  # and the organizations its made-up to-dos are about
@@ -443,8 +443,8 @@ OTHER_WRITERS = {
     'graph_org_asks': {'assistant.py'},
     'graph_role_asks': {'assistant.py'},
     'graph_probable': {'machine/graph/kept.py'},  # what a build keeps for the next one, in its publish (machine/graph/core.py is at its line budget)
-    'graph_same': {'graph_publish.py'},
-    'graph_unnamed': {'graph_publish.py'},
+    'graph_same': {'machine/graph/publish.py'},
+    'graph_unnamed': {'machine/graph/publish.py'},
     'identity_names': {'assistant.py', 'evals/learning-channels/run.py', 'evals/historical-revisit/run.py'},  # the evals' made-up Slack members' names
     'slack_members': {'evals/learning-channels/run.py'},  # the eval's made-up Slack: who is in the owner's company and who is a guest
     'manual_nodes': {'machine/people/crm_import.py'},
@@ -472,7 +472,7 @@ OTHER_WRITERS = {
                      'machine/app/profile.py', 'retention.py', 'machine/app/skills.py', 'team_learnings.py'},
     'project_moves': {'machine/people/crm_import.py', 'follow_ups.py'},
     'project_people': {'machine/projects/split.py'},  # Split up moves people between projects (machine/graph/core.py is at its line budget)
-    'projects': {'crm.py', 'machine/people/crm_import.py', 'follow_ups.py', 'graph_board_reviews.py', 'machine/app/graph_actions.py', 'machine/projects/about.py', 'machine/projects/next.py', 'machine/projects/org_checks.py', 'machine/projects/split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (machine/graph/core.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
+    'projects': {'crm.py', 'machine/people/crm_import.py', 'follow_ups.py', 'machine/graph/board_reviews.py', 'machine/app/graph_actions.py', 'machine/projects/about.py', 'machine/projects/next.py', 'machine/projects/org_checks.py', 'machine/projects/split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (machine/graph/core.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
     'promises': {'machine/graph/core.py', 'machine/app/mail.py', 'machine/app/promise_checks.py', 'sandbox/load.py',
                  'evals/priority/run.py'},  # the eval's made-up promise of the owner's on an item (its set has no reply to record one from)
     'push_subscriptions': {'machine/app/notifications.py', 'machine/delivery/push.py', 'machine/export/hold.py'},
@@ -1623,7 +1623,7 @@ class OpenclawCommands(unittest.TestCase):
         def launches(tree):
             return {n for n in tree if isinstance(n, ast.Call) and ast.unparse(n.func) == 'subprocess.Popen'}
 
-        for name in ('graph_apart.py', 'shared_graph_apart.py'):
+        for name in ('machine/graph/apart.py', 'machine/shared_graph/apart.py'):
             with self.subTest(name):
                 starts = launches(nodes(name))
                 gated = {call for n in nodes(name) if isinstance(n, ast.With)

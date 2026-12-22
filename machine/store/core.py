@@ -29,7 +29,7 @@ import error_feed
 import experience
 import follow_ups
 from machine.graph import core as graph
-import graph_boards
+from machine.graph import boards as graph_boards
 import handoff_mail
 import grant_history
 import help_topics
@@ -226,7 +226,7 @@ class StoreCore:
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         key = message_seal.load_key(self.path)
         self.sealer = message_seal.Sealer(key) if key else None
-        self._seal_key = key  # for a process of its own (shared_graph_apart.py, graph_apart.py), over a pipe only
+        self._seal_key = key  # for a process of its own (machine/shared_graph/apart.py, machine/graph/apart.py), over a pipe only
         self.protected, self._sealed_schema, self._guarding = False, None, threading.Lock()
         self.preparation_wake = threading.Event()  # a run was queued (_wake_runs)
         with self.connect() as db:

@@ -44,7 +44,7 @@ const CLOSENESS_UI={close:'Close (a closeness)',regular:'Regular (a closeness)',
 const personSubEnds=p=>[[p.profile?.title,p.role?t(cap(p.role)):CLOSENESS_UI[p.closeness]?t(CLOSENESS_UI[p.closeness]):cap(p.closeness)],[p.usual_gap_days?(Math.round(p.usual_gap_days)<=1?t('usually daily'):t('usually every {} days',Math.round(p.usual_gap_days))):'',p.next_meeting?t('meeting {}',day(p.next_meeting)):'']],personLast=p=>p.seen_only?'last seen {}':'last contact {}',
  personSubText=p=>{const [a,z]=personSubEnds(p);return [...a,p.last_at&&t(personLast(p),sinceWhen(p.last_at)),...z].filter(Boolean).join(' · ')},
  personSub=p=>{const [a,z]=personSubEnds(p);return html`${[...a,p.last_at&&htmlT(personLast(p),sinceTime(p.last_at)),...z].filter(Boolean).map((x,i)=>html`${i?' · ':''}${x}`)}`};
-// What The Machine updated today (graph_updates.py): a quiet dot on each row it changed, and one line on top of each
+// What The Machine updated today (machine/graph/updates.py): a quiet dot on each row it changed, and one line on top of each
 // list that opens what changed. A name there opens its page with Recent changes open. Nothing moves or counts up.
 let graphToday=null;
 const TODAY_LINE={people:['Updated {} person today','Updated {} people today'],orgs:['Updated {} organization today','Updated {} organizations today'],projects:['Updated {} project today','Updated {} projects today']};

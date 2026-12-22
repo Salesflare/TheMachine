@@ -324,9 +324,9 @@ class GraphWho(unittest.TestCase):
         self.assertTrue(self.changed("DELETE FROM graph_nodes WHERE id='org:acme.example'"))
 
     def test_a_graph_publish_changes_rows_in_place(self):
-        """graph_publish updates a node that is there (an INSERT OR REPLACE would count as a new row): the same table
+        """machine.graph.publish updates a node that is there (an INSERT OR REPLACE would count as a new row): the same table
         after, and a new strength or profile does not count."""
-        import graph_publish
+        from machine.graph import publish as graph_publish
         node = lambda name, strength, info: ('email:lee@acme.example', 'person', name, strength, None, 0, None, 0, None, json.dumps(info))
         info = {'identifiers': ['email:lee@acme.example'], 'profile': {'title': 'CFO'}}
         self.db.execute('DELETE FROM graph_nodes')

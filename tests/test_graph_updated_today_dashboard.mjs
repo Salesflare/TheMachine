@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// What The Machine updated today (graph_updates.py): one quiet line on top of People and Projects ("Updated 2 people
+// What The Machine updated today (machine/graph/updates.py): one quiet line on top of People and Projects ("Updated 2 people
 // today"), none on a list it didn't touch, a still dot on each row and board tile it changed, and the line opens what
 // changed; a name there opens its page with Recent changes open. Nothing animates.
 const dashboard=await dashboardPage();

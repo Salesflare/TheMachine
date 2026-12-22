@@ -12,7 +12,7 @@ People are matched by identifiers only (email address, phone, Slack user, Linked
 conversation, GitHub login), joined on strong evidence only: Slack reports the user's email, the same
 full name is on two identities in one message or conversation, a lookup found the same LinkedIn
 profile for both, their WhatsApp number is in their own mail, the same full name appears on two
-different channels (one person with it per channel; never through a shared address, graph_joins.py), their own chat shows the
+different channels (one person with it per channel; never through a shared address, machine/graph/join_keys.py), their own chat shows the
 address is theirs (machine/graph/chat_proof.py), or the owner or agent says so (merges). Weaker
 evidence (that name shared by two people on one channel or by a work contact and a personal chat, a similar name with the same company, people,
 small project or role; only a first name in common, with the same company domain, phone or LinkedIn) is only offered as "Same person?" (graph_same); the owner's Merge or Not the same is
@@ -54,8 +54,8 @@ import deletion_reach
 import enrichment
 import experience
 from machine.people import forgotten_people
-import graph_joins
-import graph_publish
+from machine.graph import join_keys as graph_joins
+from machine.graph import publish as graph_publish
 import help_search
 import lookalike
 import mail_senders
@@ -3079,22 +3079,22 @@ def undo_org_fills(db, source='backfill'):
 
 
 def project_org(db, key):
-    from graph_boards import project_org as read
+    from machine.graph.boards import project_org as read
     return read(db, key)
 
 
 def org_keys(db, node_id):
-    from graph_boards import org_keys as read
+    from machine.graph.boards import org_keys as read
     return read(db, node_id)
 
 
 def org_projects(db, node_id, limit=30):
-    from graph_boards import org_projects as read
+    from machine.graph.boards import org_projects as read
     return read(db, node_id, limit)
 
 
 def boards_brief(db, limit=150):
-    from graph_boards import boards_brief as read
+    from machine.graph.boards import boards_brief as read
     return read(db, limit)
 
 
@@ -3548,7 +3548,7 @@ def org_card(db, domain):
 
 
 def waiting_ids(db, now):
-    from graph_boards import waiting_ids as read
+    from machine.graph.boards import waiting_ids as read
     return read(db, now)
 
 
@@ -3557,17 +3557,17 @@ def boards(db, now):
     moved and when (with the message), its next step, its organization (logo from enrichment), how long it has been
     in the stage, how long the other side hasn't answered the owner (no_reply_days, from its messages), and an open
     card about it."""
-    import graph_boards  # read in a few queries for all projects at once
+    from machine.graph import boards as graph_boards  # read in a few queries for all projects at once
     return graph_boards.boards(db, now)
 
 
 def owner_of(db, node_id):
-    from graph_boards import owner_of as read
+    from machine.graph.boards import owner_of as read
     return read(db, node_id)
 
 
 def project_moves(db, node_id, limit=8):
-    from graph_boards import project_moves as read
+    from machine.graph.boards import project_moves as read
     return read(db, node_id, limit)
 
 
@@ -3600,13 +3600,13 @@ def merge(db, a, b, same, now, source='agent', keep=None):
     for node, other in ((a, b), (b, a)):  # their pages stop asking too, before the rebuild that joins them (graph_later)
         db.execute("UPDATE graph_nodes SET info=json_set(info,'$.same',(SELECT json_group_array(json(j.value)) FROM json_each(info,'$.same') j "
                    "WHERE json_extract(j.value,'$.id') IS NOT ?)) WHERE id=? AND json_type(info,'$.same')='array'", (other, node))
-    if same:  # one record at once, before the rebuild (graph_fold.py)
-        import graph_fold
+    if same:  # one record at once, before the rebuild (machine/graph/fold.py)
+        from machine.graph import fold as graph_fold
         return graph_fold.fold(db, a, b, source, keep)
 
 
 def fold_write(db, stays, goes, strength, last, signals, info):
-    """graph_fold.fold's writes: the links and signals of goes move to stays (one it already has keeps its own), goes
+    """machine.graph.fold.fold's writes: the links and signals of goes move to stays (one it already has keeps its own), goes
     is gone, and stays is the joined record (its identifiers follow, graph_identifiers)."""
     for sql in ('INSERT OR IGNORE INTO graph_links(a,b,kind,strength,last_at) SELECT ?,b,kind,strength,last_at FROM graph_links WHERE a=? AND b NOT IN (?,?)',
                 'INSERT OR IGNORE INTO graph_links(a,b,kind,strength,last_at) SELECT a,?,kind,strength,last_at FROM graph_links WHERE b=? AND a NOT IN (?,?)'):
