@@ -91,7 +91,7 @@ class CompareTest(unittest.TestCase):
                                   '--openclaw', OPENCLAW or folder, '--node', shutil.which('node') or 'node', '--only', 'a01,d01', '--out', str(out), *more],
                                  env=env, capture_output=True, text=True, timeout=600)
             logs = [Path(folder) / 'home' / name for name in ('gateway.log', 'engine.log')]
-            told = ran.stdout[-3000:] + ''.join('\nError trace: ' + line for line in ran.stderr[-6000:].splitlines()[-45:]) + ''.join(log.read_text(errors='replace')[-3000:] for log in logs if log.exists())
+            told = ran.stdout[-3000:] + ''.join('\nError trace: ' + line for line in ran.stderr[-6000:].splitlines()[-12:]) + ''.join(log.read_text(errors='replace')[-3000:] for log in logs if log.exists())
             self.assertEqual(ran.returncode, 0, told)
             rows = json.loads(out.read_text()) if out.exists() else []
         print(f'\nok {name} {more}: ' + ran.stdout.strip().replace('\n', '\nok   '))

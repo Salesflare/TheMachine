@@ -14,6 +14,7 @@ import hmac
 import http.server
 import importlib.util
 import json
+import logging
 import os
 import signal
 import subprocess
@@ -33,6 +34,7 @@ if '--home' in sys.argv[:-1]:  # before the app is imported: its paths follow HO
 spec = importlib.util.spec_from_file_location('one_turn_run', ROOT / 'evals/one-turn/run.py')
 ot = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ot)
+logging.logAsyncioTasks = False  # Python 3.12 crashes looking the task up here: the app is loaded more than once in this process
 TOKEN = 'made-up-token-for-this-eval'
 LIMIT = 900  # seconds for one run
 MODEL = 'gpt-6-luna'
