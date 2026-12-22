@@ -6,6 +6,7 @@ import sys
 import time
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -13,7 +14,9 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 from machine.engine import host, tools  # noqa: E402
 from machine.engine.route import Route  # noqa: E402
 from machine.engine.tools import owner_settings, search  # noqa: E402
+import engine_program  # noqa: E402
 from test_engine_gate import Case, run_of  # noqa: E402
+from test_own_loop import FakeModel, says  # noqa: E402
 
 OPENAI = Route('https://api.openai.com/v1', 'k', 'gpt-6', 'openai')
 CHATGPT = Route('https://api.openai.com/v1', 'k', 'gpt-6', 'openai', api='chatgpt')
@@ -93,6 +96,21 @@ class Search(Case):
         self.assertIn('usage_limited', self.ask(Engine({'type': 'done', 'status': 'error', 'error': 'usage_limited'}), query='d'))
         self.assertIn('Give query', self.ask(engine, query=' '))
         self.assertIn('too long', self.ask(engine, query='x' * 500))
+
+    def test_through_the_real_engine(self):
+        program = engine_program.built()
+        if not program:
+            self.skipTest('no Rust here')
+        engine = host.Host([program])
+        self.addCleanup(engine.close)
+        fake = FakeModel([{'type': 'web_search_call', 'id': 'ws_1', 'status': 'completed', 'action': {'type': 'search'}}, says(FOUND)], 429)
+        self.addCleanup(fake.close)
+        way = Route(fake.route.base_url, 'k', 'gpt-6', 'openai')
+        run = run_of(tools=('web_search',), way=way, switched=SimpleNamespace(search='model', off=lambda name: False))
+        self.assertIn('Fourteen chairs cost 900 euros.', self.ask(engine, run))
+        self.assertEqual(fake.asked[0]['tools'], [{'type': 'web_search'}])
+        self.assertIn('did not work', self.ask(engine, run, 'other words'))
+        self.assertEqual(len(fake.asked), 2)
 
     def test_a_stop_ends_it(self):
         self.settings({})
