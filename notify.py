@@ -1184,7 +1184,11 @@ def mail(url, token, subject, text, opener=urllib.request.urlopen, delivery=None
                 return True
             LOG.warning('notify mail not taken')
     except urllib.error.HTTPError as error:  # the control plane said no: 401 not paired, 404 no address, 429 enough today, 502/503 its mailer
-        LOG.warning('notify mail status=%d', error.code)
+        try:
+            said = json.loads(error.read(2_000) or b'{}').get('error')
+        except (OSError, ValueError, AttributeError, http.client.HTTPException):
+            said = None
+        LOG.warning('notify mail status=%d reason=%s', error.code, re.sub(r'[^a-z ]', '', str(said or '').lower())[:80].strip().replace(' ', '_') or 'not_said')
     except (urllib.error.URLError, TimeoutError, OSError, ValueError, http.client.HTTPException) as error:
         LOG.warning('notify mail error=%s', type(error).__name__)
     return False
