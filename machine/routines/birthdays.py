@@ -28,7 +28,7 @@ import re
 import unicodedata
 
 import crm_fixes
-import graph
+from machine.graph import core as graph
 from machine.store import conversation
 from mail_senders import addresses
 

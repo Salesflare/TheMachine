@@ -148,7 +148,7 @@ class ContactShare:
     def contact_source(self, db, source):
         """What the owner can pick from for a person (a graph node id), or for their own card ('me'): every value, and
         whether it needs the extra confirm (a Personal contact, or one kept private from the team)."""
-        import graph
+        from machine.graph import core as graph
         if source == graph.ME:  # the owner's own card, from About you
             about = self.about_you() if self.about_you else graph.about_you(db, self.config)
             name = line(about.get('owner_name'), NAME_CHARS) or next((line(m.get('name'), NAME_CHARS) for f in self.fleets().values()
@@ -280,7 +280,7 @@ class ContactShare:
     @staticmethod
     def _existing(db, card):
         """The person in this Graph with one of the card's emails or phones, if any: {'id', 'name'}."""
-        import graph
+        from machine.graph import core as graph
         for identifier in [*('email:' + e for e in card.get('emails', [])),
                            *('wa:' + re.sub(r'\D', '', p).lstrip('0') for p in card.get('phones', []) if len(re.sub(r'\D', '', p)) >= 6)]:
             row = graph.resolve(db, identifier)
@@ -292,7 +292,7 @@ class ContactShare:
         """Add (made, or merged into the person who has one of its emails or phones) or Dismiss."""
         if choice not in ('add', 'dismiss'):
             raise OwnerError('Choose add or dismiss')
-        import graph
+        from machine.graph import core as graph
         import graph_show
         stamp = now()
         with self.connect() as db:
@@ -350,7 +350,7 @@ class ContactShare:
     def _merge(db, node_id, card, stamp):
         """Adds what the card has and the person doesn't: emails, phones, their role and organization when they have none.
         Never takes anything off or changes what's there."""
-        import graph
+        from machine.graph import core as graph
         row = db.execute("SELECT info FROM graph_nodes WHERE id=? AND kind='person'", (node_id,)).fetchone()
         if not row:
             return

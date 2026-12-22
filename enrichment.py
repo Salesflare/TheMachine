@@ -298,7 +298,7 @@ def host_of(text):
 
 def shared_host(domain):
     """A domain (or website) on a shared host or a mail provider: no company's own (see SHARED_HOSTS, FREEMAIL)."""
-    import graph
+    from machine.graph import core as graph
     host = host_of(domain)
     return bool(host) and (host in SHARED_HOSTS or registrable(host) in SHARED_HOSTS or host in graph.FREEMAIL
                            or registrable(host) in graph.FREEMAIL or bool(FREEMAIL.match(host)))
@@ -355,7 +355,7 @@ def worth(domain, people):
     mail and campaign sender subdomains, which are no company. Someone the owner writes with both ways or meets counts
     most, someone the owner only wrote to a little; an organization whose people only wrote in (cold outreach), were
     only copied or only send no-reply mail still gets looked up, last, within the day's budget."""
-    import graph
+    from machine.graph import core as graph
     if not domain or domain in graph.FREEMAIL or FREEMAIL.match(domain) or MARKETING.match(domain) or shared_host(domain):
         return 0
     score = 0
@@ -810,7 +810,7 @@ def fetch_person(cfg, person, timeout=15, why=None):
 def work_contact(info, name):
     """(email, domain) to look this person up by, or None when a look-up can't work: no full name, or no company
     address (free mail, a shared inbox, a no-reply sender). Their organization's own address goes first."""
-    import graph
+    from machine.graph import core as graph
     if not graph.plain_name(name) or graph.incomplete_name(name):
         return None  # a lookup needs their full name
     org = str(info.get('org') or '')
@@ -1550,7 +1550,7 @@ def chat_photos_step(connect, now, ask, accounts, chat, limit=WHATSAPP_PHOTOS_PE
         if left <= 0:
             return 0
         try:
-            import graph
+            from machine.graph import core as graph
             gone = graph.forgotten(db)
         except Exception:
             gone = lambda identifier: False
@@ -1766,7 +1766,7 @@ def offer_facts(db, offers, source, now):
     Slack title) goes. People deleted permanently get nothing. Returns how many facts changed."""
     fact_tables(db)
     try:
-        import graph
+        from machine.graph import core as graph
         gone = graph.forgotten(db)
     except Exception:
         gone = lambda identifier: False

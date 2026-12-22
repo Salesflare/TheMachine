@@ -13,7 +13,7 @@ import threading
 import time
 
 import abilities
-import graph
+from machine.graph import core as graph
 import handoff_mail
 from i18n import t
 from machine.app.promise_checks import activity_since

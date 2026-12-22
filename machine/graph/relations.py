@@ -3,7 +3,7 @@
 import collections
 import json
 
-from graph import FLOOR, HALF_LIFE, fade
+from machine.graph.core import FLOOR, HALF_LIFE, fade
 from machine.graph.units import FIXED, PAIR_UNIT
 
 

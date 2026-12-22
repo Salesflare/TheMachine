@@ -117,7 +117,7 @@ class Replay:
         self.items, self.done, self.ids, self.cards = timeline(m), 0, {}, {}
 
     def until(self, moment):
-        import graph
+        from machine.graph import core as graph
         while self.done < len(self.items) and self.items[self.done][0] <= moment:
             when, kind, x = self.items[self.done]
             self.done += 1

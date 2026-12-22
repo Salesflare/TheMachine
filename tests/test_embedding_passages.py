@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import search_ask
 import test_embeddings as te
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 import sys
 import timeutil

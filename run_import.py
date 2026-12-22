@@ -54,7 +54,7 @@ import sqlite3
 import time
 import unicodedata
 
-import graph
+from machine.graph import core as graph
 import preparation_state
 import run_record
 import run_stamp

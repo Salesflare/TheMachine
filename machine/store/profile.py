@@ -13,7 +13,7 @@ import authorship
 from machine.people import crm_import
 import enrichment
 from machine.fleet import learnings as fleet_learnings
-import graph
+from machine.graph import core as graph
 import learning_loop
 import locale_prefs
 import mail_senders

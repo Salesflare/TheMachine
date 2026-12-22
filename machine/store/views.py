@@ -19,7 +19,7 @@ import clear_pace
 import doc_writes
 import follow_ups
 import gap_note
-import graph
+from machine.graph import core as graph
 import i18n
 import lookalike
 import learning_loop

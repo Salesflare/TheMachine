@@ -19,7 +19,7 @@ try:  # OpenClaw packs some archives and files with zstd; Python has it from 3.1
 except ImportError:
     zstd = None
 
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 import run_import
 import run_record

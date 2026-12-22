@@ -30,7 +30,7 @@ import json
 import re
 import sqlite3
 
-import graph
+from machine.graph import core as graph
 import person_summary
 from machine.shared_graph import core as shared_graph
 from machine.owner_error import OwnerError

@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import test_ux as ux
 from seams import patch_everywhere  # noqa: E402
-import graph
+from machine.graph import core as graph
 import machine.app.preparation as machine_app_preparation
 import machine.app.promise_checks as machine_app_promise_checks
 import machine.cards as machine_cards

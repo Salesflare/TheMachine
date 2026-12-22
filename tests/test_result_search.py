@@ -248,7 +248,7 @@ class Results(unittest.TestCase):
         self.result('old', 'crm-research.md', REPORT)
         args = {'query': 'crm vendor pipedrive'}
         found = self.app.ai_tool_search_notes(self.connection(), args)[0]['results'][0]['result']
-        import graph
+        from machine.graph import core as graph
         with self.store.connect() as db:  # the owner picks the project by hand: its messages are not on it
             db.execute("INSERT INTO projects(name,created_at,visibility) VALUES('Quiet deal',?,'only_you')", (timeutil.now(),))
             graph.set_card_project(db, 'old', 'Quiet deal')

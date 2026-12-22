@@ -4,7 +4,7 @@ pages show one person. Before, Merge only saved the decision and both records st
 record from all their signals, and every later one keeps them joined (graph_merges), whatever a sync brings in."""
 import json
 
-import graph
+from machine.graph import core as graph
 import graph_show
 
 

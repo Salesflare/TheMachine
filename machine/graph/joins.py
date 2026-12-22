@@ -7,7 +7,7 @@ import json
 
 import leaddelta_people
 import lookalike
-from graph import Union, linkedin_key, person_name, plain_name, signature_pairs
+from machine.graph.core import Union, linkedin_key, person_name, plain_name, signature_pairs
 from machine.graph import chat_proof
 
 

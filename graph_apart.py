@@ -34,7 +34,7 @@ TIMEOUT = 1800  # seconds: a child that takes longer is stopped (its transaction
 def run(store, config, now, team, kin, history, lock_last, tries=None, saved=None):
     """graph.build's summary from a child process; raises graph.Outdated where the build would or Busy if there is
     no slot; None when the caller should build in-process."""
-    import graph
+    from machine.graph import core as graph
     path, key = getattr(store, 'path', None), getattr(store, '_seal_key', None)
     if path is None or (getattr(store, 'sealer', None) and not key):
         return None
@@ -110,7 +110,7 @@ class SlowWrites(logging.Handler):
 
 def build(db, request):
     """The child's work: the same build the graph worker runs. {'built': summary} or {'outdated': True}."""
-    import graph
+    from machine.graph import core as graph
     try:
         return {'built': graph.build(db, request['config'], request['now'], request['team'], request['kin'], history=request['history'],
                                      lock_last=request['lock_last'], tries=request.get('tries'), saved=request.get('saved'))}

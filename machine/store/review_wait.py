@@ -14,7 +14,7 @@ import json
 import re
 
 import abilities
-import graph
+from machine.graph import core as graph
 from machine.store.events import SET_ASIDE_AFTER
 
 

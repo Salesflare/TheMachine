@@ -19,7 +19,7 @@ spec = importlib.util.spec_from_file_location('wear_assistant', ROOT / 'assistan
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 
-import graph  # noqa: E402
+from machine.graph import core as graph  # noqa: E402
 import meeting_notes  # noqa: E402
 import served  # noqa: E402
 import timeutil  # noqa: E402

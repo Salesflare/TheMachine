@@ -28,7 +28,7 @@ import json
 import re
 from decimal import Decimal, InvalidOperation
 
-import graph
+from machine.graph import core as graph
 import i18n
 import mail_cleanup
 from machine import todo_states

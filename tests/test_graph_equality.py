@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import graph
+from machine.graph import core as graph
 import mail_senders
 from machine.graph import units
 from machine.graph.relations import relation_links

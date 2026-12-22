@@ -33,7 +33,7 @@ import json
 import re
 
 from machine.routines import birthdays
-import graph
+from machine.graph import core as graph
 import person_summary
 import timeutil
 from machine import kinds, todo_states

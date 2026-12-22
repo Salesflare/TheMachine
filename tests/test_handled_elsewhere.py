@@ -21,7 +21,7 @@ from machine import model_reply  # noqa: E402
 from machine.app import handled_check  # noqa: E402
 from machine.store import todo_moves  # noqa: E402
 import datetime as dt
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 from machine.app import sync as app_sync
 import timeutil

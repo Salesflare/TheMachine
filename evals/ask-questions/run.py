@@ -63,7 +63,7 @@ def message(world, n, row):
 
 def machine(world, folder, lang):
     """The app of a Machine with these connections and messages, its Graph built."""
-    import graph
+    from machine.graph import core as graph
     import machine.main as main
     from sources import SourceError
     clock = sys.modules['timeutil']

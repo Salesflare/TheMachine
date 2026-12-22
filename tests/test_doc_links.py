@@ -10,7 +10,7 @@ from pathlib import Path
 
 import doc_links
 import doc_pages
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 
 NOW = dt.datetime(2026, 12, 10, 12, tzinfo=dt.timezone.utc)

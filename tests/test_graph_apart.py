@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 import test_graph as tg
-import graph
+from machine.graph import core as graph
 import graph_apart as apart
 from machine import openclaw_cli, timing
 from machine.app import graph_actions

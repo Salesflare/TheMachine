@@ -28,7 +28,7 @@ from machine.people import crm_import
 from machine.search import embeddings
 import enrichment
 from machine.fleet import core as fleet
-import graph
+from machine.graph import core as graph
 import graph_updates
 import i18n
 import locale_prefs

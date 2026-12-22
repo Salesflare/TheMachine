@@ -13,7 +13,7 @@ import bounces
 import chat_files
 import enrichment
 import experience
-import graph
+from machine.graph import core as graph
 import graph_board_reviews
 from machine.projects import org_checks as project_org_checks
 from machine.projects import next as project_next

@@ -262,7 +262,7 @@ def work_week(days=None, start=None, zone=None, sides=None):
 
 def area(db, project, sides=None):
     """'work' or 'personal' for a project: one on a board is work (a board is a pipeline kept like a CRM, as
-    graph.py has it); one on no board is the side of the accounts its messages came from, Personal only when all of
+    machine/graph/core.py has it); one on no board is the side of the accounts its messages came from, Personal only when all of
     them are; unknown counts as work."""
     if project['board_id'] is not None:
         return 'work'

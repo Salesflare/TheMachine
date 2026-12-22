@@ -28,7 +28,7 @@ import enrichment
 import error_feed
 import experience
 import follow_ups
-import graph
+from machine.graph import core as graph
 import graph_boards
 import handoff_mail
 import grant_history

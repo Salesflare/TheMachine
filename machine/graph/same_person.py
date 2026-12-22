@@ -5,7 +5,7 @@ import json
 import re
 
 import lookalike
-from graph import FLOOR, FREEMAIL, name_match, name_words, shown_id
+from machine.graph.core import FLOOR, FREEMAIL, name_match, name_words, shown_id
 
 SAME_BUCKET = 60         # more people than this with one first name: too common to compare
 SMALL_PROJECT = 8        # people on a project before being on it together starts to say less

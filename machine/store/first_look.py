@@ -9,7 +9,7 @@ import sqlite3
 import time
 
 import activity
-import graph
+from machine.graph import core as graph
 from machine.config import LOG
 from machine.owner_name import first_name
 from machine.store.review import REVIEW_SESSION_PREFIX

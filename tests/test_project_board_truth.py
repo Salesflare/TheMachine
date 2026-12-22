@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from machine.ai import records as ai_records
-import graph
+from machine.graph import core as graph
 from machine.projects import duplicates as project_duplicates
 from machine.shared_graph import core as shared_graph
 from machine.projects import next as project_next

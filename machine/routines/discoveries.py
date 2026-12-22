@@ -40,7 +40,7 @@ import re
 import urllib.parse
 
 import ai_access
-import graph
+from machine.graph import core as graph
 import todo_areas
 from machine import model_reply, todo_states
 from machine.store import row_sides

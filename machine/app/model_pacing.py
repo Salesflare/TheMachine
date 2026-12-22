@@ -9,7 +9,7 @@ import threading
 import time
 
 from machine.search import embeddings
-import graph
+from machine.graph import core as graph
 import graph_board_reviews
 from machine import ai_training, claude_signin
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage

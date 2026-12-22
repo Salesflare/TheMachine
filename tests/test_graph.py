@@ -13,7 +13,7 @@ from pinned import pinned  # noqa: E402
 import assistant_on_use
 import enrichment
 from machine.fleet import core as fleet
-import graph
+from machine.graph import core as graph
 import graph_board_reviews  # noqa: E402
 import machine.actions as machine_actions
 import machine.app.recap as machine_app_recap

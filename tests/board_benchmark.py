@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import graph
+from machine.graph import core as graph
 import graph_boards
 from machine.main import Store
 

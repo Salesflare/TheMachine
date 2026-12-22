@@ -165,7 +165,7 @@ class Shapes(tev.Base):
         """A note read from the owner's older mail (its edit kept too) and the old value of a role it replaced keep
         no words of a message deleted at the source; a message that stays keeps its own."""
         import change_log
-        import graph
+        from machine.graph import core as graph
         from machine.store import facts
         self.commit(mail('msg-0003'), mail('msg-0004'))
         gone, kept = self.event_id('msg-0003'), self.event_id('msg-0004')
