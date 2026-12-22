@@ -10,8 +10,10 @@ otherwise, for these and for OpenClaw's."""
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import json
 import re
+import zoneinfo
 
 import meeting_titles
 from machine.engine import checks
@@ -34,6 +36,33 @@ TOMORROW = re.compile(rf'(?<![\w-])(?:(?P<two>{_AFTER})|(?P<one>{_NEXT}))(?![\w-
 MORNING = {'morgen': re.compile(r"(?:^\W*|(?<!\w)(?:goede|goeie|guten?|de|den|het|een|elke|iedere|deze|die|am|jeden|diesen|dieser|eines|heute|gestern|vorige|gisteren|"
                                 + '|'.join(d for d in checks.DAYS if len(d) > 4) + r')\s+)$', re.I),
            'mañana': re.compile(r'(?<!\w)(?:la|una|esta|cada|toda|media|buena)\s+$', re.I)}
+
+# a time with one of these right behind it; the ones that mean different zones to different people (CST, IST) are left out
+ZONE_CODES = {'ET': 'America/New_York', 'EST': 'America/New_York', 'EDT': 'America/New_York', 'PT': 'America/Los_Angeles', 'PST': 'America/Los_Angeles',
+              'PDT': 'America/Los_Angeles', 'GMT': 'UTC', 'UTC': 'UTC', 'CET': 'Europe/Brussels', 'CEST': 'Europe/Brussels', 'JST': 'Asia/Tokyo'}
+ZONE_CODE = re.compile(r'\d\s*(?:[ap]\.?m\.?)?\s*\(?(' + '|'.join(ZONE_CODES) + r')\b')
+NOT_CITIES = {'Male', 'Easter', 'Midway', 'Wake', 'Christmas', 'Reunion', 'Troll', 'North', 'South', 'West', 'Victoria', 'Center', 'Knox', 'Nelson', 'Faith'}
+
+
+@functools.lru_cache(1)
+def _cities():
+    """(pattern, {name: zone}): the cities the time zone database itself is named after, as English writes them."""
+    names = {z.rsplit('/', 1)[1].replace('_', ' '): z for z in sorted(zoneinfo.available_timezones())
+             if z.split('/')[0] in ('Africa', 'America', 'Asia', 'Atlantic', 'Australia', 'Europe', 'Indian', 'Pacific')}
+    names = {n: z for n, z in names.items() if n not in NOT_CITIES and len(n) > 3 and not n.isupper()}
+    return re.compile(r'(?<![\w-])(' + '|'.join(sorted(map(re.escape, names), key=len, reverse=True)) + r')(?![\w-])'), names
+
+
+def zone_named(words, moment):
+    """(name, zone) of the one place or code in a message whose clock differs from the owner's at that moment, None without one or with several."""
+    pattern, names = _cities()
+    found = {m[1]: names[m[1]] for m in pattern.finditer(words)} | {m[1]: ZONE_CODES[m[1]] for m in ZONE_CODE.finditer(words)}
+    apart = {}
+    for name, zone in found.items():
+        zone = zoneinfo.ZoneInfo(zone)
+        if moment.replace(tzinfo=zone).utcoffset() != moment.utcoffset():
+            apart.setdefault(moment.replace(tzinfo=zone).utcoffset(), (name, zone))
+    return next(iter(apart.values())) if len(apart) == 1 else (None, None) if apart else None
 
 
 def tomorrows(words):
@@ -67,15 +96,15 @@ def about(messages, today):
 
 
 def times_named(messages, today):
-    """{day: the times of day its messages name for it}: of a message about one day all its times, else a sentence's about one day."""
+    """{day: {a time of day its messages name for it: that message}}: of a message about one day all its times, else a sentence's about one day."""
     out = {}
     for words, at, i in messages:
         whole = about([(words, at, i)], today)
         for part in [words] if len(whole) == 1 else re.split(r'(?<=[a-zà-ÿ)][.!?])\s+|\n+', words):
             days = about([(part, at, i)], today)
             if len(days) == 1:
-                out.setdefault(days[0], []).extend(t for t, _ in checks.clocks(part))
-    return {day: sorted(set(found)) for day, found in out.items()}
+                out.setdefault(days[0], {}).update({t: words for t, _ in checks.clocks(part)})
+    return {day: dict(sorted(found.items())) for day, found in out.items()}
 
 
 def meant(messages, today):
@@ -141,16 +170,23 @@ def block(db, config, current, tz, days, ids=(), area=None, asked=None):
         for a, b, i, _, _ in rows:
             at.setdefault((max(a, day), min(b, after)), []).append(' '.join(str(titles.get(i) or 'taken (private)').split())[:TITLE])
         parts = [('all day' if (a, b) == (day, after) else f'{clock(a)}-{clock(b)}') + ' ' + ' / '.join(dict.fromkeys(at[a, b])) for a, b in sorted(at)]
-        named = (asked or {}).get(date, ()) if parts else ()
-        for said in named[:MOST]:
+        named = (asked or {}).get(date, {})
+        for said in list(named)[:MOST]:
             moment = dt.datetime.combine(date, said, tz)
+            there = zone_named(named[said], moment)
+            if there:  # whose clock it is isn't always said, so both are: runs forget to count, or take it for the owner's
+                if there[0]:
+                    here = moment.replace(tzinfo=there[1]).astimezone(tz)
+                    in_it = any(a <= here < b for a, b in at)
+                    parts.append(f'{said:%H:%M} in {there[0]} time is {here:%H:%M} for the owner' + (f' on {here:%a %Y-%m-%d}' if here.date() != date else ', ' + ('taken' if in_it else 'open')))
+                continue
             in_it = [b for a, b in at if a <= moment < b]
             after_it = [a for a, _ in at if a > moment]
-            if len(named) == 1:
+            if len(named) == 1 and at:
                 parts.append(f'so {said:%H:%M} is ' + (f'taken until {clock(max(in_it))}' if in_it else 'open' + (f' until {clock(min(after_it))}' if after_it else '')))
             elif in_it and moment not in {a for a, _ in at}:  # one of several can be where a span ends: only what is true either way
                 parts.append(f'so {said:%H:%M} is taken until {clock(max(in_it))}')
-        lines.append(f'- {day:%a %Y-%m-%d}: ' + ('; '.join(parts) or 'nothing planned'))
+        lines.append(f'- {day:%a %Y-%m-%d}: ' + '; '.join(([] if at else ['nothing planned']) + parts))
     if not lines:
         return ''
     return (f'\n\nThe owner\'s calendar on the days this is about, in their own time ({getattr(tz, "key", tz)}), read already; any other day: '

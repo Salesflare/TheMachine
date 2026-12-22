@@ -82,7 +82,23 @@ class DaysAhead(unittest.TestCase):
             for words in ('Monday from 14:00 to 16:00?', 'Monday between 9:00 and 13:00', 'Maandag om half 10 uur?', 'Monday?', 'Monday, it takes 2 hours'):
                 self.assertNotIn('so ', read(words))
         self.assertEqual(days_ahead.times_named([('Friday at 9:00 or Monday at 11:00?', sent, 1)], today), {})  # whose time is whose can't be told
-        self.assertEqual(days_ahead.times_named([('Friday at 9:00 is fine.\nMonday at 11:00 as well.', sent, 1)], today), {dt.date(2026, 12, 11): [dt.time(9)], dt.date(2026, 12, 14): [dt.time(11)]})
+        two = 'Friday at 9:00 is fine.\nMonday at 11:00 as well.'
+        self.assertEqual(days_ahead.times_named([(two, sent, 1)], today), {dt.date(2026, 12, 11): {dt.time(9): two}, dt.date(2026, 12, 14): {dt.time(11): two}})
+
+    def test_a_time_in_another_zone_is_counted_over(self):
+        self.calendars([meeting('c1', 'work-cal', '2026-12-14T09:00:00+00:00', '2026-12-14T10:00:00+00:00', 'Tax adviser')])
+        sent, today = dt.datetime(2026, 12, 9, 15), NOW.date()
+        with self.store.connect() as db:
+            read = lambda words: days_ahead.block(db, self.app.config, NOW, BRUSSELS, [dt.date(2026, 12, 14)], (), None, days_ahead.times_named([(words, sent, 1)], today))  # noqa: E731
+            for words, says in (('The people in Toronto propose Monday the 14th at 10:00 their time.', '10:00 in Toronto time is 16:00 for the owner, open'),
+                                ('Monday at 4am ET?', '04:00 in ET time is 10:00 for the owner, taken'), ('Monday 9:15 (GMT) works', '09:15 in GMT time is 10:15 for the owner, taken'),
+                                ('Monday 20:00 in Los Angeles?', '20:00 in Los Angeles time is 05:00 for the owner on Tue 2026-12-15')):
+                with self.subTest(words):
+                    self.assertIn(says, read(words))
+                    self.assertNotIn('so ', read(words))
+            self.assertIn('so 10:00 is taken until 11:00', read('Monday at 10:00 in Paris?'))  # the same clock
+            self.assertNotIn(' is ', read('Monday at 10:00, Tokyo and New York join').split('planned')[-1].split('Tax adviser')[-1])  # whose clock can't be told
+        self.assertEqual(days_ahead.zone_named('Merry Christmas from Victoria', NOW), None)
 
     def test_tomorrow_in_an_older_message(self):
         sent, today = dt.datetime(2026, 12, 8, 22, 10), dt.date(2026, 12, 10)
