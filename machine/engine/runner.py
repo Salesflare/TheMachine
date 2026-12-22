@@ -87,9 +87,9 @@ class Runner:
         if request.get('action') != 'start':
             return request.get('job_id') in self.runs or self.ran(request.get('job_id'))
         kind = kinds.of(request.get('kind'))
-        if not feature_flags.on(self.app.config, FLAG) or kind is None or request.get('attachments') or self.route(request) is None:
+        if not feature_flags.on(self.app.config, FLAG) or kind is None or request.get('attachments') or (way := self.route(request)) is None:
             return False
-        kept = owner_settings.of(self.app.config).keeps(kind.tools)
+        kept = owner_settings.of(self.app.config, way).keeps(kind.tools)
         if kept:
             LOG.info('run stays with OpenClaw settings=%s', ', '.join(kept))
         return not kept and not self.better_there(request)
@@ -104,7 +104,7 @@ class Runner:
             return runtime_items.last_error(db, session) in NO_ANSWER
 
     def tool_names(self, request):
-        return {tool['name'] for tool in tools.tools_for(kinds.of(request.get('kind')), owner_settings.of(self.app.config))}
+        return {tool['name'] for tool in tools.tools_for(kinds.of(request.get('kind')), owner_settings.of(self.app.config, self.route(request)))}
 
     def ran(self, job):
         with self.app.store.connect() as db:
@@ -162,7 +162,7 @@ class Runner:
     def ask(self, run, message):
         """The engine goes on with what is kept of this run's session, and this message."""
         way, kind, session = run.way, run.kind, run.session
-        run.switched = run.switched or owner_settings.of(self.app.config)
+        run.switched = run.switched or owner_settings.of(self.app.config, run.way)
         told = {'route': way.told(), 'session': session,
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
                 'message': message,

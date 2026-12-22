@@ -14,8 +14,10 @@ import sqlite3
 from pathlib import Path
 
 from machine import openclaw_gateway
+from machine.engine import route
+from machine.engine.tools import search
 
-LAYER = 0
+LAYER = 3
 AGENT, PLUGIN = 'main', 'personal-assistant-bridge'
 FILES, RUNTIME, WEB, MEMORY = ('read', 'write', 'edit', 'apply_patch'), ('exec', 'process', 'code_execution'), ('web_search', 'x_search', 'web_fetch'), ('memory_search', 'memory_get')
 BUILT_IN = {*FILES, *RUNTIME, *WEB, *MEMORY, 'browser', 'view_image', 'pdf', 'message', 'tts', 'nodes', 'cron', 'gateway'}
@@ -40,6 +42,7 @@ class Settings:
     """off(name): switched off there. keeps(names): the settings that keep a run with these tools on OpenClaw, by their name only."""
 
     def __init__(self):
+        self.search = ''  # who searches the web for this run (search.by)
         self.tool_servers = []  # the names of those that are on, for tools/mcp.py
         self.rules, self.closed, self.unmapped = [], set(), {}  # unmapped: {setting: the tools it is about, None for all}
 
@@ -57,8 +60,8 @@ class Settings:
         return sorted(kept)
 
 
-def of(config):
-    """This Machine's. Without an openclaw.json nothing was switched off; one that can't be read keeps every run there."""
+def of(config, way=None):
+    """This Machine's, for a run on that model (route.Route; only web_search depends on it). Without an openclaw.json nothing was switched off; one that can't be read keeps every run there."""
     out = Settings()
     state = openclaw_gateway.state_dir(config)
     path = Path((config or {}).get('openclaw_config') or os.environ.get('OPENCLAW_CONFIG_PATH', '').strip() or state / 'openclaw.json').expanduser()
@@ -70,8 +73,13 @@ def of(config):
         found = None
     try:
         _read(out, found)
+        out.search = search.by(config, found, {**os.environ, **route.environment(config, found)}, way) if isinstance(found, dict) else ''
     except (AttributeError, TypeError, ValueError):  # not the shape OpenClaw itself accepts
         out.unmapped['openclaw.json'] = None
+    if out.search == 'model' and not way.searches():
+        out.unmapped["this provider's own search is not checked here"] = ('web_search',)  # route.CHECKED
+    if not out.search:
+        out.closed.add('web_search')
     _approvals(out, state / 'state' / 'openclaw.sqlite')
     return out
 
@@ -133,6 +141,9 @@ def _scope(out, name, scope):
     for tool, part in (('web_fetch', _part(web, 'fetch')), ('web_search', _part(web, 'search'))):
         if part.get('enabled') is False:
             out.closed.add(tool)
+    limits = [k for k, v in _part(_part(web, 'search'), 'openaiCodex').items() if k not in ('enabled', 'contextSize', 'userLocation') and v not in (None, [])]
+    if limits:  # which sites a search may use, or only what OpenAI has kept
+        out.unmapped[f'{name}.web.search.openaiCodex'] = ('web_search',)
     for key, value in _part(web, 'fetch').items():
         if key not in FREE_FETCH and value not in (None, False, {}):
             out.unmapped[f'{name}.web.fetch.{key}'] = ('web_fetch',)

@@ -21,11 +21,11 @@ import fnmatch
 import logging
 
 from machine.engine import gate
-from machine.engine.tools import browser, commands, files, mcp, memory, owner_settings, signals, web
+from machine.engine.tools import browser, commands, files, mcp, memory, owner_settings, search, signals, web
 
 LAYER = 3
 LOG = logging.getLogger(__name__)
-MODULES = [signals, memory, files, commands, web, browser, mcp]
+MODULES = [signals, memory, files, commands, search, web, browser, mcp]
 
 
 def _module(run, name):
@@ -38,7 +38,7 @@ def _module(run, name):
 def switched(run):
     """What the owner switched off in OpenClaw, as it was when this run first asked."""
     if getattr(run, 'switched', None) is None:
-        run.switched = owner_settings.of(run.config)
+        run.switched = owner_settings.of(run.config, getattr(run, 'way', None))
     return run.switched
 
 
