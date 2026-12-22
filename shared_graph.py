@@ -1041,6 +1041,11 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
     return records, out_threads, stats, files
 
 
+def went_item(db, fleet, kind, key, value):
+    """A thread or a file went to this Fleet, as it is now (value: its hash)."""
+    db.execute('INSERT OR REPLACE INTO share_out(fleet,kind,key,hash,at) VALUES(?,?,?,?,?)', (fleet, kind, key, value, now()))
+
+
 def went_records(db, fleet, hashes, encoded=False):
     """share_out's records for a Fleet: {rid: hash} of what its Machines have of this one's now (only what changed)."""
     values = hashes if encoded else json.dumps(hashes)
@@ -2299,14 +2304,13 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                     behind.went(tag)
                 budget -= used + 1
                 with self.connect() as db:
-                    db.execute('INSERT OR REPLACE INTO share_out(fleet,kind,key,hash,at) VALUES(?,?,?,?,?)',
-                               (fleet, 'thread', tag, ('-' if missing else '') + thread_hashes[tag], now()))
+                    went_item(db, fleet, 'thread', tag, ('-' if missing else '') + thread_hashes[tag])
         except Exception as error:  # noqa: BLE001 - the Network's own limit, or away: what went is kept, the rest next round
             complete = False
             LOG.info('shared graph threads paused fleet=%s error=%s', fleet, type(error).__name__)
         with self.connect() as db:
-            sent = {r['key'] for r in db.execute("SELECT key FROM share_out WHERE fleet=? AND kind='thread'", (fleet,))}
-        stats['waiting'] = sum(1 for t in threads if t not in sent)
+            there = {r['key'] for r in db.execute("SELECT key FROM share_out WHERE fleet=? AND kind='thread'", (fleet,))}
+        stats['waiting'] = sum(1 for t in threads if t not in there)
         stats.update(behind.save(bodies))
         self.set_meta('graph_week:' + fleet, {**stats, 'at': now()})
         if complete and keep:

@@ -157,7 +157,7 @@ def with_files(box, group, me, to, tag, body, sources, before, budget, mark=None
                 box._put(group, me, 'file', {'name': entry['name'], 'mime': entry['mime'], 'data': nc.b64(data)}, to, tag=ftag, **(extra or {}))
                 used += 1
                 with box.connect() as db:
-                    db.execute('INSERT OR REPLACE INTO share_out(fleet,kind,key,hash,at) VALUES(?,?,?,?,?)', (group['id'], 'file', ftag, mark or tag, sg.now()))
+                    sg.went_item(db, group['id'], 'file', ftag, mark or tag)
                 before[('file', ftag)] = mark or tag  # a second try in this round doesn't send it again
                 entry['size'] = len(data)
             out.append({**entry, 'file': ftag})

@@ -120,7 +120,7 @@ class Parts(base.SharedGraph):
         _apply had these rules for records (copied from that release, without what is only storage)."""
         group, seqs = self.mem._group(FLEET), []
         keys = self.mem._public(group, 'own1')
-        for item in items:
+        for item in (i for i in items if i['header']['from'] == 'own1'):
             header, body, _ = sg.open_blob(item, self.mem._private(), 'mem3', keys, keys['sign'])
             seq, kept = int(header['seq']), [r for r in (body or {}).get('records') or [] if sg.HEX.fullmatch(str(r.get('r')))][:3000]
             if header['kind'] == 'snapshot':
