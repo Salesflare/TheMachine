@@ -59,6 +59,8 @@ class ScriptedRelay:
                         'job_id': job[0] if job else '', 'outcome': 'needs_you', 'needs': 'read this', 'note_kind': 'continue', 'body': 'Made up result ' + relay.label})}
                     item = {'type': 'function_call', 'id': f'fc_{len(relay.calls)}', 'call_id': f'call_{len(relay.calls)}', 'status': 'completed', 'name': 'assistant_signals',
                             'arguments': json.dumps({'action': 'status' if done == 0 else 'prepare', 'args': args})}
+                    if 'dispatch_action' in relay.calls[-1]['names']:  # behind OpenClaw's tool search
+                        item.update(name='dispatch_action', arguments=json.dumps({'id': 'assistant_signals', 'args': json.loads(item['arguments'])}))
                 else:
                     item = {'type': 'message', 'id': f'msg_{len(relay.calls)}', 'status': 'completed', 'role': 'assistant', 'content': [{'type': 'output_text', 'text': 'Saved.', 'annotations': []}]}
                 answer = {'id': f'resp_{len(relay.calls)}', 'object': 'response', 'created_at': 1, 'model': body['model'], 'output': [], 'status': 'in_progress'}
@@ -96,7 +98,7 @@ class CompareTest(unittest.TestCase):
             rows = json.loads(out.read_text()) if out.exists() else []
         print(f'\nok {name} {more}: ' + ran.stdout.strip().replace('\n', '\nok   '))
         for call in relay.calls:
-            print('ok   call', {k: v for k, v in call.items() if k != 'at'})
+            print('ok   call', {k: v for k, v in call.items() if k not in ('at', 'names')}, len(call['names']), 'tools')
         self.assertEqual(len(rows), 2, told)
         for row in rows:
             for result in row['results']:

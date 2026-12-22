@@ -6,7 +6,8 @@ steps (App.preparation_step and preparation_gateway), so only what runs the agen
 - own: our engine (engine/, Rust, built: --engine) with the app's half in this process (`own_loop` on).
 - pi: the same app half and line protocol, with pi's engine in one long-lived host (pi/) instead of ours.
 - openclaw: a real Gateway with our plugin, started once and kept, reached through helpers/ as the app does. Its tools are
-  limited to assistant_signals, the one tool every side has.
+  limited to assistant_signals, the one tool every side has, given to the model as it is (tools.toolSearch off). --tools full is
+  what hosted Machines have: every tool, most of them behind OpenClaw's own tool search.
 
 Start it with a faked clock (Thursday 2026-12-10, 10:00 in Ghent: start.sh) so messages, app and Gateway agree on today."""
 import argparse
@@ -60,7 +61,7 @@ def openclaw_json(a, work):
         'plugins': {'entries': {'personal-assistant-bridge': {'enabled': True, 'hooks': {'allowConversationAccess': True}}, 'skill-workshop': {'config': {'autonomous': {'mode': 'off'}}}},
                     'load': {'paths': [str(ROOT / 'openclaw-plugin')]}},
         'gateway': {'mode': 'local', 'port': a.port, 'bind': 'loopback', 'auth': {'mode': 'token', 'token': TOKEN}}, 'browser': {'enabled': False},
-        'tools': {'allow': ['assistant_signals']} if a.tools == 'same' else {'profile': 'full'}, 'memory': {'search': {'provider': 'none'}}, 'update': {'checkOnStart': False},
+        'tools': {'allow': ['assistant_signals'], 'toolSearch': False} if a.tools == 'same' else {'profile': 'full'}, 'memory': {'search': {'provider': 'none'}}, 'update': {'checkOnStart': False},
         'secrets': {'providers': {'tm-included': {'source': 'file', 'path': str(key), 'mode': 'singleValue'}}},
         'models': {'providers': {'included': provider}}}, indent=1))
     return folder / 'openclaw.json'
@@ -161,7 +162,7 @@ def run_case(A, a, case, work, service, roots, engine):
         (work / 'workspace' / 'USER.md').write_text((Path(folder) / 'USER.md').read_text())
         app.config.update(openclaw_workspace=str(work / 'workspace'), one_turn_replies=False, own_loop=a.arm != 'openclaw', openclaw_config=str(work / '.openclaw/openclaw.json'),
                           openclaw_package_dir=a.openclaw, node=a.node, port=service.port, credentials={'api-token': str(work / 'api-token')}, app_dir=str(ROOT))
-        app.status_helper = True
+        app.status_helper = a.arm == 'openclaw'  # the kept Node helper is for asking the Gateway
         if engine:
             from machine.engine.runner import Runner
             app._own_loop = Runner(app, engine)
