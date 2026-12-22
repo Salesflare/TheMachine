@@ -5,34 +5,35 @@ summary: Eine Quelle zeigt **Braucht deine Hilfe** an oder liefert nichts mehr. 
 covers:
 code: onboarding.py, dashboard.html, assistant.py
 order: 1
-translated: 8ebecc90a678034d
+translated: cab0fbfc3fefde71
 ---
 ## Status prüfen
 
-Öffne **Verbindungen**. Bei jeder Quelle steht, wie es um sie steht:
+Öffne **Verbindungen**. Bei jeder Quelle siehst du, wie es läuft:
 
-- **Verbindet sich automatisch neu**: eine kurze Unterbrechung. Die Quelle versucht es von selbst erneut.
+- **Verbindet sich automatisch neu**: eine kurze Störung. Die Quelle versucht es von selbst noch einmal.
 - **Wartet auf die erste Synchronisierung**: gerade verbunden. Warte ein paar Minuten.
 - **Liest wieder um** 07:00: X und LinkedIn lesen nur tagsüber. Du musst nichts tun.
-- **Noch nicht eingerichtet**: Hier hat sich noch niemand dafür angemeldet. Wähle **Verbinden**. Die Quelle startet innerhalb einer Minute.
+- **Noch nicht eingerichtet**: Hier hat sich noch niemand dafür angemeldet. Wähle **Verbinden**. Innerhalb einer Minute geht es los.
 - **Braucht deine Hilfe**: Öffne **Details**. Dort steht, was schiefgelaufen ist und was du tun kannst.
-- **Handy getrennt**: Dein Android-Handy erreicht deine Machine nicht. Öffne darauf die OpenClaw-App.
+- **Von deiner Organisation blockiert**: Die Microsoft-Regeln deines Unternehmens halten The Machine draußen. Frag deine Admins. Siehe [Wenn deine Organisation den Zugriff blockiert](microsoft.md#if-your-organization-blocks-it).
+- **Handy getrennt**: Dein Android-Handy erreicht deine Machine nicht. Öffne die OpenClaw-App auf deinem Handy.
 
-Eine Quelle, die länger als gewöhnlich nichts liefert, zeigt **Wartet auf eine neue Synchronisierung** an. Der Hinweis verschwindet von selbst, sobald eine Synchronisierung klappt.
+Wenn eine Quelle länger als gewöhnlich nichts liefert, zeigt sie **Wartet auf eine neue Synchronisierung** an. Der Hinweis verschwindet von selbst, sobald eine Synchronisierung durchläuft.
 
 Die Zahl bei **Verbindungen** zählt nur Quellen, die deine Hilfe brauchen.
 
 ## Häufige Lösungen
 
-- „Melde dich wieder bei Google an“ (oder Microsoft): Mit **Neu verbinden** werden alle Quellen dieses Kontos wiederhergestellt, zum Beispiel Gmail und Kalender.
-- „Du musst dich wieder anmelden“: Wähle **Neu verbinden** und melde dich an.
-- „Benötigt ein Programm, das nicht auf diesem Computer ist“: Führe den Befehl auf der zugehörigen Karte in einem Terminal auf diesem Computer aus. Dort steht, was du installieren musst, oder es wird ein verschobenes Programm gefunden.
-- Microsoft richtet den Zugriff noch ein: Es versucht es von selbst erneut.
-- „Microsoft To Do erneut verbinden“ (oder eine andere Quelle): Wähle **Neu verbinden** und melde dich an.
-- „Anfrage abgelehnt“, „Konnte nicht lesen“ oder „Konnte keine Verbindung herstellen“: Es wird von selbst erneut versucht. Wenn die Meldung weiterhin erscheint, sende unter **Hilfe** über **Fehler melden** einen Bericht.
-- Slack oder Zoom: Wähle **Neu verbinden**. Bei einer älteren Verbindung wähle **Mit Slack anmelden** oder **Mit Zoom anmelden** und verwende dasselbe Konto.
-- Android: Öffne die OpenClaw-App auf dem Handy und erlaube den Zugriff auf Benachrichtigungen.
+- „Melde dich wieder bei Google an“ (oder Microsoft): Einmal „**Neu verbinden**“ stellt alle Quellen dieses Kontos wieder her, zum Beispiel Gmail und Calendar.
+- „Du musst dich erneut anmelden“: Wähle „**Neu verbinden**“ und melde dich an.
+- „Ein Programm, das auf diesem Computer fehlt, wird benötigt“: Führe den Befehl auf der zugehörigen Karte in einem Terminal auf diesem Computer aus. Dort steht, was du installieren musst, oder es wird ein verschobenes Programm gefunden.
+- Microsoft richtet den Zugriff noch ein: Es wird automatisch erneut versucht.
+- „Microsoft To Do erneut verbinden“ (oder eine andere Quelle): Wähle „**Neu verbinden**“ und melde dich an.
+- „Anfrage abgelehnt“, „Konnte nicht lesen“ oder „Verbindung fehlgeschlagen“: Es wird automatisch erneut versucht. Wenn die Meldung weiterhin erscheint, sende über „**Hilfe**“ und „**Fehler melden**“ einen Bericht.
+- Slack oder Zoom: Wähle „**Neu verbinden**“. Bei einer älteren Verbindung wähle „**Mit Slack anmelden**“ oder „**Mit Zoom anmelden**“ und verwende dasselbe Konto.
+- Android: Öffne die OpenClaw-App auf deinem Handy und erlaube ihr den Zugriff auf Benachrichtigungen.
 
-Auf deinem eigenen Computer prüft `assistant doctor` jede Quelle und erklärt, wie du die einzelnen Probleme behebst.
+Auf deinem eigenen Computer prüft `assistant doctor` alle Quellen und erklärt, wie du jedes Problem behebst.
 
-Kommst du trotzdem nicht weiter? Sieh dir [Support kontaktieren](get-support.md) an.
+Kommst du nicht weiter? Siehe [Support kontaktieren](get-support.md).
