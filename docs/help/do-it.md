@@ -66,6 +66,7 @@ It can send an email, a Slack direct message, or a WhatsApp, Telegram, LinkedIn 
 - Someone asked you for information or files? It drafts the answer with what it found and asks you only for the rest.
 - Missing something only you have? It asks you for it and drafts only what can go without it, like a reply confirming a date. It doesn't draft a reply that only says it's coming.
 - **Try again** runs it once more. **Ask for changes** asks for something else. On a stuck to-do, **Try again** leads, and **Details** shows what it tried.
+- **This is taking longer than usual. Trying once more.** means the first try ran out of time. The second goes on from what the first found. If that doesn't finish either, the to-do says so and waits for you.
 - Stuck because the run itself failed? After your Machine updates, it tries that to-do once more by itself.
 - It retries a failed run at most twice by itself. After that it waits for something new, like a new message or your words in its chat, or for **Try again**.
 - If the AI service is overloaded or briefly stops responding, the to-do says so and carries on with a working fallback you configured. Without one, it tries again within seconds, then at longer intervals for up to six hours without using its usual retries. If it still can't carry on, use **Try again**.

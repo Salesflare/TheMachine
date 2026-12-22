@@ -1044,6 +1044,7 @@ class ViewsStore(ConversationStore):
             wait=preparation_state.provider_wait_note(job['status'],job['error'],job['provider_wait']) if job else None
             if job: suggestion.update(preparation_status=job['status'],preparation_reason=job['reason'],preparation_error=job['error'],
                                       preparation_details=job['details'],preparation_started_at=job['started_at'],preparation_retried=job['auto_retries']>0,
+                                      preparation_ran_long=job['status'] in ('queued','starting','running') and preparation_state.ran_long(db,job),
                                       preparation_questions=blocker_questions(job.get('questions')) if asks else [],
                                       preparation_no_questions=asks and job.get('questions')=='[]',
                                       preparation_cause=job.get('cause'),preparation_signed_in=str(job['decision_id']).startswith('signed-in:'),

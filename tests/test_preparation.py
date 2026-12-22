@@ -573,6 +573,28 @@ class Preparation(unittest.TestCase):
         self.app.preparation_step(lambda req:(calls.append(req) or {'status':'admitted'}))
         self.assertEqual(calls[0]['job_id'],first)
 
+    def test_the_second_try_of_a_run_that_ran_too_long_says_so(self):
+        self.accept();first=self.job();sent=[]
+        def view():
+            return next(x for x in self.store.snapshot([])['suggestions'] if x['id']==first['suggestion_id'])
+        def step(*answers):
+            answers=list(answers)
+            def runner(request):
+                sent.append(request);return {'run_id':request['job_id'],**answers.pop(0)}
+            with self.store.connect() as db:db.execute('UPDATE preparations SET retry_at=NULL')
+            self.app.preparation_step(runner)
+        step({'status':'admitted'});self.assertFalse(view()['preparation_ran_long'])
+        self.assertNotIn(machine_app_preparation.RAN_LONG,sent[-1]['message'])
+        with self.store.connect() as db:queued=db.execute('SELECT count(*) FROM deliveries').fetchone()[0],db.execute('SELECT count(*) FROM suggestions').fetchone()[0]
+        step({'status':'error','error':'runtime_timeout','error_phase':'runtime'})  # as OpenClaw 2026.11.10 ends one at its limit
+        self.assertEqual((self.job()['status'],self.job()['error']),('queued','ai_run_timed_out'));self.assertTrue(view()['preparation_ran_long'])
+        with self.store.connect() as db:  # said on the to-do only: no new one, nothing to notify
+            self.assertEqual((db.execute('SELECT count(*) FROM deliveries').fetchone()[0],db.execute('SELECT count(*) FROM suggestions').fetchone()[0]),queued)
+        step({'status':'admitted'});self.assertEqual(self.job()['status'],'running')
+        self.assertIn(machine_app_preparation.RAN_LONG,sent[-1]['message']);self.assertTrue(view()['preparation_ran_long'])
+        step({'status':'timed_out','error':'runtime_timeout','error_phase':'runtime'})
+        self.assertEqual(self.job()['status'],'blocked');self.assertFalse(view()['preparation_ran_long'])  # no third try: its reason says it
+
     def test_a_retried_start_resends_the_same_message_under_its_key(self):
         # 2026-11-09 (OpenClaw 2026.11.2): after a Gateway restart a to-do sat 44 minutes in starting. Each retry built its
         # message again (new agent work lines), and the Gateway refuses its run id with other content for good.
@@ -594,7 +616,7 @@ class Preparation(unittest.TestCase):
                 db.execute('UPDATE preparations SET retry_at=NULL')
                 self.assertIsNone(db.execute('SELECT 1 FROM gateway_starts WHERE job_id=?',(first,)).fetchone())
             self.app.preparation_step(self.app.preparation_gateway)
-        self.assertEqual(sent[2]['job_id'],job['job_id']);self.assertIn('Agent work: three.',sent[2]['message'])
+        self.assertEqual(sent[2]['job_id'],job['job_id']);self.assertIn('Agent work: two.',sent[2]['message'])  # the resend put none together
         self.assertEqual(self.job()['status'],'running')
         with self.store.connect() as db:self.assertEqual(db.execute('SELECT count(*) FROM gateway_starts').fetchone()[0],0)  # admitted: not kept
 

@@ -179,6 +179,25 @@ def same_start(db, request, stamp, usable=lambda kept: True):
     return request
 
 
+def kept_start(db, request):
+    """The start already sent under this run id, waiting to be sent again (same_start), or None. Its message is the one
+    that goes whatever a new one would say, so none is put together: 15 to 30 seconds of reading each time, every minute
+    while the Gateway is down. Work prepared ahead is put together again: it makes way for the owner's then."""
+    row = db.execute('SELECT request FROM gateway_starts WHERE job_id=?', (request['job_id'],)).fetchone()
+    kept = json.loads(row[0]) if row else {}
+    return kept if (kept.get('message') and kept.get('action') == 'start' and not kept.get('background')
+                    and kept.get('session_job_id') == request['session_job_id']) else None
+
+
+def ran_long(db, job):
+    """Whether this is the automatic second try of a run that was stopped at its time limit."""
+    if not job['auto_retries']:
+        return False
+    last = db.execute('SELECT status FROM preparation_runs WHERE suggestion_id=? AND job_id!=? ORDER BY rowid DESC LIMIT 1',
+                      (job['suggestion_id'], job['job_id'])).fetchone()
+    return bool(last) and last['status'] == 'timed_out'
+
+
 def start_settled(db, job_id):
     db.execute('DELETE FROM gateway_starts WHERE job_id=?', (job_id,))
 
