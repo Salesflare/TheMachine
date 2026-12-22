@@ -43,7 +43,7 @@ const frDraft=s=>taskActions(s).find(a=>DRAFT_KINDS.includes(a.kind)&&draftText(
 // The project's name without the board's in front (follow_ups.short_name): the title names the board already
 const frName=f=>f.name||f.project;
 // A tap on a group's Review opens it at once when its part is in, else once it is.
-document.addEventListener('click',e=>{const b=e.target.closest?.('[data-fu-review]');if(!b)return;e.preventDefault();e.stopPropagation();const g=b.dataset.fuReview;lazyRun('followups',()=>frOpen(g))},true);
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-fu-review]');if(!b)return;e.preventDefault();e.stopPropagation();const g=b.dataset.fuReview;lazyOpen('followups',()=>frOpen(g))},true);
 document.addEventListener('click',e=>{const w=e.target.closest?.('[data-fu-card]');if(w){e.preventDefault();e.stopPropagation();fuShow(w.dataset.fuCard);return}});
 // A board's follow-ups still being written: back to the to-do list, at their to-do
 function fuShow(g){if(chatId)location.hash='';document.querySelector('nav [data-tab="inbox"]')?.click();folded.delete('foryou');render();

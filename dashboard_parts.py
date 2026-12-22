@@ -41,6 +41,7 @@ KINDS = ('js', 'css', 'html')
 LAZY = {
     'newtodo': ('new-todo-dialog.js', 'shell-speed.js'),  # shell-speed.js: first in line, so it runs soon after the page is quiet
     'palette': ('shell-palette.js',),
+    'palacts': ('shell-palette-actions.js',),  # the palette's actions without a key; loaded with it (lazyPeer)
     'snooze': ('todos-snooze.js',),
     'compose': ('todos-send.js', 'todos-compose.js'),
     'kept': ('todos-kept.css', 'todos-kept.js'),

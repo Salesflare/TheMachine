@@ -1,5 +1,5 @@
 // Where a script of the dashboard uses a name that only a part loaded later has (dashboard_parts.LAZY): read before that
-// part is in, it throws. A use is safe when the code itself makes sure: it runs in lazyRun('<part>', …) or
+// part is in, it throws. A use is safe when the code itself makes sure: it runs in lazyRun('<part>', …), lazyOpen('<part>', …) or
 // lazyPart('<part>').then(…), after lazyPart('<part>') in the same function, or where a condition asks lazyIn('<part>')
 // (also through a name that holds it), typeof <name> or self.<name>. Any other needs its part in dashboard_parts.LAZY_WITH.
 // The parser is the one inside Node (--expose-internals, see test_lazy_names.mjs), so there is nothing to install.
@@ -48,7 +48,7 @@ export function lazyNames(first,lazy){
   const safe=(id,part,up)=>up.some((n,i)=>{
     const next=up[i+1]||id;
     // inside a function handed to lazyRun or .then: a bare name there (lazyRun('b',bGo)) is read before the call
-    if(calls(n,'lazyRun',part)&&isFn(next)&&n.arguments.includes(next))return true;
+    if((calls(n,'lazyRun',part)||calls(n,'lazyOpen',part))&&isFn(next)&&n.arguments.includes(next))return true;
     if(n.type==='CallExpression'&&n.callee.type==='MemberExpression'&&calls(n.callee.object,'lazyPart',part)&&isFn(next)&&n.arguments.includes(next))return true;
     // a condition asked before this is reached: the name is not in the condition's own first part
     const test=n.type==='LogicalExpression'?n.left:n.type==='IfStatement'||n.type==='ConditionalExpression'?n.test:null;

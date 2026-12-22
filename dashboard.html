@@ -30,10 +30,9 @@ if(window.crypto?.getRandomValues)def(crypto,'randomUUID',()=>{const b=crypto.ge
 (()=>{const root=document.documentElement,sys=matchMedia('(prefers-color-scheme: light)');
 const saved=()=>{const c=document.cookie.match(/(?:^|;\s*)theme=(light|dark)(?:;|$)/);if(c)return c[1];const l=localStorage.getItem('theme');return l==='light'||l==='dark'?l:'auto'};
 // On Omarchy, the dashboard follows the computer's Omarchy theme instead (settings-omarchy.js; on by default
-// there): its mode and colors from the copy kept here, so the first paint has them.
+// there), from the copy kept here for the first paint.
 const omarchy=()=>{try{const p=['1','auto'].includes(localStorage.getItem('omarchy-theme'))&&JSON.parse(localStorage.getItem('omarchy-palette'));return p&&p.colors?p:null}catch{return null}};
-// The theme's colors onto the dashboard's tokens (base-tokens.css), in the style of the page itself; null takes them off.
-// Colors are #rrggbb only (machine/omarchy.py); light themes get near-white cards, as our own light mode.
+// The theme's colors (#rrggbb only, machine/omarchy.py) onto our tokens (base-tokens.css); null takes them off.
 let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted)s.removeProperty(n);painted=[];delete root.dataset.omarchy;if(!o)return;
  const c=o.colors,fg=c.foreground,bg=c.background,mix=(a,p,b='transparent')=>`color-mix(in srgb,${a} ${p}%,${b})`,
   surface=o.mode==='light'?mix('#fff',60,bg):mix(fg,5,bg),raised=o.mode==='light'?mix('#fff',80,bg):mix(fg,9,bg),sunken=c.dark_background||mix(fg,3,bg),
@@ -429,6 +428,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/todos-rows.js*/
 /*@include dashboard/shell-keys.js*/
 /*@include dashboard/shell-palette.js*/
+/*@include dashboard/shell-palette-actions.js*/
 /*@include dashboard/help-panel.js*/
 /*@include dashboard/settings-support.js*/
 /*@include dashboard/settings-activity.js*/

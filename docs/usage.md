@@ -381,7 +381,7 @@ Everything on the dashboard can be reached from the keyboard. Keys never fire wh
 
 Nothing that sends, approves or posts runs from a key or straight from the palette. Review the email… only opens the Send dialog, and Hand to Codex… only opens the brief, where you read it and confirm.
 
-For developers: a feature adds its own entries with `actionAdd({id, group, label, keywords, keys, run, when})` (`dashboard/shell-keys.js`), and the palette, the keys and the ? sheet all pick them up.
+For developers: a feature adds its own entries with `actionAdd({id, group, label, keywords, keys, run, when})` (`dashboard/shell-keys.js`; one without a key goes in `dashboard/shell-palette-actions.js`, which loads with the palette), and the palette, the keys and the ? sheet all pick them up.
 
 ## Do it
 

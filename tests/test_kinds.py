@@ -100,7 +100,7 @@ KIND_LISTS = {
     'dashboard/graph-tabs.js': 1,
     'dashboard/learning-missed.js': 1,
     'dashboard/new-todo-dialog.js': 1,
-    'dashboard/shell-keys.js': 1,
+    'dashboard/shell-palette-actions.js': 1,
     'dashboard/todos-cards.js': 1,
     'dashboard/todos-logos.js': 1,
 }

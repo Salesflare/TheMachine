@@ -67,4 +67,4 @@ function limitNote(m,bare){if(!m?.limit_reached)return '';const a=bare?'':resetA
 // A hosted Machine (it has an account): Report a bug (help-panel.js) and Support access (settings-support.js) go through its account
 const bugHosted=()=>!!state.manage_url;
 // Help before its part is in (dashboard_parts.LAZY): it loads, then opens; help-panel.js sets its own click once there
-$('#open-help').onclick=()=>lazyRun('help',()=>helpOpen());
+$('#open-help').onclick=()=>lazyOpen('help',()=>helpOpen());
