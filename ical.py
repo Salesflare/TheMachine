@@ -422,15 +422,11 @@ def _base(event, zones, default, owner):
         if params.get('CUTYPE', '').upper() in ('ROOM', 'RESOURCE'):
             person['resource'] = True
         attendees.append(person)
-    updated = None
-    for name in ('LAST-MODIFIED', 'DTSTAMP'):
-        try:
-            stamp = parse_when({}, prop(event, name)[1], zones, dt.timezone.utc) if prop(event, name)[1] else None
-        except ValueError:
-            stamp = None
-        if isinstance(stamp, dt.datetime):
-            updated = stamp.astimezone(dt.timezone.utc).isoformat()
-            break
+    try:  # never DTSTAMP: on a published feed it is when the feed was downloaded
+        stamp = parse_when({}, prop(event, 'LAST-MODIFIED')[1], zones, dt.timezone.utc) if prop(event, 'LAST-MODIFIED')[1] else None
+    except ValueError:
+        stamp = None
+    updated = stamp.astimezone(dt.timezone.utc).isoformat() if isinstance(stamp, dt.datetime) else None
     try:
         created = parse_when({}, prop(event, 'CREATED')[1], zones, dt.timezone.utc) if prop(event, 'CREATED')[1] else None
     except ValueError:
@@ -485,7 +481,7 @@ def window_items(texts, time_min, time_max, owner=(), default_zone=None, scope='
         zones = own_zones(root)
         calendar_zone = zone_named(text_of(next(walk(root, 'VCALENDAR'), root), 'X-WR-TIMEZONE'), zones) or default
         for event in walk(root, 'VEVENT'):
-            uid = text_of(event, 'UID') or hashlib.sha256(repr(event['props'][:6]).encode()).hexdigest()
+            uid = text_of(event, 'UID') or hashlib.sha256(repr([p for p in event['props'][:6] if p[0] != 'DTSTAMP']).encode()).hexdigest()
             try:
                 recurrence = prop(event, 'RECURRENCE-ID')
                 if recurrence[1]:
