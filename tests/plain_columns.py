@@ -20,7 +20,7 @@ CODE_NAME = re.compile(
 # preparation_runs.explanation is a JSON pointer: a choice code, a source kind and id, an excerpt offset and length, the
 # area, and SHA-256 digests of the source and the saved result; never the quoted words (machine/store/card_explanations.py).
 CODES = '''
-action_jobs.whatsapp_ack tool_servers.scope
+recall_files.stamp action_jobs.whatsapp_ack tool_servers.scope
 attachment_files.digest attachment_scan.name ai_questions.read_from experiments.digest
 activity_accounts.service activity_seen.ref outcomes.certainty agent_jobs.outcome ai_activity.outcome ai_activity.args ai_ledger.outcome
 agent_key_pins.slot agent_key_pins.fingerprint ai_clients.auth_method ai_codes.challenge ai_codes.chosen ai_connections.level ai_connections.area

@@ -49,11 +49,11 @@ SCHEMA = (
     "DELETE FROM recall_passages WHERE source='file' AND ref=old.id; END",
     'CREATE TRIGGER IF NOT EXISTS recall_turn_gone AFTER DELETE ON run_turns BEGIN '
     "DELETE FROM recall_passages WHERE source='turn' AND ref=old.id; END",
-    'CREATE TRIGGER IF NOT EXISTS recall_turn_changed AFTER UPDATE OF text ON run_turns WHEN new.text IS NOT old.text BEGIN '
+    'CREATE TRIGGER IF NOT EXISTS recall_turn_changed AFTER UPDATE OF text ON run_turns BEGIN '
     "DELETE FROM recall_passages WHERE source='turn' AND ref=old.id; END",
     'CREATE TRIGGER IF NOT EXISTS recall_talk_gone AFTER DELETE ON talk_lines BEGIN '
     "DELETE FROM recall_passages WHERE source='talk' AND ref=old.id; END",
-    'CREATE TRIGGER IF NOT EXISTS recall_talk_changed AFTER UPDATE OF text ON talk_lines WHEN new.text IS NOT old.text BEGIN '
+    'CREATE TRIGGER IF NOT EXISTS recall_talk_changed AFTER UPDATE OF text ON talk_lines BEGIN '
     "DELETE FROM recall_passages WHERE source='talk' AND ref=old.id; END",
 )
 
