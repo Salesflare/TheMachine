@@ -5,7 +5,9 @@ pressed meanwhile (presses_shown). A database that stays locked never fails a pr
 restart cut off is carried out at the next start (its decision_id makes a second time count once). One that is refused
 after it was answered is told on the page that made it (`press_failed`).
 
-A note holds what the page sent, sealed with the message key when messages are, and is deleted once the press is in."""
+A note holds what the page sent, sealed with the message key when messages are, and is deleted once the press is in. It
+belongs to the disk it was written on: exports and the built-in backup leave the folder out (inventory.DATA_STAYS), and
+one that came back any other way (a hosted Machine's restore copies the whole home) is dropped, never carried out."""
 import collections
 import contextvars
 import datetime as dt
@@ -23,6 +25,7 @@ from timeutil import now
 
 ANSWER_SECONDS = 0.7
 KEEP_NOTES = 24 * 3600   # seconds a note a restart left is still carried out: an older press is no longer meant
+COPIED_SECONDS = 60      # a note's file changed this long after it was written: a copy put back, not the note itself
 RETRY_SECONDS = 0.5
 SHOWN = {'accept': 'accepted', 'complete': 'completed', 'reject': 'rejected', 'snooze': 'snoozed'}
 
@@ -107,7 +110,7 @@ class PressesApp:
     def _note_press(self, entry):
         """The press on disk before anything waits for the database. A note that can't be written (a full disk) leaves it
         to this process."""
-        data = json.dumps({'args': entry.args, 'agent': entry.agent, 'at': now()}, ensure_ascii=False).encode()
+        data = json.dumps({'args': entry.args, 'agent': entry.agent, 'at': time.time()}, ensure_ascii=False).encode()
         try:
             folder = self._press_dir()
             folder.mkdir(mode=0o700, exist_ok=True)
@@ -135,8 +138,8 @@ class PressesApp:
             try:
                 data = path.read_bytes()
                 kept = json.loads(self.store.sealer.open_bytes(data) if self.store.sealer else data)
-                age = (dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(kept['at'])).total_seconds()
-                if path.suffix or age > KEEP_NOTES:
+                # the time the disk took the file as it is (ctime) is the one thing a copy or a restore can't carry along
+                if path.suffix or time.time() - kept['at'] > KEEP_NOTES or path.stat().st_ctime - kept['at'] > COPIED_SECONDS:
                     raise ValueError
             except (OSError, ValueError, KeyError, TypeError) as error:
                 LOG.warning('press note dropped error=%s', type(error).__name__)

@@ -1,17 +1,26 @@
 """A press on a to-do answers within a second whatever the database is doing, and is never lost (machine/app/presses.py)."""
+import json
 import os
 from pathlib import Path
+import shutil
 import sqlite3
 import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 import message_seal
+import moving
 import machine.main as machine_main
 from machine.app import presses
 from machine.owner_error import OwnerError
 import timeutil
+import work_removal
+
+
+def note_age(kept, path):
+    return path.stat().st_ctime - kept['at']
 
 
 class Presses(unittest.TestCase):
@@ -112,9 +121,32 @@ class Presses(unittest.TestCase):
         folder = self.path.parent / 'presses'
         folder.mkdir()
         (folder / '1').write_bytes(b'not a note')
-        (folder / '2').write_text('{"args": {}, "at": "2020-01-01T00:00:00+00:00"}')
+        (folder / '2').write_text('{"args": {}, "at": 1577836800}')
         self.app.presses_resume()
         self.assertEqual((self.notes(), self.status()), ([], 'pending'))
+
+    def test_a_restored_note_is_never_carried_out(self):
+        self.app._note_press(presses.Press(self.args(), None))
+        note = self.notes()[0]
+        kept = json.loads(note.read_bytes())
+        shutil.copy2(note, note.with_name('restored'))  # a copy keeps the times a program can set, never its ctime
+        note.unlink()
+        with patch.object(presses, 'COPIED_SECONDS', note_age(kept, self.notes()[0]) - 0.001):
+            self.app.presses_resume()
+        self.assertEqual((self.notes(), self.status()), ([], 'pending'))
+
+    def test_an_export_or_backup_leaves_the_notes_out(self):
+        config = self.path.parent / 'config.json'
+        config.write_text(json.dumps({'database': str(self.path), 'accounts': []}))
+        self.app._note_press(presses.Press(self.args(), None))
+        names = [name for _, _, name in moving.plan(config, workspace=self.path.parent / 'none', openclaw_home=self.path.parent / 'none')]
+        self.assertIn('data/events.sqlite', names)
+        self.assertEqual([n for n in names if 'presses' in n], [])
+
+    def test_removing_a_fleets_data_takes_the_notes(self):
+        self.app._note_press(presses.Press(self.args(), None))
+        work_removal._drop_files({'database': str(self.path)}, {}, ())
+        self.assertEqual(self.notes(), [])
 
     def test_a_note_is_private_and_sealed_when_messages_are(self):
         self.store.sealer = message_seal.Sealer(os.urandom(32))

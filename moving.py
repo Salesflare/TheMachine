@@ -251,7 +251,7 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
     hosted = {Path(p).expanduser().resolve() for name, p in (config.get('credentials') or {}).items() if name in HOSTED_ONLY}
     items = [('file', config_path, 'config/config.json')]
     main = Path(config.get('database') or data / 'events.sqlite').expanduser()
-    for path, relative in _files(data, left_out=left_out, live=main):
+    for path, relative in _files(data, inventory.DATA_STAYS, left_out=left_out, live=main):
         resolved = path.resolve()
         # the message key sealed with the recovery key opens nothing after an import (it seals with a key of its own):
         # the built-in backup carries it apart (backup.py)
@@ -1315,6 +1315,8 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
         elif own and data.is_dir():  # a clean install's few files
             shutil.copytree(data, before, symlinks=True)
         data.mkdir(mode=0o700, parents=True, exist_ok=True)
+        for name in inventory.DATA_STAYS:  # what waited here was for the database this import replaces
+            portable.shred_tree(data / name)
         try:
             if fresh:  # after the copy it is taken back from
                 _install_key(config, key)

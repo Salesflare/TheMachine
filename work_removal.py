@@ -234,6 +234,8 @@ def _drop_files(config, dropped, jobs):
     backup takes them. A photo or chat file a crash leaves behind is a stray their own sweep removes
     (portable.drop_strays)."""
     import mail_attachments  # noqa: PLC0415
+    if config.get('database'):  # a press noted on one of them (machine/app/presses.py): one still going in needs no note
+        portable.shred_tree(Path(config['database']).expanduser().parent / 'presses')
     folders = _file_folders()
     for table, keys in dropped.items():
         _, folder, name_of = folders[table]

@@ -653,6 +653,10 @@ DATA_FILES = {
     'integrations': 'settings', 'connectors': 'settings', 'git': 'settings', 'model-discovery.json': 'settings',
 }
 
+# In the data folder and never moved, backed up or restored: presses on their way into the database (machine/app/presses.py),
+# there for seconds. One in a copy would act on to-dos as they were.
+DATA_STAYS = {'presses'}
+
 # Under the home folder, outside the data folder: (path relative to home, part, what it is). Files there move along
 # and come back to the same place; OpenClaw's databases are merged with the new install's sign-ins (moving.py).
 HOME_AREAS = [
