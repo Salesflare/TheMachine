@@ -87,7 +87,9 @@ class Servers(Case):
             self.assertTrue(json.loads(said)['error'], said)
             self.assertNotIn('Made', said)
         self.assertIn('exact name', self.do('tool_call', name='assistant_signals', arguments={'action': 'status'}))  # only a server's tool can be named so
-        self.assertIn('exact name', tools.call(self.run_, 'c1', 'tool_call', json.dumps({'name': 'tracker__create_issue', 'arguments': {}})))  # and never past the gate
+        self.asked.clear()
+        tools.call(self.run_, 'c1', 'tool_call', json.dumps({'name': 'tracker__create_issue', 'arguments': {}}))
+        self.assertEqual(('preparation_tool_intent', 'tracker__create_issue'), (self.asked[0][0], self.asked[0][1]['tool']))  # however it comes, the gate gets its own name
 
     def test_nothing_starts_until_a_run_needs_it_and_then_all_runs_share_it(self):
         self.servers(tracker=self.program(), other=self.program())
