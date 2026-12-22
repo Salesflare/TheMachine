@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +60,7 @@ import com.google.android.horologist.compose.layout.ScalingLazyColumn
 import com.google.android.horologist.compose.layout.ScalingLazyColumnDefaults
 import com.google.android.horologist.compose.layout.rememberResponsiveColumnState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /**
  * An action button's icon and label, centered together: a button at the bottom of a round screen loses its corners to
@@ -101,8 +103,14 @@ private fun ActionNote(text: String, color: Color = Color.Unspecified, maxLines:
         textAlign = TextAlign.Center,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().roundSafeText(),
     )
+}
+
+/** Whether a list has shown its first rows since the app started: until then the splash stays (MainActivity). */
+object WearListReady {
+    @Volatile
+    var shown = false
 }
 
 /**
@@ -121,6 +129,10 @@ fun WearListScreen(
             last = ScalingLazyColumnDefaults.ItemType.Chip,
         ),
     )
+    LaunchedEffect(columnState) {
+        snapshotFlow { columnState.state.layoutInfo.visibleItemsInfo.isNotEmpty() }.first { it }
+        WearListReady.shown = true
+    }
     ScreenScaffold(
         scrollState = columnState.state,
         modifier = modifier
@@ -403,7 +415,8 @@ fun HomeScreen(
                     // What listening costs: battery then and now, and per hour (ListenBattery), also after it stopped
                     secondaryLabel = {
                         ActionNote(
-                            listenBattery ?: stringResource(R.string.listen_experiment),
+                            // "92% → 84%" stays on one line
+                            listenBattery?.replace(" → ", "\u00A0→\u00A0") ?: stringResource(R.string.listen_experiment),
                             color = WearColors.OnSurfaceDim,
                             maxLines = 3,
                         )
@@ -439,18 +452,17 @@ private fun ListeningBanner(state: ListenState, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         colors = ButtonDefaults.filledTonalButtonColors(),
-        icon = {
-            Icon(
-                painter = painterResource(if (idle) R.drawable.ic_pause else R.drawable.ic_record),
-                contentDescription = null,
+        label = {
+            ActionLabel(
+                stringResource(if (paused) R.string.listen_paused else R.string.listen_on),
+                icon = if (idle) R.drawable.ic_pause else R.drawable.ic_record,
                 tint = if (idle) WearColors.OnSurfaceDim else WearColors.RecordRed,
-                modifier = Modifier.size(20.dp),
+                style = MaterialTheme.typography.labelSmall, // a long label, high on the screen where the round is narrower
             )
         },
-        label = { Text(text = stringResource(if (paused) R.string.listen_paused else R.string.listen_on), maxLines = 2, overflow = TextOverflow.Ellipsis) },
         secondaryLabel = {
-            Text(
-                text = stringResource(
+            ActionNote(
+                stringResource(
                     when (state) {
                         ListenState.PAUSED -> R.string.listen_tap_resume
                         ListenState.OFF_WRIST -> R.string.listen_off_wrist
@@ -459,7 +471,6 @@ private fun ListeningBanner(state: ListenState, onClick: () -> Unit) {
                     },
                 ),
                 color = WearColors.OnSurfaceDim,
-                maxLines = 1,
             )
         },
     )
@@ -485,19 +496,11 @@ private fun ActiveRecordingBanner(
             containerColor = WearColors.RecordRed,
             contentColor = WearColors.OnRecordRed,
         ),
-        icon = {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(WearColors.OnRecordRed),
-            )
-        },
         label = {
-            Text(
-                text = "${stringResource(if (recording.paused) R.string.record_paused else R.string.record_active)} · ${WatchProtocol.formatElapsed(elapsed)}",
-                maxLines = 1,
+            ActionLabel(
+                "${stringResource(if (recording.paused) R.string.record_paused else R.string.record_active)} · ${WatchProtocol.formatElapsed(elapsed)}",
                 fontWeight = FontWeight.Bold,
+                icon = R.drawable.ic_record,
             )
         },
     )
@@ -522,28 +525,12 @@ private fun ActiveLiveTalkBanner(
             containerColor = if (near) WearColors.OfflineAmber else WearColors.Primary,
             contentColor = WearColors.OnPrimary,
         ),
-        icon = {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(WearColors.OnPrimary),
-            )
-        },
         label = {
-            Text(
-                text = "$status · $clock",
-                maxLines = 1,
-                fontWeight = FontWeight.Bold,
-            )
+            ActionLabel("$status · $clock", fontWeight = FontWeight.Bold, icon = R.drawable.ic_wave)
         },
         secondaryLabel = if (live.todoTitle.isNotEmpty()) {
             {
-                Text(
-                    text = live.todoTitle,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                ActionNote(live.todoTitle)
             }
         } else {
             null
@@ -657,7 +644,7 @@ fun LiveTalkScreen(
                 }
                 item {
                     Box(
-                        modifier = Modifier.padding(vertical = 8.dp),
+                        modifier = Modifier.padding(vertical = 8.dp).roundSafeText(),
                         contentAlignment = Alignment.Center,
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(28.dp))
@@ -1002,6 +989,43 @@ private fun LiveTalkActiveContent(
     }
 }
 
+/** A to-do's title, summary and due day on its row: centered with side room, so a round edge never cuts a letter. */
+@Composable
+private fun TodoRowText(todo: WatchTodo, summary: Boolean) {
+    Column(
+        modifier = Modifier.fillMaxWidth().roundSafeText(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            text = todo.title,
+            color = WearColors.OnSurface,
+            style = MaterialTheme.typography.titleSmall,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (summary && todo.summary.isNotEmpty() && todo.summary != todo.title) {
+            Text(
+                text = todo.summary,
+                color = WearColors.OnSurfaceDim,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        dueText(todo.due.orEmpty())?.let { due ->
+            Text(
+                text = due,
+                color = WearColors.Primary,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
 /**
  * Feature 2: "For you" to-dos list. Tapping any item opens TodoDetailScreen (Mark done / Snooze only).
  */
@@ -1041,7 +1065,7 @@ fun TodosListScreen(
                     color = WearColors.OnSurfaceDim,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(vertical = 16.dp),
+                    modifier = Modifier.padding(vertical = 16.dp).roundSafeText(),
                 )
             }
         } else if (todosState.signedIn) {
@@ -1050,32 +1074,7 @@ fun TodosListScreen(
                     onClick = { onTodoClick(todo) },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(
-                        text = todo.title,
-                        color = WearColors.OnSurface,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (todo.summary.isNotEmpty() && todo.summary != todo.title) {
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = todo.summary,
-                            color = WearColors.OnSurfaceDim,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    dueText(todo.due.orEmpty())?.let { due ->
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = due,
-                            color = WearColors.Primary,
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                        )
-                    }
+                    TodoRowText(todo, summary = true)
                 }
             }
         }
@@ -1086,7 +1085,7 @@ fun TodosListScreen(
                     color = WearColors.OnSurfaceDim,
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(vertical = 8.dp),
+                    modifier = Modifier.padding(vertical = 8.dp).roundSafeText(),
                 )
             }
         }
@@ -1119,7 +1118,8 @@ fun TodoDetailScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                    .roundSafeText()
+                    .padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -1611,7 +1611,8 @@ fun AddScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                    .roundSafeText()
+                    .padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (state is AddUiState.Added || state is AddUiState.Undoing) {
@@ -1770,17 +1771,7 @@ private fun AnswerScreen(answer: QuickAsk.Answer, onTodoClick: (WatchTodo) -> Un
         }
         items(todos, key = { it.id }) { todo ->
             Card(onClick = { onTodoClick(todo) }, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = todo.title,
-                    color = WearColors.OnSurface,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                dueText(todo.due.orEmpty())?.let { due ->
-                    Spacer(Modifier.height(2.dp))
-                    Text(text = due, color = WearColors.Primary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                }
+                TodoRowText(todo, summary = false)
             }
         }
         item {
@@ -1832,7 +1823,8 @@ private fun ListeningScreen(state: AddUiState.Listening, onKeyboard: () -> Unit)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                    .roundSafeText()
+                    .padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(modifier = Modifier.size(52.dp), contentAlignment = Alignment.Center) {

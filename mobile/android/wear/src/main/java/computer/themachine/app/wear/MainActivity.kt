@@ -141,7 +141,11 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen() // the Machine on black until the first frame is drawn, no extra wait
+        // The Machine on black until Home shows its rows (a slow watch draws an empty black list first), at most 5 s
+        val splashUntil = SystemClock.elapsedRealtime() + SPLASH_MAX_MS
+        installSplashScreen().setKeepOnScreenCondition {
+            route == Route.Home && !WearListReady.shown && SystemClock.elapsedRealtime() < splashUntil
+        }
         super.onCreate(savedInstanceState)
         WatchStore.init(applicationContext)
         micGranted = hasMicPermission()
@@ -559,6 +563,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_TALK = "computer.themachine.app.wear.ACTION_TALK"
         const val ACTION_RECORD = "computer.themachine.app.wear.ACTION_RECORD"
+
+        private const val SPLASH_MAX_MS = 5_000L
 
         const val EXTRA_ROUTE = "route"
         const val EXTRA_TODO_ID = "todo_id"
