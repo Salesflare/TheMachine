@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],follow_up_progress:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/graph'){const n=url.searchParams.get('node');res.end(JSON.stringify(n?detail:{projects:[],people:[],quiet:[],new:[],orgs:[],boards:boards()}));return}
- if(req.method==='POST'&&url.pathname==='/api/action'){const c=JSON.parse(body||'{}');calls.push(c);const a=c.args||{};
+ if(req.method==='POST'&&url.pathname==='/api/action'){const c=JSON.parse(body||'{}');if(c.action!=='todo_ready')calls.push(c);const a=c.args||{};
   if(c.action==='follow_up_pause'){pause=a.paused?{scope:a.scope,at:new Date().toISOString(),until:a.until||null}:null;res.end(JSON.stringify(panel(a.scope,a.id)));return}
   if(c.action==='follow_up_settings'){res.end(JSON.stringify(panel(a.scope,a.id)));return}
   res.end('{}');return}

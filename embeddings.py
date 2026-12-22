@@ -403,6 +403,17 @@ def preparation_vectors(settings, texts, timeout, foreground):
 
 
 @contextlib.contextmanager
+def watched():
+    """A list that gets the class of every embedding call that failed in this thread meanwhile: what the caller then made
+    without meaning (by words) is a stand-in, not to be kept for later."""
+    before, LANE.failures = getattr(LANE, 'failures', None), []
+    try:
+        yield LANE.failures
+    finally:
+        LANE.failures = before
+
+
+@contextlib.contextmanager
 def background():
     """Embedding in this thread is background work (the service's embedding worker): it takes its turn after any
     search someone waits on (TURNS). Every other caller is a search, a chat or a preparation and goes first."""
@@ -416,6 +427,15 @@ def background():
 def embed(settings, texts, timeout=120):
     """Normalized vectors at the configured Matryoshka size; long texts are cut to fit the server and
     big lists go in several requests, each in its turn (TURNS)."""
+    try:
+        return _embed(settings, texts, timeout)
+    except EmbeddingError as error:
+        if getattr(LANE, 'failures', None) is not None:
+            LANE.failures.append(str(error))
+        raise
+
+
+def _embed(settings, texts, timeout):
     dims = int(settings.get('dims', 256))
     raw = []
     foreground = not getattr(LANE, 'background', False)

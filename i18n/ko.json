@@ -9364,7 +9364,7 @@
  "Your voice": "내 목소리",
  "Your week": "한 주",
  "Your week with The Machine": "The Machine과 함께한 한 주",
- "Your work accounts for it and what they brought in are removed from your Machine. Personal sources stay.": "여기에 쓰던 업무 계정과 가져온 내용은 내 Machine에서 삭제돼요. 개인 소스는 남아요.",
+ "Your work accounts for it and what they brought in are removed from your Machine. Personal sources and your other companies’ accounts stay. An email names any account kept because it might be theirs.": "업무 계정과 해당 계정에서 가져온 항목은 내 Machine에서 삭제돼요. 개인 소스와 다른 회사의 계정은 그대로 유지돼요. 유지되는 계정 중 해당 사용자의 계정일 수 있는 계정은 이메일에 표시돼요.",
  "Your {} limit is reached. Continue on Included AI until it resets?": "내 {} 한도에 도달했어요. 한도가 초기화될 때까지 기본 제공 AI를 계속 사용할까요?",
  "Your {} message": "{} 메시지",
  "Your {} sign-in didn’t finish.": "내 {} 로그인이 완료되지 않았어요.",

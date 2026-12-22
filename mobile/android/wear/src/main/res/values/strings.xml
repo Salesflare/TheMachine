@@ -169,6 +169,16 @@
     <string name="tile_todos_label">To-dos</string>
     <string name="tile_todos_desc">Your top 3 to-dos from The Machine</string>
     <string name="complication_label">To-dos</string>
+    <string name="tile_robot_desc">Your Machine at a glance</string>
+    <string name="robot_all_done">All done</string>
+    <string name="watch_face_use">Use The Machine watch face</string>
+    <string name="watch_face_set">The Machine is your watch face now.</string>
+    <string name="watch_face_pick_hint">Touch and hold your watch face, then pick The Machine.</string>
+    <string name="robot_preparing">Preparing…</string>
+    <plurals name="robot_need_you">
+        <item quantity="one">%d needs you</item>
+        <item quantity="other">%d need you</item>
+    </plurals>
     <string name="complication_empty">All clear</string>
     <string name="talk_reconnecting">Reconnecting…</string>
     <string name="talk_open_elsewhere">Talk is open on another device.</string>

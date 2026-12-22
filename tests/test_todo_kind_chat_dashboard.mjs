@@ -33,7 +33,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],
   fleet:{on:false,fleets:[]},facts:[],moved:[]}));return}
- if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body);posts.push({action,args});
+ if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='card_chat'){res.end(JSON.stringify({session:true,status:'ok',active:false,cursor:'k'+posts.length,items}));return}
   if(action==='subs_pick'){res.end(JSON.stringify({saved:true,choice:args.choice,...(args.choice==='cancel'?{draft:{to:'billing@fieldkit.example',subject:'Cancel my Fieldkit Pro subscription',body:'Hello'}}:{})}));return}
   res.end('{}');return}

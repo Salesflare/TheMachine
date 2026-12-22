@@ -27,7 +27,7 @@ const server=createServer(async(req,res)=>{let b='';for await(const x of req)b+=
  if(u.pathname==='/frame'){res.setHeader('Content-Type','text/html');res.end('<!doctype html><iframe src="/" style="width:1300px;height:800px"></iframe>');return}
  if(u.pathname==='/api/session'){res.end(JSON.stringify({csrf:CSRF,cache_scope:scope}));return}
  if(u.pathname==='/api/status'){res.end(JSON.stringify({suggestions:cards,promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},fleet:{on:false,fleets:[]}}));return}
- if(u.pathname==='/api/action'){const a=JSON.parse(b||'{}');posts.push(a);if(fail===a.action){res.statusCode=502;res.end('{}');return}
+ if(u.pathname==='/api/action'){const a=JSON.parse(b||'{}');if(a.action!=='todo_ready')posts.push(a);if(fail===a.action){res.statusCode=502;res.end('{}');return}
   if(a.action==='compose_from'){res.end(JSON.stringify({from:[{account_id:'w',from:'me@acme.example',area:'Work'},{account_id:'h',from:'me@home.example',area:'Personal'}],default:'me@acme.example',to_name:'Robin'}));return}
   if(a.action==='compose_email'){res.end(JSON.stringify({suggestion_id:'7'.repeat(16),revision:rev('7'),from_options:[]}));return}
   if(a.action==='revise_draft'){const s=cards.find(x=>x.id===a.args.suggestion_id),d=(s.next_actions||[s.next_action]).find(x=>x.revision===a.args.revision);

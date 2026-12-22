@@ -27,7 +27,7 @@ const server=createServer(async(req,res)=>{
  if(asset){res.setHeader('Content-Type',asset.endsWith('png')?'image/png':'font/woff2');res.end(await readFile(new URL('../'+asset,import.meta.url)));return}
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
- if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);posts.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='kept_lessons_decide'){const keep=args.keep||[],gone=args.remove||[];
    for(const w of waiting.filter(w=>keep.includes(w.id)))facts.unshift({id:w.id,kind:w.kind,text:w.text,created_at:at(27),merged:0,source:'left:2026-11-20'});
    waiting=waiting.filter(w=>!keep.includes(w.id)&&!gone.includes(w.id));res.end(JSON.stringify({kept:keep.length,removed:gone.length,kept_lessons:left()}));return}}

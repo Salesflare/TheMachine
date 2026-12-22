@@ -69,6 +69,12 @@ The dashboard's headings use Source Serif 4 by Adobe, bundled unmodified as `bra
 
 The dashboard's interface text uses Inter by The Inter Project Authors, bundled unmodified as `brand/fonts/inter-latin.woff2`, `brand/fonts/inter-cyrillic.woff2` and `brand/fonts/inter-cyrillic-ext.woff2` (the Latin, Cyrillic and Cyrillic Extended subsets Google Fonts serves). It is licensed under the SIL Open Font License 1.1; the full license is in [brand/fonts/Inter-OFL.txt](brand/fonts/Inter-OFL.txt).
 
+The Wear OS watch face shows the date, the ring numbers and labels and the battery level in a fixed-weight instance of Inter (`mobile/android/watchface/src/main/res/font/machine_sans.ttf`), cut down to the characters it shows and with tabular figures turned on. It is under the same license.
+
+## Nunito
+
+The Wear OS watch face shows the time and the to-do count in Nunito by The Nunito Project Authors, as fixed-weight instances of the variable font cut down to the characters they show (`mobile/android/watchface/src/main/res/font/machine_time.ttf` and `machine_round.ttf`). It is licensed under the SIL Open Font License 1.1; the full license is in [brand/fonts/Nunito-OFL.txt](brand/fonts/Nunito-OFL.txt).
+
 ## Simple Icons
 
 The one-color source marks in the dashboard's rows (a to-do's source, the last check, search, timelines) are separate files in `dashboard/logos/mono/`, most of them paths from [Simple Icons](https://simpleicons.org)

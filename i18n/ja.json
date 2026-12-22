@@ -9364,7 +9364,7 @@
  "Your voice": "声",
  "Your week": "今週",
  "Your week with The Machine": "The Machineと過ごす一週間",
- "Your work accounts for it and what they brought in are removed from your Machine. Personal sources stay.": "そのための仕事用アカウントと、取り込んだ内容はMachineから削除されます。個人のソースは残ります。",
+ "Your work accounts for it and what they brought in are removed from your Machine. Personal sources and your other companies’ accounts stay. An email names any account kept because it might be theirs.": "仕事用アカウントと、そこから取り込まれたデータはMachineから削除されます。個人用ソースと他社のアカウントは残ります。本人のものかもしれないため残されたアカウントがあれば、メールでお知らせします。",
  "Your {} limit is reached. Continue on Included AI until it resets?": "{}の上限に達しました。リセットされるまで付属のAIを使い続けますか？",
  "Your {} message": "{}のメッセージ",
  "Your {} sign-in didn’t finish.": "{}でのログインが完了しませんでした。",

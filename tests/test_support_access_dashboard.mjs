@@ -14,7 +14,7 @@ const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.
  req.on('data',c=>body+=c);req.on('end',()=>{
   if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
   res.setHeader('Content-Type','application/json');
-  if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body||'{}');actions.push({action,args});
+  if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body||'{}');if(action!=='todo_ready')actions.push({action,args});
    if(action==='support_access'){
     if(!paired){res.statusCode=400;res.end(JSON.stringify({error:'This Machine isn’t linked to an account.'}));return}
     if(args.allow!==undefined)until=args.allow?new Date(Date.now()+86400000).toISOString():null;

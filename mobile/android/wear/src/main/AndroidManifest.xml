@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-feature android:name="android.hardware.type.watch" />
     <uses-feature android:name="android.hardware.microphone" android:required="true" />
@@ -14,6 +15,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The bundled Machine watch face: keep it current, and switch to it only when the owner presses the button -->
+    <uses-permission android:name="com.google.wear.permission.PUSH_WATCH_FACES" />
+    <uses-permission android:name="com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE" />
 
     <application
         android:allowBackup="false"
@@ -38,7 +42,7 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""
-            android:theme="@style/Theme.MachineWear">
+            android:theme="@style/Theme.MachineWear.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -149,7 +153,10 @@
                 android:resource="@drawable/ic_machine_monochrome" />
         </service>
 
-        <!-- Complication: Count of "For you" to-dos on the watch face -->
+        <!--
+          Complication: Count of "For you" to-dos on any watch face. Our one complication: The Machine watch face also
+          reads the little Machine's mood from it, in a slot people can't change (hence the face is trusted here).
+        -->
         <service
             android:name=".TodoCountComplicationService"
             android:exported="true"
@@ -165,7 +172,48 @@
             <meta-data
                 android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
                 android:value="0" />
+            <meta-data
+                android:name="android.support.wearable.complications.SAFE_WATCH_FACES"
+                android:value="computer.themachine.app.watchfacepush.machine" />
         </service>
+
+        <!-- Tile 3: the little Machine, its mood and what needs you; tapping opens Home -->
+        <service
+            android:name=".RobotTileService"
+            android:description="@string/tile_robot_desc"
+            android:exported="true"
+            android:icon="@drawable/ic_machine_monochrome"
+            android:label="@string/app_name"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.tiles.PREVIEW"
+                android:resource="@drawable/ic_machine_monochrome" />
+        </service>
+
+        <!--
+          The Machine watch face rides along (Wear OS 6+): Wear OS adds it to the face picker at install, never applies
+          it. The token proves the bundled face passed Google's watch face validator.
+        -->
+        <meta-data
+            android:name="com.google.android.wearable.marketplace.DEFAULT_WATCHFACE_VALIDATION_TOKEN"
+            android:value="@string/default_wf_token" />
+
+        <!-- Watch Face Push needs this on Wear OS 6 only; older watches still install the app -->
+        <uses-library
+            android:name="wear-sdk"
+            android:required="false"
+            tools:replace="android:required" />
+
+        <receiver
+            android:name=".MachineWatchFaceUpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 
     <queries>

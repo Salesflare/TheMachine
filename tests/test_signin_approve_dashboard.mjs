@@ -16,7 +16,7 @@ const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],review_runs:[]}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);posts.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='browser_login_pages'&&args.watch){watched++;res.end(JSON.stringify(approved?{state:'done',resumed:[]}:{state:'waiting'}));return}
   if(action==='browser_login_pages'){res.end(JSON.stringify({pages:[{...form,host:'example.org',site:'example.org',id:'0:other'},form]}));return}
   if(action==='browser_login_fill'){res.end(JSON.stringify({result:'approve',page:{id:'0:li',host:'www.linkedin.com',site:'linkedin.com'}}));return}

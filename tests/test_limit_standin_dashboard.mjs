@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
  if(url.pathname==='/api/reviews/live'){res.end(JSON.stringify(live()));return}
  if(url.pathname==='/_machine/ai'){if(!ai){res.statusCode=404;res.end('');return}
-  if(req.method==='POST'){const b=JSON.parse(body);posted.push(b);ai={...ai,standin:{until:b.until}}}
+  if(req.method==='POST'){const b=JSON.parse(body);if(b.action!=='todo_ready')posted.push(b);ai={...ai,standin:{until:b.until}}}
   res.end(JSON.stringify(ai));return}
  res.end(url.pathname==='/api/events'?'[]':'{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));

@@ -17,7 +17,7 @@ const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);calls.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);if(action!=='todo_ready')calls.push({action,args});
   if(action==='connect_running'){res.end(JSON.stringify(running?RUN:{}));return}
   if(action==='connect_poll'){res.end(JSON.stringify(running?RUN:{...RUN,state:'cancelled',question:null,error:'Stopped'}));return}
   if(action==='connect_cancel'){running=false;res.end(JSON.stringify({...RUN,state:'cancelled',question:null}));return}

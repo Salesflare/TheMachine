@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   if(q!=null){res.end(JSON.stringify({found:found.filter(o=>o.name.toLowerCase().includes(q.toLowerCase()))}));return}
   res.end(JSON.stringify(n?(n.startsWith('org:')?org:project):{projects:[{id:'project:1',kind:'project',name:'Rollout',strength:1,last_at:day(2),signals:3,org_node:{id:'org:umicore.example',name:'Umicore'}}],
    people:[],quiet:[],new:[],orgs:[],boards,person_names:[],project_names:[]}));return}
- if(req.method!=='GET'&&!url.pathname.startsWith('/brand/'))calls.push(JSON.parse(body||'{}'));
+ if(req.method!=='GET'&&!url.pathname.startsWith('/brand/'))if(!body.includes('"todo_ready"'))calls.push(JSON.parse(body||'{}'));
  if(url.pathname==='/api/action'){const c=JSON.parse(body||'{}'),a=c.args||{};
   if(c.action==='graph_new'){res.end(JSON.stringify({node_id:'org:named:newco',name:a.name,created:true}));return}
   if(c.action==='project_save'){res.end(JSON.stringify({node_id:a.node_id,name:a.name,created:false}));return}

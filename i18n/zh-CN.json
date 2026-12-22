@@ -9364,7 +9364,7 @@
  "Your voice": "你的声音",
  "Your week": "你的一周",
  "Your week with The Machine": "你和The Machine共度的一周",
- "Your work accounts for it and what they brought in are removed from your Machine. Personal sources stay.": "相关的工作账户及其带来的内容会从你的Machine中移除。个人来源保留。",
+ "Your work accounts for it and what they brought in are removed from your Machine. Personal sources and your other companies’ accounts stay. An email names any account kept because it might be theirs.": "你的工作账号及其带来的内容会从你的Machine中移除。个人来源和你其他公司的账号会保留。邮件会列出因可能属于他们而保留的账号。",
  "Your {} limit is reached. Continue on Included AI until it resets?": "你的{}额度已用完。要继续使用内置AI，直到额度重置吗？",
  "Your {} message": "你的{}消息",
  "Your {} sign-in didn’t finish.": "你的{}登录未能完成。",

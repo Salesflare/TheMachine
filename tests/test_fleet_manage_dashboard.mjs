@@ -36,7 +36,7 @@ const server=createServer(async(req,res)=>{res.setHeader('Content-Type','applica
  if(req.url.startsWith('/api/fleet')){res.end(JSON.stringify(fleet));return}
  if(req.url==='/_machine/fleet'){
   if(!hosted){res.statusCode=503;res.end('{"error":"Offline"}');return}
-  if(req.method==='POST'){let body='';for await(const c of req)body+=c;const d=JSON.parse(body);posts.push({...d,origin:req.headers.origin});
+  if(req.method==='POST'){let body='';for await(const c of req)body+=c;const d=JSON.parse(body);if(d.action!=='todo_ready')posts.push({...d,origin:req.headers.origin});
    const ask={remove:{member:'fm_2'},use:{kind:FL,device:'dev_1'}}[d.do];
    res.end(JSON.stringify(ask?{confirm:{title:'?',what:d.do,form:ask},...manage}:{ok:true,...manage}));return}
   res.end(JSON.stringify(manage));return}

@@ -35,7 +35,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/calendar'){res.end(JSON.stringify({meetings:[]}));return}
  if(url.pathname==='/api/promise'){const id=url.searchParams.get('id');if(id!=='7'){res.statusCode=404;res.end('{"error":"No such promise"}');return}res.end(JSON.stringify(page7));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.get('node')?person:{people:[person],projects:[],orgs:[],quiet:[],new:[]}));return}
- if(url.pathname==='/api/action'){const call=JSON.parse(body||'{}');calls.push(call);
+ if(url.pathname==='/api/action'){const call=JSON.parse(body||'{}');if(call.action!=='todo_ready')calls.push(call);
   if(call.action==='promise_due')page7={...page7,due:call.args.due,history:[...page7.history,{at:new Date().toISOString(),kind:'due',detail:call.args.due}]};
   if(call.action==='promise_close')page7={...page7,state:call.args.status,status:call.args.status,history:[...page7.history,{at:new Date().toISOString(),kind:call.args.status}]};
   res.end('{}');return}

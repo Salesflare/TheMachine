@@ -38,7 +38,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[card],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],
   fleet:{on:false,fleets:[]},voices:[{channel:'Email',text:'Hi + first name\nShort paragraphs\nRegards, then the name',updated_at:now}],facts:facts.filter(f=>!removed.has(f.id)),moved:[]}));return}
- if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body);posts.push({action,args});
+ if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='card_chat'){res.end(JSON.stringify({session:true,status:'ok',active:false,cursor:'k'+removed.size,items:items()}));return}
   if(action==='forget_fact'){removed.add(args.id);res.end(JSON.stringify({removed:true}));return}
   if(action==='learning_undo'){if(args.id===12)movedUndone=true;else fixedUndone=true;res.end(JSON.stringify({undone:true}));return}

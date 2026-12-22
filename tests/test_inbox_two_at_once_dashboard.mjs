@@ -19,7 +19,7 @@ const server=createServer(async(q,s)=>{let raw='';for await(const c of q)raw+=c;
  if(u.pathname==='/api/status')return json(state);
  if(u.pathname==='/api/session')return json({csrf:'f'.repeat(64)});
  if(u.pathname==='/api/inbox'){lists++;return json({channels:[],next:null,items:rows.filter(r=>r.conversation_state==='open'),counts:{}})}
- if(u.pathname==='/api/action'){const {action,args}=JSON.parse(raw||'{}');calls.push({action,args});if(action!=='inbox_change')return json({});
+ if(u.pathname==='/api/action'){const {action,args}=JSON.parse(raw||'{}');if(action!=='todo_ready')calls.push({action,args});if(action!=='inbox_change')return json({});
   const ok=await new Promise(r=>answer.set(args.event,r));if(!ok)return json({error:'Not saved.'},400);
   rows.find(r=>r.id===args.event).conversation_state='done';return json({status:'done',undo:'u',linked:0})}
  if(u.pathname.startsWith('/api/'))return json(u.pathname==='/api/events'?[]:{});

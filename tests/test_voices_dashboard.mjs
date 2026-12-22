@@ -20,7 +20,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[{id:'sk1',title:'Turn 6 notes into a skill: Listing exchanges',body:'When a listing exchange is agreed.',status:'pending',
   created_at:'2026-10-21T09:00:00+00:00',event_ids:'[]',labels:{accept:'Create skill',reject:'Not now'}}],moved:[{skill_id:'sk_9',name:'Partner listings',notes:5}],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],review_runs:[],voices,facts,
   condensed:{at:'2026-10-21T08:00:00+00:00',notes:3}}));return}
- if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);posts.push({action,args});
+ if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='set_voice'){voices=voices.filter(v=>v.channel!==args.channel);if(args.text)voices.push({channel:args.channel,text:args.text,source:'owner',updated_at:new Date().toISOString()});
    res.end(JSON.stringify({voices}));return}
   if(action==='decide'){res.end(JSON.stringify({status:'completed'}));return}

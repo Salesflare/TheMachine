@@ -20,7 +20,7 @@ const calls=[];
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
- if(url.pathname==='/api/action'){const j=JSON.parse(body||'{}');calls.push(j);if(j.action==='family_invite_setting'){switchOn=j.args.on;res.end(JSON.stringify({on:switchOn}));return}res.end('{"ok":true}');return}
+ if(url.pathname==='/api/action'){const j=JSON.parse(body||'{}');if(j.action!=='todo_ready')calls.push(j);if(j.action==='family_invite_setting'){switchOn=j.args.on;res.end(JSON.stringify({on:switchOn}));return}res.end('{"ok":true}');return}
  if(url.pathname.startsWith('/api/fleet')){res.end(JSON.stringify({on:true,fleets:[],waiting:[],asked:[],log:[],notices:[]}));return}
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));

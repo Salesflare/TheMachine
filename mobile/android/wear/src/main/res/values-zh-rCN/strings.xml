@@ -159,6 +159,15 @@
     <string name="tile_todos_label">待办</string>
     <string name="tile_todos_desc">来自The Machine的前3条待办</string>
     <string name="complication_label">待办</string>
+    <string name="tile_robot_desc">一眼看清你的 Machine</string>
+    <string name="robot_all_done">全部完成</string>
+    <string name="watch_face_use">使用 The Machine 表盘</string>
+    <string name="watch_face_set">The Machine 现在是你的表盘。</string>
+    <string name="watch_face_pick_hint">长按表盘，然后选择 The Machine。</string>
+    <string name="robot_preparing">正在准备…</string>
+    <plurals name="robot_need_you">
+        <item quantity="other">%d 项需要你</item>
+    </plurals>
     <string name="complication_empty">已全部处理</string>
     <string name="talk_reconnecting">正在重新连接…</string>
     <string name="talk_open_elsewhere">Talk 已在另一台设备上打开。</string>

@@ -279,9 +279,13 @@ class WearApp:
             items.append(item)
         fleet = getattr(self, 'fleet', None)
         asks = fleet.summary()['waiting'] if fleet else 0
+        # The robot on the watch looks busy while The Machine prepares some of them (RobotFace on the watch)
+        # (Do it pressed or changes asked, and not stuck waiting on the owner)
+        preparing = sum(1 for r in ordered if r['status'] in todo_states.PREPARING and r.get('preparation_status') != 'blocked')
         with self.store.connect() as db:
             meetings = _next_meetings(db, dt.datetime.fromisoformat(current))
-        answer = {'count': len(ordered) + asks, 'todos': items, 'meetings': meetings, 'updated_at': current}
+        answer = {'count': len(ordered) + asks, 'todos': items, 'preparing': preparing, 'meetings': meetings,
+                  'updated_at': current}
         if self._wear_listening():
             answer['listen'] = True  # the watch offers Listen all day only then
         return answer

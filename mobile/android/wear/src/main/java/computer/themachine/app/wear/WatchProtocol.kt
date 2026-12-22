@@ -199,6 +199,8 @@ data class WatchTodosState(
     val updatedAt: String = "",
     /** The Machine the phone is signed in to ([WatchProtocol.PAIRING]); "" until the phone first says. */
     val pairing: String = "",
+    /** How many The Machine is preparing right now (RobotFace: busy). */
+    val preparing: Int = 0,
     /** Listen all day, the owner's own experiment: offered only while the Machine says so (wear_listen_all_day). */
     val listen: Boolean = false,
     /** The next meetings; null while the Machine hasn't said (an older one), so that ask goes to Talk. */

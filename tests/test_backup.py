@@ -506,9 +506,10 @@ class Nightly(Machine):
         self.assertEqual(status, 'pending')
         self.assertIn('the disk may be full or unplugged', body)
         self.assertNotIn('exit', body)
-        self.assertEqual(self.step(start + dt.timedelta(days=10)), [('nightly', True), ('check', True)])
+        self.assertEqual(self.step(start + dt.timedelta(days=10)), [('nightly', True)])  # the monthly check ran on day 0
         self.assertFalse(made(start + dt.timedelta(days=10)))
         self.assertEqual([c[2] for c in cards()], ['completed'])
+        self.assertEqual(self.step(start + dt.timedelta(days=backup.CHECK_DAYS)), [('nightly', True), ('check', True)])  # not put off
 
     def test_a_computer_that_was_only_off_brings_no_to_do(self):
         self.setup_backup()

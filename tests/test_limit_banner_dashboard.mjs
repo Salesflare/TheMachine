@@ -12,7 +12,7 @@ const {chromium}=await import('./browser.mjs');
 const dashboard=await dashboardPage();
 const posted=[];
 const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.invalid');
- if(url.pathname==='/api/action'){let body='';req.on('data',c=>body+=c);req.on('end',()=>{posted.push(JSON.parse(body));res.setHeader('Content-Type','application/json');res.end('{"asked":true}')});return}
+ if(url.pathname==='/api/action'){let body='';req.on('data',c=>body+=c);req.on('end',()=>{if(!body.includes('"todo_ready"'))posted.push(JSON.parse(body));res.setHeader('Content-Type','application/json');res.end('{"asked":true}')});return}
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  res.setHeader('Content-Type','application/json');res.end(url.pathname==='/api/events'?'[]':'{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));

@@ -165,6 +165,17 @@
     <string name="tile_todos_label">Tarefas</string>
     <string name="tile_todos_desc">Suas 3 principais tarefas da The Machine</string>
     <string name="complication_label">Tarefas</string>
+    <string name="tile_robot_desc">Sua Machine num relance</string>
+    <string name="robot_all_done">Tudo feito</string>
+    <string name="watch_face_use">Usar o mostrador The Machine</string>
+    <string name="watch_face_set">The Machine agora é seu mostrador.</string>
+    <string name="watch_face_pick_hint">Toque e segure o mostrador e escolha The Machine.</string>
+    <string name="robot_preparing">Preparando…</string>
+    <plurals name="robot_need_you">
+        <item quantity="one">%d precisa de você</item>
+        <item quantity="many">%d precisam de você</item>
+        <item quantity="other">%d precisam de você</item>
+    </plurals>
     <string name="complication_empty">Tudo em dia</string>
     <string name="talk_reconnecting">Reconectando…</string>
     <string name="talk_open_elsewhere">O Talk está aberto em outro dispositivo.</string>

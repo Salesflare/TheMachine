@@ -7,6 +7,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+import embeddings
 import memory_use
 import machine.main as machine_main
 from machine.app import prep_context
@@ -67,6 +68,19 @@ class Context(unittest.TestCase):
         self.assertIn('RELATED', sent[0]['message'])
         with self.store.connect() as db:  # and the log says what the prompt read, as for a part read at the press
             self.assertEqual(db.execute("SELECT count(*) FROM memory_use WHERE kind='signal' AND row_id='2'").fetchone()[0], 1)
+
+    def test_a_part_read_while_the_embedding_server_was_down_is_not_kept(self):
+        def by_words(sid):  # as App.related does: the call fails, its words answer
+            try:
+                embeddings.embed({'url': 'http://127.0.0.1:9', 'model': 'm'}, ['x'], timeout=1)
+            except embeddings.EmbeddingError:
+                return 'BY WORDS'
+        self.app.related_lines = by_words
+        with patch.object(embeddings, 'request', side_effect=embeddings.EmbeddingError('unreachable')):
+            self.app.make_ready(self.sid)
+        parts = self.app.ready_parts(self.sid)
+        self.assertNotIn('related', parts)
+        self.assertIn('notes', parts)
 
     def test_what_changed_since_is_read_again(self):
         changes = {'the to-do': ("UPDATE suggestions SET title='Another title'",),
