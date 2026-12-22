@@ -31,7 +31,9 @@ ROOT = HERE.parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 if '--home' in sys.argv[:-1]:  # before the app is imported: its paths follow HOME
     os.environ['HOME'] = sys.argv[sys.argv.index('--home') + 1]
-    Path(os.environ['HOME']).mkdir(parents=True, exist_ok=True)
+    os.umask(0o077)  # OpenClaw starts only in folders nobody else can write
+    os.environ['TMPDIR'] = os.environ['HOME'] + '/tmp'
+    Path(os.environ['TMPDIR']).mkdir(parents=True, exist_ok=True)
 spec = importlib.util.spec_from_file_location('one_turn_run', ROOT / 'evals/one-turn/run.py')
 ot = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ot)
@@ -117,7 +119,7 @@ def gateway(a, work):
 
 
 def memory(roots):
-    """MB of these processes and all under them (PSS: shared pages counted once)."""
+    """MB of these processes and all under them (PSS with what is swapped out: shared pages counted once)."""
     parents = {}
     for stat in Path('/proc').glob('[0-9]*/stat'):
         try:
@@ -130,8 +132,8 @@ def memory(roots):
     total = 0
     for pid in group:
         try:
-            total += next(int(line.split()[1]) for line in Path(f'/proc/{pid}/smaps_rollup').read_text().splitlines() if line.startswith('Pss:'))
-        except (OSError, StopIteration):
+            total += sum(int(line.split()[1]) for line in Path(f'/proc/{pid}/smaps_rollup').read_text().splitlines() if line.startswith(('Pss:', 'SwapPss:')))
+        except OSError:
             pass
     return round(total / 1024, 1)
 
@@ -219,6 +221,8 @@ def main():
     p.add_argument('--only', default='')
     p.add_argument('--out', required=True)
     a = p.parse_args()
+    if os.environ.get('FAKETIME'):  # libfaketime 0.9.10 breaks Python's own sleep, not a wait
+        time.sleep = lambda seconds: threading.Event().wait(seconds) and None
     work = Path(a.home)
     (work / 'workspace').mkdir(parents=True, exist_ok=True)
     (work / 'api-token').write_text(TOKEN)

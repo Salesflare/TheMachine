@@ -100,7 +100,7 @@ def handler(state, base, key):
                 for line in answer:
                     if first is None and b'output_item' in line:
                         first = time.time() - begun
-                    if b'"usage"' in line:
+                    if body.get('stream') and b'"usage"' in line:
                         found = json.loads(line[5:] if line.startswith(b'data:') else line)
                         usage = (found.get('response') or found).get('usage') or usage
                     if b'response.failed' in line:
@@ -110,6 +110,8 @@ def handler(state, base, key):
                     whole += line
                     self.wfile.write(line)
                     self.wfile.flush()
+                if not body.get('stream'):
+                    usage = json.loads(whole).get('usage') or {}
                 (state.folder / 'bodies' / f'{n:05d}.answer').write_bytes(whole)
             except OSError as error:
                 failed = failed or type(error).__name__

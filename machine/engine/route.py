@@ -18,6 +18,7 @@ class Route:
     model: str = ''
     provider: str = ''
     window: int = WINDOW
+    effort: str | None = None
 
 
 def settings(config):
@@ -57,4 +58,5 @@ def route(config, provider=None, model=None):
     key = key_of(found, entry)
     if (listed.get('api') or entry.get('api')) != 'openai-responses' or not safe or not key or not model:
         return None
-    return Route(entry['baseUrl'], key, model, provider, int(listed.get('contextWindow') or WINDOW))
+    return Route(entry['baseUrl'], key, model, provider, int(listed.get('contextWindow') or WINDOW),
+                 None if listed.get('reasoning') else 'none')  # as OpenClaw: no thinking for a model whose entry doesn't name it

@@ -79,7 +79,7 @@ class Runner:
             run = self.runs[job] = Run()
         way = self.route(request)
         kept = record.Record(self.app.store.connect, session, job, lambda: self.now().isoformat())
-        told = {'route': {'base_url': way.base_url, 'key': way.key, 'model': way.model, 'window': way.window}, 'session': session,
+        told = {'route': {'base_url': way.base_url, 'key': way.key, 'model': way.model, 'window': way.window, 'effort': way.effort}, 'session': session,
                 'instructions': instructions(self.app.config, self.now().astimezone()), 'items': kept.items(), 'tool': gate.TOOL,
                 'message': '\n\n'.join(t for t in (request.get('browsing_context'), request['message']) if t),
                 'cache_key': 'todo-' + hashlib.sha256(session.encode()).hexdigest()[:32], 'seconds': SECONDS, 'rounds': ROUNDS}

@@ -4,13 +4,15 @@ use std::time::{Duration, Instant};
 use tokio::time::timeout;
 
 const MAX_ANSWER: usize = 20_000_000; // bytes of one streamed answer
-const IDLE: Duration = Duration::from_secs(120); // without a byte before a call counts as broken
+const FIRST: Duration = Duration::from_secs(45); // for the first byte: a provider says at once that it has begun, also before long thinking
+const THINKS: Duration = Duration::from_secs(120); // without a byte after that, for a model that may be thinking; else FIRST again
 
 /// Where the model is. No Debug: the key is never printed.
 pub struct Route {
     pub base_url: String,
     pub key: String,
     pub window: u64,
+    pub thinks: bool,
 }
 
 pub struct Answer {
@@ -82,7 +84,7 @@ pub async fn ask(client: &reqwest::Client, route: &Route, body: &Value) -> Resul
         .body(body.to_string())
         .send();
     let broken = |_| Failed::from("connection_error");
-    let mut response = timeout(IDLE, sent).await.map_err(|_| Failed::from("connection_error"))?.map_err(broken)?;
+    let mut response = timeout(FIRST, sent).await.map_err(|_| Failed::from("connection_error"))?.map_err(broken)?;
     let status = response.status().as_u16();
     if status != 200 {
         let wait = response.headers().get("retry-after").and_then(|v| v.to_str().ok()).and_then(|v| v.parse().ok());
@@ -91,7 +93,7 @@ pub async fn ask(client: &reqwest::Client, route: &Route, body: &Value) -> Resul
     }
     let (mut items, mut rest, mut first, mut total) = (Vec::new(), Vec::new(), None, 0);
     loop {
-        let Some(piece) = timeout(IDLE, response.chunk()).await.map_err(|_| Failed::from("connection_error"))?.map_err(broken)? else {
+        let Some(piece) = timeout(if first.is_some() && route.thinks { THINKS } else { FIRST }, response.chunk()).await.map_err(|_| Failed::from("connection_error"))?.map_err(broken)? else {
             return Err("connection_error".into()); // an answer says itself that it is complete
         };
         first.get_or_insert_with(|| begun.elapsed());

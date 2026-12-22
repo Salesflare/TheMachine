@@ -94,14 +94,18 @@ impl Run {
         let mut items: Vec<Value> = told["items"].as_array().into_iter().flatten().cloned().map(sendable).collect();
         items.push(start.clone());
         let mut body = json!({"model": route["model"], "store": false, "stream": true, "instructions": told["instructions"], "tools": [told["tool"]],
-            "parallel_tool_calls": true, "max_output_tokens": told["max_output"].as_u64().unwrap_or(16_000), "text": {"verbosity": "low"},
-            "include": ["reasoning.encrypted_content"], "prompt_cache_key": told["cache_key"]});
+            "parallel_tool_calls": true, "max_output_tokens": told["max_output"].as_u64().unwrap_or(16_000),
+            "prompt_cache_key": told["cache_key"]});
         if route["effort"].is_string() {
             body["reasoning"] = json!({"effort": route["effort"]});
         }
+        let thinks = route["effort"] != "none";
+        if thinks {
+            body["include"] = json!(["reasoning.encrypted_content"]); // to give it back within the run; none is ever stored
+        }
         Run {
             id,
-            route: Route { base_url: text(&route["base_url"]), key: text(&route["key"]), window: route["window"].as_u64().unwrap_or(200_000) },
+            route: Route { base_url: text(&route["base_url"]), key: text(&route["key"]), window: route["window"].as_u64().unwrap_or(200_000), thinks },
             body,
             start,
             items,
