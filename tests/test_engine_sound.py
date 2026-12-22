@@ -102,6 +102,23 @@ class Sound(Settings):
             self.assertEqual(self.heard(), ('by OpenClaw', 'by OpenClaw'))
         self.assertEqual(self.sent, [])
 
+    def test_a_clip_for_openai_never_moves_to_azure(self):
+        azure = {'azure-openai': {'api': 'azure-openai-responses', 'baseUrl': 'https://x.openai.azure.com/openai/v1', 'apiKey': self.ref, 'models': [{'id': 'gpt-transcribe'}]}}
+        hearing.routes.CHECKED.pop('openai sound')
+        for name, more in {'a ChatGPT sign-in': {'profiles': {'a': ('openai', 'oauth')}}, 'a key': {'profiles': KEYS},
+                           'an entry of their own': {'providers': {**azure, 'openai': {'api': 'openai-responses', 'baseUrl': 'https://x.example/v1', 'apiKey': self.ref}}}}.items():
+            with self.subTest(name):
+                self.openclaw('azure-openai/gpt-6-luna', **{'providers': azure, **more})
+                self.assertEqual(self.heard(), ('by OpenClaw', 'by OpenClaw'))
+        self.openclaw('azure-openai/gpt-6-luna', providers=azure)
+        self.assertEqual(self.heard(), ('straight', 'straight'))
+        self.setting(auth={'profiles': {'openai:me': {'provider': 'openai', 'mode': 'oauth'}}})
+        self.assertEqual(self.heard(), ('by OpenClaw', 'by OpenClaw'))
+        self.openclaw('azure-openai/gpt-6-luna', providers=azure)
+        self.fails = TimeoutError()
+        with self.assertRaisesRegex(Exception, 'Azure didn’t answer'):
+            voice_input.openai_transcribe(self.config, self.folder / 'clips', b'\0\0' * 1600, 'nl', self.openclaw_asked)
+
     def test_a_clip_is_sent_once(self):
         self.openclaw('openai/gpt-6-luna', profiles=KEYS)
         app = VoiceApp.__new__(VoiceApp)

@@ -221,7 +221,7 @@ real calls at its own address (`CHECKED` in `machine/engine/route.py`, each with
 **In our engine**
 - Included AI
 - Models on Azure (OpenAI's Responses format)
-- Transcription on Azure, when your Azure entry in `openclaw.json` lists a `gpt-transcribe` model
+- Transcription on Azure, when your Azure entry in `openclaw.json` lists a `gpt-transcribe` model and OpenClaw has no OpenAI sign-in or key
 - Anthropic with an API key
 - Google with an API key: `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-4-hydrogen` and `gemini-4-helium`
 - OpenRouter: `nvidia/nemotron-3-ultra`
