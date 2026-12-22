@@ -75,7 +75,7 @@ from machine.fleet import family_questions
 import contact_share
 from machine.fleet import friends
 import discovery
-import meet
+from machine.fleet import meet
 import meet_link
 from machine.fleet import network
 from machine.fleet.network import Limited, NetworkNotPaired, NetworkUnavailable, Off
@@ -3192,7 +3192,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                     self.task_pages()
                 except (ValueError, OSError) as error:
                     LOG.warning('task pages round error=%s', type(error).__name__)
-        try:  # scheduling with Machines outside the Fleets (meet.py): at once when the inbox says something waits
+        try:  # scheduling with Machines outside the Fleets (machine/fleet/meet.py): at once when the inbox says something waits
             self.meet_round(hinted=bool(found.get('meet')))
         except (ValueError, OSError, KeyError, TypeError, Unavailable, Off) as error:
             LOG.error('meet round error=%s', type(error).__name__)
@@ -3730,7 +3730,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                 by_id[sid]['team_learnings_used'] = items  # "Used a team learning: …", with Remove
         self.annotate_requests(db, suggestions)
         self.annotate_reviews(db, suggestions)
-        self.annotate_meet(db, suggestions)  # a time another Machine agreed: Book it (meet.py)
+        self.annotate_meet(db, suggestions)  # a time another Machine agreed: Book it (machine/fleet/meet.py)
         self.annotate_links(db, suggestions)  # a booking link in the email draft, a time picked on it (meet_link.py)
         self.annotate_brief(db, suggestions)  # a team brief line on its to-do (machine/fleet/brief_todos.py)
 

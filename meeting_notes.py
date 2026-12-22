@@ -162,7 +162,7 @@ def _likelier(m, event):
     """How likely a calendar meeting is the one a recording made during it is of: (someone besides the owner is in it,
     it has a Zoom, Meet or Teams link). A block the owner put on their calendar alone never makes a call with others at
     that time ambiguous, nor does a meeting in a room make a call ambiguous."""
-    import meet
+    from machine.fleet import meet
     organizer = m.get('organizer') or {}
     others = (any(isinstance(a, dict) and not a.get('self') and not a.get('resource') for a in m.get('attendees') or [])
               or bool(organizer.get('email')) and not organizer.get('self'))

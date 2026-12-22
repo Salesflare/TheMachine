@@ -3,7 +3,7 @@ title: Friends and the Network
 area: fleet
 summary: Add friends by username, find people you know who have a Machine, and pair a Machine on your own computer.
 covers: friends
-code: machine/fleet/friends.py, machine/fleet/network.py, meet.py, machine/app/meet.py, dashboard.html
+code: machine/fleet/friends.py, machine/fleet/network.py, machine/fleet/meet.py, machine/app/meet.py, dashboard.html
 site: Pair a self-hosted Machine
 order: 5
 ---

@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import assistant as a
-import meet
+from machine.fleet import meet
 import meeting_prep
 import notify
 import security_levels

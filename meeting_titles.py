@@ -19,7 +19,7 @@ import sqlite3
 import ai_access
 import journal_scrub
 from machine.knowledge import core as knowledge
-import meet
+from machine.fleet import meet
 
 SOURCE = 'calendar'
 _LABELS = (r'pass\s?code|password|pwd|pin|access\s+code|participant\s+code|conference\s+id|meeting\s+(?:id|code|number)|'
