@@ -230,6 +230,20 @@ class Thinking(Brand):
         self.assertTrue(self.look().startswith('ex_'))
         self.assertEqual(self.model.count('correct'), 1)
 
+    def test_a_claim_the_own_pages_say_in_other_words_stays(self):
+        self.turn('on')
+        self.data()
+        said = {'claim': 'We fit small teams', 'own_pages_say': 'For teams of 2 to 50', 'misleads': False}
+        self.model.wrong = [[said, {'claim': 'Ten awards', 'own_pages_say': '', 'misleads': True}], [said]]
+        self.assertTrue(self.look().startswith('ex_'))
+        self.assertEqual(self.model.count('correct'), 1)
+
+    def test_a_claim_in_the_title_goes_too(self):
+        page = {'title': 'Power flushing by Acme', 'text': 'x' * 500, 'topic': 't'}
+        fixed = think.corrected('Acme', page, ['Power flushing'], 'acme.example', lambda text: json.dumps({'title': 'Cold radiators', 'text': 'y' * 500}))
+        self.assertEqual((fixed['title'], fixed['text'], fixed['topic']), ('Cold radiators', 'y' * 500, 't'))
+        self.assertEqual(think.corrected('Acme', page, [], 'acme.example', lambda text: json.dumps({'text': 'y' * 500}))['title'], page['title'])
+
     def test_taking_a_claim_out_may_take_two_goes(self):
         self.turn('on')
         self.data()

@@ -86,6 +86,7 @@ def readings(case, rng):
 
 
 def app_for(case, path, main):
+    import goals
     from machine.experiments import ledger, questions
     account = {'id': 'numbers', 'service': case['service'], 'boundary': 'work', 'email': ''}
     accounts = [{'id': 'mail', 'service': 'gmail', 'boundary': 'work', 'email': case['email']}, account]
@@ -96,7 +97,8 @@ def app_for(case, path, main):
     goal = app.goal_action('goal_change', {'op': 'add', 'text': case['goal'], 'area': 'work'}, True)['goals']['items'][0]['id']
     listed, days = readings(case, random.Random(case['seed']))
     with app.store.connect() as db:
-        db.execute('UPDATE goals SET success=? WHERE id=?', (case['success'], goal))
+        if case['success']:
+            goals.change(db, 'edit', {'id': goal, 'text': case['goal'], 'area': 'work', 'success': case['success']})
         questions.keep(db, 'numbers', case['brand'], listed, days)
         ledger.change(db, goal, 'on')
     return app, goal
