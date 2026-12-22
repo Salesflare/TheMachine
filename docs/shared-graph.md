@@ -113,6 +113,10 @@ Work records are shared by default:
 | Timeline | One short line per message or meeting, written by the review | Yes, for client threads and meetings only |
 | Raw mail | The email itself and its attachments | Client threads only |
 
+- **A role** the owner said goes with the record. One the review read in a message goes only when that message is itself
+  shared with that Fleet (`role` in `collect`): the same person can be another company's contact too. A role with no
+  message on record goes with the record.
+
 - **Who is on a meeting** (a calendar event, its notes or transcript) is its organizer, guests and host
   (`item_people`), on a board or not: they are in no from, to or cc. A client meeting on no board goes as its line on
   the Timeline only, never the meeting itself; one with someone kept private, only colleagues, or judged sensitive
