@@ -223,15 +223,15 @@ class LoopTest(Base):
             self.assertEqual(db.execute('SELECT count(*) FROM runtime_items').fetchone()[0], 0)
 
     def test_deleted_while_a_line_is_being_kept(self):
-        real = runtime_items.journal_scrub.dumps
+        real = runtime_items.cleaned
 
-        def dumps(db, *args, **more):
+        def cleaned(item):
             with self.connect() as other:
                 runtime_items.forget(other, [self.job])
-            return real(db, *args, **more)
+            return real(item)
         with self.connect() as db:
             runtime_items.open_run(db, self.job, self.job, 'preparation', None, None, '')
-        with mock.patch.object(runtime_items.journal_scrub, 'dumps', dumps):
+        with mock.patch.object(runtime_items, 'cleaned', cleaned):
             runtime_items.Record(self.connect, self.job, self.job, lambda: '').add([{'type': 'message', 'role': 'user', 'text': 'About Dana'}])
         with self.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM runtime_items').fetchone()[0], 0)
