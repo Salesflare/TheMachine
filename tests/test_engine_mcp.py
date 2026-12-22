@@ -55,8 +55,7 @@ class Case(unittest.TestCase):
         return server, {'url': server.base + path, **({} if path == '/sse' else {'transport': 'streamable-http'}), **more}
 
     def do(self, tool, /, run=None, **params):
-        """As tools.call does with the unwrapping in it."""
-        self.said = tools.call(run or self.run_, 'c1', *mcp.unwrapped(tool, json.dumps(params)))
+        self.said = tools.call(run or self.run_, 'c1', tool, json.dumps(params))
         return self.said
 
     def search(self, query):
@@ -89,7 +88,8 @@ class Servers(Case):
         said = self.do('tool_call', run=self.run_of(named=('tool_search', 'tool_call')), name='tracker__create_issue', arguments={'title': 'B'})
         self.assertIn('There is no tool tracker__create_issue', said)  # a kind of run that doesn't name the servers' tools has none
         self.assertIn('exact name', self.do('tool_call', name='assistant_signals', arguments={'action': 'status'}))  # only a server's tool can be named so
-        self.assertIn('exact name', tools.call(self.run_, 'c1', 'tool_call', json.dumps({'name': 'tracker__create_issue', 'arguments': {}})))  # and never past the gate
+        with self.assertRaisesRegex(ValueError, 'exact name'):  # one that wasn't unwrapped before the gate does nothing
+            mcp.do(self.run_, 'tool_call', {'name': 'tracker__create_issue', 'arguments': {'title': 'B'}})
 
     def test_nothing_starts_until_a_run_needs_it_and_then_all_runs_share_it(self):
         self.servers(tracker=self.program(), other=self.program())
