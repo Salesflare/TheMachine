@@ -31,6 +31,7 @@ EVIDENCE = 50     # of a to-do's signals read for a direct ask
 # ahead cost $0.14-0.64 a day ($4-19 a month of a $10 cap), so drafts ahead get the smaller part.
 INCLUDED_SHARE = 0.4
 DRAFT_USD = 0.75  # one draft ahead on the drafts model before this Machine measured its own; on the high side of what was seen
+OPEN_USD = 0.01   # one turn on the main model at its largest (one_turn.py: 60,000 characters)
 MEASURED = 3      # drafts ahead this month before their own cost per draft counts
 
 
@@ -60,13 +61,20 @@ def included_room(budget, drafts, pending, idle_days, now_s):
 
 
 def drafts_since(db, since):
-    """Drafts ahead started since then, automated follow-ups too (they run on the drafts model as well)."""
-    return db.execute("SELECT count(*) FROM decisions WHERE choice='prepare_ahead' AND created_at>=?", (since,)).fetchone()[0]
+    """Drafts ahead started since then, automated follow-ups too (they run on the drafts model as well). Not one written on
+    opening: that is a turn on the main model."""
+    return db.execute("SELECT count(*) FROM decisions WHERE choice='prepare_ahead' AND created_at>=? AND id NOT LIKE ?", (since, ahead_hold.OPENED + '%')).fetchone()[0]
+
+
+def open_room(budget, now_s):
+    """Whether Included AI's month has room for a draft written as its to-do opens: one turn on the main model, so its real
+    size (OPEN_USD) and not a run's on the drafts model."""
+    return bool(budget) and now_s < budget['resets_at'] and not budget.get('used_up') and budget['cap'] - budget['used'] > OPEN_USD
 
 
 def idle_days(db, current):
     """Days since the last draft ahead started; a long time when none did."""
-    last = db.execute("SELECT max(created_at) FROM decisions WHERE choice='prepare_ahead'").fetchone()[0]
+    last = db.execute("SELECT max(created_at) FROM decisions WHERE choice='prepare_ahead' AND id NOT LIKE ?", (ahead_hold.OPENED + '%',)).fetchone()[0]
     return (current - dt.datetime.fromisoformat(last)).total_seconds() / 86400 if last else float('inf')
 
 

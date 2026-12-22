@@ -30,6 +30,7 @@ import run_record
 import run_stamp
 from machine import chatgpt_plan, model_reply, owner_name, reply_target
 from machine.app import one_turn_lookup, start_message
+from machine.app.start_status import OWNER_SOURCES
 from machine.chat import owner_time_line
 from machine.config import LOG
 from machine.kinds import KINDS, SENDS
@@ -47,6 +48,7 @@ IGNORES = ('area', 'evidence', 'learn', 'hint', 'skill_reads', 'tool_servers',  
            'status', 'no_history')  # its own card and no feedback, which it checks itself (one_turn_ask)
 TOLD = ('history', 'draft', 'skills', 'inline')  # told in its own way, with more room (one_turn_start.py; only with lookups)
 CONFIG = 'one_turn_replies'
+ANSWERED = ('needs_more', 'needs_lookup', 'looks_done')  # the turn's own answer; anything else that stops it is a fault, ours or the provider's
 
 
 class OneTurnApp:
@@ -93,7 +95,8 @@ class OneTurnApp:
         if not (more or own <= whole) or not (set(start.newer) <= whole if more else not start.newer):
             return 'newer'  # something came after it that isn't here whole: what changed is weighed by the full run (evals/one-turn, t04)
         with self.store.connect() as db:
-            if db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND feedback!='' LIMIT 1", (job['suggestion_id'],)).fetchone() and not more:
+            if not more and db.execute(f"SELECT 1 FROM decisions WHERE suggestion_id=? AND feedback!='' AND source IN ({','.join('?' * len(OWNER_SOURCES))}) LIMIT 1",
+                                       (job['suggestion_id'], *OWNER_SOURCES)).fetchone():
                 return 'feedback'  # the owner said something about it: the full run reads and answers that
             if db.execute("SELECT 1 FROM decisions WHERE id=? AND choice='other'", (job.get('decision_id'),)).fetchone():
                 return 'change'  # a Change: what it teaches for later is the full run's to keep (note_kind, remember_fact)
@@ -152,6 +155,7 @@ class OneTurnApp:
         except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
             LOG.warning('one turn not asked error=%s', type(error).__name__)
             self._timed(job['job_id'])['why'] = 'error'
+            job['turn_failed'] = True
             return False
         if isinstance(ask, str):
             self._timed(job['job_id'])['why'] = ask
@@ -194,6 +198,8 @@ class OneTurnApp:
             self.one_turn_shown.pop(job['job_id'], None)
         timed['why'] = why
         LOG.info('one turn handed over job=%s why=%s after=%.1fs', job['job_id'], why, time.monotonic() - begun)
+        if open_drafts.mine(job.get('decision_id')):
+            job['turn_failed'] = why not in ANSWERED  # one that failed may be tried again (open_draft_ended)
         if why == 'stopped':
             return True  # nothing is wanted anymore: no full run either
         if why == 'plan_limit' and not open_drafts.mine(job.get('decision_id')):

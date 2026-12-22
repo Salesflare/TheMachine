@@ -10,8 +10,10 @@ import help_chat
 from machine import chatgpt_plan
 import machine.main as machine_main
 import model_direct
+import timeutil
 from machine import model_reply
 from machine.prompts import one_turn as prompts
+from machine.store import decision_rows
 
 ACCOUNTS = [{'id': 'work-mail', 'service': 'gmail', 'transport': 'gog', 'email': 'robin@larkspur.example', 'boundary': 'work:Larkspur'}]
 
@@ -193,6 +195,30 @@ class OneTurn(unittest.TestCase):
         self.assertNotIn('unavailable', chat)
         self.assertIn('Confirms the quote came in.', json.dumps(chat['items']))
 
+    def test_an_unknown_id_is_still_refused(self):
+        sid, self.reply = self.todo(), draft(reply_to='99')
+        self.assertEqual(len(self.do(sid)), 1)  # the full run, as for any answer that can't be used
+        self.assertIsNone(self.rows(sid)[0]['next_action'])
+
+    def test_an_id_written_as_text_is_used(self):
+        sid, self.reply = self.todo(), draft(reply_to='1')
+        self.assertEqual(self.do(sid), [])
+        self.assertIn('Yes, it came in fine.', self.rows(sid)[0]['next_action'])
+
+    def note(self, sid, choice, text, source, who):
+        with self.store.connect() as db:
+            decision_rows.write(db, 'note:' + choice, sid, choice, text, source, timeutil.now(), who=who)
+
+    def test_the_reviews_own_note_is_not_the_owners_word(self):
+        sid = self.todo()
+        self.note(sid, 'update', 'Updated with a new signal. Before: Quote', 'assistant', decision_rows.BY_MACHINE)
+        self.assertEqual((self.do(sid), len(self.asked)), ([], 1))
+
+    def test_the_owners_own_word_goes_to_the_full_run(self):
+        sid = self.todo()
+        self.note(sid, 'snooze', 'He is away until Monday', 'dashboard', decision_rows.AS_NAMED)
+        self.assertEqual((len(self.do(sid)), self.asked), (1, []))
+
     def test_the_draft_shows_while_it_is_written_and_is_gone_after(self):
         sid, seen = self.todo(), []
 
@@ -216,6 +242,10 @@ class Words(unittest.TestCase):
         self.assertEqual(prompts.parse('MORE: a calendar'), ('more', 'a calendar'))
         self.assertEqual(prompts.parse('ALREADY DONE: Mia answered on Monday'), ('done', 'Mia answered on Monday'))
         self.assertEqual(prompts.parse(draft('Hi\n\nEND of it'))[1], 'Hi\n\nEND of it')
+        self.assertEqual(prompts.parse(draft(reply_to='8'))[2]['reply_to'], 8)  # GPT-6 Luna writes the id as text
+        for bad in ('#8', '8.0', '-8', ' 8', '8 ', 'eight', '٨', '', True, None, 8.5, [8]):
+            with self.subTest(reply_to=bad), self.assertRaises(model_reply.Unreadable):
+                prompts.parse(draft(reply_to=bad))
         for bad in ('', 'MORE:', 'DRAFT\n\nEND\n{}', 'DRAFT\nHi\nEND\nnot json', 'Well. ' + draft()):
             with self.subTest(bad), self.assertRaises(model_reply.Unreadable):
                 prompts.parse(bad)
