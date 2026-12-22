@@ -46,6 +46,7 @@ import hashlib
 import hmac
 import json
 import logging
+import math
 import os
 from pathlib import Path
 import shutil
@@ -66,6 +67,7 @@ KEEP_BEFORE = 3       # before-change snapshots of each kind
 KEEP_JOURNALS = 3
 CHECK_DAYS = 28       # a restore check about once a month
 RUNS = 60             # runs remembered in state.json
+ROOM, SPARE = 1.1, 200 << 20  # free space to put a snapshot together: what is copied and a tenth, and 200 MB
 TIMEOUT = 6 * 3600    # one restic command at most
 PASSWORD_NAME = 'repository.password'
 ENV_NAME = 'restic.env'
@@ -82,6 +84,14 @@ FORMAT = 1
 
 class BackupError(Exception):
     pass
+
+
+class NoRoom(BackupError):
+    """Putting the snapshot together doesn't fit on the disk; `needs` as the owner reads it ('45.2 GB')."""
+
+    def __init__(self, needs):
+        super().__init__(f'Not enough free disk space for this backup. It needs about {needs} free.')
+        self.needs = needs
 
 
 def settings(config):
@@ -166,7 +176,7 @@ class Restic:
         return sorted(found, key=lambda s: s.get('time') or '')
 
     def restore(self, snapshot, target, include=None):
-        self.run('restore', snapshot, '--target', str(target), *(['--include', include] if include else []))
+        self.run('restore', snapshot, '--sparse', '--target', str(target), *(['--include', include] if include else []))
 
     def dump(self, snapshot, path):
         return self.run('dump', snapshot, path, timeout=600)
@@ -245,7 +255,7 @@ def _note(database, kind, ok, now, **fields):
     else:  # failures in a row, so the next try can wait longer
         before = (state.get('failed') or {}).get(kind) or {}
         failed[kind] = {'tries': int(before.get('tries') or 0) + 1, 'since': before.get('since') or run['at'], 'at': run['at'],
-                        'error': fields.get('error')}
+                        'error': fields.get('error'), **({'needs': fields['needs']} if fields.get('needs') else {})}
     state['failed'] = failed
     _write_private(folder(database) / STATE_NAME, json.dumps(state, indent=1) + '\n')
     return run
@@ -969,8 +979,22 @@ def _farm_entry(source, target):
         os.link(source, target)
         return False
     except OSError:
-        shutil.copy2(source, target)
+        target.unlink(missing_ok=True)  # a link there already is a live file: never written through
+        portable.copy_file(source, target)
         return True
+
+
+def to_copy(items, place):
+    """The bytes putting `items` (moving.plan) together in `place` really writes: every database, and what is on another
+    file system, where no hard link can be. A sparse file's holes take none."""
+    import moving  # noqa: PLC0415
+    device, total = os.stat(place).st_dev, 0
+    for kind, path, _ in items:
+        with contextlib.suppress(OSError):  # gone or closed by now: stage() skips or names it
+            found = path.stat()
+            if found.st_dev != device or kind not in ('file', 'secret') or (kind == 'secret' and moving.is_db(path)):
+                total += portable.allocated(found)
+    return total
 
 
 def _clear(place):
@@ -982,11 +1006,37 @@ def _clear(place):
         portable.shred_tree(place / name)
 
 
+def clear_leftover(config):
+    """What a run that was killed half way left (the service restarted, a power cut) goes: the snapshot's folder, as
+    _clear does, a before-change copy's and the restore check's. Run when the service starts. Nothing while a run of ours is busy, here or in another
+    process (_alone). Returns whether something went; never raises."""
+    try:
+        place = folder(config['database'])
+        left = [p for p in (place / 'snapshot', place / 'before-change', *place.glob('check-*')) if p.is_dir()]
+        if not left:
+            return False
+        with open(place / LOCK_NAME, 'w') as handle:
+            portable.lock(handle, blocking=False)
+            try:
+                _clear(place / 'snapshot')
+                for path in left:
+                    portable.shred_tree(path)
+            finally:
+                portable.unlock(handle)
+        return True
+    except BlockingIOError:
+        return False
+    except Exception as error:  # noqa: BLE001 - the next run clears it
+        LOG.error('backup leftover error=%s', type(error).__name__)
+        return False
+
+
 def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None):
     """Put a snapshot together in `place`: export/ as a full export lays it out (hard links), copies/ the databases
     (consistent copies, still sealed) and any file that could not be linked, meta/ what a restore needs (backup.json,
     the journal, the message key sealed with the recovery key). An ordinary file gone since it was listed is skipped;
-    one that can't be read is named in backup.json's `unreadable`. Returns backup.json's content."""
+    one that can't be read is named in backup.json's `unreadable`. NoRoom, before anything is copied, when it doesn't fit
+    on the disk. Returns backup.json's content."""
     import moving  # noqa: PLC0415
     from machine.export import home as elsewhere  # noqa: PLC0415
     from machine.main import Store  # noqa: PLC0415
@@ -997,7 +1047,11 @@ def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None
     for name in ('export', 'copies', 'meta'):
         (place / name).mkdir(mode=0o700, parents=True, exist_ok=True)
     entries, unreadable = [], []
-    for kind, path, entry in moving.plan(config_path, workspace, openclaw_home, home=home, unreadable=unreadable):
+    items = moving.plan(config_path, workspace, openclaw_home, home=home, unreadable=unreadable)
+    needs = to_copy(items, place) * ROOM + SPARE
+    if shutil.disk_usage(place).free < needs:
+        raise NoRoom(f'{math.ceil(needs / (1 << 30) * 10) / 10} GB')
+    for kind, path, entry in items:
         if not moving.reachable(kind, path, entry, unreadable):
             continue
         if kind in ('db', 'store-db') or (kind == 'secret' and moving.is_db(path)):  # a key's database too (signal-keys/)
@@ -1007,9 +1061,17 @@ def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None
         elif kind == 'openclaw-db':
             (place / 'copies' / entry).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             elsewhere.copy_db(path, place / 'copies' / entry, True)
-        elif _farm_entry(path, place / 'export' / entry):
-            (place / 'copies' / entry).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            os.replace(place / 'export' / entry, place / 'copies' / entry)
+        else:
+            try:
+                copied = _farm_entry(path, place / 'export' / entry)
+            except FileNotFoundError:
+                if entry in moving.CONFIGS or path.exists():
+                    raise
+                portable.shred(place / 'export' / entry)  # gone just now, maybe with a copy half made
+                continue
+            if copied:
+                (place / 'copies' / entry).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                os.replace(place / 'export' / entry, place / 'copies' / entry)
         entries.append(entry)
     store = Store(database)
     with store.connect() as db:
@@ -1029,8 +1091,12 @@ def before_change_copies(database, live=()):
     """Copies of a database or config.json made before a change (retention.py's own rule), newest first."""
     import retention  # noqa: PLC0415
     data = Path(database).expanduser().parent
-    found = [p for p in retention.backup_copies(data, [database, *live], configs=True) if retention.before_change(p, data)]
-    return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)
+    found = []
+    for path in retention.backup_copies(data, [database, *live], configs=True):
+        with contextlib.suppress(FileNotFoundError):  # gone just now
+            if retention.before_change(path, data):
+                found.append((path.stat().st_mtime, path))
+    return [path for _, path in sorted(found, key=lambda pair: pair[0], reverse=True)]
 
 
 def snapshot_before_change(restic, database, now, live=()):
@@ -1079,7 +1145,8 @@ def _nightly(config_path, database, now, restic, workspace, openclaw_home, home)
         meta = stage(config_path, place / 'snapshot', now, workspace, openclaw_home, home)
         made = restic.backup([place / 'snapshot'], [NIGHTLY])
     except Exception as error:  # noqa: BLE001 - whatever it was: noted, so the next try waits
-        return _note(database, NIGHTLY, False, now, error=type(error).__name__ if not isinstance(error, BackupError) else str(error))
+        return _note(database, NIGHTLY, False, now, error=type(error).__name__ if not isinstance(error, BackupError) else str(error),
+                     **({'needs': error.needs} if isinstance(error, NoRoom) else {}))
     finally:
         _clear(place / 'snapshot')
         with contextlib.suppress(OSError):

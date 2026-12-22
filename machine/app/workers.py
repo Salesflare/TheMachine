@@ -405,6 +405,8 @@ class WorkersApp:
         local copies of the database rotate (retention.py). Also the morning's What's new pick and the dashboard's Serve
         entry (machine/upkeep/serve_heal.py). Checks every ten
         minutes; never stops the service."""
+        # what a backup killed half way left goes now, not at the next night's; on its own, as it can be a lot
+        threading.Thread(target=backup.clear_leftover, args=(self.config,), name='backup-leftover', daemon=True).start()
         while not self.stop.wait(600):
             try:
                 self.store.empty_wal()  # text deleted for good doesn't stay readable in the log file
