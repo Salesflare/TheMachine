@@ -30,7 +30,7 @@ synced, and refresh only checks what it may do. Microsoft finds files of any kin
 text of Word, PDF and plain text files; what it finds is never a doc to edit (doc_write_files). Google, without drive.readonly (a restricted scope), works with two
 narrow ones instead: documents.readonly reads a Google Doc by its id (a link in a to-do's messages, or one found), and
 drive.file makes a new doc and finds, syncs and reads the docs this app made. A linked Google Sheet or Slides file is read
-by its id too (google_files.py), with spreadsheets.readonly and presentations.readonly from Allow Sheets and Slides, or
+by its id too (machine/sources/google_files.py), with spreadsheets.readonly and presentations.readonly from Allow Sheets and Slides, or
 with a wider scope the owner's gog sign-in already holds. Gmail's and gog's scopes never change.
 
 Writes, each only after the owner's OK on exactly that: drive.replies.create through Replier, for an approved doc_reply
@@ -960,14 +960,14 @@ def read_text(config, account, file_id, helpers):
 def file_links(text):
     """The Google Sheets and Slides files linked in a text: {file id: {kind, spots}} (google_files.links), and the Drive
     links that don't say what they are (kind any)."""
-    import google_files  # noqa: PLC0415
+    from machine.sources import google_files  # noqa: PLC0415
     return {**{f: {'kind': google_links.ANY, 'spots': []} for f in google_links.ids(text, google_links.ANY)}, **google_files.links(text)}
 
 
 def reads_files(config, account, helpers):
     """The linked Google files this sign-in reads besides Docs (google_files.reads: sheets, slides), sorted. Google only,
     never one a Fleet shares; unknown means none."""
-    import google_files  # noqa: PLC0415
+    from machine.sources import google_files  # noqa: PLC0415
     if account.get('shared') or not (gog_google(account) or account.get('service') == 'docs' and provider(config, account) == 'google'):
         return []
     try:
@@ -979,7 +979,7 @@ def reads_files(config, account, helpers):
 def read_file(config, account, file_id, kind, helpers, spots=(), asked=None):
     """A linked Google Sheet's cells or Slides file's text, read once for a run the owner started, through this Google
     sign-in (Google Docs' own, or the owner's gog one) with a scope it already holds."""
-    import google_files  # noqa: PLC0415
+    from machine.sources import google_files  # noqa: PLC0415
     source = (GogGoogle if gog_google(account) else Google)(config, account, helpers)
     if kind == google_links.ANY:
         return any_file(source, config, account, file_id, helpers, asked)
@@ -992,7 +992,7 @@ def read_file(config, account, file_id, kind, helpers, spots=(), asked=None):
 def any_file(source, config, account, file_id, helpers, asked):
     """A linked Drive file that may be a Doc, a Sheet or Slides: read as the first of these it is, of the kinds this
     sign-in may read."""
-    import google_files  # noqa: PLC0415
+    from machine.sources import google_files  # noqa: PLC0415
     refusal = None
     for kind in (google_links.DOC, google_links.SHEETS, google_links.SLIDES):
         scope = kind != google_links.DOC and google_files.scope_for(kind, source.granted())
@@ -1245,7 +1245,7 @@ class Writer:
         """A linked Google Sheet or Slides file (file_writes.py): a read with the narrowest scope that reads it, a write
         with file_writes.write_scope (drive.file, or a wider scope a sign-in from before holds). Never through gog."""
         import file_writes  # noqa: PLC0415
-        import google_files  # noqa: PLC0415
+        from machine.sources import google_files  # noqa: PLC0415
         if self.gog or self.provider != 'google':
             raise self.helpers.SourceError('docs_edit_unsupported')
         granted = self.granted()

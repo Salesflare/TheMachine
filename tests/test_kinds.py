@@ -84,7 +84,7 @@ KIND_LISTS = {
     'machine/store/voices.py': 5,
     'machine/web/handler.py': 2,
     'mail_cleanup.py': 1,
-    'meeting_mail.py': 2,
+    'machine/meetings/meeting_mail.py': 2,
     'meeting_notes.py': 3,
     'meeting_prep.py': 1,
     'missed_work.py': 3,

@@ -25,7 +25,7 @@ Two ways in:
 Scopes: read and write. write is what a state or assignee change needs, and it covers comments and new issues, so
 nothing narrower would do all four; a sign-in without it only reads.
 
-Abilities (abilities.py): Brings in signals is the sync. Can do things: the writes in linear_writes.py, each only after
+Abilities (abilities.py): Brings in signals is the sync. Can do things: the writes in machine/sending/linear_writes.py, each only after
 the owner's OK on exactly that: a comment on an issue of the to-do, its state or assignee changed, a new issue. Every
 call is one of the fixed operations below (READS, WRITES); nothing else is ever sent."""
 import datetime as dt
@@ -91,7 +91,7 @@ TYPES = {'issueMention': 'linear.mention', 'issueCommentMention': 'linear.mentio
 USER = 'id name displayName email'
 ISSUE = 'id identifier title url description dueDate priorityLabel updatedAt state { id name type } team { id key name } ' \
         'assignee { ' + USER + ' } creator { ' + USER + ' }'
-# Every call this connector makes, by name: the reads, and the writes only linear_writes.py runs after the owner's OK
+# Every call this connector makes, by name: the reads, and the writes only machine/sending/linear_writes.py runs after the owner's OK
 READS = {
     'Viewer': 'query Viewer { viewer { ' + USER + ' organization { id name urlKey } } }',
     'Inbox': 'query Inbox($first: Int!, $after: String, $since: DateTimeOrDuration!) { notifications(first: $first, after: $after, '
@@ -218,7 +218,7 @@ def error_codes(answer):
 
 
 class Source:
-    """Linear's GraphQL API with the owner's sign-in or key: only READS, and WRITES for linear_writes.py."""
+    """Linear's GraphQL API with the owner's sign-in or key: only READS, and WRITES for machine/sending/linear_writes.py."""
 
     def __init__(self, config, account, helpers):
         self.config, self.account, self.helpers = config, account, helpers
@@ -599,7 +599,7 @@ def writes_on(config, account, helpers, source=None):
 # ------------------------------------------------------------------------------------------- the writes
 
 class Writer(Source):
-    """The writes linear_writes.py runs, each after the owner's OK on exactly that. Each carries its own id (a comment's
+    """The writes machine/sending/linear_writes.py runs, each after the owner's OK on exactly that. Each carries its own id (a comment's
     or a new issue's, made from the approval), so a retry can never make a second one."""
 
     def __init__(self, config, account, helpers):

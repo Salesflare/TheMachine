@@ -8,7 +8,7 @@ import ai_access
 import doc_pages
 import doc_writes
 import file_writes
-import google_files
+from machine.sources import google_files
 import google_links
 import timeutil
 import todo_areas
@@ -37,7 +37,7 @@ class DocsApp:
         """A doc's text for a run the owner started (Do it, or a card chat's run), read-only and never kept: the run reads
         it once. Through a Docs connection that can do things (abilities.py), in the to-do's area: a doc of one of the
         task's own doc events (event_id), or by file_id a doc linked in the task's messages or the owner's chat on it, or one
-        doc_find gave this run. A linked Google Sheet or Slides file too, with `range` for one part of it (google_files.py)."""
+        doc_find gave this run. A linked Google Sheet or Slides file too, with `range` for one part of it (machine/sources/google_files.py)."""
         job, run, links, area = self.doc_run(args)
         plugin = load_connector('docs')
         event_id, file_id = args.get('event_id'), str(args.get('file_id') or '')

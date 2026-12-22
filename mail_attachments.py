@@ -30,7 +30,7 @@ from contextlib import closing
 from pathlib import Path
 
 import message_seal
-import office_files
+from machine.sources import office_files
 import timeutil
 from machine.owner_error import OwnerError
 
@@ -203,7 +203,7 @@ def outgoing_problem(real, data):
     if WORKING_NAME.match(name) and real.parent.name == 'assistant' and real.parent.parent.name == 'memory':
         return (f'{name} is a working name. Save the file in this job\'s attachments folder under the name the recipient should see: '
                 'the source file\'s own name, or the name the earlier ones had (in Drive, or on the last email).')
-    # An Office file is checked: an edit through an XML library breaks it for Excel and Word alone (office_files.py).
+    # An Office file is checked: an edit through an XML library breaks it for Excel and Word alone (machine/sources/office_files.py).
     # A PDF is not: one from someone else's email may be a little off and still open (office-check looks deeper).
     if real.suffix.lower() in office_files.OOXML and (found := office_files.problems(real, data)):
         return (f'{name} would not open: {"; ".join(found)}. Make it again from the original with assistant xlsx-set (Excel), '

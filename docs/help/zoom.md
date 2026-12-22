@@ -3,7 +3,7 @@ title: Zoom
 area: connections
 summary: The AI Companion summaries and transcripts of meetings you host, and your own My Notes. It only reads.
 covers: connector:zoom
-code: connectors/zoom.py, meeting_notes.py, meeting_mail.py, onboarding.py
+code: connectors/zoom.py, meeting_notes.py, machine/meetings/meeting_mail.py, onboarding.py
 site: Connect Zoom, More sources, Remove, Sign in with Zoom
 ---
 ## What it reads

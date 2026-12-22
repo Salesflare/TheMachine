@@ -27,9 +27,9 @@ import time
 import urllib.parse
 from xml.sax.saxutils import escape
 
-import caldav_calendar
-from caldav_calendar import CalendarError
-import ical
+from machine.sources import caldav_calendar
+from machine.sources.caldav_calendar import CalendarError
+from machine.sources import ical
 
 TIMEOUT = 60
 MAX_ANSWER = 30_000_000

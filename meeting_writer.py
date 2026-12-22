@@ -22,7 +22,7 @@ is the owner's own, on the cheaper background model when there is one, and waits
 longer than one turn (CHUNK_BYTES) is read in parts first, each part written down short, and the notes are written from
 those. The reply is JSON; plain code turns it into the notes and keeps a mismatch only when it names a file it was given
 (quality or nothing: no list when nothing disagrees). The review reads them for the meeting's follow-ups like the app's,
-as one record of the meeting (meeting_mail.py): a next step already on a to-do joins it, never a second one."""
+as one record of the meeting (machine/meetings/meeting_mail.py): a next step already on a to-do joins it, never a second one."""
 from __future__ import annotations
 
 import datetime as dt
@@ -32,7 +32,7 @@ import sqlite3
 
 import i18n
 import locale_prefs
-import meeting_mail
+from machine.meetings import meeting_mail
 import meeting_notes
 import passages
 from machine.owner_error import OwnerError

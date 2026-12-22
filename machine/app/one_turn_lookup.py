@@ -7,7 +7,7 @@ The reads are the ones a to-do's own run makes, through App.action with that run
 of a run, private and held threads, exclusions) and what was read is on record with the run. They stay inside the
 to-do's own side: a search goes over its area's accounts only, and a meeting outside that area is only a time that is
 taken, without its title. A day the calendar wasn't read for is said to be not known, never empty
-(calendar_busy.py). Nothing here changes anything.
+(machine/meetings/calendar_busy.py). Nothing here changes anything.
 
 What was found is only good on the side it was read for: a to-do moved between Work and Personal meanwhile is not saved
 with it (SideMoved, checked in the save's own transaction) and starts over on its new side. What isn't handed on is
@@ -19,7 +19,7 @@ import json
 import threading
 
 import ai_access
-import calendar_busy
+from machine.meetings import calendar_busy
 import meeting_titles
 import preparation_state
 import todo_areas

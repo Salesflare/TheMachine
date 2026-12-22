@@ -1,5 +1,5 @@
 """iCalendar (RFC 5545) events as Google Calendar ones, for the calendars that hand out .ics data: CalDAV servers
-(caldav_calendar.py: iCloud, Fastmail, Nextcloud, Zoho) and calendar links (ics_feed.py: Proton Calendar, published
+(machine/sources/caldav_calendar.py: iCloud, Fastmail, Nextcloud, Zoho) and calendar links (machine/sources/ics_feed.py: Proton Calendar, published
 Outlook and iCloud calendars, school and sports feeds).
 
 Python only, nothing to install. It reads VEVENTs with their time zones (an IANA name, a Windows one, or the feed's own

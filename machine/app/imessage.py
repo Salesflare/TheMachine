@@ -8,7 +8,7 @@ another one took over from, is refused and changes nothing."""
 import datetime as dt
 import threading
 
-import imessage_send
+from machine.sending import imessage_send
 from machine.app.obsidian import same_connection
 from machine.config import LOG
 from machine.owner_error import OwnerError

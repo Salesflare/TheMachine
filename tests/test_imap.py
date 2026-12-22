@@ -1,4 +1,4 @@
-"""Any mailbox over IMAP (imap_mail.py, imap_presets.py, machine/sources/imap_setup.py): read-only, in Gmail's shapes, through the
+"""Any mailbox over IMAP (imap_mail.py, machine/sources/imap_presets.py, machine/sources/imap_setup.py): read-only, in Gmail's shapes, through the
 same sync. A fake IMAP server on this computer (TLS with a throwaway certificate, or STARTTLS) holds made-up mail; no
 other server is reached and nothing is ever sent. The password never shows in a log, an error, the config or the lines
 the dashboard shows."""
@@ -22,9 +22,9 @@ from pathlib import Path
 from unittest import mock
 
 import imap_mail
-import imap_presets
+from machine.sources import imap_presets
 import onboarding
-import smtp_mail
+from machine.sending import smtp_mail
 import sources
 from machine import config as machine_config
 from machine.sources import imap_setup

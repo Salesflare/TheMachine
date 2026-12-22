@@ -11,7 +11,7 @@ import sqlite3
 import threading
 import time
 
-import calendar_writes
+from machine.sending import calendar_writes
 import i18n
 import locale_prefs
 from machine.sources.calendar import calendar_write_events

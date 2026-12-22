@@ -13,7 +13,7 @@ import chat_groups
 import crm_fixes
 from machine.people import crm_import
 import doc_writes
-import linear_writes
+from machine.sending import linear_writes
 from machine.fleet import core as fleet
 import follow_ups
 import graph
@@ -612,7 +612,7 @@ class CardActionsApp:
         # A doc write: the owner's Docs connections, and each doc an edit names read now, its version pinned (doc_writes.py)
         doc_context=doc_writes.context(self.config,load_connector('docs'),CONNECTOR_HELPERS,doc_files,args.get('next_actions',args.get('next_action')),
                                        doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')),refused=self.doc_refused)
-        # A Linear change: the to-do's own issues, and the team's states, people or teams read now (linear_writes.py)
+        # A Linear change: the to-do's own issues, and the team's states, people or teams read now (machine/sending/linear_writes.py)
         linear_context=linear_writes.context(self.config,load_connector('linear'),CONNECTOR_HELPERS,linear_issues,args.get('next_actions',args.get('next_action')),
                                              doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')))
         action=next_actions.validate(args.get('next_actions',args.get('next_action')),self.config,json.loads(row['account_ids']),options,threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,docs,senders,replied,telegram_chats,doc_context,spots,signal_chats,linear_context,teams_chats,imessage_chats)

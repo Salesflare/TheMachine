@@ -104,7 +104,7 @@ class Groups(unittest.TestCase):
         self.assertEqual(groups.GROUPS[-1], 'other')
 
     def test_email_and_calendar_are_groups_of_their_own(self):
-        # Email: the mailboxes; Calendar: every calendar, Exchange Server too (it reads meetings only, ews_calendar.py)
+        # Email: the mailboxes; Calendar: every calendar, Exchange Server too (it reads meetings only, machine/sources/ews_calendar.py)
         of = {s['service']: s['group'] for s in onboarding.catalog({})}
         self.assertEqual(groups.GROUPS[:2], ('mail', 'calendar'))
         self.assertEqual(sorted(s for s, g in of.items() if g == 'mail'), ['gmail', 'imap', 'outlook'])

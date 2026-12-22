@@ -2,10 +2,10 @@
 import abilities
 import base64
 import bug_gate
-import calendar_writes
+from machine.sending import calendar_writes
 import github_route
 import doc_writes
-import linear_writes
+from machine.sending import linear_writes
 import email.policy
 import portable
 import datetime
@@ -15,10 +15,11 @@ import contextlib
 import hashlib
 import google_api
 import mail_attachments
-import imessage_send, intercom_send, ms_graph, signal_send, smtp_mail, teams_send
-from intercom_send import IntercomTransport  # noqa: F401 (its callers name it here, with the other transports)
+import ms_graph
+from machine.sending import imessage_send, intercom_send, signal_send, smtp_mail, teams_send
+from machine.sending.intercom_send import IntercomTransport  # noqa: F401 (its callers name it here, with the other transports)
 from outlook_snooze import OutlookSnooze, SNOOZE_LABEL, outlook, snooze_send_status as snooze_send_status
-from whatsapp_send import WhatsAppTransport  # noqa: F401  (next_actions.WhatsAppTransport, as callers use it)
+from machine.sending.whatsapp_send import WhatsAppTransport  # noqa: F401  (next_actions.WhatsAppTransport, as callers use it)
 from slack_send import SLACK_BROADCAST, SlackTransport, names_agree, slack_text
 import signatures
 import html
@@ -957,9 +958,9 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         quote = whatsapp_quote(result, reply_spots)
         if quote:
             result['quote'] = quote
-    elif value.get('kind') == 'signal':  # as WhatsApp, through the Signal mirror's outbox (signal_send.py)
+    elif value.get('kind') == 'signal':  # as WhatsApp, through the Signal mirror's outbox (machine/sending/signal_send.py)
         result = signal_send.check(value, config, signal_chats, reply_spots)
-    elif value.get('kind') == 'imessage':  # through Messages on the owner's Mac (imessage_send.py)
+    elif value.get('kind') == 'imessage':  # through Messages on the owner's Mac (machine/sending/imessage_send.py)
         result = imessage_send.check(value, config, imessage_chats, reply_spots)
     elif value.get('kind') == 'telegram':
         # A Telegram message in an existing private chat or small group the owner's own account reads, sent by the
@@ -1014,7 +1015,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         if value.get('attachments'):
             result['attachments'] = store_attachments(value['attachments'], config)
             intercom_send.check_types(result['attachments'])
-    elif value.get('kind') == 'teams':  # in the Teams chat it came from, never a channel (teams_send.py)
+    elif value.get('kind') == 'teams':  # in the Teams chat it came from, never a channel (machine/sending/teams_send.py)
         result = teams_send.check(value, config, teams_chats)
     elif value.get('kind') == 'doc_reply':
         # A reply to a comment on a Google Doc from this task's own doc events (connectors/docs.py), as the owner, posted
@@ -1474,7 +1475,7 @@ class EmailTransport:
         account = self.account(action)
         if reads_as_reply(action) and not action.get('in_reply_to'):
             raise OwnerError(i18n.t(UNLINKED_REPLY))  # never a reply quietly sent as a new thread
-        if account.get('service') in ('outlook', 'imap'):  # Other email: through its own mail server (smtp_mail.py)
+        if account.get('service') in ('outlook', 'imap'):  # Other email: through its own mail server (machine/sending/smtp_mail.py)
             if outlook(account):
                 return self.outlook_preflight(action, account, strict_signature=strict_signature)
             return smtp_mail.preflight(self, action, account, strict_signature=strict_signature)

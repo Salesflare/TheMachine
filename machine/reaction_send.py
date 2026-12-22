@@ -11,8 +11,8 @@ from email.utils import format_datetime
 import i18n
 import mail_senders
 import next_actions
-import signal_send
-import slack_api
+from machine.sending import signal_send
+from machine.sources import slack_api
 from machine import feature_flags, reactions, reply_target
 from machine.kinds import KINDS
 from machine.owner_error import OwnerError

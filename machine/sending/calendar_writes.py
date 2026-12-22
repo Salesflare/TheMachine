@@ -225,7 +225,7 @@ def validate(value, config, events=None, invite=False):
     all_day = value.get('all_day', event['all_day'] if op == 'update' else False)
     if not isinstance(all_day, bool):
         raise ValueError('all_day is true or false')
-    busy = value.get('busy')  # an all-day event that takes the owner's days (calendar_busy.py); a timed one does anyway
+    busy = value.get('busy')  # an all-day event that takes the owner's days (machine/meetings/calendar_busy.py); a timed one does anyway
     if busy not in (None, True, False) or isinstance(busy, int) and not isinstance(busy, bool) or busy is False and not all_day:
         raise ValueError('busy is true or false with all_day')
     changes = {}

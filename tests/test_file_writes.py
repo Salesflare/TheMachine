@@ -14,7 +14,7 @@ import urllib.parse
 from connectors import docs
 import doc_writes as w
 import file_writes as f
-import google_files
+from machine.sources import google_files
 import mail_grants
 import next_actions as n
 import test_connector_docs as t
