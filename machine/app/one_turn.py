@@ -1,11 +1,14 @@
 """A Do it that is a plain reply, in one model turn: no Gateway session, no tools, no reading what the start already holds.
 
 Off unless `one_turn_replies` is true. Only when code can tell that the turn has what it needs (one_turn_ask): a first run on a to-do whose messages all came
-whole in its start (prep_reads.inline_block), with nothing newer in their conversations, without files on them, that a reply can answer
+whole in its start (prep_reads.inline_block), with nothing newer in their conversations (or, with lookups on, only what is whole there too), without files on them, that a reply can answer
 (machine/reply_target.py), and with nothing special about the job: no confirmed step, scheduled check, earlier session,
 routine, skill, follow-up, automation or agent work. The turn itself then says so when a right result needs more (a
 calendar, a lookup, another recipient): the full run takes over with the start that was already put together, so a
 handover costs only that turn.
+
+With `one_turn_lookups` on, the turn may ask once for a few fixed, read-only lookups (one_turn_lookup.py), and a second
+turn answers with what they found. What they found goes along when the full run takes over after all.
 
 The result goes through the same save as a run's (card_actions.prepare_action): every check on a draft, the newer
 messages and Slack's reads (handled_check), the hold, the proposal log. A save that is refused goes to the full run too.
@@ -24,6 +27,7 @@ import preparation_state
 import run_record
 import run_stamp
 from machine import model_reply, owner_name, reply_target
+from machine.app import one_turn_lookup, start_message
 from machine.chat import owner_time_line
 from machine.config import LOG
 from machine.kinds import KINDS, SENDS
@@ -46,8 +50,9 @@ class OneTurnApp:
 
     def one_turn_ask(self, job, request, start, card):
         """(prompt, targets, facts of the ask) for a to-do one turn can do, or None: the full run."""
+        more = self.config.get(one_turn_lookup.CONFIG) is True
         if self.config.get(CONFIG) is not True or request['session_job_id'] != job['job_id'] or request.get('attachments') or \
-                any(job.get(k) for k in ('finish', 'next_step', 'scheduled_check', 'ai_answer', 'redo', 'redo_fix', 'chase', 'owner_step', 'done_when')) or \
+                any(job.get(k) for k in ('finish', 'next_step', 'scheduled_check', 'ai_answer', 'redo', 'redo_fix', 'chase', 'owner_step', *(() if more else ('done_when',)))) or \
                 str(job.get('decision_id') or '').startswith(('chat-', 'talk')) or start.tail:
             return None
         names = {name for name, *_ in start.blocks}
@@ -56,8 +61,8 @@ class OneTurnApp:
             return None
         whole = {v['id'] for v in request.get('_inline_reads') or ()}
         own = set(json.loads(card['event_ids'] or '[]'))
-        if not own or not own <= whole or request.get('_newer_reads') or request.get('_newer_whole'):
-            return None  # something came after it: what changed is weighed by the full run (evals/one-turn, t04)
+        if not own or not own <= whole or not (set(start.newer) <= whole if more else not start.newer):
+            return None  # something came after it that isn't here whole: what changed is weighed by the full run (evals/one-turn, t04)
         with self.store.connect() as db:
             if db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND feedback!='' LIMIT 1", (job['suggestion_id'],)).fetchone():
                 return None  # the owner said something about it: the full run reads and answers that
@@ -84,7 +89,8 @@ class OneTurnApp:
             [(i, SENDS[found['kind']]['name'] if found['kind'] != 'email' else 'email', found['name'] or 'them') for i, found in targets.items()],
             [f'(Part: {name})\n{block}' if name == 'records' else block for name, block, *_ in start.blocks if name in READS],
             facts=parts['facts'], rules=parts['rules'], style=parts['style'], plain=bias.plain_writing(model or openclaw_model(self.config)),
-            options=prompts.options_rule(start.options), languages=i18n.prompt_rule(), clock=owner_time_line(), profile=profile[:PROFILE_CHARS])
+            options=prompts.options_rule(start.options), languages=i18n.prompt_rule(), clock=owner_time_line(), profile=profile[:PROFILE_CHARS],
+            lookups=more, done_when=job.get('done_when') or '')
         return text, targets, model
 
     def one_turn_left(self, job):
@@ -109,22 +115,27 @@ class OneTurnApp:
         if not ask:
             return False
         text, targets, model = ask
-        usage, why = [], ''
+        usage, why, found = [], '', None
         timed = self._timed(job['job_id'])  # the run's timing line says which way it went (run_timing.py)
         timed.update(path='handed_over', **({'build': build} if build is not None else {}))
         try:
-            reply = self.one_turn_call(job, text, model, request.get('thinking'), usage)
+            turns, answer = 1, prompts.parse(self.one_turn_call(job, text, model, request.get('thinking'), usage))
+            if answer[0] == 'look' and self.still_starting(job):
+                found = self.one_turn_found(job, answer[1])
+                if found is not None:
+                    turns, answer = 2, prompts.parse(self.one_turn_call(job, prompts.second(text, one_turn_lookup.text(found)), model, request.get('thinking'), usage))
             took = timed['one_turn'] = time.monotonic() - begun
-            answer = prompts.parse(reply)
             if answer[0] == 'more':
                 why = 'needs_more'
             elif not self.still_starting(job):
                 why = 'stopped'
+            elif answer[0] == 'look':  # a lookup that failed, was too slow or found too much, or a second one
+                why = 'needs_lookup'
             else:
                 saved = self.one_turn_save(job, request, answer, targets)
-                timed.update(path='one_turn', turns=1, model=took)
+                timed.update(path='one_turn', turns=turns, model=took)
                 self.one_turn_end(job, request, model, usage)
-                LOG.info('one turn reply job=%s result=%s turn=%.1fs all=%.1fs', job['job_id'], saved.get('status'), took, time.monotonic() - begun)
+                LOG.info('one turn reply job=%s result=%s turns=%s turn=%.1fs all=%.1fs', job['job_id'], saved.get('status'), turns, took, time.monotonic() - begun)
                 return True
         except help_chat.Unavailable:
             why = 'no_answer'
@@ -135,10 +146,32 @@ class OneTurnApp:
         finally:
             self.one_turn_shown.pop(job['job_id'], None)
         LOG.info('one turn handed over job=%s why=%s after=%.1fs', job['job_id'], why, time.monotonic() - begun)
+        if found and why != 'stopped':
+            self.one_turn_handed(job, request, start, found)
         return why == 'stopped'  # nothing is wanted anymore: no full run either
+
+    def one_turn_found(self, job, given):
+        """What the turn asked to look up, read now; None when it can't be had here: the full run then reads for itself."""
+        wanted = one_turn_lookup.asked(given) if self.config.get(one_turn_lookup.CONFIG) is True else []
+        found = self.one_turn_lookups(job, wanted) if wanted else None
+        if found is not None and one_turn_lookup.text(found) is None:
+            self.lookups_unread(job, found)
+            return None
+        return found
+
+    def one_turn_handed(self, job, request, start, found):
+        """The full run gets what was looked up already, when its start has the room; else it may read it again itself."""
+        text = '\n\n' + prompts.HANDED + ' ' + one_turn_lookup.text(found)
+        if len(text) > start.room():
+            self.lookups_unread(job, found)
+            return
+        start.add('looked_up', text, start_message.NEWER, lambda: self.lookups_unread(job, found))
+        request['message'] = start.text()
+        request['_parts'] = run_record.parts(start, request['message'])
 
     def one_turn_call(self, job, text, model, thinking, usage):
         """The turn, on whatever route the owner's model has (model_service). A stand-in in tests: self.one_turn_model."""
+        self.one_turn_shown[job['job_id']] = ''  # its page says it is thinking, until there is a draft to show
         stand_in = getattr(self, 'one_turn_model', None)
         if stand_in:
             return stand_in(text)

@@ -597,13 +597,13 @@ PREPARING_BROWSER = {'open': 'Opening a page', 'navigate': 'Opening a page', 'sn
                      'screenshot': 'Reading the page', 'pdf': 'Reading the page', 'console': 'Reading the page',
                      'act': 'Working on the page', 'upload': 'Working on the page', 'dialog': 'Working on the page',
                      'status': None, 'start': None, 'stop': None, 'profiles': None, 'tabs': None, 'focus': None, 'close': None}
+PREPARING_CALENDAR = 'Checking the calendar'
 PREPARING_ACTIONS = {'events': 'Reading the messages', 'read_around': 'Reading the messages', 'filter_messages': 'Reading the messages',
                      'slack_read': 'Reading the messages', 'mail_attachment': 'Reading the attachment',
-                     'graph': 'Looking up people and projects', 'status': 'Checking the to-do', 'related': 'Looking for related to-dos',
+                     'meeting_notes': PREPARING_CALENDAR, 'graph': 'Looking up people and projects', 'status': 'Checking the to-do', 'related': 'Looking for related to-dos',
                      'preparation_history': 'Reading earlier work on this to-do', 'remember_fact': 'Noting something to remember',
                      'promise': 'Noting a promise', 'prepare': 'Saving the result', 'preparation_blocked': 'Noting what is needed'}
 PREPARING_MAIL = 'Reading the mail'
-PREPARING_CALENDAR = 'Checking the calendar'
 PREPARING_DRAFT = 'Writing the draft'
 PREPARING_PDF = 'Reading the PDF'
 PREPARING_START = 'Reading the messages'  # its start is being put together: the messages, notes and files that bear on it
