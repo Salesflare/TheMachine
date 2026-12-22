@@ -184,7 +184,8 @@ class Gate(unittest.TestCase):
         text = (ROOT / '.github' / 'workflows' / 'ci.yml').read_text()
         job = text[text.index('\n  gate:\n'):text.index('\n  impact:\n')]
         self.assertIn("    name: ${{ (inputs.portable_only || 'none') == 'none' && 'tests (3.12, 24.22.1, 2026.11.2)' || ", job)
-        self.assertIn('needs: [plan, tests]', job)
+        self.assertIn('needs: [plan, tests, box]', job)
+        self.assertIn("if: needs.box.result == 'failure' || needs.box.result == 'cancelled'\n        run: exit 1", job)  # skipped passes: nothing of it changed
         self.assertIn('if: always()', job)
         self.assertIn('ci_runs.py gate "$PLAN" "$TESTS" "$SHARDS"', job)
         self.assertIn('"python":"3.12","node":"24.22.1","openclaw":"2026.11.33"', text)
