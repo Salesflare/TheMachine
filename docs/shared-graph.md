@@ -552,7 +552,7 @@ since, and the newest of each thread and file), so it can pass them on.
   one back, and an offline teammate gets the removal when catching up.
 - Two teammates answering the same want is fine: the Network skips a blob already waiting for that Machine, and the
   receiver drops what it has.
-- **One bad item never holds up the rest** (`shared_graph_parts.py`). When a mailbox doesn't give a thread's
+- **One bad item never holds up the rest** (`machine/fleet/graph_parts.py`). When a mailbox doesn't give a thread's
   attachments, the older threads go on. That thread is tried again on the next rounds, and after 3 tries (at once when
   the message is gone from its folder) goes without them, marked "not available". It is tried again each day until they
   are there; files already shared aren't downloaded twice. A thread the Network refuses as too large is skipped and

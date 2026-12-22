@@ -121,7 +121,7 @@ def with_files(box, group, me, to, tag, body, sources, before, budget, mark=None
     for message, (event_id, _account, _kind) in zip(body['messages'], sources):
         try:
             listed = fetch(event_id) or []
-        except Exception as error:  # noqa: BLE001 - this thread is tried again (shared_graph_parts.Behind), the others go on
+        except Exception as error:  # noqa: BLE001 - this thread is tried again (Behind), the others go on
             LOG.info('shared graph attachments unavailable error=%s', type(error).__name__)
             # Already-sent files remain in share_out and aren't downloaded twice.
             if not without:

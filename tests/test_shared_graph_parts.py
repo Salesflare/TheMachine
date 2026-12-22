@@ -1,4 +1,4 @@
-"""One bad item never holds up the rest of a publish (shared_graph_parts.py): a mailbox that doesn't give an attachment, a
+"""One bad item never holds up the rest of a publish (machine/fleet/graph_parts.py): a mailbox that doesn't give an attachment, a
 thread the Network refuses as too large, records that don't fit in one blob. The Machines and the fake Network are
 tests/test_shared_graph.py's; nothing is sent anywhere."""
 import json
@@ -9,11 +9,11 @@ from unittest.mock import patch
 from machine.fleet import network_crypto as nc
 import shared_graph as sg
 import test_shared_graph as base  # by module: its tests run in its own file, not again here
-from test_shared_graph import mail
+from test_shared_graph import FLEET, mail
 
 
 class Parts(base.SharedGraph):
-    # -- one bad item never holds up the rest (shared_graph_parts.py)
+    # -- one bad item never holds up the rest (machine/fleet/graph_parts.py)
     def orders(self, n=5):
         """n client threads of Olive's, Order 1 the newest, and her mailbox: {title: the error it gives, if any}."""
         for i in range(1, n + 1):
@@ -114,6 +114,49 @@ class Parts(base.SharedGraph):
             names = json.dumps([json.loads(r['body']) for r in self.team(self.mem, 'team_records') if r['member'] == 'own1'])
             self.assertNotIn('Lee 3', names)
             self.assertIn('Lee 4', names)
+
+    def last_weeks_reader(self, items, source, records):
+        """What a teammate's Machine on release-20261215-2007 keeps of these blobs: its graph_take opens each, and its
+        _apply had these rules for records (copied from that release, without what is only storage)."""
+        group, seqs = self.mem._group(FLEET), []
+        keys = self.mem._public(group, 'own1')
+        for item in items:
+            header, body, _ = sg.open_blob(item, self.mem._private(), 'mem3', keys, keys['sign'])
+            seq, kept = int(header['seq']), [r for r in (body or {}).get('records') or [] if sg.HEX.fullmatch(str(r.get('r')))][:3000]
+            if header['kind'] == 'snapshot':
+                if seq <= source['snapshot']:
+                    raise ValueError('an older snapshot')
+                records = {r['r']: r for r in kept}
+                source = {'snapshot': seq, 'seq': seq, 'threads': body['threads']}
+            elif header['kind'] == 'delta':
+                if seq <= source['seq']:
+                    raise ValueError('a delta it has already')
+                if body.get('prev') != source['seq']:
+                    raise ValueError('a delta out of order: waits for the next snapshot')
+                records = {**records, **{r['r']: r for r in kept}}
+                for rid in body.get('removed') or []:
+                    records.pop(str(rid), None)
+                source = {**source, 'seq': seq, 'threads': body['threads']}
+            else:
+                continue
+            seqs.append(header['kind'])
+        return seqs, records, source
+
+    def test_last_weeks_release_reads_a_graph_sent_in_parts(self):
+        self.orders(12)
+        state = self.own.meta('graph_out:' + FLEET, {}) or {}
+        self.own.set_meta('graph_out:' + FLEET, {**state, 'snapshot_at': 0})  # its daily snapshot is due
+        row = next(r for r in self.team(self.mem, 'team_sources') if r['member'] == 'own1')
+        with patch.object(sg.parts, 'BLOB', 8000):
+            self.own.graph_round(force=True)
+        seqs, records, source = self.last_weeks_reader(self.net.graph_get('mem3', 0)['items'], dict(row), {})
+        self.assertEqual(seqs[0], 'snapshot')
+        self.assertGreater(len(seqs), 2)
+        self.assertEqual(set(seqs[1:]), {'delta'})
+        self.assertEqual(len([r for r in records.values() if r['t'] == 'person']), 12)
+        self.assertEqual(len(source['threads']), 12)
+        self.mem.graph_round(force=True)  # today's reader keeps the same
+        self.assertEqual({r['rid'] for r in self.team(self.mem, 'team_records') if r['member'] == 'own1'}, set(records))
 
     def test_a_part_that_fails_halfway_starts_again_with_a_snapshot(self):
         self.orders(12)

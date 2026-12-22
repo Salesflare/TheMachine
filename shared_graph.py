@@ -51,7 +51,7 @@ import shared_graph_lines
 import shared_graph_copies
 from shared_graph_lines import unique_lines
 import shared_graph_logos as logos
-import shared_graph_parts as parts
+from machine.fleet import graph_parts as parts
 import shared_graph_photos as photos
 from shared_graph_logos import team_logo
 import shared_graph_since as incremental
