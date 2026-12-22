@@ -83,6 +83,25 @@ class Sound(Settings):
         self.openclaw('anthropic/claude-opus-5-6', profiles={**KEYS, 'b': ('anthropic', 'api_key')})
         self.assertEqual(self.heard(), ('by OpenClaw', 'straight'))
 
+    def test_azure_when_the_owner_listed_a_model_for_it(self):
+        def azure(*models, main='azure-openai/gpt-6-luna', **more):
+            self.openclaw(main, profiles=more.pop('profiles', None), providers={'azure-openai': {
+                'api': 'azure-openai-responses', 'baseUrl': 'https://x.openai.azure.com/openai/v1', 'apiKey': self.ref, 'models': [{'id': m} for m in models], **more}})
+        azure('gpt-6-luna', 'gpt-transcribe')
+        self.assertEqual(self.heard(), ('straight', 'straight'))
+        for call in self.sent:
+            self.assertEqual((call.full_url, call.get_header('Api-key'), call.get_header('Authorization')), ('https://x.openai.azure.com/openai/v1/audio/transcriptions', 'file-key', None))
+            self.assertIn(b'\r\n\r\ngpt-transcribe\r\n', call.data)
+        self.sent.clear()
+        azure('gpt-6-luna', 'gpt-transcribe', main='anthropic/claude-opus-5-6', profiles={'b': ('anthropic', 'api_key')})
+        self.assertEqual(self.heard(), ('by OpenClaw', 'straight'))  # as with OpenAI's
+        self.sent.clear()
+        for change in (lambda: azure('gpt-6-luna'), lambda: azure('gpt-6-luna', 'gpt-transcribe', baseUrl='https://x.example/v1'),
+                       lambda: (azure('gpt-6-luna', 'gpt-transcribe'), hearing.routes.CHECKED.pop('azure sound'))):
+            change()
+            self.assertEqual(self.heard(), ('by OpenClaw', 'by OpenClaw'))
+        self.assertEqual(self.sent, [])
+
     def test_a_clip_is_sent_once(self):
         self.openclaw('openai/gpt-6-luna', profiles=KEYS)
         app = VoiceApp.__new__(VoiceApp)
