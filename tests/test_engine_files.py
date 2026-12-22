@@ -1,7 +1,9 @@
 """read and ls in our own engine: pages, very long lines, what isn't there, what isn't text, a drive that hangs, and the
 gate's refusals on the very path that is opened."""
+import contextlib
 import json
 import os
+import sqlite3
 import sys
 import threading
 import time
@@ -14,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 from machine.engine import tools  # noqa: E402
 from machine.engine.tools import files  # noqa: E402
+from machine.store import runtime_items  # noqa: E402
 from test_engine_gate import Case, run_of  # noqa: E402
 
 
@@ -95,10 +98,21 @@ class Files(Case):
         for kind in ('review', 'profile', 'routine', 'skills', 'preparation'):
             for path in ('~/.ssh/id_rsa', '../../.ssh/id_rsa', f'{self.home}/.ssh/id_rsa'):
                 self.assertNotIn('made up', self.ask('read', kind, path=path))
+        # what a run reads is what the file says (an edit writes it back); only what is kept of it loses the password
         self.put('env', 'password = hunter2hunter2\nname = Robin\n')
         text = self.ask('read', path='env')
-        self.assertNotIn('hunter2', text)
-        self.assertIn('Robin', text)
+        self.assertEqual(text, 'password = hunter2hunter2\nname = Robin\n')
+        base = str(Path(self.home, 'kept.sqlite3'))
+
+        @contextlib.contextmanager
+        def connect():
+            with contextlib.closing(sqlite3.connect(base)) as db, db:
+                yield db
+        with connect() as db:
+            runtime_items.ensure(db)
+        kept = runtime_items.Record(connect, 'one', 'one', lambda: '2026-01-01T00:00:00+00:00')
+        kept.add([{'type': 'call', 'id': 'c', 'name': 'read', 'arguments': '{"path":"env"}'}, {'type': 'result', 'call': 'c', 'output': text}])
+        self.assertEqual(kept.items()[1]['output'], 'password = [redacted:secret]\nname = Robin\n')
 
     def test_the_path_the_gate_saw_is_the_one_opened(self):
         """Two paths in one call: the gate checks both, the first is opened."""

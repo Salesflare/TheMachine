@@ -8,7 +8,6 @@ import stat
 import threading
 from pathlib import Path
 
-import journal_scrub
 from machine.engine.tools import policy
 
 LINES, BYTES, NAMES = 2000, 50_000, 500
@@ -136,7 +135,7 @@ def _skip_line(file):
 
 
 def _shown(parts):
-    return journal_scrub.text(b''.join(parts).decode('utf-8', 'replace')) or '(empty)'
+    return b''.join(parts).decode('utf-8', 'replace') or '(empty)'
 
 
 def _ls(full, after):
