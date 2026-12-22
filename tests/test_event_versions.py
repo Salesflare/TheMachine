@@ -3,6 +3,7 @@ replaces, in the same transaction; the same content again and a replayed page ad
 readings in order; first_seen_at never moves and is never made up for an older row; only named ephemeral kinds have a
 cap, with a marker for what was dropped. Deletion wins: every way an event or its text goes takes the earlier readings'
 text along (DeletionReach, one row per way). Nothing else reads the table. Temporary stores with made-up data."""
+import hashlib
 import json
 import re
 import sqlite3
@@ -20,6 +21,7 @@ from machine.export import inventory  # noqa: E402
 from machine.owner_error import OwnerError  # noqa: E402
 from machine.store import event_versions  # noqa: E402
 from machine.store import events as events_store  # noqa: E402
+from machine.text import encoded  # noqa: E402
 
 START = '2026-11-02T09:00:00+00:00'
 CANARY = 'quartzzebra'  # in every earlier reading of the event a test deletes: title, text and metadata
@@ -92,6 +94,37 @@ class Readings(Base):
             event_versions.keep(db, self.event_id('m1'), START)
             self.assertEqual(db.execute('SELECT count(*) FROM event_versions').fetchone()[0], 2)
             db.execute("DELETE FROM event_versions WHERE version=2")
+
+    def test_a_calendars_updated_stamp_alone_is_no_new_reading(self):
+        def meeting(updated, title='Planning'):
+            return {'account_id': 'cal', 'source_id': 'e1', 'kind': 'calendar.event', 'occurred_at': START, 'title': title, 'body': 'Agenda',
+                    'metadata': {'start': {'dateTime': START}, 'end_at': '2026-11-02T10:00:00+00:00', 'updated': updated, 'status': 'confirmed'},
+                    'deleted': False}
+
+        def row():
+            with self.store.connect() as db:
+                r = dict(db.execute("SELECT version,content_hash,metadata FROM events WHERE source_id='e1'").fetchone())
+            return r['version'], r['content_hash'], json.loads(r['metadata'])['updated']
+        self.commit(meeting('2026-11-01T08:00:00Z'))
+        now_hash = row()[1]
+        # a row from before this rule: its hash still counts the stamp it came with
+        old_hash = hashlib.sha256(encoded(meeting('2026-11-01T08:00:00Z')).encode()).hexdigest()
+        with self.store.connect() as db:
+            db.execute("UPDATE events SET content_hash=? WHERE source_id='e1'", (old_hash,))  # not a version: the fixture's older hash
+        for stamp in ('2026-11-01T08:00:00Z', '2026-11-01T09:00:00Z', '2026-11-01T10:00:00Z', None):
+            self.commit(meeting(stamp))
+            self.assertEqual(row(), (1, now_hash, stamp))  # the same reading, its stamp kept up to date
+        self.commit(meeting('2026-11-01T11:00:00Z', title='Planning, moved'))
+        self.assertEqual([r['title'] for r in self.readings('e1')], ['Planning', 'Planning, moved'])
+
+    def test_a_change_to_a_calendar_event_from_before_that_rule_is_still_a_reading(self):
+        event = {'account_id': 'cal', 'source_id': 'e1', 'kind': 'calendar.event', 'occurred_at': START, 'title': 'Planning', 'body': 'Agenda',
+                 'metadata': {'updated': '2026-11-01T08:00:00Z'}, 'deleted': False}
+        self.commit(event)
+        with self.store.connect() as db:  # not a version: the fixture's older hash
+            db.execute("UPDATE events SET content_hash=?", (hashlib.sha256(encoded(event).encode()).hexdigest(),))
+        self.commit({**event, 'body': 'Another agenda', 'metadata': {'updated': '2026-11-01T09:00:00Z'}})
+        self.assertEqual([r['body'] for r in self.readings('e1')], ['Agenda', 'Another agenda'])
 
     def test_a_page_that_fails_keeps_neither_the_reading_nor_the_change(self):
         self.commit(chat('m1', 'one'))

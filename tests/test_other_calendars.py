@@ -533,6 +533,28 @@ class CalendarLink(Base):
         self.assertIn('ics_gone', str(caught.exception))
         self.assert_secret_kept(caught.exception, repr(caught.exception), json.dumps(self.config))
 
+    def test_a_link_that_stamps_each_download_brings_nothing_new(self):
+        """DTSTAMP says when a published feed was made (RFC 5545), so it moves on every download: never a change."""
+        account = self.account('acme-stamped', 'ics', self.link())
+        self.fake.feed_events.append('BEGIN:VEVENT\r\nDTSTAMP:20260101T000000Z\r\nSUMMARY:No UID\r\nDTSTART:'
+                                     + utc(self.fake.team + dt.timedelta(hours=3)) + '\r\nDURATION:PT1H\r\nEND:VEVENT\r\n')
+        machine_sources_calendar.sync_calendar(self.store, self.config, account)
+        first = {r['source_id']: r['version'] for r in self.events(account)}
+        self.assertEqual(len(first), 6)
+        for minute in range(1, 4):
+            self.fake.feed_events = [re.sub(r'DTSTAMP:\w+', f'DTSTAMP:20261102T09{minute:02}00Z', e) for e in self.fake.feed_events]
+            self.fake.feed_etag = f'"stamp{minute}"'
+            ics_feed._seen[account['id']]['at'] -= ics_feed.POLL_SECONDS + 1
+            # not even a new read of the window
+            self.assertEqual(machine_sources_calendar.sync_calendar(self.store, self.config, account)['mode'], 'incremental')
+        # the daily refresh reads the window whole: the same events, the same versions
+        state = self.store.checkpoint(account['id'])
+        self.store.commit_page(account['id'], {**state, 'refresh_at': '2020-01-01T00:00:00+00:00'}, [], record_sync=False)
+        ics_feed._seen.clear()
+        machine_sources_calendar.sync_calendar(self.store, self.config, account)
+        self.assertEqual({r['source_id']: r['version'] for r in self.events(account)}, first)
+        self.assertEqual({r['metadata']['updated'] for r in self.events(account)}, {None})
+
     def test_setup_checks_the_link_and_keeps_it_as_a_secret(self):
         account = {'id': 'acme-ics', 'service': 'ics', 'boundary': 'work:Acme'}
         ui = FakeUI({}, self.link())
