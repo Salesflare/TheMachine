@@ -183,7 +183,7 @@ const date=v=>v?fmtDHM(v,{month:'short',day:'numeric',year:'numeric'}):t('Not ye
 const lazyLoads={},lazyDone={},lazyWait={};let lazyAllRun=null,lazySoonRun=false;
 // The message renderer needs its media helpers, reactions need their picker, and Pages needs the Graph's times and
 // sources. Load each pair in parallel.
-const lazyPeer={pages:'graph',msgview:'msgmedia',rx:'reactpick',mailtext:'quote',ibactions:'ibviews',compose:'mailhtml'};
+const lazyPeer={palette:'palacts',pages:'graph',msgview:'msgmedia',rx:'reactpick',mailtext:'quote',ibactions:'ibviews',compose:'mailhtml'};
 function lazyPart(group){const peer=lazyPeer[group],script=lazyScript(group);return peer&&!lazyIn(peer)?Promise.all([script,lazyScript(peer)]):script}
 function lazyScript(group){const file=self.LAZY_FILES?.[group];if(!file||lazyDone[group])return Promise.resolve();
  // a load that fails while the Machine restarts (seconds: unreachable or a 502-504) is tried again for a while before it says Offline
@@ -232,4 +232,12 @@ function pageMarks(){const b=document.body;for(const[c,q]of PAGE_MARKS){let on=f
 const PAGE_MARK_ATTRS=['hidden','class','open'],pageMarksSeen=new MutationObserver(pageMarks);
 // (a part that adds marks adds the attributes they read, and calls this again)
 function pageMarksWatch(){pageMarksSeen.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:PAGE_MARK_ATTRS});pageMarks()}pageMarksWatch();
-function lazyRun(group,fn){if(lazyIn(group))return fn();const w=lazyWait[group]??=new Set;if(w.has(fn))return;w.add(fn);lazyPart(group).then(fn,e=>toast(e.message,true)).finally(()=>w.delete(fn))}
+function lazyRun(group,fn){if(lazyIn(group))return fn();const w=lazyWait[group]??=new Set;if(w.has(fn))return;w.add(fn);return lazyPart(group).then(fn,e=>toast(e.message,true)).finally(()=>w.delete(fn))}
+// lazyOpen(group,fn): lazyRun for what opens a dialog. Until that dialog shows (its part or its data on the way), what is
+// typed is kept for its field, and no key reaches the page: letters typed right after Ctrl+K ran as shortcuts, and
+// snoozed a to-do.
+let keysFor,keysText='';
+function lazyOpen(group,fn){const now=lazyIn(group),r=lazyRun(group,fn);if(!r?.finally)return r;const me=keysFor={},open=r.finally(()=>{if(keysFor===me)keysGive()});if(now)return open}
+function keysGive(){const text=keysText;keysFor=keysText='';if(text&&document.activeElement.closest('dialog[open]'))document.execCommand('insertText',false,text)}
+addEventListener('keydown',e=>{const k=e.key;if(!keysFor||e.ctrlKey||e.metaKey||e.altKey||!/^(.|Enter|Tab|Escape|Backspace|Arrow.+)$/.test(k))return;if(modalOpen()){keysGive();return}
+ e.preventDefault();e.stopImmediatePropagation();if(k==='Backspace')keysText=keysText.slice(0,-1);else if(!k[1]&&!e.repeat)keysText+=k},true);

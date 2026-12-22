@@ -356,7 +356,8 @@ the Machine directly and never holding Machine credentials.
   the phone calls `wear_add`, whose to-do id comes from that id, and `/machine/wear/add/undo` calls `wear_undo_add`), `MeetingRecorderService` (explicit press after the
   consent line `"Tell the people in the meeting you're recording."`, foreground `microphone` service + `OngoingActivity`,
   hard 2-hour cap on time recorded, Pause (mic off, timer stopped) and Resume in the same recording, 30-second 16 kHz mono 16-bit WAV chunks streamed via `ChannelClient`; waiting recordings are never
-  deleted by age and show on the Record screen with Send now and Discard), and offline queueing (`WatchQueueLogic.kt`).
+  deleted by age and show on the Record screen with Send now and Discard; `progress.json` keeps the start, last clip and clip count, so one cut off
+  by an empty battery, a restart or an update is finished with its clips the next time the phone is near or the app opens), and offline queueing (`WatchQueueLogic.kt`).
   The exported activity starts Talk without a tap only for its own tile (a private launch key in the tile's extras) or
   the system's long-press assistant; other apps' launches open the Talk screen. Watch tiles and complications never poll (`freshnessIntervalMillis = 0`);
   opening the app, the To-dos tile or the complication on to-dos older than 15 minutes (or none yet, shown as
@@ -396,6 +397,9 @@ The workflow **iOS app build** (Actions, Run workflow) checks the native code co
 never runs on its own, since macOS minutes cost 10x. With **upload** ticked it archives a signed build and uploads it
 to TestFlight instead, signed through the App Store Connect API key in the repo secrets (`ASC_KEY_ID`,
 `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`); the build number is the run number.
+With a **review_version** (`1.0.9`) and its **review_build** it builds nothing and shows that version in App Store
+Connect; with **submit** ticked too it makes the version, writes **whats_new**, attaches the build and sends it to App
+Review. Apple releases it once approved.
 
 ## Store details
 

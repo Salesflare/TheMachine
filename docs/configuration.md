@@ -101,7 +101,7 @@
 | `slack_read_seconds` | `180` | At most one Slack history or thread read this often (never under 65 s); see below |
 | `slack_active_minutes` / `slack_recent_hours` / `slack_quiet_hours` | `60` / `6` / `24` | How long a Slack conversation rests after a read: someone wrote in it today / this week / longer ago |
 | `slack_dm_check_minutes` | `10` | How often a direct message is checked for a new message (a cheap call; a history read follows only when there is one) |
-| `preparation_concurrency` | `3` | Do it runs at once |
+| `preparation_concurrency` | `3` | Do it runs at once. Runs you ask for may go two over it (one on a computer with under four cores), so work prepared ahead never fills every place; `1` stays one at a time |
 | `keep_proposals` | `true` | [The proposal log](intelligence.md#the-proposal-log): every version of a to-do The Machine put forward is kept as it was, with which one was shown to you. `false`: nothing new is logged; what was kept stays and deletion still reaches it |
 | `outcomes` | `true` | [Outcomes with proof](intelligence.md#outcomes-with-proof): every state a sent action passed through, and what came of it (sent as written or after an edit, a reply, a bounce, a close), each with what proves it. `false`: nothing new is kept; what was kept stays and deletion still reaches it |
 | `ai_ledger` | `true` | [The ledger](ai-connections.md#the-ledger): a content-free line per connected-AI call (when, which connection, which tool, the outcome, the access in force), kept for good, also after the connection is removed. `false`: nothing new is kept; what was kept stays |
@@ -151,7 +151,7 @@
 | `opportunities` | `false` | Legacy switch for the weekly pass across threads ([Work across threads](intelligence.md#work-across-threads)). Now the Connect the dots routine template: `true` adds that routine once at start, and the old weekly worker stops once it exists |
 | `what_changed` | `false` | The What changed? routine template: each week, a to-do only when a new email or chat message changes something discussed or decided months ago, on any channel of the same side, Work or Personal ([What changed?](intelligence.md#what-changed)). `false`: not under Templates, Add refuses it, never offered, and a routine of it from before makes no to-do |
 | `what_changed_offer` | `false` | With `what_changed` on too: one line above the to-dos offers it once the older mail is in (at least 200 older emails). `false`: no offer line, Templates only |
-| `living_pages` | `false` | Experimental [Pages](help/pages.md): private pages in their own sidebar item, asked for in any language from **New page** or a to-do chat (`assistant page-new`). Uses the routine trigger model: one small call for search terms when a page is made, then a refresh only after ten quiet minutes, up to four automatic attempts per page per UTC day. Off hides the sidebar item and existing pages, refuses their actions and stops their watcher. |
+| `living_pages` | `false` | Experimental [Pages](help/pages.md): private pages in their own sidebar item, asked for in any language from **New page** or a to-do chat (`assistant page-new`). Made from connected services' own numbers first, then messages and notes, never browser history. Uses the routine trigger model: one small call for search terms and the services it needs when a page is made, none while it waits for a source, then a refresh only after ten quiet minutes, up to four automatic attempts per page per UTC day. Off hides the sidebar item and existing pages, refuses their actions and stops their watcher. |
 | `ai_visibility` | `false` | Offers the AI search visibility connectors ([Rankshift](help/rankshift.md), [Trakkr](help/trakkr.md)) under **+ Add** and in `assistant connect`. `false`: not offered and connecting one is refused; a connection made before keeps syncing |
 | `goals` | `true` | Once a week, a goal found in the owner's own messages to ask about on its own quiet to-do and on What I've learned; confirmed goals order Connect the dots proposals and the owner's open to-dos in their area ("Helps: <goal>"), in code. Only **Take care of this** shares the brief with the planner and starts ongoing checks ([Goals](intelligence.md#goals)). Off: nothing runs, no model is asked, nothing shows |
 | `goal_experiments` | `false` | Experiments on a goal, in development: a proposed test starts only with the owner's press on exactly what its to-do shows ([Experiments](intelligence.md#experiments-on-a-goal)). Off: nothing runs, no table is made, nothing shows |
@@ -341,7 +341,10 @@ backup, and a fresh snapshot follows. A snapshot from before the change also nee
 **What a snapshot holds** is what a full export holds ([Export and import](moving.md)): the databases with their
 messages still sealed, settings, keys and tokens, the workspace and OpenClaw's settings and conversations. The
 message key is never in it, only its copy sealed with the recovery key. Copies of a database made before a change
-go in as snapshots of their own, and only the newest of each kind stays on the disk.
+go in as snapshots of their own, and only the newest of each kind stays on the disk. A file that is gone by the time it
+is packed is skipped. One that can't be read (a container left it as another user's) is left out, and Settings and
+`assistant backup status` say how many there are; an export names each one. A database or config.json that can't be read
+fails the run.
 
 **A journal it can't use stops the restore:** when the newest journal is missing, can't be read, comes from a newer
 version, is incomplete (a list missing, or deletions without the key to match them), is older than the snapshot,
@@ -367,6 +370,12 @@ Network, Work in the second brain, What other Machines may ask, Looks up work co
 off too. Nothing is deleted: a teammate's own rule stays as it was, and what Help would share waits. Do it, its tools,
 coding agents and self-fixes keep what you set. Settings, General, Export, Backup lists each one by name with its value
 before, to keep as it is or put back to exactly that value.
+
+**When a night fails** it is tried again after 2 hours, then 4, 8 and 12, not all day long, and still only at the quiet
+hour until three days went by without a snapshot. Then you also get one to-do, **Your backup needs a look**, with the
+reason; it closes by itself after the next snapshot. A snapshot counts once it is made: when only the clean-up of older
+ones fails, that waits for the next night. A restic that was cut off (a power cut, a crash) leaves a lock in the
+repository, which each run removes first, only when it is stale (`restic unlock`) and with no other run of ours going.
 
 **When:** every night at the quiet hour, plus a small journal within ten minutes of a deletion or a permission
 taken back. The journal holds no content: digests of the people and messages deleted, ids of facts removed, and

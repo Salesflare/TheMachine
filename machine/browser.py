@@ -606,6 +606,9 @@ PREPARING_MAIL = 'Reading the mail'
 PREPARING_CALENDAR = 'Checking the calendar'
 PREPARING_DRAFT = 'Writing the draft'
 PREPARING_PDF = 'Reading the PDF'
+PREPARING_START = 'Reading the messages'  # its start is being put together: the messages, notes and files that bear on it
+PREPARING_THINKING = 'Thinking'  # no step under way: the model is working out the next one, or writing
+THINKING_SECONDS = 2  # after a step ended, before it says so: the next step often follows at once
 # A command is told by the program it runs, never by the rest of its line. gog is told by its service.
 PREPARING_PROGRAMS = {'sleep': None, 'browser-lease.py': None, 'gh': 'Checking GitHub'}
 PREPARING_GOG = {'gmail': PREPARING_MAIL, 'calendar': PREPARING_CALENDAR, 'drive': 'Looking through the files'}
@@ -666,6 +669,17 @@ def preparing_line(tool, params, event_kinds=None):
     if tool in PREPARING_TOOLS:
         return PREPARING_TOOLS[tool]
     return PREPARING_CONNECTED if '__' in str(tool) else PREPARING_OTHER
+
+
+def preparing_now(db, job_id, status):
+    """What a run does while no step of its own is under way, as a last line after its steps: its start being put
+    together, or the model thinking. [] while a step runs, and just after one."""
+    if status == 'starting':
+        return [{'title': PREPARING_START, 'at': None}]
+    last = db.execute('SELECT max(finished_at),sum(finished_at IS NULL) FROM preparation_calls WHERE job_id=?', (job_id,)).fetchone()
+    if last[1] or last[0] and (dt.datetime.fromisoformat(timeutil.now()) - dt.datetime.fromisoformat(last[0])).total_seconds() < THINKING_SECONDS:
+        return []
+    return [{'title': PREPARING_THINKING, 'at': last[0]}]
 
 
 def preparation_steps(db, job_id, limit=4, scan=60):

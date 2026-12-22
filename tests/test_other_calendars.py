@@ -533,6 +533,28 @@ class CalendarLink(Base):
         self.assertIn('ics_gone', str(caught.exception))
         self.assert_secret_kept(caught.exception, repr(caught.exception), json.dumps(self.config))
 
+    def test_a_link_that_stamps_each_download_brings_nothing_new(self):
+        """DTSTAMP says when a published feed was made (RFC 5545), so it moves on every download: never a change."""
+        account = self.account('acme-stamped', 'ics', self.link())
+        self.fake.feed_events.append('BEGIN:VEVENT\r\nDTSTAMP:20260101T000000Z\r\nSUMMARY:No UID\r\nDTSTART:'
+                                     + utc(self.fake.team + dt.timedelta(hours=3)) + '\r\nDURATION:PT1H\r\nEND:VEVENT\r\n')
+        machine_sources_calendar.sync_calendar(self.store, self.config, account)
+        first = {r['source_id']: r['version'] for r in self.events(account)}
+        self.assertEqual(len(first), 6)
+        for minute in range(1, 4):
+            self.fake.feed_events = [re.sub(r'DTSTAMP:\w+', f'DTSTAMP:20261102T09{minute:02}00Z', e) for e in self.fake.feed_events]
+            self.fake.feed_etag = f'"stamp{minute}"'
+            ics_feed._seen[account['id']]['at'] -= ics_feed.POLL_SECONDS + 1
+            # not even a new read of the window
+            self.assertEqual(machine_sources_calendar.sync_calendar(self.store, self.config, account)['mode'], 'incremental')
+        # the daily refresh reads the window whole: the same events, the same versions
+        state = self.store.checkpoint(account['id'])
+        self.store.commit_page(account['id'], {**state, 'refresh_at': '2020-01-01T00:00:00+00:00'}, [], record_sync=False)
+        ics_feed._seen.clear()
+        machine_sources_calendar.sync_calendar(self.store, self.config, account)
+        self.assertEqual({r['source_id']: r['version'] for r in self.events(account)}, first)
+        self.assertEqual({r['metadata']['updated'] for r in self.events(account)}, {None})
+
     def test_setup_checks_the_link_and_keeps_it_as_a_secret(self):
         account = {'id': 'acme-ics', 'service': 'ics', 'boundary': 'work:Acme'}
         ui = FakeUI({}, self.link())
@@ -672,6 +694,43 @@ class Pieces(unittest.TestCase):
         self.assertEqual(skipped, 0)
         moved = next(i for i in items if i['summary'] == 'Stand-up (moved)')
         self.assertEqual(moved['recurringEventId'], ical.event_id('w@x.test'))
+
+    def test_a_custom_time_zone_follows_its_own_summer_time(self):
+        """A TZID that names no known zone: the feed's own VTIMEZONE says when its clocks change."""
+        def zone(name, standard, daylight):
+            return ('BEGIN:VTIMEZONE\r\nTZID:' + name + '\r\n' + ''.join(
+                f'BEGIN:{part}\r\nDTSTART:{start}\r\nTZOFFSETFROM:{before}\r\nTZOFFSETTO:{after}\r\n' + (f'RRULE:{rule}\r\n' if rule else '') + f'END:{part}\r\n'
+                for part, start, before, after, rule in (standard, daylight)) + 'END:VTIMEZONE\r\n')
+        brussels = (('STANDARD', '16010101T030000', '+0200', '+0100', 'FREQ=YEARLY;INTERVAL=1;BYDAY=-1SU;BYMONTH=10'),
+                    ('DAYLIGHT', '16010101T020000', '+0100', '+0200', 'FREQ=YEARLY;INTERVAL=1;BYDAY=-1SU;BYMONTH=3'))
+        hobart = (('STANDARD', '16010101T030000', '+1100', '+1000', 'FREQ=YEARLY;BYDAY=1SU;BYMONTH=4'),
+                  ('DAYLIGHT', '16010101T020000', '+1000', '+1100', 'FREQ=YEARLY;BYDAY=1SU;BYMONTH=10'))
+        ended = (('STANDARD', '20161030T030000', '+0200', '+0100', ''),  # summer time given up: no rule after this
+                 ('DAYLIGHT', '20160327T020000', '+0100', '+0200', ''))
+        want = {'Customized Time Zone': (brussels, [('20260701T100000', '08:00'), ('20261215T100000', '09:00'), ('20260329T013000', '00:30'),
+                                                    ('20260329T033000', '01:30'), ('20261025T013000', '23:30'), ('20261025T033000', '02:30')]),
+                '"(UTC+01:00) Brussels, Copenhagen, Madrid, Paris"': (brussels, [('20260701T100000', '08:00'), ('20261215T100000', '09:00')]),
+                'My Hobart': (hobart, [('20260701T100000', '00:00'), ('20261215T100000', '23:00')]),
+                'No More Summer': (ended, [('20260701T100000', '09:00'), ('20160701T100000', '08:00')])}
+        for name, (parts, times) in want.items():
+            for start, utc_time in times:
+                with self.subTest(name=name, start=start):
+                    text = vcal(zone(name.strip('"'), *parts), vevent('c@x.test', 'Custom', [f'DTSTART;TZID={name}:{start}', 'DURATION:PT1H']))
+                    [item], skipped = ical.window_items([text], dt.datetime(2016, 1, 1, tzinfo=dt.timezone.utc), dt.datetime(2027, 1, 30, tzinfo=dt.timezone.utc))
+                    self.assertEqual((item['start']['dateTime'][11:16], skipped), (utc_time, 0))
+        # a weekly meeting across the switch keeps its wall-clock time
+        text = vcal(zone('Customized Time Zone', *brussels), vevent('w@x.test', 'Weekly', [
+            'DTSTART;TZID=Customized Time Zone:20261019T100000', 'DURATION:PT1H', 'RRULE:FREQ=WEEKLY;COUNT=2']))
+        items, _ = ical.window_items([text], dt.datetime(2026, 10, 1, tzinfo=dt.timezone.utc), dt.datetime(2026, 12, 1, tzinfo=dt.timezone.utc))
+        self.assertEqual([i['start']['dateTime'][5:16] for i in items], ['10-19T08:00', '10-26T09:00'])
+
+    def test_every_windows_zone_name_is_known(self):
+        for name, zone in {'Cen. Australia Standard Time': 'Australia/Adelaide', 'Tasmania Standard Time': 'Australia/Hobart',
+                           'Pacific SA Standard Time': 'America/Santiago', 'Nepal Standard Time': 'Asia/Kathmandu'}.items():
+            self.assertEqual(str(ical.zone_named(name)), str(ZoneInfo(zone)))
+        for name in ical.WINDOWS_ZONES:
+            self.assertIsNotNone(ical.zone_named(name), name)
+        self.assertGreater(len(ical.WINDOWS_ZONES), 135)
 
     def test_every_one_says_read_only(self):
         for service in calendar_setup.SERVICES:

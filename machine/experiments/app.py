@@ -10,6 +10,8 @@ import graph
 import help_chat
 import i18n
 import timeutil
+from machine import todo_kinds
+from machine.actions import OWNER_ACTIONS
 from machine.dashboard_link import dashboard_link
 from machine.experiments import ledger, questions, think, turns
 from machine.model_reply import Unreadable
@@ -23,6 +25,13 @@ activity_log.register('agents', ledger.activity)
 class ExperimentsApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'experiment_approve': 'experiment_action', 'experiment_change': 'experiment_action'}
+
+    def agents_call(self, name, args, owner_dashboard):
+        """Raises when an agent's call names a to-do agents leave alone, whatever the call is for (App.action, first thing)."""
+        named = [] if owner_dashboard or name in OWNER_ACTIONS else todo_kinds.named(args)
+        if named:
+            with self.store.connect() as db:
+                todo_kinds.hands_off(db, *named)
 
     def experiment_action(self, name, args, owner_dashboard):
         """experiment_approve: {id, digest}. experiment_change: {op: 'on', 'pause', 'resume' or 'stop', goal} for a goal, or

@@ -28,7 +28,7 @@ let sharedData={},sharedShown={};
 const sharedAsking={};
 // Share with… for the picked threads of one group: the teammates chosen get them, nobody else on the team.
 function sharedPeopleOpen(fleet,ids){const people=sharedData[fleet]?.teammates||[];
- lazyRun('graph',()=>spOpen({title:t(['Share {} thread with…','Share {} threads with…'],ids.length),action:'graph_share_many',args:{event_ids:ids,share:'people'},chosen:[],people,
+ lazyOpen('graph',()=>spOpen({title:t(['Share {} thread with…','Share {} threads with…'],ids.length),action:'graph_share_many',args:{event_ids:ids,share:'people'},chosen:[],people,
   line:who=>t('Goes to {} only, also if sensitive. Not to the rest of the team.',who),
   done:who=>t(['Shared {} thread with {} only.','Shared {} threads with {} only.'],ids.length,who),after:()=>sharedLoad(fleet,true)}))}
 function sharedOpen(fleet){document.querySelector('nav [data-tab="fleet"]').click();fleetShown.then(()=>{const view=$('#fleet-view'),pane=fleet?'shared-'+fleet:view.querySelector('[data-pane^="shared-"]')?.dataset.pane;if(!pane||!view.querySelector(`[data-pane="${CSS.escape(pane)}"]`))return toast('Sharing starts once you are in a Work Fleet.');showFleetPane(pane);view.scrollIntoView({block:'start',behavior:'smooth'})})}
@@ -85,7 +85,7 @@ function sharePopSuggest(anchor,sug){const priv=sug.choice==='private';
 document.addEventListener('click',async e=>{const p=$('#share-pop');if(!p)return;
  if(!p.contains(e.target)){if(!e.target.closest('[data-share-event]'))sharePopClose();return}
  if(e.target.closest('[data-pop-close]')||e.target.closest('a'))return sharePopClose();
- const pp=e.target.closest('[data-pop-people]');if(pp){const c=document.querySelector(`[data-share-event="${pp.dataset.popPeople}"]`);sharePopClose();const had=JSON.parse(c?.dataset.share||'{}').people;lazyRun('graph',()=>threadShareOpen(pp.dataset.popPeople,had));return}
+ const pp=e.target.closest('[data-pop-people]');if(pp){const c=document.querySelector(`[data-share-event="${pp.dataset.popPeople}"]`);sharePopClose();const had=JSON.parse(c?.dataset.share||'{}').people;lazyOpen('graph',()=>threadShareOpen(pp.dataset.popPeople,had));return}
  const b=e.target.closest('[data-pop-set],[data-pop-rule]');if(!b)return;b.disabled=true;
  try{if(b.dataset.popSet){const to=b.dataset.share,r=await graphPost('graph_share',{event_id:Number(b.dataset.popSet),share:to});toast(to==='team'?'Shared with your team.':b.dataset.before?'Kept private. It won\'t go.':'Unshared. Teammates\' Machines delete their copy. Someone may have read it already.');
    const s=r?.suggest||r?.result?.suggest;if(s)sharePopSuggest(document.querySelector(`[data-share-event="${b.dataset.popSet}"]`),s);else sharePopClose();await graphPeople(graphNode,true)}
@@ -96,7 +96,7 @@ let fleetData=null,fleetShown=Promise.resolve(),fleetViewVersion=0,fleetPane=loc
 // The Fleet tab shows one view at a time; switching is instant (no reload) and remembered.
 function showFleetPane(id){const view=$('#fleet-view');if(!view.querySelector(`[data-pane="${CSS.escape(id)}"]`))return;fleetPane=id;localStorage.setItem('fleet-pane',id);
  for(const b of view.querySelectorAll('[data-fleet-pane]'))b.setAttribute('aria-selected',b.dataset.fleetPane===id);
- for(const p of view.querySelectorAll('.fleet-pane'))p.hidden=p.dataset.pane!==id;
+ for(const p of view.querySelectorAll('.fleet-pane'))p.hidden=p.dataset.pane!==id;tabsShow(view.querySelector('.fleet-tabs'));
  if(/^shared-/.test(id))sharedLoad(id.slice(7),true)}
 const fleetReveal=el=>{const p=el?.closest('.fleet-pane');if(p&&p.hidden)showFleetPane(p.dataset.pane)};
 async function fleetView(refresh=false,cached=false){const view=$('#fleet-view'),before=fleetSig(),version=++fleetViewVersion;if(!cached||!fleetData)try{const stamp=state?.fleet?.stamp,next=await request('api/fleet'+(refresh?'?refresh=1':''));if(version!==fleetViewVersion)return;fleetData=next;fleetAt=Date.now();fleetStamp=stamp;if(state?.suggestions&&fleetSig()!==before)render()}catch(e){errCaught(e);if(version===fleetViewVersion){view._fleetHTML=null;setHTML(view,html`<p class="error">${e.message}</p>`)}return}

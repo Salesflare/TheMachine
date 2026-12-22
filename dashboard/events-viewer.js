@@ -13,7 +13,7 @@
 function ciViewer(event){const d=$('#email-dialog');if(!d.open)return;
  const s={event},a=openItem([...$('#email-content').querySelectorAll('.email-open a,a.convo-source')].at(-1)),i=replyInfoItem(d);
  kebab(d,a?[i,a]:[i],b=>{if(b===i)Promise.all(['replyinfo','pushed'].map(lazyPart)).then(()=>convInfo(s,d)).catch(errCaught)},event);
- self.ibDock?.(d,s,d)}
+ viewHead(d,i);self.ibDock?.(d,s,d)}
 // Scrolled up to the top, it loads the older messages, as Show earlier does (showEarlier keeps what was in view).
 {const d=$('#email-dialog'),c=$('#email-content');
  let was=0;d.addEventListener('scroll',()=>{const up=d.scrollTop<was;was=d.scrollTop;if(up&&was<60)c.querySelector('.convo [data-convo-earlier]:not(:disabled)')?.click()},{passive:true})}

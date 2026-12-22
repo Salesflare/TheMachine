@@ -158,6 +158,10 @@ class GraphTabs(unittest.TestCase):
         found = self.app.graph_find('person')
         self.assertEqual(len(found['found']), 30); self.assertEqual(found['next'], '30')
         self.assertEqual(len(self.app.graph_find('person', found['next'])['found']), 30)
+        with self.store.connect() as db:
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,last_at,signals,quiet,info) VALUES('org:person.example','org','Person Placements',0.1,'2026-10-01T09:00:00+00:00',1,0,'{}')")
+        self.assertEqual([n['kind'] for n in self.app.graph_find('person', kind='org')['found'][:2]], ['org', 'person'], 'the kind of the page it is asked on first')
+        self.assertNotIn('org', [n['kind'] for n in self.app.graph_find('person')['found']])
         with self.assertRaises(ValueError):
             self.app.graph_list('events')
 

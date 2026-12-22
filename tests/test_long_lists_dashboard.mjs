@@ -122,14 +122,14 @@ async function graphPage(page,label){
  await until(async()=>Math.abs(await page.evaluate(()=>scrollY)-yq)<4,'scroll kept after a search '+label);  // set in the next frame, before it paints
  let release;searchHold=new Promise(r=>release=r);
  await q.fill('slow');await until(async()=>calls.some(c=>c.startsWith('/api/graph?q=slow')),'slow asked '+label);
- assert.equal(await page.locator('#people-view').textContent().then(t=>t.includes('Nobody by that name')),false,'no "Nobody" while it searches '+label);
+ assert.equal(await page.locator('#people-view').textContent().then(t=>t.includes('Nothing found')),false,'no "Nothing found" while it searches '+label);
  await until(async()=>await page.locator('#people-view .pager-loading').count()===1,'a quiet loading row while it searches (after a moment) '+label);
  await q.fill('');release();await page.waitForTimeout(200);
  assert.equal(await page.locator('#people-view .graph-found').count(),0,'a late answer to an older search changes nothing '+label);
  assert.equal(await page.locator('[data-graph-panel="people"] .graph-list article').count(),had);
  const n1=calls.length;await page.evaluate(()=>{const i=document.querySelector('#people-query'),type=v=>{i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))};type('Person 01');setTimeout(()=>type('Person 012'),60)});
  await until(async()=>(await page.locator('#people-view .graph-found article').count())===1,'debounced search '+label);
- assert.deepEqual(calls.slice(n1).filter(c=>c.startsWith('/api/graph?q=')),['/api/graph?q=Person%20012&cursor=0'],'typing waits for a pause '+label);
+ assert.deepEqual(calls.slice(n1).filter(c=>c.startsWith('/api/graph?q=')),['/api/graph?q=Person%20012&cursor=0&kind=person'],'typing waits for a pause '+label);
  await q.fill('');
  // Projects: Open only (no Done tab while it is empty), ordered by last activity first
  await page.evaluate(()=>showTab('people','projects'));const pp=page.locator('[data-graph-panel="projects"]');

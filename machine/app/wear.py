@@ -224,6 +224,10 @@ class WearApp:
             self._wear_recordings = {}
         return self._wear_lock, self._wear_recordings
 
+    def _wear_writing(self):
+        """The sessions whose notes are being written now, for recordings that match no meeting."""
+        return self.__dict__.setdefault('_wear_writing_now', set())
+
     def _wear_prune_locked(self, sessions, monotonic_now):
         stale = [sid for sid, s in sessions.items() if monotonic_now - s['updated'] > SESSION_TTL]
         for sid in stale:
@@ -428,7 +432,8 @@ class WearApp:
 
     def wear_meeting_finish(self, args):
         """Finalize a watch meeting recording: match to the calendar event when there is one, save transcript via
-        meeting_notes, and start generating structured notes + follow-up to-dos."""
+        meeting_notes, and start generating structured notes + follow-up to-dos. The watch, the phone and the desktop app
+        ask again when the answer got lost: a recording saved already (its session_id) is answered and adds nothing."""
         session_id = str(args.get('session_id') or '')
         if not SESSION_ID.fullmatch(session_id):
             raise ValueError('Invalid session_id')
@@ -468,6 +473,10 @@ class WearApp:
             # else time is the only evidence here; heard in passing: only a meeting the owner is going to (not declined,
             # not a colleague's shared one they aren't in) counts, so one they skipped never takes a hallway talk
             matched = meeting_notes.match(db, probe, overlap_only=True, keep=_going if heard else None)
+            db.execute('BEGIN IMMEDIATE')  # what is saved already is read and added to in one go: two asks can overlap
+            if matched and db.execute("SELECT 1 FROM events WHERE kind='meeting.transcript' AND deleted=0 AND source_id=?",
+                                      (f'{via}:{session_id}:transcript',)).fetchone():
+                matched = None  # saved on its own before its meeting came in: it stays there
             if matched and calendars:
                 event = meeting_notes.meeting(db, matched['id'])
                 if event and event['account_id'] not in calendars:
@@ -476,18 +485,17 @@ class WearApp:
                 event = meeting_notes.meeting(db, matched['id']) if matched else None
             if event:
                 prior = meeting_notes.added(db, event, meeting_notes.TRANSCRIPT)
-                has_prior = bool(prior)
+                again = session_id in meeting_notes.recorded(prior)
                 if heard:  # its time runs from the meeting's start, so the pieces read in order in one transcript
                     began = meeting_notes.stamp(event['occurred_at'])
                     transcript = _join_transcript(merged, (meeting_notes.stamp(started_at) - began).total_seconds() if began else 0.0)
-                db.execute('BEGIN IMMEDIATE')
-                saved, write = meeting_notes.plan(db, event['id'], transcript, 'owner', stamp, append=has_prior, field='transcript', via=via, heard=heard)
-                if heard and prior and transcript in (prior['body'] or ''):  # the phone asking again after a lost answer
-                    write = None
-                if write:
-                    saved.update(self.store.save_meeting_notes(db, write))
+                if not again:
+                    _, write = meeting_notes.plan(db, event['id'], transcript, 'owner', stamp, append=bool(prior), field='transcript', via=via,
+                                                  heard=heard, recording=session_id)
+                    if write:
+                        self.store.save_meeting_notes(db, write)
                 writing = bool(getattr(self, 'notes_model', None) or has_model(self.config, wait=False))  # The Machine's own notes, next to any others
-                if writing and not heard:  # heard: the meeting's notes scan writes them once it is over (meeting_writer.due)
+                if writing and not heard and not again:  # heard: the meeting's notes scan writes them once it is over (meeting_writer.due)
                     meeting_writer.start(db, event['id'], stamp)
                 title = event['title'] or i18n.t('Meeting')
                 event_id = event['id']
@@ -498,10 +506,12 @@ class WearApp:
                 listen = piece.startswith(LISTEN_PREFIX)
                 title = i18n.t('Conversation ({})' if listen else 'Recorded meeting ({})', local_start.strftime('%b %d, %H:%M'))
                 earlier = _earlier_piece(db, account_id, via, started_at) if listen else None
+                again = False
                 if earlier:  # the same conversation, after a pause or the watch's 10 minutes: one transcript and one note for it
                     row, meta = earlier
                     session_id, title = row['source_id'].split(':')[1], row['title']
-                    if piece not in meta.get('pieces', []):  # the phone asking again after a lost answer adds nothing
+                    again = piece in meta.get('pieces', [])
+                    if not again:
                         offset = (meeting_notes.stamp(started_at) - meeting_notes.stamp(meta['start_at'])).total_seconds()
                         joined = f"{row['body']}\n\n{_join_transcript(merged, offset)}"[:meeting_notes.MAX_CHARS].rstrip()
                         meta.update(end_at=max(ended_at, meta['end_at']), added_at=stamp, pieces=[*meta.get('pieces', []), piece],
@@ -519,14 +529,18 @@ class WearApp:
                 record = {'account_id': account_id, 'source_id': source_id, 'kind': meeting_notes.TRANSCRIPT,
                           'occurred_at': started_at, 'title': title, 'body': transcript, 'metadata': json.dumps(meta),
                           'content_hash': digest, 'ingested_at': stamp}
-                db.execute('BEGIN IMMEDIATE')
-                row = db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()
-                self.store.save_meeting_notes(db, ('update', row['id'], record) if row else ('insert', record))
+                row = db.execute('SELECT id,deleted FROM events WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()
+                again = again or bool(row and not row['deleted'] and not earlier)
+                if not again:
+                    self.store.save_meeting_notes(db, ('update', row['id'], record) if row else ('insert', record))
                 event_id = None
                 writing = bool(getattr(self, 'notes_model', None) or has_model(self.config, wait=False))
+                # asked again: its notes are there or being written, unless a restart cut them off
+                write_notes = writing and not (again and (session_id in self._wear_writing() or db.execute(
+                    'SELECT 1 FROM events WHERE account_id=? AND source_id=?', (account_id, f'{via}:{session_id}:notes')).fetchone()))
         if event_id is not None and writing and not heard:
             self.meeting_write_kick()
-        elif event_id is None and writing:
+        elif event_id is None and write_notes:
             self._wear_write_unmatched_async(session_id, account_id, title, started_at, ended_at, duration, transcript, via)
         if getattr(self, 'graph_dirty', None):
             self.graph_dirty.set()
@@ -544,9 +558,13 @@ class WearApp:
         return owner_card_area(db, accounts)[0]
 
     def _wear_write_unmatched_async(self, session_id, account_id, title, started_at, ended_at, duration, transcript, via='wear'):
-        thread = threading.Thread(target=self._wear_write_unmatched,
-                                  args=(session_id, account_id, title, started_at, ended_at, duration, transcript, via),
-                                  name='wear-meeting-notes', daemon=True)
+        def write():
+            try:
+                self._wear_write_unmatched(session_id, account_id, title, started_at, ended_at, duration, transcript, via)
+            finally:
+                self._wear_writing().discard(session_id)
+        self._wear_writing().add(session_id)
+        thread = threading.Thread(target=write, name='wear-meeting-notes', daemon=True)
         self._wear_notes_thread = thread
         thread.start()
 

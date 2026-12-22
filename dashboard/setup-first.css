@@ -7,4 +7,10 @@
 .setup-card.sf-one{padding-block:2px}
 .setup-card.sf-one .setup-row{border-top:0}
 .setup-card .setup-mail{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 2px}
-.setup-card .setup-mail button{min-width:104px;font-size:inherit;height:40px;min-height:0;padding-block:0}
+.setup-card .setup-mail :is(button,a.btn-link){min-width:104px;font-size:inherit;height:40px;min-height:0;padding-block:0}
+/* A hosted Machine's step: its link is a main button like the others; the other way in is a plain link beside it */
+.setup-card .setup-mail a.primary{padding-inline:16px;background:var(--mint);border-color:var(--mint);color:var(--charcoal)}.setup-card .setup-mail a.primary:hover{background:var(--c-accent-hover);border-color:var(--c-accent-hover)}
+.setup-card .setup-mail :is(button,a).setup-more{display:inline-flex;align-items:center;justify-content:center;min-width:0;height:40px;margin:0;padding:0 8px;font-size:var(--head-meta)}
+@media(max-width:560px){.setup-card .setup-mail :is(button,a.btn-link,a.setup-more){height:44px}.setup-card.sf-step .setup-mail>*{flex:1 1 100%}}
+/* That card says it: no "Your first to-dos show up here" under it */
+.setup-card.sf-step:not([hidden])~#first-look{display:none}

@@ -123,9 +123,9 @@ try{
  assert.deepEqual(await run.locator('.ge-lines li').allTextContents(),['Ann: Bring the umbrella','You: See you at the beach']);
  const alone=page.locator('.graph-event[data-event="53"]:not([data-events])');  // on its own: the same look, one message
  assert.equal(await alone.locator('h4').textContent(),'Family 🌴');assert.equal(await alone.locator('.ge-preview').textContent(),'Ann: Morning');assert.match(await alone.locator('.ge-meta').textContent(),/^\d\d:\d\d$/);
- // With the page's own person no title: the page already says who. Just how many, when, and the last lines.
+ // With the page's own person the app is the title: the page already says who. Then how many, when, and the last lines.
  const ann=page.locator('.graph-event[data-events="54,55,56"]');
- assert.equal(await ann.locator('h4').count(),0);assert.match(await ann.locator('.ge-meta').textContent(),/^3 messages · \d\d:\d\d to \d\d:\d\d$/);
+ assert.equal(await ann.locator('h4').textContent(),'WhatsApp');assert.match(await ann.locator('.ge-meta').textContent(),/^3 messages · \d\d:\d\d to \d\d:\d\d$/);
  assert.deepEqual(await ann.locator('.ge-lines li').allTextContents(),['Ann: Dinner is at 7','You: yes on my way']);
  assert.equal(await ann.getAttribute('aria-label'),'WhatsApp with Ann, 3 messages');
  const annLong=page.locator('.graph-event[data-event="57"]');

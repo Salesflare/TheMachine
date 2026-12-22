@@ -10,6 +10,7 @@ import urllib.request
 
 import i18n
 import slack_api
+from machine import folding
 from machine.owner_error import OwnerError
 from shared_connectors import received
 
@@ -46,8 +47,7 @@ class SlackReadOnly(OwnerError):
 
 def name_words(text):
     """A name's words, folded: case, accents and dots or underscores of a handle (yuri.viana) don't count."""
-    import unicodedata
-    return re.findall(r'[a-z0-9]+', unicodedata.normalize('NFKD', str(text or '')).encode('ascii', 'ignore').decode().casefold())
+    return folding.words(str(text or '').replace('_', ' '))
 
 
 def names_agree(name, known, short=False):

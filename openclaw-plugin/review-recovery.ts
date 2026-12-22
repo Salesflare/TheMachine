@@ -700,6 +700,11 @@ export function registerReviewRecovery(api: any, call: (action: string, args?: a
     runs.get(ctx.runId)?.session === ctx.sessionKey &&
     (eligible(ctx) || runs.get(ctx.runId)?.reviewTouched);
   api.on('model_call_ended', async (event: any, ctx: any) => {
+    // How long each model call of a to-do's run took, for the run's timing line (machine/app/run_timing.py): numbers only
+    const job_id = ctx.runId || event.runId;
+    if (preparationSession(ctx.sessionKey) && job_id && Number.isFinite(event.durationMs))
+      return void await call('preparation_model_call', {job_id, duration_ms: event.durationMs, ok: event.outcome !== 'error',
+        ...(Number.isFinite(event.timeToFirstByteMs) ? {first_byte_ms: event.timeToFirstByteMs} : {})}).catch(() => undefined);
     if (!reviewRun(ctx) || event.outcome !== 'error') return;
     const reason = ({connection_reset:'ai_connection_reset',connection_closed:'ai_connection_closed',terminated:'ai_connection_closed',timeout:'ai_timeout'} as any)[event.failureKind] || 'ai_request_failed';
     await call('review_failed', {owner_session:ctx.sessionKey, owner_run:ctx.runId, reason});

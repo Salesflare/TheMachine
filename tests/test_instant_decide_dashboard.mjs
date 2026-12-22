@@ -14,14 +14,16 @@ const cards={};
 const reset=()=>{for(const [id,title] of [[A,'Send Robin the garden dates'],[B,'Book the car service'],[C,'Pay the plumber'],[D,'Water the plants']])
  cards[id]={id,title,body:'A made-up to-do.',status:'pending',scope:'personal',created_at:now,event_ids:[1]}};
 reset();
-const status=()=>({suggestions:Object.values(cards),promises:[],connectors:[{id:'mail',service:'gmail',email:'owner@example.org',display_name:'Mail',status:'ok'}],
+const status=()=>({suggestions:Object.values(cards),press_failed:failed,promises:[],connectors:[{id:'mail',service:'gmail',email:'owner@example.org',display_name:'Mail',status:'ok'}],
  suggestion_counts:{pending:4},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],reminders:{telegram:true,push:0}});
-const decides=[];let delay=0,refuse=false,answered=0;  // answered: decide answers sent back
+const decides=[],failed=[];let delay=0,refuse=false,noted=false,answered=0;  // answered: decide answers sent back
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body);if(r.action!=='decide'){res.end('{}');return}const {suggestion_id:id,choice}=r.args,s=cards[id];decides.push([id,choice]);
   await new Promise(ok=>setTimeout(ok,delay));res.on('finish',()=>answered++);
+  // noted: the Machine is busy and carries it out later (machine/app/presses.py); refused then, its status says so
+  if(noted){failed.push({id:'another-page',error:'Not this page’s'},{id:r.args.decision_id,error:'This to-do changed meanwhile'});res.end(JSON.stringify({noted:true,status:'accepted'}));return}
   if(refuse){res.statusCode=400;res.end(JSON.stringify({error:'This to-do changed meanwhile'}));return}
   if(choice==='reject'){s.prev=s.status;s.status='rejected';s.closed_at=new Date().toISOString();res.end(JSON.stringify({status:'rejected'}));return}
   if(choice==='undo'){s.status=s.prev||'pending';res.end(JSON.stringify({status:s.status,undone:true}));return}
@@ -73,6 +75,12 @@ try{
   assert.ok(!await shown(page,D));
   await page.waitForFunction(()=>document.querySelector('#toast.error')?.textContent.includes('This to-do changed meanwhile'),null,{timeout:10000});
   await back(page,D);assert.equal(cards[D].status,'pending');
+  // Answered as noted, refused later: the error shows once, on the page that pressed
+  delay=0;refuse=false;noted=true;decides.length=0;
+  await page.evaluate(id=>saveDecision(id,'accept'),D);
+  await page.waitForFunction(()=>document.querySelector('#toast.error')?.textContent.includes('This to-do changed meanwhile'),null,{timeout:10000});
+  await page.evaluate(()=>{document.querySelector('#toast').textContent='';return refresh()});
+  assert.equal(await page.evaluate(()=>document.querySelector('#toast').textContent),'');noted=false;failed.length=0;
   await context.close()}
  // INSTANT_SHOT=<dir>: the list at 1440 and 390, light and dark, with one to-do just marked not needed
  if(process.env.INSTANT_SHOT)for(const [width,height,scheme] of [[1440,900,'light'],[1440,900,'dark'],[390,844,'light'],[390,844,'dark']]){reset();delay=1500;refuse=false;const mobile=width<600;

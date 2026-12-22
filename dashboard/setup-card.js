@@ -78,13 +78,14 @@ const setupButton=r=>r.hint?r.hint.button||'Open':{calendar:t('Connect'),phone:'
 // (setup_card.calendar), "Connect your calendar", with Connect to the calendar of the mail they have. It shows also when
 // only chats bring messages in (SETUP_CHATS), and on Machines from before, until it is done or put away for good with
 // its × (setup_dismiss 'mail' and 'calendar', kept on the Machine like a row's, so every device agrees; Connections keeps
-// the way to connect). Not in the site's demo or a frame, and not while a hosted Machine's Needs you line already says
-// what to do (setupStep: its setup page). With no mail and no chat the empty state under it (the robot, its line and
+// the way to connect). Not in the site's demo or a frame. A hosted Machine that still misses its AI or its mail (setupStep)
+// has that one step here instead, to its setup page (setupStepOn), with no ×: nothing works without it. With no mail and no chat the empty state under it (the robot, its line and
 // Check now) hides: there is nothing to check, and the card says what to do.
 const SETUP_MAIL=['gmail','outlook','imap'],SETUP_CHATS=['slack','whatsapp','telegram','signal','teams'];
 // Whether it may show (its part, setup-first.js, says which): no mail or no calendar, not put away, not in the demo or a frame
-const setupFirstMay=()=>{const s=state?.setup_card,d=s?.dismissed||[];return !!s&&!s.demo&&!DEV.framed&&!!state.suggestions&&
- (!s.calendar&&!d.includes('calendar')||!d.includes('mail')&&!(state.connectors||[]).some(c=>SETUP_MAIL.includes(c.service)))};
+const setupCardOn=()=>{const s=state?.setup_card;return !!s&&!s.demo&&!DEV.framed&&!!state.suggestions},setupStepOn=()=>setupCardOn()&&!!setupStep();
+const setupFirstMay=()=>{const s=state?.setup_card,d=s?.dismissed||[];return setupCardOn()&&
+ (!!setupStep()||!s.calendar&&!d.includes('calendar')||!d.includes('mail')&&!(state.connectors||[]).some(c=>SETUP_MAIL.includes(c.service)))};
 const SETUP_CHEVRON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 14 5-5 5 5"/></svg>';
 // On a phone with a known store (setupStore), Get it is a plain link to that store: straight there, no code, no popup.
 // The desktop app's Get it, the same: this system's download, or Linux's help (deskGet).
@@ -114,7 +115,7 @@ function setupDraw(){const s=state?.setup_card,el=setupBox(),may=setupFirstMay()
  if(may&&!lazyIn('setupfirst')){lazyRun('setupfirst',setupRender);return}
  const first=lazyIn('setupfirst')?setupFirstDraw(el,may):'';
  // with nothing bringing messages in (no mail, no chat), its empty state hides (setup-card.css)
- const bare=!!first&&first!=='calendar'&&!(state.connectors||[]).some(c=>SETUP_CHATS.includes(c.service));
+ const bare=first==='step'||!!first&&first!=='calendar'&&!(state.connectors||[]).some(c=>SETUP_CHATS.includes(c.service));
  for(const x of ['#inbox','#page-head'])$(x)?.classList.toggle('mail-first',bare);
  if(first){el.hidden=false;el.classList.remove('quiet');setupSet(false);setupShape(el);return}
  el.setAttribute('aria-label','Get more out of The Machine');

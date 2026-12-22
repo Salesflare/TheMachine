@@ -39,11 +39,11 @@ def show_person_edit(db, node_id, changed):
             org_id = said['org_id'] if said['org_id'] and db.execute('SELECT 1 FROM graph_nodes WHERE id=?', (said['org_id'],)).fetchone() else None
             folded = graph.folded_words(org)
             org_id = org_id or next((r[0] for r in db.execute("SELECT id,name FROM graph_nodes WHERE kind='org' ORDER BY strength DESC")
-                                     if graph.folded_words(r[1]) == folded), None)
+                                     if folded and graph.folded_words(r[1]) == folded), None)
             if org_id:
                 db.execute('INSERT OR REPLACE INTO graph_links(a,b,kind,strength,last_at) VALUES(?,?,?,?,NULL)', (row['id'], org_id, 'member', row['strength']))
             else:  # a new organization stands once the build makes it; its name shows on their page meanwhile
-                org_id = 'org:named:' + '-'.join(folded.split())[:80]
+                org_id = graph.named_org(org) or None
         info.update(org=org_id, org_by='owner' if org_id else None, org_name=org or None, org_via=None, org_event_id=None,
                     org_at=said['said_at'] if org else None)
     db.execute('UPDATE graph_nodes SET info=? WHERE id=?', (json.dumps(info), row['id']))

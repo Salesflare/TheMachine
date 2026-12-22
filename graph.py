@@ -62,11 +62,12 @@ import mail_senders
 import openclaw_records
 from mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 import person_summary
-from machine import services as service_registry, stamps, todo_states
+from machine import folding, services as service_registry, stamps, todo_states
 from machine.kinds import BROWSING, KINDS, of
 from machine.store import browsing_refs
 from machine.names import SERVICES
 from machine.owner_error import OwnerError
+from machine.relation_words import personal_relation
 from machine.store import entities, graph_history, graph_identifiers, graph_promises, list_refs, review_whys, row_sides, todo_context
 from machine.text import name_match, said_in
 
@@ -192,28 +193,6 @@ WORK_VERDICTS = {'client', 'sensitive', 'internal'}  # the sharing review's call
 # the owner said so, they're in the owner's Family or Friends, or what they are to the owner is family or a friend.
 # A Work Fleet never gets them (shared_graph.Scope); the owner marking them Work is the only way out.
 OWN_LIFE = ('owner', 'network', 'relation')
-# What someone is to the owner ("To you") when that is family or a friend: a closed set of relations, in the languages
-# the dashboard speaks, matched on the role's first word ("friend from university", "brother-in-law"). "Partner" is
-# left out: it is as often a business partner.
-PERSONAL_RELATIONS = frozenset('''
-wife husband spouse fiance fiancee girlfriend boyfriend mother father mom mum dad mama papa parent parents son daughter child
-children kid kids sister brother sibling grandmother grandfather grandma grandpa granny grandparent grandson granddaughter
-grandchild aunt uncle niece nephew cousin godmother godfather godson goddaughter godchild stepmother stepfather stepson
-stepdaughter stepsister stepbrother mother-in-law father-in-law sister-in-law brother-in-law son-in-law daughter-in-law
-friend bestie family
-vrouw echtgenote echtgenoot man moeder vader mama papa zoon dochter zus zuster broer oma opa grootmoeder grootvader tante
-oom nicht neef schoonmoeder schoonvader schoonzus schoonbroer vriend vriendin meter peter
-femme epouse epoux mari mere pere maman fils fille soeur frere grand-mere grand-pere tante oncle niece neveu cousine
-belle-mere beau-pere belle-soeur beau-frere ami amie marraine parrain
-frau ehefrau ehemann mann mutter vater mutti vati sohn tochter schwester bruder oma opa grossmutter grossvater tante onkel
-nichte neffe schwiegermutter schwiegervater freund freundin patin pate
-esposa esposo marido madre padre mama papa hijo hija hermana hermano abuela abuelo tia tio sobrina sobrino prima primo
-suegra suegro cunada cunado amigo amiga madrina padrino novia novio
-moglie marito madre padre mamma papa figlio figlia sorella fratello nonna nonno zia zio nipote cugina cugino suocera suocero
-cognata cognato amico amica fidanzata fidanzato
-mulher esposa esposo marido mae pai filho filha irma irmao avo tia tio sobrinha sobrinho prima primo sogra sogro cunhada
-cunhado amigo amiga namorada namorado madrinha padrinho
-'''.split())
 
 
 def ensure(db):
@@ -447,8 +426,7 @@ def _plain_name(name):
     name = person_name(name)
     if not name or '@' in name or name.casefold() in GENERIC_NAMES or DOMAIN_NAME.fullmatch(name):
         return None
-    folded = unicodedata.normalize('NFKD', name).encode('ascii', 'ignore').decode().casefold()
-    words = re.findall(r'[a-z]+', folded)
+    words = folding.letters(name)
     return ' '.join(words) if len(words) >= 2 and all(len(w) > 1 for w in words[:2]) else None
 
 
@@ -729,6 +707,7 @@ def slack_title(channel_name, text, names):
     partner = slack_dm_user({'channel_name': channel_name})
     head = '#DM ' + (names.get(partner) or SOMEONE_ON_SLACK) if partner else '#' + channel_name
     line = str(text or '').splitlines()[0] if str(text or '').strip() else '(message)'
+    line = re.sub(r'^(?:> ?)+(?=\S)', '', line)  # a forward's first line is a quote (machine/sources/slack_text.py): its words alone
     line = SLACK_MENTION.sub(lambda m: _mention(names, m), line)
     line = SLACK_MEMBER.sub(lambda m: names.get(m[0], SOMEONE_ON_SLACK), line)
     return (head + ': ' + line)[:1000]
@@ -819,27 +798,6 @@ def account_side(account):
     return kind if kind in ('work', 'personal') else None
 
 
-AMBIGUOUS_RELATIONS = frozenset({'family', 'friend', 'parent', 'parents', 'child', 'kid', 'man', 'mann', 'mulher', 'frau', 'femme', 'mama', 'papa', 'mother', 'sister'})
-
-
-def personal_relation(role):
-    """Whether what someone is to the owner (their role, "To you") is family or a friend: "wife", "father",
-    "friend from university", "brother-in-law". Not a role about someone else ("father's email domain", "Helena's
-    school") and not a job or a company ("family lawyer", "sister company")."""
-    words = unicodedata.normalize('NFKD', str(role or '')).encode('ascii', 'ignore').decode().casefold().split()
-    while words and words[0] in ('my', 'the', "owner's", 'mijn', 'ma', 'mon', 'mein', 'meine', 'mi', 'mia', 'mio', 'minha', 'meu'):
-        words = words[1:]
-    if not words:
-        return False
-    first = words[0].strip('.,;:()')
-    if first not in PERSONAL_RELATIONS:
-        return False
-    # A word that also names a kind of job or company ("family lawyer", "parent company") counts only alone or with
-    # where the relation is from ("friend from university", "family friend")
-    return len(words) == 1 or first not in AMBIGUOUS_RELATIONS or words[1] in (
-        'from', 'of', 'since', 'and', 'friend', 'friends', 'member', 'van', 'uit', 'de', 'du', 'des', 'von', 'aus', 'da', 'di', 'do', 'del')
-
-
 def own_life(info):
     """Whether a person (a graph_nodes info) is Personal as part of the owner's own life (OWN_LIFE): the owner said so,
     they're in Family or Friends, or they're family or a friend. Never shared with a Work Fleet."""
@@ -900,8 +858,7 @@ def name_words(name, identifier=None):
     (jane.doe@ → jane doe). Empty when there is no name."""
     name = person_name(name) if name else ''
     if name and '@' not in name and not DOMAIN_NAME.fullmatch(name) and name.casefold() not in GENERIC_NAMES and name != shown_id(identifier or '', {}):
-        folded = unicodedata.normalize('NFKD', name).encode('ascii', 'ignore').decode().casefold()
-        return re.findall(r'[a-z]+', folded)
+        return folding.letters(name)
     if identifier and identifier.startswith('email:'):
         local = identifier[6:].split('@', 1)[0]
         parts = re.split(r'[._-]', local.casefold())
@@ -1326,8 +1283,8 @@ def person_evidence(db, node_id, owner, limit=8):
     return out
 
 
-def find(db, text, limit=10, kinds=('person', 'project', 'org'), also=None):
-    """Nodes by name, address or handle; strongest first. also: more text to match per node (a Fleet member's name)."""
+def find(db, text, limit=10, kinds=('person', 'project', 'org'), also=None, first=''):
+    """Nodes by name, address or handle; strongest first. also: more text to match per node (a Fleet member's name). first: this kind before the others."""
     words = [w for w in re.findall(r'[\w@.+-]+', str(text or '').casefold()) if len(w) > 1]
     if not words:
         return []
@@ -1335,7 +1292,7 @@ def find(db, text, limit=10, kinds=('person', 'project', 'org'), also=None):
     also, words, cursor = also or {}, [folded(w) for w in words], db.cursor()
     cursor.row_factory = None  # each node's text as plain values and folded once, only the matches read whole: all were read and folded per word
     texts = ((i, folded(f"{name} {i} {_opened_info(db, i) if 'mc1_sealed' in info else info} {also.get(i, '')}")) for i, name, info in cursor.execute(
-        'SELECT id,name,info FROM graph_nodes WHERE kind IN (SELECT value FROM json_each(?)) ORDER BY strength DESC,rowid', (json.dumps(list(kinds)),)))
+        'SELECT id,name,info FROM graph_nodes WHERE kind IN (SELECT value FROM json_each(?)) ORDER BY kind=? DESC,strength DESC,rowid', (json.dumps(list(kinds)), first)))
     found = list(itertools.islice((i for i, text in texts if all(w in text for w in words)), limit))
     rows = {r['id']: r for r in db.execute('SELECT * FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(found),))}
     return [rows[i] for i in found if i in rows]
@@ -2428,7 +2385,13 @@ def mark_resource(db, node_id, resource, source, now, event_id=None):
 
 
 def folded_words(text):
-    return ' '.join(re.findall(r'\w+', unicodedata.normalize('NFKD', str(text or '')).encode('ascii', 'ignore').decode().casefold()))
+    return ' '.join(folding.words(text))
+
+
+def named_org(name):
+    """The id of an organization known only by its name, or '' when the name has no letter or digit."""
+    words = folding.ascii_words(name)
+    return 'org:named:' + '-'.join(words)[:80] if words else ''
 
 
 def relate(db, a, b, relation, source, now, event_id=None):
@@ -2587,8 +2550,8 @@ def create_record(db, kind, args, now, owner=None):
         if domain and personal_mail(db, domain):
             raise OwnerError(f'{domain} is personal email, not an organization')
         domain = own_website_domain(site)  # a page on a shared host: an organization by its name
-        identifier = 'org:' + domain if domain else 'org:named:' + '-'.join(folded_words(name).split())[:80]
-        if identifier == 'org:named:':
+        identifier = 'org:' + domain if domain else named_org(name)
+        if not identifier:
             raise OwnerError('Give it a name with letters or digits')
         found = db.execute("SELECT id,name FROM graph_nodes WHERE kind='org' AND (id=? OR name=? COLLATE NOCASE) ORDER BY id=? DESC LIMIT 1",
                            (identifier, name, identifier)).fetchone()

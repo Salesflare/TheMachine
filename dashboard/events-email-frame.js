@@ -73,7 +73,7 @@ if(!list.length)return error(t('The original is no longer available.'));
 const [first,...rest]=list,near=nearOf(id,list),all=[...list,...near.before,...near.after],at=o=>all.indexOf(o),src=todo?id:'';
 if(first.kind==='calendar'&&!(todo&&rest.length)&&!first.raw){openMeeting(first.event_id,ev.title);return}  // the meeting itself
 // titled by the conversation or message, not by the row or to-do it was opened from
-const shown=ev.run&&ev.title||viewTitle(first)||ev.title||t('Original');$('#email-title').textContent=shown;
+const shown=ev.run&&ev.title||viewTitle(first)||ev.title||t('Original');if(!keep)$('#email-title').textContent=shown;
 const mark=todo?'':t(ev.ids.length>1?'New messages':'This message');  // '': "This to-do" (chatThreadHTML)
 const wire=()=>{box.querySelectorAll('details.email').forEach(d=>wireMessage(d,all[+d.dataset.msg],src));
  box.querySelector('[data-convo-earlier]')?.addEventListener('click',e=>showEarlier(id,e.currentTarget,ev));if(!keep)openThreadEnd(box,id,ev,first,near,emailOpen)};

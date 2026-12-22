@@ -279,6 +279,39 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Keep restic between runs
+        # tests/test_backup.py backs up and restores with restic itself (RealRestic), only on the shard that runs it. It
+        # skips that without restic, and its restore was red on every computer that has it for weeks before anyone saw.
+        id: restic
+        if: contains(fromJSON(needs.plan.outputs.files)[matrix.shard], 'test_backup.py')
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.cache/restic-pinned
+          key: restic-0.19.1-linux-amd64
+      - name: restic, for the backup's own tests
+        if: steps.restic.outcome == 'success'
+        env:
+          RESTIC_VERSION: '0.19.1'
+          RESTIC_SHA256: f415415624dcc452f2a02b8c33641791a8c6d6d3b65bbb3543fcf9a25151585c
+        run: |
+          at="$HOME/.cache/restic-pinned" && mkdir -p "$at"
+          if [ ! -s "$at/restic.bz2" ]; then
+            curl --fail --location --silent --show-error --retry 8 --retry-all-errors --retry-delay 15 --output "$at/restic.bz2" \
+              "https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/restic_${RESTIC_VERSION}_linux_amd64.bz2"
+          fi
+          echo "$RESTIC_SHA256  $at/restic.bz2" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/restic"
+          python3 -c 'import bz2, sys; open(sys.argv[2], "wb").write(bz2.open(sys.argv[1]).read())' "$at/restic.bz2" "$RUNNER_TEMP/restic/restic"
+          chmod +x "$RUNNER_TEMP/restic/restic"
+          "$RUNNER_TEMP/restic/restic" version
+          echo "$RUNNER_TEMP/restic" >> "$GITHUB_PATH"
+          echo "THE_MACHINE_NEEDS_RESTIC=1" >> "$GITHUB_ENV"
+      - name: Save restic for the next runs
+        if: steps.restic.outcome == 'success' && steps.restic.outputs.cache-hit != 'true' && github.event_name != 'pull_request' && github.event_name != 'merge_group'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.cache/restic-pinned
+          key: ${{ steps.restic.outputs.cache-primary-key }}
       - name: Record which functions each test runs
         # A full run records the test-impact map the pull requests pick their tests with (scripts/test_impact.py). Not in
         # the merge queue: the pull requests read main's map only.

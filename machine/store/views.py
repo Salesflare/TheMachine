@@ -57,7 +57,7 @@ from machine.chat import chat_result_files
 from machine.config import WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
-from machine.sources import browser_history, groups
+from machine.sources import browser_history, coding_chats, groups
 from machine.store import message_delivery
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
@@ -73,7 +73,7 @@ from machine.store.decisions import checking_in, delivery_rows, delivery_state, 
 from machine.store.events import SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
 from machine.store import message_view, sent_echo
-from machine.store import action_effects, browsing_refs, proposals, review_last_look, send_later
+from machine.store import action_effects, browsing_refs, proposals, review_last_look, review_wait, send_later
 from machine.store.review import intercom_admin_ids, own_message, owner_wrote, REVIEW_SESSION_PREFIX
 from machine.text import _address
 import meeting_prep
@@ -1186,7 +1186,10 @@ class ViewsStore(ConversationStore):
             result['follow_up_progress'] = follow_ups.progress(db, now())
             result['recurring_offer'] = recurring.offer_view(db)  # "Make this a recurring to-do?", once (recurring.py)
             result['routine_offer'] = routine_offers.view(db)  # "Turn on Newsletter cleanup?", once (routine_offers.py)
-            counts = db.execute('SELECT count(*) total,sum(analyzed_version<version) pending,sum(analyzed_version=0) first_review,coalesce(sum(analyzed_version<version AND deferrals>=?),0) set_aside FROM events WHERE history=0', (SET_ASIDE_AFTER,)).fetchone()
+            counts = db.execute('SELECT count(*) total,sum(analyzed_version<version) pending,sum(analyzed_version=0) first_review,coalesce(sum(analyzed_version<version AND deferrals>=?),0) set_aside FROM events WHERE history=0 '
+                                # not what a removed or paused source left unchecked (without accounts, a tool's own store: all of it)
+                                f'AND (analyzed_version>=version OR ? OR {review_wait.CONNECTED})',
+                                (SET_ASIDE_AFTER, not self.accounts, review_wait.connected(self.accounts, coding_chats.ACCOUNT_IDS))).fetchone()
             result['review_health'] = {**dict(counts), 'last_completed': db.execute("SELECT max(finished_at) FROM analyses WHERE status='complete'").fetchone()[0]}
             if counts['set_aside'] and not lean:  # the list under the count: what each is waiting for (review_last_look.py)
                 result['review_health']['set_aside_list'] = review_last_look.listing(self, db)

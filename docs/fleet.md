@@ -396,8 +396,11 @@ Type a question in a Work Fleet's **Ask anything** box ("has anyone dealt with S
 - You see the answers as they arrive, and "no answer" after a day or when declined.
 - A teammate can have at most 3 free questions waiting with you; more are declined by themselves.
 - Free questions follow your [work hours](usage.md#work-hours): they wait outside them.
-- In several Work Fleets each one hears only about the accounts of its own company (a `work:<Fleet name>` boundary, or
-  an address at a teammate's domain).
+- A Work Fleet hears only about the accounts of its own company, whichever way you answer (your rule, Share once or
+  Always): an address at its owner's company domain, or at one two teammates share that isn't the one you signed up
+  with. Your company's domains (Settings) count in your own company's Fleet. If one person owns several Fleets with one
+  sign-in, its domain is that of the Fleet named like it or whose members work there. An account without an address counts by its company name (`work:<Fleet name>`), and one you marked for another
+  of your Fleets never does. With Only work accounts off, your personal accounts count too, never another company's.
 
 ## Answers, not data
 
@@ -541,9 +544,15 @@ personal sources stay. The invite page says so before you join, and the confirma
   (`work:Acme` or `personal:me`), marked as your own choice (`boundary_by: owner`); all accounts on the same address
   follow it.
 - **Which accounts.** Your marking first: what you marked Work for that company goes, whatever its address; what you
-  marked Personal (or another company's) stays. Unmarked ones go when their address is at the company's email domain
-  (also subdomains), or when they are in that company's work boundary and have no address elsewhere (the company Slack,
-  Intercom, Salesflare or GitHub). An unmarked account with an address elsewhere (a personal Gmail) stays.
+  marked Personal (or another company's) stays. Unmarked mailboxes and calendars go when their address is at the company's
+  email domain (also subdomains) and they aren't filed under another company. A workspace (Slack, Teams, a CRM, a code
+  host) never goes by its sign-in address alone: a partner's can be joined with it. The rest go when they are in that
+  company's work boundary and have no address elsewhere (the company Slack, Intercom, Salesflare or GitHub). An unmarked account with an address elsewhere (a personal Gmail) stays.
+- **Your other companies' accounts stay.** The company is the Fleet owner's email domain, plus one its other members
+  share. Your own sign-in address's domain doesn't count, unless it is the owner's; nor does being an admin. Accounts
+  of a Work Fleet you stay in are kept. A company name has to be the same (Acme, Acme BV), not just similar.
+- **When it isn't sure, it keeps the account** and says so: the confirmation names the domains that stay, and the email
+  names the accounts kept. Disconnect one yourself in Connections if it is that company's.
 - **Their sign-ins go too** on a self-hosted Machine (`gog auth remove`, an Outlook token file). A sign-in that a staying
   account uses is never touched.
 - **What goes:** their messages and events, the to-dos and drafts made only from them, their promises, graph and search
@@ -556,11 +565,17 @@ personal sources stay. The invite page says so before you join, and the confirma
   [below](#lessons-about-how-you-work).
 - **That Fleet's records:** the history of what you allowed that Fleet and your decisions on its requests go. Another
   Work Fleet's stay. Records from before Fleets had ids go with any Work Fleet you leave.
-- **First a safety copy:** config.json and the database go into `work-removal-backups/` next to the database, readable
-  only by you, deleted after 7 days.
+- **First a safety copy:** config.json and the database (with its message key) go into
+  `work-removal-backups/<time>/` next to the database, readable only by you, deleted after 7 days. To go back to it:
+  stop the service, delete `work-removal-pending.json` and the database's `-wal` and `-shm` files, copy everything in
+  that folder back over the files next to the database (`config.json` to where yours is), and start the service. What
+  came in since the removal is read again from your sources, but what you decided since is lost. Sign in again to the
+  accounts that come back; files (photos, attachments, job folders) are not in the copy. On a hosted Machine, ask
+  support within the 7 days.
 - **How it arrives:** a hosted Machine gets it from the control plane; a self-hosted one asks the Network every 10
   minutes (`GET /removals`), also when it is in no Fleet any more, and reports the counts back. An older self-hosted
-  Machine can't, and the confirmation says so.
+  Machine can't, and the confirmation says so. One that can but doesn't keep other companies' accounts apart yet is
+  asked once it is updated.
 - You get an email once it is done: "Your work accounts from Acme were disconnected and their data removed."
 
 The code is in `work_removal.py`.

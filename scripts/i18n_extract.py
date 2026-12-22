@@ -451,7 +451,7 @@ SERVER_TEXT = {
     # a to-do being prepared: one plain line per kind of step
     'machine/browser.py': ['PREPARING_OTHER', 'PREPARING_TOOLS', 'PREPARING_CONNECTED', 'PREPARING_BROWSER', 'PREPARING_ACTIONS',
                            'PREPARING_MAIL', 'PREPARING_CALENDAR', 'PREPARING_DRAFT', 'PREPARING_PDF', 'PREPARING_PROGRAMS',
-                           'PREPARING_GOG', 'PREPARING_ROUTE'],
+                           'PREPARING_GOG', 'PREPARING_ROUTE', 'PREPARING_START', 'PREPARING_THINKING'],
     'machine/store/send_later.py': ['REPLIED', 'LATE_LINE', 'UNREAD_LINE', 'ON_ITS_WAY', 'NOT_WAITING'],  # why a scheduled message didn't go
     'machine/store/message_view.py': ['LINKEDIN_MEDIA_NOTES'],  # Inbox preview when a LinkedIn message has no caption
     'machine/store/whats_new.py': ['ENTRIES'],  # What's new: each entry's title, text and button

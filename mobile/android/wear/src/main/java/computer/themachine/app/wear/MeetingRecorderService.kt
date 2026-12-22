@@ -23,6 +23,7 @@ import androidx.wear.ongoing.Status
 import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -36,6 +37,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * - Pause stops the microphone and the timer; Resume goes on in the same recording, clips in order.
  * - Streams each completed chunk to the phone via ChannelClient; each chunk is deleted on the watch as soon as the
  *   Machine confirms receipt via phone ack.
+ * - Keeps how far it got with each chunk (WatchStore.saveMeetingProgress), so a recording cut off by an empty battery, a
+ *   restart or an update is finished with what it has (WatchStore.finishLeftRecordings).
  */
 class MeetingRecorderService : Service() {
     private val recording = AtomicBoolean(false)
@@ -72,6 +75,7 @@ class MeetingRecorderService : Service() {
             recording.set(false)
             return
         }
+        activeSessions += sessionId
         WatchStore.bindRecording(applicationContext, sessionId) // only ever sent to the Machine the phone is on now
         WatchStore.publishRecordingState()
 
@@ -121,6 +125,7 @@ class MeetingRecorderService : Service() {
             )
         } catch (e: SecurityException) {
             recording.set(false)
+            activeSessions -= sessionId
             WatchStore.recordingTracker.onError(getString(R.string.record_mic_required))
             WatchStore.publishRecordingState()
             cleanupForeground()
@@ -130,6 +135,7 @@ class MeetingRecorderService : Service() {
         if (audioRecord.state != AudioRecord.STATE_INITIALIZED) {
             audioRecord.release()
             recording.set(false)
+            activeSessions -= sessionId
             WatchStore.recordingTracker.onError(getString(R.string.record_mic_required))
             WatchStore.publishRecordingState()
             cleanupForeground()
@@ -175,13 +181,13 @@ class MeetingRecorderService : Service() {
                     if (pcmBuffer.size() >= WatchProtocol.CHUNK_PCM_BYTES) {
                         val pcm = pcmBuffer.toByteArray()
                         pcmBuffer.reset()
-                        flushChunk(sessionId, seq, pcm)
+                        flushChunk(sessionId, seq, pcm, startedIso)
                         seq++
                     }
                 }
             }
             if (pcmBuffer.size() > 0 && seq < WatchProtocol.MAX_CHUNKS) {
-                flushChunk(sessionId, seq, pcmBuffer.toByteArray())
+                flushChunk(sessionId, seq, pcmBuffer.toByteArray(), startedIso)
                 seq++
             }
         } finally {
@@ -200,6 +206,7 @@ class MeetingRecorderService : Service() {
         val app = applicationContext
         uploader.execute {
             val sent = PhoneBridge.sendMeetingFinish(app, sessionId, startedIso, endedIso, totalChunks)
+            activeSessions -= sessionId // its finish is kept now
             if (!sent) {
                 WatchStore.setPhoneConnected(false)
                 WatchStore.recordingTracker.onStopping(sessionId, totalChunks, waitingForPhone = true)
@@ -210,11 +217,13 @@ class MeetingRecorderService : Service() {
     }
 
     /** Encoded (AAC for a phone that decodes it, else WAV) and saved off the microphone's thread, then sent. */
-    private fun flushChunk(sessionId: String, seq: Int, pcm: ByteArray) {
+    private fun flushChunk(sessionId: String, seq: Int, pcm: ByteArray, startedIso: String) {
         val app = applicationContext
+        val endedIso = Instant.now().toString()
         uploader.execute {
             val chunk = WatchAudio.chunk(pcm, aac = PhoneBridge.phoneDecodesAac(app))
             WatchStore.saveAudioChunk(app, sessionId, seq, chunk.bytes, chunk.ext)
+            WatchStore.saveMeetingProgress(app, sessionId, startedIso, endedIso, seq + 1)
             if (!PhoneBridge.streamAudioChunk(app, sessionId, seq)) {
                 WatchStore.setPhoneConnected(false)
             }
@@ -317,6 +326,9 @@ class MeetingRecorderService : Service() {
         const val ACTION_RESUME = "computer.themachine.app.wear.ACTION_RECORD_RESUME"
         private const val CHANNEL_ID = "wear_meeting_recording"
         private const val NOTIFICATION_ID = 7401
+
+        /** The recordings this process makes or still saves: never ones to finish as left behind. */
+        val activeSessions: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
         fun start(context: Context) {
             val intent = Intent(context, MeetingRecorderService::class.java).setAction(ACTION_START)

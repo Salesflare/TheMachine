@@ -96,6 +96,16 @@ try{
   await page.locator('#settings-tabs [data-settings-tab="general"]').click();await page.locator('#settings-fleet-rules:visible').waitFor();
   assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#settings-fleet .settings-list>div')].filter(r=>r.checkVisibility()).map(r=>{const s=r.querySelector(':scope>.grow>strong'),c=r.querySelector(':scope>:is(button,select)');return !!s&&!!c&&c.getBoundingClientRect().left>=s.getBoundingClientRect().right-1}).every(Boolean)),true);
   paired=false;
+  // A link to a tab that isn't there yet keeps its address (General shows meanwhile) and opens once the tab comes
+  hosted=false;model=true;await page.goto('about:blank');await page.goto(base+'/#settings/account');await page.locator('#updated',{hasText:/\d/}).waitFor({state:'attached'});await page.locator('#settings:not([hidden])').waitFor();
+  assert.equal(await selected(page),'General');assert.equal(await page.evaluate(()=>location.hash),'#settings/account');
+  hosted=true;await page.evaluate(()=>refresh());await page.locator('#settings-tabs [data-settings-tab="account"][aria-selected="true"]').waitFor();
+  assert.equal(await page.evaluate(()=>location.hash),'#settings/account');assert.equal(await visible(page,'#settings-acct'),true);
+  // The row follows when a tab comes in before the open one: still in full
+  assert.equal(await page.evaluate(()=>{showSettings('model');const bar=document.querySelector('#settings-tabs'),b=bar.querySelector('[data-settings-tab="account"]'),m=bar.querySelector('[data-settings-tab="model"]');
+   const head=document.querySelector('#settings-acct');for(const id of ['settings-acct','settings-addresses','settings-domains','settings-acct-end'])document.getElementById(id).hidden=true;settingsSync();head.hidden=false;settingsSync();
+   const r=m.getBoundingClientRect(),x=bar.getBoundingClientRect();return !b.hidden&&r.left>=x.left-.5&&r.right<=x.right+.5}),true,'the open tab in full at '+width);
+  hosted=false;model=false;
   // On your own computer with addresses found: an Account tab, and the account in short (Join the Network) first in it,
   // not also at the end of General
   addrs=true;await page.goto('about:blank');await page.goto(base+'/#settings/account');await page.locator('#settings-addresses:visible').waitFor();

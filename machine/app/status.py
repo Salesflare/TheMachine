@@ -60,6 +60,16 @@ def agent_work_status(job):
 
 CLOSED = todo_states.CLOSED
 STATUS_RECENT = 180  # seconds a kept status may be a page's first read (StatusApp.status_recent)
+# A build that takes this much CPU (seconds) rests before the polls start the next: at most a tenth of a core goes to it.
+# While a Machine reads mail, something changes all the time, and each poll of an open dashboard started a new one. A
+# changed to-do doesn't wait: its notification opens it.
+STATUS_HEAVY, STATUS_REST = 0.5, 9
+
+
+def todo_counter(mark):
+    """The to-dos' change counter in a status_mark; without counters, its count of all commits."""
+    counted = mark[0][-1]
+    return dict(counted[1]).get('suggestions') if isinstance(counted, tuple) else counted
 
 
 def compact_card(s):
@@ -336,7 +346,7 @@ class StatusApp:
         if not early and (last['checked'] <= self.__dict__.get('_status_written', float('-inf')) or
                           last['mark'][0][2] != self.status_config()):
             return None
-        aside(lambda: self.status_kept(done), 'status')
+        aside(lambda: self.status_kept(done, side=True), 'status')
         return last['result'], int(age)
 
     def status_mark(self, done, kept):
@@ -422,7 +432,7 @@ class StatusApp:
         after it waits for a build begun after it (status_kept), so what they just did shows."""
         self.__dict__['_status_written'] = time.monotonic()
 
-    def status_kept(self, done):
+    def status_kept(self, done, side=False):
         """The status as built from the database and config (status_built), kept until either changes: the dashboard
         asks on every load, poll and action, and from each open tab, and built each one in full (half a second quiet, up
         to half a minute while the Machine was busy). One build at a time: a request that comes while one runs waits for
@@ -431,7 +441,8 @@ class StatusApp:
         nothing since it began (status_written) and it is under STATUS_RECENT old: on a busy Machine the Network, syncs
         and reviews commit every few seconds, so builds ran back to back and each request waited for the one running
         and then its own (up to 45 s, past the desktop robot's 20 s). Warm web polls take the kept one before entering
-        here (status_recent). Shared by threads; handed out as is, so status_fresh copies what it changes."""
+        here (status_recent), which has the next one built on the side: after a heavy build, not before it rested
+        (STATUS_REST). Shared by threads; handed out as is, so status_fresh copies what it changes."""
         kept = self.__dict__.setdefault('_status_kept', {'lock': threading.Condition(), 'busy': False, 'last': None})
         came, written, waited = time.monotonic(), self.__dict__.get('_status_written', float('-inf')), False
         with kept['lock']:
@@ -444,7 +455,7 @@ class StatusApp:
                         if last['checked'] <= written:
                             kept['last'] = {**last, 'checked': checked}  # this action left the snapshot unchanged
                         return last['result']
-                    if last['started'] >= came:
+                    if last['started'] >= came or side and checked < last['next'] and todo_counter(last['mark']) == todo_counter(mark):
                         return last['result']
                 recent = last and last['done'] == done and last['started'] > max(written, came - STATUS_RECENT)
                 if (kept['busy'] or waited) and recent:
@@ -454,18 +465,20 @@ class StatusApp:
                 with phase('status_wait'):
                     kept['lock'].wait(30)
                 waited = True
-            kept['busy'], started = True, time.monotonic()
+            kept['busy'], started, cpu = True, time.monotonic(), time.thread_time()
         result = None
         try:
             # only the connections' cards changed (a sync round): the rest as it was, the cards made again
-            rest = last['rest'] if last and last['done'] == done and mark is not None and last['mark'][0] == mark[0] else None
+            rest = last['result'] if last and last['done'] == done and mark is not None and last['mark'][0] == mark[0] else None
             with phase('status_build'):
                 result = {**rest, 'connectors': self.status_connectors()} if rest else self.status_built(done)
         finally:
+            cpu = time.thread_time() - cpu
             with kept['lock']:
                 kept['busy'] = False
                 if result is not None and mark is not None:
-                    kept['last'] = {'done': done, 'mark': mark, 'started': started, 'checked': started, 'result': result, 'rest': result}
+                    kept['last'] = {'done': done, 'mark': mark, 'started': started, 'checked': started, 'result': result,
+                                    'next': time.monotonic() + STATUS_REST * cpu if cpu >= STATUS_HEAVY else 0.0}
                 kept['lock'].notify_all()
         return result
 
@@ -510,6 +523,7 @@ class StatusApp:
                 result['agent_tools'] = self.agents.tools()
             except (sqlite3.Error, ValueError) as error:
                 LOG.error('agent tools status error=%s', type(error).__name__)
+        self.presses_shown(result)  # a press still waiting for the database shows as pressed (presses.py)
         return result
 
     def settings_views(self):

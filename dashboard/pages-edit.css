@@ -1,0 +1,6 @@
+/*@lazy*/
+.lp-new{display:grid;gap:8px;margin-bottom:var(--sp-4)}.lp-new label{font-weight:var(--fw-medium)}
+.lp-new .actions{display:flex;gap:8px}
+.lp-page textarea,.lp-page textarea:focus,.lp-new textarea,.lp-new textarea:focus{height:auto;min-height:44px;transition:none;width:100%;min-width:0;margin-bottom:6px}
+.lp-block form>div{display:flex;gap:6px}
+@media(max-width:560px){.lp-block form>div{display:block}}

@@ -330,7 +330,8 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   sleeping or waiting and asking again. Reads that never came, after 2 hours, carry it on told so; from then on, or after
   3 carry-ons for the same conversation since the owner's last word, its runs carry on without that conversation and
   say so. A conversation the to-do never asked for still gets its wait. A tool call resends
-  the whole session, so each call saved is a large share of a run. A message or handoff saved while
+  the whole session, so each call saved is a large share of a run. Slack is asked for the resting conversations with the
+  to-do's people as the run starts, so they are usually in by the time it saves. A message or handoff saved while
   Slack still reads the people's conversations doesn't wait at all: the save is held on the Machine
   (`preparation_runs.held`, sealed) and the run ends its turn. It lands by itself once those reads are in, at most 15
   minutes later, through the same checks as the run's own save. If the people wrote since, one short background turn
@@ -444,7 +445,7 @@ same open promise stored twice from before is kept once. Nothing shows up on Tel
   finds it. A reply that does the work closes the to-do as before. `still_owed` is bound to the words it was judged
   on: `next_actions.revise` drops it when an edit changes the subject or body (spacing aside) and marks the draft
   `owed_unsure`; after that send the to-do stays open with its own due and no promise (decision `still-owed:` with
-  feedback `unsure`). `action_worker` then runs `owed_step` (`machine/app/promise_checks.py`) in the background (within
+  feedback `unsure`). `follow_worker` then runs `owed_step` (`machine/app/promise_checks.py`) in the background (within
   seconds of the send and once a minute for restarts or retries, bounded to `OWED_CHECK_HOURS`, 24 hours, never
   blocking the send or the page): one short model call (`model_service.run`, purpose `owed_check`) judges the exact
   sent words and attachment names by meaning, without seeing the dropped `still_owed`. If the sent reply still promises
@@ -487,7 +488,7 @@ project (scope `project`, which wins). Off by default. What the owner sets ([hel
 
 `schedule()` is the pure math over a project's messages (`event_projects` plus `graph_events`).
 
-**The round.** Every five minutes the action worker runs `App.follow_up_step`:
+**The round.** Every five minutes the follow worker runs `App.follow_up_step`:
 
 - It settles open ones: sent, skipped, replied, won, lost, archived, a teammate's project, a stage turned off. A run's
   `already_done` closes one only with a newer message in its own conversation (`follow_ups.thread_news`: theirs is

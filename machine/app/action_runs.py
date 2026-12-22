@@ -32,6 +32,7 @@ from machine.store.first_look import VERIFIED_KINDS
 from machine.store.machine_cards import parked_redo
 from machine.store import action_effects, decision_rows, send_later, sent_echo, todo_moves
 from machine.text import encoded
+from machine.timing import rounds
 import next_actions
 import parked_fixes
 import preparation_state
@@ -174,7 +175,7 @@ class ActionRunsApp:
     ACTIONS = {}  # its actions are still App.action's own branches
 
     def delivery_worker(self):
-        while not self.stop.wait(10):
+        for _ in rounds(self.stop, 10):
             try:
                 if not self.config.get('delivery_enabled', False):
                     self.store.wake_snoozed()  # Later and scheduled checks also work without notifications.
@@ -584,8 +585,24 @@ class ActionRunsApp:
                 wake.wait(REPLY_RETRY_SECONDS if state=='waiting' else None)
 
     def action_worker(self):
+        """Sends what the owner approved. Everything that reads and checks runs beside it (follow_worker), so a long
+        check never keeps an approved message waiting."""
+        for _ in rounds(self.stop, 3):
+            try:self.send_later_step()  # before the outbox: what is due joins it, what was answered is taken back
+            except Exception as error:loop_failed(LOG,'send later',error)
+            try:self.action_step(replies=False)
+            except Exception as error:loop_failed(LOG,'approved action',error)
+            try:self.undo_step()
+            except Exception as error:LOG.error('undo merge error=%s',type(error).__name__)
+            try:self.merge_effect_step()
+            except Exception as error:LOG.error('merge effects error=%s',type(error).__name__)
+            try:self.thread_snooze_step()
+            except Exception as error:LOG.error('thread snooze error=%s',type(error).__name__)
+
+    def follow_worker(self):
+        """Follows up on promises, to-dos and what was sent, one check after the other. What it approves by a rule goes to the outbox, never out from here."""
         promised = owed = styled = followed = handled = held = 0
-        while not self.stop.wait(3):
+        for _ in rounds(self.stop, 3):
             if self.__dict__.get('_owed_due') or time.monotonic() - owed >= 60:
                 owed = time.monotonic()
                 try:self.owed_step()
@@ -616,16 +633,6 @@ class ActionRunsApp:
                 except Exception as error:LOG.error('bounce check error=%s',type(error).__name__)
                 try:self.follow_up_step()
                 except Exception as error:LOG.error('follow-up error=%s',type(error).__name__)
-            try:self.send_later_step()  # before the outbox: what is due joins it, what was answered is taken back
-            except Exception as error:loop_failed(LOG,'send later',error)
-            try:self.action_step(replies=False)
-            except Exception as error:loop_failed(LOG,'approved action',error)
-            try:self.undo_step()
-            except Exception as error:LOG.error('undo merge error=%s',type(error).__name__)
-            try:self.merge_effect_step()
-            except Exception as error:LOG.error('merge effects error=%s',type(error).__name__)
-            try:self.thread_snooze_step()
-            except Exception as error:LOG.error('thread snooze error=%s',type(error).__name__)
 
     def undo_step(self,merge=None):
         """Undo merged fixes: the owner's Undo, or a fix merged by itself that misbehaves."""
@@ -663,6 +670,8 @@ class ActionRunsApp:
                 WHERE r.finished_at IS NULL AND (p.job_id IS NULL OR p.status NOT IN ('starting','running'))
                 AND (r.retry_at IS NULL OR r.retry_at<=?) ORDER BY r.started_at LIMIT ?""",(now(),limit)).fetchall()
         for run in stale:
+            if run['job_id'] in self.prep_in_hand():
+                continue  # its start is on its way to the Gateway (prep_starts.py): stopped once that is settled
             # Its own result or blocker is saved (not replaced, canceled or timed out): the run normally ends by itself
             # seconds later. Read how it ended; stop it only when it is still going after PREPARATION_SETTLE_SECONDS.
             # Also one whose preparation was canceled after its blocker was saved (reason kept: settle_ahead before it kept
@@ -676,6 +685,7 @@ class ActionRunsApp:
                 if outcome.get('status') in preparation_state.TERMINAL:
                     with self.store.connect() as db:
                         db.execute('UPDATE preparation_runs SET status=?,finished_at=? WHERE job_id=? AND finished_at IS NULL',(outcome['status'],now(),run['job_id']))
+                    self.run_timed(run['job_id'],outcome['status'])
                     continue
                 settled=dt.datetime.fromisoformat(run['prep_updated'] or run['saved_at'] or run['started_at'])
                 if (dt.datetime.fromisoformat(now())-settled).total_seconds()<(PREPARATION_SETTLE_REPLACED_SECONDS if replaced else PREPARATION_SETTLE_SECONDS):

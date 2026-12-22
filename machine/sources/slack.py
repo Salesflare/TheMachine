@@ -21,6 +21,7 @@ import urllib.request
 
 import graph
 from machine import stamps
+from machine.sources.slack_text import slack_body
 from sources import SourceError, credential, rate_limited, transient
 from timeutil import now
 
@@ -317,7 +318,7 @@ def slack_event(account, channel, raw, names=None):
     ts = stamp.get('ts')
     if not ts or not re.fullmatch(r'\d+\.\d+', ts):
         raise SourceError('invalid_slack_timestamp')
-    body = html.unescape(stamp.get('text', ''))
+    body = html.unescape(slack_body(stamp))
     metadata = {'channel_id': channel['id'], 'channel_name': channel['name'],
                 'conversation_type': channel['type'], 'user_id': stamp.get('user'),
                 'bot_id': stamp.get('bot_id'), 'subtype': stamp.get('subtype'),
@@ -559,8 +560,8 @@ def slack_evidence_threads(db, event_ids):
     (its parent may be days old). oldest: the evidence's message, what matters came after it; bare: no reply known yet."""
     found = {}
     ids = [i for i in event_ids or () if isinstance(i, int)]
-    for row in db.execute("SELECT account_id,metadata FROM events WHERE kind='slack.message' AND deleted=0 AND id IN "
-                          f"({','.join('?' * len(ids))}) ORDER BY occurred_at DESC", ids) if ids else ():
+    for row in db.execute("SELECT account_id,metadata FROM events WHERE +kind='slack.message' AND deleted=0 AND id IN "
+                          f"({','.join('?' * len(ids))}) ORDER BY +occurred_at DESC", ids) if ids else ():
         m = json.loads(row['metadata'] or '{}')
         ts, thread = str(m.get('message_ts') or ''), str(m.get('thread_ts') or m.get('message_ts') or '')
         if ts and m.get('channel_id'):
@@ -711,7 +712,7 @@ def slack_page_names(store, channel, messages):
     for raw in messages:
         stamp = raw.get('message', raw) if raw.get('subtype') == 'message_changed' else raw
         ids.add(str(stamp.get('user') or ''))
-        ids |= {m[0] for m in graph.SLACK_MENTION.findall(str(stamp.get('text') or ''))}
+        ids |= {m[0] for m in graph.SLACK_MENTION.findall(slack_body(stamp))}
     try:
         with store.connect() as db:
             return graph.slack_names(db, ids)

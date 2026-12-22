@@ -66,7 +66,9 @@ from machine.app.page_watch import PageWatchApp
 from machine.app.message_reads import MessageReadsApp
 from machine.app.done_checks import DoneChecksApp
 from machine.app.result_checks import ResultChecksApp
+from machine.app.prep_context import PrepContextApp
 from machine.app.preparation import PreparationApp
+from machine.app.presses import PressesApp
 from machine.app.profile import ProfileApp
 from machine.app.handled_check import HandledCheckApp
 from machine.app.done_elsewhere import DoneElsewhereApp
@@ -75,6 +77,7 @@ from machine.app.promise_checks import PromiseChecksApp
 from machine.app.recap import RecapApp
 from machine.app.recap_settings import RecapSettingsApp
 from machine.app.review import ReviewApp
+from machine.app.run_timing import RunTimingApp
 from machine.app.review_saves import ReviewSavesApp
 from machine.app.search_ask import SearchAskApp
 from machine.app.serve import ServeApp
@@ -114,7 +117,7 @@ from machine.store.views import ViewsStore
 from machine.store.voices import VoicesStore
 from machine.store.whats_new import WhatsNewStore
 from machine.store import row_sides, todo_moves
-from machine import todo_kinds, todo_states
+from machine import todo_states
 from meet_app import MeetApp
 from mail_cleanup_app import CleanupTemplate
 from reading_digest_app import DigestTemplate
@@ -161,7 +164,9 @@ APP_MIXINS = (SupportApp, CalendarApp, SkillsApp, AgentsApp, GBrainApp, SharedGr
 APP_MIXINS += (FollowUpsApp, GraphActionsApp, KnowledgeExportApp, MeetingWritesApp, ModelPacingApp, PromiseChecksApp, SignaturesApp, SummariesApp,
                VoiceApp)
 APP_MIXINS += (CardChatApp, ConversationApp, ExportApp, FirstLookApp, FleetApp, PreparationApp, RecapApp, ReviewApp, TalkApp)
-APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp)
+APP_MIXINS += (RunTimingApp,)
+APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp, PressesApp)
+APP_MIXINS += (PrepContextApp,)
 APP_MIXINS += (ServeApp,)
 APP_MIXINS += (NewCardsApp,)
 APP_MIXINS += (MailApp,)
@@ -334,10 +339,7 @@ class App(*APP_MIXINS):
     NO_DOC_CONNECTION = 'No Docs connection in this to-do’s area can do things. Give what you need in the to-do instead.'
 
     def action(self, name, args, owner_dashboard=False):
-        named = [] if owner_dashboard or name in OWNER_ACTIONS else todo_kinds.named(args)
-        if named:  # an agent's call that names a to-do agents leave alone, whatever the call is for
-            with self.store.connect() as db:
-                todo_kinds.hands_off(db, *named)
+        self.agents_call(name, args, owner_dashboard)  # one that names a to-do agents leave alone goes no further
         self.routine_closed(name, args)  # a routine's run a message started reads only that message's area
         if name in self.ACTION_HANDLERS:  # an action a domain mixin handles (APP_MIXINS)
             result = getattr(self, self.ACTION_HANDLERS[name])(name, args, owner_dashboard)

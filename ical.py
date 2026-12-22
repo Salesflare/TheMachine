@@ -3,14 +3,16 @@
 Outlook and iCloud calendars, school and sports feeds).
 
 Python only, nothing to install. It reads VEVENTs with their time zones (an IANA name, a Windows one, or the feed's own
-VTIMEZONE offset), and expands a recurring event into its occurrences in a window, as Google's singleEvents does:
+VTIMEZONE with its summer time), and expands a recurring event into its occurrences in a window, as Google's singleEvents does:
 RRULE (DAILY, WEEKLY, MONTHLY, YEARLY with INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY, BYMONTH, BYSETPOS), RDATE,
 EXDATE, and an occurrence changed or canceled on its own (RECURRENCE-ID). A rule it can't follow (by hour, by week
 number) gives its first occurrence only. Each event comes out in the shape machine/sources/calendar.calendar_event reads.
 
 The text comes from the network: it is only ever parsed as lines, nothing in it is fetched or run, and every loop has
 a cap (MAX_EVENTS, MAX_OCCURRENCES, MAX_PERIODS)."""
+import bisect
 import datetime as dt
+import functools
 import hashlib
 import re
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -19,25 +21,84 @@ MAX_EVENTS = 20000       # VEVENTs read from one text
 MAX_OCCURRENCES = 5000   # occurrences one series gives in a window
 MAX_PERIODS = 40000      # days, weeks, months or years a rule steps through
 MAX_ITEMS = 10000        # events one window gives
+MAX_ZONE_PARTS = 100     # STANDARD and DAYLIGHT parts read of one VTIMEZONE
+ZONE_FROM, ZONE_UNTIL = 1970, dt.datetime(2100, 1, 1, tzinfo=dt.timezone.utc)  # the years a VTIMEZONE's rules are followed
 DAYS = ('MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU')
 PARTSTAT = {'ACCEPTED': 'accepted', 'DECLINED': 'declined', 'TENTATIVE': 'tentative', 'NEEDS-ACTION': 'needsAction',
             'DELEGATED': 'needsAction'}
-# Windows time zone names some servers (Exchange, Outlook's published calendars) put in TZID: the usual ones
+# Windows time zone names some servers (Exchange, Outlook's published calendars) put in TZID: all of them, as Unicode's
+# windowsZones.xml maps each to its main IANA zone
 WINDOWS_ZONES = {
-    'UTC': 'UTC', 'GMT Standard Time': 'Europe/London', 'Greenwich Standard Time': 'Atlantic/Reykjavik',
-    'W. Europe Standard Time': 'Europe/Berlin', 'Romance Standard Time': 'Europe/Paris',
-    'Central Europe Standard Time': 'Europe/Budapest', 'Central European Standard Time': 'Europe/Warsaw',
-    'E. Europe Standard Time': 'Europe/Chisinau', 'FLE Standard Time': 'Europe/Kiev', 'GTB Standard Time': 'Europe/Bucharest',
-    'Russian Standard Time': 'Europe/Moscow', 'Turkey Standard Time': 'Europe/Istanbul', 'Israel Standard Time': 'Asia/Jerusalem',
-    'South Africa Standard Time': 'Africa/Johannesburg', 'Arabian Standard Time': 'Asia/Dubai', 'India Standard Time': 'Asia/Kolkata',
-    'China Standard Time': 'Asia/Shanghai', 'Singapore Standard Time': 'Asia/Singapore', 'Tokyo Standard Time': 'Asia/Tokyo',
-    'Korea Standard Time': 'Asia/Seoul', 'AUS Eastern Standard Time': 'Australia/Sydney', 'New Zealand Standard Time': 'Pacific/Auckland',
-    'Eastern Standard Time': 'America/New_York', 'Central Standard Time': 'America/Chicago',
-    'Mountain Standard Time': 'America/Denver', 'US Mountain Standard Time': 'America/Phoenix',
-    'Pacific Standard Time': 'America/Los_Angeles', 'Alaskan Standard Time': 'America/Anchorage',
-    'Hawaiian Standard Time': 'Pacific/Honolulu', 'Atlantic Standard Time': 'America/Halifax',
-    'E. South America Standard Time': 'America/Sao_Paulo', 'Argentina Standard Time': 'America/Argentina/Buenos_Aires',
-    'SA Pacific Standard Time': 'America/Bogota', 'Central Standard Time (Mexico)': 'America/Mexico_City',
+    'Dateline Standard Time': 'Etc/GMT+12', 'UTC-11': 'Etc/GMT+11', 'Aleutian Standard Time': 'America/Adak',
+    'Hawaiian Standard Time': 'Pacific/Honolulu', 'Marquesas Standard Time': 'Pacific/Marquesas',
+    'Alaskan Standard Time': 'America/Anchorage', 'UTC-09': 'Etc/GMT+9',
+    'Pacific Standard Time (Mexico)': 'America/Tijuana', 'UTC-08': 'Etc/GMT+8',
+    'Pacific Standard Time': 'America/Los_Angeles', 'US Mountain Standard Time': 'America/Phoenix',
+    'Mountain Standard Time (Mexico)': 'America/Mazatlan', 'Mountain Standard Time': 'America/Denver',
+    'British Columbia Standard Time': 'America/Vancouver', 'Yukon Standard Time': 'America/Whitehorse',
+    'Alberta Standard Time': 'America/Edmonton', 'Central America Standard Time': 'America/Guatemala',
+    'Central Standard Time': 'America/Chicago', 'Easter Island Standard Time': 'Pacific/Easter',
+    'Central Standard Time (Mexico)': 'America/Mexico_City', 'Canada Central Standard Time': 'America/Regina',
+    'Manitoba Standard Time': 'America/Winnipeg', 'SA Pacific Standard Time': 'America/Bogota',
+    'Eastern Standard Time (Mexico)': 'America/Cancun', 'Eastern Standard Time': 'America/New_York',
+    'Haiti Standard Time': 'America/Port-au-Prince', 'Cuba Standard Time': 'America/Havana',
+    'US Eastern Standard Time': 'America/Indiana/Indianapolis',
+    'Turks And Caicos Standard Time': 'America/Grand_Turk', 'Paraguay Standard Time': 'America/Asuncion',
+    'Atlantic Standard Time': 'America/Halifax', 'Venezuela Standard Time': 'America/Caracas',
+    'Central Brazilian Standard Time': 'America/Cuiaba', 'SA Western Standard Time': 'America/La_Paz',
+    'Pacific SA Standard Time': 'America/Santiago', 'Newfoundland Standard Time': 'America/St_Johns',
+    'Tocantins Standard Time': 'America/Araguaina', 'E. South America Standard Time': 'America/Sao_Paulo',
+    'SA Eastern Standard Time': 'America/Cayenne', 'Argentina Standard Time': 'America/Argentina/Buenos_Aires',
+    'Greenland Standard Time': 'America/Nuuk', 'Montevideo Standard Time': 'America/Montevideo',
+    'Magallanes Standard Time': 'America/Punta_Arenas', 'Saint Pierre Standard Time': 'America/Miquelon',
+    'Bahia Standard Time': 'America/Bahia', 'UTC-02': 'Etc/GMT+2', 'Azores Standard Time': 'Atlantic/Azores',
+    'Cape Verde Standard Time': 'Atlantic/Cape_Verde', 'UTC': 'UTC', 'GMT Standard Time': 'Europe/London',
+    'Greenwich Standard Time': 'Atlantic/Reykjavik', 'Sao Tome Standard Time': 'Africa/Sao_Tome',
+    'Morocco Standard Time': 'Africa/Casablanca', 'W. Europe Standard Time': 'Europe/Berlin',
+    'Central Europe Standard Time': 'Europe/Budapest', 'Romance Standard Time': 'Europe/Paris',
+    'Central European Standard Time': 'Europe/Warsaw', 'W. Central Africa Standard Time': 'Africa/Lagos',
+    'Jordan Standard Time': 'Asia/Amman', 'GTB Standard Time': 'Europe/Bucharest',
+    'Middle East Standard Time': 'Asia/Beirut', 'Egypt Standard Time': 'Africa/Cairo',
+    'E. Europe Standard Time': 'Europe/Chisinau', 'Syria Standard Time': 'Asia/Damascus',
+    'West Bank Standard Time': 'Asia/Hebron', 'South Africa Standard Time': 'Africa/Johannesburg',
+    'FLE Standard Time': 'Europe/Kyiv', 'Israel Standard Time': 'Asia/Jerusalem',
+    'South Sudan Standard Time': 'Africa/Juba', 'Kaliningrad Standard Time': 'Europe/Kaliningrad',
+    'Sudan Standard Time': 'Africa/Khartoum', 'Libya Standard Time': 'Africa/Tripoli',
+    'Namibia Standard Time': 'Africa/Windhoek', 'Arabic Standard Time': 'Asia/Baghdad',
+    'Turkey Standard Time': 'Europe/Istanbul', 'Arab Standard Time': 'Asia/Riyadh',
+    'Belarus Standard Time': 'Europe/Minsk', 'Russian Standard Time': 'Europe/Moscow',
+    'E. Africa Standard Time': 'Africa/Nairobi', 'Iran Standard Time': 'Asia/Tehran',
+    'Arabian Standard Time': 'Asia/Dubai', 'Astrakhan Standard Time': 'Europe/Astrakhan',
+    'Azerbaijan Standard Time': 'Asia/Baku', 'Russia Time Zone 3': 'Europe/Samara',
+    'Mauritius Standard Time': 'Indian/Mauritius', 'Saratov Standard Time': 'Europe/Saratov',
+    'Georgian Standard Time': 'Asia/Tbilisi', 'Volgograd Standard Time': 'Europe/Volgograd',
+    'Caucasus Standard Time': 'Asia/Yerevan', 'Afghanistan Standard Time': 'Asia/Kabul',
+    'West Asia Standard Time': 'Asia/Tashkent', 'Ekaterinburg Standard Time': 'Asia/Yekaterinburg',
+    'Pakistan Standard Time': 'Asia/Karachi', 'Qyzylorda Standard Time': 'Asia/Qyzylorda',
+    'India Standard Time': 'Asia/Kolkata', 'Sri Lanka Standard Time': 'Asia/Colombo',
+    'Nepal Standard Time': 'Asia/Kathmandu', 'Central Asia Standard Time': 'Asia/Bishkek',
+    'Bangladesh Standard Time': 'Asia/Dhaka', 'Omsk Standard Time': 'Asia/Omsk',
+    'Myanmar Standard Time': 'Asia/Yangon', 'SE Asia Standard Time': 'Asia/Bangkok',
+    'Altai Standard Time': 'Asia/Barnaul', 'W. Mongolia Standard Time': 'Asia/Hovd',
+    'North Asia Standard Time': 'Asia/Krasnoyarsk', 'N. Central Asia Standard Time': 'Asia/Novosibirsk',
+    'Tomsk Standard Time': 'Asia/Tomsk', 'China Standard Time': 'Asia/Shanghai',
+    'North Asia East Standard Time': 'Asia/Irkutsk', 'Singapore Standard Time': 'Asia/Singapore',
+    'W. Australia Standard Time': 'Australia/Perth', 'Taipei Standard Time': 'Asia/Taipei',
+    'Ulaanbaatar Standard Time': 'Asia/Ulaanbaatar', 'Aus Central W. Standard Time': 'Australia/Eucla',
+    'Transbaikal Standard Time': 'Asia/Chita', 'Tokyo Standard Time': 'Asia/Tokyo',
+    'North Korea Standard Time': 'Asia/Pyongyang', 'Korea Standard Time': 'Asia/Seoul',
+    'Yakutsk Standard Time': 'Asia/Yakutsk', 'Cen. Australia Standard Time': 'Australia/Adelaide',
+    'AUS Central Standard Time': 'Australia/Darwin', 'E. Australia Standard Time': 'Australia/Brisbane',
+    'AUS Eastern Standard Time': 'Australia/Sydney', 'West Pacific Standard Time': 'Pacific/Port_Moresby',
+    'Tasmania Standard Time': 'Australia/Hobart', 'Vladivostok Standard Time': 'Asia/Vladivostok',
+    'Lord Howe Standard Time': 'Australia/Lord_Howe', 'Bougainville Standard Time': 'Pacific/Bougainville',
+    'Russia Time Zone 10': 'Asia/Srednekolymsk', 'Magadan Standard Time': 'Asia/Magadan',
+    'Norfolk Standard Time': 'Pacific/Norfolk', 'Sakhalin Standard Time': 'Asia/Sakhalin',
+    'Central Pacific Standard Time': 'Pacific/Guadalcanal', 'Russia Time Zone 11': 'Asia/Kamchatka',
+    'New Zealand Standard Time': 'Pacific/Auckland', 'UTC+12': 'Etc/GMT-12', 'Fiji Standard Time': 'Pacific/Fiji',
+    'Chatham Islands Standard Time': 'Pacific/Chatham', 'UTC+13': 'Etc/GMT-13',
+    'Tonga Standard Time': 'Pacific/Tongatapu', 'Samoa Standard Time': 'Pacific/Apia',
+    'Line Islands Standard Time': 'Pacific/Kiritimati',
 }
 
 
@@ -114,12 +175,34 @@ def text_of(component, name):
 # ------------------------------------------------------------------------------------------------- time zones
 
 class _Fixed(dt.tzinfo):
-    """A feed's own VTIMEZONE that names no known zone: its standard offset."""
+    """One offset, all year."""
     def __init__(self, minutes, name):
         self._offset, self._name = dt.timedelta(minutes=minutes), name
 
     def utcoffset(self, _when):
         return self._offset
+
+    def dst(self, _when):
+        return dt.timedelta(0)
+
+    def tzname(self, _when):
+        return self._name
+
+
+class _Changes(dt.tzinfo):
+    """A feed's own VTIMEZONE that names no known zone. changes: (local time its clocks change, minutes before, minutes
+    after), in order."""
+    def __init__(self, changes, name):
+        self._name = name
+        self._local = [at for at, _, _ in changes]
+        self._utc = [at - dt.timedelta(minutes=before) for at, before, _ in changes]
+        self._offsets = [dt.timedelta(minutes=m) for m in (changes[0][1], *(after for _, _, after in changes))]
+
+    def utcoffset(self, when):
+        return self._offsets[bisect.bisect_right(self._local, when.replace(tzinfo=None))]
+
+    def fromutc(self, when):
+        return when + self._offsets[bisect.bisect_right(self._utc, when.replace(tzinfo=None))]
 
     def dst(self, _when):
         return dt.timedelta(0)
@@ -152,8 +235,34 @@ def zone_named(name, own=None):
     return (own or {}).get(name)
 
 
+@functools.lru_cache(maxsize=64)
+def _zone_of(parts, name):
+    """The tzinfo of a VTIMEZONE's parts, each (STANDARD or DAYLIGHT, offset before, offset after, start, rule, (more
+    dates)): its clocks change when they say, by its rules from ZONE_FROM to ZONE_UNTIL. Its standard offset when none can be read;
+    None without an offset. Kept, as every event of a CalDAV calendar brings its zone along."""
+    changes = []
+    for _, before, after, start, rule, more in parts:
+        if after is None:
+            continue
+        fixed = _Fixed(after if before is None else before, name)
+        try:
+            start = parse_when({}, start, {}, fixed)
+            if not isinstance(start, dt.datetime):
+                continue
+            if rule:  # Exchange starts its zones in 1601
+                start = start.replace(year=max(start.year, ZONE_FROM))
+            changes += [(at, fixed, after) for at in occurrences(start, rule, ZONE_UNTIL, (), _date_list([({}, d) for d in more], {}, fixed))]
+        except (ValueError, OverflowError, TypeError):
+            continue
+    if changes:
+        return _Changes([(at.replace(tzinfo=None), int(fixed.utcoffset(None).total_seconds() // 60), after)
+                         for at, fixed, after in sorted(changes, key=lambda c: _utc(c[0]))], name)
+    minutes = next((p[2] for p in sorted(parts, key=lambda p: p[0] != 'STANDARD') if p[2] is not None), None)
+    return _Fixed(minutes, name) if minutes is not None else None
+
+
 def own_zones(root):
-    """{tzid: tzinfo} for the text's VTIMEZONEs: a known zone by its name or X-LIC-LOCATION, else its standard offset."""
+    """{tzid: tzinfo} for the text's VTIMEZONEs: a known zone by its name or X-LIC-LOCATION, else what it says itself."""
     found = {}
     for tz in walk(root, 'VTIMEZONE'):
         tzid = text_of(tz, 'TZID')
@@ -161,9 +270,9 @@ def own_zones(root):
             continue
         zone = zone_named(tzid) or zone_named(text_of(tz, 'X-LIC-LOCATION'))
         if zone is None:
-            standard = next(walk(tz, 'STANDARD'), None) or next(iter(tz['children']), None)
-            minutes = _offset_minutes(text_of(standard, 'TZOFFSETTO')) if standard else None
-            zone = _Fixed(minutes, tzid[:40]) if minutes is not None else None
+            zone = _zone_of(tuple((part['name'], _offset_minutes(text_of(part, 'TZOFFSETFROM')), _offset_minutes(text_of(part, 'TZOFFSETTO')),
+                                   text_of(part, 'DTSTART'), text_of(part, 'RRULE'), tuple(v for _, v in props(part, 'RDATE')))
+                                  for part in tz['children'][:MAX_ZONE_PARTS]), tzid[:40])
         if zone is not None:
             found[tzid] = zone
     return found
@@ -422,15 +531,11 @@ def _base(event, zones, default, owner):
         if params.get('CUTYPE', '').upper() in ('ROOM', 'RESOURCE'):
             person['resource'] = True
         attendees.append(person)
-    updated = None
-    for name in ('LAST-MODIFIED', 'DTSTAMP'):
-        try:
-            stamp = parse_when({}, prop(event, name)[1], zones, dt.timezone.utc) if prop(event, name)[1] else None
-        except ValueError:
-            stamp = None
-        if isinstance(stamp, dt.datetime):
-            updated = stamp.astimezone(dt.timezone.utc).isoformat()
-            break
+    try:  # never DTSTAMP: on a published feed it is when the feed was downloaded
+        stamp = parse_when({}, prop(event, 'LAST-MODIFIED')[1], zones, dt.timezone.utc) if prop(event, 'LAST-MODIFIED')[1] else None
+    except ValueError:
+        stamp = None
+    updated = stamp.astimezone(dt.timezone.utc).isoformat() if isinstance(stamp, dt.datetime) else None
     try:
         created = parse_when({}, prop(event, 'CREATED')[1], zones, dt.timezone.utc) if prop(event, 'CREATED')[1] else None
     except ValueError:
@@ -485,7 +590,7 @@ def window_items(texts, time_min, time_max, owner=(), default_zone=None, scope='
         zones = own_zones(root)
         calendar_zone = zone_named(text_of(next(walk(root, 'VCALENDAR'), root), 'X-WR-TIMEZONE'), zones) or default
         for event in walk(root, 'VEVENT'):
-            uid = text_of(event, 'UID') or hashlib.sha256(repr(event['props'][:6]).encode()).hexdigest()
+            uid = text_of(event, 'UID') or hashlib.sha256(repr([p for p in event['props'][:6] if p[0] != 'DTSTAMP']).encode()).hexdigest()
             try:
                 recurrence = prop(event, 'RECURRENCE-ID')
                 if recurrence[1]:

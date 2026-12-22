@@ -46,6 +46,8 @@ class Source:
             raise SourceError('network:' + type(error).__name__ + ':github_read') from None
         if done.returncode:
             code = re.search(r'HTTP (\d{3})', done.stderr or '')
+            if re.search('rate limit', done.stderr or '', re.I):  # GitHub answers one with a 403 too: not this thread
+                raise SourceError('github', 429, retry_after=600)
             raise SourceError('github', int(code.group(1)) if code else None)
         try:
             return json.loads(done.stdout or 'null')
@@ -77,6 +79,13 @@ def api_path(url):
     return url.split('api.github.com/', 1)[1] if (url or '').startswith('https://api.github.com/') else None
 
 
+def part_of(source, url, skipped):
+    """An issue, pull request or comment a notification names; {} without one, or (counted) when it is gone or closed to
+    the owner: its notification is kept all the same."""
+    found = skipped.read(source.get, api_path(url)) if api_path(url) else None
+    return {} if found is skipped.SKIPPED else found or {}
+
+
 def sync(store, config, account, helpers, source=None):
     source = source or Source(config, account, helpers)
     source.verify()
@@ -94,7 +103,7 @@ def sync(store, config, account, helpers, source=None):
     # An old numeric continuation has no shift proof; safely replay its window once.
     if window['page'] > 1 and not window.get('anchor'):
         window['page'] = 1
-    count, read, more = 0, 0, False
+    count, read, more, left = 0, 0, False, 0
     for _ in range(5):
         anchor = window.get('anchor')
         if anchor and fingerprint(page_items(anchor['page'])) != anchor['fingerprint']:
@@ -103,22 +112,16 @@ def sync(store, config, account, helpers, source=None):
             anchor = None
         page = window['page']
         items = page_items(page)
-        events = []
+        events, skipped = [], helpers.Skips()
         for n in items:
             window['newest'] = max(window['newest'], n.get('updated_at') or window['newest'])
             repo = (n.get('repository') or {}).get('full_name', '')
             if n.get('reason') not in REASONS or (repos and repo.lower() not in repos):
                 continue
             subject = n.get('subject') or {}
-            detail = source.get(api_path(subject.get('url'))) or {} if api_path(subject.get('url')) else {}
-            latest = {}
             comment = subject.get('latest_comment_url') or ''
-            if comment != subject.get('url') and api_path(comment):
-                try:
-                    latest = source.get(api_path(comment)) or {}
-                except helpers.SourceError as error:
-                    if error.status != 404:
-                        raise
+            detail = part_of(source, subject.get('url'), skipped)
+            latest = part_of(source, comment, skipped) if comment != subject.get('url') else {}
             author = (latest.get('user') or detail.get('user') or {}).get('login') or ''
             url = latest.get('html_url') or detail.get('html_url') or html(subject.get('url')) or f'https://github.com/{repo}'
             status = ('merged' if detail.get('merged_at') else detail.get('state') or '') if detail else ''
@@ -149,6 +152,7 @@ def sync(store, config, account, helpers, source=None):
             state.update(mode='incremental', since=window['newest'])
             state.pop('catchup', None)
         state.update(coverage_complete=not more, coverage='Older GitHub notifications are still being collected.' if more else 'GitHub notification pages caught up.')
+        left += skipped.note(state)
         store.commit_page(account['id'], state, events)
         if not more:
             break
@@ -164,4 +168,4 @@ def sync(store, config, account, helpers, source=None):
                            'deleted': False, 'metadata': {'repo': repo, 'from': actor, 'from_me': actor.lower() == me, 'source_url': run.get('html_url', '')}})
     if events:
         store.commit_page(account['id'], state, events)
-    return {'mode': 'incremental', 'events': count + len(events), 'read': read, 'more': more}
+    return {'mode': 'incremental', 'events': count + len(events), 'read': read, 'more': more, 'skipped': left}
