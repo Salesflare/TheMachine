@@ -35,8 +35,12 @@ class ToldToSave(test_engine_slack_wait.SlackWait):
         return [json.dumps(asked['input'], ensure_ascii=False).count(kinds.UNSAVED) for asked in self.fake.asked]
 
     def over(self, app):
-        self.steps(app, lambda: self.row(app, self.sid)['status'] not in ('starting', 'running') and self.ran(app) and self.ran(app)[0] != (None,))
-        return self.row(app, self.sid)
+        self.steps(app, lambda: self.ran(app) and self.ran(app)[0] != (None,) and self.now(app)[0] not in ('starting', 'running'))
+        return dict(zip(('status', 'error', 'auto_retries', 'retries_spent'), self.now(app)))
+
+    def now(self, app):
+        with app.store.connect() as db:  # not row(): a retry's run isn't on record before it starts
+            return tuple(db.execute('SELECT status,error,auto_retries,retries_spent FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone())
 
     def test_told_once_and_then_it_saves(self):
         app = self.todo([says('Saved.')], self.saves)
