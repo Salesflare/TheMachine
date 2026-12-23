@@ -667,9 +667,10 @@ def own_text(body):
     return body[:cut.start()] if cut else body
 
 
-def signature_pairs(db, senders, best, known):
+def signature_pairs(db, senders, mails, best, known):
     """(email identifier, WhatsApp identifier) pairs where a WhatsApp number is in mail that address wrote itself (its
-    signature, "call me on ...") and both carry a matching name: a number alone could be a colleague's or an office's."""
+    signature, "call me on ...") and both carry a matching name: a number alone could be a colleague's or an office's.
+    senders: the addresses that wrote; mails(identifier, how many): their latest signals."""
     phones = {}
     for identifier in known:
         if identifier.startswith('wa:') and identifier[3:].isdigit() and len(identifier) >= 12:
@@ -680,10 +681,10 @@ def signature_pairs(db, senders, best, known):
         if w:
             near.setdefault(w[0][:2], []).append(w)
     wanted = {}
-    for identifier, mails in senders.items():
+    for identifier in senders:
         words = name_words(best(identifier), identifier)
         if words and any(name_match(words, w) for w in near.get(words[0][:2], ())):
-            wanted[identifier] = [e for _, e in sorted(mails, reverse=True)[:SIGNATURE_MAILS]]
+            wanted[identifier] = mails(identifier, SIGNATURE_MAILS)
     if not wanted:
         return []
     event_ids = sorted({e for ids in wanted.values() for e in ids})
@@ -863,8 +864,10 @@ def _build(db, config, now, team=(), kin=None, locked=True, history=False, still
 def _build_in(db, config, now, team, kin, locked, history=False, still=None):
     from machine.graph.identities import history_rows, read_identities
     from machine.graph.reading import Reader
+    from machine.graph import chat_proof
     from machine.graph.joins import join_identities
     from machine.graph.strength import weigh_contact
+    from machine.graph.messages import Messages
     from machine.graph.projects import place_on_projects
     from machine.graph.decisions import weigh_decisions
     from machine.graph.sides import read_sides
@@ -901,14 +904,16 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
         (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
          owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past))
         del old  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
-        union, manual, manual_people, joined, asked = lap('joins', join_identities(db, per_event, gone, names, keys, senders,
+        union, manual, manual_people, joined, asked = lap('joins', join_identities(db, chat_proof.Read(per_event, senders), gone, names, keys, senders,
                                                                                    (config.get('booking_links') or {}).values()))
         (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts, history_events,
          last_day, age, strength, live, signal_events) = lap('strength', weigh_contact(per_event, union, current, tz, past))
+        messages = Messages(signals, per_event, past, event_people, direct_people, node_events, owner_events)
         (projects, spread, probable, heat_day, project_events, project_people, project_people_last,
-         unnamed, probable_rows) = lap('projects', place_on_projects(db, signals, config, signal_events, event_people, current, age, owner_events))
-        lap('decisions', weigh_decisions(db, current, projects, direct_people, age, heat_day, strength, live, manual_people, union))
-        side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, per_event, projects, direct_people))
+         unnamed, probable_rows) = lap('projects', place_on_projects(db, messages, config, current, age))
+        lap('decisions', weigh_decisions(db, current, projects, messages, age, heat_day, strength, live, manual_people, union))
+        side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, messages, projects))
+        messages.signals = messages.per_event = None
         del per_event, signal_events  # sides is their last reader: every event's entry goes before the people and publish passes
         (nodes, links, members, inboxes, named, said, related, profiles, wrong, site_logos, edits, stated, named_orgs,
          alike) = lap('people', person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_day, current, tz, listed,
@@ -921,7 +926,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
         # Of two confusable domains, the one the owner wrote to, met or paid by comes first, whichever wrote first
         lap('lookalikes', lookalike.mark(nodes, lookalike.first_seen(strength, node_events, history_events), owner.domains, FREEMAIL,
                                          {n for n, r in roles.items() if r.get('owner') or r.get('met')}, set(paying_names)))  # no review role, no "Same person?"
-        same_rows, nodes, kept = lap('same_person', find_same_people(event_people, node_events, project_people, alike, union, infos,
+        same_rows, nodes, kept = lap('same_person', find_same_people(messages, project_people, alike, union, infos,
                                                                      x_names, nodes, [config.get('owner_name'), *owner.names], asked))
         lap('org_nodes', org_and_project_nodes(heat_day, history_events, live, named_orgs, said, manual, nodes, named, last_day,
                                                edits, links, members, inboxes, profiles, site_logos, org_name, paying_names,

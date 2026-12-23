@@ -215,17 +215,18 @@ def people(names):
     return len(groups)
 
 
-def evidence(config, signals):
-    """From the stored signals: addresses the owner's mailboxes sent from, the `self` address on the owner's own
-    calendars, the people's names each address wrote under (From, and invites), the names others give it (To and Cc
-    lines, invites), who sent mail that landed under it in the owner's mailbox at its own domain, and the owner's own
-    full names (from what they sent from their own accounts, and owner_name). signals: (id, account_id, kind, at, metadata)."""
-    accounts = {a.get('id'): a for a in own_accounts(config)}
-    mine = set(primaries(config))
-    sent, selves, names, called, received, sent_by = set(), set(), {}, {}, {}, {}
-    owner = {people_names.plain_name(config.get('owner_name'))} - {None}
-    note = lambda store, address, name: store.setdefault(address, set()).add(name) if name else None
-    for _, account_id, kind, _, m in signals:
+class Evidence:
+    """What one stored signal tells of the owner's own addresses (evidence)."""
+
+    def __init__(self, config):
+        self.accounts, self.mine = {a.get('id'): a for a in own_accounts(config)}, set(primaries(config))
+
+    def of(self, account_id, kind, m):
+        """[(what, address, name or None)]: 'sent_by' a From on sent mail, 'sent' one from the owner's own accounts, 'owner'
+        the owner's full name on it, 'names' a name an address wrote or was invited under, 'called' a name others give it,
+        'received' who sent mail that landed under it in the owner's mailbox at its own domain, 'calendar' the owner's
+        own address on their calendar."""
+        out = []
         if kind == 'gmail.message':
             labels = m.get('labels') or ()
             sender = mail_senders.addresses(m.get('from'))[:1]
@@ -233,29 +234,58 @@ def evidence(config, signals):
                 name, address = sender[0]
                 full = people_names.plain_name(name)
                 if 'SENT' in labels:  # from any mailbox: graph.Owner.learn_sent
-                    sent_by.setdefault(address, set()).add(full)
-                if 'SENT' in labels and account_id in accounts:
-                    sent.add(address)
-                    if address in mine and full:
-                        owner.add(full)
-                note(names, address, full)  # a From name is the sender's own, never proof of whose address it is
-            box = clean(accounts[account_id].get('email')) if account_id in accounts else ''
+                    out.append(('sent_by', address, full))
+                if 'SENT' in labels and account_id in self.accounts:
+                    out.append(('sent', address, None))
+                    if address in self.mine and full:
+                        out.append(('owner', address, full))
+                out.append(('names', address, full))  # a From name is the sender's own, never proof of whose address it is
+            box = clean(self.accounts[account_id].get('email')) if account_id in self.accounts else ''
             for name, address in mail_senders.addresses(m.get('to')) + mail_senders.addresses(m.get('cc')):
-                note(called, address, people_names.plain_name(name))
+                out.append(('called', address, people_names.plain_name(name)))
                 if box and sender and 'SENT' not in labels and address.rsplit('@', 1)[-1] == box.rsplit('@', 1)[-1]:
-                    note(received, address, sender[0][1])
+                    out.append(('received', address, sender[0][1]))
         elif kind == 'calendar.event':
-            own = account_id in accounts and own_calendar(accounts[account_id])
+            own = account_id in self.accounts and own_calendar(self.accounts[account_id])
             for a in [*(m.get('attendees') or ()), m.get('organizer')]:
                 if not isinstance(a, dict) or not clean(a.get('email')):
                     continue
                 full = people_names.plain_name(a.get('displayName'))
-                note(names, clean(a['email']), full)
-                note(called, clean(a['email']), full)
+                out += [('names', clean(a['email']), full), ('called', clean(a['email']), full)]
                 if own and a.get('self'):
-                    selves.add(clean(a['email']))
-    return {'sent': sent, 'calendar': selves, 'names': names, 'called': called, 'received': received, 'owner_names': owner,
-            'sent_by': sent_by}
+                    out.append(('calendar', clean(a['email']), None))
+        return [(what, address, name or None) for what, address, name in out if name or what in ('sent_by', 'sent', 'calendar')]
+
+
+def evidence(config, signals):
+    """From the stored signals: addresses the owner's mailboxes sent from, the `self` address on the owner's own
+    calendars, the people's names each address wrote under (From, and invites), the names others give it (To and Cc
+    lines, invites), who sent mail that landed under it in the owner's mailbox at its own domain, and the owner's own
+    full names (from what they sent from their own accounts, and owner_name). signals: (id, account_id, kind, at, metadata)."""
+    tells = Evidence(config)
+    return gathered(config, (told for _, account_id, kind, _, m in signals for told in tells.of(account_id, kind, m)))
+
+
+def gathered(config, told):
+    """evidence, from what each signal told (Evidence.of)."""
+    found = {k: {} for k in ('names', 'called', 'received', 'sent_by')}
+    sent, selves, owner = set(), set(), {people_names.plain_name(config.get('owner_name'))} - {None}
+    for what, address, name in told:
+        if what == 'sent':
+            sent.add(address)
+        elif what == 'calendar':
+            selves.add(address)
+        elif what == 'owner':
+            owner.add(name)
+        else:
+            found[what].setdefault(address, set()).add(name)
+    return {'sent': sent, 'calendar': selves, 'owner_names': owner, **found}
+
+
+def candidates(db, config):
+    """The addresses that may be the owner's before any message says so (detect): the settings', the accounts' own and
+    their send-as lists'."""
+    return {*configured(config)[0], *primaries(config), *(e['address'] for entries in fetched(db, config).values() for e in entries if e.get('address'))}
 
 
 def detect(config, sendas, found, teammates=()):

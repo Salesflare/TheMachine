@@ -69,7 +69,10 @@ def full(db):
     out['names'] = {k: v for k, v in out['names'].items() if k[1]}
     out['senders'] = {i: [e for _, e in sorted(v, reverse=True)] for i, v in found[15].items()}
     out['hidden'] = {i: v[:4] for i, v in found[1].found.items()}
-    return {k: dict(v) for k, v in out.items()}
+    out = {k: dict(v) for k, v in out.items()}
+    out['x'], out['crm'], out['paying'], out['appears'] = (dict(found[k]) for k in (7, 8, 9, 11))
+    out['evidence'] = own_addresses.detect(g.CONFIG, own_addresses.fetched(db, g.CONFIG), own_addresses.evidence(g.CONFIG, signals))
+    return out
 
 
 def listed(db):
@@ -95,27 +98,26 @@ def listed(db):
         row[0], row[1], row[2] = (name(r['name']) if r['name'] else '') or row[0], {v: k for k, v in lists.SAID.items()}[r['why']], row[2] + 1
         row[3] = lists.moment(r['at']).isoformat()
     out['senders'] = dict(out['senders'])
-    return out
+    says = {'x': {}, 'crm': {}, 'paying': {}, 'appears': {}}
+    for r in db.execute('SELECT what,key,value FROM graph_says ORDER BY at,event_id,seq'):
+        if r['what'] == 'appears':
+            says['appears'].setdefault(who[r['key']], set()).add(name(r['value']))
+        else:
+            says[r['what']][who[r['key']]] = name(r['value'])
+    owner = graph.Owner(g.CONFIG, db)
+    it = lists.Lists(db, owner, identities.Rules(db, owner), g.CONFIG, g.NOW)
+    evidence = own_addresses.detect(g.CONFIG, own_addresses.fetched(db, g.CONFIG), lists.own_evidence(db, g.CONFIG, it.who))
+    return {**out, **says, 'evidence': evidence}
 
 
 def update(db, ids=None):
     owner, _ = readers(db)
     it = lists.Lists(db, owner, identities.Rules(db, owner), g.CONFIG, g.NOW)
     ids = [r[0] for r in db.execute('SELECT event_id FROM graph_touched')] if ids is None else ids
-    change = collections.Counter()
-    it.pairs(ids, lambda x: x, -1, change)
     before = len(ids)
     _, done = it.apply(ids)
-    more = done - set(ids)
-    if more:  # read again too: their pairs as they were are gone, so all of those people's are made again
-        db.execute('DELETE FROM graph_pairs')
-        change = collections.Counter()
-        it.pairs([r[0] for r in db.execute('SELECT event_id FROM graph_message')], lambda x: x, 1, change)
-    else:
-        it.pairs(ids, lambda x: x, 1, change)
-    it.add_pairs(change)
     db.execute('DELETE FROM graph_touched')
-    return before, len(more)
+    return before, len(done - set(ids))
 
 
 with store.connect() as db:

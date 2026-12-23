@@ -6,9 +6,14 @@ graph_message a message the Graph counts: when, its conversation and its Message
 graph_on      who is on it: weight in whole units, role and what else that message says of them (the bits below)
 graph_days    per person and day, graph_names per person and name, graph_accounts per person and account, graph_talks
               per person and conversation, graph_pairs per two people and day: graph_on added up
+graph_own     what the messages tell of the owner's own addresses (own_addresses.Evidence), added up
+graph_root    who an identifier was joined into at the last build, when into another
+graph_due     messages the lists have as they are now and the Graph's rows not yet
+graph_says    what else a message says of a person or company: a CRM's name for it, an X handle
 graph_touched messages that came, changed or went since the lists were last brought up to date (triggers)
 
 read_identities (machine/graph/identities.py) says who is on a message, for these lists and the full build alike."""
+import array
 import collections
 import datetime as dt
 import functools
@@ -17,9 +22,11 @@ import json
 
 from machine.graph import core as graph
 from machine.graph import identities
+from machine.graph.projects import UNNAMED_KINDS
 from machine.graph.reading import Reader
 from machine.graph.units import PAIR_UNIT, units
 from machine.kinds import BROWSING
+from machine import own_addresses
 from machine.mail_senders import list_unsubscribes
 from machine.store import graph_history
 
@@ -31,13 +38,15 @@ MICRO = dt.timedelta(microseconds=1)
 COUNTS, ONCE, FIRST, LIVE, COMING, DATED = 1, 2, 4, 8, 16, 32
 WRITTEN, LISTED, LIST_ID, HEADLINE, CALL = 64, 128, 256, 512, 1024
 SENDER, WROTE, CHECKED, HIDDEN, GATE, CRM = 2048, 4096, 8192, 16384, 32768, 65536
+MAIL, MEETING, ALONE, WORK_LIKE = 1 << 17, 1 << 18, 1 << 19, 1 << 20  # the message's kind: ALONE a meeting in no series
 ROLES = ('owner', 'them', 'met', 'seen')
+TOLD = ('sent_by', 'sent', 'owner', 'names', 'called', 'received', 'calendar')  # graph_own.what
 SAID = {'list': 1, 'reply_to': 2, 'company': 3}  # why a mail is a mailing (graph_on.why)
 
 TABLES = (
     'CREATE TABLE IF NOT EXISTS graph_who(n INTEGER PRIMARY KEY,mark INTEGER NOT NULL UNIQUE,who)',
     'CREATE TABLE IF NOT EXISTS graph_message(event_id INTEGER PRIMARY KEY,at INTEGER NOT NULL,day INTEGER NOT NULL,pair_day INTEGER NOT NULL,'
-    'bits INTEGER NOT NULL,account TEXT,talk INTEGER,exact INTEGER NOT NULL,copy INTEGER)',
+    'bits INTEGER NOT NULL,account TEXT,talk INTEGER,exact INTEGER NOT NULL,copy INTEGER,own BLOB)',
     'CREATE INDEX IF NOT EXISTS graph_message_copy ON graph_message(copy) WHERE copy IS NOT NULL',
     'CREATE INDEX IF NOT EXISTS graph_message_talk ON graph_message(talk)',
     f'CREATE INDEX IF NOT EXISTS graph_message_coming ON graph_message(at) WHERE bits&{COMING}',
@@ -52,12 +61,20 @@ TABLES = (
     'PRIMARY KEY(n,account,crm)) WITHOUT ROWID',
     'CREATE TABLE IF NOT EXISTS graph_talks(n INTEGER NOT NULL,talk INTEGER NOT NULL,c INTEGER NOT NULL,PRIMARY KEY(n,talk)) WITHOUT ROWID',
     'CREATE TABLE IF NOT EXISTS graph_flags(n INTEGER PRIMARY KEY,written INTEGER NOT NULL,listed INTEGER NOT NULL,list_id INTEGER NOT NULL,'
-    'headline INTEGER NOT NULL,calls INTEGER NOT NULL,signals INTEGER NOT NULL)',
+    'headline INTEGER NOT NULL,calls INTEGER NOT NULL,signals INTEGER NOT NULL,sender INTEGER NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS graph_says(event_id INTEGER NOT NULL,seq INTEGER NOT NULL,what TEXT NOT NULL,key INTEGER NOT NULL,value INTEGER NOT NULL,'
+    'at INTEGER NOT NULL,PRIMARY KEY(event_id,seq)) WITHOUT ROWID',
+    'CREATE INDEX IF NOT EXISTS graph_says_key ON graph_says(key,what,at,event_id,value)',
     'CREATE TABLE IF NOT EXISTS graph_pairs(a INTEGER NOT NULL,b INTEGER NOT NULL,day INTEGER NOT NULL,steps INTEGER NOT NULL,PRIMARY KEY(a,b,day)) WITHOUT ROWID',
+    'CREATE TABLE IF NOT EXISTS graph_own(what INTEGER NOT NULL,address INTEGER NOT NULL,name INTEGER NOT NULL,c INTEGER NOT NULL,'
+    'PRIMARY KEY(what,address,name)) WITHOUT ROWID',
+    'CREATE INDEX IF NOT EXISTS graph_own_name ON graph_own(what,name)',
+    'CREATE TABLE IF NOT EXISTS graph_root(n INTEGER PRIMARY KEY,root INTEGER NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS graph_due(event_id INTEGER PRIMARY KEY)',
     'CREATE TABLE IF NOT EXISTS graph_touched(event_id INTEGER PRIMARY KEY)',
     'CREATE TABLE IF NOT EXISTS graph_lists(id INTEGER PRIMARY KEY CHECK(id=1),state TEXT NOT NULL)',
 )
-OF_MESSAGES = ('graph_message', 'graph_on', 'graph_days', 'graph_names_on', 'graph_accounts', 'graph_talks', 'graph_flags', 'graph_pairs')
+OF_MESSAGES = ('graph_message', 'graph_on', 'graph_days', 'graph_names_on', 'graph_accounts', 'graph_talks', 'graph_flags', 'graph_says', 'graph_pairs', 'graph_own', 'graph_root', 'graph_due')
 CHANGED = 'id,account_id,kind,occurred_at,title,metadata,deleted,history'
 TRIGGERS = (
     'CREATE TRIGGER IF NOT EXISTS graph_touched_insert AFTER INSERT ON events BEGIN INSERT OR IGNORE INTO graph_touched VALUES(new.id); END',
@@ -66,7 +83,7 @@ TRIGGERS = (
     'CREATE TRIGGER IF NOT EXISTS graph_touched_delete AFTER DELETE ON events BEGIN INSERT OR IGNORE INTO graph_touched VALUES(old.id); END',
 )
 DAYS = ('units', 'live', 'owner', 'them', 'met', 'seen', 'live_owner', 'live_them', 'live_met', 'dated', 'signals', 'history')
-FLAGS = ('written', 'listed', 'list_id', 'headline', 'calls', 'signals')
+FLAGS = ('written', 'listed', 'list_id', 'headline', 'calls', 'signals', 'sender')
 
 
 def micros(at):
@@ -128,6 +145,7 @@ class Lists:
         self.now = micros(current)
         self.horizon = (current - dt.timedelta(days=graph.HORIZON_DAYS)).isoformat()
         self.since = max(graph_history.since(db) or '9999', self.horizon)
+        self.evidence, self.roots = own_addresses.Evidence(config), dict(db.execute('SELECT n,root FROM graph_root').fetchall())
 
     def __contains__(self, address):
         """Whether the owner wrote to an address (Rules.on's wrote_to)."""
@@ -155,18 +173,22 @@ class Lists:
         return out
 
     def rows(self, message, copy, unsubscribes):
-        """A message's own row and its graph_on rows, before numbers: [(identifier, units, role, name, bits, why)]."""
+        """A message's own row and its graph_on rows, before numbers: [(identifier, units, role, name, bits, why)], and what
+        else it says: [(what, key, value)]."""
         event_id, account_id, kind, at, m, live = message
         base = (LIVE if live else 0) | (COMING if at > self.current else DATED if kind not in graph.UNDATED else 0) \
-            | (CRM if kind.startswith(graph.graph_joins.CRM_KINDS) else 0)
+            | (CRM if kind.startswith(graph.graph_joins.CRM_KINDS) else 0) | (MAIL if kind == 'gmail.message' else 0) \
+            | (MEETING if kind == 'calendar.event' else 0) | (WORK_LIKE if kind in UNNAMED_KINDS else 0) \
+            | (ALONE if kind == 'calendar.event' and not m.get('recurring_event_id') else 0)
         key, exact = graph.thread_key(kind, m)
         own = (micros(at), at.astimezone(self.tz).date().toordinal(), at.date().toordinal(), base, account_id, self.who.mark(key or f'ev:{event_id}'),
-               int(bool(key and exact)), self.who.mark(m['message-id']) if kind == 'gmail.message' and m.get('message-id') else None)
+               int(bool(key and exact)), self.who.mark(m['message-id']) if kind == 'gmail.message' and m.get('message-id') else None,
+               self.told(account_id, kind, m) if live else None)
         out = []
         if event_id not in unsubscribes:
             out += [('email:' + a, 0, 3, None, WRITTEN, 0) for a in dict.fromkeys(identities.sent_to(kind, m, self.owner) or ())]
         if copy or event_id in unsubscribes:
-            return own, out
+            return own, out, [] if copy else self.rules.says(kind, m)
         found, why, facts = self.rules.on(event_id, kind, m, self)
         sender = facts.get('sender')  # an incoming mail's From: what counts of it depends on whether the owner wrote to them
         if sender:
@@ -175,6 +197,7 @@ class Lists:
         if why:
             found = found[1:]
         listed = graph.graph_joins.list_address(m)
+        says = self.rules.says(kind, m)
         extra = (HEADLINE if facts.get('headline') else 0) | (CALL if kind == 'android.call' else 0)
         met = set()
         for i, (identifier, name, weight, role) in enumerate(found):
@@ -187,7 +210,15 @@ class Lists:
                 if at <= self.current and facts.get('from') == identifier:
                     bits |= WROTE | (CHECKED if m.get(identities.verified_sender.KEY) is True else 0)
             out.append((identifier, units(weight), ROLES.index(role), str(name) if name else None, bits, 0))
-        return own, out
+            if identifier.startswith('x:') and m.get('screen_name') and not m.get('from_me'):
+                says.append(('x', identifier, str(m['screen_name'])))
+        return own, out, says
+
+    def told(self, account_id, kind, m):
+        told = array.array('i')
+        for what, address, name in self.evidence.of(account_id, kind, m):
+            told.extend((TOLD.index(what), self.who.number('email:' + address), self.who.number('name:' + name) if name else 0))
+        return told.tobytes() or None
 
     # Into the lists
 
@@ -195,7 +226,7 @@ class Lists:
         """These messages as they are now, in place of what the lists have of them. Returns {person's number} on any of
         them, before or after, and every message read again (one that decides how others count brings those along)."""
         self.wrote = {}
-        todo, done, people = set(ids), set(), set()
+        todo, done, people, pairs = set(ids), set(), set(), collections.Counter()
         while todo:
             batch, todo = todo, set()
             done |= batch
@@ -205,13 +236,20 @@ class Lists:
             todo |= again - done
             new = {m[0]: self.rows(m, m[0] in copies, unsubscribes) for m in messages}
             before = {}
+            self.pairs(batch, self.root, -1, pairs)
             changed = self.replace(batch, new, before)
+            self.pairs(batch, self.root, 1, pairs)
             people |= changed
             for n, had in before.items():  # the owner wrote to them for the first time, or no longer: their own mail counts another way
                 if bool(had) != bool(self._written_now(n)):
                     self.wrote.pop(n, None)
                     todo |= {r[0] for r in self.db.execute(f'SELECT event_id FROM graph_on WHERE n=? AND bits&{GATE}', (n,))}
+        self.add_pairs(pairs)
+        self.db.executemany('INSERT OR IGNORE INTO graph_due(event_id) VALUES(?)', [(i,) for i in done])
         return people, done
+
+    def root(self, n):
+        return self.roots.get(n, n)
 
     def _written_now(self, n):
         row = self.db.execute('SELECT written FROM graph_flags WHERE n=?', (n,)).fetchone()
@@ -253,7 +291,7 @@ class Lists:
         had, have, own = {}, {}, []
         for r in gone:
             had[(r[0], r[1])] = tuple(r)[2:]
-        for event_id, (row, on) in new.items():
+        for event_id, (row, on, _) in new.items():
             own.append((event_id, *row))
             for seq, (identifier, unit, role, name, bits, why) in enumerate(on):
                 have[(event_id, seq)] = (self.who.number(identifier), unit, role, self.who.number('name:' + name) if name else None, bits,
@@ -268,8 +306,20 @@ class Lists:
         db.executemany('DELETE FROM graph_on WHERE n=? AND at=? AND event_id=? AND seq=?', [(v[0], v[8], k[0], k[1]) for k, v in off.items()])
         db.executemany('INSERT INTO graph_on(n,at,event_id,seq,units,role,name,bits,why) VALUES(?,?,?,?,?,?,?,?,?)',
                        [(v[0], v[8], k[0], k[1], v[1], v[2], v[3], v[4], v[9]) for k, v in on.items()])
+        told = [(r[0], -1) for c in chunks(batch) for r in db.execute(
+            'SELECT own FROM graph_message WHERE own IS NOT NULL AND event_id IN (SELECT value FROM json_each(?))', (json.dumps(c),))]
+        for blob, sign in (*told, *((row[-1], 1) for row in own if row[-1])):
+            numbers = array.array('i')
+            numbers.frombytes(blob)
+            for i in range(0, len(numbers), 3):
+                change['own'][tuple(numbers[i:i + 3])] += sign
         db.executemany('DELETE FROM graph_message WHERE event_id=?', [(i,) for i in batch if i not in new])
-        db.executemany('INSERT OR REPLACE INTO graph_message(event_id,at,day,pair_day,bits,account,talk,exact,copy) VALUES(?,?,?,?,?,?,?,?,?)', own)
+        db.executemany('INSERT OR REPLACE INTO graph_message(event_id,at,day,pair_day,bits,account,talk,exact,copy,own) VALUES(?,?,?,?,?,?,?,?,?,?)', own)
+        gone = {r[0] for c in chunks(batch) for r in db.execute('SELECT event_id FROM graph_says WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(c),))}
+        db.executemany('DELETE FROM graph_says WHERE event_id=?', [(i,) for i in gone])
+        db.executemany('INSERT INTO graph_says(event_id,seq,what,key,value,at) VALUES(?,?,?,?,?,?)',
+                       [(event_id, seq, what, self.who.number(key), self.who.number('name:' + value), row[0])
+                        for event_id, (row, _, says) in new.items() for seq, (what, key, value) in enumerate(says)])
         self.add_up(change)
         return {v[0] for rows in (had, have) for v in rows.values()}
 
@@ -277,7 +327,7 @@ class Lists:
     def count(change, row, sign):
         n, unit, role, name, bits, day, account, talk, _, _ = row
         flags = change['flags']
-        for bit, flag in ((WRITTEN, 'written'), (LISTED, 'listed'), (LIST_ID, 'list_id'), (HEADLINE, 'headline')):
+        for bit, flag in ((WRITTEN, 'written'), (LISTED, 'listed'), (LIST_ID, 'list_id'), (HEADLINE, 'headline'), (SENDER, 'sender')):
             if bits & bit:
                 flags[(n, flag)] += sign
         if not bits & COUNTS:
@@ -315,6 +365,7 @@ class Lists:
             rows[(n,)][FLAGS.index(flag)] += by
         _add(db, 'graph_flags', ('n',), FLAGS, rows)
         _add(db, 'graph_names_on', ('n', 'name'), ('c',), {k: [v] for k, v in change['names'].items()})
+        _add(db, 'graph_own', ('what', 'address', 'name'), ('c',), {k: [v] for k, v in change['own'].items()})
         _add(db, 'graph_talks', ('n', 'talk'), ('c',), {k: [v] for k, v in change['talks'].items()})
         _add(db, 'graph_accounts', ('n', 'account', 'crm'), ('c', 'past'),
              {k: [change['accounts'][k], change['past'][k]] for k in {*change['accounts'], *change['past']}})
@@ -339,6 +390,21 @@ class Lists:
 
     def add_pairs(self, change):
         _add(self.db, 'graph_pairs', ('a', 'b', 'day'), ('steps',), {k: [v] for k, v in change.items()})
+
+
+def own_evidence(db, config, who):
+    """own_addresses.evidence, from the lists: names only for the addresses that may be the owner's."""
+    text = lambda n: who.text(n)
+    rows = lambda what, where='1', *values: db.execute(f'SELECT address,name FROM graph_own WHERE what=? AND {where}', (TOLD.index(what), *values)).fetchall()
+    told = [(what, a, n) for what in ('sent_by', 'sent', 'owner', 'calendar') for a, n in rows(what)]
+    who.read({x for _, *pair in told for x in pair if x})
+    named = lambda found: [(what, text(a)[6:], text(n).removeprefix('name:') if n else None) for what, a, n in found]
+    owner = own_addresses.gathered(config, named(told))['owner_names']
+    asked = {a for name in owner if (n := who.number('name:' + name, make=False)) for (a, _) in rows('called', 'name=?', n)}
+    asked |= {a for _, a, _ in told} | {n for e in own_addresses.candidates(db, config) if (n := who.number('email:' + e, make=False))}
+    told += [(what, a, n) for what in ('names', 'called', 'received') for one in asked for a, n in rows(what, 'address=?', one)]
+    who.read({x for _, *pair in told for x in pair if x})
+    return own_addresses.gathered(config, named(told))
 
 
 def _add(db, table, key, columns, rows):

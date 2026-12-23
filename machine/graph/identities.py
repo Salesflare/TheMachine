@@ -75,6 +75,29 @@ class Rules:
         return (self.gone(identifier) or identifier in self.rooms or identifier.startswith('email:') and (
             identifier.rsplit('@', 1)[1] in self.warmup or identifier not in self.people_kept and room_like(identifier[6:], name)))
 
+    def says(self, kind, m):
+        """What a message says of people and companies besides who is on it: [(what, key, value)]. 'crm' and 'paying':
+        a domain's name, as the CRM or Stripe has it; 'appears': where an address shows up, a hint for a review."""
+        out = []
+        crm = m.get('crm_account') if isinstance(m.get('crm_account'), dict) else None
+        if crm and crm.get('domain') and crm.get('name') and '@' not in str(crm['name']):  # an address is no organization's name
+            out.append(('crm', str(crm['domain']).lower(), str(crm['name'])))
+        if kind in ('salesflare.email', 'salesflare.meeting', 'salesforce.opportunity', 'salesforce.task', 'salesforce.activity'):
+            for c in m.get('contacts') or ():
+                if isinstance(c, dict) and '@' in str(c.get('email') or ''):
+                    out.append(('appears', 'email:' + str(c['email']).lower(),
+                                f"a {kind.split('.')[0].title()} contact" + (' at ' + str(crm['name']) if crm and crm.get('name') else '')))
+        elif kind in ('stripe.event', 'intercom.conversation'):
+            billed = ' '.join(str(m.get('customer_name') or '').split()) if kind == 'stripe.event' else ''  # with "@": no name, no organization's
+            for _, addr in addresses(relayed(kind, m).get('from'))[:1]:
+                if addr.rsplit('@', 1)[1] in self.owner.domains or relay(addr):
+                    continue  # a teammate answering support or sending an invoice
+                out.append(('appears', 'email:' + addr, ('billed through Stripe' + (' as ' + billed if billed and '@' not in billed else ''))
+                            if kind == 'stripe.event' else 'wrote to support (Intercom)'))
+                if billed and '@' not in billed and addr.rsplit('@', 1)[1] not in FREEMAIL:
+                    out.append(('paying', addr.rsplit('@', 1)[1], billed))
+        return out
+
     def on(self, event_id, kind, m, wrote_to):
         """(who is on it as touches() gives them, why its sender is a mailing's or '', what else it says): the sender
         comes first when why says so. wrote_to: the addresses the owner wrote to."""
@@ -92,6 +115,15 @@ class Rules:
         if kind == 'linkedin.message' and isinstance(m.get('headline'), str) and m['headline'].strip() and not m.get('group'):
             facts['headline'] = True
         return found, why, facts
+
+
+def count_name(names, said_orgs, identifier, name, times=1):
+    """A name an identifier goes by in a message, and the company that name says ("Robin from Blue Harbor")."""
+    if name and str(name).strip() and '@' not in str(name) and str(name).strip().casefold() not in GENERIC_NAMES:
+        if person_name(name).casefold() not in SOURCES:  # "LinkedIn", "Slack": a channel's name, never a person's
+            names[identifier][person_name(name)] += times
+        if identifier.startswith('email:') and (org := org_from_name(name, identifier.rsplit('@', 1)[1])):
+            said_orgs[identifier.rsplit('@', 1)[1]][org] += times
 
 
 def read_identities(db, signals, old, owner, current, config, past):
@@ -129,22 +161,11 @@ def read_identities(db, signals, old, owner, current, config, past):
             if m['message-id'] in seen_message_ids:
                 continue  # the same email in two mailboxes counts once
             seen_message_ids.add(m['message-id'])
-        crm = m.get('crm_account') if isinstance(m.get('crm_account'), dict) else None
-        if crm and crm.get('domain') and crm.get('name') and '@' not in str(crm['name']):  # an address is no organization's name
-            latest(crm_names, str(crm['domain']).lower(), str(crm['name']), (at, event_id))
-        if kind in ('salesflare.email', 'salesflare.meeting', 'salesforce.opportunity', 'salesforce.task', 'salesforce.activity'):
-            for c in m.get('contacts') or ():
-                if isinstance(c, dict) and '@' in str(c.get('email') or ''):
-                    appears['email:' + str(c['email']).lower()].add(f"a {kind.split('.')[0].title()} contact" + (' at ' + str(crm['name']) if crm and crm.get('name') else ''))
-        elif kind in ('stripe.event', 'intercom.conversation'):
-            billed = ' '.join(str(m.get('customer_name') or '').split()) if kind == 'stripe.event' else ''  # with "@": no name, no organization's
-            for _, addr in addresses(relayed(kind, m).get('from'))[:1]:
-                if addr.rsplit('@', 1)[1] in owner.domains or relay(addr):
-                    continue  # a teammate answering support or sending an invoice
-                appears['email:' + addr].add(('billed through Stripe' + (' as ' + billed if billed and '@' not in billed else ''))
-                                             if kind == 'stripe.event' else 'wrote to support (Intercom)')
-                if billed and '@' not in billed and addr.rsplit('@', 1)[1] not in FREEMAIL:
-                    latest(paying_names, addr.rsplit('@', 1)[1], billed, (at, event_id))
+        for what, key, value in rules.says(kind, m):
+            if what == 'appears':
+                appears[key].add(value)
+            else:
+                latest(crm_names if what == 'crm' else paying_names, key, value, (at, event_id))
         if event_id in unsubscribes:
             continue
         found, why, facts = rules.on(event_id, kind, m, wrote_to)
@@ -170,13 +191,9 @@ def read_identities(db, signals, old, owner, current, config, past):
         if any(role in ('owner', 'met') for _, _, _, role in found):
             owner_events.add(event_id)
         for identifier, name, _, _ in found:
-            if name and str(name).strip() and '@' not in str(name) and str(name).strip().casefold() not in GENERIC_NAMES:
-                if person_name(name).casefold() not in SOURCES:  # "LinkedIn", "Slack": a channel's name, never a person's
-                    names[identifier][person_name(name)] += 1
-                if identifier.startswith('email:') and (org := org_from_name(name, identifier.rsplit('@', 1)[1])):
-                    said_orgs[identifier.rsplit('@', 1)[1]][org] += 1
+            count_name(names, said_orgs, identifier, name)
             if identifier.startswith('x:') and m.get('screen_name') and not m.get('from_me'):
-                latest(x_names, identifier, m['screen_name'], (at, event_id))
+                latest(x_names, identifier, str(m['screen_name']), (at, event_id))
     mailings.settle()
     x_names, crm_names, paying_names = ({k: v for k, (_, v) in store.items()} for store in (x_names, crm_names, paying_names))
     return (rules.kept, mailings, listed, rules.warmup, rules.gone, per_event, names, x_names, crm_names, paying_names, said_orgs,
