@@ -55,7 +55,7 @@ impl Route {
         Route {
             base_url: text("base_url").trim_end_matches('/').to_string(),
             key: text("key"),
-            sees: route["sees"] == json!(true),
+            sees: route["sees"].as_bool() == Some(true),
             headers: route["headers"].as_object().into_iter().flatten().filter_map(|(name, value)| Some((name.clone(), value.as_str()?.to_string()))).collect(),
             model: text("model"),
             window: route["window"].as_u64().unwrap_or(200_000),

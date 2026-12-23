@@ -105,18 +105,26 @@ fn said(items: &[Item]) -> String {
     texts.join("\n").trim().to_string()
 }
 
-/// A tool result by its two ends, how it went is often in the last lines, and without its pictures.
-fn shortened(item: &Item) -> Item {
+/// Without the pictures of its tools, said so in their place.
+fn unseen(item: &Item) -> Item {
     let mut item = item.clone();
     if let What::Result { output, images, .. } = &mut item.what {
+        if !images.is_empty() {
+            images.clear();
+            output.push_str(crate::model::GONE);
+        }
+    }
+    item
+}
+
+/// A tool result by its two ends: how it went is often in the last lines.
+fn shortened(item: &Item) -> Item {
+    let mut item = item.clone();
+    if let What::Result { output, .. } = &mut item.what {
         let whole: Vec<char> = output.chars().collect();
         if whole.len() > 2 * TOOL_KEPT {
             let text = |part: &[char]| part.iter().collect::<String>();
             *output = format!("{}\n[… shortened …]\n{}", text(&whole[..TOOL_KEPT]), text(&whole[whole.len() - TOOL_KEPT..]));
-        }
-        if !images.is_empty() {
-            images.clear();
-            output.push_str(crate::model::GONE);
         }
     }
     item
@@ -356,7 +364,7 @@ impl Run {
         }
         self.folds += 1;
         let after = self.items.iter().rposition(|item| *item == self.start).map_or(0, |at| at + 1); // the start stands first anyway
-        let steps = recent(&self.items[after..], RECENT.min(self.window / 8)).to_vec();
+        let steps: Vec<Item> = recent(&self.items[after..], RECENT.min(self.window / 8)).iter().map(unseen).collect();
         self.items = vec![self.start.clone(), Item::message(Role::User, &format!("Your notes of the work so far:\n\n{notes}"))];
         self.items.extend(steps);
         self.keep("fold", &self.items);

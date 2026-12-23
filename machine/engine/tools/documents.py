@@ -34,9 +34,9 @@ def show(run, full, found, first, count, cursor):
 
 def _picture(run, full, kind, data):
     if not sees(run.config, getattr(run, 'way', None)):
-        raise ValueError(f'{full} is a picture ({kind}), and this model can\'t be shown one here. Say so in your result; don\'t guess what is in it.')
+        raise ValueError(f'{full} is a picture ({kind}), and this model can\'t be shown one here. Tell the owner so in your result; don\'t guess what is in it.')
     if len(data) > PICTURE:
-        raise ValueError(f'{full} is a picture of {len(data) / 1e6:.1f} MB, and read shows them up to {PICTURE / 1e6:.1f} MB. Say so in your result; don\'t guess what is in it.')
+        raise ValueError(f'{full} is a picture of {len(data) / 1e6:.1f} MB, and read shows them up to {PICTURE / 1e6:.1f} MB. Tell the owner so in your result; don\'t guess what is in it.')
     run.pictures = getattr(run, 'pictures', 0) + len(data)
     if run.pictures > PICTURES:
         raise ValueError(f'This run has looked at {PICTURES // 1_000_000} MB of pictures, the most it can. Go on with what they showed.')
@@ -73,7 +73,7 @@ def _text(full, kind, data):
             parts.append(f'{block["row"]}: {block["text"]}' if 'row' in block else block['text'])
     if not parts:
         raise ValueError(f'No text could be read from {full} ({NAMES[kind]}, {len(data)} bytes): it is a scan or has only pictures, or it is locked or damaged. '
-                         'Say so in your result; don\'t guess what is in it.')
+                         'Tell the owner so in your result; don\'t guess what is in it.')
     return '\n'.join(parts) + ('\n[This file may go on: read stops here in a file this long.]' if cut else '')
 
 
