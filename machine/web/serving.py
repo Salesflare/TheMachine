@@ -239,8 +239,8 @@ def served_file(files, name):
 # compressed size (BREACH). The CSRF token is only in api/session, which is never compressed, nor is anything else not
 # listed here (file downloads, the browser view, streams). Brotli when the module is there, else zstd (Python 3.14),
 # else gzip; the client's Accept-Encoding decides, q=0 refuses one.
-COMPRESSIBLE = frozenset({'/', '/sw.js', '/manifest.webmanifest', *(f'/i18n/{code}.json' for code in locale_prefs.LANGUAGES), '/api/status', '/api/events', '/api/calendar', '/api/meeting-notes', '/api/graph',
-                          '/api/graph/list', '/api/graph/timeline', '/api/cards/done', '/api/promise', '/api/learned', '/api/inbox'})
+COMPRESSIBLE = frozenset({'/', '/sw.js', '/manifest.webmanifest', *(f'/i18n/{code}.json' for code in locale_prefs.LANGUAGES), '/api/status', '/api/learned', '/api/events', '/api/calendar', '/api/meeting-notes', '/api/graph',
+                          '/api/graph/list', '/api/graph/timeline', '/api/cards/done', '/api/promise', '/api/inbox'})
 
 
 COMPRESS_MIN = 1024  # smaller answers fit a packet or two anyway

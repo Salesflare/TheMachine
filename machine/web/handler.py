@@ -448,8 +448,8 @@ def make_handler(app):
             '/api/invitees': 'get_api_invitees',
             '/api/fleet': 'get_api_fleet',
             '/api/promise': 'get_api_promise',
-            '/api/learned': 'get_api_learned',
             '/api/graph/follow-ups': 'get_api_graph_follow_ups',
+            '/api/learned': 'get_api_learned',
             '/api/graph/list': 'get_api_graph_list',
             '/api/cards/done': 'get_api_graph_list',
             '/api/graph/timeline': 'get_api_graph_timeline',
@@ -809,11 +809,6 @@ def make_handler(app):
                     pass
                 self.output(200, app.fleet_view())
 
-        def get_api_learned(self, path):
-            # Learning's facts and rules, with the mark the status names them by
-            facts = app.store.learned()
-            self.output(200, {'facts': facts, 'facts_mark': facts_mark(facts)})
-
         def get_api_promise(self, path):
             # a promise's own page: read-only
             try:
@@ -827,6 +822,11 @@ def make_handler(app):
                 self.output(200, found)
             except (ValueError, sqlite3.OperationalError):
                 self.output(404, {'error': 'No such promise'})
+
+        def get_api_learned(self, path):
+            # Learning's facts and rules, with the mark the status names them by
+            facts = app.store.learned()
+            self.output(200, {'facts': facts, 'facts_mark': facts_mark(facts)})
 
         def get_api_graph_follow_ups(self, path):
             # "Follow-ups on", "Next follow-up: Thu": after the board, which they held up
