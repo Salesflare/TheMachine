@@ -117,6 +117,13 @@ class Turns:
                 self.change.wait(min(left, self.until - self.clock() + .01, .5))
             return True
 
+    def asked(self):
+        """For a run in OpenClaw, whose plugin asks before a browser call starts (openclaw-plugin/browser-turn.ts): whether it waits."""
+        with self.change:
+            theirs = self.theirs()
+            self.waited = self.waited or theirs
+            return theirs
+
     def left(self, client):
         with self.change:
             self.clients.discard(client)

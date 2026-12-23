@@ -122,6 +122,16 @@ class Base(unittest.TestCase):
 
 
 class TheRunWaits(Base):
+    def test_openclaws_plugin_hears_whether_a_browser_call_waits(self):
+        from machine.app.browser import BrowserApp
+        ask = lambda: BrowserApp().browser_turn_action('browser_turn', {})  # noqa: E731
+        self.assertEqual(ask(), {'theirs': False})
+        self.turns.person('view', 'key')
+        self.assertEqual(ask(), {'theirs': True, 'why': bp.WAITS})
+        self.assertTrue(self.turns.state()['waits'])  # and the view's line says a run waits
+        self.turns.gone('view')
+        self.assertEqual(ask(), {'theirs': False})
+
     def test_everything_passes_unchanged_when_nobody_is_in_the_view(self):
         run = self.run_()
         for said in (SCRIPT, PRESS, RELEASE, {'method': 'Page.enable'}):
