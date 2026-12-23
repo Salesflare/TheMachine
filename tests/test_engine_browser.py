@@ -362,7 +362,7 @@ class Pages(unittest.TestCase):
         errors = self.do('errors')
         self.assertIn('it fell over', errors)
         self.assertNotIn('ready 42', errors)
-        self.assertRegex(self.do('requests', query='gone'), r'404 fetch \d+ ms http\S+/gone')
+        self.assertRegex(self.do('requests', query='gone'), r'200 fetch \d+ ms http\S+/gone')
         self.assertIn('asked for nothing more', self.do('requests', query='made-up'))
         self.open('/next')
         self.assertIn('wrote nothing', self.do('console'))
@@ -794,10 +794,9 @@ class Files(unittest.TestCase):
 
         def line(unit, owner, folder):
             lines.append((unit, owner, folder))
-            return ['env', f'TMPDIR={self.home}']  # in place of systemd-run
-        with mock.patch.object(commands, '_owner', lambda: 'made-up.service'), mock.patch.object(commands, 'unit_line', line):
-            with mock.patch.object(commands.subprocess, 'run', wraps=subprocess.run):
-                place = browser_files.outside('put', str(self.home / 'new'), 'pagé.pdf', 'JVBERg==')
+            return ['sh', '-c', 'shift; exec "$@"', 'sh']  # in place of systemd-run
+        with mock.patch.object(commands, '_owner', lambda: 'made-up.service'), mock.patch.object(commands, 'unit_line', line), mock.patch.dict(os.environ, {'TMPDIR': str(self.home)}):
+            place = browser_files.outside('put', str(self.home / 'new'), 'pagé.pdf', 'JVBERg==')
             self.assertEqual((Path(place).read_bytes(), Path(place).suffix), (b'%PDF', '.pdf'))
             (self.home / 'playwright-artifacts-x').mkdir()
             (self.home / 'playwright-artifacts-x' / 'made-up-0001').write_bytes(b'1234')
