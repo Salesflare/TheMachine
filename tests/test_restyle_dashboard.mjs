@@ -23,12 +23,17 @@ try{
  const ended=new Promise(r=>cdp.once('Tracing.tracingComplete',r));
  await cdp.send('Tracing.start',{transferMode:'ReportEvents',traceConfig:{includedCategories:['devtools.timeline','blink.user_timing']}});
  const own=await page.evaluate(()=>{const all=document.querySelectorAll('#suggestions article.card'),card=all[all.length-1],more=card.cloneNode(true);more.id='probe';
-  getComputedStyle(card).color;document.body.offsetHeight;performance.mark('probe-start');card.after(more);document.body.offsetHeight;performance.mark('probe-end');return more.querySelectorAll('*').length+1});
+  getComputedStyle(card).color;document.body.offsetHeight;performance.mark('probe-start');card.after(more);document.body.offsetHeight;performance.mark('probe-end');
+  // the mark at the end of a list that is drawn in parts goes (listPart): what waited behind it shows, and only that restyles
+  const rest=document.createElement('i'),after=document.createElement('details');rest.id='list-rest';rest.hidden=true;more.after(rest,after);listWait();document.body.offsetHeight;
+  const hid=getComputedStyle(after).display;performance.mark('rest-start');rest.remove();listWait();document.body.offsetHeight;performance.mark('rest-end');
+  if(hid!=='none'||getComputedStyle(after).display==='none')throw Error('what follows the list waits for its end');return more.querySelectorAll('*').length+1});
  await cdp.send('Tracing.end');await ended;
- const at=name=>events.find(e=>e.name===name).ts,passes=events.filter(e=>e.name==='UpdateLayoutTree'&&e.ts>=at('probe-start')&&e.ts<=at('probe-end'));
+ const at=name=>events.find(e=>e.name===name).ts,between=(a,b)=>events.filter(e=>e.name==='UpdateLayoutTree'&&e.ts>=at(a)&&e.ts<=at(b)),passes=between('probe-start','probe-end');
  const restyled=passes.reduce((n,e)=>n+(e.args.elementCount||0),0);
  assert.ok(passes.length,'the pass was seen');
  // a few rules on a bare tag still look at each button or label of the list (.card .actions button:first-child): well under a third of it
  assert.ok(restyled>=own*.5&&restyled<=own*OPEN/3,`one more card of ${own} elements restyled ${restyled}, of ${own*OPEN} in the list`);
- console.log('restyled',restyled,'of a card with',own);
+ const end=between('rest-start','rest-end').reduce((n,e)=>n+(e.args.elementCount||0),0);assert.ok(end>0&&end<=own*OPEN/3,`the end of the list restyled ${end}`);
+ console.log('restyled',restyled,'of a card with',own,'and at the end',end);
 }finally{await browser.close();server.close()}

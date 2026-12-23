@@ -10,6 +10,8 @@ import sqlite3
 
 from machine.kinds import CHAT, KINDS
 
+LAYER = 0  # who sent a mail and who it went to (a leaf)
+
 AUTOMATED_PRECEDENCE = frozenset({'bulk', 'junk', 'list'})  # automated: mail a program sent
 
 BULK = re.compile(r'(?:^|[._+-])(?:no[._-]?reply|do[._-]?not[._-]?reply|notifications?|notify|newsletters?|news|mailer-daemon|mailer|bounces?|postmaster|'

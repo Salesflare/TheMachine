@@ -22,7 +22,7 @@ const gone=()=>{history.replaceState(null,'',location.pathname+location.search);
 // link came: gone. A list from before is read again first.
 if(!target){if(doneFetch(m[1],()=>{if(location.hash===m[0])openCardLink()}))return;if(cardMiss?.id!==m[1]){cardMiss={id:m[1],at:Date.now()};setTimeout(()=>{if(cardMiss?.id===m[1]&&location.hash===m[0])refresh()},3e3)}
  if(!shownCached&&shownAt>cardMiss.at){cardMiss=null;gone()}else if(shownCached||Date.now()-shownAt>5e3)refresh();return}
-cardMiss=null;
+cardMiss=null;listAll();
 linkedCardId=target.id;const fuEl=()=>target.follow_up?.group&&document.getElementById('fu-'+target.follow_up.group.replace(':','-'));
 // Reveal this destination without overwriting the device's saved filter/fold preferences.
 if(scopeFilter!=='all'&&target.scope!==scopeFilter)scopeFilter='all';

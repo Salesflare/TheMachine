@@ -33,7 +33,7 @@ import hashlib
 import json
 import re
 
-import own_addresses
+from machine import own_addresses
 from machine import mail_quotes, stamps
 from machine.store import event_pages
 from machine.text import mime_parts, same_text

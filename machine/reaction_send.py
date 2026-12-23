@@ -9,7 +9,7 @@ from email.policy import SMTP
 from email.utils import format_datetime
 
 import i18n
-import mail_senders
+from machine import mail_senders
 import next_actions
 from machine.sending import signal_send
 from machine.sources import slack_api

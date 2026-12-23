@@ -19,7 +19,7 @@ import follow_ups
 from machine.graph import core as graph
 import i18n
 from machine.people import lookalike
-import mail_senders
+from machine import mail_senders
 from machine.browser import FINAL_STEPS
 from machine.cards import asked_snooze_time, owner_snooze_until, undated_card
 from machine.chat import CHAT_FILES_ONLY, unseen_draft
@@ -39,7 +39,7 @@ from models import model_ready
 import next_actions
 from machine.store import decision_rows, done_checks, message_view, outcomes, send_later
 from machine.store.core import checkpoint as core_checkpoint
-import own_addresses
+from machine import own_addresses
 import recurring
 import routine_changes
 from machine.skills import core as skills

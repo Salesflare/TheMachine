@@ -26,7 +26,7 @@ from machine.store.conversation import one_to_one
 from machine.store.evidence_moments import Moments, conversation_of
 from machine.text import clamp, encoded, unquoted, without_forward
 import i18n
-from mail_senders import addresses
+from machine.mail_senders import addresses
 import memory_use
 import next_actions
 import team_learnings

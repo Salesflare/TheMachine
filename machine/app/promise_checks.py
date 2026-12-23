@@ -455,7 +455,7 @@ class PromiseChecksApp:
         """A refund not in by its day: its quiet chase to-do (promise_card), ready with a short draft to the contact
         when there is one and a mailbox that sends (refunds.draft). Nothing is sent by itself."""
         import next_actions
-        import own_addresses
+        from machine import own_addresses
         import refunds
         saved = self.promise_card(p, quiet=True)
         refund = refunds.load(p['refund'])

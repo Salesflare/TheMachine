@@ -6,7 +6,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Settings, Account, Your addresses (own_addresses.py): the owner's addresses with where each came from, Remove on the
+// Settings, Account, Your addresses (machine/own_addresses.py): the owner's addresses with where each came from, Remove on the
 // ones found (never on a connected account), and the maybes with three choices, none picked for them: Mine, The team's
 // and Not mine, each with what it changes. A chosen one moves to its list and keeps Change on its row. One tap, then
 // the list as the service returns it. In Dutch too (the reasons and choices read translated), and at 390px nothing

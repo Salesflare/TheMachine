@@ -320,7 +320,7 @@ class Shared(unittest.TestCase):
 
     def test_a_domain_the_owner_added_is_the_teams_own(self):
         """A second company domain (Settings, Your company's domains): colleagues there, never a client to share."""
-        import own_addresses
+        from machine import own_addresses
         self.assertNotIn('acme-two.example', self.own.internal(FLEET))
         with self.own.connect() as db:
             own_addresses.set_domain(db, 'acme-two.example', True, '2026-10-27T00:00:00+00:00', self.own.config)

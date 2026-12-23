@@ -38,7 +38,7 @@ import claude_print
 import collections
 import datetime as dt
 import json
-import mail_senders
+from machine import mail_senders
 import math
 import random
 import re

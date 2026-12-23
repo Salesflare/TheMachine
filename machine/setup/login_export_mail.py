@@ -19,7 +19,7 @@ import re
 import urllib.parse
 
 from machine.setup import login_export_guide
-import own_addresses
+from machine import own_addresses
 import sources
 
 SCOPE = 'https://www.googleapis.com/auth/gmail.readonly'

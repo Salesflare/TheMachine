@@ -26,7 +26,7 @@ from machine.model_usage import telegram_on
 from machine.text import shown_body
 import model_service
 from models import has_model
-import own_addresses
+from machine import own_addresses
 import security_levels
 import timeutil
 

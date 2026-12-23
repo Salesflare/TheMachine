@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine.graph import core as graph
-import mail_senders
+from machine import mail_senders
 from machine.graph import units
 from machine.graph.relations import relation_links
 from machine.graph.strength import weigh_contact

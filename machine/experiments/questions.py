@@ -111,7 +111,7 @@ def site(db, config, account_id, brand):
     """(the brand's own domain as the service gives it, or '', the domains of the owner's mail in that service's own company).
     Another side's or company's mail never counts."""
     from machine.graph import core as graph
-    import own_addresses
+    from machine import own_addresses
     import todo_areas
     areas = {a['id']: todo_areas.area_of_account(a) or '' for a in config.get('accounts', [])}
     side, _, company = areas.get(account_id, '').partition(':')

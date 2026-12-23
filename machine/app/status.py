@@ -598,6 +598,8 @@ class StatusApp:
                                  ability_note=i18n.t('After you agree in the extension, matching history goes to the AI preparing your to-dos.'))
             kind = docs_provider(self.config, account)
             connector.update(reconnect_help(account, manage, docs_offered(self.config, kind)))
+            if connector.get('error') == 'connector_code':  # an own connector whose code doesn't load: signing in again can't help, so no Reconnect
+                connector['code_note'] = i18n.t('This connector’s code needs an update: ask The Machine in chat to fix it.')
             if account and account.get('service') == 'ticktick':
                 expires = told.get('ticktick_expires_at')
                 if not connector.get('error') and isinstance(expires, (int, float)) and 0 < expires - clock().timestamp() <= 7 * 86400:

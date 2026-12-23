@@ -26,9 +26,11 @@ from __future__ import annotations
 import json
 import re
 
-from machine import services, stamps
+from machine import mail_senders, people_names, services, stamps
 import shared_connectors
 from machine.owner_error import OwnerError
+
+LAYER = 0  # the owner's own addresses and company domains
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS own_addresses(address TEXT PRIMARY KEY,sources TEXT NOT NULL,state TEXT NOT NULL,reason TEXT,updated_at TEXT NOT NULL);
@@ -218,19 +220,18 @@ def evidence(config, signals):
     calendars, the people's names each address wrote under (From, and invites), the names others give it (To and Cc
     lines, invites), who sent mail that landed under it in the owner's mailbox at its own domain, and the owner's own
     full names (from what they sent from their own accounts, and owner_name). signals: (id, account_id, kind, at, metadata)."""
-    from machine.graph import core as graph
     accounts = {a.get('id'): a for a in own_accounts(config)}
     mine = set(primaries(config))
     sent, selves, names, called, received, sent_by = set(), set(), {}, {}, {}, {}
-    owner = {graph.plain_name(config.get('owner_name'))} - {None}
+    owner = {people_names.plain_name(config.get('owner_name'))} - {None}
     note = lambda store, address, name: store.setdefault(address, set()).add(name) if name else None
     for _, account_id, kind, _, m in signals:
         if kind == 'gmail.message':
             labels = m.get('labels') or ()
-            sender = graph.addresses(m.get('from'))[:1]
+            sender = mail_senders.addresses(m.get('from'))[:1]
             if sender:
                 name, address = sender[0]
-                full = graph.plain_name(name)
+                full = people_names.plain_name(name)
                 if 'SENT' in labels:  # from any mailbox: graph.Owner.learn_sent
                     sent_by.setdefault(address, set()).add(full)
                 if 'SENT' in labels and account_id in accounts:
@@ -239,8 +240,8 @@ def evidence(config, signals):
                         owner.add(full)
                 note(names, address, full)  # a From name is the sender's own, never proof of whose address it is
             box = clean(accounts[account_id].get('email')) if account_id in accounts else ''
-            for name, address in graph.addresses(m.get('to')) + graph.addresses(m.get('cc')):
-                note(called, address, graph.plain_name(name))
+            for name, address in mail_senders.addresses(m.get('to')) + mail_senders.addresses(m.get('cc')):
+                note(called, address, people_names.plain_name(name))
                 if box and sender and 'SENT' not in labels and address.rsplit('@', 1)[-1] == box.rsplit('@', 1)[-1]:
                     note(received, address, sender[0][1])
         elif kind == 'calendar.event':
@@ -248,7 +249,7 @@ def evidence(config, signals):
             for a in [*(m.get('attendees') or ()), m.get('organizer')]:
                 if not isinstance(a, dict) or not clean(a.get('email')):
                     continue
-                full = graph.plain_name(a.get('displayName'))
+                full = people_names.plain_name(a.get('displayName'))
                 note(names, clean(a['email']), full)
                 note(called, clean(a['email']), full)
                 if own and a.get('self'):
@@ -418,9 +419,8 @@ def email_domain(value):
 
 def detected_domains(db, config):
     """The owner's company domains the Machine found by itself: those of their own email addresses, never a free mail one."""
-    from machine.graph import core as graph
     emails = {str(a.get('email') or '').lower() for a in own_accounts(config)} | (yours(db, config) if db is not None else configured(config)[0])
-    return {email_domain(e) for e in emails} - {''} - graph.FREEMAIL
+    return {email_domain(e) for e in emails} - {''} - people_names.FREEMAIL
 
 
 def domains(db):
@@ -436,11 +436,10 @@ def domains(db):
 def set_domain(db, value, on, now, config=None):
     """Adds (on) or removes one of the owner's own company domains. A free mail domain is never a company's, and a
     domain found from their own addresses is theirs already."""
-    from machine.graph import core as graph
     domain = clean_domain(value)
     if not domain:
         raise OwnerError('Type a domain, like acme.com')
-    if domain in graph.FREEMAIL:
+    if domain in people_names.FREEMAIL:
         raise OwnerError('That’s a free email domain, not your company’s')
     ensure(db)
     if on:

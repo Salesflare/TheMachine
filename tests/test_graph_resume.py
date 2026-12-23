@@ -117,7 +117,7 @@ class Resume(unittest.TestCase):
         self.assertIn('people', built)
         files = set(self.app.graph_kept[3]['files'])
         self.assertLessEqual({'machine/graph/core.py', 'machine/graph/strength.py', 'machine/graph/identities.py', 'machine/graph/publish.py',
-                              'machine/store/graph_history.py', 'mail_senders.py', 'machine/people_names.py'}, files)
+                              'machine/store/graph_history.py', 'machine/mail_senders.py', 'machine/people_names.py'}, files)
         root = Path(tempfile.mkdtemp()); self.addCleanup(shutil.rmtree, root)
         (root / 'a.py').write_text('x = 1\n')
         with patch.object(resume, 'ROOT', root):
