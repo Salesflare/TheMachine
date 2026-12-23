@@ -1,9 +1,15 @@
 """Steps that calculate over much of the store, in a process of their own (machine/steps_apart.py): the same answer as here,
 read-only, and one that is stopped, busy or can't run leaves the step as it was."""
 import contextlib
+import json
 import os
+import signal
 import subprocess
+import sys
+import tempfile
+import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import message_seal
@@ -80,6 +86,56 @@ class StepsApart(made.Base):
                 mock.patch.object(os, 'nice') as nice:
             steps_apart.main()
         nice.assert_called_once_with(10)
+
+
+# The app as its service runs it, on its own main thread with the real signals; its one worker waits for a child that takes a minute
+SERVICE = '''
+import json, sys, threading
+from unittest import mock
+import served
+from machine import apart
+from machine.main import App
+folder, slow = sys.argv[1:]
+app = App(json.load(open(folder + '/config.json')))
+def work(self, *_):
+    with mock.patch.object(apart.sys, 'executable', slow):
+        try:
+            apart.call('machine.steps_apart', dict, 'a slow step', 'step', 60)
+        except apart.Stopped:
+            pass
+with mock.patch.object(App, 'start_workers', lambda self, *_: threading.Thread(target=work, args=(self,), daemon=True).start()):
+    app.serve()
+'''
+
+
+@unittest.skipIf(os.name == 'nt', 'a stop comes as a signal here')
+class StoppedService(unittest.TestCase):
+    def test_a_stopped_service_leaves_no_child_behind(self):
+        for how in (signal.SIGTERM, signal.SIGINT):
+            with self.subTest(how.name), tempfile.TemporaryDirectory() as tmp:
+                folder, slow = Path(tmp), Path(tmp, 'slow')
+                slow.write_text(f'#!/bin/sh\necho $$ > {folder}/new && mv {folder}/new {folder}/pid\nexec sleep 60\n')
+                slow.chmod(0o700)
+                (folder / 'token').write_text('made-up')
+                (folder / 'token').chmod(0o600)
+                (folder / 'config.json').write_text(json.dumps({'database': str(folder / 'events.sqlite'), 'accounts': [], 'credentials': {'api-token': str(folder / 'token')}, 'port': 0, 'browser_control': False}))
+                root = Path(__file__).resolve().parents[1]
+                service = subprocess.Popen([sys.executable, '-W', 'ignore', '-c', SERVICE, tmp, str(slow)], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                           env={**os.environ, 'HOME': tmp, 'PYTHONPATH': os.pathsep.join((str(root), str(root / 'tests')))}, start_new_session=True)
+                self.addCleanup(service.stderr.close)
+                self.addCleanup(service.kill)
+                until = time.monotonic() + 60
+                while not (folder / 'pid').exists() and service.poll() is None and time.monotonic() < until:
+                    time.sleep(.05)
+                if not (folder / 'pid').exists():
+                    service.kill()
+                    self.fail('no child started: ' + service.communicate()[1].decode()[-2000:])
+                child = int((folder / 'pid').read_text())
+                os.kill(child, 0)
+                service.send_signal(how)  # to the service alone, as nobody else ends its children on a Mac
+                service.wait(30)
+                with self.assertRaises(ProcessLookupError, msg='the child ended with the service'):
+                    os.kill(child, 0)
 
 
 if __name__ == '__main__':

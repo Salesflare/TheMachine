@@ -6,7 +6,8 @@ takes half a second took two to four. A child has a Python of its own, and the s
 
 One at a time where memory is short: a child takes one of the OpenClaw command slots (machine/openclaw_cli.py: one on a
 4 GB Machine), so it never runs beside a Graph build, another step or an `openclaw` command, and a busy slot is Busy: the
-caller tries again on its next round. It ends when its work does.
+caller tries again on its next round. It ends when its work does, or when the server ends (end): systemd stops the whole
+service, but on a Mac, on Windows or started by hand nobody else would.
 
 Where a child can't run (the sandbox refuses programs, an install without its interpreter, a child that fails), call()
 gives None and the caller works in-process, as before. One stopped by a signal (the kernel at the service's memory
@@ -16,6 +17,7 @@ Both ways across the pipe are pickles of plain values only (dicts, lists, tuples
 any class, so a pickle can't make an object or run code."""
 from __future__ import annotations
 
+import atexit
 import io
 import logging
 import pickle
@@ -23,6 +25,7 @@ import signal
 import sqlite3
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import timeutil
@@ -34,6 +37,7 @@ LOG = logging.getLogger('personal-assistant')
 # The signals a stopping service sends: systemd stops the whole cgroup at once (KillMode=control-group), the child too,
 # often before the server's own SIGTERM handler has set its stop flag; Ctrl-C reaches the child's process group alike
 SHUTDOWN = (signal.SIGTERM, signal.SIGINT)
+_children, _children_lock, _over = set(), threading.Lock(), threading.Event()
 
 
 class Stopped(Exception):
@@ -94,6 +98,21 @@ def readable(store):
     return {'path': str(path), 'key': key, 'protected': bool(getattr(store, 'protected', False))}
 
 
+@atexit.register
+def end():
+    """The server ends: the children it still has end with it, and none starts any more."""
+    with _children_lock:
+        _over.set()
+        left = list(_children)
+    for child in left:
+        child.terminate()
+    for child in left:
+        try:
+            child.wait(5)
+        except subprocess.TimeoutExpired:
+            child.kill()
+
+
 def call(module, request, what, mark, timeout):
     """What `python -m module` answers to request() (a call: made once there is a slot), as bytes; None when the caller
     should do it in-process. Raises Busy without a free slot and Stopped for a child stopped by a signal. what: the work
@@ -105,8 +124,12 @@ def call(module, request, what, mark, timeout):
             LOG.info('%s in-process reason=%s', what, type(error).__name__)
             return None
         try:
-            child = subprocess.Popen([sys.executable, '-m', module], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     stderr=subprocess.PIPE, cwd=Path(__file__).resolve().parents[1])
+            with _children_lock:
+                if _over.is_set():
+                    raise Stopped(signal.SIGTERM)
+                child = subprocess.Popen([sys.executable, '-m', module], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                         stderr=subprocess.PIPE, cwd=Path(__file__).resolve().parents[1])
+                _children.add(child)
         except (OSError, ValueError, RuntimeError, PermissionError) as error:  # the sandbox's guard, or no interpreter
             LOG.info('%s in-process reason=%s', what, type(error).__name__)
             return None
@@ -117,6 +140,10 @@ def call(module, request, what, mark, timeout):
             child.communicate()
             LOG.warning('%s in-process reason=timeout', what)
             return None
+        finally:
+            _children.discard(child)
+    if _over.is_set():  # ended by end(); on Windows its code doesn't say so
+        raise Stopped(signal.SIGTERM)
     if child.returncode < 0:
         LOG.warning('%s skipped reason=child_stopped code=%s', what, child.returncode)
         raise stopped(child.returncode)
