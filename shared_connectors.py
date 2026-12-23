@@ -93,8 +93,8 @@ def received(account):
 # alert for the whole team that asks the owner nothing
 OWN_PAYMENTS = ('The owner connected this payment account themselves, so money it fails to collect or may lose is their area, also when the '
                 'alert asks nothing of them: a to-do once a person has to act (no automatic retry left, or a dispute to answer), one to-do '
-                'together for several that one round of work settles. None while the service will retry by itself, or when a message shows '
-                'someone has it in hand or it is settled')
+                'together for several that one round of work settles. That no one follows up on it yet is why it needs one. None while the '
+                'service will retry by itself, or when a message shows that this customer\'s is in hand or settled')
 TEAMMATES_PAYMENTS = ('A teammate connected this payment account and shares it with the owner: theirs to act on. Context and the Graph only: '
                       'no to-do or promise for the owner from it, unless a message asks the owner to step in')
 
