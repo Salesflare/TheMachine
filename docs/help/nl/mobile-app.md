@@ -84,7 +84,7 @@ Als je de app sluit tijdens een opname, wordt alles wat tot dan toe is opgenomen
 
 ## Wear OS-horloge
 
-De Android-app bevat ook een bijbehorende app voor Wear OS 4 en hoger, zonder aparte login: volledige [Live praten](talk-live.md#on-your-watch) vanaf je pols, een complicatie, een tegel en een lijst met je to-do's (**Praten**, **Als gedaan markeren** en **Snooze**), plus de mogelijkheid om meetingnotities op te nemen. Zie [Wear OS-horloge-app](wear-os.md).
+De Android-app bevat ook een bijbehorende app voor Wear OS 4 en hoger, zonder aparte login: volledige [Live praten](talk-live.md#on-your-watch) vanaf je pols, een complicatie, een tegel en een lijst met je to-do's (**Praten**, **Als gedaan markeren** en **Snooze**), plus de mogelijkheid om meetingnotities op te nemen. Zie [Wear OS-app voor horloges](wear-os.md).
 
 ## Delen met The Machine
 
