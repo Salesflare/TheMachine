@@ -403,10 +403,10 @@ class WorkersApp:
         None when it can't be read (then nothing tied to a model is picked)."""
         return openclaw_model(getattr(self, 'config', None) or {})
 
-    def review_missed_step(self, now):
+    def review_missed_step(self, now=None):
         """The count, once, in a quiet hour and never beside a review; the numbers go to the log. With the flag
         reread_cut_answers, then, a day's share of what still needs a look goes back to the review."""
-        reread = feature_flags.on(self.config, 'reread_cut_answers')
+        reread, now = feature_flags.on(self.config, 'reread_cut_answers'), now or timeutil.clock()
         local = now.astimezone(local_tz())
         with self.store.connect() as db:
             due = review_missed.due(db, now, local, retention.QUIET_HOURS)
@@ -460,7 +460,7 @@ class WorkersApp:
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('retention compaction error=%s', type(error).__name__)
             try:  # once: how many messages reviews missed while OpenClaw cut long answers (review_missed.py)
-                self.review_missed_step(timeutil.clock())
+                self.review_missed_step()
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('missed messages count error=%s', type(error).__name__)
             try:  # documents and notes kept before passages (machine/search/passages.py): a batch split each ten minutes until all are
