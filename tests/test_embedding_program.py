@@ -18,6 +18,10 @@ for line in sys.stdin:
     if ask['texts'] == ['slow']: time.sleep(30)
     if any('die' in text for text in ask['texts']): sys.exit(1)
     if ask['texts'] == ['odd']: print('nonsense', flush=True); continue
+    if ask['texts'] == ['drip']:
+        while True: print('[', end='', flush=True); time.sleep(.01)
+    if ask['texts'] == ['none']: print('{{"vectors": [[null, 1]]}}', flush=True); continue
+    if ask['texts'] == ['zero']: print('{{"vectors": [[0, 0]]}}', flush=True); continue
     if ask['texts'] == ['few']: print(json.dumps({{'vectors': []}}), flush=True); continue
     if ask['texts'] == ['limit']: time.sleep(.2); print(json.dumps({{'vectors': [resource.getrlimit(resource.RLIMIT_DATA)]}}), flush=True); continue
     print(json.dumps({{'id': 1, 'vectors': [[float(len(t)), float(os.getpid())] for t in ask['texts']]}}), flush=True)
@@ -70,13 +74,22 @@ class Program(unittest.TestCase):
         self.assertNotEqual(self.ask('one')[0][1], pid)
 
     def test_a_failure_has_its_class_and_the_next_call_works(self):
-        for text, error, timeout in (('slow', 'timeout', 0.2), ('die', 'ended', 10), ('odd', 'bad_response', 10), ('few', 'bad_response', 10)):
+        for text, error, timeout in (('slow', 'timeout', 0.2), ('die', 'ended', 10), ('odd', 'bad_response', 10), ('few', 'bad_response', 10),
+                                     ('none', 'bad_response', 10), ('zero', 'no_vector', 10), ('drip', 'timeout', 0.3)):
             with self.subTest(text), self.assertRaisesRegex(emb.EmbeddingError, f'^{error}$'):
                 self.ask(text, timeout=timeout)
             self.assertEqual(self.ask('one')[0][0], 3.0)
         self.settings['program'] += '-not-there'
         with self.assertRaisesRegex(emb.EmbeddingError, '^unreachable$'):
             self.ask('one')
+
+    def test_one_that_does_not_read_holds_nobody_longer_than_asked(self):
+        Path(self.settings['program']).write_text(f'#!{sys.executable}\nimport time\ntime.sleep(30)\n')
+        began = time.monotonic()
+        with self.assertRaisesRegex(emb.EmbeddingError, '^timeout$'):
+            self.ask('x' * (1 << 20), timeout=0.5)  # more than a pipe holds
+        self.assertLess(time.monotonic() - began, 10)
+        self.assertIsNone(emb.SEARCHES.child)
 
     def test_a_text_it_ends_on_is_set_aside_and_the_rest_goes_on(self):
         done, failed = emb.embed_isolating(self.settings, [1, 2, 3, 4], ['one', 'two', 'die', 'four'])

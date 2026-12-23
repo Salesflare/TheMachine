@@ -12,6 +12,7 @@ import machine.main as machine_main
 import message_seal
 from machine.graph import core as graph
 from machine.search import embeddings as emb, recall_index
+from machine.store import core, events
 from tests import test_embedding_index as big
 from tests.test_embedding_index import DIMS, Fake
 
@@ -173,6 +174,36 @@ class Stored(unittest.TestCase):
                 on_disk = b''.join(f.read_bytes() for f in Path(folder).iterdir() if f.is_file())
                 self.assertFalse([blob for blob in gone if blob[8:40] in on_disk])
                 emb.INDEXES.clear()
+
+    def test_an_excluded_message_leaves_the_index_too(self):
+        store = self.store(False, SMALL)
+        search = lambda: {hit[0] for hit in emb.related(store.connect, SMALL, ['work'], query='item', query_floor=-1.0)}
+        self.assertEqual(search(), {1, 2, 3})
+        with store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            core.exclude_sources(db, 'work', ['2'], 'excluded')  # not the last one read in, so the log of changes ends as before
+        self.assertEqual(search(), {1, 2})
+        index, = emb.INDEXES.values()
+        self.assertFalse([key for key in index.keys if key >> emb.SHIFT == 3])
+
+    def test_removed_meeting_notes_leave_no_vector(self):
+        store = self.store(False, SMALL)
+        with store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            events.save_meeting_notes(db, ('remove', 1))
+            self.assertEqual([db.execute(f'SELECT count(*) FROM {table} WHERE event_id=1').fetchone()[0] for table in ('event_vectors', 'event_passages')], [0, 0])
+
+    def test_the_engines_notes_wait_for_a_program_that_fails_on_everything(self):
+        store = self.store(False, SMALL, events=0)
+        folder = Path(self.path).parent / 'workspace'; folder.mkdir()
+        (folder / 'MEMORY.md').write_text('# Trip\n\nThe hotel is near the station.\n')
+        with patch.object(emb, 'request', side_effect=emb.EmbeddingError('ended')), contextlib.suppress(emb.EmbeddingError):
+            for _ in range(3):
+                recall_index.step(store.connect, folder, False, SMALL)
+        for _ in range(3):
+            recall_index.step(store.connect, folder, False, SMALL)
+        with store.connect() as db:
+            self.assertEqual([len(r[0]) for r in db.execute('SELECT vector FROM recall_vectors')], [DIMS + 5])
 
     def test_the_engines_notes_and_chats_keep_the_same_form(self):
         store = self.store(True, SMALL, events=0)

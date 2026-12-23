@@ -205,6 +205,7 @@ def _vectors(connect, workspace, settings):
         parts = _texts(db, workspace, [tuple(r) for r in found])
     work = [(number, embeddings.document(part['title'] or part['head'] or 'none', part['text'])) for number, part in parts.items()]
     done, failed = embeddings.embed_isolating(settings, work, [text for _, text in work]) if work else ([], [])
+    embeddings.blame(settings, done, failed)  # none went through: the program or the server, not these texts
     kept = [(row[0], model, dims, None) for row, _ in failed]
     kept += [(r[0], model, dims, None) for r in found if r[0] not in parts]  # its file changed: its new parts are on their way
     if kept or done:

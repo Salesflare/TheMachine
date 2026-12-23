@@ -333,7 +333,7 @@ class Helper:
     and answered in lines of JSON over its own pipes (no port), and ended after IDLE quiet seconds, so at rest it takes no
     memory. It maps its model file: starting takes some 20 ms, and a second one shares the file's pages, so a search has
     its own (SEARCHES) and never waits behind the background's messages (BACKGROUND, at the lowest priority)."""
-    IDLE = 60
+    IDLE, ANSWER = 60, 64 << 20  # seconds; bytes an answer may have
     MEMORY = 128 << 20  # bytes of its own it may take (Linux; the longest text needs under 64 MB), the mapped model not counted: a fault in it can't fill the server
 
     def __init__(self, before=()):
@@ -353,6 +353,7 @@ class Helper:
                 except OSError:
                     raise EmbeddingError('unreachable') from None
                 self.key = key
+                os.set_blocking(self.child.stdin.fileno(), False)  # line waits for both ways, never longer than its deadline
                 if resource and hasattr(resource, 'prlimit'):
                     with contextlib.suppress(OSError):  # it ended already
                         resource.prlimit(self.child.pid, resource.RLIMIT_DATA, (self.MEMORY, self.MEMORY))
@@ -366,28 +367,42 @@ class Helper:
             self.quiet.start()
         try:
             vectors = json.loads(answer)['vectors']
+            sums = [sum(map(abs, vector)) for vector in vectors]
         except (ValueError, KeyError, TypeError):
-            raise EmbeddingError('bad_response') from None
-        if len(vectors) != len(texts):
+            sums = []
+        if len(sums) != len(texts):
+            self.rest()  # what it says next can't be trusted either
             raise EmbeddingError('bad_response')
+        if not all(0 < total < math.inf for total in sums):
+            raise EmbeddingError('no_vector')
         return vectors
 
     def line(self, ask, deadline):
-        out, parts = self.child.stdout.fileno(), []
+        read, write, answer = self.child.stdout.fileno(), self.child.stdin.fileno(), bytearray()
+        ready = select.poll()
+        ready.register(read, select.POLLIN)
+        ready.register(write, select.POLLOUT)
+        ask = memoryview(ask)
         try:
-            at = 0
-            while at < len(ask):
-                at += self.child.stdin.write(ask[at:])
-            while not parts or not parts[-1].endswith(b'\n'):
-                if not select.select([out], [], [], max(0, deadline - time.monotonic()))[0]:
+            while not answer.endswith(b'\n'):
+                left = deadline - time.monotonic()
+                events = dict(ready.poll(left * 1000)) if left > 0 else None
+                if not events:
                     raise EmbeddingError('timeout')
-                part = os.read(out, 1 << 20)
-                if not part:
-                    raise EmbeddingError('ended')
-                parts.append(part)
+                if write in events and ask:
+                    ask = ask[os.write(write, ask[:1 << 16]):]
+                    if not ask:
+                        ready.unregister(write)
+                if read in events:
+                    part = os.read(read, 1 << 20)
+                    if not part:
+                        raise EmbeddingError('ended')
+                    answer += part
+                    if len(answer) > self.ANSWER:
+                        raise EmbeddingError('bad_response')
         except OSError:
             raise EmbeddingError('ended') from None
-        return b''.join(parts)
+        return bytes(answer)
 
     def rest(self):
         with self.lock:
@@ -631,8 +646,9 @@ def save(db, settings, rows, vectors):
 
 def refused(error):
     """An HTTP error that may be about one input (llama-server answers 500 to one too long), not
-    about the server or the account (auth, missing route, rate limit). The program that ended on it, too."""
-    if str(error) == 'ended':
+    about the server or the account (auth, missing route, rate limit). The program that ended on it, or
+    had no numbers for it, too."""
+    if str(error) in ('ended', 'no_vector'):
         return True
     code = str(error)[5:] if str(error).startswith('http_') else ''
     return code.isdigit() and code not in {'401', '403', '404', '405', '408', '429'}
@@ -843,7 +859,7 @@ class Index:
         return True
 
     def read(self, db, model, changed):
-        """Every vector of the model and size (changed None), or the changed signals' again."""
+        """Every vector of the model and size (changed None), or the changed signals' again. Of a deleted one nothing stays."""
         if changed is not None:
             if not changed:
                 return
@@ -861,6 +877,9 @@ class Index:
             if not 0 <= seq < (1 << SHIFT) - 1:
                 raise Unindexed('seq')
             self.put((event_id << SHIFT) + seq + 1, blob)
+        for slot in self.free:
+            for column in self.columns:
+                column[slot] = 0
 
     def put(self, key, blob):
         if dims_of(blob) != self.dims:
@@ -1030,12 +1049,6 @@ class SmallIndex(Index):
         self.ident, self.dims, self.width, self.seq, self.gentle = ident, dims, (dims + 3) // 4, -1, gentle
         self.keys, self.free = array.array('q'), []
         self.columns, self.added = [bytearray() for _ in range(self.width)], bytearray()
-
-    def read(self, db, model, changed):
-        super().read(db, model, changed)
-        for slot in self.free:  # nothing of a deleted message's vector stays
-            for column in self.columns:
-                column[slot] = 0
 
     def put(self, key, blob):
         if dims_of(blob) != self.dims:
