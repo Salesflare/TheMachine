@@ -52,6 +52,7 @@ import models
 import onboarding
 from machine.engine import release as engine_release
 from machine.setup import nightly, openclaw_pin
+from machine.setup.nightly import health
 import service
 from machine.setup import steps as setup_steps
 from machine import bridge_wait, claude_signin, services, update_watch
@@ -2148,7 +2149,7 @@ def start_service(config, facts, paths, start, health_timeout):
         nightly.at('health')
     install_updates(config, facts, paths, start=start)
     install_credentials(config, facts, paths, start=start)
-    healthy = started and nightly.health(config, health_timeout)
+    healthy = started and health(config, health_timeout)
     # The service restarted on this release above; its other units that run now follow (after its health wait)
     return started, healthy, restart_machine_units(paths) if started else []
 
