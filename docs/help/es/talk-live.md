@@ -46,7 +46,7 @@ El audio se graba con el micrófono del reloj y se reproduce por su altavoz, o p
 
 Hablar en el reloj no cuenta como ver un borrador en pantalla. Para leerlo tú, ábrelo en el teléfono o el ordenador.
 
-El envío sigue exactamente las mismas reglas: los borradores se leen completos, incluidos todos los destinatarios en Cc y Cco, el asunto, los archivos y el texto. Hace falta un sí claro. La cuenta atrás de **Deshacer** aparece en la pantalla del reloj y también se puede controlar por voz. Si un borrador es demasiado largo, tendrás que revisarlo en pantalla. El reloj muestra **En marcha**, la tarea actual, **Silenciar**, **Finalizar** y la cuenta atrás del último minuto. La conversación continúa con la pantalla apagada y termina cuando dices adiós. Consulta la [App de Wear OS para el reloj](wear-os.md).
+El envío sigue exactamente las mismas reglas: los borradores se leen completos, incluidos todos los destinatarios en Cc y Cco, el asunto, los archivos y el texto. Hace falta un sí claro. La cuenta atrás de **Deshacer** aparece en la pantalla del reloj y también se puede controlar por voz. Si un borrador es demasiado largo, tendrás que revisarlo en pantalla. El reloj muestra **En marcha**, la tarea actual, **Silenciar**, **Finalizar** y la cuenta atrás del último minuto. La conversación continúa con la pantalla apagada y termina cuando dices adiós. Consulta la [App para relojes Wear OS](wear-os.md).
 
 ## Pide cosas y confirma antes de enviar
 
