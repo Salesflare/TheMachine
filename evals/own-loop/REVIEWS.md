@@ -425,6 +425,16 @@ around a review, not how good it is: the rounds on this page do that. Rehearsed 
   the app there. A review that is under way may finish in our engine or go to OpenClaw; its messages are reviewed once either way.
 - **Stop:** 5 million input tokens in all (about 0.50 dollar at list price without cached ones), or 18:45.
 
+**Result (2026-12-23, 16:24 to 16:36; the app at 67d976bee with our engine): passed on every mark but one, which came short.**
+
+- 33 of 33 messages were reviewed and closed once. No message had two to-dos, and none of the 13 that need nothing had one.
+- Of the 20 that ask something, 19 got their to-do. The one without was in a review OpenClaw made after the address was away: the long mail, whose middle it drops. Our engine's reviews missed none.
+- **Lookups:** six reviews ended ok in our engine, of 15 to 30 seconds. The one whose engine was killed went on by itself and closed its three messages in the same 30 seconds.
+- **The switch off during a review, without a restart:** that review finished in our engine; nothing was lost or done twice.
+- **Key refused / nothing answers:** OpenClaw took over by itself, and the messages were read 2.5 and 1.8 minutes after they came in.
+- **Short of its mark:** one-shot calls through our engine, 1 where 3 were asked. Of the three batches meant for it, one was answered with "too many requests" and went to OpenClaw's way at once, and one took the way with lookups.
+- Afterwards the database, settings and notes were as before (checked), and no message of the test was left.
+
 ## The owner's notes next to the messages (flag `review_notes`), fixed on 2026-12-23 before its first run
 
 Neither engine ever opened a note by itself. With the flag the app finds the few lines that look related, by words, and gives them with the messages (`machine/app/review_notes.py`).
