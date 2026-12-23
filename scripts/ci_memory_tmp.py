@@ -5,7 +5,7 @@ The tests make thousands of small databases, each flushed to disk at every commi
 disk while half its processors were free. Six slots share that server's memory, so there are two limits:
 - at the start: with less than FREE_MB of memory left, the files go on disk as before (slower, and the log says so);
 - while it runs: more than LIMIT_MB of files stops the command with an error that says so, well before the slot's own
-  5 GB limit, where the kernel would kill a test without a word. A whole shard uses about 0.2 GB."""
+  5 GB limit, where the kernel would kill a test without a word. A whole shard uses about 0.1 GB."""
 import os
 import shutil
 import signal
