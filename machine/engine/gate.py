@@ -40,14 +40,18 @@ def parsed(arguments):
     return given
 
 
+NOTES = 'Your notes of the work so far:\n\n'  # what engine/src/run.rs fold() puts before the model's own summary, as a message of the user's
+
+
 def seen(run):
     """The addresses this run read: what it was told, its session's earlier results, and each result as it comes. The
-    messages in what it was told count too, as they do in the plugin (outbound-urls.ts notePrompt)."""
+    messages in what it was told count too, as they do in the plugin (outbound-urls.ts notePrompt). Its own notes of a long session
+    don't: the model wrote those."""
     if getattr(run, 'seen', None) is None:
         read, asked = addresses.Seen(), {}
         read.prompt(*run.told)
         for item in getattr(run, 'before', ()):
-            if item.get('type') == 'message' and item.get('role') == 'user':
+            if item.get('type') == 'message' and item.get('role') == 'user' and not str(item.get('text')).startswith(NOTES):
                 read.prompt(sessions.without_own(item.get('text')))
             elif item.get('type') == 'call':
                 asked[item.get('id')] = item

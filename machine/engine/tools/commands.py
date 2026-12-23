@@ -7,7 +7,8 @@ no memory limit, as in OpenClaw there.
 
 A stop ends a run's commands at once, and so does a run that breaks. After a normal end (`over`) only what was put in the
 background on purpose goes on, as in OpenClaw: with `background`, or left running by a command that ended (`server &`). The
-next run in that to-do finds it with process; `running` lists all of them, each in a unit with its own name."""
+next run in that to-do finds it with process; `running` lists all of them, each in a unit with its own name. A run that only
+reads (a routine) leaves nothing behind, and its commands always have a limit."""
 from __future__ import annotations
 
 import contextlib
@@ -29,10 +30,12 @@ from machine.engine.tools import owner_settings, policy
 LOG = logging.getLogger(__name__)
 SECONDS = 1800         # a command that names no limit of its own
 WAIT = 120             # how long a call waits before it hands the command back, still running
+QUICK = 100            # the limit of a command in a run that only reads: its call waits for the end, and the engine gives up on a silent app after 120 s
 SHOWN = (8_000, 20_000)  # bytes of its output the model gets: the first and the last
 KEPT = 64 << 20        # bytes of output kept in all; the rest is dropped, and said
 AT_ONCE, IN_ALL = 16, 64  # commands going, of one to-do's session and of all
 SLICE = 'app-themachine.slice'
+SMALLER = f'A command here has {QUICK} s at most: ask for less at once, or say in the result what could not be read.'
 NEVER = re.compile(r'PATH|LD_.*|DYLD_.*', re.I)
 # $1 the shell, $2 where its exit code goes. The command comes on the input: not in the process list, not in the log
 WRAP = 'IFS= read -r -d "" c; "$1" -c "$c" </dev/null; echo $? >"$2"'
@@ -54,6 +57,12 @@ TOOLS = [
      'parameters': {'type': 'object', 'required': ['action'], 'properties': {
          'action': {'type': 'string', 'enum': ['list', 'poll', 'log', 'kill']}, 'sessionId': {'type': 'string'}}}},
 ]
+READING = [{'name': 'exec', 'description': (  # for a run that only reads: it gets the end of each command, so it has no `process`
+    f'Run a shell command on this computer that only reads. It answers when the command ends, after {QUICK} s at most. Long output is cut in '
+    'the middle and kept in a file.'),
+    'parameters': {'type': 'object', 'required': ['command'], 'properties': {
+        'command': {'type': 'string'}, 'workdir': {'type': 'string', 'description': 'default: the workspace'},
+        'timeoutSeconds': {'type': 'integer', 'description': f'ends the command then; default and most {QUICK}'}}}}]
 
 
 def has(name):
@@ -61,7 +70,7 @@ def has(name):
 
 
 def tools(kind, owner_choices=None):
-    return TOOLS
+    return READING if policy.only_reads(kind) else TOOLS
 
 
 def looks(name, params):
@@ -75,7 +84,7 @@ def do(run, name, params):
 
 def over(run, blocked=False):
     """The run is over: what may not go on is told to end, and nobody waits for it."""
-    well = not run.stopped and (getattr(run, 'done', None) or {}).get('status') == 'ok'
+    well = not run.stopped and (getattr(run, 'done', None) or {}).get('status') == 'ok' and not _only_reads(run)
     with _lock:
         going = _sessions.get(run.session, {})
         _gone.pop(run.session, None)
@@ -116,6 +125,10 @@ def running():
         return [one for going in _sessions.values() for one in going.values() if one.busy()]
 
 
+def _only_reads(run):
+    return policy.only_reads(getattr(getattr(run, 'kind', None), 'name', None))
+
+
 def _going(run):
     with _lock:
         return dict(_sessions.get(run.session, {}))
@@ -128,20 +141,32 @@ def _exec(run, going, params):
     env = params.get('env') or {}
     if not isinstance(env, dict) or any(NEVER.fullmatch(str(k)) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', str(k)) for k in env):
         raise ValueError('env sets variables by name, but not PATH, LD_* or DYLD_*: use the full path of the program in the command.')
+    reads = _only_reads(run)
+    if env and reads:  # git and gh start the programs some of them name; the gate judged the command alone
+        raise ValueError('A run that only reads sets no variables for a command: leave env out.')
+    now = owner_settings.of(run.config, getattr(run, 'way', None), skills=False)  # as it is at this moment: approvals can have come since the run began
+    if now.off('exec'):
+        raise ValueError('Commands are switched off in the owner’s settings, or need an approval that can’t be asked for here. Nothing was started; go on without them.')
     if sum(one.busy() for one in going.values()) >= AT_ONCE or len(running()) >= IN_ALL:
         raise ValueError('Too many commands are running already: end one with process kill first.')
     allowed = policy.load(run.config_path, run.config)
     folder = allowed.at(next((v for v in (params.get('cwd'), params.get('workdir')) if isinstance(v, str) and v), allowed.workspace))
     if not os.path.isdir(folder):
         raise ValueError(f'There is no folder {folder}: give another workdir.')
-    if owner_settings.of(run.config, getattr(run, 'way', None), False).off('exec'):  # as it is now: the run's own answer is from its start
-        raise ValueError('The owner changed what commands may do here, so this one was not started. Go on without it.')
-    background = params.get('background') is True
+    background = params.get('background') is True and not reads
+    seconds = _seconds(params, 0 if background else SECONDS)
+    if reads:
+        seconds = min(seconds or QUICK, QUICK)
     with _lock:
-        if run.stopped or getattr(run, 'times', {}).get('request', 0) < _gone.get(run.session, 0):
-            raise ValueError('This task was stopped, so nothing was started.')
-        one = Command(text, folder, {k: str(v) for k, v in env.items()}, _seconds(params, 0 if background else SECONDS), run.job, background)
+        if run.stopped or getattr(run, 'done', None) or getattr(run, 'times', {}).get('request', 0) < _gone.get(run.session, 0):
+            raise ValueError('This task was stopped or has ended, so nothing was started.')
+        one = Command(text, folder, {k: str(v) for k, v in env.items()}, seconds, run.job, background, not reads)
         _sessions.setdefault(run.session, {})[one.id] = one
+    if reads:  # it ends by itself in time, five seconds to stop included; if not, it is told to and nobody waits for it
+        said = one.said(seconds + 10, run)
+        if one.code() is None:
+            one.end()
+        return said
     if background:
         return one.said(0.3, run)
     if params.get('awaitResults') is True:
@@ -176,10 +201,10 @@ def _process(run, going, params):
 # ---------------------------------------------------------------- one command
 
 class Command:
-    def __init__(self, text, folder, env, seconds, job='', background=False):
+    def __init__(self, text, folder, env, seconds, job='', background=False, stays=True):
         self.id, self.text, self.seconds, self.begun = secrets.token_hex(3), text, seconds, time.monotonic()
         self.output, self.told, self.size, self.stored, self.ended, self.lock = bytearray(), 0, 0, 0, None, threading.Lock()
-        self.job, self.background = job, background
+        self.job, self.background, self.stays = job, background, stays  # stays: it may go on after its run
         self.wanted = self.late = False  # its end was asked for; it took too long
         place = _place()
         self.status, self.file, self.kept = place / f'{self.id}.exit', place / f'{self.id}.txt', False
@@ -311,18 +336,23 @@ class Command:
 
     def _ending(self):
         code = self.code()
+        if code is None and not self.stays:
+            return f'\n[It did not end in its {self.seconds:g} s and is being stopped. {SMALLER}]'
         if code is None:
-            limit = '; it goes on after this run' if self.background else ''
+            limit = '; it goes on after this run' if self.background and self.stays else ''
             limit += f'; it is ended after {self.seconds:g} s' if self.seconds else ''
             return f'\n[Still running after {time.monotonic() - self.begun:.0f} s{limit}. sessionId {self.id}: process poll waits for it, kill ends it.]'
         if code < 0 or code in (137, 143):
+            if self.late and not self.stays:
+                return f'\n[Ended: it took longer than its {self.seconds:g} s. {SMALLER}]'
             if self.late:
                 return f'\n[Ended: it took longer than its {self.seconds:g} s. Check what it did before doing it again; timeoutSeconds gives more.]'
             if self.wanted:
                 return '\n[Ended, as asked.]'
             most = f', most likely for using over {allowance()[0] >> 20} MB of memory (all commands together)' if self.unit else ''
             return f'\n[Something ended it before it was done{most}. Check what it did, then try it in smaller parts.]'
-        left = f'\n[Something it started still runs, and goes on after this run: sessionId {self.id}.]' if self.busy() else ''
+        left = '' if not self.busy() else (
+            f'\n[Something it started still runs, and goes on after this run: sessionId {self.id}.]' if self.stays else '\n[Something it started still runs; it ends with this run.]')
         return (f'\n[exit {code}]' if code else '') + left
 
     def end(self, forget=False):
