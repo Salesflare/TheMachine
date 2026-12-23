@@ -39,7 +39,7 @@ O relógio reconhece essas perguntas no idioma dele. Toque em uma tarefa na resp
 
 ## Converse ao vivo no pulso
 
-Toque em **Conversar** na tela principal ou no bloco **Conversar**, ou faça outra pergunta ao assistente que abre ao pressionar e segurar o botão, para iniciar a conversa completa na barra lateral. Ela percorre **Para você** item por item, lê e altera rascunhos, adia tarefas, marca tarefas como feitas, adiciona tarefas, pesquisa pessoas, projetos, reuniões e promessas, lembra de conversas anteriores e aceita pedidos como "faça isso" e "relate um bug". Veja [Conversar ao vivo](talk-live.md#on-your-watch).
+Toque em **Conversar** na tela principal ou no bloco **Conversar**, ou faça outra pergunta ao assistente que abre ao pressionar e segurar o botão, para iniciar a conversa completa na barra lateral. Ela percorre **Para você** item por item, lê e altera rascunhos, adia tarefas, marca tarefas como feitas, adiciona tarefas, pesquisa pessoas, projetos, reuniões e promessas, lembra de conversas anteriores e aceita pedidos como "faça isso" e "relate um bug". Veja [Converse ao vivo](talk-live.md#on-your-watch).
 
 Quando outro app abre The Machine, a conversa espera até você tocar em **Conversar**.
 
