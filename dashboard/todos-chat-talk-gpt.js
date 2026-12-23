@@ -80,7 +80,7 @@ function gptFlush(v){for(const role of Object.keys(v.open||{}).sort((a,b)=>v.ope
 // later, and after a clear yes the voice says so at once. The backend's send_answer gets that same result.
 async function gptJudge(v){await gptSettle(v);const r=await talkAnswer(v);if(r.tell&&talk===v){v.voiceAt=Date.now();gptSend(v,{type:'session.instructions.append',delegation_id:null,content:r.tell})}return r}
 async function gptAnswer(v){const judged=v.judging;v.judging=null;let r=await judged;if(!r||['no_answer','not_asked'].includes(r.status))r=await talkAnswer(v);else if(r.tell)return {status:r.status,note:r.told};
- if(r.over)return talkAskSend(v,v.askArgs);  // a yes before the question had ended: only the question again, without waiting for them
+ if(r.over){v.reading=null;return talkAskSend(v,v.askArgs)}  // a yes before the question had ended: only the question again, without waiting for them
  delete r.tell;delete r.told;return r}
 // Before a tool runs: the owner's last words are all in, and kept (at most 2 seconds: they come as they are spoken)
 async function gptSettle(v){for(let i=0;i<20&&talk===v&&Date.now()-(v.heardAt||0)<400;i++)await new Promise(ok=>setTimeout(ok,100));gptFlush(v);await v.posting}
@@ -95,12 +95,14 @@ function gptOut(v,i,output,quiet){let {readout,...rest}=output||{};
 // A draft and its question, one part after the other: the next goes once the last words of the one before are said. The
 // question is last; from then on (v.askClock) the owner's words can answer it. Talked over, or when the voice stops before
 // the end of a text (most letter pairs of its last words, as a transcript can spell a number its own way), nothing is asked.
-async function gptRead(v,parts){const mine=v.reading={},on=()=>talk===v&&v.reading===mine&&v.dc?.readyState==='open',flat=s=>talkWords(s).join('');v.askClock=null;
+async function gptRead(v,parts){const mine=v.reading={},on=()=>talk===v&&v.reading===mine&&v.dc?.readyState==='open',flat=s=>talkWords(s).join(''),ask=()=>{v.askClock=v.clock||0;v.askText=v.askSound=0};let again=false;v.askClock=null;
  for(const [n,content] of parts.entries()){
-  if(n===parts.length-1){while(on()&&Date.now()-(v.soundAt||0)<400)await new Promise(ok=>setTimeout(ok,60));if(!on())return;gptLine(v,'assistant');v.askClock=v.clock||0;v.askText=v.askSound=0}  // the text before it has been heard
+  if(n===parts.length-1){while(on()&&Date.now()-(v.soundAt||0)<400)await new Promise(ok=>setTimeout(ok,60));if(!on())return;gptLine(v,'assistant');ask()}  // the text before it has been heard
   const end=flat(content.match(/<say>(.*)<\/say>/s)?.[1]).slice(-14),at=Date.now();v.readOut='';gptSend(v,{type:'session.instructions.append',delegation_id:null,content});
   while(on()){await new Promise(ok=>setTimeout(ok,60));const rest=Date.now()-(v.voiceAt||0),said=flat(v.readOut),tail=said.slice(-60);
    if(end&&said.endsWith(end)&&rest>150)break;
+   // The voice broke its question off at an early yes: it is asked once more, and only what is said after that can answer it
+   if(v.askClock!=null&&!again&&said&&rest>1500&&v.heardAt>at&&!/[?？]|か[。.]?\s*$/.test(v.readOut)){again=true;gptLine(v,'assistant');ask();v.readOut='';v.voiceAt=Date.now();gptSend(v,{type:'session.instructions.append',delegation_id:null,content});continue}
    if((said?rest:Date.now()-at)>2000&&(!end||[...end].slice(1).filter((c,i)=>tail.includes(end[i]+c)).length>=(end.length-1)/2))break;
    if((said?rest:Date.now()-at)>6000){v.reading=v.asked=null;return}}
   if(!on())return}

@@ -135,6 +135,12 @@ try{
   await page.evaluate(()=>{talk.reading=null;talk.asked='r1';talk.askClock=talk.clock});early=true;const asks0=actions.filter(a=>a.action==='talk_ask_send').length;
   assert.match((await work('send_answer')).question,/Lotte/);await done();assert.equal(actions.filter(a=>a.action==='talk_ask_send').length,asks0+1);
   await speak('user','Leave it for now.',clock+500);await page.waitForFunction(()=>!talk.reading);await page.evaluate(()=>{talk.asked=null;talk.askClock=null});
+  // The voice breaks its question off at that yes: the question is asked once more
+  const told=async()=>(await sent('session.instructions.append')),n0=(await told()).length;await speak('user','Read it to me.',clock+500);await work('read_draft');await done();await until(async()=>(await told()).length===n0+1);
+  await speak('assistant','It’s for Lotte. Hi Lotte, Thursday after two works. See you then.',clock+400);await until(async()=>(await told()).length===n0+2);
+  await speak('assistant','Send this reply to',clock+400);await speak('user','Yes.',clock+200);await until(async()=>(await told()).length===n0+3);
+  assert.equal((await told()).at(-1).content,(await told()).at(-2).content);
+  await speak('user','Leave it for now.',clock+500);await page.waitForFunction(()=>!talk.reading);await page.evaluate(()=>{talk.asked=null;talk.askClock=null});
 
   // Both at once: the voice's sound is never touched, and each side's words grow into one block, in the order they began
   const levels=(mic,out,sound='voice')=>page.evaluate(([mic,out,sound])=>{window.__levels=[mic,out];__mic(mic?sound:'')},[mic,out,sound]);

@@ -507,7 +507,7 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
    between ("Shall I read it again?"), it counts for nothing. An answer that isn't clear is asked again: on Realtime the
    question stays open (`unclear`), and the voice's new one has to be about the same people or step; on GPT-Live it is
    dropped (`ask_again`) and only a new `ask_to_send` opens it, without reading a draft again; after a yes that only came
-   too early (`over`), the page does that itself. On GPT-Live the page also
+   too early (`over`), or when the voice broke its question off at it (`gptRead`), the page does that itself. On GPT-Live the page also
    keeps a yes that began over the question from counting: by the microphone's level, and by when its words came, since
    they take over a second to come (`gptOver`, `GPT_LAG`).
 4. **The send.** A yes for the pinned, unchanged draft goes through `confirm_action` with source `voice` and its own
