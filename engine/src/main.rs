@@ -67,6 +67,7 @@ async fn main() {
     let _ = say.send(json!({"type": "ready", "protocol": PROTOCOL, "version": env!("CARGO_PKG_VERSION")}));
     loop {
         let told = tokio::select! {
+            biased; // what ended first: a run can be started again as soon as the app reads its `done`
             Some(id) = over.recv() => { going.remove(&id); continue }
             Some(told) = told.recv() => told,
         };
@@ -83,8 +84,8 @@ async fn main() {
                     let mut done = work.await.unwrap_or_else(|_| json!({"status": "error", "error": "runtime_error"}));
                     done["type"] = json!("done");
                     done["run"] = json!(id);
-                    let _ = say.send(done);
                     let _ = ended.send(id);
+                    let _ = say.send(done);
                 });
             }
             Some(kind @ ("result" | "tell" | "route")) => {

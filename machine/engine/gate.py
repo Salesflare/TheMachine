@@ -92,7 +92,7 @@ def call(run, call_id, name, arguments, tool):
                 params['timeoutSeconds'] = policy.command_seconds(kind, params, admitted.get('ahead') is True)
         elif said.awaited:
             params['timeoutSeconds'] = policy.command_seconds(kind, params, True)
-        if getattr(run, 'stopped', False):  # stopped while this was decided
+        if getattr(run, 'stopped', False) or getattr(run, 'done', None):  # stopped, or out of time, while this was decided
             raise Refused(OVER)
     except Refused as refused:
         return json.dumps({'error': str(refused)}, ensure_ascii=False)
