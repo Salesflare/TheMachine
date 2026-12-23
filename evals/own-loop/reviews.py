@@ -188,6 +188,20 @@ def thinks(file, level):
     file.write_text(json.dumps(given, indent=1))
 
 
+def direct(a):
+    """One-shot calls as the app makes them on The Machine's own ChatGPT sign-in (machine/chatgpt_plan.py): its own request, reading and
+    refusals, to the relay instead of OpenAI and without a token. Our side only."""
+    import model_direct
+    from machine import chatgpt_plan
+    from machine.credentials import own_chatgpt
+    chatgpt_plan.URL = a.relay + '/v1/responses'
+    chatgpt_plan.takes = lambda config, model=None: True
+    chatgpt_plan._offers = lambda *_: True
+    model_direct.chatgpt_ref = lambda config, model=None: (model_direct.PROVIDER, a.model)
+    own_chatgpt.access = lambda *_, **__: ('none', 'reviews')
+    own_chatgpt.send = lambda call, timeout: urllib.request.urlopen(call, timeout=timeout)
+
+
 def needless(item):
     return item['want'] == 'none' and item['got'] != 'none' and not item.get('friendly')
 
@@ -292,6 +306,7 @@ def main():
     p.add_argument('--only', default='')
     p.add_argument('--mail', help='a folder of mailboxes with FROZEN beside it')
     p.add_argument('--notes', action='store_true', help='with the flag review_notes on')
+    p.add_argument('--direct', action='store_true', help='our one-shot calls as on the ChatGPT sign-in')
     p.add_argument('--think', default='', help='a model that thinks, at this level')
     p.add_argument('--tag', default='', help='the name of its calls in the relay\'s log, instead of the arm')
     p.add_argument('--reserve', type=float, default=0, help='what must be left under the relay\'s stop to begin a review')
@@ -311,6 +326,8 @@ def main():
         thinks(work / '.openclaw/openclaw.json', a.think)
         from machine.engine import route
         route.Route.checked = lambda way: True  # in this program only: the relay's address is none the engine knows
+    if a.direct:
+        direct(a)
     service = run.Service()
     (work / 'data/config.json').write_text(json.dumps({'port': service.port, 'credentials': {'api-token': str(work / 'data/api-token')}, 'app_dir': str(run.ROOT)}))
     A = rb.load_app()

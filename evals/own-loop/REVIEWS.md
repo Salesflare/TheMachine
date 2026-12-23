@@ -308,6 +308,18 @@ Most reviews are one or more calls with everything in the prompt, no lookups. Tw
 - **The hand-over: passed** after the repeat. All 32 of ours went from one-shot to a review with lookups in the same run and ended ok; the to-do of the long mail was right in 31 of 32, as OpenClaw's. One message
   forgotten in all 32. Missed and wrong over both runs: 23 and 22, OpenClaw's 24 and 34. Input tokens 15.4M against 22.8M; 52 against 62 seconds.
 
+## One-shot reviews as they go over the ChatGPT sign-in, fixed on 2026-12-23 before the first run
+
+With The Machine's own ChatGPT sign-in and the yes for background work, the app asks OpenAI itself for a one-shot review (`machine/chatgpt_plan.py`). No round above covers that request.
+
+- **Step 1, through Azure:** the app's own code for that route, its request sent to the relay instead of OpenAI (`--direct`), against OpenClaw's one-shot call. GPT-6.2 Sol at low, the 16 mailboxes of the
+  one-shot round, two reviews of each a side: 64. A stop at 2.50 dollars.
+- **Step 2, over a real ChatGPT plan,** with the plan owner's yes and made-up mailboxes only: the same calls, and reviews with lookups by our engine, through a relay that holds the sign-in and stops
+  at 75% of the week, 90% of any other limit or the first 429. Its size is set after step 1, before its first run.
+- **Nothing different in kind** when: every review of ours ends ok; no message is left but those the app holds back after a refused to-do; missed, wrong and needless are each at most 8 more than
+  OpenClaw's, of 320 items; no more input tokens (up to 2% is chance) and no slower. Anything else is named and looked into before a switch.
+- **Not like for like:** OpenClaw's calls go to a plain address here, not over its own ChatGPT route.
+
 ## The owner's notes next to the messages (flag `review_notes`), fixed on 2026-12-23 before its first run
 
 Neither engine ever opened a note by itself. With the flag the app finds the few lines that look related, by words, and gives them with the messages (`machine/app/review_notes.py`).
