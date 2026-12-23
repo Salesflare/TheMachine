@@ -27,7 +27,7 @@ from machine import chatgpt_plan, openclaw_cli, openclaw_off, openclaw_switch, s
 from machine.app import card_chat, preparation, start_message, talk  # noqa: E402
 from machine.credentials import own_chatgpt  # noqa: E402
 from machine.engine import account, host, kinds, release, runner  # noqa: E402
-from machine.engine.tools import owner_settings  # noqa: E402
+from machine.engine.tools import browser_start, owner_settings  # noqa: E402
 from machine.main import Store  # noqa: E402
 from machine.search import recall_index  # noqa: E402
 
@@ -129,6 +129,18 @@ class Needs(Here):
         self.jobs(('a', 'every morning', 1), ('b', '', 1))
         self.one('jobs of your own: A job.')
 
+    def test_a_browser_we_can_start_ourselves(self):
+        self.settings['browser'] = {}
+        self.write_settings()
+        with mock.patch.object(browser_start, 'can', return_value=True):
+            self.assertEqual(openclaw_switch.needs(self.config), [])
+            self.assertIn('starts the browser', ' '.join(openclaw_switch.needs(self.config, lean=True)))  # that Gateway could start it too
+            self.config['accounts'] = [{'id': 'l', 'service': 'linkedin', 'browser_profile': 'second'}]
+            self.one('LinkedIn is read in')  # a profile of its own, which only OpenClaw starts
+        with mock.patch.object(browser_start, 'can', return_value=False):
+            self.config['accounts'] = []
+            self.one('starts the browser')
+
     def test_what_cannot_be_read_counts(self):
         path = Path(self.config['openclaw_state'])
         path.parent.mkdir()
@@ -148,6 +160,7 @@ class Needs(Here):
         self.config['accounts'] = [{'service': 'android', 'transport': 'app'}, {'service': 'linkedin'}]
         self.assertEqual(openclaw_switch.needs(self.config), [])  # the browser has an address of its own here
         self.settings['browser'] = {}
+        self.can = self.enterContext(mock.patch.object(browser_start, 'can', return_value=False))  # no Chrome that we could start
         self.write_settings()
         self.one('that LinkedIn is read in')
         self.config['accounts'] = []
@@ -319,6 +332,30 @@ class Switch(Here):
                 mock.patch.object(openclaw_switch.service, 'start', lambda run: self.ran.append('start')):
             self.back()
         self.assertEqual(self.ran, ['stop', ('enable', UNIT), ('start', UNIT), 'start', ('app', None)])
+
+    def own_browser(self):
+        """A computer of the owner's own, where OpenClaw starts the browser."""
+        self.settings['browser'] = {}
+        self.write_settings()
+        self.enterContext(mock.patch.object(browser_start, 'can', return_value=True))
+        self.enterContext(mock.patch.object(openclaw_switch.service, 'stop', lambda run: self.ran.append('stop')))
+        self.enterContext(mock.patch.object(openclaw_switch.service, 'start', lambda run: self.ran.append('start')))
+
+    def test_our_browser_closes_before_the_gateway_starts(self):
+        self.own_browser()
+        self.off()
+        self.ran.clear()
+        with mock.patch.object(browser_start, 'let_go', side_effect=lambda where: self.ran.append('closed') or True):
+            self.back()
+        self.assertEqual(self.ran, ['stop', 'closed', ('enable', UNIT), ('start', UNIT), 'start', ('app', None)])
+
+    def test_a_browser_that_does_not_close_keeps_openclaw_off(self):
+        self.own_browser()
+        self.off()
+        self.ran.clear()
+        with mock.patch.object(browser_start, 'let_go', return_value=False):
+            self.refused(self.back, 'didn’t close')
+        self.assertEqual((self.ran, self.flag(), self.gateway), (['stop', 'start'], True, 'inactive'))
 
     def openclaw(self):
         return Path(self.config['openclaw_config'])

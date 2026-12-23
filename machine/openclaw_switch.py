@@ -52,7 +52,7 @@ class Refused(Exception):
 
 def needs(config, now=None, lean=False):
     """Why OpenClaw can't be off (or `lean`) here: sentences for the owner; [] when nothing needs it."""
-    return [*engine(config, lean), *own_use(config), *seen(config, lambda db: [*talk(config, db, now or timeutil.clock()), *running(db)])]
+    return [*engine(config, lean), *own_use(config, lean), *seen(config, lambda db: [*talk(config, db, now or timeutil.clock()), *running(db)])]
 
 
 def seen(config, look):
@@ -117,7 +117,7 @@ def rows(config, sql):
         return []
 
 
-def own_use(config):
+def own_use(config, lean=False):
     """What the owner uses OpenClaw for themselves, and what comes in through it."""
     out, state = [], openclaw_gateway.state_dir(config)
     jobs, _ = openclaw_records.read_state(config)
@@ -152,7 +152,7 @@ def own_use(config):
     accounts = [a for a in config.get('accounts') or () if isinstance(a, dict)]
     if any(a.get('service') == 'android' and a.get('node_id') for a in accounts):
         out.append('Your Android phone sends its notifications through OpenClaw. The Machine’s own phone app can do that instead.')
-    if not browser_apart(config):
+    if not browser_apart(config) and (lean or not browser_ours(config, accounts)):
         readers = [shown for name, shown in (('linkedin', 'LinkedIn'), ('x', 'X')) if any(a.get('service') == name and not a.get('browser_cdp') for a in accounts)]
         out.append('OpenClaw starts the browser that to-dos and routines use here' + (', and that ' + ' and '.join(readers) + (' are' if readers[1:] else ' is') + ' read in' if readers else '') + '.')
     brain = config.get('gbrain')
@@ -206,6 +206,25 @@ def browser_apart(config):
         return browser_start.place(config).folder is None
     except (browser_start.Unsure, AttributeError, TypeError, ValueError):
         return False
+
+
+def browser_ours(config, accounts):
+    """Whether we can start that browser ourselves once OpenClaw is off, for runs and for the LinkedIn and X readers."""
+    from machine.engine.tools import browser_start
+    try:
+        return browser_start.can(browser_start.place(config)) and not any(
+            a.get('service') in ('linkedin', 'x') and not a.get('browser_cdp') and a.get('browser_profile') not in (None, '', browser_start.PROFILE) for a in accounts)
+    except (browser_start.Unsure, AttributeError, TypeError, ValueError):
+        return False
+
+
+def browser_closed(config):
+    """The browser we started closed, before OpenClaw may start it: one profile never has two programs."""
+    from machine.engine.tools import browser_start
+    try:
+        return browser_apart(config) or browser_start.let_go(browser_start.place(config))
+    except (browser_start.Unsure, AttributeError, TypeError, ValueError):  # not one that we could have started
+        return True
 
 
 def talk(config, db, now):
@@ -390,14 +409,16 @@ def back(path, run=onboarding.run, sleep=time.sleep, **wait):
     if not unit:
         raise Refused(['OpenClaw’s Gateway is not here any more. The Machine works on without it.'])
     slimmed = files(config)[1].exists()
-    if openclaw_off.lean(config) and (reasons := seen(config, running)):  # a run's model calls go through a lean one
+    if openclaw_off.on(config) and (reasons := seen(config, running)):  # its model calls go through a lean one, and its browser closes
         raise Refused(reasons)
     keep(path, to='back', unit=unit, enabled=enabled)
-    ours = openclaw_off.on(config) and own_bot(config)
-    if ours:  # the bot has one reader at a time: the app starts again as one that waits for the Gateway
+    ours = openclaw_off.on(config) and (own_bot(config) or not browser_apart(config))
+    if ours:  # the bot has one reader and the browser one owner at a time: the app starts again as one that waits for the Gateway
         service.stop(run=run)
-    whole(config)
     try:
+        if ours and not browser_closed(config):
+            raise Refused(['The assistant’s browser is still open and didn’t close, so OpenClaw was not started. Close that Chrome and try again.'])
+        whole(config)
         begin(config, run, unit, enabled, slimmed, sleep=sleep, **wait)
     finally:
         if ours:

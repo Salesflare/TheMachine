@@ -179,7 +179,7 @@ class Browser:
         if self.chrome is None or self.chrome.over:
             old, last = self.chrome, self.tab
             self.place = self.place or browser_start.place(self.config)
-            self.started = browser_start.ready(self.place) or self.started
+            self.started = browser_start.ready(self.place, config=self.config) or self.started
             self.chrome, self.tab = browser_chrome.Chrome(self.place.base, self.stopped, refused=lambda url: browser_start.refused(self.place, url, self.commands), free=self.free), None
             self.saves()
             if old:  # the connection was lost: on in the same tabs, under the same names
@@ -587,10 +587,7 @@ class Browser:
 
     def others(self):
         """Whether a Chrome we started still has pages open: another run's, or the owner's."""
-        try:
-            return any(url not in ('about:blank', 'chrome://newtab/') for _, url in browser_start.browser_cdp.pages(self.place.base, timeout=5))
-        except browser_start.browser_cdp.CdpError:
-            return True
+        return browser_start.busy(self.place)
 
 
 # --- one of machine/engine/tools' modules -------------------------------------------------------------------------------
