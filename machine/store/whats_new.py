@@ -41,6 +41,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'ask-by-role', 'date': '2026-12-23', 'weight': 2, 'title': 'Ask about “my accountant”',
+     'text': 'Ask Search “what did my accountant ask for?”. It knows who that is from What they are to you on their page, in any language.',
+     'action': {'label': 'Open Search', 'run': 'search'}, 'art': 'askrole'},
     {'id': 'days-ahead', 'date': '2026-12-23', 'weight': 2, 'service': 'calendar', 'title': 'Drafts that know your calendar',
      'text': 'When a message asks about Friday at 11 or next week, I look at your calendar before I start writing. So I say yes to a taken time far less often.',
      'art': 'meeting'},

@@ -312,6 +312,8 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     order; `tests/graph_equality.py` checks a store's Graph equals a build from scratch after each kind of change.
   - `machine/app/search_ask.py` (`SearchAskApp`): Ask from search: the messages a question in Search finds in the area
     in view and the one-shot turn that answers it (`search_ask.py` has the prompt and the answer).
+  - `machine/graph/labels.py`: people and organizations by what they are to the owner ("my accountant", "our bank"): the
+    labels Ask's first turn picks from by meaning, and the hint the lookups by name give when no one has that name.
   - `machine/app/ask_connections.py`: a question about the owner's own mailbox or chat account: the list the first turn
     picks from, the check of what it picks, and what the Machine knows of it (how it is doing in Connections' own words,
     up to when it was read, or not connected).
