@@ -138,7 +138,8 @@ def backend(title, language, now, zone):
         '- Snooze: "in an hour" is snooze_minutes, "at nine" or "Friday at two" is snooze_until, "tomorrow morning" is tomorrow. Say when it comes back.',
         '- What todo_details gives is how things are. sent: it went out, so say to whom and when, before anything else. steps or drafts: what is ready.',
         '- Offer only what a yes can do: a draft, or a step with by_voice true. For one with by_voice false, or with screen, your first sentence about the to-do says '
-        'why and that the button is on the screen. Never offer something and then say it can’t be done.',
+        'why, and that its button is on the screen when on_screen is true, else in the to-do. Never offer something and then say it can’t be done.',
+        '- Opening a to-do: one sentence with what it is and what it needs from them, in plain words, from about and the messages. Never its state.',
         '- When a tool says no, tell them what is true, from what it returned, and what they can do next. Never only that you can’t help.',
         '',
         'Drafts and sending:',
@@ -185,10 +186,13 @@ def readout(asked, language):
         if not draft.get('text'):
             continue
         who = {k: draft[k] for k in ('to', 'cc', 'bcc', 'how', 'subject', 'files') if draft.get(k)}
-        *before, head = ['Say in %s, in one short sentence, who this goes to and its subject, with every name and file in this: %s' % (lang, re.sub(r'</?say>', '', part))
-                         for part in pieces(json.dumps(who, ensure_ascii=False))]
         first, *rest = pieces(draft['text'])
         read = 'exactly, all of it, without an introduction or explanation: '
+        if not who:   # a last step: only what it does
+            out += ['Read this text ' + read + mark(first), *('Go on reading, ' + read + mark(part) for part in rest)]
+            continue
+        *before, head = ['Say in %s, in one short sentence, who this goes to and its subject, with every name and file in this: %s' % (lang, re.sub(r'</?say>', '', part))
+                         for part in pieces(json.dumps(who, ensure_ascii=False))]
         together = head + '. Then go straight on and read its text ' + read + mark(first)
         out += [*before, *([together] if len(together.encode()) <= 1600 else [head, 'Now read its text ' + read + mark(first)]),
                 *('Go on reading, ' + read + mark(part) for part in rest)]
@@ -211,7 +215,7 @@ def handed(asked, language):
         return {'readout': readout(asked, language), 'note': READ_NOTE}
     if not asked.get('question'):
         return asked
-    keep = {k: asked[k] for k in ('question', 'revision', 'seen', 'skipped') if k in asked}
+    keep = {k: asked[k] for k in ('question', 'revision', 'seen', 'skipped', 'does') if k in asked}
     return {**keep, 'readout': readout(asked, language), 'note': HANDED_NOTE}
 
 

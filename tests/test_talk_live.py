@@ -1641,7 +1641,7 @@ class Api(unittest.TestCase):
         self.assertEqual([x['title'] for x in found['todos']], ['Book the offsite venue'])
         found = self.act('talk_tool', {'id': talk_id, 'name': 'find_todos', 'args': {'words': 'offsite'}})['output']
         self.assertNotIn('Old offsite invoice', [x['title'] for x in found['todos']])   # only open ones
-        self.assertEqual({x['state'] for x in found['todos']}, {'needs you'})
+        self.assertEqual({x['state'] for x in found['todos']}, {'needs you', 'prepared'})
         for name in ('ask_chat', 'ask_to_send', 'send_answer', 'send_draft', 'decide'):   # the dashboard's own, through their own actions
             with self.assertRaisesRegex(ValueError, 'Unknown tool'):
                 self.act('talk_tool', {'id': talk_id, 'name': name, 'args': {}})

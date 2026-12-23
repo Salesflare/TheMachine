@@ -415,7 +415,7 @@ SAY = {
     'queued_all': 'Approved, not sent yet: they go out in {n} seconds. Say only: "Sending in {n} seconds. Say undo to stop it."',
     'queued_do': 'Approved, not done yet: it happens in {n} seconds. Say only: "Doing it in {n} seconds. Say undo to stop it."',
     'started': 'Approved, and The Machine is doing it now. Say so in a few words. You hear how it went; never say it is done before that.',
-    'failed': 'It didn’t happen: {why} Say what didn’t happen and why, and that its button is on the screen.',
+    'failed': 'It didn’t happen: {why} Say what didn’t happen and why, and that its button is on the to-do.',
     'no': 'Nothing was sent or changed. Say so, and ask what they’d like instead.',
     'unclear': ('That wasn’t a clear yes, so nothing was sent. Don’t read the draft again: ask the same question once more, '
                 'short, like "Say yes to send it to {name}.", then call send_answer after their answer.'),
@@ -943,10 +943,10 @@ SCREEN_PARTS = {'subs': 'Keep or Cancel for each subscription', 'facebook_birthd
                 'secondhand': 'opening the listings on their sites', 'reorder': 'reordering at the store',
                 'proposed_skill': 'creating the skill'}
 STEPS_NOTE = ('What is ready here. by_voice true: offer it, and a clear yes does it (ask_to_send, with draft for one of several or all for '
-              'all of them). by_voice false: say why_not in your first sentence and that its button is on Talk’s card; never offer it.')
+              'all of them). by_voice false: say why_not in your first sentence, and never offer it.')
 WENT_NOTE = 'These went out already: say so, to whom and when, before anything else about this to-do. Never call them ready.'
-SCREEN_NOTE = ('Its next step needs the screen: {what}. Say so in your first sentence about this to-do; its button is on Talk’s '
-               'card. Never offer that step as something you can do. '
+SCREEN_NOTE = ('Its next step needs the screen: {what}. Say so in your first sentence about this to-do. '
+               'Never offer that step as something you can do. '
                'Mark done, snooze and not needed still work by voice when they ask.')
 
 
