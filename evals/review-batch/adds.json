@@ -1,0 +1,14 @@
+{
+  "m1/I1": true,
+  "m1/I2": true,
+  "m2/I1": true,
+  "m2/I2": true,
+  "m3/I1": true,
+  "m3/I2": false,
+  "m4/I1": true,
+  "m4/I2": true,
+  "m5/I1": true,
+  "m5/I2": true,
+  "m6/I1": true,
+  "m6/I2": true
+}

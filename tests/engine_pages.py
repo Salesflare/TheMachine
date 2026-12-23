@@ -46,6 +46,10 @@ PAGES = {
     '/modal': page('Modal', f'<h1>Behind</h1><button onclick="say(\'behind\')">Behind button</button><dialog id="q"><h2>Really?</h2><button onclick="q.close();say(\'yes\')">Yes</button></dialog>{SAID}', 'q.showModal();'),
     '/banner': page('Banner', f'''<h1>Shop</h1><button style="position:absolute;top:120px;left:20px" onclick="say('bought')">Buy</button>
       <div id="c" style="position:fixed;inset:0;background:#0008"><p>We use cookies</p><button onclick="c.remove()">Accept cookies</button></div><div style="height:200px"></div>{SAID}'''),
+    '/broken': page('Broken', '<h1>Broken</h1><canvas id="c" width="300" height="100" onclick="say(`drawn ${event.offsetX},${event.offsetY}`)"></canvas><p id="how"></p>' + SAID + '''<div style="height:2500px"></div><p>The end</p>
+      <script>console.log('ready', 42); console.error('no such list'); fetch('/gone');
+      how.textContent = [matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', Intl.DateTimeFormat().resolvedOptions().timeZone].join(' ');
+      setTimeout(() => { throw new Error('it fell over') })</script>'''),
     '/tabs': page('Tabs', '<h1>Tabs</h1><a href="/next" target="_blank">In a new tab</a> <button onclick="window.open(\'/plain\')">Pop up</button>'),
     '/files': page('Files', f'<h1>Files</h1><a href="/report.csv" download>Get the report</a><button type="button" onclick="f.click()">Add a file</button><input id="f" type="file" style="display:none" onchange="say(\'got \' + this.files[0].name)">{SAID}'),
     '/moving': page('Moving', f'''<h1>Moving</h1><div style="position:relative;height:120px"><button id="b" style="position:absolute;left:0" onclick="say('caught')">Catch me</button></div>
@@ -68,6 +72,10 @@ PAGES = {
                   "let on = false; s.onmousedown = () => { on = true; }; document.onmouseup = e => { if (on) say(e.target.id === 'e' ? 'dropped' : 'missed'); on = false; };"),
     '/big': page('Big', '<h1>Big</h1>' + ''.join(f'<h3>Part {i}</h3><p>Words of part {i} that go on for a while, as an article does, with little to click.</p>' for i in range(400)) + '<p>The needle costs 12 euro.</p>'),
 }
+
+
+PAPER = ('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n'
+         '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n')
 
 
 class Site(http.server.BaseHTTPRequestHandler):
@@ -96,6 +104,8 @@ class Site(http.server.BaseHTTPRequestHandler):
             kind, text = 'text/plain', 'Ghent,Genk,Geel'
         elif path.path == '/report.csv':
             kind, text, extra = 'text/csv', 'a,b\n1,2\n', (('Content-Disposition', 'attachment; filename="report.csv"'),)
+        elif path.path == '/paper.pdf':  # shown in the tab itself
+            kind, text = 'application/pdf', PAPER
         elif path.path == '/slow':
             time.sleep(1.5)
             text = PAGES['/next']

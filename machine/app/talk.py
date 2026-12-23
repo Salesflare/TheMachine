@@ -9,6 +9,7 @@ import sqlite3
 import subprocess
 import time
 import uuid
+from types import SimpleNamespace
 
 import ai_access
 import doc_writes
@@ -24,7 +25,7 @@ from machine.app.talk_steps import TalkSteps
 from machine.cards import source_kind_shown, todo_state
 from machine.chat import chat_name, chat_person
 from machine.config import LOG, ROOT
-from machine import gpt_live
+from machine import gpt_live, openclaw_off
 from machine.delivery.push import talk_about, TALK_KINDS
 from machine.model_usage import node_bin, node_env
 from machine.store.cards import source_text
@@ -823,7 +824,14 @@ class TalkApp(TalkSteps):
 
     def memory_search(self, request):
         """OpenClaw's memory search, for knowledge.recall (memory-recall-run.mjs): one Gateway call with a short
-        timeout. None when Node or the Gateway is away or slow."""
+        timeout. None when Node or the Gateway is away or slow. With OpenClaw off: our own search, over the same notes and
+        conversations."""
+        if openclaw_off.on(self.config):
+            from machine.engine.tools import memory  # only here: an app with OpenClaw loads none of it
+            run = SimpleNamespace(config=self.config, connect=self.store.connect)
+            found = memory.found(run, memory.workspace_of(self.config), {'query': request['query'], 'maxResults': request['max_results']})
+            return {'results': [{'source': r['source'], 'text': r['snippet'], 'at': dt.datetime.fromisoformat(r['at']).timestamp() * 1000 if r.get('at') else None,
+                                 'origin': {'the owner': 'owner', 'The Machine': 'agent'}.get(r.get('said_by'))} for r in found['results']]}
         try:
             result = subprocess.run([node_bin(self.config), str(ROOT / 'helpers' / 'memory-recall-run.mjs')], env=node_env(self.config),
                                     input=json.dumps(request), capture_output=True, text=True, timeout=knowledge.RECALL_SECONDS)

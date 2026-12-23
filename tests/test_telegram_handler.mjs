@@ -23,6 +23,7 @@ source=source.replace("import { sendChangePrompt } from './change-prompt.ts';",'
 source=source.replace("import { registerAndroidFeed } from './android-feed.ts';",'const registerAndroidFeed=()=>{};');
 source=source.replace("import { registerHeartbeatFailureGate } from './heartbeat-failure-gate.ts';",'const registerHeartbeatFailureGate=()=>{};');
 source=source.replace("import { registerGatewayReplyLink } from './gateway-reply-link.ts';",'const registerGatewayReplyLink=()=>{};');
+source=source.replace("import { registerModelRoute } from './route/model-route.ts';",'const registerModelRoute=()=>{};');
 source=source.replace("import { registerWebSearch } from './web-search.ts';",'const registerWebSearch=()=>{};');
 source=source.replace("import { registerFastBrowser } from './fast-browser.ts';",'const registerFastBrowser=()=>{};');
 source=source.replace("import { registerPurpose } from './purpose.ts';",`import { registerPurpose } from ${JSON.stringify(new URL('../openclaw-plugin/purpose.ts',import.meta.url).pathname)};`);

@@ -2,6 +2,7 @@
 by the small program beside the app. Exit codes, long output, limits, a stop, a run that ends, an app that dies."""
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -15,7 +16,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 from machine.engine import kinds, tools  # noqa: E402
-from machine.engine.tools import commands  # noqa: E402
+from machine.engine.tools import commands, mcp_client, web  # noqa: E402
 from test_engine_gate import Case, run_of  # noqa: E402
 
 
@@ -377,6 +378,14 @@ class InAUnit(Held, Case):
         self.started(run, f'sleep 61 #{mark}')
         shown = subprocess.run(['systemctl', '--user', 'show', self.going(run)[0].unit], capture_output=True, text=True, timeout=30).stdout
         self.assertNotIn(mark, shown)
+
+
+class LongWaits(unittest.TestCase):
+    def test_a_tool_answers_well_before_the_engine_gives_up_on_the_app(self):
+        """A command that ran for two minutes ended its whole run: both waits were 120 s."""
+        silent = int(re.search(r'const SILENT: Duration = Duration::from_secs\((\d+)\)', (Path(__file__).parents[1] / 'engine/src/run.rs').read_text())[1])
+        for waits in (commands.WAIT + max(commands.LINGERS), commands.QUICK + max(commands.LINGERS), mcp_client.LONGEST, web.LONGEST):
+            self.assertLessEqual(waits, silent - 15)
 
 
 if __name__ == '__main__':

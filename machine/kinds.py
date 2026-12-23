@@ -189,6 +189,7 @@ TEXT_ONLY = tuple(k for k, s in SENDS.items() if s['text_only'])  # a message wi
 TO_PERSON = tuple(k for k, s in SENDS.items() if s['to_person'])  # it reaches a person, not a doc's comments
 SEND_NOW = tuple(k for k, s in SENDS.items() if s['send_now'])  # a connected AI may send it at the owner's word
 SEND_LATER = tuple(k for k, s in SENDS.items() if s['send_later'])  # the owner can pick when it goes
+IN_TELEGRAM = ('email', 'linkedin', 'slack', 'x', 'whatsapp')  # its draft shows whole in the owner's bot, with Send; the others open the dashboard
 
 
 # What the page gets of each event kind's row (dashboard_parts.kinds_json): only what its scripts read

@@ -11,12 +11,13 @@ import threading
 import time
 from pathlib import Path
 
+import model_fallback
 from machine.runs import run_record
 import timeutil
-from machine import feature_flags
+from machine import feature_flags, openclaw_off
 from machine.engine import checks, claude_program, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
-from machine.engine.route import after, more_there, reads_pictures, route
+from machine.engine.route import after, more_there, next_way, reads_pictures, route
 from machine.engine.tools import commands, documents, hand_over, owner_settings, policy, skill_list
 from machine.store import model_use, runtime_items
 
@@ -25,7 +26,6 @@ FLAG = 'own_loop'
 OWNER_LIMIT = 40_000  # characters of USER.md, as the plugin gives (review-recovery.ts USER_MD_LIMIT)
 ROOT = Path(__file__).resolve().parents[2]
 GO_ON = '(The Machine started again in the middle of this. Go on from the last step above; what is done there is done.)'
-PICTURES = True  # a start with pictures runs here (machine/openclaw_switch.py asks before OpenClaw goes off)
 TOO_BIG = '(Too big to be shown to you: {}. Say so where it matters; don\'t guess what is in it.)'
 PICTURES_AGAIN = '\n(The pictures that came with the start are with this message again.)'
 # How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
@@ -68,6 +68,7 @@ class Run:
         self.work = WORK.get(kind.name)
         self.switched = None  # what the owner switched off in OpenClaw (tools/owner_settings.py), as it was at the start
         self.handed = False  # its to-do goes on in OpenClaw
+        self.lifts = None  # when the usage limit it ran into is over, as its provider said
         self.told_open = 0  # how often it stopped too early and heard what is still open
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.read, self.checked, self.held = [], False, None  # for checks.py: what it was given and read, and a save held back once
@@ -81,6 +82,8 @@ class Run:
         return self.ways[-1] if self.ways else None
 
     def end(self, said):
+        if said.get('error') == 'usage_limited' and self.lifts:
+            said = {**said, 'retry_at': self.lifts}  # as OpenClaw's runs say it: the app waits until then (model_pacing.note_usage_limit)
         self.done = self.done or said
         self.over.set()
 
@@ -97,16 +100,19 @@ class Runner:
 
     def __init__(self, app, engine=None, now=timeutil.clock, claude=None):
         self.app, self.now, self.lock, self.runs = app, now, threading.Lock(), {}
+        self.elsewhere = {}  # the starts OpenClaw was given (machine/app/preparation.py)
         self.engine, self.claude = engine or host.of(app.config), claude or claude_program.of(app.config)
 
     def takes(self, request):
         """Whether this request is ours: a to-do's start while the flag is on, and whatever is about a run we started."""
         if request.get('action') != 'start':
             return request.get('job_id') in self.runs or self.ran(request.get('job_id'))
+        if request.get('job_id') in self.elsewhere and not openclaw_off.on(self.app.config):
+            return False
         kind = kinds.of(request.get('kind'))
         if not feature_flags.on(self.app.config, FLAG) or kind is None or (way := self.route(request)) is None:
             return False
-        if request.get('attachments') and not (reads_pictures(self.app.config, way) and all(map(documents.fits, request['attachments']))):
+        if request.get('attachments') and not openclaw_off.on(self.app.config) and not (reads_pictures(self.app.config, way) and all(map(documents.fits, request['attachments']))):
             return False
         if not kinds.on(self.app.config, kind.name) or kind.name == 'review' and not self.reviews(request):
             return False
@@ -115,13 +121,20 @@ class Runner:
         kept = owner_settings.of(self.app.config, way, kind.skills).keeps(kind.tools)
         if kept:
             LOG.info('run stays with OpenClaw settings=%s', ', '.join(kept))
-        return not kept and not self.better_there(request)
+        return not kept and not self.limited(request, way) and not self.better_there(request)
+
+    def limited(self, request, way):
+        """Whether its model's usage limit is reached while a fallback that runs only in OpenClaw carries the work: there from
+        the start, where one here would be refused and wait for the reset."""
+        over = getattr(self.app, 'limit_fallback', lambda: None)()
+        return bool(over) and not openclaw_off.on(self.app.config) and way.provider == model_fallback.configured(self.app.config)[0].partition('/')[0] \
+            and next_way(self.app.config, over, self.background(request)) is None
 
     def better_there(self, request):
         """Whether this goes on in a session that was handed to OpenClaw (tools/hand_over.py), or whose last run here ended because its
         model gave no answer, while OpenClaw has a fallback for it that doesn't run here: the same start would end the same way."""
         session = request.get('session_job_id')
-        if not session or session == request.get('job_id'):
+        if not session or session == request.get('job_id') or openclaw_off.on(self.app.config):
             return False
         with self.app.store.connect() as db:
             ended = runtime_items.last_error(db, session)
@@ -134,6 +147,8 @@ class Runner:
         review of ours that failed, so one that can't go well here never keeps the owner's signals waiting."""
         if self.gbrain():
             return False
+        if openclaw_off.on(self.app.config):  # there is no other: tried again here
+            return True
         with self.app.store.connect() as db:
             last = db.execute('SELECT run_id,status FROM review_runs WHERE finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 1').fetchone()
             return not last or last[1] == 'ok' or not runtime_items.known(db, last[0])
@@ -352,6 +367,8 @@ class Runner:
     @staticmethod
     def hear(run, said):
         """On the one reader of all runs, so nothing here waits: not for the disk, not for a tool."""
+        if said['type'] == 'route' and said['error'] == 'usage_limited' and said.get('wait'):
+            run.lifts = run.lifts or int(time.time()) + said['wait']  # of more than one: its own model's
         if said['type'] == 'done' and said['status'] == 'lost' and not run.stopped and not run.resumed:
             run.broke = True  # the engine ended: follow() goes on with it
         elif said['type'] == 'done' and said['status'] != 'ok' and (run.stopped or not run.held):
@@ -448,6 +465,7 @@ class Runner:
             said = CUT_OFF  # OpenClaw never starts beside a command of ours: the owner looks first
         with self.app.store.connect() as db:
             runtime_items.mark(db, run.job, status=said['status'], error=said.get('error'))
+        LOG.info('engine run ended kind=%s status=%s error=%s', run.kind.name, said['status'], said.get('error'))
         run.attached = ()  # a run that is over stays in the list; its pictures needn't
         run.end(said)
         self.said(run, said)
@@ -516,7 +534,15 @@ class Runner:
         if status == 'aborted' and run.kind.name != 'preparation':
             status = 'timed_out'  # as helpers/preparation-run.mjs: a review is stopped for its time only, and its tries count that
         failed = {'timed_out': 'runtime_timeout', 'aborted': 'runtime_aborted', 'lost': 'runtime_lost', 'error': run.done.get('error') or 'runtime_error'}.get(status)
-        return {'run_id': job, 'status': status, **({'error': failed, 'error_phase': 'model' if status == 'error' else 'runtime'} if failed else {})}
+        return {'run_id': job, 'status': status, **({'error': failed, 'error_phase': 'model' if status == 'error' else 'runtime'} if failed else {}),
+                # as OpenClaw's receipt: the owner's sign-in or the AI service, not a bug and none of the to-do's own tries
+                **({'reason': failed} if failed in ('auth_failed', 'provider_error') else {}), **({'retry_at': run.done['retry_at']} if run.done.get('retry_at') else {}),
+                **({'fallback_left': True} if failed == 'usage_limited' and more_there(self.app.config, run.background) else {})}
+
+    def halt(self, job):
+        """The owner's Stop, at once: its steps do nothing more from here on. stop() then ends it."""
+        if run := self.runs.get(job):
+            run.stopped = True
 
     def stop(self, request):
         run = self.runs.get(request['job_id'])

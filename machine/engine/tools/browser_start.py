@@ -2,8 +2,9 @@
 OpenClaw has. Its settings are read from OpenClaw's config, never written.
 
 The signed-in profile is what must not be harmed here. A running browser is always joined. Where OpenClaw is installed, only
-OpenClaw starts it. We start Chrome ourselves only without OpenClaw, on a computer of the owner's own, and only when the
-profile's own lock says nobody has it. In doubt nothing is started (Unsure). Lock files are never touched."""
+OpenClaw starts it, unless it is off on purpose (machine/openclaw_off.py) and its Gateway stopped. We start Chrome ourselves only
+without OpenClaw, on a computer of the owner's own, and only when the profile's own lock says nobody has it. In doubt nothing is
+started (Unsure). Lock files are never touched."""
 from __future__ import annotations
 
 import contextlib
@@ -17,9 +18,10 @@ import time
 import urllib.parse
 from pathlib import Path
 
+import agent_jobs
 import portable
 from browser_login import browser_cdp
-from machine import openclaw_cli
+from machine import openclaw_cli, openclaw_gateway, openclaw_off
 from machine.credentials import openclaw_side
 from machine.browser_control import private_host
 
@@ -30,6 +32,7 @@ UP = 20          # seconds for Chrome to answer
 FLAGS = ('--no-first-run', '--no-default-browser-check', '--disable-sync', '--disable-background-networking', '--disable-component-update',
          '--disable-features=Translate,MediaRouter', '--disable-session-crashed-bubble', '--hide-crash-restore-bubble', '--password-store=basic')  # as OpenClaw's
 CHROMES = ('google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+SCREEN = ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'XDG_SESSION_TYPE')  # what a window needs, of the app's own environment
 LOOPBACK = ('127.0.0.1', 'localhost', '::1')
 
 
@@ -93,13 +96,18 @@ def held(folder):
     return True
 
 
-def ready(where, openclaw=None):
-    """Sees that the browser runs. True when we started it (then it is ours to close), else False."""
+def ready(where, openclaw=None, config=None):
+    """Sees that the browser runs. True when we started it and it is ours to close, else False."""
     if answers(where.base, 2 if where.folder else 30):  # a hosted Machine's starts at the first connection
         return False
     if where.folder is None:
         raise Unsure('The Machine’s browser does not answer.')
-    if openclaw or shutil.which('openclaw'):
+    if openclaw_off.on(config):
+        if not openclaw_gateway.gone(config):
+            raise Unsure('OpenClaw is off here, but its Gateway still runs, so it may start the browser itself.')
+        if where.attached:
+            raise Unsure('The owner starts this browser (attachOnly in OpenClaw’s settings).')
+    elif openclaw or shutil.which('openclaw'):
         try:
             openclaw_cli.run([openclaw or 'openclaw', 'browser', '--browser-profile', PROFILE, 'start'], capture_output=True, text=True, timeout=90)
         except (OSError, subprocess.SubprocessError):
@@ -115,15 +123,42 @@ def ready(where, openclaw=None):
         portable.lock(lock, blocking=False)
         if held(where.folder):
             raise Unsure('Another Chrome has the assistant’s browser profile, or that can’t be told.')
-        subprocess.Popen([chrome, f'--remote-debugging-port={urllib.parse.urlsplit(where.base).port}', f'--user-data-dir={where.folder}', *FLAGS,
-                          *(('--headless=new', '--disable-gpu') if where.headless else ()), 'about:blank'],
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **portable.new_group())
+        begin([chrome, f'--remote-debugging-port={urllib.parse.urlsplit(where.base).port}', f'--user-data-dir={where.folder}', *FLAGS,
+               *(('--headless=new', '--disable-gpu') if where.headless else ()), 'about:blank'])
         if wait(where.base):
-            return True
+            return not looked_at(where, config)
         raise Unsure('Chrome did not start in time.')
     if wait(where.base):  # another run of ours is starting it
         return False
     raise Unsure('Chrome did not start in time.')
+
+
+def looked_at(where, config):
+    """Whether the dashboard opens its own pages in this browser (`browser_cdp_url`: a sign-in, a to-do's page, a search). It starts none, so
+    this one stays open then, as OpenClaw leaves its own. `assistant openclaw back` closes it (let_go)."""
+    try:
+        given = urllib.parse.urlsplit(str((config or {}).get('browser_cdp_url') or ''))
+        return given.hostname in LOOPBACK and given.port == urllib.parse.urlsplit(where.base).port
+    except ValueError:  # a mistyped address shows nothing
+        return False
+
+
+def begin(line):
+    """Chrome started so that it doesn't end with us. Where the app is a systemd service, that takes a unit of its own: in the app's,
+    a restart kills Chrome before it has written its sign-ins, and its downloads land in a /tmp only the app sees."""
+    if not agent_jobs.can_detach():
+        subprocess.Popen(line, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **portable.new_group())
+        return
+    try:
+        started = subprocess.run(['systemd-run', '--user', '--quiet', '--collect', f'--unit=the-machine-browser-{os.urandom(4).hex()}.service',
+                                  '--description=The Machine: the assistant’s browser', '--service-type=exec', '--property=TimeoutStopSec=20',
+                                  '--property=StandardOutput=null', '--property=StandardError=null',
+                                  *(f'--setenv={name}={os.environ[name]}' for name in SCREEN if os.environ.get(name)), '--', *line],
+                                 stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        raise Unsure('Chrome did not start.') from None
+    if started.returncode:
+        raise Unsure('Chrome did not start.')
 
 
 def wait(base):
@@ -133,6 +168,32 @@ def wait(base):
             return True
         time.sleep(0.2)
     return False
+
+
+def busy(where, closed=()):
+    """Whether a page is open in it: another run's, or the owner's. True too when that can't be told. closed: tabs just closed,
+    which Chrome still lists for a moment."""
+    try:
+        return any(url not in ('about:blank', 'chrome://newtab/') for tab, url in browser_cdp.pages(where.base, timeout=5) if tab not in closed)
+    except browser_cdp.CdpError:
+        return True
+
+
+def can(where):
+    """Whether we could start it ourselves here, were OpenClaw off."""
+    return bool(where.folder and not where.attached and os.name == 'posix' and (where.chrome or any(map(shutil.which, CHROMES))))
+
+
+def let_go(where, within=UP):
+    """The assistant's browser closed before OpenClaw has it again: two programs must never want one profile. False: it still has it."""
+    if answers(where.base):
+        stop(where)
+    until = time.monotonic() + within
+    while held(where.folder):
+        if time.monotonic() >= until:
+            return False
+        time.sleep(0.2)
+    return True
 
 
 def stop(where):

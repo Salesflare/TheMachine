@@ -17,15 +17,17 @@ INSTEAD = {
     'preparation': {
         'apply_patch': 'edit', 'view_image': 'read', 'pdf': 'read', 'tool_describe': 'tool_search', 'dispatch_action': 'tool_call', 'wait': 'its scripts are commands here',
         'github_read': 'exec, with gh', 'github_search': 'exec, with gh', 'github_publish': 'exec, with gh', 'github_identity_status': 'exec, with gh',
+        'assistant_browser_step': 'browser, with all sure steps in one batch',
         'skills_search': 'its start lists the skills with their files', 'skills_read': 'read', 'skill_library': 'its start lists the skills with their files',
         'message': 'not given to a to-do there either (disableMessageTool)',
         **dict.fromkeys(('ask_user', 'canvas', 'dashboard', 'portal', 'presence', 'terminal', 'theme', 'screen', 'show_widget', 'progress_card', 'session_status', 'intent', 'node_inference',
                          'create_goal', 'get_goal', 'update_goal', 'suggest_task', 'dismiss_task'), WINDOW)},
     'review': dict.fromkeys(('file_fetch', 'dir_list', 'dir_fetch'), DEVICE),
     'profile': dict.fromkeys(('file_fetch', 'dir_list', 'dir_fetch'), DEVICE),
+    'skills': dict.fromkeys(('file_fetch', 'dir_list', 'dir_fetch'), DEVICE),
     'routine': {**dict.fromkeys(('file_fetch', 'dir_list', 'dir_fetch'), DEVICE), **dict.fromkeys(('bash', 'exec_command', 'local_shell', 'shell', 'shell_command'), 'other names of exec')}}
 # Not ours yet, and nothing hands it over: such a kind goes on for nobody while its line is here. Take it out with the branch that brings the tool
-MISSING = {'routine': {'browser'}}
+MISSING = {}
 # What a Gateway may offer that the one in our tests doesn't: these need a provider, a browser or a device
 ELSEWHERE = ('web_search', 'x_search', 'code_execution', 'image_generate', 'music_generate', 'video_generate', 'view_image', 'pdf', 'browser', 'assistant_browser_step', 'computer', 'cron')
 

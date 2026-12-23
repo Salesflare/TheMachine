@@ -52,7 +52,7 @@ SIGNIN_REASONS = {'auth_failed','auth_missing'}
 AUTO_RETRIES = 2
 AUTO_RETRY_BACKOFF = (60, 900)
 FAILED_BEFORE = ('ai_run_failed', 'ai_run_timed_out', 'run_ended_without_preparation', 'completion_unconfirmed', 'ai_run_interrupted',
-                 'prompt_too_long', 'invalid_attachments', 'invalid_request')
+                 'prompt_too_long', 'invalid_attachments', 'invalid_request', 'engine_cannot')
 MAX_SOURCE_EVENTS = 500  # a run with more inputs can't establish shareable skill provenance
 
 
