@@ -12,7 +12,7 @@ import uuid
 import bounces
 import chat_files
 import enrichment
-import experience
+from machine.runs import experience
 from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews
 from machine.projects import org_checks as project_org_checks

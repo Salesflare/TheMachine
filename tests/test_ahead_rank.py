@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from urllib.parse import urlsplit
 from unittest.mock import patch
 
-import run_record
+from machine.runs import run_record
 import timeutil
 from machine.store import ahead_rank
 from machine.web.handler import make_handler
@@ -203,7 +203,7 @@ class Ranked(Fake):
         self.assertIsNotNone(sid)
         calls = []
 
-        def answer(*_):
+        def answer(*_, **_kw):
             self.app.preparation_step(self.runner(calls))
             self.assertEqual(calls, [])
             self.assertEqual(self.prep(sid)[2], 'queued')

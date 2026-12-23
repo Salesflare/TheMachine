@@ -14,10 +14,10 @@ from machine.people import crm_import
 import enrichment
 from machine.fleet import learnings as fleet_learnings
 from machine.graph import core as graph
-import learning_loop
+from machine.learning import loop as learning_loop
 import locale_prefs
 from machine import mail_senders
-import memory_use
+from machine.learning import memory_use
 from machine import stamps
 from machine.store import action_outcomes
 from machine.store.graph_history import live
@@ -309,7 +309,7 @@ class ProfileStore:
             return team_learnings.evidence_page(evidence, page)
         if evidence.get('fleet_learn'):  # team learnings from team conversations (machine/fleet/learnings.py): one short page
             return fleet_learnings.page(evidence)
-        if evidence.get('tune'):  # a learning pass (learning_loop.py): one short page
+        if evidence.get('tune'):  # a learning pass (machine/learning/loop.py): one short page
             return learning_loop.page(evidence)
         if 'role_asks' in evidence:  # a roles run for who no review asked about: its prompt has it all, one page
             return {'page': 1, 'pages': 1, 'roles': evidence['role_asks']}
@@ -605,7 +605,7 @@ class ProfileStore:
         groups = {'Dismissed': ['rejected'], 'Done': ['completed'], 'Accepted or prepared': todo_states.TAKEN_ON,
                   'Snoozed (already in the owner\'s list)': ['snoozed'], 'Waiting for the owner\'s decision': ['pending'],
                   'Prepared ahead, waiting for the owner\'s approval': ['ahead']}
-        lines, shown = [], []  # shown: (line, its to-do), for the use log (memory_use.py)
+        lines, shown = [], []  # shown: (line, its to-do), for the use log (machine/learning/memory_use.py)
         for heading, statuses in groups.items():
             items = [r for r in rows if r['status'] in statuses]
             if items:

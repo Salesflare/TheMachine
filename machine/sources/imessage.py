@@ -557,10 +557,9 @@ def receipts(db, account_ids, guids):
     """{guid: state} for the owner's own messages kept here."""
     if not guids or not account_ids:
         return {}
-    marks = ','.join('?' * len(account_ids))
     out = {}
     for chunk in range(0, len(guids), 500):
         part = guids[chunk:chunk + 500]
-        out.update(db.execute(f"SELECT message_id,state FROM imessage_receipts WHERE account_id IN ({marks}) AND message_id IN ({','.join('?' * len(part))})",
-                              (*account_ids, *part)).fetchall())
+        out.update(db.execute("SELECT message_id,state FROM imessage_receipts WHERE account_id IN (SELECT value FROM json_each(?)) AND message_id IN (SELECT value FROM json_each(?))",
+                              (json.dumps(list(account_ids)), json.dumps(part))).fetchall())
     return out

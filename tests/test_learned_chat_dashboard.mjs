@@ -28,7 +28,7 @@ const items=()=>[
  {kind:'reply',text:'Yes, it went through: the confirmation page said so.',at:t0+2000},
  {kind:'learned',what:'draft',id:31,text:rule,state:removed.has(31)?'removed':'saved',at:t0+2000},
  {kind:'learned',what:'fact',id:40,text:'Sam Lee signs contracts for Contract Admin.',state:'saved',about:{id:'email:sam@example.com',name:'Sam Lee'},at:t0+2000},
- // A wrong thing fixed where it came from (corrections.py): what is right now, and where the wrong one came from.
+ // A wrong thing fixed where it came from (machine/learning/corrections.py): what is right now, and where the wrong one came from.
  {kind:'fixed',id:9,line:['{}’s role is {}','Sam Lee','Head of Sales'],from:'an old email signature',undone:fixedUndone,at:t0+2000},
  {kind:'learned',what:'fact',id:41,text:moved,...(movedUndone?{state:'saved'}:{state:'record',record:'wa:15550100',name:'Robin Vale',change:12}),at:t0+2000}];
 const posts=[];

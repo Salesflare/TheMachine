@@ -1,5 +1,5 @@
 """Small made-up Office files for tests and evals: a workbook, a deck and a Word file, built as their zip packages are,
-with only the parts a reader needs (attachment_passages.py)."""
+with only the parts a reader needs (machine/search/attachment_passages.py)."""
 import io
 import zipfile
 from xml.sax.saxutils import escape

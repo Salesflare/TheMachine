@@ -8,7 +8,7 @@ import json
 import threading
 from pathlib import Path
 
-import run_stamp
+from machine.runs import run_stamp
 from machine.engine.tools import policy
 
 NAME = policy.SIGNALS
@@ -17,7 +17,7 @@ READS = ('status', 'events', 'preparation_history', 'correction_sources', policy
 # Lookups that change nothing: those asked for in one answer run side by side (runner.py); anything else in its turn
 TOGETHER = frozenset((*READS, 'related', 'read_around', 'filter_messages'))
 HOST = ('full', '_folder', '_review_session', '_review_read', '_review_run', '_profile_session', '_skills_session', '_notes_session',
-        '_routine_session', '_owner_chat', '_prep_run', '_wait', '_held', '_session', '_run', '_released_ids')
+        '_routine_session', '_owner_chat', '_prep_run', '_wait', '_held', '_session', '_run', '_released_ids', '_context')
 STAMPED = ('suggest', 'remember_fact', 'promise', 'graph')
 # Actions of one kind of run only, and what another kind's call reads
 ONLY = {

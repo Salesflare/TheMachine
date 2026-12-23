@@ -76,8 +76,8 @@ from machine.shared_graph import core as shared_graph
 import agent_jobs
 import codex_signin
 import chat_model
-import activity
-import activity_log
+from machine.runs import activity
+from machine.runs import activity_log
 import error_feed
 import mimetypes
 import work_removal
@@ -94,10 +94,10 @@ import task_pages
 import help_topics
 import team_learnings
 import authorship
-import corrections
-import learning_loop
-import bring_in
-import missed_work
+from machine.learning import corrections
+from machine.learning import loop as learning_loop
+from machine.learning import bring_in
+from machine.learning import missed_work
 from machine.people import person_summary
 from machine.fleet import learnings as fleet_learnings
 import google_api
@@ -132,10 +132,10 @@ import dashboard_parts
 import ai_access
 from machine.app.agents import AgentsApp
 from machine.app.ai_access import AiApp
-from calendar_app import CALENDAR_BACK_DAYS, CalendarApp
+from machine.app.calendar import CALENDAR_BACK_DAYS, CalendarApp
 from machine.app.corrections import CorrectionsApp
 from machine.app.bring_in import BringInApp
-from missed_work_app import MissedWorkApp
+from machine.app.missed_work import MissedWorkApp
 from machine.app.gbrain import GBrainApp
 from machine.app.meet import MeetApp
 from machine.app.recurring import RecurringApp
@@ -147,7 +147,7 @@ from machine.app.birthdays import Birthdays  # noqa: F401  (composed in machine/
 from machine.app.birthdays_facebook import BirthdaysFacebook  # noqa: F401  (composed in machine/main.py)
 from machine.shared_graph.app import SharedGraphApp
 from machine.app.skills import SkillsApp
-from whatsapp_images_app import WhatsAppImagesApp
+from machine.app.whatsapp_images import WhatsAppImagesApp
 from machine.app.support import SupportApp
 from machine import names as display_names
 from machine.sources.rows import SKIPPED, Skips

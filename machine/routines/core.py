@@ -740,12 +740,11 @@ def report(db, run_id, text=None, nothing=False, why=None, stamp=None, used=None
 def rerule(db, origin, old, at, new, stamp, ids=None):
     """Routines from origin (a template) still on rule old at their time at, on or paused: rule new from now on. One the
     owner set another rhythm or time for keeps it."""
-    where = " WHERE origin=? AND state IN ('on','paused') AND rule=? AND at=?"
     args = (origin, json.dumps(old), at)
     if ids is None:
-        return [r[0] for r in db.execute('SELECT id FROM routines' + where, args)]
+        return [r[0] for r in db.execute("SELECT id FROM routines WHERE origin=? AND state IN ('on','paused') AND rule=? AND at=?", args)]
     for rid in ids:
-        db.execute('UPDATE routines SET rule=?,updated_at=?' + where + ' AND id=?',
+        db.execute("UPDATE routines SET rule=?,updated_at=? WHERE origin=? AND state IN ('on','paused') AND rule=? AND at=? AND id=?",
                    (json.dumps(new), stamp, *args, rid))
 
 
