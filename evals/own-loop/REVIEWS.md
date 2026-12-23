@@ -509,3 +509,14 @@ Included AI's models get their real size in OpenClaw's config (window 1,050,000,
 - **Money:** stop at 0.75 dollars a run and 4.50 in all.
 
 **Added at 18:25, after seeing the first three runs (60: 0 and 0 asks missed of 16; 120: 4 of 16, at 20% less money) and with the fourth under way:** catching asks counts more than cost. When 120 misses asks that 60 finds over all runs, 60 wins, also when it is up to 25% dearer. Because this rule was changed after a look, the first three runs alone don't decide it: the later ones have to show it too. When three more don't settle it, six more, for at most 2 dollars extra. A cause that code can check goes before any batch size.
+
+## 60 or 120 again, with two causes of lost asks fixed, written before the round on 2026-12-23
+
+What the round above showed: 120 lost asks in both of its first runs. Some because the review ended with "no to-do, the owner acts next" on them, some because it put one customer's ask on another customer's to-do, some because it called an ask one more "nothing needed" among 110 of those. The app now asks back on the first two. `full1` and `full2` also gave customers of both batches the same names; `own1` and `own2` are the same messages with a name for each.
+
+- **Four sides, in turn, three times** (12 runs, 32 messages with an ask per two runs, 224 without per run): **A** the fixes at 60; **B** the fixes at 120; **C** the fixes at 60 with `review_who_next` off; **D** without the fixes at 60. Everything else as above. When server 2 is needed (20:00), it stops after a whole run, and a side with fewer runs is reported as such.
+- **An ask counts as found** when its customer is named on a to-do at the end. Not when that to-do was later rewritten for somebody else.
+- **60 is the size for models of 200,000 tokens** when, over both rounds, A and the 60 runs find more asks than B and the 120 runs. At the same number the cheaper one wins.
+- **The two questions stay** when A finds at least as many asks as D, and has no more than one needless or double to-do more over its three runs. A question that led to a to-do nobody needs is reported with what it said; two of those, and that question goes.
+- **Reported besides:** how often each question came per 100 messages, the tokens and seconds between a question and the next finish or save, and what `review_who_next` costs and wins (A against C).
+- **Money:** 0.75 dollars a run at most, 2 dollars in all.
