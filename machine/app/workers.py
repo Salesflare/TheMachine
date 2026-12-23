@@ -37,12 +37,12 @@ from machine.sources import browser_history, phone_app
 from machine.sources.exclusions import default_exclusions
 from machine.sources.telegram import telegram_photo_asker
 from machine.sources.whatsapp import whatsapp_photo_asker
+from machine.model_usage import node_bin
 from machine.store import plain_keys, review_missed
 from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
-from machine.model_usage import node_bin
 from machine import backup_watch, feature_flags, peak_work, speed_days, update_watch
 import message_seal
 from models import background_model, openclaw_model
