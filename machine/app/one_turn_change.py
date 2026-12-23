@@ -206,6 +206,7 @@ class OneTurnChangeApp:
 
     def change_call(self, job, text, model, thinking, usage):
         """The turn, on whatever route the owner's model has. A stand-in in tests: self.one_turn_model."""
+        self.model_asked(job['job_id'])
         stand_in = getattr(self, 'one_turn_model', None)
         if stand_in:
             return stand_in(text)

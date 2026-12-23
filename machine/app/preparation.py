@@ -1115,11 +1115,15 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
     def chat_start(self, job, request, start, changing):
         """A chat message's turn (chat_prompt) with what changed since its session began; returns what it read of what
         was learned."""
-        start.base=chat_prompt(job,self.config)+self.briefing_rule(job)+self.start_said(job)
+        start.base=chat_prompt(job,self.config)+self.briefing_rule(job)
+        start.mark('base')
+        start.base+=self.start_said(job)
+        start.mark('said')
         # what was learned since the session read the list (a small delta), and earlier facts outside that list that bear on it
         memory=recall(self,'todo_chat',{'todo':job['suggestion_id'],'session':request['session_job_id']},PROMPT_LIMIT)
         for block in ('new','retained'):
             lines=memory.text(block)
+            start.mark(block)
             if lines:start.add(block,'\n\n'+lines,start_message.RECORDS,lambda block=block:memory.drop(block))
         try:  # its area now: the owner may have moved it since the chat began
             with self.store.connect() as db:

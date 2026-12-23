@@ -726,16 +726,16 @@ def read_window(account, at=None):
     return {'hours': [start, end], 'reads_again_at': utc(opens)}
 
 
-def writable_calendars(config, wait=True):
+def writable_calendars(config, wait=True, told=False):
     """The owner's calendars The Machine may change: own or marked writable, on a sign-in with calendar write access.
-    wait=False answers from the last check and refreshes it in the background (calendar_writes.may_write)."""
+    wait=False answers from the last check and refreshes it in the background, told=True one of the last hour (calendar_writes.may_write)."""
     return calendar_writes.calendars(config or {}, lambda account: abilities.actions_on(account) and calendar_writes.may_write(
-        config, credential, account, next_actions.granted_scopes, wait=wait))
+        config, credential, account, next_actions.granted_scopes, wait=wait, told=told))
 
 
 def calendar_prompt(config):
     """The preparation's line about calendar changes, when the owner has calendars The Machine can write."""
-    found = writable_calendars(config)
+    found = writable_calendars(config, told=True)  # the write itself asks again
     if not found:
         return ''
     names = ', '.join(f"{c['id']} ({c['name']})" for c in found)

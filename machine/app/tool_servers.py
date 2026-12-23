@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 import follow_ups
 import gbrain
 import github_route
+from machine import kept_answer
 from machine.app import start_message
 from machine.config import LOG
 from machine.owner_error import OwnerError
@@ -36,6 +37,7 @@ OWN = {gbrain.SERVER}  # set up by The Machine itself
 GENERIC = {'mcp', 'server', 'servers', 'remote', 'local', 'api', 'app', 'www', 'http', 'https', 'sse', 'stdio', 'tool', 'tools', 'extra', 'main',
            'default', 'gateway', 'prod', 'production', 'staging', 'the', 'com', 'net', 'org', 'dev', 'npx', 'uvx', 'node', 'bun',
            'python', 'python3', 'docker', 'run', 'bash', 'latest', 'localhost', 'json', 'index', 'dist', 'bin'}
+KEPT = (600, 6 * 3600)  # seconds what was used is kept: fresh, and still good while it is read again beside a start
 CONTINUED = 'tool-server:'  # a run carried on with a server switched back on: its decision id, then the ended run's job id
 
 
@@ -105,10 +107,10 @@ class ToolServersApp:
         if self.config.get(CONFIG, True) is False or job.get('finish'):
             return []
         since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=USED_DAYS)).isoformat()
-        maybe = [n for n in servers if n and n not in OWN and known[n] <= since]
+        maybe = self.servers_maybe(servers, known, since)
         if not maybe:
             return []
-        calling, runs, first = tool_server_use.used(db, maybe, since)
+        calling, runs, first = self.servers_used(maybe, since)
         if runs < MIN_RUNS or not first or first > since:
             return []
         maybe = [n for n in maybe if n not in calling | tool_server_use.asked_back(db, job['suggestion_id'], since)]
@@ -118,6 +120,29 @@ class ToolServersApp:
         ways = github_route.access(self.config, told=True)
         github = ways['mcp'] if github_route.way(ways) == 'mcp' else None  # the run is told to write to GitHub through it
         return [n for n in maybe if n != github and not named(text, n, servers[n])][:MOST]
+
+    def servers_used(self, names, since):
+        """tool_server_use.used, kept: it reads the names of a month's calls, seconds on a Machine that works a lot. What
+        a to-do asked back since is read each time (asked_back), so an older answer costs no run a server it had."""
+        def read():
+            with self.store.connect() as db:
+                return tool_server_use.used(db, names, since)
+        kept = self.__dict__.setdefault('_servers_kept', kept_answer.Kept('tool servers used', *KEPT))
+        return kept.get(tuple(names), read)
+
+    def servers_ready(self):
+        """What was used, read before a press (prep_context.make_ready)."""
+        if self.config.get(CONFIG, True) is False or not (servers := configured(self.config)):
+            return
+        since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=USED_DAYS)).isoformat()
+        with self.store.connect() as db:
+            known = tool_server_use.first_seen(db, servers)
+        if maybe := self.servers_maybe(servers, known, since):
+            self.servers_used(maybe, since)
+
+    @staticmethod
+    def servers_maybe(servers, known, since):
+        return [n for n in servers if n and n not in OWN and known[n] <= since]
 
     def _servers_text(self, db, job, start):
         """What may name a server: the to-do as saved, the owner's own words on it, and the skills that fit it. Not who

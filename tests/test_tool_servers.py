@@ -67,6 +67,15 @@ class ToolServers(unittest.TestCase):
         self.assertNotIn('marigold', sent['message'])
         self.assertNotIn('gbrain', sent['message'].split('Tool servers not connected')[1])
 
+    def test_a_month_of_calls_is_read_once_and_before_the_press(self):
+        self.history()
+        reads, used = [], tool_server_use.used
+        with patch.object(tool_server_use, 'used', side_effect=lambda *a: reads.append(1) or used(*a)):
+            self.app.servers_ready()
+            self.assertEqual(len(reads), 1)
+            self.assertEqual(self.start()['servers_off'], ['tidepool', 'depot-2'])
+            self.assertEqual(len(reads), 1)
+
     def test_used_in_the_last_30_days_is_kept(self):
         for tool, at, kept in (('tidepool__find', 29, True), ('Depot-2__track', 3, True), ('tidepool__find', 31, False)):
             with self.subTest(tool=tool, at=at):

@@ -103,6 +103,25 @@ class WhichCalendars(unittest.TestCase):
             cw.GRANTS.clear()
             self.assertEqual([c['id'] for c in machine_sources_connectors.writable_calendars(CONFIG)], ['kid-cal'])
 
+    def test_a_start_is_told_the_answer_of_the_last_hour_and_it_is_asked_again_beside_it(self):
+        cw.GRANTS.clear();self.addCleanup(cw.GRANTS.clear)
+        asks, later, t = [], [], [0]
+        def scopes(config, credential, account):
+            asks.append(account['id'])
+            return {'https://www.googleapis.com/auth/calendar'}
+        told = lambda: [c['id'] for c in cw.calendars(CONFIG, lambda account: cw.may_write(CONFIG, None, account, scopes, clock=lambda: t[0], told=True))]
+        with patch.object(cw, '_later', later.append):
+            self.assertEqual(told(), ['cal', 'kid-cal'])  # nothing known yet: it waits, so nothing is missing from what it is told
+            t[0] = 3000
+            self.assertEqual((told(), len(asks), len(later)), (['cal', 'kid-cal'], 2, 2))
+            for work in later:
+                work()
+            t[0] = 3100
+            self.assertEqual((told(), len(asks), len(later)), (['cal', 'kid-cal'], 4, 2))
+            t[0] = 3000 + cw.TOLD + 1
+            told()
+            self.assertEqual((len(asks), len(later)), (6, 2), 'older than an hour: asked first')
+
     def test_the_calendar_page_never_checks_inside_its_ask(self):
         # 2026-11-10 speed audit: each week's ask ran gog auth list (or the Graph check) inline, 43 asks at once, and
         # again every minute after a failed check. Now the page answers from the last check; one runs in the background.

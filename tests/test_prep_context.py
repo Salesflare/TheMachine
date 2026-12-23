@@ -88,6 +88,14 @@ class Context(unittest.TestCase):
         with self.store.connect() as db:  # and the log says what the prompt read, as for a part read at the press
             self.assertEqual(db.execute("SELECT count(*) FROM memory_use WHERE kind='signal' AND row_id='2'").fetchone()[0], 1)
 
+    def test_opening_a_to_do_asks_the_programs_a_start_waits_for(self):
+        from machine.app import prep_context
+        with patch.object(prep_context, 'calendar_prompt') as calendars, patch.object(prep_context, 'doc_write_prompt') as docs, \
+                patch.object(self.app, 'servers_ready', side_effect=ValueError) as servers:  # one that fails costs nothing
+            self.app.make_ready(self.sid)
+            self.app.make_ready(self.sid)  # its parts are ready already: these are asked all the same, and answer from what is kept
+        self.assertEqual([m.call_count for m in (calendars, docs, servers)], [2, 2, 2])
+
     def test_a_part_read_while_the_embedding_server_was_down_is_not_kept(self):
         def by_words(sid):  # as App.related does: the call fails, its words answer
             try:
