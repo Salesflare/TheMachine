@@ -24,7 +24,7 @@ import engine_pages  # noqa: E402
 import machine.browser as app_browser  # noqa: E402
 from machine import browser_control  # noqa: E402
 from machine.app.model_pacing import ModelPacingApp  # noqa: E402
-from machine import browser_person
+from machine import browser_person  # noqa: E402
 from machine.engine import gateway_ask, tools  # noqa: E402
 from machine.engine.tools import browser, browser_chrome, browser_files, browser_owner, browser_start, commands, owner_settings, policy  # noqa: E402
 
