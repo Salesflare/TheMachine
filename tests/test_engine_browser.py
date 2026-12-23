@@ -633,6 +633,7 @@ class Pages(unittest.TestCase):
             said = self.do('snapshot')
             self.assertTrue('Full name' in said and 'Ada' not in said and 'ran' not in self.b.tab.title, said)
         self.controlled = False
+        self.do('snapshot')  # else that comes first
         real = self.b.chrome.run
 
         def taken(tab, frame, session, function, *args, **more):  # just before the press
