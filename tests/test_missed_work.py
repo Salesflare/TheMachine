@@ -13,6 +13,7 @@ import unittest
 import machine.actions as machine_actions
 import machine.main as machine_main
 import machine.prompts.review as review_prompts
+import machine.prompts.batch_review as batch_prompts
 from machine.store import review_whys
 import machine.sources.calendar as machine_sources_calendar
 import machine.store.review as machine_store_review
@@ -262,6 +263,10 @@ class Audit(unittest.TestCase):
             self.assertEqual((review.count(text), mw.EVALUATOR.count(text)), (1, 1))
         self.assertIn('{"verdicts": [', mw.EVALUATOR)
         self.assertTrue(mw.EVALUATOR.endswith('Signals:\n'))
+
+    def test_both_reviews_read_for_promises_made_in_passing(self):
+        batch = batch_prompts.batch_prompt(['work'], [], {}, {})
+        self.assertEqual((review_prompts.review_prompt('run', ['work']).count(review_prompts.IN_PASSING), batch.count(review_prompts.IN_PASSING)), (1, 1))
 
     def test_a_long_conversation_shows_how_it_ended(self):
         ids = []
