@@ -51,7 +51,7 @@ from machine.store import card_explanations, decision_rows, message_view
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
 from machine.text import ATTACHMENT_INLINE, code_text, encoded, shown_body
-from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, phase, waited
+from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, core_wait, phase, waited
 from machine.web import comments
 from machine.web import status_delta
 from machine.web import local_caller, local_sign_in, passkey
@@ -238,7 +238,8 @@ def make_handler(app):
             # the request line is in: the clock starts here, not while a kept-alive connection waits for the next one
             self.started, self.action_name = time.monotonic(), ''
             close_kept(getattr(_REQUEST_TIMING, 'value', None))  # a request before it on this thread that wasn't logged
-            _REQUEST_TIMING.value = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0, 'cpu': time.thread_time()}
+            _REQUEST_TIMING.value = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0, 'cpu': time.thread_time(),
+                                     'app_cpu': time.process_time(), 'core_wait': core_wait()}
             ok = super().parse_request()
             if ok:
                 # A ts.net alias's page names dashboard_alias_path as its base, which a proxy mounted there takes off; one
@@ -265,7 +266,8 @@ def make_handler(app):
             and the database time. A total far over its CPU and database time waited on something else: another thread
             holding the interpreter (a Graph build, the Fleet's rounds), a lock or the network. On a busy Machine the chat's
             and reviews' graph lookups took some 10 s here, while the same lookups on a copy of its database took under
-            0.4 s (2026-11-10): this line says which of the two it was."""
+            0.4 s (2026-11-10): this line says which of the two it was. core_wait: it could run and no processor was free;
+            app_cpu: what the whole service used meanwhile, so the rest beside a high one is waiting for Python's one lock."""
             timing, _REQUEST_TIMING.value = getattr(_REQUEST_TIMING, 'value', None), None
             close_kept(timing)  # the connections it kept between its store.connect calls
             if self.started is None or timing is None:
@@ -276,8 +278,9 @@ def make_handler(app):
             path = urllib.parse.urlsplit(getattr(self, 'path', '') or '').path[:80]
             speed_days.note('slow_list' if path.rstrip('/').endswith('/api/status') else 'slow_other', total)
             phases = ''.join(f' {name}={seconds:.1f}s' for name, seconds in timing.get('phases', {}).items())
-            LOG.warning('slow request method=%s path=%s action=%s total=%.1fs cpu=%.1fs db_wait=%.1fs db_held=%.1fs%s db_connections=%d',
-                        self.command, path, self.action_name or '-', total, time.thread_time() - timing['cpu'], timing['db_wait'], timing['db_held'],
+            LOG.warning('slow request method=%s path=%s action=%s total=%.1fs cpu=%.1fs app_cpu=%.1fs core_wait=%.1fs db_wait=%.1fs db_held=%.1fs%s db_connections=%d',
+                        self.command, path, self.action_name or '-', total, time.thread_time() - timing['cpu'],
+                        time.process_time() - timing['app_cpu'], core_wait() - timing['core_wait'], timing['db_wait'], timing['db_held'],
                         phases, timing['db_connections'])
 
         def answer_one_request(self):
