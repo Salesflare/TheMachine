@@ -85,7 +85,7 @@ class OneTurn(unittest.TestCase):
             self.assertEqual(db.execute("SELECT count(*) FROM preparation_calls WHERE job_id=?", (run['job_id'],)).fetchone()[0], 1)
 
     def test_it_reads_when_the_owner_is_taken_on_the_days_the_messages_name_and_never_with_what(self):
-        settled, never = "a day the owner's calendar below lists and that settles it", 'never that or what else is planned'
+        settled, never = "a day the owner's calendar below lists and that settles it", 'Never tell them what is planned'
         sides = []
         for calendar, said, shown in ((True, 'Does Friday the 27th work for a short call?', True), (True, 'Does next week work?', True), (False, 'Does next week work?', False)):
             with self.subTest(said=said, calendar=calendar):
