@@ -300,6 +300,8 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     `machine/graph/describe.py` is none either: a sentence in the Graph's search as the list's filters (its prompt is
     `machine/prompts/graph_filter.py`, the dashboard's side `dashboard/graph-describe.js`), and the filters on job
     title, role, city and country.
+    `machine/graph/resume.py` keeps what the last published build stood for (graph_state.kept), so a restart with no edit,
+    setting or new Graph code waits out the rest of its half hour instead of building again.
     `machine/graph/setup.py` is the setup before the passes (writes only what changed) and a build's mark, by which the
     graph worker skips a timed build while nothing it reads changed. `machine/graph/kept.py` is what a build keeps for
     the next one (`graph_probable`: each signal's probable projects and a mark of what they were computed from), so a

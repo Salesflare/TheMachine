@@ -55,7 +55,7 @@ import enrichment
 import experience
 from machine.people import forgotten_people
 from machine.graph import join_keys as graph_joins
-from machine.graph import publish as graph_publish
+from machine.graph import publish as graph_publish, resume as graph_resume
 import help_search
 from machine.people import lookalike
 import mail_senders
@@ -202,7 +202,7 @@ def ensure(db):
     """Create the graph tables, and add columns that came later."""
     db.executescript(SCHEMA)
     forgotten_people.ensure(db)
-    graph_history.ensure(db)
+    graph_history.ensure(db); graph_resume.ensure(db)
     mail_senders.ensure(db)
     if 'answer' not in {r[1] for r in db.execute('PRAGMA table_info(board_offers)')}:
         db.execute('ALTER TABLE board_offers ADD COLUMN answer TEXT')
