@@ -1275,6 +1275,7 @@ class ReviewApp:
         return self.store.answers_cut(args['owner_session'], args['owner_run'], args['kept'])
 
     def analysis_page_action(self, name, args, owner_dashboard=False):
+        self.store.page_lines(args['analysis_id'], args.get('no_todo'))
         result = self.store.analysis_page(args['analysis_id'], args.get('page', 1), args.get('row_offset', 0))
         self.store.review_given(args['analysis_id'], result)
         return result

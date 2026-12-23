@@ -79,6 +79,22 @@ class NoTodo(unittest.TestCase):
         self.assertEqual(self.unread(), [])
         self.assertEqual(self.whys(), {self.ids[0]: {'no_todo': 'Reason 0'}, self.ids[2]: {'no_todo': 'Reason 2'}})
 
+    def test_lines_given_with_a_page_need_no_repeat(self):
+        self.store.page_lines(self.claim, [self.line(0, 'nobody'), self.line(1, 'owner'), {'event_id': 999, 'why': 'not of this batch'}])
+        said = self.asked(self.line(2, 'nobody'), reviewed_ids=None)
+        self.assertNotIn('Matter 0', said)
+        self.assertIn('Matter 1', said)  # it said the owner acts next: no answer yet
+        self.card(1)
+        self.finish(reviewed_ids=self.ids[1:2])
+        self.assertEqual(self.unread(), [])
+        self.assertEqual(self.whys(), {self.ids[0]: {'no_todo': 'Reason 0'}, self.ids[2]: {'no_todo': 'Reason 2'}})
+
+    def test_a_later_word_or_a_to_do_replaces_a_pages_line(self):
+        self.store.page_lines(self.claim, self.fine())
+        self.card(0)
+        self.finish({'event_id': self.ids[1], 'why': 'Settled since', 'next': 'nobody'})
+        self.assertEqual(self.whys(), {self.ids[1]: {'no_todo': 'Settled since'}, self.ids[2]: {'no_todo': 'Reason 2'}})
+
     def test_one_it_leaves_after_the_last_question_comes_back(self):
         self.asked(self.line(0, 'nobody'), self.line(2, 'nobody'))
         self.asked(self.line(1, 'owner'))

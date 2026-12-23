@@ -110,7 +110,9 @@ def source_notes(services):
 # Only with the flag review_who_next: DECIDE_EACH, NEXT_KEY and NEXT_RULE, measured together as they are here.
 # As the batched review asks it (machine/prompts/batch_review.py): every thread decided before anything is saved. Asked only
 # to save what is useful, a review wrote threads that needed the owner off as "no to-do" when it finished (2026-12-22)
-DECIDE_EACH = ('When you have read the batch and before the first save, decide for each email thread or chat in it whether the owner needs a '
+DECIDE_EACH = ('Judge page by page: with each analysis_page call for a next page, pass no_todo (as in finish_analysis, below) for the messages of the '
+               'page you just read that need no to-do, each on what that message says to its end. finish_analysis then needs only the lines not given yet, and one again where a later page changed it. '
+               'When you have read the batch and before the first save, decide for each email thread or chat in it whether the owner needs a '
                'to-do: a new one, an update of an open one (card_id), or none, which is normal, and whether it holds a promise. Then save every one you decided on, promises too. ')
 # Who acts next on a thread without a to-do: finish_analysis asks once about those where it is the owner (review_second_look)
 NEXT_KEY = ', "next"'

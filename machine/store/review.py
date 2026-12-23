@@ -1722,6 +1722,26 @@ class ReviewStore:
                   'next_row_offset': row_offset + len(shown) if row_offset + len(shown) < len(views) else None}
         return {'analysis_id': analysis_id, 'page': int(page), 'pages': pages, **result}
 
+    def page_lines(self, analysis_id, no_todo):
+        """The no_todo lines a review gives with its call for a next page, about the page it just read: kept until it finishes, as
+        what it answered before the look back is. One list of 110 at the end called asks one more "nothing needed"
+        (2026-12-23). A line that says the owner acts next is no answer yet and is left to the finish."""
+        if not isinstance(no_todo, list) or not no_todo or not feature_flags.on(self.own_config(), 'review_who_next'):
+            return
+        with self.connect() as db:
+            begin_review_write(db)
+            row = db.execute("SELECT items,whys FROM analyses WHERE id=? AND status='running'", (analysis_id,)).fetchone()
+            if not row:
+                return
+            items = json.loads(row['items'])
+            batch = {i['id'] for i in items if not i.get('excluded')}
+            lines = review_second_look.lines(no_todo, None, set(review_second_look.owner_next(db, batch, no_todo)))
+            lines = {i: said for i, said in lines.items() if i in batch}
+            for item in items:
+                if item['id'] in lines:
+                    item['judged'] = True
+            db.execute('UPDATE analyses SET items=?,whys=? WHERE id=?', (json.dumps(items), review_whys.text({**review_whys.read(row['whys']), **lines}), analysis_id))
+
     def second_look(self, analysis_id, owner_session, owner_run, reviewed_ids, no_todo, replies):
         """Once per claim: the review is asked about the messages it leaves without an answer (review_second_look). That it asked,
         and why, is saved first, so the next finish is taken as it is, but for one last question when its new lines say the
@@ -1751,6 +1771,8 @@ class ReviewStore:
                 words = review_second_look.STILL.format(left='; '.join(f'{i} {line}' for i, line in left.items()))
                 db.commit()
                 raise NotFinished(words)
+            if row:  # what it gave with the pages
+                no_todo, replies = review_second_look.with_earlier(db, review_whys.read(row['whys']), no_todo, replies)
             left = review_second_look.left(db, items, reviewed_ids, no_todo, replies, review_second_look.since(), hidden)
             words, named = review_second_look.question(left)
             if not named:
