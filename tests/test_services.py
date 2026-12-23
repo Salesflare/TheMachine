@@ -148,7 +148,7 @@ BEFORE = {
         'zoom': 'meetings', 'google_meet': 'meetings', 'docs': 'docs', 'google_docs': 'docs', 'salesflare': 'customers',
         'salesforce': 'customers', 'intercom': 'customers', 'stripe': 'customers', 'github': 'code', 'shortcut': 'work', 'trello': 'work', 'notion': 'docs', 'linear': 'code', 'todoist': 'work', 'ticktick': 'work', 'ms_todo': 'work', 'google_tasks': 'work', 'granola': 'meetings', 'fireflies': 'meetings', 'leaddelta': 'customers', 'obsidian': 'docs', 'shop': 'other', 'rankshift': 'other', 'trakkr': 'other'},
     'groups.CATCH_ALL': frozenset({'imap', 'caldav', 'ics'}),
-    'fleet.SIGNIN_OF': {
+    'machine.fleet.core.SIGNIN_OF': {
         'intercom': 'intercom', 'gmail': 'google', 'calendar': 'google', 'outlook': 'microsoft', 'outlook_calendar': 'microsoft',
         'zoom': 'zoom', 'docs': 'microsoft_docs', 'teams': 'microsoft_teams', 'stripe': 'stripe', 'slack': 'slack', 'trello': 'trello',
         'google_meet': 'google_meet', 'salesforce': 'salesforce', 'shortcut': 'shortcut', 'notion': 'notion', 'linear': 'linear', 'todoist': 'todoist', 'ticktick': 'ticktick', 'ms_todo': 'microsoft_todo', 'google_tasks': 'google_tasks'},
