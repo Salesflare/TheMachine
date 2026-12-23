@@ -349,7 +349,7 @@ document.addEventListener('error',e=>{const i=e.target;if(i?.tagName!=='IMG'||!i
  if(i.hasAttribute('crossorigin'))i.removeAttribute('crossorigin');else i.remove()},true);
 document.addEventListener('load',e=>{const i=e.target;if(i?.tagName==='IMG'&&i.parentElement?.matches('.org-pic:not(.logo-own)')&&!logoReads(i))i.remove()},true);
 const chipIcon=(k,n)=>k==='org'?orgPic({name:n.name,profile:{logo:n.logo}},0,' chip-av'):personPic({name:n.name,profile:{photo:n.photo}},0,' chip-av');
-const whoFirst=s=>{const p=(s.people||[])[0];if(!p?.id||!p.name)return null;let w={};try{w=JSON.parse(s.awaiting||'{}')||{}}catch{}
+const whoFirst=s=>{const p=(s.people||[])[0];if(!p?.name)return null;let w={};try{w=JSON.parse(s.awaiting||'{}')||{}}catch{}
  const waited=s.handoff_wait?.name||w.name;return waited&&(s.people||[]).find(x=>x.name===waited)||p};
 // The organization chip shows only when the to-do is about that organization: the review named it (org_node), or the
 // to-do's project is with it (one the owner or a review set: graph.card_project_view). Never only because someone on it works
@@ -360,6 +360,8 @@ const cardOrg=s=>{if(s.org_node?.id)return s.org_node;if(s.project_node?.org?.id
 const whoChip=s=>{const first=whoFirst(s);if(!first)return orgChip(s);
  // A lookalike sender (machine/people/lookalike.py): their own address, no picture and no link, never the contact they imitate
  if(first.lookalike)return html`<span class="chip scope who lookalike" translate="no">${first.lookalike.sender||first.name}</span>`;
+ // A chat the Graph has nobody for (a phone notification's): its name, with no page to open and no picture
+ if(!first.id)return html`<span class="chip scope who plain" translate="no">${first.name}</span>${orgChip(s,first)}`;
  const short=String(first.name).split(' ')[0];return html`<a class="chip scope who" href="${graphHash(first.id)}" title="Open ${first.name}" aria-label="Open ${first.name}">${chipIcon('person',first)}<span class="who-full">${first.name}</span>${short!==first.name?html`<span class="who-short">${short}</span>`:''}</a>${orgChip(s,first)}`};
 const orgChip=(s,first)=>{const o=cardOrg(s);return o?.name&&o.name!==first?.name&&o.name.toLowerCase()!==String(s.project_node?.name||'').toLowerCase()?html`<a class="chip scope who org" href="${graphHash(o.id)}" title="Open ${o.name}" aria-label="Open ${o.name}">${chipIcon('org',o)}<span>${o.name}</span></a>`:''};
 // A to-do a teammate has now: Take it back makes it yours again; Hand off to someone else gives it to another one

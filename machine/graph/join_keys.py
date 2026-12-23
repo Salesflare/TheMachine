@@ -33,11 +33,12 @@ import re
 from machine import own_addresses
 from machine.mail_senders import bulk
 
-PERSONAL_SPACES = frozenset({'wa', 'tg'})
+PERSONAL_SPACES = frozenset({'wa', 'tg', 'app'})
 WORK_SPACES = frozenset({'slack'})
 CRM_KINDS = ('salesflare.', 'salesforce.')
 LIST_ID = re.compile(r'<([^<>\s]+)>\s*$')
-email_first = lambda identifier: (not identifier.startswith('email:'), identifier)
+email_first = lambda identifier: (not identifier.startswith('email:'), identifier.startswith('app:'), identifier)
+channel = lambda identifier: identifier.rsplit(':', 1)[0] if identifier.startswith('app:') else identifier.split(':', 1)[0]  # app:messenger and app:instagram are two
 
 
 class Keys:
@@ -198,7 +199,7 @@ class Keys:
         for _, group in sorted(by_name.items()):
             spaces = collections.defaultdict(set)
             for i in group:
-                spaces[i.split(':', 1)[0]].add(union.find(i))
+                spaces[channel(i)].add(union.find(i))
             if len(spaces) < 2 or any(len(roots) > 1 for roots in spaces.values()):
                 continue
             group = sorted(group, key=email_first)

@@ -24,7 +24,7 @@ from machine.fleet import core as fleet
 from machine.people import forgotten_people
 import gap_note
 import gbrain
-from machine.graph import core as graph
+from machine.graph import card_lead, core as graph
 from machine.graph import apart as graph_apart, labels
 from machine.graph import resume as graph_resume
 from machine.graph import setup as graph_setup
@@ -1070,11 +1070,11 @@ class GraphActionsApp:
     def gap_lines(self, suggestion_id):
         """What isn't known about the people on a task, from synced signals only (gap_note.py), for a preparation."""
         with self.store.connect() as db:
-            row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+            row = db.execute('SELECT event_ids,title,body,awaiting FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             ids = json.loads(row['event_ids'] or '[]') if row else []
             area, sides = self.todo_sides(db, suggestion_id)
             found = gap_note.for_card(db, ids, account_services(self.config), lambda e: own_message(e, self.store.owner_user_ids),
-                                      now(), skip_card=suggestion_id, sides=sides, account_sides=area) if ids else []
+                                      now(), skip_card=suggestion_id, sides=sides, account_sides=area, card=dict(row)) if ids else []
         return gap_note.prompt_lines(found)
 
     def todo_sides(self, db, suggestion_id):
@@ -1088,24 +1088,26 @@ class GraphActionsApp:
         """Who the people on a task are to the owner, and the projects around them, for a preparation. skip_facts: ids of
         the facts its prompt has already (the facts block), left out of a record's known: here."""
         with self.store.connect() as db:
-            row = db.execute('SELECT event_ids,project,account_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+            row = db.execute('SELECT event_ids,title,body,awaiting FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             ids = json.loads(row['event_ids'] or '[]') if row else []
             area, sides = self.todo_sides(db, suggestion_id)  # a summary's lines and what is open, in this area only
-            text = graph.context_lines(db, ids, skip_card=suggestion_id, sides=sides, skip_facts=skip_facts, account_sides=area) if ids else ''
+            text = graph.context_lines(db, ids, skip_card=suggestion_id, sides=sides, skip_facts=skip_facts, account_sides=area, card=dict(row)) if ids else ''
+            background = graph.background_line(db, ids, dict(row)) if ids else ''
+            everything, ids = ids, card_lead.not_background(db, ids, dict(row)) if ids else ids
             brain = self.gbrain_lines(db, ids) if text else ''
             if text and memory_use.collecting():  # which records its lines are, for the use log (memory_use.py)
-                nodes = [r['id'] for r in graph.for_events(db, ids)[:8] if r['kind'] in ('person', 'project')]
+                nodes = [r['id'] for r in graph.for_events(db, everything, dict(row))[:8] if r['kind'] in ('person', 'project')]
                 lines = text.split('\n')
                 if len(lines) <= len(nodes) and all(line.startswith('- ') for line in lines):  # one line each, strongest first, cut at the end
                     for node, line in zip(nodes, lines):
                         memory_use.note('record', node, line, 'about', about=(node,), source='signal')
         if not text:
-            return ''
+            return '\n\n' + background if background else ''
         unknown = self.store.no_role_yet(ids)
         return ('\n\nPeople and projects (from all signals, closeness fades with time; look up anyone with assistant_signals graph '
                 'and a query or node_id, and keep personal details out of work messages and the other way round). Write to each person '
                 'as the owner would to who they are to them: a cofounder, a sister or a friend reads differently from a customer, an accountant '
-                'or someone new:\n' + text
+                'or someone new:\n' + text + ('\n' + background if background else '')
                 + (('\nNo role yet for ' + ', '.join(f"{p['name']} ({p['node_id']})" for p in unknown) + ': if what you read shows what they are to '
                     'the owner, set it with assistant_signals graph node_id, role, event_id and quote.') if unknown else '') + brain)
 

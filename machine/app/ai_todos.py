@@ -65,7 +65,7 @@ def open_order(app, db, rows, stamp):
     for row in rows:
         row['reopened_at'] = back.get(row['id'])
         try:
-            row['weight'] = graph.card_people(db, json.loads(row['event_ids'] or '[]'), limit=0, unlinked=True)[1]
+            row['weight'] = graph.card_people(db, json.loads(row['event_ids'] or '[]'), limit=0, unlinked=True, card=dict(row))[1]
         except (sqlite3.Error, TypeError, ValueError):
             pass
     priority.annotate(db, rows, stamp, tz)
