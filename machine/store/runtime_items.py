@@ -24,7 +24,7 @@ CREATE INDEX IF NOT EXISTS runtime_items_session ON runtime_items(session,folded
 CREATE INDEX IF NOT EXISTS runtime_items_run ON runtime_items(run_id);
 CREATE TABLE IF NOT EXISTS runtime_runs(
   id TEXT PRIMARY KEY,session TEXT NOT NULL,kind TEXT NOT NULL,provider TEXT,model TEXT,at TEXT NOT NULL,resumed INTEGER NOT NULL DEFAULT 0,
-  status TEXT,error TEXT,gone INTEGER NOT NULL DEFAULT 0,background INTEGER NOT NULL DEFAULT 1);
+  status TEXT,error TEXT,gone INTEGER NOT NULL DEFAULT 0,background INTEGER NOT NULL DEFAULT 1,thinking TEXT);
 CREATE INDEX IF NOT EXISTS runtime_runs_session ON runtime_runs(session);'''
 KEEP_DAYS = 30
 FOLD = 2  # `folded` of what a fold wrote: in view; 1: replaced by it, out of view
@@ -68,14 +68,15 @@ def ensure(db):
     model_use.ensure(db)
 
 
-def open_run(db, run_id, session, kind, provider, model, at, background=True):
+def open_run(db, run_id, session, kind, provider, model, at, background=True, thinking=None):
     """A run our engine takes. Its row says so for good (known), what became of it (status), and that it went on once."""
-    db.execute('INSERT OR REPLACE INTO runtime_runs(id,session,kind,provider,model,at,background) VALUES(?,?,?,?,?,?,?)', (run_id, session, kind, provider, model, at, background))
+    db.execute('INSERT OR REPLACE INTO runtime_runs(id,session,kind,provider,model,at,background,thinking) VALUES(?,?,?,?,?,?,?,?)',
+               (run_id, session, kind, provider, model, at, background, thinking))
 
 
 def run(db, run_id):
-    row = db.execute('SELECT session,kind,provider,model,resumed,status,error,background FROM runtime_runs WHERE id=?', (run_id,)).fetchone()
-    return {**dict(zip(('session', 'kind', 'provider', 'model', 'resumed', 'status', 'error'), row)), 'background': bool(row[7])} if row else None
+    row = db.execute('SELECT session,kind,provider,model,resumed,status,error,background,thinking FROM runtime_runs WHERE id=?', (run_id,)).fetchone()
+    return {**dict(zip(('session', 'kind', 'provider', 'model', 'resumed', 'status', 'error'), row)), 'background': bool(row[7]), 'thinking': row[8]} if row else None
 
 
 def last_error(db, session):

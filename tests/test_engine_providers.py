@@ -450,9 +450,13 @@ class Providers(unittest.TestCase):
         self.assertEqual((body['input'][0]['role'], body['input'][0]['content'][0]['text'], body['reasoning']), ('developer', 'Be brief.', {'effort': 'low'}))
         self.assertEqual(sent(Responses(), 'gpt-6-luna', 'none')['reasoning'], {'effort': 'none'})
         old = sent(Messages(), 'claude-haiku-4-5', 'high')
-        self.assertFalse({'thinking', 'output_config'} & set(old))
+        self.assertEqual((old['thinking'], 'output_config' in old), ({'type': 'enabled', 'budget_tokens': 14_976}, False))  # what 16,000 leaves for it
+        for model, off in (('claude-haiku-5-5', 'disabled'), ('claude-opus-5', 'disabled'), ('claude-sonnet-5-5', 'between_tools')):
+            body = sent(Messages(), model, 'none')
+            self.assertEqual((body['thinking'], 'output_config' in body), ({'type': off}, False))
         self.assertEqual(sent(Messages(), 'claude-sonnet-5-6', 'none')['output_config'], {'effort': 'low'})
         self.assertEqual(sent(Gemini(), 'gemini-3-pro', 'none')['reasoning_effort'], 'low')
+        self.assertEqual(sent(Gemini(), 'gemini-3.5-flash-lite', 'none')['reasoning_effort'], 'minimal')
 
     def test_thoughts_written_into_the_text(self):
         speaks = Completions()

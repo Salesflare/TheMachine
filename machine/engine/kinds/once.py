@@ -38,7 +38,7 @@ def way(config, model, thinking, images=(), search=False):
     """The Route of this turn, or Down: a provider the engine doesn't know, or an agent that could answer elsewhere."""
     ref = str(model or models.openclaw_model(config) or '')
     model_key.same_route(settings(config), ref)
-    found = route(config, *ref.split('/', 1))
+    found = route(config, *ref.split('/', 1), asked=thinking)
     if found is None:
         raise model_direct.Down('route')
     if found.api == 'chatgpt':
