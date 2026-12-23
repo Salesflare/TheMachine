@@ -6,6 +6,7 @@ import hashlib
 import logging
 import queue
 import socket
+import sqlite3
 import threading
 import time
 from pathlib import Path
@@ -268,27 +269,36 @@ class Runner:
         if last.get('type') == 'message' and last.get('role') == 'assistant':
             if not self.left_open(run):
                 return {'status': 'ok', 'text': last.get('text')}
-            return NOT_FINISHED if self.told_open(run) >= kinds.TOLD else None
+            return self.unfinished(run, {'status': 'ok', 'text': last.get('text')}) if self.told_open(run) >= run.kind.told else None
         call = next((i for i in items if i.get('type') == 'call' and i['id'] == last.get('call')), None)
         return {'status': 'ok', 'text': ''} if call and finish.ends(run.kind, call['arguments'], last['output']) else None
 
+    @staticmethod
+    def unfinished(run, said):
+        """The end of a run that was told and still saved nothing. A to-do's is the app's to judge, with its own retry."""
+        return said if run.kind.name == 'preparation' else NOT_FINISHED
+
     def left_open(self, run):
-        if not run.kind.must_end:
+        if not run.kind.must_end or run.held:  # held: that save goes through at the end (save_held)
             return ''
-        with self.app.store.connect() as db:
-            return finish.left_open(run.kind, db, run.job)
+        try:
+            with self.app.store.connect() as db:
+                return finish.left_open(run.kind, db, run.job)
+        except sqlite3.Error as error:  # it ends as it did; the app looks for itself
+            LOG.error('engine open work unknown error=%s', type(error).__name__)
+            return ''
 
     @staticmethod
     def told_open(run):  # what is kept can have been folded away
         return max(run.told_open, finish.told_open(run.kind, run.kept.left()[0]))
 
     def stopped_early(self, run, said):
-        """Its end, or None when it goes on: a kind that must end with a save and stopped without one is told so, twice at
-        most, in the same run and within its time and rounds. After that, or with nothing left, it failed: its claim goes back."""
+        """Its end, or None when it goes on: a kind that must end with a save and stopped without one is told so, a time or two
+        (Kind.told), in the same run and within its time and rounds. After that, or with nothing left, it is over (unfinished)."""
         if said['status'] != 'ok' or run.stopped or not (words := self.left_open(run)):
             return said
         seconds, rounds = int(run.kind.seconds - (time.monotonic() - run.times['request'])), run.kind.rounds - len(run.asked)
-        if seconds > 30 and rounds > 0 and self.told_open(run) < kinds.TOLD:
+        if seconds > 30 and rounds > 0 and self.told_open(run) < run.kind.told:
             try:
                 run.told_open += 1
                 self.ask(run, words, seconds, rounds)
@@ -298,7 +308,7 @@ class Runner:
                 return None
             except (OSError, RuntimeError) as error:
                 LOG.error('engine run not finished error=%s', type(error).__name__)
-        return NOT_FINISHED
+        return self.unfinished(run, said)
 
     def again(self, run):
         """This run goes on in a fresh engine, once. Raises when it can't."""
