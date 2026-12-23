@@ -349,7 +349,7 @@ class Browser:
                     break
                 self.chrome.pause(0.3)
             coming += [item] if item['state'] in (None, 'inProgress') else []
-            yield f"A download began: {safe(item['name'])}" + (f', saved as {found}' if found else ', and was broken off' if item['state'] == 'canceled' else
+            yield f"A download began: {safe(item['name'])}" + (f', saved as {found}' + (' (read shows its words)' if found.lower().endswith('.pdf') and self.commands else '') if found else ', and was broken off' if item['state'] == 'canceled' else
                                                                ' (it is still coming in: waitfordownload waits for it)' if item in coming else ' (its place on disk is not known)')
         tab.downloads = coming
 

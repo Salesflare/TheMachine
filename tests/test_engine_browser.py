@@ -348,7 +348,8 @@ class Pages(unittest.TestCase):
         with mock.patch.object(browser.shutil, 'which', lambda name: None):  # no OpenClaw here: Chrome is told where
             said = self.open('/paper.pdf')
         self.assertIn('This tab shows a file, application/pdf', said)
-        kept = re.search(r'A download began: paper.pdf, saved as (\S+)', self.do('download'))
+        self.b.commands = True  # it has a tool that reads files
+        kept = re.search(r'A download began: paper.pdf, saved as (\S+) \(read shows its words\)', self.do('download'))
         self.assertTrue(kept, self.said)
         self.assertEqual(Path(kept[1]).read_bytes(), engine_pages.PAPER.encode())
         self.open('/plain')
