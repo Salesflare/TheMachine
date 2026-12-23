@@ -148,7 +148,7 @@ def _scope(out, name, scope):
             out.closed.add(tool)
     limits = [k for k, v in _part(_part(web, 'search'), 'openaiCodex').items() if k not in ('enabled', 'contextSize', 'userLocation') and v not in (None, [])]
     if limits:  # which sites a search may use, or only what OpenAI has kept
-        out.unmapped[f'{name}.web.search.openaiCodex'] = ('web_search',)
+        out.unmapped.update({f'{name}.web.search.openaiCodex limits': ('web_search',)})
     for key, value in _part(web, 'fetch').items():
         if key not in FREE_FETCH and value not in (None, False, {}):
             out.unmapped[f'{name}.web.fetch.{key}'] = ('web_fetch',)

@@ -405,6 +405,11 @@ class AppKilled(Restart):
         store = self.begin(point)
         child = self.child()
         self.reach(point)
+        if point == 'model 0':  # killed before its start was kept, nothing was done yet and the to-do begins again by itself: another case
+            with contextlib.closing(sqlite3.connect(self.folder / 'events.sqlite')) as db:
+                end = time.monotonic() + 10
+                while not db.execute('SELECT 1 FROM runtime_items').fetchone() and time.monotonic() < end:
+                    time.sleep(0.01)
         child.send_signal(signal.SIGKILL)
         child.communicate()
         self.child().communicate(timeout=40)
