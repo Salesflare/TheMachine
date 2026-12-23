@@ -5,7 +5,7 @@ summary: 연결된 기기로 WhatsApp 채팅을 읽어요. 답장은 승인한 �
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, whatsapp_images.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: b80a8e4043418b21
+translated: f2f0ede5e9f022d6
 ---
 ## 읽어 오는 내용
 
@@ -37,7 +37,7 @@ The Machine은 사진을 한 번 다운로드해 이메일 첨부 파일처럼 �
 
 음성 메모는 텍스트로 변환돼요. 메시지에 길이, **녹취록**, 말한 내용이 표시돼요. 메시지처럼 암호화된 텍스트만 보관해요. 오디오는 변환 직후 삭제돼요. 이미 AI 연결에 설정된 음성 텍스트 변환 기능을 사용해요. OpenAI 키 또는 ChatGPT 로그인, Google 키 또는 Deepgram 키가 필요해요. 이 중 아무것도 없으면 음성 메모는 "오디오 전송됨"으로 표시돼요.
 
-포함된 AI를 사용하면 음성 메모가 EU의 Microsoft Azure OpenAI로 전송되어 텍스트로 변환돼요. 메시지 텍스트와 마찬가지예요. 한 달 사용량에 포함되며, 월간 사용량의 최대 4분의 1까지 사용할 수 있어요.
+포함된 AI를 사용하면 음성 메모가 Microsoft Azure OpenAI로 전송되어 텍스트로 변환돼요. 메시지 텍스트와 마찬가지예요. 한 달 사용량에 포함되며, 월간 사용량의 최대 4분의 1까지 사용할 수 있어요. 요청은 EU 밖에서 처리될 수도 있어요.
 
 최대 10분, 3MB, 하루 200개까지 지원하며, 기능을 켠 뒤 도착한 음성 메모만 처리해요. 스위치 중 하나라도 끄면 처리를 기다리는 사진과 음성 메모는 삭제돼요. 다시 켜도 복구되지 않아요. 사진이나 음성 메모에 있는 일회용 코드는 제외돼요.
 

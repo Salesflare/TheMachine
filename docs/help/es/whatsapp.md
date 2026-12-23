@@ -5,7 +5,7 @@ summary: Tus chats de WhatsApp, leídos como dispositivo vinculado. Las respuest
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, whatsapp_images.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: b80a8e4043418b21
+translated: f2f0ede5e9f022d6
 ---
 ## Qué lee
 
@@ -37,7 +37,7 @@ La tarea y el mensaje muestran la foto. Tócala para verla en grande.
 
 Las notas de voz se transcriben: el mensaje muestra su duración, **Transcripción** y lo que se ha dicho. Solo se guarda el texto, cifrado como el mensaje. El audio se elimina enseguida. Se usa el servicio de voz a texto que ya tengas en tu conexión de IA: una clave de OpenAI o una cuenta de ChatGPT, una clave de Google o una clave de Deepgram. Si no tienes ninguno de estos servicios, la nota de voz aparece como «Audio enviado».
 
-Con la IA incluida, tus notas de voz se envían a Microsoft Azure OpenAI en la UE para transcribirlas, igual que el texto de tus mensajes. Se incluyen en el uso mensual, hasta un cuarto del total.
+Con la IA incluida, tus notas de voz se envían a Microsoft Azure OpenAI para transcribirlas, igual que el texto de tus mensajes. Se incluyen en el uso mensual, hasta un cuarto del total. Las solicitudes también pueden procesarse fuera de la UE.
 
 Se admiten notas de voz de hasta 10 minutos y 3 MB, con un límite de 200 al día. Solo se procesan las que lleguen después de que actives la opción. Si desactivas cualquiera de los dos interruptores, se descartan las fotos y notas de voz que aún estén pendientes, incluso si vuelves a activarla. Si alguna contiene un código de un solo uso, se omite.
 

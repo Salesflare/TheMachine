@@ -5,11 +5,11 @@ summary: 使用Mistral的API密钥，让你的Machine运行Mistral模型。Le Ch
 covers: mistral
 code: docs/models.md, dashboard/settings-models.js
 site: Other AI services, Save key, Keys, Remove
-translated: 0d1449e0fa408542
+translated: 0479f4cb460cb2a1
 ---
 ## 适用场景
 
-Mistral是一家欧洲AI服务商。使用Mistral API密钥后，你的Machine会使用Mistral模型读取和撰写内容。我们不会训练AI模型：请求会直接发送给Mistral，并由你的账号处理，且遵循Mistral的条款。如果选择内置AI，则会在欧盟的Microsoft Azure OpenAI上运行。
+Mistral是一家欧洲AI服务商。使用Mistral API密钥后，你的Machine会使用Mistral模型读取和撰写内容。我们不会训练AI模型：请求会直接发送给Mistral，并由你的账号处理，且遵循Mistral的条款。如果选择内置AI，则会在Microsoft Azure OpenAI上运行。请求也可能在欧盟以外处理。
 
 ## 获取密钥
 

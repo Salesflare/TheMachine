@@ -5,7 +5,7 @@ summary: Je WhatsApp-chats, gelezen als gekoppeld apparaat. Antwoorden worden pa
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, whatsapp_images.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: b80a8e4043418b21
+translated: f2f0ede5e9f022d6
 ---
 ## Wat wordt er gelezen
 
@@ -37,7 +37,7 @@ De to-do en het bericht tonen de foto. Tik erop om die op groot formaat te bekij
 
 Een spraakbericht wordt uitgeschreven: het bericht toont de lengte, **Transcript** en wat er is gezegd. Alleen de tekst wordt bewaard, versleuteld net als het bericht. De audio wordt meteen daarna verwijderd. Hiervoor wordt de spraak-naar-tekstfunctie gebruikt die je AI-koppeling al biedt: een OpenAI-sleutel of een ChatGPT-login, een Google-sleutel of een Deepgram-sleutel. Zonder een van deze opties blijft een spraakbericht staan als "Verzonden audio".
 
-Met Inbegrepen AI worden je spraakberichten naar Microsoft Azure OpenAI in de EU gestuurd om ze uit te schrijven, net als de tekst van je berichten. Dit telt mee voor je maandelijkse gebruik, tot maximaal een kwart daarvan.
+Met Inbegrepen AI worden je spraakberichten naar Microsoft Azure OpenAI gestuurd om ze uit te schrijven, net als de tekst van je berichten. Dit telt mee voor je maandelijkse gebruik, tot maximaal een kwart daarvan. Aanvragen kunnen ook buiten de EU worden verwerkt.
 
 Maximaal 10 minuten en 3 MB, tot 200 per dag. Alleen spraakberichten die binnenkomen nadat je de functie hebt ingeschakeld. Zet je een van de schakelaars uit, dan worden foto's en spraakberichten die nog klaarstaan verwijderd, ook als je de functie daarna weer inschakelt. Een eenmalige code erin wordt overgeslagen.
 
