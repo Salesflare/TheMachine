@@ -332,6 +332,19 @@ class Route(Open):
         included = routes.Route('https://x.example', 'k', 'gpt-6-luna', 'included')  # GPT Astra never works in the background, its cheaper Sol does
         self.assertEqual([name(after(self.config, [included], 'usage_limited', background)) for background in (True, False)], ['openai/gpt-6.1-sol', 'openai/gpt-6.3-astra'])
 
+    def test_another_main_model_counts_from_the_next_start(self):
+        """Included AI used up until the 1st, and the owner's own AI takes over: no restart, and what runs keeps its route."""
+        providers = {'included': {'api': 'openai-responses', 'baseUrl': 'https://x.example/v1', 'apiKey': self.ref}}
+        profiles, name = {'a': ('anthropic', 'api_key')}, lambda way: way and f'{way.provider}/{way.model}'
+        self.openclaw('included/gpt-6-luna', providers=providers, profiles=profiles)
+        going = route(self.config)
+        self.openclaw('anthropic/claude-haiku-5-5', providers=providers, profiles=profiles)
+        self.assertEqual((name(route(self.config)), name(going), going.key), ('anthropic/claude-haiku-5-5', 'included/gpt-6-luna', 'file-key'))
+        self.openclaw('openai/gpt-6.1-sol', providers=providers, profiles={'b': ('openai', 'oauth')})
+        self.assertIsNone(route(self.config))  # a ChatGPT sign-in OpenClaw keeps: its runs are OpenClaw's
+        self.openclaw('included/gpt-6-luna', providers=providers, profiles=profiles)
+        self.assertEqual(name(route(self.config)), 'included/gpt-6-luna')
+
     def test_after_the_chatgpt_plan(self):
         self.openclaw('openai/gpt-6.1-sol', ['anthropic/claude-haiku-5-5'], profiles={'a': ('anthropic', 'api_key')})
         own = self.plan(background=True, fresh=True)
