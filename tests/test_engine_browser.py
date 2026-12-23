@@ -21,6 +21,7 @@ import engine_pages  # noqa: E402
 import machine.browser as app_browser  # noqa: E402
 from machine.engine import tools  # noqa: E402
 from machine.engine.tools import browser, browser_start  # noqa: E402
+from machine.engine.tools.browser_chrome import Late  # noqa: E402
 
 NODE = shutil.which('node')
 
@@ -319,7 +320,27 @@ class Pages(unittest.TestCase):
 
     def test_a_picture(self):
         self.open('/plain')
-        self.assertTrue(self.do('screenshot').image.startswith(b'\xff\xd8'))
+        self.assertTrue((self.do('screenshot').image or b'').startswith(b'\xff\xd8'), self.said)
+
+    def test_a_picture_that_does_not_come_is_asked_for_again(self):
+        """Chrome waits with it for the page to be drawn, which a tab behind another isn't always."""
+        self.open('/plain')
+        call, waits = self.b.chrome.call, []
+
+        def undrawn(method, params=None, session=None, timeout=20):
+            if method != 'Page.captureScreenshot':
+                return call(method, params, session, timeout)
+            waits.append(timeout)
+            if draw.call_count < 2:
+                raise Late('The page did not answer in time.')
+            return call(method, params, session, timeout)
+        with mock.patch.object(self.b.chrome, 'call', undrawn), mock.patch.object(self.b.chrome, 'draw', wraps=self.b.chrome.draw) as draw:
+            self.assertTrue((self.do('screenshot').image or b'').startswith(b'\xff\xd8'), self.said)
+            self.assertEqual((draw.call_count, sum(waits)), (2, 20))  # and never longer than before
+            draw.reset_mock()
+            waits[:], self.ended = [], True
+            self.assertIsNone(self.do('screenshot').image)
+            self.assertLess(len(waits), 2)  # Stop ends it
 
     def test_only_tabs_of_this_task(self):
         other = browser_start.browser_cdp.open_tab(self.place.base, self.origin + '/next')
