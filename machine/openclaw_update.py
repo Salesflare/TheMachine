@@ -13,8 +13,8 @@ owner runs the same command; what the agent does there, it does itself (pause, P
   (`sessions.abort`, drain). Then a copy of OpenClaw's databases and config (KEPT), then `openclaw update --channel
   stable --tag <version>` in the memory scope the agent passes (its repair and `doctor --fix` too), with
   time for the data it has (budget). An OpenClaw from the long-term line (2026.11.33 and later patches) puts itself
-  on the extended-stable channel, which refuses --tag alone. However the update ended (done, failed, out of time), the version and the Gateway's health after it
-  decide: the new one healthy, after `doctor --fix` if needed, else back.
+  on the extended-stable channel, which refuses --tag alone. However the update ended (done, failed, out of time), the
+  version and the Gateway's health after it decide: the new one healthy, after `doctor --fix` if needed, else back.
 - back: the version, databases and config from before the last update again (back_to). Chats, jobs and OpenClaw
   settings since are gone; the sign-ins stay as they are now (a refresh token works once: openclaw_side.carry_signins),
   and so do the model providers, their keys and the main model (carry_config), and everything of The Machine's.
