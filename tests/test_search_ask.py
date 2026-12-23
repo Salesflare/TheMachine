@@ -921,6 +921,30 @@ class MailboxSearch(unittest.TestCase):
         self.assertTrue(first['looking'])
         self.assertTrue(staged(question, first['more'])['answer'].endswith('could not be searched just now.'))
 
+    def test_a_mailbox_search_ends_when_nobody_waits_for_it(self):
+        stops, hold = [], threading.Event()
+        self.addCleanup(hold.set)
+
+        def find(ids, query, limit=5, stop=None):
+            stops.append(stop)
+            hold.wait(20)
+            return [], {}
+        self.app.mailbox_find = find
+        with mock.patch.object(app_ask, 'MAILBOX_SECONDS', 0.3):  # its time is over
+            found = self.asked(about='nothing matches these words', reply=[])
+        self.assertTrue(found['answer'].endswith('could not be searched just now.'))
+        self.assertTrue(stops[0].is_set())
+        self.plan = {**self.plan, 'about': 'nothing matches these words'}
+        staged = lambda: self.app.action('search_ask', {'query': 'what notice did we agree with vandelay?', 'area': 'work', 'staged': True}, owner_dashboard=True)
+        with mock.patch.object(app_ask, 'WAITING', 1):  # its page never asked on, and another came
+            staged()
+            self.assertFalse(stops[1].is_set())
+            staged()
+        self.assertTrue(stops[1].is_set())
+        self.assertFalse(stops[2].is_set())
+        with mock.patch.object(app_ask.time, 'monotonic', return_value=stops[2].until + 1):  # its page closed, and nothing came after it
+            self.assertTrue(stops[2].is_set())
+
     def test_every_mailbox_s_best_match_is_read(self):
         self.app.config = BOXES
         mail = lambda account, n, title: {**work_mail(300 + n, 'Shop <shop@shop.example>', title, f'{title}: text.'), 'account_id': account}

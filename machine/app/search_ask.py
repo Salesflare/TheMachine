@@ -129,6 +129,17 @@ def ask_error(step, error):
     return {'error': True, 'reason': reason, 'message': message}
 
 
+class Until(threading.Event):
+    """An Event that is also set once its seconds are over: a search whose page closed ends by itself too."""
+
+    def __init__(self, seconds):
+        super().__init__()
+        self.until = time.monotonic() + seconds
+
+    def is_set(self):
+        return super().is_set() or time.monotonic() >= self.until
+
+
 class SearchAskApp:
     ACTIONS = {'search_ask': 'search_ask_action', 'search_ask_examples': 'search_ask_examples_action'}
 
@@ -647,7 +658,7 @@ class SearchAskApp:
         """The rest of an answer search_ask gave in two parts (staged): the answer with what the mailboxes had, or {'same': True}
         when that adds nothing to the one shown."""
         rest = self.__dict__.setdefault('_ask_rest', {}).pop(str(token), None)
-        return rest() if rest else {'same': True}
+        return rest[0]() if rest else {'same': True}
 
     def search_ask(self, question, area=None, plan=None, before=None, refers='', staged=False):
         """{'answer', 'sources'} (and 'messages': the other messages it read, newest first, when it read one person's or
@@ -766,12 +777,14 @@ class SearchAskApp:
             return finish()
         token, waiting = secrets.token_hex(8), self.__dict__.setdefault('_ask_rest', {})
         while len(waiting) >= WAITING:  # pages that never asked on
-            waiting.pop(next(iter(waiting)), None)
+            gone = waiting.pop(next(iter(waiting), ''), None)
+            if gone:
+                gone[1]()  # its search stops: nobody waits for it
         if not (found and (found['sources'] or found.get('memory'))):  # never "nothing found" while the mailboxes are still searched
-            waiting[token] = finish
+            waiting[token] = finish, let_go
             return {'looking': True, 'more': token}
         shown = {**found, **({'messages': self.search_ask_rest(found, rows, scope, mine)} if scope else {})}
-        waiting[token] = lambda: finish(shown)
+        waiting[token] = lambda: finish(shown), let_go
         return {**shown, 'more': token}
 
     @staticmethod
@@ -808,17 +821,17 @@ class SearchAskApp:
         (App.mailbox_find: read-only, Gmail's or Outlook's own search, never a mailbox shared from a Fleet), only those of
         the area in view (and of the person's or days' scope), at most MAILBOX_ACCOUNTS of them side by side, MAILBOX_FOUND
         messages each, one request at a time per mailbox. Nothing is kept yet (search_ask_mailbox). {'running': {account id: its
-        search}, 'until', 'stop': an Event that ends it}; None when there is nothing to search."""
+        search}, 'until', 'stop': what ends it (Until)}; None when there is nothing to search."""
         accounts = {a['id']: a for a in self.config.get('accounts', []) if a.get('id')}
         mail = [i for i in self.search_ask_within(area) if accounts[i].get('service', 'gmail') in SEARCHABLE and not accounts[i].get('shared')][:MAILBOX_ACCOUNTS]
         query = self.search_ask_mail_query(question, plan, area, scope)
         if not mail or not query:
             return None
         pool = concurrent.futures.ThreadPoolExecutor(len(mail), thread_name_prefix='ask-mailbox')
-        stop = threading.Event()
+        stop = Until(MAILBOX_SECONDS)
         running = {i: pool.submit(self.mailbox_find, [i], query, MAILBOX_FOUND, stop) for i in mail}
         pool.shutdown(wait=False)
-        return {'running': running, 'stop': stop, 'until': time.monotonic() + MAILBOX_SECONDS}
+        return {'running': running, 'stop': stop, 'until': stop.until}
 
     def search_ask_mailbox(self, search, area, scope, rows):
         """(rows, names of the mailboxes that couldn't be searched) of a search that was started. What it found is kept now,
@@ -835,6 +848,7 @@ class SearchAskApp:
             except Exception as error:  # noqa: BLE001 - a mailbox that can't be searched never costs the answer
                 LOG.info('search ask mailbox error=%s', type(error).__name__)
                 failed[account] = 'error'
+        search['stop'].set()  # its time is over, or all are done: a slow mailbox isn't read on for an answer nobody waits for
         ids = [i for place in itertools.zip_longest(*each) for i in place if i is not None]  # each mailbox's best first: the turn reads only so many
         have, mail = {r['id'] for r in rows}, list(search['running'])
         found = [r for r in self.store.events(mail, event_ids=ids, kinds=list(graph.MESSAGE_KINDS)) if r['id'] not in have] if ids else []
