@@ -14,7 +14,7 @@ from machine.graph.core import (
     owner_tz, person_name, plain_name, relayed, resources, room_like, self_records, thread_key, touches,
 )
 from machine.mail_senders import addresses, automated, list_unsubscribes, mass_mail, owner_kept, relay, unsubscribe_like
-from machine.graph.units import faded_days, units
+from machine.graph.units import fade_day, faded_days, units
 
 # What the passes after this one read of a history row's metadata (graph.thread_key, machine/graph/chat_proof.py,
 # machine/graph/sides.py): a history row keeps only these, so its opened message goes with old (tests/test_history_graph.py)
@@ -56,8 +56,9 @@ def read_identities(db, signals, old, owner, current, config, past):
     unsubscribes = list_unsubscribes(db, signals, owner, [r[0] for r in old if r[5]])
     kept = owner_kept(db)  # whoever the owner's word or work is on stays a person, whatever their mail looks like
     tz = owner_tz(config)
+    today = fade_day(current, tz)
     mailings = mail_senders.Hidden(FLOOR, lambda at: at.astimezone(tz).date(), units,  # the senders it leaves out
-                                   lambda days: faded_days(days, current, HALF_LIFE['person'], math.inf))
+                                   lambda days: faded_days(days, today, HALF_LIFE['person'], math.inf))
     listed, wrote_to = set(), set()  # listed: addresses that sent mail a mailing system sent (List-Unsubscribe, List-Id, Precedence bulk): a shared inbox's sign
     sent = ((r[0], sent_to(r[2], r[4], owner)) for r in signals)
     for event_id, to in itertools.chain(sent, ((r[0], r[6]) for r in old)):

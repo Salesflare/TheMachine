@@ -1,22 +1,23 @@
 """The organization and project nodes, their member and project links."""
 
 import collections
-import datetime as dt
 import json
 
 import enrichment
 from machine.graph.core import FLOOR, HALF_LIFE, fade
 
+TREND_DAYS = 14  # a project's trend: its heat now against this many days ago
+
 
 def org_and_project_nodes(heat_day, history_events, live, named_orgs, said, manual, nodes, named, last_day, edits,
                           links, members, inboxes, profiles, site_logos, org_name, paying_names, wrong, current,
-                          projects, project_events, tz, kept, project_people, project_people_last):
+                          projects, project_events, tz, age, kept, project_people, project_people_last):
     heat_days = collections.defaultdict(list)
     for (pid, day), weight in heat_day.items():
-        heat_days[pid].append((dt.datetime.combine(day, dt.time(12), dt.timezone.utc), min(2.0, weight)))
+        heat_days[pid].append((age(day), min(2.0, weight)))
 
-    def heat(pid, then):
-        return sum(fade(w, (then - at).total_seconds() / 86400, HALF_LIFE['project']) for at, w in heat_days[pid] if at <= then)
+    def heat(pid, ago):
+        return sum(fade(w, days - ago, HALF_LIFE['project']) for days, w in heat_days[pid] if days >= ago)
     def org_live(people):  # an organization's closeness from signals alone, when history counts in it
         return {'live': round(sum(live[p] for p in people), 4)} if any(history_events.get(p) for p in people) else {}
     for org_id, people in named_orgs.items():
@@ -43,9 +44,8 @@ def org_and_project_nodes(heat_day, history_events, live, named_orgs, said, manu
                                   'manual': any(r['identifier'] == 'org:' + domain for r in manual), **org_live([p for p, _ in people])})))
         for node, value in people:
             links.append((node, 'org:' + domain, 'member', round(value, 4), None))
-    two_weeks = current - dt.timedelta(days=14)
     for pid, project in projects.items():
-        value, before = heat(pid, current), heat(pid, two_weeks)
+        value, before = heat(pid, 0), heat(pid, TREND_DAYS)
         if value < FLOOR and not project_events.get(pid) and not project['board_id'] and not project['made_by']:  # on a board or made by the owner it stays
             continue
         events_ = sorted(project_events.get(pid, ()))
