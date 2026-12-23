@@ -1476,12 +1476,12 @@ def make_handler(app):
                                        or request['choice'] == 'snooze' and not isinstance(request.get('option'), str)):
                     raise ValueError('choice')
                 if op in ('confirm', 'decide'):
-                    app.status_written()
+                    app.status_written(ids[0])
                 try:
                     result = app.task_popover(service, ids[0], request)
                 finally:
                     if op in ('confirm', 'decide'):
-                        app.status_written()
+                        app.status_written(ids[0])
                 self.output(200, result)
             except OwnerError as error:
                 self.output(409, {'error': i18n.t(str(error))})
@@ -1576,8 +1576,9 @@ def make_handler(app):
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
                 marks_status = dashboard and request['action'] not in PAGES_OWN
+                about = request['args'].get('suggestion_id') if marks_status else None
                 if marks_status:  # the status asked after the owner's action shows it (status_written), as it starts and ends
-                    app.status_written()
+                    app.status_written(about)
                 try:
                     # an agent's call: the run it works for, as the plugin named it (run_stamp.py), out of its arguments
                     with decision_rows.tapped(request.get('args') if dashboard else None, self.headers.get('User-Agent')), \
@@ -1586,7 +1587,7 @@ def make_handler(app):
                                   app.action(request['action'], request.get('args', {}), owner_dashboard=bool(dashboard)))  # answered within a second (presses.py)
                 finally:
                     if marks_status:
-                        app.status_written()
+                        app.status_written(about)
                 # what a review, preparation or other agent reads names Slack members, never their ids
                 self.output(200, result if dashboard else app.store.slack_named_out(result))
             except (ValueError, KeyError, TypeError, sqlite3.OperationalError, sqlite3.IntegrityError) as error:

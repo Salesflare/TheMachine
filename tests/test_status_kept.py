@@ -79,10 +79,10 @@ class StatusKept(unittest.TestCase):
 
         answer = self.as_a_request
         with patch.object(self.store, 'quality_report', slow):
-            self.store.decide(cards[0], 'reject', '', 'r0', 'dashboard')
+            self.decide(cards[0], 'reject', '', 'r0', 'dashboard')
             self.assertEqual(answer()['quality'], before)  # answered while the figures wait
             self.assertTrue(going.wait(10))
-            self.store.decide(cards[1], 'reject', '', 'r1', 'dashboard')
+            self.decide(cards[1], 'reject', '', 'r1', 'dashboard')
             self.assertEqual(answer()['quality'], before)
             go.set()
             self.assertTrue(timing.aside_settled())
@@ -325,6 +325,81 @@ class StatusKept(unittest.TestCase):
         self.assertEqual(len(self.polled()['suggestions']), len(before['suggestions']) + 1, 'with what the owner just did')
         self.assertEqual(len(self.builds), 1)
 
+    # After a press on a to-do a poll waits STATUS_WAIT for the new list at most, then takes the kept one with what changed
+    # in it: on a busy computer with a lot of data every open page waited up to 50 s for a build begun after the press
+    def pressed_while_a_build_runs(self, *change):
+        """(what a poll shows after change() while the build is held up, what it shows once that build is in)."""
+        building, release = self.slow_first_build()
+        self.addCleanup(release.set)
+        self.store.commit_page('work', {}, [mail(1)])
+        first, _ = self.asked(); self.assertTrue(building.wait(10))
+        for card, does in change:
+            self.app.status_written(card)
+            does()
+            self.app.status_written(card)
+        begun = time.monotonic()
+        with patch('machine.app.status.STATUS_WAIT', 0.05):
+            at_once = self.polled()
+        self.assertLess(time.monotonic() - begun, 5)
+        self.assertTrue(self.app._status_kept['busy'], 'the build that was running is still held up')
+        release.set(); first.join(10); self.assertTrue(timing.aside_settled(20))
+        self.assertGreater(self.app._status_kept['last']['checked'], self.app._status_written, 'and the whole one is built behind it')
+        return at_once, self.polled()
+
+    def decide(self, card, choice, **more):
+        return self.store.decide(card, choice, '', f'press-{card}-{choice}', 'dashboard', **more)
+
+    def four_cards(self):
+        self.store.commit_page('work', {}, [mail(9)])
+        with self.store.connect() as db:
+            event = db.execute('SELECT id FROM events').fetchone()['id']
+        cards = [self.store.suggest(f'todo-{n}', f'Reply to Sam about {n}', 'Body', [event])['id'] for n in range(4)]
+        self.decide(cards[3], 'complete')
+        self.status(); self.builds.clear()
+        return event, cards
+
+    def test_after_a_press_a_poll_never_waits_for_a_whole_build(self):
+        event, (done, later, other, closed) = self.four_cards()
+        until = (NOW + dt.timedelta(days=1)).isoformat()
+        at_once, whole = self.pressed_while_a_build_runs(
+            (done, lambda: self.decide(done, 'complete')),
+            (later, lambda: self.decide(later, 'snooze', snoozed_until=until)),
+            (closed, lambda: self.store.suggest('todo-new', 'Call Ann', 'Body', [event])))  # and one that came by itself
+        self.assertEqual({c['title']: c['status'] for c in at_once['suggestions']},
+                         {'Call Ann': 'pending', 'Reply to Sam about 0': 'completed', 'Reply to Sam about 1': 'snoozed',
+                          'Reply to Sam about 2': 'pending', 'Reply to Sam about 3': 'completed'})
+        self.assertEqual(at_once['suggestions'], whole['suggestions'], 'every row as the whole build has it, in its order')
+        for part in ('done_counts', 'suggestion_counts', 'deliveries', 'done_tally', 'recurring_offer', 'follow_up_progress'):
+            self.assertEqual(at_once[part], whole[part], part)
+
+    def test_a_to_do_that_is_gone_leaves_the_list_at_once(self):
+        _, cards = self.four_cards()
+
+        def remove():
+            with self.store.connect() as db:
+                db.execute('PRAGMA foreign_keys=OFF')
+                db.execute('DELETE FROM suggestions WHERE id=?', (cards[1],))
+        at_once, whole = self.pressed_while_a_build_runs((cards[0], remove))
+        self.assertEqual([c['id'] for c in at_once['suggestions']], [c['id'] for c in whole['suggestions']])
+        self.assertNotIn(cards[1], [c['id'] for c in at_once['suggestions']])
+
+    def test_the_kept_list_is_never_changed_by_what_is_patched_in(self):
+        _, cards = self.four_cards()
+        kept = self.app._status_kept['last']['result']
+        before = [dict(c) for c in kept['suggestions']]
+        self.pressed_while_a_build_runs((cards[0], lambda: self.decide(cards[0], 'complete')))
+        self.assertEqual(kept['suggestions'], before)
+
+    def test_after_an_action_that_is_not_about_one_to_do_a_poll_waits_for_the_build(self):
+        _, cards = self.four_cards()
+        self.app.status_written(cards[0])
+        self.app.status_written()  # a setting: what it changed is nowhere in the to-dos
+        with patch('machine.app.status.STATUS_WAIT', 0):
+            self.assertIsNone(self.app.status_after_press(25))
+            self.store.suggest('todo-new', 'Call Ann', 'Body', [1])
+            self.assertIn('Call Ann', [c['title'] for c in self.polled()['suggestions']])
+        self.assertEqual(len(self.builds), 1)
+
     def test_an_action_without_a_snapshot_change_checks_once(self):
         self.status()
         self.app.status_written()
@@ -398,7 +473,7 @@ class OwnerActionMarks(unittest.TestCase):
         self.app.config = {'accounts': [], 'tailscale_owner': 'owner@example.com', 'dashboard_host': 'machine.example:8443',
                            'port': 0, 'http_timeout': 1, 'digest_at': '08:30'}
         self.marks = []
-        marking = patch.object(a.App, 'status_written', lambda app: self.marks.append(time.monotonic())); marking.start(); self.addCleanup(marking.stop)
+        marking = patch.object(a.App, 'status_written', lambda app, about=None: self.marks.append(time.monotonic())); marking.start(); self.addCleanup(marking.stop)
         self.port = served.serve(self, a)
 
     def post(self, headers, action='whats_new_seen'):

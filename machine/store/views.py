@@ -1101,11 +1101,12 @@ class ViewsStore(ConversationStore):
     def card_reads(self, db, cards):
         return card_reads(db, cards)
 
-    def done_rows(self, db, titles=False):
+    def done_rows(self, db, titles=False, only=None):
         """Every done or dismissed card, the latest closed first, with its scope: light rows to count, filter and page.
-        titles: also each one's title and who its messages went to (card_recipients), for a search."""
+        titles: also each one's title and who its messages went to (card_recipients), for a search. only: of these to-dos."""
         rows = db.execute("SELECT s.id," + ("s.title,s.next_action," if titles else "") + "s.account_ids,s.area,coalesce((SELECT max(d.created_at) FROM decisions d WHERE d.suggestion_id=s.id AND d.choice IN ('complete','reject')),s.created_at) closed_at "
-                          f"FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.CLOSED)} ORDER BY closed_at DESC,s.id").fetchall()
+                          f"FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.CLOSED)}{' AND s.id IN (SELECT value FROM json_each(?))' if only is not None else ''} "
+                          'ORDER BY closed_at DESC,s.id', (json.dumps(only),) if only is not None else ()).fetchall()
         accounts, scopes = getattr(self, 'accounts', None), {}  # hundreds of done to-dos, a handful of accounts and areas: each worked out once
 
         def scope(ids, area):
@@ -1222,17 +1223,9 @@ class ViewsStore(ConversationStore):
             closed = self.done_rows(db)  # read once: the Done lists' counts below too
             recent = {r['id']: r['closed_at'] for n, r in enumerate(closed[:100]) if n < done or today(r['closed_at'])}
             result['suggestions'] = [dict(r) for r in db.execute(f"SELECT * FROM suggestions WHERE status NOT IN {todo_states.sql(todo_states.CLOSED)} OR id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC", (json.dumps(list(recent)),))]
-            revisions = proposals.newest(db, [card['id'] for card in result['suggestions']])
-            for card in result['suggestions']:
-                if card['id'] in recent:
-                    card['closed_at'] = recent[card['id']]
-                if revisions.get(card['id']):  # the version on screen, sent back with a tap (machine/store/decision_rows.py)
-                    card['rev'] = revisions[card['id']]
-            self.card_views(db, result['suggestions'], jobs=False)
-            # How many cards are done or dismissed, per scope: the Done lists' counts; they load the rest a page at a time
-            result['done_counts'] = self.done_counts(db, closed)
+            self.listed_cards(db, result['suggestions'], recent, self.card_views)
+            result.update(self.press_parts(db, closed))
             result['clear_pace'] = clear_pace.seconds(db)  # seconds per action, the owner's own: To-dos' time to clear
-            result['suggestion_counts'] = {r['status']: r['count'] for r in db.execute('SELECT status,count(*) count FROM suggestions GROUP BY status')}
             result['areas'] = todo_areas.areas(accounts)  # where a to-do can move (More, Move to)
             try:  # Connections, Disconnected lately (mail_grants.py receipts): one row per account, named (names.py)
                 import mail_grants
@@ -1241,18 +1234,6 @@ class ViewsStore(ConversationStore):
             except Exception:  # noqa: BLE001 - never costs the status
                 result['disconnected'] = []
             result['connectors'] = self.connector_views(db, accounts) if connectors else []
-            # Newest first: the dashboard shows the top few and says when each happened.
-            result['deliveries'] = [dict(r) for r in db.execute('SELECT * FROM deliveries ORDER BY updated_at DESC,rowid DESC')]
-            self.card_views(db, result['suggestions'], jobs=True)
-            # Automated follow-ups: which one a to-do is, and the board's grouped to-do it goes in (follow_ups.py)
-            following = follow_ups.cards_view(db, [x['id'] for x in result['suggestions']])
-            for x in result['suggestions']:
-                if x['id'] in following:
-                    x['follow_up'] = following[x['id']]
-            # Follow-ups going out spaced, per board: "Sending 3 of 8…", then "Sent 8" (follow_ups.progress)
-            result['follow_up_progress'] = follow_ups.progress(db, now())
-            result['recurring_offer'] = recurring.offer_view(db)  # "Make this a recurring to-do?", once (recurring.py)
-            result['routine_offer'] = routine_offers.view(db)  # "Turn on Newsletter cleanup?", once (machine/routines/offers.py)
             counts = signal_counts(db, not self.accounts, review_wait.connected(self.accounts, coding_chats.ACCOUNT_IDS))
             result['review_health'] = {**counts, 'last_completed': db.execute("SELECT max(finished_at) FROM analyses WHERE status='complete'").fetchone()[0]}
             if counts['set_aside'] and not lean:  # the list under the count: what each is waiting for (review_last_look.py)
@@ -1283,6 +1264,59 @@ class ViewsStore(ConversationStore):
         if left:
             result['kept_lessons'] = left
         return result
+
+    def listed_cards(self, db, cards, closed, views):
+        """What the status's to-do rows show beyond their row, for the whole list (snapshot) or a few of it (cards_since).
+        closed: {to-do: when it was closed}; views: card_views, or _card_views without what it keeps."""
+        revisions = proposals.newest(db, [card['id'] for card in cards])
+        for card in cards:
+            if card['id'] in closed:
+                card['closed_at'] = closed[card['id']]
+            if revisions.get(card['id']):  # the version on screen, sent back with a tap (machine/store/decision_rows.py)
+                card['rev'] = revisions[card['id']]
+        views(db, cards, jobs=False)
+        views(db, cards, jobs=True)
+        # Automated follow-ups: which one a to-do is, and the board's grouped to-do it goes in (follow_ups.py)
+        following = follow_ups.cards_view(db, [x['id'] for x in cards])
+        for x in cards:
+            if x['id'] in following:
+                x['follow_up'] = following[x['id']]
+
+    def press_parts(self, db, closed=None):
+        """The status's parts beside the to-dos that say what a press on one did. closed: done_rows, when already read."""
+        return {
+            # How many cards are done or dismissed, per scope: the Done lists' counts; they load the rest a page at a time
+            'done_counts': self.done_counts(db, closed),
+            'suggestion_counts': {r['status']: r['count'] for r in db.execute('SELECT status,count(*) count FROM suggestions GROUP BY status')},
+            # Newest first: the dashboard shows the top few and says when each happened.
+            'deliveries': [dict(r) for r in db.execute('SELECT * FROM deliveries ORDER BY updated_at DESC,rowid DESC')],
+            # Follow-ups going out spaced, per board: "Sending 3 of 8…", then "Sent 8" (follow_ups.progress)
+            'follow_up_progress': follow_ups.progress(db, now()),
+            'recurring_offer': recurring.offer_view(db),  # "Make this a recurring to-do?", once (recurring.py)
+            'routine_offer': routine_offers.view(db)}  # "Turn on Newsletter cleanup?", once (machine/routines/offers.py)
+
+    def open_cards(self):
+        """{open to-do: a fingerprint of its row}: which ones changed since a status was built (cards_since)."""
+        with self.connect() as db:
+            return self._open_cards(db)
+
+    def _open_cards(self, db):
+        return {r['id']: hashlib.blake2b(repr(tuple(r)).encode(), digest_size=16).digest()
+                for r in db.execute(f'SELECT * FROM suggestions WHERE status NOT IN {todo_states.sql(todo_states.CLOSED)}')}
+
+    def cards_since(self, db, shown, before, touched):
+        """(the to-dos of a kept status made again as snapshot has them, the ids to take off it). shown: its to-dos;
+        before: open_cards as its build began; touched: to-dos to make again whatever their row says."""
+        listed, current = {c['id'] for c in shown}, self._open_cards(db)
+        changed = touched | {i for i, row in current.items() if before.get(i) != row or i not in listed} | (before.keys() - current.keys())
+        cards = [dict(r) for r in db.execute('SELECT * FROM suggestions WHERE id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC',
+                                             (json.dumps(sorted(changed)),))]
+        gone = (changed & listed) - {c['id'] for c in cards}  # merged into another, or removed
+        # an old done one that isn't on the list stays off it: the page reads those by themselves (done_page)
+        cards = [c for c in cards if c['id'] in current or c['id'] in listed or c['id'] in before]
+        closed = {r['id']: r['closed_at'] for r in self.done_rows(db, only=[c['id'] for c in cards])}
+        self.listed_cards(db, cards, closed, self._card_views)
+        return cards, gone
 
     def connector_views(self, db, accounts):
         """Each connection's card on Connections: its sync state, reads and counts. Apart from the rest of the snapshot,
