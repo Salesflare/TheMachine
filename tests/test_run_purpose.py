@@ -27,7 +27,7 @@ class Purpose(unittest.TestCase):
         self.addCleanup(shutil.rmtree, Path(path).parent)
         Path(path).write_text(json.dumps({'agents': {'defaults': {'model': 'included/gpt-6-luna', 'models': {'included/gpt-6-luna': {}, 'included/gpt-6.1-terra': {}}}}}))
         asked, takes = [], [True]
-        loop = SimpleNamespace(takes=lambda r: takes[0], handle=lambda r: asked.append(r.get('model')) or {'run_id': r['job_id'], 'status': 'admitted'})
+        loop = SimpleNamespace(elsewhere={}, takes=lambda r: takes[0], handle=lambda r: asked.append(r.get('model')) or {'run_id': r['job_id'], 'status': 'admitted'})
         there = []
         program = lambda config, payload, run: there.append(payload.get('model')) or {'run_id': payload['job_id'], 'status': 'admitted'}  # noqa: E731
         self.app.status_helper = True
