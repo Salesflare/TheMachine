@@ -1315,7 +1315,10 @@ class Api(unittest.TestCase):
                          'This draft was read out twice without all of it. The owner reviews it on the screen.')
         self.assertEqual(self.jobs(), [])
         # Seen on screen in full, it goes by voice again (only asked)
-        self.act('draft_seen', {'suggestion_id': SID, 'revision': 'r1', 'to': ['dana@example.com'], 'subject': 'Re: Offsite', 'body': self.DRAFT['body']})
+        shown = {'suggestion_id': SID, 'revision': 'r1', 'to': ['dana@example.com'], 'subject': 'Re: Offsite', 'body': self.DRAFT['body']}
+        self.assertFalse(self.act('draft_seen', shown)['ok'])   # who is in copy and its files weren't shown: not seen in full
+        self.assertIn('error', self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'}))
+        self.assertTrue(self.act('draft_seen', {**shown, 'cc': self.EXTRA['cc'], 'bcc': self.EXTRA['bcc'], 'files': [f['name'] for f in self.EXTRA['attachments']]})['ok'])
         self.assertTrue(self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'})['seen'])
 
     def test_text_that_turns_around_on_screen_never_goes_by_voice(self):

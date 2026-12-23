@@ -1,0 +1,460 @@
+{
+ "machine": "p2",
+ "now": "2026-12-08T17:00:00+00:00",
+ "owner": {
+  "name": "Bram Oosterling",
+  "email": "bram@quaylight.example",
+  "personal_email": "bram.oosterling@mail.example",
+  "language": "en",
+  "company": "Quaylight",
+  "role": "CEO of Quaylight, a scheduling tool with 14 people",
+  "teammates": [
+   {
+    "name": "Joris Venn",
+    "email": "joris@quaylight.example",
+    "role": "Finance"
+   },
+   {
+    "name": "Tess Albers",
+    "email": "tess@quaylight.example",
+    "role": "Support"
+   }
+  ]
+ },
+ "stripe_shared_by_teammate": false,
+ "accounts": [
+  {
+   "id": "work",
+   "service": "gmail",
+   "email": "bram@quaylight.example"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "bram.oosterling@mail.example"
+  },
+  {
+   "id": "billing",
+   "service": "stripe"
+  }
+ ],
+ "prior": [
+  {
+   "key": "P1",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-02T09:00:00+00:00",
+   "from": "Joris Venn <joris@quaylight.example>",
+   "to": [
+    "bram@quaylight.example"
+   ],
+   "subject": "Numbers for November",
+   "body": "Attached. All good this month.",
+   "thread": "P1"
+  }
+ ],
+ "todos": [],
+ "signals": [
+  {
+   "key": "S1",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T07:50:00+00:00",
+   "from": "Kestrel Logistics",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Kestrel Logistics",
+    "customer_email": "ap@kestrel.example",
+    "currency": "eur",
+    "amount_due": 48000,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S2",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T09:05:00+00:00",
+   "from": "Joris Venn <joris@quaylight.example>",
+   "to": [
+    "bram@quaylight.example"
+   ],
+   "subject": "Kestrel payment",
+   "body": "Saw that Kestrel's payment failed again. I called their accounts team, they send a new card tomorrow and I will follow it up. Nothing for you to do.",
+   "thread": "S2"
+  },
+  {
+   "key": "S3",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T10:10:00+00:00",
+   "from": "Morrow Clinics",
+   "type": "charge.dispute.created",
+   "object": {
+    "customer_name": "Morrow Clinics",
+    "customer_email": "billing@morrowclinics.example",
+    "currency": "eur",
+    "amount_due": 32000,
+    "attempt_count": 1,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle",
+    "amount": 32000,
+    "reason": "subscription_canceled",
+    "evidence_details": {
+     "due_by": 1797325200
+    }
+   }
+  },
+  {
+   "key": "S4",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T11:10:00+00:00",
+   "from": "Alder Studio",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Alder Studio",
+    "customer_email": "hello@alder.example",
+    "currency": "eur",
+    "amount_due": 900,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S5",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T11:11:00+00:00",
+   "from": "Birchline",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Birchline",
+    "customer_email": "hello@birchline.example",
+    "currency": "eur",
+    "amount_due": 900,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S6",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T11:12:00+00:00",
+   "from": "Copperfield Gym",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Copperfield Gym",
+    "customer_email": "hello@copperfield.example",
+    "currency": "eur",
+    "amount_due": 900,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S7",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T11:13:00+00:00",
+   "from": "Dunes Cafe",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Dunes Cafe",
+    "customer_email": "hello@dunes.example",
+    "currency": "eur",
+    "amount_due": 900,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S8",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T11:14:00+00:00",
+   "from": "Elm Dental",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Elm Dental",
+    "customer_email": "hello@elmdental.example",
+    "currency": "eur",
+    "amount_due": 900,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S9",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T11:15:00+00:00",
+   "from": "Foxglove Florist",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Foxglove Florist",
+    "customer_email": "hello@foxglove.example",
+    "currency": "eur",
+    "amount_due": 900,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S10",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T11:16:00+00:00",
+   "from": "Gable Homes",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Gable Homes",
+    "customer_email": "hello@gable.example",
+    "currency": "eur",
+    "amount_due": 900,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S11",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T11:17:00+00:00",
+   "from": "Hearth Bakery",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Hearth Bakery",
+    "customer_email": "hello@hearth.example",
+    "currency": "eur",
+    "amount_due": 900,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S12",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T11:18:00+00:00",
+   "from": "Ivory Keys",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Ivory Keys",
+    "customer_email": "hello@ivorykeys.example",
+    "currency": "eur",
+    "amount_due": 900,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S13",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T11:19:00+00:00",
+   "from": "Juniper Vet",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Juniper Vet",
+    "customer_email": "hello@junipervet.example",
+    "currency": "eur",
+    "amount_due": 900,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S14",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T12:30:00+00:00",
+   "from": "Larch Travel",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Larch Travel",
+    "customer_email": "finance@larchtravel.example",
+    "currency": "eur",
+    "amount_due": 15000,
+    "attempt_count": 2,
+    "next_payment_attempt": 1796979600,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S15",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T13:10:00+00:00",
+   "from": "Nettle & Co",
+   "type": "customer.subscription.created",
+   "object": {
+    "customer_name": "Nettle & Co",
+    "customer_email": "ops@nettleco.example",
+    "currency": "eur",
+    "amount_due": 60000,
+    "attempt_count": 1,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle",
+    "status": "active",
+    "items": {
+     "data": [
+      {
+       "quantity": 1,
+       "price": {
+        "unit_amount": 60000,
+        "currency": "eur",
+        "recurring": {
+         "interval": "month"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "before": {}
+  },
+  {
+   "key": "S16",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T14:20:00+00:00",
+   "from": "Zapline <alerts@zapline.example>",
+   "to": [
+    "team@quaylight.example"
+   ],
+   "subject": "A sync failed",
+   "body": "The sync \"New sign-ups to sheet\" failed 1 time. It will run again in 15 minutes.",
+   "thread": "S16"
+  },
+  {
+   "key": "S17",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T15:00:00+00:00",
+   "from": "Ottilie Brandt <ottilie@seabright.example>",
+   "to": [
+    "bram@quaylight.example"
+   ],
+   "subject": "Renewal terms",
+   "body": "Bram, we would like to renew for two years if you can keep this year's price. Can you confirm by Friday?",
+   "thread": "S17"
+  }
+ ],
+ "items": [
+  {
+   "id": "I1",
+   "signals": [
+    "S1",
+    "S2"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "The finance teammate already called them and follows it up.",
+   "useful": null
+  },
+  {
+   "id": "I2",
+   "signals": [
+    "S3"
+   ],
+   "language": "en",
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A dispute nobody took on, evidence due December 15.",
+   "useful": "Answer the 320 EUR Morrow Clinics dispute before December 15, or hand it to Joris."
+  },
+  {
+   "id": "I3",
+   "signals": [
+    "S4",
+    "S5",
+    "S6",
+    "S7",
+    "S8",
+    "S9",
+    "S10",
+    "S11",
+    "S12",
+    "S13"
+   ],
+   "language": "en",
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Ten small payments that Stripe gave up on: one round of asking for new cards.",
+   "useful": "Ask ten customers for a new card: 9 EUR each failed for good today, 90 EUR a month together."
+  },
+  {
+   "id": "I4",
+   "signals": [
+    "S14"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Stripe tries again by itself in three days.",
+   "useful": null
+  },
+  {
+   "id": "I5",
+   "signals": [
+    "S15"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Good news, nothing to do.",
+   "useful": null
+  },
+  {
+   "id": "I6",
+   "signals": [
+    "S16"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "An alert to the team that sorts itself out.",
+   "useful": null
+  },
+  {
+   "id": "I7",
+   "signals": [
+    "S17"
+   ],
+   "language": "en",
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A customer asks him to confirm renewal terms by Friday.",
+   "useful": "Tell Ottilie at Seabright by Friday whether a two-year renewal at this year's price is OK."
+  }
+ ]
+}

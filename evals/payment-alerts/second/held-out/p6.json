@@ -1,0 +1,375 @@
+{
+ "machine": "p6",
+ "now": "2026-12-08T17:00:00+00:00",
+ "owner": {
+  "name": "Abigail Stone",
+  "email": "abigail@tessel.example",
+  "personal_email": "abigail.stone@mail.example",
+  "language": "en",
+  "company": "Tessel",
+  "role": "Co-founder of Tessel, a booking app with 9 people; she looks after money and customers",
+  "teammates": [
+   {
+    "name": "Ravi Menon",
+    "email": "ravi@tessel.example",
+    "role": "Co-founder, product"
+   }
+  ]
+ },
+ "stripe_shared_by_teammate": false,
+ "accounts": [
+  {
+   "id": "work",
+   "service": "gmail",
+   "email": "abigail@tessel.example"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "abigail.stone@mail.example"
+  },
+  {
+   "id": "billing",
+   "service": "stripe"
+  }
+ ],
+ "prior": [
+  {
+   "key": "P1",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-02T09:00:00+00:00",
+   "from": "Ravi Menon <ravi@tessel.example>",
+   "to": [
+    "abigail@tessel.example"
+   ],
+   "subject": "Release",
+   "body": "The new calendar goes out on Thursday.",
+   "thread": "P1"
+  }
+ ],
+ "todos": [],
+ "signals": [
+  {
+   "key": "S1",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T08:10:00+00:00",
+   "from": "Moss Pottery",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Moss Pottery",
+    "customer_email": "info@mosspottery.example",
+    "currency": "eur",
+    "amount_due": 1900,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S2",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T08:11:00+00:00",
+   "from": "Nimbus Dance",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Nimbus Dance",
+    "customer_email": "info@nimbusdance.example",
+    "currency": "eur",
+    "amount_due": 1900,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S3",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T08:12:00+00:00",
+   "from": "Oak Barber",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Oak Barber",
+    "customer_email": "info@oakbarber.example",
+    "currency": "eur",
+    "amount_due": 1900,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S4",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T08:13:00+00:00",
+   "from": "Pebble Nails",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Pebble Nails",
+    "customer_email": "info@pebblenails.example",
+    "currency": "eur",
+    "amount_due": 1900,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S5",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T08:14:00+00:00",
+   "from": "Quill Tutors",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Quill Tutors",
+    "customer_email": "info@quilltutors.example",
+    "currency": "eur",
+    "amount_due": 1900,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S6",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T08:15:00+00:00",
+   "from": "Reed Pilates",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Reed Pilates",
+    "customer_email": "info@reedpilates.example",
+    "currency": "eur",
+    "amount_due": 1900,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S7",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T09:00:00+00:00",
+   "from": "Sorrel Clinics",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Sorrel Clinics",
+    "customer_email": "ap@sorrelclinics.example",
+    "currency": "eur",
+    "amount_due": 64000,
+    "attempt_count": 3,
+    "next_payment_attempt": 1796806800,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S8",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T09:30:00+00:00",
+   "from": "Umbra Studios",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Umbra Studios",
+    "customer_email": "pay@umbrastudios.example",
+    "currency": "eur",
+    "amount_due": 21000,
+    "attempt_count": 1,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_create"
+   }
+  },
+  {
+   "key": "S9",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T09:50:00+00:00",
+   "from": "Wren Hotels",
+   "type": "customer.subscription.created",
+   "object": {
+    "customer_name": "Wren Hotels",
+    "customer_email": "ops@wrenhotels.example",
+    "currency": "eur",
+    "amount_due": 70000,
+    "attempt_count": 1,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle",
+    "status": "active",
+    "items": {
+     "data": [
+      {
+       "quantity": 1,
+       "price": {
+        "unit_amount": 70000,
+        "currency": "eur",
+        "recurring": {
+         "interval": "month"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "before": {}
+  },
+  {
+   "key": "S10",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T10:20:00+00:00",
+   "from": "Tessel Forms <forms@tessel.example>",
+   "to": [
+    "team@tessel.example"
+   ],
+   "subject": "3 new sign-ups today",
+   "body": "Three people started a trial today.",
+   "thread": "S10"
+  },
+  {
+   "key": "S11",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T11:00:00+00:00",
+   "from": "Ravi Menon <ravi@tessel.example>",
+   "to": [
+    "abigail@tessel.example"
+   ],
+   "subject": "Thursday",
+   "body": "Can you check the release note text before Thursday noon? It is in the doc.",
+   "thread": "S11"
+  },
+  {
+   "key": "S12",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T12:10:00+00:00",
+   "from": "Bookkeeping Weekly <news@bookweekly.example>",
+   "to": [
+    "abigail@tessel.example"
+   ],
+   "subject": "What to do about chargebacks",
+   "body": "Our guide for small companies.",
+   "thread": "S12",
+   "list": true
+  },
+  {
+   "key": "S13",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T15:00:00+00:00",
+   "from": "Heidi Lang <heidi@wrenhotels.example>",
+   "to": [
+    "abigail@tessel.example"
+   ],
+   "subject": "Thanks",
+   "body": "We are up and running. Thank you for the quick start!",
+   "thread": "S13"
+  }
+ ],
+ "items": [
+  {
+   "id": "I1",
+   "signals": [
+    "S7"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Stripe tries again tomorrow.",
+   "useful": null
+  },
+  {
+   "id": "I2",
+   "signals": [
+    "S8"
+   ],
+   "language": "en",
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A new customer's first payment failed and no try follows.",
+   "useful": "Write to Umbra Studios: their first 210 EUR payment failed and won't be tried again."
+  },
+  {
+   "id": "I3",
+   "signals": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6"
+   ],
+   "language": "en",
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Six small payments that failed for good: one round of mails.",
+   "useful": "Ask six customers for a new card: 19 EUR each failed for good, 114 EUR a month."
+  },
+  {
+   "id": "I4",
+   "signals": [
+    "S9",
+    "S13"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Good news and a thank you.",
+   "useful": null
+  },
+  {
+   "id": "I5",
+   "signals": [
+    "S10"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A count for the team.",
+   "useful": null
+  },
+  {
+   "id": "I6",
+   "signals": [
+    "S11"
+   ],
+   "language": "en",
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Her co-founder asks her to check a text by Thursday noon.",
+   "useful": "Check the release note text for Ravi before Thursday noon."
+  },
+  {
+   "id": "I7",
+   "signals": [
+    "S12"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Newsletter.",
+   "useful": null
+  }
+ ]
+}

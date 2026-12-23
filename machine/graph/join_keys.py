@@ -78,6 +78,12 @@ class Keys:
         if any(len(group) > 1 for group in here.values()):  # together() joins only a name on two of them: most messages keep nothing
             self.named_on[('message', event_id)] = here
 
+    def joined(self, ids):
+        """The joins are made: what only they read goes, and a later read fails. ids: the signals stay, for the permanent ids."""
+        self.threads = self._known = None
+        if not ids:
+            self.signals = None
+
     def people(self, identifier):
         return own_addresses.people(self.carried.get(identifier, ()))
 
@@ -94,12 +100,16 @@ class Keys:
         return self._shared[identifier]
 
     def together(self):
-        """(a, b, 'message' or 'thread'): the same full name on two identities in one message, then in one conversation."""
-        for where, by_full in sorted(self.named_on.items(), key=lambda item: item[0][0] != 'message'):
-            for _, group in sorted(by_full.items()):
+        """(a, b, 'message' or 'thread'): the same full name on two identities in one message, then in one conversation.
+        Each pair once, in the order of their addresses."""
+        pairs = set()
+        for where, by_full in self.named_on.items():
+            for group in by_full.values():
                 group = sorted((i for i in group if not self.shared(i)), key=email_first)
                 for other in group[1:]:  # a lookalike domain with the real one is refused by the join itself (lookalike.apart_people)
-                    yield group[0], other, where[0]
+                    pairs.add((where[0] != 'message', email_first(group[0]), email_first(other)))
+        for thread, (_, one), (_, other) in sorted(pairs):
+            yield one, other, 'thread' if thread else 'message'
 
     def side(self, members):
         """'work' or 'personal' when everything known of these identifiers points one way, else None."""

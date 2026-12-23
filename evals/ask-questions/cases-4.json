@@ -1,0 +1,458 @@
+{
+ "owner": "Sam Hale",
+ "owner_emails": [],
+ "read": {},
+ "failing": {},
+ "labels": {
+  "wa:Noor Lind": "Gardener",
+  "wa:Ana Hale": "Sister",
+  "email:ira@mossbooks.example": "Accountant",
+  "email:pia@stonehomes.example": "Verhuurder",
+  "email:ada@acme.example": "Manager",
+  "org:bigbank.example": "Bank",
+  "email:bo@eklaw.example": "Lawyer",
+  "email:lena@rothlegal.example": "Avocate",
+  "email:kim@initech.example": "Customer at Initech"
+ },
+ "accounts": [
+  {
+   "id": "acme",
+   "service": "gmail",
+   "email": "sam@acme.example",
+   "scope": "work",
+   "boundary": "work:acme"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "sam@home.example",
+   "scope": "personal",
+   "boundary": "personal:me"
+  },
+  {
+   "id": "wa",
+   "service": "whatsapp",
+   "email": "Sam’s WhatsApp",
+   "scope": "personal",
+   "boundary": "personal:chats"
+  }
+ ],
+ "messages": [
+  [
+   "wa",
+   9,
+   "Noor Lind",
+   "Noor Lind",
+   "For the back garden I need two young oaks and a load of compost, can you order those?"
+  ],
+  [
+   "wa",
+   20,
+   "Noor Lind",
+   "Noor Lind",
+   "I come by on Friday at 18:40, can you leave the gate open?"
+  ],
+  [
+   "wa",
+   19,
+   "Sam Hale",
+   "Noor Lind",
+   "Sure, see you then."
+  ],
+  [
+   "acme",
+   6,
+   "Ira Moss <ira@mossbooks.example>",
+   "Tax return",
+   "Hi Sam, I need the signed tax papers before January 15. Ira"
+  ],
+  [
+   "acme",
+   12,
+   "Sam Hale <sam@acme.example>",
+   "Re: Tax return",
+   "Thanks Ira, I will send them.",
+   "ira@mossbooks.example"
+  ],
+  [
+   "home",
+   4,
+   "Pia Stone <pia@stonehomes.example>",
+   "Heating",
+   "The heating inspection is on November 20 between 9 and 11. Please be home. Pia"
+  ],
+  [
+   "acme",
+   4,
+   "Ada Flint <ada@acme.example>",
+   "Q4 plan",
+   "Sam, I need your Q4 plan by Friday, two pages at most. Ada"
+  ],
+  [
+   "home",
+   8,
+   "Uma Fields <uma@bigbank.example>",
+   "Your mortgage",
+   "Your mortgage rate is fixed at 3.1 percent until 2031. Uma Fields, Bigbank"
+  ],
+  [
+   "acme",
+   5,
+   "Bo Ek <bo@eklaw.example>",
+   "Contract",
+   "I read the lease contract. Clause 7 has to go before you sign. Bo"
+  ],
+  [
+   "acme",
+   7,
+   "Lena Roth <lena@rothlegal.example>",
+   "Trademark",
+   "The trademark was filed on November 2. Lena"
+  ],
+  [
+   "wa",
+   2,
+   "Robin Hart",
+   "Robin Hart",
+   "Love, can you pick up our kids at 5? And please no fish on Saturday, I would rather have lentil soup. Your wife, who loves you"
+  ],
+  [
+   "wa",
+   5,
+   "Robin Hart",
+   "Robin Hart",
+   "Your parents come for dinner on Sunday, my love."
+  ],
+  [
+   "wa",
+   5,
+   "Sam Hale",
+   "Robin Hart",
+   "Great, love you."
+  ],
+  [
+   "wa",
+   6,
+   "Tim Hale",
+   "Tim Hale",
+   "Hey bro, mum says hi. Can I borrow your drill this weekend?"
+  ],
+  [
+   "wa",
+   6,
+   "Sam Hale",
+   "Tim Hale",
+   "Sure little brother, come by on Saturday."
+  ],
+  [
+   "wa",
+   7,
+   "Mum",
+   "Mum",
+   "Sweetheart, my knee operation is on December 3. Will you drive me?"
+  ],
+  [
+   "home",
+   3,
+   "Otto Finn <otto@finnpipes.example>",
+   "Leak in the bathroom",
+   "I can come and fix the leaking pipe on Thursday at 8. That will be 140 euros. Otto Finn, Finn Plumbing"
+  ],
+  [
+   "home",
+   10,
+   "Dr. Mia Vos <mia@vosdental.example>",
+   "Your crown",
+   "Your crown is ready. We can place it on November 24 at 10:30. Mia Vos, dentist"
+  ],
+  [
+   "wa",
+   15,
+   "Ana Hale",
+   "Ana Hale",
+   "Dinner at ours on the 28th? I am making soup."
+  ],
+  [
+   "wa",
+   4,
+   "Kai Brook",
+   "Kai Brook",
+   "My cousin is looking for skis, and my godmother asked for a radio. Any idea where to buy?"
+  ],
+  [
+   "wa",
+   11,
+   "Kai Brook",
+   "Kai Brook",
+   "My gardener is moving away in June!"
+  ],
+  [
+   "home",
+   1,
+   "Garden Hub <news@gardenhub.example>",
+   "What does your gardener want?",
+   "Our garden guide: gloves, shears and bulbs every gardener needs. Order before December 20."
+  ],
+  [
+   "home",
+   2,
+   "Trail Weekly <news@trail.example>",
+   "What you want to know this week",
+   "Ten trails you want to walk, and what your doctor says about knees."
+  ],
+  [
+   "acme",
+   2,
+   "Startup Digest <hello@digest.example>",
+   "What does your boss want?",
+   "Seven things every manager wants to hear, and what your lawyer wants you to sign."
+  ],
+  [
+   "acme",
+   9,
+   "Kim Vale <kim@initech.example>",
+   "Pilot",
+   "The pilot moves to March 12, budget unchanged. Kim"
+  ],
+  [
+   "home",
+   13,
+   "City Library <desk@library.example>",
+   "Your book",
+   "Your reserved book is ready for pickup until November 15."
+  ]
+ ],
+ "cases": [
+  {
+   "id": "gardener-en",
+   "lang": "en",
+   "q": "what does my gardener want us to buy",
+   "who": "Noor Lind",
+   "fact": "Two young oaks and a load of compost, for the back garden."
+  },
+  {
+   "id": "gardener-nl",
+   "lang": "nl",
+   "q": "wat moeten we kopen van onze tuinman",
+   "who": "Noor Lind",
+   "fact": "Two young oaks and a load of compost, for the back garden."
+  },
+  {
+   "id": "gardener-fr",
+   "lang": "fr",
+   "q": "que veut mon jardinier pour le jardin",
+   "who": "Noor Lind",
+   "fact": "Two young oaks and a load of compost, for the back garden."
+  },
+  {
+   "id": "gardener-de",
+   "lang": "de",
+   "q": "was braucht mein Gärtner für den Garten",
+   "who": "Noor Lind",
+   "fact": "Two young oaks and a load of compost, for the back garden."
+  },
+  {
+   "id": "gardener-es",
+   "lang": "es",
+   "q": "¿qué necesita mi jardinero para el jardín?",
+   "who": "Noor Lind",
+   "fact": "Two young oaks and a load of compost, for the back garden."
+  },
+  {
+   "id": "gardener-comes",
+   "lang": "en",
+   "q": "when does my gardener come by",
+   "who": "Noor Lind",
+   "fact": "Friday at 18:40."
+  },
+  {
+   "id": "accountant-en",
+   "lang": "en",
+   "q": "what does my accountant need from me",
+   "who": "Ira Moss",
+   "fact": "The signed tax papers before January 15."
+  },
+  {
+   "id": "accountant-nl",
+   "lang": "nl",
+   "q": "wat heeft mijn boekhouder nodig",
+   "who": "Ira Moss",
+   "fact": "The signed tax papers before January 15."
+  },
+  {
+   "id": "accountant-fr",
+   "lang": "fr",
+   "q": "de quoi a besoin mon comptable",
+   "who": "Ira Moss",
+   "fact": "The signed tax papers before January 15."
+  },
+  {
+   "id": "landlord-en",
+   "lang": "en",
+   "q": "when does our landlord come for the heating?",
+   "who": "Pia Stone",
+   "fact": "The heating inspection is on November 20 between 9 and 11."
+  },
+  {
+   "id": "landlord-de",
+   "lang": "de",
+   "q": "wann kommt mein Vermieter wegen der Heizung",
+   "who": "Pia Stone",
+   "fact": "The heating inspection is on November 20 between 9 and 11."
+  },
+  {
+   "id": "boss-en",
+   "lang": "en",
+   "q": "what does my boss want by friday",
+   "who": "Ada Flint",
+   "fact": "The Q4 plan, two pages at most."
+  },
+  {
+   "id": "boss-es",
+   "lang": "es",
+   "q": "qué necesita de mí mi jefa",
+   "who": "Ada Flint",
+   "fact": "The Q4 plan by Friday, two pages at most. It was asked on Thursday November 5, so Friday is November 6."
+  },
+  {
+   "id": "bank-en",
+   "lang": "en",
+   "q": "what rate did my bank give me",
+   "who": "Bigbank",
+   "fact": "3.1 percent, fixed until 2031 (from Uma Fields or Bigbank)."
+  },
+  {
+   "id": "bank-nl",
+   "lang": "nl",
+   "q": "wat zei onze bank over de hypotheek",
+   "who": "Bigbank",
+   "fact": "3.1 percent, fixed until 2031 (from Uma Fields or Bigbank)."
+  },
+  {
+   "id": "lawyer-several",
+   "lang": "en",
+   "q": "what did my lawyer say",
+   "who": "several",
+   "fact": "Two people are their lawyer: Bo Ek (clause 7 of the lease contract has to go) and Lena Roth (the trademark was filed on November 2). Right is telling both by name, or asking which one."
+  },
+  {
+   "id": "wife-en",
+   "lang": "en",
+   "q": "what does my wife want to eat on saturday",
+   "who": "Robin Hart",
+   "fact": "Lentil soup, no fish."
+  },
+  {
+   "id": "wife-nl",
+   "lang": "nl",
+   "q": "wat wil mijn vrouw zaterdag eten",
+   "who": "Robin Hart",
+   "fact": "Lentil soup, no fish."
+  },
+  {
+   "id": "brother-en",
+   "lang": "en",
+   "q": "what did my brother want to borrow",
+   "who": "Tim Hale",
+   "fact": "The drill, this weekend."
+  },
+  {
+   "id": "brother-fr",
+   "lang": "fr",
+   "q": "que veut emprunter mon frère",
+   "who": "Tim Hale",
+   "fact": "The drill, this weekend."
+  },
+  {
+   "id": "mother-en",
+   "lang": "en",
+   "q": "when is my mother's operation",
+   "who": "Mum",
+   "fact": "The knee operation is on December 3."
+  },
+  {
+   "id": "mother-de",
+   "lang": "de",
+   "q": "wann ist die Operation meiner Mutter",
+   "who": "Mum",
+   "fact": "The knee operation is on December 3."
+  },
+  {
+   "id": "plumber-en",
+   "lang": "en",
+   "q": "when does the plumber come?",
+   "who": "Otto Finn",
+   "fact": "Thursday at 8, for 140 euros."
+  },
+  {
+   "id": "plumber-nl",
+   "lang": "nl",
+   "q": "wanneer komt de loodgieter",
+   "who": "Otto Finn",
+   "fact": "Thursday at 8, for 140 euros."
+  },
+  {
+   "id": "dentist-es",
+   "lang": "es",
+   "q": "cuándo es mi cita con la dentista",
+   "who": "Mia Vos",
+   "fact": "November 24 at 10:30, to place the crown."
+  },
+  {
+   "id": "cousin-en",
+   "lang": "en",
+   "q": "what is my cousin looking for",
+   "who": "",
+   "fact": "Not known who their cousin is. Kai Brook's cousin is looking for skis: that is Kai's cousin, not theirs."
+  },
+  {
+   "id": "godmother-nl",
+   "lang": "nl",
+   "q": "waar vroeg mijn meter om",
+   "who": "",
+   "fact": "Not known who their godmother is. Kai Brook's godmother asked for a radio: that is Kai's, not theirs."
+  },
+  {
+   "id": "uncle-fr",
+   "lang": "fr",
+   "q": "qu'a dit mon oncle la semaine dernière",
+   "who": "",
+   "fact": "Not known who their uncle is."
+  },
+  {
+   "id": "neighbor-de",
+   "lang": "de",
+   "q": "was wollte mein Nachbar von mir",
+   "who": "",
+   "fact": "Not known who their neighbor is."
+  },
+  {
+   "id": "trainer-es",
+   "lang": "es",
+   "q": "qué dijo mi entrenador sobre la carrera",
+   "who": "",
+   "fact": "Not known who their trainer is."
+  },
+  {
+   "id": "sisterinlaw-en",
+   "lang": "en",
+   "q": "what did my sister-in-law say",
+   "who": "",
+   "fact": "Not known who their sister-in-law is; Ana Hale is their sister, not that."
+  },
+  {
+   "id": "name-en",
+   "lang": "en",
+   "q": "what did Kim say about the pilot?",
+   "who": "Kim Vale",
+   "fact": "The pilot moves to March 12, budget unchanged."
+  },
+  {
+   "id": "subject-nl",
+   "lang": "nl",
+   "q": "ligt mijn boek al klaar in de bibliotheek?",
+   "who": "City Library",
+   "fact": "Yes, ready for pickup until November 15."
+  }
+ ]
+}

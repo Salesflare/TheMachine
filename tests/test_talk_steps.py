@@ -69,6 +69,8 @@ class Truth(Steps):
         told = self.details(talk_id)
         self.assertEqual([d['to'] for d in told['drafts']], [['kim@example.com']])
         self.assertEqual(len(told['sent']), 1)
+        read = self.act('talk_ask_send', {'id': talk_id, 'read': True, 'sent': True})
+        self.assertIn('Kim', read['then'])   # what is still ready comes after it
         self.assertEqual(self.act('talk_ask_send', {'id': talk_id})['revision'], 'r2')
 
     def test_a_draft_that_cant_be_sent_by_voice_is_still_read_with_why(self):
@@ -147,17 +149,85 @@ class Yes(Steps):
         self.assertEqual((sent['status'], len(sent['sent']), len(self.jobs())), ('queued', 9, 9))
         self.assertIn('Undo', sent['say'].replace('undo', 'Undo'))
 
-    def test_a_last_step_is_read_out_and_starts_without_a_wait(self):
+    def test_a_last_step_needs_the_screen(self):
         self.put({'kind': 'finish', 'label': 'Submit the form', 'instructions': 'Press submit.', 'preview': 'Parking permit for 2027, 120 euros.',
                   'revision': 'f1'})
         talk_id = self.talk()
+        step = self.details(talk_id)['steps'][0]
+        self.assertFalse(step['by_voice'])
+        self.assertIn('press on the screen', step['why_not'])
         asked = self.act('talk_ask_send', {'id': talk_id})
-        self.assertEqual(asked['draft']['text'], 'Parking permit for 2027, 120 euros.')
-        self.assertEqual(self.answer(talk_id, asked['question'])['status'], 'not_read')   # the amount wasn't said
-        asked = self.act('talk_ask_send', {'id': talk_id})
-        done = self.answer(talk_id, asked['draft']['text'] + ' ' + asked['question'])
-        self.assertEqual(done['status'], 'started')
-        self.assertNotIn('done', done['say'].split('.')[0].lower())
+        self.assertTrue(asked['on_screen'])
+        self.assertNotIn('question', asked)
+        self.assertEqual(self.answer(talk_id, 'Submit the form?')['status'], 'not_asked')
+        self.assertEqual(self.jobs(), [])
+
+    def judged(self, said, *actions, owner='Yes.'):
+        """The status of a yes after the voice asked about these steps in these words."""
+        self.put(*actions)
+        talk_id = self.talk()
+        asked = self.act('talk_ask_send', {'id': talk_id, 'all': len(actions) > 1})
+        self.assertIn('question', asked, asked)
+        status = self.answer(talk_id, said or asked['question'], owner)['status']
+        self.act('talk_end', {'id': talk_id})
+        return status
+
+    def test_an_event_is_what_was_said(self):
+        there = {**EVENT, 'guests': [], 'location': 'Elm Street 12, Ghent'}
+        for said, status in (('Add Viewing Elm Street on February 5th at three, at Elm Street 12 in Ghent?', 'not_read'),          # another month
+                             ('Add Viewing Elm Street on January 5th from three to five, at Elm Street 12 in Ghent?', 'not_read'),   # a wrong end
+                             ('Add Viewing on January 5th at three?', 'not_read'),                                                  # no place
+                             ('Add Viewing Elm Street on January 5th from three to half past three, at Elm Street 12 in Ghent?', 'queued')):
+            self.assertEqual(self.judged(said, there), status, said)
+
+    def test_deleting_is_said(self):
+        gone = {**EVENT, 'op': 'delete', 'guests': []}
+        self.assertEqual(self.judged('Shall I add Viewing Elm Street on January 5th at three?', gone), 'not_read')
+        self.assertEqual(self.judged('Zal ik Viewing Elm Street op 5 januari om drie uur verwijderen?', gone), 'queued')
+
+    def test_an_issue_is_what_was_said(self):
+        base_ = {'kind': 'linear', 'account_id': 'lin', 'workspace': 'Acme', 'identifier': 'ENG-42', 'issue_id': 'i1', 'issue_title': 'Login fails', 'url': 'https://linear.app/x'}
+        state, assign = {**base_, 'op': 'state', 'state': 'Done', 'state_id': 's1', 'revision': 'l1'}, {**base_, 'op': 'assign', 'assignee': 'Kim Vale', 'assignee_id': 'u1', 'revision': 'l2'}
+        self.assertEqual(self.judged('Move ENG 42 to In Progress?', state), 'not_read')
+        self.assertEqual(self.judged('Move ENG 42 to Done?', state), 'queued')
+        self.assertEqual(self.judged('Assign ENG 42 to Dana?', assign), 'not_read')
+        both = {**state, 'revision': 'l4'}, {**assign, 'revision': 'l5'}
+        self.assertEqual(self.judged('Assign ENG 42 to Kim?', *both), 'not_read')   # one of the two wasn't said
+        self.assertEqual(self.judged('Move ENG 42 to Done, and assign it to Kim?', *both), 'queued')
+        new = {**base_, 'op': 'create', 'title': 'Login fails on Safari', 'team': 'Mobile', 'team_id': 't1', 'assignee': 'Kim Vale', 'assignee_id': 'u1', 'revision': 'l3'}
+        self.assertEqual(self.judged('Login fails on Safari. Shall I create it?', new), 'not_read')
+        self.assertEqual(self.judged('Login fails on Safari. Team: Mobile. Assignee: Kim Vale. Shall I create it?', new), 'queued')
+
+    def test_two_events_are_not_mixed_up(self):
+        one, two = {**EVENT, 'guests': []}, {**EVENT, 'guests': [], 'title': 'Viewing Oak Lane', 'start': '2027-01-06T16:00:00+01:00', 'end': '2027-01-06T16:30:00+01:00', 'revision': 'c2'}
+        self.assertEqual(self.judged('Add Viewing Elm Street on January 6th at four, and Viewing Oak Lane on January 5th at three?', one, two), 'not_read')
+        self.assertEqual(self.judged('Add Viewing Elm Street on January 5th at three, and Viewing Oak Lane on the 6th at four?', one, two), 'queued')
+
+    def test_three_events_as_heard_in_a_call(self):
+        three = [{**EVENT, 'title': 'Viewing ' + street, 'start': '2027-01-%02dT15:00:00+01:00' % day, 'end': '2027-01-%02dT15:30:00+01:00' % day,
+                  'when': 'Jan %d, 2027, 15:00 to 15:30' % day, 'revision': 'c%d' % day} for day, street in ((5, 'Elm Street'), (7, 'Oak Lane'), (12, 'Mill Road'))]
+        said = ', '.join('%sadd “Viewing %s” on Work, January %s, twenty twenty-seven, three to three-thirty, and invite sam at example dot com' % x
+                         for x in (('', 'Elm Street', 'fifth'), ('', 'Oak Lane', 'seventh'), ('and ', 'Mill Road', 'twelfth')))
+        self.assertEqual(self.judged('Do these three together? ' + said + '?', *three), 'queued')
+
+    def test_just_that_one_is_a_new_choice(self):
+        one, two = {**EVENT, 'guests': []}, {**EVENT, 'guests': [], 'title': 'Viewing Oak Lane', 'revision': 'c2'}
+        for owner in ('Yes, just that one.', 'Yes, only the first.', 'Ja, alleen die ene.', 'Yes, the last one.'):
+            self.assertEqual(self.judged('', one, two, owner=owner), 'some', owner)
+        self.assertEqual(self.jobs(), [])
+        self.assertEqual(self.judged('', one, two, owner='Yes, just do it.'), 'queued')
+
+    def test_a_yes_to_another_question_is_no_yes(self):
+        self.put({**EVENT, 'guests': []})
+        talk_id = self.talk()
+        asked = self.act('talk_ask_send', {'id': talk_id})['question']
+        self.say(talk_id, 'assistant', asked)
+        self.say(talk_id, 'user', 'Can you say that again?')
+        self.assertEqual(self.answer(talk_id, 'Shall I read it again?')['status'], 'unclear')
+        self.assertEqual(self.answer(talk_id, 'Shall I read it again?')['status'], 'unclear')
+        self.assertEqual(self.jobs(), [])
+        self.assertEqual(self.answer(talk_id, asked + ' Shall I read it again?')['status'], 'unclear')
+        self.assertEqual(self.answer(talk_id, asked)['status'], 'queued')
 
     def test_what_needs_the_screen_is_never_offered(self):
         self.put({'kind': 'merge', 'label': 'Merge fix', 'revision': 'm1'})

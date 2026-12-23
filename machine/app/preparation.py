@@ -45,7 +45,7 @@ from machine.chat import owner_time_line
 from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
-from machine import action_basis, feature_flags, notify_again, openclaw_off, run_status, staged_files
+from machine import action_basis, child_oom, feature_flags, notify_again, openclaw_off, run_status, staged_files
 from machine.cards import still_waiting_on
 from machine.prompts import bias
 from machine.engine import sessions as own_sessions
@@ -1394,7 +1394,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             except Exception as error:LOG.error('browsing context error=%s',type(error).__name__)
         def program(timeout=30):
             try:
-                result=subprocess.run([node_bin(self.config),str(ROOT/'helpers'/'preparation-run.mjs')],env=node_env(self.config),
+                result=subprocess.run([node_bin(self.config),child_oom.SMALL_YOUNG,str(ROOT/'helpers'/'preparation-run.mjs')],env=node_env(self.config),
                                       input=encoded(payload),capture_output=True,text=True,timeout=timeout)
                 return json.loads(result.stdout) if result.returncode==0 else {'status':'unavailable','reason':'runner_failed'}
             except ValueError:return {'status':'unavailable','reason':'runner_failed'}

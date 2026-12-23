@@ -53,7 +53,8 @@ class SkillFromTodo(unittest.TestCase):
         shown = self.card()['proposed_skill']
         self.assertEqual((shown['id'], shown['name'], shown['description'], shown['body']), (out['id'], 'Payroll', 'Monthly payroll', BODY))
         self.assertNotIn('update', shown)
-        self.assertEqual([s['status'] for s in self.app.skills.view()['skills']], ['proposed'])
+        self.assertEqual([(s['status'], s['todo']) for s in self.app.skills.view()['skills']],  # its window links to the to-do
+                         [('proposed', {'id': self.sid, 'title': 'Create a payroll skill'})])
         self.assertFalse((self.workspace / 'skills' / skills.FOLDER / 'payroll').exists())
         # Create skill: the owner's own Approve installs it and finishes the to-do
         self.app.action('skill_decide', {'id': out['id'], 'choice': 'approve'}, owner_dashboard=True)
@@ -95,6 +96,7 @@ class SkillFromTodo(unittest.TestCase):
         out = self.app.action('skill_propose', {'name': 'Payroll', 'description': 'Monthly payroll', 'body': BODY})
         self.finish_run('Done.')
         self.assertTrue(out['id'])
+        self.assertNotIn('todo', self.app.skills.view()['skills'][0])
         self.assertNotIn('proposed_skill', self.card())
 
     def test_an_update_from_a_todo_shows_the_before_and_after(self):

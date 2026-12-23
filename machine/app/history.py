@@ -38,6 +38,7 @@ from machine.store import graph_history
 from machine.store import history, mail_spacing
 from machine.owner_error import OwnerError
 from machine.store.facts import FACT_VECTOR_BATCH
+from machine.timing import StepCpu
 from machine.sources.salesflare import Salesflare, salesflare_confirm, salesflare_reread_email
 from machine.sources import bounce_backfill, read_gaps, signal_chats, telegram
 from machine.sources.exclusions import routine_rules
@@ -210,12 +211,22 @@ class HistoryApp:
         lowest_priority()
         wait = STEP_GAP_SECONDS
         while not self.stop.wait(wait):
+            self.history_cpu().begin()
             try:
                 wait = STEP_GAP_SECONDS if self.history_step() or self.history_why in SHORT_WAITS else WAIT_SECONDS
             except sqlite3.OperationalError as error:
                 LOG.info('history waits error=%s', type(error).__name__); wait = WAIT_SECONDS
             except Exception as error:  # noqa: BLE001 - tried again later, never stops the service
                 LOG.error('history error=%s', type(error).__name__); wait = WAIT_SECONDS
+
+    def history_cpu(self):
+        """Where the history thread's CPU goes (timing.StepCpu)."""
+        return self.__dict__.setdefault('_history_cpu', StepCpu('history'))
+
+    def history_part(self, part, run, *args):
+        """run(*args), its CPU under this name on the `worker cpu` line: a kind of source, or the pass it is."""
+        with self.history_cpu().step(part):
+            return run(*args)
 
     def history_accounts(self):
         # Own connections only: a shared one is read by its owner's Machine, and WhatsApp needs its local store
@@ -302,30 +313,30 @@ class HistoryApp:
     def history_step(self, current=None):
         """One small step for the first connection whose history isn't in yet. True when it did one (the next follows
         soon), False when there is nothing to do or a reason to wait."""
-        why = self.history_wait(current)
+        why = self.history_part('wait', self.history_wait, current)
         if why and why != 'off':
             return self.history_waits(why)
-        if (why != 'off' or not self.history_hold(current)) and self.history_bounces(current or dt.datetime.fromisoformat(now())):
+        if (why != 'off' or not self.history_hold(current)) and self.history_part('bounces', self.history_bounces, current or dt.datetime.fromisoformat(now())):
             self.history_waits(None)
             return True
-        if (why != 'off' or not self.history_hold(current)) and self.history_gaps(current or dt.datetime.fromisoformat(now())):
+        if (why != 'off' or not self.history_hold(current)) and self.history_part('gaps', self.history_gaps, current or dt.datetime.fromisoformat(now())):
             self.history_waits(None)
             return True
         # every other step, or each with history off: email files (attachment_passages.py), new mail's first
         turn = self.__dict__['attachments_turn'] = not self.__dict__.get('attachments_turn')
-        if (turn if why != 'off' else not self.history_hold(current)) and self.history_attachments():
+        if (turn if why != 'off' else not self.history_hold(current)) and self.history_part('attachments', self.history_attachments):
             self.history_waits(None)
             return True
         stamp = now()
         repair = stamp >= mail_spacing.BEFORE
         if why == 'off' and (not repair or self.history_hold(current)):
             return self.history_waits(why)
-        if repair and self.history_mail_spacing(history.before(stamp, MAIL_SPACING_DAYS)):
+        if repair and self.history_part('mail_spacing', self.history_mail_spacing, history.before(stamp, MAIL_SPACING_DAYS)):
             self.history_waits(None)
             return True
         if why == 'off':
             # Depth zero prevents importing more history, not fixing the mail already held.
-            if self.history_mail_spacing(None):
+            if self.history_part('mail_spacing', self.history_mail_spacing, None):
                 self.history_waits(None)
                 return True
             return self.history_waits(why)
@@ -393,7 +404,8 @@ class HistoryApp:
                 state['joined'] = True  # it begins where the first import did (note_missing_days)
             state.pop('error_at', None)
             try:
-                stepped = getattr(self, 'history_' + kind(account, self.config))(account, state)
+                source = kind(account, self.config)
+                stepped = self.history_part(source, getattr(self, 'history_' + source), account, state)
                 if stepped is None:  # not its turn yet (Slack's slow lane): the others go
                     reading = reading or 'sync'
                     continue
@@ -421,7 +433,7 @@ class HistoryApp:
             if kept or done:
                 LOG.info('history account=%s kept=%d done=%s', account['id'], kept, done)
             return True
-        if (repair and self.history_mail_spacing(None)) or self.history_set_aside(stamp) or self.history_bookings(stamp) or (not turn and self.history_attachments()):
+        if (repair and self.history_part('mail_spacing', self.history_mail_spacing, None)) or self.history_part('set_aside', self.history_set_aside, stamp) or self.history_part('bookings', self.history_bookings, stamp) or (not turn and self.history_part('attachments', self.history_attachments)):
             self.history_waits(None)
             return True
         return self.history_waits(reading or 'done')

@@ -44,6 +44,11 @@ try{
    const text=document.querySelector('#needs-you').textContent;state.connectors=kept;renderNeedsYou();return text},over);
   assert.match(await line({display_name:'phone',phones:[{id:'ph_1',label:'Moto G'}]}),/Your phone is not connected\. Open The Machine on it\./);
   assert.match(await line({display_name:'phone',phones:[{id:'ph_1',label:'Moto G'},{id:'ph_2',label:'Pixel 9'}],silent_phone:'Pixel 9'}),/Pixel 9 is not connected\. Open The Machine on it\./);
+  // Show opens that phone's own card, not just the page
+  await page.locator('#needs-you [data-conn-show="phone"]').click();
+  await page.locator('#connectors article[data-conn="phone"] .conn-body').waitFor();
+  await page.waitForFunction(()=>{const r=document.querySelector('#connectors article[data-conn="phone"] .conn-row').getBoundingClientRect();return r.top>=0&&r.top<innerHeight});
+  await page.reload();await page.locator('#badge-health').filter({hasText:/\d/}).waitFor({state:'attached'});
   await page.evaluate(()=>{const b=document.querySelector('nav [data-tab="health"]');if(typeof drawerOpen==='function'&&!b.checkVisibility())drawerOpen();b.click()});
   const card=name=>page.locator('#connectors article',{hasText:name});
   await page.locator('#health-tabs [data-health-pane="other"]').click();

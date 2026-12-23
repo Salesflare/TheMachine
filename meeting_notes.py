@@ -227,11 +227,11 @@ def added_for(db, event_ids):
     if not ids:
         return {}
     out = {}
-    # the kind written out, so SQLite reads it by its own small index (events_kind_*: Store), not a pass over all events
-    for kind, field, sql in ((NOTES, 'notes', "SELECT source_id,body,metadata FROM events WHERE kind='meeting.notes' AND deleted=0 "
-                                              'AND source_id IN (SELECT ? || value FROM json_each(?))'),
-                             (TRANSCRIPT, 'transcript', "SELECT source_id,body,metadata FROM events WHERE kind='meeting.transcript' "
-                                                        'AND deleted=0 AND source_id IN (SELECT ? || value FROM json_each(?))')):
+    # on the meeting's own account, where they are kept (plan): each found by its account and id, not looked for in every account
+    for kind, field, sql in ((NOTES, 'notes', "SELECT n.source_id,n.body,n.metadata FROM json_each(?2) j CROSS JOIN events m ON m.id=j.value CROSS JOIN events n "
+                                              "ON n.account_id=m.account_id AND n.source_id=?1||j.value WHERE n.kind='meeting.notes' AND n.deleted=0"),
+                             (TRANSCRIPT, 'transcript', "SELECT n.source_id,n.body,n.metadata FROM json_each(?2) j CROSS JOIN events m ON m.id=j.value CROSS JOIN events n "
+                                                        "ON n.account_id=m.account_id AND n.source_id=?1||j.value WHERE n.kind='meeting.transcript' AND n.deleted=0")):
         for r in db.execute(sql, (PREFIX[kind], json.dumps(ids))):
             m = json.loads(r['metadata'] or '{}')
             out.setdefault(_meeting_id(r['source_id']), {})[field] = {'by': m.get('added_by') or 'owner', 'at': m.get('added_at'),
