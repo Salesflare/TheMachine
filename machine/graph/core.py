@@ -901,13 +901,16 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
         del old  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
         union, manual, manual_people, joined, asked = lap('joins', join_identities(db, per_event, gone, names, keys, senders,
                                                                                    (config.get('booking_links') or {}).values()))
+        del senders  # each part goes after its last reader: what a build holds at once is what a small server needs for it
+        keys.joined(entities.on(config))
         (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts, history_events,
          last_day, age, strength, live, signal_events) = lap('strength', weigh_contact(per_event, union, current, tz, past))
         (projects, spread, probable, heat_day, project_events, project_people, project_people_last,
          unnamed, probable_rows) = lap('projects', place_on_projects(db, signals, config, signal_events, event_people, current, age, owner_events))
         lap('decisions', weigh_decisions(db, current, projects, direct_people, age, heat_day, strength, live, manual_people, union))
         side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, per_event, projects, direct_people))
-        del per_event, signal_events  # sides is their last reader: every event's entry goes before the people and publish passes
+        read = len(signals)
+        del per_event, signal_events, signals  # sides is their last reader: every event's entry and fields go before the people and publish passes
         (nodes, links, members, inboxes, named, said, related, profiles, wrong, site_logos, edits, stated, named_orgs,
          alike) = lap('people', person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_day, current, tz, listed,
                                              kept, node_events, mailings, appears, kin, thread_sides, on_projects, project_side,
@@ -921,6 +924,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
                                          {n for n, r in roles.items() if r.get('owner') or r.get('met')}, set(paying_names)))  # no review role, no "Same person?"
         same_rows, nodes, kept = lap('same_person', find_same_people(event_people, node_events, project_people, alike, union, infos,
                                                                      x_names, nodes, [config.get('owner_name'), *owner.names], asked))
+        del event_people
         lap('org_nodes', org_and_project_nodes(heat_day, history_events, live, named_orgs, said, manual, nodes, named, last_day,
                                                edits, links, members, inboxes, profiles, site_logos, org_name, paying_names,
                                                wrong, current, projects, project_events, tz, kept, project_people,
@@ -928,10 +932,11 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
         lap('relations', relation_links(pair_day, age, related, union, kept, links, nodes))
         nodes, links, kept, event_rows, history_rows, unnamed_rows = lap('rows', event_and_unnamed_rows(
             db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed))
-        if not locked:
+        if not locked:  # staged on this connection, still inside the read snapshot: a person at a time, each one's signals gone after
             graph_publish.stage_events(db, event_rows)
             graph_history.stage(db, history_rows)
-            event_rows = history_rows = None  # already staged on this connection, still inside the read snapshot
+            event_rows = history_rows = None
+            del node_events, history_events, direct_people
         hidden = mailings.hidden(nodes)
         if not locked:  # what the publish will write, found in the snapshot too
             compared = graph_publish.compare(db, same_rows, nodes, links, unnamed_rows)
@@ -964,7 +969,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
     graph_history.publish(db, history_rows, holds)
     graph_kept.publish_probable(db, probable_rows)  # what the next build need not compare again (machine/graph/kept.py)
     mailings.publish(db, hidden)  # Hidden senders, under People
-    db.execute('INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,?,?)', (now, len(signals), took))
+    db.execute('INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,?,?)', (now, read, took))
     fill_orgs(db, now)  # projects with no organization yet get their people's, where that is clear
     mark = setup.mark(before, pre, setup.counters(db))  # before the fold: what it changes, the next build reads
     fold_self_records(db, owner, now)  # a person made from the owner's own address goes into About you (read as folded: identities.py)
@@ -973,7 +978,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
     db.execute('COMMIT')
     lap('publish')
     return {'mark': mark,'people': sum(1 for n in nodes if n[1] == 'person'), 'projects': sum(1 for n in nodes if n[1] == 'project'),
-            'links': len(links), 'signals': len(signals), 'history': len(past), 'probable': len(probable), 'unnamed': len(unnamed_rows), 'same': len(same_rows),
+            'links': len(links), 'signals': read, 'history': len(past), 'probable': len(probable), 'unnamed': len(unnamed_rows), 'same': len(same_rows),
             'joined': sum(1 for _, _, why in union.edges if why in ('message', 'thread', 'profile', 'signature', 'name', 'written', 'booking', 'leaddelta')), 'took_ms': took,
             'passes_ms': lap.ms, **({'entities': stable} if stable else {})}
 
