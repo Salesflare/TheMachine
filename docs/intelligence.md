@@ -1005,6 +1005,8 @@ differently, the same topic in another source, an answer that already came in.
 
 - **Vectors.** `event_vectors` holds one normalized float32 vector per event version (Matryoshka-truncated to `dims`),
   deleted with its event. Changing `model` or `dims` re-embeds.
+- **What still waits for one** is found from two small indexes (`events_to_embed`, `event_vectors_current`), made in the
+  background at the first start with search by meaning on: a look reads neither the messages nor the vectors.
 - **What is embedded.** The title plus the first 2,000 characters of the body, without quoted earlier messages and
   invisible format characters.
 - **Long signals.** Meeting notes, transcripts and summaries, Salesflare meetings and Intercom conversations longer

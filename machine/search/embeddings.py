@@ -481,16 +481,41 @@ def floats(blob):
 NEVER_EMBEDDED = "e.kind NOT LIKE 'browser.%' AND e.kind<>'gateway.alert'"
 
 
+# What still waits for a vector, answered from these two alone: without them every look read all messages and all vectors.
+LEFT_INDEXES = {
+    'events_to_embed': 'CREATE INDEX IF NOT EXISTS events_to_embed ON events(history,occurred_at,version,kind) WHERE deleted=0',
+    'event_vectors_current': 'CREATE INDEX IF NOT EXISTS event_vectors_current ON event_vectors(event_id,version,model,dims)'}
+
+
+def left_indexes(connect):
+    """Makes LEFT_INDEXES, once, while pages are answered (serve.late_indexes). Both tables are read through first, which
+    holds up nobody: making an index holds the write lock, and most of its time is reading from the disk."""
+    with connect() as db:
+        missing = [name for name in LEFT_INDEXES if not has_index(db, name)]
+        if missing:
+            db.execute('SELECT sum(length(kind)+history+deleted) FROM events NOT INDEXED').fetchone()
+            db.execute('SELECT sum(dims) FROM event_vectors NOT INDEXED').fetchone()
+    for name in missing:
+        with connect() as db:
+            db.execute(LEFT_INDEXES[name])
+
+
+def has_index(db, name):
+    return db.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name=?", (name,)).fetchone() is not None
+
+
 def pending(db, settings, limit, newest=True, history=False):
     """Live signals without a vector for their current version, model and size. history: history rows instead
     (machine/store/history.py), newest first, which the service embeds only once no signal waits, at a slower pace
-    (machine/app/history.py history_embed_step)."""
-    order = ('e.occurred_at DESC' if newest else 'e.occurred_at ASC') if history else 'e.id ' + ('DESC' if newest else 'ASC')
+    (machine/app/history.py history_embed_step). Found by id first: only the few that are left have their text read."""
+    order = ('e.occurred_at' if history else 'e.id') + (' DESC' if newest else ' ASC')
+    small = 'INDEXED BY event_vectors_current ' if has_index(db, 'event_vectors_current') else ''  # or SQLite takes the rows, vectors and all
     return [dict(r) for r in db.execute(
-        'SELECT e.id,e.version,e.title,e.body FROM events e LEFT JOIN event_vectors v ON v.event_id=e.id '
+        'SELECT e.id,e.version,e.title,e.body FROM events e WHERE e.id IN ('
+        f'SELECT e.id FROM events e LEFT JOIN event_vectors v {small}ON v.event_id=e.id '
         'LEFT JOIN event_vector_skips s ON s.event_id=e.id AND s.version=e.version AND s.model=? AND s.at>? '
         f'WHERE e.deleted=0 AND {NEVER_EMBEDDED} AND e.history={int(bool(history))} AND (v.event_id IS NULL OR v.version<>e.version OR v.model<>? OR v.dims<>?) AND s.event_id IS NULL '
-        'ORDER BY ' + order + ' LIMIT ?',
+        f'ORDER BY {order} LIMIT ?) ORDER BY {order}',
         (settings.get('model', ''), time.time() - SKIP_SECONDS, settings.get('model', ''), int(settings.get('dims', 256)), limit))]
 
 
