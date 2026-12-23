@@ -368,7 +368,7 @@ A living map of who you deal with and what's going on, across every account. `gr
 
 ## Related signals (optional, local embeddings)
 
-Off unless you set it up. Full-text search finds the same words; this finds the same *meaning*: a reply worded differently, the same topic in another source, an answer that already came in. Reviews and Do it runs get a `related` action that looks up signals by meaning, only within the accounts the call names (checked like every other read), and a Do it job message ends with a short "Possibly related" list from the task's own accounts when there are close matches. **Nothing leaves your machine:** signal text goes only to an embedding server you run on `127.0.0.1`, never to a model provider.
+Off unless you set it up. Full-text search finds the same words; this finds the same *meaning*: a reply worded differently, the same topic in another source, an answer that already came in. Reviews and Do it runs get a `related` action that looks up signals by meaning, only within the accounts the call names (checked like every other read), and a Do it job message ends with a short "Possibly related" list from the task's own accounts when there are close matches. **Nothing leaves your machine:** signal text goes only to an embedding server you run on `127.0.0.1`, never to a model provider. With The Machine's own agent engine on (`own_loop`, off by default), your notes files and earlier conversations go to that same server, for `memory_search`.
 
 **Setup.**
 

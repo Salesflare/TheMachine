@@ -1694,12 +1694,16 @@ class ReviewStore:
             if any(i.get('asked_next') for i in items):
                 return
             hidden = {r['id'] for r in private_evidence(db, [i['id'] for i in items])}
-            words, named = review_second_look.question(review_second_look.left(db, items, reviewed_ids, no_todo, replies, review_second_look.since(), hidden))
+            left = review_second_look.left(db, items, reviewed_ids, no_todo, replies, review_second_look.since(), hidden)
+            words, named = review_second_look.question(left)
             if not named:
                 return
             for item in items:
                 item['asked_next'] = named.get(item['id'], True)
-            db.execute('UPDATE analyses SET items=? WHERE id=?', (json.dumps(items), analysis_id))
+                if item['id'] not in left:  # judged already: the next finish often lists only what it was asked about
+                    item['judged'] = True
+            lines = review_second_look.lines(no_todo, replies, {*left, *hidden})
+            db.execute('UPDATE analyses SET items=?,whys=? WHERE id=?', (json.dumps(items), review_whys.text(lines), analysis_id))
         raise NotFinished(words)
 
     def finish_analysis(self, analysis_id, summary='', owner_session=None, owner_run=None, reviewed_ids=None, projects=None, stages=None, team=None, replies=None, read=None,
@@ -1737,6 +1741,9 @@ class ReviewStore:
             reviewed = set(reviewed_ids) if reviewed_ids is not None else {i['id'] for i in items}
             if not reviewed <= {i['id'] for i in items}:
                 raise OwnerError('Reviewed IDs must belong to this batch' + not_in_batch(reviewed, items))
+            if looks_back:
+                no_todo, replies = review_second_look.with_earlier(db, review_whys.read(row['whys']), no_todo, replies)
+                reviewed |= review_second_look.judged(items, no_todo)
             # a message whose to-do save failed is not reviewed: deferred, so a later review tries it again
             since = (timeutil.clock() - dt.timedelta(hours=review_saves.FAILED_HOURS)).isoformat()
             not_saved = review_saves.take(db, [i['id'] for i in items], since) & reviewed

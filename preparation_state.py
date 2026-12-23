@@ -14,7 +14,8 @@ TERMINAL = ('ok', 'error', 'aborted', 'timed_out', 'lost')
 # How a run failed, as preparation-run.mjs names it: fixed codes only, for a review's and a preparation's log line and
 # error report.
 REVIEW_FAILURES = {'runtime_error','runtime_timeout','runtime_aborted','runtime_lost',
-                   'model_idle_timeout','bridge_error','bridge_missing','rate_limited','usage_limited','connection_error','prompt_too_long'}
+                   'model_idle_timeout','bridge_error','bridge_missing','rate_limited','usage_limited','connection_error','prompt_too_long',
+                   'review_not_finished'}  # our own engine: it kept stopping without finish_analysis (machine/engine/runner.py)
 
 
 REVIEW_FAILURE_PHASES = {'runtime','model','bridge','connection','queue','provider','tool','gateway_draining'}

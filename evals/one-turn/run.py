@@ -102,7 +102,7 @@ def seed(A, case, folder):
     store = A.Store(Path(folder) / 'events.sqlite')
     app = object.__new__(A.App)
     app.store = store
-    services = {case['channel'], 'gmail', 'calendar'}
+    services = {case['channel'], 'gmail', 'calendar', *(m[0] for m in case['else'])}  # what a message came from is connected, or nobody can read it
     app.config = {'accounts': [{'id': s, 'service': s, 'boundary': 'work:Northfold', 'transport': 'gog' if s == 'gmail' else 'maton',
                                 **({'email': OWNER['email'] if s != 'outlook' else 'robin@northfold-uk.example'} if s in ('gmail', 'outlook', 'calendar') else {}),
                                 **({'user_id': 'U0ROBIN001'} if s == 'slack' else {}), **({'handle': 'robinhale'} if s == 'x' else {}),
@@ -111,7 +111,7 @@ def seed(A, case, folder):
     (Path(folder) / 'USER.md').write_text(f"# About me\n\n- Name: {OWNER['name']}\n- Company: {OWNER['company']}, a studio of eight people in Ghent\n- I keep messages short and friendly.\n")
     store.config, store.accounts, store.owner_user_ids = app.config, app.config['accounts'], {'U0ROBIN001'}
     first = next(m[0] for m in case['m'] if m[0] != 'me')
-    thread = ''.join(c for c in first.split(' <')[0].lower() if c.isalnum()) or 'thread'
+    thread = case.get('thread') or hashlib.sha256((case['key'] + first).encode()).hexdigest()[:16]  # as Gmail makes them
     others = []
     for n, m in enumerate(case['else']):
         if m[0] == 'calendar':
@@ -119,19 +119,23 @@ def seed(A, case, folder):
             others.append({'account_id': 'calendar', 'source_id': f"{case['key']}-c{n}", 'kind': 'calendar.event', 'occurred_at': start, 'title': title, 'deleted': False,
                            'body': f'{title}. From {m[1]} to {m[3]} (local time).', 'metadata': {'start': start, 'end': end, 'end_at': end, 'status': 'confirmed', 'my_response': 'accepted'}})
         else:
-            others.append(event(m[0], m[1:], f'e{n}', case['key'], f'other{n}'))
+            others.append(event(m[0], m[1:], f'e{n}', case['key'], f"{case['thread']}{n:x}" if case.get('thread') else hashlib.sha256(f"{case['key']} other {n}".encode()).hexdigest()[:16]))
     fill = [event('gmail', ('Newsletter <news@digest.example>', f'2026-12-0{d}T06:00', 'This week in small business: five tips on planning.', f'Weekly digest {d}'), f'f{d}', case['key'], f'news{d}') for d in (2, 5)]
     own = [event(case['channel'], m, f'm{n}', case['key'], thread, case['cc']) for n, m in enumerate(case['m'])]
     newer = [event(case['channel'], m, f'n{n}', case['key'], thread, case['cc']) for n, m in enumerate(case['newer'])]
-    people = {e['metadata'].get('user_id'): e['metadata'].get('sender_display') for e in own + newer if e['kind'] == 'slack.message'}
+    people = {e['metadata'].get('user_id'): e['metadata'].get('sender_display') for e in own + newer + others if e['kind'] == 'slack.message'}
     if case['channel'] in ('gmail', 'outlook'):  # the owner's own went to the other person, a teammate's to both
         for e in own + newer:
             if not e['metadata']['to'] or 'northfold' in e['metadata']['from']:
                 e['metadata']['to'] = first + ('' if e['metadata']['from'].startswith('Robin') else f", Robin Hale <{OWNER['email']}>")
 
     def add(rows):
-        for account in {r['account_id'] for r in rows}:
-            store.commit_page(account, CALENDAR if account == 'calendar' else {}, [r for r in rows if r['account_id'] == account])
+        gaps = random.Random(case['key'] + rows[0]['source_id'])
+        for page in [[r] for r in rows] if case.get('thread') else [[r for r in rows if r['account_id'] == account] for account in {r['account_id'] for r in rows}]:
+            store.commit_page(page[0]['account_id'], CALENDAR if page[0]['account_id'] == 'calendar' else {}, page)
+            if case.get('thread'):  # ids with gaps, as on a real Machine: nobody finds a message by guessing the next one's
+                with store.connect() as db:
+                    db.execute("UPDATE sqlite_sequence SET seq=seq+? WHERE name='events'", (gaps.randint(3, 400),))
         with store.connect() as db:
             graph.build(db, app.config, NOW)
     add([*fill, *others, *own])

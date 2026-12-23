@@ -1,0 +1,21 @@
+[package]
+name = "the-machine-engine"
+version = "0.0.1"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+description = "The Machine's agent loop: asks the model, hands every tool call to the app, goes on with its answer."
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] } # a request keeps its order, for the model's prompt cache
+tokio = { version = "1", features = ["rt", "macros", "sync", "time"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2"] } # one HTTP/2 connection for all runs
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+panic = "unwind" # a run that breaks ends alone (main.rs)

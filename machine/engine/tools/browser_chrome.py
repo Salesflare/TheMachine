@@ -1,0 +1,589 @@
+"""Drives Chrome over its own DevTools protocol for the engine's browser tool (browser.py): tabs, reading a page as lines,
+and clicks and keys as a person's. No Playwright and no OpenClaw; the page half is browser_page.js.
+
+One `Chrome` is one connection to one running browser, for one run. It touches only tabs it was given or opened itself. A
+click counts as done only when the element was in view, nothing lay over it, and the page's own click event reached it."""
+from __future__ import annotations
+
+import base64
+import itertools
+import json
+import re
+import threading
+import time
+import urllib.parse
+from pathlib import Path
+
+from browser_login import browser_cdp
+
+LAYER = 3
+PAGE = (Path(__file__).parent / 'browser_page.js').read_text(encoding='utf-8')
+WORLD = 'the-machine'
+ANSWER = 15       # seconds one DevTools call may take
+FIND = 1.5        # to find an element that is moving, covered or being drawn again
+SETTLE = 2.5      # for a page to come to rest after an action; one that never does is read as it is
+LOAD = 10         # for a new page to be there
+STILL = 0.15      # nothing changed for this long: at rest
+FRAMES = 8        # iframes read in one page
+
+KEYS = {'enter': ('Enter', 13, '\r'), 'tab': ('Tab', 9, ''), 'escape': ('Escape', 27, ''), 'backspace': ('Backspace', 8, ''), 'delete': ('Delete', 46, ''),
+        'space': (' ', 32, ' '), 'arrowup': ('ArrowUp', 38, ''), 'arrowdown': ('ArrowDown', 40, ''), 'arrowleft': ('ArrowLeft', 37, ''),
+        'arrowright': ('ArrowRight', 39, ''), 'home': ('Home', 36, ''), 'end': ('End', 35, ''), 'pageup': ('PageUp', 33, ''), 'pagedown': ('PageDown', 34, ''),
+        **{f'f{n}': (f'F{n}', 111 + n, '') for n in range(1, 13)}}
+ALIAS = {'esc': 'escape', 'return': 'enter', 'del': 'delete', ' ': 'space', 'up': 'arrowup', 'down': 'arrowdown', 'left': 'arrowleft', 'right': 'arrowright'}
+MODIFIERS = {'alt': 1, 'control': 2, 'ctrl': 2, 'meta': 4, 'cmd': 4, 'command': 4, 'shift': 8}
+
+
+class Trouble(Exception):
+    """The browser or the page didn't do it; the words are for the model."""
+
+
+class DialogOpen(Trouble):
+    pass
+
+
+class Gone(Trouble):
+    """The page this was about is no longer there."""
+
+
+class Tab:
+    def __init__(self, target, session, name):
+        self.target, self.session, self.name, self.main = target, session, name, target
+        self.worlds, self.children, self.dialog, self.downloads = {}, {}, None, []
+        self.loads, self.asked, self.refs, self.lines, self.offset, self.url, self.title = 0, set(), {}, None, 0, '', ''
+        self.refs_of = -1   # the page (loads) that `refs` are of
+        self.keep = False   # to stay open for the owner
+        self.unseen = None  # a click whose arrival wasn't seen
+        self.shown = -1     # the page (loads) that `lines` are of
+        self.acted = False  # something was clicked or typed here
+
+
+class Chrome:
+    """stopped: asked before and during every wait; true ends the call at once."""
+
+    def __init__(self, base, stopped=lambda: False, wide=(1280, 900)):
+        info = browser_cdp._http(base, '/json/version', timeout=20)
+        path = urllib.parse.urlsplit(str(info.get('webSocketDebuggerUrl') or '')).path if isinstance(info, dict) else ''
+        if '/devtools/browser' not in path:
+            raise Trouble('the browser gave no DevTools address')
+        self.socket = browser_cdp._Socket(base, path.rpartition('/devtools/browser')[2].lstrip('/'), 20, 'browser')
+        self.socket.sock.settimeout(None)
+        self.stopped, self.wide = stopped, wide
+        self.ids, self.names, self.sending, self.heard = itertools.count(1), itertools.count(1), threading.Lock(), threading.Condition()
+        self.answers, self.asked, self.tabs, self.sessions, self.over, self.next = {}, set(), {}, {}, False, 1
+        threading.Thread(target=self._read, name='engine-browser', daemon=True).start()
+
+    # --- the connection
+
+    def _read(self):
+        try:
+            while True:
+                said = json.loads(self.socket.receive())
+                with self.heard:
+                    if 'id' in said:
+                        if said['id'] in self.asked:
+                            self.answers[said['id']] = said
+                    else:
+                        self._event(said.get('sessionId'), said['method'], said.get('params') or {})
+                    self.heard.notify_all()
+        except Exception:  # noqa: BLE001 - whatever ended it, the connection is over
+            with self.heard:
+                self.over = True
+                self.heard.notify_all()
+
+    def _event(self, session, method, params):
+        tab = self.sessions.get(session)
+        if tab is None:
+            return
+        if method == 'Page.javascriptDialogOpening':
+            tab.dialog = {'type': params.get('type'), 'message': str(params.get('message') or '')[:500], 'session': session}
+        elif method == 'Page.javascriptDialogClosed':
+            tab.dialog = None
+        elif method == 'Page.frameNavigated':
+            frame = params.get('frame') or {}
+            tab.worlds.pop(frame.get('id'), None)
+            if not frame.get('parentId') and session == tab.session:
+                tab.loads += 1
+                tab.asked.clear()
+        elif method == 'Page.downloadWillBegin':
+            tab.downloads.append({'name': str(params.get('suggestedFilename') or 'a file')[:200], 'at': time.time()})
+        elif method == 'Network.requestWillBeSent':
+            if params.get('type') in ('XHR', 'Fetch', 'Document'):
+                tab.asked.add(params.get('requestId'))
+        elif method in ('Network.loadingFinished', 'Network.loadingFailed'):
+            tab.asked.discard(params.get('requestId'))
+        elif method == 'Target.attachedToTarget':  # an iframe of another site, in a process of its own
+            child, info = params['sessionId'], params.get('targetInfo') or {}
+            if info.get('type') == 'iframe':
+                tab.children[info['targetId']] = (child, session)
+                self.sessions[child] = tab
+                self.send('Page.enable', session=child)
+                self.send('Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': False, 'flatten': True, 'filter': [{'type': 'iframe'}]}, child)
+        elif method == 'Target.detachedFromTarget':
+            self.sessions.pop(params.get('sessionId'), None)
+            tab.children = {k: v for k, v in tab.children.items() if v[0] != params.get('sessionId')}
+        elif method == 'Inspector.targetCrashed':
+            tab.dialog = None
+            tab.loads += 1
+
+    def send(self, method, params=None, session=None, ident=None):
+        ident = ident or next(self.ids)
+        with self.sending:
+            try:
+                self.socket.send(json.dumps({'id': ident, 'method': method, 'params': params or {}, **({'sessionId': session} if session else {})}))
+            except OSError:
+                self.over = True
+
+    def call(self, method, params=None, session=None, timeout=ANSWER):
+        ident, until, tab = next(self.ids), time.monotonic() + timeout, self.sessions.get(session)
+        self.asked.add(ident)
+        try:
+            self.send(method, params, session, ident)
+            with self.heard:
+                while ident not in self.answers:
+                    if self.over:
+                        raise Gone('The connection to the browser was lost.')
+                    if tab and tab.dialog and method != 'Page.handleJavaScriptDialog':
+                        raise DialogOpen('A dialog is open on the page.')
+                    if self.stopped():
+                        raise Trouble('This run is over.')
+                    if time.monotonic() > until:
+                        raise Trouble('The page did not answer in time.')
+                    self.heard.wait(0.1)
+                said = self.answers.pop(ident)
+        finally:
+            self.asked.discard(ident)
+        if 'error' in said:
+            words = str(said['error'].get('message'))
+            raise (Gone if re.search(r'context|session|node with given|frame|navigat|target', words, re.I) else Trouble)(words[:200])
+        return said.get('result') or {}
+
+    def pause(self, seconds):
+        with self.heard:
+            self.heard.wait(seconds)
+        if self.stopped():
+            raise Trouble('This run is over.')
+
+    def close(self):
+        """The connection only: the browser and its tabs stay."""
+        self.over = True
+        self.socket.close()
+
+    # --- tabs
+
+    def attach(self, target, name=None):
+        for tab in self.tabs.values():
+            if tab.target == target:
+                return tab
+        session = self.call('Target.attachToTarget', {'targetId': target, 'flatten': True})['sessionId']
+        tab = Tab(target, session, name or next(n for n in (f't{i}' for i in self.names) if n not in self.tabs))
+        with self.heard:
+            self.sessions[session] = tab
+        self.tabs[tab.name] = tab
+        for method, params in (('Page.enable', {}), ('Network.enable', {'maxTotalBufferSize': 0, 'maxResourceBufferSize': 0}),
+                               ('Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': False, 'flatten': True, 'filter': [{'type': 'iframe'}]}),
+                               ('Emulation.setFocusEmulationEnabled', {'enabled': True})):  # a tab behind another draws and scrolls as one in front
+            try:
+                self.call(method, params, session)
+            except DialogOpen:
+                break
+            except Trouble:
+                pass  # the owner's own Chrome (machine/browser_control.py) doesn't pass every one on
+        if not tab.dialog:
+            tab.main = self.call('Page.getFrameTree', session=session)['frameTree']['frame']['id']
+        return tab
+
+    def open(self, url):
+        target = self.call('Target.createTarget', {'url': 'about:blank', 'background': True})['targetId']
+        tab = self.attach(target)
+        self.go(tab, url)
+        return tab
+
+    def go(self, tab, url):
+        before = tab.loads
+        answer = self.call('Page.navigate', {'url': url}, tab.session, timeout=30)
+        if answer.get('errorText') and answer['errorText'] != 'net::ERR_ABORTED':  # aborted: it became a download
+            raise Trouble(f"The page did not open: {answer['errorText']}.")
+        self.settle(tab, before if answer.get('loaderId') else None)
+
+    def back(self, tab, step=-1):
+        history = self.call('Page.getNavigationHistory', session=tab.session)
+        at = history['currentIndex'] + step
+        if not 0 <= at < len(history['entries']):
+            raise Trouble('There is no page to go to that way.')
+        self.call('Page.navigateToHistoryEntry', {'entryId': history['entries'][at]['id']}, tab.session)
+        self.pause(0.1)
+        self.settle(tab)
+
+    def shut(self, tab):
+        """Closes a tab; a page that asks whether to leave is told yes."""
+        self.call('Target.closeTarget', {'targetId': tab.target})
+        if tab.dialog:
+            try:
+                self.call('Page.handleJavaScriptDialog', {'accept': True}, tab.session, timeout=3)
+            except Trouble:
+                pass
+        self.tabs.pop(tab.name, None)
+
+    def alive(self, target):
+        return any(t['targetId'] == target for t in self.targets())
+
+    def targets(self):
+        return [t for t in self.call('Target.getTargets')['targetInfos'] if t.get('type') == 'page']
+
+    def opened_by(self, tab):
+        """Tabs this tab's page opened that we don't have yet."""
+        mine = {t.target for t in self.tabs.values()}
+        return [self.attach(t['targetId']) for t in self.targets() if t.get('openerId') == tab.target and t['targetId'] not in mine]
+
+    # --- the page
+
+    def frames(self, tab):
+        """[(frame id, session)] of the page, the main one first."""
+        found = []
+        def walk(tree, session):
+            found.append((tree['frame']['id'], session))
+            for child in tree.get('childFrames') or ():
+                if child['frame']['id'] not in tab.children:
+                    walk(child, session)
+        walk(self.call('Page.getFrameTree', session=tab.session)['frameTree'], tab.session)
+        for session, _ in list(tab.children.values()):
+            try:
+                walk(self.call('Page.getFrameTree', session=session, timeout=3)['frameTree'], session)
+            except DialogOpen:
+                raise
+            except Trouble:
+                pass
+        return found
+
+    def world(self, tab, frame, session):
+        context = tab.worlds.get(frame)
+        if context is None:
+            context = self.call('Page.createIsolatedWorld', {'frameId': frame, 'worldName': WORLD}, session)['executionContextId']
+            self.call('Runtime.evaluate', {'expression': PAGE, 'contextId': context}, session)
+            tab.worlds[frame] = context
+        return context
+
+    def run(self, tab, frame, session, function, *args, by_value=True, timeout=ANSWER):
+        """A function of ours in a frame's own world. args: values, or {'objectId': …} for an element."""
+        for attempt in (0, 1):
+            context = self.world(tab, frame, session)
+            try:
+                got = self.call('Runtime.callFunctionOn', {'functionDeclaration': function, 'executionContextId': context, 'returnByValue': by_value, 'awaitPromise': True,
+                                                           'arguments': [a if isinstance(a, dict) and 'objectId' in a else {'value': a} for a in args]}, session, timeout)
+            except Gone:
+                tab.worlds.pop(frame, None)
+                if attempt:
+                    raise
+                continue
+            if got.get('exceptionDetails'):
+                raise Trouble('The page could not be read.')
+            return got['result'].get('value') if by_value else got['result']
+        raise Gone('The page moved on.')
+
+    def read(self, tab, urls=False):
+        """The page's lines, those of its iframes where they stand. Keeps which frame each reference is in."""
+        frames = self.frames(tab)
+        found = None
+        for _ in range(3):
+            try:
+                found = self.run(tab, *frames[0], '(n, u) => machine.read(n, u)', self.next, urls)
+                break
+            except Gone:
+                self.pause(0.2)
+                frames = self.frames(tab)
+        if found is None:
+            raise Trouble('The page keeps loading anew: it can’t be read now.')
+        if tab.refs_of != tab.loads:  # another page: the old references mean nothing here
+            tab.refs, tab.refs_of = {}, tab.loads
+        tab.url, tab.title = found['url'], found['title']
+        found['lines'] = self._with_frames(tab, frames, frames[0], found, urls, [FRAMES])
+        return found
+
+    def _with_frames(self, tab, frames, here, found, urls, left):
+        self.next = max(self.next, found['next'])
+        for line in found['lines']:
+            for ref in re.findall(r'\[e(\d+) ', line):
+                tab.refs[int(ref)] = here
+        lines, insides = found['lines'], {}
+        for index, at in enumerate(found['frames']):
+            if left[0] <= 0:
+                break
+            left[0] -= 1
+            try:
+                element = self.run(tab, *here, '(i) => machine.frame(i)', index, by_value=False)
+                inside = self.call('DOM.describeNode', {'objectId': element['objectId']}, here[1])['node'].get('frameId')
+                there = next((f for f in frames if f[0] == inside), None)
+                if there is None:
+                    continue  # another site's, in the owner's own Chrome: only its name
+                part = self.run(tab, *there, '(n, u) => machine.read(n, u)', self.next, urls)
+                insides[at] = self._with_frames(tab, frames, there, part, urls, left)
+            except DialogOpen:
+                raise
+            except (Trouble, KeyError):
+                continue
+        return [text for at, line in enumerate(lines) for text in (line, *insides.get(at, ()))]
+
+    def settle(self, tab, before=None, least=0.08):
+        """Waits until the page is at rest: loaded, what it asked for is in, nothing changed for a moment, and no 'Loading…'.
+        before: tab.loads from before a navigation that surely comes."""
+        started = time.monotonic()
+        while before is not None and tab.loads == before and time.monotonic() - started < LOAD:
+            self.pause(0.05)
+        came = tab.loads
+        while time.monotonic() - started < (LOAD if tab.loads != came or before is not None else SETTLE):
+            if tab.dialog:
+                return
+            try:
+                state = self.run(tab, tab.main, tab.session, '() => machine.state()', timeout=3)
+            except DialogOpen:
+                return
+            except Trouble:
+                self.pause(0.1)
+                continue
+            waited = time.monotonic() - started
+            if state['ready'] != 'loading' and state['still'] >= STILL * 1000 and waited > least and (not tab.asked or waited > SETTLE) and (state['ready'] == 'complete' or waited > SETTLE):
+                if not state['busy'] or waited > SETTLE:
+                    return
+            elif state['ready'] != 'loading' and waited > SETTLE:
+                return
+            self.pause(0.05)
+
+    # --- hands
+
+    def element(self, tab, ref):
+        if ref not in tab.refs:
+            raise Trouble(f'There is no e{ref} on this page. Use a reference from its latest reading.')
+        frame, session = tab.refs[ref]
+        try:
+            found = self.run(tab, frame, session, '(i) => machine.find(i)', ref, by_value=False)
+        except Gone:
+            raise Trouble(f'e{ref} went with its page.') from None
+        if 'objectId' not in found:
+            raise Trouble(f'e{ref} is no longer on the page.')
+        return found, frame, session
+
+    def offset(self, tab, session):
+        """Where a frame of another process stands in the tab, added up over the frames it sits in."""
+        x = y = 0
+        while session != tab.session:
+            frame, parent = next(((f, p) for f, (s, p) in tab.children.items() if s == session), (None, tab.session))
+            if frame is None:
+                break
+            owner = self.call('DOM.getFrameOwner', {'frameId': frame}, parent)
+            box = self.call('DOM.getBoxModel', {'backendNodeId': owner['backendNodeId']}, parent)['model']['content']
+            x, y, session = x + box[0], y + box[1], parent
+        return x, y
+
+    def point(self, tab, ref, check=True):
+        """The middle of an element once it is in view, standing still and with nothing over it: (x, y, element, frame, session)."""
+        until, why = time.monotonic() + FIND, ''
+        while True:
+            found, frame, session = self.element(tab, ref)
+            if check and self.run(tab, frame, session, '(e) => machine.off(e)', found):
+                why = 'is disabled'
+            else:
+                target = self.run(tab, frame, session, '(e) => machine.stand(e)', found, by_value=False)
+                try:
+                    self.call('DOM.scrollIntoViewIfNeeded', {'objectId': target['objectId']}, session)
+                    first = self._middle(target, session)
+                    self.pause(0.03)
+                    here = self._middle(target, session)
+                except DialogOpen:
+                    raise
+                except Trouble:
+                    first = here = None
+                if here is None:
+                    why = 'is not visible'
+                elif first != here:
+                    why = 'keeps moving'
+                else:
+                    x, y = self.offset(tab, session)
+                    x, y = here[0] + x, here[1] + y
+                    over = self.run(tab, frame, session, '(e) => machine.covered(e)', target) if check else ''
+                    if check and not over and frame != tab.main:  # and nothing of the page over its frame
+                        over = self.run(tab, tab.main, tab.session, '(x, y) => machine.framed(x, y)', x, y)
+                    if not over:
+                        return x, y, found, frame, session
+                    why = f'is covered by {over}'
+            if time.monotonic() > until:
+                raise Trouble(f'Not done: e{ref} {why}.')
+            self.pause(0.1)
+
+    def _middle(self, element, session):
+        for quad in self.call('DOM.getContentQuads', {'objectId': element['objectId']}, session)['quads']:
+            xs, ys = quad[0::2], quad[1::2]
+            if max(xs) - min(xs) > 1 and max(ys) - min(ys) > 1:
+                return round(sum(xs) / 4, 1), round(sum(ys) / 4, 1)
+        return None
+
+    def click(self, tab, ref, double=False, button='left', modifiers=()):
+        """Whether the page's click event was seen on the element; None: none was seen (some menus act on the press already)."""
+        x, y, element, frame, session = self.point(tab, ref)
+        loads = tab.loads
+        self.run(tab, frame, session, '(e) => machine.arm(e)', element)
+        if session != tab.session:  # another process draws this frame, and hears of a scroll a moment later: press once it feels the mouse there
+            until, step = time.monotonic() + FIND, 0
+            while not self.run(tab, frame, session, '() => machine.near()') and time.monotonic() < until:
+                step = 1 - step
+                self._glide(tab, x + step, y)
+                self.pause(0.05)
+        self.mouse(tab, x, y, double, button, modifiers)
+        if button != 'left' or double or tab.loads != loads or tab.dialog:
+            return True
+        try:
+            landed = self.run(tab, frame, session, '() => machine.landed()', timeout=3)
+        except Trouble:
+            return True  # the page left: what a click on a link does
+        if landed is False:
+            raise Trouble(f'The click did not reach e{ref}: the page moved while it was made. Look at the page again.')
+        return landed
+
+    def mouse(self, tab, x, y, double=False, button='left', modifiers=()):
+        held = sum({MODIFIERS.get(str(m).lower(), 0) for m in modifiers})
+        self._glide(tab, x, y, held)
+        for count in (1, 2) if double else (1,):
+            for kind in ('mousePressed', 'mouseReleased'):
+                if not self._mouse(tab, kind, x, y, held, button=button, clickCount=count):
+                    return
+
+    def _glide(self, tab, x, y, held=0):
+        """The mouse moved, without waiting to hear so: a tab behind another answers only after a second. The press comes after it anyway."""
+        self.send('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': x, 'y': y, 'modifiers': held}, tab.session)
+
+    def _mouse(self, tab, kind, x, y, held=0, **more):
+        try:
+            self.call('Input.dispatchMouseEvent', {'type': kind, 'x': x, 'y': y, 'modifiers': held, **more}, tab.session)
+            return True
+        except DialogOpen:  # what the click did
+            return False
+
+    def hover(self, tab, ref):
+        x, y, *_ = self.point(tab, ref, check=False)
+        self._mouse(tab, 'mouseMoved', x - 1, y)
+        self._mouse(tab, 'mouseMoved', x, y)
+
+    def drag(self, tab, start, end):
+        x, y, *_ = self.point(tab, start)
+        self._mouse(tab, 'mouseMoved', x, y)
+        self._mouse(tab, 'mousePressed', x, y, button='left', clickCount=1)
+        to_x, to_y, *_ = self.point(tab, end, check=False)
+        for part in (0.3, 0.7, 1):
+            self._mouse(tab, 'mouseMoved', x + (to_x - x) * part, y + (to_y - y) * part, button='left', buttons=1)
+        self._mouse(tab, 'mouseReleased', to_x, to_y, button='left', clickCount=1)
+
+    def write(self, tab, ref, text, slowly=False):
+        """Puts the text in a field in place of what is there, as typing does."""
+        element, frame, session = self.element(tab, ref)
+        self.call('DOM.scrollIntoViewIfNeeded', {'objectId': element['objectId']}, session)
+        said = self.run(tab, frame, session, '(e, t) => machine.ready(e, t)', element, text)
+        if said == 'set':
+            return
+        if said:
+            raise Trouble(f'Not done: {said}.')
+        if not text:
+            self.press(tab, 'Delete', session)
+        elif slowly:
+            for letter in text:
+                self.call('Input.dispatchKeyEvent', {'type': 'keyDown', 'text': letter, 'key': letter}, session)
+                self.call('Input.dispatchKeyEvent', {'type': 'keyUp', 'key': letter}, session)
+        else:
+            self.call('Input.insertText', {'text': text}, session)
+
+    def press(self, tab, key, session=None):
+        *held, last = re.split(r'\+(?=.)', key) if len(key) > 1 else [key]
+        bits = sum({MODIFIERS[m.lower()] for m in held if m.lower() in MODIFIERS})
+        name, code, text = KEYS.get(ALIAS.get(last.lower(), last.lower()), (last, ord(last.upper()) if len(last) == 1 else 0, last if len(last) == 1 else ''))
+        if not code:
+            raise Trouble(f'There is no key {last}.')
+        text = '' if bits & 7 else text
+        told = {'key': name, 'code': name if len(name) > 1 else 'Space' if name == ' ' else f'Key{name.upper()}' if name.isalpha() else '', 'windowsVirtualKeyCode': code, 'modifiers': bits,
+                **({'commands': ['selectAll']} if bits & 6 and name.lower() == 'a' else {})}
+        scrolls = name in ('End', 'Home', 'PageDown', 'PageUp') and not bits and session is None
+        at = self.run(tab, tab.main, tab.session, '() => machine.at()') if scrolls else None
+        try:
+            self.call('Input.dispatchKeyEvent', {'type': 'keyDown' if text else 'rawKeyDown', **told, **({'text': text} if text else {})}, session or tab.session)
+            self.call('Input.dispatchKeyEvent', {'type': 'keyUp', **told}, session or tab.session)
+            if scrolls:  # a tab behind another hears the key but doesn't always scroll by it
+                self.pause(0.1)
+                if self.run(tab, tab.main, tab.session, '() => machine.at()') == at:
+                    self.run(tab, tab.main, tab.session, '(k) => machine.scroll(k)', name)
+                # the page hears of a scroll at its next drawing, which is slow to come behind another tab
+                self.run(tab, tab.main, tab.session, '() => new Promise(r => { setTimeout(r, 2000); requestAnimationFrame(() => requestAnimationFrame(() => r())); })')
+        except DialogOpen:
+            pass
+
+    def choose(self, tab, ref, values):
+        element, frame, session = self.element(tab, ref)
+        said = self.run(tab, frame, session, "(e, v) => e.tagName === 'SELECT' ? machine.choose(e, v) : 'not a native list: click it, then click the option'", element, values)
+        if said:
+            raise Trouble(f'Not done: {said}.')
+
+    def link(self, tab, ref):
+        """The address a link on the page leads to."""
+        element, frame, session = self.element(tab, ref)
+        found = self.run(tab, frame, session, "(e) => { const a = e.closest?.('a[href]'); return a ? String(a.href) : ''; }", element)
+        if not found:
+            raise Trouble(f'e{ref} is no link: click it.')
+        return found
+
+    def scroll_to(self, tab, ref):
+        element, _, session = self.element(tab, ref)
+        self.call('DOM.scrollIntoViewIfNeeded', {'objectId': element['objectId']}, session)
+
+    def says(self, tab, ref):
+        """An element's line as it is now, or None."""
+        try:
+            element, frame, session = self.element(tab, ref)
+            return self.run(tab, frame, session, '(e) => machine.says(e)', element)
+        except Trouble:
+            return None
+
+    def has(self, tab, text):
+        return any(self._has(tab, frame, session, text) for frame, session in self.frames(tab))
+
+    def _has(self, tab, frame, session, text):
+        try:
+            return self.run(tab, frame, session, '(t) => machine.has(t)', text)
+        except DialogOpen:
+            raise
+        except Trouble:
+            return False
+
+    def evaluate(self, tab, function, ref=None, timeout=20):
+        """The run's own script, in the page itself (not in our world)."""
+        if ref is None:
+            got = self.call('Runtime.evaluate', {'expression': f'({function})()', 'returnByValue': True, 'awaitPromise': True, 'userGesture': True}, tab.session, timeout)
+        else:
+            element, _, session = self.element(tab, ref)
+            node = self.call('DOM.describeNode', {'objectId': element['objectId']}, session)['node']['backendNodeId']
+            here = self.call('DOM.resolveNode', {'backendNodeId': node}, session)['object']
+            got = self.call('Runtime.callFunctionOn', {'functionDeclaration': f'function() {{ return ({function})(this) }}', 'objectId': here['objectId'], 'returnByValue': True,
+                                                       'awaitPromise': True, 'userGesture': True}, session, timeout)
+        if got.get('exceptionDetails'):
+            details = got['exceptionDetails']
+            raise Trouble('The script failed: ' + str((details.get('exception') or {}).get('description') or details.get('text')).split('\n')[0][:300])
+        return got['result'].get('value')
+
+    def upload(self, tab, ref, paths):
+        """Files into a file field, or into the one that the element there opens."""
+        element, frame, session = self.element(tab, ref)
+        field = self.run(tab, frame, session, "(e) => e.type === 'file' ? e : e.control?.type === 'file' ? e.control : e.querySelector?.('input[type=file]') || e.parentElement?.querySelector('input[type=file]')", element, by_value=False)
+        if 'objectId' not in field:
+            raise Trouble(f'e{ref} is no file field and has none beside it.')
+        self.call('DOM.setFileInputFiles', {'files': [str(p) for p in paths], 'objectId': field['objectId']}, session)
+
+    def answer(self, tab, accept, text=None):
+        if not tab.dialog:
+            raise Trouble('No dialog is open.')
+        self.call('Page.handleJavaScriptDialog', {'accept': bool(accept), **({'promptText': text} if text is not None else {})}, tab.dialog['session'])
+        tab.dialog = None
+
+    def pdf(self, tab):
+        return base64.b64decode(self.call('Page.printToPDF', {'printBackground': True}, tab.session, timeout=30)['data'])
+
+    def picture(self, tab, ref=None):
+        """The part of the page in view as a JPEG, or the part around one element."""
+        if ref is not None:
+            self.scroll_to(tab, ref)
+        return base64.b64decode(self.call('Page.captureScreenshot', {'format': 'jpeg', 'quality': 60, 'optimizeForSpeed': True}, tab.session, timeout=20)['data'])

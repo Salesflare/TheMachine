@@ -29,16 +29,18 @@ import os
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 from pathlib import Path
 
 try:
     from scripts.security_gate import require_release_scan
-    from scripts import ci_runs as ci
+    from scripts import ci_runs as ci, engine_pin
 except ModuleNotFoundError:
     from security_gate import require_release_scan
     import ci_runs as ci
+    import engine_pin
 
 ROOT = Path(__file__).resolve().parent.parent
 SIGNERS = ROOT / 'deploy' / 'release-signers'
@@ -387,6 +389,20 @@ def translation_problems(sha):
     return lines
 
 
+def require_engine(sha):
+    """Raises RuntimeError when this commit pins an engine built from another engine/ than its own: Machines would get an
+    app and an engine that were never tested together."""
+    with tempfile.TemporaryDirectory() as folder:
+        packed = Path(folder) / 'engine.tar'
+        if git('archive', '-o', str(packed), sha, 'engine', 'pins/engine-pin.json', check=False).returncode:
+            return  # a commit from before the engine
+        with tarfile.open(packed) as archive:
+            archive.extractall(folder, filter='data')
+        wrong = engine_pin.check(engine_pin.release.pin(Path(folder) / 'pins/engine-pin.json'), engine_pin.release.source(folder))
+    if wrong:
+        raise RuntimeError(wrong)
+
+
 def cut(args):
     key = Path(args.key or os.environ.get('THE_MACHINE_RELEASE_KEY') or Path.home() / '.config/the-machine-release/signing-key')
     if not key.exists():
@@ -415,6 +431,7 @@ def cut(args):
                          '(gh workflow run translate.yml), merge its pull request, then cut again:\n  ' + '\n  '.join(untranslated))
     try:
         (make_green if args.full_run else require_green_tests)(sha)
+        require_engine(sha)
         require_release_scan('TheMachine', sha, cwd=ROOT)
     except RuntimeError as error:
         raise SystemExit(f'Not released: {error}') from error
