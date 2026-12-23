@@ -119,8 +119,12 @@ MONTHS = {m: n + 1 for names in (
     ('january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'),
     ('januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'),
     ('janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'),
-    ('januar', 'februar', 'marz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'))
-    for n, m in enumerate(names)}
+    ('januar', 'februar', 'marz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'),
+    ('enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'),
+    ('gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'),
+    ('janeiro', 'fevereiro', '', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'),   # no "marco": it is a name
+    ('января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'))
+    for n, m in enumerate(names) if m}
 # Ordinal words for a spoken date ("the third", "derde", "troisième", "am dritten"), 1 to 12; 1st and the like are digits
 ORDINALS = {w: n + 1 for names in (
     ('first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'),
@@ -571,11 +575,13 @@ def times(text):
     plain = re.sub(r'\b([a-z]+) ([ap])\.? ?m\b', lambda m: '%s ztwelve%s' % (m[1], m[2]), _plain(text))
     plain = CLOCK.sub(clock, re.sub(r'\b(\d{1,2})(?:[:.](\d{2}))?\s*([ap])\.?\s?m\b\.?', clock, plain))
     plain = re.sub(r'\b(\d{1,2})(?:[.](\d{2})(?!\.?\d)|\s?h\s?(\d{2})\b)', lambda m: clock(re.match(r'(\d+) (\d+)', '%s %s' % (m[1], m[2] or m[3]))), plain)
-    words, dated = _marked(plain), set()
+    # a comma ends a number: "twenty twenty-seven, three to four" is the year, then three
+    words, dated = [w for w in _marked(re.sub(r'(?<!\d)[,;](?!\d)|(?<=\d)[,;](?=\s)|(?<!\d)[,;](?=\d)', ' zz ', plain)) if w != 'zz'], set()
     for n, w in enumerate(words):   # a date's numbers are no time
         if w.startswith('#m'):
             dated |= {n, *([n - 1] if n and re.fullmatch(r'#\d{1,2}', words[n - 1]) else []),
-                      *([n + 1] if n + 1 < len(words) and re.fullmatch(r'#\d{4}', words[n + 1]) else [])}
+                      *([n + 1] if n + 1 < len(words) and re.fullmatch(r'#\d{4}', words[n + 1]) else []),
+                      *([n + 1, n + 2] if words[n + 1:n + 2] == ['#20'] and re.fullmatch(r'#\d\d', ''.join(words[n + 2:n + 3])) else [])}   # "twenty twenty-seven"
     word = lambda n: words[n] if 0 <= n < len(words) else ''
     number = lambda n, top: int(words[n][1:]) if 0 <= n < len(words) and n not in dated and re.fullmatch(r'#\d{1,2}', words[n]) and int(words[n][1:]) <= top else None
     out, last, n = [], -9, 0
@@ -631,23 +637,70 @@ def _at(minutes, said):
     return any(t == minutes or not exact and t % 720 == minutes % 720 for t, exact, _ in said)
 
 
-def facts(wanted, said):
-    """What the voice left out of a step it told in its own words (Assistant.talk_facts: title, days as numbers, the
-    time it starts, and ends when that isn't the usual half hour or hour, people), in plain words. A title counts when
-    half of its words were said; every day number, time and name must be."""
-    got, out = tokens(said), []
-    words = [w for w in compared(wanted.get('title'), True) if w not in FUNCTION and not w.startswith('#')]
-    if words and sum(w in got for w in words) * 2 < len(words):
+# Deleting is never told as something else: a word for it in each of the app's languages
+DELETES = re.compile('delet|remov|cancel|verwijder|schrap|annul|lösch|entfern|absag|supprim|retir|elimin|borr|quit|apag|exclu|remuov|удал|отмен|削除|取り消|キャンセル|삭제|취소|删除|刪除|取消')
+
+
+def when(text):
+    """An event's date and times as its line on the to-do has them: {'dates': [(day, month)], 'times': [(start, end)]} in
+    minutes, or None without a date."""
+    words, heard = _marked(re.sub(r'\b(\d{1,2}):(\d{2})\b', ' ', str(text or ''))), times(text)
+    dates = [(int(words[n - 1][1:]), int(w[2:])) for n, w in enumerate(words) if w.startswith('#m') and n and re.fullmatch(r'#\d{1,2}', words[n - 1])]
+    return {'dates': dates[:1], 'times': [(heard[0][0], heard[1][0] if len(heard) > 1 and len(dates) < 2 else None)] if heard else []} if dates else None
+
+
+def _half(text, got):
+    """Whether at least half of the words of a title or a place were said."""
+    words = [w for w in compared(text, True) if w not in FUNCTION and not w.startswith('#')]
+    return sum(w in got for w in words) * 2 >= len(words)
+
+
+def facts(wanted, said, among=()):
+    """What the voice left out of a step it told in its own words (Assistant.talk_facts), in plain words. title and place
+    count when half of their words were said; numbers, dates (day and month), when it starts, words (a status) and people
+    must all be. When it ends has to be said when that isn't half an hour or an hour later, and is never said wrong.
+    among: the facts of every step under the same question: what differs between them is said in their order."""
+    got, marked, out = tokens(said), _marked(said), []
+    if not _half(wanted.get('title'), got):
         out.append('what it is: %s' % wanted['title'])
-    out += ['the number %d' % n for n in wanted.get('days') or () if not _said_numbers(got)['#%d' % n]]
-    if wanted.get('time'):
-        (start, end), heard = wanted['time'], times(said)
-        minutes = lambda t: int(t[:2]) * 60 + int(t[3:])
-        if not _at(minutes(start), [t for t in heard if not t[2]]):
-            out.append('the time %s' % start)
-        elif end and not _at(minutes(end), heard) and '#%d' % (minutes(end) - minutes(start)) not in got:
-            out.append('until %s' % end)
-    return out + ['who is in it: %s' % p for p in wanted.get('people') or () if _person(p, got, set(), False) is None]
+    if not _half(wanted.get('place'), got):
+        out.append('where it is: %s' % wanted['place'])
+    if wanted.get('words') and not set(compared(wanted['words'], True)) <= set(got):
+        out.append(wanted['words'])
+    numbers = _said_numbers(got)
+    out += ['the number %d' % n for n in (*(wanted.get('numbers') or ()), *(wanted.get('day') or ())) if not numbers['#%d' % n]]
+    month = lambda m: '#m%d' % m in marked or any(w == '#%d' % m and marked[n + 1:n + 2] and marked[n + 1] in ('月', '월') for n, w in enumerate(marked))
+    pair = lambda d, m: any(marked[n:n + 2] == ['#%d' % d, '#%d' % m] for n in range(len(marked)))   # 5/1
+    out += ['the date %d/%d' % (d, m) for d, m in wanted.get('dates') or () if not (numbers['#%d' % d] and month(m) or pair(d, m))]
+    if wanted.get('times'):
+        heard, clock = times(said), lambda t: '%02d:%02d' % divmod(t, 60)
+        ends = [t for t in heard if t[2]]
+        for start, end in wanted['times']:
+            if not _at(start, [t for t in heard if not t[2]]):
+                out.append('the time %s' % clock(start))
+            elif end is not None and not _at(end, ends) and (ends or (end - start not in (30, 60) and '#%d' % (end - start) not in got)):
+                out.append('until %s' % clock(end))
+    out += ['who is in it: %s' % p for p in wanted.get('people') or () if _person(p, got, set(), False) is None]
+    if wanted.get('delete') and not DELETES.search(str(said).lower()):
+        out.append('that it is deleted')
+    if not out and len(among) > 1 and not _apart(among, said):
+        out.append('which is which')
+    return out
+
+
+def _apart(among, said):
+    """Whether what differs between these steps was said one step after the other: no two of them mixed up."""
+    if len({m for f in among for _, m in f.get('dates') or ()}) == 1:   # "on January 5th at three and the 6th at four"
+        among = [{**{k: v for k, v in f.items() if k != 'dates'}, 'day': [d for d, _ in f.get('dates') or ()]} for f in among]
+    keys = [k for k in {k for f in among for k in f} if any(f.get(k) != among[0].get(k) for f in among)]
+    parts, at = re.split(r'(?<=[;,.!?])\s|\s(?=(?:and|en|und|et|then|y|e)\s)', said), 0
+    for one in among:
+        own = {k: one.get(k) for k in keys}
+        found = next((n for n in range(at, len(parts)) if not facts(own, ' '.join(parts[at:n + 1]))), None) if own else at
+        if found is None:
+            return False
+        at = found + 1 if own else at
+    return True
 
 
 def stretches(drafts, said, question=None):

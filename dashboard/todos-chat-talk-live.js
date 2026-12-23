@@ -156,7 +156,7 @@ async function talkDoIt(v,args={}){const id=String(args.id||v.sid||''),s=state.s
  // Prepared, and its next step is more work to start: that step's own button (nothing goes to anyone with it)
  const more=s.status==='prepared'&&(s.next_actions||[]).find(a=>a.kind==='prepare'&&a.revision&&!sendBusy(a.state)&&a.state?.status!=='done');
  if(more&&!talkDraftHtml(s))try{await micPost('confirm_action',{suggestion_id:id,revision:more.revision,approval_id:crypto.randomUUID()});refresh().catch(()=>{});talkDid(v,id,'do_it',s);
-   return {ok:true,started:true,note:'The Machine started on it. Say so in a few words, and that they can follow it on the to-do.'}}catch(err){return {error:err.message}}
+   return {ok:true,started:true,what:more.label,note:'The Machine started on it. Say what it does (what) in a few words, and that they can follow it on the to-do.'}}catch(err){return {error:err.message}}
  if(s.status==='prepared'&&!talkAnswered(s)&&s.preparation_status!=='blocked')return {error:'It has something ready. A yes does that through ask_to_send; changes go through ask_chat.'};
  if(s.status!=='pending'&&!talkAnswered(s)&&s.preparation_status!=='blocked')return {error:'There is nothing to start on it.'};
  try{await talkGo(id,s.preparation_status==='blocked'&&s.status!=='pending'?'retry':'accept');s.preparation_status='queued';refresh().catch(()=>{});talkDid(v,id,'do_it',s);  // started: a second "do it" before the refresh lets it run
@@ -343,7 +343,7 @@ const talkAsking=v=>!!v.asked&&Date.now()-(v.askedAt||0)<180000;  // the Machine
 // to-do's draft shows (Talk's card, its chat), that one is asked about; else the Machine picks it (its only one, or the
 // number the voice gives). The Machine pins the revision; a changed draft is asked about again.
 async function talkAskSend(v,args={}){if(v.gpt&&v.reading)return {note:'It is being read out and asked right now. End your turn with an empty message: no words at all.'};  // called twice for one request
- const b=args.ids||args.all||args.draft||args.sent||v.wear?null:talkShown(v);b?.closest('.chat-draft')?.scrollIntoView({block:'nearest'});
+ v.askArgs=args;const b=args.ids||args.all||args.draft||args.sent||v.wear?null:talkShown(v);b?.closest('.chat-draft')?.scrollIntoView({block:'nearest'});
  try{return talkAsked(v,await micPost('talk_ask_send',{id:v.id,...(args.ids?{ids:args.ids}:{}),...(b?{revision:b.dataset.smart}:{}),...(Number.isInteger(args.draft)?{draft:args.draft}:{}),...Object.fromEntries(['read','all','sent','other'].filter(k=>args[k]===true).map(k=>[k,true])),...(Array.isArray(args.to)?{to:args.to.map(String)}:{})}))}
  catch(err){return {error:err.message}}}
 const talkAsked=(v,r)=>{if(r?.question){v.asked=r.revision||'all';v.does=!!r.does;v.askClock=null;v.askedAt=Date.now();talkEager(v,true)}return r};
@@ -357,7 +357,7 @@ async function talkAnswer(v){let r={status:'not_asked'};
  for(let i=0,tries=!v.asked?1:!v.gpt?14:v.askClock==null?1:4;i<tries&&talk===v;i++){  // the owner's words can still be on their way from OpenAI (up to ~10 s)
   await v.posting;try{r=await micPost('talk_send',{id:v.id,...(v.gpt?{clock:v.askClock}:{})})}catch(err){return {error:err.message}}
   if(!['no_answer','not_asked'].includes(r.status))break;await new Promise(ok=>setTimeout(ok,700));if(v.gpt)gptFlush(v)}
- if(['queued','started'].includes(r.status)){v.asked=null;v.sent={items:r.sent||[{suggestion_id:v.sid,approval_id:r.approval_id}],until:Date.now()+(r.undo_ms??(r.undo_seconds||10)*1000)};talkPaint();await refresh();if(chatOpen()?.id===v.sid)chatPoll()}
+ if(r.status==='queued'){v.asked=null;v.sent={items:r.sent||[{suggestion_id:v.sid,approval_id:r.approval_id}],until:Date.now()+(r.undo_ms??(r.undo_seconds||10)*1000)};talkPaint();await refresh();if(chatOpen()?.id===v.sid)chatPoll()}
  else if(!['no_answer','not_asked','unclear'].includes(r.status)){v.asked=null;if(r.status==='saved')refresh()}
  if(!v.asked)talkEager(v,false);
  return r}
