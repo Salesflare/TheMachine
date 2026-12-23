@@ -46,7 +46,7 @@ De audio loopt via de microfoon en luidspreker van het horloge, of via een verbo
 
 Praten op het horloge telt niet als een concept op het scherm bekijken. Wil je er zelf een lezen, open het dan op je telefoon of computer.
 
-Voor versturen gelden precies dezelfde regels: concepten worden volledig voorgelezen, inclusief alle Cc's, Bcc's, het onderwerp, bestanden en tekst. Je moet duidelijk akkoord gaan. **Ongedaan maken** telt af op het horlogescherm en via spraak. Concepten die te lang zijn, wachten tot je het scherm gebruikt. Op het horloge zie je **Live**, de huidige to-do, **Dempen**, **Beëindigen** en de aftelling van de laatste minuut. Praten gaat door als het scherm uitstaat en eindigt wanneer je gedag zegt. Bekijk de [Wear OS-watchapp](wear-os.md).
+Voor versturen gelden precies dezelfde regels: concepten worden volledig voorgelezen, inclusief alle Cc's, Bcc's, het onderwerp, bestanden en tekst. Je moet duidelijk akkoord gaan. **Ongedaan maken** telt af op het horlogescherm en via spraak. Concepten die te lang zijn, wachten tot je het scherm gebruikt. Op het horloge zie je **Live**, de huidige to-do, **Dempen**, **Beëindigen** en de aftelling van de laatste minuut. Praten gaat door als het scherm uitstaat en eindigt wanneer je gedag zegt. Bekijk de [Wear OS-app voor je horloge](wear-os.md).
 
 ## Vraag iets en verstuur met toestemming
 
