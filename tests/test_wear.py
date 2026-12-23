@@ -11,6 +11,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -19,6 +20,7 @@ spec = importlib.util.spec_from_file_location('wear_assistant', ROOT / 'assistan
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 
+from machine.credentials import quiet  # noqa: E402
 from machine.graph import core as graph  # noqa: E402
 import meeting_notes  # noqa: E402
 import served  # noqa: E402
@@ -332,6 +334,23 @@ class WearBackendTest(unittest.TestCase):
         with patch('machine.app.wear.TODOS_LIMIT', 20):
             out = self.act('wear_todos', {})
         self.assertEqual((out['count'], [t['id'] for t in out['todos']]), (35, shown[:20]))
+
+    def test_a_recording_counts_as_busy_until_it_ends_and_listen_all_day_never_does(self):
+        self.app.wear_transcriber = lambda frames, secs, lang: {'text': 'Words.', 'language': 'en'}
+        piece = lambda sid: self.act('wear_meeting_chunk', {'session_id': sid, 'seq': 0, 'data': wav_b64(2.0), 'started_at': '2026-12-07T14:02:00+00:00'})
+        config = self.app.config
+        self.assertIsNone(quiet.recording_busy(config))
+        piece('sess_12345678'), piece('sess_87654321')
+        self.assertEqual(quiet.recording_busy(config), 'recording')
+        self.assertIsNone(quiet.recording_busy(config, lambda: time.time() + quiet.RECORDING_QUIET + 60))  # one that never ended
+        self.act('wear_meeting_finish', {'session_id': 'sess_12345678'})
+        self.assertEqual(quiet.recording_busy(config), 'recording')  # the other goes on
+        self.act('wear_meeting_finish', {'session_id': 'sess_87654321'})
+        self.assertIsNone(quiet.recording_busy(config))
+        with patch.object(self.app, '_wear_check_listen'):
+            piece('listen_12345678')
+        self.assertIsNone(quiet.recording_busy(config))
+        self.assertIsNone(quiet.recording_busy({}))
 
     def test_meeting_recording_matches_calendar_saves_transcript_and_writes_notes(self):
         guests = [{'email': 'owner@acme.example', 'self': True}, {'email': 'sam@acme.example', 'displayName': 'Sam Lee'}]
