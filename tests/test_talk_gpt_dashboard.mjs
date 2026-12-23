@@ -189,11 +189,19 @@ try{
    await read([1000,0,.2],[1000,0,.2],[1000,0,.2],[rest,0,0]);const said='Yes'+(counts?', please.':'.');assert.equal(await yes(said)>over,counts,said)}
   await page.evaluate(()=>{talk.askClock=null;window.__skew=window.__at-window.__real();window.__at=0;const v=talk;v.ear=setInterval(()=>gptHear(v),60)});
 
+  // A to-do that comes in is a note at the next pause
+  await page.evaluate(()=>{talk.known.delete(talkNeeds()[0].id);talkNew(talk)});
+  await page.waitForFunction(()=>window.__dc.sent.some(x=>x.type==='session.commentary.append'&&/^New: /.test(x.content)),null,{timeout:20000});await page.waitForTimeout(1000);
+
   // Goodbye: no turn of the backend after it, and the session is closed so nothing goes on being paid for
   const creates=(await sent('response.create')).length;await speak('user','Bye!',clock+800);await work('end_talk');await speak('assistant','Bye, talk soon.',clock+200);
   assert.equal((await sent('response.create')).length,creates);
   await page.waitForFunction(()=>window.__dc.sent.at(-1).type==='session.close'&&window.__dc.readyState==='closed',null,{timeout:8000});
   await until(()=>actions.some(a=>a.action==='talk_end'));
+  // What went to the voice, for the log: when, the kind and the to-do, with no words of it
+  await until(()=>actions.some(a=>a.args?.sent?.some(x=>x[1]==='close')));const wire=actions.filter(a=>a.action==='talk_alive').flatMap(a=>a.args.sent||[]);
+  for(const kind of ['new','text','question'])assert.ok(wire.some(x=>x[1]===kind),kind+' in '+JSON.stringify(wire));
+  for(const [at,kind,id] of wire){assert.ok(Number.isInteger(at));assert.match(kind,/^[a-z_]+$/);assert.match(id,/^([a-f0-9]{16})?$/)}
 
   // It can't start: the Realtime session instead, without a word about it
   fallback=true;await open();await page.waitForFunction(()=>window.__dc.sent[0]?.type==='session.update');await live();fallback=false;

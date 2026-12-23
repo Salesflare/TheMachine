@@ -82,6 +82,21 @@ class Live(unittest.TestCase):
         self.assertIn('Reply to Dana about the offsite', session['instructions'])
         self.assertIn('English or Dutch', session['instructions'])
 
+    def test_the_log_keeps_what_went_to_the_voice_without_its_words(self):
+        talk = self.act('talk_start', {'suggestion_id': SID, 'languages': ['en-US']})['id']
+        with self.assertLogs('personal-assistant', 'INFO') as logs:
+            self.act('talk_alive', {'id': talk, 'sent': [[1200, 'new', SID], [2500, 'question', ''], [3100, 'todo_details', SID], [4000, 'Dana said yes', 'Dana'],
+                                                         ['Dana', 'new', SID], 'Dana', [5000, ['Dana'], {'Dana': 1}]]})
+        self.assertEqual(logs.records[0].getMessage(), f'talk live to the voice: 1.2 new {SID}, 2.5 question, 3.1 todo_details {SID}, 4.0 other, 5.0 other')
+        with self.assertNoLogs('personal-assistant', 'INFO'):
+            self.act('talk_alive', {'id': talk})
+            self.act('talk_alive', {'id': talk, 'sent': 'Dana'})
+
+    def test_the_voice_is_not_told_to_expect_news(self):
+        self.act('talk_offer', {'id': self.act('talk_start', {'main': True, 'languages': ['en-US']})['id'], 'sdp': OFFER})
+        self.assertNotIn('came in', json.loads(self.provider.calls[0].data)['session']['instructions'])   # the note says it, when there is one
+        self.assertIn('just came in', gpt_live.NOTES['new'])
+
     def test_an_openai_key_goes_as_a_bearer_and_says_it_is_paid_per_use(self):
         self.assertFalse(self.act('talk_start', {'suggestion_id': SID})['per_use'])
         self.app.config['talk_gpt_live'] = {'key_file': str(self.key)}
