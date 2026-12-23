@@ -65,7 +65,7 @@ from machine.store.cards import WROTE_AGAIN_PREFIX, use_line
 from machine.store.events import MAIL_KINDS
 from machine.store.machine_cards import parked_redo
 from machine.text import _address, clamp, encoded, mail_people, quoted_history, shown_body
-from models import background_swap, claude_plan_route, job_model
+from models import INCLUDED, background_swap, claude_plan_route, job_model
 from machine.store import browsing_refs, done_checks, message_view, open_drafts, outcomes, promises, result_checks, send_later, todo_context
 from machine.sending.outlook_snooze import snooze_send_status
 import recurring
@@ -273,10 +273,19 @@ class CardChatApp:
                 own = chat_model.card_choice(db, suggestion_id)
             if not chat_model.chosen(self.config, own):
                 return {}
-            return chat_model.turn_args(self.config, self.chat_models(), own)
+            return self.over_args(chat_model.turn_args(self.config, self.chat_models(), own))
         except (sqlite3.Error, OSError, ValueError) as error:
             LOG.error('chat model error=%s', type(error).__name__)
             return {}
+
+    def over_args(self, args):
+        """A chat whose picked model is Included AI's goes on with the main model while the month is used up and the owner's
+        own AI does the work (model_pacing.included_over). The pick itself stays, for when Included AI is back."""
+        main_model = chat_model.main(self.config)[0]
+        if args.get('provider') != INCLUDED or not main_model or not self.included_over():
+            return args
+        provider, _, name = main_model.partition('/')
+        return {'provider': provider, 'model': name}  # no thinking level: the main model's own
 
     def chat_run_notes(self, own, messages=None):
         """Whether this chat's run streams its working notes with its answer: Claude Code (the Claude CLI route: the
