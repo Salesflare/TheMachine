@@ -1227,7 +1227,11 @@ class Catalog:
     def load(self, wait=True):
         """Asks OpenClaw for every skill it has (about two seconds). Keeps the last good list when it fails. wait=False
         (the worker, load_soon): while another `openclaw` command runs, nothing is asked and the list, kept, is read
-        again on the worker's next minute."""
+        again on the worker's next minute. Without OpenClaw (openclaw_cli.closed) the list stays as last read."""
+        if openclaw_cli.closed:
+            with self.lock:
+                self.raw, self.error, self.stale = self.raw or [], '', False
+            return self.raw
         try:
             try:
                 data = self._json(['skills', 'list'], key='skills', wait=wait)
@@ -1281,6 +1285,9 @@ class Catalog:
 
     def load_soon(self):
         """load() in the background, one at a time."""
+        if openclaw_cli.closed:
+            self.load()  # nothing to wait for
+            return
         with self.lock:
             if self.loading:
                 return
