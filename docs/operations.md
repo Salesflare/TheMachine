@@ -325,6 +325,11 @@ is finished by the same command again; `status` says so, and what really runs. N
 changed, and The Machine still reads its model settings from there. `assistant openclaw back` starts the
 Gateway again, and The Machine uses it once it answers. Linux with systemd only.
 
+`assistant openclaw lean` is for a Machine whose ChatGPT plan is signed in through OpenClaw. The Gateway keeps running with almost nothing in it, only
+for the model calls of The Machine's own engine, which takes much less memory. It is refused for the same reasons, except that sign-in. OpenClaw's own
+settings are kept next to `openclaw.json` (`openclaw.json.before-lean`), and `assistant openclaw back` or `off` puts them back; what you changed in
+`openclaw.json` meanwhile stays.
+
 ## Known limitations
 
 - **Change prompt and OpenClaw versions.** The native Telegram reply prompt (`openclaw-plugin/change-prompt.ts`) uses the Telegram extension API and a bridge for three client helpers. It resolves them from the installed build's export table, without a version pin or hardcoded content hashes, so it avoids a hardcoded build hash; compatibility still needs checking after updates. CI loads the real transport modules of 2026.11.33 and of the latest release. If a release removes or renames a helper, Change falls back to a plain prompt before sending (replies still work); an uncertain send never triggers that fallback. The Gateway SDK entry points used elsewhere (`plugin-sdk/gateway-runtime`, `system-event-runtime`, `plugin-entry`) are public but experimental; check them when upgrading OpenClaw.

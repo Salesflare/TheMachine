@@ -27,6 +27,7 @@ from machine import chatgpt_plan, openclaw_cli, openclaw_off, openclaw_switch, s
 from machine.app import card_chat, preparation, start_message, talk  # noqa: E402
 from machine.credentials import own_chatgpt  # noqa: E402
 from machine.engine import account, host, kinds, release, runner  # noqa: E402
+from machine.engine.tools import owner_settings  # noqa: E402
 from machine.main import Store  # noqa: E402
 from machine.search import recall_index  # noqa: E402
 
@@ -194,6 +195,7 @@ class Switch(Here):
         super().setUp()
         self.path = self.folder / 'config.json'
         self.path.write_text(json.dumps(self.config))
+        self.enterContext(mock.patch.object(openclaw_cli, 'closed', False))
         self.ran, self.fails, self.gateway, self.app, self.sessions, self.enabled = [], (), 'active', True, [[]], True
         gateway = openclaw_switch.openclaw_gateway
         self.units = self.enterContext(mock.patch.object(gateway, 'units', return_value=[UNIT]))
@@ -215,10 +217,10 @@ class Switch(Here):
             return done(1) if found is None else done(out=json.dumps({'sessions': [{'key': k} for k in found]}))
         if 'is-enabled' in args:
             return done(out='enabled\n' if self.enabled else 'disabled\n')
-        self.ran.append(tuple(args[2:]))
+        self.ran.append(tuple(args[1:] if 'validate' in args else args[2:]))
         if args[2] in self.fails:
             return done(1)
-        self.gateway = 'active' if args[2] in ('enable', 'start') else 'inactive'
+        self.gateway = {'start': 'active', 'restart': 'active', 'stop': 'inactive'}.get(args[2], self.gateway)
         return done()
 
     def off(self, **more):
@@ -226,6 +228,10 @@ class Switch(Here):
 
     def back(self, **more):
         openclaw_switch.back(self.path, self.run_it, **{'answers': lambda: True, 'sleep': lambda s: None, **more})
+
+    def lean(self, **more):
+        with mock.patch.object(openclaw_switch.openclaw_lean, 'settings', lambda found: {**found, 'cron': {'enabled': False}, 'plugins': {'allow': ['openai']}}):
+            openclaw_switch.lean(self.path, self.run_it, **{'agreed': True, 'sleep': lambda s: None, 'within': 0, 'answers': lambda: True, **more})
 
     def refused(self, call, words, **more):
         with self.assertRaises(openclaw_switch.Refused) as refused:
@@ -239,13 +245,13 @@ class Switch(Here):
 
     def test_off_and_back(self):
         self.off()
-        self.assertEqual(self.ran, [('app', True), ('disable', '--now', UNIT)])
+        self.assertEqual(self.ran, [('app', True), ('disable', UNIT), ('stop', UNIT)])
         self.assertTrue(openclaw_switch.kept(self.path)['done'])
         self.ran.clear()
         self.off()
         self.assertEqual(self.ran, [])
         self.back()
-        self.assertEqual(self.ran, [('enable', '--now', UNIT), ('app', None)])
+        self.assertEqual(self.ran, [('enable', UNIT), ('start', UNIT), ('app', None)])
         self.as_it_was()
 
     def test_the_unit_it_stopped_starts_again_the_way_it_did_before(self):
@@ -312,7 +318,86 @@ class Switch(Here):
         with mock.patch.object(openclaw_switch, 'own_bot', return_value=True), mock.patch.object(openclaw_switch.service, 'stop', lambda run: self.ran.append('stop')), \
                 mock.patch.object(openclaw_switch.service, 'start', lambda run: self.ran.append('start')):
             self.back()
-        self.assertEqual(self.ran, ['stop', ('enable', '--now', UNIT), 'start', ('app', None)])
+        self.assertEqual(self.ran, ['stop', ('enable', UNIT), ('start', UNIT), 'start', ('app', None)])
+
+    def openclaw(self):
+        return Path(self.config['openclaw_config'])
+
+    def test_lean_and_back_leaves_openclaws_file_as_it_was(self):
+        text = '// mine\n' + json.dumps({**self.settings, 'channels': {'telegram': {'enabled': True, 'botToken': 'made-up'}}})
+        self.openclaw().write_text(text)
+        self.lean(check=lambda config: [])
+        self.assertEqual(self.ran, [('app', 'lean'), ('config', 'validate'), ('enable', UNIT), ('restart', UNIT)])
+        given = json.loads(self.openclaw().read_text())
+        self.assertEqual((given['cron'], given['channels']['telegram']), ({'enabled': False}, {'enabled': False, 'botToken': 'made-up'}))
+        self.back()
+        self.assertEqual((self.openclaw().read_text(), self.flag()), (text, None))
+        self.assertEqual(sorted(p.name for p in self.folder.glob('openclaw.json*')), ['openclaw.json'])
+
+    def test_what_was_changed_while_lean_stays(self):
+        self.settings['cron'] = {'enabled': True, 'retention': 3}
+        self.write_settings()
+        self.lean()
+        now = json.loads(self.openclaw().read_text())
+        now['agents']['defaults']['model'] = 'included/another'
+        now['plugins']['allow'] = ['openai', 'mine']
+        self.openclaw().write_text(json.dumps(now))
+        self.off()
+        self.assertEqual(self.gateway, 'inactive')
+        found = json.loads(self.openclaw().read_text())
+        self.assertEqual((found['cron'], found['plugins'], found['agents']['defaults']['model'], self.flag()),
+                         ({'enabled': True, 'retention': 3}, {'allow': ['openai', 'mine']}, 'included/another', True))
+
+    def test_lean_that_openclaw_refuses_or_that_does_not_answer_puts_it_all_back(self):
+        before = self.openclaw().read_text()
+        for fails, answers, words in ((('validate',), True, 'doesn’t accept'), ((), False, 'doesn’t answer yet')):
+            self.fails = fails
+            self.refused(self.lean, words, answers=lambda: answers)
+            self.assertEqual((self.openclaw().read_text(), self.ran[-2:]), (before, [('restart', UNIT), ('app', None)]))
+            self.as_it_was()
+
+    def test_lean_from_off_and_a_failure_goes_back_to_off(self):
+        self.off()
+        self.fails = ('validate',)
+        self.refused(self.lean, 'doesn’t accept')
+        self.assertEqual((self.flag(), self.gateway, openclaw_switch.kept(self.path)['to']), (True, 'inactive', 'off'))
+        self.fails = ()
+        self.lean()
+        self.assertEqual((self.flag(), self.gateway), ('lean', 'active'))
+
+    def test_a_lean_that_was_cut_off_is_finished_and_back_still_has_the_first_settings(self):
+        before = self.openclaw().read_text()
+        with mock.patch.object(openclaw_switch, 'begin', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            self.lean()
+        self.assertEqual(openclaw_switch.state(self.path, self.run_it)['unfinished'], 'lean')
+        self.lean()
+        self.back()
+        self.assertEqual(self.openclaw().read_text(), before)
+        self.as_it_was()
+
+    def test_lean_takes_the_sign_in_that_goes_through_openclaw(self):
+        needs = openclaw_switch.needs(self.config)
+        self.assertEqual(needs, [])
+        with mock.patch('machine.engine.route.route', return_value=SimpleNamespace(kind=lambda: 'openclaw')), \
+                mock.patch.object(owner_settings, 'of', return_value=SimpleNamespace(keeps=lambda tools: (), search='')):
+            self.assertIn('with your sign-in', ' '.join(openclaw_switch.needs(self.config)))
+            self.assertEqual(openclaw_switch.needs(self.config, lean=True), [])
+
+    def test_lean_waits_for_a_run_before_it_ends(self):
+        self.lean()
+        self.sql("INSERT INTO review_runs VALUES('running')")
+        self.refused(self.back, 'Work is going on')
+        self.assertEqual(self.flag(), 'lean')
+
+    def test_an_app_update_starts_a_lean_gateway_again_only_for_new_files_of_ours(self):
+        self.lean()
+        self.ran.clear()
+        self.assertIn('left as it is', openclaw_switch.after_update(self.path, self.run_it))
+        self.assertEqual(self.ran, [])
+        with mock.patch.object(openclaw_switch.bridge_wait, 'files', lambda root: 'new'), mock.patch.object(openclaw_switch.openclaw_gateway, 'accepts', return_value=True):
+            self.assertIn('started again', openclaw_switch.after_update(self.path, self.run_it))
+            self.assertEqual(self.ran, [('enable', UNIT), ('restart', UNIT)])
+            self.assertIn('left as it is', openclaw_switch.after_update(self.path, self.run_it))
 
 
 class WhileOff(Here):

@@ -54,7 +54,7 @@ from machine.engine import host as engine_host, release as engine_release
 from machine.setup import openclaw_pin
 import service
 from machine.setup import steps as setup_steps
-from machine import bridge_wait, claude_signin, openclaw_off, services, update_watch
+from machine import bridge_wait, claude_signin, openclaw_off, openclaw_switch, services, update_watch
 from machine.dashboard_link import dashboard_link
 from onboarding import expand, write_private
 
@@ -1146,7 +1146,7 @@ def prepare(facts, paths, fresh, start, skip_plugin, bytecode=False, unattended=
     install_node_packages(facts['node'])
     engine_release.installed(paths.data, say)
     if openclaw_off.in_file(paths.config):  # a stopped Gateway takes no bridge: it loads this one from here when it is brought back
-        say('OpenClaw is off on this Machine: left as it is')
+        say(openclaw_switch.after_update(paths.config, run))
         return engine_release.still(engine_host.program(json.loads(paths.config.read_text())), say)
     # The bridge reads config.json when it needs it; before the answers, the credentials it guards are all in paths.data
     if not (skip_plugin or install_plugin(facts, reload=start, stamp=paths.data / 'plugin-installed', restart=may_restart_gateway(paths),

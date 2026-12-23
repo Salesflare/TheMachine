@@ -8,6 +8,7 @@ import json
 
 LAYER = 0
 FLAG = 'openclaw_off'
+LEAN = 'lean'
 
 
 class Off(FileNotFoundError):
@@ -16,7 +17,13 @@ class Off(FileNotFoundError):
 
 
 def on(config):
-    return (config or {}).get(FLAG) is True
+    """Whether the app starts nothing of OpenClaw's: off, and lean too."""
+    return (config or {}).get(FLAG) in (True, LEAN)
+
+
+def lean(config):
+    """Whether the Gateway runs with almost nothing in it, only to sign our own engine's model calls in with ChatGPT."""
+    return (config or {}).get(FLAG) == LEAN
 
 
 def in_file(path):
