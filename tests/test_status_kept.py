@@ -372,6 +372,18 @@ class StatusKept(unittest.TestCase):
         for part in ('done_counts', 'suggestion_counts', 'deliveries', 'done_tally', 'recurring_offer', 'follow_up_progress'):
             self.assertEqual(at_once[part], whole[part], part)
 
+    def test_one_more_done_to_do_takes_the_place_of_the_oldest(self):
+        _, cards = self.four_cards()
+        old = (NOW - dt.timedelta(days=3)).isoformat()
+        with self.store.connect() as db:
+            db.execute('UPDATE decisions SET created_at=? WHERE suggestion_id=?', (old, cards[3]))
+        done = self.app.action
+        with patch.object(self, 'status', lambda: done('status', {'full': True, 'done': 1})):
+            self.status(); self.builds.clear()
+            at_once, whole = self.pressed_while_a_build_runs((cards[0], lambda: self.decide(cards[0], 'complete')))
+        self.assertNotIn(cards[3], [c['id'] for c in at_once['suggestions']])
+        self.assertEqual(at_once['suggestions'], whole['suggestions'])
+
     def test_a_to_do_that_is_gone_leaves_the_list_at_once(self):
         _, cards = self.four_cards()
 

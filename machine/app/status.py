@@ -371,8 +371,11 @@ class StatusApp:
             return None
         if last['checked'] > written:
             return last['result']
-        with phase('status_patch'):
-            return self.status_patched(last)
+        with phase('status_patch'), kept['patch_lock']:  # made once for every page that asks after the same press
+            made = kept.get('patched')
+            if not made or made[0] is not last or made[1] <= self._status_written or time.monotonic() - made[1] >= STATUS_WAIT * 2:
+                made = kept['patched'] = (last, time.monotonic(), self.status_patched(last))
+            return made[2]
 
     def status_patched(self, last):
         """The kept status with the to-dos made again that changed since its build began: the ones the owner acted on, and
@@ -381,7 +384,7 @@ class StatusApp:
         result = last['result']
         touched = {card for card, at in list(self.__dict__.get('_status_cards', {}).items()) if at >= last['started']}
         with self.store.connect() as db:
-            cards, gone = self.store.cards_since(db, result['suggestions'], last['open'], touched)
+            cards, gone = self.store.cards_since(db, result['suggestions'], last['open'], touched, last['done'])
             counts = self.store.press_parts(db)
         self.status_cards(cards, more=True)
         made = {c['id']: c for c in cards}
@@ -501,11 +504,12 @@ class StatusApp:
         One is kept for each length of the Done list, the last two asked (`each`; `last`: the newest). The command line and
         the plugin ask for another length than the dashboard, all day: with one kept, each of theirs took the dashboard's
         away, and its next poll and every request beside it waited for a whole build."""
-        kept = self.__dict__.setdefault('_status_kept', {'lock': threading.Condition(), 'news': threading.Condition(), 'busy': False, 'last': None, 'each': {}})
+        kept = self.__dict__.setdefault('_status_kept', {'lock': threading.Condition(), 'news': threading.Condition(), 'patch_lock': threading.Lock(), 'busy': False, 'last': None, 'each': {}})
 
         def keep(entry):  # with kept['lock'] held; a new dict each time, as status_recent reads it without
             others = [e for d, e in kept['each'].items() if d != entry['done']]
             with kept['news']:
+                kept['patched'] = None
                 kept['last'], kept['each'] = entry, {e['done']: e for e in (*others[-1:], entry)}
                 kept['news'].notify_all()
         came, written, waited = time.monotonic(), self.__dict__.get('_status_written', float('-inf')), False

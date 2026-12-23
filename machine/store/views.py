@@ -1213,15 +1213,8 @@ class ViewsStore(ConversationStore):
             # when it was closed, so Done starts with the one just finished; also every one closed in the last day (its
             # done report, Undo), up to 100. The dashboard asks for its Done list's first page (DONE_FIRST) and loads the
             # rest a page at a time (api/cards/done), an older one a link points to by itself: each done card is ~4 KB.
-            day = dt.datetime.fromisoformat(now()) - dt.timedelta(days=1)
-
-            def today(at):
-                try:
-                    return dt.datetime.fromisoformat(at) >= day
-                except (TypeError, ValueError):
-                    return True  # unreadable: kept, as before
             closed = self.done_rows(db)  # read once: the Done lists' counts below too
-            recent = {r['id']: r['closed_at'] for n, r in enumerate(closed[:100]) if n < done or today(r['closed_at'])}
+            recent = self.done_shown([(r['id'], r['closed_at']) for r in closed], done)
             result['suggestions'] = [dict(r) for r in db.execute(f"SELECT * FROM suggestions WHERE status NOT IN {todo_states.sql(todo_states.CLOSED)} OR id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC", (json.dumps(list(recent)),))]
             self.listed_cards(db, result['suggestions'], recent, self.card_views)
             result.update(self.press_parts(db, closed))
@@ -1304,9 +1297,10 @@ class ViewsStore(ConversationStore):
         return {r['id']: hashlib.blake2b(repr(tuple(r)).encode(), digest_size=16).digest()
                 for r in db.execute(f'SELECT * FROM suggestions WHERE status NOT IN {todo_states.sql(todo_states.CLOSED)}')}
 
-    def cards_since(self, db, shown, before, touched):
+    def cards_since(self, db, shown, before, touched, done=None):
         """(the to-dos of a kept status made again as snapshot has them, the ids to take off it). shown: its to-dos;
-        before: open_cards as its build began; touched: to-dos to make again whatever their row says."""
+        before: open_cards as its build began; touched: to-dos to make again whatever their row says; done: how many
+        done ones the list has."""
         listed, current = {c['id'] for c in shown}, self._open_cards(db)
         changed = touched | {i for i, row in current.items() if before.get(i) != row or i not in listed} | (before.keys() - current.keys())
         cards = [dict(r) for r in db.execute('SELECT * FROM suggestions WHERE id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC',
@@ -1316,7 +1310,23 @@ class ViewsStore(ConversationStore):
         cards = [c for c in cards if c['id'] in current or c['id'] in listed or c['id'] in before]
         closed = {r['id']: r['closed_at'] for r in self.done_rows(db, only=[c['id'] for c in cards])}
         self.listed_cards(db, cards, closed, self._card_views)
-        return cards, gone
+        # one more is done: the oldest one past the list's length goes, as snapshot counts them
+        ended = {c['id']: c.get('closed_at') for c in shown if c['id'] not in changed and c['status'] in todo_states.CLOSED} | closed
+        kept = self.done_shown(sorted(ended.items(), key=lambda c: (c[1] or ''), reverse=True), 100 if done is None else done)
+        return [c for c in cards if c['id'] in current or c['id'] in kept], gone | (ended.keys() - kept.keys())
+
+    @staticmethod
+    def done_shown(closed, done):
+        """{to-do: when it was closed} of the done ones a list of `done` has: that many, the latest closed first, and up
+        to 100 closed in the last day. closed: (to-do, when), the latest first."""
+        day = dt.datetime.fromisoformat(now()) - dt.timedelta(days=1)
+
+        def today(at):
+            try:
+                return dt.datetime.fromisoformat(at) >= day
+            except (TypeError, ValueError):
+                return True  # unreadable: kept, as before
+        return {i: at for n, (i, at) in enumerate(closed[:100]) if n < done or today(at)}
 
     def connector_views(self, db, accounts):
         """Each connection's card on Connections: its sync state, reads and counts. Apart from the rest of the snapshot,
