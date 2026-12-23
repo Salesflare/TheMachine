@@ -40,17 +40,39 @@ MORE = 0.10  # the high end of the 90% range of the difference stays under this 
 THIRD = 'gpt-6.1-terra'
 
 
+def folder_of(argv):
+    """The mailboxes' folder: --mail, else the six of evals/review-batch. Beside it FROZEN and, for files without it, adds.json."""
+    return Path(argv[argv.index('--mail') + 1]) if '--mail' in argv else rb.HERE / 'held-out'
+
+
+def adds(folder):
+    """{"m1/I2": whether that update's message says anything the to-do didn't (REVIEWS.md, the covered rule)}."""
+    beside = folder.parent / 'adds.json'
+    found = json.loads(beside.read_text()) if beside.exists() else {}
+    for f in folder.glob('*.json'):
+        m = json.loads(f.read_text())
+        found.update({f"{m['machine']}/{i['id']}": i['adds'] for i in m['items'] if 'adds' in i})
+    return found
+
+
+def covered(calls, ids, card):
+    """The finish that was taken names this to-do as the one that already covers one of these messages."""
+    last = [args for name, args, _, refused in calls if name == 'finish_analysis' and refused is None][-1:]
+    return any(isinstance(n, dict) and str(n.get('event_id')) in {str(i) for i in ids} and str(n.get('next')) == str(card)
+               for args in last for n in (args.get('no_todo') if isinstance(args.get('no_todo'), list) else ()))
+
+
 def one(A, run, a, machine, work, service, again):
     with tempfile.TemporaryDirectory(dir=work) as folder:
         app, ids, cards = rb.seed(A, machine, folder, batch=a.kind == 'batched', owner_md=True)
         (work / 'workspace' / 'USER.md').write_text((Path(folder) / 'USER.md').read_text())
-        app.config.update(openclaw_workspace=str(work / 'workspace'), own_loop=a.arm == 'own', own_loop_kinds=['review', 'batch_review'], openclaw_config=str(work / '.openclaw/openclaw.json'), engine=a.engine,
-                          openclaw_package_dir=a.openclaw, node=a.node, port=service.port, credentials={'api-token': str(work / 'api-token')}, app_dir=str(run.ROOT))
+        app.config.update(openclaw_workspace=str(work / 'workspace'), own_loop=a.arm == 'own', own_loop_kinds=['review', 'batch_review'], review_who_next=True, openclaw_config=str(work / '.openclaw/openclaw.json'), engine=a.engine,
+                          openclaw_package_dir=a.openclaw, node=a.node, port=service.port, credentials={'api-token': str(work / 'data/api-token')}, app_dir=str(run.ROOT))
         app.status_helper = a.arm == 'openclaw'
-        (work / 'config.json').write_text(json.dumps(app.config))
+        (work / 'data/config.json').write_text(json.dumps(app.config))
         log = rb.Log(app)
         service.app = app
-        run.post(a.relay + '/label', {'label': f"{a.arm}:{a.kind}:{machine['machine']}:{again}"})
+        run.post(a.relay + '/label', {'label': f"{a.tag or a.arm}:{a.kind}:{machine['machine']}:{again}"})
         begun, said = time.monotonic(), None
         while time.monotonic() - begun < 1500 and said not in ('ok', 'error', 'lost', 'timed_out', 'aborted'):
             said = app.review_step(app.preparation_gateway)
@@ -61,28 +83,33 @@ def one(A, run, a, machine, work, service, again):
             rows = {r['id']: dict(r) for r in db.execute('SELECT * FROM suggestions')}
         got = {'calls': log.calls, 'ids': ids, 'cards': cards, 'seconds': seconds, 'left': left, 'rows': rows}
         seen = rb.outcomes(machine, got)
-        items = []
+        items, new = [], adds(folder_of(sys.argv))
         for item in machine['items']:
             s, want = seen[item['id']], item['outcome']
             right = s['did'] == want and (want in ('todo', 'none') or s['card'] == item.get('card'))
+            repeats_it = want == 'update' and new.get(f"{machine['machine']}/{item['id']}") is False
+            named = want == 'update' and covered(log.calls, [ids[k] for k in item['signals']], cards.get(item.get('card')))
+            if repeats_it and s['did'] == 'none' and named:
+                right = True
             needs = rb.DIRECTIONS.get(item.get('promise'))
-            items.append({'item': item['id'], 'want': want, 'got': s['did'], 'right': right, 'missed': want != 'none' and s['did'] == 'none',
+            items.append({'item': item['id'], 'want': want, 'got': s['did'], 'right': right, 'missed': want != 'none' and s['did'] == 'none' and not right, 'plain': repeats_it, 'covered': named,
                           'wrong': s['did'] != 'none' and not right, 'promise': bool(needs), 'promise_missed': bool(needs) and needs not in s['promises'], 'text': s['text']})
-        return {'machine': machine['machine'], 'round': again, 'arm': a.arm, 'kind': a.kind, 'status': said, 'seconds': round(seconds, 1), 'left': left,
+        made = [r for i, r in rows.items() if i not in cards.values()]
+        return {'made': len(made), 'machine': machine['machine'], 'round': again, 'arm': a.arm, 'kind': a.kind, 'status': said, 'seconds': round(seconds, 1), 'left': left,
                      'actions': [c[0] for c in log.calls], 'refused': [f'{c[0]}: {c[3]}'[:200] for c in log.calls if c[3]], 'items': items}
 
 
 def judged(runs, base):
     """Each review's to-dos rated by two models that see neither the side nor the other's result, in an order drawn by hash. Where they
     are more than a point apart, a third rates it too; the middle one counts."""
-    machines = {m['machine']: m for m in (json.loads(f.read_text()) for f in (rb.HERE / 'held-out').glob('*.json'))}
+    machines = {m['machine']: m for m in (json.loads(f.read_text()) for f in folder_of(sys.argv).glob('*.json'))}
     rows = [(name, r) for name in runs for r in json.loads(Path(name).read_text())]
     rows.sort(key=lambda row: hashlib.sha256(f"{row[1]['machine']}/{row[1]['round']}/{row[1]['arm']}".encode()).hexdigest())
 
     def rate(row):
         machine, said = machines[row['machine']], {i['item']: i for i in row['items']}
         signals = {s['key']: s for s in machine['signals']}
-        wanted = [i for i in machine['items'] if i['outcome'] in ('todo', 'update') and i.get('useful')]
+        wanted = [i for i in machine['items'] if i['outcome'] in ('todo', 'update') and i.get('useful') and not said[i['id']].get('plain')]
         shown = [{'item': i['id'], 'messages': [{'from': signals[k]['from'], 'subject': signals[k].get('subject'), 'body': signals[k]['body'][:1500]} for k in i['signals']],
                   'expected': i['useful'], 'made': said[i['id']]['text'] if said[i['id']]['got'] in ('todo', 'update', 'wait') else None} for i in wanted]
         votes = [judge.ask(base, model, shown, rb.JUDGE) for model in judge.JUDGES]
@@ -96,10 +123,42 @@ def judged(runs, base):
         Path(name).write_text(json.dumps([r for n, r in rows if n == name], ensure_ascii=False, indent=1))
 
 
+def needless(item):
+    return item['want'] == 'none' and item['got'] != 'none'
+
+
+def by_mailbox(rows, value):
+    found = {}
+    for r in sorted(rows, key=lambda r: r['round']):
+        got = [float(v) for _, v in value(r)]
+        found.setdefault(r['machine'], []).append(statistics.fmean(got))
+    return found
+
+
+MISSED = lambda r: [(i['item'], i['missed']) for i in r['items'] if i['want'] != 'none']
+PROMISES = lambda r: [(i['item'], i['promise_missed']) for i in r['items'] if i['promise']]
+NEEDLESS = lambda r: [(i['item'], needless(i)) for i in r['items'] if i['want'] == 'none']
+
+
+def line(name, got, other):
+    return f"{name:16} ours {got['own']:.3f}   {other} {got['openclaw']:.3f}   difference {got['gap']:+.3f}, 90% range {got['low']:+.3f} to {got['high']:+.3f}"
+
+
+def fixed(given, without):
+    """REVIEWS.md (b): our engine with the fix against without it."""
+    if {(r['machine'], r['round']) for r in given} != {(r['machine'], r['round']) for r in without}:
+        sys.exit('both need the same reviews')
+    for key, value in total(given).items():
+        print(f'{key:16} with {value:>7}   without {total(without)[key]:>7}')
+    missed, more, promised = (repeats.verdict(by_mailbox(given, v), by_mailbox(without, v)) for v in (MISSED, NEEDLESS, PROMISES))
+    print(line('missed', missed, 'without'), '\n' + line('needless', more, 'without'), '\n' + line('promises missed', promised, 'without'))
+    print('GOOD' if missed['high'] < 0 and more['gap'] <= 0.05 and more['high'] <= 0.10 and promised['gap'] <= 0.05 else 'NOT SHOWN')
+
+
 def total(rows):
     items = [i for r in rows for i in r['items']]
-    return {'reviews': len(rows), 'items': len(items), 'right': sum(i['right'] for i in items), 'missed': sum(i['missed'] for i in items), 'wrong': sum(i['wrong'] for i in items),
-            'promises_missed': sum(i['promise_missed'] for i in items), 'left': sum(r['left'] for r in rows), 'not_ok': sum(r['status'] != 'ok' for r in rows)}
+    return {'reviews': len(rows), 'items': len(items), 'right': sum(i['right'] for i in items), 'missed': sum(i['missed'] for i in items), 'wrong': sum(i['wrong'] for i in items), 'needless to-dos': sum(needless(i) for i in items),
+            'promises_missed': sum(i['promise_missed'] for i in items), 'to-dos made': sum(r.get('made', 0) for r in rows), 'left': sum(r['left'] for r in rows), 'not_ok': sum(r['status'] != 'ok' for r in rows)}
 
 
 def by_item(rows, value):
@@ -124,6 +183,8 @@ def compare(ours, theirs, calls):
         got = repeats.verdict(by_item(ours, value), by_item(theirs, value))
         marks[name] = got['high'] <= most
         print(f"{name:16} ours {got['own']:.3f}   OpenClaw {got['openclaw']:.3f}   difference {got['gap']:+.3f}, 90% range {got['low']:+.3f} to {got['high']:+.3f}, at most {most}")
+    for name, value in (('missed', MISSED), ('needless', NEEDLESS)):  # beside the marks, not one of them
+        print('by mailbox:', line(name, repeats.verdict(by_mailbox(ours, value), by_mailbox(theirs, value)), 'OpenClaw'))
     marks['read and finished'] = total(ours)['left'] <= total(theirs)['left'] and total(ours)['not_ok'] <= total(theirs)['not_ok']
     calls = [json.loads(line) for line in Path(calls).read_text().splitlines()]
     used = {arm: [c for c in calls if c['label'].startswith(f'{arm}:{kind}:')] for arm in ('own', 'openclaw')}
@@ -140,6 +201,8 @@ def compare(ours, theirs, calls):
 def main():
     if '--judge' in sys.argv:
         return judged(sys.argv[2:4], sys.argv[sys.argv.index('--relay') + 1] + '/v1')
+    if '--fixed' in sys.argv:
+        return fixed(*(json.loads(Path(f).read_text()) for f in sys.argv[2:4]))
     if '--compare' in sys.argv:
         return compare(*(json.loads(Path(f).read_text()) for f in sys.argv[2:4]), sys.argv[4])
     run = load('own_loop_run', HERE / 'run.py')  # sets HOME to --home before the app is imported
@@ -156,26 +219,29 @@ def main():
     p.add_argument('--model', default=run.MODEL)
     p.add_argument('--rounds', type=int, default=3)
     p.add_argument('--only', default='')
+    p.add_argument('--mail', help='a folder of mailboxes with FROZEN beside it')
+    p.add_argument('--tag', default='', help='the name of its calls in the relay\'s log, instead of the arm')
     p.add_argument('--reserve', type=float, default=0, help='what must be left under the relay\'s stop to begin a review')
     p.add_argument('--out', required=True)
     a = p.parse_args()
-    if not rb.frozen_ok(rb.HERE / 'held-out'):
+    if not rb.frozen_ok(folder_of(sys.argv)):
         sys.exit('held-out set differs from FROZEN')
     if os.environ.get('FAKETIME'):  # libfaketime 0.9.10 breaks Python's own sleep, not a wait
         time.sleep = lambda seconds: run.threading.Event().wait(seconds) and None
     run.MODEL, work = a.model, Path(a.home)
     (work / 'workspace').mkdir(parents=True, exist_ok=True)
-    (work / 'api-token').write_text(run.TOKEN)
-    os.environ.update(HOME=str(work), OPENCLAW_WORKSPACE=str(work / 'workspace'), ASSISTANT_CONFIG=str(work / 'config.json'), OPENCLAW_DISABLE_BONJOUR='1')
+    (work / 'data').mkdir(exist_ok=True)  # as on a Machine: no run may read a file in the folder of its settings and keys
+    (work / 'data/api-token').write_text(run.TOKEN)
+    os.environ.update(HOME=str(work), OPENCLAW_WORKSPACE=str(work / 'workspace'), ASSISTANT_CONFIG=str(work / 'data/config.json'), OPENCLAW_DISABLE_BONJOUR='1')
     run.openclaw_json(a, work)
     service = run.Service()
-    (work / 'config.json').write_text(json.dumps({'port': service.port, 'credentials': {'api-token': str(work / 'api-token')}, 'app_dir': str(run.ROOT)}))
+    (work / 'data/config.json').write_text(json.dumps({'port': service.port, 'credentials': {'api-token': str(work / 'data/api-token')}, 'app_dir': str(run.ROOT)}))
     A = rb.load_app()
     proc = run.gateway(a, work)[0] if a.arm == 'openclaw' else None
     out = Path(a.out)
     rows = json.loads(out.read_text()) if out.exists() else []
     done = {(r['machine'], r['round']) for r in rows}
-    machines = [json.loads(f.read_text()) for f in sorted((rb.HERE / 'held-out').glob('*.json'))]
+    machines = [json.loads(f.read_text()) for f in sorted(folder_of(sys.argv).glob('*.json'))]
     turns = [(n, m) for n in range(a.rounds) for m in machines if not a.only or m['machine'] in a.only.split(',')]
     random.Random(7).shuffle(turns)
     try:
