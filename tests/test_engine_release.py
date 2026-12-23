@@ -104,7 +104,7 @@ class EngineRelease(unittest.TestCase):
             self.assertTrue(release.installed(self.home, lines.append))  # nothing pinned: nothing said
         self.assertIn('engine_release.installed(paths.data, say)', (ROOT / 'installer.py').read_text())
         self.assertEqual(len(lines), 3)
-        self.assertIn('goes through OpenClaw', lines[0])
+        self.assertIn('goes on without it', lines[0])
 
     def test_which_computers(self):
         self.assertEqual([release.computer('Linux', 'x86_64'), release.computer('Linux', 'aarch64'), release.computer('Darwin', 'arm64'), release.computer('Darwin', 'x86_64')],

@@ -132,7 +132,7 @@ def install(where, data=None, key=None, fetch=_fetch, runs=starts):
 
 
 def installed(data, say):
-    """The installer's step. Not fatal: without the engine the AI work goes through OpenClaw."""
+    """The installer's step. Not fatal: without the engine the AI work goes through OpenClaw, or while that is off through the engine from before."""
     try:
         if install(Path(data) / 'engine'):
             say('Engine: installed')
