@@ -259,7 +259,7 @@ class TalkApp(TalkSteps):
 
     def talk_said(self, talk_id, out):
         """A tool's answer with a draft or a question to say aloud, in the way this conversation's voice takes it."""
-        return gpt_live.handed(out, locale_prefs.language() or 'en') if 'spans' in self.talk.get(talk_id) else out
+        return gpt_live.handed(out) if 'spans' in self.talk.get(talk_id) else out
 
     def talk_cleanup(self, sid):
         """A cleanup to-do's items as the to-do shows them (mail_cleanup.view), or None (closed, or another kind)."""

@@ -178,10 +178,10 @@ def pieces(text, size=PIECE):
     return [*out, rest] if rest else out
 
 
-def readout(asked, language):
+def readout(asked):
     """What the voice is given, in order: each draft that has a text, whole and word for word, then the question."""
     mark = lambda text: '<say>%s</say>' % re.sub(r'</?say>', '', text)  # noqa: E731
-    lang, out = names([language]), []
+    out = []
     for draft in [asked['draft']] if asked.get('draft') else asked.get('drafts') or []:
         if not draft.get('text'):
             continue
@@ -191,7 +191,8 @@ def readout(asked, language):
         if not who:   # a last step: only what it does
             out += ['Read this text ' + read + mark(first), *('Go on reading, ' + read + mark(part) for part in rest)]
             continue
-        *before, head = ['Say in %s, in one short sentence, who this goes to and its subject, with every name and file in this: %s' % (lang, re.sub(r'</?say>', '', part))
+        *before, head = ['In the language you are speaking with the owner, say in one short sentence who this goes to and its subject. Every name, file and the subject '
+                         'exactly as written, never translated, and an email address in full ("dana at acme dot com"): %s' % re.sub(r'</?say>', '', part)
                          for part in pieces(json.dumps(who, ensure_ascii=False))]
         together = head + '. Then go straight on and read its text ' + read + mark(first)
         out += [*before, *([together] if len(together.encode()) <= 1600 else [head, 'Now read its text ' + read + mark(first)]),
@@ -209,14 +210,14 @@ HANDED_NOTE = ('The app is having this read out and asked now. End your turn wit
 READ_NOTE = 'The app is having this read out now. End your turn with an empty message: no words at all.'
 
 
-def handed(asked, language):
+def handed(asked):
     """A tool's answer with a question for the owner (ask_to_send, read_draft, pick_items), for this kind of session."""
     if asked.get('then') and asked.get('draft'):   # read out only: nothing to answer after it
-        return {'readout': readout(asked, language), 'note': READ_NOTE}
+        return {'readout': readout(asked), 'note': READ_NOTE}
     if not asked.get('question'):
         return asked
     keep = {k: asked[k] for k in ('question', 'revision', 'seen', 'skipped', 'does') if k in asked}
-    return {**keep, 'readout': readout(asked, language), 'note': HANDED_NOTE}
+    return {**keep, 'readout': readout(asked), 'note': HANDED_NOTE}
 
 
 # A clear yes is told to the voice at once: the page has the answer judged as soon as the owner has spoken, before the
