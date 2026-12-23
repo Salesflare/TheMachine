@@ -2,7 +2,7 @@
 title: People
 area: graph
 summary: Everyone you're in touch with: their page, summary and timeline, and how to add, edit, merge or delete someone.
-code: graph.py, crm.py, bounces.py, enrichment.py, machine/people/record_log.py, dashboard.html
+code: machine/graph/core.py, machine/people/crm.py, bounces.py, enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
 ---
 Everyone you're in touch with, closest first, from your messages and meetings. Newsletters, receipts and other mailings don't add anyone until you write back. They are under Hidden senders, below the list: Show as a person brings one in. Fields, tags and import work the same on all three lists, and each list has its own filters: see [The Graph](graph.md).
@@ -208,6 +208,8 @@ About you lists your addresses with where each came from; change them in **Setti
 ## What they are to you
 
 Roles your Machine reads in your messages show on their page under **To you**, with only the words that show the role, like a title. Someone saying they're your accountant or customer isn't enough: that needs your side too, like your own messages or meetings with them. Nothing waits for your word. Wrong? **Edit** on their page fixes it, or **⋯** on its line in **Recent changes**. It learns from your edits.
+
+Search and chat find people by it too: ask “what did my accountant ask for?” See [Ask a question](keyboard.md#ask-a-question).
 
 ## What it knows about someone
 

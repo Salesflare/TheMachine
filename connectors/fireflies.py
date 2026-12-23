@@ -227,7 +227,7 @@ def owner_addresses(config, account):
     """The owner's own addresses: Fireflies', their mailboxes and calendars, and config owner_emails."""
     found = {clean(account.get('email'))}
     try:
-        import own_addresses
+        from machine import own_addresses
         found |= set(own_addresses.primaries(config)) | own_addresses.configured(config)[0]
     except Exception:  # noqa: BLE001 - Fireflies' own address is enough on its own
         pass

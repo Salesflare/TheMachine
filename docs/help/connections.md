@@ -12,7 +12,7 @@ The **Connections** tab lists your sources by kind, with **Sign-ins** and **Chec
 
 A failed sync that a later one made up for is shown in gray; only a failure that is still the latest one is shown as a problem, with when it tries again.
 
-A connector your Machine built waits at least a minute between ordinary reads. It can read faster when it has more to bring in, then returns to its usual pace if several reads bring in nothing new.
+A connector your Machine built waits at least a minute between ordinary reads. It can read faster when it has more to bring in, then returns to its usual pace if several reads bring in nothing new. If its code stops working, for example after an update, only that connector stops. Its card says **Its code needs an update**: ask The Machine in chat to fix it, and it reads again by itself.
 
 Its counts show everything it brought in, its [history](history.md) too, what came in the last 24 hours and what isn't checked yet. A calendar counts its events.
 
@@ -46,7 +46,7 @@ If LinkedIn or X is still waiting for you to sign in, the other connection still
 
 On your own computer, the same sources sign in once your Machine is paired with your account: press **Pair this Machine** the first time. Some also have another way, like your own app or a key.
 
-**Reconnect** on a source and in **Needs you** opens the same form. On your own computer, `assistant connect` does the same in a terminal.
+**Reconnect** on a source opens the same form, and so do **Reconnect** and **Finish it** in **Needs you**. On your own computer, `assistant connect` does the same in a terminal.
 
 ## Work or personal
 
@@ -74,7 +74,7 @@ With the first switch off, it doesn't sync. With the second off, your Machine ne
 
 ## Remove one
 
-Open the source, **Details**, then **Disconnect**. It stops reading. What it already brought in stays. On a hosted Machine, a source whose sign-in your setup page holds (Google, Microsoft, Google Meet, Slack, Zoom, Stripe and Salesforce) shows **Disconnect ↗**, which opens your setup page.
+Open the source, **Details**, then **Disconnect**. It stops reading. What it already brought in stays. On a hosted Machine, that takes a minute or two for Google Meet, Google Tasks, Slack, Zoom, Stripe and Salesforce. A Google or Microsoft account, which several connections can share, shows **Disconnect ↗** there, which opens your setup page.
 
 **Disconnected lately** lists the Google, Microsoft, Zoom, Slack, Stripe and Salesforce accounts you removed in the last 30 days, and when. Until the service confirms, it says Pending and keeps trying. A Google account shows once, also when Google Meet or Docs had a sign-in of its own. Each shows under its own kind: a Google or Microsoft account under **Email**, Slack under **Chat**.
 

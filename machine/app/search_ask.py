@@ -19,8 +19,8 @@ import logging
 import re
 import sqlite3
 
-from machine.search import embeddings
-import graph
+from machine.search import compare_orders, embeddings
+from machine.graph import core as graph, labels as graph_labels
 import help_search
 import i18n
 import locale_prefs
@@ -42,6 +42,7 @@ AREAS = (None, 'work', 'personal')
 FOUND = 16          # messages the search brings back before the best SOURCES go in
 FOUND_IN_DAYS = 400  # keyword matches looked at for a question about a time, before only those days are kept
 PEOPLE = 8          # people with the name asked about that are weighed
+SAME_LABEL = 3      # with one label ("my accountant") that are all read; more, and it asks which one
 NEWEST = 120        # of the connections asked about, the newest looked at for what came in
 RECENT = 200        # newest messages looked at for who sent them: the Graph has what came in since its last build only later
 LATELY = dt.timedelta(hours=3)  # someone else with the name asked about who wrote in this time may be the one meant
@@ -191,7 +192,9 @@ class SearchAskApp:
             order, starts = [i for i, _ in found], embeddings.starts(found)
             if semantic and not days:  # the best matches by words go in too: a name or place asked is never left out
                 with self.store.connect() as db:
-                    order = embeddings.words_lead(order, embeddings.best_word_hits(db, accounts, question, WORD_LEADS), search_ask.SOURCES)
+                    leads = embeddings.best_word_hits(db, accounts, question, WORD_LEADS)
+                    order = embeddings.words_lead(order, leads, search_ask.SOURCES)
+                    compare_orders.then(lambda ids: embeddings.words_lead(ids, leads, search_ask.SOURCES))
         if days or not order:
             with self.store.connect() as db:
                 order += [i for i in embeddings.fts_ids(db, accounts, question, FOUND_IN_DAYS if days else FOUND) if i not in order]
@@ -454,11 +457,12 @@ class SearchAskApp:
             return [], scope
         about = plan.get('about') or ''
         web_in = browsers(self.config, self.search_ask_accounts(area)) if plan.get('web') and not got else []
-        if web_in and not plan.get('person') and not plan.get('node'):  # about their own web searches or pages: those only
+        someone = plan.get('person') or plan.get('node') or plan.get('nodes')
+        if web_in and not someone:  # about their own web searches or pages: those only
             rows, nomatch = self.search_ask_web(plan['web'], about, web_in, days)
             scope.update(web=plan['web'], web_about=about, web_nomatch=nomatch, none=not rows)
             return rows, scope
-        if not plan.get('person') and not plan.get('node'):
+        if not someone:
             if not days and not got:
                 return None, None
             if ago:  # all that came in since, whatever words it has
@@ -481,7 +485,11 @@ class SearchAskApp:
                 rows = rows + browsing
             return rows, scope
         accounts = self.search_ask_within(area, only)
+        if plan.get('called'):
+            scope.update(called=plan['called'], labeled=plan.get('labeled') or '')
         recent = self.search_ask_recent(area, only, days)
+        if plan.get('nodes'):  # several with the label asked about, or an organization's people: each one's messages
+            return self.search_ask_each(scope, plan, about, area, days, only, mine, recent)
         with self.store.connect() as db:
             if plan.get('node'):
                 row = graph.resolve(db, plan['node'])
@@ -533,6 +541,48 @@ class SearchAskApp:
         scope['none'] = none or not rows
         return rows, scope
 
+    def search_ask_labeled(self, plan, groups, question, area):
+        """A plan whose person is said by what they are to the owner ("my accountant"), with who that is (machine/graph/labels.py):
+        'node' for one person, 'nodes' for up to SAME_LABEL of them or for an organization (its people), each {'id', 'name',
+        'people'}; 'which': names, when more have it. As it was when no label means it. Those without a message in
+        the area in view count only when no one with it has one."""
+        found = graph_labels.picked(groups, plan['labels'], question)
+        if not found:
+            return plan
+        with self.store.connect() as db:
+            if len(found) > 1:
+                accounts = self.search_ask_accounts(area)
+                found = [r for r in found if accounts and ask_memory._in_area(db, r['id'], accounts)] or found
+            for r in found[:SAME_LABEL]:
+                r['people'] = [r['id']] if r['kind'] == 'person' else ask_memory._on(db, [r['id']])
+        plan = {**plan, 'called': plan['person'], 'labeled': ', '.join(dict.fromkeys(r['label'] for r in found[:SAME_LABEL])), 'person': '', 'relation': False}
+        if len(found) > SAME_LABEL:
+            return {**plan, 'which': [r['name'] for r in found]}
+        return {**plan, 'node': found[0]['id']} if len(found) == 1 and found[0]['kind'] == 'person' else {**plan, 'nodes': found}
+
+    def search_ask_each(self, scope, plan, about, area, days, only, mine, recent):
+        """(rows, scope) for a question about several people, or an organization's: the newest of each one's messages in the
+        days, those with the subject's words first, with the room shared between them (plan['nodes'], search_ask_labeled)."""
+        rows, room = {}, max(1, search_ask.SCOPED_SOURCES // len(plan['nodes']))
+        accounts = self.search_ask_within(area, only)
+        with self.store.connect() as db:
+            place = {e: n for n, e in enumerate(embeddings.fts_ids(db, accounts, about, FOUND_IN_DAYS))} if about and accounts else {}
+            people = [[r for p in one['people'] if (r := graph.resolve(db, p)) and r['kind'] in ('person', 'org')][:PEOPLE * 4] for one in plan['nodes']]
+        for one in people:
+            theirs = {}
+            for r in one:
+                ids = {str(i).lower() for i in [r['id'], *(json.loads(r['info'] or '{}').get('ids') or ())]}
+                theirs.update((m['id'], m) for m in self.search_ask_person_rows(r['id'], graph.name_words(r['name'], r['id']) if r['kind'] == 'person' else [], ids,
+                                                                              days, area, plan['said_by'], mine, 50, only, recent if r['kind'] == 'person' else ()))
+            newest = sorted(theirs.values(), key=lambda m: m['occurred_at'], reverse=True)
+            rows.update((m['id'], m) for m in sorted(newest, key=lambda m: place.get(m['id'], len(place)))[:room])
+        names = [n['name'] for n in plan['nodes']]
+        scope.update(name=' and '.join(names), others=[], none=not rows, **({'node': plan['nodes'][0]['id']} if len(names) == 1 else {'each': names}))
+        if not rows and days and not scope.get('connections'):
+            scope['empty'], rows = True, {m['id']: m for m in self.search_ask_each({}, plan, '', area, None, only, mine, self.search_ask_recent(area, only))[0][:LATEST]}
+            scope['none'] = not rows
+        return list(rows.values()), scope
+
     def search_ask_later(self, plan, recent, rows, words, ids, mine):
         """The messages among recent of someone else with the name asked about, who wrote in the last hours (LATELY): they
         may be the one meant, whoever the owner is most in touch with."""
@@ -546,7 +596,7 @@ class SearchAskApp:
         someone with that name (scope['named']: their name on each of those). recent: the newest messages there in the
         days, looked at for that name too, as words in a message seldom say who sent it. only, readable: the connections
         it names; with a subject and nothing from them found there, the rest of the area in view too (search_ask_beyond)."""
-        scope['unknown'] = plan['person'] or ''
+        scope['unknown'], scope['relation'] = plan['person'] or '', bool(plan.get('relation'))
         asked = name_words(scope['unknown'])
 
         def theirs(rows):
@@ -572,6 +622,11 @@ class SearchAskApp:
     def search_ask_today():
         """The owner's date now, in their time zone."""
         return dt.datetime.fromisoformat(now()).astimezone(timeutil.local_tz()).date()
+
+    def search_ask_labels(self, question):
+        """The labels a question's first turn may pick from (graph_labels.grouped)."""
+        with self.store.connect() as db:
+            return graph_labels.grouped(db, question)
 
     def search_ask_model(self):
         """(model, thinking) for the turn: the lighter model background work uses, at a low thinking level where the
@@ -602,8 +657,8 @@ class SearchAskApp:
         else:
             model, thinking = self.search_ask_model()
             # one long-running helper, not a new OpenClaw process per turn (model_service.py)
-            run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.TIMEOUT, asked=True)
-            plan_run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.PLAN_TIMEOUT, asked=True)
+            run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.TIMEOUT, purpose='search_answer', asked=True)
+            plan_run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.PLAN_TIMEOUT, purpose='search_plan', asked=True)
         lang = locale_prefs.language_of(self.config)
         today = self.search_ask_today()
         read = search_ask.given_plan(plan, today)
@@ -612,19 +667,27 @@ class SearchAskApp:
         browsing = read is None and bool(browsers(self.config, self.search_ask_accounts(area)))
         try:
             if read is None:
-                read = search_ask.plan(question, plan_run, today, lang, listed, before, browsing, refers)
+                groups = self.search_ask_labels(question)
+                read = search_ask.plan(question, plan_run, today, lang, listed, before, browsing, refers, [line for line, _ in groups])
                 counted = True
             if read is not None and not read['question']:
                 return {'none': True}
+            if read and read.get('labels'):
+                read = self.search_ask_labeled(read, groups, question, area)
+            if read and read.get('which'):  # asking is better than naming the wrong one
+                more = len(read['which']) - search_ask.WHICH
+                names = ', '.join(read['which'][:search_ask.WHICH]) + (' …' if more > 0 else '')
+                return {'answer': i18n.t('More than one person fits “{}”: {}. Ask again with the name.', read['called'], names), 'sources': [], 'messages': []}
         except (search_ask.Unavailable, help_chat.Unavailable) as error:
             return ask_error('planned', error)
         try:
             with self.store.connect() as db:
                 mine = self.search_ask_owner(db)
             hits = {}
-            rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before) if read else (None, None)
-            if scope is None:
-                rows = self.search_ask_rows((read or {}).get('about') or question, area, hits=hits)
+            with compare_orders.question(embeddings.settings(self.config)) as orders:
+                rows, scope = self.search_ask_scoped(question, area, read, mine, hits, listed, lang, before) if read else (None, None)
+                if scope is None:
+                    rows = self.search_ask_rows((read or {}).get('about') or question, area, hits=hits)
         except (sqlite3.Error, ValueError, embeddings.EmbeddingError) as error:
             LOG.warning('search ask not searched error=%s', type(error).__name__)
             return {'error': True}
@@ -658,6 +721,8 @@ class SearchAskApp:
             memory_use.record(self.store, 'ask', memory.rows())  # what its prompt held: ids only
         except (search_ask.Unavailable, help_chat.Unavailable) as error:
             return ask_error('answered', error)
+        if orders:
+            self.search_ask_compared(orders, found, rows, area, bool(scope), today)
         if found and scope:
             cited = {s['id'] for s in found['sources']}
             rest = sorted((s for s in search_ask.sources(rows, lambda b: shown_body(b)[0], search_ask.SCOPED_SOURCES, mine,
@@ -669,6 +734,20 @@ class SearchAskApp:
             found = {**found, 'answer': found['answer'] + ' ' + i18n.t('Older mail in {} could not be searched just now.', names)} if found else \
                 {'answer': i18n.t('I found nothing about it. Older mail in {} could not be searched just now.', names), 'sources': []}
         return found or {'none': True}
+
+    def search_ask_compared(self, orders, found, rows, area, narrowed, today):
+        """Count where the messages an answer cites stand in the two orders of search (machine/search/compare_orders.py): counts
+        only. Never fails an answer."""
+        try:
+            unread = None
+            if not narrowed:
+                given = {s['id'] for s in search_ask.sources(rows or [])}
+                first = {i for _, new, _ in orders for i in new[:3]} - given
+                unread = bool(first) and bool(self.search_ask_keep(
+                    self.store.events(self.search_ask_within(area), event_ids=list(first), kinds=graph.MESSAGE_KINDS), area))
+            compare_orders.note(self.store.connect, orders, [s['id'] for s in found['sources']] if found else [], today, unread)
+        except Exception as error:  # noqa: BLE001 - a comparison, not part of the answer
+            LOG.warning('search orders not compared error=%s', type(error).__name__)
 
     def search_ask_mailbox(self, question, plan, area, scope, rows):
         """(rows, names of the mailboxes that couldn't be searched) for a question nothing kept here answers: the
@@ -708,17 +787,18 @@ class SearchAskApp:
         nothing to look for."""
         with self.store.connect() as db:
             named = [r['name'] for r in ask_memory.named(db, question, self.search_ask_accounts(area))]
-        anchors, taken = [], set()
-        for a in [plan.get('person') or (scope or {}).get('name') or '', *named]:
+        anchors, taken, each = [], set(), (scope or {}).get('each') or []  # several with one label: any of them
+        for a in [(plan.get('person') if not plan.get('relation') else '') or ('' if (scope or {}).get('each') else (scope or {}).get('name')) or '', *named]:
             if a.strip() and not (name_words(a) and name_words(a) <= taken):  # "Bluth" once "Bluth Company" is in
                 anchors.append(a)
                 taken |= name_words(a)
         subject = [w for w in re.findall(r'\w+', plan.get('about') or '') if len(w) > 2 and help_search.fold(w).casefold() not in taken][:MAILBOX_WORDS]
-        if not anchors and not subject:
+        if not anchors and not subject and not each:
             return ''
-        parts = ['"' + a.replace('"', '') + '"' for a in anchors[:2]]
+        phrase = lambda a: '"' + a.replace('"', '') + '"'
+        parts = (['{' + ' '.join(map(phrase, each)) + '}'] if each else []) + [phrase(a) for a in anchors[:2]]
         if subject:
-            parts.append(('{' + ' '.join(subject) + '}') if anchors and len(subject) > 1 else ' '.join(subject))
+            parts.append(('{' + ' '.join(subject) + '}') if (anchors or each) and len(subject) > 1 else ' '.join(subject))
         if plan.get('start'):
             parts.append(f"after:{plan['start']:%Y/%m/%d}")
         if plan.get('end'):

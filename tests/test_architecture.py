@@ -33,7 +33,7 @@ import unittest
 import dashboard_parts
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__'}
+SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__', 'target'}  # target: what Rust builds, and on CI Rust itself (tests/engine_program.py)
 
 
 def python_files(tests=True):
@@ -310,7 +310,7 @@ CLOCK_FILE = 'timeutil.py'
 CLOCK_FREE_DIRS = ('tests/', 'scripts/', 'sandbox/')
 # Modules `import installer` loads: they import timeutil inside a function, since timeutil reads the time zone when it
 # loads and the installer imports them before it checks the time zone. The list may only shrink.
-LOCAL_TIMEUTIL = frozenset({'machine/sources/caldav_calendar.py', 'grant_history.py', 'imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'mail_grants.py', 'message_seal.py',
+LOCAL_TIMEUTIL = frozenset({'machine/sources/caldav_calendar.py', 'grant_history.py', 'machine/sources/imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'mail_grants.py', 'message_seal.py',
                             'ms_graph.py', 'onboarding.py', 'machine/setup/signal_setup.py'})
 
 
@@ -372,11 +372,11 @@ SQL_WORD = re.compile('CREATE|INSERT|REPLACE|UPDATE|DELETE')
 
 # Tables more than one module creates today: the owner. The others' CREATE stays allowed until the code moves.
 SHARED_SCHEMA = {
-    'contact_photo_links': ('enrichment.py', {'graph.py'}),
-    'enrich_prefs': ('enrichment.py', {'graph.py', 'security_levels.py'}),
+    'contact_photo_links': ('enrichment.py', {'machine/graph/core.py'}),
+    'enrich_prefs': ('enrichment.py', {'machine/graph/core.py', 'security_levels.py'}),
     'event_search': ('message_seal.py', {'assistant.py'}),
-    'person_facts': ('enrichment.py', {'graph.py'}),
-    'person_photo_tries': ('enrichment.py', {'graph.py'}),
+    'person_facts': ('enrichment.py', {'machine/graph/core.py'}),
+    'person_photo_tries': ('enrichment.py', {'machine/graph/core.py'}),
     'team_learning_prefs': ('team_learnings.py', {'security_levels.py'}),
 }
 
@@ -388,11 +388,11 @@ OTHER_WRITERS = {
                     'machine/export/hold.py', 'sandbox/load.py'},  # sandbox: the demo's sends made in one click
     'agent_jobs': {'agent_remote.py', 'assistant.py', 'sandbox/load.py'},
     'agent_result_receipts': {'agent_remote.py'},
-    'analyses': {'graph.py', 'machine/app/review.py', 'sandbox/load.py', 'work_removal.py'},
-    'board_backfill_asks': {'graph_board_reviews.py'},  # a review's board checks, moved out of graph.py (its line budget)
-    'board_backfills': {'graph_board_reviews.py', 'sandbox/load.py'},
-    'board_fit_undo': {'graph_board_reviews.py'},
-    'board_fits': {'graph_board_reviews.py'},
+    'analyses': {'machine/graph/core.py', 'machine/app/review.py', 'sandbox/load.py', 'work_removal.py'},
+    'board_backfill_asks': {'machine/graph/board_reviews.py'},  # a review's board checks, moved out of machine/graph/core.py (its line budget)
+    'board_backfills': {'machine/graph/board_reviews.py', 'sandbox/load.py'},
+    'board_fit_undo': {'machine/graph/board_reviews.py'},
+    'board_fits': {'machine/graph/board_reviews.py'},
     'board_offers': {'assistant.py'},
     'boards': {'machine/shared_graph/core.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: a board for its projects
     'calendar_writes': {'machine/app/meeting_writes.py'},
@@ -400,15 +400,15 @@ OTHER_WRITERS = {
     'checkpoints': {'machine/app/sync.py', 'sandbox/load.py'},
     'crm_fields': {'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: its own CRM fields
     'crm_tags': {'machine/people/crm_import.py', 'evals/marketplace-skills/run.py', 'evals/graph-filters/run.py'},  # the evals' made-up Machine: tags as a build leaves them
-    'decisions': {'graph.py', 'work_removal.py'},  # they delete and scrub; every row is written by machine/store/decision_rows.py (DecisionRows)
+    'decisions': {'machine/graph/core.py', 'work_removal.py'},  # they delete and scrub; every row is written by machine/store/decision_rows.py (DecisionRows)
     'deliveries': {'machine/fleet/core.py', 'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/browser.py',
                    'machine/app/card_actions.py', 'machine/app/follow_ups.py', 'machine/app/preparation.py',
                    'machine/delivery/deliver.py', 'machine/export/hold.py', 'machine/store/faults.py',
                    'sandbox/load.py', 'machine/app/skills.py'},
-    'draft_edits': {'graph.py'},
+    'draft_edits': {'machine/graph/core.py'},
     'edits_offered': {'machine/app/review.py'},
     'enrich_prefs': {'security_levels.py'},
-    'event_projects': {'graph_board_reviews.py', 'machine/projects/split.py'},  # Split up moves threads between projects (graph.py is at its line budget); graph_board_reviews: Add on a maybe
+    'event_projects': {'machine/graph/board_reviews.py', 'machine/projects/split.py'},  # Split up moves threads between projects (machine/graph/core.py is at its line budget); graph_board_reviews: Add on a maybe
     'event_search': {'assistant.py'},
     'events': {'sandbox/load.py', 'work_removal.py'},
     'experiments': {'sandbox/load.py'},  # the sandbox's running test: started eleven days ago
@@ -428,13 +428,13 @@ OTHER_WRITERS = {
     'fleet_learnings': {'machine/shared_graph/core.py'},
     'fleet_meta': {'machine/fleet/family.py', 'machine/fleet/requests.py', 'security_levels.py', 'machine/shared_graph/core.py'},
     'fleet_rules': {'machine/fleet/requests.py'},
-    'graph_edits': {'machine/stamps.py', 'graph_publish.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph); a publish fences older builds
-    'graph_events': {'graph_publish.py',  # a build's publish, as the changes only (graph.py is at its line budget)
+    'graph_edits': {'machine/stamps.py', 'machine/graph/publish.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph); a publish fences older builds
+    'graph_events': {'machine/graph/publish.py',  # a build's publish, as the changes only (machine/graph/core.py is at its line budget)
                      'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: which messages are whose
     'graph_imports': {'machine/people/crm_import.py'},
-    'graph_links': {'graph_publish.py', 'graph_show.py', 'machine/projects/split.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up members and projects; graph_show: an edit on its page before the next build (graph.py is at its line budget); project_split: a person taken off a project it splits up
-    'graph_names': {'crm.py', 'machine/people/crm_import.py'},
-    'graph_nodes': {'crm.py', 'machine/people/crm_fields.py', 'graph_publish.py', 'graph_show.py',
+    'graph_links': {'machine/graph/publish.py', 'machine/graph/show.py', 'machine/projects/split.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up members and projects; graph_show: an edit on its page before the next build (machine/graph/core.py is at its line budget); project_split: a person taken off a project it splits up
+    'graph_names': {'machine/people/crm.py', 'machine/people/crm_import.py'},
+    'graph_nodes': {'machine/people/crm.py', 'machine/people/crm_fields.py', 'machine/graph/publish.py', 'machine/graph/show.py',
                     'evals/learning-channels/run.py',  # the eval's made-up Machine: the people its owner knows
                     'evals/graph-filters/run.py',  # a made-up Graph to filter
                     'evals/skill-reads/run.py',  # and the organizations its made-up to-dos are about
@@ -442,9 +442,10 @@ OTHER_WRITERS = {
     'graph_offers': {'assistant.py'},
     'graph_org_asks': {'assistant.py'},
     'graph_role_asks': {'assistant.py'},
-    'graph_probable': {'machine/graph/kept.py'},  # what a build keeps for the next one, in its publish (graph.py is at its line budget)
-    'graph_same': {'graph_publish.py'},
-    'graph_unnamed': {'graph_publish.py'},
+    'graph_probable': {'machine/graph/kept.py'},  # what a build keeps for the next one, in its publish (machine/graph/core.py is at its line budget)
+    'graph_state': {'machine/graph/resume.py'},  # its kept column only: the record of the published build for the next start (machine/graph/core.py is at its line budget)
+    'graph_same': {'machine/graph/publish.py'},
+    'graph_unnamed': {'machine/graph/publish.py'},
     'identity_names': {'assistant.py', 'evals/learning-channels/run.py', 'evals/historical-revisit/run.py'},  # the evals' made-up Slack members' names
     'slack_members': {'evals/learning-channels/run.py'},  # the eval's made-up Slack: who is in the owner's company and who is a guest
     'manual_nodes': {'machine/people/crm_import.py'},
@@ -454,12 +455,12 @@ OTHER_WRITERS = {
     'messages': {'telegram_mirror.py'},
     'milestones': {'machine/app/first_look.py', 'machine/app/preparation.py',
                    'machine/app/setup_nudge.py'},  # setup_nudge: today's suggestion, read and kept in one transaction
-    'network_people': {'graph.py'},
+    'network_people': {'machine/graph/core.py'},
     'network_request_nodes': {'machine/fleet/network.py'},
-    'org_edits': {'crm.py', 'machine/people/crm_import.py'},
+    'org_edits': {'machine/people/crm.py', 'machine/people/crm_import.py'},
     'org_profiles': {'enrichment.py', 'sandbox/load.py'},
     'outbox': {'telegram_mirror.py'},
-    'person_edits': {'contact_share.py', 'machine/people/crm_import.py'},
+    'person_edits': {'machine/people/contact_share.py', 'machine/people/crm_import.py'},
     'person_orgs': {'machine/people/crm_import.py'},
     'person_photos': {'enrichment.py'},
     'person_profiles': {'bounces.py', 'enrichment.py'},
@@ -471,9 +472,9 @@ OTHER_WRITERS = {
     'profile_runs': {'machine/fleet/learnings.py', 'learning_loop.py', 'machine/app/card_actions.py', 'machine/app/fleet.py',
                      'machine/app/profile.py', 'retention.py', 'machine/app/skills.py', 'team_learnings.py'},
     'project_moves': {'machine/people/crm_import.py', 'follow_ups.py'},
-    'project_people': {'machine/projects/split.py'},  # Split up moves people between projects (graph.py is at its line budget)
-    'projects': {'crm.py', 'machine/people/crm_import.py', 'follow_ups.py', 'graph_board_reviews.py', 'machine/app/graph_actions.py', 'machine/projects/about.py', 'machine/projects/next.py', 'machine/projects/org_checks.py', 'machine/projects/split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (graph.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
-    'promises': {'graph.py', 'machine/app/mail.py', 'machine/app/promise_checks.py', 'sandbox/load.py',
+    'project_people': {'machine/projects/split.py'},  # Split up moves people between projects (machine/graph/core.py is at its line budget)
+    'projects': {'machine/people/crm.py', 'machine/people/crm_import.py', 'follow_ups.py', 'machine/graph/board_reviews.py', 'machine/app/graph_actions.py', 'machine/projects/about.py', 'machine/projects/next.py', 'machine/projects/org_checks.py', 'machine/projects/split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (machine/graph/core.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
+    'promises': {'machine/graph/core.py', 'machine/app/mail.py', 'machine/app/promise_checks.py', 'sandbox/load.py',
                  'evals/priority/run.py'},  # the eval's made-up promise of the owner's on an item (its set has no reply to record one from)
     'push_subscriptions': {'machine/app/notifications.py', 'machine/delivery/push.py', 'machine/export/hold.py'},
     'recap_items': {'machine/app/recap.py'},
@@ -485,7 +486,7 @@ OTHER_WRITERS = {
     'rule_changes': {'kept_lessons.py', 'learning_loop.py', 'machine/app/recap.py', 'machine/app/skills.py'},
     'skill_clusters': {'machine/app/skills.py'},
     'skills': {'sandbox/load.py'},
-    'suggestions': {'machine/fleet/core.py', 'follow_ups.py', 'graph.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
+    'suggestions': {'machine/fleet/core.py', 'follow_ups.py', 'machine/graph/core.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
                     'machine/app/mail.py', 'machine/app/new_cards.py', 'machine/app/promise_checks.py',
                     'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'machine/app/skills.py',
                     'work_removal.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: ready drafts on its to-dos
@@ -524,13 +525,13 @@ STORE_PARTS = {'machine/store/cards.py', 'machine/store/core.py', 'machine/store
                'machine/store/done_checks.py', 'machine/store/result_checks.py', 'machine/store/decision_rows.py', 'machine/store/row_sides.py', 'machine/main.py'}  # Store and App themselves, out of assistant.py
 
 
-# Tables another program makes, never The Machine: the one module that may write each (and no module creates them).
+# Tables another program makes, never The Machine: the module that may write each, or the ones (and no module creates them).
 # OpenClaw's auth store cells (machine/credentials/openclaw_side.py CELL_SQL), and SQLite's own list of row ids, which
 # the Store's connection writes nothing to, to take the write lock (machine/timing.py SCHEMA_CHECK).
 OTHER_PROGRAM_TABLES = {
     'auth_profile_store': 'machine/credentials/openclaw_side.py',
     'config_machine_state': 'machine/credentials/openclaw_side.py',
-    'sqlite_sequence': 'machine/timing.py',
+    'sqlite_sequence': ('evals/one-turn/run.py', 'machine/timing.py'),  # the eval: its made-up Machine has gaps in its ids
 }
 
 
@@ -645,7 +646,7 @@ PY_BYTE_BUDGET = 450 * 1024
 PY_RATCHET_SLACK = (500, 50_000)
 PY_OVER_BUDGET = {
     'machine/fleet/core.py': (3_800, PY_BYTE_BUDGET),
-    'graph.py': (4_300, PY_BYTE_BUDGET),
+    'machine/graph/core.py': (4_300, PY_BYTE_BUDGET),
     'onboarding.py': (3_100, PY_BYTE_BUDGET),
     'machine/shared_graph/core.py': (3_200, PY_BYTE_BUDGET),
 }
@@ -689,7 +690,7 @@ def py_budget_problems(sizes, over=None, budget=None, slack=PY_RATCHET_SLACK):
 
 
 def shipped_sizes():
-    skip = {'.git', 'node_modules', 'tests', '__pycache__'}
+    skip = {'.git', 'node_modules', 'tests', '__pycache__', 'target'}
     return {str(path.relative_to(ROOT)): path.stat().st_size for path in ROOT.rglob('*')
             if path.suffix in {'.html', '.css', '.js', '.mjs'} and path.is_file() and not skip & set(path.relative_to(ROOT).parts)}
 
@@ -726,8 +727,8 @@ class Architecture(unittest.TestCase):
         # A root module moved into machine/ keeps a stand-in at its old path for a service still on the release before
         # an update (docs/code-map.md); the code and tests import the new path, so the stand-ins can go on their date.
         stand_ins = {path.stem for path in ROOT.glob('*.py') if STAND_IN.search(path.read_text(encoding='utf-8'))}
-        found = {name: lines for name in python_files() if name.removesuffix('.py') not in stand_ins
-                 for lines in [loads_module(nodes(name), lambda m: m.split('.')[0] in stand_ins)] if lines}
+        found = {name: lines for name in python_files() if name.removesuffix('.py') not in stand_ins  # not kept: only this looks at the tests too, and they took a gigabyte
+                 for lines in [loads_module(nodes.__wrapped__(name), lambda m: m.split('.')[0] in stand_ins)] if lines}
         self.assertEqual(found, {}, 'import the moved module from machine/, not its stand-in at the root')
 
     def test_assistant_is_frozen(self):
@@ -759,12 +760,12 @@ class Architecture(unittest.TestCase):
                                                       'and creates it in its ensure(db); the others call that.')
 
     def test_every_table_the_graph_setup_reads_moves_the_publish_fence(self):
-        """The Graph setup (machine/graph/setup.py prepare, and all it calls in graph.py, own_addresses.py and itself)
+        """The Graph setup (machine/graph/setup.py prepare, and all it calls in machine/graph/core.py, machine/own_addresses.py and itself)
         reads the owner's identities before the build's snapshot opens: each table it reads is in graph.GRAPH_WATCHED,
         so a write to it meanwhile (a sync keeping the owner's number, a choice in Settings) sends the build back."""
-        import graph
+        from machine.graph import core as graph
         from machine.graph import setup
-        modules = {'graph': 'graph.py', 'own_addresses': 'own_addresses.py', 'setup': 'machine/graph/setup.py'}
+        modules = {'graph': 'machine/graph/core.py', 'own_addresses': 'machine/own_addresses.py', 'setup': 'machine/graph/setup.py'}
         defs = {}
         for module, name in modules.items():
             source = (ROOT / name).read_text(encoding='utf-8')
@@ -809,10 +810,10 @@ class Architecture(unittest.TestCase):
 
     def test_another_programs_tables_have_one_writer_and_no_creator(self):
         creates, writes = schema_and_writes(other_programs=True)
-        for table, module in sorted(OTHER_PROGRAM_TABLES.items()):
+        for table, modules in sorted(OTHER_PROGRAM_TABLES.items()):
             with self.subTest(table=table):
                 self.assertNotIn(table, creates, f'{table} is another program\'s table: The Machine never creates it')
-                self.assertEqual(sorted(writes.get(table, {})), [module], f'only {module} writes {table}')
+                self.assertEqual(sorted(writes.get(table, {})), [modules] if isinstance(modules, str) else sorted(modules), f'only {modules} write {table}')
 
     def test_listed_other_writers_still_write(self):
         creates, writes = schema_and_writes()
@@ -1111,7 +1112,7 @@ EVENT_CONTENT = re.compile(r'\b(kind|source_id|occurred_at|title|body|metadata|d
 # inventory, the portable copy's list of what it leaves out, Delete permanently's list. A new reader of earlier
 # readings is added here on purpose, with its deletion and sharing rules.
 EVENT_VERSIONS_NAMED = {'machine/store/event_versions.py', 'machine/store/events.py', 'machine/store/core.py', 'message_seal.py',
-                        'machine/export/inventory.py', 'machine/export/coverage.py', 'graph.py',
+                        'machine/export/inventory.py', 'machine/export/coverage.py', 'machine/graph/core.py',
                         'machine/export/knowledge.py'}  # the portable copy: version numbers and times of non-private sources, never their words
 
 
@@ -1258,12 +1259,12 @@ class ProposalLog(unittest.TestCase):
     """The proposal log (machine/store/proposals.py): old versions of a to-do reach no search, no sharing and no
     connected AI, because nothing names its tables but its own module and the lists that register them."""
     REGISTERS = {'machine/store/proposals.py', 'message_seal.py', 'machine/export/inventory.py', 'machine/export/coverage.py', 'machine/store/views.py',
-                 'graph.py', 'evals/regeneration/allowlist.py'}  # graph.py: Delete permanently's list of tables to delete from by message;
+                 'machine/graph/core.py', 'evals/regeneration/allowlist.py'}  # machine/graph/core.py: Delete permanently's list of tables to delete from by message;
     # evals/regeneration/allowlist.py: the R0b eval's list of what each part may read (arm C, sealed in its run folder)
     # Files that overwrite a to-do's title, text or next action with no hook of their own. Their writes are still
     # logged, before the next overwrite, decision, approval or showing (proposals.keep), without who and when. This
     # list only gets shorter: new code calls proposals.note after its write.
-    NO_HOOK = {'follow_ups.py', 'graph.py', 'machine/app/action_runs.py', 'machine/main.py', 'machine/store/machine_cards.py', 'machine/store/outcomes.py',
+    NO_HOOK = {'follow_ups.py', 'machine/graph/core.py', 'machine/app/action_runs.py', 'machine/main.py', 'machine/store/machine_cards.py', 'machine/store/outcomes.py',
                'machine/store/promises.py', 'machine/app/skills.py'}
     SKIP = {'.git', 'node_modules', 'tests', 'docs', '__pycache__', 'sandbox'}
 
@@ -1378,11 +1379,11 @@ class JournalScrub(unittest.TestCase):
 MODEL_RUN_SITES = {
     'machine/app/bring_in.py': 2, 'bug_gate.py': 1, 'machine/app/discoveries.py': 1, 'goals_app.py': 1, 'machine/app/history_notes.py': 1, 'kept_lessons.py': 1,
     'machine/app/learned_skills.py': 1,
-    'mail_cleanup_app.py': 2, 'machine/app/memory_import.py': 1, 'missed_work.py': 1, 'machine/app/reading_digest.py': 1,
+    'machine/app/mail_cleanup.py': 2, 'machine/app/memory_import.py': 1, 'missed_work.py': 1, 'machine/app/reading_digest.py': 1,
     'machine/app/recurring.py': 1, 'machine/app/reorder.py': 1, 'machine/app/routines.py': 1, 'machine/app/secondhand.py': 1, 'machine/app/stay_in_touch.py': 1, 'machine/app/subscriptions.py': 1,
     'machine/experiments/turns.py': 1,
     'machine/app/ai_drafts.py': 1, 'machine/app/batch_review.py': 1, 'machine/app/bot.py': 1, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1,
-    'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 3, 'machine/app/one_turn.py': 1,
+    'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 3, 'machine/app/one_turn.py': 1, 'machine/app/one_turn_change.py': 2,
     'machine/app/draft_first.py': 1, 'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/message_reply.py': 1,
     'machine/app/promise_checks.py': 3, 'machine/app/result_checks.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2,
     'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/workers.py': 1,
@@ -1465,6 +1466,18 @@ class OneShotModelTurns(unittest.TestCase):
                 found[path.relative_to(ROOT).as_posix()] = n
         self.assertEqual(found, MODEL_RUN_SITES)
 
+    def test_every_one_shot_says_what_it_is_for(self):
+        """A fixed word, never one made at run time: the service log counts tokens by it (model_service.run)."""
+        unnamed = []
+        for rel in MODEL_RUN_SITES:
+            for node in ast.walk(ast.parse((ROOT / rel).read_text(encoding='utf-8'))):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'run' \
+                        and getattr(node.func.value, 'id', '') == 'model_service':
+                    word = next((k.value for k in node.keywords if k.arg == 'purpose'), None)
+                    if not isinstance(word, ast.Constant) or not re.fullmatch(r'[a-z_]{3,30}', str(word.value)):
+                        unnamed.append(f'{rel}:{node.lineno}')
+        self.assertEqual(unnamed, [], "give the call purpose='a_fixed_word'")
+
     def test_no_place_starts_the_cli_itself(self):
         """A new one-shot turn that reaches help_chat.openclaw_model_run (called, imported or looked up by name), or
         starts `openclaw infer model` in any form (Python or JavaScript), fails here."""
@@ -1523,6 +1536,7 @@ OPENCLAW_DIRECT = {
     'browser_viewer.py:install': 'a setup step run from the command line, not by the running app',
     'integrations/linkedin_inbox.py:oc': 'a reader run as a program of its own; it cannot import the app',
     'integrations/x_inbox.py:oc': 'a reader run as a program of its own; it cannot import the app',
+    'machine/engine/tools/search.py:_provider': "holds an openclaw_cli.slot and starts through child_oom; its own Popen, so that the run's Stop ends it",
 }
 
 
@@ -1611,7 +1625,7 @@ class OpenclawCommands(unittest.TestCase):
         def launches(tree):
             return {n for n in tree if isinstance(n, ast.Call) and ast.unparse(n.func) == 'subprocess.Popen'}
 
-        for name in ('graph_apart.py', 'shared_graph_apart.py'):
+        for name in ('machine/graph/apart.py', 'machine/shared_graph/apart.py'):
             with self.subTest(name):
                 starts = launches(nodes(name))
                 gated = {call for n in nodes(name) if isinstance(n, ast.With)

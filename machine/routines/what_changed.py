@@ -10,7 +10,7 @@ import json
 
 import abilities
 import follow_ups
-import graph
+from machine.graph import core as graph
 import history_notes
 import message_seal
 from machine.routines import opportunities as dots
@@ -22,7 +22,7 @@ from machine.store import history, row_sides
 from machine.store.evidence_moments import conversation_of
 from machine.store.message_view import sender_name
 from machine.text import unquoted
-from mail_senders import chat_named
+from machine.mail_senders import chat_named
 
 FIELDS = 'id,account_id,occurred_at,title,body,metadata,kind,side,version,history'
 # The owner's own messages on every channel; never a CRM's copy of an email (salesflare) nor a teammate's (fleet)

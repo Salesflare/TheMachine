@@ -118,7 +118,7 @@ import re
 import activity_log
 import bounces
 import grant_history
-import mail_senders
+from machine import mail_senders
 from machine import folding, kinds, reactions, services, todo_states
 from machine.store import decision_rows, todo_moves
 from machine.owner_error import OwnerError
@@ -262,7 +262,7 @@ def work_week(days=None, start=None, zone=None, sides=None):
 
 def area(db, project, sides=None):
     """'work' or 'personal' for a project: one on a board is work (a board is a pipeline kept like a CRM, as
-    graph.py has it); one on no board is the side of the accounts its messages came from, Personal only when all of
+    machine/graph/core.py has it); one on no board is the side of the accounts its messages came from, Personal only when all of
     them are; unknown counts as work."""
     if project['board_id'] is not None:
         return 'work'
@@ -771,7 +771,7 @@ FROM_LINE = re.compile(r'^\*?(?:From|Von|De|Van|Da|Fra|Från|Od)\s*:\*?\s*(?P<wh
 SENT_LINE = re.compile(r'^\*?(?:Sent|Date|Gesendet|Datum|Envoyé|Verzonden|Enviado|Enviada|Fecha|Inviato|Data|Sendt|Skickat|Wysłano)\s*:\*?\s*(?P<at>\S.*)$', re.I)
 FORWARDED = re.compile(r'^-{2,}\s*(?:Forwarded message|Doorgestuurd bericht|Message transféré|Weitergeleitete Nachricht|Mensaje reenviado|'
                        r'Messaggio inoltrato|Mensagem encaminhada|Videresendt melding)', re.I)
-ADDRESS = re.compile(r'[\w.+\'-]+@[\w-]+(?:\.[\w-]+)+')
+ADDRESS = re.compile(r'(?:(?<![\w.+\'-])[\w.+\'-]+|[\w.+\'-]{1,64})@[\w-]+(?:\.[\w-]+)+')
 MONTHS = {1: ('jan', 'ene', 'gen'), 2: ('feb', 'fév', 'fev'), 3: ('mar', 'mär', 'maa', 'mrt'), 4: ('apr', 'avr', 'abr'), 5: ('may', 'mai', 'mei', 'mag'),
           6: ('jun', 'juin', 'giu'), 7: ('jul', 'juil', 'lug'), 8: ('aug', 'aoû', 'aou', 'ago'), 9: ('sep', 'set'), 10: ('oct', 'okt', 'out', 'ott'),
           11: ('nov',), 12: ('dec', 'déc', 'dez', 'dic')}

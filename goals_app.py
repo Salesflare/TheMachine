@@ -12,9 +12,9 @@ import threading
 
 from machine.routines import goals
 import locale_prefs
-import person_summary
+from machine.people import person_summary
 import priority
-import responsibilities
+from machine.people import responsibilities
 import timeutil
 from machine.experiments import ledger
 from machine.owner_error import OwnerError
@@ -151,7 +151,7 @@ class GoalsApp:
             if stand_in:
                 return stand_in(self.config, text)
             swap = background_model(self.config)
-            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=goals.TIMEOUT)
+            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=goals.TIMEOUT, purpose='goals')
         if care:
             try:
                 answer = goals.answers(ask(responsibilities.prompt(care)))

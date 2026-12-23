@@ -1,41 +1,41 @@
 ---
 title: Organisationen
 area: graph
-summary: Die Unternehmen in deinen Nachrichten: ihre Seiten, Personen und Projekte sowie wie du sie hinzufügst, bearbeitest oder zusammenführst.
-code: graph.py, crm.py, enrichment.py, dashboard.html
+summary: Die Unternehmen in deinen Nachrichten: ihre Seiten, Kontakte und Projekte sowie wie du sie hinzufügst, bearbeitest oder zusammenführst.
+code: machine/graph/core.py, machine/people/crm.py, enrichment.py, dashboard.html
 order: 3
-translated: 4a44b34d07d50c59
+translated: b23c57b79ec5ff76
 ---
-Unternehmen, ermittelt anhand der Adressen und Namen in deinen Nachrichten. Branche, Größe, Ort und Logo werden nachgeschlagen. Mehr dazu: [Organisationsdetails](organization-data.md).
+Unternehmen, die anhand der Adressen und Namen in deinen Nachrichten gefunden werden. Branche, Größe, Standort und Logo werden recherchiert. Mehr dazu unter [Organisationsdetails](organization-data.md).
 
 ## Die Seite einer Organisation
 
-Sie ist ähnlich aufgebaut wie die Seite einer Person: Logo, Name und Tätigkeit, eine Zeile dazu, wie ihr in Kontakt steht, dann **Kontakt** (Website und LinkedIn), **Mit dir** (was sie für dich ist), die Personen dort und ihr **Verlauf**.
+Sie ist ähnlich aufgebaut wie die Seite einer Person: Logo, Name und Tätigkeit, eine Zeile dazu, wie du mit ihr in Kontakt stehst, dann **Kontakt** (Website und LinkedIn), **Mit dir** (was sie für dich ist), die Personen dort und der **Verlauf**.
 
-Unter **Projekte** stehen zuerst die offenen Projekte, jeweils mit ihrer Phase. Unter **Dokumente** findest du Dokumente, deren Inhaberinnen die Personen dort sind oder die sie zuletzt bearbeitet haben ([Dokumente](docs.md#on-people-and-projects)). Im Verlauf findest du Nachrichten der Personen dort, Intercom-Unterhaltungen von ihrer Domain und Änderungen an ihren Projekten. Mehr dazu unter [Verlauf](people.md#timeline).
+Unter **Projekte** stehen offene Projekte zuerst, jeweils mit ihrer Phase. Unter **Dokumente** findest du Dokumente, deren Inhaber eine Person aus der Organisation ist oder die zuletzt von ihr bearbeitet wurden ([Dokumente](docs.md#on-people-and-projects)). Im Verlauf findest du Nachrichten der Personen, Intercom-Unterhaltungen von der Domain der Organisation und Änderungen an ihren Projekten. Mehr dazu unter [Verlauf](people.md#timeline).
 
-**Frag die Fleet, wer sie kennt** findet über deine Fleet einen Kontakt zu ihr.
+Mit **Frag die Fleet, wer sie kennt** findest du über deine Fleet einen Zugang zu ihr.
 
 ## Eine Organisation hinzufügen
 
-Über **Neue Organisation** oben auf der Seite „Organisationen“ oder über **+** in der oberen Leiste auf dem Handy. Gib einen Namen und die Website ein. Wenn es in deinem Graph bereits eine ähnliche Organisation gibt, wird sie im Formular zuerst angezeigt. So kannst du stattdessen ihre Seite öffnen. Über **Hinzufügen** öffnest du die neue Seite.
+Wähle oben in „Organisationen“ **Neue Organisation** oder auf dem Handy **+** in der oberen Leiste. Gib einen Namen und die Website ein. Gibt es in deinem Graph bereits eine ähnliche Organisation, wird sie im Formular zuerst angezeigt. So kannst du stattdessen ihre Seite öffnen. **Hinzufügen** öffnet die neue Seite.
 
-Eine von dir hinzugefügte Organisation kannst du über ihr Menü **⋯** löschen, solange ihr niemand angehört.
+Eine Organisation, die du hinzugefügt hast, kannst du über ihr Menü **⋯** löschen, solange ihr niemand zugeordnet ist.
 
 ## Eine Organisation bearbeiten
 
-Über **Bearbeiten** oben kannst du ihre Angaben und ändern, was sie für dich ist. Um das Logo zu ändern, klick darauf: **Bild hochladen**, ein gefundenes Logo auswählen oder **Bild entfernen**. Ein neues Logo wird vollständig und auf weißem Hintergrund im Zuschneidekreis angezeigt, damit auch ein breites Logo passt. Zieh es und passe den Zoom an, um den Ausschnitt zu ändern, und wähl dann **Speichern**.
+Mit **Bearbeiten** oben änderst du die Angaben und was die Organisation für dich ist. Um ihr Logo zu ändern, klicke darauf. Wähle **Bild hochladen**, ein gefundenes Logo oder **Bild entfernen**. Ein neues Logo wird vollständig und auf weißem Hintergrund im Zuschneidekreis angezeigt, damit auch breite Logos hineinpassen. Ziehe das Logo und passe den Zoom an, dann wähle **Speichern**.
 
 ## Zwei Organisationen zusammenführen
 
-Ähnlich aussehende Organisationen werden oben auf der Seite „Organisationen“ gezählt. Über **Prüfen** kannst du sie unter **Gleiche Organisation?** ansehen und **Zusammenführen** oder **Nicht dieselbe** auswählen.
+Ähnlich aussehende Organisationen werden oben in „Organisationen“ gezählt. Mit **Prüfen** kannst du sie unter **Gleiche Organisation?** überprüfen und **Zusammenführen** oder **Nicht dieselbe** auswählen.
 
-Um zwei Organisationen selbst zusammenzuführen, wähl auf der Seite einer Organisation **⋯** und dann **Gleiche Organisation wie…**. Dadurch wird sie mit einer anderen zusammengeführt, einschließlich ihrer Personen, Projekte und Notizen.
+Um zwei Organisationen selbst zusammenzuführen, wähle auf der Seite einer Organisation **⋯** und dann **Gleiche Organisation wie…**. So wird sie mit einer anderen Organisation zusammengeführt, samt ihren Personen, Projekten und Notizen.
 
-Über **Website hinzufügen…** kannst du eine weitere Website hinzufügen, zum Beispiel ihre .io neben ihrer .com. Personen mit einer E-Mail-Adresse unter dieser Domain werden der Organisation zugeordnet. Die Angaben werden für jede Website nachgeschlagen.
+Mit **Website hinzufügen…** fügst du eine weitere Website hinzu, zum Beispiel die .io-Adresse neben der .com-Adresse. Personen mit einer E-Mail-Adresse dieser Domain werden der Organisation zugeordnet. Die Angaben zur Organisation werden für jede Website recherchiert.
 
-Die Websites stehen unter **Websites**. Über **Abtrennen** kannst du eine Website wieder entfernen. Spätere Änderungen an der zusammengeführten Organisation bleiben erhalten.
+Die Websites stehen unter **Websites**. Neben jeder gibt es **Abtrennen**, um sie wieder zu entfernen. Spätere Änderungen an der zusammengeführten Organisation bleiben erhalten.
 
-## Aufwärm-E-Mails
+## Warm-up-E-Mails
 
-E-Mails von E-Mail-Warm-up-Tools werden unter „Als Warm-up ausgeblendet“ abgelegt. Für jede Domain gibt es **Rückgängig**.
+E-Mails von E-Mail-Warm-up-Tools werden unter „Als Warm-up ausgeblendet“ ausgeblendet. Für jede Domain gibt es **Rückgängig**.

@@ -122,3 +122,24 @@ line on time zones. gpt-6.2-sol at low effort.
 - s02 lost with both judges on "Ghent time", which came from an example in the prompt. That example is gone; run once
   more, it is a tie for DeepSeek-V4-Pro and still a loss for gpt-6.1-sol, which says "your calendar is clear" has no
   support. The lookup did show that, but the judge isn't given what was looked up.
+
+## Changes (`one_turn_changes`)
+
+`cases-changes.json`: 16 made-up Changes of a drafted message in six languages (`make_changes.py`), each with what a right
+result does, whether one turn may do it and what the note teaches for later, frozen (`FROZEN-changes`) before any model
+ran on them. `--changes` picks this set; the arm is **change**, against **old**. The same bar, and what a note teaches has
+to be kept.
+
+2026-12-22, gpt-6.2-sol at low effort, first pass, nothing changed after it. All 5 `route: full` cases were handed over and
+the other 11 done in one turn. Every note that teaches something had it kept, and no note that doesn't had anything kept.
+
+| 11 cases done in one turn | old | change |
+|---|---|---|
+| Seconds, median / longest (model and tools only) | 7.3 / 28.4 | 1.7 / 11.2 |
+| Input tokens, median (what it teaches: about 1,500 more, after the draft) | 29,950 | 1,592 |
+| gpt-6.1-sol prefers | 0 | 8 (3 ties) |
+| DeepSeek-V4-Pro prefers | 3 | 8 |
+
+Losses, read by hand: c02 (a day word **old** has too), c03 and c14 (wording, same facts). None is a wrong fact or
+recipient. In c04 **old** ended without saving anything, which may be this harness: don't count it as a win. The full run
+starts a session of its own here; on a Machine it may go on in the to-do's earlier one.

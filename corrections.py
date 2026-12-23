@@ -28,7 +28,7 @@ from __future__ import annotations
 import json
 import re
 
-import graph
+from machine.graph import core as graph
 import i18n
 import learning_loop
 import next_actions
@@ -87,12 +87,14 @@ def _node(db, node_id, kinds):
     return row, json.loads(row['info'] or '{}')
 
 
+SNAPS = {t: f'SELECT * FROM {t} WHERE identifier IN (SELECT value FROM json_each(?))' for t in graph.FIX_PUT_BACK}
+
+
 def _snap(db, table, identifiers):
     """A person's rows in one of the tables a fix changes (graph.FIX_PUT_BACK), as they are now."""
-    if table not in graph.FIX_PUT_BACK:
+    if table not in SNAPS:
         raise ValueError('Not a table a fix puts back')
-    ids = [str(i) for i in identifiers]
-    rows = _rows(db, f"SELECT * FROM {table} WHERE identifier IN ({','.join('?' for _ in ids)})", ids)
+    rows = _rows(db, SNAPS[table], (json.dumps([str(i) for i in identifiers]),))
     return sorted(rows, key=lambda r: json.dumps(r, sort_keys=True, default=str))
 
 

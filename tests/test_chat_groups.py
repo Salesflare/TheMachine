@@ -21,7 +21,7 @@ from unittest.mock import patch
 import chat_groups
 import chat_mirrors
 import enrichment
-import graph
+from machine.graph import core as graph
 import backup
 from machine.people import forgotten_people
 import machine.main as machine_main

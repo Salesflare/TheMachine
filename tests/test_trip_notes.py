@@ -241,6 +241,36 @@ class TripNotes(unittest.TestCase):
         self.assertNotIn(b'K7PQ2M', stored if isinstance(stored, bytes) else stored.encode())
 
 
+    def test_the_mail_is_judged_before_the_write_lock_and_a_change_meanwhile_counts(self):
+        self.mail(OUT)
+        self.mail(STAY)
+        self.mail()
+        app = object.__new__(machine_main.App)
+        app.store, app.config = self.store, {'accounts': [MAIL], 'database': str(self.store.path)}
+        real, judged = trip_notes.look, []
+
+        def look(db):
+            found = real(db)
+            judged.append(found)
+            other = sqlite3.connect(self.store.path, timeout=0)  # a press right now: it writes at once
+            other.execute('BEGIN IMMEDIATE')
+            other.execute('DELETE FROM trip_bookings')
+            other.commit()
+            other.close()
+            with self.store.connect() as writer:  # and the hotel's mail goes before the round takes the lock
+                writer.execute("DELETE FROM events WHERE source_id='m2'")
+            return found
+        with mock.patch.object(trip_notes, 'look', look):
+            self.assertEqual(len(app.trip_notes_step()), 1)
+        self.assertEqual([len(found) for _, found, _ in judged], [2])
+        with self.store.connect() as db:
+            self.assertEqual([r[0] for r in db.execute('SELECT e.source_id FROM trip_bookings b LEFT JOIN events e ON e.id=b.event_id')], ['m1'])
+            self.assertEqual(trip_notes.look(db)[1:], ([], None))  # the cursor is past all three
+            # looked at from before another round moved the cursor: looked at again, nothing taken twice
+            db.execute('DELETE FROM trip_bookings')
+            self.assertEqual(trip_notes.collect(db, judged[0]), 0)
+
+
 class HeldMail(unittest.TestCase):
     """Mail held from before The Machine read bookings: after the mailbox's own history walk, the history worker reads
     the held mail once more (HistoryApp.history_bookings), one page a step under history's holds, and the trips follow."""

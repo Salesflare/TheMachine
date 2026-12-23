@@ -1,0 +1,195 @@
+"""A team brief's line on a to-do: the mail with its company is kept and brought up to date (machine/fleet/company_mail.py)
+with the same answer as reading every mail, and the to-do list never waits for the line's Details. Made-up mail."""
+import contextlib
+import datetime as dt
+import random
+import re
+import unittest
+from unittest import mock
+
+from test_fleet import NOW, mail  # noqa: I001 - first: it puts the repository on the path
+import test_fleet_brief_todos as fixture
+from machine import stamps
+from machine.app.status import StatusApp
+from machine.fleet import brief_todos, company_mail
+from machine.shared_graph import core as shared_graph
+
+# what company_mail replaced, word for word
+NEWEST = ("SELECT id FROM events WHERE kind='gmail.message' AND deleted=0 AND account_id IN ({marks}) "
+          "AND (instr(lower(json_extract(metadata,'$.from')),?)>0 OR instr(lower(json_extract(metadata,'$.to')),?)>0) ORDER BY occurred_at DESC,id DESC LIMIT 30")
+DAYS = ("SELECT DISTINCT substr(occurred_at,1,10) FROM events WHERE kind='gmail.message' AND deleted=0 AND account_id IN ({marks}) "
+        "AND occurred_at>? AND (instr(lower(json_extract(metadata,'$.from')),?)>0 OR instr(lower(json_extract(metadata,'$.to')),?)>0) ORDER BY 1")
+
+
+class CompanyMail(unittest.TestCase):
+    def setUp(self):
+        fixture.BriefTodos.setUp(self)
+        with self.store.connect() as db:
+            shared_graph.ensure(db)
+        company_mail._KEPT.clear()
+        self.rnd, self.n = random.Random(3), 0
+
+    facts = fixture.BriefTodos.facts
+
+    def row(self):
+        """One made-up mail: with one of three companies or none, from any time, mostly on the work account."""
+        self.n += 1
+        other = self.rnd.choice(['Lou <lou@one.example>', 'Kim <KIM@One.Example>', 'ann@two.example', 'bo@notone.example', 'x@elsewhere.example'])
+        sender, to = (other, 'owner@acme.example') if self.rnd.random() < .6 else ('owner@acme.example', other)
+        return {'account_id': self.rnd.choice(['work', 'work', 'home']), 'source_id': f'c{self.n}', 'kind': self.rnd.choice(['gmail.message'] * 5 + ['slack.message']),
+                'occurred_at': (NOW - dt.timedelta(hours=self.rnd.randrange(1, 9000))).isoformat(), 'title': f'Mail {self.n}', 'body': 'Hello', 'deleted': False,
+                'metadata': {'from': sender, 'to': to, 'labels': ['INBOX'], 'thread_id': f't{self.n}'}}
+
+    def add(self, count):
+        for _ in range(count):
+            row = self.row()
+            self.store.commit_page(row['account_id'], {}, [row])
+
+    def same(self):
+        since = (NOW - dt.timedelta(days=200)).isoformat()
+        with self.store.connect() as db:
+            for accounts in (['work'], ['work', 'home']):
+                marks = ','.join('?' * len(accounts))
+                for domain in ('one.example', 'two.example', 'nobody.example'):
+                    match = ('@' + domain, '@' + domain)
+                    self.assertEqual(company_mail.newest(db, accounts, domain, 30), [r[0] for r in db.execute(NEWEST.format(marks=marks), (*accounts, *match))])
+                    self.assertEqual(company_mail.days(db, accounts, domain, since), [r[0] for r in db.execute(DAYS.format(marks=marks), (*accounts, since, *match))])
+
+    def test_the_same_answer_as_reading_every_mail_after_any_change(self):
+        self.add(90)
+        self.same()
+        changes = ["UPDATE events SET deleted=1 WHERE id=?", "UPDATE events SET deleted=0 WHERE id=?", "DELETE FROM events WHERE id=?",
+                   "UPDATE events SET metadata=json_set(metadata,'$.from','Lou <lou@one.example>') WHERE id=?",
+                   "UPDATE events SET metadata=json_set(metadata,'$.to','someone@else.example') WHERE id=?",
+                   "UPDATE events SET metadata=json_set(metadata,'$.from','a@b.example','$.labels',json('[]')) WHERE id=?",
+                   "UPDATE events SET occurred_at='" + NOW.isoformat() + "' WHERE id=?", "UPDATE events SET account_id='home' WHERE id=?",
+                   "UPDATE events SET account_id='work' WHERE id=?", "UPDATE events SET kind='gmail.message' WHERE id=?", "UPDATE events SET kind='slack.message' WHERE id=?"]
+        for _ in range(25):
+            with self.store.connect() as db:
+                ids = [r[0] for r in db.execute('SELECT id FROM events')]
+                for change in self.rnd.sample(changes, 3):
+                    db.execute(change, (self.rnd.choice(ids),))
+            self.add(self.rnd.randrange(3))
+            self.same()
+
+    def test_new_mail_and_changed_labels_read_only_the_new_mail(self):
+        self.add(40)
+        looks, plain = [], company_mail._found
+        with mock.patch.object(company_mail, '_found', lambda db, a, d, after=None, top=None: looks.append((after, top)) or plain(db, a, d, after, top)):
+            with self.store.connect() as db:
+                company_mail.newest(db, ['work'], 'one.example', 30)
+                company_mail.newest(db, ['work'], 'one.example', 30)
+            self.assertEqual([after for after, _ in looks], [0])  # everything once, then nothing
+            with self.store.connect() as db:
+                db.execute("UPDATE events SET metadata=json_set(metadata,'$.labels',json('[\"STARRED\"]')),version=version+1")
+                db.execute('UPDATE events SET deleted=1 WHERE id=(SELECT max(id) FROM events)')
+            self.add(1)
+            with self.store.connect() as db:
+                company_mail.newest(db, ['work'], 'one.example', 30)
+            self.assertEqual(looks[1:], [(looks[0][1], looks[0][1] + 1)])  # the one new mail
+
+    def test_inside_a_transaction_or_without_the_counter_nothing_is_kept(self):
+        self.add(20)
+        with self.store.connect() as db:
+            company_mail._KEPT.clear()
+            db.execute("UPDATE events SET metadata=json_set(metadata,'$.from','lou@one.example') WHERE kind='gmail.message'")
+            self.assertIsNone(stamps.mail_moved(db))
+            self.assertTrue(company_mail.newest(db, ['work'], 'one.example', 30))
+            self.assertFalse(company_mail._KEPT)
+            db.rollback()
+
+
+class LinesBehindTheList(unittest.TestCase):
+    setUp, facts, tell, lines, card_of, day = (getattr(fixture.BriefTodos, k) for k in ('setUp', 'facts', 'tell', 'lines', 'card_of', 'day'))
+
+    def shown(self, kept=True):
+        with self.store.connect() as db:
+            rows = [dict(r) for r in db.execute("SELECT * FROM suggestions WHERE status='pending' ORDER BY id")]
+            self.fleet.annotate_brief(db, rows, kept)
+        return {r['id']: r['fleet_brief'] for r in rows if r.get('fleet_brief')}
+
+    def test_the_list_shows_the_line_as_it_was_and_the_next_one_as_it_is(self):
+        self.tell(fixture.PAT)
+        before = self.shown()
+        self.assertEqual(before, self.shown(kept=False))
+        self.fleet.brief_shown_again()
+        self.assertEqual(self.fleet.brief_shown_at, 0)  # nothing changed: a kept status stays
+        with self.store.connect() as db:
+            db.execute("UPDATE projects SET stage='Signed' WHERE id=90")
+        with mock.patch.object(brief_todos.BriefTodos, '_brief_line_view', side_effect=AssertionError('the list waited for it')):
+            self.assertEqual(self.shown(), before)
+        self.fleet.brief_shown_again()
+        self.assertEqual(self.fleet.brief_shown_at, 1)  # the kept status is made again (status_inputs)
+        after = self.shown()
+        self.assertNotEqual(after, before)
+        self.assertEqual(after, self.shown(kept=False))
+
+    def test_a_build_without_changes_never_reads_all_work_mail_again(self):
+        self.tell(fixture.PAT)
+        read, plain = [], self.fleet.connect
+
+        @contextlib.contextmanager
+        def traced():
+            with plain() as db:
+                db.set_trace_callback(read.append)
+                try:
+                    yield db
+                finally:
+                    db.set_trace_callback(None)
+
+        def whole():  # the statements that look for a company in the mail from its start
+            found = [q for q in read if "'$.from'" in q and 'FROM events' in q and not re.search(r'id>[1-9]', q)]
+            read.clear()
+            return len(found)
+
+        def build():  # the list, then what follows behind it
+            with traced() as db:
+                rows = [dict(r) for r in db.execute("SELECT * FROM suggestions WHERE status='pending' ORDER BY id")]
+                self.fleet.annotate_brief(db, rows, True)
+            self.fleet.brief_shown_again()
+            self.assertTrue([r for r in rows if r.get('fleet_brief')])
+        company_mail._KEPT.clear()
+        with mock.patch.object(self.fleet, 'connect', traced):
+            build()
+            self.assertGreater(whole(), 0)  # the first one has to
+            build()
+            self.assertEqual(whole(), 0)
+            self.store.commit_page('work', {}, [mail('work', 0, 'Ada <ada@globex.example>', 'owner@acme.example')])
+            build()  # a new mail from that very company: only the new one is read
+            self.assertEqual(whole(), 0)
+        self.assertEqual(self.shown(), self.shown(kept=False))
+
+    def test_a_new_line_or_one_in_other_words_is_never_an_older_one(self):
+        self.tell({'unanswered': [fixture.GLOBEX]})
+        self.shown()
+        self.tell(fixture.PAT)
+        self.assertEqual(self.shown(), self.shown(kept=False))
+        found = self.fleet._brief_todos()
+        for entry in found['work'].values():
+            entry['item']['title'] = 'Another title'
+        self.fleet._brief_todos_save(found)
+        self.assertEqual({i['title'] for b in self.shown().values() for i in b['items']}, {'Another title'})
+
+    def test_the_kept_status_is_made_again_when_a_line_changed(self):
+        class App(StatusApp):
+            config, store = {}, self.store
+            fleet = self.fleet
+            user_md = staticmethod(lambda: '/nonexistent/USER.md')
+        app, was = App.__new__(App), None
+        was = app.status_inputs()
+        self.assertEqual(app.status_inputs(), was)
+        self.fleet.brief_shown_at += 1
+        self.assertNotEqual(app.status_inputs(), was)
+
+    def test_the_lines_are_worked_out_after_the_answer(self):
+        class App(StatusApp):
+            fleet = mock.Mock()
+        asked = []
+        with mock.patch('machine.app.status.aside', lambda write, what, once=True: asked.append((write, what, once))):
+            App.__new__(App).brief_later()
+        self.assertEqual(asked, [(App.fleet.brief_shown_again, 'brief lines', False)])
+        App.fleet.brief_shown_again.assert_not_called()
+
+
+if __name__ == '__main__':
+    unittest.main()

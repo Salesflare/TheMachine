@@ -8,16 +8,37 @@ Run the tests with `python3 scripts/test.py` (see [CONTRIBUTING.md](../CONTRIBUT
   changes from the queue's base to its proposed head, including the repository checks. It has its own concurrency
   group. The plan and all Linux shards must pass for `tests (3.12, 24.22.1, 2026.11.2)` to pass. The check name stays
   fixed when the tool versions change. The Aikido GitHub App reports `Aikido Security: check code` separately.
+- A merge group doesn't repeat a pull request's run that just passed on the very same content. That needs the same git
+  tree on the same main, the same test files (or all of them), every shard passed on our own runners, and less than a
+  day in between. A `contrib/` branch or a fork never counts, nor does a change to the workflows or the test scripts.
+  Any doubt runs the tests (`scripts/ci_runs.py reuse`). It never counts for main or a release.
+- On our own runners the tests split into at most 12 shards, on GitHub's 4. The repository variable `CI_SHARDS` changes
+  the 12.
+- On our own runners the tests' temporary files are in memory (`scripts/ci_memory_tmp.py`): on disk, six shards wait for
+  each other's database writes. More than 1 GB in one job stops it with an error that says so; with less than 4 GB
+  free on the server when a job starts, its files go on disk.
+- A slot has 5 GB for its programs and those files together. Over 60% of it `scripts/test.py` starts no new test file
+  until there is room again. Within 256 MB of the limit the job stops with an error that names the biggest programs and
+  their test files; at the limit itself the kernel would end the slot and GitHub would only say it lost the runner.
+- "Try tests on a branch" (`try.yml`) uses the shared slots. Its `any_slot` option also takes the ones kept for merges
+  and releases: only for when none of those waits, as at night.
 - On a push to main, the active run finishes and GitHub keeps just the newest push pending. That run tests all
   changes since the last full pass, or runs every test if there is no such pass. A merge group does not replace that
   coverage: it tests from a different base and can select fewer tests. A release still requires a full pass on the
   exact commit. `scripts/release.py cut --full-run` starts one with `own_runner` when needed.
 - Set the Actions repository variable `CI_PRIORITY_RUNNER` to `["self-hosted","linux","themachine-ci-main"]`
   after those slots are online. It routes the plan, Linux shards, gate and map job for main and release tag pushes,
-  merge groups and manual `own_runner` runs (including `full-run/*`). Reserved slots carry `themachine-ci-main`
+  merge groups and a release's own full run (`full-run/*`). Reserved slots carry `themachine-ci-main`
   instead of `themachine-ci`, so ordinary PR jobs cannot use them. Priority runs can still wait for each other.
+- Any other manual run with `own_runner` is a trial and takes the shared slots only. It never holds a reserved slot,
+  but a job it has started runs to its end: cancel the run when a merge or release needs the shared slots too.
+- A round's pull request (a `batch/` branch) takes any free slot, reserved ones too, and so does the short closing
+  check of every pull request, except from `contrib/`. Both only when the branch is in this repository, never for a
+  fork. GitHub has no priority between waiting jobs and stops no running one, so a merge group or release that comes
+  after a round can wait for the round's shards: up to about 13 minutes for each time they fill the reserved slots.
+  Start a round when no merge or release is waiting.
 - With `CI_PRIORITY_RUNNER` unset, these runs use `CI_PR_RUNNER` or the shared `themachine-ci` labels as before.
-  Ordinary PRs and the nightly run keep using the shared pool; `contrib/` PRs, weekly tests and ordinary manual tests
+  Other PRs and the nightly run keep using the shared pool; `contrib/` PRs, weekly tests and ordinary manual tests
   stay on GitHub's runners. To send both pools to GitHub during an outage, unset `CI_PRIORITY_RUNNER` and set
   `CI_PR_RUNNER` to `"ubuntu-24.04"` (including the quotes).
 

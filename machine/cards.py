@@ -7,7 +7,7 @@ import sqlite3
 
 import i18n
 import locale_prefs
-import mail_senders
+from machine import mail_senders
 from machine.kinds import SEND
 from machine.sources.android import android_app_shown
 from machine.sources.slack import SLACK_ID
@@ -372,10 +372,10 @@ HANDOFF = re.compile(r"(?i)\b(?:sign(?:ed)?[ -]?in|log(?:ged)?[ -]?in|signed out
 
 
 # The same buttons as the owner's dashboard names them ("tik daarna op Doorgaan"): a blocker in their language.
-LOCAL_CONTINUE = re.compile(r'\b(?:' + '|'.join(sorted({re.escape(i18n.t('Continue', lang=l)) for l in locale_prefs.LANGUAGES if l != 'en'}, key=len, reverse=True)) + r')\b')
+LOCAL_CONTINUE = re.compile(r'\b(?:' + '|'.join(sorted({re.escape(name) for l, name in i18n.t_everywhere('Continue').items() if l != 'en'}, key=len, reverse=True)) + r')\b')
 
 
-LOCAL_TRY_AGAIN = tuple({i18n.t('Try again', lang=l).lower() for l in locale_prefs.LANGUAGES})
+LOCAL_TRY_AGAIN = tuple({name.lower() for name in i18n.t_everywhere('Try again').values()})
 
 
 def retry_label(reason):
@@ -590,6 +590,9 @@ def sentence(text):
     return text if text.endswith(('.', '?', '!', '…')) else text + '.'
 
 
+QUESTIONS = 'questions: at most 3 of {question (max 200 chars), options (at most 4, max 60 chars each), suggestion (max 120 chars)}'
+
+
 def blocker_questions(value, strict=False):
     """A blocker's asks for the owner: up to 3 short questions, each answered on its own: up to 4 quick-pick options
     when it is a clear choice, else a short field, prefilled with its suggestion when the run knows a likely answer
@@ -597,9 +600,11 @@ def blocker_questions(value, strict=False):
     none. strict (a run saving them): raises on anything malformed; otherwise (stored JSON) []."""
     if not value:
         return []
+    wrong = ''
     try:
         items = json.loads(value) if isinstance(value, str) else value
         if not isinstance(items, list) or len(items) > 3:
+            wrong = f'. {len(items)} given: ask the 3 that matter most' if isinstance(items, list) else '. This is no list'
             raise ValueError
         out = []
         for item in items:
@@ -611,6 +616,8 @@ def blocker_questions(value, strict=False):
             options = [str(o).strip() for o in raw if str(o).strip()]
             suggestion = ' '.join(str(item.get('suggestion') or '').split())
             if not question or len(question) > 200 or len(options) > 4 or any(len(o) > 60 for o in options) or len(suggestion) > 120:
+                wrong = (f'. "{question[:40]}" has ' + (f'{len(options)} options' if len(options) > 4 else 'an option of over 60 chars' if any(len(o) > 60 for o in options)
+                         else f'a suggestion of {len(suggestion)} chars' if len(suggestion) > 120 else f'{len(question)} chars'))
                 raise ValueError
             out.append({'question': question, **({'options': options} if options else {}),
                         **({'suggestion': suggestion} if suggestion and not options else {})})
@@ -618,8 +625,7 @@ def blocker_questions(value, strict=False):
     except (ValueError, TypeError, AttributeError):
         if not strict:
             return []
-        raise ValueError('questions: at most 3 of {question (max 200 chars), options (at most 4, max 60 chars each), '
-                         'suggestion (max 120 chars)}')
+        raise ValueError(QUESTIONS + wrong)
 
 
 def ask_blocked(row):
@@ -869,7 +875,7 @@ def controls(row, root=''):
     elif link.startswith('https://') and row['status'] in todo_states.PREPARING:
         buttons.append({'label':t('Open the browser'),'action':{'type':'url','url':link}})
     if row['status']=='prepared':
-        shown=card_draft(row)
+        shown=card_draft(row) if root else None  # without the dashboard's address the message has no draft in it (delivery/telegram.py)
         for action in actions:
             state=action.get('state') or row.get('action_status',{})
             if action['kind']=='finish' and state.get('status')=='done':continue

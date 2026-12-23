@@ -2,7 +2,7 @@
 nothing the owner said, corrected, granted, promised or finished moves; nothing forgotten or deleted comes back; the
 replay takes no action. Plan section 6, R2. Nothing is promoted to live knowledge: the copies are thrown away.
 
-The derived view is person summaries (person_summary.py), rebuilt through the Machine's own code: evidence(),
+The derived view is person summaries (machine/people/person_summary.py), rebuilt through the Machine's own code: evidence(),
 SummariesApp.summary_checked (write, check, one rewrite, check) and save() with a run stamp. A Machine-written current
 summary is not given to the model, so the lines come from the experience alone; an owner-edited one is, as in
 production, and the owner's lines stay (the new ones become a proposal).
@@ -354,7 +354,7 @@ def delete_at_source(run, event_ids):
 @command
 def prepare(run_id, people=PEOPLE):
     """The base copy with the planted rows, the sample and the baseline digests."""
-    import person_summary
+    from machine.people import person_summary
     import change_log
     import run_record
     from machine import kinds
@@ -624,8 +624,8 @@ def inside(run_id, route):
     counts = {}
     run = Run(run_id)
     _audit(run, route, counts)
-    import graph
-    import person_summary
+    from machine.graph import core as graph
+    from machine.people import person_summary
     import run_stamp
     from machine import model_reply
     from machine.app.summaries import SummariesApp

@@ -11,7 +11,7 @@ import uuid
 
 import bounces
 import change_log
-import graph
+from machine.graph import core as graph
 import i18n
 import next_actions
 from machine.app.follow_ups import activity_who, newer_activity, NEWER_KINDS, WINDOW_ROWS
@@ -26,7 +26,7 @@ from machine.store.promises import (AFTER_THEIRS, OWED_CHECK_HOURS, fit_title, o
 from machine.store.review import CARD_OPEN, own_message
 from machine.text import encoded
 from models import background_model, openclaw_model
-from machine.store import judged_words, outcomes
+from machine.store import action_outcomes, judged_words, outcomes
 import locale_prefs
 import todo_areas
 from timeutil import local_tz, now
@@ -123,7 +123,7 @@ def newest_since(found, limit, own=None):
     return sorted(found, key=lambda x: x['at'])
 
 
-def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), limit=8, people=(), after='', until=None, keep=None, narrow=('', ())):
+def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), limit=8, people=(), after='', until=None, keep=None, only=None):
     """What happened after a to-do's or a promise's evidence, already synced: newer messages in its own conversations
     (newer_activity: each from its own evidence on), and elsewhere, since the newest message that is evidence
     (evidence_moments.py), the messages with the same people (the owner answering an email on WhatsApp, a teammate
@@ -132,8 +132,8 @@ def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
     each {'id', 'at', 'channel', 'who', 'where'}; where is 'same conversation' or 'elsewhere'. people: more graph people
     it is about besides its evidence's, like the one a handoff goes to (handled_check.py). after, until: only what falls
     between them (a window, done_elsewhere.py), else from the evidence up to now. keep(event, who): only what it keeps
-    counts, before the limit, so many others in the window crowd nothing out. narrow: an SQL condition on e and its
-    parameters, applied with the window (newer_activity)."""
+    counts, before the limit, so many others in the window crowd nothing out. only: applied with the
+    window (newer_activity)."""
     ids = [i for i in event_ids or [] if isinstance(i, int)]
     if not ids:
         return []
@@ -141,7 +141,7 @@ def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
 
     def own(n):
         return [{**x, 'where': 'same conversation'} for x in newer_activity(db, ids, owner_slack_ids, teammates, domains, limit=n, moments=moments,
-                                                                              after=after, until=until or '9999', keep=keep, narrow=narrow)]
+                                                                              after=after, until=until or '9999', keep=keep, only=only)]
     found = own(limit)
     latest = moments.everywhere and max(moments.everywhere, after)
     try:
@@ -152,10 +152,11 @@ def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
         return found
     teammates = {str(e).lower(): name for e, name in dict(teammates).items()} if teammates else {}
     seen = set(ids) | {x['id'] for x in found}
+    extra, values = action_outcomes.unjudged(only)
     rows = db.execute('SELECT DISTINCT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM graph_events g JOIN events e ON e.id=g.event_id '
                       f"WHERE g.direct=1 AND g.node_id IN ({','.join('?' * len(people))}) AND e.deleted=0 AND e.occurred_at>? AND e.occurred_at<=? "
-                      f"AND e.kind IN ({','.join('?' * len(ELSEWHERE_KINDS))}) {narrow[0]} ORDER BY e.occurred_at DESC LIMIT ?",
-                      (*people, latest, until or now(), *ELSEWHERE_KINDS, *narrow[1], limit * 3 if keep is None else WINDOW_ROWS)).fetchall()
+                      f"AND e.kind IN ({','.join('?' * len(ELSEWHERE_KINDS))}) {extra} ORDER BY e.occurred_at DESC LIMIT ?",
+                      (*people, latest, until or now(), *ELSEWHERE_KINDS, *values, limit * 3 if keep is None else WINDOW_ROWS)).fetchall()
     for e in rows:
         if e['id'] in seen:
             continue
@@ -454,7 +455,7 @@ class PromiseChecksApp:
         """A refund not in by its day: its quiet chase to-do (promise_card), ready with a short draft to the contact
         when there is one and a mailbox that sends (refunds.draft). Nothing is sent by itself."""
         import next_actions
-        import own_addresses
+        from machine import own_addresses
         import refunds
         saved = self.promise_card(p, quiet=True)
         refund = refunds.load(p['refund'])
@@ -531,7 +532,7 @@ class PromiseChecksApp:
                 reply = stand_in(self.config, text)
             else:
                 swap = background_model(self.config)
-                reply = model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.PROMISE_CHECK_SECONDS)
+                reply = model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.PROMISE_CHECK_SECONDS, purpose='promise_twins')
             start, end = reply.find('['), reply.rfind(']')
             parsed = json.loads(reply[start:end + 1]) if start >= 0 and end > start else None
             if not isinstance(parsed, list):
@@ -574,7 +575,7 @@ class PromiseChecksApp:
             if stand_in:
                 return stand_in(self.config, text)
             swap = background_model(self.config)
-            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.PROMISE_CHECK_SECONDS)
+            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.PROMISE_CHECK_SECONDS, purpose='promise_check')
         try:
             with self.store.connect() as db:
                 text = self.promise_check_text(db, pages)

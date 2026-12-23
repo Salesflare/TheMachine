@@ -18,11 +18,11 @@ owner wrote last, nothing came back for WAITING_DAYS and they may have answered 
 waiting alone is often what the to-do says already). Fresh conversations get no line."""
 from __future__ import annotations
 
-import datetime as dt
 import json
 import sqlite3
 
-import graph
+from machine.graph import core as graph
+import timeutil
 from machine import todo_states
 
 # Message signals that count as contact, and the channel each is on (the words the card and the prompt use).
@@ -40,15 +40,6 @@ ELSEWHERE = (('WhatsApp', ('whatsapp',), ('wa:',), ('phone',)),
 WAITING_DAYS = 3  # the owner wrote last: the card says so after this many days without an answer
 STALE_DAYS = 14  # the last contact either way: the card says so after this many days
 OPEN_STATUSES = todo_states.OPEN_NOT_SNOOZED
-
-
-def _time(value):
-    at = dt.datetime.fromisoformat(str(value).replace('Z', '+00:00'))
-    return at if at.tzinfo else at.replace(tzinfo=dt.timezone.utc)
-
-
-def _days(at, now):
-    return max(0, (_time(now) - _time(at)).days)
 
 
 def _identifiers(db, node_id):
@@ -80,9 +71,10 @@ def unsynced(db, node_id, services, identifiers=None, info=None):
     return out
 
 
-def person(db, node_id, name, services, mine, now, skip_card=None, sides=None, account_sides=None):
+def person(db, node_id, name, services, mine, now, skip_card=None, sides=None, account_sides=None, promises=True):
     """What is known and what isn't about one person, from synced signals only. mine(event) tells the owner's own
-    message (assistant.own_message). sides, account_sides: the to-do's areas, for its open promises (graph.open_in_sides)."""
+    message (assistant.own_message). sides, account_sides: the to-do's areas, for its open promises (graph.open_in_sides).
+    promises=False leaves those out: the to-do's own line (card_gap) says nothing of them."""
     identifiers, info = _identifiers(db, node_id)
     marks = ','.join('?' for _ in CHANNELS)
     rows = db.execute(f'SELECT e.id,e.kind,e.occurred_at,e.metadata FROM graph_events g JOIN events e ON e.id=g.event_id '
@@ -92,11 +84,11 @@ def person(db, node_id, name, services, mine, now, skip_card=None, sides=None, a
     for r in rows:
         own = bool(mine(dict(r)))
         if out['last'] is None:
-            out['last'] = {'at': r['occurred_at'], 'channel': CHANNELS[r['kind']], 'mine': own, 'days': _days(r['occurred_at'], now)}
+            out['last'] = {'at': r['occurred_at'], 'channel': CHANNELS[r['kind']], 'mine': own, 'days': timeutil.days_since(r['occurred_at'], now)}
         if not own:
-            out['theirs'] = {'at': r['occurred_at'], 'channel': CHANNELS[r['kind']], 'days': _days(r['occurred_at'], now)}
+            out['theirs'] = {'at': r['occurred_at'], 'channel': CHANNELS[r['kind']], 'days': timeutil.days_since(r['occurred_at'], now)}
             break
-    opened = graph.open_in_sides(db, node_id, 2, skip_card, sides, account_sides, promises_only=True)
+    opened = graph.open_in_sides(db, node_id, 2, skip_card, sides, account_sides, promises_only=True) if promises else {}
     out['you_promised'], out['they_promised'] = opened.get('you_promised', []), opened.get('they_promised', [])
     out['unsynced'] = unsynced(db, node_id, services, identifiers, info)
     return out
@@ -153,3 +145,21 @@ def card_gap(found):
             return {'name': p['name'], 'days': last['days'], 'channel': last['channel'], 'wrote_last': bool(last['mine']),
                     'unsynced': p['unsynced'][:2]}
     return None
+
+
+class Lines:
+    """The one short line (card_gap) for a list of to-dos, each person worked out once: a busy one has thousands of
+    messages and is on many of the to-dos. For one pass over the list, never kept longer: the facts are as of `now`."""
+
+    def __init__(self, db, services, mine, now):
+        self.read, self.people = (db, services, mine, now), {}
+
+    def of(self, event_ids):
+        db, services, mine, now = self.read
+        for p in graph.card_people(db, event_ids, limit=1)[0]:
+            if p.get('id') and p.get('name'):
+                key = p['id'], p['name']
+                if key not in self.people:
+                    self.people[key] = person(db, *key, services, mine, now, promises=False)
+                return card_gap([self.people[key]])
+        return None

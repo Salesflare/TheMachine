@@ -12,7 +12,7 @@ the optional extras that add to it ([Related signals](#related-signals-optional-
 
 A living map of who you deal with and what's going on, across every account.
 
-- `graph.py` rebuilds it from scratch every 30 minutes (and at once after your edits: a label, a merge, a new to-do),
+- `machine/graph/core.py` rebuilds it from scratch every 30 minutes (and at once after your edits: a label, a merge, a new to-do),
   as a pure function of the signals, your to-do decisions, project labels and merges. So a rule change also applies
   to the past. New people, new messages on their pages and looked-up profiles and photos show with the next timed
   rebuild, so up to 30 minutes later. A change to your Fleets follows within a minute, and so do new messages on a new
@@ -56,7 +56,7 @@ Left out:
 <a id="your-addresses"></a>
 ### Your addresses
 
-Your addresses help the Graph identify you and the review tell which mail was sent to you (`own_addresses.py`).
+Your addresses help the Graph identify you and the review tell which mail was sent to you (`machine/own_addresses.py`).
 An email counts as yours if Gmail labels it Sent, Outlook or IMAP finds it in Sent, or its From is the primary address
 of one of your connected mailboxes. An alias in From alone doesn't make an incoming message yours. Writing style
 learns from mail in Sent, excluding drafts The Machine wrote for you.
@@ -147,7 +147,7 @@ The time a meeting was put on the calendar is the calendar's own (Google, Outloo
 beside it, never a new version; for one read before, it is the first mail with that address. Messages keep their account:
 a personal chat stays personal, out of work briefings and never shared, and Keep private goes with the joined person.
 
-A shared address is never what joins people (`graph_joins.py`): a role or team inbox (info@, sales@, team@), an
+A shared address is never what joins people (`machine/graph/join_keys.py`): a role or team inbox (info@, sales@, team@), an
 automated sender, a mailing list (the address its List-Id names), or an address seen under two or more people's names
 (a group's "Ann via Founders", a mailbox two colleagues answer). The people who wrote through it stay themselves, and
 the address goes by its address.
@@ -206,7 +206,7 @@ A name is what anyone can type, so it never pairs two addresses across domains b
 
 ### Lookalike senders
 
-A domain that imitates one the owner deals with (`lookalike.py`) is a lookalike: beyond its ending, its name reads the
+A domain that imitates one the owner deals with (`machine/people/lookalike.py`) is a lookalike: beyond its ending, its name reads the
 same once hyphens and the letters people mix up are folded (kestrel-bikes for kestrelbikes, studlo for studio), a long
 name is one letter apart or has two letters side by side swapped (frieght for freight), or it is the other's whole
 name plus a word (quillpress-payments). Of a pair, the lookalike
@@ -539,7 +539,7 @@ one organization; the next build files them apart, and what you put on the share
   mentioned on a Work to-do is Personal); otherwise where it was told (`facts.in_area`, `row_sides.fact_side`). The
   facts block, retained facts, a to-do chat's new facts and Ask use the same rule.
 - **Summary.** A few short lines on who they are to you, where things stand and what is open both ways
-  (`person_summary.py`). See [Summaries](#summaries).
+  (`machine/people/person_summary.py`). See [Summaries](#summaries).
 - **Known about them.** The page is where facts about them live: all of them, apart from what is open, each with
   **Edit**, **Not about them** (a general fact again) and **Remove**, and **Add** for one in your own words
   (`graph_fact_add`, tied by you). A fact is about its subject, never about whoever sent the message (`fact_about`, set
@@ -729,7 +729,7 @@ Set `goals` to `false` to hide Goals and stop its background run. Its eval:
   check. Pause, edit, stop or a changed snapshot invalidates a pending answer. Done and removal clear the plan.
   Existing to-dos keep their independent decisions and history. A finite plan can wait for owner verification;
   ongoing ones keep checking. No connected AI can grant this permission.
-- `responsibilities.py` shares the goals worker and background budget. One goal per pass, at most six turns per
+- `machine/people/responsibilities.py` shares the goals worker and background budget. One goal per pass, at most six turns per
   goal per rolling day, at least 30 minutes apart. A changed snapshot or a check due in 6 to 720 hours can wake it.
   It follows every enabled mail, chat and Intercom account on the goal's side (Work or Personal, never both; an
   account without a service is Gmail), with no source to pick. A responsibility started before kept one source's
@@ -834,7 +834,7 @@ evals/priority measures it against the order before.
 
 ### Summaries
 
-`person_summary.py` rewrites summaries in the background, never on every signal:
+`machine/people/person_summary.py` rewrites summaries in the background, never on every signal:
 
 - Every ten minutes the service checks for people with real activity (three or more direct signals in 90 days,
   closeness 0.3 and up) whose facts, promises or signals are newer than their summary.
@@ -1021,9 +1021,18 @@ differently, the same topic in another source, an answer that already came in.
   someone waits on goes before background work (new signals, passages, history, facts). A local request stays small
   (30 seconds at most on one core of a small server), so a search waits behind one at most and background work never
   nears its 2-minute timeout while the server also serves OpenClaw.
+- **First search after a start.** Search keeps the vectors in memory: with 100,000 of them the app grows by about 50 MB.
+  Where someone searched by meaning in the past 7 days, they are read in quietly soon after a start, with rests, so the
+  first search doesn't wait. Elsewhere they are read at the first search, and nobody pays that memory for nothing.
 - **Queries.** `assistant_signals related` takes explicit `account_ids` and `event_ids` and/or a `query`, `limit` up to
   20 and optional `exclude_event_ids`, and returns the `events` shape plus a `similarity`. With a query, the meaning
-  ranking is fused with full-text ranking; `events` with `semantic:true` uses the same. `account_ids:["all"]` searches
+  ranking is fused with full-text ranking; `events` with `semantic:true` uses the same. With `closeness_ranking: true` in
+  the `embeddings` block (off by default) what either one finds is ordered by its closeness plus 0.3 times the share of
+  the words asked that it has, rare words counting more, instead of by its places in the two lists: on made-up questions
+  in eight languages the answer was in the first 3 for 84% instead of 71% ([evals/meaning-search](../evals/meaning-search/README.md)), and
+  [Which order is better](#which-order-is-better) compares both on real use. Without embeddings
+  it searches by words: messages with every word, or, when none has them all, up to 12 with most of the rarer ones,
+  each shown where they are (`embeddings.word_passages`). `account_ids:["all"]` searches
   every account (for `events` and `related` only).
 - **Around a message, and by structure.** `assistant_signals read_around` (`account_ids`, `event_id`, `before` and
   `after` up to 10) gives the messages just before and after one in its conversation (a mail thread, a chat, a Slack
@@ -1047,6 +1056,20 @@ differently, the same topic in another source, an answer that already came in.
 - **What was learned, per task.** The facts and draft rules you taught it get a vector each too (`fact_vectors`). Once
   there are more than a few, a Do it run gets the ones learned on its to-do plus up to 8 closest in meaning (cosine 0.3
   or more), not the whole list. Without embeddings it picks by words and then by how much each fact still matters.
+
+### Which order is better
+
+`"closeness_ranking": "compare"` in the `embeddings` block finds out on real use, before the new order goes on. Search keeps
+today's order. For a question asked in search, both orders are worked out from the same found messages, and once the answer is
+there, the Machine counts where the messages it cites stood in each.
+
+- **What is kept:** a number per day and kind of place (first, first 3, first 10, lower, not there), plus the extra time in five
+  steps. Never a question, a word, a title, a message's id, an account, a person or a time of day, and no row per question. It
+  stays on the Machine and goes after 60 days.
+- **When it ends:** by itself, at 200 cited messages or 4 weeks after the first question.
+- **See it:** `python3 assistant.py search-orders`.
+- **It favors today's order:** an answer can only cite what that order let it read. So it also counts how often the new order's
+  first 3 had a message the answer never got to read.
 
 ### Costs
 
@@ -1303,7 +1326,10 @@ between them: the owner's own draft edits, dismissed and snoozed to-dos, correct
 review left without a to-do that needed one (`miss`: a [Real miss](#missed-work-audit), or a to-do the owner made from a
 message a finished review read and left without a to-do or promise). A miss carries the review's own line on why it
 needed nothing (finish_analysis `no_todo`), so the pass can add a fact reviews read ("A question in a group chat that
-names you needs a to-do"). It costs no turn of its own.
+names you needs a to-do"). With the flag `review_who_next` (off) that line also says who acts next; when it says the owner
+does, the review is asked once to look at that thread again, together with every other message it left without an answer
+(`machine/store/review_second_look.py`). It costs no turn of its own. What it had answered before the question stays
+answered, with its reason, when it finishes with only the messages it was asked about.
 
 - At most every 12 hours, with at least three signals waiting, one small background turn (kind `tune`, one page with
   the oldest 30 waiting signals plus the current voices, rules and facts) proposes at most three changes: a voice block
@@ -1579,6 +1605,7 @@ read looks once more at the runs it marked `unmatched`.
 A Do it run writes its longer results (a draft with its sources, a plan, a report) as files in the AI's workspace
 under `memory/assistant/`, and its saved result links them. The workspace is edited in place and can be replaced with
 the runtime, so The Machine keeps each version of a linked file in its own database (`result_files.py`).
+A save that links a file nobody wrote goes back to the run, which writes it or leaves the link out.
 
 | Table | One row per | Holds |
 | --- | --- | --- |
@@ -2706,7 +2733,8 @@ What stays on purpose:
   older mail) stays without the words it quoted, also in the kept old value it replaced (`source_quotes.py`).
 - Text with no key (chat lines, recaps, notes pages, voices, skills, Fleet exchanges) names someone only by what it
   says. Delete permanently scrubs the stores its code reads (notes, to-dos, promises, kept changes, run detail, kept
-  versions of USER.md and MEMORY.md, OpenClaw job records, kept result files); the
+  versions of USER.md and MEMORY.md, OpenClaw job records, kept result files; a session of our own agent engine goes
+  whole); the
   others are listed in the registry (`TEXT`) and keep their words.
 
 ## Ids in a list, as rows

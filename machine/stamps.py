@@ -96,7 +96,7 @@ GRAPH_SCORES = (
 
 
 # links_shared: graph_links as that publish reads it, which links there are (a, b, kind), not their strength or last
-# contact, which a graph build rewrites on thousands of links an hour (graph_publish changes them in place, so the
+# contact, which a graph build rewrites on thousands of links an hour (machine.graph.publish changes them in place, so the
 # trigger can compare).
 LINKS_SHARED = (
     "CREATE TRIGGER IF NOT EXISTS stamp_links_shared_insert AFTER INSERT ON graph_links BEGIN "
@@ -144,6 +144,36 @@ def watch_events_shared(db):
     db.execute("INSERT OR IGNORE INTO data_stamps(name,n) VALUES('events_shared',0)")
     for sql in EVENTS_SHARED:
         db.execute(sql)
+
+
+# mail_moved: a mail already here that may match other people or another time than before: brought back, or with another
+# From, To, account, kind or time. Not new mail (its id says so) and not a deleted one (whoever kept its id looks). Labels
+# come and go all day and are not counted. For machine/fleet/company_mail.py, which keeps the mail with one company.
+_WHO = "CASE WHEN json_valid({row}.metadata) THEN json_extract({row}.metadata,'$.{key}') END"
+MAIL_MOVED = ("CREATE TRIGGER IF NOT EXISTS stamp_mail_moved_update AFTER UPDATE OF kind,account_id,occurred_at,deleted,metadata ON events "
+              "WHEN new.kind='gmail.message' AND new.deleted=0 AND (old.kind IS NOT new.kind OR old.deleted IS NOT 0 "
+              "OR old.account_id IS NOT new.account_id OR old.occurred_at IS NOT new.occurred_at OR "
+              + ' OR '.join(f"{_WHO.format(row='old', key=k)} IS NOT {_WHO.format(row='new', key=k)}" for k in ('from', 'to'))
+              + ") BEGIN UPDATE data_stamps SET n=n+1 WHERE name='mail_moved'; END")
+
+
+def watch_mail_moved(db):
+    """mail_moved's counter and trigger (when events exists), once."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='events'").fetchone():
+        return
+    db.execute('CREATE TABLE IF NOT EXISTS data_stamps(name TEXT PRIMARY KEY,n INTEGER NOT NULL)')
+    db.execute("INSERT OR IGNORE INTO data_stamps(name,n) VALUES('mail_moved',0)")
+    db.execute(MAIL_MOVED)
+
+
+def mail_moved(db):
+    """(the database file, the counter), or None when it isn't kept here or this connection has changes of its own open."""
+    if db.in_transaction:
+        return None
+    n = counter(db, 'mail_moved')
+    made = db.execute("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='stamp_mail_moved_update'").fetchone()
+    path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
+    return (path, n) if n is not None and made and path else None
 
 
 # activity_opened: activity_seen as the status reads it, the owner's opens of a to-do (still_needed.last_touch). The

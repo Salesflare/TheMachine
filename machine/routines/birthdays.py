@@ -28,9 +28,9 @@ import re
 import unicodedata
 
 import crm_fixes
-import graph
+from machine.graph import core as graph
 from machine.store import conversation
-from mail_senders import addresses
+from machine.mail_senders import addresses
 
 CLOSE = 1.0  # graph.closeness: regular or close
 OWN_LIFE_CLOSE = 0.3  # family or a friend: occasional is enough

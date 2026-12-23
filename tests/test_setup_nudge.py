@@ -101,7 +101,7 @@ class SetupNudge(unittest.TestCase):
         self.assertIsNone(self.pick(config={k: v for k, v in self.config.items() if k != 'manage_url'}))
 
     def test_another_address_of_their_own(self):
-        import own_addresses
+        from machine import own_addresses
         with self.store.connect() as db:
             own_addresses.ensure(db)
             db.execute("INSERT INTO own_addresses(address,sources,state,reason,updated_at) VALUES('sam@example.org','[\"account\"]','yours',NULL,?)", (NOW.isoformat(),))

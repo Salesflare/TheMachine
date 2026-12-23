@@ -54,7 +54,7 @@ import sqlite3
 import time
 import unicodedata
 
-import graph
+from machine.graph import core as graph
 import preparation_state
 import run_record
 import run_stamp
@@ -426,7 +426,7 @@ def _keep(db, run, messages, gone, at):
         for message in own:
             if message.get('role') == 'assistant' and not isinstance(message.get('openclawStreamFallback'), dict):
                 usage = message.get('usage') if isinstance(message.get('usage'), dict) else {}
-                run_record.report(db, run_id, at, message.get('provider'), message.get('model'), usage.get('input'), usage.get('output'))
+                run_record.report(db, run_id, at, message.get('provider'), message.get('model'), run_record.read_in(usage), usage.get('output'))
     from machine.chat import chat_items
     for n, item in enumerate(i for i in chat_items(own, [], {}) if i.get('kind') == 'reply' and str(i.get('text') or '').strip()):
         text = item['text'] if clean and not gone(item['text']) else None

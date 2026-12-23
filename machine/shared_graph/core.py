@@ -36,7 +36,7 @@ from machine.people import crm_fields
 from machine.fleet import companies
 from machine.fleet import learnings as fleet_learnings
 from machine.fleet import trust as ft
-import graph
+from machine.graph import core as graph
 from i18n import t
 from machine import stamps
 from machine.kinds import of
@@ -45,7 +45,7 @@ from machine.shared_graph.private import (ADDRESS, AUTOMATED_LABELS, ITEM_KINDS,
                                   item_people, thread_of, unit_of, _kept_conversations)
 from machine.timing import _REQUEST_TIMING
 from machine.fleet import network_crypto as nc
-import own_addresses
+from machine import own_addresses
 from machine.projects import about as project_about
 from machine.shared_graph import kept as shared_graph_kept
 from machine.shared_graph import lines as shared_graph_lines
@@ -229,6 +229,7 @@ def _ensure(db):
     stamps.watch(db, (*shared_graph_kept.WATCHED, 'team_mail'))
     stamps.watch_graph_who(db)
     stamps.watch_events_shared(db)
+    stamps.watch_mail_moved(db)
     stamps.watch_graph_shared(db)
 
 
@@ -3026,7 +3027,9 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
     def team_for(self, db, node_id, refs=False):
         """(entry, section) for one entity; section None when nothing of it is the team's own (only echoes)."""
         ensure(db)
-        entry = next((e for e in self.team_graph(db) if node_id in (e['local'], e['key'])), None)
+        # an organization's from the team's organizations alone: people are most of the records, and none of them is read then
+        kinds = (('org',),) if str(node_id).startswith(('org:', 'team:org:')) else ()
+        entry = next((e for e in self.team_graph(db, *kinds) if node_id in (e['local'], e['key'])), None)
         if not entry:
             return None, None
         section = self.team_section(db, entry, refs)

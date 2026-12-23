@@ -23,6 +23,7 @@ from connectors import shop
 from machine import owner_name, todo_states
 from machine.app import handled_check
 from machine.owner_error import OwnerError
+from machine.text import without_tags
 from machine.sources.connectors import CONNECTOR_HELPERS
 from timeutil import now
 
@@ -65,7 +66,7 @@ def catalog_args(args):
 
 
 def plain(value, length):
-    return ' '.join(html.unescape(re.sub(r'<[^>]*>', ' ', value)).split())[:length] if isinstance(value, str) else ''
+    return ' '.join(html.unescape(without_tags(value)).split())[:length] if isinstance(value, str) else ''
 
 
 def offers(document, request, qty):
@@ -124,7 +125,7 @@ def todo_names(db, config, row):
 
 def rank_turn(config, prompt):
     """One model turn without tools (model_service): it sees merchant text and can only answer."""
-    return model_service.run(config, prompt, timeout=RANK_SECONDS)
+    return model_service.run(config, prompt, timeout=RANK_SECONDS, purpose='shop_rank')
 
 
 def rank(config, todo, found):

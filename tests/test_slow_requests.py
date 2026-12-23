@@ -3,6 +3,7 @@ from contextlib import closing
 import json
 import sqlite3
 import tempfile
+import sys
 import threading
 import time
 import unittest
@@ -14,6 +15,7 @@ from machine import timing
 from machine.store import review
 from seams import patch_everywhere  # noqa: E402
 import served  # noqa: E402
+from machine import speed_days  # noqa: E402
 
 
 class SlowRequests(unittest.TestCase):
@@ -46,15 +48,17 @@ class SlowRequests(unittest.TestCase):
                 db.execute('INSERT INTO slow_write(body) VALUES(?)', ('non-loggable content',))
 
         with patch.object(timing, '_SLOW_WRITES', {}), patch.object(timing, 'time') as clock, self.assertLogs(a.LOG, 'WARNING') as lines:
-            clock.monotonic.side_effect = [10, 16, 20, 26, 50, 56, 610, 616]
-            clock.thread_time.side_effect = [1, 2, 3, 4, 5, 6, 7, 9]
+            clock.monotonic.side_effect = [10, 16, 20, 60, 70, 77, 610, 616, 1300, 1306]
+            clock.thread_time.side_effect = [1, 2, 3, 4, 5, 6, 7, 9, 9, 10]
             with self.app.store.connect() as db:
                 db.execute('SELECT 1').fetchone()
-            for _ in range(4):
+            for _ in range(5):
                 holding()
         prefix = f'slow database write holder=holding thread={threading.current_thread().name} held=6.000s'
         self.assertEqual([r.getMessage() for r in lines.records],
-                         [f'{prefix} cpu=1.000s suppressed=0', f'{prefix} cpu=2.000s suppressed=2'])
+                         [f'{prefix} cpu=1.000s suppressed=0 longest=0.000s',
+                          f'{prefix} cpu=2.000s suppressed=2 longest=40.000s',  # of the two not logged, not the last one's 7 s
+                          f'{prefix} cpu=1.000s suppressed=0 longest=0.000s'])
 
     def test_a_short_write_stays_quiet_and_a_request_that_holds_the_lock_is_named(self):
         with self.app.store.connect() as db:
@@ -192,13 +196,22 @@ class SlowRequests(unittest.TestCase):
             line = self.slow_line(logged, 'slow request')
         self.assertIsNotNone(line, logged.output)
         self.assertIn('method=POST path=/api/action action=notify_active', line)
+        self.assertEqual({what for _, what in speed_days._waiting}, {'slow_other'})  # for the health report: only which kind
         self.assertGreaterEqual(int(line.split('db_connections=')[1]), 1)
         held = float(line.split('db_held=')[1].split('s')[0])
         self.assertGreaterEqual(held, 0.1)
         cpu, total = float(line.split(' cpu=')[1].split('s')[0]), float(line.split('total=')[1].split('s')[0])
         self.assertLess(cpu, total)  # the action slept: its thread's CPU is apart from its total
+        self.assertRegex(line, r' app_cpu=\d+\.\ds core_wait=\d+\.\ds ')  # the whole service's, and no processor free
         self.assertNotIn('sam@client.example', '\n'.join(logged.output))
         self.assertNotIn('secretclient', '\n'.join(logged.output))
+
+    def test_a_busy_thread_gives_way_to_a_request_within_a_millisecond(self):
+        before = sys.getswitchinterval()
+        self.addCleanup(sys.setswitchinterval, before)
+        sys.setswitchinterval(0.005)  # Python's own: a request's every database read waited that long beside a busy thread
+        self.serve()
+        self.assertAlmostEqual(sys.getswitchinterval(), 0.001)
 
     def test_a_query_stays_out_of_the_log(self):
         port = self.serve()

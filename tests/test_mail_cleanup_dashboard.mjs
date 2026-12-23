@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Routine templates (machine/routines/templates.py, mail_cleanup.py): under Templates on the Routines page, Add turns one on and it
+// Routine templates (machine/routines/templates.py, machine/routines/mail_cleanup.py): under Templates on the Routines page, Add turns one on and it
 // leaves the list. Its to-do has a row per newsletter with Keep or Unsubscribe; nothing is sent until the one confirm, which
 // names how many go, and then each row says how it went. A cleanup to-do has no Do it. Spam in read-only Gmail links to
 // the mail in Gmail after the confirm, for the owner to mark there.

@@ -25,6 +25,7 @@ const none=()=>base().suggestions.filter(s=>s.status==='completed'),UNTIL=NOW/10
 const SETUP={closed:false,dismissed:[],phones:0,whatsapp:true,calendar:false,mail_accounts:1,more:true,memory:true};
 const FIXED=[{id:'f1',text:'Fixed: the Projects tab now opens on a phone.'}];
 const SIGNED_OUT=[{id:'mail',service:'gmail',email:'alex@example.org',display_name:'alex@example.org',signed_out:true},{id:'chat',service:'whatsapp',display_name:'WhatsApp',status:'ok',state:'ok'}];
+const PHONE=[{id:'phone',service:'android',transport:'app-feed',app:'The Machine',display_name:'Android phone',error:'android_offline',phones:[{id:'ph_1',label:'Moto G',away:true}],status:'ok',state:'{}'}];
 const DIGEST={kind:'evening',at:iso(16*60),counts:{work:{done:12,open:3},personal:{done:1,open:2}}};
 const REPEAT={key:'k1',title:'Send the team the weekly numbers',rule:{every:'week',days:[0]},anchor:'2026-10-26'};
 const JUST=()=>[{...card(300),title:'Send the visa form',status:'completed',closed_at:iso(20),decided_at:iso(20),done_report:iso(20)},...base().suggestions];
@@ -65,6 +66,8 @@ export const STATES={
  'checks wait for the limit':{is:{review_pause:{...LIMIT,name:'Claude'}},has:['limit-banner','head']},
  fixed:{is:{fixed:FIXED},has:['fixed-notice','head']},
  'needs you':{is:{connectors:SIGNED_OUT},has:['needs-you','head']},
+ 'phone not connected':{is:{connectors:PHONE},has:['needs-you','head']},
+ 'needs you, twice':{is:{connectors:[...PHONE,...SIGNED_OUT]},has:['needs-you','head']},
  'checks are off':{is:{reviews_on:false},has:['needs-you','head']},
  // under it, over the list
  'a message':{run:"notice('Saved.')",off:"notice('')",has:['head','notice']},

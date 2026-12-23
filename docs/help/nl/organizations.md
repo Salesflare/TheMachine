@@ -1,41 +1,41 @@
 ---
 title: Organisaties
 area: graph
-summary: De bedrijven in je berichten: hun pagina, mensen en projecten, en hoe je ze toevoegt, bewerkt of samenvoegt.
-code: graph.py, crm.py, enrichment.py, dashboard.html
+summary: Bedrijven in je berichten: hun pagina, mensen en projecten, en hoe je ze toevoegt, bewerkt of samenvoegt.
+code: machine/graph/core.py, machine/people/crm.py, enrichment.py, dashboard.html
 order: 3
-translated: 4a44b34d07d50c59
+translated: b23c57b79ec5ff76
 ---
-Organisaties op basis van de adressen en namen in je berichten. De branche, omvang, locatie en het logo worden opgezocht. Zie [Organisatiegegevens](organization-data.md).
+Bedrijven op basis van de adressen en namen in je berichten. Hun branche, grootte, locatie en logo worden opgezocht. Bekijk [Organisatiegegevens](organization-data.md).
 
 ## De pagina van een organisatie
 
-Die is opgebouwd zoals een pagina van een persoon: het logo, de naam en wat de organisatie doet, een regel over hoe je contact hebt, en dan **Contact** (de website en LinkedIn), **Met jou** (wat de organisatie voor jou betekent), de mensen die er werken en de **Tijdlijn**.
+De pagina is opgebouwd zoals die van een persoon: het logo, de naam en wat de organisatie doet, één regel over jullie contact, daarna **Contact** (de website en LinkedIn), **Met jou** (wat de organisatie voor jou is), de mensen die er werken en de **Tijdlijn**.
 
-Bij **Projecten** staan eerst de actieve projecten, met bij elk project de fase. **Documenten** toont de documenten die mensen van de organisatie hebben gemaakt of het laatst hebben bewerkt ([Documenten](docs.md#on-people-and-projects)). Op de tijdlijn staan de berichten van mensen van de organisatie, de Intercom-gesprekken vanuit het domein en de ontwikkelingen in de projecten. Zie [Tijdlijn](people.md#timeline).
+Bij **Projecten** staan open projecten bovenaan, elk met de eigen fase. **Documenten** toont de documenten die mensen bij de organisatie bezitten of het laatst hebben bewerkt ([Documenten](docs.md#on-people-and-projects)). De tijdlijn bevat berichten van de mensen die er werken, Intercom-gesprekken vanaf het domein en wijzigingen in de projecten. Bekijk [Tijdlijn](people.md#timeline).
 
-Met **Vraag Fleet wie de organisatie kent** vind je via je Fleet een ingang.
+**Vraag de Fleet wie de organisatie kent** vindt via je Fleet een ingang.
 
 ## Een organisatie toevoegen
 
-Klik op **Nieuwe organisatie** bovenaan Organisaties, of op **+** in de bovenbalk op je telefoon. Vul een naam en de website in. Staat er al een vergelijkbare organisatie in je Graph, dan toont het formulier die eerst, zodat je die kunt openen. Met **Toevoegen** open je de nieuwe pagina.
+Klik bovenaan bij Organisaties op **Nieuwe organisatie**, of op **+** in de bovenbalk op je telefoon. Vul een naam en website in. Staat er al een vergelijkbare organisatie in je Graph, dan zie je die bovenaan in het formulier, zodat je die kunt openen. Met **Toevoegen** open je de nieuwe pagina.
 
-Je kunt een organisatie die je hebt toegevoegd verwijderen via het menu **⋯**, zolang er geen mensen aan gekoppeld zijn.
+Een organisatie die je hebt toegevoegd, kun je verwijderen via het menu **⋯**, zolang er niemand bij hoort.
 
 ## Een organisatie bewerken
 
-Met **Bewerken** bovenaan pas je de gegevens en de relatie met jou aan. Klik op het logo om het te wijzigen: **Afbeelding uploaden**, kies een afbeelding die voor de organisatie is gevonden, of **Foto verwijderen**. Een nieuw logo wordt volledig weergegeven in de uitsnijcirkel op een witte achtergrond, zodat ook een breed logo past. Sleep en zoom om de uitsnede aan te passen en klik daarna op **Opslaan**.
+Met **Bewerken** bovenaan pas je de gegevens en de relatie met jou aan. Klik op het logo om het te wijzigen: **Afbeelding uploaden**, kies een gevonden afbeelding of **Foto verwijderen**. Een nieuw logo wordt volledig weergegeven in de uitsnede op een witte achtergrond, zodat ook een breed logo past. Versleep en zoom om de uitsnede aan te passen en klik daarna op **Opslaan**.
 
 ## Twee organisaties samenvoegen
 
-Mogelijke dubbele organisaties staan bovenaan Organisaties. Met **Nakijken** bekijk je ze onder **Zelfde organisatie?**: kies **Samenvoegen** of **Niet dezelfde**.
+Het aantal organisaties die op duplicaten lijken, staat bovenaan bij Organisaties. Met **Nakijken** bekijk je ze onder **Zelfde organisatie?**: kies **Samenvoegen** of **Niet dezelfde**.
 
-Wil je dit zelf doen, kies dan **⋯** en daarna **Zelfde organisatie als…** op de pagina van een organisatie. Zo voeg je die samen met een andere organisatie, inclusief de mensen, projecten en notities.
+Je kunt organisaties ook zelf samenvoegen. Via **⋯** en **Zelfde organisatie als…** op de pagina van een organisatie maak je die onderdeel van een andere organisatie, inclusief de mensen, projecten en notities.
 
-Met **Website toevoegen…** voeg je nog een website toe, bijvoorbeeld de .io naast de .com. Mensen met een e-mailadres op dat domein worden aan de organisatie gekoppeld. De gegevens worden voor elke website opgezocht.
+Met **Website toevoegen…** voeg je nog een website toe, bijvoorbeeld de .io naast de .com. Mensen met een e-mailadres op dat domein worden eraan gekoppeld. De gegevens worden voor elke website opgezocht.
 
-De websites staan onder **Websites**, met bij elke website **Afsplitsen** om de koppeling ongedaan te maken. Latere wijzigingen aan de samengevoegde organisatie blijven behouden.
+De websites staan onder **Websites**, elk met **Afsplitsen** om de samenvoeging ongedaan te maken. Latere wijzigingen aan de samengevoegde organisatie blijven behouden.
 
-## Opwarmmails
+## Opwarmmail
 
-Mail van e-mailopwarmtools wordt buiten beeld gehouden onder ‘Verborgen als warm-up’. Per domein kun je dit met **Ongedaan maken** terugdraaien.
+Mail van e-mailopwarmtools wordt verborgen onder ‘Verborgen als opwarmmail’, met per domein **Ongedaan maken**.

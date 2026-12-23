@@ -32,8 +32,8 @@ import json
 import re
 import uuid
 
-import graph
-import person_summary
+from machine.graph import core as graph
+from machine.people import person_summary
 from machine.projects import about as project_about
 from machine.projects import success as project_success
 import timeutil
@@ -112,7 +112,7 @@ def _dismissed_since(db, row, since):
     if not _has(db, 'decisions'):
         return False
     return db.execute("SELECT 1 FROM suggestions s JOIN decisions d ON d.suggestion_id=s.id WHERE s.status='rejected' AND d.choice='reject' "
-                      f"AND d.created_at>? AND {graph._project_cards_where()} LIMIT 1", (since, row['name'], 'project:' + str(row['id']))).fetchone() is not None
+                      f"AND d.created_at>? AND {graph.PROJECT_CARDS} LIMIT 1", (since, row['name'], 'project:' + str(row['id']))).fetchone() is not None
 
 
 def candidates(db, current=None, limit=PER_TURN):

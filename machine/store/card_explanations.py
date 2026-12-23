@@ -6,7 +6,7 @@ import unicodedata
 
 from machine.people import fact_links
 import follow_ups
-import graph
+from machine.graph import core as graph
 import preparation_state
 from machine.store import events, facts, row_sides
 from machine.text import unquoted

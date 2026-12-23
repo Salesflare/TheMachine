@@ -119,8 +119,12 @@ MONTHS = {m: n + 1 for names in (
     ('january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'),
     ('januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'),
     ('janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'),
-    ('januar', 'februar', 'marz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'))
-    for n, m in enumerate(names)}
+    ('januar', 'februar', 'marz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'),
+    ('enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'),
+    ('gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'),
+    ('janeiro', 'fevereiro', '', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'),   # no "marco": it is a name
+    ('января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'))
+    for n, m in enumerate(names) if m}
 # Ordinal words for a spoken date ("the third", "derde", "troisième", "am dritten"), 1 to 12; 1st and the like are digits
 ORDINALS = {w: n + 1 for names in (
     ('first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'),
@@ -273,6 +277,11 @@ def _number_words(tokens):
 
 
 def tokens(text):
+    """_marked, a month as its plain number."""
+    return [('#' + w[2:]) if w.startswith('#m') else w for w in _marked(text)]
+
+
+def _marked(text):
     """A text as the words and numbers compared: markdown and list marks gone, a link as its words and the words of its
     domain (where it goes, as people say it: "cal dot com"); numbers as '#value', a date as its day then month."""
     text = MD_LINK.sub(lambda m: ' %s %s ' % (m[1], ' '.join(_domain(_host(m[2])))), str(text or ''))
@@ -288,7 +297,7 @@ def tokens(text):
     for n in range(len(words) - 1):   # "January 15th" as 15/01 writes it: the day, then the month
         if words[n].startswith('#m') and re.fullmatch(r'#\d{1,2}', words[n + 1]) and int(words[n + 1][1:]) <= 31:
             words[n], words[n + 1] = words[n + 1], words[n]
-    return [('#' + w[2:]) if w.startswith('#m') else w for w in words]
+    return words
 
 
 def _host(link):
@@ -540,6 +549,158 @@ def missing(draft, said):
         else:
             taken |= set(hit)
     return list(dict.fromkeys(out))
+
+
+HOUR = {'uur', 'uhr', 'h', 'heures', 'heure', 'hour', 'hours', 'o', 'oclock', '時', '시', '点', '點'}
+AT = {'at', 'om', 'um', 'from', 'van', 'von', 'des', 'between', 'tussen', 'zwischen', 'entre', 'around', 'rond', 'gegen', 'las', 'la', 'alle', 'dalle', 'as', 'das'}
+TO = {'to', 'tot', 'until', 'till', 'bis', 'a', 'au', 'hasta', 'ate', 'fino'}   # after a time, the next one is its end
+AND = {'and', 'en', 'und', 'et'}   # "between three and four"
+PAST, BEFORE = {'past', 'after', 'over', 'nach'}, {'to', 'before', 'of', 'voor', 'vor'}
+HALF = {'half', 'halb'}
+QUARTER = {'quarter', 'kwart', 'viertel', 'quart'}
+NOON = {'noon': 12, 'midday': 12, 'mittag': 12, 'midi': 12, 'midnight': 0, 'middernacht': 0, 'mitternacht': 0, 'minuit': 0}
+
+
+def times(text):
+    """The clock times said, as (minutes since midnight, exact, whether it is the end of the one before). "Half vier" and
+    "15:30" are both half past three. Not exact is an hour to 12 without am or pm: it stands for either half of the day.
+    A number that is no time (a day, a street number) needs a word or a place that makes it one."""
+    coded = lambda minutes, q='': ' ztime%s%s ' % (''.join('abcdefghij'[int(c)] for c in str(minutes)), q)   # one word, no number
+
+    def clock(m):
+        hour, minute = int(m[1]), int(m[2] or 0)
+        if len(m.groups()) > 2 and m[3]:
+            return coded((hour % 12 + (12 if m[3] == 'p' else 0)) * 60 + minute)
+        return coded(hour * 60 + minute, '' if hour > 12 or not hour else 'q') if hour < 24 and minute < 60 else m[0]
+    plain = re.sub(r'\b([a-z]+) ([ap])\.? ?m\b', lambda m: '%s ztwelve%s' % (m[1], m[2]), _plain(text))
+    plain = CLOCK.sub(clock, re.sub(r'\b(\d{1,2})(?:[:.](\d{2}))?\s*([ap])\.?\s?m\b\.?', clock, plain))
+    plain = re.sub(r'\b(\d{1,2})(?:[.](\d{2})(?!\.?\d)|\s?h\s?(\d{2})\b)', lambda m: clock(re.match(r'(\d+) (\d+)', '%s %s' % (m[1], m[2] or m[3]))), plain)
+    # a comma ends a number: "twenty twenty-seven, three to four" is the year, then three
+    words, dated = [w for w in _marked(re.sub(r'(?<!\d)[,;](?!\d)|(?<=\d)[,;](?=\s)|(?<!\d)[,;](?=\d)', ' zz ', plain)) if w != 'zz'], set()
+    for n, w in enumerate(words):   # a date's numbers are no time
+        if w.startswith('#m'):
+            dated |= {n, *([n - 1] if n and re.fullmatch(r'#\d{1,2}', words[n - 1]) else []),
+                      *([n + 1] if n + 1 < len(words) and re.fullmatch(r'#\d{4}', words[n + 1]) else []),
+                      *([n + 1, n + 2] if words[n + 1:n + 2] == ['#20'] and re.fullmatch(r'#\d\d', ''.join(words[n + 2:n + 3])) else [])}   # "twenty twenty-seven"
+    word = lambda n: words[n] if 0 <= n < len(words) else ''
+    number = lambda n, top: int(words[n][1:]) if 0 <= n < len(words) and n not in dated and re.fullmatch(r'#\d{1,2}', words[n]) and int(words[n][1:]) <= top else None
+    out, last, n = [], -9, 0
+
+    def add(first, end, minutes, exact=False):
+        """A time said in words first to end."""
+        nonlocal last
+        out.append((minutes % 1440, exact, bool(out) and first - last <= 3 and (
+            word(first - 1) in AND or any(word(i) in TO for i in range(last + 1, first)))))
+        last = end
+    while n < len(words):
+        w, hour, start = words[n], number(n, 23), n
+        digital = re.fullmatch(r'ztime([a-j]+)(q?)', w)
+        if digital:
+            add(n, n, int(''.join(str('abcdefghij'.index(c)) for c in digital[1])), not digital[2])
+        elif w in NOON and word(n - 1) != 'apres':
+            add(n, n, NOON[w] * 60, True)
+        elif w in HALF:
+            past = word(n + 1) in PAST
+            if (h := number(n + 1 + past, 12)) is not None:
+                add(n, n + 1 + past, h * 60 + (30 if past else -30))
+                n += 1 + past
+        elif (part := 15 if w in QUARTER else number(n, 29)) and word(n + 1) in PAST | BEFORE and (
+                h := number(n + 2 + (word(n + 2) in HALF), 12)) is not None and (w in QUARTER or word(n + 2) in HALF or part in (5, 10, 20, 25)):
+            half = word(n + 2) in HALF
+            if word(n + 1) == 'to' and w not in QUARTER:   # "5 to 6" is also from five to six
+                add(n, n, part * 60)
+                out.append(((h * 60 - part) % 1440, False, False))
+            else:
+                add(n, n + 2 + half, h * 60 - 30 * half + (part if word(n + 1) in PAST else -part))
+                n += 2 + half
+        elif hour is not None and n not in dated:
+            unit, end = word(n + 1) in HOUR, n + (word(n + 1) in HOUR) + (word(n + 1) == 'o' and word(n + 2) == 'clock')
+            minute, exact, day = 0, hour > 12 or not hour, 0
+            if (m := number(end + 1, 59)) is not None and (unit or m > 9) and not word(end + 2).startswith('min'):
+                minute, unit, end = m, True, end + 1
+            elif word(end + 1) == 'et' and word(end + 2) in ('demie', 'demi', 'quart'):
+                minute, unit, end = 15 if word(end + 2) == 'quart' else 30, True, end + 2
+            elif word(end + 1) == 'moins' and (word(end + 2) == 'le' and word(end + 3) == 'quart' or number(end + 2, 29)):
+                minute, end = (-15, end + 3) if word(end + 3) == 'quart' else (-number(end + 2, 29), end + 2)
+            if word(end + 1) in ('ztwelvea', 'ztwelvep'):
+                hour, exact, unit, end = hour % 12 + (12 if word(end + 1) == 'ztwelvep' else 0), True, True, end + 1
+            after = word(end + 1) in TO and (number(end + 2, 23) is not None or word(end + 2) in QUARTER | HALF or word(end + 2).startswith('ztime'))
+            if unit or word(n - 1) in AT or n - 1 in dated or after or bool(out) and n - last <= 2 and word(n - 1) in TO | AND:
+                add(start, end, hour * 60 + minute, exact)
+                n = end
+        n += 1
+    return out
+
+
+def _at(minutes, said):
+    """Whether this time of day is among the times said."""
+    return any(t == minutes or not exact and t % 720 == minutes % 720 for t, exact, _ in said)
+
+
+# Deleting is never told as something else: a word for it in each of the app's languages
+DELETES = re.compile('delet|remov|cancel|verwijder|schrap|annul|lösch|entfern|absag|supprim|retir|elimin|borr|quit|apag|exclu|remuov|удал|отмен|削除|取り消|キャンセル|삭제|취소|删除|刪除|取消')
+
+
+def when(text):
+    """An event's date and times as its line on the to-do has them: {'dates': [(day, month)], 'times': [(start, end)]} in
+    minutes, or None without a date."""
+    words, heard = _marked(re.sub(r'\b(\d{1,2}):(\d{2})\b', ' ', str(text or ''))), times(text)
+    dates = [(int(words[n - 1][1:]), int(w[2:])) for n, w in enumerate(words) if w.startswith('#m') and n and re.fullmatch(r'#\d{1,2}', words[n - 1])]
+    return {'dates': dates[:1], 'times': [(heard[0][0], heard[1][0] if len(heard) > 1 and len(dates) < 2 else None)] if heard else []} if dates else None
+
+
+def _half(text, got):
+    """Whether at least half of the words of a title or a place were said."""
+    words = [w for w in compared(text, True) if w not in FUNCTION and not w.startswith('#')]
+    return sum(w in got for w in words) * 2 >= len(words)
+
+
+def facts(wanted, said, among=()):
+    """What the voice left out of a step it told in its own words (Assistant.talk_facts), in plain words. title and place
+    count when half of their words were said; numbers, dates (day and month), when it starts, words (a status) and people
+    must all be. When it ends has to be said when that isn't half an hour or an hour later, and is never said wrong.
+    among: the facts of every step under the same question: what differs between them is said in their order."""
+    got, marked, out = tokens(said), _marked(said), []
+    if not _half(wanted.get('title'), got):
+        out.append('what it is: %s' % wanted['title'])
+    if not _half(wanted.get('place'), got):
+        out.append('where it is: %s' % wanted['place'])
+    if wanted.get('words') and not set(compared(wanted['words'], True)) <= set(got):
+        out.append(wanted['words'])
+    numbers = _said_numbers(got)
+    out += ['the number %d' % n for n in (*(wanted.get('numbers') or ()), *(wanted.get('day') or ())) if not numbers['#%d' % n]]
+    month = lambda m: '#m%d' % m in marked or any(w == '#%d' % m and marked[n + 1:n + 2] and marked[n + 1] in ('月', '월') for n, w in enumerate(marked))
+    pair = lambda d, m: any(marked[n:n + 2] == ['#%d' % d, '#%d' % m] for n in range(len(marked)))   # 5/1
+    out += ['the date %d/%d' % (d, m) for d, m in wanted.get('dates') or () if not (numbers['#%d' % d] and month(m) or pair(d, m))]
+    if wanted.get('times'):
+        heard, clock = times(said), lambda t: '%02d:%02d' % divmod(t, 60)
+        ends = [t for t in heard if t[2]]
+        for start, end in wanted['times']:
+            if not _at(start, [t for t in heard if not t[2]]):
+                out.append('the time %s' % clock(start))
+            elif end is not None and not _at(end, ends) and (ends or (end - start not in (30, 60) and '#%d' % (end - start) not in got)):
+                out.append('until %s' % clock(end))
+    out += ['who is in it: %s' % p for p in wanted.get('people') or () if _person(p, got, set(), False) is None]
+    if wanted.get('delete') and not DELETES.search(str(said).lower()):
+        out.append('that it is deleted')
+    if not out and len(among) > 1 and not _apart(among, said):
+        out.append('which is which')
+    return out
+
+
+def _apart(among, said):
+    """Whether what differs between these steps was said one step after the other: no two of them mixed up."""
+    if len({m for f in among for _, m in f.get('dates') or ()}) == 1:   # "on January 5th at three and the 6th at four"
+        among = [{**{k: v for k, v in f.items() if k != 'dates'}, 'day': [d for d, _ in f.get('dates') or ()]} for f in among]
+    keys = [k for k in {k for f in among for k in f} if any(f.get(k) != among[0].get(k) for f in among)]
+    parts, at = re.split(r'(?<=[;,.!?])\s|\s(?=(?:and|en|und|et|then|y|e)\s)', said), 0
+    for one in among:
+        own = {k: one.get(k) for k in keys}
+        found = next((n for n in range(at, len(parts)) if not facts(own, ' '.join(parts[at:n + 1]))), None) if own else at
+        if found is None:
+            return False
+        at = found + 1 if own else at
+    return True
 
 
 def stretches(drafts, said, question=None):

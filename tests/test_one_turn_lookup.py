@@ -122,7 +122,7 @@ class Lookups(unittest.TestCase):
         self.assertIn('Budget round', told)
         for hidden in ('Dentist', 'Turned down'):
             self.assertNotIn(hidden, told)
-        self.assertEqual(told.count('Taken (private)'), 1)
+        self.assertEqual(told.count('taken (private)'), 1)
 
     def test_an_only_you_meeting_on_this_side_is_only_a_time_that_is_taken(self):
         day = coming(3)
@@ -133,8 +133,8 @@ class Lookups(unittest.TestCase):
         with patch.object(knowledge, 'held', lambda db, rows, area=None: {r['id'] for r in rows} & {private}):
             self.do(look(days=[day]), draft())
         self.assertNotIn('Osprey', self.asked[1])
-        self.assertIn(f'{day}T', self.asked[1])
-        self.assertEqual(self.asked[1].count('Taken (private)'), 1)
+        self.assertIn(f'{day} 10:00 +', self.asked[1])
+        self.assertEqual(self.asked[1].count('taken (private)'), 1)
         self.assertIn('Budget round', self.asked[1])
         self.assertNotIn('4821', self.asked[1])
 
@@ -330,6 +330,33 @@ class Lookups(unittest.TestCase):
         self.assertIn('Say it is the signed copy', told)
         self.assertLess(told.index('Say it is the signed copy'), told.index('What earlier runs saved'))
         self.assertIn('Signed copy is here.', json.dumps(self.saved()))
+
+    def waiting(self):
+        """The to-do back after the owner's own last message went unanswered (cards.bring_back)."""
+        mine = mail('m2', 'th-41', 'It is DL-88213. Can you confirm the delivery day?', at='2026-11-20T15:00:00+00:00')
+        mine['metadata'] = {**mine['metadata'], 'from': 'Robin Hale <robin@northfold.example>', 'to': 'Tobias <tobias@kranz.example>', 'labels': ['SENT']}
+        self.store.commit_page('work-mail', {}, [mine])
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET event_ids=?,outcome=? WHERE id=?', ('[2]', json.dumps({'state': 'still_waiting', 'waiting_on': 'Tobias, the delivery day'}), self.sid))
+
+    def test_a_nudge_to_who_never_answered_is_one_turn_and_goes_to_them(self):
+        self.waiting()
+        self.assertEqual(self.do(draft('Hi Tobias,\n\nDid you find the delivery day?\n\nBest,\nRobin', reply_to=2)), [])
+        self.assertIn('still waiting on: Tobias, the delivery day', self.asked[0])
+        saved = json.loads(self.saved())
+        saved = saved[0] if isinstance(saved, list) else saved.get('actions', [saved])[0]
+        self.assertEqual(saved['to'], ['tobias@kranz.example'])
+        self.setUp()
+        self.waiting()
+        self.app.config['one_turn_lookups'] = None
+        self.assertEqual(len(self.do(draft())), 1)
+        self.assertEqual(self.asked, [])
+
+    def test_the_owners_own_last_message_is_answered_only_for_a_nudge(self):
+        self.waiting()
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET outcome=NULL WHERE id=?', (self.sid,))
+        self.assertEqual(len(self.do(draft(reply_to=2))), 1)
 
     def test_a_change_goes_to_the_full_run_which_keeps_what_it_teaches(self):
         self.do(draft())

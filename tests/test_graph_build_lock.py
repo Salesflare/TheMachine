@@ -7,8 +7,8 @@ import sqlite3
 import unittest
 from unittest.mock import patch
 
-import crm
-import graph_publish
+from machine.people import crm
+from machine.graph import publish as graph_publish
 import test_graph as tg
 from test_graph import NOW, graph, mail
 
@@ -60,7 +60,7 @@ class Lock(unittest.TestCase):
         hook, calls = self.during(blocked)
         with hook, self.store.connect() as db:
             db.isolation_level = None
-            graph._build(db, {**tg.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}, NOW.isoformat(), locked=True)
+            graph._build(db, {**tg.CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': 4}}, NOW.isoformat(), locked=True)
         self.assertEqual(len(calls), 1)
 
     def test_an_edit_meanwhile_is_never_overwritten_by_the_older_graph(self):
@@ -99,7 +99,7 @@ class Lock(unittest.TestCase):
         with hook, self.store.connect() as db:
             db.isolation_level = None
             with self.assertRaises(graph.Outdated):  # lock_last=False: the graph worker builds again in a few seconds
-                graph.build(db, {**tg.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}, NOW.isoformat(), lock_last=False)
+                graph.build(db, {**tg.CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': 4}}, NOW.isoformat(), lock_last=False)
         self.assertEqual(len(calls), graph.BUILD_TRIES)  # never a try under the lock throughout
         self.assertEqual(len([c for c in calls if c]), len(calls))  # each computed from a read snapshot
 
@@ -119,7 +119,7 @@ class Lock(unittest.TestCase):
             return real(db, nodes, links)
         with patch.object(crm, 'decorate', decorate), self.store.connect() as db:
             db.isolation_level = None
-            graph.build(db, {**tg.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}, NOW.isoformat())
+            graph.build(db, {**tg.CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': 4}}, NOW.isoformat())
             self.assertEqual(refused[:1], ['not authorized'])  # the unlocked try: refused, so it tried again
             self.assertEqual(len(refused), graph.BUILD_TRIES)  # the last try holds the lock throughout and may write
             db.execute('INSERT INTO probe(at) VALUES(?)', (NOW.isoformat(),))  # the connection writes again after the build
@@ -174,7 +174,7 @@ class Lock(unittest.TestCase):
         self.assertIsNone(self.node(KIM))
 
     def test_the_setup_writes_nothing_from_signals_read_before_a_removal(self):
-        import own_addresses
+        from machine import own_addresses
         from machine.graph import setup as graph_setup
         from machine.store import core
         self.build()
@@ -347,7 +347,7 @@ class Lock(unittest.TestCase):
             self.assertTrue(asked)
 
     def test_the_owners_word_on_an_address_a_domain_or_a_linked_number_meanwhile_fences_the_build(self):
-        import own_addresses
+        from machine import own_addresses
         for write in ("INSERT OR REPLACE INTO own_address_choices(address,choice,at) VALUES('kim@initech.example','remove','x')",
                       "INSERT OR REPLACE INTO own_domains(domain,at) VALUES('initech.example','x')",
                       lambda other: graph.keep_linked_number(other, '15550100:12@s.whatsapp.net', 'x')):  # a WhatsApp sync
@@ -415,6 +415,47 @@ class Lock(unittest.TestCase):
             self.build()
             self.assertEqual(self.node(KIM)['name'], 'Kimberly Lee')
             self.assertLessEqual(graph._edits(db) - edits, 4)  # the publish and her row, not every row again
+
+    def tables(self):
+        with self.store.connect() as db:
+            return {t: sorted(map(tuple, db.execute(f'SELECT * FROM {t}'))) for t in graph_publish.COMPARED}
+
+    def test_the_rows_are_compared_before_the_lock(self):
+        """Under the lock nothing of the big tables is read and compared again: only what differs is written."""
+        self.build()
+        self.add(mail(1, 'Ann Bell <ann@client.example>', 'sam@acme.com'))
+        with patch.object(graph_publish, 'replace', side_effect=AssertionError('compared under the lock')):
+            self.build()
+        self.assertTrue(self.node('email:ann@client.example'))
+        made = self.tables()
+        with self.store.connect() as db:  # as a build that compares under the lock makes them
+            db.isolation_level = None
+            graph._build(db, {**tg.CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': 4}}, NOW.isoformat(), locked=True)
+        self.assertEqual(self.tables(), made)
+
+    def test_a_table_changed_after_the_comparison_is_compared_again(self):
+        """A write between the comparison and the lock that no edit counts (GRAPH_WATCHED): the build still leaves exactly
+        its own rows, none missing and none too many."""
+        from machine.store import graph_history
+        self.build()
+        whole = self.tables()
+        real = graph_history.compare
+        for table, sql in (('graph_links', "INSERT INTO graph_links(a,b,kind,strength) VALUES('email:x@y.example','org:y.example','member',1)"),
+                           ('graph_links', 'DELETE FROM graph_links'), ('graph_events', 'DELETE FROM graph_events'),
+                           ('graph_events', "INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES('email:x@y.example',1,'2026-01-01',0,1)"),
+                           ('graph_unnamed', "INSERT INTO graph_unnamed(key,event_ids,people,titles,size,last_at) VALUES(999,'[]','[]','[]',1,'2026-01-01')"),
+                           ('graph_history_events', "INSERT INTO graph_history_events(node_id,event_id,at,direct) VALUES('email:x@y.example',1,'2026-01-01',1)")):
+            def compare(db):
+                real(db)
+                other = sqlite3.connect(self.path, timeout=0.3)
+                try:
+                    other.execute(sql)
+                    other.commit()
+                finally:
+                    other.close()
+            with self.subTest(sql), patch.object(graph_history, 'compare', compare):
+                self.build()
+                self.assertEqual(self.tables()[table], whole[table])
 
     def test_a_signal_on_a_node_twice_keeps_the_confirmed_label(self):
         """graph_events is diffed in SQL through a temporary table: rows on one node and signal merge (the first time,

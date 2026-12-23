@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Share a contact (contact_share.py): ⋯, Share contact… on a person's page opens a dialog to pick one person and the
+// Share a contact (machine/people/contact_share.py): ⋯, Share contact… on a person's page opens a dialog to pick one person and the
 // fields that go. A Personal contact keeps Preview off until "Share it anyway" is ticked. Preview shows the exact card,
 // and Send carries that preview's digest and only the picked fields. Contacts shared with the owner wait at the top of
 // People with Add and Dismiss. Nothing here reaches a real Machine: the server below is a fixture.

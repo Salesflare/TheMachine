@@ -59,6 +59,15 @@ def names_agree(name, known, short=False):
     return set(wanted) <= set(have) or (short and have[0] == wanted[0] and set(have) <= set(wanted))
 
 
+def slack_person(value, spots):
+    """A Slack draft with only a name goes to who wrote the to-do's own Slack message, when that name is theirs alone."""
+    if value.get('user_id') or value.get('to_email') or not isinstance(value.get('to_name'), str) or not value['to_name'].strip():
+        return value
+    found = {s['sender_id'] for s in spots or () if s.get('service') == 'slack' and s.get('account_id') == value.get('account_id')
+             and s.get('sender_id') and not s.get('own') and names_agree(value['to_name'], str(s.get('sender_name') or ''))}
+    return {**value, 'user_id': found.pop()} if len(found) == 1 else value
+
+
 def slack_names_of(user):
     """Every name Slack gives a member: their real and display names (also Slack's normalized forms) and handle."""
     profile = user.get('profile') or {}

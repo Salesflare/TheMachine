@@ -61,7 +61,6 @@ class Shards(unittest.TestCase):
         # The weekly run on GitHub's runners too: in one job it ran into the job's time limit. One plan for every version,
         # each of its shards runs the files the plan gave it: every file once per version.
         workflow = (ROOT / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8')
-        self.assertEqual(re.findall(r'^ +SHARDS: (.*vars.*)$', workflow, re.M), ["${{ vars.CI_SHARDS || '4' }}"])
         self.assertIn('        shard: ${{ fromJSON(needs.plan.outputs.shards) }}\n', workflow)
         self.assertIn('          FILES: ${{ fromJSON(needs.plan.outputs.files)[matrix.shard] }}\n', workflow)
         # macOS and Windows too: as one job, a slow macOS runner got through under a third of the files in 45 minutes
@@ -191,6 +190,115 @@ class Gate(unittest.TestCase):
         self.assertIn('"python":"3.12","node":"24.22.1","openclaw":"2026.11.33"', text)
 
 
+class Reuse(unittest.TestCase):
+    """A merge group tests again unless a pull request's run passed the same tests on the very same content."""
+    TREE, MAIN, NOW = 'a' * 40, 'b' * 40, 1_800_000_000
+    SPLIT = {'1': 'test_a.py test_c.mjs', '2': 'test_b.py'}
+
+    def job(self, name, **other):
+        return {'name': name, 'status': 'completed', 'conclusion': 'success', 'labels': ['self-hosted', 'linux', 'themachine-ci'],
+                'runner_group_name': 'themachine-ci', **other}
+
+    def ago(self, seconds):
+        return ci.dt.datetime.fromtimestamp(self.NOW - seconds, ci.dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+    def setUp(self):
+        self.named_at = self.ago(1790)
+        self.run_ = {'id': 7, 'event': 'pull_request', 'path': '.github/workflows/ci.yml', 'status': 'completed', 'conclusion': 'success',
+                     'repository': {'full_name': ci.REPO}, 'head_repository': {'full_name': ci.REPO}, 'head_branch': 'topic',
+                     'html_url': 'https://example.invalid/7'}
+        self.jobs = [self.job('plan', started_at=self.ago(1800), completed_at=self.ago(1780)), self.job('tests (3.12, 24.22.1, 2026.11.33, shard 1)'), self.job('tests (3.12, 24.22.1, 2026.11.33, shard 2)'),
+                     self.job(ci.REQUIRED), self.job('box', conclusion='skipped', labels=['ubuntu-24.04'], runner_group_name='GitHub Actions')]
+        self.named = ci.content(self.TREE, self.MAIN, self.SPLIT, False)
+        self.expired, self.total = False, None
+
+    def reuse(self, tree=None, main=None, split=None, full=False, box=False, changed=('machine/app.py',)):
+        def api(path):
+            if '/artifacts?name=' in path:
+                asked = path.split('name=')[1].split('&')[0]
+                return {'artifacts': [{'name': self.named, 'expired': self.expired, 'created_at': self.named_at, 'workflow_run': {'id': 7}}] if asked == self.named else []}
+            if '/jobs' in path:
+                return {'total_count': len(self.jobs) if self.total is None else self.total, 'jobs': self.jobs}
+            self.assertTrue(path.endswith('/runs/7'), path)
+            return self.run_
+        return ci.reuse(tree or self.TREE, main or self.MAIN, split or self.SPLIT, full, box, changed, api=api, now=self.NOW)
+
+    def test_the_same_tests_on_the_same_content_count(self):
+        self.assertEqual(self.reuse(), self.run_['html_url'])
+        self.assertEqual(self.reuse(split={'1': 'test_b.py test_a.py', '2': 'test_c.mjs'}), self.run_['html_url'])  # split another way
+        self.named = ci.content(self.TREE, self.MAIN, self.SPLIT, True)
+        self.assertEqual(self.reuse(full=True), self.run_['html_url'])
+        self.assertEqual(self.reuse(split={'1': 'test_z.py'}), self.run_['html_url'])  # every file ran: any selection is in it
+
+    def test_other_content_another_main_or_other_tests_do_not(self):
+        self.assertIsNone(self.reuse(tree='c' * 40))
+        self.assertIsNone(self.reuse(main='c' * 40))
+        self.assertIsNone(self.reuse(full=True))
+        for split in ({'1': 'test_a.py test_b.py'}, {'1': 'test_a.py test_b.py test_c.mjs test_d.py'}):
+            self.assertIsNone(self.reuse(split=split))
+
+    def test_a_run_that_did_not_pass_or_is_not_ours_does_not(self):
+        for change in ({'conclusion': 'failure'}, {'conclusion': 'cancelled'}, {'conclusion': None, 'status': 'in_progress'}, {'event': 'workflow_dispatch'},
+                       {'path': '.github/workflows/other.yml'}, {'head_repository': {'full_name': 'someone/TheMachine'}}, {'head_branch': 'contrib/new'}):
+            with self.subTest(change=change):
+                kept, self.run_ = self.run_, {**self.run_, **change}
+                self.assertIsNone(self.reuse())
+                self.run_ = kept
+        self.expired = True
+        self.assertIsNone(self.reuse())
+
+    def test_every_job_must_have_passed_on_our_runners(self):
+        for at in range(4):
+            for change in ({'conclusion': 'failure'}, {'conclusion': 'skipped'}, {'labels': ['ubuntu-24.04']}, {'runner_group_name': 'GitHub Actions'}, {'name': 'other'}):
+                with self.subTest(job=self.jobs[at]['name'], change=change):
+                    kept, self.jobs[at] = self.jobs[at], {**self.jobs[at], **change}
+                    self.assertIsNone(self.reuse())
+                    self.jobs[at] = kept
+        self.total = 6  # a page of jobs that wasn't read
+        self.assertIsNone(self.reuse())
+
+    def test_a_name_from_another_attempt_or_an_old_run_does_not(self):
+        for named_at in (self.ago(4000), self.ago(1000)):  # run again: the plan job that counts is not the one that named it
+            self.named_at = named_at
+            self.assertIsNone(self.reuse())
+        self.named_at = self.ago(90_000)
+        self.jobs[0].update(started_at=self.ago(90_010), completed_at=self.ago(89_990))
+        self.assertIsNone(self.reuse())
+
+    def test_a_missing_shard_or_box_does_not(self):
+        self.assertIsNone(self.reuse(box=True))
+        self.jobs[4]['conclusion'] = 'success'
+        self.assertEqual(self.reuse(box=True), self.run_['html_url'])
+        del self.jobs[1]  # shard 2 alone
+        self.assertIsNone(self.reuse())
+
+    def test_a_change_to_how_tests_run_is_always_tested(self):
+        # names put together here: the selection takes a whole file name for a use of that file
+        scripts = [f'scripts/{name}.py' for name in ('ci_runs', 'test', 'test_select', 'test_shards', 'test_impact')]
+        for path in ('.github/workflows/ci.yml', '.github/workflows/new.yml', *scripts):
+            self.assertIsNone(self.reuse(changed=('machine/app.py', path)), path)
+
+    def test_the_command_reuses_nothing_when_anything_goes_wrong(self):
+        with tempfile.TemporaryDirectory() as folder:
+            split, changed = Path(folder, 'split'), Path(folder, 'changed')
+            split.write_text(json.dumps(self.SPLIT))
+            changed.write_text('')
+            out = subprocess.run([sys.executable, str(ROOT / 'scripts' / 'ci_runs.py'), 'reuse', 'HEAD', str(split), 'false', 'false', str(changed)],
+                                 capture_output=True, text=True)
+            self.assertEqual((out.returncode, out.stdout.strip()), (0, ''), out.stderr)
+            self.assertIn('no list of changed files', out.stderr)
+        for bad in (('x', self.MAIN, self.SPLIT), (self.TREE, self.MAIN, {})):
+            with self.assertRaises(ValueError):
+                ci.content(*bad, False)
+
+    def test_it_never_counts_for_main_or_a_release(self):
+        self.assertIsNone(ci.SINCE.fullmatch(self.named))
+        self.assertNotIn('pull_request', ci.MAIN_RUN)
+        workflow = Workflow.WORKFLOW
+        self.assertEqual(workflow.count('scripts/ci_runs.py reuse "'), 1)
+        self.assertIn('elif [ "$EVENT" = merge_group ]; then\n            passed=', workflow)
+
+
 class Workflow(unittest.TestCase):
     """Evaluate the workflow expressions that choose concurrency groups, jobs, and runners."""
 
@@ -281,6 +389,20 @@ class Workflow(unittest.TestCase):
             with self.subTest(context=context):
                 self.assertEqual(self.jobs_for(**context), expected)
 
+    def test_our_runners_get_more_shards_than_githubs(self):
+        shards = re.search(r'^ +SHARDS: \$\{\{ (.*vars.*) \}\}$', self.WORKFLOW, re.M)[1]
+        dispatch = lambda own, only='none': {'github.event_name': 'workflow_dispatch', 'inputs.own_runner': own, 'inputs.portable_only': only}
+        for context, expected in (
+                ({'github.event_name': 'pull_request'}, '12'), ({'github.event_name': 'merge_group'}, '12'),
+                ({'github.event_name': 'push'}, '12'), (dispatch(True), '12'),
+                ({'github.event_name': 'schedule', 'github.event.schedule': '23 1 * * *'}, '12'),
+                # GitHub's own runners: every shard is a paid set-up there
+                ({'github.event_name': 'schedule', 'github.event.schedule': '17 5 * * 1'}, '4'),
+                (dispatch(False), '4'), (dispatch(False, 'macos'), '4'), (dispatch(True, 'both'), '4')):
+            with self.subTest(context=context):
+                self.assertEqual(self.evaluate(shards, context), expected)
+        self.assertEqual(self.evaluate(shards, {'github.event_name': 'push', 'vars.CI_SHARDS': '6'}), '6')
+
     def test_only_a_new_run_of_the_same_pull_request_cancels_the_active_run(self):
         group = re.search(r'^  group: (.*)$', self.WORKFLOW, re.M)[1]
         cancel = re.search(r'^  cancel-in-progress: \$\{\{ (.*) \}\}$', self.WORKFLOW, re.M)[1]
@@ -304,8 +426,9 @@ class Workflow(unittest.TestCase):
     def test_the_priority_pool_keeps_prs_off_its_slots_and_falls_back(self):
         plan = self.job('plan')
         expression = ' '.join(re.search(r'\$\{\{ (.*?) \}\}', plan[plan.index('runs-on:'):], re.S)[1].split())
-        for job in ('tests', 'gate', 'impact'):
+        for job in ('tests', 'impact'):
             self.assertIn('runs-on: *linux-runner', self.job(job))
+        closing = ' '.join(re.search(r'runs-on: >-\s+\$\{\{ (.*?) \}\}', self.job('gate'), re.S)[1].split())
         self.assertIn('runs-on: &linux-runner', plan)
         shared, priority = ['self-hosted', 'linux', 'themachine-ci'], ['self-hosted', 'linux', 'themachine-ci-main']
         for event, ref, head, own, schedule, lane in (
@@ -313,7 +436,9 @@ class Workflow(unittest.TestCase):
             ('push', 'refs/tags/release-example', None, False, None, priority),
             ('merge_group', 'refs/heads/gh-readonly-queue/main/pr-42-abc', None, False, None, priority),
             ('workflow_dispatch', 'refs/heads/full-run/abc', None, True, None, priority),
-            ('workflow_dispatch', 'refs/heads/topic', None, True, None, priority),
+            # a trial never takes a reserved slot: one held them while a release's tests waited (2026-12-23)
+            ('workflow_dispatch', 'refs/heads/topic', None, True, None, shared),
+            ('workflow_dispatch', 'refs/heads/my-full-run/abc', None, True, None, shared),
             ('workflow_dispatch', 'refs/heads/topic', None, False, None, 'ubuntu-24.04'),
             ('pull_request', 'refs/pull/42/merge', 'topic', False, None, shared),
             ('pull_request', 'refs/pull/43/merge', 'contrib/new', False, None, 'ubuntu-24.04'),
@@ -331,6 +456,33 @@ class Workflow(unittest.TestCase):
                 self.assertEqual(self.evaluate(expression, context), priority if lane == priority else 'ubuntu-24.04')
                 del context['vars.CI_PR_RUNNER']
                 self.assertEqual(self.evaluate(expression, context), lane)
+                self.assertEqual(self.evaluate(closing, context), lane)
+
+        # a round's pull request, and the closing check of any of ours, take any free slot; a fork's never does, whatever
+        # its branch is called
+        ours, anywhere = 'Salesflare/TheMachine', ['self-hosted', 'linux', 'x64']
+        for repo, head, shards, check in (
+            (ours, 'batch/round-9', anywhere, anywhere),
+            (ours, 'topic', shared, anywhere),
+            (ours, 'my-batch/round-9', shared, anywhere),
+            (ours, 'contrib/batch/round-9', 'ubuntu-24.04', 'ubuntu-24.04'),
+            ('someone/TheMachine', 'batch/round-9', shared, shared),
+            ('Salesflare/TheMachine-fork', 'batch/round-9', shared, shared),
+            ('someone/TheMachine', 'topic', shared, shared),
+            ('someone/TheMachine', 'contrib/new', 'ubuntu-24.04', 'ubuntu-24.04'),
+            (None, 'batch/round-9', shared, shared),  # the fork is gone
+        ):
+            for lanes in ({}, {'vars.CI_PRIORITY_RUNNER': json.dumps(priority)}, {'vars.CI_PRIORITY_RUNNER': json.dumps(anywhere)}):
+                with self.subTest(repo=repo, head=head, lanes=lanes):
+                    context = {'github.event_name': 'pull_request', 'github.head_ref': head, 'inputs.own_runner': None,
+                               'github.event.pull_request.head.repo.full_name': repo, **lanes}
+                    self.assertEqual(self.evaluate(expression, context), shards)
+                    self.assertEqual(self.evaluate(closing, context), check)
+                    context['vars.CI_PR_RUNNER'] = '"ubuntu-24.04"'  # an outage of our servers
+                    self.assertEqual((self.evaluate(expression, context), self.evaluate(closing, context)), ('ubuntu-24.04',) * 2)
+        # nothing else of a pull request names a reserved slot
+        self.assertEqual(len(re.findall(r'"x64"', self.WORKFLOW)), 2)
+        self.assertNotIn('themachine-ci-main', self.WORKFLOW)
 
     def test_group_selection_and_guards_use_the_whole_group_diff(self):
         plan, tests = self.job('plan'), self.job('tests')
@@ -490,6 +642,22 @@ class Room(unittest.TestCase):
         load_now[0] = 99.0
         room.enter()
         self.assertEqual(room.going, 1, 'nothing going: a file starts whatever the load')
+
+    def test_a_slot_with_much_of_its_memory_in_use_starts_no_more_files(self):
+        import threading
+        runner = load('test')
+        used = [3100]
+        room = runner.Room(0, memory=lambda: (used[0], 5120), pause=0.01)
+        room.enter()  # one file always runs
+        started = threading.Event()
+        second = threading.Thread(target=lambda: (room.enter(), started.set()))
+        second.start()
+        self.assertFalse(started.wait(0.1), 'over 60% of the slot: the second file waits')
+        used[0] = 3000
+        self.assertTrue(started.wait(2), 'under it: it starts')
+        second.join()
+        self.assertEqual((room.going, room.held), (2, 0))
+        self.assertGreater(room.held_memory, 0)
 
     def test_no_limit_unless_asked(self):
         runner = load('test')

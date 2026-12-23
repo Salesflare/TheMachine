@@ -1,4 +1,4 @@
-"""graph_joins: which identities a name may join. A shared address (a list, a role inbox, one read under two people's
+"""machine.graph.join_keys: which identities a name may join. A shared address (a list, a role inbox, one read under two people's
 names) is no join key, and a name alone never joins a work contact with a personal chat: that is a "Same person?"
 question, with the owner's Merge and Not the same kept through every rebuild."""
 import datetime as dt
@@ -436,7 +436,7 @@ class KnownToTalk(Joins):
     not for one a same-name join put on a contact's person, nor one a reply-all wrote to."""
 
     def test_an_outsider_joined_to_a_contact_or_in_a_reply_all_is_no_known_address(self):
-        import mail_cleanup
+        from machine.routines import mail_cleanup
         from machine.app.talk import known_addresses
         self.add(mail(5, 'Sam Owner <sam@acme.example>', 'Dana Lee <dana@client.example>', labels=('SENT',), from_me=True, **{'in-reply-to': ''}),
                  mail(4, 'Dana Lee <dana@client.example>', 'sam@acme.example'))

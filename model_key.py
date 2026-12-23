@@ -48,8 +48,17 @@ LOOPBACK = {'127.0.0.1', 'localhost'}
 # What the agent's own entry in openclaw.json may set without changing which model answers, where or how
 AGENT = {'id', 'default', 'name', 'workspace', 'agentDir', 'identity', 'skills', 'tools', 'utilityModel', 'tts'}
 
-_free = threading.BoundedSemaphore(AT_ONCE)
+FREE = threading.BoundedSemaphore(AT_ONCE)  # with the engine's one-shots (machine/engine/kinds/once.py)
 _rests = {}          # provider's address: monotonic time until which it isn't asked directly
+
+
+def resting(base):
+    """Whether this provider said "too many" a moment ago."""
+    return _rests.get(base.rstrip('/'), 0) > time.monotonic()
+
+
+def rest(base, seconds=10):
+    _rests[base.rstrip('/')] = time.monotonic() + min(seconds, REST_MAX)
 
 
 def takes(config, model=None):
@@ -158,14 +167,16 @@ def _open(call, timeout):
     return urllib.request.build_opener(NoRedirect(), *([urllib.request.ProxyHandler({})] if here else [])).open(call, timeout=timeout)
 
 
-def run(config, text, model=None, thinking=None, timeout=120, usage=None, on_text=None, opener=None):
+def run(config, text, model=None, thinking=None, timeout=120, usage=None, on_text=None, opener=None, work=None):
     """One turn's reply text. Raises Down (nothing answered: OpenClaw's path) or help_chat.Unavailable (its answer had
-    begun, or may be on its way: never sent again)."""
+    begun, or may be on its way: never sent again). work: what it is for, one word, said to Included AI only."""
     try:
         url, body, headers = request(config, text, model, thinking)
-        if _rests.get(url, 0) > time.monotonic():
+        if work and str(model or models.openclaw_model(config)).startswith(models.INCLUDED + '/'):
+            headers['x-machine-purpose'] = work
+        if resting(url.removesuffix('/responses')):
             raise Down('resting')
-        if not _free.acquire(blocking=False):
+        if not FREE.acquire(blocking=False):
             raise Down('busy')
     except Down as down:
         LOG.debug('direct key call left to OpenClaw code=%s', down)
@@ -180,7 +191,7 @@ def run(config, text, model=None, thinking=None, timeout=120, usage=None, on_tex
             code, wait = error.code, str((error.headers or {}).get('Retry-After') or '')
             error.close()
             if code == 429:  # its limit: OpenClaw's path says so in its own way, and the next turns don't ask twice
-                _rests[url] = time.monotonic() + min(int(wait) if wait.isdigit() else 10, REST_MAX)
+                rest(url.removesuffix('/responses'), int(wait) if wait.isdigit() else 10)
             raise Down(f'http_{code}') from None
         except TimeoutError:
             raise too_long() from None  # it may be answering: never again
@@ -193,4 +204,4 @@ def run(config, text, model=None, thinking=None, timeout=120, usage=None, on_tex
         LOG.info('direct key call left to OpenClaw code=%s', down)
         raise
     finally:
-        _free.release()
+        FREE.release()

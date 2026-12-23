@@ -11,11 +11,13 @@ import unittest
 from unittest import mock
 
 import assistant
+import i18n
 from machine import claude_signin
 from machine.app import ai_signin
 from machine.app import status as machine_app_status
 
 NOW = time.time()
+OFF = '[Turn these emails off in Settings, Notifications](https://app.example.com/open#settings/resultmail)'
 
 
 def iso(seconds):
@@ -165,7 +167,7 @@ class NeedsYou(unittest.TestCase):
         item = self.item(ends=-60)
         self.assertEqual(item['id'], 'claude-signed-out')
         self.assertEqual(item['text'], 'Claude is signed out, so nothing new gets checked or prepared.')
-        self.assertEqual((item['url'], item['action']), ('https://app.example.com/setup#model', 'Sign in again'))
+        self.assertEqual((item['url'], item['action']), ('https://app.example.com/setup?step=model#model', 'Sign in again'))
         self.assertTrue(item['stay'])  # through a new owner's hello too: nothing works without it
         claude_signin.reset()
         self.assertEqual(self.item(ends=-60, manage='')['action'], 'Run: claude auth login')
@@ -223,14 +225,14 @@ class ToldOnce(unittest.TestCase):
         claude_signin.read(self.app.config, status_run(ends=-60))
         self.assertEqual(self.step(), ['push', 'telegram', 'email'])
         payload = self.pushes[0][0][3]
-        self.assertEqual((payload['title'], payload['url']), ('Claude is signed out', 'https://app.example.com/setup#model'))
+        self.assertEqual((payload['title'], payload['url']), ('Claude is signed out', 'https://app.example.com/setup?step=model#model'))
         body = 'Nothing new gets checked or prepared until you sign in again.'
         self.assertEqual((payload['body'], payload['_body']), (body, body))
         self.assertEqual(self.pushes[0][1]['kind'], 'result')
-        self.assertEqual(self.telegrams[0]['buttons'], [[{'text': 'Sign in again', 'url': 'https://app.example.com/setup#model'}]])
+        self.assertEqual(self.telegrams[0]['buttons'], [[{'text': 'Sign in again', 'url': 'https://app.example.com/setup?step=model#model'}]])
         (url, token, subject, text), kw = self.mails[0]
         self.assertEqual((url, token, subject), ('https://cp.example/api/fleet', 'token', 'Claude is signed out'))
-        self.assertEqual(text.split('\n\n'), ['Claude is signed out', body, 'Sign in again: https://app.example.com/setup#model'])
+        self.assertEqual(text.split('\n\n'), ['Claude is signed out', body, 'Sign in again: https://app.example.com/setup?step=model#model', OFF])
         self.assertRegex(kw['delivery'], r'^[0-9a-f]{32}$')  # the control plane sends it once, whatever happens to its answer
         self.assertEqual(self.step(), [])
         self.assertEqual((len(self.pushes), len(self.telegrams), len(self.mails)), (1, 1, 1))
@@ -243,7 +245,7 @@ class ToldOnce(unittest.TestCase):
         self.assertEqual(subject, 'Your Claude sign-in ends tomorrow.')
         self.assertEqual(text.split('\n\n'), ['Your Claude sign-in ends tomorrow.',
                                              'Background work will pause when your sign-in ends.',
-                                             'Sign in again: https://app.example.com/setup#model'])
+                                             'Sign in again: https://app.example.com/setup?step=model#model', OFF])
         self.assertEqual(self.step(), [])
         claude_signin.reset()
         with mock.patch.object(claude_signin.time, 'time', return_value=NOW + noon + 30 * 3600 + 60):  # the same sign-in, past its end
@@ -255,6 +257,121 @@ class ToldOnce(unittest.TestCase):
         claude_signin.read(self.app.config, status_run(ends=noon + 2 * 86400 + 12 * 3600))  # signed in again, and that one ends too
         self.assertEqual(self.step(), ['email'])
         self.assertEqual(self.mails[-1][0][2], 'Your Claude sign-in ends in 2 days.')
+        self.assertNotEqual(self.mails[-1][1]['delivery'], self.mails[0][1]['delivery'])
+
+    def lapsed(self, waiting=435, days=3):
+        """Told that Claude is signed out on a Tuesday noon; returns the noon `days` later."""
+        self.app.review_waiting.return_value = (waiting, '[]')
+        self.app.config['review_worker'] = {'enabled': True}
+        self.tuesday = self.noon - dt.timedelta(days=(self.noon.weekday() - 1) % 7)
+        run = mock.patch.object(claude_signin.subprocess, 'run', status_run(ends=-60))
+        run.start()
+        self.addCleanup(run.stop)
+        real = claude_signin.read  # the sign-in read for real right before it goes, from the same Claude Code
+        read = mock.patch.object(claude_signin, 'read', side_effect=lambda config, wait=True: real(config, status_run(self.logged_in, self.ends)))
+        self.logged_in, self.ends = True, -60
+        read.start()
+        self.addCleanup(read.stop)
+        self.assertEqual(self.step(self.tuesday), ['push', 'telegram', 'email'])
+        self.mails.clear(), self.pushes.clear(), self.telegrams.clear()
+        return self.tuesday + dt.timedelta(days=days)
+
+    def test_still_signed_out_three_days_later_is_one_more_email_and_never_a_second(self):
+        due = self.lapsed()
+        self.assertEqual(self.step(due - dt.timedelta(minutes=1)), [])
+        self.assertEqual(self.step(due.replace(hour=3) + dt.timedelta(days=1)), [])  # the first notice's hours
+        self.assertEqual(self.step(due), ['email'])
+        (_, _, subject, text), kw = self.mails[0]
+        self.assertEqual(subject, 'Claude is still signed out')
+        self.assertEqual(text.split('\n\n'), ['Claude is still signed out', '435 messages are waiting to be checked.',
+                                             'Sign in again: https://app.example.com/setup?step=model#model', OFF])
+        self.assertRegex(kw['delivery'], r'^signin-reminder-[0-9a-f]{32}$')  # one without the reminder's checks refuses this id
+        for days in (0, 1, 14, 60):
+            claude_signin.reset()  # as after a restart
+            self.assertEqual(self.step(due + dt.timedelta(days=days)), [])
+        self.assertEqual((len(self.mails), self.pushes, self.telegrams), (1, [], []))
+
+    def test_one_message_reads_as_one_and_none_leaves_the_line_out(self):
+        self.assertEqual(self.step(self.lapsed(waiting=1)), ['email'])
+        self.assertIn('\n\n1 message is waiting to be checked.\n\n', self.mails[0][0][3])
+
+    def test_a_large_number_reads_as_the_owners_language_writes_it(self):
+        due = self.lapsed(waiting=3884)
+        with mock.patch.object(i18n.locale_prefs, 'language', return_value='en'):
+            self.assertEqual(self.step(due), ['email'])
+        self.assertIn('\n\n3,884 messages are waiting to be checked.\n\n', self.mails[0][0][3])
+        for lang, small, large in (('nl', '3.884', '53.884'), ('de', '3.884', '53.884'), ('fr', '3\u202f884', '53\u202f884'), ('ru', '3\u00a0884', '53\u00a0884'),
+                                   ('es', '3884', '53.884'), ('it', '3884', '53.884'), ('pt-BR', '3.884', '53.884'), ('ja', '3,884', '53,884')):
+            with mock.patch.object(i18n.locale_prefs, 'language', return_value=lang):
+                self.assertEqual((str(i18n.Number(3884)), str(i18n.Number(53884)), str(i18n.Number(435))), (small, large, '435'), lang)
+
+    def test_nothing_waiting_leaves_the_line_out(self):
+        self.assertEqual(self.step(self.lapsed(waiting=0)), ['email'])
+        self.assertEqual(self.mails[0][0][3], 'Claude is still signed out\n\nSign in again: https://app.example.com/setup?step=model#model\n\n' + OFF)
+
+    def test_no_reminder_once_signed_in_again_on_another_ai_or_with_these_emails_off(self):
+        due = self.lapsed()
+        with mock.patch.object(ai_signin, 'lapse', side_effect=[ai_signin.lapse(claude_signin.read({}))] + [None] * 9):
+            self.assertEqual(self.step(due), [])  # signed in between the notice's reading and the one right before it goes
+        self.app.notify_on.side_effect = lambda kind, channel: channel != 'email'
+        self.assertEqual(self.step(due), [])
+        self.app.notify_on.side_effect = None
+        path = Path(self.app.config['openclaw_config'])
+        claude = path.read_text()
+        path.write_text(json.dumps({'agents': {'defaults': {'model': 'mistral/mistral-large'}}}))
+        self.assertEqual(self.step(due), [])
+        path.write_text(claude)
+        self.ends = 30 * 86400
+        claude_signin.reset()
+        self.assertEqual(self.step(due), [])
+        self.assertEqual(self.mails, [])
+
+    def test_a_late_one_waits_for_a_working_day(self):
+        self.lapsed()
+        saturday = self.tuesday + dt.timedelta(days=25)
+        self.assertEqual([self.step(saturday), self.step(saturday + dt.timedelta(days=1))], [[], []])
+        self.assertEqual(self.step(saturday + dt.timedelta(days=2)), ['email'])
+        self.assertEqual(self.step(saturday + dt.timedelta(days=3)), [])
+
+    def test_a_reminder_the_mailer_did_not_take_is_tried_once_a_day_under_the_same_id(self):
+        due, tries = self.lapsed(), []
+        def refuse(*a, **k):
+            tries.append(k['delivery'])
+            return False
+        for days in (0, 0, 3):  # Friday, and Monday
+            self.assertEqual(ai_signin.step(self.app, due + dt.timedelta(days=days), mail=refuse), [])
+        self.assertEqual(len(tries), 2)
+        self.assertEqual(self.step(due + dt.timedelta(days=4)), ['email'])
+        self.assertEqual({*tries, self.mails[0][1]['delivery']}, {tries[0]})  # so the control plane never sends it twice
+
+    def test_never_the_first_notice_and_the_reminder_on_one_day(self):
+        due = self.lapsed()
+        path = Path(self.app.config['openclaw_config'])
+        claude, chatgpt = path.read_text(), json.dumps({'agents': {'defaults': {'model': 'openai-codex/gpt-6-astra'}}})
+        out = mock.patch.object(ai_signin, 'oauth_lapse', return_value=('chatgpt', 'e1'))
+        out.start()
+        self.addCleanup(out.stop)
+        path.write_text(chatgpt)
+        self.assertEqual(self.step(due), ['push', 'telegram', 'email'])  # the first notice about another AI
+        path.write_text(claude)
+        self.assertEqual(self.step(due + dt.timedelta(hours=1)), [])
+        self.assertEqual(self.step(due + dt.timedelta(days=3)), ['email'])  # Monday: the reminder
+        self.ends = -30  # signed in again, and that one ended too, the same day
+        claude_signin.reset()
+        self.assertEqual(self.step(due + dt.timedelta(days=3, hours=1)), [])
+        self.assertEqual(self.step(due + dt.timedelta(days=4)), ['push', 'telegram', 'email'])
+        self.assertEqual([m[0][2] for m in self.mails], ['ChatGPT is signed out', 'Claude is still signed out', 'Claude is signed out'])
+
+    def test_the_next_sign_in_that_ends_starts_over(self):
+        due = self.lapsed()
+        self.assertEqual(self.step(due), ['email'])
+        self.ends = -30
+        claude_signin.reset()
+        later = due + dt.timedelta(days=14)
+        self.assertEqual(self.step(later), ['push', 'telegram', 'email'])
+        self.assertEqual(self.step(later + dt.timedelta(days=2)), [])
+        self.assertEqual(self.step(later + dt.timedelta(days=3)), ['email'])
+        self.assertEqual(self.mails[-1][0][2], 'Claude is still signed out')
         self.assertNotEqual(self.mails[-1][1]['delivery'], self.mails[0][1]['delivery'])
 
     def test_email_follows_the_owners_choice_and_needs_a_way_to_mail(self):
@@ -270,7 +387,7 @@ class ToldOnce(unittest.TestCase):
         self.app.config.update(manage_url='', dashboard_host='machine.example.com')
         claude_signin.read(self.app.config, status_run(ends=-60))
         self.step()
-        self.assertTrue(self.mails[0][0][3].endswith('\n\nSign in again: https://machine.example.com/'))
+        self.assertTrue(self.mails[0][0][3].endswith('\n\nSign in again: https://machine.example.com/\n\n' + OFF.replace('app.example.com/open', 'machine.example.com/')))
 
     def test_nothing_while_signed_in_and_a_lapse_waits_for_work_hours(self):
         claude_signin.read(self.app.config, status_run())

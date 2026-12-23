@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import search_ask
 import test_embeddings as te
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 import sys
 import timeutil
@@ -186,7 +186,7 @@ class Passages(unittest.TestCase):
         # Like the first vector, they are an index of this Machine's own messages: nothing that shares, publishes or
         # sends reads either table, and an export leaves both out the same way
         root = Path(__file__).resolve().parent.parent
-        for name in ('machine/shared_graph/core.py', 'machine/shared_graph/app.py', 'machine/shared_graph/kept.py', 'machine/fleet/core.py', 'graph_publish.py', 'machine/fleet/network.py', 'contact_share.py', 'portable.py'):
+        for name in ('machine/shared_graph/core.py', 'machine/shared_graph/app.py', 'machine/shared_graph/kept.py', 'machine/fleet/core.py', 'machine/graph/publish.py', 'machine/fleet/network.py', 'machine/people/contact_share.py', 'portable.py'):
             source = root.joinpath(name).read_text()
             self.assertNotIn('event_passages', source, name); self.assertNotIn('event_vectors', source, name)
         from machine.export import coverage, inventory

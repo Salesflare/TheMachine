@@ -21,6 +21,7 @@ decide, so it is a to-do in For you, not a box of its own in the Fleet tab:
 State lives in fleet_meta (META): {fleet: {line key: {'card', 'sig', 'item', 'merged', 'closed', 'asked', 'at'}}}."""
 from __future__ import annotations
 
+import copy
 import datetime as dt
 import hashlib
 import json
@@ -28,8 +29,9 @@ import logging
 import sqlite3
 import statistics
 
+from machine.fleet import company_mail
 from machine.fleet.brief import brief_items
-import graph
+from machine.graph import core as graph
 from i18n import t
 from machine.shared_graph import kept as shared_graph_kept
 import todo_org
@@ -272,10 +274,7 @@ class BriefTodos:
         if not accounts or not domain:
             return 0
         since = (timeutil.clock() - dt.timedelta(days=365)).isoformat(timespec='seconds')
-        rows = db.execute(f"SELECT DISTINCT substr(occurred_at,1,10) FROM events WHERE kind='gmail.message' AND deleted=0 AND account_id IN ({','.join('?' * len(accounts))}) "
-                          "AND occurred_at>? AND (instr(lower(json_extract(metadata,'$.from')),?)>0 OR instr(lower(json_extract(metadata,'$.to')),?)>0) ORDER BY 1",
-                          (*accounts, since, '@' + domain.lower(), '@' + domain.lower())).fetchall()  # from and to: plain keys
-        days = [dt.date.fromisoformat(r[0]) for r in rows]
+        days = [dt.date.fromisoformat(d) for d in company_mail.days(db, accounts, domain.lower(), since)]
         gaps = [(b - a).days for a, b in zip(days, days[1:])]
         return int(statistics.median(gaps)) if len(gaps) >= 3 else 0
 
@@ -337,9 +336,7 @@ class BriefTodos:
                         names.setdefault(str(i)[6:].lower(), name)  # a bare address (a CRM copy) shows as the person
             ids = [r[0] for r in db.execute("SELECT g.event_id FROM graph_events g JOIN graph_links l ON l.a=g.node_id WHERE l.b=? AND l.kind='member' "
                                             "GROUP BY g.event_id ORDER BY MAX(g.at) DESC LIMIT 60", (org,))]
-        ids += [r[0] for r in db.execute(f"SELECT id FROM events WHERE kind='gmail.message' AND deleted=0 AND account_id IN ({marks}) "
-                                         "AND (instr(lower(json_extract(metadata,'$.from')),?)>0 OR instr(lower(json_extract(metadata,'$.to')),?)>0) "
-                                         "ORDER BY occurred_at DESC LIMIT 30", (*accounts, '@' + domain, '@' + domain))]
+        ids += company_mail.newest(db, accounts, domain, 30)
         if not ids:
             return []
         try:
@@ -444,29 +441,55 @@ class BriefTodos:
             self._brief_todos_save({**found, fleet: mine})
 
     # -- what the to-do shows
-    def annotate_brief(self, db, suggestions):
+    def annotate_brief(self, db, suggestions, kept=False):
         """`fleet_brief` on each open to-do a brief line is on: its lines (title, why, Ask's question, the company and
-        the team's people linked to their pages, Details), whether the to-do is the brief's own, and an Ask's answers."""
+        the team's people linked to their pages, Details), whether the to-do is the brief's own, and an Ask's answers.
+        kept: the to-do list's status, which nobody may wait for: a line it showed before keeps its Details here, and
+        brief_shown_again works them out behind the answer. A new line, or one in other words, is worked out at once.
+        kept='more': a few to-dos made again (StatusApp.status_patched), beside the ones already shown."""
         by_card = {}
         for ref, lines in self._brief_todos().items():
             for key, e in lines.items():
                 if not e.get('closed'):
                     by_card.setdefault(e['card'], []).append((ref, key, e))
         shown = [s for s in suggestions if by_card.get(str(s.get('id'))) and s.get('status') in OPEN]
+        before, now_shown = self.__dict__.get('_brief_shown', {}) if kept else {}, {}
+        for s in shown:
+            entries = by_card[str(s['id'])]
+            asked = next((e['asked'] for _, _, e in entries if e.get('asked')), None)
+            pairs = [(ref, e['item']) for ref, _, e in entries]
+            key = (str(s['id']), json.dumps(pairs, sort_keys=True, default=str))
+            items = before[key][1] if key in before else self._brief_items(db, pairs)
+            now_shown[key] = (pairs, items)
+            s['fleet_brief'] = {'own': not all(e.get('merged') for _, _, e in entries), 'items': copy.deepcopy(items),
+                                **({'asked': self._brief_asked(db, asked)} if asked else {})}
+        if kept:
+            self._brief_shown = {**before, **now_shown} if kept == 'more' else now_shown
+
+    def brief_shown_again(self):
+        """The lines the status shows, worked out again off its path (StatusApp.brief_later): they read the Team Graph and
+        the mail with each company, which on a big team took most of every status build. brief_shown_at moves when one
+        reads otherwise now, so the page's next poll has it."""
+        shown = self.__dict__.get('_brief_shown', {})
         if not shown:
             return
+        with self.connect() as db:
+            again = {key: (pairs, self._brief_items(db, pairs)) for key, (pairs, _) in shown.items()}
+        if again != shown and self._brief_shown is shown:  # else a build since has other lines: its own look follows
+            self._brief_shown = again
+            self.brief_shown_at += 1
+
+    brief_shown_at = 0  # part of what keeps a built status (StatusApp.status_inputs)
+
+    def _brief_items(self, db, pairs):
+        """The lines [(fleet, item)] as a to-do shows them."""
         try:
             marks = shared_graph_kept.fleet_marks(db, self.fleets())
         except Exception as error:  # noqa: BLE001 - no Graph yet: names without links
             LOG.info('fleet brief marks error=%s', type(error).__name__)
             marks = {}
         nodes = {(x['fleet'], x['member_id']): node for node, m in marks.items() for x in m.get('in') or []}
-        for s in shown:
-            entries = by_card[str(s['id'])]
-            asked = next((e['asked'] for _, _, e in entries if e.get('asked')), None)
-            s['fleet_brief'] = {'own': not all(e.get('merged') for _, _, e in entries),
-                                'items': [self._brief_line_view(db, ref, e['item'], nodes) for ref, _, e in entries],
-                                **({'asked': self._brief_asked(db, asked)} if asked else {})}
+        return [self._brief_line_view(db, ref, item, nodes) for ref, item in pairs]
 
     def _brief_people(self, ref, team, nodes):
         from machine.fleet import core as fleet_module
@@ -510,9 +533,9 @@ class BriefTodos:
         if not hashes:
             return ''
         try:
-            for entry in self.team_graph(db):
-                if entry['kind'] == 'org' and any(hashes & set(s['record']['d'] if isinstance(s['record'].get('d'), list) else [s['record'].get('d')])
-                                                  for s in entry['sources']):
+            for entry in self.team_graph(db, ('org',)):
+                if any(hashes & set(s['record']['d'] if isinstance(s['record'].get('d'), list) else [s['record'].get('d')])
+                       for s in entry['sources']):
                     return entry['local'] or entry['key']
         except Exception as error:  # noqa: BLE001 - no Team Graph yet
             LOG.info('fleet brief team org error=%s', type(error).__name__)

@@ -10,12 +10,12 @@ import unittest
 import change_log
 from machine.people import crm_fields
 import enrichment
-import graph
+from machine.graph import core as graph
 import learning_loop
 import machine.main as machine_main
 from machine.store import facts, outcomes
 from machine.store.review import REVIEW_SESSION_PREFIX
-import person_summary
+from machine.people import person_summary
 import run_record
 import run_stamp
 import timeutil

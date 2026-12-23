@@ -29,7 +29,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 
-import own_addresses
+from machine import own_addresses
 from machine.routines import offers as routine_offers
 from machine.routines import core as routines
 from machine import services

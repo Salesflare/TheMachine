@@ -335,11 +335,14 @@ def reword(db, sealer=None, statements=REWORD):
     """The index's words made anew from the passages' text (message protection turned on or off): hashed with the key,
     or plain. statements: another index of the same shape, its owner's own REWORD (result_search.py's)."""
     read, write, rebuild = statements
-    for row in db.execute(read).fetchall():  # opened by the connection's rows (attach)
-        head, text = row[1], row[2]
-        if type(head) is bytes or type(text) is bytes:
-            raise message_seal.SealError(message_seal.STAYED_SEALED)
-        db.execute(write, (index_words(head, sealer), index_words(text, sealer), row[0]))
+    last = 0
+    while rows := db.execute(f'{read} WHERE id>? ORDER BY id LIMIT 500', (last,)).fetchall():  # a part at a time: all of it is every document's text
+        for row in rows:  # opened by the connection's rows (attach)
+            head, text = row[1], row[2]
+            if type(head) is bytes or type(text) is bytes:
+                raise message_seal.SealError(message_seal.STAYED_SEALED)
+            db.execute(write, (index_words(head, sealer), index_words(text, sealer), row[0]))
+        last = rows[-1][0]
     db.execute(rebuild)
 
 

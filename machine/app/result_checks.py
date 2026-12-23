@@ -14,7 +14,7 @@ from machine.config import LOG
 from machine.prompts.result_check import result_check_prompt
 from machine.store import result_checks
 from machine.store.review import own_message
-from own_addresses import mail_primaries
+from machine.own_addresses import mail_primaries
 from models import background_model, openclaw_model
 from timeutil import now
 
@@ -57,7 +57,7 @@ class ResultChecksApp:
             if not openclaw_model(self.config):
                 raise help_chat.Unavailable
             swap = background_model(self.config)
-            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=SECONDS)
+            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=SECONDS, purpose='result_check')
         answer = None
         try:
             answer = model_reply.ask(turn, result_check_prompt(job), model_reply.read)

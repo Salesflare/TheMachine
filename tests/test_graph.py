@@ -13,8 +13,8 @@ from pinned import pinned  # noqa: E402
 import assistant_on_use
 import enrichment
 from machine.fleet import core as fleet
-import graph
-import graph_board_reviews  # noqa: E402
+from machine.graph import core as graph
+from machine.graph import board_reviews as graph_board_reviews  # noqa: E402
 import machine.actions as machine_actions
 import machine.app.recap as machine_app_recap
 import machine.app.sync as machine_app_sync
@@ -26,7 +26,7 @@ import machine.store.graph_promises as machine_store_graph_promises
 import machine.store.profile as machine_store_profile
 import machine.store.promises as machine_store_promises
 import machine.web.handler as machine_web_handler
-import person_summary
+from machine.people import person_summary
 import timeutil
 
 __getattr__ = assistant_on_use.handed_out('a', 'graph_assistant')  # `a` for the tests that still read it from here
@@ -78,7 +78,7 @@ class Graph(unittest.TestCase):
     def build(self):
         with self.store.connect() as db:
             db.isolation_level = None
-            return graph.build(db, {**CONFIG, 'embeddings': {'model': 'test', 'dims': getattr(self, 'vector_dims', 4)}}, NOW.isoformat())
+            return graph.build(db, {**CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': getattr(self, 'vector_dims', 4)}}, NOW.isoformat())
 
     def node(self, node_id):
         with self.store.connect() as db:
@@ -375,9 +375,7 @@ class Graph(unittest.TestCase):
                  mail(1, 'Zed <zed@else.com>', 'sam@acme.com'))
         first, _, other = self.thread_ids()
         claim = self.store.begin_analysis(['work'], 10)
-        with self.assertRaises(ValueError):
-            self.store.finish_analysis(claim['analysis_id'], 'x', projects={'Acme deal': [999999]})
-        self.store.finish_analysis(claim['analysis_id'], 'Reviewed', projects={'Acme deal': [first]})
+        self.store.finish_analysis(claim['analysis_id'], 'Reviewed', projects={'Acme deal': [first, 999999]})  # an unknown message is left out
         self.build()
         with self.store.connect() as db:
             project = db.execute("SELECT * FROM graph_nodes WHERE kind='project'").fetchone()
@@ -1364,7 +1362,7 @@ class Boards(unittest.TestCase):
             self.assertTrue(db.execute('SELECT 1 FROM graph_nodes WHERE id=?', (node,)).fetchone())
 
     def test_the_board_view_reads_its_projects_in_a_few_queries_however_many_there_are(self):
-        """graph_boards.py: to-dos, messages, owners and moves come in one query each for all projects; what is left per
+        """machine/graph/boards.py: to-dos, messages, owners and moves come in one query each for all projects; what is left per
         project is a handful of small lookups, not one query per to-do or message (a Graph tab open with 600 projects)."""
         asked, answered, mine = self.mails()
 

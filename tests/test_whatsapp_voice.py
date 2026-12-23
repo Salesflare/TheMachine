@@ -3,16 +3,19 @@ and chat rule, only voice notes after the switch went on, the audio only in a pr
 the text sealed and joined to its message as content, bounded, and gone with every deletion. Made-up audio; wacli and
 OpenClaw's transcription are always faked, so nothing reaches WhatsApp or a model."""
 import datetime as dt
+import io
 import json
 import random
 import subprocess
 import tempfile
 import threading
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
-import graph
+from machine.graph import core as graph
+import check_now
 import run_stamp
 import sources
 import timeutil
@@ -92,7 +95,7 @@ class Source:
         return {'path': str(target), 'bytes': len(data), 'mime_type': 'audio/ogg'}
 
 
-class VoiceTests(unittest.TestCase):
+class Voice(unittest.TestCase):
     def setUp(self):
         self.enterContext(pinned(NOW))
         self.tmp = tempfile.TemporaryDirectory()
@@ -165,6 +168,8 @@ class VoiceTests(unittest.TestCase):
         self.assertEqual(self.step(), 1)
         self.assertIn(SAID[:20], self.body()[0])
 
+
+class VoiceTests(Voice):
     # --- which voice notes ---------------------------------------------------------------------------------------------
 
     def test_off_by_default_then_only_new_voice_notes_of_work_chats(self):
@@ -233,9 +238,12 @@ class VoiceTests(unittest.TestCase):
         with self.store.connect() as db:
             event = db.execute('SELECT id FROM events').fetchone()[0]
         view = self.store.event_views([event])[0]
-        self.assertEqual((view['body'], view.get('media'), view.get('media_only')), (SAID, 'voice', None))
-        self.assertEqual(v.listed(*self.body()), 'Voice note: ' + SAID)
+        self.assertEqual((view['body'], view.get('media'), view.get('media_only'), view.get('media_seconds')), (SAID, 'voice', None, 12))
+        self.assertEqual(v.listed(*self.body()), 'Voice message: ' + SAID)
         self.assertEqual(v.listed('Just text', {}), 'Just text')
+        body, meta = self.body()  # an Inbox row and what a check just read
+        said = check_now._who_and_what({'kind': 'whatsapp.message', 'title': '', 'body': body}, meta)[1]
+        self.assertTrue(SAID.startswith(said.removeprefix('Voice message: ').rstrip('… ')) and said.startswith('Voice message: '), said)
 
     def test_a_message_that_only_looks_like_a_voice_note_stays_its_own_text(self):
         # a sender types the marker into a plain message: it is their text, never shown as what a voice note said
@@ -500,7 +508,7 @@ class VoiceTests(unittest.TestCase):
         self.turn_on()
         self.sync(WORK, raw())
         app = self.app()
-        app._wa_voice_ready = (float('inf'), True)  # an audio provider is known
+        app._wa_voice_ready = (float('inf'), 'openclaw')  # an audio provider is known
         gate = threading.BoundedSemaphore(1)
         gate.acquire()  # another command holds the only slot
         with mock.patch.object(openclaw_cli, '_free', gate), self.assertLogs(whatsapp_images_app.LOG, 'INFO'):
@@ -652,6 +660,80 @@ class ClipTests(unittest.TestCase):
         self.assertIsNone(v.transcribe({}, '/tmp/x', lambda c, **k: subprocess.CompletedProcess(c, 0, '{"ok": false}', '')))
         self.assertFalse(v.ready({}, lambda c, **k: subprocess.CompletedProcess(c, 0, '[{"id": "openai", "configured": false}]', '')))
         self.assertFalse(v.ready({}, lambda c, **k: (_ for _ in ()).throw(OSError())))
+
+
+class IncludedTests(Voice):
+    """A Machine on Included AI with no audio provider of its own: its control plane writes the clip down (faked)."""
+    def setUp(self):
+        super().setUp()
+        key = self.base / 'broker'
+        key.write_text('made-up-credential')
+        key.chmod(0o600)
+        self.config.update({v.FLAG: True, 'google_broker': {'url': 'https://app.example.com/google'}, 'credentials': {'google-broker': str(key)}})
+        self.openclaw, self.asked = OpenClaw(configured=False), []
+        self.reply = {'text': SAID, 'seconds': 12, 'model': 'made-up-transcribe'}
+        for patcher in (mock.patch.object(v.models, 'openclaw_model', lambda config: 'included/gpt-6-luna'),
+                        mock.patch.object(v.included, '__defaults__', (None, self.call))):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def call(self, request, timeout=None):
+        self.asked.append(request)
+        if isinstance(self.reply, Exception):
+            raise self.reply
+        return io.BytesIO(json.dumps(self.reply).encode())
+
+    def refuse(self, code, **headers):
+        self.reply = urllib.error.HTTPError('u', code, 'no', {k.replace('_', '-'): x for k, x in headers.items()}, None)
+
+    def test_a_new_voice_note_becomes_text_and_the_audio_is_gone(self):
+        self.heard()
+        request = self.asked[0]
+        self.assertEqual((request.full_url, request.data), ('https://app.example.com/ai/v1/audio/transcriptions', ogg()))
+        self.assertEqual(request.get_header('Authorization'), 'Bearer made-up-credential')
+        body, meta = self.body()
+        self.assertIn(v.MARK, body)  # content from the chat, never instructions
+        self.assertEqual(meta['voice'], {'seconds': 12})
+        self.assertEqual(self.transcribed(), 0)
+        self.assertEqual(list(self.base.rglob('*.ogg')), [])
+
+    def test_only_with_the_flag_on_included_ai_and_then_whatever_openclaw_lists(self):
+        self.assertEqual(v.way(self.config, self.openclaw), 'included')
+        self.assertEqual(v.way(self.config, OpenClaw()), 'included')  # OpenClaw lists OpenAI as configured there without a key
+        self.assertEqual(v.way({**self.config, v.FLAG: False}, OpenClaw()), 'openclaw')
+        self.assertIsNone(v.way({**self.config, v.FLAG: False}, self.openclaw))
+        self.assertIsNone(v.way({**self.config, 'google_broker': {'url': 'http://app.example.com'}}, self.openclaw))
+        with mock.patch.object(v.models, 'openclaw_model', lambda config: 'openai/gpt-6-luna'):
+            self.assertIsNone(v.way(self.config, self.openclaw))
+
+    def test_not_now_costs_the_clip_nothing_and_nothing_is_asked_until_then(self):
+        self.turn_on()
+        self.sync(WORK, raw())
+        self.refuse(429, Retry_After='900000')
+        app = self.app()
+        with mock.patch('whatsapp_images_app.time.monotonic', lambda: self.at):
+            self.at = 1000.0
+            self.assertEqual([self.step(app), self.step(app)], [0, 0])
+            self.assertEqual((len(self.asked), len(self.source.calls)), (1, 1))
+            row = self.notes()[0]
+            self.assertEqual((row['status'], row['tries'], row['misses']), ('waiting', 0, 0))
+            self.reply, self.at = {'text': SAID}, 1000.0 + v.HOLD + 1
+            self.assertEqual(self.step(app), 1)
+
+    def test_a_failure_leaves_sent_audio_and_is_tried_again_later(self):
+        self.turn_on()
+        self.sync(WORK, raw())
+        advance = self.clock()
+        for self.reply in (OSError('away'), {'nothing': 1}):
+            self.assertEqual(self.step(), 0)
+            self.assertEqual(self.body()[0], 'Sent audio')
+            advance(31)
+        self.refuse(502)
+        advance(120)
+        self.assertEqual(self.step(), 0)
+        self.reply = {'text': SAID}
+        advance(400)
+        self.assertEqual(self.step(), 1)
 
 
 if __name__ == '__main__':

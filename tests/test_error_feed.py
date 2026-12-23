@@ -399,6 +399,9 @@ class Sources(Base):
         self.assertEqual(counts(), [('sync:signal', 'signal_outdated', 1), ('sync:signal', 'signal_unlinked', 2)])
         with store.connect() as db:  # the connection's card still says so at every round
             self.assertEqual(db.execute("SELECT error,failures FROM checkpoints WHERE account_id='signal'").fetchone()[0], 'signal_unlinked')
+        for _ in range(3):  # an own connector whose code doesn't load: once too
+            store.failed('notes', sources.SourceError('connector_code'), 'own:my_notes')
+        self.assertIn(('sync:own:my_notes', 'connector_code', 1), counts())
         for _ in range(3):  # anything else is still counted at every failure
             store.failed('work-slack', sources.SourceError('slack_http', 401), 'slack')
         self.assertIn(('sync:slack', 'slack_http: HTTP unauthorized', 3), counts())

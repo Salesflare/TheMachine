@@ -112,7 +112,7 @@ def for_person(db, row, code=None):
 
 def get(db, node_id, code=None):
     """The birthday a person's page shows ({value, month, day, year, source, at}), or None. For importers and readers."""
-    import graph
+    from machine.graph import core as graph
     row = graph.resolve(db, str(node_id or ''))
     return for_person(db, row, code) if row and row['kind'] == 'person' else None
 
@@ -123,7 +123,7 @@ def offer(db, node_id, value, source, now):
     owner's word (set or removed on the page) always stays, and a source never overrides a higher one. Returns whether
     it changed anything."""
     import enrichment
-    import graph
+    from machine.graph import core as graph
     row = graph.resolve(db, str(node_id or ''))
     if not row or row['kind'] != 'person' or not parts(value) or not source or source == SOURCE:
         return False
@@ -138,7 +138,7 @@ def _put(db, identifier, value, now):
 def set_birthday(db, node_id, args, now, code=None):
     """The owner sets or corrects a person's birthday ({month, day, year}), or removes it ({remove: true}). Kept on the
     person's own node id, as the owner's (source owner): it wins over every source from now on."""
-    import crm
+    from machine.people import crm
     row = crm.node_row(db, node_id)
     if row['kind'] != 'person':
         raise OwnerError('A birthday is for a person')

@@ -5,6 +5,9 @@ import sys
 from pathlib import Path
 
 LAYER = 0
+# Node gives new objects up to 48 MB in every thread, and an `openclaw` command starts several. At 2 MB a piece the same
+# command peaked at 370 MB instead of 522 (models status, 2026.11.33), as fast and for the same CPU time.
+SMALL_YOUNG = '--max-semi-space-size=2'
 
 
 def raise_score():
@@ -16,6 +19,7 @@ def raise_score():
 
 def main(args):
     raise_score()
+    os.environ['NODE_OPTIONS'] = ' '.join(filter(None, (os.environ.get('NODE_OPTIONS'), SMALL_YOUNG)))
     try:
         os.execvp(args[0], args)
     except OSError as error:

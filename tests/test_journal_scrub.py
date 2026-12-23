@@ -184,6 +184,20 @@ class Scrubber(unittest.TestCase):
                 self.assertEqual(js.text(value), value)
                 self.assertEqual(js.scrub({'text': value, 'n': 3}), {'text': value, 'n': 3})
 
+    def test_our_own_dedupe_key_stays_and_every_other_key_goes(self):
+        """`dedupe_key` says what a to-do is about ("thread:18c2f0a9b7"); blanked, a session's start is not the text that
+        was sent, and the model's prompt cache misses from there on. Only that exact name, only in a JSON-shaped text."""
+        for value in ('{"dedupe_key":"eval:d01"}', '{\\"dedupe_key\\": \\"thread:18c2f0a9b7d4e5f6\\"}', "{'dedupe_key': 'whatsapp:32470123456:2026-12-10'}"):
+            self.assertEqual(js.text(value), value)
+        kept = {'suggestions': [{'id': 's1', 'dedupe_key': 'review:18c2f0a9b7d4e5f6', 'title': 'Reply to Dana'}]}
+        self.assertEqual(js.scrub(json.dumps(kept)), json.dumps(kept))
+        for name in ('key', 'api_key', 'apiKey', 'private_key', 'dedupe_key_secret', 'my_dedupe_key', 'dedupe-key', 'dedupe_token', 'session_key', 'signing_key'):
+            self.assertNotIn('q7Zk29Lm', js.text(json.dumps({name: 'q7Zk29LmPw48Xr'})), name)
+        for value, part in SECRETS + CODES + SIGNED:  # a secret in it goes by its own shape or words, as anywhere else
+            if '"' not in value and "'" not in value and '\n' not in value and '\\' not in value:
+                self.assertNotIn(part, js.text('{"dedupe_key": "' + value + '", "password": "Zomer2024!"}'), value[:50])
+        self.assertNotIn('Zomer2024', js.text('{"dedupe_key": "a:1", "password": "Zomer2024!"}'))
+
     def test_structures(self):
         value = {'url': 'https://example.com/p?id=7', 'headers': {'Authorization': 'Bearer ' + A36, 'Accept': 'text/html'},
                  'password': 'correct horse battery staple', 'token': 'CAEQAA', 'tokens': 4213, 'secret': True,

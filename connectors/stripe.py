@@ -1,6 +1,6 @@
 """Stripe: billing signals worth a look (failed payments, disputes, cancellations, big new subscriptions).
 
-Read-only: GET on the account, events and customer endpoints only. Never writes, refunds or retries.
+Read-only: GET on the account, events, customer and charge endpoints only. Never writes, refunds or retries.
 
 Signed in with Stripe (the easy way): the owner installs the control plane's Stripe App, which asks Stripe for read
 permissions only, from the setup page or Connections, + Add. Like Zoom (connectors/zoom.py), the refresh token lives on
@@ -13,7 +13,8 @@ rolls it on every refresh: the broker passes the new one back and it is kept her
 A Work Fleet's admin can share it with the team (shared_connectors.py): their Machine sends fresh access tokens to
 teammates' Machines, which read it as a plain "api" account and never refresh it themselves.
 
-Or, with a restricted read-only key (Events, Customers, Account: Read) in a credential file:
+Or, with a restricted read-only key (Events, Customers, Account: Read; Charges too, to name who disputes a payment)
+in a credential file:
     {"id": "billing", "service": "stripe", "transport": "api", "boundary": "work:Acme",
      "credential": "stripe", "stripe_account": "acct_...", "poll_seconds": 900}
 Existing accounts connected through Maton still read:
@@ -56,7 +57,7 @@ SETUP = {'label': 'Stripe', 'what': 'Failed payments, disputes, churn and big ne
                    'stripe:HTTP_401': 'Stripe turned the key down; sign in with Stripe again, or paste a new restricted key'}}
 TYPES = ('invoice.payment_failed', 'customer.subscription.deleted', 'customer.subscription.updated',
          'customer.subscription.created', 'charge.dispute.created')
-PATHS = ('v1/account', 'v1/events', 'v1/customers/')
+PATHS = ('v1/account', 'v1/events', 'v1/customers/', 'v1/charges/')
 API = 'https://api.stripe.com/'
 # Stripe's codes in plain words. Why an invoice was made (its event never says why a payment failed: that is on the
 # payment, which this doesn't read), why a payment is disputed, why a subscription ended, and a subscription's state.
@@ -249,6 +250,21 @@ class Source:
                 self.customers[customer_id] = {}
         return self.customers[customer_id]
 
+    def payer(self, charge_id):
+        """Who paid a charge, as the fields an event names its customer with. A dispute has only its charge."""
+        if not isinstance(charge_id, str) or not charge_id.startswith(('ch_', 'py_')):
+            return {}
+        try:
+            charge = self.get('v1/charges/' + charge_id)
+        except self.helpers.SourceError as error:
+            if error.status not in (403, 404):
+                raise
+            return {}  # a pasted key without Charges, or a charge that is gone: the dispute counts without a name
+        if charge.get('customer'):
+            return {'customer': charge['customer']}
+        details = charge.get('billing_details') or {}
+        return {'customer_name': details.get('name'), 'customer_email': details.get('email') or charge.get('receipt_email')}
+
 
 def day(timestamp):
     return dt.datetime.fromtimestamp(int(timestamp), dt.timezone.utc).date().isoformat()
@@ -359,6 +375,8 @@ def event(account, item, source, helpers):
         return None
     if kind not in TYPES:
         return None
+    if kind == 'charge.dispute.created' and not obj.get('customer'):
+        obj = {**obj, **source.payer(obj.get('charge'))}
     customer = source.customer(obj.get('customer')) if not obj.get('customer_name') else {}
     who = obj.get('customer_name') or customer.get('name') or obj.get('customer_email') or customer.get('email') or NOBODY
     email = obj.get('customer_email') or customer.get('email') or ''

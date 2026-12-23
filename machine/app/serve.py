@@ -3,7 +3,10 @@ and runs until stopped; packed_page keeps the dashboard page compressed once per
 assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 from pathlib import Path
 import signal
+import sqlite3
+import sys
 import threading
+import time
 
 import abilities
 import agent_jobs
@@ -13,11 +16,13 @@ from machine.search import embeddings
 import error_feed
 import grant_history
 from machine.actions import DASHBOARD_ACTIONS
-from machine import browser_control, browser_exit
+from machine import browser_control, browser_exit, peak_work
 from machine.browser import AGENT_DB
 from machine.config import LOG
 from machine.model_usage import node_bin
+import preparation_state
 from machine.store import review_requeue
+from machine.store.views import DONE_FIRST
 from machine.faults import watch_faults
 from machine.web import loopback
 from machine.web.handler import make_handler
@@ -29,7 +34,13 @@ import work_removal
 # Compressed pages and scripts kept (packed_page): a page, its main script and each LAZY group's file, twice over (a
 # coding or two, a page or two), about 0.8 MB each time. Counted from LAZY: a fixed number fell one short when a group
 # was added, and since the least recently used goes first, a load then pushed out each file just before it was asked for.
+FIRST_LIST = 10  # seconds the workers wait at most for the first to-do list after a start (App.first_list)
 PACKED_KEEP = 2 * (len(dashboard_parts.LAZY) + 2)
+
+# How long a busy thread keeps Python's one lock while another waits for it. A request gives the lock back at each of its
+# hundreds of database reads and then waited out a whole turn of a busy background thread (Python's own: 5 ms), so a
+# to-do list of half a second took ten beside one. Shorter turns cost the background work nothing measurable.
+TURN_SECONDS = 0.001
 
 
 class ServeApp:
@@ -38,14 +49,14 @@ class ServeApp:
     def packed_page(self, etag, coding, page):
         """The dashboard page compressed in `coding`, made once per page (its ETag) and coding: the best compression,
         since it goes to every device opening the app. Also its main script and each group of parts that loads later
-        (machine/web/serving.py dashboard_files, one per dashboard_parts.LAZY group): enough kept for all of them in a coding or two, a page or
+        (machine/web/serving.py dashboard_bytes, one per dashboard_parts.LAZY group): enough kept for all of them in a coding or two, a page or
         two, so a fresh page's files are never compressed again (with 6, they pushed each other out on every load)."""
         key = (etag, coding)
         with self._packed_lock:
             if key in self._packed:
                 self._packed[key] = self._packed.pop(key)  # the least recently used goes first
                 return coding, self._packed[key]
-        data = compress_body(page.encode(), coding, best=True)
+        data = compress_body(page, coding, best=True)
         with self._packed_lock:
             self._packed[key] = data
             while len(self._packed) > PACKED_KEEP:
@@ -72,10 +83,13 @@ class ServeApp:
             finally:
                 # A caller can set stop directly, and startup or request handling can raise. Wake idle lanes on every exit.
                 self.stop_all()
+                peak_work.stop()
                 for worker in reply_workers:
                     worker.join()
 
     def _serve(self, server, reply_workers):
+        sys.setswitchinterval(TURN_SECONDS)
+        peak_work.start(self.config.get('database'))  # before the workers
         # the browser's way out through the owner's computer, while browser_exit is on (machine/browser_exit.py)
         if self.config.get('browser_exit'):
             browser_exit.start(self.config, Path(self.config['database']).expanduser().parent)
@@ -112,10 +126,45 @@ class ServeApp:
             shared_connectors.merge_covered(self.config['accounts'], self.store)
         except Exception as error:  # noqa: BLE001 - never stops the service; the next start tries again
             LOG.error('shared connector merge error=%s', type(error).__name__)
+        # The running service checks on its Machine turns through one long-running helper (run_status.py); an App
+        # made elsewhere (tests, tools) runs the program for each check, as before.
+        self.status_helper = True
+        self.prep_apart = True  # each start on its own thread, a press looked at right away (prep_starts.py)
+        self.ready_ahead = True  # what an opened to-do's Do it needs is read ahead (prep_context.py)
+        accounts, fleet = self.config['accounts'], getattr(self, 'fleet', None)  # one connected or paired from here on starts its own
+        if fleet:
+            self.fleet_stop = threading.Event()  # set by Unpair (fleet_drop) and when the service stops
+        # Pages are answered from here on: what works in the background starts beside that (start_workers)
+        failed = []
+
+        def start():
+            try:
+                self.start_workers(reply_workers, accounts, fleet)
+            except BaseException as error:  # noqa: BLE001 - raised below, as when a start failed before the first page
+                failed.append(error)
+                self.stop_all()
+        starting = threading.Thread(target=start, name='starting', daemon=True)
+        starting.start()
+        server.timeout = 1
+        LOG.info('service started; loopback only; accounts=%d', len(self.config['accounts']))
+        try:
+            while not self.stop.is_set():
+                server.handle_request()
+        finally:
+            self.stop_all()
+            starting.join()  # it starts no more by now, and serve() waits for the reply workers it started
+        if failed:
+            raise failed[0]
+
+    def start_workers(self, reply_workers, accounts, fleet):
+        """What works in the background, after the to-do list for the first page. On a thread of its own, so a page is
+        answered meanwhile: with many accounts the starts alone took 5 s, beside everything that had started already."""
         self.presses_resume()  # a press the last stop cut off (presses.py)
+        self.first_list()
+        threading.Thread(target=self.late_indexes, name='late-indexes', daemon=True).start()
         self.watch_first_look()
-        for account in self.config['accounts']:
-            if shared_connectors.covered_by(self.config['accounts'], account):
+        for account in accounts:
+            if shared_connectors.covered_by(accounts, account):
                 continue  # it rests while the owner's own connection reads that workspace (its card says so)
             # Brings in signals off (abilities.py): no sync; a Docs connection still checks what it may do, now and then
             threading.Thread(target=self.collector if abilities.signals_on(account) else self.ability_checker, args=(account,),
@@ -125,11 +174,6 @@ class ServeApp:
             threading.Thread(target=coding_chats.collect, args=(self,), name='coding-chats', daemon=True).start()
         threading.Thread(target=self.live_arrival_worker, name='live-arrival', daemon=True).start()  # chats within seconds
         threading.Thread(target=self.delivery_worker, daemon=True).start()
-        # The running service checks on its Machine turns through one long-running helper (run_status.py); an App
-        # made elsewhere (tests, tools) runs the program for each check, as before.
-        self.status_helper = True
-        self.prep_apart = True  # each start on its own thread, a press looked at right away (prep_starts.py)
-        self.ready_ahead = True  # what an opened to-do's Do it needs is read ahead (prep_context.py)
         threading.Thread(target=self.preparation_worker, daemon=True).start()
         threading.Thread(target=self.preparation_press_worker, name='preparation-press', daemon=True).start()
         threading.Thread(target=self.whatsapp_photo_worker, name='whatsapp-photos', daemon=True).start()
@@ -152,14 +196,14 @@ class ServeApp:
             LOG.error('failed saves requeue error=%s', type(error).__name__)
         threading.Thread(target=self.review_worker, daemon=True).start()
         threading.Thread(target=self.graph_worker, daemon=True).start()
-        if getattr(self, 'fleet', None):
-            self.fleet_stop = threading.Event()  # set by Unpair (fleet_drop) and when the service stops
-            threading.Thread(target=self.fleet.run, args=(self.fleet_stop,), daemon=True).start()
+        paired = fleet and getattr(self, 'fleet', None) is fleet  # else unpaired (and paired again) while this started
+        if paired:
+            threading.Thread(target=fleet.run, args=(self.fleet_stop,), daemon=True).start()
             self.ai_reach_start(self.fleet_stop)
         threading.Thread(target=self.ai_events_worker, name='ai-events', daemon=True).start()  # MCP Events (machine/ai/events.py)
         threading.Thread(target=self.bot_worker, name='bot', daemon=True).start()  # messages to the bot (machine/app/bot.py); idle while off
         threading.Thread(target=self.model_usage_worker, daemon=True).start()
-        if getattr(self, 'fleet', None):
+        if paired:
             threading.Thread(target=self.bug_queue_worker, name='bug-queue', daemon=True).start()
         threading.Thread(target=self.retention_worker, daemon=True).start()
         threading.Thread(target=self.grant_sweep_worker, name='grant-sweep', daemon=True).start()  # sign-ins no connection uses
@@ -173,19 +217,40 @@ class ServeApp:
             threading.Thread(target=self.skills.catalog.worker, args=(self.stop,), daemon=True).start()
         if embeddings.settings(self.config):
             threading.Thread(target=self.embedding_worker, daemon=True).start()
+        threading.Thread(target=self.recall_worker, name='recall', daemon=True).start()  # for memory_search of our own engine; idle while own_loop is off
         # Always: photos and facts from the owner's own connections need no look-up service (its steps skip themselves).
         threading.Thread(target=self.enrichment_worker, daemon=True).start()
         threading.Thread(target=self.linkedin_connections_worker, name='linkedin-connections', daemon=True).start()  # machine/people/linkedin_connections.py
-        threading.Thread(target=self.mail_wake_worker, name='mail-wake', daemon=True).start()  # Outlook new-mail wakes (mail_wake.py)
+        threading.Thread(target=self.mail_wake_worker, name='mail-wake', daemon=True).start()  # Outlook new-mail wakes (machine/fleet/mail_wake.py)
         threading.Thread(target=self.linkedin_sequences_worker, name='linkedin-sequences', daemon=True).start()  # linkedin_sequences.py
         threading.Thread(target=self.recurring_worker, name='recurring', daemon=True).start()  # recurring to-dos (machine/app/recurring.py)
         threading.Thread(target=self.routines_worker, name='routines', daemon=True).start()  # routines (machine/app/routines.py)
         if getattr(self, 'protection_waits', False):
             threading.Thread(target=self.protection_waiter, daemon=True).start()
-        server.timeout = 1
-        LOG.info('service started; loopback only; accounts=%d', len(self.config['accounts']))
-        while not self.stop.is_set():
-            server.handle_request()
+
+    def late_indexes(self):
+        """An index an update brings on a table that can be large: made while pages are answered."""
+        try:
+            preparation_state.calls_index(self.store.connect)
+        except sqlite3.Error as error:  # a busy or full disk: the next start makes it
+            LOG.warning('index not made error=%s', type(error).__name__)
+
+    def first_list(self):
+        """The to-do list for the first page, made before the workers start: right after a restart every open page asks for
+        it, and beside some fifty threads that all begin at once it took 10 to 30 s on a Machine with a lot of data,
+        where alone it takes one or two. The workers wait for it FIRST_LIST seconds at most."""
+        def make():
+            try:
+                self.status_kept(DONE_FIRST)
+                self.status_quality()  # and the figures that go with the first answer
+            except Exception as error:  # noqa: BLE001 - the first page has it built then, as before
+                LOG.error('first to-do list error=%s', type(error).__name__)
+            finally:
+                made.set()
+        made, end = threading.Event(), time.monotonic() + FIRST_LIST
+        threading.Thread(target=make, name='first-list', daemon=True).start()
+        while not made.wait(0.2) and time.monotonic() < end and not self.stop.is_set():
+            pass
 
     def client_error_action(self, name, args, owner_dashboard=False):
         # the dashboard's own errors, as signatures for the error reports (error_feed.py)

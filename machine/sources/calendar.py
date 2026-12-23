@@ -13,13 +13,14 @@ from zoneinfo import ZoneInfo
 from machine.sending import calendar_writes
 import google_api
 import google_links
-import mail_senders
+from machine import mail_senders
 from machine import graph_lookups, people_names
 from machine.cards import undated_card
 from machine.sources.exclusions import calendar_title_excluded
 from machine.sources.rows import Skips
+from machine.text import without_tags
 import ms_graph
-import own_addresses
+from machine import own_addresses
 from sources import SourceError, gog_read
 from timeutil import local_tz, now
 
@@ -100,7 +101,7 @@ def calendar_event(account, raw, timezone):
     # resource: a room or other thing booked on the invite (Google's flag), never a person
     attendees = [{k: a[k] for k in ('email', 'displayName', 'responseStatus', 'self', 'resource') if k in a}
                  for a in raw.get('attendees', [])]
-    description = html.unescape(re.sub(r'<[^>]+>', ' ', google_links.keep_links(raw.get('description', ''))))
+    description = html.unescape(without_tags(google_links.keep_links(raw.get('description', ''))))
     body = '\n'.join(filter(None, [description, raw.get('location'),
         'Participants: ' + ', '.join(a.get('email', a.get('displayName', '')) for a in attendees)
         if attendees else '']))
@@ -237,6 +238,27 @@ def all_day_span(metadata):
     except (TypeError, ValueError):
         until = first + dt.timedelta(days=1)
     return first.isoformat(), until.isoformat()
+
+
+def shown_times(starts, metadata):
+    """An event's start and end as an AI reads them: the owner's own time with its weekday and offset ("Thu 2026-12-10
+    14:00 +01:00"), which calendar_writes also reads back as it stands. An all-day event has its dates instead, end its
+    last day. there: when it starts on the clock of the zone it was made in, when that differs from the owner's."""
+    text = lambda at: f'{at:%a %Y-%m-%d %H:%M} {at.isoformat()[-6:]}'  # noqa: E731
+    if span := all_day_span(metadata):
+        first, until = (dt.date.fromisoformat(d) for d in span)
+        return {'start': f'{first:%a %Y-%m-%d}', 'end': f'{until - dt.timedelta(days=1):%a %Y-%m-%d}', 'all_day': True}
+    start = dt.datetime.fromisoformat(str(starts).replace('Z', '+00:00')).astimezone(local_tz())
+    end = dt.datetime.fromisoformat(str(metadata.get('end_at') or starts).replace('Z', '+00:00')).astimezone(local_tz())
+    out = {'start': text(start), 'end': text(end)}
+    name = str((metadata.get('start') or {}).get('timeZone') or '') if isinstance(metadata.get('start'), dict) else ''
+    try:
+        away = start.astimezone(ZoneInfo(name)) if '/' in name and not name.startswith('Etc/') else start
+    except (ValueError, OSError):  # a name this computer doesn't know
+        away = start
+    if away.utcoffset() != start.utcoffset():
+        out['there'] = f'{away:%a %H:%M} {name}'
+    return out
 
 
 def calendar_edit_times(metadata):

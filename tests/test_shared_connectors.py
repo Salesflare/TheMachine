@@ -15,6 +15,7 @@ from pathlib import Path
 from machine.fleet import core as fleet
 from machine.fleet import trust as ft
 from machine.fleet import network_crypto as nc
+import shared_connectors
 from shared_connectors import INTERCOM_READ
 from kept_connections import kept_connections
 import machine.main as machine_main
@@ -320,7 +321,7 @@ class Shared(unittest.TestCase):
 
     def test_a_domain_the_owner_added_is_the_teams_own(self):
         """A second company domain (Settings, Your company's domains): colleagues there, never a client to share."""
-        import own_addresses
+        from machine import own_addresses
         self.assertNotIn('acme-two.example', self.own.internal(FLEET))
         with self.own.connect() as db:
             own_addresses.set_domain(db, 'acme-two.example', True, '2026-10-27T00:00:00+00:00', self.own.config)
@@ -663,6 +664,30 @@ def stranger(as_member):
     box.relay = type('R', (), {'private': keys})()
     box.member_id = as_member
     return box
+
+
+class WhoseStripeAccount(unittest.TestCase):
+    """The review hears on each Stripe signal whose account it is: the owner's own trouble to act on, or a teammate's."""
+    def seen(self, shared, service='stripe'):
+        with tempfile.TemporaryDirectory() as folder:
+            store = machine_main.Store(str(Path(folder) / 'a.sqlite'))
+            store.accounts = [{'id': 'billing', 'service': service, 'boundary': 'work', **({'shared': shared} if shared else {})}]
+            with store.connect() as db:
+                db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,version,analyzed_version,ingested_at) '
+                           "VALUES('billing','evt_1',?,'2026-12-08T08:00:00+00:00','Payment failed','Payment failed','{}','h',1,0,'2026-12-08T08:00:00+00:00')",
+                           (service + '.event',))
+                rows = db.execute('SELECT * FROM events').fetchall()
+            return store.review_claim(rows)[1][0][0].get('whose_account')
+
+    def test_the_owners_own_account_is_their_area(self):
+        for own in (None, shared_as('stripe', True)):  # not shared, or theirs and shared with a Fleet
+            self.assertEqual(self.seen(own), shared_connectors.OWN_PAYMENTS)
+
+    def test_a_teammates_account_is_context_only(self):
+        self.assertEqual(self.seen(shared_as('stripe', False)), shared_connectors.TEAMMATES_PAYMENTS)
+
+    def test_other_sources_say_nothing(self):
+        self.assertIsNone(self.seen(None, 'intercom'))
 
 
 if __name__ == '__main__':

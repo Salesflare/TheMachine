@@ -39,6 +39,7 @@ import email.utils
 import hashlib
 import logging
 import http.client
+import itertools
 import portable
 import json
 import mail_grants
@@ -150,7 +151,7 @@ WRITE = {
     'todo.lists.update': ('PATCH', '/me/todo/lists/{id}', 'Tasks.ReadWrite'),  # its list from before, renamed once
     # only a copy The Machine made, moving to its other list (To Do has no move); never an owner's task
     'todo.tasks.delete': ('DELETE', '/me/todo/lists/{id}/tasks/{task}', 'Tasks.ReadWrite'),
-    # New-mail notices for the inbox at the control plane's address (mail_wake.py): no content, only a wake. Mail.Read
+    # New-mail notices for the inbox at the control plane's address (machine/fleet/mail_wake.py): no content, only a wake. Mail.Read
     # is what Graph asks for them; a write here only because a subscription is made, renewed or deleted
     'subscriptions.create': ('POST', '/subscriptions', 'Mail.Read'),
     'subscriptions.update': ('PATCH', '/subscriptions/{id}', 'Mail.Read'),
@@ -804,18 +805,33 @@ def _content_type(node):
         return kind if re.fullmatch(r'[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+', kind) else 'text/plain'
 
 
+HOLDER = re.compile(rb'(?im)^(content-type:\s{0,9})(?:multipart|message)/')
+HOLDERS_READ = 100  # parts that hold other parts, read in a mail nested too deep to read whole
+FORWARDS_WHOLE = 10  # attached mails inside each other that are kept as a file too
+
+
 def payload(mime):
+    """_payload, or for a mail nested deeper than Python can follow (a mail loop's bounces) its first HOLDERS_READ levels."""
+    try:
+        return _payload(mime)
+    except RecursionError:
+        seen = itertools.count(1)
+        return _payload(HOLDER.sub(lambda m: m[0] if next(seen) <= HOLDERS_READ else m[1] + b'application/', mime))
+
+
+def _payload(mime):
     """A MIME message as Gmail's "full" payload: headers, parts, and each part's decoded body (base64url). Text parts
     are UTF-8, whatever charset they came in. A header Python can't parse never costs the message (_header)."""
-    def part(node, part_id):
+    def part(node, part_id, forwards=0):
         kind = _content_type(node)
         out = {'partId': part_id, 'mimeType': kind, 'filename': _quietly(node.get_filename, None) or '',
                'headers': [{'name': k, 'value': _header(k, v)} for k, v in node.raw_items()]}
         if node.is_multipart():
             children = node.get_payload()
-            whole = (_quietly(lambda: children[0].as_bytes(), b'') or b'') if kind == 'message/rfc822' else b''  # an attached mail is a file too
+            forwards += kind == 'message/rfc822'
+            whole = (_quietly(lambda: children[0].as_bytes(), b'') or b'') if kind == 'message/rfc822' and forwards <= FORWARDS_WHOLE else b''  # an attached mail is a file too
             out['body'] = {'size': len(whole), **({'data': base64.urlsafe_b64encode(whole).decode().rstrip('=')} if whole else {})}
-            out['parts'] = [part(child, f'{part_id}.{i}' if part_id else str(i)) for i, child in enumerate(children)]
+            out['parts'] = [part(child, f'{part_id}.{i}' if part_id else str(i), forwards) for i, child in enumerate(children)]
             return out
         try:
             if kind.startswith('text/'):
@@ -918,7 +934,7 @@ def send_as(me):
 
 
 # Not one of Gmail's: which kept messages were deleted for good, for a mailbox whose changes don't say (here and
-# imap_mail.py; machine/sources/gmail.py asks). Gmail's history does say (messagesDeleted).
+# machine/sources/imap_mail.py; machine/sources/gmail.py asks). Gmail's history does say (messagesDeleted).
 GONE_METHOD = 'machine.messages.gone'
 GONE_PAGES = 5  # pages of 1,000 message ids listed per check
 GONE_READS = 25  # messages missing from that list read one by one per check, to prove each is gone

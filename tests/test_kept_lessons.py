@@ -309,7 +309,7 @@ class Leaving(unittest.TestCase):
                 mock.patch('models.background_model', return_value=('openai', 'small')):
             self.assertEqual(kept_lessons.choose(rows, {'x': 1}), rows)
         run.assert_called_once()
-        self.assertEqual((run.call_args.args[2], run.call_args.kwargs), ('openai/small', {'timeout': kept_lessons.TIMEOUT}))
+        self.assertEqual((run.call_args.args[2], run.call_args.kwargs), ('openai/small', {'timeout': kept_lessons.TIMEOUT, 'purpose': 'kept_lessons'}))
         with mock.patch('model_service.run') as run:
             self.assertEqual(kept_lessons.choose([], {}), [])  # nothing to judge: no turn
         run.assert_not_called()

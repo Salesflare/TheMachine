@@ -38,10 +38,10 @@ import uuid
 
 import chat_groups
 import check_now
-import graph
+from machine.graph import core as graph
 import i18n
-import mail_senders
-import own_addresses
+from machine import mail_senders
+from machine import own_addresses
 import still_needed
 import timeutil
 from machine import cards as machine_cards, kinds as kinds_registry, todo_states
@@ -486,10 +486,14 @@ def page(db, accounts, own, slack_ids=(), cursor='', show='inbox', channel='', a
 
 
 def inbox_filters(accounts, channel, area):
-    """(account ids, kinds) a page walks. Work or Personal is per conversation (in_area), so every account is walked."""
+    """(account ids, kinds) a page walks. Work or Personal is per conversation (in_area), so it leaves out no account. A
+    connection that can't hold one of these kinds (a calendar, Gmail under LinkedIn) is: finding none there took a walk
+    through all it has."""
     if area not in ('', 'work', 'personal'):
         raise ValueError('area is work or personal')
-    return [a['id'] for a in accounts], [k for k in KINDS if not channel or channel_of(k) == channel]
+    kinds = [k for k in KINDS if not channel or channel_of(k) == channel]
+    others = {row.get('service') for row in kinds_registry.KINDS.values()} - {kinds_registry.KINDS[k].get('service') for k in kinds} - {None}
+    return [a['id'] for a in accounts if a.get('service') not in others], kinds
 
 
 def conversation_area(db, row, meta, thread, accounts, seen=None):

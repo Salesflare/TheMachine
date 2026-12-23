@@ -190,7 +190,7 @@ class Machine:
         return (timeutil.clock(dt.timezone.utc) + dt.timedelta(days=offset)).isoformat(timespec='seconds')
 
     def seed(self):
-        import person_summary
+        from machine.people import person_summary
         from test_ai_access import a as app
         store, made = self.case.store, self.made
         store.accounts = self.case.app.config['accounts']
@@ -297,7 +297,7 @@ class Machine:
 
     def graph(self, made, people):
         """Organizations with their people, projects on a board, titles and tags, as the Graph's build writes them."""
-        import graph
+        from machine.graph import core as graph
         with self.case.store.connect() as db:
             graph.ensure(db)
             last = lambda keys: db.execute('SELECT max(e.occurred_at) FROM events e JOIN graph_events g ON g.event_id=e.id WHERE g.node_id IN '

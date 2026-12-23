@@ -25,7 +25,9 @@ import json
 import re
 import i18n
 from machine import kinds as kind_rows
+from machine.meetings.calendar_busy import LONGEST
 from machine.owner_error import OwnerError
+from machine.sources.calendar import shown_times
 
 NOTES, TRANSCRIPT = 'meeting.notes', 'meeting.transcript'
 ADDED = NOTES
@@ -160,7 +162,7 @@ def _likelier(m, event):
     """How likely a calendar meeting is the one a recording made during it is of: (someone besides the owner is in it,
     it has a Zoom, Meet or Teams link). A block the owner put on their calendar alone never makes a call with others at
     that time ambiguous, nor does a meeting in a room make a call ambiguous."""
-    import meet
+    from machine.fleet import meet
     organizer = m.get('organizer') or {}
     others = (any(isinstance(a, dict) and not a.get('self') and not a.get('resource') for a in m.get('attendees') or [])
               or bool(organizer.get('email')) and not organizer.get('self'))
@@ -225,11 +227,11 @@ def added_for(db, event_ids):
     if not ids:
         return {}
     out = {}
-    # the kind written out, so SQLite reads it by its own small index (events_kind_*: Store), not a pass over all events
-    for kind, field, sql in ((NOTES, 'notes', "SELECT source_id,body,metadata FROM events WHERE kind='meeting.notes' AND deleted=0 "
-                                              'AND source_id IN (SELECT ? || value FROM json_each(?))'),
-                             (TRANSCRIPT, 'transcript', "SELECT source_id,body,metadata FROM events WHERE kind='meeting.transcript' "
-                                                        'AND deleted=0 AND source_id IN (SELECT ? || value FROM json_each(?))')):
+    # on the meeting's own account, where they are kept (plan): each found by its account and id, not looked for in every account
+    for kind, field, sql in ((NOTES, 'notes', "SELECT n.source_id,n.body,n.metadata FROM json_each(?2) j CROSS JOIN events m ON m.id=j.value CROSS JOIN events n "
+                                              "ON n.account_id=m.account_id AND n.source_id=?1||j.value WHERE n.kind='meeting.notes' AND n.deleted=0"),
+                             (TRANSCRIPT, 'transcript', "SELECT n.source_id,n.body,n.metadata FROM json_each(?2) j CROSS JOIN events m ON m.id=j.value CROSS JOIN events n "
+                                                        "ON n.account_id=m.account_id AND n.source_id=?1||j.value WHERE n.kind='meeting.transcript' AND n.deleted=0")):
         for r in db.execute(sql, (PREFIX[kind], json.dumps(ids))):
             m = json.loads(r['metadata'] or '{}')
             out.setdefault(_meeting_id(r['source_id']), {})[field] = {'by': m.get('added_by') or 'owner', 'at': m.get('added_at'),
@@ -534,26 +536,28 @@ def transcript_moves(db):
 
 def meetings_on(db, account_ids, day, tz, query=''):
     """The meetings on one day (YYYY-MM-DD, in the owner's time zone tz), for finding the one notes belong to:
-    [{event_id, title, start, end, has_notes, has_transcript}], optionally only those whose title has `query`."""
+    [{event_id, title, start, end, has_notes, has_transcript}], optionally only those whose title has `query`. start and
+    end are in the owner's own time (calendar.shown_times). One that began days ago and still runs is on it too."""
     first = dt.datetime.combine(dt.date.fromisoformat(str(day)), dt.time(), tz)
     last = first + dt.timedelta(days=1)
+    utc = lambda at: at.astimezone(dt.timezone.utc).isoformat()  # noqa: E731
     if not account_ids:
         return []
     rows = db.execute("SELECT id,account_id,title,occurred_at,metadata FROM events WHERE kind='calendar.event' AND deleted=0 "
-                      'AND account_id IN (SELECT value FROM json_each(?)) AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at,id LIMIT 200',
-                      (json.dumps(sorted(account_ids)), (first - dt.timedelta(days=1)).astimezone(dt.timezone.utc).isoformat(),
-                       last.astimezone(dt.timezone.utc).isoformat())).fetchall()
+                      'AND +account_id IN (SELECT value FROM json_each(?)) AND occurred_at>=? AND occurred_at<? '
+                      "AND (occurred_at>=? OR CAST(json_extract(metadata,'$.end_at') AS TEXT)>?) ORDER BY occurred_at,id LIMIT 200",
+                      (json.dumps(sorted(account_ids)), utc(first - LONGEST), utc(last), utc(first), utc(first))).fetchall()
     words = str(query or '').casefold().split()
     out = []
     for r in rows:
         start = stamp(r['occurred_at'])
         m = json.loads(r['metadata'] or '{}')
         end = stamp(m.get('end_at')) or start
-        if not start or not (start < last and end >= first) or m.get('status') == 'cancelled':
+        if not start or not (start < last and (end > first or start >= first)) or m.get('status') == 'cancelled':
             continue
         if words and not all(w in str(r['title'] or '').casefold() for w in words):
             continue
-        out.append({'event_id': r['id'], 'title': r['title'], 'start': r['occurred_at'], 'end': m.get('end_at') or r['occurred_at']})
+        out.append({'event_id': r['id'], 'title': r['title'], **shown_times(r['occurred_at'], m)})
     have = added_for(db, [o['event_id'] for o in out])
     for o in out:
         o['has_notes'] = 'notes' in have.get(o['event_id'], {})

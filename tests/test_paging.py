@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from test_assistant import event
-import graph
+from machine.graph import core as graph
 from seams import patch_everywhere  # noqa: E402
 from machine.store.views import DONE_FIRST  # noqa: E402
 import machine.cards as machine_cards
@@ -119,7 +119,7 @@ class GraphTabs(unittest.TestCase):
         self.app = object.__new__(machine_main.App); self.app.store = self.store; self.app.config = {'accounts': []}
         with self.store.connect() as db:
             graph.ensure(db)
-            db.execute("INSERT INTO graph_state VALUES(1,'2026-10-20T09:00:00+00:00',10,1)")
+            db.execute("INSERT INTO graph_state(id,built_at,signals,took_ms) VALUES(1,'2026-10-20T09:00:00+00:00',10,1)")
             for n in range(70):
                 db.execute('INSERT INTO graph_nodes(id,kind,name,strength,last_at,signals,quiet,trend,info) VALUES(?,?,?,?,?,?,?,?,?)',
                            (f'email:p{n:02d}@example.com', 'person', f'Person {69 - n:02d}', 2 - n / 100, (f'2026-10-19T0{n}:00:00+00:00' if n < 5 else f'2026-10-{1 + n % 12:02d}T09:00:00+00:00'),

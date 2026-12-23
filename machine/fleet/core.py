@@ -55,13 +55,13 @@ import urllib.parse
 import urllib.request
 
 import grant_history
-import graph
+from machine.graph import core as graph
 from machine.fleet import companies
 from machine.fleet.brief import BRIEF_SHOWN, QUIET_MIN_DAYS, assemble_brief, brief_items, brief_text, gmail_search, settled
 from machine import kinds as event_kinds
 from machine import stamps
 from machine.faults import loop_failed
-from machine.timing import _REQUEST_TIMING
+from machine.timing import _REQUEST_TIMING, let_go
 import ms_graph
 from i18n import t
 from machine.fleet import brief_todos as fleet_brief_todos
@@ -72,10 +72,10 @@ from machine.fleet import rounds as fleet_rounds
 from machine.fleet import family
 from machine.fleet import family_done
 from machine.fleet import family_questions
-import contact_share
+from machine.people import contact_share
 from machine.fleet import friends
 import discovery
-import meet
+from machine.fleet import meet
 import meet_link
 from machine.fleet import network
 from machine.fleet.network import Limited, NetworkNotPaired, NetworkUnavailable, Off
@@ -190,7 +190,7 @@ KIND_RULES[family.DONE] = ('always', 'never')  # only who and when, for a to-do 
 # Skills (machine/skills/core.py): a teammate or friend shares a skill; the owner reads it and installs or declines it. Never by rule.
 for _kind in ('work', 'family', 'friends'):
     ASKS[_kind] = ASKS[_kind] + ('skill',)
-# A shared contact (contact_share.py): one teammate, friend or Family member gets a name and the fields picked; their
+# A shared contact (machine/people/contact_share.py): one teammate, friend or Family member gets a name and the fields picked; their
 # owner adds or dismisses it. Never by rule. Offered only where the Network says it carries them (the directory's asks).
 for _kind in ('work', 'family', 'friends'):
     ASKS[_kind] = ASKS[_kind] + (contact_share.KIND,)
@@ -2075,7 +2075,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             return self.take_request(ask, teammate, fleet, kind, question, name)
         if kind == 'skill':  # a shared skill: kept for the owner to read (machine/skills/core.py), never installed by itself
             return self.take_skill(ask, teammate, fleet, name)
-        if kind == contact_share.KIND:  # a shared contact: kept for the owner's Add or Dismiss (contact_share.py)
+        if kind == contact_share.KIND:  # a shared contact: kept for the owner's Add or Dismiss (machine/people/contact_share.py)
             return self.take_contact(ask, teammate, fleet, name)
         if kind == 'connector':  # a Fleet admin's shared connector (shared_connectors.py): checked, never shown or asked
             return self.take_connector(ask)
@@ -2860,7 +2860,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             if not teams:
                 db.execute('DELETE FROM fleet_claims')
                 return
-            db.execute(f"DELETE FROM fleet_claims WHERE fleet NOT IN ({','.join('?' * len(teams))})", tuple(teams))
+            # only reads here: a write first would hold the write lock while hundreds of to-dos' emails are opened
             cards = db.execute(f"SELECT id,status,event_ids,area FROM suggestions WHERE status IN ({','.join('?' * len(OPEN_CARD + todo_states.CLOSED))}) "
                                'ORDER BY created_at DESC LIMIT 300', OPEN_CARD + todo_states.CLOSED).fetchall()
             keyed = {}  # an email shared with teammates in several Fleets: claimed in the first of them
@@ -2870,7 +2870,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                     if found:
                         keyed[card['id']] = (ref, found[0], card['status'], found[1], found[2])
                         break
-            held = {r['suggestion_id']: dict(r) for r in db.execute('SELECT * FROM fleet_claims')}
+            held = {r['suggestion_id']: dict(r) for r in db.execute('SELECT * FROM fleet_claims') if r['fleet'] is None or r['fleet'] in teams}
         keyed_always = {card_id: v[:3] for card_id, v in keyed.items() if v[3] or held.get(card_id, {}).get('mine')}
         for card_id, (ref, key, status, always, ask) in keyed.items():
             if always or not ask or held.get(card_id, {}).get('mine') or held.get(card_id, {}).get('holder_id'):
@@ -2878,6 +2878,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             if status in TAKEN and status != 'completed':
                 offers[card_id] = (ref, key, ask)
         with self.connect() as db:
+            db.execute(f"DELETE FROM fleet_claims WHERE fleet NOT IN ({','.join('?' * len(teams))})", tuple(teams))
             db.execute("DELETE FROM fleet_claims WHERE offer IS NOT NULL AND mine=0 AND holder_id IS NULL AND suggestion_id NOT IN "
                        '(' + (','.join('?' * len(offers)) or "''") + ')', tuple(offers))
             for card_id, (ref, key, ask) in offers.items():
@@ -3088,6 +3089,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         # replaced, so this Machine looks again now instead of at its next directory (it still checks what it keeps)
         seen = self.meta('shared_stamp') or '-'
         graph_seen = self.meta('graph_stamp')
+        let_go()  # no connection stays open while the inbox waits for news
         found = self.relay.call('GET', f'/inbox?wait={int(wait)}&notices=1&ack=1&shared={seen}&graph={graph_seen if graph_seen is not None else "-"}',
                                 timeout=wait + 15)
         if isinstance(found.get('graph'), int) and found['graph'] != graph_seen:
@@ -3192,7 +3194,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                     self.task_pages()
                 except (ValueError, OSError) as error:
                     LOG.warning('task pages round error=%s', type(error).__name__)
-        try:  # scheduling with Machines outside the Fleets (meet.py): at once when the inbox says something waits
+        try:  # scheduling with Machines outside the Fleets (machine/fleet/meet.py): at once when the inbox says something waits
             self.meet_round(hinted=bool(found.get('meet')))
         except (ValueError, OSError, KeyError, TypeError, Unavailable, Off) as error:
             LOG.error('meet round error=%s', type(error).__name__)
@@ -3705,8 +3707,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         return {'on': True, 'waiting': waiting,'reviews': [x for x in ('work', 'personal') if self.review_fleets(x)],
                 'app_address': bool((self.meta('me_sent') or {}).get('app_address'))}  # Settings says it is shared
 
-    def annotate(self, db, suggestions):
-        """Who else is on a card's email, and what the Fleet said about its meeting."""
+    def annotate(self, db, suggestions, kept=False):
+        """Who else is on a card's email, and what the Fleet said about its meeting. kept: annotate_brief's, for the status."""
         claims = {r['suggestion_id']: r for r in db.execute('SELECT * FROM fleet_claims')}
         context = {}
         for r in db.execute("SELECT * FROM fleet_out WHERE context LIKE 'card:%' AND status='answered'"):
@@ -3730,9 +3732,9 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                 by_id[sid]['team_learnings_used'] = items  # "Used a team learning: …", with Remove
         self.annotate_requests(db, suggestions)
         self.annotate_reviews(db, suggestions)
-        self.annotate_meet(db, suggestions)  # a time another Machine agreed: Book it (meet.py)
+        self.annotate_meet(db, suggestions)  # a time another Machine agreed: Book it (machine/fleet/meet.py)
         self.annotate_links(db, suggestions)  # a booking link in the email draft, a time picked on it (meet_link.py)
-        self.annotate_brief(db, suggestions)  # a team brief line on its to-do (machine/fleet/brief_todos.py)
+        self.annotate_brief(db, suggestions, kept)  # a team brief line on its to-do (machine/fleet/brief_todos.py)
 
     def lines(self, suggestion_id):
         """What teammates' Machines said about this card's meeting, for a preparation; who it can be handed to; and the

@@ -5,11 +5,11 @@ summary: Gebruik Mistral-modellen op je Machine met een API-sleutel van Mistral.
 covers: mistral
 code: docs/models.md, dashboard/settings-models.js
 site: Other AI services, Save key, Keys, Remove
-translated: 0d1449e0fa408542
+translated: 0479f4cb460cb2a1
 ---
 ## Waarvoor het is
 
-Mistral is een Europese AI-aanbieder. Met een API-sleutel van Mistral leest je Machine berichten en maakt hij concepten met de modellen van Mistral. We trainen geen AI-modellen: aanvragen gaan rechtstreeks naar Mistral, onder je account en volgens hun voorwaarden. Kies je in plaats daarvan voor Inbegrepen AI, dan draait die op Microsoft Azure OpenAI in de EU.
+Mistral is een Europese AI-aanbieder. Met een API-sleutel van Mistral leest je Machine berichten en maakt hij concepten met de modellen van Mistral. We trainen geen AI-modellen: aanvragen gaan rechtstreeks naar Mistral, onder je account en volgens hun voorwaarden. Kies je in plaats daarvan voor Inbegrepen AI, dan draait die op Microsoft Azure OpenAI. Aanvragen kunnen ook buiten de EU worden verwerkt.
 
 ## Een sleutel aanvragen
 

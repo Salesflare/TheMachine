@@ -28,8 +28,8 @@ import enrichment
 import error_feed
 import experience
 import follow_ups
-import graph
-import graph_boards
+from machine.graph import core as graph
+from machine.graph import boards as graph_boards
 import handoff_mail
 import grant_history
 import help_topics
@@ -46,13 +46,14 @@ from machine.store import coverage_spans, event_versions, history as history_sto
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, ai_asks, decision_rows, inbox_areas, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
 from machine.store import action_outcomes, browsing_refs, list_refs, mail_spacing, proposals, row_sides, schema_version
-from machine.store import todo_context, tool_server_use
+from machine.search import recall_index
+from machine.store import runtime_items, todo_context, tool_server_use
 from machine.store.views import CARD_TABLES
 from machine import stamps
 from machine.bot import jobs as bot_jobs
 from machine.text import QUOTED_HISTORY_KEPT, encoded, open_copy, seal_copy, trim_quoted_history
 from machine.timing import StoreConnection, _REQUEST_TIMING, _ROUND, aside
-import mail_cleanup
+from machine.routines import mail_cleanup
 from machine.routines import reading_digest
 from machine.routines import discoveries
 import meet_link
@@ -68,8 +69,8 @@ from machine.search import passages
 import attachment_passages
 import trip_notes
 import pacing
-import leaddelta_people
-import person_summary
+from machine.people import leaddelta as leaddelta_people
+from machine.people import person_summary
 import portable
 import preparation_state
 import recurring
@@ -161,7 +162,7 @@ def fix_done(db, name):
 # Where a row names a person or an organization by a string, and the column next to it for their permanent id
 # (machine/store/entities.py, entity_ids, off by default): (table, the string's column, the id's column). The columns
 # are only made on a Machine that turned entity_ids on, and nothing reads them yet. record_changes is a record's
-# timeline (crm.py): the history that names someone.
+# timeline (machine/people/crm.py): the history that names someone.
 ENTITY_REFS = (('promises', 'who', 'entity_id'), ('fact_about', 'node_id', 'entity_id'), ('suggestions', 'org', 'org_entity_id'),
                ('record_changes', 'node_id', 'entity_id'))
 # Where a row names a project by its name, and the column next to it for the project's own id (projects.id, which a
@@ -226,7 +227,7 @@ class StoreCore:
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         key = message_seal.load_key(self.path)
         self.sealer = message_seal.Sealer(key) if key else None
-        self._seal_key = key  # for a process of its own (shared_graph_apart.py, graph_apart.py), over a pipe only
+        self._seal_key = key  # for a process of its own (machine/shared_graph/apart.py, machine/graph/apart.py), over a pipe only
         self.protected, self._sealed_schema, self._guarding = False, None, threading.Lock()
         self.preparation_wake = threading.Event()  # a run was queued (_wake_runs)
         with self.connect() as db:
@@ -407,6 +408,9 @@ class StoreCore:
             # When the push went for a notification whose Telegram message failed (machine/delivery/deliver.py)
             if 'pushed_at' not in delivery_columns:
                 db.execute('ALTER TABLE deliveries ADD COLUMN pushed_at TEXT')
+            # Per Telegram message, the draft its text shows in full ({message id: revision, or ''}): its Send sends only that one
+            if 'shown_drafts' not in delivery_columns:
+                db.execute("ALTER TABLE deliveries ADD COLUMN shown_drafts TEXT NOT NULL DEFAULT '{}'")
             checkpoint_columns = {r['name'] for r in db.execute('PRAGMA table_info(checkpoints)')}
             if 'last_sync_signals' not in checkpoint_columns:
                 db.execute('ALTER TABLE checkpoints ADD COLUMN last_sync_signals INTEGER')
@@ -572,8 +576,8 @@ class StoreCore:
             obsidian.ensure(db)  # what the Machine has of an Obsidian vault: each note's key, hash and time (machine/sources/obsidian.py)
             pacing.ensure(db)  # how often background work paced (pacing.py): made here, not inside someone's write
             learning_loop.ensure(db)  # the learning loop's changes, each undoable (learning_loop.py)
-            person_summary.ensure(db)  # the summary on top of a person's page (person_summary.py)
-            leaddelta_people.ensure(db)  # LeadDelta's connections, kept as listed (leaddelta_people.py)
+            person_summary.ensure(db)  # the summary on top of a person's page (machine/people/person_summary.py)
+            leaddelta_people.ensure(db)  # LeadDelta's connections, kept as listed (machine/people/leaddelta.py)
             # The dashboard's first view reads it: made here, never by the view itself, which would wait for the
             # write lock behind a first import (tests/test_first_view_no_lock_wait.py)
             help_topics.ensure(db)  # what help was asked about (help_topics.py)
@@ -710,6 +714,10 @@ class StoreCore:
                         "CREATE INDEX IF NOT EXISTS events_kind_docs_page ON events(source_id) WHERE kind='docs.page'"):
                 db.execute(sql)
             db.execute('CREATE INDEX IF NOT EXISTS analyses_owner ON analyses(owner_run,owner_session)')
+            # Each status poll and each round of the review worker asks for the last or the running reviews. status comes after
+            # the review's list of messages, so without these a look read every review ever made, whole.
+            db.execute('CREATE INDEX IF NOT EXISTS analyses_status ON analyses(status,finished_at)')
+            db.execute('CREATE INDEX IF NOT EXISTS review_runs_status ON review_runs(status,finished_at)')
             # Status asks each connection for its last failed read and its failures today. Most never fail, so without
             # this each ask walked all that connection's reads (hundreds of thousands for the phone feed) and found none.
             db.execute("CREATE INDEX IF NOT EXISTS sync_activity_failed ON sync_activity(account_id,at) WHERE status='failed'")
@@ -740,11 +748,15 @@ class StoreCore:
             bounces.ensure(db)  # addresses that bounce (bounces.py): new tables only
             recurring.ensure(db)  # recurring to-dos (recurring.py): new tables only
             routines.ensure(db)  # routines (machine/routines/core.py): new tables only
-            mail_cleanup.ensure(db)  # a routine template's cleanup to-dos (mail_cleanup.py): new tables only
+            mail_cleanup.ensure(db)  # a routine template's cleanup to-dos (machine/routines/mail_cleanup.py): new tables only
             reading_digest.ensure(db)  # the Daily digest template's to-dos and interests (machine/routines/reading_digest.py): new tables only
             discoveries.ensure(db)  # the Discoveries template's topics, finds and pages read (machine/routines/discoveries.py): new tables only
             memory_use.ensure(db)  # what prompts read of what was learned (memory_use.py): a new table, empty
             run_record.ensure(db)  # The Machine's own record of runs and their conversation (run_record.py): new tables, empty
+            runtime_items.ensure(db)  # a to-do session of our own engine (machine/store/runtime_items.py): a new table, empty while own_loop is off
+            if runtime_items.came_back(db):
+                db.execute("INSERT OR REPLACE INTO milestones(name,at,detail) SELECT ?,at,detail FROM milestones WHERE name='preparation_version'", (runtime_items.VERSION,))
+            recall_index.ensure(db)  # notes and conversations as our own engine's memory_search finds them (machine/search/recall_index.py): new tables, empty while own_loop is off
             run_stamp.ensure(db)  # the fixed prompt text runs were given, once each (run_stamp.py): a new table, empty
             note_history.ensure(db)  # earlier versions of USER.md and MEMORY.md (note_history.py): a new table, empty
             result_files.ensure(db)  # Do it result files kept as records (result_files.py): a new table, empty
@@ -779,6 +791,8 @@ class StoreCore:
             if 'project_by' not in {r[1] for r in db.execute('PRAGMA table_info(suggestions)')}:
                 db.execute('ALTER TABLE suggestions ADD COLUMN project_by TEXT')
                 db.execute("UPDATE suggestions SET project_by='review' WHERE project IS NOT NULL AND project<>''")
+            # A project's page asks for the to-dos named by it (graph.PROJECT_CARDS)
+            db.execute('CREATE INDEX IF NOT EXISTS suggestions_project ON suggestions(project COLLATE NOCASE) WHERE project IS NOT NULL')
             # A step only the owner can do themselves, in person or offline (a visit, a pickup, attending): the review's
             # judgment. The card offers Mark done and help around it (Plan it), never Do it.
             if 'owner_step' not in {r[1] for r in db.execute('PRAGMA table_info(suggestions)')}:

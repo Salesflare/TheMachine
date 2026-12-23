@@ -185,6 +185,16 @@ class Protected(unittest.TestCase):
                          ('email', 'needs_you'))
         self.assertEqual(raw.execute("SELECT text FROM facts").fetchone()[0], 'Prefers short replies')  # a learning stays readable
 
+    def test_a_failed_payment_is_known_as_one_when_its_type_is_sealed(self):
+        store = machine_main.Store(self.path, protect=True)
+        store.commit_page('acct', {'cursor': 1}, [{**event(i, 'stripe.event'), 'metadata': {'type': kind}} for i, kind in enumerate(
+            ('invoice.payment_failed', 'charge.dispute.created', 'invoice.paid'))])
+        with store.connect() as db:
+            failed, dispute, paid = (r[0] for r in db.execute('SELECT id FROM events ORDER BY id'))
+        self.assertTrue(store.only_trouble([failed, dispute]))
+        self.assertFalse(store.only_trouble([failed, paid]))
+        self.assertFalse(store.only_trouble([]))
+
     def test_without_the_key_nothing_reads_or_writes_message_text(self):
         store = machine_main.Store(self.path, protect=True)
         self.fill(store)
@@ -266,7 +276,7 @@ class Protected(unittest.TestCase):
         titles = lambda: [r['title'] for r in store.events(['acct'], limit=100) if r['kind'] == 'slack.message']
         self.assertEqual(titles(), [f'#DM Sam Lee: hi {CANARY}'])
         store.commit_page('acct', {'c': 3}, [slack(f'#DM U02AB3CD4: hi {CANARY}')])
-        with unittest.mock.patch('graph.slack_names', return_value={'U02AB3CD4': f'Kim {CANARY}'}):
+        with unittest.mock.patch('machine.graph.core.slack_names', return_value={'U02AB3CD4': f'Kim {CANARY}'}):
             store.name_slack_titles('acct')
         self.assertEqual(len(titles()), 1)
         quoted = f'Yes, {CANARY}.\n\nOn Mon, Oct 5, 2026 at 9:00 AM Pat <pat@example.com> wrote:\n' + f'> an older {CANARY} line\n' * 400
@@ -624,7 +634,7 @@ class Protected(unittest.TestCase):
 
     def test_project_sort_note_is_sealed_and_legacy_notes_are_migrated(self):
         store = machine_main.Store(self.path, protect=True)
-        import graph
+        from machine.graph import core as graph
         with store.connect() as db:
             graph.ensure(db)
             db.execute("INSERT INTO projects(name,created_at,sort_note) VALUES('Sample project','2026-10-24',?)", (CANARY,))
@@ -642,7 +652,7 @@ class Protected(unittest.TestCase):
 
     def test_a_reviews_board_check_answer_is_sealed_also_when_written_before(self):
         store = machine_main.Store(self.path, protect=True)
-        import graph
+        from machine.graph import core as graph
         with store.connect() as db:
             graph.ensure(db)
             db.execute("INSERT OR REPLACE INTO board_offers(id,run_id,offered_at) VALUES(1,'r1','2026-10-24T00:00:00+00:00')")
@@ -726,6 +736,33 @@ class Protected(unittest.TestCase):
         self.assertEqual(sqlite3.connect(self.path).execute("SELECT count(*) FROM events WHERE typeof(body)='blob'").fetchone()[0], 0)
         with opened.connect() as db:
             db.execute("INSERT INTO event_search(event_search,rank) VALUES('integrity-check',1)")
+
+    def test_a_large_mailbox_is_sealed_and_opened_a_part_at_a_time(self):
+        """Every row, also around the gaps deleted rows left, and never a whole column in memory: that was hundreds of
+        megabytes on a large mailbox (an export opens its copy inside the service)."""
+        import tracemalloc
+        store = machine_main.Store(self.path)
+        rows = [{**event(n, 'gmail.message'), 'body': f'{CANARY} {n} ' + 'long text ' * 20000} for n in range(60)]
+        store.commit_page('acct', {}, rows)
+        everything = 'SELECT rowid,title,body,metadata FROM events ORDER BY rowid'
+        with contextlib.closing(sqlite3.connect(self.path, factory=message_seal.Connection)) as db:
+            with db:
+                db.execute('DELETE FROM events WHERE id IN (1,2,7,20,21,22,23,24,60)')
+            before = [tuple(r) for r in db.execute(everything)]
+            message_seal.attach(db, message_seal.Sealer(os.urandom(32)))
+            with unittest.mock.patch.object(message_seal, 'COLUMN_ROWS', 4):
+                for work in (message_seal.protect, message_seal.unprotect):
+                    tracemalloc.start()
+                    try:
+                        with db:
+                            work(db)
+                        most = tracemalloc.get_traced_memory()[1]
+                    finally:
+                        tracemalloc.stop()
+                    self.assertLess(most, 4_000_000, f'{work.__name__}: the bodies together are over 10 MB')
+                    sealed = db.execute("SELECT count(*) FROM events WHERE typeof(CAST(title AS BLOB))='blob' AND substr(CAST(body AS BLOB),1,4)=?", (message_seal.MAGIC[:4],)).fetchone()[0]
+                    self.assertEqual(sealed, len(before) if work is message_seal.protect else 0)
+            self.assertEqual([tuple(r) for r in db.execute(everything)], before)
 
     def test_a_failed_migration_changes_nothing(self):
         plain = machine_main.Store(self.path)
@@ -891,6 +928,16 @@ class Protected(unittest.TestCase):
         key.rename(key.with_name('elsewhere'))
         self.assertEqual([p[0] for p in message_seal.problems(self.path)], ['message-key-missing'])
 
+    def test_a_status_poll_opens_the_database_for_it_only_without_a_key(self):
+        machine_main.Store(self.path, protect=True)
+        key = message_seal.key_path(self.path)
+        with unittest.mock.patch.object(message_seal.sqlite3, 'connect', wraps=sqlite3.connect) as opened:
+            self.assertEqual(message_seal.problems(self.path), [])
+            self.assertEqual(opened.call_count, 0)  # it read the whole schema and every trigger, every few seconds
+            key.rename(key.with_name('elsewhere'))
+            self.assertEqual([p[0] for p in message_seal.problems(self.path)], ['message-key-missing'])
+            self.assertEqual(opened.call_count, 1)
+
     def test_a_key_the_host_keeps_off_the_disk_is_waited_for_and_never_made_anew(self):
         self.fill(machine_main.Store(self.path, protect=True))
         key = message_seal.key_path(self.path)
@@ -971,7 +1018,7 @@ ADDED = re.compile(r'ALTER TABLE (\w+) ADD COLUMN (\w+) (\w+)')
 # An ALTER TABLE put together at run time: its columns are made by the module's own ensure (or the Store's start)
 BUILT = re.compile(r"ADD COLUMN ['{]")
 ENSURED = {name.replace('.', '/') + '.py': name for name in (
-    'ai_access', 'machine.fleet.core', 'machine.fleet.log', 'graph', 'meeting_prep', 'notify', 'machine.projects.about',
+    'ai_access', 'machine.fleet.core', 'machine.fleet.log', 'machine.graph.core', 'meeting_prep', 'notify', 'machine.projects.about',
     'machine.projects.success',
     'recurring', 'machine.routines.core', 'run_stamp', 'team_learnings')}
 

@@ -62,7 +62,9 @@ To save battery, the watch never polls on a timer. The phone pushes fresh to-dos
 
 ## The little Machine
 
-Add **The Machine** tile to see your Machine's robot on your wrist. Its LED face shows how things are: calm with a count of what needs you, busy while it prepares to-dos you pressed **Do it** on, happy when all is done, asleep until your phone has signed in. Tap it to open the watch app.
+Add **The Machine** tile to see your Machine's robot on your wrist. Its LED face shows how things are: calm with a count of what needs you, now and then thinking while it works on a **Do it**, happy when all is done, asleep while your phone is signed out or hasn't answered yet. Tap it to open the watch app.
+
+If it falls asleep because your phone didn't answer, it asks again by itself and wakes up once your phone does. You don't need to open the app.
 
 On other watch faces, our complication is **To-dos**: the count of what needs you, which works on any face.
 
@@ -72,11 +74,15 @@ On Wear OS 6 the watch app brings its own watch face. It shows up in your watch 
 
 The button only shows while the face isn't yours yet.
 
-The face shows the time and date, the little Machine in the middle with a badge for what needs you, and your battery along the bottom. The Machine is part of the face, not a complication you can swap; tap it to open the watch app. The Machine waves when you raise your wrist, gets busy while it prepares to-dos, and cheers when all is done, then rests after about 15 seconds to save battery.
+The face shows the time and date, the little Machine in the middle with a badge for what needs you, and your battery along the bottom. The Machine is part of the face, not a complication you can swap; tap it to open the watch app. It cheers when all is done, then rests to save battery.
+
+While something needs you, it moves when you look at your watch: waving, reading, stretching or juggling. The next look goes on where the last one stopped. It has coffee in the morning, yawns late in the evening, and at the weekend it listens to music or waters a plant.
+
+While your Machine works on a **Do it**, it's at work now and then: typing, thinking or reading the paper. The count stays. It stops when the work is done, or after 10 minutes if a run takes longer than that.
 
 The two rings on the sides are yours to choose: they start with weather (or steps when there is no weather) and heart rate. Touch and hold the face and press **Customize** to change them. Tap a ring to open its app; the heart rate ring opens your watch's heart rate app.
 
-On an always-on screen the face turns gray and dim: no glow, no color and no movement. The time, battery, rings and your to-do count keep updating.
+On an always-on screen the face turns gray and dim: no glow, no color and no movement. The little Machine stays in the mood it's in: calm with its count, cheering or asleep. The time, battery, rings and your to-do count keep updating.
 
 ## Record meeting notes
 

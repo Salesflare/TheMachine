@@ -144,7 +144,7 @@ def plan(db, contacts, crm, written=None, fields=FIELDS, limit=MAX_WRITES):
 
 def logged(db, item, now):
     """Each change is a dated line on the person's timeline (crm.record_changes, field crm_sync)."""
-    import crm
+    from machine.people import crm
     crm.ensure(db)
     for change in item['changes']:
         crm.change(db, item['node_id'], 'crm_sync', json.dumps({'value': change['old']}),

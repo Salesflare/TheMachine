@@ -4,7 +4,7 @@ Each file is uploaded on its own as soon as it is added (`save`), kept in the ap
 database, mode 700, one file per upload named by its ID), and bound to the message when it is sent (`bind`, in the
 same transaction as the message). With message protection on (message_seal.py) a file is kept sealed with the message
 key, as one sealed file (message_seal.FILE_MAGIC), and its name is sealed in the database (message_seal.DERIVED), like
-an email attachment (mail_attachments.py). A file is opened only for a preview (`read`) and for its run.
+an email attachment (machine/sources/mail_attachments.py). A file is opened only for a preview (`read`) and for its run.
 
 The message's run gets them (`for_run`): images go to the model as images (the Gateway's `agent` attachments); every
 file also gets a readable copy in the runs' private folder (mail_attachments.open_root, in memory when there is one),
@@ -31,7 +31,7 @@ import time
 from pathlib import Path
 
 import file_text
-import mail_attachments
+from machine.sources import mail_attachments
 import message_seal
 import portable
 from machine.owner_error import OwnerError

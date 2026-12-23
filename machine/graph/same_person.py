@@ -4,8 +4,8 @@ import collections
 import json
 import re
 
-import lookalike
-from graph import FLOOR, FREEMAIL, name_match, name_words, shown_id
+from machine.people import lookalike
+from machine.graph.core import FLOOR, FREEMAIL, name_match, name_words, shown_id
 
 SAME_BUCKET = 60         # more people than this with one first name: too common to compare
 SMALL_PROJECT = 8        # people on a project before being on it together starts to say less
@@ -15,7 +15,7 @@ PROJECT_EVIDENCE = 0.3   # what a project's weight must reach before "on the sam
 def project_weight(people, orgs):
     """How much two people on one project says they may be one: 1 for a small project at one organization, falling with
     its people (8 / people) and divided by the organizations (company domains) on it. A catch-all project (testers from
-    many companies) says nothing. Both "Same person?" (project_weights) and a name join (graph_joins.Keys.agree) use it."""
+    many companies) says nothing. Both "Same person?" (project_weights) and a name join (machine.graph.join_keys.Keys.agree) use it."""
     return min(1.0, SMALL_PROJECT / max(1, people)) / max(1, orgs)
 
 
@@ -72,7 +72,7 @@ def likely_same(people, union, together, projects, never=lambda a, b: False, wei
                 if match == 'same' and (pa.get('derived') or pb.get('derived')):
                     match = 'similar'
                 if not match or union.kept_apart(union.find(pair[0]), union.find(pair[1])) or lookalike.apart(pa['domains'], pb['domains']) or never(*pair):
-                    continue  # nor when one's domain imitates the other's (lookalike.py), a lookalike or the owner's name
+                    continue  # nor when one's domain imitates the other's (machine/people/lookalike.py), a lookalike or the owner's name
                 shared = []
                 if pa['domains'] & pb['domains']:
                     shared.append(f"both at {sorted(pa['domains'] & pb['domains'])[0]}")
@@ -104,7 +104,7 @@ def likely_same(people, union, together, projects, never=lambda a, b: False, wei
     # One full name that first-name-only people at several companies all match ("Scott" at five domains and one "Scott
     # Lee"): none of them is a credible guess, unless a number or a profile says so
     crowd = {frozenset(pair) for asks in first_only.values() if len({at for _, at in asks}) >= 2 for pair, _ in asks}
-    return sorted((s for s in out if frozenset(s[:2]) not in crowd), key=lambda s: -s[3])[:300]
+    return sorted((s for s in out if frozenset(s[:2]) not in crowd), key=lambda s: (-s[3], s[0], s[1]))[:300]
 
 
 def find_same_people(event_people, node_events, project_people, alike, union, infos, x_names, nodes, owner_names=(), asked=()):

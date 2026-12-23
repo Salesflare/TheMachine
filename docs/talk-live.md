@@ -53,6 +53,16 @@ Here the dashboard sets its own tools, and a spoken yes counts only under [Sendi
 allows 60, and 30 keeps an API key's cost bounded). At most one conversation per to-do and two in all. A session's secret
 is forgotten at its end, or 30 s after its limit.
 
+**One that was left open.** The page ends its conversation when it goes away: a reload, a closed tab, the update. That can
+fail (a crash, a phone without a connection), so an old one never blocks a new one for long:
+
+- A browser has one conversation at a time. `talk_start` carries a random ID the browser keeps (`talkClient`), and one still
+  open from the same browser ends without a question. Another tab that was still talking stops and says so.
+- The page says it is there every 10 seconds (`talk_alive`). One that has been quiet for a minute (`QUIET_SECONDS`) no longer
+  stands in the way. It isn't ended for being quiet, so a phone with its screen off keeps its conversation.
+- Open on another device: the bar says so, with **End it and start here** (`replace`). At the limit of two, that ends the
+  oldest.
+
 OpenAI's server-side turn detection lets the owner interrupt: the voice stops and listens.
 
 ## On GPT-Live
@@ -101,33 +111,46 @@ says a reply is over, so `talk_live.live_answer` goes by the session's own clock
 - Nothing counts before the page had the question asked (`v.askClock`), and the voice must have asked it.
 - Words that began before the question ended never count as a yes: the voice asks again. A "no" there is a no.
 - The sound runs up to 2 seconds behind the session's clock. What the owner starts to say while the voice still sounds is
-  kept as said before the question's end (`v.overAt`).
+  kept as said before the question's end (`v.overAt`). The question goes to the voice only once the draft before it has
+  sounded, and until half of the question has sounded too, no answer counts as one to it (`gptUnheard`).
 - Everything the owner says after the question is judged together, so "Yes" and then "but change the day" sends nothing,
   and neither does a yes to something the voice said later.
 
 The page has the answer judged as soon as the owner has spoken (`gptJudge`) and tells the voice after a clear yes. The
 backend's `send_answer` then gets the same result.
 
-**Talked over.** The provider's model stops quickly, but up to 2 seconds of its sound is already on the way, so the page
-quiets the voice itself (`gptHear`, 60 ms apart, from the levels in the connection's own stats):
+**What came in** (a new to-do, a finished chat, a sent message) is told in a note of its own (`gpt_live.NOTES`), once and at a
+pause. The voice's instructions say nothing about news: told to mention what came in, it once made some up during a reading.
 
-- Any sound from the owner over the voice turns it down to 5%. A cough, "mhm", "okay" or "yes" turns it up again once its
-  text is in, or after 1.5 seconds. The provider goes on meanwhile, so that bit is very soft, not gone.
-- Words silence it, until it has something new to say and the old sound has run out.
-- A browser that can't set the volume (iPhone and iPad) or doesn't report the microphone's level only does the second step.
+**In the log**, `talk live to the voice:` lists what the page sent it: seconds into the conversation, the kind (`new`, `text`,
+`question`, a tool's name for its answer) and the to-do's ID. Never the words. It goes along with `talk_alive`, every 10
+seconds and at the end.
 
-**Signs of life.** The voice says a few words of its own while it looks something up. After 2 seconds without a sound the
-page gives it one line to say in its own way (`NOTES['still']`), once per lookup.
+**Taking turns is the model's.** GPT-Live hears the owner while it talks, and decides itself when to start, wait and stop.
+The page never lowers, mutes or holds back its sound. What we give it is OpenAI's own wording for interruptions and patience,
+and one line of our own: a sentence that breaks off isn't finished, so it stays silent until the rest has come. Azure refuses
+OpenAI's settings for this (`speech_eagerness`, `wake_policy` and `audio.input` are "unknown parameters", and there is no newer
+API version; checked 2026-12-23).
 
-**Voices.** Four for each language (`voice_input.live_voices`): two that speak all of them, and two made for that language
+The page still counts what sounded (`gptHear`, every 60 ms, from the connection's own levels), only to judge a yes: what the
+owner starts to say while the voice still sounds was said over it (`v.overAt`), and never counts as a yes. A noise too many only
+means it asks again. A page too slow to read the levels often enough doesn't guess (`v.blind`): what is said within 2.5 seconds
+of the voice's last sound counts as over it (`gptOver`).
+
+**The transcript.** Each side has one block per turn, which grows while the other talks too, in the order the turns began
+(`gptShow`, and `talk_live.lines` for the to-do's chat). A pause of up to 5 seconds doesn't end a turn, and neither do words
+over it; a whole answer of the other side does. The short lines behind it stay apart, with their own times: they decide what was
+a yes and whether a draft was read out in full.
+
+**Voices.** Four for each language (`voice_input.live_voices`): two that speak all of them (Cedar, the default, and Marin), and two made for that language
 where there are (English, German, French, Spanish, Portuguese, Japanese, one for Korean). Dutch, Italian and Russian have
 none, and Azure refuses the Chinese ones, so these four get general voices. In all, Azure refuses five of OpenAI's voices (`senda`, `lino`, `sandeul`, `bailin`,
-`tanyang`), so none of those is offered; it also refuses `speech_eagerness`, so the pace is set in the instructions only.
+`tanyang`), so none of those is offered; the pace is set in the instructions only.
 The choice is kept apart from the Realtime one (`talk_voice_live`).
 
 **Measured** on 2026-12-22 against Azure's `gpt-live-1.2` with generated speech and made-up to-dos, over a socket from a
 desktop in Europe, in all eleven languages (47 turns), and in three calls from the Talk page over WebRTC with this service
-judging the yes. Not yet measured: a phone, a real voice, a noisy room.
+judging the yes. Not yet measured: a phone, a real voice.
 
 | | Median | Worst |
 | --- | --- | --- |
@@ -139,14 +162,48 @@ In the call from the page: 1.6 s from the press until it listens, 1.7 to 2.5 s f
 0.4 s to hang up. Of the 2.4 s after "Yes, send it", about 1.1 s is the provider deciding that the owner is done, 0.9 s the
 last words coming in, our check and the note to the voice, and 0.4 s until it is heard.
 
-Talked over, in two more calls from the page (six times): the voice was at 5% after 0.04 to 0.14 s. The three times it was
-words, it was silent after 1.1 to 1.4 s, when their text came in; without this the provider's sound went on for up to 2.7 s.
-Two times "Okay" turned it down for 0.8 and 1.1 s, a cough for 1.9 s. No reply lost its first words, and both times a lone
-"Yes" was heard. The browser's own buffer held 25 to 80 ms: the rest waits at the provider, so no browser setting shortens
-it. Echo from a loudspeaker is not measured: the calls ran without one.
+Taking turns, on 2026-12-23, straight from the model with nothing of ours in between: generated English and Dutch speech, three
+sentences that break off ("and then contact the … real estate people"), then the rest after a pause.
+
+| | Our wording until then | OpenAI's, with our line |
+| --- | --- | --- |
+| Starts to talk in a pause of 2 to 3 s | 6 of 6 | 0 of 12 |
+| Talks through the rest of the sentence, after a pause of 1 to 3 s | 9 of 12 | 0 of 18 |
+| End of the whole sentence to the first sound | | 1.1 to 1.9 s |
+
+OpenAI's wording alone, without our line, started to talk in 3 of 3 pauses of 2 s.
+After a pause of half a second, one of 3 sentences had a sound 0.13 s into it, too early to be an answer. Interrupted while it reads a long text aloud,
+the model stops 0.8 to 1.7 s after the first word (6 times). It read on through typing, coughs and a door. Not measured: a
+phone, a real room, a real voice.
+
+Until 2026-12-23 the page did this itself: it turned the voice down on speech and muted it on words, silenced sound that came
+without words, and gave the model a line to say after 2 seconds of silence. That hid the model's own turn taking, and it is gone.
 
 The backend runs without reasoning (`effort: none`): the same tools were picked as with `low`. `gpt-6-luna` and
 `gpt-6.2-sol` were slower.
+
+**Another model as the backend** (client delegation) was tried on 2026-12-22 and not built: it is no faster. The same nine
+turns, tools and rules in real calls, eight turns of each call needing the backend:
+
+| | `gpt-6.1-terra`, as now (2 calls) | Claude Haiku 5.5, no thinking (3 calls) |
+| --- | --- | --- |
+| End of speech to the first useful words, median | 4.1 s | 4.1 s |
+| Delegation to the tool call | 0.7 s | 1.0 s |
+| Delegation to the answer's text, lookups | 1.7 s | 2.0 s |
+| The answer's text to its first useful words | 0.9 s | 0.8 s |
+| Right | 16 of 16 | 22 of 24 |
+| Tokens per call, in and out | 103k, 0.4k | 117k, 0.8k |
+
+- Both misses were one question, searched for instead of opening the to-do; the made-up search gave titles only.
+- Replayed without a call, Haiku was right 39 of 40 times in English and 20 of 20 in Dutch, and no better with thinking.
+  On the exact words of a real call, Claude Opus 5.6 at low effort was right 24 of 24 times, about 0.4 s slower.
+- A call cost well under a cent on Haiku and about 6 cents on Opus, with 96 to 98% of the input read from cache.
+- `session.delegation.created` has no text of the task. An engine of our own would keep the transcript and history, the tool
+  loop, which answer belongs to which request, corrections while work runs, and what happens when the model fails. The rules
+  for a spoken yes stay in our code either way.
+- In 150 delegations the owner's words were always complete, a median 0.36 s before the event. Starting on those words could
+  save up to that much; not tried.
+- Reading a draft, answering a send's question and the goodbye need no second model turn: the app gives the voice its words.
 
 **Not yet.** The watch and practicing a meeting stay on the Realtime session. The watch's bridge
 (`wear-talk-bridge.js`) empties its speaker buffer on the Realtime events `input_audio_buffer.speech_started` and
@@ -178,10 +235,10 @@ the camera is a video track on the same connection ($0.07 a minute in all).
 
 `talk_live.TOOLS`, called by the voice as Realtime function calls:
 
-- `todo_details`: the to-do's title, state, last 25 messages and who its drafts go to (read only, through `talk_tool`).
+- `todo_details`: the to-do's title, state, summary, last 25 messages, its steps, what was sent and who its drafts go to (read only, through `talk_tool`).
   Never a draft's text: `read_draft` reads one out. A cleanup to-do (spam or newsletters) also has its open `items`
   (number, sender, what it is, the pick so far) for `pick_items`. A to-do whose next step Talk can't do (Keep or Cancel
-  on subscriptions, a sign-in in the Machine's browser, a draft to copy, a step like Merge fix or a recipient to pick:
+  on subscriptions, a sign-in in the Machine's browser, a draft to copy, a step like Merge fix:
   `talk_live.screen_step` on the to-do's own view) has `screen`, and the voice says it's one for the screen and moves on.
 - `pick_items`: a cleanup to-do's picks by voice, as the owner meant them ("all spam", "keep the second one"). Nothing
   changes: the Machine keeps the picks for this conversation and returns one question that reads them back
@@ -202,6 +259,7 @@ the camera is a video track on the same connection ($0.07 a minute in all).
 - `ask_chat`: hands a request to the to-do's chat ([Chat hand-offs](#chat-hand-offs)).
 - `todo_action` and `undo_last_action`: mark done, dismiss, snooze, reopen (that to-do only), and take the last one back
   ([What Talk does itself](#what-talk-does-itself)).
+- `do_it`: the to-do's **Do it**, or the next work it offers.
 - `read_draft`, `ask_to_send`, `send_answer`, `send_status`, `undo_send`: [Sending by voice](#sending-by-voice).
 - `report_bug` and `end_talk`.
 
@@ -374,6 +432,49 @@ answered it.
   failed transcription, gets one plain line (`UNHEARD_NOTE`: check the microphone or type in the chat). Then it stays
   quiet until a line comes through (`talkMiss`).
 
+## A to-do's steps by voice
+
+What Talk offers, a clear yes does (`machine/app/talk_steps.py`). `talk_steps` is the one truth behind `todo_details`,
+`read_draft` and `ask_to_send`: the to-do's buttons as they are now, each ready, on its way or sent (from the outbox), and
+for a ready one why a yes can't do it.
+
+| Step | By voice | How |
+| --- | --- | --- |
+| Email, Slack, WhatsApp and the other messages, a comment in a doc | yes | read out in full, then a yes; ten seconds of Undo |
+| A draft with a choice of who gets it | yes | the owner names them; only addresses the draft offers (`talk_pick_to`) |
+| A draft's other version | yes | `other`: the same as picking it on the to-do; the new text is read out |
+| A new doc or an edit | yes | read out with its before and after, then a yes |
+| Calendar: add, change, delete, invite | yes | the question says what, when and who; Undo |
+| Linear: status, assignee | yes | the question says it; Undo |
+| Linear: comment, new issue | yes | read out in full, a new issue with its team and assignee; Undo |
+| More work to start, Do it | yes | `do_it`, when they ask or say yes to the offer; the same as its button |
+| Done, not needed, snooze, reopen, rename | yes | `todo_action`, at once, with `undo_last_action` |
+| Spam and newsletter picks | yes | read back in one question |
+| A last step The Machine takes (submit, pay, book) | screen | see below |
+| A fix to merge | screen | code changes to look through |
+| Hand off to a teammate | screen | a form: what the teammate gets to see |
+| A sign-in, a step in the browser, a link, a file to look at | screen | nothing a yes could do |
+
+- **Told instead of read.** An event or a status change is said in the owner's own language, so it isn't compared word for
+  word. `readback.facts` checks what must have been said before a yes counts. For an event: at least half of the title's
+  words, the day and the month, the time it starts (`readback.times`: "3 pm", "half vier", "15:00"), at least half of the
+  place's words, every guest (by name only when the owner knows that address), and for one that is deleted, that it is.
+  When it ends must be said unless that is half an hour or an hour later, and never wrong. For Linear: the issue's number,
+  and the status or the assignee. What can't be checked by ear needs the screen (`talk_unsaid`).
+- **Several at once.** `all` puts a to-do's steps under one question that names each. What differs between them has to be
+  said in their order, so two events can't be mixed up. More than six events are summed up: how many, the first and the
+  last with their dates, and everyone invited. "Just that one" is a new choice (`NARROWED`), with a question of its own.
+- **A last step needs the screen.** To do it by voice, three things are needed first: the approved job has to leave the
+  prepared-ahead queue in the same transaction (else it runs with the rule not to submit), it has to run apart from other
+  steps under one yes and be followed until it is done, and snoozing or closing the to-do has to drop the approval.
+- **Sent already.** A message that went out is told as sent, to whom and when, whatever list the to-do is on. `read_draft`
+  with `sent` reads it out. It is never called ready.
+- **Can't be sent by voice** (the to-do is snoozed or back on the list, the text is too long): `read_draft` still reads it,
+  or gives its gist, and then says why.
+- **The screen.** `todo_details` has `screen` or `why_not`, said in the first sentence about the to-do, and Talk's card has
+  the to-do's own button. The voice says something is on screen only when the page reports it (`on_screen`).
+- **A yes that fails** returns `failed` with each step and why, and the voice says what did and didn't happen.
+
 ## Sending by voice
 
 The rule is the same as for a tap: only what the owner has seen or heard, and approved. It works without the screen.
@@ -408,8 +509,14 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
    about 10 s), then posts `talk_send`. The service reads its own record: the voice's line that asked (it must name the
    recipient), then the owner's last line, which must be a clear yes in their languages (`talk_live.clear_answer`: only
    words from `talk_live.YES`, no negation, no question). "yes, but change the date" sends nothing. `no` drops the
-   question; `unclear` keeps it open and the voice asks again in a few words. The question expires after `ASK_SECONDS`
-   (3 minutes) and is dropped when the focus moves.
+   question. The question expires after `ASK_SECONDS` (3 minutes) and is dropped when the focus moves.
+   A yes answers only the question it directly follows (`asked_last`): when the voice said or asked anything else in
+   between ("Shall I read it again?"), it counts for nothing. An answer that isn't clear is asked again: on Realtime the
+   question stays open (`unclear`), and the voice's new one has to be about the same people or step; on GPT-Live it is
+   dropped (`ask_again`) and only a new `ask_to_send` opens it, without reading a draft again; after a yes that only came
+   too early (`over`), or when the voice broke its question off at it (`gptRead`), the page does that itself. On GPT-Live the page also
+   keeps a yes that began over the question from counting: by the microphone's level, and by when its words came, since
+   they take over a second to come (`gptOver`, `GPT_LAG`).
 4. **The send.** A yes for the pinned, unchanged draft goes through `confirm_action` with source `voice` and its own
    approval `voice:<id>`, held `UNDO_SECONDS` (10) through the job's `retry_at`, so pacing and the outbox's checks apply as
    for a tap. `talk_send` returns the seconds really left (`undo_ms`), so the voice ("Sending in 10 seconds. Say undo to
@@ -442,8 +549,9 @@ out, and only with its notifications on; while the send is held, a notification 
 the first lines, with Undo (`talk_undo`).
 
 **Seen on screen** (`draftSeenTick`): a draft that showed in full for 1.5 s (top and end on screen, not cut short by Show
-more, its own scroll box scrolled to the end) is posted as `draft_seen` with the text it showed. The Machine keeps it
-(`draft_seen` table) only when that text matches the current draft; a changed draft counts as unseen.
+more, its own scroll box scrolled to the end) is posted as `draft_seen` with the text it showed, when every Cc, Bcc and
+file name is on it too (Talk's card lists them under the subject). The Machine keeps it (`draft_seen` table) only when all
+of that matches the current draft; a changed draft counts as unseen.
 
 **Heard** means read out in this session: the voice's lines since the reading miss nothing that matters
 (`Talk.unheard`, `readback.missing`).

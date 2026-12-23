@@ -84,6 +84,8 @@ LEFT_OUT = {
         'share_rules', 'team_asks', 'team_blobs', 'team_files', 'team_pending', 'team_records', 'team_sources', 'team_wants',
         'contact_shares', 'family_invite_log', 'family_invite_offers',
     },
+    'our own engine\'s working copy of a to-do\'s session, gone a month after its to-do closed (the run\'s own record is run_turns)': {'runtime_items', 'runtime_runs'},
+    'counts of what the AI work used: calls, tokens and times, no content': {'runtime_calls', 'model_use'},
     'messages to the bot and its replies, gone after a week (what they led to is in the to-dos)': {'bot_jobs', 'bot_conversations', 'bot_outbox'},
     'settings, kept by the full export': {
         'enrich_prefs', 'error_feed_prefs', 'follow_up_rules', 'handoff_mail_prefs', 'meet_prefs', 'notify_prefs', 'pacing_prefs',
@@ -112,6 +114,8 @@ LEFT_OUT = {
     'Do it result files kept as records (whole drafts and reports): kept by the full export': {'result_files'},
     'their parts and word index, found by later work (result_search.py): made again from result_files': {
         'result_passages', 'result_passage_state', 'result_passage_search'},
+    'what our own engine\'s memory_search finds (machine/search/recall_index.py): made again from the notes files, run_turns and talk_lines': {
+        'recall_files', 'recall_passages', 'recall_vectors', 'recall_search'},
     'the R0 eval\'s own run database, outside the data folder; it purges itself after 14 days': {
         'r0_meta', 'r0_units', 'r0_calls', 'r0_findings', 'r0_clusters', 'r0_review', 'r0_heldout', 'r0_left_out',
     },
@@ -123,7 +127,7 @@ LEFT_OUT = {
         'board_suggestions', 'skill_clusters', 'skill_hints', 'team_learning_votes', 'team_learnings', 'board_fits', 'tool_approval_proposals',
     },
     'how The Machine runs: queues, runs, logs, caches and checks': {
-        'activity_accounts', 'browser_rules', 'browser_generation', 'activity_blocks', 'activity_seen', 'load_speed', 'agent_jobs', 'agent_relayed', 'agent_result_receipts',
+        'activity_accounts', 'browser_rules', 'browser_generation', 'activity_blocks', 'activity_seen', 'load_speed', 'speed_days', 'agent_jobs', 'agent_relayed', 'agent_result_receipts',
         'ai_activity', 'ai_draft_reads', 'ai_writes', 'analyses', 'android_feed_health', 'android_receipts', 'board_backfill_asks', 'board_backfills',
         'board_backfills_queued', 'board_fit_undo', 'board_offers', 'bring_in_items', 'bring_in_lines', 'bring_in_state', 'calendar_clashes', 'calendar_writes', 'card_moves', 'card_uses', 'todo_moves', 'decision_asks', 'data_stamps', 'chat_fast_sessions',
         'chat_stops', 'tool_servers', 'checkpoints', 'signal_state', 'signal_receipts', 'decision_annotations', 'deliveries', 'draft_saves', 'outcome_reply_scan', 'done_elsewhere_judged', 'done_elsewhere_turns',
@@ -137,7 +141,7 @@ LEFT_OUT = {
         'notify_digests', 'notify_queue', 'pacing_starts', 'person_summary_runs', 'preparation_calls', 'preparation_runs', 'preparations',
         'profile_runs', 'project_org_backfill', 'project_org_checks', 'project_splits', 'project_spread_kept', 'project_stall_items', 'project_stall_runs', 'opportunity_items', 'opportunity_runs', 'opportunity_facts', 'opportunity_asked', 'project_success', 'project_success_checks', 'promise_log', 'promises_next', 'recap_items', 'recaps', 'record_changes', 'review_misses',
         'scheduled_send_log', 'scheduled_sends', 'recurring_cards', 'recurring_offers', 'offers', 'offers_shown', 'try_log', 'try_state', 'recurring_series', 'mail_cleanup_items', 'mail_cleanup_senders', 'mail_cleanup_spam', 'facebook_birthdays', 'digest_items', 'digest_spend', 'secondhand_seen', 'secondhand_spend', 'secondhand_todos', 'subs_items', 'subs_state', 'reorder_mail', 'purchases', 'reorder_todos', 'discover_topics', 'discover_finds', 'discover_seen', 'ms_photo_accounts', 'reconnect_asks', 'retention_runs', 'routine_changes', 'routine_offers', 'routine_runs', 'routines', 'review_runs', 'review_save_failures', 'first_pass','rule_changes', 'self_record_backups',
-        'skill_task_decided', 'slipped', 'state', 'store_fixes', 'schema_migrations', 'plain_key_pass', 'seal_backfills', 'suggestion_keys', 'sync_activity', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'task_links', 'task_pages',
+        'skill_task_decided', 'slipped', 'state', 'store_fixes', 'schema_migrations', 'search_order_counts', 'plain_key_pass', 'seal_backfills', 'suggestion_keys', 'sync_activity', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'task_links', 'task_pages',
         'thread_snoozes', 'voice_merges', 'linkedin_welcome_people', 'linkedin_welcome_steps',
     },
     'settings of this Machine and their history, not knowledge (the full export carries them)': {'grant_history', 'action_grants', 'grant_lists_key', 'ai_ledger'},

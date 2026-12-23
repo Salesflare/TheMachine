@@ -72,8 +72,8 @@ a.cal-item:hover{background:var(--c-hover)}a.cal-item:hover+.cal-item::before,a.
 /*@lazy*/
 [data-cal-edit],[data-cal-view]{cursor:pointer}
 /*@eager*/
-#cal-dialog{width:min(480px,calc(100vw - 24px))}#cal-dialog [hidden]{display:none}
-#cal-view{width:min(560px,calc(100vw - 24px))}#cal-view [hidden]{display:none}#cal-view .snooze-heading{margin-bottom:10px;align-items:flex-start;gap:12px}#cal-view h2{margin:0;overflow-wrap:anywhere}
+#cal-dialog{width:min(480px,calc(100vw - 24px))}
+#cal-view{width:min(560px,calc(100vw - 24px))}#cal-view .snooze-heading{margin-bottom:10px;align-items:flex-start;gap:12px}#cal-view h2{margin:0;overflow-wrap:anywhere}
 .cal-v-rows{margin:0;display:grid;gap:10px}.cal-v-rows div{display:grid;grid-template-columns:84px 1fr;gap:10px}.cal-v-rows dt{color:var(--faint);font-size:.88rem;padding-top:1px}.cal-v-rows dd{margin:0;color:var(--text);overflow-wrap:anywhere}.cal-v-with{display:grid;gap:4px}.cal-v-mail{color:var(--faint);font-size:.86rem}.cal-v-known{display:flex;min-width:0}
 /*@lazy*/
 .cal-v-links{display:flex;flex-wrap:wrap;gap:6px}.cal-v-links .chip,.cal-v-known .chip{max-width:100%;font:var(--fw-medium) var(--fs-xs)/1.5 var(--sans);padding:1px 9px 1px 8px;min-height:0}
@@ -94,7 +94,7 @@ a.cal-item:hover{background:var(--c-hover)}a.cal-item:hover+.cal-item::before,a.
 .cal-v-notes textarea{display:block;width:100%;box-sizing:border-box;min-height:180px;max-height:50dvh;resize:vertical;padding:10px 12px;background:var(--sunken);border:1px solid var(--border);border-radius:10px;color:var(--text);font:.92rem/1.5 var(--sans)}
 .cal-v-error{margin:6px 0 0;color:var(--orange);font-size:.9rem}.cal-v-error:empty{display:none}
 .cal-v-nact{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.cal-v-nact :is(button,.cal-v-file){display:inline-flex;align-items:center;min-height:36px;margin:0;padding:0 14px;border:0;border-radius:10px;background:var(--tile);color:var(--text);font-size:.92rem;font-weight:600;cursor:pointer}
-.cal-v-notes p.cal-v-writing.busy::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--mint);vertical-align:1px;animation:cal-writing 1.2s ease-in-out infinite}
+.cal-v-notes p.cal-v-writing.busy::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--mint);vertical-align:1px;animation:cal-writing 1.2s steps(8) var(--endless)}
 @keyframes cal-writing{50%{opacity:.25}}@media (prefers-reduced-motion:reduce){.cal-v-notes p.cal-v-writing.busy::before{animation:none}}
 .cal-v-nact .primary{background:var(--mint);color:var(--charcoal)}.cal-v-nact .sure{background:var(--orange);color:var(--charcoal)}.cal-v-file input{display:none}
 #cal-view .send-act{display:flex;margin-top:16px}

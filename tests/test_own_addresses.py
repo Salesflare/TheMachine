@@ -1,4 +1,4 @@
-"""The owner's own addresses (own_addresses.py): found from the connected sources, never a shared one, and used
+"""The owner's own addresses (machine/own_addresses.py): found from the connected sources, never a shared one, and used
 wherever the owner is told apart from other people."""
 import datetime as dt
 import json
@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 import ms_graph
-import own_addresses as oa
+from machine import own_addresses as oa
 import test_graph as tg
 import machine.sources.calendar as machine_sources_calendar
 import machine.store.review as machine_store_review

@@ -45,6 +45,7 @@ from pathlib import Path
 import re
 import sqlite3
 import time
+from urllib.parse import unquote
 
 import journal_scrub
 import timeutil
@@ -102,10 +103,20 @@ def links(texts):
     found = []
     for text in texts:
         for match in RESULT_FILE.findall(str(text or '')):
-            path = match.rstrip('.,;]')
+            path = match.split('](')[0].rstrip('.,;]')  # [memory/assistant/a.md](memory/assistant/a.md)
             if '..' not in path.split('/') and path not in found:
                 found.append(path)
     return found[:FILES_PER_TODO]
+
+
+def unwritten(db, workspace, suggestion_id, texts):
+    """What is wrong with a save that links result files nobody wrote, a line each: the to-do would offer a file that isn't
+    there. Not for a file that was there before (its kept version is served), nor when the workspace can't be seen from here."""
+    if not Path(workspace).is_dir():
+        return []
+    named = dict.fromkeys(unquote(re.split('[#?`*]', path)[0]) for path in links(texts))  # without what a link or Markdown adds
+    return [f"{path} does not exist: write it first, or leave it out and don't say you made it"
+            for path in named if missing(workspace, path) and not has(db, suggestion_id, path)]
 
 
 def _file(workspace, path):

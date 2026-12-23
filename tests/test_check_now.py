@@ -64,6 +64,22 @@ class CheckNow(unittest.TestCase):
         self.assertFalse(check.start(1020 + check_now.REST_SECONDS - 1))
         self.assertTrue(check.start(1020 + check_now.REST_SECONDS))
 
+    def test_a_poll_finds_the_last_and_the_running_reviews_without_reading_them_all(self):
+        """status sits after the review's list of messages: a scan reads every review ever made, on each status poll."""
+        asked = []
+        with self.store.connect() as db:
+            db.set_trace_callback(asked.append)
+            check_now.reviews(db, {}, 40)
+            check_now.mail_check(db)
+            db.execute("SELECT * FROM analyses WHERE status IN ('running','retryable') ORDER BY started_at LIMIT 1").fetchone()  # each review round
+            db.set_trace_callback(None)
+            reads = [q for q in asked if ' FROM analyses ' in q or ' FROM review_runs ' in q]
+            plans = [r[3] for q in reads for r in db.execute('EXPLAIN QUERY PLAN ' + q)]
+        self.assertEqual(len(reads), 4)
+        looks = [p for p in plans if ' analyses' in p or ' review_runs' in p]
+        self.assertEqual([p for p in looks if not p.startswith('SEARCH') or '_status ' not in p], [])
+        self.assertEqual(len(looks), 4)
+
     def test_slow_sources_and_action_only_connections_keep_their_own_pace(self):
         config = self.app.config
         self.assertTrue(check_now.fast(config, {'id': 'w', 'service': 'gmail'}))
@@ -72,6 +88,8 @@ class CheckNow(unittest.TestCase):
         self.assertFalse(check_now.fast(config, {'id': 'c', 'service': 'salesflare', 'poll_seconds': 60}))
         self.assertFalse(check_now.fast(config, {'id': 'r', 'service': 'rss', 'poll_seconds': 1800}))
         self.assertFalse(check_now.fast(config, {'id': 'd', 'service': 'google_docs', 'signals': False}))
+        self.assertTrue(check_now.fast(config, {'id': 'p', 'service': 'stripe', 'poll_seconds': 900}))  # one quick request
+        self.assertFalse(check_now.fast(config, {'id': 'p', 'service': 'stripe', 'poll_seconds': 900, 'signals': False}))
 
     def test_the_head_says_when_messages_were_reviewed_and_when_the_next_review_is_due(self):
         # The source reads every few minutes are not what the owner waits for; the review into to-dos is

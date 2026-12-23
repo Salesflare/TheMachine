@@ -11,13 +11,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 import machine.main as machine_main
-import mail_cleanup_app
+from machine.app import mail_cleanup as mail_cleanup_app
 import sources
 
 from machine.routines import birthdays  # noqa: E402
 from machine.people import person_birthday  # noqa: E402
 import enrichment  # noqa: E402
-import graph  # noqa: E402
+from machine.graph import core as graph  # noqa: E402
 import ms_graph  # noqa: E402
 from machine.routines import templates as routine_templates  # noqa: E402
 from machine.app.workers import GOOGLE_PHOTO_LISTS  # noqa: E402

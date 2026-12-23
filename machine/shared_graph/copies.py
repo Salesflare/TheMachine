@@ -9,7 +9,7 @@ from machine.shared_graph.lines import event_key
 
 
 def page(items, source, cursor, limit, now, most=100):
-    from graph import parse_time
+    from machine.graph.core import parse_time
 
     counts = collections.Counter(i['source'] for i in items)
     if source and source != 'all':
@@ -72,9 +72,26 @@ def grouped(rows, local=None):
     return out
 
 
+_identities, KEPT = {}, 50_000  # event id -> (mark, event_key), in this process: at most about 15 MB
+
+
+def _identity(db, event_id, kind, stored, at, account, source_id):
+    """event_key of a message, from its stored metadata, still sealed. Kept, so a busy person's Timeline opens only what
+    is new or changed: the mark is of all it is made from."""
+    mark = hash((kind, stored, at, source_id, account.get('team_id'), account.get('workspace_id')))
+    kept = _identities.get(event_id)
+    if not kept or kept[0] != mark:
+        metadata = db.sealer.open_json_object(stored) if getattr(db, 'sealer', None) else json.loads(stored or '{}')
+        kept = mark, event_key(kind, metadata, at, account, source_id)
+        if len(_identities) >= KEPT:
+            _identities.clear()
+        _identities[event_id] = kept
+    return kept[1]
+
+
 def combine(db, items, accounts, section, fleet, team_view):
     """Deduplicate local messages first, then prefer them over shared copies in the same Work Fleet."""
-    import graph
+    from machine.graph import core as graph
     from machine.shared_graph.core import keyed
 
     by_account = {a['id']: a for a in accounts}
@@ -88,26 +105,27 @@ def combine(db, items, accounts, section, fleet, team_view):
     if signals:
         sql = ('SELECT id,kind,account_id,source_id,occurred_at,metadata,side FROM events WHERE id IN '
                '(SELECT value FROM json_each(?)) ORDER BY id DESC')
-        for row in db.execute(sql, (json.dumps(list(signals)),)):
-            account = by_account.get(row['account_id'])
+        stored = db.cursor()
+        stored.row_factory = None  # as stored: a message is opened once, not on every page of every Timeline it is on
+        for event_id, kind, account_id, source_id, at, metadata, row_side in stored.execute(sql, (json.dumps(list(signals)),)):
+            account = by_account.get(account_id)
             if account is None:
                 continue
             try:
-                identity = event_key(row['kind'], json.loads(row['metadata'] or '{}'), row['occurred_at'],
-                                     account, row['source_id'])
+                identity = _identity(db, event_id, kind, metadata, at, account, source_id)
             except (AttributeError, TypeError, ValueError):
                 continue
             if not identity:
                 continue
-            side = 'personal' if row['side'] == 'personal' else graph.account_side(account) or row['side']
+            side = 'personal' if row_side == 'personal' else graph.account_side(account) or row_side
             group = side, account.get('boundary'), identity
-            item = signals[row['id']]
+            item = signals[event_id]
             kept = seen.setdefault(group, item)
             if item is not kept:
                 remove.add(item['id'])
-            if team_view and side != 'personal' and row['side'] != 'personal':
+            if team_view and side != 'personal' and row_side != 'personal':
                 for f in fleets:
-                    if row['account_id'] in work[f]:
+                    if account_id in work[f]:
                         local.update((ref, kept) for k in keys[f] if (ref := (f, keyed(k, 'event|' + identity))) in refs)
     out = [i for i in items if i['type'] != 'event' or i['id'] not in remove]
     if team_view and section:

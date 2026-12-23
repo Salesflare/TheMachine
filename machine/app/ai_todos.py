@@ -4,7 +4,7 @@ import json
 import sqlite3
 
 import ai_access
-import graph
+from machine.graph import core as graph
 import notify
 import priority
 import timeutil

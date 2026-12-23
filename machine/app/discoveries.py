@@ -16,7 +16,7 @@ import help_chat
 import i18n
 import model_service
 from machine.routines import discoveries
-import graph
+from machine.graph import core as graph
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
 from machine import model_reply, openclaw_cli, signin_search
@@ -69,7 +69,7 @@ class DiscoverTemplate(routine_templates.Template):
                 reply = ask(prompt)
             else:
                 model = background_model(self.config)
-                reply = model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=TIMEOUT, usage=used)
+                reply = model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=TIMEOUT, purpose='discoveries', usage=used)
         except help_chat.Unavailable:
             return None
         said = sum(u.get('input', 0) + u.get('output', 0) for u in used)

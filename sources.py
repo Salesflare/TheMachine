@@ -22,7 +22,7 @@ from machine.sources import caldav_calendar
 from machine.sources import ews_calendar
 import google_api
 from machine.sources import ics_feed
-import imap_mail
+from machine.sources import imap_mail
 import ms_graph
 from machine.sending import smtp_mail
 from machine import services
@@ -81,9 +81,9 @@ def outage_backoff(error, delay, failures, poll):
 NOT_SET_UP, NOT_INSTALLED = ':not_set_up', ':not_installed'
 NO_PROGRAM = (FileNotFoundError, NotADirectoryError, PermissionError)  # what running a program that isn't there raises
 # A chat app's mirror that stopped until the owner links or connects it again on Connections (the card says so,
-# connection_state.STOPS words it), or an organization whose Microsoft rules keep the app out: not a bug. The error reports get it once each time it starts.
+# connection_state.STOPS words it), an organization whose Microsoft rules keep the app out, or an owner's own connector whose code doesn't load: not a bug. The error reports get it once each time it starts.
 OWNER_STOPS = frozenset({'signal_unlinked', 'signal_outdated', 'whatsapp_unlinked', 'telegram_logged_out', 'telegram_app_blocked',
-                         'imessage_no_access', 'microsoft_signin_blocked'})
+                         'imessage_no_access', 'microsoft_signin_blocked', 'connector_code'})
 
 
 class SourceError(Exception):
@@ -115,7 +115,7 @@ def gog_read(config, account, api, version, method, params, scope):
     """Use the existing account's gog token; never authorize or write from ingestion. An account with
     "transport": "broker" gets a short-lived token from the configured Google broker instead (google_api.py).
     An Outlook account (Microsoft 365 or Outlook.com) answers the same Gmail and Calendar reads from Graph (ms_graph.py)."""
-    if account.get('service') == 'imap':  # any other mailbox, read over IMAP in Gmail's shapes (imap_mail.py)
+    if account.get('service') == 'imap':  # any other mailbox, read over IMAP in Gmail's shapes (machine/sources/imap_mail.py)
         if api != 'gmail':
             raise SourceError('unsupported_transport')
         try:
@@ -289,7 +289,7 @@ def gog_call(config, account, api, version, method, params, scope):
 # Outlook mail and calendar: they flow through the same sync, cards and sends as Gmail and Google Calendar, and their
 # messages are stored with the same 'gmail.message' kind (it means "an email" everywhere in the app).
 MICROSOFT_SERVICES = services.of(signin='microsoft')
-# Any other mailbox over IMAP ('imap', imap_mail.py) flows through the same sync the same way, and sends through its own
+# Any other mailbox over IMAP ('imap', machine/sources/imap_mail.py) flows through the same sync the same way, and sends through its own
 # SMTP server (machine/sending/smtp_mail.py).
 MAIL_SERVICES = services.of(group=services.MAIL)
 # Calendars beyond Google and Outlook, read only: iCloud and any other CalDAV server (machine/sources/caldav_calendar.py), Proton

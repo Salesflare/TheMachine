@@ -26,17 +26,19 @@ import time
 
 import abilities
 import attachment_passages
+from machine import peak_work
 from machine.meetings import bookings
 import bounces
 import check_now
 import doc_pages
 from machine.search import embeddings
-import graph
+from machine.graph import core as graph
 import trip_notes
 from machine.store import graph_history
 from machine.store import history, mail_spacing
 from machine.owner_error import OwnerError
 from machine.store.facts import FACT_VECTOR_BATCH
+from machine.timing import StepCpu
 from machine.sources.salesflare import Salesflare, salesflare_confirm, salesflare_reread_email
 from machine.sources import bounce_backfill, read_gaps, signal_chats, telegram
 from machine.sources.exclusions import routine_rules
@@ -67,6 +69,7 @@ FREE_DISK_ENOUGH = 5 * 1024 ** 3
 DATABASE_HEADROOM = 2
 FREE_MEMORY_BYTES = 500 * 1024 ** 2  # pauses with less memory available (a hosted Machine has 3.8 GB)
 IMAP_CUT = 2500  # an IMAP history that kept fewer rows was never cut at 5,000 messages a folder
+MESSAGE_TRIES = 5  # how often one older message the service fails on is tried, an hour or more apart, before the walk goes on
 ERROR_WAIT_DAYS = 1 / 24  # a connection whose step failed waits an hour, the others go on
 FIRST_LOOK_GRACE = dt.timedelta(days=1)  # a Machine from before the first look: history waits this long after its first read
 RATE_LIMIT_REST = 1800  # seconds all history work rests after a 429 or quota answer to it
@@ -74,6 +77,7 @@ LIVE_LIMIT_WINDOW = dt.timedelta(minutes=30)  # a live sync's 429 this recent ho
 HISTORY_WRITE = 4  # history events per write transaction (history_keep): its write lock is held seconds at most, not a page's worth
 HISTORY_YIELD = 0.15  # seconds between those transactions: longer than SQLite's longest busy-wait sleep (100 ms), so a waiting writer gets in
 EMBED_BATCH = 8  # history events per embedding request: small, so a live one never waits long behind it
+WARM_DAYS = 7  # the vectors are read in after a start where someone searched by meaning this recently (warm_search_step)
 EMBED_GAP_SECONDS = 30  # between two history embedding batches
 # Passages of long meetings and conversations (embeddings.passage_pass, a few per pass): the next pass waits at least
 # PASSAGE_GAP_SECONDS and PASSAGE_REST times as long as this one took, so the local model works a tenth of the time
@@ -207,12 +211,22 @@ class HistoryApp:
         lowest_priority()
         wait = STEP_GAP_SECONDS
         while not self.stop.wait(wait):
+            self.history_cpu().begin()
             try:
                 wait = STEP_GAP_SECONDS if self.history_step() or self.history_why in SHORT_WAITS else WAIT_SECONDS
             except sqlite3.OperationalError as error:
                 LOG.info('history waits error=%s', type(error).__name__); wait = WAIT_SECONDS
             except Exception as error:  # noqa: BLE001 - tried again later, never stops the service
                 LOG.error('history error=%s', type(error).__name__); wait = WAIT_SECONDS
+
+    def history_cpu(self):
+        """Where the history thread's CPU goes (timing.StepCpu)."""
+        return self.__dict__.setdefault('_history_cpu', StepCpu('history'))
+
+    def history_part(self, part, run, *args):
+        """run(*args), its CPU under this name on the `worker cpu` line: a kind of source, or the pass it is."""
+        with self.history_cpu().step(part):
+            return run(*args)
 
     def history_accounts(self):
         # Own connections only: a shared one is read by its owner's Machine, and WhatsApp needs its local store
@@ -295,33 +309,34 @@ class HistoryApp:
             return 'memory'
         return None
 
+    @peak_work.mark('history')
     def history_step(self, current=None):
         """One small step for the first connection whose history isn't in yet. True when it did one (the next follows
         soon), False when there is nothing to do or a reason to wait."""
-        why = self.history_wait(current)
+        why = self.history_part('wait', self.history_wait, current)
         if why and why != 'off':
             return self.history_waits(why)
-        if (why != 'off' or not self.history_hold(current)) and self.history_bounces(current or dt.datetime.fromisoformat(now())):
+        if (why != 'off' or not self.history_hold(current)) and self.history_part('bounces', self.history_bounces, current or dt.datetime.fromisoformat(now())):
             self.history_waits(None)
             return True
-        if (why != 'off' or not self.history_hold(current)) and self.history_gaps(current or dt.datetime.fromisoformat(now())):
+        if (why != 'off' or not self.history_hold(current)) and self.history_part('gaps', self.history_gaps, current or dt.datetime.fromisoformat(now())):
             self.history_waits(None)
             return True
         # every other step, or each with history off: email files (attachment_passages.py), new mail's first
         turn = self.__dict__['attachments_turn'] = not self.__dict__.get('attachments_turn')
-        if (turn if why != 'off' else not self.history_hold(current)) and self.history_attachments():
+        if (turn if why != 'off' else not self.history_hold(current)) and self.history_part('attachments', self.history_attachments):
             self.history_waits(None)
             return True
         stamp = now()
         repair = stamp >= mail_spacing.BEFORE
         if why == 'off' and (not repair or self.history_hold(current)):
             return self.history_waits(why)
-        if repair and self.history_mail_spacing(history.before(stamp, MAIL_SPACING_DAYS)):
+        if repair and self.history_part('mail_spacing', self.history_mail_spacing, history.before(stamp, MAIL_SPACING_DAYS)):
             self.history_waits(None)
             return True
         if why == 'off':
             # Depth zero prevents importing more history, not fixing the mail already held.
-            if self.history_mail_spacing(None):
+            if self.history_part('mail_spacing', self.history_mail_spacing, None):
                 self.history_waits(None)
                 return True
             return self.history_waits(why)
@@ -389,7 +404,8 @@ class HistoryApp:
                 state['joined'] = True  # it begins where the first import did (note_missing_days)
             state.pop('error_at', None)
             try:
-                stepped = getattr(self, 'history_' + kind(account, self.config))(account, state)
+                source = kind(account, self.config)
+                stepped = self.history_part(source, getattr(self, 'history_' + source), account, state)
                 if stepped is None:  # not its turn yet (Slack's slow lane): the others go
                     reading = reading or 'sync'
                     continue
@@ -417,7 +433,7 @@ class HistoryApp:
             if kept or done:
                 LOG.info('history account=%s kept=%d done=%s', account['id'], kept, done)
             return True
-        if (repair and self.history_mail_spacing(None)) or self.history_bookings(stamp) or (not turn and self.history_attachments()):
+        if (repair and self.history_part('mail_spacing', self.history_mail_spacing, None)) or self.history_part('set_aside', self.history_set_aside, stamp) or self.history_part('bookings', self.history_bookings, stamp) or (not turn and self.history_part('attachments', self.history_attachments)):
             self.history_waits(None)
             return True
         return self.history_waits(reading or 'done')
@@ -739,11 +755,27 @@ class HistoryApp:
         """One pass of embedding_worker: vectors for facts just learned, edited or brought back (Store.embed_new_facts,
         a few), for new and changed signals, newest first, then history's at a slower pace once none waits. Seconds
         until the next pass."""
+        self.warm_search_step(settings)
         facts = self.store.embed_new_facts(settings)
         done = embeddings.embed_pending(self.store.connect, settings, 16)
         if done == 16 or facts == FACT_VECTOR_BATCH:
             return 5
         return 60 if done else min(60, self.passage_step(settings), self.history_embed_step(settings))
+
+    def warm_search_step(self, settings):
+        """Once after a start: read the vectors into memory quietly (embeddings.warm), so the first search doesn't wait for
+        that. Only where someone searched by meaning in the past WARM_DAYS: nobody pays that memory for nothing. The day of the
+        last such search is all that is kept for it."""
+        if not settings:
+            return
+        warmed, searched = getattr(self, 'search_warmed', False), embeddings.SEARCHED[0]
+        day = dt.datetime.fromtimestamp(searched, dt.timezone.utc).date().isoformat() if searched else ''
+        if warmed and day <= getattr(self, 'searched_day', ''):
+            return
+        self.search_warmed, self.searched_day = True, self.store.searched_by_meaning(day)
+        since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=WARM_DAYS)).date().isoformat()
+        if not warmed and self.searched_day >= since:
+            embeddings.warm(self.store.connect, settings)
 
     def passage_step(self, settings):
         """A few more passages for long signals (embedding_worker calls it only when no signal waits for its first
@@ -857,6 +889,44 @@ class HistoryApp:
         state['span'] = WHATSAPP_DAYS if found else min(span * 2, WHATSAPP_WIDE_DAYS)
         return kept, oldest, start <= target
 
+    def history_set_aside(self, stamp):
+        """Reads the older messages a finished walk passed by because the service failed on them once more, a day later."""
+        for account in self.history_accounts():
+            with self.store.connect() as db:
+                found = history.get(db, account['id'])
+            aside = (found or {}).get('state', {}).get('set_aside') or {}
+            if not found or not found['done_at'] or not aside or max(aside.values()) > history.before(stamp, 1):
+                continue
+            reader, event = self.HISTORY_SOURCES['mail']
+            source, events = reader(self.config, account), []
+            skipped = Skips('invalid_message')
+            try:
+                source.profile()  # the right mailbox, as every sync checks
+                for ref in list(aside)[:MAIL_PAGE]:
+                    try:
+                        raw = source.get('messages/' + ref, {'format': 'full'})
+                    except SourceError as error:
+                        if error.status != 404 and (error.status or 0) < 500:
+                            raise
+                        continue
+                    read = skipped.take(event, account, raw, self.config)
+                    if read and read is not SKIPPED:
+                        events.append(read)
+            except SourceError as error:
+                LOG.info('history account=%s waits error=%s', account['id'], error)
+                self.history_rest(error)
+                return False
+            kept, _ = self.history_keep(account, events)
+            state = {k: v for k, v in found['state'].items() if k != 'set_aside'}
+            if left := dict(list(aside.items())[MAIL_PAGE:]):
+                state['set_aside'] = left
+            with self.account_fence(account) as live, self.store.connect() as db:
+                if live:
+                    history.set_state(db, account['id'], state)
+            LOG.info('history account=%s read again=%d kept=%d', account['id'], len(aside) - len(left), kept)
+            return True
+        return False
+
     def history_connector(self, account, state):
         """One step of a connector's older messages (its history_page: Teams chats, LinkedIn and X messages), newest
         first, back to the target. Only what happened before `upper` is kept: the live sync owns the rest."""
@@ -966,21 +1036,34 @@ class HistoryApp:
             have = {r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND source_id IN (' + ','.join('?' * len(refs)) + ')',
                                              (account['id'], *refs))} if refs else set()
         events, skipped = [], Skips('invalid_message')  # a message it can't take is counted, as the live sync does: the page goes on
+        failed = None
         for ref in refs:
             if ref in have:
                 continue  # here already (a signal, or an earlier try of this page): not read again
             try:
                 raw = source.get('messages/' + ref, {'format': 'full'})
             except SourceError as error:
-                if error.status != 404:
+                if error.status == 404:
+                    continue
+                if failed or (error.status or 0) < 500:
                     raise
+                failed = ref, error  # the only one: the rest of the page is read, then this one is tried again
                 continue
             found = skipped.take(event, account, raw, self.config)
             if found and found is not SKIPPED:
                 events.append(found)
+        kept, oldest = self.history_keep(account, events, state)
+        before = state.pop('failing', None) or {}  # this page's earlier tries: the message, how often, what they kept
+        kept += before.get('kept', 0)
+        if failed:
+            tries = before.get('tries', 0) + 1 if before.get('id') == failed[0] else 1
+            if tries < MESSAGE_TRIES:
+                state['failing'] = {'id': failed[0], 'tries': tries, 'kept': kept}
+                raise failed[1]
+            skipped['failed_message'] += 1
+            state['set_aside'] = {**state.get('set_aside', {}), failed[0]: now()}  # read once more later (history_set_aside)
         if skipped.check().note(state):
             LOG.info('history account=%s skipped=%s', account['id'], ','.join(f'{k}:{n}' for k, n in sorted(skipped.items())))
-        kept, oldest = self.history_keep(account, events, state)
         state['token'] = page.get('nextPageToken')
         return kept, oldest, not state['token']
 

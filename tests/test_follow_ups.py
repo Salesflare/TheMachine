@@ -11,7 +11,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import follow_ups
-import graph
+from machine.graph import core as graph
 import model_budget
 import test_ux as ux
 import timeutil
@@ -954,7 +954,7 @@ class FollowUps(unittest.TestCase):
         self.assertEqual(acme['n'], 3)  # two quoted earlier sends and this one
         with self.store.connect() as db:
             body = db.execute('SELECT body FROM suggestions WHERE id=?', (acme['suggestion_id'],)).fetchone()[0]
-        self.assertEqual(body, 'No reply for 32 days. Follow-up 3 of at most 3.')  # since Sep 16, not since Oct 13
+        self.assertEqual(body, 'No reply for 33 days. Follow-up 3 of at most 3.')  # since Sep 16, not since Oct 13
 
     def test_earlier_sends_at_the_maximum_end_the_round_without_a_new_one(self):
         with self.store.connect() as db:

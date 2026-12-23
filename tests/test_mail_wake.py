@@ -1,11 +1,11 @@
-"""Outlook new-mail wakes (mail_wake.py): a mailbox's Graph subscription at the control plane's address, renewed in
+"""Outlook new-mail wakes (machine/fleet/mail_wake.py): a mailbox's Graph subscription at the control plane's address, renewed in
 time, made anew when gone, and a wake that checks that mailbox now. Made-up mailboxes; nothing reaches Microsoft or the
 Network."""
 import datetime as dt
 import unittest
 
 from machine.fleet import core as fleet
-import mail_wake
+from machine.fleet import mail_wake
 import ms_graph
 import machine.main as machine_main
 

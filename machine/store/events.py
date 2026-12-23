@@ -7,6 +7,7 @@ import contextlib
 import datetime as dt
 import hashlib
 import html
+import itertools
 import json
 import os
 import re
@@ -17,7 +18,7 @@ import uuid
 import bounces
 import error_feed
 from machine.search import embeddings
-import graph
+from machine.graph import core as graph
 from machine.config import LOG
 from machine.sources import browser_history
 from machine import quotes, telegram_cache
@@ -41,13 +42,13 @@ from machine.sources.phone_calls import KIND as CALL_KIND
 from machine.sources.slack import slack_named, slack_raw_title
 from machine.store import coverage_spans, event_versions, history as history_store, list_refs, mail_spacing, row_sides, sent_echo
 from machine import kinds as event_kinds, reactions
-from machine.text import encoded, in_order, same_text
+from machine.text import encoded, in_order, same_text, storable
 import meeting_notes
 import message_seal
-from machine.search import passages
+from machine.search import newest, passages
 from sources import NOT_SET_UP, OWNER_STOPS, transient
 from timeutil import local_tz, now
-import verified_sender
+from machine.sources import verified_sender
 from machine.owner_error import OwnerError
 
 
@@ -401,6 +402,7 @@ def save_meeting_notes(db, write, keep=True):
         # not a version: notes the owner removed keep no earlier reading (cleared below)
         db.execute(f'UPDATE events SET deleted=1,version=version+1,ingested_at=?,{event_versions.FIRST_SEEN_KEPT} WHERE id=?', (now(), write[1]))
         event_versions.clear(db, write[1])
+        embeddings.forget(db, write[1])  # what they meant goes with them
         from machine.store import action_outcomes  # what the owner did elsewhere that rested on them goes with them
         action_outcomes.drop_unproven(db, [write[1]])
         return {}
@@ -712,6 +714,7 @@ class EventsStore:
         # guard(db): checked first, in the page's own write transaction (BEGIN IMMEDIATE); False stores nothing of the
         # page (what guard wrote itself still commits). after(db, rules, left): in the same transaction, once the page is
         # written; rules are the exclusions it was judged by, left the source ids the rules or a forgotten person left out.
+        events = [storable(e) for e in events]  # one half emoji failed the whole page, on every try
         rules = self.exclusions.get(account)
         left = set()
         subjects = [e for e in events if e.get('subject_filtered')]
@@ -1116,6 +1119,8 @@ class EventsStore:
         if not account_ids:
             raise ValueError('Explicit account_ids are required')
         limit = max(len(set(event_ids)), 1) if event_ids is not None and not page else min(max(int(limit), 1), RUN_SIGNAL_BUDGET)
+        # A list or a search reads only as far as it shows (newest.py); those waiting for a review and named ones are few
+        listed = not pending and event_ids is None
         sql = 'SELECT e.* FROM events e WHERE e.account_id IN (SELECT value FROM json_each(?)) AND ' + browser_history.SHOWN.format(e='e')
         args = [json.dumps(list(account_ids))]
         if pending:
@@ -1148,7 +1153,12 @@ class EventsStore:
         sql += "CASE WHEN e.kind='calendar.event' AND e.occurred_at>=? THEN e.occurred_at END ASC, e.occurred_at DESC,e.id DESC"
         args.extend([now(), now()])
         with (contextlib.nullcontext(search_db) if search_db is not None else self.connect()) as db:
-            if visible is None:
+            if listed:
+                shown = visible(db) if visible else None
+                match = message_seal.match(self, query.split(), ' AND ') if query else None
+                found = newest.rows(db, account_ids, now(), match=match, kinds=kinds, since=since, days=days)
+                rows = [dict(r) for r in itertools.islice((r for r in found if shown is None or shown(r)), limit)]
+            elif visible is None:
                 rows = [dict(r) for r in db.execute(sql + ' LIMIT ?', (*args, limit))]
             else:
                 shown = visible(db)
@@ -1334,8 +1344,11 @@ class EventsStore:
                     'ORDER BY n.strength DESC', (json.dumps(ids),)).fetchall()
                 people = sorted({r['id'] for r in found if r['kind'] == 'person'})
                 # The open projects its people are on, and the ones its own signal was filed under
-                on_people = db.execute("SELECT l.a,'project:'||p.id,p.name FROM graph_links l JOIN projects p ON 'project:'||p.id=l.b "
-                                       "WHERE l.kind='project' AND p.closed_at IS NULL AND l.a IN (SELECT value FROM json_each(?)) ORDER BY p.id",
+                # each person's links to projects only, by the links' own key, then those projects: left to itself SQLite
+                # asked every project about every guest
+                on_people = db.execute("SELECT l.a,l.b,p.name FROM graph_links l CROSS JOIN projects p ON p.id=CAST(substr(l.b,9) AS INTEGER) "
+                                       "WHERE l.kind='project' AND p.closed_at IS NULL AND l.a IN (SELECT value FROM json_each(?)) "
+                                       "AND l.b>='project:' AND l.b<'project;' AND l.b='project:'||p.id ORDER BY p.id",
                                        (json.dumps(people),)).fetchall() if people else []
                 filed = db.execute("SELECT e.event_id,'project:'||p.id,p.name FROM event_projects e JOIN projects p ON p.id=e.project_id "
                                    'WHERE p.closed_at IS NULL AND e.event_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)).fetchall()

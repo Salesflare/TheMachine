@@ -11,8 +11,8 @@ import datetime as dt
 import json
 
 import follow_ups
-import graph
-import own_addresses
+from machine.graph import core as graph
+from machine import own_addresses
 import timeutil
 from machine import feature_flags, names
 from machine.app import connection_state as cs

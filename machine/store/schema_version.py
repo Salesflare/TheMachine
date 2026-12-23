@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 50
+SCHEMA_VERSION = 54
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -34,10 +34,10 @@ MIGRATIONS = {
     12: "whatsapp_media_left_out: messages whose photo or voice note the owner's rules left out, ids only (whatsapp_images.py), a new table, empty",
     13: 'done_elsewhere_judged and done_elsewhere_turns: what a Mark done read and the turns it spent (done_elsewhere.py), new tables, empty',
     14: "browser_devices, browser_inbox and browser_forgotten: browsers that send their history through The Machine's extension (browser_history.py), new tables, empty",
-    15: 'mail_cleanup_spam: Spam cleanup picks per mailbox and address (mail_cleanup.py), new table, empty',
+    15: 'mail_cleanup_spam: Spam cleanup picks per mailbox and address (machine/routines/mail_cleanup.py), new table, empty',
     salesflare_links.STEP: "Salesflare links: stored account links to the broken info page open the account's feed (salesflare_links.py)",
     17: 'task_links: which task in a task app (Todoist) is which to-do (task_sync.py), a new table, empty',
-    18: 'leaddelta_people: LeadDelta connections as listed (leaddelta_people.py), a new table, empty',
+    18: 'leaddelta_people: LeadDelta connections as listed (machine/people/leaddelta.py), a new table, empty',
     19: "obsidian_notes: what the Machine has of an Obsidian vault the desktop app sends, keys and hashes only (machine/sources/obsidian.py), a new table, empty",
     20: 'graph_probable: what a Graph build keeps so the next one compares again only what changed (machine/graph/kept.py), a new table, empty',
     21: 'linkedin_welcome, linkedin_welcome_people and linkedin_welcome_steps: the LinkedIn welcome (linkedin_welcome.py), new tables, empty',
@@ -71,10 +71,14 @@ MIGRATIONS = {
     48: "experiments: tests proposed for the owner's goals, what was approved and what came of them (machine/experiments/ledger.py), a new table, empty",
     49: "experiment_steps: what an approved experiment's program did, one row per step with its receipt (machine/experiments/ledger.py), a new table, empty",
     50: 'tool_servers: when each tool server was first seen, what a session ran without and what a to-do asked back (machine/store/tool_server_use.py), a new table, empty',
+    51: 'search_order_counts: how often a cited message stood where in two orders of search (machine/search/compare_orders.py), a new table, empty',
+    52: 'recall_files, recall_passages, recall_vectors and recall_search: notes and conversations as our own engine\'s memory_search finds them (machine/search/recall_index.py), new tables, filled a little at a time while own_loop is on',
+    53: 'runtime_items, runtime_runs, runtime_calls and model_use: our own engine\'s to-do sessions, its runs, what each call used and one-shot tokens per purpose (machine/store/runtime_items.py, machine/store/model_use.py), new tables, empty',
+    54: 'speed_days: how fast this Machine\'s own work went per day, counts and seconds only (machine/speed_days.py), a new table, empty',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = 'd224caea31b509e2ef36f513142ad343fcc8e38cce6aff90059da667ed03513c'
+TABLES_DIGEST = '4aee982e5f86ed631e872d785fb632d2d85f811586a827a5d871b321eec42693'
 
 
 def tables_digest(names):

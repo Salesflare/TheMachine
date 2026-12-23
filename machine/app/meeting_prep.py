@@ -9,7 +9,7 @@ import threading
 import time
 
 import enrichment
-import graph
+from machine.graph import core as graph
 import i18n
 import learning_loop
 import locale_prefs
@@ -17,7 +17,7 @@ import meeting_prep
 import meeting_rehearsal
 from machine.owner_error import OwnerError
 from machine.store.facts import suggestion_scope
-import person_summary
+from machine.people import person_summary
 from machine import feature_flags, model_reply, openclaw_cli, signin_search
 from machine.config import LOG
 from machine.prompts import bias
@@ -150,7 +150,7 @@ class MeetingPrepApp:
             return stand_in(self.config, text)
         import model_service
         swap = background_model(self.config)
-        return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=MEETING_PREP_TURN_SECONDS)
+        return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=MEETING_PREP_TURN_SECONDS, purpose='meeting_prep')
 
     def meeting_prep_search(self, ask):
         """One web search through OpenClaw (`openclaw infer web search`, the provider the owner set up), else, where none is

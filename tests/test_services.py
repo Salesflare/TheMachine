@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 import dashboard_parts  # noqa: E402
 from machine import services  # noqa: E402
 
-SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__', 'tests'}
+SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__', 'tests', 'target'}
 SERVICES_FILE = 'machine/services.py'
 SERVICE_KEYS = frozenset(services.SERVICES)
 # keys that are only ever a service ('calendar', 'docs', 'x', 'rss' are words of their own too)
@@ -148,7 +148,7 @@ BEFORE = {
         'zoom': 'meetings', 'google_meet': 'meetings', 'docs': 'docs', 'google_docs': 'docs', 'salesflare': 'customers',
         'salesforce': 'customers', 'intercom': 'customers', 'stripe': 'customers', 'github': 'code', 'shortcut': 'work', 'trello': 'work', 'notion': 'docs', 'linear': 'code', 'todoist': 'work', 'ticktick': 'work', 'ms_todo': 'work', 'google_tasks': 'work', 'granola': 'meetings', 'fireflies': 'meetings', 'leaddelta': 'customers', 'obsidian': 'docs', 'shop': 'other', 'rankshift': 'other', 'trakkr': 'other'},
     'groups.CATCH_ALL': frozenset({'imap', 'caldav', 'ics'}),
-    'fleet.SIGNIN_OF': {
+    'machine.fleet.core.SIGNIN_OF': {
         'intercom': 'intercom', 'gmail': 'google', 'calendar': 'google', 'outlook': 'microsoft', 'outlook_calendar': 'microsoft',
         'zoom': 'zoom', 'docs': 'microsoft_docs', 'teams': 'microsoft_teams', 'stripe': 'stripe', 'slack': 'slack', 'trello': 'trello',
         'google_meet': 'google_meet', 'salesforce': 'salesforce', 'shortcut': 'shortcut', 'notion': 'notion', 'linear': 'linear', 'todoist': 'todoist', 'ticktick': 'ticktick', 'ms_todo': 'microsoft_todo', 'google_tasks': 'google_tasks'},
@@ -162,8 +162,8 @@ BEFORE = {
         'icloud_calendar': 'iCloud Calendar', 'caldav': 'Other calendar', 'proton_calendar': 'Proton Calendar',
         'ics': 'Calendar link (ICS)', 'exchange': 'Exchange Server'},
     # tuples keep their order: code may read them in it
-    'own_addresses.MAIL_SERVICES': ('gmail', 'outlook', 'imap'),
-    'own_addresses.CALENDAR_SERVICES': ('calendar', 'outlook_calendar', 'icloud_calendar', 'caldav', 'proton_calendar', 'ics', 'exchange'),
+    'machine.own_addresses.MAIL_SERVICES': ('gmail', 'outlook', 'imap'),
+    'machine.own_addresses.CALENDAR_SERVICES': ('calendar', 'outlook_calendar', 'icloud_calendar', 'caldav', 'proton_calendar', 'ics', 'exchange'),
     'sources.MAIL_SERVICES': ('gmail', 'outlook', 'imap'),
     'sources.MICROSOFT_SERVICES': ('outlook', 'outlook_calendar'),
     'sources.CALENDAR_SERVICES': ('calendar', 'outlook_calendar', 'icloud_calendar', 'caldav', 'proton_calendar', 'ics', 'exchange'),
@@ -174,11 +174,11 @@ BEFORE = {
                            'salesforce': 'customers'},
     'onboarding.GRANT_SERVICES': {'google': ('gmail', 'calendar'), 'microsoft': ('outlook', 'outlook_calendar'), 'zoom': ('zoom',),
                                   'stripe': ('stripe',), 'slack': ('slack',), 'google_meet': ('google_meet',), 'google_tasks': ('google_tasks',), 'salesforce': ('salesforce',)},
-    'meet.VIDEO': {'zoom': 'Zoom', 'meet': 'Google Meet', 'teams': 'Teams'},
-    'meet.VIDEO_LINKS': {'zoom': ('zoom.us/',), 'meet': ('meet.google.com/',), 'teams': ('teams.microsoft.com/', 'teams.live.com/')},
+    'machine.meetings.video_links.VIDEO': {'zoom': 'Zoom', 'meet': 'Google Meet', 'teams': 'Teams'},
+    'machine.meetings.video_links.VIDEO_LINKS': {'zoom': ('zoom.us/',), 'meet': ('meet.google.com/',), 'teams': ('teams.microsoft.com/', 'teams.live.com/')},
 }
 # dicts whose order the code reads: meet.video_habit gives a tie to the first video service
-ORDERED = {'meet.VIDEO': ['zoom', 'meet', 'teams'], 'meet.VIDEO_LINKS': ['zoom', 'meet', 'teams']}
+ORDERED = {'machine.meetings.video_links.VIDEO': ['zoom', 'meet', 'teams'], 'machine.meetings.video_links.VIDEO_LINKS': ['zoom', 'meet', 'teams']}
 
 
 # The dashboard's maps machine/services.py replaced, as they were in its scripts, with the names settled as above

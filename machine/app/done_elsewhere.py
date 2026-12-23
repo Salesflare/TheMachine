@@ -178,9 +178,6 @@ class DoneElsewhereApp:
         mine = sorted(action_outcomes.done_accounts(row, accounts))
         if not mine:
             return [], []
-        narrow = (f" AND e.account_id IN ({','.join('?' * len(mine))}) AND NOT EXISTS(SELECT 1 FROM {action_outcomes.DONE_JUDGED} j "
-                  'WHERE j.decision_id=? AND j.event_id=e.id AND j.version=e.version)', (*mine, row['done_id']))
-
         ruled = {}
 
         def keep(e, who):
@@ -189,7 +186,7 @@ class DoneElsewhereApp:
             ruled[e['id']] = {'id': e['id'], 'version': e['version']}
             return False
         found = self.handled_since(db, ids, self.handled_people(db, ids, row['title'], actions), limit=EVERYTHING,
-                                   after=row['start'], until=row['until'], keep=keep, narrow=narrow)
+                                   after=row['start'], until=row['until'], keep=keep, only=(mine, row['done_id']))
         if not found:
             return [], list(ruled.values())
         events = {e['id']: e for e in db.execute('SELECT id,account_id,source_id,kind,body,metadata,version FROM events WHERE deleted=0 '
@@ -260,7 +257,7 @@ class DoneElsewhereApp:
             if stand_in:
                 return stand_in(self.config, text)
             swap = background_model(self.config)
-            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.DONE_ELSEWHERE_SECONDS)
+            return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.DONE_ELSEWHERE_SECONDS, purpose='done_elsewhere')
         try:
             answers = model_reply.ask(turn, prompt, lambda reply: {str(x['todo']): x for x in model_reply.rows(reply, 'todo')})
         except help_chat.Unavailable:

@@ -1,4 +1,4 @@
-"""The Graph's and the CRM's actions in the service (graph.py and crm.py do the work): the agent's and the dashboard's
+"""The Graph's and the CRM's actions in the service (machine/graph/core.py and machine/people/crm.py do the work): the agent's and the dashboard's
 graph calls (graph_action), finding and listing people, organizations and projects, About you and the CRM actions
 (crm_action). Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 import base64
@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 import chat_groups
-import crm
+from machine.people import crm
 from machine.people import crm_fields
 import crm_fixes
 from machine.people import crm_import
@@ -24,17 +24,18 @@ from machine.fleet import core as fleet
 from machine.people import forgotten_people
 import gap_note
 import gbrain
-import graph
-import graph_apart
+from machine.graph import core as graph
+from machine.graph import apart as graph_apart, labels
+from machine.graph import resume as graph_resume
 from machine.graph import setup as graph_setup
-import graph_board_reviews
-import graph_show
-import graph_updates
+from machine.graph import board_reviews as graph_board_reviews
+from machine.graph import show as graph_show
+from machine.graph import updates as graph_updates
 from machine.skills import learned as learned_skills
 import linkedin_sequences
-import mail_senders
+from machine import mail_senders, speed_days
 import note_history
-import person_summary
+from machine.people import person_summary
 import signal_store
 import telegram_store
 from machine.actions import CRM_ACTIONS
@@ -54,7 +55,7 @@ from machine.web.handler import event_glance
 import meeting_notes
 import memory_use
 from machine.store import browsing_refs, proposals
-import own_addresses
+from machine import own_addresses
 from machine.people import person_birthday
 from machine.projects import split as project_split
 import result_files
@@ -107,15 +108,20 @@ def _plain(value):
     return sorted(value, key=str) if isinstance(value, (set, frozenset)) else str(value)
 
 
-def slow_build_line(summary, slow_ms=GRAPH_SLOW_MS):
+def build_ms(summary):
+    """A build's whole time, setup and publish included; 0 for one that was skipped."""
+    return round(sum(((summary or {}).get('passes_ms') or {}).values())) or (summary or {}).get('took_ms') or 0
+
+
+def slow_build_line(summary, slow_ms=GRAPH_SLOW_MS, why=''):
     """The log line for a slow build: its whole time (setup and publish included) and each part's, slowest first; None
-    for a build that wasn't slow (most of them), so the log only says something when there is something to look at."""
-    parts = (summary or {}).get('passes_ms') or {}
-    total = round(sum(parts.values())) or (summary or {}).get('took_ms') or 0
+    for a build that wasn't slow (most of them), so the log only says something when there is something to look at.
+    why: what started it (graph_worker), one word."""
+    parts, total = (summary or {}).get('passes_ms') or {}, build_ms(summary)
     if total < slow_ms:
         return None
     slowest = sorted(parts.items(), key=lambda p: -p[1])
-    return f'graph build slow total_ms={total} ' + ' '.join(f'{name}={ms:g}' for name, ms in slowest)
+    return 'graph build slow ' + (f'why={why} ' if why else '') + f'total_ms={total} ' + ' '.join(f'{name}={ms:g}' for name, ms in slowest)
 
 
 def account_services(config, account_ids=None):
@@ -497,6 +503,8 @@ class GraphActionsApp:
             marks = self.graph_fleet_marks(db)
             if args.get('boards') or (args.get('board') and not args.get('project')):  # what a claim's boards leave out
                 return claim_reply.lookup(db, args.get('board'))
+            if args.get('node_id') and ':' not in str(args['node_id']) and not graph.detail(db, str(args['node_id']), 1):
+                args = {**args, 'node_id': None, 'query': str(args['node_id'])}  # a name, not an id: search it
             if args.get('node_id'):
                 found = graph.detail(db, str(args['node_id']), max(1, min(int(args.get('events') or 12), 120)))
                 if not found:
@@ -509,7 +517,7 @@ class GraphActionsApp:
                 guessed = set(found['probable_ids'])
                 if args.get('lines', True):
                     found['recent'] = [line + (' (probably part of it)' if int(line.split(' ', 1)[0]) in guessed else '')
-                                       for line in self.graph_event_lines(found.pop('event_ids'), keep_order=True)]  # graph.detail's: past first
+                                       for line in self.graph_event_lines(found.pop('event_ids'), keep_order=True, args=args)]  # graph.detail's: past first
                 else:  # the dashboard's record page: its timeline shows them, only their ids are asked
                     found['recent'] = found.pop('event_ids')
                     if found.get('kind') == 'project' and found.get('project'):  # a catch-all says so, with Split up and Keep as one
@@ -519,8 +527,8 @@ class GraphActionsApp:
                                           'node_id + keep_private true to keep this out of the team\'s Graph.')
                 return graph.with_fleet(db, found, marks)
             if args.get('query'):
-                hits = graph.find(db, args['query'], limit, also={k: m['name'] for k, m in marks.items() if m['name']})
-                return graph.with_fleet(db, {'found': [graph.node_view(r, graph.neighbours(db, r['id'], 6)) for r in hits],
+                hits = labels.first(db, args['query'], graph.find(db, args['query'], limit, also={k: m['name'] for k, m in marks.items() if m['name']}))
+                return graph.with_fleet(db, {**(labels.hint(db, args['query'], hits) or {}), 'found': [graph.node_view(r, graph.neighbours(db, r['id'], 6)) for r in hits],
                                              'hint': 'Open one with node_id for its links, recent signals and what is alive around it.'}, marks)
             if args.get('event_ids') and not args.get('project'):
                 return graph.with_fleet(db, {'on_these_signals': [graph.node_view(r, graph.neighbours(db, r['id'], 6))
@@ -534,7 +542,7 @@ class GraphActionsApp:
         offset, limit = max(0, int(cursor or 0)), max(1, min(int(limit), 50))
         with self.store.connect() as db:
             marks = self.graph_fleet_marks(db)
-            hits = graph.find(db, query, offset + limit + 1, also={k: m['name'] for k, m in marks.items() if m['name']}, first=kind)
+            hits = labels.first(db, query, graph.find(db, query, offset + limit + 1, also={k: m['name'] for k, m in marks.items() if m['name']}, first=kind))
             found = [graph.node_view(r, graph.neighbours(db, r['id'], 6)) for r in hits[offset:offset + limit]]
             if not offset and self.about_you_match(db, query):  # the owner's own address or name: About you, first
                 found.insert(0, {'id': graph.ME, 'kind': graph.ME, 'name': graph.ABOUT_YOU, 'links': []})
@@ -614,7 +622,7 @@ class GraphActionsApp:
         here: Send there is Store.confirm_action, as for any draft. An open one for the same person is opened again."""
         import i18n
         import next_actions
-        import own_addresses
+        from machine import own_addresses
         if not owner_dashboard:
             raise OwnerError('Only the owner invites someone, from the dashboard')
         node = str(args.get('node_id') or '')
@@ -678,10 +686,10 @@ class GraphActionsApp:
 
     def graph_list(self, name, sort='', cursor=0, limit=30, filters=None):
         with self.store.connect() as db:
-            if name == 'hidden_senders':  # mailings the Graph left out (mail_senders.py)
+            if name == 'hidden_senders':  # mailings the Graph left out (machine/mail_senders.py)
                 return mail_senders.hidden_page(db, cursor, limit)
             found = graph.with_fleet(db, graph.page(db, name, sort, cursor, limit, filters), self.graph_fleet_marks(db))
-            if name in graph.PAGED:  # a row The Machine updated today has a quiet mark (graph_updates.py)
+            if name in graph.PAGED:  # a row The Machine updated today has a quiet mark (machine/graph/updates.py)
                 try:
                     marked = graph_updates.updated(db)
                 except (sqlite3.Error, ValueError):
@@ -775,7 +783,7 @@ class GraphActionsApp:
             return doc_links.for_record(db, node, self.config)
 
     def graph_build(self, lock_last=True, apart=False, keep=False):
-        """apart: in a process of its own (graph_apart.py), as the graph worker builds, so page requests don't wait on it
+        """apart: in a process of its own (machine/graph/apart.py), as the graph worker builds, so page requests don't wait on it
         for Python; in this one where no child can run. keep: no build while nothing it reads changed since the last one
         here (graph_setup.unchanged: the database's change counters, the config and the owner's Fleets), for up to
         GRAPH_KEEP_SECONDS, after which a build counts the time gone by: {'skipped': True}."""
@@ -787,7 +795,9 @@ class GraphActionsApp:
             with self.store.connect() as db:
                 if graph_setup.unchanged(db, kept[1]):
                     return {'skipped': True}
-        self.graph_mark = None
+        self.graph_mark = self.graph_kept = None
+        with self.store.connect() as db:
+            graph_resume.clear(db)  # stopped from here on: the next start builds
         # each try in a child of its own, which reads config.json's owner itself: the same tries as here
         built = graph_setup.build(None, *args, True, lock_last, run=lambda locked: graph_apart.run(
             self.store, *args, history=True, lock_last=locked, tries=0 if locked else 1, saved=saved)) if apart else None
@@ -797,14 +807,25 @@ class GraphActionsApp:
                 built = graph.build(db, *args, history=True, lock_last=lock_last, saved=saved)
         # the owner the published try built from: never the one from before its retries
         self.graph_mark = (_inputs(args, built.get('identity')), built.get('mark'), time.monotonic()) if isinstance(built, dict) else None
+        # for the next start (machine/graph/resume.py), saved by the worker; only a child says which code it ran
+        self.graph_kept = (args[1], self.graph_mark[0], self.graph_mark[1], built.pop('code', None)) if self.graph_mark else None
         return built
 
-    def graph_event_lines(self, event_ids, keep_order=False):
+    def graph_resumed(self):
+        """Seconds a start may wait for its first build (graph_resume.left), 0 to build now."""
+        saved = getattr(self, 'config_path', None)
+        with self.store.connect() as db:
+            return graph_resume.left(db, lambda: _inputs((self.config, None, self.fleet_addresses(), self.fleet_circles()),
+                                                         graph_setup.owner_config(self.config, saved)[1]), now(), GRAPH_EVERY_SECONDS)
+
+    def graph_event_lines(self, event_ids, keep_order=False, args=None):
         """One line per signal, newest first (keep_order: in the order given): "<id> (<account>) <what, from whom, when> ·
-        <title>". A signal that can't be read is logged and left out, so one odd event never fails a whole page."""
+        <title>". A signal that can't be read is logged and left out, so one odd event never fails a whole page.
+        args: the graph call's, for a to-do's run (meetings_for_run)."""
         event_ids = list(event_ids)
         # never the owner's browsing, even when a project or person has it (browser_history.readable): this is the agent's view
         rows = self.store.events(browser_history.readable(self.config['accounts']), event_ids=event_ids) if event_ids else []
+        rows = self.meetings_for_run(rows, args or {})
         lines = []
         place = {e: i for i, e in enumerate(event_ids)}
         for r in sorted(rows, key=lambda r: place.get(r['id'], 0)) if keep_order else sorted(rows, key=lambda r: str(r['occurred_at'] or ''), reverse=True):
@@ -863,9 +884,9 @@ class GraphActionsApp:
                 for start in range(0, len(invited), 400):
                     chunk = ['email:' + e for e in sorted(invited)[start:start + 400]]
                     marks = ','.join('?' * len(chunk))
-                    for n in db.execute(f"SELECT id,name,id identifier FROM graph_nodes WHERE kind='person' AND id IN ({marks}) UNION ALL "
-                                        f"SELECT n.id,n.name,j.value FROM graph_nodes n, json_each(n.info,'$.identifiers') j WHERE n.kind='person' AND j.value IN ({marks})",
-                                        (*chunk, *chunk)):
+                    for n in (*db.execute(f"SELECT id,name,id identifier FROM graph_nodes WHERE kind='person' AND id IN ({marks})", chunk),
+                              *db.execute("SELECT n.id,n.name,i.identifier FROM graph_identifiers i CROSS JOIN graph_nodes n ON n.id=i.node_id "
+                                          f"WHERE n.kind='person' AND i.identifier IN ({marks}) ORDER BY n.rowid", chunk)):
                         address = n['identifier'][6:]
                         nodes.setdefault(address, n['id'])
                         if n['name'] and '@' not in n['name']:
@@ -975,8 +996,8 @@ class GraphActionsApp:
     def graph_worker(self):
         """Rebuilds the people and projects graph every half hour (GRAPH_EVERY_SECONDS), at once after an owner's edit
         (graph_dirty), within a minute of a change to their Fleets or, on a new install, of new signals, and every minute
-        while history comes in."""
-        wait, built, seen, published = 30, 0.0, None, time.monotonic()
+        while history comes in. After a restart with nothing edited or updated, the first one waits for the last one's half hour."""
+        wait, built, seen, published, again = 30, 0.0, None, time.monotonic(), False
         self.graph_worker_on = True  # graph_later hands its rebuilds here
         while not self.stop.is_set():
             dirty = self.graph_dirty.wait(min(wait, GRAPH_CHECK_SECONDS))
@@ -988,8 +1009,22 @@ class GraphActionsApp:
                 fresh = self.graph_freshness()
             except Exception:
                 fresh = seen
+            if seen is None and not dirty:
+                try:
+                    left = self.graph_resumed()
+                except Exception as error:  # noqa: BLE001 - it builds, as without a record
+                    left = 0
+                    LOG.warning('graph resume error=%s', type(error).__name__)
+                if left:
+                    built, seen, wait = time.monotonic() - (GRAPH_EVERY_SECONDS - left), fresh, GRAPH_EVERY_SECONDS
+                    continue
             if not dirty and time.monotonic() - built < wait and fresh == seen:
                 continue
+            # for the log: the first one here, a try after edits met on the way, a change that asked for it (graph_dirty), the
+            # Fleets or a new install's signals, a slice of history taken in, or the half hour
+            why = ('start' if seen is None else 'retry' if again else 'change' if dirty else 'fleets' if fresh != seen
+                   else 'history' if wait < GRAPH_EVERY_SECONDS else 'timed')
+            again = False
             self.graph_dirty.clear()
             # a fix at the source asked for this build (correction_refresh): GBrain follows once the build has it; one
             # asked during the build sets it again, for the next build
@@ -1001,8 +1036,10 @@ class GraphActionsApp:
                 # A build that keeps meeting edits tries again in a few seconds instead of holding the write lock for a
                 # whole build (every request that writes waited); only after half an hour without one does it hold it.
                 # A timed rebuild with nothing changed since the last one is skipped (keep); an edit's (dirty) never is
-                line = slow_build_line(self.graph_build(lock_last=time.monotonic() - published > GRAPH_LOCK_AFTER, apart=True,
-                                                        keep=not dirty and not gbrain))
+                summary = self.graph_build(lock_last=time.monotonic() - published > GRAPH_LOCK_AFTER, apart=True, keep=not dirty and not gbrain)
+                if build_ms(summary):
+                    speed_days.note('graph', build_ms(summary) / 1000)
+                line = slow_build_line(summary, why=why)
                 if line:
                     LOG.info(line)
                 if gbrain:
@@ -1012,9 +1049,14 @@ class GraphActionsApp:
                 published, seen, wait = time.monotonic(), self.graph_freshness(), GRAPH_EVERY_SECONDS
                 if self.history_graph_step():  # a slice of history taken in: the next build counts it, in a minute
                     wait = 60
+                elif self.__dict__.get('graph_kept') and not self.graph_dirty.is_set():
+                    with contextlib.suppress(Exception), self.store.connect() as db:  # without it the next start builds
+                        graph_resume.save(db, *self.graph_kept)
+                    self.graph_kept = None
             except (graph.Outdated, graph_apart.Busy):
                 if gbrain:
                     self.gbrain_after_build = True
+                again = True
                 self.graph_dirty.set()
                 self.stop.wait(GRAPH_RETRY_SECONDS)
             except graph_apart.Stopped as stopped:
@@ -1076,7 +1118,7 @@ class GraphActionsApp:
         if not accounts or not ids:return ''
         found,semantic=self.related(accounts,ids,'',limit,signals_only=True)  # a preparation: never history
         if not semantic:found=self.related_by_words(accounts,ids,row['title'],limit)  # meaning off, down or slow
-        rows={r['id']:r for r in self.store.events(accounts,event_ids=[i for i,_ in found]) if not (KINDS.get(r['kind']) or {}).get('notes')} if found else {}  # notes: note-find's, in the to-do's area
+        rows={r['id']:r for r in self.meetings_for_todo(self.store.events(accounts,event_ids=[i for i,_ in found]),suggestion_id) if not (KINDS.get(r['kind']) or {}).get('notes')} if found else {}  # notes: note-find's, in the to-do's area
         # source_line skips the owner's own to-dos (owner.card: the card says "Added by you"); here each one names what it is
         where=lambda r:(source_line([r]) or 'Source: '+source_text(r))[8:]
         part=embeddings.starts(found)  # a long one that matched further on: where to read it
@@ -1344,7 +1386,7 @@ class GraphActionsApp:
                 answer = stand_in(self.config, text)
             else:
                 swap = background_model(self.config)
-                answer = model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=project_split.TIMEOUT)
+                answer = model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=project_split.TIMEOUT, purpose='project_split')
         except help_chat.Unavailable as error:
             raise ValueError(str(error)) from None
         with self.store.connect() as db:

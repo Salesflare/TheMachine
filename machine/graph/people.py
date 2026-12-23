@@ -5,12 +5,13 @@ import collections
 import json
 
 import enrichment
-from graph import (
+from machine.graph.core import (
     FLOOR, FREEMAIL, JOINED_WHY, auto_side, linkedin_key, name_words, org_from_name, parse_time, person_shown, personal_relation,
     plain_name, shown_id, shown_name,
 )
 from machine.graph.same_person import phone_key
-from mail_senders import address_name, bulk, relay, shared_inbox
+from machine.graph.units import fade_day
+from machine.mail_senders import address_name, bulk, relay, shared_inbox
 
 
 def company_now(group, domains, wrote):
@@ -31,12 +32,13 @@ def person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_d
                  side_of_account, headlines, live_roles, next_meeting, manual_people, history_events, live, joined, wrote,
                  call_only=frozenset()):
     # Write.
+    today = fade_day(current, tz)
     nodes, links, members = [], [], collections.defaultdict(list)
     inboxes = collections.defaultdict(list)  # domain -> [(node, strength)] of its shared inboxes: they count for the organization
     named = {r['node_id']: r['name'] for r in db.execute('SELECT node_id,name FROM graph_names')}
     role_rows = {r['identifier']: dict(r) for r in db.execute('SELECT * FROM person_roles')}
     said = {i: (r['role'] or None, 'owner' if r['source'] == 'owner' else 'review') for i, r in role_rows.items()}
-    related = db.execute("SELECT a,b,relation,source FROM graph_relations ORDER BY source='owner',created_at").fetchall()
+    related = db.execute("SELECT a,b,relation,source FROM graph_relations ORDER BY source='owner',created_at,a,b").fetchall()
     profiles = {}
     for r in db.execute("SELECT domain,profile,status FROM org_profiles WHERE profile IS NOT NULL AND status!='wrong'").fetchall():
         found = enrichment.usable(r['domain'], json.loads(r['profile']))  # one saved before the check: dropped before (_drop_unusable_profiles)
@@ -54,7 +56,7 @@ def person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_d
     named_orgs = collections.defaultdict(list)
     surnames, firsts = {n.split()[-1] for n in owner.names if len(n.split()) >= 2}, {n.split()[0].casefold() for c in names.values() for n in c if n and len(n.split()) >= 2}
     alike = {}  # person node -> what "Same person?" compares: name words, company domains, role
-    for node, value in strength.items():
+    for node, value in sorted(strength.items()):  # in node order, those a decision or the owner added too
         if value < FLOOR:
             continue
         group = sorted(union.members.get(node, {node}))
@@ -73,7 +75,7 @@ def person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_d
         usual = sorted(gaps)[len(gaps) // 2] if len(gaps) >= 3 else None
         if talk:  # contact is with the owner: someone answering a customer or posting in a channel isn't
             last_day[node] = talk[-1]
-        since = (current.astimezone(tz).date() - last_day[node]).days if node in last_day else None
+        since = (today - last_day[node]).days if node in last_day else None
         quiet = bool(usual and len(roles[node]['owner']) >= 2 and since is not None and max(14, 3 * usual) < since < 365)
         # Automated senders (a no-reply, Gemini's meeting notes) are no one's colleague: their domain makes no organization
         domains = sorted({i.split('@', 1)[1] for i in group if i.startswith('email:') and not bulk(i[6:]) and not relay(i[6:])}

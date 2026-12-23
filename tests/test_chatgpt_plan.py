@@ -1,9 +1,12 @@
 """One-shot turns on the owner's ChatGPT plan over The Machine's own sign-in (machine/chatgpt_plan.py), against a made-up
 OpenAI: what is sent, who may use it, and what each refusal means. Whatever it doesn't take goes OpenClaw's way."""
 import json
+import os
+import re
 import tempfile
 import time
 import unittest
+import urllib.parse
 from pathlib import Path
 from unittest import mock
 
@@ -11,10 +14,12 @@ import fake_openai
 import help_chat
 import model_service
 from machine import chatgpt_plan
-from machine.app import one_turn, search_ask
+from machine.app import family_questions, one_turn, search_ask
 from machine.app.chatgpt_own import ASKED, BACKGROUND, ChatGPTOwnApp
 from machine.credentials import own_chatgpt as own
+from machine.owner_error import OwnerError
 from model_direct import Down
+from test_architecture import MODEL_RUN_SITES, ROOT
 
 CALL, LIST = '/v1/responses', '/v1/models'
 # OpenAI's own list of what this route refuses, and what it asks for
@@ -49,7 +54,7 @@ class Plan(unittest.TestCase):
         self.assertEqual(attempt.wait(5), 'signed_in')
 
     def run_turn(self, asked=True, **kw):
-        return chatgpt_plan.run(self.config, 'Hello', asked=asked, **{'timeout': 10, **kw})
+        return chatgpt_plan.run(self.config, 'Hello', asked=asked, **{'timeout': 10, 'purpose': 'one_turn', **kw})
 
     def down(self, code, **kw):
         with self.assertRaises(Down) as found:
@@ -74,6 +79,7 @@ class Plan(unittest.TestCase):
         self.assertFalse({'originator', 'openai-beta', 'session_id', 'chatgpt-account-id'} & names)
         self.assertEqual(headers['User-agent'] if 'User-agent' in headers else headers['User-Agent'], 'the-machine')
         self.assertTrue(headers['Authorization'].startswith('Bearer access-secret-'))
+        self.assertEqual({k.lower(): v for k, v in headers.items()}['session-id'], json.loads(raw)['prompt_cache_key'])  # the cache works only with it
         self.run_turn(purpose='one_turn')
         self.assertEqual(len(self.sent(LIST)), 1)  # the model list is kept
         self.assertEqual(json.loads(self.sent()[1][0])['prompt_cache_key'], body['prompt_cache_key'])
@@ -84,19 +90,40 @@ class Plan(unittest.TestCase):
         own.set_background(self.config, True, 'Also by itself.')
         self.assertEqual(self.run_turn(asked=False), 'Ready')
 
+    def test_what_someone_else_starts_never_goes_over_the_plan(self):
+        own.set_background(self.config, True, 'Also by itself.')
+        before = len(self.openai.calls)
+        for purpose in ('family_question', 'made_up_later', None):
+            for asked in (True, False):
+                self.down('not_own', purpose=purpose, asked=asked)
+        self.assertEqual(len(self.openai.calls), before)  # nothing asked, not even the model list
+        with mock.patch.object(model_service, 'takes', return_value=False), \
+                mock.patch.object(help_chat, 'openclaw_model_run', return_value='by OpenClaw'):
+            app = mock.Mock(spec=['config', 'search_ask_model'], config=self.config, search_ask_model=lambda: (None, None))
+            self.assertEqual(family_questions.FamilyQuestionsApp.question_turn(app, 'Hello'), 'by OpenClaw')
+
+    def test_every_purpose_is_decided_on(self):
+        """A new one-shot turn: put its purpose in chatgpt_plan.OWN only when the owner, or their Machine for them, starts it;
+        else here, with the ones another person starts."""
+        others = {'family_question'}
+        used = {word for rel in MODEL_RUN_SITES for word in re.findall(r"purpose='([a-z_]+)'", (ROOT / rel).read_text(encoding='utf-8'))}
+        used -= {'preparation', 'review', 'routine', 'run', 'todo_chat', 'talk', 'chat', 'ask'}  # memory_use's own column
+        self.assertEqual(used | {'help'}, chatgpt_plan.OWN | others)
+        self.assertFalse(chatgpt_plan.OWN & others)
+
     def test_model_service_goes_here_first_and_openclaw_takes_the_rest(self):
         with mock.patch.object(model_service, 'takes', return_value=False), \
                 mock.patch.object(help_chat, 'openclaw_model_run', return_value='by OpenClaw') as openclaw:
-            self.assertEqual(model_service.run(self.config, 'Hello', asked=True), 'Ready')
+            self.assertEqual(model_service.run(self.config, 'Hello', purpose='one_turn', asked=True), 'Ready')
             openclaw.assert_not_called()
-            self.assertEqual(model_service.run(self.config, 'Hello'), 'by OpenClaw')  # nobody said the owner asked
+            self.assertEqual(model_service.run(self.config, 'Hello', purpose='one_turn'), 'by OpenClaw')  # nobody said the owner asked
             for change in ({own.FLAG: False}, {'manage_url': 'https://box.example/_manage'}):
-                self.assertEqual(model_service.run({**self.config, **change}, 'Hello', asked=True), 'by OpenClaw')
+                self.assertEqual(model_service.run({**self.config, **change}, 'Hello', purpose='one_turn', asked=True), 'by OpenClaw')
             for model in ('anthropic/claude-x', 'included/gpt-fake', 'openai-codex/gpt-fake'):
-                self.assertEqual(model_service.run(self.config, 'Hello', model, asked=True), 'by OpenClaw')
+                self.assertEqual(model_service.run(self.config, 'Hello', model, purpose='one_turn', asked=True), 'by OpenClaw')
             self.assertEqual(len(self.sent()), 1)
             own.sign_out(self.config)
-            self.assertEqual(model_service.run(self.config, 'Hello', asked=True), 'by OpenClaw')
+            self.assertEqual(model_service.run(self.config, 'Hello', purpose='one_turn', asked=True), 'by OpenClaw')
         self.assertEqual(json.loads(self.openclaw.read_text()), self.settings)
 
     def test_only_a_model_the_account_lists_and_a_level_it_knows(self):
@@ -126,7 +153,7 @@ class Plan(unittest.TestCase):
                 with mock.patch.object(help_chat, 'openclaw_model_run', side_effect=AssertionError('worked around')):
                     for _ in range(2):
                         with self.assertRaises(help_chat.Unavailable) as found:
-                            model_service.run(self.config, 'Hello', asked=True)
+                            model_service.run(self.config, 'Hello', purpose='one_turn', asked=True)
                         self.assertEqual(found.exception.reason, 'plan_limit')
                 self.assertEqual(len(self.sent()), 1)  # not asked again right away
                 self.assertTrue(chatgpt_plan.limited(self.config))
@@ -215,6 +242,24 @@ class Plan(unittest.TestCase):
         self.assertFalse(act(do='cancel')['chatgpt_own']['waiting'])
         self.assertIsNone(app.chatgpt_own_view()['problem'])
         self.assertIn('auth.openai.com', waiting['url'])
+        # from another device: the app or the owner brings the address back, and it is worth something once
+        started = act(do='sign_in', away=True)
+        self.assertTrue(started['chatgpt_own']['away'])
+        asked = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(started['url']).query))
+        self.openai.codes['code-9'] = asked
+        back = asked['redirect_uri'] + '?' + urllib.parse.urlencode({'code': 'code-9', 'client_id': 'oaiapp_1', 'state': asked['state']})
+        for wrong in (None, '', 'x' * 9000, 'https://example.com/?code=code-9&state=x', asked['redirect_uri']):
+            with self.assertRaises(OwnerError) as said:
+                act(do='answer', address=wrong)
+            self.assertNotIn('code-9', str(said.exception))
+        with self.assertRaises(ValueError):
+            app.chatgpt_own_action('chatgpt_own', {'do': 'answer', 'address': back})
+        with self.assertNoLogs(level='WARNING'):
+            view = act(do='answer', address=f' {back} ')['chatgpt_own']
+        self.assertEqual([view[k] for k in ('signed_in', 'plan', 'waiting', 'away', 'problem')], [True, True, False, False, None])
+        with self.assertRaises(OwnerError):
+            act(do='answer', address=back)
+        act(do='sign_out')
         # nothing of it where it can't be used
         with mock.patch.object(own, 'can_sign_in', return_value=False):
             self.assertIsNone(app.chatgpt_own_view())
@@ -225,6 +270,15 @@ class Plan(unittest.TestCase):
             self.assertIsNone(app.chatgpt_own_view())
             with self.assertRaises(ValueError):
                 act(do='sign_in')
+
+    def test_the_card_shows_a_save_made_in_the_same_moment_as_the_last_one(self):
+        # two saves within milliseconds can get the same file time: here they always do
+        path = own.vault(self.config).path
+        os.utime(path, ns=(10**18, 10**18))
+        self.assertTrue(own.status(self.config)['signed_in'])
+        own.sign_out(self.config)
+        os.utime(path, ns=(10**18, 10**18))
+        self.assertFalse(own.status(self.config)['signed_in'])
 
     def test_a_pressed_do_it_is_asked_for_and_a_draft_ahead_is_not(self):
         import sqlite3

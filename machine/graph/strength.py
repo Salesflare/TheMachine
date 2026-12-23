@@ -2,23 +2,56 @@
 
 import collections
 
-from graph import DAY_CAP, HALF_LIFE, UNDATED, fade
-from machine.graph.units import FIXED, PAIR_UNIT, UNIT, day_age, units
+from machine.graph.core import DAY_CAP, HALF_LIFE, UNDATED, fade
+from machine.graph.units import FIXED, PAIR_UNIT, UNIT, day_age, fade_day, units
+
+
+class PairDays:
+    """How much two people were on the same signals, per day: whole PAIR_UNITs. People go by a number and each day has
+    its own small dict, as there are millions of pairs on a big mailbox and a tuple of two names and a day for each was
+    the largest thing a build held."""
+
+    def __init__(self):
+        self.numbers, self.days = {}, {}  # person -> number; day -> {pair: units}
+
+    def add(self, people, day, step):
+        """Everyone in `people` with everyone else there, a pair at most PAIR_UNIT // 2 a day."""
+        pairs, numbers = self.days.setdefault(day, {}), self.numbers
+        ordered = [numbers.setdefault(p, len(numbers)) for p in sorted(people)]
+        for i, a in enumerate(ordered):
+            for b in ordered[i + 1:]:
+                pair = a << 32 | b
+                pairs[pair] = min(PAIR_UNIT // 2, pairs.get(pair, 0) + step)
+
+    def items(self):
+        """((a, b, day), units), a before b in name order."""
+        names = list(self.numbers)
+        for day, pairs in self.days.items():
+            for pair, n in pairs.items():
+                yield (*pair_names(names, pair), day), n
+
+
+def pair_names(names, pair):
+    return names[pair >> 32], names[pair & 0xffffffff]
 
 
 def weigh_contact(per_event, union, current, tz, past):
     # How strong: per day, capped; faded by age.
-    day_weight = collections.defaultdict(int)  # whole UNITs per (node, day)
+    day_weight, live_weight = collections.defaultdict(dict), collections.defaultdict(dict)  # day -> node -> whole UNITs
     roles = collections.defaultdict(lambda: collections.defaultdict(set))
     live_roles = collections.defaultdict(lambda: collections.defaultdict(set))  # wrote, heard, met: what reviews read
-    pair_day = collections.defaultdict(int)  # whole PAIR_UNITs per (a, b, day)
+    pair_day, same = PairDays(), {}.setdefault  # same: the same people on many signals are one tuple
     node_events = collections.defaultdict(list)
     event_people, direct_people = {}, {}
     next_meeting, accounts = {}, collections.defaultdict(set)
-    live_weight, history_events = collections.defaultdict(int), collections.defaultdict(list)
+    history_events = collections.defaultdict(list)
     last_day = {}
     for event_id, (kind, at, account_id, m, found) in per_event.items():
-        people = {}
+        people, old = {}, event_id in past
+        if at <= current:
+            day = at.astimezone(tz).date()  # the owner's day: a message at 00:17 on Sunday is Sunday
+            day = same(day, day)
+            weights, live_weights = day_weight[day], None if old else live_weight[day]
         for identifier, _, weight, role in found:
             node = union.find(identifier)
             people[node] = max(people.get(node, 0), weight)
@@ -26,37 +59,34 @@ def weigh_contact(per_event, union, current, tz, past):
                 if role == 'met' and (node not in next_meeting or at < next_meeting[node]):
                     next_meeting[node] = at
                 continue
-            day = at.astimezone(tz).date()  # the owner's day: a message at 00:17 on Sunday is Sunday
-            day_weight[(node, day)] += units(weight)
+            weights[node] = weights.get(node, 0) + units(weight)
             if kind not in UNDATED:  # last contact: what happened with them, never when a record about them was made
                 last_day[node] = max(last_day.get(node, day), day)
-            if event_id not in past:
-                live_weight[(node, day)] += units(weight)
+            if not old:
+                live_weights[node] = live_weights.get(node, 0) + units(weight)
                 live_roles[node][role].add(day)
             roles[node][role].add(day)
             accounts[node].add(account_id)
-        event_people[event_id] = list(people)
-        direct_people[event_id] = [union.find(i) for i, _, weight, role in found if role != 'seen']
+        everyone, direct, entry = tuple(people), tuple(union.find(i) for i, _, weight, role in found if role != 'seen'), (at, event_id)
+        event_people[event_id], direct_people[event_id] = same(everyone, everyone), same(direct, direct)
         for node in people:
-            (history_events if event_id in past else node_events)[node].append((at, event_id))
+            (history_events if old else node_events)[node].append(entry)
         if at <= current and 2 <= len(people) <= 8:
-            ordered, step, date = sorted(people), units(0.2 / (len(people) - 1), PAIR_UNIT), at.date()
-            for i, a in enumerate(ordered):
-                for b in ordered[i + 1:]:
-                    pair_day[(a, b, date)] = min(PAIR_UNIT // 2, pair_day[(a, b, date)] + step)
+            pair_day.add(people, at.date(), units(0.2 / (len(people) - 1), PAIR_UNIT))
+
+    today = fade_day(current, tz)
 
     def age(day):
-        return day_age(current, day)
+        return day_age(today, day)
 
     cap, half_life = units(DAY_CAP), HALF_LIFE['person']
     strength, live = collections.defaultdict(float), collections.defaultdict(float)
-    for weights, out in ((day_weight, strength), (live_weight, live)):
-        total, faded = collections.defaultdict(int), {}  # FIXED steps: exact, so any order of rows gives the same strength
-        for (node, day), n in weights.items():
-            f = faded.get(day)
-            if f is None:
-                f = faded[day] = fade(1.0, age(day), half_life)  # once per day: w * f is what fade(w, ...) gives
-            total[node] += round(min(cap, n) / UNIT * f * FIXED)
+    for by_day, out in ((day_weight, strength), (live_weight, live)):
+        total = collections.defaultdict(int)  # FIXED steps: exact, so any order of rows gives the same strength
+        for day, weights in by_day.items():
+            f = fade(1.0, age(day), half_life)  # once per day: w * f is what fade(w, ...) gives
+            for node, n in weights.items():
+                total[node] += round(min(cap, n) / UNIT * f * FIXED)
         for node in sorted(total):  # in node order: what reads them in turn (same person, organizations) sees any rows alike
             out[node] = total[node] / FIXED
     signal_events = {e: v for e, v in per_event.items() if e not in past}  # projects and unnamed work: signals only

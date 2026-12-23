@@ -26,7 +26,7 @@ from machine.model_usage import telegram_on
 from machine.text import shown_body
 import model_service
 from models import has_model
-import own_addresses
+from machine import own_addresses
 import security_levels
 import timeutil
 
@@ -104,7 +104,7 @@ class FamilyQuestionsApp:
         if stand_in:
             return stand_in(self.config, prompt)
         model, thinking = self.search_ask_model()
-        return model_service.run(self.config, prompt, model, thinking, timeout=TIMEOUT)
+        return model_service.run(self.config, prompt, model, thinking, timeout=TIMEOUT, purpose='family_question')
 
     def question_result(self, ask):
         """{'state', 'asked', 'text', 'sources', 'mark'}. A question the first turn didn't clear as an ordinary

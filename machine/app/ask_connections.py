@@ -12,9 +12,9 @@ from connection_state.py), when it was last read and
 whether that read got to the end, or that it isn't connected. Never an error code or an id."""
 import re
 
-import graph
+from machine.graph import core as graph
 import i18n
-import own_addresses
+from machine import own_addresses
 import search_ask
 from machine import names
 from machine.app import connection_state

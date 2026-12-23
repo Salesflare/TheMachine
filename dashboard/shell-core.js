@@ -183,14 +183,16 @@ const date=v=>v?fmtDHM(v,{month:'short',day:'numeric',year:'numeric'}):t('Not ye
 const lazyLoads={},lazyDone={},lazyWait={};let lazyAllRun=null,lazySoonRun=false;
 // The message renderer needs its media helpers, reactions need their picker, and Pages needs the Graph's times and
 // sources. Load each pair in parallel.
-const lazyPeer={palette:'palacts',pages:'graph',msgview:'msgmedia',rx:'reactpick',mailtext:'quote',ibactions:'ibviews',compose:'mailhtml'};
+const lazyPeer={palette:'palacts',pages:'graph',msgview:'msgmedia',rx:'reactpick',mailtext:'quote',ibactions:'ibviews',compose:'mailhtml',settings:'support',help:'support'};
 function lazyPart(group){const peer=lazyPeer[group],script=lazyScript(group);return peer&&!lazyIn(peer)?Promise.all([script,lazyScript(peer)]):script}
 function lazyScript(group){const file=self.LAZY_FILES?.[group];if(!file||lazyDone[group])return Promise.resolve();
  // a load that fails while the Machine restarts (seconds: unreachable or a 502-504) is tried again for a while before it says Offline
  return lazyLoads[group]??=new Promise((ok,fail)=>{const until=Date.now()+45000,no=()=>{delete lazyLoads[group];fail(new Error(t('Offline.')))},
   again=()=>navigator.onLine!==false&&Date.now()<until?setTimeout(load,3000):no(),
   load=()=>{const s=document.createElement('script');s.src=file;s.onload=()=>{lazyDone[group]=true;ok()};
-  s.onerror=()=>{s.remove();fetch(file,{cache:'no-store'}).then(r=>r.status>=502&&r.status<=504?again():no(),again)};document.head.append(s)};
+  s.onerror=()=>{s.remove();fetch(file,{cache:'no-store'}).then(r=>r.status>=502&&r.status<=504?again():no(),again)};document.head.append(s);
+  // a file that stopped halfway says nothing in WebKitGTK (bodyIn): given up, so the next call loads it
+  setTimeout(()=>{if(!lazyDone[group]&&s.isConnected)s.onerror()},45000)};
  if(group==='inbox'||group==='msgticks')lazyPart('receiptart').then(load,no);else load()})}
 const lazyIdle=()=>new Promise(r=>self.requestIdleCallback?requestIdleCallback(r,{timeout:3000}):setTimeout(r,200));
 const LAZY_QUIET=3000;let lazyTouched=performance.now();

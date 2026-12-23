@@ -11,6 +11,7 @@ import threading
 import time
 
 import chat_model
+from machine import speed_days
 from machine.config import LOG
 from machine.store import open_drafts
 
@@ -77,9 +78,12 @@ class RunTimingApp:
                 chat_model.main(self.config)[1]
             tools = sum(max(0.0, _at(c['finished_at']) - _at(c['started_at'])) for c in calls if c['finished_at'])
             known = bool(times.get('turns'))
-            LOG.info('preparation run timing job=%s path=%s one_turn=%s asked=%s status=%s queue=%s build=%s runner=%s first_byte=%s first_call=%s saved=%s ended=%s '
+            for what, took in (('context', times.get('build')), ('first_call', max(0.0, _at(calls[0]['started_at']) - begun) if calls and begun else None)):
+                if took is not None:
+                    speed_days.note(what, took)
+            LOG.info('preparation run timing job=%s path=%s one_turn=%s why=%s asked=%s status=%s queue=%s build=%s runner=%s first_byte=%s first_call=%s saved=%s ended=%s '
                      'turns=%s model_time=%s failed_turns=%s calls=%s tool_time=%.1fs failed_calls=%s tries=%s model=%s effort=%s tokens_in=%s tokens_out=%s',
-                     _word(job_id), times.get('path', 'full'), f"{times['one_turn']:.1f}s" if 'one_turn' in times else '-', 'owner' if owner else 'opened' if open_drafts.mine(run['decision_id']) else 'ahead' if run['early'] else 'other', _word(status),
+                     _word(job_id), times.get('path', 'full'), f"{times['one_turn']:.1f}s" if 'one_turn' in times else '-', _word(times.get('why') or '-'), 'owner' if owner else 'opened' if open_drafts.mine(run['decision_id']) else 'ahead' if run['early'] else 'other', _word(status),
                      _gap(_at(decision['created_at']), begun) if owner else '-',
                      f"{times['build']:.1f}s" if 'build' in times else '-', f"{times['runner']:.1f}s" if 'runner' in times else '-',
                      _gap(begun, times.get('first')), _gap(begun, _at(calls[0]['started_at']) if calls else None), _gap(begun, saved), _gap(begun, ended),

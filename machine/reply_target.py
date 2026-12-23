@@ -4,7 +4,7 @@ One answer for every place that offers Reply (Store.event_views, machine/app/inb
 sends it (machine/app/message_reply.py), so Reply shows only where a send fits. Plain code, no table."""
 import re
 
-import mail_senders
+from machine import mail_senders
 import next_actions
 from shared_connectors import received
 from machine.slack_names import SOMEONE_ON_SLACK

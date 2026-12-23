@@ -2,7 +2,6 @@
 /* The counters in To-dos' head line (todos-tally.js), as quiet as the rest of it. A number that went up rolls to its new
    value and glows mint for a moment. */
 .dt-row{display:flex;flex-wrap:wrap}
-.dt-row[hidden]{display:none}
 .dt-i{white-space:nowrap}
 .dt-n{display:inline-block;min-width:.6em;font-weight:inherit;font-variant-numeric:tabular-nums;text-align:center}
 .dt-i[title]{cursor:default}

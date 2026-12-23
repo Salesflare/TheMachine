@@ -165,13 +165,20 @@ def dashboard_script(page):
 
 
 def dashboard_files(token, owner, base):
-    """(page, {name: script}): the dashboard as a browser gets it. The page (dashboard_page) without the parts that load
+    """dashboard_bytes as text: (page, {name: script})."""
+    page, files = dashboard_bytes(token, owner, base)
+    return page.decode(), {name: script.decode() for name, script in files.items()}
+
+
+def dashboard_bytes(token, owner, base):
+    """(page, {name: script}), each in UTF-8: the dashboard as a browser gets it. The page (dashboard_page) without the parts that load
     when first needed (dashboard_parts.LAZY): each group of them is a file of its own, lazy-<group>-<hash>.js, named by
     its contents and named in the page's self.LAZY_FILES, just before its main script, which is a file of its own too
     (dashboard_script). Like the main script, a group's file holds nothing per owner or request. None of them carries
     its comments (comments.py), and every line keeps its number, so an error report's line is the assembled source's.
     Made once per release (the source files' mtimes, as dashboard_version) and page: every script a page asks for came
-    here, and assembling and hashing it all again took 40-90 ms each, with a fresh page's parts asked for together."""
+    here, and assembling and hashing it all again took 40-90 ms each, with a fresh page's parts asked for together.
+    Kept as bytes, never as text: one emoji in a text makes each of its characters take 4 bytes."""
     try:
         mtime = tuple(path.stat().st_mtime_ns for path in dashboard_parts.files(ROOT))
     except OSError:
@@ -179,7 +186,11 @@ def dashboard_files(token, owner, base):
     key = (token, owner, base)
     if mtime is not None and _DASHBOARD_FILES.get('mtime') == mtime and key in _DASHBOARD_FILES['made']:
         return _DASHBOARD_FILES['made'][key]
-    split = _DASHBOARD_FILES['split'] if mtime is not None and _DASHBOARD_FILES.get('mtime') == mtime else dashboard_parts.assemble_split(ROOT, clean=comments.clean)
+    if mtime is not None and _DASHBOARD_FILES.get('mtime') == mtime:
+        split = _DASHBOARD_FILES['split']
+    else:
+        source, lazy = dashboard_parts.assemble_split(ROOT, clean=comments.clean)
+        split = source.encode(), {group: script.encode() for group, script in lazy.items()}
     made = _dashboard_files(split, token, owner, base)
     if mtime is not None:
         if _DASHBOARD_FILES.get('mtime') != mtime or len(_DASHBOARD_FILES['made']) >= 8:
@@ -193,12 +204,12 @@ _DASHBOARD_FILES = {}
 
 def _dashboard_files(split, token, owner, base):
     source, lazy = split
-    files = {f'lazy-{group}-' + hashlib.sha256(script.encode()).hexdigest()[:16] + '.js': script
+    files = {f'lazy-{group}-' + hashlib.sha256(script).hexdigest()[:16] + '.js': script
              for group, script in lazy.items() if script}
-    page, name, script = dashboard_script(_filled(source, token, owner, base))
+    page, name, script = dashboard_script(_filled(source.decode(), token, owner, base))
     if not name:
-        return page, files
-    files[name] = script
+        return page.encode(), files
+    files[name] = script.encode()
     lazy_names = {name.rsplit('-', 1)[0][len('lazy-'):]: name for name in files if name.startswith('lazy-')}
     named = json.dumps(lazy_names)
     early = ''.join(f'<link rel="preload" as="script" href="{lazy_names[group]}" data-lazy="{group}">'
@@ -209,11 +220,11 @@ def _dashboard_files(split, token, owner, base):
     # asked for once the parser got there (on a phone at 4x CPU and 4G, ~500 ms after the page was in, the fonts and
     # images ahead of them), and the first to-dos waited on them. The main script still runs where its tag is.
     head = f'<link rel="preload" as="script" href="{name}" fetchpriority="high">' + early
-    return page.replace('<title>', head + '<title>', 1), files
+    return page.replace('<title>', head + '<title>', 1).encode(), files
 
 
 def served_file(files, name):
-    """(name, script): the file a page asks for by name among dashboard_files. A name from another release gets this
+    """(name, script): the file a page asks for by name among dashboard_bytes. A name from another release gets this
     release's file of the same kind (the main script, or the same group's), under its own name, so it isn't kept under
     the old one: the page then sees the new release and loads it. (None, None) when there is none."""
     if name in files:
@@ -300,7 +311,7 @@ def dashboard_status(status):
         return [{k: v for k, v in row.items() if k not in keys} if isinstance(row, dict) and when(row) else row for row in rows or []]
     status, drop = dict(status), {'analyses': {'owner_session', 'owner_run'}, 'suggestions': {'dedupe_key', 'closed_state'},
                                   'deliveries': {'previous_message_ids', 'notification_message_id', 'last_notified_at',
-                                                 'edit_retry_at', 'edit_failures', 'message_id', 'send_kind', 'reminder', 'pushed_at'},
+                                                 'edit_retry_at', 'edit_failures', 'message_id', 'send_kind', 'reminder', 'pushed_at', 'shown_drafts'},
                                   'promises': {'note', 'account_id', 'area', 'event_id','created_at', 'updated_at', 'card_status'}}
     for name, keys in drop.items():
         if isinstance(status.get(name), list):

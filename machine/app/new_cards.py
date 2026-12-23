@@ -9,7 +9,7 @@ import uuid
 
 import agent_jobs
 import chat_files
-import graph
+from machine.graph import core as graph
 import i18n
 from machine.cards import card_task
 from machine.config import WORKSPACE
@@ -21,7 +21,7 @@ from machine import todo_states
 from machine.text import body_after_title
 import missed_work
 import next_actions
-import own_addresses
+from machine import own_addresses
 from sources import mail_account, MAIL_SERVICES
 from timeutil import now
 import todo_areas

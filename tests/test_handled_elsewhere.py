@@ -18,10 +18,10 @@ from pinned import pinned
 from seams import patch_everywhere  # noqa: E402
 from machine.sources import slack as slack_source  # noqa: E402
 from machine import model_reply  # noqa: E402
-from machine.app import handled_check  # noqa: E402
+from machine.app import action_runs, handled_check  # noqa: E402
 from machine.store import todo_moves  # noqa: E402
 import datetime as dt
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 from machine.app import sync as app_sync
 import timeutil
@@ -463,6 +463,78 @@ class HandledElsewhere(unittest.TestCase):
         self.assertEqual(self.row(sid, job)['status'], 'instructions')  # still Preparing, for the newer run
         self.assertEqual(self.row(sid, job)['held_end'], 'replaced')
 
+    def ahead_and_ended(self, app):
+        """A to-do prepared ahead whose save is held and whose run has ended its turn."""
+        sid, job = self.running(app)
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET early=1 WHERE id=?', (sid,))
+        self.assertEqual(self.save(app, sid, job)['status'], 'held')
+        app.preparation_step(lambda request: {'status': 'ok'})
+        return sid, job
+
+    def test_a_run_that_only_waits_for_slack_is_not_asked_about_and_holds_no_place(self):
+        app = self.team_app()
+        app.config['preparation_concurrency'] = 1
+        sid, job = self.ahead_and_ended(app)
+        asked = []
+        for _ in range(3):  # it was asked about, and logged as ended, every few seconds for as long as it waited
+            app.preparation_step(lambda request: (asked.append(request['job_id']), {'status': 'lost'})[1])
+        self.assertEqual(asked, [])
+        self.assertEqual(self.row(sid, job)['prep'], 'running')  # still Preparing on its to-do
+        with self.store.connect() as db:
+            self.assertEqual(action_runs.active_work(db)['preparations'], [])  # a restart cuts nothing off
+        other, second = self.running(app, '-2')  # the one place there is goes to other work
+        self.assertEqual(self.row(other, second)['prep'], 'running')
+
+    def test_the_owners_press_elsewhere_never_drops_a_held_save(self):
+        """Work ahead makes room for what the owner asks for. A run that only waits has nothing to make room with: moved
+        aside, its finished save was lost, and the runs after it, told in the session that it goes out by itself, saved nothing."""
+        app = self.team_app()
+        sid, job = self.ahead_and_ended(app)
+        self.running(app, '-2')
+        app.preparation_step(lambda request: {'status': 'admitted'})
+        self.assertEqual(self.row(sid, job)['prep_job'], job)
+        self.commit([], trio_scan=time.time())
+        self.assertEqual(app.held_run(), ['saved'])
+        self.assertEqual(self.row(sid, job)['status'], 'prepared')
+
+    def test_a_run_after_a_lost_held_save_is_told_to_save_again(self):
+        app = self.team_app()
+        sid, job = self.running(app)
+        self.assertEqual(self.save(app, sid, job)['status'], 'held')
+        self.store.decide(sid, 'other', 'Write it to Lee instead', 'note', 'dashboard')
+        self.ended(job)
+        sent = []
+        app.preparation_step(lambda request: (sent.append(request.get('message') or ''), {'status': 'admitted'})[1])
+        self.assertIn(preparation_state.LOST_HOLD, sent[-1])
+        with self.store.connect() as db:
+            newest = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()[0]
+            self.assertTrue(preparation_state.lost_hold(db, sid, newest))
+            preparation_state.note_saved(db, newest, preparation_state.datetime.datetime.now(dt.timezone.utc).isoformat())
+            self.assertFalse(preparation_state.lost_hold(db, sid, 'a-later-run'))  # saved since: nothing to say
+
+    def test_a_slack_read_in_between_never_gives_a_second_hand_back(self):
+        """Handed back for newer messages, then carried on after a Slack read, then held again: it lands. Each wait made the
+        to-do forget the other, and one whose people kept writing went round for over an hour."""
+        app, sid, job, yes = self.judged_meanwhile('open')
+        self.ended(job)
+        app.preparation_step(lambda request: {'status': 'admitted'})
+        with self.store.connect() as db:
+            second = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()[0]
+        self.ended(second)
+        self.assertTrue(self.store.resume_slack_run(sid, second))
+        app.preparation_step(lambda request: {'status': 'admitted'})
+        with self.store.connect() as db:
+            third = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()[0]
+        self.assertNotIn(third, (job, second))
+        self.read_at = time.time() - 6 * 3600
+        self.commit([])
+        self.assertEqual(self.save(app, sid, third)['status'], 'held')
+        self.commit([message(TRIO, 'U0SAM00001', '2026-11-09T10:10:00+00:00', 'Wait, which day again?')], trio_scan=time.time())
+        app.handled_check_model = lambda config, text: json.dumps([{'todo': sid, 'state': 'open', 'event_id': yes, 'reason': 'not yet'}])
+        self.assertEqual(app.held_run(), ['saved'])
+        self.assertEqual(self.row(sid, third)['status'], 'prepared')
+
     def test_a_save_too_long_is_refused_while_the_run_is_there(self):
         app = self.team_app()
         sid, job = self.running(app)
@@ -652,6 +724,14 @@ class HandledElsewhere(unittest.TestCase):
     def kept_files(self, sid):
         with self.store.connect() as db:
             return [(v['how'], v['job_id'], v['path']) for v in result_files.versions(db, sid)]
+
+    def test_a_save_that_links_a_file_nobody_wrote_is_refused(self):
+        self.workspace()
+        app = self.team_app()
+        sid, job = self.running(app)
+        with self.assertRaisesRegex(ValueError, 'memory/assistant/gone.md does not exist: write it first'):
+            self.save(app, sid, job, body='Your schedule is ready. [Schedule](memory/assistant/gone.md)')
+        self.assertEqual(self.save(app, sid, job, body='Your schedule is ready. [Schedule](memory/assistant/x.md)')['status'], 'held')
 
     def test_the_files_a_held_save_links_are_kept_once_it_lands(self):
         self.workspace()

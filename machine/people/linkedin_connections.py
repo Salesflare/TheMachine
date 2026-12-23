@@ -29,9 +29,9 @@ import random
 import re
 
 import abilities
-import crm
+from machine.people import crm
 import enrichment
-import graph
+from machine.graph import core as graph
 from machine.store import history
 from timeutil import local_tz, now as now_iso
 

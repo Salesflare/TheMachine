@@ -66,7 +66,7 @@ const sourceHtml=v=>{const t=sourceText(v),i=t.lastIndexOf(' · ');return html`<
 const syncError=v=>v==='android_feed_unavailable'?'Notification bridge unavailable':v==='android_offline'?'Phone disconnected':v==='android_notifications_unavailable'?'Android notifications unavailable':v==='android_gateway_unavailable'?'Connection to The Machine unavailable':/^network/.test(v)?'Connection problem':v==='timeout'?'Connection timed out':/^slack(:HTTP_429|_ratelimited)$/.test(v)?'Slack rate limit':readableError(v);
 // Error codes like linkedin_read_failed, in words: the source's name and what went wrong.
 // A source stopped until the owner fixes it, or their organization's admin (microsoft_signin_blocked): said on its card, never a silent gap (telegram_store.ERRORS)
-const TELEGRAM_STOP={telegram_logged_out:'Logged out of Telegram',telegram_app_blocked:'Telegram stopped accepting the app ID',signal_unlinked:'Signal unlinked this Machine',whatsapp_unlinked:'WhatsApp unlinked this Machine',signal_outdated:'Update The Machine for Signal',imessage_no_access:'Needs Full Disk Access on the Mac',microsoft_signin_blocked:'Blocked by your organization'};
+const TELEGRAM_STOP={telegram_logged_out:'Logged out of Telegram',telegram_app_blocked:'Telegram stopped accepting the app ID',signal_unlinked:'Signal unlinked this Machine',whatsapp_unlinked:'WhatsApp unlinked this Machine',signal_outdated:'Update The Machine for Signal',imessage_no_access:'Needs Full Disk Access on the Mac',microsoft_signin_blocked:'Blocked by your organization',connector_code:'Its code needs an update'};
 function readableError(v){if(!v)return 'Sync error';const m=/^([a-z]+)[_:](.+)$/.exec(v),name=m?service(m[1]):'',what=m?m[2]:v;
 // The service busy (google_meet_http:HTTP_503, docs_drive:HTTP_429): the service by its full name, which can have a _ in it
 const busy=/:HTTP_(5\d\d|429)$/.exec(v);if(busy){const k=Object.keys(SERVICE_NAMES).filter(s=>v.startsWith(s)).sort((a,b)=>b.length-a.length)[0],who=k?SERVICE_NAMES[k]:t('The source');
@@ -83,7 +83,7 @@ if(v==='teams_work_only')return 'Teams needs a work or school account';
 if(/google_signin_expired/.test(what))return name?t('Google sign-in for {} expired',name):t('Google sign-in for this account expired');
 if(/microsoft_signin_pending|microsoft_broker_busy/.test(v))return 'Microsoft is still setting up access; it retries by itself';
 if(/microsoft_signin_expired/.test(what))return name?t('Microsoft sign-in for {} expired',name):t('Microsoft sign-in for this account expired');
-// Any other mailbox over IMAP (imap_mail.py): what its mail server answered, in words
+// Any other mailbox over IMAP (machine/sources/imap_mail.py): what its mail server answered, in words
 if(/^imap_auth_failed/.test(v))return 'The mail server refused the password';
 // Calendars over CalDAV, a calendar link or Exchange Server (machine/sources/caldav_calendar.py, machine/sources/ics_feed.py, machine/sources/ews_calendar.py)
 if(/^(caldav|ews)_auth_failed/.test(v))return 'The calendar server refused the password';
@@ -196,7 +196,7 @@ const ownHM=v=>fmtHM(v,{timeZone:state?.hours?.timezone||undefined});
 // Why it sits ahead: the goal of its own area it moves forward (goals.helps), on the owner's own dashboard only
 const helpsLine=s=>closed(s)?'':s.care_goal?html`<p class="note gap-line care-of"><button type="button" class="link" data-goal-show="${s.care_goal.id}">${t('Part of: {}',s.care_goal.text)}</button></p>`:s.helps?html`<p class="note gap-line">${t('Helps: {}',s.helps)}</p>`:'';
 const clashLine=s=>s.clash&&!closed(s)?[s.clash,...s.clash.more||[]].map((c,i,l)=>i<3?html`<p class="note gap-line">${i<2?t('Clashes with {} ({})',c.title,ownHM(c.start)+'–'+ownHM(c.end)):t('+{} more',l.length-2)}</p>`:''):'';
-// Its message is from a domain that only looks like one the owner deals with (lookalike.py): it says so plainly.
+// Its message is from a domain that only looks like one the owner deals with (machine/people/lookalike.py): it says so plainly.
 // Domains stay whole on a phone: their hyphens don't break (U+2011).
 const lookalikeLine=s=>{const p=(s.people||[]).find(x=>x.lookalike?.from);if(!p)return '';const l=p.lookalike,d=x=>String(x).replace(/-/g,'‑');
  return html`<p class="note lookalike">${l.name?t('This isn’t {}. It came from {}, not {}.',l.name,d(l.from),d(l.domain)):t('Lookalike address: this came from {}, not {}.',d(l.from),d(l.domain))}</p>`};
@@ -358,7 +358,7 @@ const whoFirst=s=>{const p=(s.people||[])[0];if(!p?.id||!p.name)return null;let 
 const cardOrg=s=>{if(s.org_node?.id)return s.org_node;if(s.project_node?.org?.id)return s.project_node.org;const first=whoFirst(s);
  return s.scope==='work'&&!s.org_said&&first?.org?.id?first.org:null};
 const whoChip=s=>{const first=whoFirst(s);if(!first)return orgChip(s);
- // A lookalike sender (lookalike.py): their own address, no picture and no link, never the contact they imitate
+ // A lookalike sender (machine/people/lookalike.py): their own address, no picture and no link, never the contact they imitate
  if(first.lookalike)return html`<span class="chip scope who lookalike" translate="no">${first.lookalike.sender||first.name}</span>`;
  const short=String(first.name).split(' ')[0];return html`<a class="chip scope who" href="${graphHash(first.id)}" title="Open ${first.name}" aria-label="Open ${first.name}">${chipIcon('person',first)}<span class="who-full">${first.name}</span>${short!==first.name?html`<span class="who-short">${short}</span>`:''}</a>${orgChip(s,first)}`};
 const orgChip=(s,first)=>{const o=cardOrg(s);return o?.name&&o.name!==first?.name&&o.name.toLowerCase()!==String(s.project_node?.name||'').toLowerCase()?html`<a class="chip scope who org" href="${graphHash(o.id)}" title="Open ${o.name}" aria-label="Open ${o.name}">${chipIcon('org',o)}<span>${o.name}</span></a>`:''};
@@ -484,13 +484,13 @@ function actionsSize(rows){for(const a of rows)a.classList.remove('folded','tigh
 // A width it was fitted at already (a list put back as it was, a chat's open and close) or none (out of the page) needs no
 // measuring: only a new width does.
 const actionsFit=new ResizeObserver(rows=>{const now=[];for(const {target:a,contentRect:r} of rows)if(r.width&&a._fitW!==r.width){a._fitW=r.width;now.push(a)}actionsSize(now)});
-// A row drawn anew is fitted before it is painted, and again when its width, its labels (a translation) or the font change (all).
+// A row drawn anew is fitted before it is painted (by actionsFit alone, which sees it in the same frame: measured here too, it was laid out twice), and again when its width, its labels (a translation) or the font change (all).
 // A change in the page measures only the rows it touched and the ones drawn anew, not every row on it (a chat that streams
 // in, a time that ticks or a list put back re-measured them all, a forced layout each)
 const actionsTouched=new Set();let actionsQueued=0;
 const actionsSome=all=>{actionsQueued=0;const rows=[...actionsTouched];actionsTouched.clear();
  for(const f of document.querySelectorAll(`.card .actions${all===true?'':':not([data-fit])'}>[data-row-fold]`))rows.push(f.parentElement);
- const now=[];for(const a of new Set(rows)){if(!a.isConnected||!a.querySelector(':scope>[data-row-fold]'))continue;if(a.dataset.fit==null){a.dataset.fit='';actionsFit.observe(a)}now.push(a)}actionsSize(now)};
+ const now=[];for(const a of new Set(rows)){if(!a.isConnected||!a.querySelector(':scope>[data-row-fold]'))continue;if(a.dataset.fit==null){a.dataset.fit='';actionsFit.observe(a);if(all!==true)continue}now.push(a)}actionsSize(now)};
 // (once a frame at most, still before it is painted: a streaming chat changes the page many times a second)
 new MutationObserver(records=>{for(const m of records){const n=m.target.nodeType===1?m.target:m.target.parentElement,a=n?.closest('.card .actions[data-fit]');if(a)actionsTouched.add(a)}
  if(!actionsQueued)actionsQueued=requestAnimationFrame(actionsSome)}).observe(document.body,{childList:true,subtree:true,characterData:true});document.fonts?.ready.then(()=>actionsSome(true));
@@ -852,7 +852,7 @@ $('#peek-stop').onclick=async()=>{const d=$('#peek-dialog'),b=$('#peek-stop'),id
   b.hidden=true;const p=peeks.get(id);if(p)p.on=false;paintPeek(id);toast(r?.stopped?t('Stopped “{}”',title):t('“{}” had already finished.',title))}
  catch(err){errCaught(err);toast(err.message,true);b.disabled=false;return}
  // The to-do, as it waits now (Stopped, Try again), is brought into view and takes the focus the closed view gave up
- try{await refresh()}catch{}const el=document.getElementById('task-'+id);if(el){el.scrollIntoView({block:'center'});kbFocus(el,false)}};
+ try{await refresh()}catch{}listAll();const el=document.getElementById('task-'+id);if(el){el.scrollIntoView({block:'center'});kbFocus(el,false)}};
 $('#peek-dialog').addEventListener('close',()=>{$('#peek-stop').hidden=true});
 setInterval(async()=>{if(document.hidden)return;for(const [id,p] of peeks){if(!p.on)continue;if(!document.getElementById('task-'+id)){peeks.delete(id);continue}
  try{const r=await request('api/peek?id='+encodeURIComponent(id));p.on=r.on;if(r.image)p.image=r.image;paintPeek(id)}catch{}}},2500);

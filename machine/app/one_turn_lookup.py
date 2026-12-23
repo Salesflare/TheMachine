@@ -164,7 +164,7 @@ class OneTurnLookupApp:
                     marked += result.get('events') or ()
         except ValueError as error:  # someone the Graph doesn't have on this side: nothing found, and the turn is told so
             result = {'nothing': str(error)[:200]} if what == 'people' else None
-        shown = None if result is None else self.lookup_day(result, ids, area) if what == 'day' else self.lookup_messages(result, ids, area)
+        shown = None if result is None else self.lookup_day(result, side) if what == 'day' else self.lookup_messages(result, ids, area)
         with self.store.connect() as db:
             preparation_state.tool_result(db, {**call, 'result': shown, **({} if shown is not None else {'error': 'failed'})}, now())
         return shown
@@ -180,9 +180,9 @@ class OneTurnLookupApp:
         kept = {r['id'] for r in self.read_rows(ids, area, [v['id'] for v in views])}
         return {'messages': [v for v in views if v['id'] in kept]}
 
-    def lookup_day(self, result, ids, area):
+    def lookup_day(self, result, side):
         """A day's meetings in the owner's own time: when, and what only for the to-do's own side and only a title a
-        connected AI may see there (meeting_titles.shown: never an Only you or sensitive one's). A day that isn't known
+        connected AI may see there (meeting_titles.on_side: never an Only you or sensitive one's). A day that isn't known
         in full (calendar_busy.read) has no list at all."""
         day = dt.datetime.combine(dt.date.fromisoformat(result['day']), dt.time(), local_tz())
         until = dt.datetime.combine(day.date() + dt.timedelta(days=1), dt.time(), local_tz())
@@ -192,19 +192,16 @@ class OneTurnLookupApp:
                 return {'day': result['day'], 'not_known': NOT_KNOWN}
             rows = {r['id']: r for r in db.execute('SELECT id,account_id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
                                                    (json.dumps([m['event_id'] for m in meetings]),))}
-            titles = meeting_titles.shown(db, {m['event_id']: m['title'] for m in meetings
-                                               if m['event_id'] in rows and rows[m['event_id']]['account_id'] in ids}, area)
+            titles = meeting_titles.on_side(db, {m['event_id']: (rows[m['event_id']]['account_id'], m['title']) for m in meetings if m['event_id'] in rows}, side)
         out = []
         for m in meetings:
             row = rows.get(m['event_id'])
             meta = json.loads(row['metadata'] or '{}') if row else {}
             if not row or any(a.get('self') and a.get('responseStatus') == 'declined' for a in meta.get('attendees') or () if isinstance(a, dict)):
                 continue
-            start, end = (dt.datetime.fromisoformat(str(m[k]).replace('Z', '+00:00')) for k in ('start', 'end'))
-            local = lambda at: at.astimezone(local_tz()).isoformat(timespec='minutes') if at.tzinfo else at.isoformat(timespec='minutes')  # noqa: E731
-            out.append({'from': local(start), 'to': local(end), **({'all_day': True} if meta.get('all_day') else {}),
+            out.append({'from': m['start'], 'to': m['end'], **({'all_day': True} if m.get('all_day') else {}),
                         **({'shown_as_free': True} if meta.get('transparency') == 'transparent' else {}),
-                        'title': titles.get(m['event_id']) or 'Taken (private)'})
+                        'title': titles[m['event_id']]})
         return {'day': result['day'], 'taken': out}
 
     def lookups_unread(self, job, marked):

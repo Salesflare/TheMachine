@@ -30,11 +30,11 @@ import check_now
 import follow_ups
 import help_chat
 import i18n
-import mail_attachments
-import mail_senders
+from machine.sources import mail_attachments
+from machine import mail_senders
 import next_actions
-import own_addresses
-import signatures
+from machine import own_addresses
+from machine.sending import signatures
 import slack_send
 import timeutil
 from machine import model_reply, owner_name, reply_target, todo_states
@@ -466,7 +466,7 @@ class MessageReplyApp:
     def message_reply_from(self, found):
         """An email reply's From choices, as Gmail offers them: the mailbox it goes from first, then its aliases (the
         ones Gmail confirms it sends as, own_addresses.senders), then each other mailbox the owner sends from with its
-        own ([{'account_id', 'from'}]); and each mailbox's signature as text ({account_id: text}, signatures.py), the one
+        own ([{'account_id', 'from'}]); and each mailbox's signature as text ({account_id: text}, machine/sending/signatures.py), the one
         Send adds, so the window shows it under the words."""
         boxes = sorted(self.compose_mailboxes(), key=lambda a: a['id'] != found['account_id'])
         with self.store.connect() as db:
@@ -514,7 +514,7 @@ class MessageReplyApp:
         else:
             import model_service
             model, thinking = self.search_ask_model()
-            turn = lambda text: model_service.run(self.config, text, model, thinking, timeout=TIMEOUT, asked=True)  # noqa: E731
+            turn = lambda text: model_service.run(self.config, text, model, thinking, timeout=TIMEOUT, purpose='message_reply', asked=True)  # noqa: E731
         text = reply_prompt.prompt(owner_name.full_name(self.config), channel, found['name'], messages, view['reply'] == 'follow_up',
                                    voice, bias.plain_writing(model), i18n.prompt_rule())
         try:

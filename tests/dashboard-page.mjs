@@ -35,3 +35,16 @@ export async function dashboardPage(page){
   }
   return filled(out.join(''));
 }
+
+// The file behind a /brand/ address, for a test's own server: the names the service gives its icon and fonts (config.py)
+const BRAND={'/brand/avatar.png':'/brand/app-icon-192.png','/brand/sans.woff2':'/brand/fonts/inter-latin.woff2','/brand/serif.woff2':'/brand/fonts/source-serif-4-latin.woff2',
+  '/brand/sans-cyrillic.woff2':'/brand/fonts/inter-cyrillic.woff2','/brand/sans-cyrillic-ext.woff2':'/brand/fonts/inter-cyrillic-ext.woff2'};
+export const brandFile=path=>new URL('..'+(BRAND[path]||path),import.meta.url);
+
+// A screenshot in the app's own fonts, or an error: in a fallback font, text sits elsewhere than in the app
+export async function screenshot(page,path){
+  const missing=await page.evaluate(async()=>{await Promise.all(['16px Inter','16px "Source Serif 4"'].map(f=>document.fonts.load(f).catch(()=>{})));await document.fonts.ready;
+    const loaded=[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family.replace(/"/g,''));return ['Inter','Source Serif 4'].filter(f=>!loaded.includes(f))});
+  if(missing.length)throw new Error('No screenshot: the page has no '+missing.join(' and no '));
+  await page.screenshot({path});
+}

@@ -22,7 +22,7 @@ from machine.skills import learned_renames
 import help_chat
 import model_service
 import help_topics
-import imap_mail
+from machine.sources import imap_mail
 from machine.people import linkedin_connections
 import linkedin_sequences
 from machine.app import reconnect_asks
@@ -41,7 +41,7 @@ from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
-from machine import backup_watch, feature_flags, update_watch
+from machine import backup_watch, feature_flags, peak_work, speed_days, update_watch
 import message_seal
 from models import background_model, openclaw_model
 from machine.people import ms_photos
@@ -425,19 +425,19 @@ class WorkersApp:
                 LOG.warning('chat store delete retry error=%s', type(error).__name__)
             try:  # the built-in backup, when it is on: before retention, so a copy made before a change is kept as a snapshot first (backup.py)
                 if backup.settings(self.config)['on'] and getattr(self, 'config_path', None):
-                    backup.step(self.config_path, timeutil.clock(), local_tz())
+                    peak_work.mark('backup')(backup.step)(self.config_path, timeutil.clock(), local_tz())
                 on = backup.settings(self.config)['on']
                 self.store.backup_card(own_notes_account(self.config), backup_watch.check(on, backup.load_state(self.config['database']) if on else {}, timeutil.clock()))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('backup error=%s', type(error).__name__)
             try:
                 if retention.due(self.store.connect, timeutil.clock(), local_tz()):
-                    report = retention.run(self.store.connect, str(self.store.path), local_tz=local_tz(), config=self.config)
+                    report = peak_work.mark('cleanup')(retention.run)(self.store.connect, str(self.store.path), local_tz=local_tz(), config=self.config)
                     LOG.info('retention %s', json.dumps(report, sort_keys=True))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('retention error=%s', type(error).__name__)
             try:  # tonight's compaction, once its run is done and outside 01:30-03:30 (retention.compact_tick)
-                compacted = retention.compact_tick(self.store.connect, timeutil.clock(), local_tz(), self.config)
+                compacted = peak_work.mark('cleanup')(retention.compact_tick)(self.store.connect, timeutil.clock(), local_tz(), self.config)
                 if compacted is not None:
                     LOG.info('retention compaction %s', json.dumps(compacted, sort_keys=True))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
@@ -504,7 +504,7 @@ class WorkersApp:
         wait,down,told=10,None,False
         while not self.stop.wait(wait):
             try:
-                with embeddings.background():wait=self.embed_pass(embeddings.settings(self.config))
+                with embeddings.background(),peak_work.mark('meaning'):wait=self.embed_pass(embeddings.settings(self.config))
                 down,told=None,False
             except Exception as error:
                 if not embeddings.waiting(error):
@@ -514,6 +514,29 @@ class WorkersApp:
                 if not told and time.monotonic()-down[0]>=EMBED_DOWN_ERROR_AFTER:
                     told=True;LOG.error('embeddings error=%s',error)  # one error per outage, not one per try
                 else:LOG.info('embeddings waits error=%s retry=%ds',error,wait)
+
+    def recall_worker(self):
+        """What our own engine's memory_search finds, kept current in small steps (machine/search/recall_index.py), so no run
+        waits for it: each minute, sooner while more waits. Nothing while `own_loop` is off. Vectors wait for all that holds
+        history back, and five minutes when the embedding server doesn't answer: words are found meanwhile."""
+        wait, rest = 5, 0
+        while not self.stop.wait(wait):
+            wait = 60
+            try:
+                if not feature_flags.on(self.config, 'own_loop'):
+                    continue
+                from machine.engine.tools import memory  # only with the flag: an app that has it off loads none of it
+                from machine.search import recall_index
+                on, conversations = memory.reach(self.config)
+                settings = embeddings.settings(self.config) if time.monotonic() >= rest and not self.history_hold() else None
+                with embeddings.background():
+                    if on and recall_index.step(self.store.connect, memory.workspace_of(self.config), conversations, settings):
+                        wait = 5
+            except embeddings.EmbeddingError as error:
+                rest = time.monotonic() + 300
+                LOG.info('recall vectors wait error=%s', error)
+            except Exception as error:  # noqa: BLE001 - tried again in a minute; never stops the service
+                LOG.error('recall index error=%s', type(error).__name__)
 
     def enrichment_worker(self):
         """Organization and work contact data from the configured enrichment service: a few domains (and people) every ten minutes, each
@@ -700,7 +723,7 @@ class WorkersApp:
             for batch in state['batches']:
                 try:
                     replies.append(ask(batch['prompt']) if ask else model_service.run(
-                        self.config, batch['prompt'], '/'.join(model) if model else None, timeout=pass_.TIMEOUT))
+                        self.config, batch['prompt'], '/'.join(model) if model else None, timeout=pass_.TIMEOUT, purpose='fact_ties'))
                 except help_chat.Unavailable:
                     replies.append(None)
                 if pass_.read(replies[-1], batch) is None:
@@ -762,7 +785,7 @@ class WorkersApp:
             self.error_reports_step()
             self.pacing_send()  # how often background work paced, counts only (pacing.py)
         self.apply_skill_clusters()  # a Create skill tapped on Telegram
-        self.summary_step()  # people's summaries, when their evidence changed (person_summary.py)
+        self.summary_step()  # people's summaries, when their evidence changed (machine/people/person_summary.py)
         self.about_step()  # project descriptions, when their evidence changed (machine/projects/about.py)
         self.stall_step()  # once a week: a next step for a few projects that went quiet with nothing on them (machine/projects/stall.py)
         self.opportunity_step()  # once a week, when turned on: work that only shows across separate threads (machine/routines/opportunities.py)
@@ -798,6 +821,7 @@ class WorkersApp:
             self.store.close_done_linear()  # an issue Linear shows done
             self.task_sync_step()  # the owner's tasks in a task app that matter now, and what they did there (machine/app/task_sync.py)
             self.store.close_looks_done()
+            speed_days.keep(self.store.connect)  # how fast its own work went, for the health report
 
     def thread_snooze_step(self,gmail=None):
         """Archive a replied thread under a label, then return it to the inbox when due."""

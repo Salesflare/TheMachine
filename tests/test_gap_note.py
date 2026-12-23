@@ -5,6 +5,7 @@ import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from seams import patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('gap_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
@@ -61,6 +62,13 @@ class GapNote(unittest.TestCase):
         self.assertNotIn('not synced here', lines)  # no sign she uses another channel
         self.assertNotIn('gap', self.card(card['id']))  # twelve days, and she wrote last: no line on the to-do yet
 
+    def test_days_are_the_owners_calendar_days_not_blocks_of_24_hours(self):
+        """An email of Thursday 13:00 is two days old on Saturday 12:00: 47 hours, and never "yesterday"."""
+        ask, = self.add(mail(47 / 24, 'Ann Example <ann@client.com>', 'sam@acme.com'))
+        self.build()
+        card = self.store.suggest('ann-1', 'Answer Ann', 'Ann asked.', [ask])
+        self.assertIn('last contact Thu, Oct 29 (2 days ago) by email', self.app.gap_lines(card['id']))
+
     def test_the_owner_wrote_last_with_no_reply_and_promises_both_ways(self):
         ask, reply = self.add(mail(9, 'Ann Example <ann@client.com>', 'sam@acme.com', thread='deal'),
                               mail(4, 'Sam <sam@acme.com>', 'Ann Example <ann@client.com>', ('SENT',), thread='deal'))
@@ -100,6 +108,29 @@ class GapNote(unittest.TestCase):
         # With WhatsApp connected, only LinkedIn is unknown
         with self.store.connect() as db:
             self.assertEqual(gap_note.unsynced(db, 'email:ann@client.com', ['gmail', 'whatsapp']), ['LinkedIn'])
+
+    def test_a_list_works_each_person_out_once_and_says_the_same_as_for_each_alone(self):
+        asks = self.add(*(mail(20 + n, 'Ann Example <ann@client.com>', 'sam@acme.com') for n in range(3)),
+                        mail(30, 'Bob Example <bob@other.com>', 'sam@acme.com'), mail(1, 'Cat Example <cat@third.com>', 'sam@acme.com'))
+        self.build()
+        cards = [self.store.suggest(f'c{n}', f'Answer {n}', 'They asked.', [ask])['id'] for n, ask in enumerate(asks)]
+        alone = [self.card(c).get('gap') for c in cards]
+        self.assertEqual([g and (g['name'], g['days']) for g in alone],
+                         [('Ann Example', 20)] * 3 + [('Bob Example', 30), None])  # each person's own, as of their newest message
+        real, asked = gap_note.person, []
+        with patch.object(gap_note, 'person', lambda db, node, *args, **kwargs: asked.append(node) or real(db, node, *args, **kwargs)):
+            with self.store.connect() as db:
+                rows = [dict(db.execute('SELECT * FROM suggestions WHERE id=?', (c,)).fetchone()) for c in cards]
+                self.store._card_views(db, rows, False)
+            self.assertEqual([r.get('gap') for r in rows], alone)
+            self.assertEqual(len(asked), 3)
+            # and nothing is kept for the next list: a newer message from Ann shows at once
+            self.add(mail(0, 'Ann Example <ann@client.com>', 'sam@acme.com'))
+            self.build()
+            with self.store.connect() as db:
+                rows = [dict(db.execute('SELECT * FROM suggestions WHERE id=?', (c,)).fetchone()) for c in cards]
+                self.store._card_views(db, rows, False)
+            self.assertEqual([bool(r.get('gap')) for r in rows], [False, False, False, True, False])
 
     def test_fresh_conversations_and_cards_without_people_stay_quiet(self):
         ask, robot = self.add(mail(1, 'Ann Example <ann@client.com>', 'sam@acme.com'), mail(30, 'Robot <noreply@service.com>', 'sam@acme.com'))

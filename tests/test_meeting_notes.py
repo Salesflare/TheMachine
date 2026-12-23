@@ -14,6 +14,8 @@ spec = importlib.util.spec_from_file_location('notes_assistant', Path(__file__).
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 import meeting_notes  # noqa: E402
+import meeting_titles  # noqa: E402
+from machine.sending import calendar_writes  # noqa: E402
 from machine.shared_graph import core as shared_graph  # noqa: E402
 from seams import patch_everywhere  # noqa: E402
 
@@ -52,6 +54,28 @@ class MeetingNotes(unittest.TestCase):
         with self.store.connect() as db:
             return db.execute("SELECT * FROM events WHERE kind='meeting.notes' AND source_id=?", (f'notes:{self.ids[meeting]}',)).fetchone()
 
+    def test_a_days_meetings_come_in_the_owners_time_and_can_be_given_back_as_they_stand(self):
+        self.store.commit_page('cal', {}, [a.calendar_event(WORK, e, 'Europe/Brussels') for e in (
+            raw('call', 'Call from away', '2026-10-28T09:30:00-04:00', '2026-10-28T10:00:00-04:00') | {
+                'start': {'dateTime': '2026-10-28T09:30:00-04:00', 'timeZone': 'America/New_York'}},
+            raw('trip', 'Trip', None, None) | {'start': {'date': '2026-10-26'}, 'end': {'date': '2026-10-30'}},
+            raw('over', 'Fair', None, None) | {'start': {'date': '2026-10-27'}, 'end': {'date': '2026-10-28'}})])
+        day = {m['title']: m for m in self.app.action('meeting_notes', {'day': '2026-10-28'})['meetings']}
+        self.assertEqual((day['Standup']['start'], day['Standup']['end']), ('Wed 2026-10-28 09:00 +01:00', 'Wed 2026-10-28 09:15 +01:00'))
+        self.assertEqual((day['Call from away']['start'], day['Call from away']['there']), ('Wed 2026-10-28 14:30 +01:00', 'Wed 09:30 America/New_York'))
+        self.assertNotIn('there', day['Standup'])
+        self.assertEqual((day['Trip']['start'], day['Trip']['end'], day['Trip']['all_day']), ('Mon 2026-10-26', 'Thu 2026-10-29', True))  # began days ago
+        self.assertNotIn('Fair', day)  # over the day before
+        self.assertEqual(calendar_writes._moment(day['Standup']['start']).isoformat(), '2026-10-28T09:00:00+01:00')
+
+    def test_a_time_without_an_offset_is_refused_with_the_same_time_in_the_owners_zone(self):
+        for given in ('2026-10-24T14:00', 'Sat 2026-10-24 14:00'):
+            with self.assertRaisesRegex(ValueError, r'like 2026-10-24T14:00:00\+02:00'):  # still summer time that day
+                calendar_writes._moment(given)
+        self.assertEqual(calendar_writes._moment('2026-10-28T13:00:00Z').isoformat(), '2026-10-28T13:00:00+00:00')
+        with self.assertRaisesRegex(ValueError, '2026-10-28 is a Wednesday'):
+            calendar_writes._moment('Thu 2026-10-28 14:00 +01:00')
+
     def test_a_do_it_run_finds_the_meeting_by_its_day_and_puts_a_long_transcript_on_it(self):
         found = self.app.action('meeting_notes', {'day': '2026-10-28', 'query': 'board'})
         self.assertEqual([(m['title'], m['has_notes']) for m in found['meetings']], [('Board meeting Q4', False)])
@@ -59,7 +83,7 @@ class MeetingNotes(unittest.TestCase):
         self.assertEqual([m['title'] for m in everything], ['Standup', 'Board meeting Q4', 'Dinner'])
         saved = self.app.action('meeting_notes', {'event_id': found['meetings'][0]['event_id'], 'text': TRANSCRIPT,
                                                   '_notes_session': 'agent:main:assistant-review-preparation-abc123'})
-        self.assertEqual((saved['title'], saved['chars']), ('Board meeting Q4', len(TRANSCRIPT.strip())))
+        self.assertEqual((saved['title'], saved['chars']), (meeting_titles.PRIVATE, len(TRANSCRIPT.strip())))  # this run's to-do isn't known here: no title (test_days_ahead.py has the ones it may read)
         row = self.notes_row()
         self.assertEqual((row['account_id'], row['title'], row['occurred_at']), ('cal', 'Board meeting Q4', '2026-10-28T13:00:00+00:00'))
         self.assertEqual(row['analyzed_version'], 0)  # the next review reads them, like Zoom's notes

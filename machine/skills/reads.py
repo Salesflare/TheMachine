@@ -31,7 +31,7 @@ import json
 import re
 
 from machine.skills import learned as learned_skills
-import mail_senders
+from machine import mail_senders
 import preparation_state
 import todo_org
 

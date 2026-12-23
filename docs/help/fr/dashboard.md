@@ -76,7 +76,7 @@ Lorsqu’une fonctionnalité ou une amélioration importante est publiée, une p
 
 Ouvrez la recherche avec `⌘K` sur Mac ou `Ctrl K` sur Windows et Linux, ou avec l’icône de recherche sur téléphone. Saisissez au moins deux lettres : **Messages** affiche les meilleurs résultats parmi tout ce que votre Machine a lu, selon le sens ou les mots employés. L’ancienne [historique](history.md) affiche les résultats selon les mots.
 
-Vous pouvez aussi y poser une question, comme celle proposée lorsqu’aucune recherche n’est saisie, pour obtenir une réponse courte à partir de vos propres messages ([Raccourcis clavier et palette de commandes](keyboard.md)).
+Vous pouvez aussi y poser une question, comme celle proposée lorsqu’aucune recherche n’est saisie, pour obtenir une réponse courte à partir de vos propres messages ([Clavier et palette de commandes](keyboard.md)).
 
 **Voir tous les résultats** ouvre la liste complète, pour tous les comptes ou un seul. Chaque résultat s’ouvre dans un lecteur, avec un lien vers sa source et, pour les messages auxquels vous pouvez répondre, le bouton **Répondre** (voir [Répondre depuis la chronologie](people.md#reply-from-the-timeline)). Une recherche vide affiche les messages les plus récents.
 

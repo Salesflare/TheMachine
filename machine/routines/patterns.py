@@ -28,7 +28,7 @@ import datetime as dt
 import hashlib
 import json
 import re
-from collections import Counter
+from collections import Counter, namedtuple
 
 from machine.text import unquoted
 import recurring
@@ -49,9 +49,9 @@ REPLY_DAYS = 290  # how far back replies are looked at: three quarters
 KINDS = ('ask', 'forward', 'sent', 'reply', 'slack', 'mail')  # strongest first: the owner's own manual work says most
 _RE = re.compile(r'^(?:(?:re|fw|fwd|aw|wg|tr|rv|r)\s*:\s*)+', re.I)
 _FWD = re.compile(r'^\s*(?:fwd?|wg|tr|rv|doorst|enc|i)\s*:', re.I)
-_FWD_BODY = re.compile(r'-{3,}\s*(?:forwarded message|original message|doorgestuurd bericht|weitergeleitete nachricht|message transféré|'
+_FWD_BODY = re.compile(r'(?<!-)-{3,}\s*(?:forwarded message|original message|doorgestuurd bericht|weitergeleitete nachricht|message transféré|'
                        r'mensaje reenviado|messaggio inoltrato|mensagem encaminhada)|^begin forwarded message:', re.I | re.M)
-_FROM_LINE = re.compile(r'^\s*\**(?:from|van|von|de|da)\s*:\**\s*(.+)$', re.I | re.M)
+_FROM_LINE = re.compile(r'^[^\S\n]*\**(?:from|van|von|de|da)\s*:\**\s*(.+)$', re.I | re.M)
 _WORD = re.compile(r'[^\W\d_]{3,}')
 
 
@@ -98,6 +98,7 @@ def _rule_of(days):
 
 
 _LATE = {'day': 3, 'weekday': 4, 'week': 10, 'month': 36}
+_LATEST = _LATE['month'] + 61  # no rhythm holds with its newest date longer ago (quarterly)
 
 
 def rhythm(moments, today):
@@ -173,24 +174,79 @@ def asks(db, today, tz):
 
 
 def _addresses(value):
-    return sorted({a.lower() for a in re.findall(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+', str(value or ''))})
+    return sorted({a.lower() for a in re.findall(r'(?:(?<![\w.+-])[\w.+-]+|[\w.+-]{1,64})@[\w-]+(?:\.[\w-]+)+', str(value or ''))})
 
 
-def sent(db, today, tz):
+# One mail as the three looks at sent mail and the one at newsletters need it, from the fields that are not sealed: to and
+# sender are the addresses in To and From. What is sealed (title, body, Cc, headers) is opened only for mails that can
+# still be part of a pattern (_words, _headers): opening every mail of nine months took most of the time.
+Mail = namedtuple('Mail', 'id account occurred_at moment to to_line sender from_line thread labels')
+
+
+def _mails(db, today, tz):
+    """(the owner's sent mail of the last REPLY_DAYS, the other mail of the last DIGEST_WEEKS but spam and trash), each
+    oldest first, in one read."""
+    weeks = (today - dt.timedelta(weeks=DIGEST_WEEKS)).isoformat()
+    since = min(weeks, (today - dt.timedelta(days=REPLY_DAYS)).isoformat())
+    own, others = [], []
+    for r in db.execute("SELECT id,account_id,occurred_at,json_extract(metadata,'$.to') sent_to,json_extract(metadata,'$.from') sender,json_extract(metadata,'$.thread_id') thread,"
+                        "json_extract(metadata,'$.labels') labels,EXISTS(SELECT 1 FROM json_each(json_extract(events.metadata,'$.labels')) WHERE value='SENT') mine "
+                        "FROM events WHERE kind='gmail.message' AND deleted=0 AND occurred_at>=? AND (mine OR (occurred_at>=? "
+                        "AND NOT EXISTS(SELECT 1 FROM json_each(json_extract(events.metadata,'$.labels')) WHERE value IN ('SPAM','TRASH')))) ORDER BY occurred_at", (since, weeks)):
+        (own if r['mine'] else others).append(Mail(r['id'], r['account_id'], r['occurred_at'], _local(r['occurred_at'], tz), tuple(_addresses(r['sent_to'])), r['sent_to'],
+                                                   tuple(_addresses(r['sender'])), r['sender'], r['thread'], '' if r['mine'] else r['labels'] or ''))
+    return own, others
+
+
+def _opened(db, mails, sql):
+    ids = [m.id for m in mails]
+    for start in range(0, len(ids), 500):
+        yield from db.execute(sql, (json.dumps(ids[start:start + 500]),))
+
+
+def _words(db, mails):
+    """{event id: title}."""
+    return {r['id']: str(r['title'] or '') for r in _opened(db, mails, 'SELECT id,title FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0')}
+
+
+def _headers(db, mails):
+    """{event id: its whole metadata}."""
+    return {r['id']: _meta(r['metadata']) for r in _opened(db, mails, 'SELECT id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0')}
+
+
+def _often(mails, key, today, late, per=lambda m: m.moment.date()):
+    """The keys with mail on enough days (or weeks: per), the newest not too long ago: all that a pattern can be in."""
+    seen, newest = {}, {}
+    for m in mails:
+        if m.moment:
+            seen.setdefault(key(m), set()).add(per(m))
+            newest[key(m)] = max(newest.get(key(m), m.moment.date()), m.moment.date())
+    return {k for k, v in seen.items() if len(v) >= MIN_TIMES and (today - newest[k]).days <= late}
+
+
+def _since(mails, day):
+    return [m for m in mails if m.occurred_at >= day.isoformat()]
+
+
+def sent(db, today, tz, mails=None):
     """New mails the owner sends on a rhythm: the same subject (without dates and numbers) to the same people."""
-    since = (today - dt.timedelta(days=LOOK_DAYS)).isoformat()
+    mails = _since(mails if mails is not None else _mails(db, today, tz)[0], today - dt.timedelta(days=LOOK_DAYS))
+    headers = _headers(db, [m for m in mails if not m.to])  # nobody in To: the first address is in Cc
+    first = {m.id: (m.to or tuple(_addresses(headers.get(m.id, {}).get('cc'))) or ('',))[0] for m in mails}
+    often = _often(mails, lambda m: first[m.id], today, _LATEST)
+    mails = [m for m in mails if first[m.id] in often]
+    titles = _words(db, mails)
+    # a reply answers someone, a forward passes mail on (reply, forward): not a report of the owner's own
+    mails = [m for m in mails if m.id in titles and not _RE.match(titles[m.id]) and not _FWD.match(titles[m.id])]
+    headers.update(_headers(db, [m for m in mails if m.to]))
     groups = {}
-    for r in db.execute("SELECT id,occurred_at,title,metadata FROM events WHERE kind='gmail.message' AND deleted=0 AND occurred_at>=? "
-                        "AND EXISTS(SELECT 1 FROM json_each(json_extract(events.metadata,'$.labels')) WHERE value='SENT') ORDER BY occurred_at",
-                        (since,)):
-        m = _meta(r['metadata'])
-        subject = _RE.sub('', str(r['title'] or '')).strip()
-        if m.get('in-reply-to') or _RE.match(str(r['title'] or '')) or _FWD.match(str(r['title'] or '')):
-            continue  # a reply answers someone, a forward passes mail on (reply, forward): not a report of the owner's own
-        topic, to = recurring.title_key(subject), tuple(_addresses(m.get('to')) + _addresses(m.get('cc')))
-        moment = _local(r['occurred_at'], tz)
-        if len(topic) >= 4 and to and moment:
-            groups.setdefault((topic, to), []).append((moment, subject, r['id']))
+    for m in mails:
+        if m.id not in headers or headers[m.id].get('in-reply-to'):
+            continue
+        subject = titles[m.id].strip()
+        topic, to = recurring.title_key(subject), m.to + tuple(_addresses(headers[m.id].get('cc')))
+        if len(topic) >= 4 and to and m.moment:
+            groups.setdefault((topic, to), []).append((m.moment, subject, m.id))
     out = []
     for (topic, to), items in groups.items():
         got = rhythm([i[0] for i in items], today)
@@ -222,35 +278,32 @@ def _person(value):
     return address, first[:40] or address
 
 
-def _sent_mail(db, since, with_body=False):
-    """The owner's sent mail since a date: (row, metadata, subject) per mail, oldest first."""
-    for r in db.execute("SELECT id,account_id,occurred_at,title,metadata" + (",body" if with_body else "") +
-                        " FROM events WHERE kind='gmail.message' AND deleted=0 "
-                        "AND occurred_at>=? AND EXISTS(SELECT 1 FROM json_each(json_extract(events.metadata,'$.labels')) WHERE value='SENT') "
-                        'ORDER BY occurred_at', (since,)):
-        yield r, _meta(r['metadata']), str(r['title'] or '')
-
-
-def forward(db, today, tz):
+def forward(db, today, tz, mails=None):
     """Mails the owner forwards, one by one, to the same one person: at least MIN_FORWARDS in FORWARD_WEEKS weeks, in
     at least MIN_TIMES different weeks, the latest in the last ten days. Per account (Work and Personal apart), never
     to the owner's own address. The rhythm is weekly, on the day they forward most."""
-    since = (today - dt.timedelta(weeks=FORWARD_WEEKS)).isoformat()
+    mails = [m for m in _since(mails if mails is not None else _mails(db, today, tz)[0], today - dt.timedelta(weeks=FORWARD_WEEKS))
+             if len(m.to) < 2 and m.moment]
+    copies = {i: tuple(_addresses(h.get('cc'))) for i, h in _headers(db, [m for m in mails if not m.to]).items()}  # nobody in To: who is in Cc
+    often = _often(mails, lambda m: (m.account, m.to or copies.get(m.id)), today, 10, per=lambda m: m.moment.isocalendar()[:2])
+    mails = [m for m in mails if (m.account, m.to or copies.get(m.id)) in often]
+    titles = _words(db, mails)
+    mails = [m for m in mails if m.id in titles and (_FWD.match(titles[m.id]) or not _RE.match(titles[m.id]))]
     groups = {}
-    for r, m, title in _sent_mail(db, since, with_body=True):
-        body = str(r['body'] or '')
-        if not (_FWD.match(title) or (not _RE.match(title) and _FWD_BODY.search(body))):
+    for m in mails:
+        title = titles[m.id]
+        r = db.execute('SELECT body FROM events WHERE id=? AND deleted=0', (m.id,)).fetchone()
+        body = str(r['body'] or '') if r else ''
+        if not r or not (_FWD.match(title) or _FWD_BODY.search(body)):
             continue
-        to = _addresses(m.get('to')) + _addresses(m.get('cc'))
-        own = set(_addresses(m.get('from')))
-        moment = _local(r['occurred_at'], tz)
-        if len(to) != 1 or to[0] in own or not moment:
+        to = m.to + tuple(_addresses(_headers(db, [m]).get(m.id, {}).get('cc')))
+        if len(to) != 1 or to[0] in m.sender:
             continue  # a group or the owner's own address: not one person they pass mail on to
         quoted = _FWD_BODY.split(body, 1)
         source = _FROM_LINE.search(quoted[1]) if len(quoted) > 1 else None
         source = re.sub(r'\s*<[^>]*>\s*', '', source.group(1)).strip(' "*') if source else ''
         subject = _FWD.sub('', _RE.sub('', title)).strip() or title
-        groups.setdefault((r['account_id'], to[0]), []).append((moment, subject, source[:60], r['id'], m.get('to')))
+        groups.setdefault((m.account, to[0]), []).append((m.moment, subject, source[:60], m.id, m.to_line))
     out = []
     for (account, address), items in groups.items():
         weeks = {m.isocalendar()[:2] for m, *_ in items}
@@ -269,22 +322,26 @@ def forward(db, today, tz):
     return out
 
 
-def reply(db, today, tz):
+def reply(db, today, tz, mails=None):
     """The same request answered on a rhythm: the owner's replies to the same one person on the same subject (without
     dates and numbers), the first reply per thread, weekly to quarterly (REPLY_DAYS back). Per account."""
-    since = (today - dt.timedelta(days=REPLY_DAYS)).isoformat()
+    mails = [m for m in _since(mails if mails is not None else _mails(db, today, tz)[0], today - dt.timedelta(days=REPLY_DAYS))
+             if len(m.to) == 1 and m.moment]
+    often = _often(mails, lambda m: (m.account, m.to), today, _LATEST)
+    theirs = {(m.account, m.thread) for m in mails if (m.account, m.to) in often}  # a thread's first reply may have gone to someone else
+    mails = [m for m in mails if not m.thread or (m.account, m.thread) in theirs]
+    titles = _words(db, mails)
+    headers = _headers(db, [m for m in mails if m.id in titles and not _FWD.match(titles[m.id]) and not _RE.match(titles[m.id])])
     groups, threads = {}, set()
-    for r, m, title in _sent_mail(db, since):
-        if _FWD.match(title) or not (m.get('in-reply-to') or _RE.match(title)):
+    for m in mails:
+        title = titles.get(m.id)
+        if title is None or _FWD.match(title) or not (_RE.match(title) or headers.get(m.id, {}).get('in-reply-to')):
             continue
-        thread = (r['account_id'], str(m.get('thread_id') or title))
-        to = _addresses(m.get('to'))
-        topic = recurring.title_key(_RE.sub('', title))
-        moment = _local(r['occurred_at'], tz)
-        if thread in threads or len(to) != 1 or len(topic) < 4 or not moment:
+        thread, to, topic = (m.account, str(m.thread or title)), m.to, recurring.title_key(_RE.sub('', title))
+        if thread in threads or len(topic) < 4:
             continue
         threads.add(thread)
-        groups.setdefault((r['account_id'], to[0], topic), []).append((moment, _RE.sub('', title).strip(), r['id'], m.get('to')))
+        groups.setdefault((m.account, to[0], topic), []).append((m.moment, _RE.sub('', title).strip(), m.id, m.to_line))
     out = []
     for (account, address, topic), items in groups.items():
         got = rhythm([i[0] for i in items], today)
@@ -302,26 +359,22 @@ def reply(db, today, tz):
     return out
 
 
-def mail(db, today, tz):
+def mail(db, today, tz, mails=None):
     """Newsletters and update mails that keep coming: per sender, mail in at least MIN_TIMES of the last DIGEST_WEEKS
     weeks; one candidate for promotions, one for the rest, each with at least two such senders (or one that writes
     daily)."""
-    since = (today - dt.timedelta(weeks=DIGEST_WEEKS)).isoformat()
+    mails = [m for m in _since(mails if mails is not None else _mails(db, today, tz)[1], today - dt.timedelta(weeks=DIGEST_WEEKS)) if m.sender]
+    often = _often(mails, lambda m: m.sender[0], today, 10, per=lambda m: m.moment.isocalendar()[:2])
+    mails = [m for m in mails if m.sender[0] in often and m.moment]
+    listed = {i for i, h in _headers(db, mails).items() if h.get('list_unsubscribe') or h.get('list_id')}
     senders = {}
-    for r in db.execute("SELECT id,occurred_at,title,metadata FROM events WHERE kind='gmail.message' AND deleted=0 AND occurred_at>=? "
-                        "AND NOT EXISTS(SELECT 1 FROM json_each(json_extract(events.metadata,'$.labels')) WHERE value IN ('SENT','SPAM','TRASH')) "
-                        'ORDER BY occurred_at', (since,)):
-        m = _meta(r['metadata'])
-        if not (m.get('list_unsubscribe') or m.get('list_id')):
+    for m in mails:
+        if m.id not in listed:
             continue
-        sender = (_addresses(m.get('from')) or [''])[0]
-        moment = _local(r['occurred_at'], tz)
-        if not sender or not moment:
-            continue
-        labels = set(m.get('labels') or ())
-        name = re.sub(r'\s*<[^>]*>\s*', '', str(m.get('from') or '')).strip(' "') or sender
-        s = senders.setdefault(sender, {'name': name[:60], 'items': [], 'unread': 0, 'promo': 0})
-        s['items'].append((moment, str(r['title'] or ''), r['id']))
+        labels = set(json.loads(m.labels or '[]'))
+        name = re.sub(r'\s*<[^>]*>\s*', '', str(m.from_line or '')).strip(' "') or m.sender[0]
+        s = senders.setdefault(m.sender[0], {'name': name[:60], 'items': [], 'unread': 0, 'promo': 0})
+        s['items'].append((m.moment, m))
         s['unread'] += 'UNREAD' in labels
         s['promo'] += 'CATEGORY_PROMOTIONS' in labels
     out = []
@@ -330,18 +383,18 @@ def mail(db, today, tz):
         for address, s in senders.items():
             if (s['promo'] * 2 > len(s['items'])) != (group == 'promo'):
                 continue
-            weeks = {m.isocalendar()[:2] for m, _, _ in s['items']}
+            weeks = {m.isocalendar()[:2] for m, _ in s['items']}
             if len(s['items']) >= MIN_TIMES and len(weeks) >= MIN_TIMES and (today - s['items'][-1][0].date()).days <= 10:
                 steady.append((address, s))
         if not steady or (len(steady) < 2 and len(steady[0][1]['items']) < 5 * DIGEST_WEEKS):
             continue
         steady.sort(key=lambda x: -len(x[1]['items']))
         rule = {'unit': 'week', 'n': 1}
-        evidence = []
+        evidence, titles = [], _words(db, [m for _, s in steady[:8] for _, m in s['items'][-2:]])
         for address, s in steady[:8]:
             per_week = len(s['items']) / DIGEST_WEEKS
             evidence.append(f"{s['name']} <{address}>: {len(s['items'])} mails in {DIGEST_WEEKS} weeks (about {per_week:.1f} a week), "
-                            f"{s['unread']} still unread; latest: " + ' | '.join(f'"{t[:80]}" (event {i})' for _, t, i in s['items'][-2:]))
+                            f"{s['unread']} still unread; latest: " + ' | '.join(f'"{titles.get(m.id, "")[:80]}" (event {m.id})' for _, m in s['items'][-2:]))
         if len(steady) > 8:
             evidence.append(f'and {len(steady) - 8} more senders like these')
         out.append({'key': 'pattern:mail:' + group, 'kind': 'mail', 'rule': rule,
@@ -357,16 +410,15 @@ def slack(db, today, tz, owner_ids=()):
     since = (today - dt.timedelta(weeks=4)).isoformat()
     owner_ids = {str(i) for i in owner_ids or ()}
     channels = {}
-    for r in db.execute("SELECT id,occurred_at,metadata FROM events WHERE kind='slack.message' AND deleted=0 AND occurred_at>=? "
-                        'ORDER BY occurred_at', (since,)):
-        m = _meta(r['metadata'])
-        channel = str(m.get('channel_id') or '')
+    for r in db.execute("SELECT id,occurred_at,json_extract(metadata,'$.channel_id') channel,json_extract(metadata,'$.user_id') user_id,json_type(metadata,'$.from_me')='true' mine "
+                        "FROM events WHERE kind='slack.message' AND deleted=0 AND occurred_at>=? ORDER BY occurred_at", (since,)):
+        channel = str(r['channel'] or '')
         moment = _local(r['occurred_at'], tz)
         if not channel or channel.startswith('D') or not moment:
             continue
-        c = channels.setdefault(channel, {'name': str(m.get('channel_name') or channel)[:60], 'weeks': Counter(), 'own': 0, 'all': 0, 'latest': []})
+        c = channels.setdefault(channel, {'first': r['id'], 'weeks': Counter(), 'own': 0, 'all': 0, 'latest': []})
         c['all'] += 1
-        if str(m.get('user_id') or '') in owner_ids or m.get('from_me') is True:
+        if str(r['user_id'] or '') in owner_ids or r['mine']:
             c['own'] += 1
             continue
         c['weeks'][moment.isocalendar()[:2]] += 1
@@ -377,6 +429,8 @@ def slack(db, today, tz, owner_ids=()):
         if len(busy) < MIN_TIMES or c['own'] > OWN_SHARE * c['all'] or not c['latest'] or (today - c['latest'][-1][0].date()).days > 7:
             continue
         rule = {'unit': 'week', 'n': 1}
+        named = db.execute('SELECT metadata FROM events WHERE id=?', (c['first'],)).fetchone()  # the name is sealed: opened for these only
+        c['name'] = str(_meta(named and named['metadata']).get('channel_name') or channel)[:60]
         per_week = round(sum(c['weeks'].values()) / 4)
         recent = {r['id']: r['body'] for r in db.execute('SELECT id,body FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))',
                                                        (json.dumps([i for _, i in c['latest']]),))}
@@ -391,8 +445,9 @@ def slack(db, today, tz, owner_ids=()):
 
 def find(db, today, tz, owner_ids=()):
     """Every pattern that holds now, asked before or not."""
-    return (asks(db, today, tz) + forward(db, today, tz) + sent(db, today, tz) + reply(db, today, tz) + slack(db, today, tz, owner_ids)
-            + mail(db, today, tz))
+    own, others = _mails(db, today, tz)
+    return (asks(db, today, tz) + forward(db, today, tz, own) + sent(db, today, tz, own) + reply(db, today, tz, own) + slack(db, today, tz, owner_ids)
+            + mail(db, today, tz, others))
 
 
 def candidates(db, today, tz, owner_ids=(), skip=()):

@@ -53,12 +53,12 @@ from machine.search import embeddings
 import gbrain
 import gap_note
 import github_route
-import graph
+from machine.graph import core as graph
 from machine.knowledge import core as knowledge
-import own_addresses
+from machine import own_addresses
 import parked_fixes
 from machine.projects import success as project_success
-import crm
+from machine.people import crm
 from machine.people import crm_fields
 import crm_fixes
 from machine.people import crm_import
@@ -67,7 +67,7 @@ import locale_prefs
 import notify
 import clear_pace
 import todo_areas
-import mail_attachments
+from machine.sources import mail_attachments
 import message_seal
 import enrichment
 from machine.fleet import core as fleet
@@ -98,11 +98,11 @@ import corrections
 import learning_loop
 import bring_in
 import missed_work
-import person_summary
+from machine.people import person_summary
 from machine.fleet import learnings as fleet_learnings
 import google_api
 import ms_graph
-import signatures
+from machine.sending import signatures
 import next_actions
 from machine.sending import calendar_writes
 import doc_writes
@@ -140,7 +140,7 @@ from machine.app.gbrain import GBrainApp
 from machine.app.meet import MeetApp
 from machine.app.recurring import RecurringApp
 from machine.app.routines import RoutinesApp
-from mail_cleanup_app import CleanupTemplate  # noqa: F401  (listed in machine/main.py)
+from machine.app.mail_cleanup import CleanupTemplate  # noqa: F401  (listed in machine/main.py)
 from machine.app.reading_digest import DigestTemplate  # noqa: F401  (listed in machine/main.py)
 from machine.app.subscriptions import SubscriptionsTemplate  # noqa: F401  (listed in machine/main.py)
 from machine.app.birthdays import Birthdays  # noqa: F401  (composed in machine/main.py)
@@ -1150,7 +1150,7 @@ from machine.main import (  # noqa: F401 - the service and its mixins (machine/m
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, default=DEFAULT_CONFIG)
-    parser.add_argument('command', choices=['serve', 'status', 'call', 'sync-once', 'embed-backfill'])
+    parser.add_argument('command', choices=['serve', 'status', 'call', 'sync-once', 'embed-backfill', 'search-orders'])
     parser.add_argument('--input', type=Path, help='JSON action request file; use - for stdin')
     parser.add_argument('--batch', type=int, default=16, help='embed-backfill: events per embedding call')
     args = parser.parse_args()
@@ -1160,6 +1160,11 @@ def main():
         if not embeddings.settings(config):
             raise SystemExit('Set "embeddings" in the config first (see README, Related signals).')
         embeddings.backfill(Store(config['database']).connect, embeddings.settings(config), max(1, args.batch), out=lambda line: print(line, flush=True))
+        return
+    if args.command == 'search-orders':
+        from machine.search import compare_orders
+        with Store(config['database']).connect() as db:
+            print(compare_orders.report(db))
         return
     if args.command == 'call':
         import sys

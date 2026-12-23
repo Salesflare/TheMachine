@@ -26,7 +26,7 @@ from machine.store.conversation import one_to_one
 from machine.store.evidence_moments import Moments, conversation_of
 from machine.text import clamp, encoded, unquoted, without_forward
 import i18n
-from mail_senders import addresses
+from machine.mail_senders import addresses
 import memory_use
 import next_actions
 import team_learnings
@@ -256,6 +256,23 @@ def card_channels(db, suggestion_id):
     return list(dict.fromkeys(kinds)), events + [{'kind': DRAFT_EVENT_KINDS[a['kind']], 'account_id': a.get('account_id'),
                                                  'metadata': {k: a[k] for k in ('thread_id', 'chat_id', 'conversation_id', 'channel_id') if a.get(k)}}
                                                 for a in drafts]
+
+
+LESSON_PENDING = 'one-turn'  # note_kinds.source while what a Change done in one turn teaches isn't kept yet (machine/app/one_turn_change.py)
+
+
+def lesson_pending(db, decision_id, suggestion_id, kind):
+    """The note's kind, with what it teaches still to be kept."""
+    db.execute('INSERT OR IGNORE INTO note_kinds VALUES(?,?,?,?,?)', (decision_id, suggestion_id, kind, LESSON_PENDING, now()))
+
+
+def lesson_settled(db, decision_id):
+    db.execute("UPDATE note_kinds SET source='assistant' WHERE decision_id=? AND source=?", (decision_id, LESSON_PENDING))
+
+
+def lesson_dropped(db, decision_id):
+    """The one turn saved nothing: the full run tags the note itself."""
+    db.execute('DELETE FROM note_kinds WHERE decision_id=? AND source=?', (decision_id, LESSON_PENDING))
 
 
 def tag_note(db, suggestion_id, kind, source='assistant'):

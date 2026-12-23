@@ -22,7 +22,7 @@ import threading
 import time
 
 import abilities
-import graph
+from machine.graph import core as graph
 from machine.cards import group_sender
 from machine.services import MAIL, SERVICES, android_apps
 from machine.sources.android import android_app_shown, android_text_shown
@@ -31,6 +31,8 @@ from machine.sources.slack import slack_named, slack_plain
 from machine.sources import coding_chats
 from machine.store import message_view, review_wait, review_whys
 import timeutil
+import whatsapp_images
+import whatsapp_voice
 
 REST_SECONDS = 60             # after a check ends, a new press within this long shows it instead of starting another
 READ_WAIT = 180               # the sources' reads, at most this long
@@ -38,13 +40,14 @@ REVIEW_WAIT = 30 * 60         # the review it asked for, at most this long
 REVIEW_START_WAIT = 90        # a review asked for that doesn't start within this long (nothing to review after all)
 SLOW_POLL = 600
 SLOW_SERVICES = ('linkedin', 'x', 'salesflare')  # read in the Machine's browser, a paid API, a CRM's long rounds
+QUICK_SERVICES = ('stripe',)  # read every 15 minutes, yet one quick request to its own API: a failed payment shows right away
 ACTIVE = ('starting', 'running', 'recovering')
 
 
 def fast(config, account):
     """A source Check now reads: it brings in signals and is read every few minutes by nature."""
     poll = account.get('poll_seconds', config.get('poll_seconds', 300))
-    return abilities.signals_on(account) and account.get('service') not in SLOW_SERVICES and poll < SLOW_POLL
+    return abilities.signals_on(account) and account.get('service') not in SLOW_SERVICES and (poll < SLOW_POLL or account.get('service') in QUICK_SERVICES)
 
 
 def reviews(db, queue, min_signals):
@@ -186,6 +189,8 @@ def _who_and_what(row, meta):
     group, title, body = source_group(row['kind']), _snippet(row['title'], 1000), _snippet(row['body'])
     if row['kind'] == 'slack.message':
         title, body = _snippet(slack_plain(row['title']), 1000), _snippet(slack_plain(row['body']))
+    if row['kind'] == 'whatsapp.message':  # what a photo shows and a voice note says, never the marker they're kept under
+        body = _snippet(whatsapp_voice.listed(whatsapp_images.listed(row['body']), meta))
     if row['kind'] in ('intercom.conversation', 'fleet.intercom'):  # its words turn by turn, never a part's raw time and type
         body = _snippet(' · '.join(t['body'] for t in message_view.intercom_turns(meta, row['body'], row['occurred_at'])))
     if group == 'notification':

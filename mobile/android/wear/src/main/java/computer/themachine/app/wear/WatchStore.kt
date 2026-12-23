@@ -30,6 +30,10 @@ object WatchStore {
     @Volatile
     private var appContext: Context? = null
 
+    /** Set once the stored to-dos are in: until then another thread waits in [init] rather than read an empty state. */
+    @Volatile
+    private var loaded = false
+
     @Volatile
     private var rawTodos: WatchTodosState = WatchTodosState()
 
@@ -73,15 +77,16 @@ object WatchStore {
 
     fun init(context: Context) {
         val app = context.applicationContext
-        if (appContext != null) return
+        if (loaded) return
         synchronized(this) {
-            if (appContext != null) return
+            if (appContext != null) return // loaded, or this very thread is loading (what it calls below asks again)
             appContext = app
             queueLogic = WatchQueueLogic(FileQueueStorage(File(app.noBackupFilesDir, QUEUE_FILE)))
             rawTodos = loadTodosFile(app)
             publishTodos()
             _queuedCount.value = queue().pending().size
             refreshPendingRecordings(app)
+            loaded = true
         }
     }
 

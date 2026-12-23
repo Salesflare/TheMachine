@@ -31,7 +31,7 @@ HELP = re.compile(r'(auth|unauthor|forbidden|permission|invalid_grant|signin_exp
 STOPS = {'telegram_logged_out': lambda t: t('Logged out of Telegram'), 'telegram_app_blocked': lambda t: t('Telegram stopped accepting the app ID'),
          'signal_unlinked': lambda t: t('Signal unlinked this Machine'), 'whatsapp_unlinked': lambda t: t('WhatsApp unlinked this Machine'),
          'signal_outdated': lambda t: t('Update The Machine for Signal'), 'imessage_no_access': lambda t: t('Needs Full Disk Access on the Mac'),
-         'microsoft_signin_blocked': lambda t: t('Blocked by your organization')}
+         'microsoft_signin_blocked': lambda t: t('Blocked by your organization'), 'connector_code': lambda t: t('Its code needs an update')}
 LINK_AGAIN = frozenset(('telegram_logged_out', 'signal_unlinked', 'whatsapp_unlinked'))  # of those, the ones signing in again fixes
 FLAKY_FAILURES, FLAKY_HOURS = 6, 3
 UNREAD = 'so anything newer is not known'
@@ -52,7 +52,9 @@ def unfinished(state):
         state = json.loads(state or '{}') if not isinstance(state, dict) else state
     except ValueError:
         return False
-    return bool(state.get('page_token') or state.get('catchup') or state.get('waiting') or state.get('coverage_complete') is False
+    waiting = state.get('waiting') or ()
+    waiting = waiting.values() if isinstance(waiting, dict) else [waiting] if waiting else ()  # one set aside to the next day holds nothing up
+    return bool(state.get('page_token') or state.get('catchup') or any(not (isinstance(v, dict) and v.get('next')) for v in waiting) or state.get('coverage_complete') is False
                 or state.get('mode') in ('bootstrap', 'resync'))
 
 

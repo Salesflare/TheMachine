@@ -2,119 +2,119 @@
 title: Projetos
 area: graph
 summary: O que está acontecendo, encontrado nas suas mensagens ou adicionado manualmente, em quadros com etapas, como negócios em um CRM.
-code: graph.py, crm.py, dashboard.html
+code: machine/graph/core.py, machine/people/crm.py, dashboard.html
 order: 4
-translated: c75d7347b2b70ced
+translated: 15f12f6a021257ba
 ---
-Sua Machine dá nomes aos projetos com base no assunto das suas mensagens. Mensagens que parecem fazer parte de um projeto aparecem como "provavelmente faz parte dele". Renomear um projeto para usar o nome de outro na página dele junta os dois. **Editar** avisa que esse nome já está em uso. Ou organize os projetos manualmente, como negócios em um CRM.
+Sua Machine dá nome aos projetos com base no assunto das suas mensagens. Mensagens que parecem fazer parte de um projeto aparecem como "provavelmente faz parte". Renomear um projeto com o nome de outro na página dele une os dois. Já **Editar** avisa que esse nome já está sendo usado. Ou organize os projetos manualmente, como negócios em um CRM.
 
 ## Adicionar um projeto
 
 **Novo projeto** na parte de cima de um quadro, **+ Adicionar** abaixo de uma etapa, **Novo projeto** na parte de cima da lista, **+** na barra superior do celular ou na página de uma pessoa ou organização.
 
-Dê um nome ao projeto e escolha um quadro e uma etapa. Ou selecione **+ Novo quadro**: dê um nome ao quadro, confira as etapas sugeridas pela The Machine, remova alguma ou adicione outras. Ao salvar, o projeto vai para a primeira etapa. Você também pode escolher uma organização (pesquise no Graph ou selecione **Adicionar** para criar uma), um valor, uma data prevista para fechar, pessoas e notas. Projetos que já estão no Graph e têm nomes parecidos aparecem primeiro.
+Dê um nome ao projeto e escolha um quadro e uma etapa (ou **+ Novo quadro**: dê um nome, confira as etapas sugeridas pela The Machine, remova alguma ou adicione as suas. Ao salvar, o projeto vai para a primeira etapa), uma organização (pesquise no seu Graph ou **Adicionar** uma nova), um valor, uma data prevista para fechar, pessoas e observações. Projetos que já estão no seu Graph e têm um nome parecido aparecem primeiro.
 
 ## Editar, ganhar ou perder um projeto
 
-- **Editar** na página do projeto ou no menu **⋯** dele no quadro (ou pressione E) permite alterar tudo isso. **Salvar** fica disponível quando algo muda. Na página de um projeto que não está em nenhum quadro, aparece **Colocar em um quadro**. Se ainda não houver quadros, você pode criar um.
-- Para um negócio, selecione **Ganho** ou **Perdido** e informe o motivo. Isso se aplica a projetos com valor ou data prevista para fechar, ou que estejam em um quadro que tenha essas informações. Um projeto ganho vai para a última etapa do quadro; um perdido, para a etapa Parado ou Recusado. Os outros projetos são concluídos com **Feito**. **Reabrir** desfaz essa ação.
-- **Arquivar** remove o projeto do quadro e das listas. Uma nova mensagem sobre ele traz o projeto de volta.
-- **Excluir** remove o projeto permanentemente. As mensagens e as pessoas continuam lá.
+- **Editar** na página de um projeto ou **Editar** no menu **⋯** dele no quadro (ou pressione E) permite alterar tudo isso. **Salvar** fica disponível quando algo muda. Um projeto que não está em nenhum quadro tem a opção **Colocar em um quadro** na página. Se você ainda não tiver quadros, um novo será criado.
+- **Ganho** ou **Perdido**, com o motivo, para um negócio: um projeto com valor ou data prevista para fechar, ou em um quadro que tenha algum. Ganho leva o projeto à última etapa do quadro; Perdido leva a Travado ou Recusado. Os outros projetos terminam com **Feito**. **Reabrir** desfaz a ação.
+- **Arquivar** remove o projeto do quadro e das listas. Uma nova mensagem sobre ele faz com que volte.
+- **Excluir** remove o projeto definitivamente. As mensagens e as pessoas continuam lá.
 
 ## Descrição
 
-Uma ou duas frases abaixo do nome do projeto para explicar o que ele é e em que ponto está. Sua Machine escreve a descrição com base nas mensagens, tarefas, promessas, informações e etapa do projeto. Ela é atualizada quando algo muda, como a chegada de uma mensagem, a mudança de etapa ou o fechamento de um negócio como ganho ou perdido. Se ainda não houver nada específico a dizer, nenhuma descrição aparece.
+Uma ou duas frases abaixo do nome do projeto: o que é e em que pé está. Sua Machine escreve a descrição com base nas mensagens, tarefas, promessas, fatos e etapa do projeto, e a atualiza quando algo muda, como a chegada de uma mensagem, a mudança de etapa ou uma vitória ou derrota. Se ainda não houver nada específico para dizer, a descrição não aparece.
 
-Altere a descrição em **Descrição**, na opção **Editar** do projeto. Depois disso, ela fica por sua conta: aparece "Editada por você" e sua Machine não a altera. Selecione **Manter atualizada**, abaixo da descrição ou em **Editar**, para deixar que sua Machine volte a cuidar dela. Se salvar a descrição vazia, nenhuma descrição aparece.
+Altere a descrição em **Descrição**, dentro de **Editar** no projeto. Depois disso, ela é sua: aparece como "Editada por você", e sua Machine não mexe mais nela. **Manter atualizada**, abaixo da descrição ou em **Editar**, devolve o controle para ela. Se você salvar a descrição em branco, ela não aparece.
 
-Em um projeto compartilhado do Work, sua equipe só vê a descrição quando tudo o que serviu de base para ela também foi compartilhado com a equipe. A edição que você fizer continua visível apenas para você.
+Em um projeto de Trabalho compartilhado, sua equipe só vê a descrição quando também recebeu tudo o que serviu de base para ela. A edição que você fizer fica só com você.
 
 ## Mover um projeto
 
-Arraste o projeto para qualquer coluna de etapa, mesmo que ela esteja bem abaixo em um quadro longo. Perto da borda de um quadro que rola na horizontal, o quadro acompanha a rolagem. No celular ou usando o teclado, abra **⋯** e selecione **Mover para**. A etapa escolhida continua valendo até uma mensagem mais recente mover o projeto.
+Arraste o projeto para qualquer outra coluna de etapa, mesmo que ela esteja bem mais abaixo. Perto da borda de um quadro que rola para os lados, o quadro também rola. No celular ou usando o teclado, abra **⋯** e escolha **Mover para**. A etapa escolhida por você permanece até uma mensagem mais recente mover o projeto.
 
-**Etapas**, na parte de cima de um quadro, permite escolher quais etapas aparecem em cada quadro. Selecione **Limpar** para mostrar todas novamente.
+**Etapas**, na parte de cima de um quadro, mostra apenas as etapas que você escolher, para cada quadro. **Limpar** mostra todas novamente.
 
-Abaixo de uma etapa, "4 sem resposta há mais de 10 dias": toque para mostrar só esses projetos no quadro e na lista. Toque de novo para mostrar todos.
+"4 sem resposta há mais de 10 dias" abaixo de uma etapa: toque para mostrar apenas esses projetos no quadro e na lista. Toque de novo para mostrar todos.
 
-Cada cartão mostra a próxima etapa, o motivo da mudança e a data. No canto, mostra há quanto tempo foi seu último contato, por exemplo, "3d" ou "hoje". Se o nome começar com algo que aparece em vários projetos, como "Venda: Acme", quando Acme é a organização, o cartão mostra apenas "Acme".
+Cada cartão mostra a próxima etapa, o motivo da mudança e a data. No canto, mostra há quanto tempo foi seu último contato, como "3d" ou "hoje". Um nome que começa como muitos outros, como "Venda: Acme", com Acme como organização, aparece como "Acme".
 
-Quando uma ligação para esse projeto é agendada, a data dela substitui a próxima etapa anterior. Depois da ligação, sua Machine confere as notas e as mensagens mais recentes para identificar a próxima etapa. A etapa antiga fica oculta enquanto isso. Se você mover o projeto manualmente, ele permanece na etapa escolhida, mas a próxima etapa ainda pode ser atualizada pela conferência.
+Quando há uma ligação marcada para esse projeto, a data dela substitui a próxima etapa anterior. Depois da ligação, sua Machine confere as anotações e as mensagens mais recentes para identificar a próxima etapa. A etapa anterior fica oculta enquanto isso. Se você mover o projeto, a etapa escolhida por você permanece, mas a verificação ainda pode atualizar a próxima etapa.
 
 A contagem de mensagens sem resposta começa na mensagem mais recente que você enviou sobre o projeto. Uma resposta mais recente zera a contagem.
 
 ## Dividir um projeto
 
-Quando um projeto reúne mais de um assunto, **Dividir…** no menu **⋯** pede à sua Machine que crie de dois a quatro projetos. Cada um terá um nome, uma descrição do que é e a indicação de quais conversas, tarefas e pessoas devem ficar nele. Nada muda ainda: renomeie os projetos, mova itens entre eles, deixe algum item no projeto original ou remova-o. Depois, confirme.
+Quando um projeto reúne mais de um assunto, **Dividir…** no menu **⋯** pede à sua Machine que crie de dois a quatro projetos. Cada um terá um nome, uma breve descrição e a indicação de quais conversas, tarefas e pessoas pertencem a ele. Nada muda ainda: renomeie os projetos, mova itens para outras partes, deixe-os no projeto ou remova-os. Depois, confirme.
 
-Os novos projetos ficam no mesmo quadro e na mesma etapa e são compartilhados com as mesmas pessoas do projeto original, nunca com mais pessoas. A página passa a indicar em quais projetos ele foi dividido e mostra **Desfazer**, que restaura tudo.
+Os novos projetos ficam no mesmo quadro e na mesma etapa e são compartilhados com as mesmas pessoas do projeto original, nunca com mais gente. A página informa em quais projetos ele foi dividido, com a opção **Desfazer**, que coloca tudo de volta.
 
-## Um projeto por trabalho
+## Um projeto para cada trabalho
 
-Um projeto corresponde a um trabalho com as mesmas pessoas ou com um único objetivo, como um negócio com o parceiro e o cliente, ou uma festa. Mensagens do mesmo tipo enviadas a várias pessoas diferentes, como convites, propostas ou candidaturas, não formam um único projeto. Cada pessoa que responder ganha seu próprio projeto, e mensagens sem resposta não entram em projetos.
+Um projeto representa um trabalho com as mesmas pessoas ou um objetivo, como um negócio com seus parceiros e clientes, ou uma festa. Mensagens do mesmo tipo enviadas a várias pessoas diferentes, como convites, propostas ou candidaturas, não formam um único projeto. Cada pessoa que responder terá o próprio projeto, e mensagens sem resposta não entram em projetos.
 
-Sua Machine não associa uma nova conversa a um projeto que já reúne vários contatos diferentes que não têm ninguém em comum. E, quando uma conferência identifica um novo projeto para uma conversa por e-mail ou no Slack que já está em um projeto no quadro, a conversa continua nesse projeto: uma conversa, um cartão. Suas escolhas sempre prevalecem.
+Sua Machine não adiciona uma nova conversa a um projeto que já reúne vários contatos separados, sem ninguém em comum. E, quando uma verificação identifica um novo projeto para um e-mail ou uma conversa do Slack que já está em um projeto no quadro, a conversa continua nesse projeto: uma conversa, um cartão. As escolhas que você fizer sempre prevalecem.
 
-Quando dois projetos em um quadro parecem iguais, escolha **Mesclar** ou **Manter os dois**. A mesclagem reúne as mensagens, pessoas, tarefas e mudanças dos dois projetos. Ela mantém a etapa que você escolheu, se houver, e a próxima etapa mais recente. **Desfazer** restaura os dois projetos.
+Quando dois projetos em um quadro parecem ser o mesmo, escolha **Mesclar** ou **Manter os dois**. A mesclagem reúne as mensagens, pessoas, tarefas e movimentações. Ela mantém a etapa escolhida por você, se houver, e a próxima etapa mais recente. **Desfazer** restaura os dois projetos.
 
-Quando um projeto já reúne muitos contatos diferentes, a página avisa, por exemplo: "Reúne 40 contatos diferentes, 35 nunca responderam." **Dividir…** nessa página sugere criar um projeto para cada contato que respondeu, adicionando-o ao projeto que essa pessoa já tiver. As mensagens sem resposta são removidas do projeto. Nada é excluído, e **Desfazer** restaura tudo. **Manter como um só** mantém o projeto como está.
+Quando um projeto já reúne muitos contatos diferentes, a página avisa, por exemplo: "Reúne 40 contatos diferentes, 35 nunca responderam." **Dividir…** nessa página sugere criar um projeto para cada contato que respondeu, adicionando-o ao projeto que já existir para essa pessoa, e remover as mensagens sem resposta. Nada é excluído, e **Desfazer** restaura tudo. **Manter como um só** mantém o projeto como está.
 
 ## Tarefas de um projeto
 
-Uma tarefa pode pertencer a um projeto. Sua Machine associa a tarefa a um projeto quando a conversa ou as pessoas a que ela se refere estão em um único projeto aberto. O nome do projeto aparece abaixo do título da tarefa. **Projeto**, em **Detalhes** da tarefa, ou **Colocar em um projeto** no menu de comandos (Ctrl K), permite alterar o projeto ou remover a associação. Sua escolha permanece.
+Uma tarefa pode pertencer a um projeto. Sua Machine escolhe o projeto quando a conversa ou as pessoas envolvidas fazem parte de um único projeto aberto. O nome do projeto aparece abaixo do título da tarefa. **Projeto**, em **Detalhes** da tarefa, ou **Colocar em um projeto** no menu de comandos (Ctrl K) permite alterar o projeto ou removê-lo. Sua escolha permanece.
 
-A página do projeto mostra as tarefas em **Tarefas**, com as abertas primeiro, e o quadro indica quantas estão abertas. Os **Documentos** do projeto são os documentos vinculados nas mensagens dele ou que têm o nome do projeto ([Documentos](docs.md#on-people-and-projects)). Associar uma tarefa a um projeto compartilhado não compartilha mais nada. Sua equipe continua vendo apenas o conteúdo que veio de mensagens compartilhadas.
+A página do projeto lista as tarefas em **Tarefas**, com as abertas primeiro. O quadro mostra quantas estão abertas. Em **Documentos**, aparecem os documentos aos quais as mensagens do projeto têm links ou que têm o nome do projeto ([Documentos](docs.md#on-people-and-projects)). Vincular uma tarefa a um projeto compartilhado não compartilha mais nada: sua equipe continua vendo apenas o que veio de mensagens compartilhadas.
 
-Uma vez por semana, sua Machine procura projetos que ficaram parados: sem novidades há 10 dias ou mais, sem tarefas abertas e sem nada prometido. Para até três projetos, ela cria uma tarefa com uma próxima etapa específica, como "Enviar o formulário de pedido assinado para Sam", vinculada à mensagem que deu origem à tarefa. Se não encontrar uma etapa clara, não cria nenhuma tarefa. Se você descartar uma sugestão, o projeto não será sugerido novamente por quatro semanas.
+Uma vez por semana, sua Machine procura projetos que ficaram parados: sem novidades há 10 dias ou mais, sem tarefas abertas e sem promessas. Para no máximo três projetos, ela cria uma tarefa com uma próxima etapa específica, como "Enviar o formulário de pedido assinado para Sam", vinculada à mensagem que deu origem à tarefa. Se não encontrar uma etapa clara, não cria nenhuma. Se você descartar uma sugestão, esse projeto não será sugerido novamente por quatro semanas.
 
-Se a etapa for algo que pediram para você escrever, como um plano ou respostas, a tarefa aparece como **Preparada**. Nada é enviado até você aprovar. Qualquer outra coisa, como uma decisão ou algo que você faça pessoalmente, fica por sua conta.
+Quando a etapa é algo que pediram por escrito, como um plano ou respostas, a tarefa fica **Preparada**. Nada é enviado até você aprovar. Qualquer outra coisa, como uma escolha ou algo para fazer pessoalmente, fica por sua conta.
 
 ## Organização de um projeto
 
-Cada projeto pode ser associado a uma organização. A organização aparece na página do projeto, na lista e no quadro, com um link.
+Cada projeto pode ter uma organização vinculada. A organização aparece na página, na lista e no quadro, com um link.
 
-Se ninguém escolher uma organização, sua Machine identifica uma com base nas pessoas do projeto e nas mensagens, sem incluir seus colegas. Ela só faz isso quando fica claro que há uma única organização do outro lado. E-mails pessoais, como Gmail, nunca contam, e projetos que envolvem várias empresas ficam sem organização. Nesse caso, o formulário do projeto mostra "Com base nas pessoas".
+Se ninguém escolher uma organização, sua Machine define uma com base nas pessoas e nas mensagens do projeto, sem incluir seus colegas. Isso só acontece quando uma organização claramente representa o outro lado. E-mails pessoais, como Gmail, nunca contam, e projetos com várias empresas ficam sem organização. O formulário do projeto mostra "Com base nas pessoas".
 
-Sua Machine também espera até você escrever para alguém dessa organização ou se encontrar com essa pessoa. Assim, um e-mail de alguém desconhecido nunca associa a organização dessa pessoa a um projeto.
+Sua Machine também espera até você escrever para alguém dessa organização ou se encontrar com essa pessoa. Assim, uma mensagem de alguém desconhecido nunca faz com que a organização dessa pessoa seja atribuída a um projeto.
 
-Uma conferência também verifica se a organização combina com o assunto do projeto. Se ela for apenas o local de trabalho de alguém do projeto, como o empregador de um amigo em um show, a organização é removida.
+Uma verificação depois compara a organização com o assunto do projeto. Se ela só for o lugar onde uma das pessoas trabalha, como o empregador de um amigo em um show, a organização é removida.
 
-A organização que você escolher em **Editar** sempre permanece, inclusive se você removê-la. **Mesma organização que…** reúne os projetos de uma organização, e **Separar** desfaz essa associação.
+A escolha feita em **Editar** sempre permanece, mesmo se você remover a organização. **Mesma organização que…** transfere os projetos de uma organização para outra, e **Separar** faz o caminho inverso.
 
 ## Quadros
 
-Projetos do mesmo tipo organizados por etapas, como um pipeline de avaliação. No menu **⋯** de um quadro: **Editar quadro** (nome, etapas e projetos que fazem parte dele), **Abrir neste quadro** e **Novo quadro**.
+Projetos do mesmo tipo organizados por etapas, como um pipeline de avaliação. No menu **⋯** de um quadro: **Editar quadro** (nome, etapas e projetos que pertencem a ele), **Abrir neste quadro** e **Novo quadro**.
 
-As conferências continuam adicionando projetos adequados e colocando-os em uma etapa. Quando não têm certeza, o quadro mostra "2 projetos podem fazer parte deste quadro": selecione **Adicionar** ou **Deixar de fora**. Marque alguns projetos ou selecione **Selecionar tudo** para decidir de uma vez. Se mudar de ideia, selecione **Desfazer** logo em seguida. Se um projeto reúne várias contrapartes, ao adicioná-lo ele se transforma em um projeto para cada contraparte.
+As verificações continuam adicionando projetos que se encaixam e colocando-os em uma etapa. Quando não têm certeza, o quadro mostra "2 projetos podem fazer parte deste quadro": **Adicionar** ou **Deixar de fora**. Marque alguns ou use **Selecionar tudo** para decidir de uma vez. Se mudar de ideia, use **Desfazer** logo em seguida. Ao adicionar um projeto que reúne vários contatos, ele se transforma em um projeto para cada contato.
 
-Um quadro novo ou um quadro sugerido que você salvar analisa todo o seu histórico uma vez. Ele cria um projeto para cada organização adequada e coloca cada um em uma etapa. Enquanto a análise acontece, o cabeçalho mostra "Analisando seu histórico…". Depois, informa quantos projetos foram adicionados e quantos estão esperando por você. Em um quadro Só você, os resultados ficam visíveis apenas para você.
+Um quadro novo, ou um quadro sugerido que você salvar, analisa todo o seu histórico uma vez. Ele cria um projeto para cada organização que se encaixa e coloca cada projeto em uma etapa. Enquanto isso, o cabeçalho mostra "Analisando seu histórico…". Depois, informa quantos projetos foram adicionados e quantos estão esperando por você. Em um quadro só seu, o que for encontrado fica só com você.
 
-**Follow-ups…** no menu **⋯** de um quadro faz o acompanhamento automático quando alguém não responde. Consulte [Follow-ups](follow-ups.md).
+**Follow-ups…** no menu **⋯** de um quadro faz o follow-up automaticamente quando alguém não responde. Veja [Follow-ups](follow-ups.md).
 
 ## Concluído quando
 
-**Concluído quando**, em **Editar** de qualquer projeto, esteja ele em um quadro ou não, indica em palavras simples o que significa concluir o projeto e qual é a comprovação: **Uma página no ar** (The Machine abre o link da mensagem dessa pessoa e verifica se a página tem um link para você) ou **A mensagem da pessoa**. As conferências sugerem uma opção para anúncios de parceiros.
+**Concluído quando**, em **Editar** em qualquer projeto, esteja ou não em um quadro, explica em palavras simples o que significa concluir o projeto e qual é a comprovação: **Uma página no ar** (a The Machine abre o link da mensagem e confere se ele direciona para você) ou **A mensagem da pessoa**. As verificações sugerem uma opção para anúncios de parceiros.
 
-Uma conferência só move um projeto para a última etapa quando encontra a comprovação indicada, vinculada à página do projeto. Se o projeto não estiver em um quadro, ele é marcado como concluído. Você pode selecionar **Desfazer** no menu **⋯** do projeto, em Alterações recentes.
+Uma verificação só move um projeto para a última etapa quando encontra essa comprovação, vinculada à página do projeto. Se o projeto não estiver em um quadro, ele será marcado como concluído. Você pode usar **Desfazer** no menu **⋯** do projeto, em Alterações recentes.
 
-Se você alterar **Concluído quando** depois, um projeto concluído será reaberto caso a comprovação não corresponda mais ao que foi definido. A tarefa do projeto acompanha a nova definição. Você ainda pode marcar um projeto como **Feito** ou **Ganho** manualmente. A página também mostra o que está impedindo a conclusão, como uma resposta que não chega há mais de 10 dias ou uma promessa atrasada, e cria uma tarefa para resolver isso quando não houver nenhuma. A conferência acontece todos os dias úteis, mesmo que não cheguem mensagens novas. Nada é enviado sem você.
+Se você alterar **Concluído quando** depois, um projeto concluído será reaberto caso a comprovação não corresponda mais. A tarefa dele acompanha a nova condição. Você ainda pode marcar o projeto manualmente como **Feito** ou **Ganho**. A página também mostra o que está impedindo o andamento, como falta de resposta há mais de 10 dias ou uma promessa atrasada, e cria uma tarefa para isso se ainda não houver uma. A verificação acontece em todos os dias úteis, mesmo sem mensagens novas. Nada é enviado sem você.
 
 ## Pipeline
 
-**Pipeline**, na parte de cima de um quadro, soma o valor dos projetos abertos em cada etapa e mostra o valor que se espera fechar por mês, com base nas datas previstas para fechar. Projetos ganhos, perdidos ou parados não são considerados abertos. O total ganho neste mês aparece separadamente.
+**Pipeline**, na parte de cima de um quadro, soma o valor dos projetos abertos em cada etapa e mostra o que deve ser concluído por mês, com base nas datas previstas para fechar. Projetos ganhos, perdidos ou travados não são considerados abertos. O valor ganho no mês aparece separadamente.
 
-Os valores são em euros, a menos que sua Machine esteja configurada para outra moeda. Se você filtrar por **Proprietário**, o total considera apenas os seus projetos.
+Os valores são em euros, a menos que sua Machine esteja configurada para outra moeda. Com **Proprietário** no filtro, a soma inclui apenas seus projetos.
 
-## Quadro de um colega de equipe
+## Quadro de uma pessoa da equipe
 
-Em **Equipe**, os quadros que seus colegas compartilham aparecem ao lado dos seus, começando pelos que têm mais projetos em comum com você. O cabeçalho informa de quem é o quadro e com quem foi compartilhado: com toda a equipe ("Quadro de Ada, compartilhado com a equipe") ou apenas com os colegas escolhidos ("Ada compartilhou este quadro com você").
+Em **Equipe**, os quadros compartilhados por colegas aparecem ao lado dos seus. Primeiro vêm os quadros com mais projetos seus. O cabeçalho informa de quem é o quadro e com quem ele é compartilhado: com toda a equipe ("Quadro de Ada, compartilhado com a equipe") ou apenas com as pessoas escolhidas por ela ("Ada compartilhou este quadro com você").
 
-Cada projeto mostra o que aconteceu por último e a data: a linha mais recente compartilhada com a equipe ou, se tiver acontecido depois, a última mudança de etapa. Em um quadro com projetos de mais de um colega, a linha termina com o nome de quem é o projeto ("por Ada").
+Cada projeto mostra o que aconteceu por último e a data: a linha mais recente compartilhada com a equipe ou, se tiver acontecido depois, a última movimentação. Em um quadro com projetos de mais de uma pessoa da equipe, a linha termina com o nome de quem é o projeto ("por Ada").
 
-O quadro de um colega pode ter menos projetos do que os que essa pessoa vê: um projeto mantido em particular ou com uma conversa pessoal nunca sai da Machine dela. Uma pessoa marcada como Pessoal para esse colega não aparece nos projetos compartilhados. No seu quadro, o cabeçalho mostra "Compartilhado com a equipe" e quantos projetos ficam visíveis apenas para você. Esses projetos têm um cadeado.
+O quadro de uma pessoa da equipe pode ter menos projetos do que ela vê: um projeto que ela manteve privado ou que tem uma conversa pessoal nunca sai da Machine dela. Alguém que seja pessoal para essa pessoa não aparece nos projetos compartilhados. No seu próprio quadro, o cabeçalho mostra "Compartilhado com a equipe" e quantos projetos continuam só com você. Esses projetos têm um cadeado.
 
-**Meus**, **Comigo** e **Todos** filtram o conteúdo de um quadro compartilhado e a lista de projetos da equipe. Meus mostra os projetos dos quais você participa: uma conversa, um projeto de sua responsabilidade ou uma tarefa sua sobre o projeto. Comigo mostra o que depende de você: uma tarefa aberta sobre o projeto ou uma conversa cuja mensagem mais recente foi enviada para você.
+**Meus**, **Comigo** e **Todos** definem o que aparece em um quadro compartilhado e na lista de projetos da equipe. **Meus** mostra os projetos dos quais você participa: uma conversa sua, um projeto seu ou uma tarefa sua sobre ele. **Comigo** mostra o que depende de você: uma tarefa aberta sobre o projeto ou uma conversa cuja mensagem mais recente foi enviada para você.
 
-Cada projeto aparece como no quadro da pessoa responsável, na mesma ordem: a organização, há quanto tempo foi compartilhada a linha mais recente, a próxima etapa e "Sem resposta há N dias". Uma próxima etapa ou motivo baseado em uma mensagem que não foi compartilhada com você não aparece. O restante de uma etapa fica recolhido em **Mostrar mais N**. Nada disso altera o que é compartilhado.
+Cada projeto aparece como no quadro de quem é responsável por ele, na mesma ordem: organização, tempo desde a linha compartilhada mais recente, próxima etapa e "Sem resposta há N dias". Uma próxima etapa ou um motivo que venha de uma mensagem que continua só com essa pessoa não aparece. As outras etapas ficam recolhidas em **Mostrar mais N**. Nada disso muda o que é compartilhado.
 
-Em qualquer quadro, um projeto com o mesmo nome do quadro aparece sem esse nome ("Anúncios: Acme" aparece como "Acme" em Anúncios).
+Em qualquer quadro, o nome de um projeto igual ao nome do quadro não aparece junto com o nome do quadro ("Anúncios: Acme" aparece como "Acme" em Anúncios).

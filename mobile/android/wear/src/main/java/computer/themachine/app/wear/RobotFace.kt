@@ -16,7 +16,7 @@ import java.io.ByteArrayOutputStream
  * and the dashboard), one pose per mood:
  *
  * - CALM: waves, with a count of what needs the owner on its shoulder.
- * - BUSY: thinks, while to-dos the owner pressed Do it on are being prepared.
+ * - BUSY: a run for a Do it is going. The tile thinks now and then and waves otherwise ([tilePose]), with the count.
  * - HAPPY: celebrates when nothing needs the owner.
  * - ASLEEP: dozes until the phone's word (signed out, or nothing from the phone yet).
  *
@@ -32,6 +32,12 @@ object RobotFace {
         state.preparing > 0 -> Mood.BUSY
         state.count == 0 -> Mood.HAPPY
         else -> Mood.CALM
+    }
+
+    /** The mood whose pose the tile shows: while The Machine works, thinking about one update in three, else as usual. */
+    fun tilePose(state: WatchTodosState): Mood {
+        val mood = mood(state)
+        return if (mood == Mood.BUSY && Math.floorMod(state.updatedAt.hashCode(), 3) != 0) Mood.CALM else mood
     }
 
     @DrawableRes

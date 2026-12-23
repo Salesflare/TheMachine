@@ -23,8 +23,8 @@ import enrichment
 import file_writes
 import i18n
 from machine.browser import browser_read_failure, recover_browser
-from machine.config import ROOT
-from machine import names
+from machine.config import LOG, ROOT
+from machine import kept_answer, names
 from machine.services import SERVICES as SHIPPED_SERVICES
 from machine.sources import imessage, obsidian
 from machine.sources.rows import Skips
@@ -69,6 +69,7 @@ CONNECTOR_HELPERS = types.SimpleNamespace(
 
 
 _connectors = {}
+_broken = {}  # own connectors whose code didn't load: {service: its file's stamp then}, run again once the file changes
 
 
 _services = {}  # {the connectors folder: (when it last changed, its services)}: a to-do's source line asks per message
@@ -327,11 +328,17 @@ def companies_prompt(config):
     return out
 
 
+DOC_PLACES = kept_answer.Kept('doc places', 60, 3600)
+
+
 def doc_write_prompt(config):
     """The preparation's line about writing docs: where a doc can go (Docs connections, and gog Google sign-ins that can
     already make one), each with its place and area, and the rules for picking one."""
     plugin = load_connector('docs') if any(a.get('service') in abilities.DOC_SERVICES or a.get('transport') == 'gog' for a in (config or {}).get('accounts') or ()) else None
-    found = doc_writes.targets(config, plugin, CONNECTOR_HELPERS, check=False) if plugin else {}
+    # a gog sign-in's own scopes take a program to read, one start after the other: kept (kept_answer.py). What a run then
+    # saves is checked against the scopes as they are (doc_writes.context)
+    found = DOC_PLACES.get(json.dumps([config.get('gog'), config.get('accounts')], sort_keys=True, default=str),
+                           lambda: doc_writes.targets(config, plugin, CONNECTOR_HELPERS, check=False)) if plugin else {}
     if not found:
         return ''
     reads = [a for a in config.get('accounts') or () if a.get('service') in abilities.DOC_SERVICES and abilities.actions_on(a)]
@@ -443,14 +450,49 @@ def teams_transport(config):
 
 
 def load_connector(service):
+    """The connector's module, or None when there is none. An owner's own whose code doesn't load (a missing import, a
+    syntax error, anything) is None too, so it stops alone: the pages that ask it for a name or its hours open without
+    it, and its sync says connector_code (sources.OWNER_STOPS: reported once). What went wrong is in the log, once per version of the file."""
     if not isinstance(service, str) or service not in connector_services():
         return None
     if service not in _connectors:
-        spec = importlib.util.spec_from_file_location('connector_' + service, CONNECTORS / f'{service}.py')
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        path = CONNECTORS / f'{service}.py'
+        try:
+            stamp = (path.stat().st_mtime_ns, path.stat().st_size)
+        except OSError:  # removed just now
+            return None
+        if _broken.get(service) == stamp:
+            return None
+        try:
+            spec = importlib.util.spec_from_file_location('connector_' + service, path)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+        except (Exception, SystemExit) as error:  # noqa: BLE001 - the owner's code can fail in any way
+            if not own_connector(service):
+                raise
+            _broken[service] = stamp
+            LOG.error('own connector %s does not load: %s', service, code_fault(error))
+            return None
+        _broken.pop(service, None)
         _connectors[service] = module
     return _connectors[service]
+
+
+def connector_broken(service):
+    """Whether this own connector's code didn't load when it was last tried."""
+    return service in _broken
+
+
+def forget_connector(service):
+    """Its code is read again at the next use: an import missing inside its sync, which the next version may not need."""
+    _connectors.pop(service, None)
+
+
+def code_fault(error):
+    """What the log says of it: the error's type, and the missing module's name or the line. Never its message, which
+    can hold anything."""
+    where = f' {error.name}' if isinstance(error, ImportError) and error.name else f' line {error.lineno}' if isinstance(error, SyntaxError) and error.lineno else ''
+    return type(error).__name__ + where
 
 
 # The sign-ins a hosted Machine's dashboard starts itself (+ Add, Reconnect): the control plane's own OAuth flow, as on
@@ -485,7 +527,7 @@ def reconnect_help(account, manage, docs_consent=False):
                                       i18n.t('Switch to read-only'), {'share-ro': account['id'], 'fleet': shared['fleet']}]}
                    if intercom_signin(account) and not shared.get('read_only') and shared.get('fleet') else {})}
     # A hosted Machine: Reconnect is the sign-in form under + Add (`hosted_signin`, the control plane's own sign-in, which
-    # comes back to it); Disconnect stays on the account page, which holds the grant
+    # comes back to it); Disconnect is the control plane's too, on the card (disconnect_here) or on the account page
     if manage and service == 'docs':  # its Connect Microsoft documents (or Connect Google Docs) consent, once the account page offers it
         signin = 'google_docs' if account.get('provider') == 'google' else 'microsoft_docs'
         return {'account_page': urllib.parse.urljoin(manage, '#docs'), 'hosted_signin': signin} if docs_consent else {}
@@ -495,8 +537,10 @@ def reconnect_help(account, manage, docs_consent=False):
         return {'account_page': urllib.parse.urljoin(manage, '#ms-todo'), 'hosted_signin': 'microsoft_todo'}
     if manage and account.get('transport') == 'broker':
         provider = 'microsoft' if service in MICROSOFT_SERVICES else service if service in ('zoom', 'stripe', 'slack', 'google_meet', 'google_tasks', 'salesforce') else 'google'
+        # disconnect_here: one connection per sign-in, so Disconnect ends it from the card (POST /_machine/disconnect);
+        # a Google or Microsoft sign-in, which several connections share, stays on the account page
         return {'account_page': urllib.parse.urljoin(manage, '#' + provider if provider in ('google', 'microsoft') else '#source-' + service),
-                'hosted_signin': provider}
+                'hosted_signin': provider, **({'disconnect_here': True} if provider == service else {})}
     if service in ('slack', 'zoom'):
         return {'connect_name': service, 'hosted_signin' if manage else 'signin': service,
                 **({'switch_signin': i18n.t('Sign in with Slack') if service == 'slack' else i18n.t('Sign in with Zoom')} if account.get('transport') == 'maton' else {})}
@@ -752,7 +796,7 @@ def calendars_prompt(config):
     named = ', '.join(dict.fromkeys(names.SERVICES.get(a.get('service'), 'Calendar') + ' (' + (a.get('display_name') or a.get('email') or '') + ')'
                                     if a.get('display_name') or a.get('email') else names.SERVICES.get(a.get('service'), 'Calendar') for a in found))
     return (f"\n- Connected calendars: {named}, synced every few minutes. For the owner's free times, assistant_signals meeting_notes "
-            "args day=<YYYY-MM-DD> lists that day's meetings with start and end; read the days before offering times. Never ask to "
+            "args day=<YYYY-MM-DD> lists that day's meetings in the owner's own time; read the days before offering times. Never ask to "
             "connect a calendar listed here, also when a direct read fails. A calendar invitation as a final step: its preview lists "
             "the title, day, start and end with time zone, each guest, and whether a Meet link is added.")
 

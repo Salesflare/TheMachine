@@ -16,7 +16,7 @@ from unittest import mock
 
 import ms_graph
 from machine.fleet import core as fleet
-import signatures
+from machine.sending import signatures
 import types
 import next_actions as n
 import onboarding
@@ -822,7 +822,7 @@ class Sending(Base):
 
     def test_a_gmail_style_thread_id_rule_still_holds_for_gmail(self):
         self.config['accounts'].append({'id': 'acme-gmail', 'service': 'gmail', 'transport': 'broker', 'email': 'alex@acme.test', 'boundary': 'work:Acme'})
-        with self.assertRaisesRegex(ValueError, 'thread header'):
+        with self.assertRaisesRegex(ValueError, 'Save again without thread_id'):
             n.validate({'kind': 'email', 'account_id': 'acme-gmail', 'to': ['bo@client.test'], 'subject': 'Re', 'body': 'x',
                         'thread_id': 'AAQk+=', 'in_reply_to': '<m1@client.test>'}, self.config, ['acme-gmail'])
 

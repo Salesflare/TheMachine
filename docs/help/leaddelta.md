@@ -3,7 +3,7 @@ title: LeadDelta
 area: connections
 summary: Emails, phones and jobs of your LinkedIn connections, put on people you already know. It only reads.
 covers: connector:leaddelta
-code: connectors/leaddelta.py, leaddelta_people.py, onboarding.py
+code: connectors/leaddelta.py, machine/people/leaddelta.py, onboarding.py
 site: Connect, More sources, Remove
 ---
 ## What it reads

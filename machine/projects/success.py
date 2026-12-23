@@ -29,7 +29,8 @@ import re
 import sqlite3
 
 import change_log
-import graph
+from machine.graph import core as graph
+import timeutil
 from machine.owner_error import OwnerError
 from machine.store import browsing_refs
 
@@ -438,7 +439,7 @@ def _open_todos(db, row):
     """The project's open to-dos (as its page lists them), newest first."""
     try:
         return [dict(r) for r in db.execute(f"SELECT s.id,s.title FROM suggestions s WHERE s.status IN ({','.join('?' * len(graph.OPEN_CARD))}) AND "
-                                            f"{graph._project_cards_where()} ORDER BY s.created_at DESC LIMIT 5",
+                                            f"{graph.PROJECT_CARDS} ORDER BY s.created_at DESC,s.rowid LIMIT 5",
                                             (*graph.OPEN_CARD, row['name'], 'project:' + str(row['id'])))]
     except sqlite3.OperationalError:
         return []  # a bare graph without the assistant's tables
@@ -463,7 +464,7 @@ def blocker(db, row, board, now):
                 'due': p['due'][:10], 'promise_id': p['id'], 'event_id': p['event_id']}
     waiting = _waiting(db, row['id'])
     if waiting:
-        days = (graph.parse_time(now) - graph.parse_time(waiting[1])).days
+        days = timeutil.days_since(waiting[1], now)
         if days >= NO_REPLY_DAYS:
             return {'kind': 'no_reply', 'days': days, 'event_id': waiting[0], 'follow_ups': _follow_ups_on(db, row, board)}
     return None

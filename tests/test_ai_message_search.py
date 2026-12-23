@@ -6,7 +6,7 @@ from unittest.mock import patch
 import attachment_passages
 from machine.search import embeddings
 import follow_ups
-import graph
+from machine.graph import core as graph
 from machine.search import passages
 import timeutil
 from machine.app import ai_message_search as search

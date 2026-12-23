@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import ms_graph
 import next_actions as n
-import own_addresses as oa
+from machine import own_addresses as oa
 import test_next_actions as tn
 
 NOW = '2026-10-27T09:00:00+00:00'

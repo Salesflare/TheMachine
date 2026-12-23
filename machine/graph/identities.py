@@ -1,20 +1,21 @@
 """Who: the identifiers on each signal, as a Graph build (graph.build) reads them. Mailings, warm-up
 traffic, meeting rooms and people the owner deleted drop out; names, organizations senders give and
-where each identifier shows up are counted."""
+where each identifier shows up are counted. Where one value of several is kept, the latest message's is, whatever order
+they are read in."""
 
 import collections
 import itertools
 import math
 
-import graph_joins
-import mail_senders
-import verified_sender
-from graph import (
+from machine.graph import join_keys as graph_joins
+from machine import mail_senders
+from machine.sources import verified_sender
+from machine.graph.core import (
     FLOOR, FREEMAIL, GENERIC_NAMES, HALF_LIFE, SOURCE_NAMES, account_side, forgotten, hidden, not_resources, org_from_name,
     owner_tz, person_name, plain_name, relayed, resources, room_like, self_records, thread_key, touches,
 )
-from mail_senders import addresses, automated, list_unsubscribes, mass_mail, owner_kept, relay, unsubscribe_like
-from machine.graph.units import faded_days, units
+from machine.mail_senders import addresses, automated, list_unsubscribes, mass_mail, owner_kept, relay, unsubscribe_like
+from machine.graph.units import fade_day, faded_days, units
 
 # What the passes after this one read of a history row's metadata (graph.thread_key, machine/graph/chat_proof.py,
 # machine/graph/sides.py): a history row keeps only these, so its opened message goes with old (tests/test_history_graph.py)
@@ -38,25 +39,27 @@ def sent_to(kind, m, owner):
     return None
 
 
-def history_rows(rows, owner, opened):
-    """History rows as read_identities takes them: (event id, account, kind, at, metadata text, unsubscribe-like,
-    sent to). A row's text is parsed here and once more in read_identities' main loop, one row at a time, so a year of
-    parsed metadata (hundreds of MB at 240k rows) is never held whole; what the steps before that loop read is taken now.
-    opened: graph._metadata. A row whose metadata is no JSON is left out."""
-    out = []
+def history_rows(rows, owner, reader):
+    """History rows as read_identities takes them: (event id, account, kind, at, metadata packed small, unsubscribe-like,
+    sent to). A row is opened here only (reading.Reader): what the steps before read_identities' main loop read is taken
+    now, and that loop takes the rest, one row at a time, so a year of metadata as dicts (hundreds of MB at 240k rows) is
+    never held whole. A row whose metadata is no JSON is left out."""
+    out, same = [], reader.same
     for event_id, account_id, kind, at, text in rows:
-        m = opened(text)
+        m = reader.opened(text)
         if m is not None:
-            out.append((event_id, account_id, kind, at, text, unsubscribe_like(kind, m, owner), sent_to(kind, m, owner)))
+            out.append((event_id, same(account_id, account_id), same(kind, kind), at, reader.packed(kind, m), unsubscribe_like(kind, m, owner),
+                        sent_to(kind, m, owner)))
     return out
 
 
-def read_identities(db, signals, old, owner, current, config, past, opened):
+def read_identities(db, signals, old, owner, current, config, past):
     unsubscribes = list_unsubscribes(db, signals, owner, [r[0] for r in old if r[5]])
     kept = owner_kept(db)  # whoever the owner's word or work is on stays a person, whatever their mail looks like
     tz = owner_tz(config)
+    today = fade_day(current, tz)
     mailings = mail_senders.Hidden(FLOOR, lambda at: at.astimezone(tz).date(), units,  # the senders it leaves out
-                                   lambda days: faded_days(days, current, HALF_LIFE['person'], math.inf))
+                                   lambda days: faded_days(days, today, HALF_LIFE['person'], math.inf))
     listed, wrote_to = set(), set()  # listed: addresses that sent mail a mailing system sent (List-Unsubscribe, List-Id, Precedence bulk): a shared inbox's sign
     sent = ((r[0], sent_to(r[2], r[4], owner)) for r in signals)
     for event_id, to in itertools.chain(sent, ((r[0], r[6]) for r in old)):
@@ -78,6 +81,10 @@ def read_identities(db, signals, old, owner, current, config, past, opened):
     seen_message_ids = set()
     per_event, names, x_names = {}, collections.defaultdict(collections.Counter), {}
     crm_names, paying_names = {}, {}
+
+    def latest(store, key, value, when):
+        if key not in store or store[key][0] <= when:
+            store[key] = (when, value)
     said_orgs = collections.defaultdict(collections.Counter)  # domain -> names its senders give it ("Robin from Blue Harbor")
     appears = collections.defaultdict(set)  # identifier -> where they show up: a hint for a review, never a role
     owner_events = set()
@@ -85,15 +92,16 @@ def read_identities(db, signals, old, owner, current, config, past, opened):
     keys = graph_joins.Keys(config, owner, plain_name, account_side, FREEMAIL)  # which identities a name may join: never a shared address
     senders = collections.defaultdict(list)  # email identifier -> [(at, event id)] of mail it wrote: its own text may carry its number
     wrote = {}  # email identifier -> [last mail it wrote, last one whose sender its mail service checked or None]: which company they are at now
+    same = {}.setdefault  # equal contacts are one tuple: the same person at the same weight, thousands of times
     called, elsewhere = set(), set()  # identifiers on the phone's calls, and on anything else: a number only calls show stays on the Machine
-    for event_id, account_id, kind, at, m in itertools.chain(signals, ((*r[:4], opened(r[4])) for r in old)):  # signals first: the same email as a signal and history counts as the signal
+    for event_id, account_id, kind, at, m in itertools.chain(signals, ((*r[:4], r[4].take()) for r in old)):  # signals first: the same email as a signal and history counts as the signal
         if kind == 'gmail.message' and m.get('message-id'):
             if m['message-id'] in seen_message_ids:
                 continue  # the same email in two mailboxes counts once
             seen_message_ids.add(m['message-id'])
         crm = m.get('crm_account') if isinstance(m.get('crm_account'), dict) else None
         if crm and crm.get('domain') and crm.get('name') and '@' not in str(crm['name']):  # an address is no organization's name
-            crm_names[str(crm['domain']).lower()] = str(crm['name'])
+            latest(crm_names, str(crm['domain']).lower(), str(crm['name']), (at, event_id))
         if kind in ('salesflare.email', 'salesflare.meeting', 'salesforce.opportunity', 'salesforce.task', 'salesforce.activity'):
             for c in m.get('contacts') or ():
                 if isinstance(c, dict) and '@' in str(c.get('email') or ''):
@@ -106,12 +114,12 @@ def read_identities(db, signals, old, owner, current, config, past, opened):
                 appears['email:' + addr].add(('billed through Stripe' + (' as ' + billed if billed and '@' not in billed else ''))
                                              if kind == 'stripe.event' else 'wrote to support (Intercom)')
                 if billed and '@' not in billed and addr.rsplit('@', 1)[1] not in FREEMAIL:
-                    paying_names.setdefault(addr.rsplit('@', 1)[1], billed)
+                    latest(paying_names, addr.rsplit('@', 1)[1], billed, (at, event_id))
         if event_id in unsubscribes:
             continue
         if kind == 'gmail.message' and (m.get('list_unsubscribe') or m.get('list_id') or automated(m)):
             listed |= {'email:' + a for _, a in addresses(m.get('from'))[:1]}
-        found = [t for t in touches(kind, m, owner, wrote_to) if not (t[0].startswith('email:') and t[0].rsplit('@', 1)[1] in warmup) and t[0] not in rooms and not gone(t[0])
+        found = [same(t, t) for t in touches(kind, m, owner, wrote_to) if not (t[0].startswith('email:') and t[0].rsplit('@', 1)[1] in warmup) and t[0] not in rooms and not gone(t[0])
                  and not (t[0].startswith('email:') and t[0] not in people_kept and room_like(t[0][6:], t[1]))]
         if kind == 'gmail.message' and found and found[0][3] in ('them', 'seen') and not {event_id, found[0][0]} & kept and (why := mass_mail(
                 m, found[0][0][6:], found[0][1], org_from_name(found[0][1], found[0][0].rsplit('@', 1)[1]), wrote_to)):
@@ -139,7 +147,8 @@ def read_identities(db, signals, old, owner, current, config, past, opened):
                 if identifier.startswith('email:') and (org := org_from_name(name, identifier.rsplit('@', 1)[1])):
                     said_orgs[identifier.rsplit('@', 1)[1]][org] += 1
             if identifier.startswith('x:') and m.get('screen_name') and not m.get('from_me'):
-                x_names[identifier] = m['screen_name']
+                latest(x_names, identifier, m['screen_name'], (at, event_id))
     mailings.settle()
+    x_names, crm_names, paying_names = ({k: v for k, (_, v) in store.items()} for store in (x_names, crm_names, paying_names))
     return (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs,
             appears, owner_events, headlines, keys, senders, wrote, called - elsewhere)

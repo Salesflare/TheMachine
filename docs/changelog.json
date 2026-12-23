@@ -3,28 +3,28 @@
   {
    "start": "2026-12-21",
    "end": "2026-12-27",
-   "summary": "Replies show what they answer; Desktop Zoom recording can capture meetings hosted by someone else.",
+   "summary": "Work chats under Work sorts Inbox conversations by topic, and Do it handles nudges in one turn.",
    "highlights": [
     {
-     "title": "Replies show what they answer",
-     "text": "A chat reply that quotes a message now shows it on top, as in WhatsApp.",
-     "app": "conversations",
-     "help": "inbox",
+     "title": "Work chats under Work",
+     "text": "The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work.",
      "refs": [
-      "o3434"
+      "o3422",
+      "o3415"
      ]
     },
     {
-     "title": "Desktop Zoom recording",
-     "text": "Record Zoom meetings hosted by someone else from the desktop app.",
-     "help": "zoom",
+     "title": "Do it handles nudges",
+     "text": "Do it can handle a nudge in one turn.",
+     "app": "todos",
+     "help": "do-it",
      "refs": [
-      "o3440"
+      "o3614"
      ]
     },
     {
-     "title": "Calendar meeting rows",
-     "text": "Open meeting details from a calendar meeting row, or open its to-do from the to-do pill.",
+     "title": "Calendar meeting details",
+     "text": "Open a calendar meeting row to see meeting details, or its to-do pill to open the to-do.",
      "app": "calendar",
      "help": "calendar",
      "refs": [
@@ -33,6 +33,50 @@
     }
    ],
    "added": [
+    {
+     "text": "To-do drafts can be prepared when opened (off by default)",
+     "day": "2026-12-22",
+     "refs": [
+      "o3614",
+      "o3574",
+      "o3553"
+     ]
+    },
+    {
+     "text": "Talk with GPT-Live is available as an optional feature (off by default)",
+     "day": "2026-12-22",
+     "refs": [
+      "o3574"
+     ]
+    },
+    {
+     "text": "ChatGPT sign-in is available on self-hosted Machines (off by default)",
+     "day": "2026-12-22",
+     "refs": [
+      "o3574"
+     ]
+    },
+    {
+     "text": "Pages can be shaped by voice or by hand, with live numbers",
+     "day": "2026-12-22",
+     "refs": [
+      "o3542"
+     ]
+    },
+    {
+     "text": "Optional goal experiments can suggest actions and show their results (off by default)",
+     "day": "2026-12-22",
+     "refs": [
+      "o3514"
+     ]
+    },
+    {
+     "text": "An optional Machine watch face is available in the Wear app",
+     "day": "2026-12-22",
+     "refs": [
+      "o3341"
+     ]
+    },
     {
      "text": "Chat replies show the message they quote above the reply",
      "day": "2026-12-21",
@@ -45,8 +89,7 @@
      "day": "2026-12-21",
      "refs": [
       "o3440"
-     ],
-     "help": "zoom"
+     ]
     },
     {
      "text": "Sort and move Inbox conversations by Work or Personal, with the active filter shown",
@@ -101,13 +144,76 @@
    ],
    "improved": [
     {
+     "text": "Do it can search and read websites faster, and starts with the newest message in long threads",
+     "day": "2026-12-22",
+     "refs": [
+      "o3614",
+      "o3542"
+     ]
+    },
+    {
+     "text": "Do it can handle a nudge in one turn, and email file searches no longer slow down a run",
+     "day": "2026-12-22",
+     "refs": [
+      "o3614"
+     ]
+    },
+    {
+     "text": "One-turn replies can handle to-dos with more steps behind them (off by default)",
+     "day": "2026-12-22",
+     "refs": [
+      "o3542"
+     ]
+    },
+    {
+     "text": "AI replies can go straight to your chosen AI for one-turn requests (off by default)",
+     "day": "2026-12-22",
+     "refs": [
+      "o3553"
+     ]
+    },
+    {
+     "text": "Finished drafts appear while Slack is still being checked",
+     "day": "2026-12-22",
+     "refs": [
+      "o3574"
+     ]
+    },
+    {
+     "text": "Hosted setup makes the next step clearer when AI or mail is missing",
+     "day": "2026-12-22",
+     "refs": [
+      "o3464"
+     ]
+    },
+    {
+     "text": "To-do navigation keeps your place, with larger, easier-to-tap buttons",
+     "day": "2026-12-22",
+     "refs": [
+      "o3514"
+     ]
+    },
+    {
+     "text": "Pages and settings use a more consistent layout",
+     "day": "2026-12-22",
+     "refs": [
+      "o3514"
+     ]
+    },
+    {
+     "text": "Mails with very long words or wide gaps are read faster",
+     "day": "2026-12-22",
+     "refs": [
+      "o3602",
+      "o3614"
+     ]
+    },
+    {
      "text": "Calendar meeting rows open meeting details, while their to-do pills open the to-do",
      "day": "2026-12-21",
      "refs": [
       "o3433"
-     ],
-     "app": "calendar",
-     "help": "calendar"
+     ]
     },
     {
      "text": "Chat sends recover from refusals, unblock other chats, and explain when the Mac was offline",
@@ -139,6 +245,97 @@
     }
    ],
    "fixed": [
+    {
+     "text": "A cut-off watch recording now becomes notes from the clips it saved",
+     "day": "2026-12-22",
+     "refs": [
+      "o3487"
+     ]
+    },
+    {
+     "text": "The desktop app no longer updates itself while recording a meeting",
+     "day": "2026-12-22",
+     "refs": [
+      "o3486"
+     ]
+    },
+    {
+     "text": "Sending a recording again no longer duplicates its transcript or notes",
+     "day": "2026-12-22",
+     "refs": [
+      "o3485"
+     ]
+    },
+    {
+     "text": "Unchanged calendar events no longer appear as new",
+     "day": "2026-12-22",
+     "refs": [
+      "o3482"
+     ]
+    },
+    {
+     "text": "Teams, IMAP, and Intercom no longer skip older messages when catching up",
+     "day": "2026-12-22",
+     "refs": [
+      "o3481"
+     ]
+    },
+    {
+     "text": "Intercom replies promising follow-up no longer close the to-do",
+     "day": "2026-12-22",
+     "refs": [
+      "o3475"
+     ]
+    },
+    {
+     "text": "Slack forwards, app posts, and shared files now include their message content",
+     "day": "2026-12-22",
+     "refs": [
+      "o3474"
+     ]
+    },
+    {
+     "text": "Organizations with names in different writing systems are recognized separately",
+     "day": "2026-12-22",
+     "refs": [
+      "o3473"
+     ]
+    },
+    {
+     "text": "Text you typed in one chat no longer turns up in another one",
+     "day": "2026-12-22",
+     "refs": [
+      "o3472"
+     ]
+    },
+    {
+     "text": "A person's page no longer closes the field you're editing, and an update never cuts off Talk or a recording",
+     "day": "2026-12-22",
+     "refs": [
+      "o3467"
+     ]
+    },
+    {
+     "text": "Digests are retried after delivery fails, without being sent twice",
+     "day": "2026-12-22",
+     "refs": [
+      "o3465"
+     ]
+    },
+    {
+     "text": "Leaving a Work Fleet no longer removes another company's accounts or messages",
+     "day": "2026-12-22",
+     "refs": [
+      "o3460"
+     ]
+    },
+    {
+     "text": "Work Fleets only share their own company's connections and information",
+     "day": "2026-12-22",
+     "refs": [
+      "o3457"
+     ]
+    },
     {
      "text": "New event has its Notes box again, and Done on several Inbox conversations in a row all count",
      "day": "2026-12-21",
@@ -267,6 +464,7 @@
     }
    ],
    "releases": [
+    "release-20261222-2251",
     "release-20261222-0545"
    ]
   },

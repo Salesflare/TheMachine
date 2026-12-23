@@ -435,7 +435,7 @@ class Arriving(unittest.TestCase):
         event = a.signal_event(account(self.store), {'chat_id': PAT, 'author': PAT, 'sent_at': NOW_MS, 'from_me': 0, 'text': 'Hi',
                                                      'occurred_at': ss.now(), 'chat_name': 'Pat Example', 'sender_name': 'Pat Example'})
         self.assertEqual(event['kind'], 'signal.message')
-        import graph
+        from machine.graph import core as graph
         self.assertEqual(graph.touches('signal.message', event['metadata'], None, None)[0][0], 'sig:' + PAT)
         group = {**event['metadata'], 'chat_id': 'g:' + GROUP, 'chat_kind': 'group', 'sender_id': LEE}
         self.assertEqual(graph.touches('signal.message', group, None, None), [('sig:' + LEE, 'Pat Example', 0.1, 'seen')])

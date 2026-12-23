@@ -150,6 +150,24 @@ try{
   assert.equal(await p.locator('.family-invite').count(),0);
   release();hold=null;holdOnly=null;await p.locator('.family-invite [data-family-invite="later"]').waitFor();
   state.suggestions=was;await context.close()}
+ const fleetBefore=state.fleet;
+ // Support access comes with Settings and with Help, whichever of the two arrives first: neither opens without it, it is
+ // read as Settings opens, and it stands between Share and Activity in both orders
+ for(const late of ['lazy-support-','lazy-settings-']){let release;hold=new Promise(r=>release=r);holdOnly=late;asked.length=0;state.fleet={...fleetBefore,on:false};
+  const context=await browser.newContext({viewport:{width:390,height:900}});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const p=await context.newPage();p.on('pageerror',e=>errors.push('support: '+e.message+' '+e.stack));
+  await p.goto(base,{waitUntil:'load'});await wholeDrawn(p);
+  await p.evaluate(()=>{const other=request;request=(url,o)=>/"support_access"/.test(o?.body||'')?Promise.resolve({until:new Date(Date.now()+86400000).toISOString(),hours:24,accesses:[]}):other(url,o)});
+  await p.evaluate(()=>showSettings('security'));
+  await p.waitForFunction(first=>first==='support'?typeof supportAccessLoad==='function':typeof actLoad==='function',late==='lazy-support-'?'settings':'support');
+  assert.equal(await p.locator('#settings').isHidden(),true,late+' still on its way');
+  if(late==='lazy-support-')assert.equal(await p.evaluate(()=>lazyIn('help')),false,'Help waits for it too');
+  release();hold=null;holdOnly=null;await p.waitForFunction(()=>!document.querySelector('#settings').hidden&&settingsNow==='security');
+  await p.locator('#settings-support').waitFor();assert.equal(await p.locator('#sa-toggle').innerText(),'Turn off');
+  assert.deepEqual(await p.evaluate(()=>[...document.querySelector('#settings').children].map(x=>x.id).filter(id=>['settings-share','settings-support','settings-activity'].includes(id))),['settings-share','settings-support','settings-activity'],late);
+  await context.close()}
+ state.fleet=fleetBefore;
  // The coding tools in Settings, Apps, their part held back: the rest of the section draws, and the fold once the part is in
  {let release;hold=new Promise(r=>release=r);holdOnly='lazy-aitools-';asked.length=0;const context=await browser.newContext({viewport:{width:1440,height:900}});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());

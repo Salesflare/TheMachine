@@ -16,9 +16,9 @@ fits stays out. Each line is noted for the use log (memory_use.note, kind record
 import json
 import sqlite3
 
-import graph
+from machine.graph import core as graph
 import memory_use
-import person_summary
+from machine.people import person_summary
 
 SENDER_CHARS = 1600  # the whole block, its first line included: about 400 tokens a review
 GIST_CHARS = 160     # of a summary's first line

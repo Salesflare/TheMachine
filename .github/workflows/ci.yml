@@ -8,6 +8,8 @@ on:
   # opens an issue). The full matrix, Windows and macOS run weekly and on demand.
   # The merge queue tests the pull requests together, on top of main as it will be, before they land: the tests every
   # repository-wide check needs (ALWAYS in scripts/test_select.py) and the ones the group's changes need, one Linux run.
+  # When a pull request's own run passed the same tests on the very same content (one pull request, main unmoved since),
+  # the group doesn't repeat them (scripts/ci_runs.py reuse).
   # A pull request labeled `hold` waits for something else (a batch, the owner's word), so it runs nothing: its gate stays
   # red until the label goes, and that starts its run. Pick tests on the way there with the "Try tests on a branch" workflow.
   pull_request:
@@ -49,9 +51,13 @@ concurrency:
   group: ci-${{ github.event_name == 'merge_group' && 'merge-group-' || '' }}${{ github.event.pull_request.number || github.ref }}${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('-{0}', github.event.schedule || 'manual') || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Our own runner has one fresh runner per job (see themachine-cloud's CI runner docs). Pushes, merge groups and
-# manual runs with own_runner use CI_PRIORITY_RUNNER when set, otherwise CI_PR_RUNNER or the shared labels below.
-# Reserve slots by giving them the priority label instead of the shared label, so PR jobs cannot take them.
+# Our own runner has one fresh runner per job (see themachine-cloud's CI runner docs). Pushes, merge groups and a
+# release's own full run (scripts/release.py, a full-run/ branch) use CI_PRIORITY_RUNNER when set, otherwise CI_PR_RUNNER
+# or the shared labels below. Any other manual run with own_runner is a trial: the shared slots only, never a reserved one.
+# Reserve slots by giving them the priority label instead of the shared label, so PR jobs cannot take them. Two
+# exceptions take any free slot, by the label every slot has (x64): a round's pull request (a batch/ branch), whose passed
+# run the merge queue reuses, and the seconds the gate takes. Only from a branch of this repository: a fork can call its
+# branch batch/ too. A round can make a merge group or release wait for its shards (docs/development.md).
 # The weekly and ordinary manual runs stay on GitHub's runners. Set a runner variable to "ubuntu-24.04"
 # (with the quotes) to use GitHub's runners for that pool instead.
 # A contrib/ branch (a connector shared from a hosted Machine, opened by The Machine's cloud from its contributions fork)
@@ -67,15 +73,19 @@ jobs:
     # every test runs takes all of them there, where a pull request takes the quickest few. The nightly, weekly and manual runs
     # run every one. The files are split into shards of about equal time (scripts/test_shards.py, by each
     # file's time in main's last full run; about 900 seconds of files each, some 2.5 minutes with 6 side by side, at
-    # most CI_SHARDS, a repository variable, 4 when unset), side by side on our runner's slots. GitHub's runners get the
-    # same shards: as one job, the weekly run's pinned versions took 44 of the 45 minutes on a slow one of them.
+    # most CI_SHARDS, a repository variable, 12 when unset), side by side on our runner's slots. Twelve small ones, not
+    # four: with four, the ones that met on one server ended a median 8 minutes after the others (December 2026).
+    # GitHub's runners (the weekly and ordinary manual runs, macOS and Windows) get 4: each shard costs minutes to set up
+    # there. As one job, the weekly run's pinned versions took 44 of the 45 minutes on a slow one of them.
     # Each run on main's commits names what it tested in an artifact (tested-full, tested-since-<sha>): what
     # scripts/ci_runs.py and scripts/release.py read.
     if: github.event_name != 'pull_request' || !contains(github.event.pull_request.labels.*.name, 'hold')
     runs-on: &linux-runner >-
-      ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || inputs.own_runner)
+      ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || inputs.own_runner && startsWith(github.ref, 'refs/heads/full-run/'))
           && fromJSON(vars.CI_PRIORITY_RUNNER || vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]')
-          || (github.event_name == 'pull_request' && !startsWith(github.head_ref, 'contrib/') || github.event.schedule == '23 1 * * *')
+          || github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'Salesflare/TheMachine' && startsWith(github.head_ref, 'batch/')
+          && fromJSON(vars.CI_PR_RUNNER || '["self-hosted","linux","x64"]')
+          || (github.event_name == 'pull_request' && !startsWith(github.head_ref, 'contrib/') || inputs.own_runner || github.event.schedule == '23 1 * * *')
           && fromJSON(vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]')
           || 'ubuntu-24.04' }}
     timeout-minutes: 5
@@ -104,9 +114,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          SHARDS: ${{ vars.CI_SHARDS || '4' }}
+          SHARDS: ${{ (github.event.schedule == '17 5 * * 1' || github.event_name == 'workflow_dispatch' && (!inputs.own_runner || (inputs.portable_only || 'none') != 'none')) && '4' || vars.CI_SHARDS || '12' }}
           PORTABLE_ONLY: ${{ inputs.portable_only || 'none' }}
         run: |
+          full=false box=false
           changed="$RUNNER_TEMP/changed" picked="$RUNNER_TEMP/picked" map="$RUNNER_TEMP/test-impact.json.gz" split="$RUNNER_TEMP/shards.json"
           python3 scripts/test_impact.py fetch "$map" || true
           echo ALL > "$picked"
@@ -131,21 +142,33 @@ jobs:
           # the box goal experiments build code in: its own job, when it changed and in main's full runs
           if grep -qE '^(machine/experiments/(box|build|__init__)\.py|tests/test_experiments_(box|build)\.py|\.github/workflows/ci\.yml)$' "$changed" 2>/dev/null \
               || { [ "$(head -n1 "$picked")" = ALL ] && [ "$EVENT" != pull_request ] && [ "$EVENT" != merge_group ]; }; then
-            echo "box=true" >> "$GITHUB_OUTPUT"
+            box=true
           fi
           if [ "$(head -n1 "$picked")" = ALL ]; then
             echo "Every test file"
-            echo "full=true" >> "$GITHUB_OUTPUT"
+            full=true
             marker=tested-full
           else
             echo "$(wc -l < "$picked") test files for:" && { cat "$changed" 2>/dev/null || true; }
-            echo "full=false" >> "$GITHUB_OUTPUT"
           fi
           # a manual macOS or Windows run alone: every file, but no Linux tests, so it proves no commit of main
           [ "$PORTABLE_ONLY" = none ] || marker=tested-portable
           echo "$marker" > "$RUNNER_TEMP/tested"
           echo "marker=$marker" >> "$GITHUB_OUTPUT"
           python3 scripts/test_shards.py --shards "$SHARDS" --target 900 --impact "$map" "$picked" > "$split"
+          if [ "$EVENT" = pull_request ] && [ "$(cat "$split")" != '{}' ]; then
+            # the exact content and test files, for the merge group of this pull request
+            echo "content=$(python3 scripts/ci_runs.py content "$CHANGE_BASE" "$split" "$full")" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = merge_group ]; then
+            passed="$(timeout 60 python3 scripts/ci_runs.py reuse "$CHANGE_BASE" "$split" "$full" "$box" "$changed")" || passed=
+            if [ -n "$passed" ]; then
+              echo "::notice::The same tests passed on the very same content: $passed"
+              echo '{}' > "$split"
+              full=false box=false
+            fi
+          fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "box=$box" >> "$GITHUB_OUTPUT"
           echo "files=$(cat "$split")" >> "$GITHUB_OUTPUT"
           echo "shards=$(python3 -c 'import json, sys; print(json.dumps(list(json.load(open(sys.argv[1])))))' "$split")" >> "$GITHUB_OUTPUT"
           python3 -c 'import json, sys; [print(f"shard {k}: {len(v.split())} files") for k, v in json.load(open(sys.argv[1])).items()]' "$split"
@@ -163,6 +186,16 @@ jobs:
         # the individual PR author, which is not in a merge-group payload.
         if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'github-actions[bot]'
         run: python3 scripts/help_check.py --stamps HEAD^1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        # the content and tests of a pull request's run, in the artifact's name (scripts/ci_runs.py content). It counts
+        # only once the whole run passed
+        if: steps.split.outputs.content != ''
+        with:
+          name: ${{ steps.split.outputs.content }}
+          path: ${{ runner.temp }}/tested
+          retention-days: 2
+          overwrite: true  # a run started again
+          if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         # what this run tests, in the artifact's name (scripts/ci_runs.py); a pull request's or merge group's run proves
         # no commit of main
@@ -343,7 +376,8 @@ jobs:
           THE_MACHINE_TEST_MAX_FAILURES: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && '5' || '' }}
           # this shard's files, longest first (the plan job)
           FILES: ${{ fromJSON(needs.plan.outputs.files)[matrix.shard] }}
-        run: python3 scripts/test.py --in-order $FILES
+        # On our runners the tests' temporary files go in memory, with a limit (scripts/ci_memory_tmp.py): the disk was the slow part
+        run: ${{ runner.environment == 'self-hosted' && 'python3 scripts/ci_memory_tmp.py' || '' }} python3 scripts/test.py --in-order $FILES
       - name: Keep this shard's part of the test-impact map
         id: impact
         if: always() && env.THE_MACHINE_IMPACT_DIR != ''
@@ -421,7 +455,16 @@ jobs:
     needs: [plan, tests, box]
     if: always()
     name: ${{ (inputs.portable_only || 'none') == 'none' && 'tests (3.12, 24.22.1, 2026.11.2)' || 'portable only (no Linux tests)' }}
-    runs-on: *linux-runner
+    # as the shards, but every pull request from this repository takes any free slot: a finished run waited 8 minutes for
+    # a shared one, for 8 seconds of work
+    runs-on: >-
+      ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || inputs.own_runner && startsWith(github.ref, 'refs/heads/full-run/'))
+          && fromJSON(vars.CI_PRIORITY_RUNNER || vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]')
+          || github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'Salesflare/TheMachine' && !startsWith(github.head_ref, 'contrib/')
+          && fromJSON(vars.CI_PR_RUNNER || '["self-hosted","linux","x64"]')
+          || (github.event_name == 'pull_request' && !startsWith(github.head_ref, 'contrib/') || inputs.own_runner || github.event.schedule == '23 1 * * *')
+          && fromJSON(vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]')
+          || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
       contents: read

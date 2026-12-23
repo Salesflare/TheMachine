@@ -164,6 +164,45 @@ class ReadLess(unittest.TestCase):
         self.assertIn(prep_reads.READ_BUDGET, message)  # the run reads them itself, as before
         self.assertEqual([e['id'] for e in self.events(job, event_ids=[1])['events']], [1])
 
+    def thread(self, count, size):
+        """A to-do on a long thread: its last message, short, asks the question. Returns (to-do id, the messages' ids)."""
+        self.store.commit_page('work-mail', {}, [{**mail(f'log{n}', f'Re: Site log {n}', 'Ward Claes <ward@claes.example>', 'th-long', f'Day {n}. ' + 'Panels went up today. ' * size),
+                                                  'account_id': 'work-mail', 'occurred_at': f'2026-10-{n + 1:02}T09:00:00+00:00'} for n in range(count)]
+                               + [{**mail('ask', 'Before the invoice', 'Ward Claes <ward@claes.example>', 'th-long', 'How high is the handrail?'),
+                                   'account_id': 'work-mail', 'occurred_at': '2026-11-19T09:00:00+00:00'}])
+        with self.store.connect() as db:
+            ids = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id LIKE 'log%' OR source_id='ask' ORDER BY occurred_at")]
+        return self.store.suggest('work:handrail', 'Answer Ward', 'He asks about the handrail.', ids)['id'], ids
+
+    def test_a_long_threads_newest_message_is_always_in_the_start(self):
+        sid, ids = self.thread(24, 250)
+        message, job = self.started(sid)
+        self.assertIn('How high is the handrail?', message)
+        self.assertIn(f'- event {ids[0]} (', message)
+        self.assertIn(f'- event {ids[-1]} (', message)
+        self.assertIn('- and 13 more between the first and the newest ones', message)
+        self.assertIn(f'same thread and people as event {ids[0]}', message)
+        self.assertIn(prep_reads.INLINE_NEWEST.format(ids=f'[{ids[-1]}]'), message)
+        self.assertIn('so don\'t read them all', message)
+        self.assertNotIn(prep_reads.READ_BUDGET, message)
+        self.assertNotIn('its sources are events args', message)  # no call that reads them all
+        self.assertEqual(self.events(job, event_ids=[ids[-1]])['already_read'], [ids[-1]])
+
+    def test_a_few_long_messages_are_still_read(self):
+        sid, ids = self.thread(2, 450)
+        message, _ = self.started(sid)
+        self.assertIn('How high is the handrail?', message)
+        self.assertIn(prep_reads.INLINE_REST.format(ids=json.dumps(ids[:-1])), message)
+        self.assertIn(prep_reads.READ_BUDGET, message)
+
+    def test_a_search_goes_on_when_only_the_question_itself_has_every_word(self):
+        sid, ids = self.thread(3, 250)
+        self.store.commit_page('work-mail', {}, [{**mail('log9', 'Re: Site log 9', 'Ward Claes <ward@claes.example>', 'th-long', 'The handrail comes at 1.10 m. ' + 'Panels went up today. ' * 250),
+                                                  'account_id': 'work-mail', 'occurred_at': '2026-10-20T09:00:00+00:00'}])
+        _, job = self.started(sid)
+        found = self.events(job, query='how high is the handrail', semantic=True)
+        self.assertIn('1.10 m', json.dumps(found['events']))
+
     def test_no_accounts_configured_nothing_changes(self):
         sid = self.suggest()
         self.app.config['accounts'] = []
@@ -287,6 +326,28 @@ class ReadLess(unittest.TestCase):
         reads = prep_reads.RunReads()
         reads.mark('r', [{'id': 1}, {'id': 2, 'body_offset': 400}, {'id': 3, 'body_matched': True}, {'id': 4, 'body_offset': 0, 'body_clipped': True}])
         self.assertEqual(reads.split('r', [{'id': i} for i in (1, 2, 3, 4)]), ([{'id': 2}, {'id': 3}], [1, 4]))
+
+    def test_a_search_shows_what_was_clipped_off_a_message_read_before(self):
+        """Twenty long mails read in one call show the start of each. A search that finds the answer further on gave only
+        "already read above", for words the run never got; now it gives that passage, and once."""
+        fact = 'The odd window seat is 137 centimeters wide.'
+        long = [mail(f'log{n}', f'Site log {n}', 'Ward Claes <ward@claesbuild.example>', f'th-log{n}',
+                     ' '.join(f'On day {n} line {i} the crew went on with the storage room.' for i in range(60)) + (' ' + fact if n == 7 else '')
+                     + ' ' + ' '.join(f'Later on day {n} they cleaned up, part {i}.' for i in range(60))) for n in range(20)]
+        self.store.commit_page('work-mail', {}, long)
+        with self.store.connect() as db:
+            ids = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id LIKE '%log%' ORDER BY id")]
+        first = self.events('run-a', event_ids=ids)
+        self.assertEqual(len(first['events']), 20)
+        self.assertTrue(all(e['body_clipped'] for e in first['events']))
+        self.assertNotIn(fact, str(first))
+        self.assertEqual(len(self.events('run-a', event_ids=ids)['already_read']), 20)  # asked again as before: still only the ids
+        ask = {'query': 'how wide is the odd window seat in centimeters', 'semantic': True}
+        found = self.events('run-a', **ask)
+        self.assertIn(fact, str(found['events']))
+        whole = self.events('run-a', event_ids=[ids[7]], body_offset=first['events'][0]['body_next_offset'])
+        self.assertIsNone(whole['events'][0]['body_next_offset'])
+        self.assertIn(ids[7], self.events('run-a', **ask)['already_read'])  # read to its end now
 
     def test_a_message_edited_in_place_during_the_run_reads_whole_again(self):
         reads = prep_reads.RunReads()

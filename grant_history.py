@@ -547,11 +547,10 @@ def forget_work(db, fleets=None):
     ledger of what a removed company was allowed may stay is not decided, so it does not. Returns how many rows."""
     if not _has(db, 'grant_history'):
         return 0
-    which, args = '', []
-    if fleets is not None:
-        which, args = f" AND (target_id NOT GLOB 'fl_*' OR target_id IN ({','.join('?' * len(fleets)) or 'NULL'}))", list(fleets)
+    left = None if fleets is None else json.dumps(list(fleets))
     gone = db.execute("DELETE FROM grant_history WHERE target_kind='fleet' AND target_id IN "
-                      "(SELECT target_id FROM grant_history WHERE target_kind='fleet' AND scope='work'" + which + ')', args).rowcount
+                      "(SELECT target_id FROM grant_history WHERE target_kind='fleet' AND scope='work' "
+                      "AND (?1 IS NULL OR target_id NOT GLOB 'fl_*' OR target_id IN (SELECT value FROM json_each(?1))))", (left,)).rowcount
     return gone + db.execute('DELETE FROM action_grants WHERE grant_id NOT IN (SELECT id FROM grant_history)').rowcount
 
 

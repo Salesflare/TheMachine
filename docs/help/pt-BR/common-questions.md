@@ -13,7 +13,7 @@ Toque em **Enviar mais tarde**, ao lado de **Enviar agora**, e escolha um horár
 
 ## Desfazer o envio de um e-mail ou mensagem
 
-Não dá para fazer isso depois que a mensagem é enviada. Nada é enviado sem a sua aprovação, então leia antes em **Revisar e enviar**. Ainda dá para interromper algumas coisas: toque em **Cancelar** em uma mensagem que [será enviada mais tarde](send-later.md); em [Conversa ao vivo](talk-live.md), **Desfazer** aparece por alguns segundos depois que você aprova; e **Parar o envio** interrompe o restante de uma sequência de [follow-ups](follow-ups.md).
+Não dá para fazer isso depois que a mensagem é enviada. Nada é enviado sem a sua aprovação, então leia antes em **Revisar e enviar**. Ainda dá para interromper algumas coisas: toque em **Cancelar** em uma mensagem que [será enviada mais tarde](send-later.md); em [Converse ao vivo](talk-live.md), **Desfazer** aparece por alguns segundos depois que você aprova; e **Parar o envio** interrompe o restante de uma sequência de [follow-ups](follow-ups.md).
 
 ## Onde encontrar um rascunho
 

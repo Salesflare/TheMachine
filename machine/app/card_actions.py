@@ -16,14 +16,15 @@ import doc_writes
 from machine.sending import linear_writes
 from machine.fleet import core as fleet
 import follow_ups
-import graph
+from machine.graph import core as graph
 import i18n
-import lookalike
-import mail_senders
+from machine.people import lookalike
+from machine import mail_senders
 from machine.browser import FINAL_STEPS
 from machine.cards import asked_snooze_time, owner_snooze_until, undated_card
 from machine.chat import CHAT_FILES_ONLY, unseen_draft
-from machine.config import LOG
+from machine.config import LOG, WORKSPACE
+from machine.delivery.deliver import refuse_unseen
 from machine.delivery.push import (NOTICE_DECISION, notice_decision_refused, nudge_wait, reminder_channels,
                                    reminder_line, report_done)
 from machine.sources.calendar import calendar_write_events, calendar_write_ids
@@ -39,8 +40,9 @@ from models import model_ready
 import next_actions
 from machine.store import decision_rows, done_checks, message_view, outcomes, send_later
 from machine.store.core import checkpoint as core_checkpoint
-import own_addresses
+from machine import own_addresses
 import recurring
+import result_files
 import routine_changes
 from machine.skills import core as skills
 import task_invites
@@ -316,7 +318,7 @@ class CardActionsApp:
             if not evidence or any(e['kind']!='assistant.test' or json.loads(e['metadata']).get('test') is not True for e in evidence):
                 raise OwnerError('Demo previews are only available on explicitly labeled assistant test tasks')
         problems=next_actions.check(action,args['body'],[a.get('email','') for a in self.config['accounts']])
-        with self.store.connect() as db:  # a recipient at a lookalike domain (lookalike.py): the address on record instead
+        with self.store.connect() as db:  # a recipient at a lookalike domain (machine/people/lookalike.py): the address on record instead
             problems+=lookalike.problems(next_actions.actions(action),lookalike.for_addresses(db,lookalike.recipients(next_actions.actions(action))))
         problems+=next_actions.reply_context(next_actions.actions(action),spots)
         with self.store.connect() as db:  # a routine's draft, saved ready with nothing that posts or sends it
@@ -327,6 +329,8 @@ class CardActionsApp:
                                            json.loads(draft[0] or '{}').get('act'),next_actions.WAITING_KINDS)
         # The to-do names the place the doc goes, never the other one (Google Docs vs Word)
         problems+=doc_writes.wording(next_actions.actions(action),[args.get('body'),args.get('needs'),args.get('title')])
+        with self.store.connect() as db:  # a file it says it made, and didn't
+            problems+=result_files.unwritten(db,WORKSPACE,args['suggestion_id'],(args.get('body'),args.get('reply')))
         if problems and args.get('checked') is not True:
             # The run fixes these itself; checked:true saves anyway when one is deliberate.
             raise OwnerError('Check before saving: '+'; '.join(problems)+'. Fix and save again, or add checked:true if this is intended.')
@@ -640,14 +644,17 @@ class CardActionsApp:
         if later:
             if source!='dashboard':raise OwnerError('A message is scheduled in the dashboard')
             later=send_later.pick_time(later)
-        result=self.store.confirm_action(args['suggestion_id'],args['revision'],args['approval_id'],source,args.get('recipients'),args.get('sender'),later=later)
+        # Telegram: only the draft the tapped message shows. The review shows the very draft its Send is for. A plugin from before
+        # 2026-12-23 doesn't say which message was tapped; without card_send it puts no Send at once under a text of the app's
+        check=(lambda db:refuse_unseen(db,args['suggestion_id'],args['revision'],str(args['message_id']))) if source=='telegram' and args.get('message_id') and args.get('review') is not True else None
+        result=self.store.confirm_action(args['suggestion_id'],args['revision'],args['approval_id'],source,args.get('recipients'),args.get('sender'),later=later,check=check)
         if not later:
             self.wake_approved_reply(args['suggestion_id'],args['revision'],args['approval_id'])
         return result
 
     def refresh_card_action(self, name, args, owner_dashboard=False):
         with self.store.connect() as db:
-            db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(args['suggestion_id'],))
+            db.execute('UPDATE deliveries SET needs_edit=1,edit_retry_at=NULL WHERE suggestion_id=?',(args['suggestion_id'],))  # a tap: now, also after edits that failed
         return {'queued':True}
 
     def chat_upload_action(self, name, args, owner_dashboard=False):

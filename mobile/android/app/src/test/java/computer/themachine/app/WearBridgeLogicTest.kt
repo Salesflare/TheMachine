@@ -275,6 +275,18 @@ class WearBridgeLogicTest {
     }
 
     @Test
+    fun signingInWakesTheWatchAtOnceAlsoRightAfterItAskedWhileSignedOut() {
+        val (logic, machine, pair) = build()
+        machine.answers["wear_todos"] = WearBridgeLogic.Answer(200, mapOf("count" to 2, "todos" to emptyList<Any>(), "updated_at" to "t1"))
+        machine.isSignedIn = false
+        assertTrue(logic.refreshTodos(force = true)) // the watch asks
+        assertFalse(pair.second.snapshots.last().signedIn)
+        machine.isSignedIn = true
+        assertTrue(logic.refreshTodos(force = false)) // the dashboard opens
+        assertTrue(pair.second.snapshots.last().signedIn)
+    }
+
+    @Test
     fun howManyArePreparingReachesTheWatchsRobotWithinTheCount() {
         val (logic, machine, pair) = build()
         val watch = pair.second

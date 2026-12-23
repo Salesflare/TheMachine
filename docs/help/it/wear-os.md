@@ -1,132 +1,138 @@
 ---
-title: App per smartwatch Wear OS
+title: App per Wear OS
 area: getting-started
-summary: Aggiungi attività con la voce, ricevi risposte immediate, parla con The Machine, registra le note delle riunioni e ascolta tutto il giorno (in via sperimentale) dal tuo smartwatch Wear OS.
+summary: Aggiungi attività con la voce, ricevi risposte immediate, parla con The Machine, registra le note delle riunioni e ascolta tutto il giorno (una funzione sperimentale) dal tuo orologio Wear OS.
 covers: wear-os
 code: machine/app/wear.py, voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 56b8edaedfccd616
+translated: 8d6665e21140dd3c
 ---
-L’app complementare per Wear OS è inclusa in [The Machine per Android](mobile-app.md) su Google Play (Wear OS 4 e versioni successive). Usa l’accesso già attivo sul telefono Android associato, senza bisogno di associare o accedere separatamente dallo smartwatch.
+L’app complementare per Wear OS è inclusa in [The Machine per Android](mobile-app.md) su Google Play (Wear OS 4 e versioni successive). Usa l’accesso già configurato sul telefono Android associato, senza bisogno di associare l’orologio o accedere di nuovo.
 
-Lo smartwatch non conserva l’indirizzo della tua Machine, i cookie o le credenziali. Ogni richiesta passa dallo smartwatch all’app sul telefono tramite il livello dati indossabili di Google, poi il telefono comunica con la tua Machine.
+L’orologio non conserva mai l’indirizzo della tua Machine, i cookie o le credenziali. Ogni richiesta passa dall’orologio all’app sul telefono tramite Wearable Data Layer di Google, poi il telefono comunica con la tua Machine.
 
 ## Configurazione
 
 1. Installa The Machine sul tuo telefono Android da Google Play e accedi.
-2. Apri Google Play sullo smartwatch Wear OS e installa The Machine dalla sezione App sul telefono.
-3. Le tue attività arrivano automaticamente dal telefono, senza dover aprire l’app. Finché non arriva la prima attività, sullo smartwatch compare **Aggiornamento…**.
-4. Facoltativo: aggiungi il riquadro **Aggiungi un’attività**, il riquadro **Parla**, il riquadro **Attività**, la complicazione **Attività** per il quadrante e il riquadro **The Machine** (la piccola Machine, qui sotto).
+2. Apri Google Play sul tuo orologio Wear OS e installa The Machine dalla sezione App sul telefono.
+3. Le tue attività arrivano automaticamente dal telefono, senza bisogno di aprire l’app. Prima che ne arrivi una, sull’orologio compare **Aggiornamento…**.
+4. Facoltativo: aggiungi il riquadro **Aggiungi un’attività**, il riquadro **Parla**, il riquadro **Attività**, la complicazione **Attività** sul quadrante e il riquadro **The Machine** (la piccola Machine, più avanti).
 
 ## Aggiungere un’attività con la voce
 
-**Aggiungi un’attività** è il primo pulsante nella schermata principale dello smartwatch e ha un riquadro dedicato. Premilo e di’ cosa c’è da fare: lo smartwatch ascolta subito e, quando smetti di parlare, la tua Machine aggiunge l’attività, proprio come fa **Nuova attività** nell’app. **Aggiunta** mostra il titolo. Per qualche minuto, **Annulla** la rimuove come se non fosse mai stata aggiunta. Per digitare, premi **Tastiera**. La prima volta, lo smartwatch chiede il permesso di usare il microfono.
+**Aggiungi un’attività** è il primo pulsante nella schermata principale dell’orologio e ha un riquadro dedicato. Premilo e di’ cosa c’è da fare: l’orologio inizia subito ad ascoltare e, quando smetti di parlare, la tua Machine aggiunge un’attività, come fa **Nuova attività** nell’app. **Aggiunta** mostra il titolo. Per alcuni minuti, **Annulla** la rimuove come se non fosse mai stata aggiunta. Per scrivere, premi **Tastiera**. Al primo utilizzo, l’orologio chiede l’autorizzazione per il microfono.
 
-Se il telefono non è nelle vicinanze, l’attività resta sullo smartwatch e viene inviata alla tua Machine quando il telefono torna vicino.
+Se il telefono non è nelle vicinanze, l’attività resta sull’orologio e viene inviata alla tua Machine quando il telefono torna disponibile.
 
 ## Risposte immediate
 
-Imposta The Machine come app di assistenza digitale dello smartwatch da avviare con una pressione prolungata, poi tieni premuto e fai una domanda. Alcune domande frequenti ricevono una risposta in circa un secondo, usando le attività e le riunioni già presenti sullo smartwatch, senza chiamare l’IA:
+Imposta The Machine come app di assistenza digitale da attivare con una pressione prolungata sull’orologio, poi tieni premuto e fai una domanda. Alcune domande comuni ricevono risposta in circa un secondo, usando le attività e le riunioni già presenti sull’orologio, senza una chiamata all’IA:
 
 - «Cosa c’è nella mia lista?»: quante attività ci sono in **Per te** e le prime tre.
 - «Qual è la prossima?»: la prima attività in **Per te**.
-- «C’è qualcosa di urgente?»: le attività in scadenza oggi o già scadute.
+- «C’è qualcosa di urgente?»: le attività in scadenza oggi o scadute.
 - «Qual è la mia prossima riunione?»: la prossima riunione nelle 24 ore successive e a che ora.
-- «Aggiungi … alla mia lista» o «Ricordami di …»: aggiunge un’attività, proprio come fa **Aggiungi un’attività**.
+- «Aggiungi … alla mia lista» o «Ricordami di …»: aggiunge un’attività, come fa **Aggiungi un’attività**.
 
-Lo smartwatch riconosce queste domande nella sua lingua. Tocca un’attività nella risposta per aprirla oppure **Parla** per continuare. Qualsiasi altra domanda avvia subito **Parla**, quindi ripetila lì. Se fai le stesse domande con **Aggiungi un’attività**, ricevi una risposta invece di aggiungere un’attività.
+L’orologio riconosce queste domande nella propria lingua. Tocca un’attività nella risposta per aprirla, oppure tocca **Parla** per continuare. Qualsiasi altra domanda avvia subito **Parla**: ripetila lì. Se fai le stesse domande con **Aggiungi un’attività**, ricevi una risposta invece di creare un’attività.
 
-## Parla in tempo reale dal polso
+## Parla dal vivo dal polso
 
-Tocca **Parla** nella schermata principale o nel riquadro **Parla**, oppure fai un’altra domanda all’assistente con una pressione prolungata, per avviare la modalità Parla completa dalla barra laterale. Esamina **Per te** una voce alla volta, legge e modifica le bozze, posticipa le attività, le segna come completate, aggiunge attività, cerca persone, progetti, riunioni e promesse, ricorda le conversazioni precedenti e supporta «fallo» e «segnala un bug». Scopri di più in [Parla dal vivo](talk-live.md#on-your-watch).
+Tocca **Parla** nella schermata principale o nel riquadro **Parla**, oppure fai un’altra domanda all’assistente con una pressione prolungata, per avviare la conversazione completa nella barra laterale. Scorre le attività in **Per te** una per una, legge e modifica le bozze, le posticipa, le segna come fatte, aggiunge attività, cerca persone, progetti, riunioni e promesse, ricorda le conversazioni precedenti e supporta «fallo» e «segnala un bug». Scopri di più in [Conversazione dal vivo](talk-live.md#on-your-watch).
 
-Se un’altra app apre The Machine, Parla resta in attesa finché non tocchi **Parla**.
+Quando un’altra app apre The Machine, la conversazione aspetta che tocchi **Parla**.
 
-Apri un’attività sullo smartwatch e tocca **Parla** per parlarne soltanto (fino a 10 minuti; Parla dalla barra laterale dura fino a 30 minuti e mostra un conto alla rovescia nell’ultimo minuto).
+Apri un’attività sull’orologio e tocca **Parla** per parlarne soltanto (fino a 10 minuti; la conversazione nella barra laterale dura fino a 30 minuti, con un conto alla rovescia nell’ultimo minuto).
 
-L’audio usa il microfono e l’altoparlante dello smartwatch oppure, se sono collegati, gli auricolari Bluetooth. Viene trasmesso tramite il telefono Android associato. Puoi interrompere l’assistente parlando. Il microfono dello smartwatch è attivo solo mentre **Dal vivo** è attivo e l’audio non è disattivato. L’audio non viene mai conservato. Un’attività in corso mantiene attivo Parla anche a schermo spento. Per terminare, saluta.
+L’audio usa il microfono e l’altoparlante dell’orologio oppure, se presenti, gli auricolari Bluetooth collegati; viene trasmesso tramite il telefono Android associato. Puoi interrompere la conversazione parlando. Il microfono dell’orologio è attivo solo quando **Dal vivo** è attivo e l’audio non è disattivato. L’audio non viene mai salvato. Un’attività in corso mantiene la conversazione attiva anche a schermo spento. Per terminarla, saluta.
 
-Se il collegamento al telefono si interrompe per un momento, sullo smartwatch compare **Riconnessione…** e la stessa conversazione riprende. Se Parla è già aperto sul computer, lo smartwatch propone **Termina e inizia qui**.
+Se il collegamento al telefono si interrompe per un momento, sull’orologio compare **Riconnessione…** e la stessa conversazione riprende. Se hai già aperto Parla sul computer, l’orologio propone **Chiudilo e inizia qui**.
 
-L’invio tramite voce segue le stesse regole della tua Machine: la bozza completa viene letta ad alta voce (destinatari, Cc, Ccn, oggetto, file e testo), viene inviata solo dopo un sì chiaro, **Annulla** mostra un conto alla rovescia sullo schermo dello smartwatch e tramite voce, e le bozze troppo lunghe restano in attesa finché non usi il telefono o il computer.
+L’invio vocale segue le stesse regole della tua Machine: la bozza completa viene letta ad alta voce (destinatari, Cc, Ccn, oggetto, file e testo), per inviarla serve un sì chiaro, **Annulla** mostra il conto alla rovescia sullo schermo dell’orologio e a voce, mentre le bozze troppo lunghe aspettano che tu usi il telefono o il computer.
 
-Lo smartwatch non mostra le bozze e non le segna come lette. Puoi leggerle dal telefono o dal computer.
+L’orologio non mostra le bozze né le segna come lette. Puoi leggerle dal telefono o dal computer.
 
 ## Attività al polso
 
-Aggiungi la complicazione **Attività** al quadrante per vedere quante attività ci sono in **Per te**: è lo stesso numero mostrato in **Per te** nell’app. Toccala per aprire l’app sullo smartwatch. Il riquadro **Attività** mostra i titoli delle prime 3 attività, mentre nell’app per smartwatch trovi tutte le attività di **Per te**, nell’ordine dell’app. Le richieste dalla tua Fleet e le attività oltre le prime 100 restano sul telefono; alla fine dell’elenco compare il numero di attività rimaste.
+Aggiungi la complicazione **Attività** al quadrante per vedere quante attività ci sono in **Per te**: il numero è lo stesso che appare in **Per te** nell’app. Tocca la complicazione per aprire l’app sull’orologio. Il riquadro **Attività** mostra i primi 3 titoli e l’app sull’orologio elenca tutte le attività in **Per te**, nell’ordine dell’app. Le richieste della tua Fleet e le attività oltre le prime 100 restano sul telefono; alla fine della lista trovi il numero totale.
 
-Tocca un’attività per leggerne il titolo, il riepilogo in una riga e la scadenza («Scade domani», «Scade gio»), poi tocca **Parla**, **Segna come completata** o **Posticipa**. Sullo smartwatch non c’è un pulsante per inviare direttamente: puoi farlo solo tramite la lettura e la conferma di Parla, oppure dal telefono o dal computer.
+Tocca un’attività per leggerne il titolo, il riepilogo di una riga e la scadenza («Scade domani», «Scade giovedì»), poi tocca **Parla**, **Segna come fatto** o **Posticipa**. Sull’orologio non c’è un pulsante per inviare direttamente: puoi inviare solo tramite la lettura e la conferma in Parla, oppure dal telefono o dal computer.
 
-Per risparmiare batteria, lo smartwatch non controlla gli aggiornamenti a intervalli regolari. Il telefono invia le nuove attività quando la tua Machine manda un aggiornamento, dopo un’azione e ogni 15 minuti se è associato uno smartwatch, anche quando l’app sul telefono è chiusa. Se apri l’app, il riquadro o la complicazione quando le attività risalgono a più di 15 minuti prima, viene chiesto al telefono di aggiornarle.
+Per risparmiare batteria, l’orologio non cerca mai aggiornamenti a intervalli regolari. Il telefono invia le attività aggiornate quando la tua Machine manda un aggiornamento, dopo un’azione e ogni 15 minuti se c’è un orologio associato, anche quando l’app sul telefono è chiusa. Se apri l’app, il riquadro o la complicazione quando le attività hanno più di 15 minuti, l’orologio chiede al telefono di aggiornarle.
 
 ## La piccola Machine
 
-Aggiungi il riquadro **The Machine** per vedere il robot della tua Machine al polso. Il volto a LED mostra la situazione: è tranquillo e indica quante attività richiedono la tua attenzione, è indaffarato mentre prepara le attività su cui hai premuto **Fallo**, è felice quando è tutto fatto e dorme finché non accedi dal telefono. Toccalo per aprire l’app sullo smartwatch.
+Aggiungi il riquadro **The Machine** per vedere il robot della tua Machine al polso. Il suo viso a LED mostra come va: tranquillo con il conteggio di ciò che richiede la tua attenzione, ogni tanto intento a ragionare mentre lavora a un **Fallo**, felice quando è tutto fatto e addormentato se hai effettuato la disconnessione sul telefono o se non ha ancora ricevuto risposta. Toccalo per aprire l’app sull’orologio.
 
-Sugli altri quadranti, la nostra complicazione si chiama **Attività**: mostra quante attività richiedono la tua attenzione e funziona su qualsiasi quadrante.
+Se si addormenta perché il telefono non ha risposto, riprova da solo e si risveglia quando il telefono risponde. Non serve aprire l’app.
 
-### Quadrante The Machine
+Sugli altri quadranti, la nostra complicazione si chiama **Attività**: mostra il conteggio di ciò che richiede la tua attenzione e funziona con qualsiasi quadrante.
 
-Su Wear OS 6, l’app per smartwatch include un quadrante. Compare nell’elenco dei quadranti quando installi l’app, ma il quadrante attuale non cambia finché non lo scegli. Per usarlo, premi **Usa il quadrante di The Machine** in fondo all’app per smartwatch oppure tieni premuto il quadrante e seleziona **The Machine**. Wear OS chiede una volta se l’app può cambiare il quadrante; se hai risposto di no, selezionalo dall’elenco.
+### Il quadrante The Machine
 
-Il pulsante compare solo se non stai già usando questo quadrante.
+Su Wear OS 6, l’app per l’orologio include il proprio quadrante. Compare nell’elenco dei quadranti quando installi l’app, ma il quadrante attuale non cambia finché non lo scegli. Per usarlo, premi **Usa il quadrante The Machine** in fondo all’app per l’orologio, oppure tocca e tieni premuto il quadrante e scegli **The Machine**. Wear OS chiede una volta se l’app può cambiare il quadrante. Se hai risposto di no, scegli il quadrante dall’elenco.
 
-Il quadrante mostra l’ora e la data, la piccola Machine al centro con un indicatore delle attività che richiedono la tua attenzione e il livello della batteria in basso. The Machine fa parte del quadrante, non è una complicazione sostituibile. Toccalo per aprire l’app sullo smartwatch. The Machine saluta quando alzi il polso, si dà da fare mentre prepara le attività e festeggia quando è tutto fatto, poi dopo circa 15 secondi si riposa per risparmiare batteria.
+Il pulsante compare solo se non hai ancora scelto il quadrante.
 
-Puoi scegliere cosa mostrare nei due anelli laterali: all’inizio mostrano il meteo (o i passi quando non è disponibile) e la frequenza cardiaca. Tieni premuto il quadrante e premi **Personalizza** per modificarli. Tocca un anello per aprire la relativa app; quello della frequenza cardiaca apre l’app della frequenza cardiaca dello smartwatch.
+Il quadrante mostra l’ora e la data, la piccola Machine al centro con un badge per ciò che richiede la tua attenzione e il livello della batteria in basso. La Machine fa parte del quadrante e non è una complicazione sostituibile. Toccalo per aprire l’app sull’orologio. Quando è tutto fatto, festeggia, poi si riposa per risparmiare batteria.
 
-In modalità sempre attiva, il quadrante diventa grigio e si attenua: niente luce, colori o animazioni. L’ora, la batteria, gli anelli e il numero delle tue attività continuano ad aggiornarsi.
+Quando qualcosa richiede la tua attenzione, la Machine si muove quando guardi l’orologio: saluta, legge, si stiracchia o fa giochi di prestigio. Quando torni a guardare, riprende da dove si era fermata. Al mattino prende un caffè, a tarda sera sbadiglia e nel fine settimana ascolta musica o annaffia una pianta.
+
+Quando la tua Machine lavora a un **Fallo**, ogni tanto la vedrai al lavoro: digita, ragiona o legge il giornale. Il conteggio resta visibile. Smette quando ha finito oppure dopo 10 minuti, se ci mette più tempo.
+
+Puoi scegliere cosa mostrare nei due anelli ai lati: all’inizio mostrano il meteo (o i passi se non è disponibile) e la frequenza cardiaca. Tocca e tieni premuto il quadrante, poi premi **Personalizza** per cambiarli. Tocca un anello per aprire la relativa app; l’anello della frequenza cardiaca apre l’app dedicata dell’orologio.
+
+Quando lo schermo sempre attivo è in uso, il quadrante diventa grigio e scuro: niente luce, colori o movimento. La piccola Machine mantiene il suo stato: tranquilla con il conteggio, festante o addormentata. L’ora, la batteria, gli anelli e il conteggio delle attività continuano ad aggiornarsi.
 
 ## Registrare le note di una riunione
 
-Tocca **Registra riunione** sullo smartwatch (o nel riquadro **Parla**). Sullo schermo compare un promemoria per avvisare le persone presenti che la registrazione è attiva. La registrazione inizia solo quando premi **Avvia registrazione**.
+Tocca **Registra riunione** sull’orologio o nel riquadro **Parla**. Sullo schermo compare un promemoria per avvisare le persone presenti che la registrazione è attiva. La registrazione inizia solo quando premi **Avvia registrazione**.
 
-Durante la registrazione, lo smartwatch mostra un timer in tempo reale, i pulsanti **Metti in pausa** e **Ferma** e un indicatore di attività sul quadrante. Puoi registrare fino a 2 ore. **Metti in pausa** spegne il microfono e ferma il timer. **Riprendi** continua la stessa registrazione.
+Durante la registrazione, l’orologio mostra un timer in tempo reale, i pulsanti **Metti in pausa** e **Ferma** e un indicatore di attività sul quadrante. Puoi registrare fino a 2 ore. **Metti in pausa** disattiva il microfono e ferma il timer. **Riprendi** continua la stessa registrazione.
 
-La batteria dello smartwatch si è scaricata, si è riavviato o si è aggiornato durante la registrazione? Le note si basano su ciò che è stato registrato fino a quel momento (fino agli ultimi 30 secondi), non appena lo smartwatch si riaccende e si trova vicino al telefono. Apri The Machine sullo smartwatch per inviarle subito.
+La batteria dell’orologio si è esaurita, si è riavviato o aggiornato durante la registrazione? Le note includono ciò che è stato registrato fino a quel momento, fino agli ultimi 30 secondi, non appena l’orologio si riaccende ed è vicino al telefono. Apri The Machine sull’orologio per inviarle subito.
 
-L’audio viene trasmesso al telefono in clip di 30 secondi. La tua Machine lo trascrive come descritto in [Inserimento vocale](voice-input.md), lo abbina alla riunione in calendario che si sovrappone e scrive le note e le attività da svolgere. Se si sovrappongono più riunioni, viene data la precedenza a quelle con altre persone rispetto a quelle a cui partecipi da solo, e a quelle con un link Zoom, Meet o Teams rispetto a quelle senza. Se non c’è una riunione chiaramente corrispondente, le note vengono salvate come personali.
+L’audio viene trasmesso al telefono in clip di 30 secondi. La tua Machine lo trascrive come descritto in [Input vocale](voice-input.md), lo associa alla riunione di calendario che si sovrappone alla registrazione e crea le note della riunione e le attività successive. Se più riunioni si sovrappongono, viene data precedenza a una riunione con altre persone rispetto a una da solo, e a una con un link Zoom, Meet o Teams rispetto a una senza link. Se non c’è una riunione chiaramente identificabile, le note vengono salvate come personali.
 
-Quando le note sono pronte, il telefono e lo smartwatch mostrano **Note pronte**. Un’attività chiamata **Note dalla registrazione delle 14:02** (o **Note da** seguito dal nome della riunione) contiene il riepilogo completo. Tocca **Leggere le note** per aprirle. Un’attività successiva di cui nessun altro si è occupato viene assegnata a te.
+Quando le note sono pronte, il telefono e l’orologio mostrano **Note pronte**. Un’attività chiamata **Note dalla registrazione delle 14:02** (oppure **Note da** seguito dal nome della riunione) contiene il riepilogo completo. Tocca **Leggere le note** per aprirle. Un’attività successiva di cui nessun altro si è occupato viene assegnata a te.
 
-L’audio viene eliminato dallo smartwatch e dal telefono non appena la tua Machine conferma di aver ricevuto ogni clip. Non viene inviato a terzi al di fuori del provider IA configurato per la tua Machine.
+L’audio viene eliminato dall’orologio e dal telefono non appena la tua Machine conferma di aver ricevuto ogni clip. Non viene inviato a terzi, ad eccezione del provider IA configurato per la tua Machine.
 
 ## Ascoltare tutto il giorno
 
-È una funzione sperimentale, disattivata finché non la attivi tu con `"wear_listen_all_day": true` nelle `config.json` della tua Machine. Non è disponibile altrove. Quando è attiva, nella schermata principale dello smartwatch compare **Ascolta tutto il giorno**.
+È una funzione sperimentale, disattivata a meno che non la attivi tu con `"wear_listen_all_day": true` nelle `config.json` della tua Machine. Non è disponibile altrove. Quando la attivi, nella schermata principale dell’orologio compare **Ascolta tutto il giorno**.
 
-Durante l’ascolto, **In ascolto tutto il giorno** è la prima voce nella schermata principale, con un punto rosso, e sul quadrante compare l’icona di attività. Tocca una volta per mettere in pausa e spegnere il microfono. **Interrompi ascolto** termina la funzione.
+Mentre ascolta, **In ascolto tutto il giorno** è la prima voce nella schermata principale, con un punto rosso, e sul quadrante compare l’icona di attività. Un tocco mette in pausa e disattiva il microfono. **Interrompi l’ascolto** termina l’ascolto.
 
-Lo smartwatch conserva solo le voci: suoni con il tono di una persona che parla, un tono che cambia come quello di una voce. Ogni segmento di parlato, che termina dopo un minuto di silenzio o comunque dopo 10 minuti, viene inviato alla tua Machine. Se si verifica durante una riunione in calendario, viene aggiunto alle note della riunione.
+L’orologio conserva solo la voce: suoni con il tono di una persona che parla, un tono che varia come quello di una voce. Ogni conversazione, che termina dopo un minuto di silenzio o dopo 10 minuti, viene inviata alla tua Machine. Se avviene durante una riunione di calendario, viene aggiunta alle note della riunione.
 
-Gli altri segmenti vengono conservati in silenzio come conversazioni: i segmenti separati da pochi minuti o meno vengono uniti in una conversazione, con un’unica trascrizione e un unico insieme di note. Alimentano la ricerca, il tuo Graph e la memoria come le altre fonti, ma non creano un’attività «Note dalla registrazione». Solo un vero impegno successivo diventa un’attività, per esempio una promessa fatta da te o una richiesta rivolta a te, con la conversazione come fonte.
+Il resto viene conservato in modo discreto come conversazioni: le parti separate da pochi minuti o meno vengono raggruppate in un’unica conversazione, con una trascrizione e un insieme di note. Vengono incluse nella ricerca, nel tuo Graph e nella memoria, come le altre fonti, ma non creano un’attività «Note dalla tua registrazione». Solo un vero promemoria successivo diventa un’attività, per esempio qualcosa che hai promesso o che ti è stato chiesto, con la conversazione come fonte.
 
-Il silenzio, i rumori come fruscii, passi o traffico, un ronzio costante come quello di un ventilatore o di un frigorifero e i suoni brevi non lasciano mai lo smartwatch. Lo stesso vale per un segmento con pochissima voce e per la musica con poche pause, come molta musica pop. Le conversazioni con la TV o con musica di sottofondo a basso volume vengono conservate; quelle con musica quasi altrettanto alta potrebbero non esserlo. L’audio di ogni segmento viene eliminato dallo smartwatch e dal telefono non appena la tua Machine lo riceve.
+Il silenzio, i rumori come fruscii, passi o traffico, un ronzio costante come quello di un ventilatore o di un frigorifero e i suoni brevi non lasciano mai l’orologio. Lo stesso vale per le parti con poca voce e per la musica con poche pause, come molta musica pop. Le conversazioni in TV o con musica di sottofondo a basso volume vengono conservate; quelle con musica quasi altrettanto forte potrebbero non esserlo. L’audio di ogni parte viene eliminato dall’orologio e dal telefono non appena la tua Machine lo riceve.
 
-Dopo un aggiornamento dell’app, il riavvio dello smartwatch o un’interruzione per liberare memoria, Android non permette a un’app di riattivare il microfono da sola. In questi casi, sul quadrante e nelle notifiche compare **Ascolto interrotto dopo un aggiornamento** (o dopo un riavvio). Tocca una volta per riavviare l’ascolto. Se lo hai messo in pausa o interrotto, resta così e non viene mostrato alcun avviso.
+Dopo un aggiornamento dell’app, il riavvio dell’orologio o un’interruzione per liberare memoria, Android non consente a un’app di riattivare il microfono da sola. In questi casi, sul quadrante e nelle notifiche compare **Ascolto interrotto dopo un aggiornamento** (oppure dopo un riavvio). Basta un tocco per riprendere l’ascolto. Se l’hai messo in pausa o interrotto, resta così e non compare alcun avviso.
 
-Tenere il microfono aperto consuma batteria. Perciò, quando c’è silenzio, lo smartwatch registra solo campioni: mezzo secondo di ascolto ogni 5 secondi, con il microfono spento e lo smartwatch in sospensione nel frattempo. Non appena rileva qualcosa che potrebbe essere una voce, il microfono resta acceso finché il segmento di parlato non termina. Di solito, quindi, i primi 2 o 3 secondi di una conversazione non vengono registrati, a volte fino a circa 5 secondi. I commenti brevi non venivano comunque conservati.
+Tenere il microfono aperto consuma batteria. Per questo, quando è silenzioso, l’orologio campiona l’audio: ascolta per mezzo secondo ogni 5 secondi, con il microfono spento e l’orologio in sospensione nel frattempo. Non appena sente qualcosa che potrebbe essere una voce, il microfono resta acceso fino alla fine della conversazione. Di solito i primi 2 o 3 secondi di una conversazione non vengono quindi registrati, a volte fino a circa 5 secondi. In ogni caso, le osservazioni brevi non vengono mai conservate.
 
-Il microfono si spegne anche automaticamente quando lo smartwatch non è al polso, è in modalità sonno o in modalità teatro. La schermata principale mostra allora **Fuori dal polso: microfono spento** o **Modalità sonno: microfono spento**. L’ascolto riprende automaticamente quando rimetti lo smartwatch al polso. Non tutti gli smartwatch avvisano le app quando vengono tolti.
+Il microfono si spegne anche automaticamente quando l’orologio non è al polso, è in modalità riposo o in modalità teatro. La schermata principale mostra **Fuori dal polso: microfono spento** oppure **Modalità riposo: microfono spento**. L’ascolto riprende automaticamente quando rimetti l’orologio al polso. Non tutti gli orologi comunicano alle app quando vengono tolti.
 
-Per ridurre il consumo durante l’invio, con l’app del telefono aggiornata lo smartwatch comprime l’audio fino a circa un decimo delle dimensioni originali e lo invia in blocchi ogni pochi minuti, invece che ogni 30 secondi. Quando lo smartwatch è in carica, lo invia subito. Le note arrivano quindi con qualche minuto di ritardo.
+Per ridurre il consumo di dati, l’orologio comprime l’audio a circa un decimo della dimensione originale (con l’app del telefono aggiornata) e lo invia a intervalli di qualche minuto, anziché ogni 30 secondi, oppure subito quando è in carica. Le note possono quindi arrivare con qualche minuto di ritardo.
 
-Un secondo esperimento, `"listen_richer_notes": true`, rende le note più complete. Un segmento viene associato solo a una riunione a cui parteciperai, mai a una riunione rifiutata, a quella di un collega su un calendario condiviso a cui non partecipi o a un blocco di concentrazione. Se la riunione ha una sua trascrizione, da Google Meet, Zoom o un’altra app per riunioni, le note vengono ricavate da quella trascrizione al termine della riunione.
+Una seconda funzione sperimentale, `"listen_richer_notes": true`, rende le note più dettagliate. Una parte viene associata solo a una riunione a cui parteciperai, mai a una riunione rifiutata, a quella di un collega su un calendario condiviso a cui non partecipi o a un blocco di concentrazione. Se la riunione ha una propria trascrizione, da Google Meet, Zoom o un’altra app per riunioni, le note vengono create a partire da quella trascrizione una volta terminata la riunione.
 
-Quando è attivo, una conversazione che avviene fuori da una riunione riceve un titolo breve che ne descrive l’argomento, invece di «Conversazione».
+Se la attivi, una conversazione avvenuta fuori da una riunione riceve un breve titolo che ne descrive l’argomento, al posto di «Conversazione».
 
-Un terzo esperimento, `"listen_voice_labels": true`, indica chi ha detto cosa. La tua Machine distingue autonomamente le persone che parlano: i tuoi interventi sono indicati come «Tu», gli altri come «Voce 2», «Voce 3» e così via. Nelle note, ogni promessa viene attribuita alla persona che l’ha fatta. Se gli invitati alla riunione o un nome pronunciato a voce permettono di identificarla, nelle note viene usato quel nome.
+Una terza funzione sperimentale, `"listen_voice_labels": true`, indica chi ha detto cosa. La tua Machine distingue autonomamente le voci: i tuoi interventi sono indicati come «Tu», gli altri come «Speaker 2», «Speaker 3» e così via. Nelle note, ogni promessa viene attribuita alla persona che l’ha fatta. Se gli invitati alla riunione o un nome pronunciato chiariscono di chi si tratta, nelle note viene usato quel nome.
 
-La tua Machine impara a riconoscere la tua voce solo dagli input vocali che fai tu: usala prima per circa un minuto in totale. Ciò che impara resta sulla tua Machine; da **Impostazioni**, **Generale**, **La tua voce**, **Elimina** puoi farle dimenticare ciò che ha imparato. Le altre voci vengono conservate solo durante l’elaborazione di un segmento, mai salvate, e per questa funzione nessun audio lascia la tua Machine. Le etichette possono essere ogni tanto sbagliate, soprattutto per i commenti brevi.
+La tua Machine impara a riconoscere la tua voce solo dai tuoi input vocali: usali per circa un minuto in totale. Ciò che impara resta sulla tua Machine. Per cancellarlo, vai in **Impostazioni**, **Generale**, **La tua voce** e tocca **Elimina**. Le altre voci vengono conservate solo durante l’elaborazione di una parte e non vengono mai salvate. Per questa funzione, nessun audio lascia la tua Machine. Ogni tanto le etichette possono essere sbagliate, soprattutto per gli interventi brevi.
 
-Sotto **Interrompi ascolto**, dopo 15 minuti lo smartwatch mostra il consumo per ora, poi il livello della batteria all’inizio dell’ascolto e quello attuale. Il tempo sul caricabatterie non viene conteggiato: il calcolo riparte quando togli lo smartwatch dal caricabatterie. Dopo aver interrotto l’ascolto, il valore finale resta visibile. Avvisa le persone intorno a te quando l’ascolto è attivo.
+Sotto **Interrompi l’ascolto**, trascorsi 15 minuti, l’orologio mostra il consumo orario, poi il livello della batteria all’inizio dell’ascolto e quello attuale. Il tempo trascorso in carica non viene conteggiato: il rilevamento ricomincia quando togli l’orologio dal caricabatterie. Dopo aver interrotto l’ascolto, resta visibile l’ultima lettura. Avvisa le persone presenti quando la funzione è attiva.
 
-## Quando il telefono non è vicino
+## Quando il telefono non è disponibile
 
-Se il telefono non è nelle vicinanze, sullo smartwatch compare **Telefono non connesso**. Per usare **Parla** in tempo reale serve il telefono: la funzione non si avvia finché non si riconnette. Le azioni come **Aggiungi un’attività**, **Segna come completata**, **Posticipa** e le clip registrate delle riunioni restano in coda sullo smartwatch e vengono inviate automaticamente quando il telefono si riconnette. Se la tua Machine non è raggiungibile, restano in coda e l’invio viene ritentato.
+Se il telefono non è nelle vicinanze, l’orologio mostra **Telefono non connesso**. **Parla** dal vivo richiede il telefono e non si avvia finché la connessione non viene ripristinata. Le azioni come **Aggiungi un’attività**, **Segna come fatto**, **Posticipa** e le clip registrate delle riunioni restano in coda in modo privato sull’orologio e vengono inviate automaticamente quando il telefono si riconnette. Se la tua Machine non è raggiungibile, restano in coda e l’invio viene ritentato.
 
-Una registrazione in attesa di invio non viene mai eliminata automaticamente. In **Registra riunione** la trovi con le opzioni **Invia ora** e **Scarta**.
+Una registrazione in attesa di essere inviata non viene mai eliminata automaticamente. In **Registra riunione** viene mostrata con le opzioni **Invia ora** e **Scarta**.
 
-Tutto ciò che è in attesa appartiene alla Machine a cui era collegato il telefono quando l’hai creato. Se ora il telefono è collegato a un’altra Machine, lo smartwatch elimina l’elemento e ti avvisa, invece di inviarlo a quella Machine.
+Tutto ciò che è in attesa appartiene alla Machine a cui eri collegato sul telefono quando l’hai creato. Se ora sul telefono hai effettuato l’accesso a un’altra Machine, l’orologio lo elimina dalla coda e te lo segnala, invece di inviarlo a quella Machine.

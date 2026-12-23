@@ -70,8 +70,10 @@ class NotesApp:
             accounts, clock = self.config.get('accounts') or [], monotonic()
             added = self.__dict__.pop('trip_bookings_added', False) or not getattr(self, 'trip_notes_built', False)
             with self.store.connect() as db:
+                looked = trip_notes.look(db)  # up to 5,000 mails: no press or sync waits behind this for the write lock
+            with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
-                kept = trip_notes.collect(db) or added
+                kept = trip_notes.collect(db, looked) or added
                 touched = []
                 if kept:
                     found, keep = trip_notes.drafts(db, accounts)

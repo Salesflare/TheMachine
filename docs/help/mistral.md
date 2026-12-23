@@ -8,7 +8,7 @@ site: Other AI services, Save key, Keys, Remove
 ---
 ## What it is for
 
-Mistral is a European AI provider. With a Mistral API key, your Machine reads and drafts with Mistral's models. We don't train AI models: requests go straight to Mistral, under your account and their terms. If you choose Included AI instead, it runs on Microsoft Azure OpenAI in the EU.
+Mistral is a European AI provider. With a Mistral API key, your Machine reads and drafts with Mistral's models. We don't train AI models: requests go straight to Mistral, under your account and their terms. If you choose Included AI instead, it runs on Microsoft Azure OpenAI. Requests can also be processed outside the EU.
 
 ## Get a key
 

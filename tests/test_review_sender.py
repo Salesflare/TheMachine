@@ -13,7 +13,7 @@ from seams import patch_everywhere
 ROOT = Path(__file__).parent.parent
 spec = importlib.util.spec_from_file_location('review_sender_assistant', ROOT / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
-import person_summary  # noqa: E402
+from machine.people import person_summary  # noqa: E402
 from machine.app import review as review_app, senders  # noqa: E402
 from machine.app.recall import recall  # noqa: E402
 

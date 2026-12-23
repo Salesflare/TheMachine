@@ -250,7 +250,7 @@ class LiveRemoval(unittest.TestCase):
         self.assertEqual(reads, [])  # never read again
 
     def test_own_addresses_of_a_mailbox_disconnected_while_read_are_not_kept(self):
-        import own_addresses
+        from machine import own_addresses
         gmail = {'id': 'home', 'service': 'gmail', 'transport': 'gog', 'email': 'owner@example.com'}
         self.app.config['accounts'] = [gmail]
 
@@ -382,7 +382,7 @@ class LiveRemoval(unittest.TestCase):
 
     def test_cached_access_tokens_and_imap_login_trouble_go_with_the_account(self):
         import google_api
-        import imap_mail
+        from machine.sources import imap_mail
         from machine.sources.connectors import load_connector
         home = {'id': 'home', 'service': 'gmail', 'transport': 'broker', 'email': 'owner@example.com'}
         meet = {'id': 'meet', 'service': 'zoom', 'transport': 'broker', 'email': 'owner@example.com'}

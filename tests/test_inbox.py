@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import graph
+from machine.graph import core as graph
 import timeutil
 from seams import patch_everywhere
 
@@ -480,6 +480,16 @@ class Inbox(unittest.TestCase):
 
     def rows(self, **args):
         return {r['what']: r for r in self.page(**args)['items']}
+
+    def test_connections_that_hold_no_such_messages_are_not_walked(self):
+        accounts = [{'id': s, 'service': s} for s in ('gmail', 'outlook', 'calendar', 'browser', 'slack', 'linkedin')] + [
+            {'id': 'later', 'service': 'not_known_yet'}, {'id': 'bare'}]
+        for channel, walked in (('', ['gmail', 'outlook', 'slack', 'linkedin']), ('email', ['gmail', 'outlook']), ('linkedin', ['linkedin'])):
+            self.assertEqual(inbox.inbox_filters(accounts, channel, '')[0], [*walked, 'later', 'bare'], channel)
+        # every kind the Inbox shows is still walked in the connection that brings it in
+        for kind in inbox.KINDS:
+            service = inbox.kinds_registry.KINDS[kind]['service']
+            self.assertEqual(inbox.inbox_filters([{'id': 'one', 'service': service}], inbox.channel_of(kind) or '', '')[0], ['one'], kind)
 
     def test_each_thread_shows_once_with_what_came_of_it(self):
         asked, answered, late, todo, why, bare, news, spam, wa, fleet = self.add(

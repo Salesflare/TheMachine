@@ -87,7 +87,7 @@ class MissedWorkApp:
             if ask is None:
                 model = helpers['model'](self.config)
                 ask = lambda prompt: missed_work.model_run(self.config, prompt, '/'.join(model) if model else None)
-            from own_addresses import mail_primaries
+            from machine.own_addresses import mail_primaries
             own = mail_primaries(self.config.get('accounts') or [])
             with self.store.connect() as db:
                 state = missed_work.prepare(db, self.config.get('accounts') or [], own=own, seed=audit_id, owned=helpers.get('owned'), bulk=helpers.get('bulk'))

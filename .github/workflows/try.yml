@@ -11,6 +11,11 @@ on:
         description: Test files, with a space between them (with or without tests/)
         type: string
         required: true
+      any_slot:
+        # for the night, when no merge or release waits: also the slots kept for those
+        description: Also use the slots kept for merges and releases (only when nothing waits)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,8 +26,8 @@ concurrency:
 
 jobs:
   try:
-    # the slots kept for main and releases, idle most of the day: a try is short, and pull requests keep theirs
-    runs-on: ${{ fromJSON(vars.CI_PRIORITY_RUNNER || vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]') }}
+    # the shared slots; the ones kept for merges and releases (themachine-ci-main) only when asked: both pools have x64
+    runs-on: ${{ fromJSON(inputs.any_slot && '["self-hosted","linux","x64"]' || '["self-hosted","linux","themachine-ci"]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -63,4 +68,4 @@ jobs:
           FILES: ${{ inputs.files }}
         run: |
           read -ra files <<< "$FILES"
-          python3 scripts/test.py "${files[@]}"
+          python3 scripts/ci_memory_tmp.py python3 scripts/test.py "${files[@]}"

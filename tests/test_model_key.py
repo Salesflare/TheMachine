@@ -83,8 +83,25 @@ class ModelKey(unittest.TestCase):
             'model': 'gpt-6-luna', 'stream': True, 'max_output_tokens': 32768, 'tools': [], 'store': False,
             'input': [said('system', 'Current model identity: included/gpt-6-luna. If asked what model you are, answer with this value for the current run.'),
                       said('user', 'Line one, é.\nSay ready')]})
-        self.assertEqual(usage, [{'provider': 'included', 'model': 'gpt-6-luna', 'input': 30, 'output': 5}])
+        self.assertEqual(usage, [{'provider': 'included', 'model': 'gpt-6-luna', 'input': 30, 'cached': 15, 'output': 5}])
         self.assertEqual(seen, ['Rea', 'Ready'])
+
+    def test_included_ai_hears_what_a_turn_is_for_in_one_word_and_nobody_else_does(self):
+        said = lambda: self.asked.pop()[1].get('x-machine-purpose')  # noqa: E731
+        self.run_it()
+        self.assertIsNone(said())
+        self.run_it(work='review')
+        self.assertEqual(said(), 'review')
+        for purpose, work, word in (('batch_review', None, 'review'), ('one_turn', 'draft', 'draft'), ('goals', None, 'other'), (None, None, None)):
+            self.assertEqual(model_service.run(self.config, 'Say ready', purpose=purpose, work=work), 'Ready')
+            self.assertEqual(said(), word)
+        self.settings()
+        found = json.loads(Path(self.config['openclaw_config']).read_text())
+        found['models']['providers']['mine'] = found['models']['providers'].pop('included')
+        found['agents']['defaults'] = {'model': {'primary': 'mine/gpt-6-luna'}, 'models': {'mine/gpt-6-luna': {}}}
+        Path(self.config['openclaw_config']).write_text(json.dumps(found))
+        self.run_it(work='review')
+        self.assertIsNone(said())
 
     def test_a_header_of_its_own_and_a_key_written_in_the_config(self):
         self.settings(provider={'authHeader': False, 'headers': {'api-key': self.ref}}, ref=KEY + '-two')

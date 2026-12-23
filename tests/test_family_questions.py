@@ -19,7 +19,7 @@ import machine.main as machine_main
 import message_seal
 from machine.fleet import network
 from machine import timing
-import verified_sender
+from machine.sources import verified_sender
 from machine.owner_error import OwnerError
 
 RUG = 'Any news about the carpet?'
@@ -350,7 +350,7 @@ class Questions(unittest.TestCase):
             self.assertEqual(fqs.accounts({'accounts': config}), want)
 
     def test_nothing_private_sensitive_or_work_by_the_owner_s_own_marks(self):
-        import graph
+        from machine.graph import core as graph
         from machine.shared_graph import core as shared_graph
         rug = self.mail('Carpet second thoughts', 'About the carpet.', thread='th-private')
         with self.store.connect() as db:

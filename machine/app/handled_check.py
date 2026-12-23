@@ -21,7 +21,7 @@ import sqlite3
 import threading
 import time
 
-import graph
+from machine.graph import core as graph
 import i18n
 import next_actions
 import preparation_state
@@ -34,9 +34,9 @@ from machine.sources.slack import slack_evidence_threads, slack_threads_fresh, s
 from models import background_model, openclaw_model
 from timeutil import now
 from machine import model_reply, todo_states
-from machine.store import decision_rows, evidence_moments, judged_words, sent_echo, thread_rows
+from machine.store import action_outcomes, decision_rows, evidence_moments, judged_words, sent_echo, thread_rows
 from machine.store.promises import sent_job_id
-from machine.store.decisions import HANDED_BACK, HoldSuperseded
+from machine.store.decisions import HoldSuperseded
 from machine.kinds import TO_PERSON
 
 
@@ -54,14 +54,29 @@ def named_people(db, text, limit=2):
     """Graph people a to-do's or a promise's words name by first name ("inform Sam about covering chat"): for each
     capitalized word, the one person whose first name it is. A first name two people share names neither (Ana Ortiz or
     Ana Lee: the other one's messages would count as theirs). Plain lookups, no model."""
-    found = []
-    for word in dict.fromkeys(re.findall(r"\b[A-Z][a-zà-ÿ’'-]{1,}", str(text or ''))):
+    found, words = [], dict.fromkeys(re.findall(r"\b[A-Z][a-zà-ÿ’'-]{1,}", str(text or '')))
+    for word in first_names(db, words):
         person = only_person(db, word)
         if person and person not in found:
             found.append(person)
         if len(found) >= limit:
             break
     return found
+
+
+def first_names(db, words):
+    """Those of `words` some graph person's name begins with. Most capitalized words are no name, and for each one
+    only_person reads every person whole: here all names are read once, for all words together."""
+    firsts = {word: folded[0] for word in words if (folded := graph.name_words(word))}
+    looked, there = set(firsts.values()), set()
+    if looked:
+        for (name,) in db.execute("SELECT name FROM graph_nodes WHERE kind='person'"):
+            plain = str(name or '')
+            # the usual name, letters and spaces only: folding it changes its case and nothing else
+            if plain.isascii() and plain.replace(' ', '').isalpha() and not any(w in plain.lower() for w in looked):
+                continue
+            there.update(graph.name_words(name)[:1])
+    return [word for word, first in firsts.items() if first in there]
 
 
 def only_person(db, name):
@@ -314,14 +329,14 @@ class HandledCheckApp:
         if event_ids:
             self.__dict__.setdefault('_handled_shown', {}).setdefault('job:' + str(job_id), set()).update(event_ids)
 
-    def handled_since(self, db, event_ids, people, limit=8, after='', until=None, keep=None, narrow=('', ())):
+    def handled_since(self, db, event_ids, people, limit=8, after='', until=None, keep=None, only=None):
         """What came after a to-do's evidence with its people (activity_since), and in the Slack conversations it
         shares with them (shared_conversations): a group DM's messages tie nobody to them in the graph. In a channel
         only their own messages count; a DM or group DM is one conversation. Newest last, at most `limit`. after, until,
-    keep, narrow: a window and filters applied before the limit (activity_since)."""
+    keep, only: a window and filters applied before the limit (activity_since)."""
         teammates = {x['email']: x['name'] for x in self.teammate_addresses()}
         found = activity_since(db, event_ids, self.store.owner_user_ids, teammates, company_domains(self.config), limit=limit, people=people,
-                               after=after, until=until, keep=keep, narrow=narrow)
+                               after=after, until=until, keep=keep, only=only)
         ids = [i for i in event_ids or () if isinstance(i, int)]
         moments = evidence_moments.Moments(db, ids)
         channels = self.slack_channels()
@@ -330,6 +345,7 @@ class HandledCheckApp:
         kinds = {(a, c['id']): c.get('type') for a, listed in channels.items() for c in listed}
         members = slack_members(db, people)
         seen = set(ids) | {x['id'] for x in found}
+        extra, values = action_outcomes.unjudged(only)
         for account_id, channel_id, _ in shared_conversations(db, people, channels):
             channel = kinds.get((account_id, channel_id)) == 'channel'  # it holds many matters; a DM or group DM is one conversation
             latest = max(moments.everywhere if channel else moments.channel(account_id, 'slack.message', channel_id), after)
@@ -339,8 +355,8 @@ class HandledCheckApp:
                 continue
             plus = thread_rows.plus(db, 'channel_id', channel_id)
             for e in db.execute(f"SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM events e WHERE {plus}e.account_id=? AND {plus}e.kind='slack.message' "
-                                f"AND e.deleted=0 AND e.occurred_at>? AND e.occurred_at<=? AND json_extract(e.metadata,'$.channel_id')=? {theirs}{narrow[0]} "
-                                'ORDER BY e.occurred_at DESC LIMIT ?', (account_id, latest, until or now(), channel_id, *(members if channel else ()), *narrow[1],
+                                f"AND e.deleted=0 AND e.occurred_at>? AND e.occurred_at<=? AND json_extract(e.metadata,'$.channel_id')=? {theirs}{extra} "
+                                'ORDER BY e.occurred_at DESC LIMIT ?', (account_id, latest, until or now(), channel_id, *(members if channel else ()), *values,
                                                                         limit if keep is None else WINDOW_ROWS)):
                 m = json.loads(e['metadata'] or '{}')
                 if e['id'] in seen or (channel and m.get('user_id') not in members):
@@ -509,8 +525,8 @@ class HandledCheckApp:
             if card and self.handled_wait(db, key, ids, card['title'], actions):
                 return 'held'
         with self.store.connect() as db:
-            spent = db.execute('SELECT 1 FROM preparations WHERE job_id=? AND decision_id LIKE ?', (job_id, HANDED_BACK + '%')).fetchone()
-        release = Release(row['held_seq'], spent=bool(spent))
+            spent = preparation_state.handed_back(db, row['suggestion_id'])
+        release = Release(row['held_seq'], spent=spent)
         try:
             saved = self.prepare_action('prepare', args, held=release)
         except Unjudged:

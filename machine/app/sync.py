@@ -14,15 +14,15 @@ import abilities
 import chat_groups
 from connectors import ticktick
 import enrichment
-import graph
-import imap_mail
+from machine.graph import core as graph
+from machine.sources import imap_mail
 from machine.bot import collector as bot_collector
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import db_busy, DB_BUSY_RETRY
 from machine.sources.android import feed_backoff, sync_android, sync_android_preferred
 from machine.sources import browser_history, imessage, obsidian, phone_app
 from machine.sources.calendar import sync_calendar
-from machine.sources.connectors import ABILITY_CHECK_SECONDS, BUILT_IN_SERVICES, CONNECTOR_HELPERS, load_connector, own_connector, read_window, sync_report_service
+from machine.sources.connectors import ABILITY_CHECK_SECONDS, BUILT_IN_SERVICES, code_fault, connector_broken, CONNECTOR_HELPERS, forget_connector, load_connector, own_connector, read_window, sync_report_service
 from machine.services import PHONE_READ_KINDS
 from machine.sources.gateway import sync_gateway
 from machine.sources.gmail import sync_gmail
@@ -43,7 +43,7 @@ import task_sync
 import whatsapp_images
 import whatsapp_voice
 from machine.owner_error import OwnerError
-from machine import todo_states
+from machine import peak_work, todo_states
 
 
 SALESFLARE_RESTART_SPREAD = 180  # seconds: team Machines restarted together start their Salesflare rounds apart
@@ -515,8 +515,15 @@ def sync_source(store, config, account):
         return imessage.sync(store, config, account)
     plugin = load_connector(service)
     if plugin is None:
-        raise SourceError('unsupported_service')
-    return plugin.sync(store, config, account, CONNECTOR_HELPERS)
+        raise SourceError('connector_code' if connector_broken(service) else 'unsupported_service')
+    try:
+        return plugin.sync(store, config, account, CONNECTOR_HELPERS)
+    except ImportError as error:  # an import inside an owner's own connector: its code needs the same update
+        if not own_connector(service):
+            raise
+        LOG.error('own connector %s does not run: %s', service, code_fault(error))
+        forget_connector(service)
+        raise SourceError('connector_code') from None
 
 
 def read_has_more(service, state, own, result=None):
@@ -809,6 +816,10 @@ class SyncApp:
                     'note': f'Slack reads one conversation every few minutes, asked ones first: {waiting} asked, this one '
                             f'among them. Sleep {wait} with exec, then call slack_read again for it, until it is read. A read '
                             "still to come is a wait, never a blocker: don't ask the owner for what is in it."}
+        if not names and args.get('job_id'):  # nothing to park on yet, and a run that slept and asked again did so to its time limit
+            return {'status': 'reading',
+                    'note': "Slack is still bringing in its first conversations, which can take longer than this run. Don't wait, sleep "
+                            "or ask again: carry on with what you have, and tell the owner plainly that you couldn't read this conversation."}
         if not names:
             return {'status': 'reading', 'wait_seconds': 120,
                     'note': 'Slack is still bringing in its first conversations. Call slack_read again in a few minutes.'}
@@ -982,6 +993,7 @@ class SyncApp:
             return None
         return SourceError(account.get('service', 'gmail') + NOT_SET_UP) if why else None
 
+    @peak_work.mark('sync')
     def read_account(self, account, source, *, completion_only=False):
         try:
             return (self.sync_retrying(account, completion_only=True) if completion_only else

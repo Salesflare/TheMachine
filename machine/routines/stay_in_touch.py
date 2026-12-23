@@ -33,8 +33,8 @@ import json
 import re
 
 from machine.routines import birthdays
-import graph
-import person_summary
+from machine.graph import core as graph
+from machine.people import person_summary
 import timeutil
 from machine import kinds, todo_states
 
@@ -240,7 +240,7 @@ def shortlist(db, now, owner_slack=(), room=None, work=()):
         if not node or not found:
             continue
         usual = node['gap_days'] or USUAL_GAP
-        days = (now - found['last']).days
+        days = timeutil.days_since(found['last'], now)
         if days < max(MIN_GAP, GAP_TIMES * usual):
             continue  # talked recently, or still within their own rhythm
         wait = next_ok(nudges(db, person['id']))

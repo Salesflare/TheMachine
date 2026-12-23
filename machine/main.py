@@ -71,6 +71,7 @@ from machine.app.message_reads import MessageReadsApp
 from machine.app.done_checks import DoneChecksApp
 from machine.app.result_checks import ResultChecksApp
 from machine.app.one_turn import OneTurnApp
+from machine.app.one_turn_change import OneTurnChangeApp
 from machine.app.one_turn_lookup import OneTurnLookupApp
 from machine.app.one_turn_start import OneTurnStartApp
 from machine.app.prep_context import PrepContextApp
@@ -127,7 +128,7 @@ from machine.store.whats_new import WhatsNewStore
 from machine.store import row_sides, todo_moves
 from machine import todo_states
 from machine.app.meet import MeetApp
-from mail_cleanup_app import CleanupTemplate
+from machine.app.mail_cleanup import CleanupTemplate
 from machine.app.reading_digest import DigestTemplate
 from machine.app.subscriptions import SubscriptionsTemplate
 from machine.app.stay_in_touch import StayInTouch
@@ -175,7 +176,7 @@ APP_MIXINS += (CardChatApp, ConversationApp, ExportApp, FirstLookApp, FleetApp, 
 APP_MIXINS += (RunTimingApp,)
 APP_MIXINS += (StartStatusApp,)
 APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp, PressesApp)
-APP_MIXINS += (PrepContextApp, OneTurnApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp, DraftFirstApp, ChatGPTOwnApp)
+APP_MIXINS += (PrepContextApp, OneTurnApp, OneTurnChangeApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp, DraftFirstApp, ChatGPTOwnApp)
 APP_MIXINS += (ServeApp,)
 APP_MIXINS += (NewCardsApp,)
 APP_MIXINS += (MailApp,)
@@ -338,7 +339,7 @@ class App(*APP_MIXINS):
                                            ) if agent_jobs.settings(config) is not None else None
         if self.fleet:
             self.fleet.skills = self.skills
-            self.fleet.graph_build = self.graph_later  # a shared contact the owner adds (contact_share.py): on its page at once
+            self.fleet.graph_build = self.graph_later  # a shared contact the owner adds (machine/people/contact_share.py): on its page at once
             self.fleet.about_you = self.about_you  # Share my contact: the owner's own addresses and numbers
 
     MESSAGE_CACHE = 40  # source emails kept in memory for the dashboard, newest used last

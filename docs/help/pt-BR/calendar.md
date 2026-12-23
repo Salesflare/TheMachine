@@ -136,7 +136,7 @@ Pergunte sobre a reunião no chat dela ou adicione o que você sabe. The Machine
 
 Quando a opção estiver ativada, escolha **Pratique esta reunião** se um resumo de Trabalho incluir o histórico e algo a decidir. Se quiser, adicione um objetivo. Digite ou use o microfone, confira o texto e toque em **Responder**. Uma simulação faz até três perguntas com base no resumo e nas suas respostas. Ela não sabe o que ninguém pensa. Se houver uma voz local disponível, ela pode ler as perguntas em voz alta depois que você usar o microfone.
 
-Quando o [Conversa ao vivo](talk-live.md) estiver configurado, escolha **Pratique por voz** para ensaiar em voz alta. O lado simulado fala primeiro e reage ao que você diz, por até 10 minutos. As falas aparecem como **Simulação**. Nada do que for dito fica salvo no chat da tarefa.
+Quando o [Converse ao vivo](talk-live.md) estiver configurado, escolha **Pratique por voz** para ensaiar em voz alta. O lado simulado fala primeiro e reage ao que você diz, por até 10 minutos. As falas aparecem como **Simulação**. Nada do que for dito fica salvo no chat da tarefa.
 
 Depois de uma resposta, escolha **Ver feedback** para receber uma oportunidade perdida e uma resposta melhor, se o resumo tiver informações para isso. A prática usa seu modelo e as configurações de entrada de voz. Ela não pode aprovar nada, enviar mensagens, fazer promessas nem ensinar nada a The Machine. Feche para descartar. Use o chat normal para fazer alterações que você quer manter.
 

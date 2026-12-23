@@ -4,6 +4,7 @@ import io
 import json
 import logging
 import multiprocessing
+import socket
 import tempfile
 import time
 import unittest
@@ -135,10 +136,40 @@ class OwnSignIn(unittest.TestCase):
         for token in (None, 'x', 'a.b.c', fake_openai.jwt({}, alg='none')):
             self.refused('identity', own.identity, token, 'oaiapp_1', 'n', [], self.at)
 
+    def test_a_hosted_machine_with_its_own_flag_signs_in_from_another_device(self):
+        self.config.update({'manage_url': 'https://box.example/_manage', own.HOSTED: True})
+        attempt = self.attempt(away=True)
+        self.openai.codes['code-1'] = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(attempt.url).query))
+        self.assertTrue(attempt.answered(urllib.parse.urlencode({'code': 'code-1', 'client_id': 'oaiapp_1', 'state': attempt.state})))
+        self.assertEqual(attempt.wait(5), 'signed_in')
+        self.config[own.HOSTED] = False
+        self.refused('not_offered', own.access, self.config, False)
+
+    def test_from_another_device_only_the_answer_crosses(self):
+        attempt = self.attempt(away=True)
+        asked = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(attempt.url).query))
+        port = int(asked['redirect_uri'].removeprefix('http://127.0.0.1:').removesuffix('/auth/callback'))
+        self.assertIn(port, own.PORTS)
+        self.assertIsNone(attempt.server)
+        with self.assertRaises(OSError):
+            socket.create_connection(('127.0.0.1', port), 1).close()  # nothing listens on the Machine
+        self.assertNotIn(attempt.verifier, attempt.url)
+        self.openai.codes['code-1'] = asked
+        self.assertFalse(attempt.answered('code=code-1&client_id=oaiapp_1&state=other'))
+        self.assertFalse(attempt.done.is_set())
+        self.assertTrue(attempt.answered(urllib.parse.urlencode({'code': 'code-1', 'client_id': 'oaiapp_1', 'state': attempt.state})))
+        self.assertEqual(attempt.wait(5), 'signed_in')
+
     def test_a_no_is_a_no(self):
         attempt = self.attempt()
         self.openai.browser(attempt.url, None, error='access_denied', code=None)
         self.assertEqual((attempt.wait(5), self.openai.calls), ('declined', []))
+        for error, more, outcome in (('access_denied', {'error_code': '3p_delegated_access_policy_denied'}, 'not_allowed'),
+                                     ('access_denied', {'error_description': '3p_delegated_access_policy_denied'}, 'not_allowed'),
+                                     ('temporarily_unavailable', {}, 'openai_unreachable'), ('invalid_scope', {}, 'refused')):
+            attempt = self.attempt()
+            self.openai.browser(attempt.url, None, error=error, code=None, **more)
+            self.assertEqual((attempt.wait(5), self.openai.calls), (outcome, []), (error, more))
         # signed in, but not for the plan: kept, never used, and asked again only when they start over themselves
         self.openai.scope = 'openid profile email offline_access resource.invoke'
         attempt = self.attempt(background=True)
@@ -204,7 +235,7 @@ class OwnSignIn(unittest.TestCase):
 
     def test_off_and_hosted_machines_have_none_of_it(self):
         self.sign_in()
-        for change in ({own.FLAG: False}, {own.FLAG: 'yes'}, {'manage_url': 'https://box.example/_manage'}):
+        for change in ({own.FLAG: False}, {own.FLAG: 'yes'}, {'manage_url': 'https://box.example/_manage'}, {'manage_url': 'https://box.example/_manage', own.HOSTED: 'yes'}):
             config = {**self.config, **change}
             self.assertEqual(own.status(config), {'offered': False})
             self.refused('not_offered', own.access, config, False)
@@ -224,6 +255,10 @@ class OwnSignIn(unittest.TestCase):
         self.assertNotEqual(self.access(refused=new), new)  # OpenAI turned it down: another, once
         self.assertEqual(self.access(refused=new), self.record()['access_token'])  # someone else renewed it already
         self.assertEqual(len(self.renewals()), 2)
+        shown = own.status(self.config)
+        self.assertEqual((shown['renewals'], shown['renewed_at']), (2, int(self.at)))
+        self.sign_in()
+        self.assertEqual(own.status(self.config)['renewals'], 0)
 
     def test_two_processes_renew_once(self):
         self.sign_in()

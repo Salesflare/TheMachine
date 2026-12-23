@@ -9,6 +9,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 import machine.app.sync as machine_app_sync
 import machine.main as machine_main
@@ -71,6 +72,16 @@ class ReadNow(Base):
 
     def read(self, **args):
         return self.app.action('slack_read', {'channel': '#proj-halvorsen', **args})
+
+    def test_before_slacks_first_conversations_a_to_dos_run_carries_on_and_never_waits(self):
+        """No conversation is known yet: a run told to call again in a few minutes slept and asked until its time was up."""
+        with patch.object(self.store, 'checkpoint', return_value={}):
+            chat, run = self.read(), self.read(job_id='a-run')
+        self.assertEqual((chat['status'], run['status']), ('reading', 'reading'))
+        self.assertIn('Call slack_read again', chat['note'])
+        self.assertNotIn('wait_seconds', run)
+        self.assertIn("Don't wait, sleep or ask again: carry on with what you have", run['note'])
+        self.assertIn("tell the owner plainly that you couldn't read this conversation", run['note'])  # them, never the person written to
 
     def test_a_quiet_channel_waits_a_day_unless_a_run_asks_for_it(self):
         self.assertFalse(machine_app_sync.sync_slack(self.store, {}, SLACK, self.slack)['more'])

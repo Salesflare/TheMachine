@@ -1,0 +1,70 @@
+"""The owner's work mail with one company: which messages have an address at its domain in From or To. A team brief's line
+asks for it on its to-do and in each brief round (brief_todos.py), and SQLite answers it by reading From and To of every
+mail there is: one to two seconds of a core on a mailbox of some years, for each build of the to-do list.
+
+Kept per company while the app runs, and exact: a later look reads only the mail that came in since the last one (ids only
+go up) and leaves out what was deleted. A mail from before that starts to match (brought back, other people or another
+time on it) moves the counter stamps.MAIL_MOVED, and the company's mail is looked for from the start again."""
+import collections
+import json
+import threading
+
+from machine import stamps
+
+SIZE = 64  # companies kept: the lines of the briefs there are now
+CHUNK = 200
+_MATCH = ("kind='gmail.message' AND deleted=0 AND account_id IN ({marks}) "
+          "AND (instr(lower(json_extract(metadata,'$.from')),?)>0 OR instr(lower(json_extract(metadata,'$.to')),?)>0)")  # plain keys
+_KEPT, _LOCK = collections.OrderedDict(), threading.Lock()
+
+
+def _found(db, accounts, domain, after=None, top=None):
+    where, values = _MATCH.format(marks=','.join('?' * len(accounts))), [*accounts, '@' + domain, '@' + domain]
+    if top is not None:
+        where, values = where + ' AND id>? AND id<=?', [*values, after or 0, top]
+    return [(r[0] or '', r[1]) for r in db.execute('SELECT occurred_at,id FROM events WHERE ' + where, values)]
+
+
+def _all(db, accounts, domain):
+    """Every (time, id) of it, newest first; some may be deleted since (live)."""
+    # the counter before the rows: a change in between is counted later than what is kept, and read again next time
+    at = stamps.mail_moved(db)
+    if at is None:  # no counter, or inside someone's own transaction: read, not kept
+        return sorted(_found(db, accounts, domain), reverse=True)
+    key = (at[0], tuple(sorted(accounts)), domain)
+    with _LOCK:
+        before = _KEPT.get(key)
+    top = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
+    if before and before[0] == at[1] and before[1] <= top:
+        new = _found(db, accounts, domain, before[1], top) if before[1] < top else []
+        rows = sorted([*before[2], *new], reverse=True) if new else before[2]
+    else:
+        rows = sorted(_found(db, accounts, domain, 0, top), reverse=True)
+    with _LOCK:
+        _KEPT[key] = (at[1], top, rows)
+        _KEPT.move_to_end(key)
+        while len(_KEPT) > SIZE:
+            _KEPT.popitem(last=False)
+    return rows
+
+
+def _live(db, rows):
+    here = {r[0] for r in db.execute("SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 AND +kind='gmail.message'",
+                                     (json.dumps([i for _, i in rows]),))}
+    return [r for r in rows if r[1] in here]
+
+
+def newest(db, accounts, domain, limit):
+    """The ids of the newest `limit` mails with this company, newest first."""
+    rows, found = _all(db, accounts, domain), []
+    for n in range(0, len(rows), CHUNK):
+        found += _live(db, rows[n:n + CHUNK])
+        if len(found) >= limit:
+            break
+    return [i for _, i in found[:limit]]
+
+
+def days(db, accounts, domain, since):
+    """The days (YYYY-MM-DD) with mail with this company after `since`, in order."""
+    rows = [r for r in _all(db, accounts, domain) if r[0] > since]
+    return sorted({at[:10] for at, _ in _live(db, rows)})

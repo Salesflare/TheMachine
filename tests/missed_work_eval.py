@@ -48,7 +48,7 @@ def main(argv=None):
     spec = importlib.util.spec_from_file_location('missed_eval_assistant', ROOT / 'assistant.py')
     a = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(a)
-    import own_addresses
+    from machine import own_addresses
     db = mw.open_readonly(args.db, args.key_from)
     try:
         own = frozenset(own_addresses.yours(db, config)) | {str(x.get('email') or '').lower() for x in config.get('accounts') or () if '@' in str(x.get('email') or '')}

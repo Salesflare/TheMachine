@@ -1,110 +1,116 @@
 ---
 title: Modello
 area: settings
-summary: Quale modello di IA ti risponde, quanto ragiona e quanto ha usato dei limiti del tuo piano.
+summary: Quale modello IA ti risponde, quanto ragiona e quanto ha consumato dei limiti del tuo piano.
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: a7f5958c8b2930d4
+translated: bb980f6589511ca1
 ---
-**Impostazioni**, **Modello** mostra quali modelli di IA svolgono il tuo lavoro e come hai effettuato l’accesso, per esempio con ChatGPT. La riga di ogni modello indica a cosa serve: **Lettura e attività**, **Bozze** oppure **Lettura, attività e bozze**, se un modello si occupa di tutto.
+In **Impostazioni**, **Modello** mostra quali modelli IA svolgono il tuo lavoro e con quale account hai effettuato l’accesso, per esempio con ChatGPT. La riga di ogni modello indica a cosa serve: **Lettura e attività**, **Bozze** oppure **Lettura, attività e bozze** se un solo modello fa tutto.
 
-Le IA con cui chatti, come Claude o ChatGPT collegati alla tua Machine, sono separate: aggiungerne una, passare a un’altra o rimuoverla non cambia nulla qui. Scopri di più in [Passare a un’altra IA o aggiungerne una](ai-connections.md#switch-or-add-an-ai).
+Le IA con cui chatti, come Claude o ChatGPT collegati alla tua Machine, sono separate: aggiungerne una, passare a un’altra o rimuoverla non cambia nulla qui. Vedi [Passa a un’IA o aggiungine una](ai-connections.md#switch-or-add-an-ai).
 
 ## IA inclusa o il tuo modello
 
-Se il tuo account ospitato lo consente, **IA** ti permette di scegliere **Inclusa** o **Il tuo modello** e di cambiare scelta in qualsiasi momento. Per usare l’IA inclusa non serve accedere e vengono usati modelli più piccoli, adatti all’uso quotidiano: per le bozze viene usato GPT-6.1 Terra, per tutto il resto GPT-6 Luna. Il tuo modello usa i modelli più potenti del tuo piano. Mentre è in uso l’IA inclusa, una barra mostra quanto hai consumato questo mese e quando si azzera.
+Se il tuo account ospitato lo consente, **IA** ti permette di scegliere **Inclusa** o **Il tuo modello** e di cambiare scelta quando vuoi. L’IA inclusa non richiede l’accesso e usa modelli più piccoli, adatti all’uso quotidiano: le bozze usano GPT-6.1 Terra, tutto il resto GPT-6 Luna. Il tuo modello usa i modelli più potenti del tuo piano. Quando è attiva l’IA inclusa, una barra mostra quanto hai consumato questo mese e quando si azzera.
 
-La barra è piena quando il credito rimasto per il mese non basta per la prossima richiesta.
+La barra è piena quando ciò che resta del mese non basta per la prossima richiesta.
 
-Con l’IA inclusa, vengono preparate in anticipo meno attività, in modo che non consumino mai tutto il credito del mese.
+Con l’IA inclusa vengono preparate in anticipo meno attività, con un ritmo che evita di esaurire il limite mensile.
 
-**Il tuo modello** usa il tuo accesso a ChatGPT, Claude o un’altra IA. **Collega il tuo modello** apre la sezione La tua IA del tuo account, dove puoi accedere. Finché non colleghi un tuo modello, l’IA inclusa continua a funzionare. Quando hai esaurito il credito mensile incluso, compare anche **Collega il tuo modello**. Se passi all’IA inclusa dopo aver raggiunto il limite del tuo piano, il lavoro può riprendere subito: i limiti del tuo piano non si applicano all’IA inclusa.
+**Il tuo modello** usa l’accesso al tuo account ChatGPT, Claude o un’altra IA. **Collega il tuo modello** apre la sezione La tua IA del tuo account, dove puoi accedere. Finché non colleghi un tuo modello, l’IA inclusa continua a funzionare. Quando esaurisci l’utilizzo incluso del mese, compare anche **Collega il tuo modello**. Se passi all’IA inclusa dopo aver raggiunto il limite del tuo piano, il lavoro può riprendere subito: i limiti del tuo piano non si applicano all’IA inclusa.
 
-Il tuo modello subentra solo dopo aver risposto a un messaggio di prova. Se non risponde, l’IA inclusa continua a funzionare e **IA** indica il motivo, per esempio «La tua IA non ha risposto in tempo» oppure «Hai raggiunto il limite di utilizzo della tua IA». **Riprova** invia un’altra richiesta al tuo modello.
+Il tuo modello subentra solo dopo aver risposto a un messaggio di prova. Se non risponde, l’IA inclusa continua a funzionare e **IA** spiega il motivo, per esempio «La tua IA non ha risposto in tempo.» o «La tua IA ha raggiunto il limite di utilizzo.» **Riprova** invia un’altra richiesta al tuo modello.
 
-Se una Machine ospitata non ha un’IA funzionante, per esempio perché l’accesso a ChatGPT o Claude non è stato completato, in cima ad **Attività** compare un avviso: **Accedi di nuovo** apre la sezione La tua IA, mentre **Usa l’IA inclusa** avvia il lavoro con un solo tocco.
+Se una Machine ospitata non ha un’IA funzionante, per esempio perché l’accesso a ChatGPT o Claude non è stato completato, in cima ad **Attività** appare un avviso: **Accedi di nuovo** apre La tua IA e **Usa l’IA inclusa** fa ripartire il lavoro con un solo tocco.
 
 Su una Machine ospitata con accesso a ChatGPT, il modello principale è GPT-6.2 Sol: risponde più velocemente di GPT-6.1 Sol allo stesso prezzo.
 
-Se la sessione di ChatGPT termina, compare **Serve il tuo intervento**. Durante l’orario di lavoro, la tua Machine ti avvisa anche una volta tramite notifica sul telefono, Telegram ed email, in base alle tue impostazioni. **Accedi di nuovo** riattiva il lavoro in background. Lo stesso avviso vale anche per l’accesso ad altri modelli.
+Se scade il tuo accesso a ChatGPT, **Serve il tuo intervento** te lo segnala. Durante l’orario di lavoro, la tua Machine ti avvisa una volta anche con una notifica sul telefono, Telegram ed email, in base alle tue impostazioni. Se dopo tre giorni non hai ancora effettuato l’accesso, ricevi un’altra email con il numero di messaggi in attesa. **Accedi di nuovo** fa ripartire il lavoro in background. Lo stesso avviso vale per gli accessi agli altri modelli.
 
-Se The Machine rinnova automaticamente la tua sessione di ChatGPT, la riga mostra **Accesso mantenuto da The Machine**. Il rinnovo avviene in anticipo, in un momento tranquillo, mai mentre è in corso un’attività. Se la riga indica che il rinnovo non è attivo o continua a non riuscire, la sessione resta comunque valida e il team ne viene informato.
+Se The Machine rinnova automaticamente il tuo accesso a ChatGPT, la riga mostra **Accesso mantenuto da The Machine**. Il rinnovo avviene in anticipo, in un momento tranquillo e mai mentre è in corso un’attività. Se la riga indica che il rinnovo non è attivo o continua a non riuscire, il tuo accesso funziona comunque e il team ne viene informato.
 
-Su una Machine ospitata, l’accesso a Claude dura circa un anno. Con `claude auth login`, termina circa quattro settimane dopo l’accesso. Tre giorni prima della scadenza compare **Serve il tuo intervento** e ricevi un’email. Alla scadenza ricevi una notifica e, se non è già stata inviata, anche l’email. Finché non accedi di nuovo, il lavoro in background resta in pausa. **Accedi di nuovo** risolve il problema in un solo passaggio e il lavoro riprende subito.
+Su una Machine ospitata, l’accesso a Claude dura circa un anno. Con `claude auth login`, scade circa quattro settimane dopo aver effettuato l’accesso. Tre giorni prima, **Serve il tuo intervento** te lo segnala e ricevi un’email. Alla scadenza ricevi una notifica e, se non è ancora arrivata, anche l’email. Fino a quando non accedi di nuovo, il lavoro in background resta in pausa. **Accedi di nuovo** risolve il problema in un passaggio e il lavoro riparte subito.
 
-Un piano personale di ChatGPT o Claude potrebbe usare le tue chat per l’addestramento per impostazione predefinita: **Disattiva l’addestramento con i tuoi dati** apre questa impostazione sul sito del provider, mentre **Fatto** nasconde la riga.
+Un piano personale ChatGPT o Claude potrebbe usare le tue chat per addestrare i modelli per impostazione predefinita: **Disattiva l’addestramento con i tuoi dati** apre questa impostazione sul sito del provider e **Fatto** nasconde la riga.
 
 ## Vai direttamente a ChatGPT
 
-Su un computer di tua proprietà, la tua Machine può mostrare **Continua con ChatGPT** in **Impostazioni**, **Modello** (per ora disattivato, `chatgpt_own_sign_in` in config.json). Quello che chiedi viene inviato direttamente a ChatGPT, così ricevi risposte più in fretta: risposte, domande in Cerca e Aiuto, modifiche a una bozza. Come prima, il tutto viene conteggiato nel tuo piano ChatGPT.
+Su un computer che usi tu, la tua Machine può mostrare **Continua con ChatGPT** in **Impostazioni**, **Modello** (per ora disattivato, `chatgpt_own_sign_in` in config.json). Le tue richieste vengono inviate direttamente a ChatGPT, così ricevi prima le risposte: risposte, domande in Cerca e Aiuto e modifiche a una bozza. Come sempre, vengono conteggiate nel tuo piano ChatGPT.
 
-Accedi con un browser sul computer su cui è in esecuzione la tua Machine. L’accesso avviene sulla pagina di ChatGPT e la tua Machine conserva la sessione solo su quel computer.
+La tua domanda e i messaggi necessari per rispondere vengono inviati a OpenAI. Le domande di una persona della tua Fleet di famiglia non usano mai questo accesso.
 
-Dopo aver effettuato l’accesso, **Anche per il lavoro che svolge da sola** è una seconda opzione, disattivata finché non la attivi: riguarda verifiche, riepiloghi e bozze che prepara.
+L’accesso avviene sulla pagina di ChatGPT. Nell’app di The Machine, sul telefono o sul computer, e sul computer su cui è in esecuzione la tua Machine, l’accesso viene effettuato automaticamente al ritorno. Se usi un altro browser, alla fine devi copiare un indirizzo: dopo aver dato il consenso, viene mostrata una pagina che non si apre. Copiane l’indirizzo e incollalo in **Impostazioni**, **Modello**.
+
+La tua Machine conserva l’accesso solo sul proprio computer. Una volta effettuato l’accesso, puoi verificarlo e uscire da qualsiasi dispositivo.
+
+Per usare un piano ChatGPT Business serve prima un’impostazione: un amministratore globale deve aprire [questa pagina](https://admin.openai.com/external-access?app=dynamic_agent&view=scopes) e impostare **Use ChatGPT plan** su **Allowed**. Fino ad allora, ChatGPT indica che l’organizzazione limita l’accesso. Non sei l’amministratore? **Copia una nota per loro** contiene il testo da inviare. Poi premi di nuovo **Continua con ChatGPT**.
+
+Una volta effettuato l’accesso, **Anche per il lavoro che svolge da sola** è una seconda opzione, disattivata finché non la attivi: riguarda revisioni, briefing e bozze che prepara. Anche i messaggi per queste attività vengono inviati a OpenAI.
 
 **Gestisci l’utilizzo** apre le impostazioni di ChatGPT, dove puoi vedere cosa hanno usato le tue app e impostare un limite per ciascuna. Quando compare **Limite di utilizzo raggiunto**, le risposte restano in attesa finché ChatGPT non è di nuovo disponibile.
 
-**Esci** termina la sessione lì e sul tuo computer. La tua sessione di ChatGPT sugli altri dispositivi non cambia.
+**Esci** termina la sessione anche sul tuo computer. L’accesso agli altri account ChatGPT resta invariato.
 
 ## Modello e ragionamento per le chat
 
-In **Chat**, scegli il modello e il livello di ragionamento per le chat sulle tue attività e per Aiuto. Vedrai solo i modelli e i livelli disponibili con il tuo accesso.
+In **Chat**, scegli il modello e il livello di ragionamento per le chat delle tue attività e per Aiuto. Vedrai solo i modelli e i livelli disponibili con il tuo accesso.
 
-Quando esce una nuova versione di un modello già presente nell’elenco, la tua Machine può aggiungerla al selettore. Controlla ogni giorno e dopo un aggiornamento o un nuovo accesso. Il modello selezionato non cambia e un modello che rimuovi resta rimosso. L’IA inclusa mantiene i propri modelli.
+Quando esce una versione più recente di un modello già presente nell’elenco, la tua Machine può aggiungerla al selettore. Controlla ogni giorno e dopo un aggiornamento o un nuovo accesso. Il modello attualmente selezionato resta selezionato e quelli che rimuovi non vengono aggiunti di nuovo. L’IA inclusa usa modelli propri.
 
-Più ragionamento migliora le risposte alle domande difficili, ma richiede più tempo e consuma più credito del tuo piano. **Ragionamento ultra** coinvolge assistenti per le domande più difficili e consuma più credito. Una nuova Machine inizia con **Ragionamento basso**: offre buoni risultati consumando molto meno credito del tuo piano. Le modifiche si applicano dal messaggio successivo.
+Più ragionamento aiuta a rispondere meglio alle domande difficili, ma richiede più tempo e consuma una parte maggiore del tuo piano. **Ragionamento ultra** usa assistenti per le domande più difficili e consuma di più. Una nuova Machine parte da **Ragionamento basso**: offre buoni risultati consumando molto meno del tuo piano. Le modifiche si applicano dal messaggio successivo.
 
-Per cambiare modello o livello di ragionamento per una sola chat, tocca il modello o il livello sotto la casella del messaggio. Scegli di nuovo l’opzione Impostazioni per seguire le impostazioni.
+Per cambiare il modello o il livello di ragionamento solo in una chat, tocca il modello o il livello sotto la casella del messaggio. Scegli di nuovo l’opzione delle Impostazioni per seguire le impostazioni.
 
-Le verifiche, il tuo profilo e le bozze preparate in anticipo mantengono il proprio modello.
+I controlli, il tuo profilo e le bozze preparate in anticipo usano ciascuno il proprio modello.
 
 ## Limiti
 
-Se il tuo piano ha limiti di utilizzo, come i limiti di 5 ore e settimanali di un piano ChatGPT o Claude, vengono mostrati il consumo e il momento in cui si azzera ciascun limite. Consultare non consuma il tuo piano.
+Se il tuo piano ha limiti di utilizzo, come i limiti di 5 ore e settimanali di un piano ChatGPT o Claude, puoi vedere quanto hai consumato e quando si azzera ciascun limite. Consultare queste informazioni non consuma il tuo piano.
 
 ## Spazio per le tue chat
 
-Il lavoro in background lascia spazio alle tue chat. Si mette in pausa quando raggiungi circa il 65% del limite di 5 ore. Le verifiche dei nuovi messaggi continuano fino a circa il 90% del limite settimanale; le altre attività usano circa un settimo del limite settimanale al giorno. Una sessione senza limiti, per esempio con una chiave API, non viene mai messa in pausa.
+Il lavoro in background lascia spazio alle tue chat. Si mette in pausa quando raggiungi circa il 65% del limite di 5 ore. I controlli dei nuovi messaggi continuano fino a circa il 90% del limite settimanale; le altre attività usano circa un settimo del limite settimanale al giorno. Un accesso senza limiti, come una chiave API, non viene mai messo in pausa.
 
-Se GPT Astra è il tuo modello principale, il lavoro in background usa il modello Sol idoneo più recente del tuo elenco, dello stesso provider. Se nell’elenco non c’è un modello Sol, la tua Machine ne aggiunge uno quando ne trova uno idoneo. Fino a quel momento, oppure se rimuovi l’unico modello Sol, il lavoro in background continua a usare il tuo modello principale. Astra non viene usato come alternativa per il lavoro in background. Le tue chat continuano a usare il modello che hai scelto.
+Se GPT Astra è il tuo modello principale, il lavoro in background usa il modello Sol più recente idoneo presente nel tuo elenco, dello stesso provider. Se l’elenco non contiene un modello Sol, la tua Machine ne aggiunge uno quando ne trova uno idoneo. Fino ad allora, o se rimuovi l’unico modello Sol, il lavoro in background continua a usare il modello principale. Astra non viene usato come modello di riserva per il lavoro in background. Le tue chat continuano a usare il modello che hai scelto.
 
-Con un accesso a ChatGPT e una versione di OpenClaw precedente a 2026.11.10, quando consentito il lavoro in background usa GPT-6.1 Sol al posto di GPT-6.2 Sol. In questa versione, GPT-6.2 Sol non riutilizza le istruzioni memorizzate nella cache e quindi consuma più credito del tuo piano.
+Con un accesso a ChatGPT e una versione di OpenClaw precedente alla 2026.11.10, quando è possibile il lavoro in background usa GPT-6.1 Sol al posto di GPT-6.2 Sol. In questa versione, GPT-6.2 Sol non riutilizza le istruzioni memorizzate nella cache, quindi consuma una parte maggiore del tuo piano.
 
-Prima di una verifica, un modello piccolo (GPT-6 Luna con ChatGPT, Haiku con Claude) mette da parte newsletter, promozioni e notifiche delle app che chiaramente non richiedono interventi, così le verifiche consumano meno credito del tuo piano. Questi messaggi restano consultabili nelle ricerche. I messaggi scritti da una persona, una bolletta, un avviso di sicurezza o un codice di accesso vengono sempre verificati.
+Prima di un controllo, un modello piccolo (GPT-6 Luna con ChatGPT, Haiku con Claude) mette da parte newsletter, promozioni e notifiche delle app che chiaramente non richiedono intervento, così i controlli consumano meno del tuo piano. Questi messaggi restano ricercabili. I messaggi scritti da una persona, una fattura, un avviso di sicurezza o un codice di accesso vengono sempre controllati.
 
 ## Prima di raggiungere un limite
 
-Se il tuo piano ChatGPT ha azzeramenti disponibili, in Attività compare un breve avviso quando il lavoro in background rallenta: intorno al 65% del limite di 5 ore o al 90% del limite settimanale. L’avviso indica quanto hai consumato e quanti azzeramenti restano. **Usa un azzeramento** azzera i limiti dopo la tua conferma. × nasconde l’avviso fino al successivo azzeramento del limite. Se non hai azzeramenti disponibili, non compare nessun avviso.
+Se il tuo piano ChatGPT ha azzeramenti disponibili, in Attività compare una breve notifica quando il lavoro in background rallenta: intorno al 65% del limite di 5 ore o al 90% del limite settimanale. Indica quanto hai consumato e quanti azzeramenti restano. **Usa un azzeramento** azzera i limiti dopo la tua conferma. × nasconde la notifica fino al prossimo azzeramento del limite. Se non hai azzeramenti disponibili, non compare nulla.
 
-Su una Machine ospitata, la tua Machine rileva e usa gli azzeramenti quando Codex sulla tua Machine ha effettuato l’accesso allo stesso account ChatGPT. Fino ad allora, in Attività e in Impostazioni compare **Attiva i ripristini**. Apre la sezione Codex della pagina di configurazione, dove accedi con un codice, come per l’accesso a ChatGPT.
+Su una Machine ospitata, la tua Machine rileva e usa gli azzeramenti quando Codex sulla tua Machine ha effettuato l’accesso allo stesso account ChatGPT. Fino ad allora, in Attività e Impostazioni compare **Attiva i ripristini**. Apre il passaggio di Codex nella pagina di configurazione, dove accedi con un codice, come per l’accesso a ChatGPT.
 
 ## Quando raggiungi un limite
 
-In cima alla dashboard trovi il limite raggiunto e il momento in cui si azzera. Il lavoro resta in attesa e poi riprende da dove si era interrotto. Non perdi nulla. Se il tuo piano ChatGPT ha azzeramenti disponibili, **Usa un azzeramento** azzera i limiti. Su una Machine ospitata senza accesso a Codex, **Attiva i ripristini** apre invece la pagina di configurazione. In tutti gli altri casi, **Vedi gli azzeramenti in ChatGPT** apre la pagina di ChatGPT.
+In cima alla dashboard viene indicato quale limite è stato raggiunto e quando si azzera. Il lavoro resta in attesa e poi riprende da dove si era interrotto. Non perdi nulla. Se il tuo piano ChatGPT ha azzeramenti disponibili, **Usa un azzeramento** azzera i limiti. Su una Machine ospitata senza Codex collegato, **Attiva i ripristini** apre invece la pagina di configurazione. Negli altri casi, **Vedi gli azzeramenti in ChatGPT** apre la pagina di ChatGPT.
 
-Se raggiungi il limite prima della prima consultazione, in Attività compare un avviso e la prima consultazione si avvia automaticamente quando il limite si azzera. Se l’account associato a una chiave API ha esaurito i crediti, aggiungine altri tramite il provider: la prima consultazione si avvia automaticamente entro pochi minuti. Una chiave API senza limiti di utilizzo consultabili, come una chiave Gemini gratuita, viene considerata limitata se il provider continua a rifiutarla: in tal caso il lavoro resta in attesa per mezz’ora tra un tentativo e l’altro.
+Se raggiungi il limite prima del primo controllo, in Attività compare un avviso e il primo controllo parte automaticamente quando il limite si azzera. Se l’account associato a una chiave API ha esaurito i crediti, aggiungine presso il provider: il primo controllo partirà automaticamente entro pochi minuti. Una chiave API senza limiti di utilizzo consultabili, come una chiave Gemini gratuita, viene considerata limitata se il provider continua a rifiutarla: in questo caso, il lavoro resta in attesa mezz’ora tra un tentativo e l’altro.
 
-I limiti di una chiave gratuita sono troppo bassi per la tua Machine e aspettare non risolve il problema. Quando una chiave gratuita o una chiave Gemini che non supera una breve prova raggiunge il limite, **Serve il tuo intervento** mostra «La tua chiave IA continua a raggiungere i limiti, come succede con le chiavi gratuite». Usa una chiave con la fatturazione attiva. Su una Machine ospitata, **Scegli la tua IA** apre la sezione La tua IA e **Usa l’IA inclusa** permette di passare all’IA inclusa con un solo tocco.
+I limiti di una chiave gratuita sono troppo bassi per la tua Machine e aspettare non risolve il problema. Quando una chiave gratuita, o una chiave Gemini che non supera un breve test, raggiunge il limite, **Serve il tuo intervento** mostra «La tua chiave IA continua a raggiungere i limiti di utilizzo, come succede con le chiavi gratuite.» Usa una chiave con la fatturazione attiva. Su una Machine ospitata, **Scegli la tua IA** apre La tua IA e **Usa l’IA inclusa** permette di passare all’IA inclusa con un solo tocco.
 
-Se la tua IA non risponde in tempo alla breve prova o OpenClaw è ancora in avvio, in Attività compare «La tua IA non ha ancora risposto. Verrà fatto un nuovo tentativo tra qualche minuto». Non devi fare nulla: la prova viene ripetuta automaticamente.
+Se la tua IA non risponde in tempo al breve test o OpenClaw è ancora in fase di avvio, in Attività compare «La tua IA non ha ancora risposto. Nuovo tentativo tra pochi minuti.» Non devi fare nulla: il test viene ripetuto automaticamente.
 
-Se il provider della tua IA rifiuta la chiave API o il relativo pagamento prima della prima consultazione, per esempio perché la chiave è stata eliminata, la prima consultazione resta in attesa. **Serve il tuo intervento** mostra «La tua chiave API ha smesso di funzionare. Controlla i crediti, aggiungi una nuova chiave o usa un’altra IA».
+Se il provider della tua IA rifiuta la chiave API o la fatturazione prima del primo controllo, per esempio perché la chiave è stata eliminata, il primo controllo resta in attesa. **Serve il tuo intervento** mostra «La tua chiave API non funziona più. Controlla i crediti, aggiungi una nuova chiave o usa un’altra IA.»
 
-Su una Machine ospitata, **Scegli la tua IA** apre la sezione La tua IA, dove puoi incollare una nuova chiave, e **Usa l’IA inclusa** permette di passare all’IA inclusa con un solo tocco. Quando la nuova chiave supera una breve prova, la prima consultazione si avvia automaticamente.
+Su una Machine ospitata, **Scegli la tua IA** apre La tua IA, dove puoi incollare una nuova chiave, e **Usa l’IA inclusa** permette di passare all’IA inclusa con un solo tocco. Quando la nuova chiave risponde a un breve test, il primo controllo parte automaticamente.
 
-Per altri limiti, una Machine ospitata che offre l’IA inclusa chiede, una volta raggiunto il limite: «Hai raggiunto il limite di ChatGPT. Vuoi continuare con l’IA inclusa fino al ripristino?». **Usa l’IA inclusa** permette al tuo lavoro di riprendere subito. Lo stesso avviso compare nella sezione IA della pagina di configurazione.
+Per gli altri limiti, una Machine ospitata che offre l’IA inclusa, una volta raggiunto il limite, chiede: «Hai raggiunto il limite di ChatGPT. Vuoi continuare con l’IA inclusa fino all’azzeramento?» **Usa l’IA inclusa** permette al tuo lavoro di continuare subito. La stessa opzione compare nel passaggio IA della pagina di configurazione.
 
-Il tuo modello resta quello principale: l’IA inclusa lo sostituisce solo finché dura il limite e la dashboard mostra «Uso l’IA inclusa fino al ripristino del limite di ChatGPT alle 18:30». Dopo il ripristino, il tuo modello subentra di nuovo automaticamente. Quando hai esaurito il credito mensile incluso, il lavoro resta in attesa come prima.
+Il tuo modello resta quello principale: l’IA inclusa lo sostituisce solo finché dura il limite e la dashboard mostra «Uso l’IA inclusa fino all’azzeramento del limite di ChatGPT alle 18:30.» Dopo l’azzeramento, il tuo modello riprende automaticamente il suo posto. Una volta esaurito l’utilizzo incluso del mese, il lavoro resta in attesa come prima.
 
-Quando l’IA inclusa è il tuo modello principale e hai esaurito il credito mensile, il lavoro resta in attesa fino al nuovo mese e in cima alla dashboard compare un avviso, per esempio «Limite di utilizzo dell’IA inclusa raggiunto. Si azzera il 1° gennaio». Per continuare prima, passa al tuo modello in **Impostazioni**, **Modello**.
+Quando l’IA inclusa è il tuo modello principale e hai esaurito l’utilizzo mensile, il lavoro resta in attesa fino al mese successivo. In cima alla dashboard compare un avviso, per esempio «Limite di utilizzo dell’IA inclusa raggiunto. Si azzera il 1 gen.» Per continuare prima di allora, passa al tuo modello in **Impostazioni**, **Modello**.
 
 ## Con un modello di riserva
 
-Se la tua Machine ha un modello di riserva associato a un altro piano o provider, lo usa quando raggiungi un limite e il lavoro non resta in attesa. In cima alla dashboard compare «Limite di ChatGPT raggiunto, in uso il modello di riserva». Se il modello di riserva smette di funzionare, il lavoro torna in pausa.
+Se la tua Machine ha un modello di riserva su un altro piano o provider, subentra quando raggiungi un limite e il lavoro non resta in attesa. In cima alla dashboard compare «Limite di ChatGPT raggiunto, uso il modello di riserva.» Se il modello di riserva smette di funzionare, il lavoro viene di nuovo messo in pausa.
 
-Se il servizio IA di un’attività è sovraccarico o smette di rispondere per poco, l’attività continua con un modello di riserva funzionante che hai configurato, anche se ha già iniziato a usare gli strumenti. Se non c’è un modello di riserva funzionante, resta in attesa e riprova per un massimo di sei ore. Le nuove attività continuano a usare il modello abituale.
+Se il servizio IA di un’attività è sovraccarico o smette di rispondere per poco, l’attività continua con un modello di riserva funzionante che hai configurato, anche se ha già iniziato a usare gli strumenti. Se non è disponibile un modello di riserva funzionante, resta in attesa e riprova per un massimo di sei ore. Le nuove attività continuano a usare il modello abituale.
 
-## Cambiare il modello principale
+## Cambia il modello principale
 
-Il modello principale è quello che usa il resto di The Machine. Su una Machine ospitata, cambialo nella pagina di configurazione, in La tua IA, oppure con **Cambia metodo di accesso** in **IA**. Sul tuo computer, consulta [ChatGPT](chatgpt.md), [Mistral](mistral.md) e la [guida ai modelli](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).
+Il modello principale è quello che usa il resto di The Machine. Su una Machine ospitata, puoi cambiarlo nella pagina di configurazione, in La tua IA, oppure con **Cambia metodo di accesso** in **IA**. Sul tuo computer, consulta [ChatGPT](chatgpt.md), [Mistral](mistral.md) e la [guida ai modelli](https://github.com/Salesflare/TheMachine/blob/main/docs/models.md).

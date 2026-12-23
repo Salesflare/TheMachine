@@ -443,7 +443,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-reco
  if(b.dataset.reconnect==='ticktick'&&(state.connectors||[]).filter(c=>c.service==='ticktick').length===1){await lazyPart('connlink');if(await ticktickAgain(b.dataset.account))return}
  b.disabled=true;connectRun=null;if(await connectStart(b.dataset.reconnect,b.dataset.account)){showHealthPane('add');$('nav button[data-tab="health"]')?.click();viewTop($('#connect-add'))}b.disabled=false});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-disconnect]');if(!b||!confirm(`Disconnect ${b.dataset.name}? It stops syncing. What it already brought in stays.`))return;
- b.disabled=true;try{const r=await connectPost('connect_remove',{account:b.dataset.disconnect});if(r.restarting)restartSoon();toast(r.live?'Disconnected.':r.restarting?'Disconnected. Restarting…':'Disconnected. Restart the service to stop syncing it.');connectList=null;setTimeout(refresh,r.restarting?8000:500)}catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});
+ b.disabled=true;if('hosted' in b.dataset)return hostedDisconnect(b);try{const r=await connectPost('connect_remove',{account:b.dataset.disconnect});if(r.restarting)restartSoon();toast(r.live?'Disconnected.':r.restarting?'Disconnected. Restarting…':'Disconnected. Restart the service to stop syncing it.');connectList=null;setTimeout(refresh,r.restarting?8000:500)}catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});
+// A sign-in the control plane brokers: it ends it and has this Machine remove the account, a minute or two later (the
+// card says Disconnecting… meanwhile, then goes; after 5 minutes it offers Disconnect again)
+const disconnecting=new Map();
+async function hostedDisconnect(b){const id=b.dataset.disconnect;
+ try{await request('/_machine/disconnect',{method:'POST',body:new URLSearchParams({account:id})});disconnecting.set(id,Date.now()+5*60000);
+  toast('Disconnecting. This takes a minute or two.');connectList=null;b.textContent=t('Disconnecting…');for(const wait of [20000,60000,120000])setTimeout(refresh,wait)}
+ catch(err){errCaught(err);toast(err.message==='unknown'?'Your account doesn’t know this connection yet. Try again in a few minutes.':err.message,true);b.disabled=false}}
 function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.question;if(!r)return;
  const head=html`<div class="connect-run"><h3>${r.state==='done'?'✓ ':''}${r.label||''}</h3><ul class="connect-lines">${(r.lines||[]).map(l=>html`<li>${linkify(l)}</li>`)}</ul>`;
  let body='';
@@ -553,7 +560,7 @@ const docsWritesLine=c=>{if(c.actions===false)return '';const w=c.docs_writes||[
  const line=w.includes('edit')?'Creates private docs. Edits docs only after you OK each change.':w.includes('create')?'Creates private docs only you can see until you share them.':go?'Can’t create or edit docs yet.':'';
  return line||read||ask?html`${line&&t(line)} ${go} ${read&&t(read)} ${ask}`:''};
 const reconnectLabel=c=>connectLabel(c)||(/:not_set_up$/.test(c.error)?'Connect':!/docs_not_connected/.test(c.error)?'Reconnect':c.docs_provider==='microsoft'?'Connect Microsoft documents':'Connect Google Docs');
-function reconnectButton(c,label=reconnectLabel(c),cls='browser-link'){return c.hosted_signin&&state.manage_url?hostedReconnect(c,label,cls):c.account_page?html`<a class="head-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">${label} ↗</a>`:c.connect_name?html`<button type="button" class="${cls}" data-reconnect="${c.connect_name}" data-account="${c.id}"${c.signin?html` data-signin-source="${c.signin}"`:''}>${label}</button>`:''}
+function reconnectButton(c,label=reconnectLabel(c),cls='browser-link'){return c.code_note?'':c.hosted_signin&&state.manage_url?hostedReconnect(c,label,cls):c.account_page?html`<a class="head-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">${label} ↗</a>`:c.connect_name?html`<button type="button" class="${cls}" data-reconnect="${c.connect_name}" data-account="${c.id}"${c.signin?html` data-signin-source="${c.signin}"`:''}>${label}</button>`:''}
 // Work (with its company) or Personal: the owner marks each sign-in. Leaving a Work Fleet removes that company's work
 // accounts from this Machine (work_removal.py); personal ones stay.
 // A company by how the Machine names it (work_or_personal.work_labels): plain Work when its name was only made from a domain; any personal boundary is Personal
@@ -568,9 +575,9 @@ document.addEventListener('change',async e=>{const s=e.target.closest('select[da
 function connActions(c){
  // shared_connectors.py: no token, no Disconnect here
  if(c.shared_by)return html`<p class="note">${t('Shared by {}. Its admins manage it.',c.shared_by)}</p>`;
- // Disconnect: the account page when it holds the grant
- const disconnect=html`<button type="button" class="ghost danger" data-disconnect="${c.id}" data-name="${connTitle(c)}">Disconnect</button>`;
- if(c.hosted_signin&&state.manage_url)return html`<div class="actions conn-actions">${c.switch_signin?'':hostedReconnect(c,reconnectLabel(c),'ghost')}${c.account_page?html`<a class="btn-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">Disconnect ↗</a>`:disconnect}</div>`;
+ // Disconnect: the control plane's when it holds the grant (disconnect_here), or the account page for a shared sign-in
+ const leaving=disconnecting.get(c.id)>Date.now(),disconnect=html`<button type="button" class="ghost danger" data-disconnect="${c.id}" data-name="${connTitle(c)}"${c.disconnect_here?html` data-hosted`:''}${leaving?html` disabled`:''}>${leaving?'Disconnecting…':'Disconnect'}</button>`;
+ if(c.hosted_signin&&state.manage_url)return html`<div class="actions conn-actions">${c.switch_signin?'':hostedReconnect(c,reconnectLabel(c),'ghost')}${c.account_page&&!c.disconnect_here?html`<a class="btn-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">Disconnect ↗</a>`:disconnect}</div>`;
  if(c.account_page)return html`<div class="actions conn-actions"><a class="btn-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">Reconnect or disconnect ↗</a></div>`;
  return html`${c.shared_with?html`<p class="note">Shared with ${c.shared_with}.</p>`:''}${c.connect_name?html`<div class="actions conn-actions">${c.switch_signin?'':reconnectButton(c,'Reconnect','ghost')}${disconnect}${c.transport==='extension'&&lazyIn('browser')?browserForget():''}</div>`:''}`}
 // Salesflare (assistant.py salesflare_progress): what it reads, the round of accounts it is on, Stop or Start, Restart
@@ -609,7 +616,7 @@ const chatStop=c=>({telegram_app_blocked:t('Telegram stopped accepting this Mach
  telegram_logged_out:t('Telegram logged this Machine out. Reconnect to keep reading.'),signal_unlinked:t('Signal unlinked this Machine. Link it again to keep reading.'),
  whatsapp_unlinked:t('WhatsApp unlinked this Machine. Link it again to keep reading.'),
  signal_outdated:t('Signal no longer accepts this Machine’s Signal client. Update The Machine.'),
- microsoft_signin_blocked:t('Your organization’s Microsoft rules don’t let The Machine in. Ask your admin to allow The Machine. It starts again by itself.')}[c.error]);
+ microsoft_signin_blocked:t('Your organization’s Microsoft rules don’t let The Machine in. Ask your admin to allow The Machine. It starts again by itself.')}[c.error]||c.code_note);
 function chatNote(c){const stop=chatStop(c);return stop?html`<p class="alert">${stop} ${c.error==='microsoft_signin_blocked'?html`<a class="learn" href="${HELP}microsoft#if-your-organization-blocks-it" target="_blank" rel="noopener">${t('Learn more')}</a>`:reconnectButton(c)}</p>`:c.service==='signal'?html`<p class="note">${t('Signal gives a new linked device no older messages, so this reads from when you linked it.')}</p>`:''}
 // Under Connected, on every card: what it brings in (c.what, the line + Add shows for it) and what it can do, each only
 // after the owner's OK (c.acts, assistant.py connector_says). Docs says its own, with Allow edits; who Intercom replies
@@ -635,7 +642,7 @@ function connWhat(c){const span=s=>s?html`<span>${t(s)}</span>`:'',signals=c.sig
 // The one left on can't be turned off here: with both off it would do nothing, which is Disconnect.
 function connAbilities(c){const keys=c.ability_switches||[];if(!keys.length||c.shared_by)return '';
  return html`<div class="conn-abilities">${keys.map(k=>{const on=c[k]!==false,last=on&&c[k==='signals'?'actions':'signals']===false;
-  return html`<label class="conn-ability"><span>${t(c.ability_labels[k])}${c.ability_note&&html`<br><small>${c.ability_note}</small>`}</span><button type="button" class="lookup-switch" role="switch" aria-checked="${on}" data-ability="${k}" data-account="${c.id}"${last?html` disabled title="${t('Keep one on. To stop it, disconnect it.')}"`:''}></button></label>`})}</div>`}
+  return html`<label class="conn-ability"><span${c.ability_note?raw(' class="has-note"'):''}>${t(c.ability_labels[k])}${c.ability_note&&html`<br><small>${c.ability_note}</small>`}</span><button type="button" class="lookup-switch" role="switch" aria-checked="${on}" data-ability="${k}" data-account="${c.id}"${last?html` disabled title="${t('Keep one on. To stop it, disconnect it.')}"`:''}></button></label>`})}</div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest('button[data-ability]');if(!b||b.disabled)return;
  const c=(state.connectors||[]).find(x=>x.id===b.dataset.account);if(!c)return;
  const on=b.getAttribute('aria-checked')!=='true',next={signals:c.signals!==false,actions:c.actions!==false,[b.dataset.ability]:on};

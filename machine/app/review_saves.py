@@ -13,7 +13,7 @@ from machine.store.cards import check_bill
 from machine.store import review_saves
 from machine.store import proposals
 from machine.store.review import bulk_kind
-from mail_senders import automated
+from machine.mail_senders import automated
 from machine.store import done_checks, outcomes
 import todo_areas
 
@@ -115,6 +115,7 @@ class ReviewSavesApp:
     def suggest_save_action(self, name, args, owner_dashboard=False):
         # suggest, with its args checked first (machine/app/review_saves.py)
         # The agent's suggestions wait for the morning digest unless it says otherwise.
+        args, company_note = todo_areas.company_meant(args, self.config['accounts'])
         ids = args['event_ids']
         with self.store.connect() as db:
             rows = db.execute('SELECT id,account_id,kind,metadata,deleted FROM events WHERE id IN ('
@@ -171,6 +172,8 @@ class ReviewSavesApp:
                                    org=str(args.get('org') or ''),
                                    # how much it matters and how time changes that: for its order only (priority.py), never urgency
                                    importance=args.get('importance'), shape=args.get('shape'))
+        if isinstance(saved, dict) and company_note:
+            saved['company'] = company_note
         if isinstance(saved, dict) and stale:
             saved['dates'] = (f"Saved {', '.join(sorted({w.lower() for w in stale}))} as the day itself: a to-do is read on later days, so name "
                               'the weekday or date, never today, tomorrow or yesterday.')

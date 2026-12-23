@@ -10,7 +10,10 @@
 A part read ahead is used only while it is still true: READY_SECONDS at most, the to-do, the owner's latest note on it,
 what was learned and the connected accounts unchanged, and every message in it still there in the same version (so a
 delete or an exclusion always wins). Else it is read again. What came in since is not in these parts: the start's own
-newer messages are always read at the press. In memory only."""
+newer messages are always read at the press. In memory only.
+
+The search in email files is the one a start doesn't wait for: on a large mailbox it took longer than all the rest. Once
+the other parts are in it gets FILES_WAIT more, then the start goes without it and says so (FILES_LATE)."""
 import collections
 import concurrent.futures
 import functools
@@ -22,9 +25,11 @@ import sqlite3
 import threading
 import time
 
+import github_route
 from machine.search import embeddings
 import memory_use
 from machine.app.recall import recall
+from machine.sources.connectors import doc_write_prompt
 from machine.config import LOG
 from machine import todo_states
 from machine.owner_error import OwnerError
@@ -32,6 +37,9 @@ from machine.timing import round_connections
 
 SIDE_BY_SIDE = ('rules', 'facts', 'retained', 'related', 'notes', 'files')  # and the Fleet's lines, read fresh each time
 READY = SIDE_BY_SIDE
+FILES_WAIT = 1.5       # seconds a start still waits for the search in email files, once it has the rest
+FILES_LATE = ('\n\nThe files attached to email were not searched for this start. When one may hold what you need, find its email with '
+              'events (a query) and read the file with mail_attachment.')
 READY_SECONDS = 600
 READY_KEPT = 12        # to-dos kept ready at once
 LISTED_CORES = 5       # from this many cores on, also what is only on screen
@@ -39,6 +47,10 @@ LISTED_CORES = 5       # from this many cores on, also what is only on screen
 
 def workers(cores=None):
     return 2 if (cores or os.cpu_count() or 1) <= 4 else 4
+
+
+class FilesLate(Exception):
+    """The search in email files took too long for the start."""
 
 
 class PrepContextApp:
@@ -56,7 +68,8 @@ class PrepContextApp:
             if block in kept:
                 memory.ahead(block, lambda part=kept[block]: part)
             else:
-                memory.ahead(block, pool.submit(self._read_part, memory, block).result)
+                part = pool.submit(self._read_part, memory, block)
+                memory.ahead(block, functools.partial(self._files_in_time, part) if block == 'files' else part.result)
         return memory
 
     @staticmethod
@@ -65,6 +78,15 @@ class PrepContextApp:
         # the embedding server
         with round_connections(), embeddings.preparing():
             return memory.pick(block)
+
+    @staticmethod
+    def _files_in_time(part):
+        """What the search in email files found, or FilesLate when it isn't done in time."""
+        try:
+            return part.result(FILES_WAIT)
+        except concurrent.futures.TimeoutError:
+            part.cancel()  # not begun: never. One that runs ends by itself, and nobody waits for it (side_by_side)
+            raise FilesLate from None
 
     # Ready before the press
 
@@ -127,6 +149,8 @@ class PrepContextApp:
             ready['kept'].move_to_end(suggestion_id)
             while len(ready['kept']) > READY_KEPT:
                 ready['kept'].popitem(last=False)
+        github_route.access(self.config, told=True)  # and what the start says about GitHub and docs, which ask programs
+        doc_write_prompt(self.config)
         memory = recall(self, 'preparation', {'todo': suggestion_id})
         with round_connections(), embeddings.background():  # any search someone waits on goes first
             for block in READY:
@@ -183,6 +207,9 @@ def side_by_side(build):
     """A start's builder with a pool for its parts (`pool`), gone when the start is put together."""
     @functools.wraps(build)
     def run(self, *args):
-        with concurrent.futures.ThreadPoolExecutor(workers(), thread_name_prefix='start-part') as pool:
+        pool = concurrent.futures.ThreadPoolExecutor(workers(), thread_name_prefix='start-part')
+        try:
             return build(self, *args, pool)
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
     return run

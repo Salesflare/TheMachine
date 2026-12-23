@@ -33,7 +33,7 @@ import hashlib
 import json
 import re
 
-import own_addresses
+from machine import own_addresses
 from machine import mail_quotes, stamps
 from machine.store import event_pages
 from machine.text import mime_parts, same_text
@@ -58,7 +58,7 @@ MAIL_KINDS = ('gmail.message',)
 SOFT_PERMANENT = ('2.2', '3.4')  # x.2.2 mailbox full, x.3.4 message too large: about this message, not the address
 SYSTEM = re.compile(r'^(?:mailer-daemon|mail-daemon|postmaster|microsoftexchange[0-9a-f]{32})@', re.I)
 STATUS = re.compile(r'^([245])\.(\d{1,3})\.(\d{1,3})$')
-ADDRESS = re.compile(r'[A-Za-z0-9.!#$%&\'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+')
+ADDRESS = re.compile(r'(?:(?<![A-Za-z0-9.!#$%&\'*+/=?^_`{|}~-])[A-Za-z0-9.!#$%&\'*+/=?^_`{|}~-]+|[A-Za-z0-9.!#$%&\'*+/=?^_`{|}~-]{1,64})@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+')
 CODE = re.compile(r'\b([245]\.\d{1,3}\.\d{1,3})\b')
 FIELD = re.compile(r'^(final-recipient|original-recipient|action|status|diagnostic-code)\s*:\s*(.*)$', re.I)
 
@@ -266,7 +266,7 @@ def filtered(db, config, events, *, historical=False):
     """Keep only the delivery evidence, with a stable ID outside the event ID space."""
     if not events:
         return
-    import graph
+    from machine.graph import core as graph
     own = own_addresses.yours(db, config or {}) | own_addresses.mail_primaries((config or {}).get('accounts', []))
     gone = graph.forgotten(db)
     for e in sorted(events, key=lambda e: e['occurred_at']):
@@ -532,7 +532,7 @@ def bounce_event_ids(db, ids):
 
 def person_emails(db, address):
     """The emails of the person this address is theirs: the shown ones (the messages', the owner's own), in order."""
-    import graph
+    from machine.graph import core as graph
     try:
         row = graph.resolve(db, 'email:' + str(address).lower())
     except Exception:  # noqa: BLE001 - no graph yet
@@ -798,7 +798,7 @@ def hint(db, event_id):
     rows = db.execute('SELECT address,kind,status FROM email_bounce_events WHERE event_id=?', (int(event_id),)).fetchall() if _table(db) else []
     out = []
     for r in rows:
-        import graph
+        from machine.graph import core as graph
         person = graph.resolve(db, 'email:' + r['address'])
         item = {'address': r['address'], 'kind': r['kind'], 'person': person['name'] if person else None,
                 'person_id': person['id'] if person else None, 'other_address': working(db, r['address'])}

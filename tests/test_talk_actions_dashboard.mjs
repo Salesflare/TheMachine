@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
-import {dashboardPage} from './dashboard-page.mjs';
+import {brandFile,dashboardPage,screenshot} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Talk's own actions (dashboard/todos-chat-talk.js), with OpenAI and the Machine as stand-ins:
@@ -63,7 +63,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    bug_send:()=>({ok:true,sent:true}),
   }[r.action];
   res.end(JSON.stringify(answer?answer():{}));return}
- if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){try{const f=await readFile(new URL('..'+(url.pathname==='/brand/avatar.png'?'/brand/app-icon-192.png':url.pathname),import.meta.url));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
+ if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){try{const f=await readFile(brandFile(url.pathname));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
  res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const SHOTS=process.env.SHOT_DIR;
@@ -89,7 +89,7 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   reset();actions.length=0;focus=null;asked=null;for(const k in polls)delete polls[k];
   await page.goto('http://127.0.0.1:'+server.address().port+'/#');await page.waitForTimeout(400);
-  const tag=`${w}-${scheme}`,shot=async n=>{if(SHOTS)await page.screenshot({path:`${SHOTS}/${n}-${tag}.png`})};
+  const tag=`${w}-${scheme}`,shot=async n=>{if(SHOTS)await screenshot(page,`${SHOTS}/${n}-${tag}.png`)};
   const tap=sel=>phone?page.locator(sel).tap():page.locator(sel).click();
   let n=0;const call=async(name,args={},response)=>{const id='c'+(++n);
    await page.evaluate(([id,name,args,response])=>__say({type:'response.function_call_arguments.done',call_id:id,name,arguments:JSON.stringify(args),...(response?{response_id:response}:{})}),[id,name,args,response]);
@@ -127,6 +127,9 @@ try{
    assert.match((await call('undo_last_action')).error,/Nothing/,'once');
 
    // Snooze takes any time the owner says: "in one hour" is an hour from now, said back in their local time
+   // The backend model fills in every field: the moment, then the minutes, then the preset
+   assert.deepEqual(await page.evaluate(()=>[{snooze_minutes:1,snooze_until:'',snooze:'tomorrow'},{snooze_minutes:1,snooze_until:'2026-12-24T09:00',snooze:'tomorrow'},{snooze_minutes:0,snooze_until:'',snooze:'1w'}].map(talkSnoozeWhen)),
+    [{snooze_option:'tomorrow'},{snoozed_until:'2026-12-24T09:00'},{snooze_option:'1w'}]);
    const t0=Date.now(),hour=await call('todo_action',{action:'snooze',id:S,snooze_minutes:60});assert.equal(hour.ok,true);
    const snoozed=actions.filter(x=>x.action==='decide'&&x.args.suggestion_id===S).at(-1).args;
    assert.ok(Math.abs(Date.parse(snoozed.snoozed_until)-(t0+3600000))<15000,'an hour from now');

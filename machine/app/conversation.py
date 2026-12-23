@@ -6,9 +6,9 @@ import json
 import sqlite3
 import time
 
-import graph
-import mail_senders
-import own_addresses
+from machine.graph import core as graph
+from machine import mail_senders
+from machine import own_addresses
 import timeutil
 from machine.app import inbox_timeline
 from machine.config import LOG

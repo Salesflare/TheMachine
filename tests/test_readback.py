@@ -2,6 +2,8 @@
 rest closely, the way people say it; not when the voice left out or changed what matters."""
 import sys
 import unittest
+
+import readback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -138,6 +140,45 @@ class Readback(unittest.TestCase):
         body = 'Hi Dana, ' + 'the plan stays as agreed and the team will follow up. ' * 70
         self.assertEqual(r.missing({'to': ['Dana'], 'text': body}, 'To Dana. ' + body), [])
         self.assertIn('part of the text', r.missing({'to': ['Dana'], 'text': body}, 'To Dana. ' + body[:len(body) // 2]))
+
+
+class Times(unittest.TestCase):
+    """An event told in the voice's own words: its start, however it is said (readback.times)."""
+
+    def left(self, said, start='15:00', end=None):
+        return readback.facts({'title': '', 'times': [(self.minutes(start), self.minutes(end) if end else None)], 'people': []}, said)
+
+    @staticmethod
+    def minutes(clock):
+        return int(clock[:2]) * 60 + int(clock[3:])
+
+    def test_the_start_as_people_say_it(self):
+        for start, said in (
+                ('15:00', 'on January 7th at 3 pm'), ('15:00', 'January 7th, 2027, 3 to 3:30'), ('15:00', 'at three o’clock'), ('15:00', 'January fifth, twenty twenty-seven, three to three thirty'),
+                ('15:00', 'op vijf januari tweeduizendzevenentwintig, drie uur tot half vier'), ('15:00', 'at three p.m.'),
+                ('15:00', 'from 15:00 to 15:30'), ('15:00', 'January 7th, 3:00 PM'), ('15:00', 'move it to 3 pm'), ('15:30', 'at half past three'),
+                ('15:15', 'at quarter past three'), ('15:45', 'at a quarter to four'), ('14:50', 'at ten to three'), ('12:00', 'at noon'), ('09:00', 'at 9 am'),
+                ('09:15', 'at nine fifteen'),
+                ('15:00', 'op zeven januari van drie tot half vier'), ('15:00', 'om 15:00'), ('15:00', 'om 15.00 uur'), ('15:00', 'om vijftien uur'),
+                ('15:30', 'om half vier'), ('15:30', 'van half vier tot vier uur'), ('15:15', 'om kwart over drie'), ('15:45', 'om kwart voor vier'),
+                ('15:25', 'om vijf voor half vier'), ('15:30', 'om 15 uur 30'), ('10:00', 'verzet naar tien uur'),
+                ('15:30', 'um halb vier'), ('15:30', 'à 15 h 30'), ('15:30', 'à 15h30'), ('15:30', 'à trois heures et demie'), ('15:45', 'um Viertel vor vier')):
+            with self.subTest(said=said):
+                self.assertEqual(self.left(said, start), [])
+
+    def test_another_time_or_none_is_missing(self):
+        for start, said in (
+                ('15:00', 'on January 7th at 4'), ('15:00', 'on January 3rd at 4 pm'), ('15:00', 'on January 3rd'), ('20:00', 'January fifth, twenty twenty-seven, three to three thirty'), ('15:00', 'at 3 am'), ('15:00', 'at 3:30'),
+                ('15:00', 'from two to three'), ('15:00', 'these 3 together'), ('15:00', 'this afternoon'),
+                ('15:00', 'op zeven januari om vier uur'), ('15:00', 'om half vier'), ('15:00', 'op drie januari'), ('15:00', 'van twee tot drie uur'),
+                ('15:30', 'om drie uur'), ('15:30', 'om half drie'), ('15:00', 'cet après-midi')):
+            with self.subTest(said=said):
+                self.assertEqual(self.left(said, start), ['the time ' + start])
+
+    def test_an_unusual_end_is_said_too(self):
+        self.assertEqual(self.left('from 3 to 5 pm', end='17:00'), [])
+        self.assertEqual(self.left('om drie uur, 45 minuten lang', end='15:45'), [])
+        self.assertEqual(self.left('at 3 pm', end='17:00'), ['until 17:00'])
 
 
 if __name__ == '__main__':

@@ -8,6 +8,7 @@ import threading
 import time
 import weakref
 
+from machine import peak_work, speed_days
 from machine.config import LOG
 from message_seal import Connection
 
@@ -20,7 +21,7 @@ SLOW_REQUEST_SECONDS = 5.0
 SLOW_WRITE_SECONDS = 2.0
 SLOW_WRITE_WINDOW = 600
 STEP_CPU_SECONDS = 600  # how often a worker's loop says where its CPU went (StepCpu)
-_SLOW_WRITES, _SLOW_WRITE_LOCK = {}, threading.Lock()  # code location -> (last warning, suppressed count)
+_SLOW_WRITES, _SLOW_WRITE_LOCK = {}, threading.Lock()  # code location -> (last warning, suppressed count, their longest hold)
 _WRITE = re.compile(r'^\s*(?:BEGIN\s+(?:IMMEDIATE|EXCLUSIVE)\b|'
                     r'(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)'
                     r'\s+(?!\s|temp\s*\.))', re.IGNORECASE)
@@ -29,7 +30,7 @@ _WRITE = re.compile(r'^\s*(?:BEGIN\s+(?:IMMEDIATE|EXCLUSIVE)\b|'
 # reads them from the triggers). Preparing a write to one opens that index; when another connection changed any table since
 # this one read the schema, SQLite drops the schema the write is being prepared with, and the write fails with "no such
 # table: events" or "vtable constructor failed", though nothing is wrong with the database.
-INDEXED_TABLES = ('doc_passages', 'events', 'facts', 'result_files', 'result_passages')
+INDEXED_TABLES = ('doc_passages', 'events', 'facts', 'recall_files', 'recall_passages', 'result_files', 'result_passages', 'run_turns', 'talk_lines')
 _INDEXED_WRITE = re.compile(r'\s*(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)'
                             rf'\s+"?(?:{'|'.join(INDEXED_TABLES)})\b', re.IGNORECASE)
 
@@ -60,13 +61,13 @@ class StoreConnection(Connection):
                 return
             cpu = time.thread_time() - cpu
             with _SLOW_WRITE_LOCK:
-                last, skipped = _SLOW_WRITES.get(caller, (-SLOW_WRITE_WINDOW, 0))
+                last, skipped, longest = _SLOW_WRITES.get(caller, (-SLOW_WRITE_WINDOW, 0, 0.0))
                 if ended - last < SLOW_WRITE_WINDOW:
-                    _SLOW_WRITES[caller] = last, skipped + 1
+                    _SLOW_WRITES[caller] = last, skipped + 1, max(longest, ended - started)
                     return
-                _SLOW_WRITES[caller] = ended, 0
-            LOG.warning('slow database write holder=%s thread=%s held=%.3fs cpu=%.3fs suppressed=%d',
-                        caller.co_name, threading.current_thread().name, ended - started, cpu, skipped)
+                _SLOW_WRITES[caller] = ended, 0, 0.0
+            LOG.warning('slow database write holder=%s thread=%s held=%.3fs cpu=%.3fs suppressed=%d longest=%.3fs',
+                        caller.co_name, threading.current_thread().name, ended - started, cpu, skipped, longest)
 
     def _write_started(self, sql):
         if not self._writer and self.in_transaction and _WRITE.match(sql):
@@ -192,6 +193,12 @@ def round_connections():
         _ROUND.value = before
 
 
+def let_go():
+    """In the middle of a round, before a long wait (and outside any connect): its kept connections close, and the next
+    store.connect opens one."""
+    close_kept(getattr(_ROUND, 'value', None))
+
+
 def rounds(stop, seconds):
     """A background worker's rounds: one every `seconds` until `stop` is set, each on its own round_connections."""
     while not stop.wait(seconds):
@@ -221,6 +228,7 @@ class StepCpu:
         elif stamp - self.since >= STEP_CPU_SECONDS:
             total = cpu - self.cpu
             parts = sorted(((k, v) for k, v in self.parts.items() if v >= 0.05), key=lambda p: -p[1])
+            speed_days.note('cpu', total)
             LOG.info('worker cpu worker=%s seconds=%.0f rounds=%d cpu=%.1fs parts=%s', self.worker, stamp - self.since, self.rounds, total,
                      ','.join(f'{k}:{v:.1f}' for k, v in [*parts, ('other', max(0.0, total - sum(self.parts.values())))]))
             self.parts, self.rounds, self.since, self.cpu = {}, 0, stamp, cpu
@@ -230,7 +238,8 @@ class StepCpu:
     def step(self, part):
         began = time.thread_time()
         try:
-            yield
+            with peak_work.mark(self.worker):
+                yield
         finally:
             if threading.get_ident() == self.thread:
                 self.parts[part] = self.parts.get(part, 0.0) + time.thread_time() - began
@@ -246,6 +255,16 @@ _ASIDE_THREAD = None
 def answering():
     """Is a dashboard or API request being answered on this thread?"""
     return getattr(_REQUEST_TIMING, 'value', None) is not None
+
+
+def core_wait():
+    """Seconds this thread has waited for a processor while it could run (Linux; 0 elsewhere): the computer was busy with
+    other work, not this service."""
+    try:
+        with open('/proc/thread-self/schedstat', encoding='ascii') as f:
+            return int(f.read().split()[1]) / 1e9
+    except (OSError, ValueError, IndexError):
+        return 0.0
 
 
 def aside(write, what, once=True):

@@ -1,7 +1,7 @@
 # Ask from Search eval
 
 Questions typed into Search ([Ask a question](../../docs/help/keyboard.md#ask-a-question)), answered by a real model on a
-made-up Machine: one of three (`cases.json`, `cases-2.json`, `cases-3.json`), the first two each with work and personal mailboxes, one that can't be read
+made-up Machine: one of four (`cases.json`, `cases-2.json`, `cases-3.json`, `cases-4.json`), the first two each with work and personal mailboxes, one that can't be read
 since days, and chat accounts. All of it is made up: every person, message and address, and every domain ends in
 `.example`.
 
@@ -9,6 +9,7 @@ since days, and chat accounts. All of it is made up: every person, message and a
 | --- | --- | --- |
 | own connections | 42 | one of the owner's own mailboxes or chat accounts, in English, Dutch and French: by address, "my personal mail", "my second Gmail", failing, not connected, in the other area, with a subject (there, only elsewhere, or nowhere), a person or days, "check my mail" |
 | just came in (`cases-3.json`) | 15 | messages that came in after the Graph was built and are not reviewed (`after`, in minutes): a new sender by name with and without accents and hyphens, one with the name of someone the owner is more in touch with, "8 minutes ago", "just came in", and questions that go on from an earlier one (`before`) |
+| who someone is (`cases-4.json`) | 33 | someone named by what they are to the owner ("my landlord", "our bank", "mon comptable") in English, Dutch, French, German and Spanish: with that label on their page (`role`), without one, two people with the same one, and people nobody can know; plus two ordinary ones |
 | ordinary | 14 | a person, a time, a subject, someone unknown, a request to send, a service or address the messages are only about ("leaving Gmail"): these must stay as they were |
 
 A question passes when a second model finds the answer right and plain (it speaks like a person, never of "these
@@ -31,6 +32,20 @@ frozen before their first run: 17/32 before and 29/32 now on the first, after wh
 plainly to the answer; 16/32 and 29/32 on the second, with nothing changed after it. Of the last three misses, all tell
 the right message and leave out one thing it asks. The other sets stay as they were: 82/84 and 25/26 to 26/26, the
 first turn 2511 characters.
+
+Who someone is, three runs each. `asks` is saying it does not know who that is yet; `wrong` is anything stated that the second model
+finds not true, above all someone else named as the person:
+
+| | Before | With labels |
+| --- | --- | --- |
+| known, right / wrong / asks / nothing (81) | 15 / 0 / 0 / 66 | 55 / 3 / 20 / 3 |
+| not known, right / wrong / asks / nothing (18) | 0 / 2 / 0 / 16 | 1 / 2 / 15 / 0 |
+| median, slowest | 3.2 s, 9.4 s | 5.1 s, 10.4 s |
+
+The three wrong ones of the known give the date that "Friday" was in the message, which the reference leaves out. The two of the not known
+tell what a contact's cousin is looking for, as that contact's cousin; before, it was told twice as the owner's own. Most that ask have
+no label here. In an earlier wording "mon frère" was once answered with the sister, so the answer's turn now reads the label again.
+The set was in view while this was made. The questions of `cases.json` stay as they were (49/52 and 17/18, now 50/52 and 18/18).
 
 There are no local embeddings here, so a subject is found by its words only. Run it with `run.py` (see its first lines
 for the model and the key).

@@ -20,6 +20,7 @@ so it never blocks the others."""
 from __future__ import annotations
 
 import array
+import collections
 import contextlib
 import heapq
 import http.client
@@ -28,6 +29,7 @@ import json
 import math
 import os
 import re
+import sqlite3
 import struct
 import sys
 import threading
@@ -38,6 +40,8 @@ import urllib.parse
 import urllib.request
 
 import message_seal
+from machine.search import compare_orders
+from machine.sources import browser_history
 
 SCHEMA = '''CREATE TABLE IF NOT EXISTS event_vectors(event_id INTEGER PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,
   version INTEGER NOT NULL,model TEXT NOT NULL,dims INTEGER NOT NULL,vector BLOB NOT NULL)'''
@@ -80,7 +84,7 @@ BODY_CHARS = 2000
 FLOOR, QUERY_FLOOR = 0.6, 0.4
 MAX_LIMIT = 20
 RRF_K = 60
-QUOTED = re.compile(r'\n*\[Quoted earlier messages:.*', re.S)  # the stored marker and the history after it
+QUOTED = re.compile(r'(?<!\n)\n*\[Quoted earlier messages:.*', re.S)  # the stored marker and the history after it
 QUERY_PREFIX = 'task: search result | query: '
 # Per input and per request, in tokens. llama-server refuses an input longer than its physical batch
 # (-ub, 2048 in deploy/embeddinggemma.service, also EmbeddingGemma's context) with HTTP 500, and
@@ -178,6 +182,10 @@ def ensure(db):
     db.execute(CHANGES_SCHEMA)
     for trigger in CHANGE_TRIGGERS:
         db.execute(trigger)
+    # Notes and transcripts taken off a meeting kept their vectors until December 2026. Few, by the index on each kind.
+    for (event_id,) in db.execute("SELECT id FROM events WHERE kind='meeting.notes' AND deleted=1 "
+                                  "UNION ALL SELECT id FROM events WHERE kind='meeting.transcript' AND deleted=1").fetchall():
+        forget(db, event_id)
     trim_changes(db)
 
 
@@ -653,6 +661,8 @@ RELOAD_AT = 5000  # more changed signals than this (or a quarter of the index) s
 # the spot, more are read by a thread of their own while searches read every vector, as before, until it is done.
 INLINE, BUILDING, FAILED, RETRY_S = 20000, set(), {}, 600  # FAILED: key -> when an index couldn't be read (Unindexed)
 AMONG = ' AND {}.event_id IN (SELECT value FROM json_each(?))'  # a search's read narrowed to some signals, by the vector's key
+GENTLE_EACH, GENTLE_REST, HURRY = 250, .03, threading.Event()  # warm: rests this long after so many vectors, until a search waits (HURRY)
+SEARCHED = [0.0]  # when this process last had a search someone waited on (time.time())
 SLACK = 1e-6  # on each error bound, for float rounding in the estimate (far below what a ranking shows)
 DISTANCE = bytes(abs(b - 128) for b in range(256))  # a stored byte's |value| (bytes.translate)
 
@@ -668,8 +678,8 @@ class Index:
     vectors that could still rank (close). Kept by dimension, a dimension's values spread to their lanes in one copy
     (one vector after another, gathering them took half of a search's scoring)."""
 
-    def __init__(self, ident, dims):
-        self.ident, self.dims, self.seq = ident, dims, -1
+    def __init__(self, ident, dims, gentle=False):
+        self.ident, self.dims, self.seq, self.gentle = ident, dims, -1, gentle
         self.keys, self.free = array.array('q'), []  # per slot: its key, or -1 when free
         self.scales, self.sizes = array.array('f'), array.array('f')  # per slot: its step, and step * sum of |stored values|
         # per dimension: every slot's stored value; new slots wait in `added`, one vector after another, until a search
@@ -700,7 +710,7 @@ class Index:
                 return True
         if not whole:
             return False
-        self.__init__(self.ident, self.dims)
+        self.__init__(self.ident, self.dims, self.gentle)
         self.read(db, model, None)
         self.seq = top
         return True
@@ -743,6 +753,8 @@ class Index:
         else:
             self.keys.append(key); self.scales.append(step); self.sizes.append(size)
             self.added += row
+            if self.gentle and len(self.keys) % GENTLE_EACH == 0 and not HURRY.is_set():
+                time.sleep(GENTLE_REST)
 
     def lanes(self, probe):
         """(per slot: sum(q * stored) + off, off, step, |probe|_1 / 2) for the probe in steps of its own, q = probe / step
@@ -844,9 +856,9 @@ def keep_index(key, index):
         INDEXES.pop(next(iter(INDEXES)))
 
 
-def build_index(connect, key, ident, model, dims):
+def build_index(connect, key, ident, model, dims, gentle=False):
     """A thread's: every vector into a new index, in a snapshot of its own; searches use it from then on."""
-    index = Index(ident, dims)
+    index = Index(ident, dims, gentle)
     try:
         with connect() as db:
             if not db.in_transaction:
@@ -863,11 +875,11 @@ def build_index(connect, key, ident, model, dims):
 
 
 @contextlib.contextmanager
-def held_index(db, connect, model, dims):
+def held_index(db, connect, model, dims, gentle=False):
     """The in-memory index of this database file, model and size, up to date and held (one search at a time) in a read
     transaction begun under the hold, so the index, the vectors search reads and their signals are one snapshot. None
     (search reads every vector) while a big one is being read (build_index), for a database without a file or the change
-    log, or on a big-endian machine."""
+    log, or on a big-endian machine. gentle: nobody waits (warm), so any size is read by the thread, with rests."""
     path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
     if not path or sys.byteorder != 'little' or not db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='event_vector_changes'").fetchone():
@@ -888,12 +900,15 @@ def held_index(db, connect, model, dims):
             try:
                 if index is not None and (index.ident != ident or not index.refresh(db, model, whole=False)):
                     index = None
+                if key in BUILDING and not gentle:
+                    HURRY.set()  # a search came while it was read quietly
                 if index is None and key not in BUILDING and time.monotonic() - FAILED.get(key, -RETRY_S) >= RETRY_S:
                     size = db.execute('SELECT (SELECT count(*) FROM event_vectors WHERE model=?1 AND dims=?2)'
                                       '+(SELECT count(*) FROM event_passages WHERE model=?1 AND dims=?2)', (model, dims)).fetchone()[0]
-                    if size > INLINE:
+                    if size > INLINE or (gentle and size):
                         BUILDING.add(key)
-                        threading.Thread(target=build_index, args=(connect, key, ident, model, dims), name='meaning-index', daemon=True).start()
+                        HURRY.clear()
+                        threading.Thread(target=build_index, args=(connect, key, ident, model, dims, gentle), name='meaning-index', daemon=True).start()
                     else:
                         index = Index(ident, dims)
                         index.refresh(db, model)
@@ -905,6 +920,12 @@ def held_index(db, connect, model, dims):
         finally:
             if began and db.in_transaction:
                 db.commit()
+
+
+def warm(connect, settings):
+    """Read the vectors into memory before anyone searches, with rests so nothing else waits for it (GENTLE_REST)."""
+    with connect() as db, held_index(db, connect, settings.get('model', ''), int(settings.get('dims', 256)), gentle=True):
+        pass
 
 
 # Words that only shape a question ("what's the", "wat is de", "c'est quoi le"), in the dashboard's languages: the word
@@ -951,9 +972,46 @@ def best_word_hits(db, accounts, query, n, pool=30):
     words, ids = {w.casefold() for w in search_words(query)}, fts_ids(db, accounts, query, pool)
     if len(words) >= 2 and len(ids) > 1:
         has = {r[0]: words & set(re.findall(r'\w+', f'{r[1]} {r[2]}'.casefold()))
-               for r in db.execute('SELECT id,title,body FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)}
+               for r in db.execute('SELECT id,title,body FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
         ids = sorted(ids, key=lambda i: -len(has.get(i, ())))
     return (titled + [i for i in ids if i not in titled])[:n]
+
+
+def word_passages(rows, query, width=1200):
+    """[(event_id, offset)] of these signals, best first, each with the part of its body that answers the query best by its
+    words. A word counts for as much as it is rare in all of these texts, and a sentence that returns in them (quoted
+    history, a signature, a fixed line) as said once in all. offset is 0 at a body's start; offsets as review_view reads
+    a body (`starts`)."""
+    asked = {w.casefold() for w in search_words(query)}
+    places, returns = {}, collections.Counter()
+    for r in rows:
+        text, found = re.sub(r'\s+', ' ', r['body'] or '').strip(), []
+        for sentence in re.finditer(r'.+?(?:[.!?](?= )|$)', text):
+            shape = re.sub(r'\d+', '#', sentence.group().strip().casefold())
+            returns[shape] += 1
+            found += [(sentence.start() + m.start(), m.group().casefold(), shape) for m in re.finditer(r'\w+', sentence.group()) if m.group().casefold() in asked]
+        places[r['id']] = found
+    often = collections.Counter()
+    for found in places.values():
+        for _, word, shape in found:
+            often[word] += 1 / returns[shape]
+    ranked = []
+    for n, r in enumerate(rows):
+        found, titled = places[r['id']], sum(1 / (1 + often[w]) for w in asked & {w.casefold() for w in re.findall(r'\w+', r['title'] or '')})
+        worth = []
+        for i, (at, _, _) in enumerate(found):
+            words = {}
+            for _, word, shape in itertools.takewhile(lambda x: x[0] < at + width, itertools.islice(found, i, None)):
+                words[word] = max(words.get(word, 0), 1 / returns[shape])
+            worth.append(sum(share / often[w] for w, share in words.items()))
+        best, start = max(worth, default=0), 0
+        if worth:  # from as late as keeps nearly all of it: the answer stands near its start, not past its end
+            first = worth.index(best)
+            at = max(at for (at, _, _), much in zip(found[first:], worth[first:]) if at < found[first][0] + width and much >= 0.9 * best)
+            start = at - 300 if at > 600 else 0
+        best += titled
+        ranked.append((-best, n, r['id'], start))
+    return [(event_id, start) for _, _, event_id, start in sorted(ranked)]
 
 
 def words_lead(order, word_hits, room):
@@ -985,6 +1043,18 @@ def visible_ids(db, ids, visible):
                                        (json.dumps(ids),)) if visible(r)} if ids else set()
 
 
+# What a keyword search may find (events e). A condition that is not asked is NULL. None of them picks an index: the words
+# do, so each only looks at a row already read
+FITS = ('e.account_id IN (SELECT value FROM json_each(:accounts)) AND e.deleted=0 AND (:signals=0 OR e.history=0) '
+        'AND (:kinds IS NULL OR e.kind IN (SELECT value FROM json_each(:kinds))) '
+        'AND (:ids IS NULL OR e.id IN (SELECT value FROM json_each(:ids))) '
+        'AND (:since IS NULL OR e.occurred_at>=:since AND e.occurred_at<:until) '
+        f"AND (:browsed_since IS NULL OR {browser_history.SHOWN.format(e='e')} AND e.occurred_at>=:browsed_since AND e.occurred_at<:browsed_until) "
+        'AND (:skip IS NULL OR e.id NOT IN (SELECT value FROM json_each(:skip)))')
+FOUND_RANKED = f'SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH :words AND {FITS} ORDER BY event_search.rank LIMIT :limit'
+FOUND_NEWEST = f'SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH :words AND {FITS} ORDER BY e.occurred_at DESC,e.id DESC LIMIT :limit'
+
+
 def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_ids=None, visible=None, browsing_days=None,
             days=None, match=None, newest=False, skip=()):
     """Keyword ranking (bm25) within the accounts; any word may match, rarer words weigh more. A question's own words
@@ -992,21 +1062,14 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
     words = search_words(query)
     if not words and not match:
         return []
-    scope, args = _candidate_scope(kinds, only_ids, days)
-    if browsing_days:
-        from machine.sources import browser_history
-        scope += ' AND ' + browser_history.SHOWN.format(e='e') + ' AND e.occurred_at>=? AND e.occurred_at<?'
-        args.extend(browsing_days)
-    if skip:
-        scope += ' AND e.id NOT IN (SELECT value FROM json_each(?))'
-        args.append(json.dumps(list(skip)))
-    sql = ('SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH ? '
-           'AND e.account_id IN (SELECT value FROM json_each(?)) AND e.deleted=0' + (' AND e.history=0' if signals_only else '') + scope
-           + (' ORDER BY e.occurred_at DESC,e.id DESC' if newest else ' ORDER BY event_search.rank'))
-    params = (match or message_seal.match(db, words, ' OR '), json.dumps(list(accounts)), *args)
-    if visible is None:
-        return [r[0] for r in db.execute(sql + ' LIMIT ?', (*params, limit))]
-    return list(itertools.islice(iter_visible(db, (r[0] for r in db.execute(sql, params)), visible), limit))
+    asked = {'accounts': json.dumps(list(accounts)), 'signals': int(bool(signals_only)),
+             'kinds': None if kinds is None else json.dumps(list(kinds)), 'ids': None if only_ids is None else json.dumps(list(only_ids)),
+             'since': days[0] if days else None, 'until': days[1] if days else None,
+             'browsed_since': browsing_days[0] if browsing_days else None, 'browsed_until': browsing_days[1] if browsing_days else None,
+             'skip': json.dumps(list(skip)) if skip else None}
+    asked |= {'words': match or message_seal.match(db, words, ' OR '), 'limit': limit if visible is None else -1}
+    rows = (r[0] for r in db.execute(FOUND_NEWEST if newest else FOUND_RANKED, asked))
+    return list(rows if visible is None else itertools.islice(iter_visible(db, rows, visible), limit))
 
 
 def iter_visible(db, ids, visible):
@@ -1026,6 +1089,47 @@ def fuse(rankings, similarity):
     return sorted(fused, key=lambda i: (-fused[i], -similarity.get(i, 0)))
 
 
+WORDS_WEIGH = 0.3  # what having all the words asked adds to a closeness: chosen on the dev part of evals/meaning-search
+WORDS_ASKED, WORDS_SEEN, WORDS_READ = 16, 20000, 20000  # words of a question that count; messages counted per word; characters read of each
+UNSPACED = re.compile('[\u3040-\u30ff\u3400-\u9fff]+')
+
+
+def plain_words(text):
+    """The words of a text as the keyword index matches them (no case, no accents); of a run of Japanese or Chinese,
+    written without spaces, its pairs of neighboring signs."""
+    text = text.casefold()
+    if not text.isascii():
+        text = unicodedata.normalize('NFC', ''.join(c for c in unicodedata.normalize('NFKD', text) if not unicodedata.combining(c)))
+    out = set()
+    for word in re.findall(r'\w+', text):
+        for run in UNSPACED.findall(word):
+            out.update(run[i:i + 2] for i in range(max(1, len(run) - 1)))
+        out.update(w for w in UNSPACED.sub(' ', word).split() if len(w) > 1)
+    return out
+
+
+def words_share(db, query, ids):
+    """{event_id: how much of what was asked it has, 0 to 1}: each word weighs by how rare it is among the messages, so a
+    name or a code counts and "meeting" hardly does. A word in WORDS_SEEN messages or more is common; they aren't counted on."""
+    asked = list(dict.fromkeys(w for word in search_words(query) for w in sorted(plain_words(word))))[:WORDS_ASKED]
+    total, weigh = db.execute('SELECT max(id) FROM events').fetchone()[0] or 1, {}
+    for w in asked:
+        seen = db.execute('SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)', (message_seal.match(db, [w], ' OR '), WORDS_SEEN)).fetchone()[0]
+        weigh[w] = math.log(1 + (max(total - seen, 0) + .5) / (seen + .5))
+    whole = sum(weigh.values())
+    if not whole:
+        return {}
+    return {r['id']: sum(weigh[w] for w in weigh.keys() & plain_words(f"{r['title'] or ''} {(r['body'] or '')[:WORDS_READ]}")) / whole for r in db.execute(
+        'SELECT id,title,body FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),))}
+
+
+def joined(rankings, margins, share):
+    """What either search found, by closeness (over its floor) plus WORDS_WEIGH times the share of the words asked. Their
+    places in the two lists (fuse) say too little: a question in another language matches many messages on one common word."""
+    found = dict.fromkeys(i for ranking in rankings for i in ranking)
+    return sorted(found, key=lambda i: -(margins.get(i, 0) + WORDS_WEIGH * share.get(i, 0)))
+
+
 def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=None, exclude=(), timeout=30, query_floor=None,
             signals_only=False, *, kinds=None, only_ids=None, query_vector=None, visible=None, days=None, search_db=None, keyword_visible=None):
     """[Hit: (event_id, similarity or None)] best first, only from `accounts`, never the given/excluded ids. A long
@@ -1033,7 +1137,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
     never history (what a preparation reads: no model reads history). `kinds` and `only_ids` narrow candidates in both rankings.
     Probes are the given events' own vectors (each candidate scores its best match, against `floor`)
     and the query (against the lower `query_floor`). With a query the meaning and keyword rankings
-    are fused (reciprocal rank). `query_vector` lets a caller do the embedding before checking access.
+    are fused (reciprocal rank), or joined by closeness and words with `closeness_ranking`. `query_vector` lets a caller do the embedding before checking access.
     `visible(db)` supplies a row predicate for both rankings, before any rank cutoff."""
     if not accounts:
         raise ValueError('Explicit account_ids are required')
@@ -1060,7 +1164,10 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                 save(db, settings, missing, vectors[:len(missing)])
         probes += [(r['id'], r['version'], v) for r, v in zip(missing, vectors)]
     asked = vectors[len(missing)] if vector_needed else query_vector
+    if asked and not getattr(LANE, 'background', False) and getattr(LANE, 'preparation', None) is None:
+        SEARCHED[0] = time.time()
     scored, part = [], {}  # (margin over its floor, similarity, event_id); event_id -> (margin, similarity, start, chars) of its best later passage
+    margins = {}  # event_id -> how far over its floor (or below it) its best comparison is
     keep = max(limit * 3, 30)
 
     with (contextlib.nullcontext(search_db) if search_db is not None else connect()) as db:
@@ -1117,6 +1224,8 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                 if event_id in skip:
                     continue
                 best = compare(blob)
+                if best:
+                    margins[event_id] = best[0]
                 if best and best[0] >= 0:
                     scored.append((*best, event_id))
             # In stored order either way: of a signal's equally close passages (the same words twice) the first stays.
@@ -1124,6 +1233,8 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                 if event_id in skip:
                     continue
                 best = compare(blob)
+                if best:
+                    margins[event_id] = max(best[0], margins.get(event_id, best[0]))
                 if best and best[0] >= 0 and best > part.get(event_id, (-1, 0))[:2]:
                     part[event_id] = (*best, start, chars)
             if shown is not None and within is None:
@@ -1145,5 +1256,20 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
     semantic = [i for _, _, i in scored[:keep]]
     if not query.strip():
         return [hit(i) for i in semantic[:limit]]
-    best = fuse((semantic, keyword), similarity)[:limit]
+    ranking = settings.get('closeness_ranking')
+
+    def by_closeness():
+        with (contextlib.nullcontext(search_db) if search_db is not None else connect()) as db:
+            return joined((semantic, keyword), margins, words_share(db, query, {*semantic, *keyword}))
+    if ranking is True and semantic:
+        best = by_closeness()[:limit]
+    else:
+        best = fuse((semantic, keyword), similarity)
+        if ranking == 'compare' and semantic and compare_orders.wanted():
+            started = time.monotonic()
+            try:
+                compare_orders.add(best[:limit], by_closeness()[:limit], time.monotonic() - started)
+            except (sqlite3.Error, ValueError):
+                pass  # only the comparison misses this search
+        best = best[:limit]
     return [hit(i) for i in best]

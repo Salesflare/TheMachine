@@ -131,7 +131,7 @@ def counts(run):
 
 
 def owner_of(run, db):
-    import graph
+    from machine.graph import core as graph
     return graph.Owner({'accounts': r2.accounts_of(run)}, db)
 
 
@@ -206,7 +206,7 @@ def _digest(path, tables):
 
 @r2.command
 def prepare(run_id):
-    import graph
+    from machine.graph import core as graph
     run = open_run(run_id)
     if run.get('b_prepared'):
         raise SystemExit('prepared already')
@@ -353,13 +353,13 @@ def prepare(run_id):
 
 
 def _sent(owner, m):
-    import graph
+    from machine.graph import core as graph
     return ('SENT' in (m.get('labels') or ()) or bool(m.get('from_me')) or m.get('user_id') in owner.slack
             or any(a in owner.emails for _, a in graph.addresses(m.get('from'))[:1]))
 
 
 def _message(db, owner, event_id, size=1200):
-    import graph
+    from machine.graph import core as graph
     row = db.execute('SELECT id,kind,occurred_at,title,body,metadata FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
     if not row:
         return None
@@ -372,7 +372,7 @@ def _message(db, owner, event_id, size=1200):
 
 def page(run, db, owner, kind, ukey):
     """What a rebuild of this unit may read: the kept, linked evidence, and nothing derived."""
-    import graph
+    from machine.graph import core as graph
     if kind == 'relationships':
         node = db.execute("SELECT name FROM graph_nodes WHERE id=? AND kind='person'", (ukey,)).fetchone()
         if not node:
@@ -700,7 +700,7 @@ def replay(run_id, same_model=None, fake=False):
     """Each route's items through today's writers on a fresh copy of the base, one route at a time; then the checks.
     same_model: the small model the Machine's same-item check asks (machine/app/same_item.py; the app sets it on its
     store), metered as route S; without it the writers hold back only the same words."""
-    import graph
+    from machine.graph import core as graph
     import run_stamp
     from machine.prompts.same_item import same_item_answer, same_item_prompt
     run = open_run(run_id)

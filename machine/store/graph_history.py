@@ -44,28 +44,32 @@ def since(db):
 
 _opened, _opened_lock = {}, threading.Lock()  # database file -> {event id: (fingerprint, opened row)}, in this process
 COLUMNS = 'SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE history=1 AND deleted=0 AND '
-KEEP = True  # False in a process that builds once and ends (graph_apart.py): nothing kept, rows stream one at a time
+KEEP = True  # False in a process that builds once and ends (machine/graph/apart.py): nothing kept, rows stream one at a time
 
 
-def rows(db, horizon):
+def rows(db, horizon, stored=False):
     """The history rows a build counts, from max(horizon, since) on, as (id, account_id, kind, occurred_at, metadata)
     with the metadata opened. [] before the first pass. A history row is sealed, and opening all of them on each build
     (an owner edit rebuilds the Graph) doubled a build's cost, so this process keeps them opened, as text, and opens
     only rows that are new or changed: a row is told by its account, kind, time and its stored, still sealed metadata,
     so one rewritten in place opens again, and one deleted or no longer history drops out. Without KEEP the rows come
-    one at a time, opened as read: a year of history (tens of thousands of rows) is never held whole a second time."""
+    one at a time, opened as read: a year of history (tens of thousands of rows) is never held whole a second time.
+    stored: a caller that opens rows itself (a build) then gets them as they are in the database."""
     start = since(db)
     if not start:
         return []
     if not KEEP:
-        return (tuple(r) for r in db.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at', (max(start, horizon),)))
+        cursor = db.cursor()
+        if stored:
+            cursor.row_factory = None
+        return (tuple(r) for r in cursor.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at,id', (max(start, horizon),)))
     path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
     raw = db.cursor()
     raw.row_factory = None  # as stored: nothing is opened to tell whether a row changed
     with _opened_lock:
         kept = _opened.get(path, {}) if path else {}
     order, out, marks = [], {}, {}
-    for event_id, *row in raw.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at', (max(start, horizon),)):  # one row at a time
+    for event_id, *row in raw.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at,id', (max(start, horizon),)):  # one row at a time
         mark = hashlib.blake2b(repr(row).encode(), digest_size=16).digest()
         order.append(event_id)
         hit = kept.get(event_id)
@@ -106,14 +110,33 @@ def advance(db, horizon, at, step=STEP):
     return True
 
 
-def publish(db, history_rows):
-    """The node -> history row links of a build, in place of the last build's: only what changed is written, as most
-    builds (an owner edit) change few of them. The rows go to a temporary table (the first for a node and row counts)
-    and the difference is taken in SQL: a year of them is never held as two dictionaries at once."""
+def stage(db, history_rows):
+    """The build's node -> history row links in a temporary table (the first for a node and row counts): a year of them
+    is never held as two dictionaries at once."""
     db.execute('CREATE TEMP TABLE IF NOT EXISTS staged_history_events(node_id TEXT NOT NULL,event_id INTEGER NOT NULL,'
                'at TEXT NOT NULL,direct INTEGER NOT NULL,PRIMARY KEY(node_id,event_id))')
     db.execute('DELETE FROM temp.staged_history_events')
     db.executemany('INSERT OR IGNORE INTO temp.staged_history_events(node_id,event_id,at,direct) VALUES(?,?,?,?)', history_rows)
+
+
+def compare(db):
+    """What publish would write for the staged links, in temporary tables: found before the write lock (machine.graph.publish.compare)."""
+    db.execute('CREATE TEMP TABLE gone_history_events AS SELECT node_id,event_id FROM graph_history_events g WHERE NOT EXISTS '
+               '(SELECT 1 FROM temp.staged_history_events s WHERE s.node_id=g.node_id AND s.event_id=g.event_id)')
+    db.execute('CREATE TEMP TABLE new_history_events AS SELECT node_id,event_id,at,direct FROM temp.staged_history_events s WHERE NOT EXISTS '
+               '(SELECT 1 FROM graph_history_events g WHERE g.node_id=s.node_id AND g.event_id=s.event_id AND g.at IS s.at AND g.direct IS s.direct)')
+
+
+def publish(db, history_rows, compared=False):
+    """The node -> history row links of a build, in place of the last build's: only what changed is written, as most
+    builds (an owner edit) change few of them. history_rows: None when they are staged already; compared: what compare
+    found still holds (machine.graph.publish.holds)."""
+    if compared:
+        db.execute('DELETE FROM graph_history_events WHERE (node_id,event_id) IN (SELECT node_id,event_id FROM temp.gone_history_events)')
+        db.execute('INSERT OR REPLACE INTO graph_history_events(node_id,event_id,at,direct) SELECT node_id,event_id,at,direct FROM temp.new_history_events')
+        return
+    if history_rows is not None:
+        stage(db, history_rows)
     db.execute('DELETE FROM graph_history_events WHERE NOT EXISTS (SELECT 1 FROM temp.staged_history_events s '
                'WHERE s.node_id=graph_history_events.node_id AND s.event_id=graph_history_events.event_id)')
     db.execute('INSERT OR REPLACE INTO graph_history_events(node_id,event_id,at,direct) SELECT node_id,event_id,at,direct '

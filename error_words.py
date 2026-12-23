@@ -63,7 +63,7 @@ linear_graphql_error linear_invalid_viewer linear_writes_unsupported linkedin_se
 microsoft_broker_not_configured microsoft_graph_not_configured microsoft_scope_not_granted missing_history_id
 no_lasting_access not_installed not_set_up notion_credential_unwritable notion_invalid_me notion_owner_unknown
 obsidian_folder_missing obsidian_headless_missing obsidian_signed_out obsidian_sync_busy obsidian_sync_failed obsidian_too_many_notes obsidian_note_not_whole obsidian_notes_missing
-imessage_invalid_message imessage_no_access imessage_not_mac
+imessage_invalid_message imessage_no_access imessage_not_mac connector_code
 openclaw_add_failed outlook_conversation_scan_incomplete password_wrong qr_expired repeated_graph_page
 rss_invalid_item rss_invalid_xml rss_redirects
 salesforce_broker_not_configured salesforce_invalid_opportunity salesforce_invalid_task sent_message_not_confirmed
@@ -95,6 +95,8 @@ response timestamp media payment redirect required answered stalled unlinked out
 SAFE_WORDS |= set('''model bridge queue provider tool draining'''.split())
 # The nightly update's step or why it is behind (machine/update_watch.py): "update failed: install", "update behind: missed"
 SAFE_WORDS |= set('''update behind install missed'''.split())
+# and which part of its install failed (INSTALL_PARTS there): "update failed: install.health"
+SAFE_WORDS |= set('''deps config health'''.split())
 # AI search visibility connectors: a project or account that tracks no brand of its own (rankshift_no_brand)
 SAFE_WORDS |= set('''brand'''.split())
 SAFE_TYPES = set('''Error Exception Warning BaseException RuntimeError ValueError TypeError KeyError IndexError AttributeError NameError ImportError ModuleNotFoundError SyntaxError ReferenceError RangeError AbortError TimeoutError ConnectionError ConnectionResetError ConnectionRefusedError BrokenPipeError FileNotFoundError PermissionError OSError IOError EOFError UnicodeError UnicodeDecodeError UnicodeEncodeError RecursionError OverflowError MemoryError ZeroDivisionError AssertionError LookupError StopIteration SystemExit KeyboardInterrupt NotImplementedError OperationalError DatabaseError IntegrityError HttpError SourceError BrokerError'''.split())

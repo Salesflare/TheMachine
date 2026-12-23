@@ -70,7 +70,7 @@ CORE_CREDENTIALS = {'api-token', 'owner-token', 'gog-password', 'fleet', 'networ
 
 def _norm(text):
     """A company's name for comparing: letters and digits of any script, without accents or its legal form (Acme, ACME BV)."""
-    import graph  # noqa: PLC0415
+    from machine.graph import core as graph  # noqa: PLC0415
     text = unicodedata.normalize('NFKD', graph.ORG_LEGAL.sub('', str(text or '').strip()))
     text = unicodedata.normalize('NFC', re.sub('[\u0300-\u036f]', '', text)).casefold()
     return ''.join(c for c in text if c.isalnum() or unicodedata.category(c)[0] == 'M')
@@ -114,7 +114,7 @@ def other_fleets(config, fleet_id=None, companies=()):
     """The Work Fleets the owner is still in, from the directory this Machine keeps: {'domains': [...], 'companies':
     [...]}. A Fleet's domains are its owner's and those two of its members share. fleet_id: the Fleet left, which the
     directory may still list; without it (an older control plane) its name says which."""
-    import graph  # noqa: PLC0415
+    from machine.graph import core as graph  # noqa: PLC0415
     out = {'domains': [], 'companies': []}
     path = Path(str(config.get('database') or '')).expanduser()
     if not config.get('database') or not path.is_file():
@@ -334,7 +334,7 @@ def _drop_files(config, dropped, jobs):
     Change prompt receipts) and the attachments folders of the to-dos' Do it jobs: gone from the disk, so no export or
     backup takes them. A photo or chat file a crash leaves behind is a stray their own sweep removes
     (portable.drop_strays)."""
-    import mail_attachments  # noqa: PLC0415
+    from machine.sources import mail_attachments  # noqa: PLC0415
     if config.get('database'):  # a press noted on one of them (machine/app/presses.py): one still going in needs no note
         portable.shred_tree(Path(config['database']).expanduser().parent / 'presses')
     folders = _file_folders()
@@ -469,7 +469,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
     if 'graph_nodes' in tables:
         before = counts['graph']
         try:
-            import graph
+            from machine.graph import core as graph
             with store.connect() as db:
                 db.isolation_level = None  # graph.build runs its own transaction
                 graph.build(db, config, timeutil.stamp())

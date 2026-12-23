@@ -29,16 +29,18 @@ import os
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 from pathlib import Path
 
 try:
     from scripts.security_gate import require_release_scan
-    from scripts import ci_runs as ci
+    from scripts import ci_runs as ci, engine_pin
 except ModuleNotFoundError:
     from security_gate import require_release_scan
     import ci_runs as ci
+    import engine_pin
 
 ROOT = Path(__file__).resolve().parent.parent
 SIGNERS = ROOT / 'deploy' / 'release-signers'
@@ -76,6 +78,10 @@ def proven(run):
     return ci.tested(run, _gh_api) == 'full'
 
 
+class Red(RuntimeError):
+    """A job failed on the commit, whatever passed in another run."""
+
+
 class Going(RuntimeError):
     """A full test run on the commit is still going (run: GitHub's run)."""
 
@@ -84,6 +90,11 @@ class Going(RuntimeError):
         self.run = run
 
 
+class Undecided(RuntimeError):
+    """Main's own run on the commit hasn't said yet whether it runs every test (its plan job isn't done)."""
+
+
+PLAN_LIMIT = 5 * 60  # for that answer; then the release starts a run of its own, as when main's waits behind another
 RUN_LIMIT = 45 * 60  # a run whose jobs exist: about 12 minutes on our runners
 # A run GitHub has made no jobs for yet ("queued", no jobs) is held by GitHub, not by our runners: they can only pick
 # up a job that exists. GitHub has held a manual run that way for about an hour while other runs got their jobs at
@@ -178,10 +189,30 @@ def full_run(sha, poll=30):
     require_green_tests(sha)
 
 
+def red_job(run):
+    """The first failed job of a run that a release's own full run has too, or None. The weekly run also tests macOS,
+    Windows and the newest OpenClaw: those don't hold a release. A job run again counts by its last try."""
+    jobs = _gh_api(f'repos/{REPO}/actions/runs/{run["id"]}/jobs?filter=latest&per_page=100').get('jobs', [])
+    failed = [j for j in jobs if j['conclusion'] in ('failure', 'timed_out')]
+    ours = [j for j in failed if j['name'] in ('plan', 'box') or j['name'].startswith('tests (') and ', latest, ' not in j['name']]
+    # the closing check is red because another job is: it counts only when nothing else is
+    named = [j for j in ours if j['name'] in ('plan', 'box') or ', shard ' in j['name']]
+    return next(iter(named or (ours if len(ours) == len(failed) else [])), None)
+
+
 def require_green_tests(sha):
-    """Raises RuntimeError unless every test passed on exactly this commit: a full run passed on it."""
+    """Raises RuntimeError unless every test passed on exactly this commit: a full run passed on it, and no run on it has
+    a red job. A job that failed in one run and passed in another is not green until it is run again and passes."""
     try:
         runs = [r for r in ci_runs(f'head_sha={sha}') if r['event'] in FULL_RUN]
+        for run in runs:
+            if run['conclusion'] not in ('success', 'skipped') and (job := red_job(run)):
+                raise Red(f'{job["name"]} failed on {sha[:7]}: {job["html_url"]} (run that job again; the release can go on when it passes)')
+        # a run started again was red or stopped: its new try decides
+        again = [r for r in runs if r['status'] != 'completed' and r.get('run_attempt', 1) > 1]
+        if again:
+            raise Going(f'a test run on {sha[:7]} was started again and is not done yet ({again[0]["html_url"]}): cut again when it '
+                        'passes, or with --full-run, which waits for it', again[0])
         if any(r['conclusion'] == 'success' and proven(r) for r in runs):
             return
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
@@ -189,12 +220,17 @@ def require_green_tests(sha):
     # a run still going that tests every file: wait for it; one that tests only what changed since a full run is no
     # proof when it passes
     try:
-        going = [r for r in runs if r['status'] != 'completed' and ci.testing_full(r, _gh_api)]
+        active = [r for r in runs if r['status'] != 'completed']
+        going = [r for r in active if ci.testing_full(r, _gh_api)]
+        undecided = [r for r in active if r not in going and ci.marker(r, _gh_api) is None]
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         raise RuntimeError(f"CI's runs on {sha[:7]} could not be read with gh ({error})") from error
     if going:
         raise Going(f'the full test run on {sha[:7]} is not done yet ({going[0]["html_url"]}): cut again when it passes, '
                     'or with --full-run, which waits for it', going[0])
+    if undecided:
+        raise Undecided(f'no full test run passed on {sha[:7]} yet, and main\'s own run has not said whether it is one '
+                        f'({undecided[0]["html_url"]}): cut again when it has, or with --full-run')
     # a manual macOS or Windows run alone (tested-portable) is no full run, red or green
     failed = [r for r in runs if r['status'] == 'completed' and r['conclusion'] not in ('cancelled', 'skipped', 'success')
               and ci.marker(r, _gh_api) != 'portable']
@@ -301,6 +337,31 @@ def whats_new_problems(source, before=None):
     return found
 
 
+def make_green(sha, poll=30):
+    """require_green_tests for cut --full-run: waits for the full run going on the commit (never a second one beside it),
+    gives main's own run PLAN_LIMIT to say whether it is one, and otherwise starts a full run."""
+    asked = None
+    while True:
+        try:
+            return require_green_tests(sha)
+        except Going as going:
+            try:
+                wait_for(going.run)
+            finally:
+                drop_finished_branches()
+        except Undecided as waiting:
+            if asked is None:
+                asked = time.time()
+                print(f'{waiting}. Waiting up to {PLAN_LIMIT // 60} minutes for that...', flush=True)
+            if time.time() - asked >= PLAN_LIMIT:
+                return full_run(sha)
+            time.sleep(poll)
+        except RuntimeError as missing:
+            if 'no full test run passed' not in str(missing):
+                raise
+            return full_run(sha)
+
+
 def translation_problems(sha):
     """What the commit would ship in English only, as lines: `scripts/translate.py all --check` run on that commit's
     own files (a worktree, so the checkout here doesn't matter). [] when every language has every catalog key and help
@@ -326,6 +387,20 @@ def translation_problems(sha):
     if result.returncode != 1 or not lines:
         return [f'scripts/translate.py all --check --list failed: {(result.stderr or result.stdout).strip()[-300:]}']
     return lines
+
+
+def require_engine(sha):
+    """Raises RuntimeError when this commit pins an engine built from another engine/ than its own: Machines would get an
+    app and an engine that were never tested together."""
+    with tempfile.TemporaryDirectory() as folder:
+        packed = Path(folder) / 'engine.tar'
+        if git('archive', '-o', str(packed), sha, 'engine', 'pins/engine-pin.json', check=False).returncode:
+            return  # a commit from before the engine
+        with tarfile.open(packed) as archive:
+            archive.extractall(folder, filter='data')
+        wrong = engine_pin.check(engine_pin.release.pin(Path(folder) / 'pins/engine-pin.json'), engine_pin.release.source(folder))
+    if wrong:
+        raise RuntimeError(wrong)
 
 
 def cut(args):
@@ -355,20 +430,8 @@ def cut(args):
         raise SystemExit('Not released: not every language is translated yet. Run the Daily translation workflow '
                          '(gh workflow run translate.yml), merge its pull request, then cut again:\n  ' + '\n  '.join(untranslated))
     try:
-        try:
-            require_green_tests(sha)
-        except Going as going:
-            if not args.full_run:
-                raise
-            try:
-                wait_for(going.run)  # the one going already (never a second one), then the same check
-            finally:
-                drop_finished_branches()
-            require_green_tests(sha)
-        except RuntimeError as missing:
-            if not args.full_run or 'no full test run passed' not in str(missing):
-                raise
-            full_run(sha)
+        (make_green if args.full_run else require_green_tests)(sha)
+        require_engine(sha)
         require_release_scan('TheMachine', sha, cwd=ROOT)
     except RuntimeError as error:
         raise SystemExit(f'Not released: {error}') from error
@@ -591,7 +654,8 @@ UNATTENDED = ('--non-interactive', '--unattended')
 # same file): one JSON object {tried, outcome: current|busy|failed, step, current_at, install_pending}. current_at is
 # when this checkout was last on the newest signed release, fully installed; a failure keeps the one before.
 # install_pending: git moved to a signed release whose ./install.sh has not gone through yet, so the next run installs
-# it again in full (not only a waiting bridge) and only then counts as current. Steps: fetch, verify, move, install, bridge.
+# it again in full (not only a waiting bridge) and only then counts as current. Steps: fetch, verify, move, install, bridge;
+# part: which part of the install failed (machine/update_watch.py INSTALL_PARTS).
 STATE = 'machine-update'
 
 
@@ -604,9 +668,10 @@ def read_update():
     return state if isinstance(state, dict) else {}
 
 
-def note_update(outcome, step='', pending=None):
-    """Writes how this run went (STATE). `pending`: whether a moved-to release still needs its full install (None keeps
-    what was there; a current run clears it). Never stops an update: a folder it cannot write only goes unnoted."""
+def note_update(outcome, step='', pending=None, part=''):
+    """Writes how this run went (STATE); `part`: which part of a failed install. `pending`: whether a moved-to release
+    still needs its full install (None keeps what was there; a current run clears it). Never stops an update: a folder
+    it cannot write only goes unnoted."""
     try:
         path = ROOT / git('rev-parse', '--git-path', STATE).stdout.strip()
         before = read_update()
@@ -614,13 +679,32 @@ def note_update(outcome, step='', pending=None):
         current = stamp if outcome == 'current' else before.get('current_at')
         pending = False if outcome == 'current' else bool(before.get('install_pending')) if pending is None else pending
         path.write_text(json.dumps({'tried': stamp, 'outcome': outcome, 'step': step, 'current_at': current,
-                                    'install_pending': pending}) + '\n')
+                                    'install_pending': pending, **({'part': part} if part else {})}) + '\n')
     except (OSError, SystemExit):
         pass
 
 
+def failed_part(code):
+    """(the part of ./install.sh that ended with this exit code or '', whether the new version never started)."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from machine import update_watch
+    part = update_watch.INSTALL_PARTS.get(code, '')
+    return part, part in update_watch.NOT_STARTED
+
+
+def go_back(before, result):
+    """After an install whose new version never started: the checkout back on the version before it, which still runs, so
+    that never runs with a newer one's files. The next night moves and installs again. False when it stays on the new
+    one, to be installed again: changes of the owner's were set aside on the way, or git would not go back."""
+    if result.parked or git('reset', '--keep', '-q', before, check=False).returncode:
+        return False
+    put_back(result.kept)
+    return True
+
+
 def update(args):
-    step = 'fetch'
+    step, part, pending_now = 'fetch', '', None
     try:
         git('fetch', '--quiet', '--tags', 'origin')
         step = 'verify'
@@ -639,7 +723,8 @@ def update(args):
                 step = 'install'
                 code = subprocess.run([str(ROOT / 'install.sh'), *UNATTENDED], cwd=ROOT).returncode
                 if code:
-                    raise SystemExit(f'./install.sh failed again (exit {code}) for {tag}.')
+                    part, _ = failed_part(code)
+                    raise SystemExit(f'./install.sh failed again (exit {code}{part and ", " + part}) for {tag}.')
             elif args.install:
                 # A changed bridge that could not go into OpenClaw last time (its memory index was running, or the night
                 # was not quiet) is tried again; with none waiting the installer does nothing.
@@ -657,17 +742,23 @@ def update(args):
             note_update('busy')
             return
         step = 'move'
-        note = moved(tag, move_to(sha))
+        before = git('rev-parse', 'HEAD').stdout.strip()
+        result = move_to(sha)
+        note = moved(tag, result)
         note_update('moved', step, pending=True)  # until its install goes through (a manual update: ./install.sh)
         print(f'Updated to {tag} ({sha[:7]}), signature verified.' + note + ('' if args.install else ' Now run ./install.sh'))
         if args.install:
             step = 'install'
             code = subprocess.run([str(ROOT / 'install.sh'), *UNATTENDED], cwd=ROOT).returncode
             if code:
-                raise SystemExit(f'./install.sh failed (exit {code}) after the update to {tag}.')
+                part, unstarted = failed_part(code)
+                back = unstarted and go_back(before, result)
+                pending_now = False if back else None
+                raise SystemExit(f'./install.sh failed (exit {code}{part and ", " + part}) after the update to {tag}.'
+                                 + (' Back on the version before it; the next run tries again.' if back else ''))
             note_update('current')
     except BaseException:
-        note_update('failed', step)  # the service tells the team (a signature) and the owner (a to-do)
+        note_update('failed', step, pending_now, part)  # the service tells the team (a signature) and the owner (a to-do)
         raise
 
 

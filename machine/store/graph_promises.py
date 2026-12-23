@@ -24,8 +24,11 @@ def of_others(db, node_id):
     if not row:
         return set()  # a project or an organization has the promises of all its messages
     mine, others = names(node_id, *row), {}
-    for r in db.execute("SELECT p.id,p.who,n.id AS node,n.name,n.info FROM promises p JOIN graph_events g ON g.event_id=p.event_id JOIN graph_nodes n ON n.id=g.node_id "
-                        "WHERE n.kind='person' AND n.id<>? AND p.event_id IN (SELECT event_id FROM graph_events WHERE node_id=?)", (node_id, node_id)):
+    # CROSS JOIN keeps the order: their messages, the promises on those, then who else is on them. Left to itself SQLite
+    # began with everybody.
+    for r in db.execute("SELECT p.id,p.who,n.id AS node,n.name,n.info FROM graph_events t CROSS JOIN promises p ON p.event_id=t.event_id "
+                        "CROSS JOIN graph_events g ON g.event_id=p.event_id CROSS JOIN graph_nodes n ON n.id=g.node_id "
+                        "WHERE t.node_id=? AND g.node_id<>? AND n.kind='person'", (node_id, node_id)):
         others.setdefault((r['id'], plain(str(r['who']).removeprefix('wa:'))), set()).update(names(r['node'], r['name'], r['info']))
     words = {w for name in mine for w in name.split()}
     own = lambda who: any(set(name.split()) <= set(who.split()) for name in mine if name) or set(who.split()) <= words

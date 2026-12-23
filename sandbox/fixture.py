@@ -647,7 +647,7 @@ def build(profile):
         {'customer_name': 'Cobalt & Finch', 'type': 'invoice', 'source_url': 'https://dashboard.stripe.example/invoices/inv-4821'}, 'story:invoice:stripe')
     cards[2]['events'].append('story:invoice:stripe')
     # Same person? Robin writes from work with their own address in CC: one person by itself. Their WhatsApp chat has
-    # only the name in common with that work contact, so it is a question (graph_joins.py). Two
+    # only the name in common with that work contact, so it is a question (machine/graph/join_keys.py). Two
     # Theo Marchettis at two addresses stay two, with a question; so do Nina and Nina Kowalczyk, both at Saltmarsh Media.
     robin_work, robin_home = 'Robin Morgan <robin.morgan@harborlinehealth.example>', 'Robin Morgan <robin@mail.example>'
     add('work-gmail', 'gmail.message', 2200, 'School forms', 'Can you sign the school forms tonight? Sent from work.',
@@ -703,7 +703,7 @@ def build(profile):
             {'id': 'fa_sandbox0004', 'fleet': 'work', 'from': 'm_team_ines', 'kind': 'intro', 'question': {'about': 'kestrelenergy.example', 'note': 'They are expanding to the Nordics'}},
             {'id': 'fa_sandbox0005', 'fleet': 'family', 'from': 'm_fam_robin', 'kind': 'todo', 'question': {'title': 'Pick up the kids from football', 'due': '2026-10-23', 'note': 'I have the dentist at 4'}},
             {'id': 'fa_sandbox0006', 'fleet': 'family', 'from': 'm_fam_jules', 'kind': 'event', 'question': {'title': 'Sunday lunch at grandma’s', 'start': '2026-10-25T12:30', 'place': 'Grandma’s'}},
-            {'id': 'fa_sandbox0007', 'fleet': 'work', 'from': 'm_team_priya', 'kind': 'contact',  # a shared contact (contact_share.py)
+            {'id': 'fa_sandbox0007', 'fleet': 'work', 'from': 'm_team_priya', 'kind': 'contact',  # a shared contact (machine/people/contact_share.py)
              'question': {'name': 'Noor Halvorsen', 'emails': ['noor@brightwater.example'], 'org': 'Brightwater Studio', 'role': 'Head of Partnerships',
                           'note': 'She wants a CRM partner for her agency clients'}},
             {'id': 'fa_sandbox0008', 'fleet': 'family', 'from': 'm_fam_robin', 'kind': 'contact',

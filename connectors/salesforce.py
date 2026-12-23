@@ -462,7 +462,7 @@ def apply_contacts(store, source, account, state, now, helpers):
 
 def label_projects(store, account, events, helpers):
     """Each opportunity's signals go onto the Graph project named after it."""
-    import graph
+    from machine.graph import core as graph
     deals = [(e['source_id'], e['metadata']['opportunity'][:60]) for e in events if e['kind'] == 'salesforce.opportunity'
              and str(e['metadata'].get('opportunity') or '').strip()]
     if not deals:

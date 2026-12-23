@@ -1,4 +1,4 @@
-"""A person's summary (person_summary.py): a few lines on top of their Graph page, rewritten in the background from
+"""A person's summary (machine/people/person_summary.py): a few lines on top of their Graph page, rewritten in the background from
 facts, signals and promises when new evidence arrives (batched, only for people with real activity), each line traced
 to its sources. The owner's edit wins: a later rewrite proposes instead. A preparation gets only the lines in the
 to-do's own area, and nothing about it reaches the team's Graph."""
@@ -12,8 +12,8 @@ import machine.main as machine_main
 import machine.sources.calendar as machine_sources_calendar
 import timeutil
 
-import graph
-import person_summary
+from machine.graph import core as graph
+from machine.people import person_summary
 
 ROOT = Path(__file__).resolve().parent.parent
 ANN = 'email:ann@acme.example'
@@ -498,7 +498,7 @@ class PersonSummary(unittest.TestCase):
         stored = raw.execute('SELECT lines FROM person_summaries').fetchone()[0]
         raw.close()
         self.assertNotIn(b'Legal', stored if isinstance(stored, bytes) else stored.encode())
-        for name in ('machine/fleet/core.py', 'machine/shared_graph/core.py', 'machine/fleet/requests.py', 'machine/fleet/reviews.py', 'machine/fleet/learnings.py', 'team_learnings.py', 'contact_share.py', 'machine/fleet/network.py'):
+        for name in ('machine/fleet/core.py', 'machine/shared_graph/core.py', 'machine/fleet/requests.py', 'machine/fleet/reviews.py', 'machine/fleet/learnings.py', 'team_learnings.py', 'machine/people/contact_share.py', 'machine/fleet/network.py'):
             self.assertNotIn('person_summar', (ROOT / name).read_text(encoding='utf-8'), name)
         with self.store.connect() as db:
             graph.delete_person(db, ANN, self.app.config, timeutil.now())

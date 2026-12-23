@@ -17,7 +17,7 @@ import datetime as dt
 import json
 import logging
 
-import graph
+from machine.graph import core as graph
 import help_chat
 import model_service
 import i18n
@@ -100,7 +100,7 @@ class StayInTouch(routine_templates.Template):
                 text = ask(prompt)
             else:
                 model = background_model(self.config)
-                text = model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=TOUCH_TIMEOUT)
+                text = model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=TOUCH_TIMEOUT, purpose='stay_in_touch')
         except help_chat.Unavailable:
             text = None
         found = stay_in_touch.reply(text, picked)

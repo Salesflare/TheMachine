@@ -61,7 +61,7 @@ MAGIC = b'\x00\xffMC1\x00'
 # A value compressed (zlib) before it was sealed: an old tool call's body, compacted at night (retention.compact).
 # It opens as any sealed value does, to the same text, byte for byte, so every reader takes both forms.
 PACKED_MAGIC = b'\x00\xffMZ1\x00'
-FILE_MAGIC = b'\x00\xffMF1\x00'  # a sealed file: an email attachment kept on disk (mail_attachments.py)
+FILE_MAGIC = b'\x00\xffMF1\x00'  # a sealed file: an email attachment kept on disk (machine/sources/mail_attachments.py)
 NONCE, TAG = 16, 16
 # Opened values kept per key: up to 4 KB each (a body or a long draft is opened each time), 2048 of each kind
 KEEP_OPENED = (4096, 2048)
@@ -77,7 +77,7 @@ SEALED_KEY = 'mc1_sealed'
 ROUTING_KEYS = frozenset({'end_at', 'status', 'recurring_event_id', 'chat_kind'})
 PLAIN_METADATA = frozenset({'thread_id', 'from', 'to', 'labels', 'notification_key_hash', 'user_id', 'from_me',
                             'channel_id', 'chat_id', 'conversation_id'}) | ROUTING_KEYS
-# Text the app derives from messages: card text and the drafts behind it, edits, what a preparation's tools returned, a person's summary (person_summary.py), a project's description (machine/projects/about.py),
+# Text the app derives from messages: card text and the drafts behind it, edits, what a preparation's tools returned, a person's summary (machine/people/person_summary.py), a project's description (machine/projects/about.py),
 # why a preparation stopped and what it asks, a review's own summary (and its answer on a board check), what teammates' Machines asked and answered, what they shared in the team's Graph (and the review's
 # line for each shared thread), a Claude Code or Codex job's brief and result, a task page's record (with its link's key), the weekly recap as sent and the lines it offers a choice on, the line a role or an organization was read from, promises (what
 # and the note closing one, and the refund one is about), and the messages a profile, roles or skills run was given. JSON columns keep the named
@@ -92,7 +92,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'feedback_prompts': ('title',),
            'email_bounce_backfill': ('look_back',),  # a mailbox cursor and the sender filters it is repairing
            'person_roles': ('quote', 'hints'), 'person_orgs': ('quote',), 'person_summaries': ('lines', 'proposal'), 'person_facts': ('value',),
-           'leaddelta_people': ('phones', 'title', 'company', 'location', 'moved_from'),  # what LeadDelta lists about a connection (leaddelta_people.py)
+           'leaddelta_people': ('phones', 'title', 'company', 'location', 'moved_from'),  # what LeadDelta lists about a connection (machine/people/leaddelta.py)
 'promises': ('what', 'note', 'refund'), 'profile_runs': ('evidence',),
            'draft_edits': ('before_subject', 'before_body', 'after_subject', 'after_body'),
            'graph_unnamed': ('titles',), 'preparation_calls': ('params', 'result', 'error'),
@@ -111,6 +111,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'chat_groups': ('members',),  # a chat group's members as its source lists them: names and numbers (chat_groups.py)
            'talk_lines': ('text',),  # what the owner and The Machine said in Talk live (talk_live.py)
            'run_turns': ('text',),  # a run's start message, the owner's chat messages and the replies (run_record.py)
+           'runtime_items': ('item',),  # a to-do session as our own engine's model gets it: start, tool results, replies (machine/store/runtime_items.py)
            'runs': ('steps',),  # a to-do run's step lines: the sites it was on, its own titles for steps (run_record.ran)
            'note_versions': ('text',),  # earlier versions of the owner's USER.md and MEMORY.md (note_history.py)
            'result_files': ('path', 'text'),  # a Do it result file a to-do linked, and its name (result_files.py)
@@ -132,7 +133,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'routine_runs': ('result', 'why', 'trial', 'steps', 'recipe', 'data'),
            'routine_changes': ('instructions',),  # a routine's new words, offered on one of its to-dos (routine_changes.py)
            'purchases': ('title', 'variant', 'link', 'status_link'), 'reorder_todos': ('shown',),  # an item bought, as its order mail names it (machine/routines/reorder.py); matched in SQL by its plain key, item
-           'mail_cleanup_items': ('link',),  # a list's unsubscribe page, left for the owner to open (mail_cleanup.py)
+           'mail_cleanup_items': ('link',),  # a list's unsubscribe page, left for the owner to open (machine/routines/mail_cleanup.py)
            'trip_pending': ('text',),  # a booking mail's text the history walk read, waiting for the model (trip_notes.py)
            'digest_items': ('feedback', 'topic'),  # More or Less like this on a Daily digest's pick, and what the pick is about (machine/routines/reading_digest.py)
            'discover_topics': ('topic',), 'discover_finds': ('title',),  # what Discoveries looked up, from the owner's to-dos and projects, and its finds (machine/routines/discoveries.py)
@@ -140,7 +141,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'skill_hints': ('why',),  # why a run wants a skill, in its own words (machine/skills/core.py)
            # a review a teammate was asked for: the draft, their answer and its steps (machine/fleet/reviews.py); the retired follow-up splits
            'fleet_reviews': ('sent', 'reply', 'history'), 'fleet_splits': ('title', 'parts'),
-           'self_record_backups': ('rows',),  # rows as they were, opened: a person's quotes and facts among them (graph.py)
+           'self_record_backups': ('rows',),  # rows as they were, opened: a person's quotes and facts among them (machine/graph/core.py)
            'agent_relayed': ('progress',),  # the job's progress line as last told (agent_remote.py)
            'record_changes': ('old', 'new'),  # a custom field's value before and after (machine/people/crm_sync.py)
            'changes': ('old', 'new', 'old_row'),  # a role, organization, name or detail before and after, with its old row's quote (change_log.py)
@@ -162,7 +163,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            # a to-do's title while its push, email line or handoff email waits to go, and the line a woken phone shows (notify.py)
            'notify_queue': ('title', 'payload'), 'notify_app_lines': ('line', 'body'),
            'notify_digests': ('body',),  # a sent morning or evening digest, kept a week to open again (notify.digest_done)
-           'contact_marks': ('note',), 'contact_shares': ('card',),  # the note a teammate wrote on a contact they shared (contact_share.py)
+           'contact_marks': ('note',), 'contact_shares': ('card',),  # the note a teammate wrote on a contact they shared (machine/people/contact_share.py)
            'gbrain_notes': ('text',),  # the owner's own notes on a GBrain page (gbrain.py)
            # a Work Fleet's team learnings, also a removed one kept so it is not learned again (machine/fleet/learnings.py)
            'fleet_learnings': ('text',), 'fleet_learn_removed': ('text',),
@@ -179,6 +180,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'decision_asks': ('questions',),  # the question a note of the owner's answered, beside it (decisions.waiting_questions)
            # a document's or note's parts and where each is (machine/search/passages.py); the words its index matches are hashed instead
            'doc_passages': ('head', 'spot', 'text'),
+           'recall_files': ('path',),  # which note files memory_search finds (machine/search/recall_index.py): a name can name someone
            'result_passages': ('head', 'spot', 'text')}  # a kept Do it result's parts (result_search.py), the same way
 DERIVED_JSON = (('action_jobs', 'payload', frozenset({'kind'})), ('scheduled_sends', 'payload', frozenset({'kind'})),
                 ('action_jobs', 'basis', frozenset({'kind'})),
@@ -231,8 +233,11 @@ def problems(database):
     """What the owner has to fix about the key, as [(id, text, fix)] (assistant doctor and the dashboard's Needs you).
     Without the key the messages are lost for good, so it goes in every backup of the database."""
     path = Path(database).expanduser()
-    sealed, has_key = state(path)
     key, out = key_path(path), []
+    has_key = key.is_file()
+    # Whether the messages are sealed says something only without a plain key file. Each status poll asks, and reading it
+    # opens the database anew: its whole schema, then every trigger.
+    sealed = state(path)[0] if not has_key or in_keyring(path) else None
     if in_keyring(path):
         out += _keyring_problems(path, sealed, has_key)
     elif sealed and not has_key and held_elsewhere(path):
@@ -604,12 +609,7 @@ class Sealer:
             value = json.loads(self.open(text) or '{}')
         except (TypeError, json.JSONDecodeError):
             return {}
-        if not isinstance(value, dict):
-            return {}
-        if raw := _sealed_member(value.get(SEALED_KEY)):
-            value.update(json.loads(self._open(raw)))
-            value.pop(SEALED_KEY, None)
-        return value
+        return open_member(value, self) if isinstance(value, dict) else {}
 
     def open_any(self, value):
         if type(value) is bytes:
@@ -681,6 +681,14 @@ def _envelope(value):
     except (ValueError, AttributeError):
         return None
     return (parsed, raw) if raw else None
+
+
+def open_member(value, sealer):
+    """A JSON object as stored, with what is sealed in it opened in place."""
+    if sealer and (raw := _sealed_member(value.get(SEALED_KEY))):
+        value.update(json.loads(sealer._open(raw)))
+        value.pop(SEALED_KEY, None)
+    return value
 
 
 def _sealed_member(marker):
@@ -988,6 +996,17 @@ def _same_words(db):
         db.execute(sql)
 
 
+COLUMN_ROWS = 500  # values of a column read at a time: a whole column of a large mailbox is hundreds of megabytes
+
+
+def _values(db, table, column):
+    """(rowid, value) of every row, a part at a time: its reader may write the rows it got (a rowid never changes)."""
+    rows = db.execute(f'SELECT rowid,{column} FROM {table} ORDER BY rowid LIMIT {COLUMN_ROWS}').fetchall()
+    while rows:
+        yield from rows
+        rows = db.execute(f'SELECT rowid,{column} FROM {table} WHERE rowid>? ORDER BY rowid LIMIT {COLUMN_ROWS}', (rows[-1][0],)).fetchall()
+
+
 def protect(db):
     """Seal every message in place. Run inside one transaction, on a connection `attach`ed to the key."""
     with _same_words(db):
@@ -1000,9 +1019,8 @@ def _protect(db):
     for name in SEARCH_PLAIN:  # the index is made anew below, once
         db.execute(f'DROP TRIGGER IF EXISTS {name}')
     for table, column, plain in sealed_columns(db):
-        rows = db.execute(f'SELECT rowid,{column} FROM {table}').fetchall()  # opened by the row factory
         changed = 0
-        for rowid, value in rows:
+        for rowid, value in _values(db, table, column):  # opened by the row factory
             new = sealer.seal_json(value, plain) if plain is not None else sealer.seal(value)
             if new is not value and new != value:
                 db.execute(f'UPDATE {table} SET {column}=? WHERE rowid=?', (new, rowid))
@@ -1024,6 +1042,9 @@ def _reword(db, sealer):
     if 'result_passages' in tables:
         import result_search  # noqa: PLC0415 - it imports passages, which imports this module
         result_search.reword(db, sealer)
+    if 'recall_files' in tables:
+        from machine.search import recall_index  # noqa: PLC0415 - it imports passages, which imports this module
+        recall_index.clear(db)
 
 
 STAYED_SEALED = 'A value stayed sealed: this connection has no key'
@@ -1040,7 +1061,7 @@ def _unprotect(db):
         if name.startswith('mc_') or name in SEARCH_PLAIN:
             db.execute(f'DROP TRIGGER {name}')
     for table, column, plain in sealed_columns(db):
-        for rowid, value in db.execute(f'SELECT rowid,{column} FROM {table}').fetchall():
+        for rowid, value in _values(db, table, column):
             if is_sealed(value) or is_sealed_json(value):
                 raise SealError(STAYED_SEALED)
             db.execute(f'UPDATE {table} SET {column}=? WHERE rowid=?', (value, rowid))

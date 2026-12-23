@@ -37,7 +37,13 @@ function focusKept(draw){const a=document.activeElement,id=a&&a!==document.body&
 // "Update ready" pill loads it at a press. A restart of the Machine alone serves the same page: it just reconnects.
 const UPDATE_IDLE=3*60e3,UPDATE_AWAY=45e3,pageAt=Date.now();let lastInput=0,lastTouch=0,updateWaiting=false;
 // Coming back to the page counts too: the update never lands right as someone returns to it.
-for(const ev of ['pointerdown','pointermove','keydown','wheel','touchstart','input','scroll','focus'])addEventListener(ev,()=>{lastInput=Date.now()},{capture:true,passive:true});
+for(const ev of ['pointerdown','pointermove','keydown','wheel','touchstart','input','scroll','focus'])addEventListener(ev,()=>{lastInput=Date.now();if(atRest())restCheck()},{capture:true,passive:true});
+// At rest: hidden, another window has the focus, or nobody touched it for two minutes. What moves without end stands
+// still then (--endless in CSS, the 'rest' event for scripts): each pulse or flake has the whole window drawn again.
+const REST=12e4,atRest=()=>document.documentElement.hasAttribute('data-rest');let restT=0;
+function restCheck(){clearTimeout(restT);const left=REST-Date.now()+Math.max(lastInput,pageAt),on=document.hidden||!document.hasFocus()||left<=0;
+ if(on!==atRest()){document.documentElement.toggleAttribute('data-rest',on);dispatchEvent(new Event('rest'))}if(!on)restT=setTimeout(restCheck,left+50)}
+addEventListener('blur',()=>setTimeout(restCheck));document.addEventListener('visibilitychange',()=>{if(!document.hidden)lastInput=Date.now();restCheck()});restCheck();
 // Doing something on the page (a click, a key, a scroll by hand), unlike a window that opens under the pointer, gets
 // the focus, or has the pointer pass over it
 for(const ev of ['pointerdown','keydown','wheel','touchstart','input'])addEventListener(ev,()=>{lastTouch=Date.now()},{capture:true,passive:true});
@@ -57,7 +63,7 @@ function updateSafe(){if(pageInUse())return false;if(document.hidden)return true
  if(!document.hasFocus()&&Date.now()-Math.max(lastTouch,pageAt)>=UPDATE_AWAY)return true;return Date.now()-Math.max(lastInput,pageAt)>=UPDATE_IDLE}
 function updateNow(){try{sessionStorage.setItem('tm-update-view',JSON.stringify({at:Date.now(),tab:document.querySelector('nav button[data-tab].active')?.dataset.tab||'',y:Math.round(scrollY)}))}catch{}
  // the place comes back through updateViewBack, never the browser's own: that one lands late, over a link's to-do
- try{history.scrollRestoration='manual'}catch{}shellDrop().finally(()=>location.reload())}
+ try{history.scrollRestoration='manual'}catch{}if(talk)talkEnd();shellDrop().finally(()=>location.reload())}
 // Never in a loop: when the page that came back is still not the server's (a copy kept somewhere on the way), only the pill
 function updateMaybe(){if(!updateWaiting||!updateSafe())return false;let last=0;try{last=+sessionStorage.getItem('tm-update-at')||0}catch{}if(Date.now()-last<6e4)return false;
  try{sessionStorage.setItem('tm-update-at',String(Date.now()))}catch{}updateWaiting=false;updateNow();return true}
@@ -95,7 +101,7 @@ let statusSaved=0,statusSig='';
 // Who this page is for, asked once: the CSRF token a page copy lacks, and whether this device keeps data for this owner
 let sessionAsked=false;
 async function sessionCheck(){if(sessionAsked||!localCache.on&&csrfLive)return;sessionAsked=true;
- try{const s=await request('api/session',{redirect:'manual'});if(s.csrf&&!csrfLive){csrfLive=s.csrf;csrfSet?.()}
+ try{const s=await inTime(signal=>request('api/session',{redirect:'manual',signal}));if(s.csrf&&!csrfLive){csrfLive=s.csrf;csrfSet?.()}
   if(localCache.on&&s.cache_scope&&s.cache_scope!==CACHE_SCOPE)await cacheGone('owner')}
  catch(e){sessionAsked=false;if(e.sessionGone||e.status===401||e.status===403)await cacheGone(!!e.sessionGone)}}
 // api/status as the changes since the answer this page holds (machine/web/status_delta.py): a part left out is the

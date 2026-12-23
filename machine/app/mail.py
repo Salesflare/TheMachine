@@ -13,7 +13,7 @@ import threading
 import time
 
 import abilities
-import graph
+from machine.graph import core as graph
 import handoff_mail
 from i18n import t
 from machine.app.promise_checks import activity_since
@@ -24,10 +24,10 @@ from machine.store.promises import promise_check_at
 from machine.store import todo_moves
 from machine import todo_states
 from machine.text import message_attachments, message_html, message_images, mime_parts, shown_body
-import mail_attachments
+from machine.sources import mail_attachments
 import ms_graph
 import next_actions
-import own_addresses
+from machine import own_addresses
 from sources import credential, gog_read, MAIL_SERVICES, SourceError
 import task_pages
 import todo_areas
@@ -166,7 +166,7 @@ class MailApp:
 
     def owner_emails(self, *, aliases=None):
         """The owner's addresses: each account's (its owner_emails, else its own) and the ones found as theirs
-        (own_addresses.py: aliases, their calendar, their profiles; never a shared one or one they removed)."""
+        (machine/own_addresses.py: aliases, their calendar, their profiles; never a shared one or one they removed)."""
         found = {str(e).lower() for a in self.config.get('accounts', []) for e in a.get('owner_emails', [a.get('email')]) if e}
         if aliases is not None:
             return found | aliases
@@ -240,7 +240,7 @@ class MailApp:
     def mail_attachment(self, args):
         """An email's attachments for a preparation, read-only (Gmail and Outlook): a list, or one saved in the job's
         attachments folder, at most 18 MB. With message protection on it is kept there sealed with the message key and
-        the run reads a copy in a private folder that goes after the run (mail_attachments.py); `open` gives such a copy
+        the run reads a copy in a private folder that goes after the run (machine/sources/mail_attachments.py); `open` gives such a copy
         of an attachment saved earlier."""
         folder = Path(args.get('_folder') or mail_attachments.root(self.config))
         if args.get('open'):

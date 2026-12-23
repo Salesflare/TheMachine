@@ -26,7 +26,7 @@ const handoffHolds=d=>d.to!=='email'&&(d.holding||[]).some(h=>h.fleet+'|'+h.memb
 // asked to do as editable lead text, what goes along as chips with a quiet ×, an optional note.
 function handoffEditor(s){const d=handingOff.get(s.id);if(!d||closed(s))return'';const id=s.id,mail=d.to==='email';
  const opts=[...d.who.map(([f,m,n])=>[f+'|'+m,n]),['email','By email']];
- const pick=opts.length<=4?html`<span class="agent-switch" role="radiogroup" aria-label="Hand off to">${opts.map(([v,n])=>html`<label><input type="radio" name="to" value="${v}"${d.to===v?html` checked`:''}><span>${n}</span></label>`)}</span>`
+ const pick=opts.length<=4?html`<span class="agent-switch" role="radiogroup" aria-label="Hand off to">${opts.map(([v,n])=>html`<label><input type="radio" name="to" value="${v}"${d.to===v?html` checked`:''}><span class="sg">${n}</span></label>`)}</span>`
   :html`<select name="to" class="handoff-pick" aria-label="Hand off to">${opts.map(([v,n])=>html`<option value="${v}"${d.to===v?html` selected`:''}>${n}</option>`)}</select>`;
  const name=mail?t('them'):((d.who.find(([f,m])=>f+'|'+m===d.to)||[])[2]||t('them'));
  const x=(what,attr)=>html`<button type="button" class="chip-x" ${attr} aria-label="Leave out ${what}" title="Leave out">×</button>`;
@@ -149,7 +149,7 @@ const agentToolName=t=>t.place==='cloud'?t.name+' cloud':t.name;
 const AGENT_GETS={mail:'mail',chat:'chat',draft:'note',file:'file',link:'link'};
 function agentEditor(s){const d=agentEditing.get(s.id);if(!d||closed(s))return'';const t=agentTools().find(x=>x.id===d.tool)||agentTools()[0];if(!t)return'';
  const n=agentToolName(t),id=s.id;
- const pick=agentTools().length>1?html`<span class="agent-switch" role="radiogroup" aria-label="Hand to">${agentTools().map(x=>html`<label title="${agentWhere(x)}"><input type="radio" name="tool" value="${x.id}"${x.id===t.id?html` checked`:''}><span>${agentToolName(x)}</span></label>`)}</span>`
+ const pick=agentTools().length>1?html`<span class="agent-switch" role="radiogroup" aria-label="Hand to">${agentTools().map(x=>html`<label title="${agentWhere(x)}"><input type="radio" name="tool" value="${x.id}"${x.id===t.id?html` checked`:''}><span class="sg">${agentToolName(x)}</span></label>`)}</span>`
   :html`<input type="hidden" name="tool" value="${t.id}"><span class="agent-one" title="${agentWhere(t)}">${n}</span>`;
  const gets=orEmpty(html`${(d.gets||[]).map(g=>html`<span class="agent-get"><i class="via-ico via-${AGENT_GETS[g.kind]||'file'}" aria-hidden="true"></i><span class="agent-get-label">${g.label}</span></span>`)}`);
  return html`<form class="agent-form agent-sheet" data-card="${id}"><div class="agent-sheet-head"><span class="agent-sheet-title">Hand to</span>${pick}</div>

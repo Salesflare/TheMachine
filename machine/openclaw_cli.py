@@ -1,7 +1,7 @@
 """How many heavy children The Machine runs at once, and which go first.
 
-Each `openclaw` command loads all of OpenClaw: about 520 MB including the launcher, main process, and the directory
-watch and read-only SQLite workers. A hosted 4 GB Machine gives this service a 900 MB memory ceiling. Even one command
+Each `openclaw` command loads all of OpenClaw: up to about 370 MB on Linux (520 without child_oom.SMALL_YOUNG)
+including the launcher, main process, and the directory watch and read-only SQLite workers. A hosted 4 GB Machine gives this service a 900 MB memory ceiling. Even one command
 alongside a graph rebuild or Shared Graph collect can put the service over that ceiling. On Linux these children raise
 their own OOM score so the kernel prefers killing them to killing the server.
 
@@ -25,7 +25,7 @@ import threading
 import time
 from pathlib import Path
 
-from machine import child_oom
+from machine import child_oom, peak_work
 
 LAYER = 0
 LOG = logging.getLogger('personal-assistant')
@@ -114,6 +114,7 @@ def try_run(args, *, timeout=None, **kwargs):
         return _run(args, timeout=left, **kwargs)
 
 
+@peak_work.mark('openclaw')
 def _run(args, **kwargs):
     if sys.platform == 'linux':
         # Exec in the same child so its workers inherit the score. Python preexec_fn can deadlock a threaded server.

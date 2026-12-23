@@ -9,7 +9,7 @@ const {chromium}=await import('./browser.mjs');
 // While your edit holds, a rewrite shows as a suggested update with Use it and Keep mine. No summary, no section.
 // At 390 and 1440 (900 and 700 high), light and dark. SHOT_DIR=… saves screenshots.
 const dashboard=await dashboardPage();
-const day=n=>new Date(Date.now()+n*864e5).toISOString();
+const NOW=Date.now(),day=n=>new Date(NOW+n*864e5).toISOString();  // one moment for all, so a run over midnight keeps its days
 const LINES=[
  {kind:'who',text:'Mara asked you to co-teach the alloy course at the Northwind academy.',sources:[{type:'event',id:41,kind:'email',at:day(-20)},{type:'fact',id:7,text:'Leads the Northwind academy'}]},
  {kind:'now',text:'Spring course dates agreed; Mara still has to book the venue.',sources:[{type:'event',id:42,kind:'whatsapp.message',at:day(-3)},

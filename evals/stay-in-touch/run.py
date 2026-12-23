@@ -58,9 +58,9 @@ def simulate(case, spec):
     """The case's days from 0 to its last: what happened that day goes in first, then the morning's run.
     {'nudges': [(day, reason)], 'calls': n, 'tokens': [in, out]}."""
     sys.path[:0] = [spec['root'], spec['root'] + '/tests']
-    import graph
+    from machine.graph import core as graph
     import machine.main as main
-    import person_summary
+    from machine.people import person_summary
     from machine.routines import templates as routine_templates
     from pinned import pinned
     folder = tempfile.TemporaryDirectory()

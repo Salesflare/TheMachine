@@ -33,7 +33,7 @@ if not __package__:  # run as a file (the unit names this file, so an update res
 
 import timeutil  # noqa: E402
 from machine import claude_signin
-from machine.credentials import APP_CALLER, APP_TOKEN, CHATGPT, enabled, handover, own_chatgpt, quiet, refresh
+from machine.credentials import CHATGPT, enabled, handover, own_chatgpt, quiet, refresh
 from machine.credentials.broker import AlreadyServing, Broker, Client, Refused, runtime_socket, serve
 from machine.credentials.openclaw_side import Side
 from machine.credentials.vault import (KEYRING_LOCKED, KeyLocked, Vault, VaultError, choose_key, folder, key_file,
@@ -80,20 +80,6 @@ def rotation_gate(config, side):
     return in_window(config) and not side.busy()
 
 
-def ensure_app_caller(broker, base):
-    """The app's caller (model_direct.py) with its token in base/APP_TOKEN (0600): made once, made again when the
-    token there is missing or no longer known. Returns the token file."""
-    path = Path(base) / APP_TOKEN
-    try:
-        token = path.read_text().strip()
-    except OSError:
-        token = ''
-    known, entry = broker.caller_for(token) if token else (None, None)
-    if known != APP_CALLER or entry.get('scopes') != [CHATGPT]:
-        write_private(path, broker.add_caller(APP_CALLER, [CHATGPT]).encode())
-    return path
-
-
 def build(config, side=None, say=None, key_source=None):
     """The broker, not loaded yet (load() may wait for a locked keyring: serve)."""
     say = say or (lambda line: print(line, file=sys.stderr, flush=True))
@@ -121,10 +107,6 @@ def serve_until_stopped(broker, side, socket_path, retry=KEY_RETRY):
             broker.say(f'credential broker: {locked}')
             if broker.stop.wait(retry):
                 return 0
-    try:
-        ensure_app_caller(broker, broker.vault.base)
-    except (OSError, VaultError) as error:  # the app then keeps OpenClaw's path (model_direct falls back)
-        broker.say(f'credential broker: no app caller: {type(error).__name__}')
     with contextlib.suppress(Exception):  # each one runs again at every tick (housekeeping, refresh)
         handover.recover_if_abandoned(broker, side)
     with contextlib.suppress(Exception):
@@ -213,13 +195,13 @@ def main(argv=None, config=None, side=None, key_source=None, prove=None):
 
 
 ASKS = 'The Machine uses your ChatGPT plan for what you ask it.'
-BACKGROUND = 'Also for work it does by itself: reviews, briefs and drafts it prepares.'
+BACKGROUND = 'Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.'
 
 
 def own_sign_in(config, args, browse=None):
     """chatgpt-sign-in and chatgpt-sign-out (own_chatgpt.py). The address is opened in the browser and never printed."""
     if not own_chatgpt.offered(config):
-        print('Not on this Machine: it needs "chatgpt_own_sign_in": true, and is never there on a hosted one.', file=sys.stderr)
+        print('Not on this Machine: it needs "chatgpt_own_sign_in": true (and "chatgpt_own_hosted": true on a hosted one).', file=sys.stderr)
         return 2
     if args.command == 'chatgpt-sign-in' and not own_chatgpt.can_sign_in():
         print('Signing in needs the Python package "cryptography". Install it, then try again.', file=sys.stderr)

@@ -68,8 +68,12 @@ ALWAYS = {
     'test_owner_error.py',
     # every Python line that prints who a message went to
     'test_recipients.py',
+    # every source file, for words in a prompt that Azure's filter blocks
+    'test_prompt_filter.py',
     # every test and helper that drives a browser gets it from tests/browser.mjs
     'test_browser_guard.mjs',
+    # every program file, for a call that says it is another app
+    'test_model_direct.py',
 }
 # Python that only puts the dashboard page together from its parts and serves it: a part's change reaches the Python
 # tests that look at the page, and those name dashboard_parts or the page (they're picked by name), not every test that
@@ -307,7 +311,10 @@ def select(changed, repo=None, why=None, impact=None, base=None):
     if repo is None:
         repo = Repo(tracked(), extra_modules=[c for c in changed if c.endswith('.py')])
     if impact is not None and base:
-        return select_mapped(changed, repo, impact, base, why)
+        try:
+            return select_mapped(changed, repo, impact, base, why)
+        except Enough:
+            return None
     reasons = {}
 
     def add(path, reason):
@@ -1345,17 +1352,30 @@ def imported_names(repo, path, source):
     return found
 
 
+class Enough(Exception):
+    """So many files are picked that all of them run (ENOUGH), whatever the rest of the change adds."""
+
+
 def select_mapped(changed, repo, impact, base, why=None):
     """select() with the test-impact map: a change to a function runs the tests that ran it; a change at module level
     runs the tests of the functions that use what it defines; a catalog change runs the tests that name a text it
     changed. Files the map doesn't know, and tests it doesn't know, are picked by following imports, as before."""
     reasons, fallback, scopes, seen = {}, set(), {}, set()
     tests = {p for p in repo.paths if is_test(p)}
+    here = {Path(t).name for t in tests if (ROOT / t).exists()}
+    sure = here & ALWAYS  # what is picked for certain: it only grows, so past ENOUGH the answer is all of them
 
     def add(test, reason):
         name = Path(test).name
         if name not in reasons:
             reasons[name] = reason
+            if name in here:
+                sure.add(name)
+                if len(sure) >= ENOUGH * len(tests):
+                    # a big batch gets here in seconds; going on to its last file took over the plan job's 3 minutes
+                    if why is not None:
+                        why.update(reasons)
+                    raise Enough
 
     def few(picked, name):
         """A function more than EVERYWHERE tests run past their start (a render every page does, App.action): on a pull

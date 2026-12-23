@@ -1,6 +1,6 @@
 """Which lines of an email its sender wrote and which they quote, told by structure, in any language: lines with ">", the
 attribution above them, a header block (From, Sent, To, Subject by its shape), and in HTML the containers mail programs
-put a quote in. Used for a mail's text (machine/text.py), the owner's signature (signatures.py) and what a mail asks
+put a quote in. Used for a mail's text (machine/text.py), the owner's signature (machine/sending/signatures.py) and what a mail asks
 (machine/store/promises.py). And the quote under a reply the reply window sends (quote_tail)."""
 import html
 from html.parser import HTMLParser
@@ -144,7 +144,7 @@ def _forward(sender, subject, people):
 def _with(sender, people):
     """Whether who a header names is on the mail: by address, or by name (who writes from a second address)."""
     addresses = [a.casefold() for a in ADDRESS.findall(sender)]
-    name = ' '.join(re.split(r'[<(\[]|\S+@', sender, maxsplit=1)[0].strip(' "\'*').casefold().split())
+    name = ' '.join(re.split(r'[<(\[]|(?<!\S)\S+@', sender, maxsplit=1)[0].strip(' "\'*').casefold().split())
     if any(a in people for a in addresses) or len(name) >= 5 and ' ' in name and name in people:
         return True
     words, called = re.findall(r'[^\W\d_]{3,}', name), re.findall(r'[^\W\d_]+', re.sub(r'@\S+', ' ', people))

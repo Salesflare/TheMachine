@@ -4,7 +4,7 @@ organization's page listing its projects, merges moving them along, and a shared
 import json
 import unittest
 
-import crm
+from machine.people import crm
 from machine.shared_graph import core as sg
 import test_graph as tg
 from test_graph import NOW, graph, mail
@@ -185,7 +185,7 @@ class ProjectOrgs(unittest.TestCase):
     def test_the_boards_organizations_are_kept_until_one_changes(self):
         """Each Graph load looked every tile's organization up again: kept now until an organization changes."""
         from unittest.mock import patch
-        import graph_boards
+        from machine.graph import boards as graph_boards
         pid = self.project('Umicore rollout', mail(3, 'Ann <ann@umicore.example>', 'sam@acme.com', thread='u'))
         with self.store.connect() as db:
             graph.set_stage(db, f'project:{pid}', 'Contacted', 'review', T, board='Listings', reason='asked',

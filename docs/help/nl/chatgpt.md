@@ -5,7 +5,7 @@ summary: Log in met ChatGPT om je Machine met je ChatGPT-abonnement te gebruiken
 covers: chatgpt
 code: docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: 2bd53fab3adffa4c
+translated: 4fcf2949e0d3a5d2
 ---
 ## Waarvoor het bedoeld is
 
@@ -21,7 +21,7 @@ Druk op een gehoste Machine op **Inloggen met ChatGPT** op je installatiepagina.
 
 Duurt het na ongeveer een minuut nog steeds? Controleer de schakelaar opnieuw in [de beveiligingsinstellingen van ChatGPT](https://chatgpt.com/settings/security). Is de code verlopen? Druk op **Nieuwe code**.
 
-Als de pagina **Inbegrepen AI gebruiken** aanbiedt, druk je daarop om zonder in te loggen aan de slag te gaan. Inbegrepen AI draait op Microsoft Azure OpenAI in de EU. De code blijft beschikbaar onder **ChatGPT ook koppelen**: keur de code goed en ChatGPT neemt het over. Is de code verlopen? Inbegrepen AI blijft werken en je kunt een nieuwe code aanvragen.
+Als de pagina **Inbegrepen AI gebruiken** aanbiedt, druk je daarop om zonder in te loggen aan de slag te gaan. Inbegrepen AI draait op Microsoft Azure OpenAI. Aanvragen kunnen ook buiten de EU worden verwerkt. De code blijft beschikbaar onder **ChatGPT ook koppelen**: keur de code goed en ChatGPT neemt het over. Is de code verlopen? Inbegrepen AI blijft werken en je kunt een nieuwe code aanvragen.
 
 Voer op je eigen computer `openclaw models auth login` uit in een terminal.
 

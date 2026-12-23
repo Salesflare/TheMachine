@@ -21,7 +21,7 @@ import ms_graph
 from sources import MICROSOFT_SERVICES, SourceError, gog_read, transient
 import timeutil
 from timeutil import now
-import verified_sender
+from machine.sources import verified_sender
 
 
 
@@ -265,6 +265,7 @@ def message_event(account, raw, config=None, *, filtered_bounces=False):
 
 ROUND_SECONDS = ms_graph.ROUND_SECONDS  # an Outlook mail round's time for Graph, its reads' retries included (ms_graph.budget)
 FAILED_IN_A_ROW = 3  # messages whose reads failed one after another: Graph is down, the rest waits for the next round
+SET_ASIDE_TRIES, SET_ASIDE_DAYS = 5, 7  # a new Gmail message Gmail keeps failing on: tried so often, then once a day for so long
 WAITING_MAX = 100  # this many messages waiting: they are read before any new change is listed
 READ_AT_MAX = 500
 RECENT_MAX = 20  # new Outlook mail gets its own page, ahead of the changes
@@ -279,13 +280,15 @@ class Round:
     the round's time is up, the rest waits too. A waiting message is never dropped: it waits until it reads or is gone
     (404), and its 'since' shows one that keeps failing. A round that got nothing from Graph fails as before (transient,
     so only reported when that keeps happening); one that listed or read anything is a success, partial or not.
-    Gmail fails the round on any failed read, as before."""
+    Gmail: a message it answers with a server error waits the same way. A try counts only in a round that read another
+    message, so trouble at Gmail itself never uses them up: after SET_ASIDE_TRIES it is read again once a day, for
+    SET_ASIDE_DAYS, then counted as skipped. A round where several failed and none was read is a failure, as before."""
 
     def __init__(self, state, microsoft):
         self.microsoft = microsoft
-        waiting = state.get('waiting') if microsoft else None
+        waiting = state.get('waiting')
         self.waiting = {k: v for k, v in waiting.items() if isinstance(v, dict)} if isinstance(waiting, dict) else {}
-        self.answered, self.failed, self.error, self.done = 0, 0, None, set()
+        self.answered, self.failed, self.error, self.done, self.missed = 0, 0, None, set(), []
 
     def full(self):
         return len(self.waiting) >= WAITING_MAX
@@ -295,25 +298,40 @@ class Round:
         return self.failed >= FAILED_IN_A_ROW or (left is not None and left <= 0)
 
     def take(self, source_id, read):
-        """read() for this message, or LATER when it waits for the next round (Outlook only)."""
-        if not self.microsoft:
-            return read()
+        """read() for this message, or LATER when it waits for the next round."""
         if self.stopped():
             self.wait(source_id, tried=False)
             return LATER
         try:
             result = read()
         except SourceError as error:
-            if not transient(error):
+            if not (transient(error) if self.microsoft else (error.status or 0) >= 500):
                 raise
             self.failed, self.error = self.failed + 1, error
-            self.wait(source_id, tried=True)
+            self.missed.append(source_id)
+            self.wait(source_id, tried=self.microsoft)
             return LATER
         self.failed = 0
         self.answered += 1
         self.done.add(source_id)
         self.waiting.pop(source_id, None)
         return result
+
+    def due(self, source_id):
+        return str(self.waiting[source_id].get('next') or '') <= now()
+
+    def settle(self):
+        """Gmail, at the round's end: the tries that count, and how many messages were given up."""
+        given_up = 0
+        for source_id in self.missed if self.answered and not self.microsoft else ():
+            entry = self.waiting[source_id]
+            entry['tries'] += 1
+            if entry['tries'] >= SET_ASIDE_TRIES + SET_ASIDE_DAYS:
+                del self.waiting[source_id]
+                given_up += 1
+            elif entry['tries'] >= SET_ASIDE_TRIES:
+                entry['next'] = (dt.datetime.fromisoformat(now()) + dt.timedelta(days=1)).isoformat()
+        return given_up
 
     def gone(self, source_id):
         """Graph answered that this message is no more (404): it is tombstoned and waits no longer."""
@@ -455,7 +473,7 @@ def _sync_mail(store, config, account, microsoft):
 
     def listing(resource, params):
         """The page of messages or changes, or None when this round reads only what waits (Outlook: Graph failed it)."""
-        if turn.microsoft and turn.full():
+        if turn.full():
             return None
         try:
             return source.get(resource, params)
@@ -600,21 +618,24 @@ def _sync_mail(store, config, account, microsoft):
                 **state, 'history_id': str(page.get('historyId', profile['historyId']))}
             if not page.get('nextPageToken'):
                 next_state.pop('page_token', None)
-    waiting = sorted((k for k in turn.waiting if k not in turn.done), key=lambda k: int(turn.waiting[k].get('tries') or 0))
+    waiting = sorted((k for k in turn.waiting if k not in turn.done and turn.due(k)), key=lambda k: int(turn.waiting[k].get('tries') or 0))
     for source_id in waiting[:WAITING_MAX]:  # the least tried first
         take(source_id, read(source_id))
-    skipped.check().note(next_state)
+    skipped.check()
+    if given_up := turn.settle():
+        skipped['failed_message'] += given_up
+    skipped.note(next_state)
     next_state.pop('identity', None)
     if checked:
         next_state['identity'] = checked
-    if microsoft:
-        if turn.waiting:
-            next_state['waiting'] = turn.waiting
-        else:
-            next_state.pop('waiting', None)
-        if turn.error and not (listed or turn.answered):  # nothing from Graph this round: a failure, keeping what waits
-            store.commit_page(account['id'], next_state, late(events, config), record_sync=False, excluded_source_ids=excluded)
-            raise turn.error
+    if turn.waiting:
+        next_state['waiting'] = turn.waiting
+    else:
+        next_state.pop('waiting', None)
+    nothing = not (listed or turn.answered) if microsoft else len(turn.missed) > 1 and not turn.answered
+    if turn.error and nothing:  # nothing read this round: a failure, keeping what waits
+        store.commit_page(account['id'], next_state, late(events, config), record_sync=False, excluded_source_ids=excluded)
+        raise turn.error
     if not (microsoft and (turn.error or turn.stopped())):  # a round Graph failed or that used its time: the next one checks
         taken = {e['source_id'] for e in events}
         events += [e for e in deleted_for_good(store, config, account, next_state) if e['source_id'] not in taken]

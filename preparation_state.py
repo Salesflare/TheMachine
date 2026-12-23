@@ -14,7 +14,8 @@ TERMINAL = ('ok', 'error', 'aborted', 'timed_out', 'lost')
 # How a run failed, as preparation-run.mjs names it: fixed codes only, for a review's and a preparation's log line and
 # error report.
 REVIEW_FAILURES = {'runtime_error','runtime_timeout','runtime_aborted','runtime_lost',
-                   'model_idle_timeout','bridge_error','bridge_missing','rate_limited','usage_limited','connection_error','prompt_too_long'}
+                   'model_idle_timeout','bridge_error','bridge_missing','rate_limited','usage_limited','connection_error','prompt_too_long',
+                   'review_not_finished'}  # our own engine: it kept stopping without finish_analysis (machine/engine/runner.py)
 
 
 REVIEW_FAILURE_PHASES = {'runtime','model','bridge','connection','queue','provider','tool','gateway_draining'}
@@ -75,6 +76,22 @@ def run_basis(db, job):
     return json.dumps(basis, ensure_ascii=False)
 
 
+# Which tools a run called (tool_server_use.used), read without the calls' own rows and all they carried
+CALLS_INDEX = 'CREATE INDEX IF NOT EXISTS preparation_calls_tool ON preparation_calls(job_id,tool)'
+
+
+def calls_index(connect):
+    """The index on the calls there are already, once: beside the running service (serve.py), as with hundreds of MB of
+    them reading the disk takes 10 s. That is read first, holding up nobody; then making it holds up other writes for a
+    moment only. Until it is there the same question takes longer, with the same answer."""
+    with connect() as db:
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name='preparation_calls_tool'").fetchone():
+            return
+        db.execute('SELECT count(tool) FROM preparation_calls NOT INDEXED').fetchone()
+    with connect() as db:
+        db.execute(CALLS_INDEX)
+
+
 def initialize(db):
     db.executescript('''
       CREATE TABLE IF NOT EXISTS preparation_runs(
@@ -83,9 +100,12 @@ def initialize(db):
       CREATE TABLE IF NOT EXISTS preparation_calls(
         job_id TEXT NOT NULL,call_id TEXT NOT NULL,tool TEXT NOT NULL,params TEXT NOT NULL,
         result TEXT,error TEXT,started_at TEXT NOT NULL,finished_at TEXT,PRIMARY KEY(job_id,call_id));
+      CREATE INDEX IF NOT EXISTS preparation_runs_todo ON preparation_runs(suggestion_id);
       CREATE TABLE IF NOT EXISTS gateway_starts(
         job_id TEXT PRIMARY KEY,request TEXT NOT NULL,created_at TEXT NOT NULL);
     ''')
+    if not db.execute('SELECT 1 FROM preparation_calls LIMIT 1').fetchone():
+        db.execute(CALLS_INDEX)  # nothing to read; else calls_index makes it, once the service answers pages
     columns = {r['name'] for r in db.execute('PRAGMA table_info(preparations)')}
     if 'session_job_id' not in columns:
         db.execute('ALTER TABLE preparations ADD COLUMN session_job_id TEXT')
@@ -225,11 +245,13 @@ def wait_for_limit(db, job_id, stamp, seconds):
         db.execute("UPDATE preparations SET error='usage_limited',retry_at=? WHERE job_id=?", (until.isoformat(), start_over(db, job_id, stamp)))
 
 
-def forget(db, job_id, stamp):
+def forget(db, job_id, stamp, status='aborted'):
     """This start is dropped and nothing follows it (machine/store/open_drafts.py). A to-do that never had another run is
-    as if it was never prepared; else its earlier session stays, without a run."""
-    end_run(db, job_id, 'aborted', stamp)
-    if db.execute('SELECT 1 FROM preparation_runs WHERE job_id!=? AND suggestion_id=(SELECT suggestion_id FROM preparations WHERE job_id=?) LIMIT 1',
+    as if it was never prepared (another start that was dropped as failed is no run either); else its earlier session
+    stays, without a run."""
+    end_run(db, job_id, status, stamp)
+    if db.execute("SELECT 1 FROM preparation_runs WHERE job_id!=? AND NOT (status='error' AND saved_at IS NULL AND json_extract(basis,'$.kind')='ahead') "
+                  'AND suggestion_id=(SELECT suggestion_id FROM preparations WHERE job_id=?) LIMIT 1',
                   (job_id, job_id)).fetchone():
         no_session(db, job_id)
         db.execute("UPDATE preparations SET status='cancelled',updated_at=? WHERE job_id=?", (stamp, job_id))
@@ -409,6 +431,43 @@ def slack_parked(db, job_id, ended=False):
                       + (' AND finished_at IS NOT NULL' if ended else ''), (str(job_id),)).fetchone() is not None
 
 
+def waits_for_result(db, job_id):
+    """Whether a run that ends now leaves its to-do without a result: neither saved nor blocked, snoozed, stopped or moved
+    on, no save of it held (held), and not carrying on by itself after Slack's reads. The app gives such a run its retry
+    (preparation_step, which looks at the same three itself); our own engine first tells it so once, in the same run (machine/engine/finish.py)."""
+    row = db.execute('SELECT status FROM preparations WHERE job_id=?', (str(job_id),)).fetchone()
+    return row is not None and row[0] in ('starting', 'running') and not held(db, job_id) and not slack_parked(db, job_id)
+
+
+# A preparation still 'running' whose run has ended its turn and only waits for Slack (its save is held, or it carries on by
+# itself once its reads are in). It uses no AI: no place among the runs, no question to the Gateway, never moved aside for
+# the owner's own work. On `preparations p`
+RESTING = ("EXISTS(SELECT 1 FROM preparation_runs w WHERE w.job_id=p.job_id AND w.finished_at IS NOT NULL "
+           "AND (w.held IS NOT NULL OR w.slack_resume_at IS NOT NULL))")
+
+
+def handed_back(db, suggestion_id):
+    """Whether a held save of this to-do went back to a run for newer messages since the owner's last word on it: then its
+    next held save lands as it is. Per to-do, not per run: a run in between that waited for a Slack read made it forget,
+    and a to-do whose people kept writing never showed (2026-12)."""
+    since = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND actor='owner'", (suggestion_id,)).fetchone()[0] or ''
+    return bool(db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND created_at>=? AND id LIKE 'newer:%' LIMIT 1", (suggestion_id, since)).fetchone())
+
+
+def lost_hold(db, suggestion_id, job_id):
+    """Whether the to-do's last held save never landed and nothing was saved since: its session still says that save goes
+    to the owner by itself."""
+    row = db.execute('SELECT held,held_end,held_at FROM preparation_runs WHERE suggestion_id=? AND job_id!=? AND held_at IS NOT NULL ORDER BY held_at DESC,rowid DESC LIMIT 1',
+                     (suggestion_id, job_id)).fetchone()
+    if not row or row['held'] is None and row['held_end'] not in ('replaced', 'refused'):
+        return False
+    return not db.execute('SELECT 1 FROM preparation_runs WHERE suggestion_id=? AND saved_at>=?', (suggestion_id, row['held_at'])).fetchone()
+
+
+LOST_HOLD = ('An earlier save of this to-do was held for Slack and never reached the owner, whatever this session says about it. '
+             'Nothing goes to them by itself: save your result again with prepare before you end your turn.')
+
+
 def note_slack_resume(db, job_id, stamp):
     """The run's blocker waits for its Slack reads since stamp; None: it no longer does (resumed or given up)."""
     db.execute('UPDATE preparation_runs SET slack_resume_at=? WHERE job_id=?', (stamp, str(job_id)))
@@ -490,14 +549,15 @@ def forget_calls(db, job_ids=(), rowids=()):
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='preparation_calls'").fetchone():
         return 0
     gone = 0
-    for column, values in (('job_id', sorted(set(job_ids or ()))), ('rowid', sorted(set(rowids or ())))):
+    for sql, values in (('DELETE FROM preparation_calls WHERE job_id IN (SELECT value FROM json_each(?))', sorted(set(job_ids or ()))),
+                        ('DELETE FROM preparation_calls WHERE rowid IN (SELECT value FROM json_each(?))', sorted(set(rowids or ())))):
         for i in range(0, len(values), 500):
-            part = values[i:i + 500]
-            gone += db.execute(f"DELETE FROM preparation_calls WHERE {column} IN ({','.join('?' * len(part))})", part).rowcount
+            gone += db.execute(sql, (json.dumps(values[i:i + 500]),)).rowcount
     return gone
 
 
 BODIES = ('params', 'result')  # what compaction compresses; `error` is a short line
+PUT_BODY = {'params': 'UPDATE preparation_calls SET params=? WHERE rowid=?', 'result': 'UPDATE preparation_calls SET result=? WHERE rowid=?'}
 
 
 def compact_calls(db, rowids, smallest=0):
@@ -516,7 +576,7 @@ def compact_calls(db, rowids, smallest=0):
             text = sealer.open(value)
             packed = sealer.seal_packed(text)
             if len(packed) < len(value) and sealer.open(packed) == text:
-                db.execute(f'UPDATE preparation_calls SET {column}=? WHERE rowid=?', (packed, rowid))
+                db.execute(PUT_BODY[column], (packed, rowid))
                 changed += 1
     return changed
 
@@ -531,7 +591,7 @@ def expand_calls(db, rowids):
     for rowid, *values in _raw(db, f"SELECT rowid,{','.join(BODIES)} FROM preparation_calls WHERE rowid IN (SELECT value FROM json_each(?))", rowids):
         for column, value in zip(BODIES, values):
             if message_seal.is_packed(value):
-                db.execute(f'UPDATE preparation_calls SET {column}=? WHERE rowid=?', (sealer.seal(sealer.open(value)), rowid))
+                db.execute(PUT_BODY[column], (sealer.seal(sealer.open(value)), rowid))
                 changed += 1
     return changed
 

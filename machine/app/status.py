@@ -14,7 +14,7 @@ import urllib.parse
 import abilities
 import agent_jobs
 from machine.fleet import core as fleet
-import graph
+from machine.graph import core as graph
 import i18n
 from machine import bot
 from machine.app import ai_signin, inbox, try_next
@@ -59,11 +59,14 @@ def agent_work_status(job):
 
 
 CLOSED = todo_states.CLOSED
+QUALITY_FIRST = threading.Lock()  # one counts the first quality figures, the others wait for them
 STATUS_RECENT = 180  # seconds a kept status may be a page's first read (StatusApp.status_recent)
 # A build that takes this much CPU (seconds) rests before the polls start the next: at most a tenth of a core goes to it.
 # While a Machine reads mail, something changes all the time, and each poll of an open dashboard started a new one. A
 # changed to-do doesn't wait: its notification opens it.
 STATUS_HEAVY, STATUS_REST = 0.5, 9
+# seconds a poll after the owner acted on a to-do waits for the new list; then it takes the kept one with what changed in it
+STATUS_WAIT = 1.0
 
 
 def todo_counter(mark):
@@ -185,7 +188,7 @@ def claude_signin_item(config, manage, clock=time.time):
         return None
     # signed out, nothing works: it stays through a new owner's hello too (`stay`, renderNeedsYou), like a signed-out connection
     return {'id': 'claude-signed-out' if not found['signed_in'] else 'claude-signin-ends', 'text': text,
-            'url': manage + '#model' if manage else None, 'action': 'Sign in again' if manage else 'Run: claude auth login',
+            'url': ai_signin.ai_step(manage) if manage else None, 'action': 'Sign in again' if manage else 'Run: claude auth login',
             **({'stay': True} if not found['signed_in'] else {})}
 
 
@@ -225,7 +228,7 @@ def chatgpt_signin_item(config, manage):
 
 def oauth_signin_item(provider, manage):
     return {'id': f'{provider}-signed-out', 'text': ai_signin.signout_text(provider)[1],
-            'url': manage + '#model' if manage else None, 'action': 'Sign in again' if manage else 'Run: openclaw models auth login',
+            'url': ai_signin.ai_step(manage) if manage else None, 'action': 'Sign in again' if manage else 'Run: openclaw models auth login',
             'stay': True}
 
 
@@ -252,7 +255,7 @@ def needs_you(config, checked=None):
     signed_out = oauth_signin_item(provider, manage) if provider else chatgpt_signin_item(config, manage)
     if not signed_out and model and model_ready(config, wait=False) is False:  # never waits on `openclaw models status`
         items.append({'id': 'model-signed-out', 'text': f'Your main model, {model}, can\u2019t run: nothing is signed in for it. '
-                      'Nothing gets checked until it can.', 'url': manage + '#model' if manage else None,
+                      'Nothing gets checked until it can.', 'url': ai_signin.ai_step(manage) if manage else None,
                       'action': 'Fix it' if manage else 'Run: openclaw models auth login', 'stay': True})
     for item in (claude_signin_item(config, manage), signed_out):
         if item:
@@ -321,9 +324,9 @@ class StatusApp:
         early = args.get('recent')
         with phase('status_cache'):
             recent = self.status_recent(done, early=early) if early or answering() else None
-            built = recent[0] if recent else self.status_kept(done)
+            built = recent[0] if recent else answering() and self.status_after_press(done) or self.status_kept(done)
         with phase('status_live'):
-            result = self.status_fresh(built)
+            result = self.status_fresh(built, str(args.get('agent') or ''))
         if recent and early:
             result['_kept'] = recent[1]
         return result
@@ -337,8 +340,8 @@ class StatusApp:
         The builder publishes a whole entry at once: a poll need not take its condition or read the SQLite watch,
         which could put several polls behind one slow read. A changed config or owner action needs a fresh check,
         except for the page's explicit X-Status-Kept first paint."""
-        last = (self.__dict__.get('_status_kept') or {}).get('last')
-        if not last or last['done'] != done:
+        last = (self.__dict__.get('_status_kept') or {}).get('each', {}).get(done)
+        if not last:
             return None
         age = time.monotonic() - last['started']
         if not 0 <= age < STATUS_RECENT:
@@ -348,6 +351,53 @@ class StatusApp:
             return None
         aside(lambda: self.status_kept(done, side=True), 'status')
         return last['result'], int(age)
+
+    def status_after_press(self, done):
+        """A poll after the owner did something to a to-do: the new list when it is built within STATUS_WAIT, else the
+        kept one with the to-dos that changed since made again (status_patched), while the build goes on for the next
+        poll. With a lot of data on a busy computer each such poll, of every open page, waited for a whole build begun
+        after the press, up to 50 s. None: nothing kept from a moment ago, a changed config, an action that isn't about
+        one to-do: they wait for the build (status_kept), as what they changed is not in the to-dos."""
+        kept = self.__dict__.get('_status_kept')
+        last, whole = (kept or {}).get('each', {}).get(done), self.__dict__.get('_status_whole', float('-inf'))
+        if not last or time.monotonic() - last['started'] >= STATUS_RECENT or last['checked'] <= whole \
+                or last['mark'][0][2] != self.status_config():
+            return None
+        written = self._status_written
+        aside(lambda: self.status_kept(done, side=True), 'status')
+        with phase('status_wait'), kept['news']:  # its own condition: kept['lock'] is held while the database is read
+            kept['news'].wait_for(lambda: (kept['each'].get(done) or last)['checked'] > written, STATUS_WAIT)
+        last = kept['each'].get(done)
+        if not last:  # two other lengths were asked meanwhile
+            return None
+        if last['checked'] > written:
+            return last['result']
+        with phase('status_patch'), kept['patch_lock']:  # made once for every page that asks after the same press
+            made = kept.get('patched')
+            if not made or made[0] is not last or made[1] <= self._status_written or time.monotonic() - made[1] >= STATUS_WAIT * 2:
+                made = kept['patched'] = (last, time.monotonic(), self.status_patched(last))
+            return made[2]
+
+    def status_patched(self, last):
+        """The kept status with the to-dos made again that changed since its build began: the ones the owner acted on, and
+        every one that is new, closed or otherwise than it was. With them the counts that show a press. The rest is as
+        it was then."""
+        result = last['result']
+        touched = {card for card, at in list(self.__dict__.get('_status_cards', {}).items()) if at >= last['started']}
+        with self.store.connect() as db:
+            touched |= {r[0] for r in db.execute('SELECT DISTINCT suggestion_id FROM decisions WHERE rowid>?', (last['decided'],))}
+            cards, gone = self.store.cards_since(db, result['suggestions'], last['open'], touched, last['done'])
+            counts = self.store.press_parts(db)
+        self.status_cards(cards, more=True)
+        made = {c['id']: c for c in cards}
+        shown = [made.pop(c['id'], c) for c in result['suggestions'] if c['id'] not in gone]
+        if made:  # new on the list: newest first, as Store.snapshot has them
+            shown = sorted([*made.values(), *shown], key=lambda c: c['created_at'], reverse=True)
+        try:
+            counts['done_tally'] = self.store.done_tally()
+        except (sqlite3.Error, ValueError, TypeError) as error:
+            LOG.warning('done tally error=%s', type(error).__name__)
+        return {**result, **counts, 'suggestions': shown}
 
     def status_mark(self, done, kept):
         """What the kept status was built from, as (the rest, the connections' cards): the database, the config, and the
@@ -407,7 +457,7 @@ class StatusApp:
 
     def status_inputs(self):
         """What the status reads besides the database, the config and the minute that changes by itself: the to-dos'
-        preparations held back in memory (a usage limit, busy slots), USER.md (the owner's name, also in Learning) and the
+        preparations held back in memory (a usage limit, busy slots), a team brief's lines (brief_later), USER.md (the owner's name, also in Learning) and the
         disconnect receipts beside the database (Connections, Disconnected lately). The rest it reads outside the
         database changes with the config, or is kept longer inside it as before (card_views' CARDS, setup_hints_view)."""
         import mail_grants
@@ -419,7 +469,7 @@ class StatusApp:
                 files.append((found.st_mtime_ns, found.st_size))
             except (OSError, ValueError, mail_grants.GrantError):
                 files.append(None)
-        return json.dumps(holds, sort_keys=True, default=str), tuple(files)
+        return json.dumps(holds, sort_keys=True, default=str), tuple(files), getattr(getattr(self, 'fleet', None), 'brief_shown_at', 0)
 
     def watch_status_tables(self):
         """The change counters of the tables the status reads (stamps.watch): on the side, never on a request's read."""
@@ -427,10 +477,22 @@ class StatusApp:
             stamps.watch(db, [t for t in status_tables(db) if stamps.IDENTIFIER.fullmatch(t)])
             stamps.watch_activity_opened(db)  # STATUS_NARROW's part: activity_seen's opens of a to-do
 
-    def status_written(self):
+    def status_written(self, card=None):
         """The owner's dashboard or app posted an action (api/action, called as it starts and as it ends): a status asked
-        after it waits for a build begun after it (status_kept), so what they just did shows."""
-        self.__dict__['_status_written'] = time.monotonic()
+        after it waits for a build begun after it (status_kept), so what they just did shows. card: the to-do it was
+        about, which a poll can have made again by itself (status_after_press); '' for an action that shows in the to-dos
+        only and names none (handler TODOS_ONLY): the ones it decided on or added are found by themselves."""
+        at = time.monotonic()
+        if card == '':
+            pass
+        elif isinstance(card, str):
+            cards = self.__dict__.setdefault('_status_cards', {})
+            cards[card] = at
+            for old in [c for c, was in list(cards.items()) if at - was > STATUS_RECENT]:  # no kept list is that old
+                cards.pop(old, None)
+        else:
+            self.__dict__['_status_whole'] = at
+        self.__dict__['_status_written'] = at
 
     def status_kept(self, done, side=False):
         """The status as built from the database and config (status_built), kept until either changes: the dashboard
@@ -442,22 +504,33 @@ class StatusApp:
         and reviews commit every few seconds, so builds ran back to back and each request waited for the one running
         and then its own (up to 45 s, past the desktop robot's 20 s). Warm web polls take the kept one before entering
         here (status_recent), which has the next one built on the side: after a heavy build, not before it rested
-        (STATUS_REST). Shared by threads; handed out as is, so status_fresh copies what it changes."""
-        kept = self.__dict__.setdefault('_status_kept', {'lock': threading.Condition(), 'busy': False, 'last': None})
+        (STATUS_REST). Shared by threads; handed out as is, so status_fresh copies what it changes.
+
+        One is kept for each length of the Done list, the last two asked (`each`; `last`: the newest). The command line and
+        the plugin ask for another length than the dashboard, all day: with one kept, each of theirs took the dashboard's
+        away, and its next poll and every request beside it waited for a whole build."""
+        kept = self.__dict__.setdefault('_status_kept', {'lock': threading.Condition(), 'news': threading.Condition(), 'patch_lock': threading.Lock(), 'busy': False, 'last': None, 'each': {}})
+
+        def keep(entry):  # with kept['lock'] held; a new dict each time, as status_recent reads it without
+            others = [e for d, e in kept['each'].items() if d != entry['done']]
+            with kept['news']:
+                kept['patched'] = None
+                kept['last'], kept['each'] = entry, {e['done']: e for e in (*others[-1:], entry)}
+                kept['news'].notify_all()
         came, written, waited = time.monotonic(), self.__dict__.get('_status_written', float('-inf')), False
         with kept['lock']:
             while True:
                 with phase('status_mark'):
                     checked = time.monotonic()
-                    mark, last = self.status_mark(done, kept), kept['last']
-                if last and last['done'] == done and mark is not None:
+                    mark, last = self.status_mark(done, kept), kept['each'].get(done)
+                if last and mark is not None:
                     if last['mark'] == mark:
                         if last['checked'] <= written:
-                            kept['last'] = {**last, 'checked': checked}  # this action left the snapshot unchanged
+                            keep({**last, 'checked': checked})  # this action left the snapshot unchanged
                         return last['result']
-                    if last['started'] >= came or side and checked < last['next'] and todo_counter(last['mark']) == todo_counter(mark):
+                    if last['started'] >= came or side and last['checked'] > written and checked < last['next'] and todo_counter(last['mark']) == todo_counter(mark):
                         return last['result']
-                recent = last and last['done'] == done and last['started'] > max(written, came - STATUS_RECENT)
+                recent = last and last['started'] > max(written, came - STATUS_RECENT)
                 if (kept['busy'] or waited) and recent:
                     return last['result']  # the build that runs (or just ran) is for the next ask
                 if not kept['busy']:
@@ -469,31 +542,62 @@ class StatusApp:
         result = None
         try:
             # only the connections' cards changed (a sync round): the rest as it was, the cards made again
-            rest = last['result'] if last and last['done'] == done and mark is not None and last['mark'][0] == mark[0] else None
+            rest = last['result'] if last and mark is not None and last['mark'][0] == mark[0] else None
             with phase('status_build'):
+                was_open, decided = (last['open'], last['decided']) if rest else self.store.open_cards()  # before the build reads them (status_patched)
                 result = {**rest, 'connectors': self.status_connectors()} if rest else self.status_built(done)
         finally:
             cpu = time.thread_time() - cpu
             with kept['lock']:
                 kept['busy'] = False
                 if result is not None and mark is not None:
-                    kept['last'] = {'done': done, 'mark': mark, 'started': started, 'checked': started, 'result': result,
-                                    'next': time.monotonic() + STATUS_REST * cpu if cpu >= STATUS_HEAVY else 0.0}
+                    keep({'done': done, 'mark': mark, 'started': started, 'checked': started, 'result': result, 'open': was_open, 'decided': decided,
+                          'next': time.monotonic() + STATUS_REST * cpu if cpu >= STATUS_HEAVY else 0.0})
                 kept['lock'].notify_all()
+        if not rest:
+            self.quality_later()
+            self.brief_later()
         return result
+
+    def brief_later(self):
+        """A team brief's lines on the to-dos (BriefTodos.brief_shown_again), after the answer like quality_later: a
+        status with one read the whole Team Graph and every work mail first, two to four seconds on a big team."""
+        group = getattr(self, 'fleet', None)
+        if group:
+            aside(group.brief_shown_again, 'brief lines', once=False)
 
     def sign_in_service_report(self, db=None, config=None):
         """The sign-in service for the Machine's health (the cloud's agent: owner step, then its ops alerts when it is
         signed out, failing or down): credentials/health.report, codes and times only. None with the flag off."""
         return credentials_health.report(config or self.config)
 
-    def status_fresh(self, built):
+    def quality_later(self):
+        """How it's going's figures (Store.quality_report) for the status: worked out after the answer, which shows the
+        ones before; the page's next poll has the new ones (status_fresh). Nobody waits for them, and each to-do pressed
+        and each new minute's build waited while two months of to-dos were counted again. Called once a build is handed
+        out, so no request waits for the count either. Not `once`: a to-do changed while they are counted is counted after."""
+        if '_status_quality' in self.__dict__:  # else the first ask since the start counts them (status_quality)
+            aside(self.status_quality_count, 'quality', once=False)
+
+    def status_quality_count(self):
+        self.__dict__['_status_quality'] = self.store.quality_report()
+
+    def status_quality(self):
+        if '_status_quality' not in self.__dict__:
+            with QUALITY_FIRST:  # once: right after a start every open page asks
+                if '_status_quality' not in self.__dict__:
+                    self.status_quality_count()
+        return self.__dict__['_status_quality']
+
+    def status_fresh(self, built, agent=''):
         """The kept status with what changes without the database or config: the workers' and model's state in memory,
-        reviews and checks running, the heartbeat, what only the owner can fix (files outside the database) and the
-        skills and agents in use."""
+        reviews and checks running, the heartbeat, the quality figures, what only the owner can fix (files outside the database) and the
+        skills and agents in use. agent: the page's User-Agent (phone_app.settle_open)."""
         result = dict(built)
+        result['quality'] = self.status_quality()  # counted after the build (quality_later)
         result['browser_link'] = browser_link(self.config)  # the sign-in dialog's way out to the browser itself
         from machine.sources import phone_app
+        result['connectors'] = phone_app.settle_open(result.get('connectors') or [], agent)
         checked = (result.get('review_health') or {}).get('model_check')
         result['needs_you'] = needs_you(self.config, checked) + phone_app.access_off_items(result.get('connectors') or [])
         result['model_usage'] = getattr(self, 'model_usage', None)
@@ -571,6 +675,8 @@ class StatusApp:
                                  ability_note=i18n.t('After you agree in the extension, matching history goes to the AI preparing your to-dos.'))
             kind = docs_provider(self.config, account)
             connector.update(reconnect_help(account, manage, docs_offered(self.config, kind)))
+            if connector.get('error') == 'connector_code':  # an own connector whose code doesn't load: signing in again can't help, so no Reconnect
+                connector['code_note'] = i18n.t('This connector’s code needs an update: ask The Machine in chat to fix it.')
             if account and account.get('service') == 'ticktick':
                 expires = told.get('ticktick_expires_at')
                 if not connector.get('error') and isinstance(expires, (int, float)) and 0 < expires - clock().timestamp() <= 7 * 86400:
@@ -683,8 +789,32 @@ class StatusApp:
         result['team_learnings'] = self.learnings_view()
         result['rules_waiting'] = self.ai_rules_waiting()  # Learning, How to do things: a connected AI's rule, Approve or Dismiss
         result['security'] = self.security_view()
+        if getattr(self, 'fleet', None):
+            try:
+                result['fleet'] = {**self.fleet.summary(), 'family_invites': self.fleet.family_invite_on()}
+                with self.store.connect() as db:
+                    result['fleet']['stamp'] = stamps.fleet_view_stamp(db)  # api/fleet changed: the dashboard fetches it again
+            except (sqlite3.Error, ValueError) as error:
+                LOG.error('fleet status error=%s', type(error).__name__)
+        self.status_cards(result.get('suggestions', []))
+        if isinstance(result.get('fleet'), dict):
+            try:
+                result['fleet']['take_line'] = self.handoff_mail.take_line()
+            except (sqlite3.Error, ValueError) as error:
+                LOG.error('take line error=%s', type(error).__name__)
+        try:  # the sidebar's People, Organizations and Projects counts, kept by the graph's stamp: a page load no longer
+            # fetches the whole Graph overview (some 600 KB) for three numbers; the overview comes when Graph opens
+            with self.store.connect() as db:
+                result['graph_counts'] = graph.counts(db)
+        except sqlite3.Error as error:
+            LOG.warning('graph counts error=%s', type(error).__name__); result['graph_counts'] = None
+        return result
+
+    def status_cards(self, cards, more=False):
+        """What the status adds to its to-dos after the store (Store.snapshot, Store.cards_since): when they can be
+        snoozed to, their agent's work, the Fleet, their pages. more: a few beside the ones shown (status_patched)."""
         choices = {}  # the same few moments on every Work to-do and every Personal one
-        for suggestion in result.get('suggestions', []):
+        for suggestion in cards:
             work = self.is_work(suggestion.get('account_ids'))
             if work not in choices:
                 choices[work] = snooze_choices(work)
@@ -695,33 +825,22 @@ class StatusApp:
         if getattr(self, 'agents', None):
             try:
                 with self.store.connect() as db:
-                    self.agents.annotate(db, result.get('suggestions', []))
+                    self.agents.annotate(db, cards)
             except (sqlite3.Error, ValueError) as error:
                 LOG.error('agent jobs status error=%s', type(error).__name__)
         if getattr(self, 'fleet', None):
             try:
-                result['fleet'] = {**self.fleet.summary(), 'family_invites': self.fleet.family_invite_on()}
                 with self.store.connect() as db:
-                    result['fleet']['stamp'] = stamps.fleet_view_stamp(db)  # api/fleet changed: the dashboard fetches it again
-                    self.fleet.annotate(db, result.get('suggestions', []))
-                    self.fleet.family_invite_annotate(db, result.get('suggestions', []))
+                    self.fleet.annotate(db, cards, kept='more' if more else True)
+                    self.fleet.family_invite_annotate(db, cards)
             except (sqlite3.Error, ValueError) as error:
                 LOG.error('fleet status error=%s', type(error).__name__)
         try:
             with self.store.connect() as db:
-                self.task_pages.annotate(db, result.get('suggestions', []))
-                self.handoff_mail.annotate(db, result.get('suggestions', []))
-            if isinstance(result.get('fleet'), dict):
-                result['fleet']['take_line'] = self.handoff_mail.take_line()
+                self.task_pages.annotate(db, cards)
+                self.handoff_mail.annotate(db, cards)
         except (sqlite3.Error, ValueError) as error:
             LOG.error('task pages status error=%s', type(error).__name__)
-        try:  # the sidebar's People, Organizations and Projects counts, kept by the graph's stamp: a page load no longer
-            # fetches the whole Graph overview (some 600 KB) for three numbers; the overview comes when Graph opens
-            with self.store.connect() as db:
-                result['graph_counts'] = graph.counts(db)
-        except sqlite3.Error as error:
-            LOG.warning('graph counts error=%s', type(error).__name__); result['graph_counts'] = None
-        return result
 
     def agent_status(self, suggestion_id=None):
         """The agent's compact status, built from a lean snapshot without the dashboard's views: the whole status took

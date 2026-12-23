@@ -19,10 +19,13 @@ CODE_NAME = re.compile(
 # resource URL and an HMAC (ai_access.approve_chosen).
 # preparation_runs.explanation is a JSON pointer: a choice code, a source kind and id, an excerpt offset and length, the
 # area, and SHA-256 digests of the source and the saved result; never the quoted words (machine/store/card_explanations.py).
+# graph_state.kept is JSON of the last build's record: digests of the settings and of our own source files, those files' names, and a
+# count of edits (machine/graph/resume.py).
 CODES = '''
-action_jobs.whatsapp_ack tool_servers.scope
+model_use.provider model_use.purpose model_use.way runtime_calls.effort runtime_calls.error runtime_calls.provider runtime_runs.error runtime_runs.provider runtime_runs.thinking
+recall_files.stamp action_jobs.whatsapp_ack tool_servers.scope
 attachment_files.digest attachment_scan.name ai_questions.read_from experiments.digest
-activity_accounts.service activity_seen.ref outcomes.certainty agent_jobs.outcome ai_activity.outcome ai_activity.args ai_ledger.outcome
+activity_accounts.service activity_seen.ref search_order_counts.what outcomes.certainty agent_jobs.outcome ai_activity.outcome ai_activity.args ai_ledger.outcome
 agent_key_pins.slot agent_key_pins.fingerprint ai_clients.auth_method ai_codes.challenge ai_codes.chosen ai_connections.level ai_connections.area
 ai_connections.events ai_event_seen.item ai_event_subs.args ai_event_subs.name
 offers.via offers_shown.via offers_shown.conversation
@@ -33,8 +36,9 @@ bot_conversations.conversation bot_jobs.conversation bot_jobs.message bot_jobs.v
 browser_devices.last_seen browser_devices.ended_why browser_inbox.device browser_inbox.payload
 browser_devices.prefer browser_ahead.device browser_ahead.dkey browser_retired.dkey browser_removals.device browser_dkey.dkey browser_reach.dkey
 ref_suggestion_events.ref ref_suggestion_accounts.ref ref_analysis_events.ref ref_card_use_events.ref ref_board_backfill_ask_events.ref
-ref_graph_unnamed_events.ref graph_probable.projects
+ref_graph_unnamed_events.ref graph_probable.projects graph_state.kept
 board_backfill_asks.fit board_backfills.ranked board_fits.fit board_suggestions.projects boards.visibility board_suggestions.visibility
+deliveries.shown_drafts
 bring_in_lines.line bring_in_items.file bring_in_lines.file calendar_clashes.side calendar_writes.op calendar_writes.payload
 calendar_writes.result card_moves.area card_moves.accounts_before card_moves.area_before chat_files.mime chat_models.thinking
 chat_stops.via checkpoints.last_success crm_fields.type data_stamps.name decisions.actor decisions.surface draft_seen.digest
@@ -48,7 +52,7 @@ follow_up_rules.settings follow_up_sends.batch follow_up_sends.grp forgotten_peo
 grant_history.grantor grant_history.setting grant_history.scope grant_history.change grant_history.was grant_history.now grant_history.basis
 discover_topics.area gbrain_pages.section graph_imports.counts graph_links.a graph_links.b graph_merges.a graph_merges.b graph_relations.a graph_relations.b
 graph_relations.relation graph_same.a graph_same.b history_backfill.oldest read_gaps.after read_gaps.before learned_drafts.claim
-learning_signals.ref learning_claims.ref learning_change_signals.ref learning_change_signals.basis learning_outdated.reason learning_outdated.effect load_speed.metric load_speed.bins mail_cleanup_items.how mail_hidden.why meet_links.pick_card meet_log.what
+learning_signals.ref learning_claims.ref learning_change_signals.ref learning_change_signals.basis learning_outdated.reason learning_outdated.effect load_speed.metric load_speed.bins speed_days.what speed_days.bins mail_cleanup_items.how mail_hidden.why meet_links.pick_card meet_log.what
 meet_log.outcome meet_pins.fingerprint meet_seen.msg meet_sessions.keys meet_sessions.start meet_sessions.slot
 meet_sessions.video meet_sessions.rejected meet_sessions.note meet_sessions.deadline meeting_preps.verdict
 memory_use.purpose memory_use.how merge_effects.operation milestones.name missed_audit_items.channel missed_audit_items.area
@@ -99,7 +103,7 @@ WORDS = {
         skill_clusters.related_name skill_task_decided.task skill_task_decided.name learning_state.value help_topics.topic digest_interests.topic
         team_learnings.items team_learnings.sent team_learning_votes.text team_learning_votes.example team_learning_votes.area
         team_learning_votes.reason team_learning_votes.use_cases team_learning_votes.use_case follow_up_pace.sender follow_up_sends.sender''',
-    'the index words of a document\'s parts (machine/search/passages.py): word stems, keyed-hashed when message protection is on, as event_search\'s': 'doc_passages.hwords doc_passages.words result_passages.hwords result_passages.words',
+    'the index words of a document\'s parts (machine/search/passages.py): word stems, keyed-hashed when message protection is on, as event_search\'s': 'doc_passages.hwords doc_passages.words result_passages.hwords result_passages.words recall_passages.hwords recall_passages.words',
     'names a visibility service gives: the brands it follows and the topics its questions are filed under (machine/experiments/questions.py)':
         'experiments.measures ai_questions.brand ai_questions.topic ai_question_days.brand ai_question_days.who',
     "a skill's public name and its own description, as its catalog has them": 'skill_hints.name skill_hints.summary',
@@ -163,7 +167,7 @@ def words(column):
 def columns(db):
     """{table: [text columns]} of this database, indexes aside."""
     tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'event_search%' "
-                                       "AND name NOT LIKE 'passage_search%' AND name NOT LIKE 'result_passage_search%' "
+                                       "AND name NOT LIKE 'passage_search%' AND name NOT LIKE 'result_passage_search%' AND name NOT LIKE 'recall_search%' "
                                        "AND name NOT LIKE 'sqlite_%'").fetchall()]
     return {t: [r[1] for r in db.execute(f'PRAGMA table_info({t})').fetchall() if (r[2] or '').upper() in ('TEXT', '')] for t in tables}
 

@@ -428,21 +428,21 @@ NOT_DASHBOARD = {'cli.py', 'installer.py', 'machine/fleet/network_crypto.py', 'm
                  'dashboard_parts.py', 'machine/ai/reach.py', 'backup.py'}  # machine/ai/reach.py: errors go to the log; Settings shows its state; backup.py: `assistant backup` only
 # Functions whose strings are lines the dashboard shows as the server wrote them (a reason, a sync line, a hint).
 SERVER_TEXT = {
-    'own_addresses.py': ['classify', 'SENT_ONLY', 'NAMED_ONLY', 'LABELS'],
+    'machine/own_addresses.py': ['classify', 'SENT_ONLY', 'NAMED_ONLY', 'LABELS'],
     'onboarding.py': ['WHAT', 'LABELS', 'TELEGRAM_ASKS', 'TELEGRAM_SECRET', 'WEB_TOKEN_LABELS'],
     'machine/services.py': ['SERVICES', 'SWITCHES'],  # each service's names, what its card counts (the page's SERVICE_ROWS) and its switches' words
     'abilities.py': ['OWN_READS'],  # the switch's words for a connector the owner added
     'machine/app/status.py': ['claude_signin_item'],  # Needs you's line for a Claude sign-in that ended or ends soon
     'machine/app/profile.py': ['PROFILE_LINES', 'PROFILE_ITEMS'],  # Your profile's labels, under What I've learned
-    'machine/app/ai_signin.py': ['TEXT', 'CHATGPT_TEXT', 'OTHER_TEXT', 'LAPSE_BODY', 'SOON', 'signout_text'],  # sign-in notices
+    'machine/app/ai_signin.py': ['TEXT', 'CHATGPT_TEXT', 'OTHER_TEXT', 'LAPSE_BODY', 'SOON', 'signout_text', 'still_text'],  # sign-in notices
     # + Add's calendars beyond Google and Outlook: their names, lines, form notes and fields, and what setup says
     'machine/sources/calendar_setup.py': ['LABELS', 'WHAT', 'NOTES', 'SECRETS', 'ASKS', 'FIELDS', 'REFUSED', 'MISSING', 'TOKEN_LABELS'],
     'machine/shared_graph/core.py': ['why'],          # why a thread is shared or not, under Sharing
     'machine/graph/same_person.py': ['likely_same'],  # why two people look like one
     'machine/graph/chat_proof.py': ['ASKS'],
     'linkedin_sequences.py': ['WHY', 'PRESETS'],  # why someone stopped or a sequence paused; what a new one starts from
-    'graph.py': ['JOINED_WHY'],          # why two identities are one person, under Joined from
-    'crm.py': ['org_doubles'],           # why two organizations look like one
+    'machine/graph/core.py': ['JOINED_WHY'],          # why two identities are one person, under Joined from
+    'machine/people/crm.py': ['org_doubles'],           # why two organizations look like one
     'machine/fleet/core.py': ['KIND_LABEL'],          # what a Fleet asks about, in a sentence and (capitalized) as a row's name
     'machine/fleet/family.py': ['LABELS'],
     # a source's codes in plain words (its read_as)
@@ -510,7 +510,7 @@ def _const_strings(node):
 def _is_t(node):
     import ast
     return isinstance(node, ast.Call) and (isinstance(node.func, ast.Name) and node.func.id == 't'
-                                           or isinstance(node.func, ast.Attribute) and node.func.attr == 't')
+                                           or isinstance(node.func, ast.Attribute) and node.func.attr in ('t', 't_everywhere'))
 
 
 def _owner_error(node):

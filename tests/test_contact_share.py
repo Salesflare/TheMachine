@@ -1,4 +1,4 @@
-"""Sharing a contact (contact_share.py): the owner picks the fields, sees exactly what goes, and sends it to one
+"""Sharing a contact (machine/people/contact_share.py): the owner picks the fields, sees exactly what goes, and sends it to one
 teammate, friend or Family member; a Personal contact needs an extra confirm. On the other side it waits for Add (made,
 or merged into the same person) or Dismiss, and the person is marked shared by the sender. A fake relay stands in for
 the Network; nothing is sent anywhere."""
@@ -9,7 +9,7 @@ import test_friends as tfr
 from test_fleet import CONFIG
 
 from machine.fleet import core as fleet
-import graph
+from machine.graph import core as graph
 contact_share = fleet.contact_share
 SAM = 'email:sam@client.example'
 

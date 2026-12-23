@@ -174,7 +174,8 @@ try{
   // The Ask row on top, then Enter: the dots in its place
   {let go;release=new Promise(r=>go=r);const s='what did I research before buying in the last 2 weeks';await page.locator('#pal-q').fill(s);
    await page.locator('#pal-list .pal-item',{hasText:'Ask: '+s}).waitFor();await page.locator('#pal-list .pal-item',{hasText:'Pilot timing'}).waitFor();
-   const row=await page.locator('#pal-list .pal-item').first().boundingBox();assert.ok(row.x>=0&&row.x+row.width<=w,'the Ask row fits '+w);
+   const row=await (await page.waitForFunction(()=>{const r=document.querySelector('#pal-list .pal-item')?.getBoundingClientRect();return r?.width&&{x:r.x,width:r.width}})).jsonValue();  // the list may be drawn again meanwhile
+   assert.ok(row.x>=0&&row.x+row.width<=w,'the Ask row fits '+w);
    if(shots)await page.screenshot({path:`${shots}/search-ask-row-${w}-${colorScheme}.png`});
    if(w<600)await page.locator('#pal-list .pal-item').first().click();else await page.keyboard.press('Enter');
    await page.locator('#pal-answer .pal-dots').waitFor();if(shots)await page.screenshot({path:`${shots}/search-ask-asked-${w}-${colorScheme}.png`});
@@ -182,7 +183,7 @@ try{
   await page.keyboard.type('what did kim say about the pilot?');
   await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,ANSWER);
   // the answer reads in full and fits the palette, never wider than the screen
-  const box=await page.locator('#pal-answer').boundingBox();assert.ok(box.x>=0&&box.x+box.width<=w,'fits '+w);
+  const box=await (await page.waitForFunction(()=>{const r=document.querySelector('#pal-answer')?.getBoundingClientRect();return r?.width&&{x:r.x,width:r.width}})).jsonValue();assert.ok(box.x>=0&&box.x+box.width<=w,'fits '+w);
   assert.ok(!(await groups(page)).includes('Messages'),'its messages are the answer\'s: no empty Messages heading');
   // a solid panel with room under its last row, so nothing behind reads as part of it
   const edge=await page.evaluate(()=>{const d=document.querySelector('#palette'),l=document.querySelector('#pal-list'),last=[...l.querySelectorAll('.pal-item')].at(-1);

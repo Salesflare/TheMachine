@@ -4,7 +4,7 @@ import datetime as dt
 import time
 
 from machine.meetings import calendar_clashes
-import graph
+from machine.graph import core as graph
 import i18n
 import locale_prefs
 from machine.config import LOG

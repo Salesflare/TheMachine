@@ -244,6 +244,52 @@ class BatchedReview(unittest.TestCase):
         self.assertIn('Give a body', model.prompts[1])
         self.assertEqual(len(self.rows('SELECT id FROM suggestions')), 1)
 
+    def test_a_handled_entry_without_its_to_do_is_told_back_and_the_rest_is_applied(self):
+        ids = self.commit(message('one', 'Order form', "Can you sign the order form? I'll send you the deck by Monday. Sam"))
+        entry = {'reason': 'Sam confirmed it', 'event_ids': [ids['one']]}
+        model = Model({'todos': [{'event_ids': [ids['one']], 'title': 'Sign the order form', 'body': 'Sam asks for a signature.'}], 'handled': [entry],
+                       'promises': [{'direction': 'theirs', 'event_id': ids['one'], 'who': 'Sam', 'what': 'Send the deck', 'due': '2026-12-07'}]},
+                      {'handled': []})
+        result, runner = self.review(model)
+        self.assertEqual((result, runner.requests), ('ok', []))
+        self.assertIn('suggestion_id is missing', model.prompts[1])
+        self.assertEqual((len(self.rows('SELECT id FROM suggestions')), len(self.rows('SELECT id FROM promises'))), (1, 1))
+        self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'complete')
+        self.assertEqual(self.rows("SELECT kind FROM error_feed WHERE kind LIKE 'BatchReview.%'"), [])
+
+    def test_a_failed_payment_the_review_calls_handled_brings_the_to_do_back(self):
+        """The last retry failed: filed as handled ("so the owner needs to follow up"), it could close the to-do that watched it."""
+        first = self.commit(message('one', 'Payment failed', 'We try the card again on Tuesday.'))['one']
+        sid = self.store.suggest('watch', 'Watch the payment', 'They try again on Tuesday.', [first])['id']
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET analyzed_version=version')  # reviewed before
+        failed = {**message('two', 'Payment failed: Acme', 'No automatic retry scheduled.'), 'kind': 'stripe.event', 'metadata': {'type': 'invoice.payment_failed'}}
+        ids = self.commit(failed)
+        model = Model({'handled': [{'suggestion_id': sid, 'reason': 'Looks handled: the last try failed', 'event_ids': [ids['two']], 'plan_changed': True}]},
+                      {'todos': [{'card_id': sid, 'event_ids': [ids['two']], 'title': 'Ask for a new card', 'body': 'The last try failed.'}]})
+        self.assertEqual(self.review(model)[0], 'ok')
+        self.assertIn('settles nothing', model.prompts[1])
+        row = self.rows('SELECT status,title,handled_hint FROM suggestions')
+        self.assertEqual([(r['status'], r['title'], r['handled_hint']) for r in row], [('pending', 'Ask for a new card', None)])
+
+    def test_no_field_left_out_or_of_another_type_ends_the_run(self):
+        event = self.commit(message('one', 'Order form', 'Can you sign the order form?'))['one']
+        self.review(Model({'todos': [{'event_ids': [event], 'title': 'Sign the order form', 'body': 'Sam asks.'}]}))
+        card = self.rows('SELECT id FROM suggestions')[0]['id']
+        handled = {'suggestion_id': card, 'reason': 'Signed', 'event_ids': [event]}
+        whole = (('todos', {'event_ids': [event], 'card_id': card, 'title': 'Sign it', 'body': 'Sam asks.'}),
+                 ('handled', handled), ('handled', {**handled, 'paid': True}), ('handled', {**handled, 'plan_changed': True}),
+                 ('promises', {'direction': 'theirs', 'event_id': event, 'who': 'Sam', 'what': 'Send the deck', 'due': '2026-12-07'}),
+                 ('promises', {'id': 1, 'status': 'kept', 'reason': 'Sent', 'event_ids': [event]}),
+                 ('facts', {'text': 'Likes tea', 'decision_id': 'd1', 'quote': 'tea'}), ('facts', {'id': 1, 'ended': True, 'reason': 'Over', 'event_ids': [event]}),
+                 ('handoffs_taken', {'ask_id': 'a1', 'event_id': event}), ('roles', {'event_id': event, 'role': 'client', 'quote': 'Can you sign'}))
+        for kind, entry in whole:
+            self.app.batch_apply({kind: [{}]}, {event}, 'run', 'session')
+            for field in entry:
+                for value in (None, '', 5, True, ['x'], {'a': 1}):  # None: left out
+                    with self.subTest(kind=kind, field=field, value=value):
+                        self.app.batch_apply({kind: [{**entry, field: value}]}, {event}, 'run', 'session')
+
     def test_promises_are_kept_with_the_run_that_read_them(self):
         ids = self.commit(message('one', 'Intro', "I'll send you the deck by Monday. Sam"))
         self.review(Model({'promises': [{'direction': 'theirs', 'event_id': ids['one'], 'who': 'Sam', 'what': 'Send the deck', 'due': '2026-12-07'}],
@@ -468,7 +514,7 @@ class BatchedReview(unittest.TestCase):
         self.assertLess(first_look.index('\n\nStatus (the owner'), first_look.index(prompts.MEETING_RULE))
 
     def test_a_role_a_message_shows_is_set_in_the_graph(self):
-        import graph
+        from machine.graph import core as graph
         ids = self.commit(message('one', 'Your tax return', 'Here is your draft return.\n\nAnn Lee, accountant at Lee & Co', sender='Ann Lee <ann@lee.example>'))
         with self.store.connect() as db:
             graph.build(db, {'accounts': self.app.config['accounts'], 'embeddings': {'enabled': False}}, a.now())
@@ -914,7 +960,7 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(self.rows("SELECT kind FROM error_feed WHERE kind LIKE 'BatchReview.%'"), [])
 
     def board(self):
-        import graph
+        from machine.graph import core as graph
         with self.store.connect() as db:
             graph.board_row(db, 'Deals', ['Lead', 'Won'], 'owner', a.now())
 
