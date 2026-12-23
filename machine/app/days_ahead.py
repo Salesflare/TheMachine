@@ -1,6 +1,6 @@
 """The owner's calendar on the days a to-do is about, for the start of a run, so a draft never offers or accepts a time that is
 taken only because the run didn't look. One such line costs far less than the extra round a lookup takes. No day in the
-messages: nothing is added, and meeting_notes is there as before.
+messages: nothing is added, and meeting_notes is there as before. A week they name ("week 2", "next week") is its Monday to Friday.
 
 The same rules as the one-turn reply's day lookup (one_turn_lookup.lookup_day): only the owner's own calendars, only what
 takes their time (calendar_busy), titles only of the to-do's own side and only those a connected AI may see there. Only
@@ -22,11 +22,20 @@ from machine.text import mail_people, unquoted, without_forward
 
 CONFIG = 'days_ahead'
 MOST = 4      # days; a message about more is about a period, for the run to look at
+WEEKS = 2     # named weeks, five days each
 AHEAD = 60    # days
 TITLE = 50
 # whole names only: short forms are other words elsewhere (French "mon", "mar")
 WEEKDAY = re.compile(r'(?<!\w)(' + '|'.join(d for d in checks.DAYS if len(d) > 4) + r')s?(?!\w)|(?:周|星期|礼拜)([一二三四五六日天])|([月火水木金土日])曜|([월화수목금토일])요일', re.I)
 NUMBERED = re.compile(r',?\s+(?:the|de[nrm]?|le|el|il)?\s*(\d{1,2})(?!\d|[:.hu]\d)', re.I)  # "Friday the 18th"
+
+# "week 2" is the calendar week in most of Europe; "next week 3 people come" is no week 3
+WEEK = re.compile(r'(?<![\w-])(?:(?P<before>[^\W\d]+)\s+)?(?:week|wk|kw|kalenderwoche|semaine|semana|settimana|недел[яеюи])\.?\s*(?:nr|no|n°|number|nummer)?\.?\s*(?P<n>\d{1,2})'
+                  r'(?!\w|[.:,/–-]\d|\s*(?:%|x\b|times|keer|mal\b|fois|veces|volte|vezes))|第\s*(?P<n2>\d{1,2})\s*[周週]', re.I)
+NOT_BEFORE = set('a an per each every this next last past coming one een elke iedere deze volgende vorige komende afgelopen pro jede jeder diese dieser nächste nächster letzte letzter kommende '
+                 'cette chaque par une cada esta por una questa ogni каждую эту эта этой'.split())
+NEXT_WEEK = re.compile(r'(?<!\w)(?:(?:next|volgende|nächste[rn]?|kommende[rn]?|prossima|próxima|proxima)\s+(?:week|woche|settimana|semana)|semaine\s+prochaine|settimana\s+prossima|'
+                       r'semana\s+(?:que\s+(?:viene|vem)|próxima|proxima)|следующ(?:ая|ей|ую)\s+недел[яеюи])(?!\w)|下(?:个|個)?(?:周|週|星期|礼拜)|来週|다음\s?주', re.I)
 
 NIGHT = 4  # o'clock: before it, "tomorrow" may be the day that already began
 _AFTER = "day after tomorrow|overmorgen|übermorgen|après-demain|après demain|pasado mañana|dopodomani|depois de amanhã|послезавтра"
@@ -43,6 +52,7 @@ ZONE_CODES = {'ET': 'America/New_York', 'EST': 'America/New_York', 'EDT': 'Ameri
 ZONE_CODE = re.compile(r'\d\s*(?:[ap]\.?m\.?)?\s*\(?(' + '|'.join(ZONE_CODES) + r')\b')
 NOT_CITIES = {'Male', 'Easter', 'Midway', 'Wake', 'Christmas', 'Reunion', 'Troll', 'North', 'South', 'West', 'Victoria', 'Center', 'Knox', 'Nelson', 'Faith'}
 SENTENCES = re.compile(r'(?<=[a-zà-ÿ)][.!?])\s+|\n+')
+ENDS = re.compile(r'[.!?](?=\s)|[。！？\n]')  # and after a time ("at 14:00. See you")
 # large cities the time zone database has no name for, and what other languages call those on another clock than most of Europe's
 MORE_CITIES = {'America/New_York': 'Boston, Atlanta, Miami, Washington DC, Philadelphia, Nueva York, Nova York, Nova Iorque', 'America/Chicago': 'Dallas, Houston', 'America/Toronto': 'Montréal, Ottawa',
                'America/Los_Angeles': 'San Francisco, Seattle, San Diego, Las Vegas', 'America/Mexico_City': 'Ciudad de México, Mexico-Stad, Mexiko-Stadt', 'America/Sao_Paulo': 'São Paulo, Rio de Janeiro',
@@ -83,9 +93,38 @@ def tomorrows(words):
     return list(out.values())
 
 
+def weeks_in(words, sent):
+    """[(where it stands, its Monday, the words)] of the weeks a text names, counted from the day it was sent."""
+    out, this = [], sent - dt.timedelta(days=sent.weekday())
+    for m in WEEK.finditer(words):
+        number = int(m['n'] or m['n2'])
+        if not 1 <= number <= 53 or (m['before'] or '').lower() in NOT_BEFORE:
+            continue
+        for year in (this.isocalendar()[0], this.isocalendar()[0] + 1):  # the first one that isn't over
+            try:
+                monday = dt.date.fromisocalendar(year, number, 1)
+            except ValueError:  # a year without a week 53
+                continue
+            if monday >= this:
+                out.append((m.start(), monday, m[0][len(m['before'] or ''):].strip()))
+                break
+    out += [(m.start(), this + dt.timedelta(days=7), m[0]) for m in NEXT_WEEK.finditer(words)]
+    return sorted(out)
+
+
+def weeks(messages, today):
+    """{Monday: (the words, that message's id, when it was sent)} of the weeks messages name that aren't over, or {} for more than WEEKS."""
+    out = {}
+    for words, at, i in messages:
+        for _, monday, said in weeks_in(words, at.date()):
+            if today <= monday + dt.timedelta(days=4) and monday <= today + dt.timedelta(days=AHEAD):
+                out.setdefault(monday, (said, i, at))
+    return dict(sorted(out.items())) if len(out) <= WEEKS else {}
+
+
 def about(messages, today):
     """The days from today that messages, as [(words, when each was sent, its id)], name: a date, or a weekday or "tomorrow"
-    counted from the day it was sent."""
+    counted from the day it was sent. A weekday in a sentence that names one week is that week's."""
     found = set()
     for words, at, _ in messages:
         sent = at.date()
@@ -93,12 +132,16 @@ def about(messages, today):
         dated = checks.dates(words, sent)
         found.update(on for _, on, _, _ in dated)
         with_date = [(at, at + len(said)) for at, _, _, said in dated]
+        ends, named = [m.end() for m in ENDS.finditer(words)], weeks_in(words, sent)
+        sentence = lambda where: sum(end <= where for end in ends)  # noqa: E731
         for m in WEEKDAY.finditer(words):
             if not any(a <= m.start() < b for a, b in with_date):
                 day = checks.DAYS[m[1].lower()] if m[1] else checks.CJK_DAYS[(m[2] or m[3] or m[4]).replace('天', '日')]
                 coming = [sent + dt.timedelta(days=(day - sent.weekday() - 1) % 7 + 1 + 7 * n) for n in range(5)]
                 number = NUMBERED.match(words, m.end())
-                found.add(next((d for d in coming if number and d.day == int(number[1])), coming[0]))
+                there = {monday for where, monday, _ in named if sentence(where) == sentence(m.start())}
+                usual = next(iter(there)) + dt.timedelta(days=day) if len(there) == 1 else coming[0]
+                found.add(next((d for d in coming if number and d.day == int(number[1])), usual))
     days = sorted(d for d in found if today <= d <= today + dt.timedelta(days=AHEAD))
     return days if len(days) <= MOST else []
 
@@ -126,6 +169,12 @@ def meant(messages, today):
     return '\n\nCounted from the day it was sent: ' + '; '.join(lines[-MOST:]) + '.' if lines else ''
 
 
+def which(named):
+    """The line that says which dates a named week has (weeks), or ''."""
+    said = [f'"{words}" in event {i} (sent {at:%a %Y-%m-%d}) is {monday:%a %Y-%m-%d} to {monday + dt.timedelta(days=6):%a %Y-%m-%d}' for monday, (words, i, at) in named.items()]
+    return '\n\nWeeks by the calendar (Monday first): ' + '; '.join(said) + '.' if said else ''
+
+
 def sent_words(db, ids, tz):
     """[(what its sender wrote, when in the owner's time, its id)]: without what a mail quotes or sends on, where the days count from another date."""
     out = []
@@ -145,7 +194,10 @@ def lines(app, shown, side, current, tz, ours=False):
     here, ids, _ = side or (None, (), None)
     with app.store.connect() as db:
         messages, today = sent_words(db, shown, tz), current.astimezone(tz).date()
-        return meant(messages, today) + block(db, app.config, current, tz, about(messages, today), ids, here, times_named(messages, today))
+        named = weeks(messages, today)
+        days = {monday + dt.timedelta(days=n) for monday in named for n in range(5)}
+        days = sorted({d for d in days if d >= today} | set(about(messages, today)))
+        return meant(messages, today) + which(named) + block(db, app.config, current, tz, days, ids, here, times_named(messages, today))
 
 
 def taken(db, config, start, end):

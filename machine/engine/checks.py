@@ -44,6 +44,7 @@ TIME = re.compile(r'(?<![\d:.,/-])(?<!half )(?<!halb )(?P<h>[01]?\d|2[0-3])(?:(?
 CODE = re.compile(r'(?<![\w/.@+-])(?=[\w./-]*\d)(?=[\w./-]*[A-Za-z])[A-Za-z0-9]+(?:[-/][A-Za-z0-9]+)+(?![\w/@-])|(?<![\w/.@-])[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b')
 MAIL = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
 MONEY = re.compile(r'(?:(?P<a>[€$£¥₩]|\b(?:EUR|USD|GBP|CHF)\b)\s?(?P<n>\d[\d.,  \' ]*\d|\d)|(?P<n2>\d[\d.,  \' ]*\d|\d)\s?(?:(?P<b>[€$£¥₩]|(?:EUR|USD|GBP|CHF|euros?|dollars?|pounds?)\b)|(?P<pc>%)))', re.I)
+DAY_NUMBER = re.compile(rf'(?<![\w-])({_D})\b\.?,?\s+(?:the|de[nrm]?|le|el|il)?\s*(\d{{1,2}})(?:st|nd|rd|th|er|e|º)?(?![\w:]|\.\d|\s*(?:uur|uhr|h|[ap]\.?m)\b)', re.I)
 NUMBER = re.compile(r'\d[\d.,  \' ]*\d|\d')
 SHOWN = re.compile(r'(?:[A-Z][a-z]{2} )?(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)(?::\d\d(?:\.\d+)?)? ?([+-]\d\d:\d\d|Z)?')
 
@@ -282,6 +283,32 @@ def clash(args, read, zone, today):
     return None
 
 
+def _dated(text, today):
+    """{a weekday: the day of the month said with it}: "Wednesday the 16th", "Wed 16 December"."""
+    out = {on.weekday(): on.day for _, on, said, _ in dates(text, today) if said is not None}
+    for m in DAY_NUMBER.finditer(text):
+        weekday, number = DAYS[m[1].lower()], int(m[2])
+        first = today + dt.timedelta(days=(weekday - today.weekday()) % 7)
+        if any((first + dt.timedelta(days=7 * n)).day == number for n in range(5)):  # else it is a time or a count
+            out.setdefault(weekday, number)
+    return out
+
+
+def lost_date(args, old, today):
+    """A date the draft before had with its weekday, of which a new draft keeps the weekday alone. old: the texts of the drafts before."""
+    for _, text in drafts(args):
+        now, on = _dated(text, today), {d.day for _, d, _, _ in dates(text, today)}
+        for before in old:
+            had = _dated(before, today)
+            if now.items() - had.items():
+                continue  # another day is offered now: the old one may well be the one that is off
+            for weekday, number in had.items():
+                word = next((m[0] for m in re.finditer(rf'(?<![\w-])(?:{_D})(?![\w-])', text, re.I) if DAYS[m[0].lower()] == weekday and len(m[0]) > 3), None)
+                if word and weekday not in now and number not in on:
+                    return f'the draft before said which {word} it is (the {number}), this one says only "{word}"'
+    return None
+
+
 def _words(text):
     return ' '.join(re.findall(r'\w+', text.lower()))
 
@@ -310,7 +337,7 @@ def no_draft(args, earlier):
 LINE = 'One check before this is saved: {}. Save it again, right; or the same again when it is meant so. Say nothing about this check to the owner.'
 
 
-def look(args, read, before, asked, now):
+def look(args, read, before, asked, now, old=()):
     """The first thing that is off in what was saved, in a few words, or None."""
     if sum(len(t) for _, t in read) > READ_LIMIT:
         return None
@@ -318,7 +345,7 @@ def look(args, read, before, asked, now):
     today, texts = now.date(), [body for _, body in drafts(args)]
     texts += [str(a.get('subject')) for a, _ in drafts(args) if a.get('subject')]
     return (no_draft(args, before) or same_draft(args, before, asked) or unknown_recipient(args, evidence) or wrong_weekday(texts, evidence, today)
-            or clash(args, read, now.tzinfo, today) or unknown_figure(texts, evidence))
+            or lost_date(args, old, today) or clash(args, read, now.tzinfo, today) or unknown_figure(texts, evidence))
 
 
 def before(run, name, arguments, now):
@@ -330,7 +357,7 @@ def before(run, name, arguments, now):
             return None
         run.checked = True
         drafts_before, asked = earlier(run.before, run.told)
-        if off := look(args, run.read, drafts_before, asked, now.astimezone()):
+        if off := look(args, run.read, drafts_before, asked, now.astimezone(), last_drafts(run.before)):
             LOG.info('engine check held a save once chars=%s', len(off))
             return json.dumps({'error': LINE.format(off)}, ensure_ascii=False)
     except Exception as error:  # noqa: BLE001 - a check never stands in the way of a result
@@ -362,6 +389,15 @@ def after(run, name, arguments, output):
             run.read.append((action or name, output))
     elif not output.startswith('{"error"'):
         run.held, run.read = None, []
+
+
+def last_drafts(items):
+    """The texts of the drafts in the last result saved earlier in this session."""
+    for item in reversed(list(items or ())):
+        action, args = _args(item.get('arguments')) if isinstance(item, dict) and item.get('arguments') else (None, {})
+        if action == 'prepare' and drafts(args):
+            return [body for _, body in drafts(args)]
+    return []
 
 
 def earlier(items, told=()):

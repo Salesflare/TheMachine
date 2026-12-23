@@ -113,6 +113,18 @@ class Checks(unittest.TestCase):
         self.assertIsNone(self.look({**again, 'send_now': True}, before=old, asked='Yes, send it.'))
         self.assertIsNone(self.look(save('Hi Priya, January 14 at 10:00 works. Robin'), before=old, asked='Ask if we can start at 10:00.'))
 
+    def test_a_date_the_draft_before_had_is_gone(self):
+        look = lambda now, *old: checks.look(save(now), [('told', MAIL)], set(), 'Shorter please.', NOW, list(old))  # noqa: E731
+        for old, now in (('Wednesday the 16th at 14:00 works for me.', 'Wednesday at 14:00 works.'), ('Woensdag 16 december past.', 'Woensdag past!'),
+                         ('Mittwoch, den 16. Dezember, passt.', 'Mittwoch passt.'), ('Wed Dec 16 or Thu Dec 17?', 'Wednesday, or Thu Dec 17?')):
+            with self.subTest(now):
+                self.assertIn('16', look(now, old) or '')
+        for old, now in (('Wednesday the 16th at 14:00 works.', 'Wednesday the 16th works.'), ('Wednesday the 16th works.', 'On 16 December, that is a Wednesday, I can.'),
+                         ('Wednesday the 16th works.', 'Thursday works better.'), ('Wednesday the 16th works.', 'I can’t make Wednesday after all. Thursday the 17th?'), ('Wednesday at 14:00 works.', 'Wednesday works.'), ('Wednesday 14:00, or Wednesday 9 am.', 'Wednesday works.')):
+            with self.subTest(now):
+                self.assertIsNone(look(now, old))
+        self.assertIsNone(look('Wednesday at 14:00 works.'))  # a first draft
+
     def test_a_note_about_a_draft_that_is_not_there(self):
         self.assertIn('no draft', self.look(save(note='Drafted a reply, but the invoice is missing.')))
         self.assertIsNone(self.look(save(note='I could not find the measurements.', needs='Which size is the window?')))
@@ -174,6 +186,8 @@ class InARun(Base):
         fake = FakeModel([calls('prepare', 1, **self.WRONG)], [calls('prepare', 2, **self.RIGHT)])
         self.assertEqual((self.go(fake, job='c' * 32).status, len(fake.asked), self.saves()), ('ok', 2, ['Thursday, January 14, 2027 works.']))
         self.assertIn('is a Thursday', fake.asked[1]['input'][-1]['output'])
+        with self.connect() as db:  # for the daily counts (machine/run_counts.py)
+            self.assertEqual([r[0] for r in db.execute("SELECT run_id FROM runtime_calls WHERE tool='held'")], ['c' * 32])
 
     def test_a_held_result_reaches_the_owner_however_the_run_ends(self):
         for n, then in enumerate(([says('Fine as it is.')], 401, [calls('prepare', 2, **self.WRONG)],

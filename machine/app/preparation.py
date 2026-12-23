@@ -67,7 +67,7 @@ import result_search
 import run_record
 import run_stamp
 import model_budget
-from models import background_model, job_model, openclaw_model
+from models import INCLUDED, background_model, included, job_model, openclaw_model
 import next_actions
 import parked_fixes
 import preparation_state
@@ -1289,6 +1289,16 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             self._own_loop = own_loop.Runner(self)
         return self.__dict__.get('_own_loop')
 
+    def own_model(self, loop, request):
+        """A start as our own engine gets it. `own_loop_terra`, off: with Included AI, a run the owner asked for goes on the model of the drafts made
+        ahead, only while our engine takes it: through OpenClaw the same run costs several times as much. A model picked for the chat stays."""
+        if (not loop or request.get('action')!='start' or request.get('model') or request.get('kind','preparation')!='preparation'
+                or not feature_flags.on(self.config,'own_loop_terra')):return request
+        swap=job_model(self.config,'drafts')
+        if not swap or swap[0]!=INCLUDED or not included(self.config):return request
+        better={**request,'provider':swap[0],'model':swap[1]}
+        return better if loop.takes(better) else request
+
     def own_tools(self, request):
         """The tools this start's run has when our own engine takes it, by name; None when it goes to OpenClaw."""
         loop=self.own_loop()
@@ -1361,7 +1371,9 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         # In the running service (App.serve), a status check and a Do it's start go to one long-running helper with the
         # same handler (run_status.py); when it can't answer, and for everything else, the program runs as before.
         loop=self.own_loop()  # `own_loop`, off: a to-do's run in our own engine instead of OpenClaw (machine/engine)
-        receipt=loop.handle(payload) if loop and loop.takes(payload) else None
+        ours=self.own_model(loop,payload)  # OpenClaw gets the start without it
+        receipt=loop.handle(ours) if loop and loop.takes(ours) else None
+        if receipt is None:ours=payload
         if receipt is None:  # OpenClaw's, also when our engine couldn't start this run
             payload=own_sessions.back(self.store.connect,payload,PROMPT_LIMIT)
             receipt=run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program()
@@ -1377,7 +1389,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if receipt.get('status')=='admitted' or receipt.get('status') in preparation_state.TERMINAL:
             with self.store.connect() as db:
                 preparation_state.start_settled(db,request['job_id'])
-                run_record.capture(db,self.config,request,receipt,self.store.code_version,now())  # the run, its start and its end, in The Machine's own record
+                run_record.capture(db,self.config,{**request,**{k:ours[k] for k in ('provider','model') if ours.get(k)}},receipt,self.store.code_version,now())  # the run, its start and its end, in The Machine's own record
                 run_stamp.started(db,request,receipt,now())  # the fixed prompt text it was given, once each (run_stamp.py)
                 if request.get('action')=='start' and (receipt or {}).get('status')=='admitted':
                     note_history.given(db,request.get('job_id'),request.get('kind') or 'preparation',now(),self.config)  # which USER.md it was given
