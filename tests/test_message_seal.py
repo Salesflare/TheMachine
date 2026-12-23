@@ -185,6 +185,16 @@ class Protected(unittest.TestCase):
                          ('email', 'needs_you'))
         self.assertEqual(raw.execute("SELECT text FROM facts").fetchone()[0], 'Prefers short replies')  # a learning stays readable
 
+    def test_a_failed_payment_is_known_as_one_when_its_type_is_sealed(self):
+        store = machine_main.Store(self.path, protect=True)
+        store.commit_page('acct', {'cursor': 1}, [{**event(i, 'stripe.event'), 'metadata': {'type': kind}} for i, kind in enumerate(
+            ('invoice.payment_failed', 'charge.dispute.created', 'invoice.paid'))])
+        with store.connect() as db:
+            failed, dispute, paid = (r[0] for r in db.execute('SELECT id FROM events ORDER BY id'))
+        self.assertTrue(store.only_trouble([failed, dispute]))
+        self.assertFalse(store.only_trouble([failed, paid]))
+        self.assertFalse(store.only_trouble([]))
+
     def test_without_the_key_nothing_reads_or_writes_message_text(self):
         store = machine_main.Store(self.path, protect=True)
         self.fill(store)
