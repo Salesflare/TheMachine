@@ -536,16 +536,24 @@ export default definePluginEntry({
             return {handled:true};
           }
           if((choice.startsWith('next_')&&draft.kind!=='prepare')||(choice.startsWith('confirm_')&&!['email','linkedin','slack','x','whatsapp','merge','finish'].includes(draft.kind))||(choice.startsWith('send_')&&!['email','email_demo','linkedin','slack','x','whatsapp','merge','finish'].includes(draft.kind)))return {handled:true};
+          // The whole draft with its own Send, on the message that was tapped. Too long for Telegram: on the dashboard.
+          const review=()=>{
+            const shown=sendReview(item,draft,dashboardRoot);
+            return shown.text.length>3200&&dashboardRoot?
+              ctx.respond.editButtons({buttons:[[{text:draft.kind==='merge'?t('Review and merge'):draft.kind==='finish'?t('Review'):t('Review and send'),url:`${dashboardRoot}#send=${id}&revision=${revision}`},button(id,t('Cancel'),'back')]]}):
+              ctx.respond.editMessage(shown);
+          };
           if(choice.startsWith('send_')){
-            if(sendReview(item,draft,`https://${config.dashboard_host}${config.dashboard_path||'/'}`).text.length>3200){
-              await ctx.respond.editButtons({buttons:[[{text:draft.kind==='merge'?t('Review and merge'):draft.kind==='finish'?t('Review'):t('Review and send'),url:`https://${config.dashboard_host}${config.dashboard_path||'/'}#send=${id}&revision=${revision}`},button(id,t('Cancel'),'back')]]});
-            }else await ctx.respond.editMessage(sendReview(item,draft,`https://${config.dashboard_host}${config.dashboard_path||'/'}`));
+            await review();
             return {handled:true};
           }
           const options:string[]=draft.to_options||[],recipient=/^\d$/.test(pick||'')?options[Number(pick)]:undefined;
-          if(options.length&&!recipient){await ctx.respond.editMessage(sendReview(item,draft,`https://${config.dashboard_host}${config.dashboard_path||'/'}`));return {handled:true};}
+          if(options.length&&!recipient){await review();return {handled:true};}
           try{await call('confirm_action',{suggestion_id:id,revision,approval_id:`telegram:${ctx.callbackId}`,message_id:String(ctx.callback.messageId),review:!!pick,...(recipient?{recipients:[recipient]}:{})});}
-          catch(error:any){if(error.status!==400)throw error;await call('refresh_card',{suggestion_id:id});
+          catch(error:any){if(error.status!==400)throw error;
+            // From a message whose text isn't known to be this draft (older, or a review from before an update): show it, to send from there
+            if(!pick){await review();return {handled:true};}
+            await call('refresh_card',{suggestion_id:id});
             await ctx.respond.reply({text:t('Nothing was sent: {}',error.message)});return {handled:true};}
           await ctx.respond.editButtons({buttons:cardButtons({...item,...(['prepare','finish'].includes(draft.kind)?{status:'accepted'}:{}),next_actions:taskActions(item).map((a:any)=>a.revision===revision?{...a,state:{status:'queued'}}:a)})});
           return {handled:true};

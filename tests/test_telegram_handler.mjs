@@ -90,6 +90,11 @@ await handler(ctx('send_abcdef123456'));assert.match(String(decodeCallback(edits
 await handler(ctx('confirm_abcdef123456_r'));{const c=choices.pop();assert.equal(c.review,true);assert.equal(c.message_id,'123');assert.equal(c.recipients,undefined);}edits.pop();
 await handler(ctx('confirm_abcdef123456'));assert.equal(choices.pop().review,false);edits.pop();
 {const before=choices.length;await handler(ctx('confirm_abcdef123456'));assert.equal(choices.length,before+1);assert.equal(choices.pop().revision,'abcdef123456');edits.pop();}
+// Refused (that message's text isn't known to be this draft): the tapped message shows the draft, and Send works from there.
+{const saved=globalThis.fixtureCall;globalThis.fixtureCall=async(action,args)=>{if(action==='confirm_action'&&!args.review)throw Object.assign(new Error('Earlier version'),{status:400});return saved(action,args)};
+ const before=choices.length;await handler(ctx('confirm_abcdef123456'));const shown=edits.pop();assert.equal(choices.length,before);assert.match(shown.text,/Exact draft/);
+ assert.match(String(decodeCallback(shown.buttons.flat()[0].callback_data)),/:confirm_abcdef123456_r$/);await handler(ctx('confirm_abcdef123456_r'));assert.equal(choices.pop().review,true);edits.pop();
+ globalThis.fixtureCall=saved;}
 delete item.card_send;delete item.next_action;
 item.next_action={kind:'email',revision:'abcdef123456',from:'owner@example.com',to:[],to_options:['will@vendor.example','ann@example.com'],cc:[],bcc:[],subject:'Pick',body:'Draft'};
 {await handler(ctx('send_abcdef123456'));const pick=edits.pop();assert.match(pick.text,/Who should get this email/);const b=pick.buttons.flat();
