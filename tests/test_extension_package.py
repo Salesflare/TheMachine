@@ -49,7 +49,7 @@ class ExtensionPackage(unittest.TestCase):
                 text = text.replace(known, '')
             self.assertEqual([line.strip() for line in text.splitlines() if re.search(r'\bChrome\b', line)], [], name)
         self.assertIn("'Your Machine is using Edge'", files['edge']['control.js'])
-        self.assertIn('Your Machine is browsing in this Edge now', files['edge']['popup.js'])
+        self.assertIn('Your Machine is browsing in Edge now', files['edge']['popup.js'])
         self.assertIn('Your Machine is browsing in this Chrome now', files['chrome']['popup.js'])
         self.assertNotIn('Edge', files['chrome']['manifest.json'])
 

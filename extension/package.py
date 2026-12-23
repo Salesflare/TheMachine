@@ -18,14 +18,15 @@ FILES = ('background.js', 'sanitize.js', 'address.js', 'sync.js', 'cdp-schema.js
          'popup.js', 'page.css', 'icons/16.png', 'icons/32.png', 'icons/48.png', 'icons/128.png')
 # Fixed time for every entry, so the same files give the same zip
 STAMP = (2026, 1, 1, 0, 0, 0)
-# Edge Add-ons asks listings not to name other browsers: its build says Edge wherever a person reads Chrome, in the
-# manifest, the pages and their scripts, and the tab group's name. Elsewhere the word is the browser's user agent and stays.
+# Edge Add-ons asks listings not to name other browsers: its build says Edge wherever a person reads Chrome or this
+# Chrome, in the manifest, the pages and their scripts, and the tab group's name. Elsewhere the word is the browser's
+# user agent and stays.
 SEEN = ('manifest.json', 'consent.html', 'consent.js', 'options.html', 'options.js', 'popup.html', 'popup.js')
 
 
 def edge(name, data):
     if name in SEEN:
-        return re.sub(rb'\bChrome\b', b'Edge', data)
+        return re.sub(rb'\b(?:this )?Chrome\b', b'Edge', data)
     return data.replace(b"'Your Machine is using Chrome'", b"'Your Machine is using Edge'") if name == 'control.js' else data
 
 

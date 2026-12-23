@@ -34,7 +34,8 @@ themselves. People install it from the store.
 - **Short description (132 characters at most):** Lets your own Machine browse in your signed-in Chrome, in its own tabs. Optionally shares your browsing history as context.
 - **Description:**
 
-  The Machine is your own AI assistant that runs on your own server. This extension connects Chrome to it.
+  Your Machine can book, look up and fill in things on the websites you're signed in to. It works in its own tabs, and
+  you can stop it any time.
 
   Browsing for your Machine:
 
