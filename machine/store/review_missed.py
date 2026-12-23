@@ -21,8 +21,8 @@ FRESH_DAYS = 14  # an older message is no to-do any more
 A_DAY = 20
 AT_ONCE = 20  # review chats read together: their packed events are opened by one helper process
 CUT = re.compile(r'\[\.\.\. \d+ more characters truncated[^\]]*\]\s*$')
-EVENT = re.compile(r'\\*"id\\*":\s*(\d+)')
-ANALYSIS = re.compile(r'\\*"analysis_id\\*":\s*\\*"([0-9a-f]{32})')
+EVENT = re.compile(r'"id\\*":\s*(\d+)')
+ANALYSIS = re.compile(r'"analysis_id\\*":\s*\\*"([0-9a-f]{32})')
 
 
 def ensure(db):
