@@ -377,6 +377,24 @@ class Pages(unittest.TestCase):
             self.assertIsNone(getattr(run, 'browser', None))
             self.assertIsNone(browser.over(run))
 
+    def test_following_links_and_scrolling_is_reading(self):
+        self.open('/plain')
+        self.act('press', key='PageDown')
+        self.act('click', ref=self.ref('next page'))
+        self.assertIn('# The next page', self.do('snapshot'))
+        self.assertFalse(self.b.tab.acted)
+        self.act('click', ref=self.ref('Back to plain'))
+        self.act('click', ref=self.ref('Press'))
+        self.assertTrue(self.b.tab.acted)
+
+    def test_a_step_named_as_the_action(self):
+        self.open('/form')
+        self.assertIn('Done.', self.do('type', ref=self.ref('"Full name"'), text='Ada'))
+        self.assertIn('= "Ada"', self.do('snapshot'))
+        run = self.run_of('routine')
+        for kind in browser.KINDS:  # a run that only looks gets nothing by it
+            self.assertIn('error', json.loads(self.gated(run, action=kind, ref='e1', key='PageDown')))
+
     def test_a_page_only_read_stays_when_the_run_says_so(self):
         self.do('open', url=self.origin + '/plain', keep=True)
         self.b.over()
