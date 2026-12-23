@@ -299,7 +299,7 @@
  "The Machine can’t read Google Sheets and Slides here: open the file and paste the part that matters in the chat",
  "The Machine can’t read Google Sheets and Slides yet: press Allow Sheets and Slides on Google Docs under Connections, or paste the part that matters in the chat",
  "The Machine started on it, browser work included. Say so in a few words, and that they can follow it on the to-do.",
- "The Machine started on it. Say so in a few words, and that they can follow it on the to-do.",
+ "The Machine started on it. Say what it does (what) in a few words, and that they can follow it on the to-do.",
  "The Machine will prepare it. Say so in a few words.",
  "The Machine’s browser does not answer.",
  "The Machine’s job has started; it can be stopped on the to-do itself.",

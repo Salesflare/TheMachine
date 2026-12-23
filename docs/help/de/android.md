@@ -43,7 +43,7 @@ Nichts auf deinem Handy. Sie liest nur Benachrichtigungen und, sobald du zustimm
 
 Benachrichtigungen werden dann übermittelt, sobald sie eintreffen. Wenn das Handy offline ist, speichert die App sie und sendet sie später. Die Karte trägt den Namen des Handymodells und zeigt **Warten auf das Handy** an, bis das Handy zum ersten Mal etwas sendet.
 
-Wenn eine Wear OS-Uhr mit demselben Android-Handy gekoppelt ist, installiere The Machine auch auf der Uhr, um Spracheingaben, deine Aufgaben und Besprechungsnotizen aufzunehmen. Siehe [Wear OS-App](wear-os.md).
+Wenn eine Wear OS-Uhr mit demselben Android-Handy gekoppelt ist, installiere The Machine auch auf der Uhr, um Spracheingaben, deine Aufgaben und Besprechungsnotizen aufzunehmen. Siehe [Wear OS App](wear-os.md).
 
 ### Oder über die OpenClaw App
 

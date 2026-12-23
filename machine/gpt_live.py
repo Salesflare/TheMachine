@@ -188,7 +188,7 @@ def readout(asked):
         who = {k: draft[k] for k in ('to', 'cc', 'bcc', 'how', 'subject', 'files') if draft.get(k)}
         first, *rest = pieces(draft['text'])
         read = 'exactly, all of it, without an introduction or explanation: '
-        if not who:   # a last step: only what it does
+        if not who:   # a comment or a new issue: only its text
             out += ['Read this text ' + read + mark(first), *('Go on reading, ' + read + mark(part) for part in rest)]
             continue
         *before, head = ['In the language you are speaking with the owner, say in one short sentence who this goes to and its subject. Every name, file and the subject '
@@ -199,7 +199,7 @@ def readout(asked):
                 *('Go on reading, ' + read + mark(part) for part in rest)]
     if asked.get('then'):
         return [*out, 'Then say, in the language you are speaking with the owner, in a sentence: ' + mark(asked['then'])]
-    return [*out, 'Ask this in the language you are speaking with the owner, with every name in it, then stop and wait for the answer: ' + mark(asked['question'])]
+    return [*out, 'Ask this in the language you are speaking with the owner, with every name in it and what is in quotes exactly as written, then stop and wait for the answer: ' + mark(asked['question'])]
 
 
 # The voice has the draft and the question from the app, so the backend's own turn ends without a word (live_note)
@@ -224,7 +224,6 @@ def handed(asked):
 # backend's send_answer (which then has nothing left to say). Any other answer the backend handles: "no, make it Friday"
 TELL = {'queued': 'Say only this, in the language you are speaking with them, in plain words: "It will be sent in {n} seconds. Say undo to stop it."',
         'does': 'Say only this, in the language you are speaking with them, in plain words: "I’ll do it in {n} seconds. Say undo to stop it."',
-        'started': 'Say only, in a few words, that The Machine is doing it now and that you’ll tell them how it went. Don’t say it is done.',
         'saved': 'Say only, in a word or two, that it is saved.'}
 TOLD_NOTE = 'The owner has been told. End your turn with an empty message: no words at all.'
 

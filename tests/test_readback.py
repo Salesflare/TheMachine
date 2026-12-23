@@ -146,11 +146,16 @@ class Times(unittest.TestCase):
     """An event told in the voice's own words: its start, however it is said (readback.times)."""
 
     def left(self, said, start='15:00', end=None):
-        return readback.facts({'title': '', 'days': [], 'time': [start, end], 'people': []}, said)
+        return readback.facts({'title': '', 'times': [(self.minutes(start), self.minutes(end) if end else None)], 'people': []}, said)
+
+    @staticmethod
+    def minutes(clock):
+        return int(clock[:2]) * 60 + int(clock[3:])
 
     def test_the_start_as_people_say_it(self):
         for start, said in (
-                ('15:00', 'on January 7th at 3 pm'), ('15:00', 'January 7th, 2027, 3 to 3:30'), ('15:00', 'at three o’clock'), ('15:00', 'at three p.m.'),
+                ('15:00', 'on January 7th at 3 pm'), ('15:00', 'January 7th, 2027, 3 to 3:30'), ('15:00', 'at three o’clock'), ('15:00', 'January fifth, twenty twenty-seven, three to three thirty'),
+                ('15:00', 'op vijf januari tweeduizendzevenentwintig, drie uur tot half vier'), ('15:00', 'at three p.m.'),
                 ('15:00', 'from 15:00 to 15:30'), ('15:00', 'January 7th, 3:00 PM'), ('15:00', 'move it to 3 pm'), ('15:30', 'at half past three'),
                 ('15:15', 'at quarter past three'), ('15:45', 'at a quarter to four'), ('14:50', 'at ten to three'), ('12:00', 'at noon'), ('09:00', 'at 9 am'),
                 ('09:15', 'at nine fifteen'),
@@ -163,7 +168,7 @@ class Times(unittest.TestCase):
 
     def test_another_time_or_none_is_missing(self):
         for start, said in (
-                ('15:00', 'on January 7th at 4'), ('15:00', 'on January 3rd at 4 pm'), ('15:00', 'on January 3rd'), ('15:00', 'at 3 am'), ('15:00', 'at 3:30'),
+                ('15:00', 'on January 7th at 4'), ('15:00', 'on January 3rd at 4 pm'), ('15:00', 'on January 3rd'), ('20:00', 'January fifth, twenty twenty-seven, three to three thirty'), ('15:00', 'at 3 am'), ('15:00', 'at 3:30'),
                 ('15:00', 'from two to three'), ('15:00', 'these 3 together'), ('15:00', 'this afternoon'),
                 ('15:00', 'op zeven januari om vier uur'), ('15:00', 'om half vier'), ('15:00', 'op drie januari'), ('15:00', 'van twee tot drie uur'),
                 ('15:30', 'om drie uur'), ('15:30', 'om half drie'), ('15:00', 'cet après-midi')):

@@ -43,7 +43,7 @@ Niets op je telefoon. Hij leest alleen meldingen en, als je daarvoor toestemming
 
 Meldingen komen binnen zodra ze verschijnen. Als de telefoon offline is, bewaart de app ze en verstuurt hij ze later. De kaart krijgt de naam van het telefoonmodel en toont **Wachten op de telefoon** totdat de telefoon voor het eerst iets verstuurt.
 
-Als je een Wear OS-horloge met dezelfde Android-telefoon hebt gekoppeld, installeer je The Machine ook op het horloge voor spraakopname, je to-do's en meetingnotities. Bekijk de [Wear OS-app](wear-os.md).
+Als je een Wear OS-horloge met dezelfde Android-telefoon hebt gekoppeld, installeer je The Machine ook op het horloge voor spraakopname, je to-do's en meetingnotities. Bekijk de [Wear OS-watchapp](wear-os.md).
 
 ### Of via de OpenClaw-app
 

@@ -14,10 +14,12 @@ from machine.chat import chat_name, chat_person
 from machine.sending import calendar_writes, linear_writes
 from machine.text import _address, clamp
 
-# A clear yes does these. Not here, and why (screen_only): merge (a code change to look through), handoff (a form: what
-# the teammate gets to see), open (a link). prepare is the to-do's Do it (do_it): it starts work and sends nothing.
-VOICE_KINDS = (*talk_live.SEND_KINDS, 'calendar', 'linear', 'finish')
+# A clear yes does these. Not here, and why (SCREEN_ONLY): merge (a code change to look through), handoff (a form: what
+# the teammate gets to see), finish (docs/talk-live.md has what it takes), open (a link). prepare is the to-do's Do it
+# (do_it), equal to its button: it starts what the label says.
+VOICE_KINDS = (*talk_live.SEND_KINDS, 'calendar', 'linear')
 SCREEN_ONLY = {'merge': 'a code change to look through first', 'handoff': 'choosing what the teammate gets to see',
+               'finish': 'the last step, which they review and press on the screen',
                'email_demo': 'an example that goes nowhere'}
 WENT, GOING = ('sent', 'done'), ('queued', 'sending', 'local_preparation', 'uncertain', 'finish_uncertain')
 NAMED = 6   # guests and events said by name; more are counted
@@ -55,7 +57,7 @@ class TalkSteps:
                        else 'it is snoozed, so it has to come back first (todo_action unsnooze)' if row['status'] == 'snoozed'
                        else 'The Machine is still working on this to-do' if state == 'preparing'
                        else 'the to-do is back on the list, so its work has to be started again first (do_it)')
-            why = why or self.talk_turned(a)
+            why = why or self.talk_turned(a) or self.talk_unsaid(a)
             out.append({'step': len(out) + 1, 'action': a, 'state': 'sent' if job in WENT else 'going' if job in GOING else 'ready', 'why': why})
         return out
 
@@ -91,7 +93,7 @@ class TalkSteps:
                 action = json.loads(r['payload'])
             except ValueError:
                 continue
-            if isinstance(action, dict) and action.get('kind') in VOICE_KINDS:
+            if isinstance(action, dict) and action.get('kind') in (*VOICE_KINDS, 'finish'):
                 out.append({'action': action, 'at': r['updated_at']})
         return out[:3]
 
@@ -110,13 +112,16 @@ class TalkSteps:
         if kind == 'calendar':
             guests = [bare(x) for x in self.talk_people(action.get('guests') or ())]
             verb = {'create': 'Add', 'update': 'Change', 'delete': 'Delete'}[action['op']]
-            text = '%s %s on %s, %s' % (verb, quoted(action['title']), action.get('calendar_name') or 'the calendar', action.get('when') or '')
+            was = str((action.get('was') or {}).get('title') or action['title'])
+            text = '%s %s on %s, %s' % (verb, quoted(was) + (' to ' + quoted(action['title']) if was != action['title'] else ''), action.get('calendar_name') or 'the calendar', action.get('when') or '')
+            text += ', at ' + clamp(' '.join(action['location'].split()), 120) if action.get('location') else ''
+            text += ', with a note' if action.get('notes') else ''
             return text + (', and invite ' + (many(guests) if len(guests) <= NAMED else '%d people' % len(guests)) if guests else '')
         if kind == 'linear':
             where = linear_writes.where(action)
             return {'comment': lambda: 'Post this comment on ' + where, 'state': lambda: 'Move %s to %s' % (where, quoted(action['state'])),
                     'assign': lambda: 'Assign %s to %s' % (where, action['assignee']),
-                    'create': lambda: 'Create the issue ' + quoted(action['title'])}[action['op']]()
+                    'create': lambda: 'Create the issue %s in %s' % (quoted(action['title']), action['team']) + (' for ' + action['assignee'] if action.get('assignee') else '')}[action['op']]()
         if kind in ('finish', 'merge', 'handoff', 'prepare', 'email_demo'):
             return clamp(' '.join(str(next_actions.label(action) or 'Continue').split()), 120)
         return talk_live.question(action, self.talk_who(action)[1] or 'them').rstrip('?')
@@ -125,26 +130,46 @@ class TalkSteps:
         """What must have been said before a yes counts, for a step told in the owner's language instead of read out word
         for word (readback.facts); None for one that is read out."""
         if action['kind'] == 'calendar':
-            day = re.search(r'-(\d\d)(?:T|$)', str(action.get('start') or '')[:11])
-            clock = [re.search(r'T(\d\d):(\d\d)', str(action.get(k) or '')) for k in ('start', 'end')]
-            time = [int(c[1]) * 60 + int(c[2]) for c in clock if c]
-            usual = len(time) < 2 or str(action['start'])[:10] != str(action['end'])[:10] or time[1] - time[0] in (30, 60)
-            return {'title': action['title'], 'days': [int(day[1])] if day else [],
-                    **({'time': [clock[0][0][1:], None if usual else clock[1][0][1:]]} if clock[0] and action['op'] != 'delete' and not action.get('all_day') else {}), 'people': self.talk_people(action.get('guests') or ())}
+            guests = self.talk_people(action.get('guests') or ())
+            return {'title': action['title'], **self.talk_when_of(action), **({'place': action['location']} if action.get('location') else {}),
+                    **({'delete': True} if action['op'] == 'delete' else {}), **self.talk_guest_facts(guests)}
         if action['kind'] == 'linear' and action['op'] in ('state', 'assign'):
             number = re.search(r'\d{1,9}$', str(action.get('identifier') or ''))
-            return {'title': '', 'days': [int(number[0])] if number else [], 'people': [action['assignee']] if action['op'] == 'assign' else []}
+            return {'numbers': [int(number[0])] if number else [], **({'people': [action['assignee']]} if action['op'] == 'assign' else {'words': action['state']})}
         return None
+
+    def talk_guest_facts(self, guests):
+        """Everyone invited has to be named, or, past NAMED, how many they are: as the question has them."""
+        return {'people': guests} if len(guests) <= NAMED else {'people': [], 'numbers': [len(guests)]}
+
+    def talk_when_of(self, action):
+        """An event's date and times to check (readback.facts): its own, else, for one that keeps them, those of its line."""
+        start, end = [str(action.get(k) or '') for k in ('start', 'end')]
+        found = re.match(r'\d{4}-(\d\d)-(\d\d)', start)
+        if not found:
+            return readback.when(action.get('when')) or {}
+        clock = lambda text: int(text[11:13]) * 60 + int(text[14:16])  # noqa: E731
+        timed = not action.get('all_day') and len(start) > 15 and len(end) > 15
+        return {'dates': [(int(found[2]), int(found[1]))], 'times': [(clock(start), clock(end) if start[:10] == end[:10] else None)] if timed else []}
+
+    def talk_unsaid(self, action):
+        """Why a step can't be checked by ear, so it needs the screen; else ''."""
+        if action['kind'] == 'calendar' and not self.talk_when_of(action).get('dates'):
+            return 'its date can’t be checked by ear'
+        if action['kind'] == 'linear' and action['op'] in ('state', 'assign') and not self.talk_facts(action)['numbers']:
+            return 'the issue has no number to name it by'
+        return ''
 
     def talk_reads(self, action, everyone):
         """A step as the voice reads it out (talk_live's reading, readback.missing)."""
         if (facts := self.talk_facts(action)) is not None:
             return {'to': [], 'facts': facts}
-        if action['kind'] == 'finish' or action['kind'] == 'linear':
-            files = [str(f.get('name') or '') for f in action.get('attachments') or () if isinstance(f, dict)]
-            text = action.get('preview') or '' if action['kind'] == 'finish' else action.get('body') or action.get('description') or action.get('title') or ''
-            return {'to': everyone if action['kind'] == 'finish' else [], 'how': '', **({'files': files} if files else {}),
-                    'text': '\n\n'.join(x for x in (str(text), str(action.get('message') or '')) if x)}
+        if action['kind'] == 'linear':
+            made = action['op'] == 'create'
+            about = 'Team: %s.%s' % (action['team'], ' Assignee: %s.' % action['assignee'] if action.get('assignee') else '') if made else ''
+            return {'to': [], 'how': '', 'text': '\n\n'.join(x for x in ((action['title'], about, action.get('description') or '') if made else (action.get('body') or '',)) if x)}
+        if action['kind'] == 'finish':   # one that went out, to hear again
+            return {'to': [], 'how': '', 'text': '\n\n'.join(x for x in (str(action.get('preview') or ''), str(action.get('message') or '')) if x)}
         return self.talk_spoken(action, everyone)
 
     def talk_step_view(self, sid):
@@ -191,7 +216,9 @@ class TalkSteps:
         if not went:
             return {'error': 'Nothing was sent from this to-do.', 'note': 'Say so. A draft that is ready: read_draft.'}
         action = went[0]['action']
-        return self.talk_only_read(action, 'This was sent: %s.' % self.talk_when(went[0]['at']))
+        left = next((s['action'] for s in self.talk_waiting(sid) if not s['why']), None)   # so a yes after it has something to answer
+        return self.talk_only_read(action, 'This was sent: %s.' % self.talk_when(went[0]['at']) + (
+            ' Still ready: %s. Want to hear it?' % self.talk_phrase({**left, 'to': []} if left.get('to_options') else left) if left else ''))
 
     def talk_only_read(self, action, then):
         """A text read out without a question after it, or its gist when it is too long to read."""
@@ -230,8 +257,11 @@ class TalkSteps:
         facts = [self.talk_facts(a) for a in steps]
         if len(steps) <= NAMED or None in facts:
             return facts
+        if not all(a['kind'] == 'calendar' and a['op'] == steps[0]['op'] for a in steps):
+            return facts
         rows = sorted(range(len(steps)), key=lambda n: str(steps[n].get('start') or ''))
-        people = list(dict.fromkeys(x for f in facts for x in f['people']))
-        whole = {'title': '', 'days': [len(steps), *facts[rows[0]]['days'], *facts[rows[-1]]['days']],
-                 'people': people if len(people) <= NAMED else []}
+        ends = [facts[rows[0]], facts[rows[-1]]]
+        who = self.talk_guest_facts(list(dict.fromkeys(x for a in steps for x in self.talk_people(a.get('guests') or ()))))
+        whole = {**who, 'numbers': [len(steps), *who.get('numbers', ())], **{k: [x for f in ends for x in f.get(k) or ()] for k in ('dates', 'times')},
+                 **({'delete': True} if facts[0].get('delete') else {})}
         return [whole for _ in steps]
