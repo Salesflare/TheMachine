@@ -16,7 +16,7 @@ from pathlib import Path
 from machine import openclaw_gateway
 from machine.credentials import openclaw_side
 from machine.engine import route
-from machine.engine.tools import memory, search, skill_list
+from machine.engine.tools import browser_start, memory, search, skill_list
 
 LAYER = 3
 AGENT, PLUGIN = 'main', 'personal-assistant-bridge'
@@ -120,6 +120,8 @@ def _read(out, found):
     out.tool_servers = sorted(name for name, server in _part(_part(found, 'mcp'), 'servers').items() if isinstance(server, dict) and server.get('enabled') is not False)
     if _part(found, 'browser').get('enabled') is False:
         out.closed.add('browser')
+    for key in browser_start.unfollowed(_part(found, 'browser').get('ssrfPolicy')):
+        out.unmapped[f'browser.ssrfPolicy.{key}'] = ('browser',)
 
 
 def _part(found, key):
