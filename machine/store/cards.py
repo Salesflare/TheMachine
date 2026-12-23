@@ -359,6 +359,17 @@ def follow_up_due(db, suggestion_id, stamp):
     return True
 
 
+def put_right(db, suggestion_id, was, body):
+    """A to-do's summary that turned out untrue right after it was saved, set right, also in the message already sent for
+    it. Not when something changed it since."""
+    row = db.execute('SELECT body FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    if not row or row['body'] != was:
+        return
+    db.execute('UPDATE suggestions SET body=? WHERE id=?', (body, suggestion_id))
+    proposals.note(db, suggestion_id, 'feature')
+    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
+
+
 def add_paragraph(db, suggestion_id, text):
     """One more paragraph at the end of a to-do's summary, also in the message already sent for it."""
     body = db.execute('SELECT body FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()[0]

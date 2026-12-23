@@ -22,11 +22,11 @@ import i18n
 import locale_prefs
 import model_service
 from machine.app import passkey_notice
-from machine.engine.tools import openclaw_jobs
 from machine.owner_error import OwnerError
 from machine.routines import asked as routine_asks
 from machine.routines import core as routines
 from machine.routines import triggers as routine_triggers
+from machine.store import cards
 from machine.text import clamp
 from models import background_model, small_model
 import preparation_state
@@ -361,8 +361,6 @@ class RoutineChatApp:
         if not reply or not job_id:
             return ''
         with self.store.connect() as db:
-            if routine_asks.job_calls(db, openclaw_jobs.MAKERS, openclaw_jobs.adds, job_id):
-                return ''  # an older bridge still let it make an OpenClaw job: it does run, and is offered as a routine (routines_own_jobs)
             did = [f"{PAST[x['did']]}: {x['name']}" for x in routine_asks.of_job(db, job_id)]
         have = self.routine_list(suggestion_id)
         kept = [f"- {r['name']}: {r['when']}, {r['state']}" + (f", next {r['next']}" if r.get('next') else '') + (f", until {r['until']}" if r.get('until') else '') + f". {clamp(r['does'], 160)}"
@@ -378,9 +376,18 @@ class RoutineChatApp:
             'step waiting for their approval, or a claim the list bears out. One word: TRUE or FALSE.')
         if not str(verdict or '').strip().upper().startswith('FALSE'):
             return ''
+        with self.store.connect() as db:
+            if self.routine_job_calls(db, job_id):
+                return ''  # an older bridge still let it make an OpenClaw job: it does run, and is offered as a routine (routines_own_jobs)
         LOG.info('routine claim refused')
         return ('Not saved: your reply says something repeats, is watched, runs later or was changed, and it isn’t saved that way. '
                 'Do it first with assistant_signals routines (do: add, change, pause, resume or stop) and say what it returns, or leave that out of the reply.')
+
+    @staticmethod
+    def routine_job_calls(db, job_id=None):
+        """The calls of our runs (or of one run) that made an OpenClaw job (routine_asks.job_calls)."""
+        from machine.engine.tools import openclaw_jobs  # here: an app with our own engine off loads none of its half until it needs this
+        return routine_asks.job_calls(db, openclaw_jobs.MAKERS, openclaw_jobs.adds, job_id)
 
     def routine_claim_ask(self, prompt):
         ask = self.__dict__.get('routine_claim_model')  # tests and evals: (prompt) -> reply
@@ -442,9 +449,8 @@ class RoutineChatApp:
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             routine_asks.note(db, routine_asks.UNTRUE, at, sid, job)
-            row = db.execute('SELECT body FROM suggestions WHERE id=?', (sid,)).fetchone()
-            if key == 'body' and row and row['body'] == text[:5000]:
-                db.execute('UPDATE suggestions SET body=? WHERE id=?', (self.routine_untrue(text)[:5000], sid))
+            if key == 'body':
+                cards.put_right(db, sid, text[:5000], self.routine_untrue(text)[:5000])
         self.status_written(sid)
 
     @staticmethod
