@@ -38,6 +38,10 @@ class Trouble(Exception):
     """The browser or the page didn't do it; the words are for the model."""
 
 
+class Late(Trouble):
+    """No answer in the time given."""
+
+
 class DialogOpen(Trouble):
     pass
 
@@ -148,11 +152,13 @@ class Chrome:
                     if self.stopped():
                         raise Trouble('This run is over.')
                     if time.monotonic() > until:
-                        raise Trouble('The page did not answer in time.')
+                        raise Late('The page did not answer in time.')
                     self.heard.wait(0.1)
                 said = self.answers.pop(ident)
         finally:
-            self.asked.discard(ident)
+            with self.heard:  # one that comes later is not kept
+                self.asked.discard(ident)
+                self.answers.pop(ident, None)
         if 'error' in said:
             words = str(said['error'].get('message'))
             raise (Gone if re.search(r'context|session|node with given|frame|navigat|target', words, re.I) else Trouble)(words[:200])
@@ -589,9 +595,7 @@ class Chrome:
         for most in (2, 4, 14):
             try:
                 return base64.b64decode(self.call('Page.captureScreenshot', {'format': 'jpeg', 'quality': 60, 'optimizeForSpeed': True}, tab.session, timeout=most)['data'])
-            except (DialogOpen, Gone):
-                raise
-            except Trouble:  # a tab behind another isn't always drawn again by itself, and the picture waits for that
+            except Late:  # a tab behind another isn't always drawn again by itself, and the picture waits for that
                 if self.stopped() or most == 14:
                     raise
                 self.draw(tab)

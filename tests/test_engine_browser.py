@@ -21,7 +21,7 @@ import engine_pages  # noqa: E402
 import machine.browser as app_browser  # noqa: E402
 from machine.engine import tools  # noqa: E402
 from machine.engine.tools import browser, browser_start  # noqa: E402
-from machine.engine.tools.browser_chrome import Trouble  # noqa: E402
+from machine.engine.tools.browser_chrome import Late  # noqa: E402
 
 NODE = shutil.which('node')
 
@@ -331,12 +331,13 @@ class Pages(unittest.TestCase):
             if method != 'Page.captureScreenshot':
                 return call(method, params, session, timeout)
             waits.append(timeout)
-            if len(waits) < 3:
-                raise Trouble('The page did not answer in time.')
+            if draw.call_count < 2:
+                raise Late('The page did not answer in time.')
             return call(method, params, session, timeout)
         with mock.patch.object(self.b.chrome, 'call', undrawn), mock.patch.object(self.b.chrome, 'draw', wraps=self.b.chrome.draw) as draw:
             self.assertTrue((self.do('screenshot').image or b'').startswith(b'\xff\xd8'), self.said)
             self.assertEqual((draw.call_count, sum(waits)), (2, 20))  # and never longer than before
+            draw.reset_mock()
             waits[:], self.ended = [], True
             self.assertIsNone(self.do('screenshot').image)
             self.assertLess(len(waits), 2)  # Stop ends it
